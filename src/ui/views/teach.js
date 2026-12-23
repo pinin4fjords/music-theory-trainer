@@ -31,7 +31,6 @@ function renderGrade(main, ctx, grade) {
   const view = C.el(`
       <div class="view teach-view">
         <header class="page-heading">
-          <p class="eyebrow">Grade intro</p>
           <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : "all covered"}</h1>
           <p>${next
     ? "Each chapter teaches a few new things, with a question to try after each. Nothing here is scored, and you can stop and come back at any point."

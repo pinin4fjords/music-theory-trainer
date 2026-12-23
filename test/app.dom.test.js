@@ -67,7 +67,7 @@ describe("DOM - boot & navigation", () => {
   it("renders the home view and populates the grade selector", () => {
     const h1 = document.querySelector("#main h1");
     expect(h1).toBeTruthy();
-    expect(h1.textContent).toMatch(/few minutes of theory/i);
+    expect(h1.textContent).toBe("Today’s practice");
     expect(document.querySelectorAll("#grade-select option").length).toBe(8);
   });
 
@@ -572,7 +572,7 @@ describe("DOM - first-run onboarding", () => {
     // Accepting the suggestion sets the grade and lands on the home dashboard.
     document.querySelector(".placement-result .start-card .btn").click();
     expect(inst.store.settings().gradeChosen).toBe(true);
-    expect(document.querySelector("#main h1").textContent).toMatch(/few minutes of theory/i);
+    expect(document.querySelector("#main h1").textContent).toBe("Today’s practice");
   });
 
   it("lets the learner override the placement suggestion with any grade", () => {
@@ -584,7 +584,7 @@ describe("DOM - first-run onboarding", () => {
     [...picker.querySelectorAll(".grade-pick")][6].click(); // Grade 7, overriding the suggestion
     expect(inst.store.settings().grade).toBe(7);
     expect(inst.store.settings().gradeChosen).toBe(true);
-    expect(document.querySelector("#main h1").textContent).toMatch(/few minutes of theory/i);
+    expect(document.querySelector("#main h1").textContent).toBe("Today’s practice");
   });
 });
 
@@ -886,7 +886,6 @@ describe("DOM - linkable pages (hash routing)", () => {
     scaffold();
     const inst = app.boot({ document, storage: fakeStore(RETURNING), now: () => NOW, seed: "h5" });
     const card = document.querySelector('[data-curriculum-topic="g4-aural-time"]');
-    expect(card.querySelector(".curriculum-card-meta").textContent).toMatch(/Lesson/);
     [...card.querySelectorAll("button")].find((b) => b.textContent === "Lesson").click();
     expect(inst.router.getCurrent()).toBe("aural");
     expect(window.location.hash).toBe("#aural/g4-aural-time");
@@ -1370,7 +1369,7 @@ describe("DOM - focused curriculum dashboard", () => {
 
   it("searches collapsed grades without changing the target grade", () => {
     instance.router.navigate("learn");
-    const search = document.querySelector(".curriculum-search input");
+    const search = document.querySelector(".curriculum-search");
     search.value = "augmented 6th";
     search.dispatchEvent(new Event("input", { bubbles: true }));
     expect(document.querySelector(".curriculum-results .learn-grade-heading h2").textContent).toBe("Search results");
@@ -1379,7 +1378,7 @@ describe("DOM - focused curriculum dashboard", () => {
     expect(instance.store.settings().grade).toBe(4);
   });
 
-  it("offers subject-specific strand filters and an explicit activity key", () => {
+  it("offers subject-specific strand filters", () => {
     instance.router.navigate("aural");
     const filters = [...document.querySelectorAll(".curriculum-strand-button > span:first-child")].map((label) => label.textContent);
     expect(filters).toContain("Pulse & rhythm");
@@ -1387,7 +1386,6 @@ describe("DOM - focused curriculum dashboard", () => {
     expect(filters).toContain("Singing from notation");
     expect(filters).toContain("Harmony & tonality");
     expect(filters).toContain("Musical features");
-    expect(document.querySelector(".curriculum-activity-key").textContent).toMatch(/Lesson.*Practice.*Lab.*Exams/s);
   });
 
   it("rings on the strand filters follow the grade being browsed", () => {
@@ -1397,7 +1395,7 @@ describe("DOM - focused curriculum dashboard", () => {
     expect(atFour).toMatch(/^, 0 of \d+ skills secure$/);
     document.querySelector('[data-curriculum-grade="1"]').click();
     expect(all()).not.toBe(atFour);
-    expect(document.querySelector(".curriculum-strands-note").textContent).toMatch(/Grade 1/);
+    expect(document.querySelector(".learn-grade-heading p").textContent).toMatch(new RegExp(`^\\d+ topics${all()}$`));
   });
 
   it("offers separate lesson and practice routes from a theory card", () => {

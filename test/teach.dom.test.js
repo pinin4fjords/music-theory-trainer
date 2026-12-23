@@ -79,7 +79,8 @@ describe("a grade intro", () => {
     expect(main().querySelector(".grade-intro")).toBeNull();
     inst.router.navigate("learn");
     expect(main().querySelector(".grade-intro")).toBeTruthy();
-    expect(main().querySelectorAll(".intro-picker .grade-pick")).toHaveLength(8);
+    main().querySelector('[data-curriculum-grade="6"]').click();
+    expect(main().querySelector(".grade-intro h2").textContent).toBe("Grade 6: what's new");
   });
 
   it("gives a reading step to a topic with no questions", () => {

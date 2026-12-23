@@ -48,7 +48,6 @@ function render(main, ctx) {
   const view = C.el(`
       <div class="view exams-view">
         <header class="page-heading">
-          <p class="eyebrow">Exam practice</p>
           <h1 tabindex="-1">Exams</h1>
           <p>Practice marks each answer as you go. These sit a whole grade the way the exam does and mark it at the end, kept apart from your practice.</p>
         </header>

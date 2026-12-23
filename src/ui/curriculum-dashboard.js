@@ -5,16 +5,15 @@ import components from "./components.js";
 import icons from "./icons.js";
 import visuals from "./progress-visuals.js";
 
+// Aural titles carry an "Aural:" prefix that the Aural page's own heading makes redundant.
 function shortTitle(topic) {
-  return topic.title.replace(/^Aural:\s*/i, "");
+  const title = topic.title.replace(/^Aural:\s*/i, "");
+  return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
-function topicFormats(topic, hasLesson) {
-  const formats = [];
-  if (hasLesson) formats.push("Lesson");
-  if (typeof topic.questions === "function") formats.push("Practice");
-  if (topic.lab) formats.push("Lab");
-  return formats;
+// The whole reason is in the lesson.
+function firstSentence(html) {
+  return (html.match(/^.*?[.!?](?=\s|$)/s) || [html])[0];
 }
 
 function isDrillable(topic) {
@@ -26,12 +25,11 @@ function prefersPractice(entry, kind) {
     && (kind === "aural" || entry.progress.status !== "new");
 }
 
-function statusDetail(progress) {
-  if (progress.focus && (progress.status === "due" || progress.status === "needs-work")) {
-    return `${progress.label}: ${progress.focus.title}`;
-  }
-  if (progress.legacy && progress.total > 1) return `${progress.label}; skill-level detail starts with your next answer`;
-  return progress.label;
+// Names the skill behind a topic's status, where the topic has others it could mean.
+function statusSkill({ status, focus, total, due, weak }) {
+  if (!focus || total < 2) return "";
+  const count = status === "due" ? due : weak;
+  return count > 1 ? `Including: ${focus.title}` : focus.title;
 }
 
 function render(root, options) {
@@ -62,26 +60,16 @@ function render(root, options) {
 
   const dashboard = C.el(`
       <div class="curriculum-dashboard">
-        <section class="curriculum-browser" aria-labelledby="curriculum-browser-heading">
-          <div class="section-heading curriculum-browser-heading">
-            <div><p class="eyebrow">Curriculum</p><h2 id="curriculum-browser-heading">Choose what to study</h2></div>
-            <label class="curriculum-search"><span>Search</span><input type="search" autocomplete="off"></label>
-          </div>
+        <section class="curriculum-browser" aria-label="Topics">
+          <input class="curriculum-search" type="search" autocomplete="off">
           <div class="grade-rail" role="group"></div>
           <div class="curriculum-strands" role="group" aria-label="Filter by strand"></div>
-          <p class="curriculum-strands-note"></p>
           <div class="curriculum-results" aria-live="polite"></div>
         </section>
-
-        <div class="curriculum-activity-key" aria-label="Activity types">
-          <span><b>Lesson</b> explanation</span>
-          <span><b>Practice</b> immediate feedback</span>
-          <span><b>Lab</b> hands-on experiment</span>
-          <span><b>Exams</b> mock papers and aural tests under exam conditions, in the Exams tab</span>
-        </div>
       </div>`);
   root.appendChild(dashboard);
 
+  const search = dashboard.querySelector(".curriculum-search");
   const gradeRail = dashboard.querySelector(".grade-rail");
   gradeRail.setAttribute("aria-label", kind === "aural" ? "Choose listening curriculum by grade" : "Choose lessons by grade");
   (options.grades || []).forEach((gradeGroup) => {
@@ -94,7 +82,7 @@ function render(root, options) {
     button.addEventListener("click", () => {
       selectedGrade = gradeGroup.grade;
       query = "";
-      dashboard.querySelector(".curriculum-search input").value = "";
+      search.value = "";
       renderResults(true);
     });
     gradeRail.appendChild(button);
@@ -114,8 +102,8 @@ function render(root, options) {
     strandControls.appendChild(button);
   });
 
-  const search = dashboard.querySelector(".curriculum-search input");
   search.placeholder = kind === "aural" ? "Find a listening skill" : "Find a lesson";
+  search.setAttribute("aria-label", search.placeholder);
   search.addEventListener("input", () => {
     query = search.value.trim().toLowerCase();
     renderResults(false);
@@ -124,17 +112,17 @@ function render(root, options) {
   function cardFor(entry) {
     const topic = entry.topic;
     const coming = !isDrillable(topic);
-    const formats = topicFormats(topic, Boolean(options.onLesson));
     const icon = icons.iconHtml(topic.id);
     const progress = coming
       ? `<span class="pill outline curriculum-progress">Coming next</span>`
       : `<span class="pill curriculum-progress status-${entry.progress.status}">${entry.progress.label}</span>`;
+    const skill = statusSkill(entry.progress);
     const card = C.el(
       `<article class="card topic curriculum-topic-card" data-curriculum-topic="${topic.id}">`
       + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3>${progress}</div>`
-      + `<div class="curriculum-card-meta"><span>${components.gradeLabel(entry.grade)}</span><span>${formats.join(" · ")}</span></div>`
-      + `<div class="why">${topic.why || ""}</div>`
-      + `<div class="curriculum-objective-progress">${coming ? "Guided practice is planned." : statusDetail(entry.progress)}</div>`
+      + (query ? `<p class="curriculum-card-grade">${components.gradeLabel(entry.grade)}</p>` : "")
+      + `<div class="why">${firstSentence(topic.why || "")}</div>`
+      + (skill ? `<p class="curriculum-card-skill">${skill}</p>` : "")
       + `<div class="curriculum-card-actions" role="group" aria-label="Study ${shortTitle(topic)}"></div>`
       + `</article>`,
     );
@@ -155,6 +143,7 @@ function render(root, options) {
     return card;
   }
 
+  // Returns the skill counts of the selected strand.
   function renderStrandRings(shown) {
     const { all, strands: rows } = strandsApi.progress(strands, srsMap, shown.map((entry) => entry.topic), now);
     const counts = Object.fromEntries([["all", all], ...rows.map((row) => [row.id, row.counts])]);
@@ -162,8 +151,7 @@ function render(root, options) {
       const own = counts[button.dataset.strand];
       button.querySelector(".curriculum-strand-ring").innerHTML = own && own.total ? visuals.secureRing(own) : "";
     });
-    dashboard.querySelector(".curriculum-strands-note").textContent =
-      `Numbers show how many skills are secure ${query ? "in these results" : `at ${components.gradeLabel(selectedGrade)}`}.`;
+    return counts[selectedStrand];
   }
 
   function renderResults(moveFocus) {
@@ -182,16 +170,17 @@ function render(root, options) {
     if (query) {
       matches = matches.filter((entry) => `${entry.topic.title} ${entry.topic.why || ""} ${entry.topic.history || ""}`.toLowerCase().includes(query));
     }
-    renderStrandRings(matches);
+    const skills = renderStrandRings(matches);
     if (selectedStrand !== "all") matches = matches.filter((entry) => entry.strands.includes(selectedStrand));
 
     const results = dashboard.querySelector(".curriculum-results");
     C.clear(results);
-    const heading = C.el(`<div class="learn-grade-heading"><div><p class="eyebrow"></p><h2 tabindex="-1"></h2></div><p></p></div>`);
-    heading.querySelector(".eyebrow").textContent = query ? "Across every grade" : "Selected curriculum";
+    const heading = C.el(`<div class="learn-grade-heading"><h2 tabindex="-1"></h2><p></p></div>`);
     heading.querySelector("h2").textContent = query ? "Search results" : components.gradeLabel(selectedGrade);
-    heading.lastElementChild.textContent = `${matches.length} ${matches.length === 1 ? "topic" : "topics"}`;
+    heading.lastElementChild.textContent = `${matches.length} ${matches.length === 1 ? "topic" : "topics"}`
+      + (skills && skills.total ? `, ${skills.secure} of ${skills.total} skills secure` : "");
     results.appendChild(heading);
+    if (options.intro && !query && selectedStrand === "all") results.appendChild(options.intro(selectedGrade));
     if (!matches.length) {
       results.appendChild(C.el(`<div class="card curriculum-empty"><h3>No matching topics</h3><p>Try another strand or a broader search.</p></div>`));
     } else {
@@ -211,9 +200,6 @@ function render(root, options) {
   return dashboard;
 }
 
-const api = {
-  topicFormats,
-  render,
-};
+const api = { render };
 
 export default api;

@@ -208,12 +208,33 @@ describe("nav - grade control before a grade is chosen", () => {
   });
 });
 
-describe("nav - Learn's activity key", () => {
-  it("points to the Exams tab rather than promising a simulation", () => {
-    inst.router.navigate("learn");
-    const key = main().querySelector(".curriculum-activity-key").textContent;
-    expect(key).toMatch(/Exams/);
-    expect(key).not.toMatch(/coming next/);
+describe("nav - pages say things once", () => {
+  it("puts no small label above a tab's heading or sections", () => {
+    ["home", "learn", "aural", "exams", "mock", "aural-test", "progress", "data", "teach"].forEach((route) => {
+      inst.router.navigate(route);
+      expect(main().querySelectorAll(".eyebrow"), route).toHaveLength(0);
+    });
+  });
+
+  it("gives every topic card a title, one status, a whole sentence and its buttons", () => {
+    ["learn", "aural"].forEach((route) => {
+      inst.router.navigate(route);
+      main().querySelectorAll("[data-curriculum-grade]").forEach((grade) => {
+        grade.click();
+        const cards = [...main().querySelectorAll(".curriculum-topic-card")];
+        expect(cards.length).toBeGreaterThan(0);
+        cards.forEach((card) => {
+          const { curriculumTopic: id } = card.dataset;
+          expect(card.querySelector("h3").textContent, id).toMatch(/^[^a-z]/);
+          expect(card.querySelectorAll(".pill"), id).toHaveLength(1);
+          expect(card.querySelector(".why").textContent, id).toMatch(/[.!?]$/);
+          expect(card.querySelector(".curriculum-card-grade"), id).toBeNull();
+          const status = card.querySelector(".pill").textContent;
+          const skill = card.querySelector(".curriculum-card-skill");
+          if (skill) expect(skill.textContent, id).not.toContain(status);
+        });
+      });
+    });
   });
 });
 
@@ -231,8 +252,9 @@ describe("nav - home dashboard", () => {
     expect(homeCards()[0].textContent).toMatch(/Last result: Grade 4: 80%/);
   });
 
-  it("offers the level check and Your data", () => {
-    buttonByText(/^Not sure Grade 4 is right\? Check your level$/).click();
+  it("offers Your data, and Progress offers the level check", () => {
+    inst.router.navigate("progress");
+    buttonByText(/^Check my level$/).click();
     expect(inst.router.getCurrent()).toBe("placement");
     inst.router.navigate("home");
     buttonByText(/^Your data$/).click();
