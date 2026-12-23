@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- "Which term is closest in meaning?" no longer marks a term wrong when it is as
+  close as the answer (#343). Largo ("broad and very slow") could be a wrong
+  choice for Grave ("very slow and solemn") while Adagio was right. The same went
+  for Presto beside Allegro, Allegro beside Vivace, Ritenuto beside Rallentando,
+  and others. Largo and Grave, Presto and the other quick terms, and Allegro and
+  Vivace are also no longer set against each other when you are asked what one
+  means.
+
 - Questions can no longer be answered from habit (#340). In some topics one answer
   was right most of the time, or some choices never were, so you could score well
   without reading or listening. Something new to a grade was also usually right

@@ -105,8 +105,12 @@ function byGrade(list, keep) {
 const upToGrade = (list) => byGrade(list, (x, lvl) => x <= lvl);
 const termsUpTo = upToGrade(TERMS);
 const termsAt = byGrade(TERMS, (x, lvl) => x === lvl);
+const share = (a, b) => a.some((g) => b.includes(g));
 const groupsOf = (t) => [].concat(t.same || []);
-const synonyms = (a, b) => a === b || a.meaning === b.meaning || groupsOf(a).some((g) => groupsOf(b).indexOf(g) !== -1);
+const synonyms = (a, b) => a === b || a.meaning === b.meaning || share(groupsOf(a), groupsOf(b));
+// Whether two terms are too close for either to be wrong as the other's nearest.
+const reachOf = (t) => groupsOf(t).concat(t.near || []);
+const overlaps = (a, b) => synonyms(a, b) || share(reachOf(a), reachOf(b));
 
 // Closest relatives first: French tempo words beside French tempo words.
 function relatedTerms(t, pool) {
@@ -481,7 +485,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, termSubjects, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

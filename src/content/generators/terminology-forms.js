@@ -12,7 +12,7 @@ import terminology from "./terminology.js";
 
 const { pick, pickAdded, tieredChoices, withNotes, trueOrFalse, aOrAn, andList } = helpers;
 const { INSTRUMENTS, FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES } = instrumentsData;
-const { synonyms, relatedTerms, termSubjects, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, PERCUSSION, membersOf } = terminology;
+const { synonyms, overlaps, relatedTerms, termSubjects, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, PERCUSSION, membersOf } = terminology;
 
 // Terms with one stem, such as sforzando and sforzato, can be paired by eye.
 const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
@@ -34,7 +34,7 @@ function similarTermQuestion(rng, grade) {
   const { all, added } = matchedTerms(grade);
   const t = pickAdded(rng, all, added);
   const answer = pick(rng, alike(t, pool));
-  const related = relatedTerms(t, pool).map((tier) => tier.filter((x) => !synonyms(x, answer)));
+  const related = relatedTerms(t, pool).map((tier) => tier.filter((x) => !overlaps(x, t) && !synonyms(x, answer)));
   const tiers = related.map((tier) => tier.map((x) => x.term));
   // Few terms have a match, so two wrong choices are terms that do, of the same
   // kind if possible. Otherwise the only one ever asked for would stand out.

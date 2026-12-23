@@ -4,6 +4,7 @@ import { answerable, families, ownForm } from "./choice-checks.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 import terminology from "../src/content/generators/terminology.js";
+import terminologyForms from "../src/content/generators/terminology-forms.js";
 
 const { content, rng } = globalThis.MTT;
 const { terms: TERMS, signs: SIGNS, synonyms } = content.helpers;
@@ -255,6 +256,43 @@ describe("terms - questions", () => {
       const mark = first.dynamic || first.text;
       expect(mark).toBeTruthy();
       expect(q.a11yText).toContain(mark);
+    }
+  });
+});
+
+// What a meaning says first, before any comparison: "fairly quick" for
+// "fairly quick, slower than allegro". Words for degree and manner are left out,
+// as many unrelated meanings share them.
+const COMMON_WORDS = new Set(["a", "an", "and", "as", "at", "by", "in", "of", "on", "or", "the", "to", "with", "without",
+  "very", "fairly", "rather", "moderately", "gradually", "getting", "movement", "possible", "style", "full", "back", "not", "section"]);
+const qualities = (t) => t.meaning.toLowerCase().split(/[,:]| than /)[0].split(/[^\p{L}]+/u)
+  .filter((w) => w && !COMMON_WORDS.has(w));
+// Groups that share a word but differ: an amount and a rate of change
+// ("little by little"), and opposites.
+const UNLIKE = [["little", "gradually"], ["muted", "unmuted"]];
+const grouped = (t, group) => [].concat(t.same || []).includes(group);
+const unlike = (a, b) => UNLIKE.some(([g, h]) => (grouped(a, g) && grouped(b, h)) || (grouped(a, h) && grouped(b, g)));
+
+describe("terms - closest in meaning", () => {
+  it("relates every term to those of its kind that name the same quality", () => {
+    const loose = [];
+    for (const t of TERMS.filter((x) => x.same)) {
+      for (const o of TERMS.filter((x) => x.cat === t.cat && !terminology.overlaps(x, t) && !unlike(x, t))) {
+        const shared = qualities(t).filter((w) => qualities(o).includes(w));
+        if (shared.length) loose.push(`${t.term} (${t.meaning}) / ${o.term} (${o.meaning})`);
+      }
+    }
+    expect(loose).toEqual([]);
+  });
+
+  it.each(SPEC_GRADES.slice(1))("Grade %i never marks wrong a term that is close to the one asked about", (grade) => {
+    const r = rng.create(`closest-${grade}`);
+    for (let i = 0; i < 1500; i++) {
+      const q = terminologyForms.similarTermQuestion(r, grade);
+      const t = byTerm.get(strip(q.prompt).match(/closest in meaning to (.+)\?$/)[1]);
+      expect(synonyms(byTerm.get(q.answer), t), `${t.term}: ${q.answer}`).toBe(true);
+      const close = q.choices.filter((c) => c !== q.answer && terminology.overlaps(byTerm.get(c), t));
+      expect(close, `${t.term}: ${q.answer}`).toEqual([]);
     }
   });
 });
