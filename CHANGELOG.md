@@ -6,18 +6,40 @@
   usually right (#354). Some choices were hardly ever the answer, such as a semiquaver
   rest at Grade 1, a minor key at Grade 3 or a diminished 4th at Grade 4, so you could
   rule them out without reading the music. Wrong choices are now answers that are right
-  for other pieces at your grade, and real pieces are matched with real pieces. This covers every question where the answer comes
-  from the music: keys, time signatures, note and rest values, intervals, note names,
-  dynamics, scale degrees, counts and bar numbers. The meaning of a hairpin now has just
-  two choices, as nothing else was ever right, and some other questions have three. "How does bar 5 compare with bar 1?" now
+  for other pieces at your grade, and real pieces are matched with real pieces. This
+  covers every question where the answer comes from the music: keys, time signatures,
+  note and rest values, intervals, note names, dynamics, scale degrees, counts and bar
+  numbers. The meaning of a hairpin now has just two choices, as nothing else was ever
+  right, and some other questions have three. "How does bar 5 compare with bar 1?" now
   has "different rhythms" as its answer about as often as the others, where before it
   almost never did.
 
 - True or false statements about instruments and terms are now as often false as true
-  whatever they claim (#360). "Indefinite pitch" was right about three times in four at Grade 4,
-  "treble clef" even more often at Grade 5, and "tenor clef" was never right. Among terms, some meanings, such as "sweet" at
-  Grade 4, were always right. A claim
+  whatever they claim (#360). "Indefinite pitch" was right about three times in four at
+  Grade 4, "treble clef" even more often at Grade 5, and "tenor clef" was never right.
+  Among terms, some meanings, such as "sweet" at Grade 4, were always right. A claim
   that two marked notes are an octave apart is balanced in the same way.
+
+- Echoing one line of a two- or three-part phrase, at Grades 6 to 8, now gives you a
+  proper phrase to remember (#361). You were told "it is in D major", then heard only
+  2 to 4 notes that mostly stopped somewhere else, and the line to sing could be one
+  repeated note. Phrases now have 4 to 8 notes, the top line has the 3rd that makes
+  the key major or minor, and it and the line you sing end on the key note. At Grade
+  8 the lowest line clashed with the top one in over half of phrases, and now it
+  always fits. The keys go up to three sharps or flats, as in the exam, where only C,
+  G and D were used, and practice plays each phrase twice, as the examiner does. In
+  sight-singing at these grades, the part played with you now ends on a note of the
+  key chord whenever yours does.
+
+- Leaving a question now stops everything it started (#364). After "Practise again",
+  going to another page left the number keys answering the hidden question, which
+  changed your progress and your saved place. The keys, or a connected piano, could
+  also change a question behind an open explainer, and the keys one behind an open
+  menu. A question's sound now stops when you press Next or open an explainer, and
+  an explainer's when you close it. If you answer, leave or start a different take
+  while the piano or microphone is getting ready, the first one no longer starts
+  afterwards. In the aural tests, reporting how it went yourself now ends the take,
+  which used to go on and replace your report.
 
 - Carrying on after the app has been updated no longer puts your old answers on new
   questions (#353). An unfinished mock paper, aural test or practice session is

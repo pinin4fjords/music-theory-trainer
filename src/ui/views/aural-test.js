@@ -446,15 +446,19 @@ function render(main, ctx, arg) {
         box.appendChild(host);
         const status = C.el(`<p class="muted aural-test-taken" aria-live="polite"></p>`);
         box.appendChild(status);
+        let stopMode = null;
         const self = C.el(`<details class="aural-test-self"><summary>Report how it went yourself</summary></details>`);
         self.open = !micOn();
         modes.choiceButtons(self, C, q.choices, (choice) => {
+          if (stopMode) stopMode();
+          stopMode = null;
+          takes.silence(ctx);
+          C.clear(host);
           respond(ii, auralTest.selfReported(q, choice));
           taken();
         });
         box.appendChild(self);
 
-        let stopMode = null;
         function mount() {
           if (stopMode) stopMode();
           C.clear(host);

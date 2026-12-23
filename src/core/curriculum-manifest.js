@@ -1467,7 +1467,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.clap-metre.perform.g5", "5/C", { metres: SIMPLE_CLAP }),
   listening("aural-rhythm.metre.identify.g5", "5/C", { answers: TWO_THREE_FOUR }),
 
-  listening("aural-pitch.echo-upper.perform.g6", "6/A", { maxRange: OCTAVE }),
+  listening("aural-pitch.echo-upper.perform.g6", "6/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
   listening("aural-pitch.sight-sing.perform.g6", "6/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3, metres: SIMPLE_CLAP }),
   listening("aural-harmony.cadence.identify.g6", "6/C", { answers: ["perfect cadence", "imperfect cadence"] }),
   listening("aural-features.texture.g6", "6/D"),
@@ -1481,7 +1481,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.clap-metre.perform.g6", "6/D", { metres: SIMPLE_CLAP }),
   listening("aural-rhythm.metre.identify.g6", "6/D", { answers: TWO_THREE_FOUR }),
 
-  listening("aural-pitch.echo-lower.perform.g7", "7/A", { maxRange: OCTAVE }),
+  listening("aural-pitch.echo-lower.perform.g7", "7/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
   listening("aural-pitch.sight-sing-upper.perform.g7", "7/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),
   listening("aural-harmony.cadence.identify.g7", "7/C", { answers: ["perfect cadence", "imperfect cadence", "interrupted cadence"] }),
   listening("aural-harmony.cadence-chords.g7", "7/C", { chords: ["I", "IV", "V", "V7", "VI"] }),
@@ -1497,7 +1497,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.clap-metre.perform.g7", "7/D", { metres: [...SIMPLE_CLAP, "6/8"] }),
   listening("aural-rhythm.metre-six-eight.g7", "7/D", { answers: ["two time", "three time", "four time", "6/8 time"] }),
 
-  listening("aural-pitch.echo-lowest.perform.g8", "8/A", { maxRange: OCTAVE }),
+  listening("aural-pitch.echo-lowest.perform.g8", "8/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
   listening("aural-harmony.cadence.identify.g8", "8/A", { answers: ["perfect cadence", "imperfect cadence", "interrupted cadence", "plagal cadence"] }),
   listening("aural-harmony.cadential-progression.g8", "8/A", { chords: ["Ia", "Ib", "Ic", "IIa", "IIb", "IVa", "Va", "Vb", "Vc", "V7a", "VIa"] }),
   listening("aural-pitch.sight-sing-lower.perform.g8", "8/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),

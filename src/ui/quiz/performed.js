@@ -11,10 +11,12 @@
  * Default export: the `performedMode(def)` function.
  */
 
+import takes from "./takes.js";
+
 function performedMode(def) {
   return Object.assign({
     mount: /** @this {{ render: Function }} */ function (view, q, C, ctx, reveal, lockPlayback) {
-      const stop = this.render(view, q, C, ctx, function (detected, scoreDetail, quality) {
+      const stopTake = this.render(view, q, C, ctx, function (detected, scoreDetail, quality) {
         reveal(detected === q.answer ? "correct" : "wrong", null, scoreDetail, quality);
       }, lockPlayback);
       const selfReport = C.el(`<div class="mic-self-report"></div>`);
@@ -32,6 +34,10 @@ function performedMode(def) {
         selfReport.appendChild(sb);
       });
       view.appendChild(selfReport);
+      const stop = () => {
+        stopTake();
+        view.querySelectorAll(".mic-panel").forEach((panel) => takes.closePanel(ctx, panel));
+      };
       return { stop, choiceButtons: [], idkBtn: null };
     },
     // Singing/memory tasks (micTask) are where a slower repeat is most

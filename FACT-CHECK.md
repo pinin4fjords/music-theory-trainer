@@ -237,6 +237,12 @@ natural coming down:
 [5.2.3](https://human.libretexts.org/Courses/Sierra_College/Equipping_the_Musical_Ear/05%3A_Minor_Keys/5.02%3A_Three_Forms_of_the_Minor_Scale/5.2.03%3A_Melodic_Minor).
 Generated minor lines raise them only on the way up to the tonic.
 
+**Phrases in two or three parts (#361).** For the Grade 6 to 8 memory tests the
+practical specification (2025-26, aural requirements) says the phrase is played
+twice, the line sung back is within an octave, and the key is major or minor with up
+to three sharps or flats. It gives no length. The four bars of two beats used here
+are our choice: 4 to 8 notes, where the Grade 4 and 5 melodies have 4 to 6.
+
 ---
 
 ## How to verify
