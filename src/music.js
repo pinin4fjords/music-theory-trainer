@@ -260,6 +260,10 @@ function ordinal(n) {
 }
 
 // Spoken sound, not spelling, decides: "a unison", "an 8th", "an 11th".
+function capitalise(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
 function andList(items) {
   if (items.length < 2) return items.join("");
   return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
@@ -513,7 +517,7 @@ const api = {
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount,
-  simpleNumber, ordinal, aOrAn, andList, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
+  simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
   ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName,
 };
 

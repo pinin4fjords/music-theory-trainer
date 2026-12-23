@@ -23,7 +23,6 @@ function render(labOrId, ctx) {
   root.innerHTML = `
       <header class="lab-header">
         <div>
-          <p class="lab-eyebrow">Optional music lab</p>
           <h2 id="lab-title-${lab.id}">${lab.title}</h2>
           <p class="lab-question">${lab.question}</p>
         </div>

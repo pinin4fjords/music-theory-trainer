@@ -1,9 +1,10 @@
 /* ui/views/home.js - the landing view.
  *
- * The daily-practice front door: streak + totals, recent practice days, a
- * "Practise next" list of single skills (core/practise-next.js), a start button each for theory and aural practice, prompts
- * for Mock papers and Aural tests with their latest results, and a concise
- * save-status line.
+ * The daily-practice front door: a start button each for theory
+ * and aural practice, the grade's intro, a "Practise next" list of single skills
+ * (core/practise-next.js), recent practice days, prompts for Mock papers and
+ * Aural tests with their latest results, a concise save-status line, and where
+ * the music comes from.
  *
  * Default export: the module's API object.
  */
@@ -75,7 +76,7 @@ function render(main, ctx) {
       <div class="view home-view">
         <header class="page-heading"><h1 tabindex="-1">Today’s practice</h1></header>
         <section class="card start-card" aria-labelledby="start-heading">
-          <h2 id="start-heading">${sessionLength} ${done ? "more " : ""}questions, about ${sessionMinutes} min</h2>
+          <h2 id="start-heading">${done ? `Done for today. ${sessionLength} more?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
           <div class="practice-options">
             <div class="practice-start" data-practice="written">
               <p class="muted">${grade > 1 ? `Grades 1 to ${grade}` : "Grade 1"}, new and weaker skills first.</p>
@@ -88,15 +89,11 @@ function render(main, ctx) {
         <div id="resume-area"></div>
         <div id="intro-area"></div>
         <section class="home-section" id="practise-next" aria-labelledby="practise-next-heading">
-          <div class="section-heading">
-            <h2 id="practise-next-heading" tabindex="-1">Practise next</h2>
-          </div>
+          <h2 id="practise-next-heading" tabindex="-1">Practise next</h2>
         </section>
         ${warn}
         <section class="home-section" aria-labelledby="home-next-heading">
-          <div class="section-heading">
-            <h2 id="home-next-heading">Test yourself</h2>
-          </div>
+          <h2 id="home-next-heading">Test yourself</h2>
           <div id="home-cards" class="home-links"></div>
         </section>
         <section class="home-data-status" aria-label="Progress save status">
@@ -165,7 +162,7 @@ function render(main, ctx) {
       const { status, label } = ctx.analytics.objectiveStatus(store.srsMap(), skill, ctx.now());
       const item = C.el(`<li><button type="button" class="next-item">
           <span class="next-title">${skill.title}</span>
-          <span class="next-meta"><span class="pill outline">${skill.subject}</span> ${C.gradeLabel(skill.grade)}</span>
+          <span class="next-meta"><span class="pill outline">${skill.subject}</span>${skill.title.includes(C.gradeLabel(skill.grade)) ? "" : ` ${C.gradeLabel(skill.grade)}`}</span>
           <span class="pill curriculum-progress status-${status}">${label}</span>
         </button></li>`);
       item.firstChild.addEventListener("click", () => ctx.router.navigate("quiz", { single: skill.unit }));

@@ -663,10 +663,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
   padding-bottom: 18px; border-bottom: 1px solid var(--line);
 }
-.lab-eyebrow {
-  margin: 0 0 5px; color: var(--accent); font-size: .72rem; font-weight: 700;
-  letter-spacing: .09em; text-transform: uppercase;
-}
 .lab-question { margin: 7px 0 0; color: var(--ink-soft); }
 .lab-mark {
   display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px;
@@ -1221,12 +1217,13 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .miss-answers b { color: var(--ink); }
 
 /* --- Reference ---------------------------------------------------------- */
-.ref-search {
-  width: 100%; font: inherit; font-size: 1rem; color: var(--ink);
+.ref-search, .curriculum-search {
+  font: 400 1rem var(--font-body); color: var(--ink);
   background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  padding: 12px 14px; margin: 6px 0 18px;
 }
-.ref-search:focus-visible { border-color: var(--accent); }
+.ref-search { width: 100%; padding: 12px 14px; margin: 6px 0 18px; }
+.curriculum-search { width: min(360px, 100%); min-height: 44px; padding: 10px 12px; }
+.ref-search:focus-visible, .curriculum-search:focus-visible { border-color: var(--accent); }
 
 /* Menu + content layout. */
 .ref-layout { display: grid; grid-template-columns: 210px 1fr; gap: 22px; align-items: start; }
@@ -1561,11 +1558,12 @@ nav.tabs > button {
 
 .home-view > .why-box, .home-view > .start-card, .home-view > .day-grid-card, .home-view > #resume-area:not(:empty), .home-view > #intro-area:not(:empty) { margin-bottom: 24px; }
 .home-section { padding: 34px 0 12px; border-top: 1px solid var(--line); }
-.section-heading, .learn-grade-heading {
+.learn-grade-heading {
   display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 18px;
 }
-.section-heading h2, .learn-grade-heading h2 { font-family: var(--font-display); font-size: 2rem; letter-spacing: -.03em; }
-.section-heading > p, .learn-grade-heading > p { margin: 0; color: var(--ink-soft); font-size: .84rem; }
+.home-section > h2 { margin-bottom: 18px; }
+.home-section > h2, .learn-grade-heading h2 { font-family: var(--font-display); font-size: 2rem; letter-spacing: -.03em; }
+.learn-grade-heading > p { margin: 0; color: var(--ink-soft); font-size: .84rem; }
 .next-list { list-style: none; margin: 0 0 12px; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .next-list li + li { border-top: 1px solid var(--line); }
 .next-item {
@@ -1624,14 +1622,13 @@ nav.tabs > button {
 .data-status-pulse { position: relative; z-index: 1; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: #6ee7b7; box-shadow: 0 0 0 5px rgba(110, 231, 183, .15); }
 .data-status-card[data-tone="warning"] .data-status-pulse { background: #fca5a5; box-shadow: 0 0 0 5px rgba(252, 165, 165, .14); }
 .data-status-card > div { position: relative; z-index: 1; }
-
-.data-status-card h2 { margin-top: 3px; color: var(--btn-fg); font-family: var(--font-display); font-size: 1.65rem; }
+.data-status-card h2 { color: var(--btn-fg); font-family: var(--font-display); font-size: 1.65rem; }
 .data-status-card #data-status-detail { max-width: 620px; margin: 7px 0 0; color: color-mix(in srgb, var(--btn-fg) 74%, transparent); font-size: .9rem; }
 
 .data-method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .data-method.card { display: flex; flex-direction: column; min-height: 310px; margin: 0; }
 .data-method-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.data-method-head h2, .manual-data-card h2 { margin-top: 4px; font-family: var(--font-display); font-size: 1.55rem; }
+.data-method-head h2, .manual-data-card h2 { font-family: var(--font-display); font-size: 1.55rem; }
 .data-badge { padding: 3px 7px; flex: none; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 5px; font-size: .64rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
 .data-method > p, .manual-data-card p { margin: 13px 0 0; color: var(--ink-soft); font-size: .9rem; }
 .data-method-action { margin-top: auto; padding-top: 18px; }
@@ -1686,7 +1683,7 @@ nav.tabs > button {
 .page-heading > p:last-child { margin: 16px 0 0; color: var(--ink-soft); }
 .grade-rail {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 0;
-  margin-bottom: 34px; overflow: hidden;
+  margin-bottom: 17px; overflow: hidden;
   background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
 }
 .grade-rail-button {
@@ -1702,18 +1699,13 @@ nav.tabs > button {
 .grade-rail-button.on { background: var(--accent-soft); color: var(--accent); }
 .grade-rail-button.on::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 .learn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-.curriculum-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 42px; }
 .grade-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; }
 .grade-intro h2, .grade-intro p { margin: 0; }
 .grade-intro .button-row { grid-area: 1 / 2 / span 2; margin: 0; }
 .curriculum-results > .grade-intro { margin: 0 0 18px; }
 .curriculum-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
-.curriculum-search {
-  width: min(360px, 100%); min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
-  color: var(--ink); background: var(--paper); font: 400 1rem var(--font-body);
-}
-.curriculum-strands { display: flex; flex-wrap: wrap; gap: 7px; margin: -17px 0 10px; }
+.curriculum-strands { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 10px; }
 .curriculum-strand-button {
   min-height: 44px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
   color: var(--ink-soft); background: var(--paper); font: 600 .875rem var(--font-body); cursor: pointer;
@@ -1735,7 +1727,6 @@ nav.tabs > button {
 .curriculum-topic-card .topic-head h3 { flex: 1 1 6.5rem; min-width: 0; margin: 4px 0; font-size: 1rem; }
 .curriculum-topic-card .why { margin-top: 10px; line-height: 1.5; }
 .curriculum-card-grade, .curriculum-card-skill { margin: 8px 0 0; font-size: .875rem; }
-.curriculum-card-grade { color: var(--ink-soft); }
 .curriculum-progress { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }
 .curriculum-progress.status-due { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); background: var(--accent-soft); }
 .curriculum-progress.status-needs-work { border-color: color-mix(in srgb, var(--bad) 32%, var(--line)); color: var(--bad); background: var(--bad-soft); }
@@ -1787,7 +1778,8 @@ nav.tabs > button {
   main { padding-top: 22px; }
   .onboarding-copy h1 { font-size: clamp(2.75rem, 14vw, 4rem); }
   .start-card { padding: 23px 20px; }
-  .section-heading, .learn-grade-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .start-card h2 { font-size: 1.4rem; }
+  .learn-grade-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
   .home-links, .learn-grid, .exams-grid { grid-template-columns: 1fr; }
   .home-link.card { min-height: 76px; }
   .home-data-status { grid-template-columns: auto minmax(0, 1fr); }
@@ -1807,15 +1799,14 @@ nav.tabs > button {
 
   .page-heading { padding: 4px 0 22px; }
   .grade-rail {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 58px; overflow-x: auto; margin: 0 -4px 26px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 58px; overflow-x: auto; margin: 0 -4px 13px;
     scroll-snap-type: x proximity;
   }
   .grade-rail-button { min-height: 60px; scroll-snap-align: start; }
-  .curriculum-dashboard { gap: 32px; }
   .curriculum-search { width: 100%; }
   .grade-intro { grid-template-columns: minmax(0, 1fr); }
   .grade-intro .button-row { grid-area: auto; margin-top: 10px; }
-  .curriculum-strands { flex-wrap: nowrap; overflow-x: auto; margin: -13px -4px 6px; padding: 4px; }
+  .curriculum-strands { flex-wrap: nowrap; overflow-x: auto; margin: 0 -4px 6px; padding: 4px; }
   .curriculum-strand-button { flex: 0 0 auto; }
 }
 

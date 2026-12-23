@@ -40,7 +40,6 @@ function render(main, ctx, arg) {
       <div class="view learn-view">
         <header class="page-heading">
           <h1 tabindex="-1">Theory lessons</h1>
-          <p>The written theory of each grade.</p>
         </header>
       </div>`);
   main.appendChild(view);
@@ -52,7 +51,7 @@ function render(main, ctx, arg) {
     currentGrade: grade,
     srsMap: ctx.store.srsMap(),
     now: ctx.now ? ctx.now() : Date.now(),
-    intro: (shown) => gradeIntro.card(ctx, shown),
+    intro: (shown) => gradeIntro.card(ctx, shown, { heading: `<h3 class="card-title" id="grade-intro-heading">What's new</h3>` }),
     onLesson: (topic) => ctx.router.navigate("learn", topic.id),
     onPractice: (topic, grade) => ctx.router.navigate("quiz", { single: Object.assign({}, topic, { grade }) }),
     onLab: (topic, grade, trigger) => openLab(ctx, topic, trigger),

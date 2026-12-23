@@ -1,14 +1,14 @@
 /* ui/curriculum-dashboard.js - the topic browser on both sides of Learn. */
 import analyticsApi from "../core/analytics.js";
 import strandsApi from "../core/strands.js";
+import music from "../music.js";
 import components from "./components.js";
 import icons from "./icons.js";
 import visuals from "./progress-visuals.js";
 
 // Aural titles carry an "Aural:" prefix that the Aural page's own heading makes redundant.
 function shortTitle(topic) {
-  const title = topic.title.replace(/^Aural:\s*/i, "");
-  return title.charAt(0).toUpperCase() + title.slice(1);
+  return music.capitalise(topic.title.replace(/^Aural:\s*/i, ""));
 }
 
 // The whole reason is in the lesson.
@@ -59,14 +59,12 @@ function render(root, options) {
   let query = "";
 
   const dashboard = C.el(`
-      <div class="curriculum-dashboard">
-        <section class="curriculum-browser" aria-label="Topics">
-          <input class="curriculum-search" type="search" autocomplete="off">
-          <div class="grade-rail" role="group"></div>
-          <div class="curriculum-strands" role="group" aria-label="Filter by strand"></div>
-          <div class="curriculum-results" aria-live="polite"></div>
-        </section>
-      </div>`);
+      <section class="curriculum-browser" aria-label="Topics">
+        <input class="curriculum-search" type="search" autocomplete="off">
+        <div class="grade-rail" role="group"></div>
+        <div class="curriculum-strands" role="group" aria-label="Filter by strand"></div>
+        <div class="curriculum-results" aria-live="polite"></div>
+      </section>`);
   root.appendChild(dashboard);
 
   const search = dashboard.querySelector(".curriculum-search");
@@ -120,7 +118,7 @@ function render(root, options) {
     const card = C.el(
       `<article class="card topic curriculum-topic-card" data-curriculum-topic="${topic.id}">`
       + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3>${progress}</div>`
-      + (query ? `<p class="curriculum-card-grade">${components.gradeLabel(entry.grade)}</p>` : "")
+      + (query ? `<p class="muted curriculum-card-grade">${components.gradeLabel(entry.grade)}</p>` : "")
       + `<div class="why">${firstSentence(topic.why || "")}</div>`
       + (skill ? `<p class="curriculum-card-skill">${skill}</p>` : "")
       + `<div class="curriculum-card-actions" role="group" aria-label="Study ${shortTitle(topic)}"></div>`

@@ -125,7 +125,7 @@ const grades = [
       },
       {
         id: "g1-keys", title: "C, G, D & F major",
-        why: "C major uses only the white keys. Start the same tone-tone-semitone pattern on any other note and some notes must be raised or lowered to fit it: from G you need F♯, from F you need B♭. G and F lie a 5th either side of C, and each needs just one accidental, which is where the circle of fifths begins.",
+        why: "C major uses only the white keys; start the same pattern of tones and semitones on any other note and some notes must be raised or lowered to fit it. From G you need F♯, from F you need B♭. G and F lie a 5th either side of C, and each needs just one accidental, which is where the circle of fifths begins.",
         history: "The flat, natural and sharp signs all began as the letter b. Medieval singers wrote a round b for the 'soft' B (our B♭) and a square b for the 'hard' B (our B♮). The round b became ♭; the square b became both ♮ and ♯.",
         what: "<p>C major has no sharps or flats; G, D and F major each need the signature shown below. Each note of a scale is numbered as a <b>degree</b>, counting the tonic as 1, and an interval up from the tonic takes the same number.</p>",
         questions: QM([
@@ -203,7 +203,7 @@ const grades = [
       },
       {
         id: "g2-time", title: "Minim-beat & quaver-beat metres, and triplets",
-        why: "The beat isn't always a crotchet. A minim can be the beat (2/2, 3/2, 4/2) or a quaver can (3/8) - the bottom number tells you which. And a triplet lets three notes share the space of two, borrowing a moment of the compound feel inside simple time.",
+        why: "The beat isn't always a crotchet: the bottom number tells you when it is a minim (2/2, 3/2, 4/2) or a quaver (3/8). And a triplet lets three notes share the space of two, borrowing a moment of the compound feel inside simple time.",
         what: "<p>The <b>bottom</b> number still names the beat by how many fill a semibreve: 2 = minim, 4 = crotchet, 8 = quaver. So <b>3/2</b> is three minim beats, and <b>3/8</b> three quaver beats. A <b>triplet</b> fits three equal notes into the time of two, marked with a small <b>3</b>.</p>",
         questions: QM([
           Q("rhythm.time-signature.simple.g2", "Interpret Grade 2 time signatures", "rhythm", "calculate", 2, (rng) => simpleTimeQuestion(rng, 2)),
@@ -555,7 +555,7 @@ const grades = [
       },
       {
         id: "g5-irregular", title: "Irregular metres & divisions",
-        why: "Not every bar splits evenly. A top number of 5 or 7 won't divide into neat 2s or 3s, so the beats fall into unequal groups - the off-kilter drive of a Balkan dance or 'Take Five'. And not every beat splits evenly either: note values only ever halve, so five or seven notes to a beat need a number written over them.",
+        why: "Not every bar splits evenly: a top number of 5 or 7 won't divide into neat 2s or 3s, so the beats fall into unequal groups - the off-kilter drive of a Balkan dance or 'Take Five'. And not every beat splits evenly either: note values only ever halve, so five or seven notes to a beat need a number written over them.",
         history: "These metres have long histories in Balkan, Turkish and other performance traditions. They became prominent in twentieth-century Western concert music through composers including Bartók and Stravinsky, but that reception history is not their origin.",
         what: "<p><b>Unequal</b> (often called irregular, asymmetric or additive) metres such as <b>5/4, 7/8 and 5/8</b> combine longer and shorter beats or pulse groups - 5/8 may be 3+2 or 2+3, while 7/8 may be 2+2+3 or another ordering. Beaming, accents and performance tell you which grouping applies.</p><p>A beat can also be split irregularly. A <b>quintuplet</b> or <b>sextuplet</b> fits 5 or 6 equal notes into the time of <b>4</b> of the same value, marked with the number over the group: five semiquavers in the time of a crotchet, say.</p>",
         questions: QM([
