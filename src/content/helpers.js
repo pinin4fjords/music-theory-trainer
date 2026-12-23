@@ -104,11 +104,11 @@ function crossed(rng, version, n = 4) {
   return [version(false, false), ...rng.shuffle([version(true, false), version(false, true), version(true, true)]).slice(0, n - 1)];
 }
 
-// The right answer, then n - 1 wrong ones, made from two changes given as
+// The right answer, then three wrong ones, made from two changes given as
 // values: build(changes) makes a version from the list of changes in it, empty
 // for the answer.
-function crossedChanges(rng, a, b, build, n) {
-  return crossed(rng, (first, second) => build([...(first ? [a] : []), ...(second ? [b] : [])]), n);
+function crossedChanges(rng, a, b, build) {
+  return crossed(rng, (first, second) => build([...(first ? [a] : []), ...(second ? [b] : [])]));
 }
 
 // Four choices for an answer with two parts, such as an interval's quality and

@@ -1044,9 +1044,9 @@ function worthFact(rng, ext) {
   });
 }
 
-function partOf(rng, ext) {
-  return ext.lh && rng.bool() ? Object.assign({ name: "left-hand part" }, ext.lh) : Object.assign({ name: ext.line }, ext);
-}
+// Each hand's part, or the one line of a melody, with its name.
+const partsOf = (ext) => [{ name: ext.line, ...ext }, ...(ext.lh ? [{ name: "left-hand part", ...ext.lh }] : [])];
+const partOf = (rng, ext) => partsOf(ext)[ext.lh && rng.bool() ? 1 : 0];
 
 // How often a note, or a degree of the scale, occurs in one line. A tied
 // pair would count once or twice depending on the reader, so a name that is
@@ -1176,51 +1176,47 @@ function handFact(rng, ext) {
 
 const rangeOf = (name) => SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpelled(n, octave));
 
-const OCTAVE_MOVES = [
-  { by: 0, where: "at the same pitch", when: "" },
-  { by: 1, where: "an octave higher", when: "an octave higher, " },
-  { by: -1, where: "an octave lower", when: "an octave lower, " },
-];
+const OCTAVE_MOVES = [{ by: 0, where: "at the same pitch" }, { by: 1, where: "an octave higher" }, { by: -1, where: "an octave lower" }];
 
-// Which bar of one hand an instrument could play, or which it could not, at the
-// same pitch or an octave away. A bar counts as out of range only when it runs
-// more than a whole tone past the instrument's usual range, so no choice rests on
-// a disputed edge. The choices are bars because the hand alone settles which
-// instruments suit it: low ones nearly always fit a left hand and never a right.
+// How many of four bars of one hand an instrument could play, at the same pitch or
+// an octave away. It asks for a number because the hand alone settles which
+// instruments suit it, and which end of a range its bars run past, so neither an
+// instrument nor a bar could be picked out without knowing the range. At least one
+// bar fits and one does not. No bar rests on a disputed edge: one that does not fit
+// runs more than a whole tone past the instrument's usual range.
 function rangeFact(rng, ext) {
   if (!ext.lh) return null;
-  const barsOf = (part, by) => barNumbers(ext).flatMap((bar) => {
-    const notes = M.byPitch(notesIn(part, bar).flatMap((i) => headsOf(part.events[i])));
-    return notes.length ? [{ bar, ends: [notes[0], notes[notes.length - 1]].map((n) => M.spelled(n.letter, n.accidental, n.octave + by)) }] : [];
-  });
-  const pool = [[ext.line, ext], ["left-hand part", ext.lh]].flatMap(([line, part]) => OCTAVE_MOVES.flatMap((move) => {
-    const bars = barsOf(part, move.by).map((b) => ({ ...b, sounds: b.ends.map(M.spelledToMidi) }));
+  const pool = partsOf(ext).flatMap((part) => OCTAVE_MOVES.flatMap((move) => {
+    const bars = barNumbers(ext).map((bar) => {
+      const notes = M.byPitch(notesIn(part, bar).flatMap((i) => headsOf(part.events[i]))).map((n) => M.spelled(n.letter, n.accidental, n.octave + move.by));
+      const ends = notes.length ? [notes[0], notes[notes.length - 1]] : [];
+      return { bar, ends, sounds: ends.map(M.spelledToMidi) };
+    });
     return Object.keys(SOUNDING_RANGES).flatMap((name) => {
       const [floor, ceiling] = rangeOf(name).map(M.spelledToMidi);
-      const fits = bars.filter(({ sounds: [low, high] }) => floor <= low && high <= ceiling);
-      const outside = bars.filter(({ sounds: [low, high] }) => low < floor - 2 || high > ceiling + 2);
-      return [[true, fits, outside], [false, outside, fits]].filter(([, , wrong]) => wrong.length >= 3)
-        .flatMap(([able, right, wrong]) => right.map((answer) => ({ line, move, name, able, answer, wrong })));
+      const fits = ({ sounds: [low, high] }) => floor <= low && high <= ceiling;
+      const fails = ({ sounds: [low, high] }) => low < floor - 2 || high > ceiling + 2;
+      return range(0, bars.length - HALF).map((from) => bars.slice(from, from + HALF))
+        .filter((four) => four.every((b) => fits(b) || fails(b)))
+        .map((four) => ({ line: part.name, move, name, four, able: four.filter(fits) }));
     });
-  }));
+  })).filter(({ able }) => able.length > 0 && able.length < HALF);
   if (!pool.length) return null;
-  const { line, move, name, able, answer, wrong } = pickByAnswer(rng, pool, (x) => x.answer.bar);
+  const { line, move, name, four, able } = pickByAnswer(rng, pool, (x) => x.able.length);
   const [lo, hi] = rangeOf(name).map(M.spelledNoteName);
-  const label = ({ bar }) => `bar ${bar}`;
   const spans = ({ bar, ends }) => {
     const [low, high] = ends.map(M.spelledNoteName);
     return low === high ? `bar ${bar} has only ${low}` : `bar ${bar} runs from ${low} to ${high}`;
   };
-  const others = rng.shuffle(wrong).slice(0, 3);
-  const instrument = `${aOrAn(name)} ${name}`;
+  const said = (list) => M.andList(list.map(spans));
   return {
     topic: "instrument",
     about: [name],
-    ask: `Which of these bars of the ${line} ${able ? `could ${instrument} play` : `is out of range for ${instrument} playing`} ${move.where}?`,
-    answer: label(answer),
-    choices: rng.shuffle([answer, ...others].map(label)),
-    why: `The ${name} plays from ${lo} to about ${hi} (middle C is C4). ${cap(move.when + spans(answer))}, so <b>${label(answer)}</b> ${able ? "fits" : "does not fit"}. `
-      + `The others ${able ? "do not" : "do"}: ${M.andList(others.sort((a, b) => a.bar - b.bar).map(spans))}.`,
+    ask: `How many of bars ${four[0].bar}-${four[HALF - 1].bar} of the ${line} could ${aOrAn(name)} ${name} play ${move.where}?`,
+    answer: String(able.length),
+    choices: range(1, HALF - 1).map(String),
+    why: `The ${name} plays from ${lo} to about ${hi} (middle C is C4). ${move.by ? `Moved ${move.where}, ` : "Of these bars, "}${said(able)}, which it can play: <b>${able.length}</b>. `
+      + `It cannot play the rest: ${said(four.filter((b) => !able.includes(b)))}.`,
   };
 }
 
@@ -1475,7 +1471,6 @@ const SCALINGS = [
   { word: "halved", table: HALVED, beatDen: (d) => d * 2 },
 ];
 
-const withValue = (e, v) => Object.assign({}, e, { duration: v.duration, dots: v.dots });
 const valueChange = (from, to) => `${aOrAn(RM.valueName(from))} ${RM.valueName(from)} becomes ${aOrAn(RM.valueName(to))} ${RM.valueName(to)}`;
 
 // The rhythm at twice or half its note values, beside the other scaling or the
@@ -1508,19 +1503,14 @@ function scaledRhythmFact(rng, ext) {
     clef: ext.clef,
     beams: bar === evs ? barBeams(ext, b) : RM.beamsIn(bar, `${m.num}/${by ? by.beatDen(m.den) : m.den}`),
   });
-  const swapAt = (bar, k) => {
-    const swapped = bar.slice();
-    swapped[k] = withValue(bar[k], bar[k + 1]);
-    swapped[k + 1] = withValue(bar[k + 1], bar[k]);
-    return swapped;
-  };
   const whole = wrongScale && rng.bool() ? wrongScale : asWritten;
-  const swaps = range(0, evs.length - 2).filter((k) => RM.valueName(answer[k]) !== RM.valueName(answer[k + 1])
-    && [answer, whole.bar].every((bar) => swapAt(bar, k).every(inScope)));
-  const k = swaps.length ? pick(rng, swaps) : null;
+  const metreOf = ({ by }) => `${m.num}/${by ? by.beatDen(m.den) : m.den}`;
+  const [forRight, forWhole] = [right, whole].map((v) => RM.evenSwaps(v.bar, metreOf(v)).filter((swap) => RM.swapValues(v.bar, swap).every(inScope)));
+  const swaps = forRight.filter((swap) => forWhole.some((other) => String(other) === String(swap)));
+  const swap = swaps.length ? pick(rng, swaps) : null;
   // A bar of equal values has none to swap, so only the scalings are offered.
-  const options = (k === null ? [right, asWritten, wrongScale].filter(Boolean)
-    : crossed(rng, (first, second) => { const { bar, by } = first ? whole : right; return { bar: second ? swapAt(bar, k) : bar, by }; })).map(option);
+  const options = (!swap ? [right, asWritten, wrongScale].filter(Boolean)
+    : crossed(rng, (first, second) => { const { bar, by } = first ? whole : right; return { bar: second ? RM.swapValues(bar, swap) : bar, by }; })).map(option);
   const changes = [...new Map(evs.map((e, k) => [RM.valueName(e), valueChange(e, answer[k])])).values()];
   return notatedFact(rng, ext, {
     topic: "scaled-rhythm",

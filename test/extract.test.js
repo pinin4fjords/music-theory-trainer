@@ -286,26 +286,28 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     }));
   });
 
-  it("ask for the one bar in or out of an instrument's range, the rest clearly the other way", () => {
-    const asked = new Set();
+  it("count the bars an instrument could play, the rest being well out of its range", () => {
+    let asked = 0;
     all.forEach(({ q, staves, parts }) => parts("instrument").forEach((p) => {
       if (q.meta.kind !== "piano") return;
-      const [, hand, name, where] = /bars of the (right|left)-hand part (?:could|is out of range for) an? (.+?) play(?:ing)? (at the same pitch|an octave higher|an octave lower)\?$/.exec(p.prompt);
+      asked++;
+      const [, from, to, hand, name, where] = /^How many of bars (\d)-(\d) of the (right|left)-hand part could an? (.+?) play (at the same pitch|an octave higher|an octave lower)\?$/.exec(p.prompt);
       const move = { "an octave higher": 12, "an octave lower": -12 }[where] || 0;
-      const able = p.prompt.includes("could");
-      asked.add(able);
       const s = staves[hand === "left" ? 1 : 0];
       const [a, b] = instruments.SOUNDING_RANGES[name].map(([n, o]) => midi(M.parseSpelled(n, o)));
-      expect(p.choices).toHaveLength(4);
-      p.choices.forEach((c) => {
-        const notes = sounding(s, bars(s)[/^bar (\d)$/.exec(c)[1] - 1]).flatMap((i) => heads(s.notes[i]).map((n) => midi(n) + move));
+      const four = bars(s).slice(from - 1, to);
+      expect(four).toHaveLength(4);
+      const able = four.filter((bar) => {
+        const notes = sounding(s, bar).flatMap((i) => heads(s.notes[i]).map((n) => midi(n) + move));
         const [lo, hi] = [Math.min(...notes), Math.max(...notes)];
         const fits = a <= lo && hi <= b;
-        expect(fits || lo < a - 2 || hi > b + 2, `${p.prompt} [${c}]`).toBe(true);
-        expect(fits === able, `${p.prompt} [${c}]`).toBe(c === p.answer);
+        expect(fits || lo < a - 2 || hi > b + 2, p.prompt).toBe(true);
+        return fits;
       });
+      expect(p.choices.slice().sort()).toEqual(["1", "2", "3"]);
+      expect(p.answer, p.prompt).toBe(String(able.length));
     }));
-    expect(asked.size).toBe(grade === 5 ? 2 : 0);
+    expect(asked > 0).toBe(grade === 5);
   });
 
   it("end the first phrase in bar 4, short of the key note", () => {

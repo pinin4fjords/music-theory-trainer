@@ -109,8 +109,8 @@ Claims removed because no source supported them:
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract
-question on which bar an instrument could, or could not, play at the same pitch
-or an octave away. A bar counts as out of range only when it runs more than a
+question on how many bars an instrument could play, at the same pitch or an
+octave away. A bar counts as out of range only when it runs more than a
 whole tone past the instrument's limit, so a source's slightly wider or narrower
 edge never flips an answer.
 

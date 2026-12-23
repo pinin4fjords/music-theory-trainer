@@ -49,64 +49,58 @@ function barTimeSignatureQuestion(rng, grade) {
     : `A bar of <b>${c}</b> has ${beatWords(c)}. Add up the notes and rests.`));
 }
 
-// What can be counted in a bar without working out its beats: notes left on
-// their own that could be beamed, notes joined to the next, and beams.
-function beamCounts(events, joins) {
-  const loose = indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
-  return [loose, joins.size, RM.beamsFromJoins(joins).length];
-}
-
-// The joins with those at `places` made if absent and broken if present.
-const toggled = (joins, places) => new Set([...joins].filter((i) => !places.includes(i)).concat(places.filter((i) => !joins.has(i))));
-const apart = (a, b) => [...a].filter((i) => !b.has(i)).length + [...b].filter((i) => !a.has(i)).length;
-
 // Every set of one to `most` of `places`.
 function placeSets(places, most) {
   if (!most) return [];
   return places.flatMap((at, k) => [[at], ...placeSets(places.slice(k + 1), most - 1).map((rest) => [at, ...rest])]);
 }
 
-// `flat` as beamed, then two wrong ways to beam it, each with what is wrong;
-// empty if no two hide it. The right bar has each of its counts in common with a
-// wrong one and is not the bar most like both. Correct beaming joins every note it
-// can, so in half the sets neither wrong bar leaves more notes on their own.
-// The irregular metres have too few rhythms to match joins too.
+// The items in just one of two lists.
+const inOne = (a, b) => [...a.filter((x) => !b.includes(x)), ...b.filter((x) => !a.includes(x))];
+
+// Writers differ on joining quavers over the beats of 3/4, or over the groups of
+// an irregular metre, so a bar with no other fault is not offered as wrong. Notes
+// left unbeamed are marked but, as they give the answer, not hinted at.
+const isDisputed = (sig, events, { marks, hintMarks }) => (sig === "3/4" || isIrregular(sig))
+  && Object.keys(marks.boundaries).length === Object.keys(hintMarks.boundaries).length
+  && events.every((e) => !RM.beamable(e) || e.duration === "8");
+
 const MOST_MOVED = 3;
+
+// `flat` as beamed, then two wrong ways to beam it, each with what is wrong; empty
+// if no two hide it. One has the same counts as the right bar, and the right bar is
+// not the one most like both. Correct beaming joins every note it can, so in half
+// the sets the other leaves no more notes on their own.
 function beamings(rng, sig, flat) {
   const { events } = flat;
-  const right = RM.joinSet(flat.beams);
-  const counts = beamCounts(events, right);
-  const matched = isIrregular(sig) ? [0, 2] : [0, 1, 2];
+  const right = [...RM.joinSet(flat.beams)];
+  const counts = RM.beamCounts(events, flat.beams);
   const places = indicesWhere(events, (e, i) => RM.beamable(e) && events[i + 1] && RM.beamable(events[i + 1]));
-  const wrong = rng.shuffle(placeSets(places, MOST_MOVED)).flatMap((at) => {
-    const joins = toggled(right, at);
-    const beams = RM.beamsFromJoins(joins);
+  const wrong = rng.shuffle(placeSets(places, MOST_MOVED)).flatMap((moved) => {
+    const beams = RM.beamsFromJoins(inOne(right, moved));
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
-    return verdict.correct ? [] : [{ joins, counts: beamCounts(events, joins), moved: at.length, spec: staffOf(sig, flat, { beams }), note: verdict.message }];
+    return verdict.correct || isDisputed(sig, events, verdict) ? [] : [{ moved, beams, counts: RM.beamCounts(events, beams), note: verdict.message }];
   });
-  const hides = (a, b) => matched.every((k) => [a, b].some((w) => w.counts[k] === counts[k]))
-    && apart(a.joins, b.joins) <= Math.max(a.moved, b.moved);
-  const pairIn = (list) => {
-    for (const [k, a] of list.entries()) {
-      const b = list.slice(0, k).find((other) => hides(a, other));
-      if (b) return [a, b];
-    }
-    return null;
-  };
-  const pair = (rng.bool() && pairIn(wrong.filter((w) => w.counts[0] <= counts[0]))) || pairIn(wrong);
-  return pair ? [{ spec: staffOf(sig, flat) }, ...pair] : [];
+  const twins = wrong.filter((w) => RM.sameBeamCounts(w.counts, counts));
+  const partners = rng.bool() ? wrong.filter((w) => w.counts.loose <= counts.loose) : wrong;
+  for (const twin of twins) {
+    const other = partners.find((w) => w !== twin && inOne(twin.moved, w.moved).length <= Math.max(twin.moved.length, w.moved.length));
+    if (other) return [{ spec: staffOf(sig, flat) }, ...[twin, other].map(({ beams, note }) => ({ spec: staffOf(sig, flat, { beams }), note }))];
+  }
+  return [];
 }
 
 function groupingQuestion(rng, grade) {
-  const sig = pickInScope(rng, grade, "timeSignatures", (s) => SETTLED_BEAMING.includes(s));
-  let flat, options;
+  let sig, flat, options;
   do {
+    sig = pickInScope(rng, grade, "timeSignatures", (s) => SETTLED_BEAMING.includes(s));
     flat = composed(rng, sig, { longChance: 0.1 });
     options = flat.beams.length ? beamings(rng, sig, flat) : [];
   } while (!options.length);
   return staveChoices(rng, {
     prompt: `Which bar of <b>${sig}</b> has its notes grouped correctly?`,
-    explanation: `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.`
+    explanation: (isIrregular(sig) ? `A bar of ${sig} divides into groups of two and three quavers. Notes in the same group are beamed together, and the beams let you see where each group starts.`
+      : `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.`)
       + staffBlock(staffOf(sig, flat)),
     audio: rhythmAudio(flat),
     meta: { sig },
@@ -221,7 +215,6 @@ const scaledValue = (ev, factor) => { const v = RM.valueOfTicks(ticksOf(ev) * fa
 // stay readable with.
 const REWRITE_CROTCHETS = 6;
 const REWRITE_NOTES = 9;
-const REWRITE_TRIES = 100;
 
 // A bar rewritten in notes of half or twice the value.
 function valueRewriteQuestion(rng, grade) {
@@ -229,35 +222,30 @@ function valueRewriteQuestion(rng, grade) {
   const allowed = new Set([...scope.noteValues, ...scope.rests]);
   const usable = (ev) => ev && allowed.has(RM.valueName(ev));
   const pairs = [0.5, 2].flatMap((factor) => scope.timeSignatures
-    .filter((s) => barTicks(s) <= REWRITE_CROTCHETS * RM.TICKS_PER_CROTCHET && scope.timeSignatures.includes(scaledSig(s, factor)))
+    .filter((s) => barTicks(s) <= REWRITE_CROTCHETS * RM.TICKS_PER_CROTCHET && scope.timeSignatures.includes(scaledSig(s, factor)) && !isIrregular(scaledSig(s, factor)))
     .map((sig) => ({ sig, factor })));
   const { sig, factor } = pick(rng, pairs);
   const target = scaledSig(sig, factor);
-  // The events keep their pitches and rests when the values at i and i + 1 change places.
-  const swapAt = (evs, i) => swapNext(evs.map(({ duration, dots }) => ({ duration, dots })), i).map((v, k) => ({ ...evs[k], ...v }));
   const oldMetre = [{ change: (bar) => ({ ...bar, ts: sig }), note: "The notes have changed value, so ask whether this time signature still fits them." }];
-  const swapping = (i) => [{ change: (bar) => ({ ...bar, evs: swapAt(bar.evs, i) }), note: `Check the order of the values at places ${i + 1} and ${i + 2} against the original.` }];
-  const rebarred = ({ evs, ts }) => staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, ts) });
-  // A swap can break up a beam and mark the bar as altered, so all four should
-  // have the same counts: how many different ones they have.
-  const variety = (options) => new Set(options.map(({ spec }) => beamCounts(spec.notes, RM.joinSet(spec.beams)).join())).size;
+  const swapping = (swap) => [{ change: (bar) => ({ ...bar, evs: RM.swapValues(bar.evs, swap) }), note: `Check the order of the values at places ${swap[0] + 1} to ${swap[2]} against the original.` }];
+  // The new values set the beams of every choice, so that only the time signature is out of place.
+  const rebarred = ({ evs, ts }) => staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, target) });
   // A bar that does not fill its time signature rules itself out, so most sets have none.
   const everyBarFills = rng.bool(0.7);
-  // Few bars of a short metre have two swaps that leave them alike, so after some
-  // tries the set that comes closest is used.
-  let made = null;
-  for (let tries = 0; !made || (tries < REWRITE_TRIES && variety(made.options) > 1); tries++) {
-    const flat = composed(rng, sig);
+  // Two swaps that each leave the beams alone can still change them together.
+  const alike = ([right, ...wrong]) => wrong.every(({ spec }) => RM.sameBeamCounts(RM.beamCounts(spec.notes, spec.beams), RM.beamCounts(right.spec.notes, right.spec.beams)));
+  let flat, options = [];
+  while (!options.length || !alike(options)) {
+    options = [];
+    flat = composed(rng, sig);
     const events = flat.events.map((e) => scaledValue(e, factor));
     if (events.length < 3 || events.length > REWRITE_NOTES || !events.every(usable)) continue;
-    const swaps = rng.shuffle(indicesWhere(events, (e, i) => events[i + 1] && ticksOf(e) !== ticksOf(events[i + 1]) && swapAt(events, i).every(usable)));
+    const swaps = rng.shuffle(RM.evenSwaps(events, target).filter((swap) => RM.swapValues(events, swap).every(usable)));
     if (!swaps.length) continue;
-    const second = swaps.find((i) => Math.abs(i - swaps[0]) > 1);
-    const axes = [swapping(swaps[0]), ...(second === undefined ? [] : [swapping(second)]), ...(everyBarFills && second !== undefined ? [] : [oldMetre])];
-    const options = crossedStaves(rng, axes, { evs: events, ts: target }, rebarred);
-    if (options.length && (!made || variety(options) < variety(made.options))) made = { flat, options };
+    const [first] = swaps;
+    const second = swaps.find(([from, , to]) => to <= first[0] || from >= first[2]);
+    options = crossedStaves(rng, [swapping(first), ...(second ? [swapping(second)] : []), ...(everyBarFills && second ? [] : [oldMetre])], { evs: events, ts: target }, rebarred);
   }
-  const { flat, options } = made;
   const word = factor === 2 ? "twice" : "half";
   const original = staffOf(sig, flat);
   const ask = `Which bar is this one rewritten in notes of <b>${word} the value</b>?`;
@@ -321,15 +309,6 @@ function simpleCompoundQuestion(rng, grade) {
   const original = draw(from, sig);
   const [before, after] = toCompound ? ["simple", "compound"] : ["compound", "simple"];
   const ask = `This bar is in ${before} time. Which bar is it rewritten in <b>${after} time</b>, so that it sounds the same?`;
-  const slips = [
-    { change: slip("dots"), note: `Look at the notes that fill a whole beat. In ${after} time a beat is ${toCompound ? "" : "not "}a dotted note.` },
-    { change: slip("tuplets"), note: `Look at the beats split into equal parts. How does ${after} time normally divide a beat?` },
-    { change: (bar) => ({ ...bar, ts: wrongSig }), note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` },
-  ];
-  const optionsFrom = (axes) => crossedStaves(rng, axes, { kinds, slips: [], ts: target }, (bar) => draw(writeBeats(target, bar.kinds, pitches, bar.slips), bar.ts));
-  // A slip leaves a bar that does not fill its time signature, which rules itself
-  // out, so half the sets have none where the beats allow it.
-  const filled = rng.bool() ? optionsFrom([[resplit], [reordered]]) : [];
   return staveChoices(rng, {
     ...asked(ask, original),
     explanation: `Both bars have ${beats} beats, so ${sig} becomes <b>${target}</b>. ${toCompound
@@ -337,7 +316,15 @@ function simpleCompoundQuestion(rng, grade) {
       : "A beat in simple time is undotted, so a note filling a whole beat loses its dot. Three equal notes to a beat become a triplet, and two equal notes need no sign."}`,
     audio: rhythmAudio(from, { tuplets: from.tuplets }),
     meta: { sig },
-  }, filled.length ? filled : optionsFrom([[resplit], [reordered], slips]));
+  }, crossedStaves(rng, [
+    [resplit],
+    [reordered],
+    [
+      { change: slip("dots"), note: `Look at the notes that fill a whole beat. In ${after} time a beat is ${toCompound ? "" : "not "}a dotted note.` },
+      { change: slip("tuplets"), note: `Look at the beats split into equal parts. How does ${after} time normally divide a beat?` },
+      { change: (bar) => ({ ...bar, ts: wrongSig }), note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` },
+    ],
+  ], { kinds, slips: [], ts: target }, (bar) => draw(writeBeats(target, bar.kinds, pitches, bar.slips), bar.ts)));
 }
 
 const api = { barTimeSignatureQuestion, groupingQuestion, restQuestion, valueOrderQuestion, valueRewriteQuestion, simpleCompoundQuestion };
