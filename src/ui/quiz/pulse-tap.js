@@ -122,11 +122,11 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   async function begin() {
     startBtn.disabled = true;
+    clearResult(panel, resultEl);
     if (!(await take.ready(ctx, statusEl, function () { startBtn.disabled = false; }))) return;
     C.setBusy(startBtn, "🥁 Tapping…");
     taps = []; accents = []; velocities = []; finished = false; capturing = true;
     countEl.textContent = "Taps: 0";
-    clearResult(panel, resultEl);
     beatBtn.disabled = false;
     if (gradeAccents) accentBtn.disabled = false;
     statusEl.textContent = gradeAccents

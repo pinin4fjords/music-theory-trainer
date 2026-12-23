@@ -123,26 +123,25 @@ function matchClaps(claps, notes, tolerance) {
   return { value: best[lastClap][lastNote].value, steps };
 }
 
-// How far the gaps clapped are from a rhythm's, at the tempo that suits it best: the
-// sum of the squares of the differences.
+// How far the gaps clapped are from a rhythm's, whatever the tempo: the spread of
+// the ratios between them, as logarithms, so that a long gap counts no more than a
+// short one.
 function distance(gaps, rhythm) {
-  const dot = function (a, b) { return a.reduce(function (sum, x, i) { return sum + x * b[i]; }, 0); };
-  const scale = dot(gaps, rhythm) / dot(rhythm, rhythm);
-  return gaps.reduce(function (sum, gap, i) { return sum + (gap - rhythm[i] * scale) ** 2; }, 0);
+  const ratios = gaps.map(function (gap, i) { return Math.log(Math.max(1, gap) / rhythm[i]); });
+  const mean = ratios.reduce(function (sum, r) { return sum + r; }, 0) / ratios.length;
+  return ratios.reduce(function (sum, r) { return sum + (r - mean) ** 2; }, 0);
 }
 
-// Nearer than this to the rhythm asked for, in the units of distance(), a take is
-// that rhythm: one that differs only in speed is as near.
-const SAME_RHYTHM = 1;
+// How much nearer to another rhythm a take must be, as a share of its distance from
+// the one asked for. Between the two, loose timing gets the benefit of the doubt.
+const NEARER = 0.5;
 
-// The one of `others` that the gaps clapped are nearest to, if they are nearer to it
-// than to the target.
+// The one of `others` that the gaps clapped are nearest to, if they are clearly nearer
+// to it than to the target.
 function nearerRhythm(gaps, targets, others) {
   let nearest = null;
-  let least = distance(gaps, targets);
-  if (least < SAME_RHYTHM) return null;
+  let least = NEARER * distance(gaps, targets);
   others.forEach(function (rhythm) {
-    if (rhythm.length !== gaps.length) return;
     const away = distance(gaps, rhythm);
     if (away < least) { least = away; nearest = rhythm; }
   });
@@ -151,12 +150,14 @@ function nearerRhythm(gaps, targets, others) {
 
 // Read a take as a rhythm. It is `exact` if every note has a clap, in order, with
 // nothing else but noises, at least `passScore` of the gaps are in time, and it is
-// nearer to the target than to any of `others`. If it is nearer to another, only the
-// gaps the two share count as in time.
+// not clearly nearer to one of `others`.
 // Otherwise this is the reading with the fewest mistakes, trying each way to leave
 // out a few sounds or notes at its ends. The tempo is set by the claps matched,
 // first to last. Returns null if nothing matches, otherwise `exact` and
 //   inTime   gaps in time
+//   worth    the gaps it earns credit for: those in time less the extra claps, or if it
+//            is nearer to another rhythm, those the two share, or half if that is more
+//   nearer   whether it is nearer to another rhythm
 //   extras   `{ after }` for each extra clap, the note it follows (-1: before the first)
 //   missed   notes with no clap
 //   strays   noises
@@ -191,8 +192,9 @@ function readClaps(targets, onsets, { tolerance, passScore, others }) {
     const inTime = targets.map(function (_, i) { return gapInTime(left.claps, left.notes, tolerance, i, i + 1, i, i + 1); });
     if (inTime.filter(Boolean).length < passScore * targets.length) continue;
     const other = nearerRhythm(toIOIs(left.claps), targets, others);
-    const right = inTime.filter(function (ok, i) { return ok && (!other || other[i] === targets[i]); });
-    return { exact: !other, inTime: right.length, extras: [], missed: [], strays };
+    const count = inTime.filter(Boolean).length;
+    const shared = other ? inTime.filter(function (ok, i) { return ok && other[i] === targets[i]; }).length : count;
+    return { exact: !other, nearer: !!other, inTime: count, worth: Math.max(shared, count / 2), extras: [], missed: [], strays };
   }
 
   // A sound and a note left out at the same end are a clap out of time. Of any other
@@ -224,9 +226,12 @@ function readClaps(targets, onsets, { tolerance, passScore, others }) {
   for (let k = 1; k <= Math.min(clapsOut.before, notesOut.before); k++) clapped.add(notesOut.before - k);
   for (let k = 0; k < Math.min(clapsOut.after, notesOut.after); k++) clapped.add(n - notesOut.after + k);
   for (let k = 0; k < best.extrasAfter; k++) extras.push({ after: Math.max.apply(null, [...clapped]) });
+  const inTime = steps.filter(function (step) { return step.inTime; }).length;
   return {
     exact: false,
-    inTime: steps.filter(function (step) { return step.inTime; }).length,
+    nearer: false,
+    inTime,
+    worth: inTime - extras.length,
     extras,
     missed: written.map(function (_, i) { return i; }).filter(function (i) { return !clapped.has(i); }),
     strays: best.strays,
@@ -245,9 +250,9 @@ const PLACEABLE = 0.5;
 // rhythm is no mistake.
 //
 // targetIOIs and onsetTimes are in ms. opts.others are the gaps of other rhythms this
-// one could be taken for, at the same tempo: a take nearer to one of them is that
-// rhythm, and fails.
-// The result's `matched` is the gaps in time, `score` also takes off extra claps,
+// one could be taken for, at the same tempo: a take clearly nearer to one of them is
+// that rhythm, and fails.
+// The result's `matched` is the gaps in time, `score` the share of them it is worth,
 // and `quality` is the credit earned, which agrees with `pass`.
 function gradeClap(targetIOIs, onsetTimes, opts) {
   opts = opts || {};
@@ -290,7 +295,7 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
     result.strays = match.strays;
     result.detectedOnsets -= match.strays;
     result.countOk = result.detectedOnsets === expected + 1;
-    result.score = Math.max(0, match.inTime - match.extras.length) / expected;
+    result.score = Math.max(0, match.worth) / expected;
     result.pass = match.exact;
   }
   result.quality = qualityFor(result.pass, result.score);
@@ -301,6 +306,8 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
   ].filter(Boolean).join("; ");
   if (result.pass) {
     result.feedback = "Rhythm matched.";
+  } else if (match && match.nearer) {
+    result.feedback = "Close, but nearer to a different rhythm; listen again for the long and short notes.";
   } else if (result.countOk) {
     result.feedback = slips ? `${capitalise(slips)}.`
       : `${result.matched} of ${expected} gaps in time; listen again for the long and short notes.`;
@@ -404,7 +411,7 @@ const BEATS_PER_SLIP_STEADY = 4;
 
 // The share of the pulse that taps must span. It leaves room to join in once the beat
 // is clear, and to stop on a long last note.
-const PULSE_SPAN = 0.75;
+const PULSE_SPAN = 0.6;
 
 // Read taps as a pulse with slips in it. Each beat takes the
 // tap nearest to where it is due, and any others before that tap are extra. If

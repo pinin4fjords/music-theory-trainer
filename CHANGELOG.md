@@ -16,7 +16,7 @@
     to say "Uneven tapping" when every other tap was on the beat. A steady pulse with
     too many slips to pass now earns part of the credit.
   - Clapping a similar rhythm instead of the one you heard no longer passes (#388).
-    About one in nine did, such as two even notes for a dotted pair.
+    Two even notes for a dotted pair often did.
   - You now have to keep a pulse going for most of the music (#389). Tapping only the
     first half used to earn full marks. You can still join in a beat or two late.
   - Starting another take clears the last one's result (#390). Its "Score it" button used

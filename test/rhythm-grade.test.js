@@ -194,11 +194,11 @@ describe("gradeClap with one slip", () => {
     expect(r.feedback).toMatch(/^6 of 7 gaps in time/);
   });
 
-  it("fails a take nearer to another rhythm, and counts only the gaps they share", () => {
+  it("fails a take nearer to another rhythm, and credits the gaps they share", () => {
     const asked = [500, 500, 750];
     const even = onsetsOf([500, 500, 500]);
     expect(gradeClap(asked, even).pass).toBe(true);
-    expect(gradeClap(asked, even, { others: [[500, 500, 500]] })).toMatchObject({ pass: false, matched: 2 });
+    expect(gradeClap(asked, even, { others: [[500, 500, 500]] })).toMatchObject({ pass: false, score: 2 / 3 });
     expect(gradeClap(asked, onsetsOf([520, 480, 740]), { others: [[500, 500, 500]] }).pass).toBe(true);
   });
 
@@ -243,16 +243,26 @@ describe("any rhythm or pulse the app sets", () => {
     });
   });
 
-  it("fails any other rhythm the app could have set, clapped exactly at any speed", () => {
+  // The wrong rhythms are those the task lists, and its own with two neighbouring notes
+  // swapped or the shortest unit of time moved between them.
+  it("fails any other rhythm of as many notes, clapped exactly at any speed", () => {
+    const claps = tasks("clap");
+    const unitOf = (gaps) => [1, 2, 3].map((k) => Math.min(...gaps) / k)
+      .find((unit) => gaps.every((gap) => Math.abs(gap / unit - Math.round(gap / unit)) < 0.01));
+    const nearMisses = (gaps) => gaps.slice(1).flatMap((_, i) => [
+      gaps.map((g, k) => (k === i ? gaps[i + 1] : k === i + 1 ? gaps[i] : g)),
+      ...[unitOf(gaps), -unitOf(gaps)].map((by) => gaps.map((g, k) => g + (k === i ? by : k === i + 1 ? -by : 0))),
+    ]).filter((r) => Math.min(...r) > 1);
     let tried = 0;
-    tasks("clap").forEach(({ id, task: { targetIOIs, others } }) => {
+    claps.forEach(({ id, task: { targetIOIs, others } }) => {
+      const wrong = [...others, ...nearMisses(targetIOIs)];
       const inProportion = (gaps) => gaps.every((gap, i) => Math.abs(gap * targetIOIs[0] - targetIOIs[i] * gaps[0]) < 1);
       expect(gradeClap(targetIOIs, onsetsOf(targetIOIs), { others }).pass, id).toBe(true);
-      others.filter((gaps) => !inProportion(gaps)).forEach((gaps) => [0.75, 1, 1.4].forEach((speed) => {
+      wrong.filter((gaps) => !inProportion(gaps)).forEach((gaps) => [0.75, 1, 1.4].forEach((speed) => {
         tried++;
         const r = gradeClap(targetIOIs, onsetsOf(gaps.map((gap) => gap * speed)), { others });
         expect(r.pass, `${id}: ${gaps} for ${targetIOIs}`).toBe(false);
-        expect(r.matched, `${id}: ${gaps} for ${targetIOIs}`).toBeLessThan(targetIOIs.length);
+        expect(r.quality, `${id}: ${gaps} for ${targetIOIs}`).toBeLessThan(0.8);
       }));
     });
     expect(tried).toBeGreaterThan(100);
@@ -263,6 +273,7 @@ describe("any rhythm or pulse the app sets", () => {
       const beats = Array.from({ length: totalBeats }, (_, i) => 40 + i * beatMs);
       const grade = (taps) => gradeTaps({ taps, targetBeatMs: beatMs, startMs: 40, totalBeats });
       expect(grade(beats.slice(1)), id).toMatchObject({ pass: true, quality: 1 });
+      expect(grade(beats.slice(2, -1)).pass, id).toBe(true);
       const half = grade(beats.slice(0, totalBeats / 2));
       expect(half.pass, id).toBe(false);
       expect(half.quality, id).toBeLessThanOrEqual(0.5);
@@ -417,9 +428,9 @@ describe("gradeTaps", () => {
     });
 
     it("says how much of the pulse was tapped when it stopped short", () => {
-      const r = gradeTaps({ taps: pulse(5), targetBeatMs: BEAT, startMs: 0, totalBeats: 8 });
-      expect(r.feedback).toMatch(/^You tapped for 5 of the 8 beats/);
-      expect(gradeTaps({ taps: pulse(6), targetBeatMs: BEAT, startMs: 0, totalBeats: 8 }).pass).toBe(true);
+      const r = gradeTaps({ taps: pulse(4), targetBeatMs: BEAT, startMs: 0, totalBeats: 8 });
+      expect(r.feedback).toMatch(/^You tapped for 4 of the 8 beats/);
+      expect(gradeTaps({ taps: pulse(5), targetBeatMs: BEAT, startMs: 0, totalBeats: 8 }).pass).toBe(true);
     });
 
     it.each([["half", 2], ["double", 0.5]])("fails tapping at %s speed", (_, ratio) => {

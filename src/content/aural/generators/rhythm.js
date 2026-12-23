@@ -150,12 +150,16 @@ function rhythmVariants(bar) {
 const patternsFor = (signature) => (signature === "6/8" ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[signature[0]]);
 
 // The two-bar rhythms with as many notes as `bars` that a clapped take of it could be
-// instead: any two of the patterns in its metre or the near variants of its own bars.
+// instead: any two of the patterns in its metre or the near variants of its own bars,
+// or its own notes with half a beat or a beat moved from one to another, as when a
+// dotted pair is evened out.
 function rhythmsWithAsMany(signature, bars) {
   const [firsts, seconds] = bars.map((bar) => [bar, ...rhythmVariants(bar), ...patternsFor(signature)]);
-  const own = String(bars.flat());
-  const found = new Map(firsts.flatMap((a) => seconds.map((b) => [String([...a, ...b]), [...a, ...b]])));
-  return [...found.values()].filter((r) => r.length === bars.flat().length && String(r) !== own);
+  const notes = bars.flat();
+  const moved = notes.flatMap((_, from) => notes.flatMap((_, to) => (from === to ? [] : [0.5, 1].map((by) =>
+    notes.map((d, i) => d + (i === to ? by : i === from ? -by : 0)))))).filter((r) => Math.min(...r) > 0);
+  const found = new Map(firsts.flatMap((a) => seconds.map((b) => [...a, ...b])).concat(moved).map((r) => [String(r), r]));
+  return [...found.values()].filter((r) => r.length === notes.length && String(r) !== String(notes));
 }
 
 // `bars`, then two of the other ways to put two one-bar rhythms together: its
