@@ -154,8 +154,10 @@ function notesInKey({ key, mode }) {
   return NOTES_IN_KEY.get(id);
 }
 
-function melodyKeyQuestion(rng, grade, mode) {
-  const found = pickGradeKey(rng, grade, inMode(mode));
+// A key is told from its relative, so a skill in the keys of one mode asks for
+// the other's too: otherwise half the choices could be passed over.
+function melodyKeyQuestion(rng, grade, skillMode) {
+  const found = pickGradeKey(rng, grade, inMode(SCOPE[grade].minorKeys.length ? pick(rng, ["major", "minor"]) : skillMode));
   const { key, mode: m, label } = found;
   const clef = pick(rng, SCOPE[grade].clefs);
   const pitches = keyPitches(key, m);

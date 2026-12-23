@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Questions can no longer be answered from habit (#340). In some topics one answer
+  was right most of the time, or some choices never were, so you could score well
+  without reading or listening. Answers now vary, and wrong choices are mostly
+  ones that are right in another question. This covers note values, dotted notes,
+  triplets and duplets, irregular time signatures, key signatures and the key of a
+  melody, similar terms, instruments and their clefs, families and pitch,
+  suspensions, supertonic 7ths and interrupted cadences. In extracts it covers
+  repeated bars, marked intervals, note lengths, time signatures and phrases: you
+  are now asked which note the first phrase ends on, and any bar may be the one
+  that comes back. In the aural tests, modulations from a minor key, cadential
+  progressions and the Grade 8 description have more varied answers. Some answers
+  are still more common because the music makes them so, such as a melody with
+  chords at Grade 8.
+
 - Answers can no longer be picked by comparing the choices with each other
   (#338). Wrong answers were usually small changes to the right one, so the right
   one was the choice most like the rest. In clap-back questions at Grades 4 to 7

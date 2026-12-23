@@ -242,10 +242,11 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     })));
   });
 
-  it("find the bar that repeats the first bar's rhythm", () => {
+  it("find the only other bar with a bar's rhythm", () => {
     all.forEach(({ spec, parts }) => parts("rhythm").forEach((p) => {
       const b = bars(spec);
-      checkAgainst(p, /bar (\d+)\.$/, (v) => rhythmOf(spec, b[Number(v) - 1]) === rhythmOf(spec, b[0]));
+      const at = Number(/as bar (\d+)/.exec(p.prompt)[1]);
+      checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) !== at && rhythmOf(spec, b[Number(v) - 1]) === rhythmOf(spec, b[at - 1]));
     }));
   });
 
@@ -290,7 +291,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
       const last = (b) => { const notes = sounding(spec, bars(spec)[b - 1]); return M.pitchClass(M.spelledName(spec.notes[notes[notes.length - 1]])); };
       expect(last(4)).not.toBe(tonic);
       expect(last(BARS)).toBe(tonic);
-      checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) === 4);
+      checkAgainst(p, /ends on (.+)\.$/, (v) => M.pitchClass(v) === last(4));
     }));
   });
 
@@ -317,7 +318,10 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
   it("compare the second phrase's opening with the first's, and find a bar repeated note for note", () => {
     all.forEach(({ spec, parts }) => {
       const b = bars(spec);
-      parts("repeat").forEach((p) => checkAgainst(p, /bar (\d+)\.$/, (v) => notesOf(spec, b[Number(v) - 1]) === notesOf(spec, b[0])));
+      parts("repeat").forEach((p) => {
+        const at = Number(/as bar (\d+)/.exec(p.prompt)[1]);
+        checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) !== at && notesOf(spec, b[Number(v) - 1]) === notesOf(spec, b[at - 1]));
+      });
       parts("halves").forEach((p) => checkAgainst(p, /have (.+)\.$/, (v) => {
         if (notesOf(spec, b[0]) === notesOf(spec, b[4])) return v === "the same notes and rhythm";
         return v === (rhythmOf(spec, b[0]) === rhythmOf(spec, b[4]) ? "the same rhythm with different notes" : "different rhythms");

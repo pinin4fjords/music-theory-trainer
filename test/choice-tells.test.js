@@ -1,6 +1,7 @@
-// No question may be answered by comparing the choices with each other: the
-// one the wrong answers were altered from, the plainest, or the one that
-// repeats itself.
+// No question may be answered without the skill it tests: by comparing the choices
+// with each other (the one the wrong answers were altered from, the plainest, or
+// the one that repeats itself), or from habit, by the answer that is usually
+// right or by passing over the choices that never are.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
@@ -78,38 +79,67 @@ const TELLS = {
 
 // Questions worded alike are judged together, whatever term, key or number they ask about.
 const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<(b|i|strong)>.*?<\/\1>/g, ""))
-  .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").slice(0, 40));
+  .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").replace(/\ban\b/g, "a").slice(0, 40));
 
 const DRAWS = 400;
 const ENOUGH = 40;
 // A tell that wins well over half as often again as a guess is a shortcut. The
 // margin allows for luck in a small sample.
 const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
+// Of two choices, a guess is right half the time, so the margin is smaller.
+const isHabit = (won, chance, asked) => (chance === asked / 2 ? won > 1.4 * chance + 1.25 * Math.sqrt(chance) : isShortcut(won, chance));
 
-// Questions whose answers are few and uneven, so that a tell is only the shape
-// of the commonest one, by topic and the start of their wording.
+// What a learner scores on `asked` questions, each { choices, answer, about }, by
+// remembering which choices are right: always picking the usual answer where it is
+// offered, or passing over those that have never been right. A choice that goes
+// with one question of several is not counted, since knowing it is knowing the
+// answer to that question.
+const EXPECTED = 4;
+function habits(asked) {
+  const seen = new Map();
+  asked.forEach(({ choices, answer, about }) => choices.forEach((c) => {
+    if (!seen.has(c)) seen.set(c, { right: 0, chance: 0, about: new Set() });
+    const s = seen.get(c);
+    s.right += c === answer ? 1 : 0;
+    s.chance += 1 / choices.length;
+    s.about.add(about);
+  }));
+  const several = new Set(asked.map((q) => q.about)).size > 1;
+  const known = [...seen].filter(([, s]) => !(several && s.about.size === 1));
+  const total = (score) => asked.reduce((sum, q) => sum + score(q), 0);
+  const usual = known.filter(([, s]) => s.right > s.chance)
+    .map(([c]) => [c, total(({ choices, answer }) => (choices.includes(c) ? Number(answer === c) : 1 / choices.length))])
+    .reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0]);
+  const never = known.filter(([, s]) => !s.right && s.chance >= EXPECTED).map(([c]) => c);
+  return { [`usually ${plain(usual[0])}`]: usual[1],
+    [`never ${never.map(plain).join(" / ")}`]: total(({ choices }) => 1 / choices.filter((c) => !never.includes(c)).length) };
+}
+
+// Questions whose answers the syllabus or the music makes few or uneven, by topic
+// and the start of their wording.
 const FEW_ANSWERS = [
-  ["keys.signature.minor.g2", "How many sharps or flats", "one of the three keys has no sharps or flats"],
-  ["harmony.supertonic-seventh.identify", "In , this supertonic", "the grade covers root position and first inversion only"],
+  ["keys.signature.minor.g2", "signature-choice", "only two of the grade's minor keys have a signature, each of one sign"],
+  ["rhythm.metre.irregular", "Which of these is a", "the skill is knowing which time signatures are irregular"],
+  ["terminology.instruments-voices", "Which of these is a instrument", "the skill is knowing which instruments transpose"],
   ["aural-features.describe-multiple.g8", "Texture", "most of the music has a melody with chords"],
-  ["aural-harmony.modulation.g8", "Listen: this passage starts", "most minor pieces modulate to the relative major"],
 ];
-const hasFewAnswers = (id, name) => FEW_ANSWERS.some(([topic, start]) => topic === id && name.startsWith(start));
+const exempt = (id, name) => FEW_ANSWERS.some(([topic, start]) => topic === id && name.startsWith(start));
 
-describe("a choice that stands out from the others", async () => {
+describe("a choice that gives itself away", async () => {
   await excerpts.load();
-  it.each(families(content.grades.concat(content.auralGrades)).map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
+  const cases = families(content.grades.concat(content.auralGrades));
+  it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
     const groups = {};
     for (let i = 0; i < DRAWS; i++) {
       const q = topic.questions.forObjective(id, r);
       for (const p of answerable(q)) {
-        if (!p.choices || p.choices.length < 3) continue;
-        const parts = p.choices.map(partsOf);
-        const group = (groups[p.kind || wording(q, p)] ||= { asked: 0, chance: 0, answers: new Set(), won: {}, example: p.choices.map(plain).join(" / ") });
-        group.asked++;
+        if (!p.choices) continue;
+        const group = (groups[p.kind || wording(q, p)] ||= { asked: [], chance: 0, won: {}, example: p.choices.map(plain).join(" / ") });
+        group.asked.push({ choices: p.choices, answer: p.answer, about: plain(p.prompt.split('<div class="staff-wrap">')[0]) });
         group.chance += 1 / p.choices.length;
-        group.answers.add(p.answer);
+        if (p.choices.length < 3) continue;
+        const parts = p.choices.map(partsOf);
         for (const [tell, score] of Object.entries(TELLS)) {
           const scores = score(parts, p.choices);
           const best = p.choices.filter((_, k) => scores[k] === Math.max(...scores));
@@ -117,10 +147,14 @@ describe("a choice that stands out from the others", async () => {
         }
       }
     }
-    // A question with one possible answer is a fact to learn, whatever is beside it.
-    const shortcuts = Object.entries(groups).filter(([name, g]) => g.asked >= ENOUGH && g.answers.size > 1 && !hasFewAnswers(id, name))
-      .flatMap(([name, g]) => Object.entries(g.won).filter(([, won]) => isShortcut(won, g.chance))
-        .map(([tell, won]) => `${tell}: ${name}: ${Math.round((100 * won) / g.asked)}% of ${g.asked}, by chance ${Math.round((100 * g.chance) / g.asked)}%: ${g.example}`));
+    const shortcuts = Object.entries(groups).flatMap(([name, { asked, chance, won, example }]) => {
+      // A question with one possible answer is a fact to learn, whatever is beside it.
+      if (asked.length < ENOUGH || exempt(id, name) || new Set(asked.map((q) => q.answer)).size < 2) return [];
+      const found = [...Object.entries(won).filter(([, n]) => isShortcut(n, chance)),
+        ...Object.entries(habits(asked)).filter(([, n]) => isHabit(n, chance, asked.length))];
+      const percent = (n) => `${Math.round((100 * n) / asked.length)}%`;
+      return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
+    });
     expect(shortcuts).toEqual([]);
   });
 });

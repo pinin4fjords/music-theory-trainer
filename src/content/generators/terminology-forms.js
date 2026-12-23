@@ -34,7 +34,12 @@ function similarTermQuestion(rng, grade) {
   const { all, added } = matchedTerms(grade);
   const t = pickAdded(rng, all, added);
   const answer = pick(rng, alike(t, pool));
-  const tiers = relatedTerms(t, pool).map((tier) => tier.filter((x) => !synonyms(x, answer)).map((x) => x.term));
+  const related = relatedTerms(t, pool).map((tier) => tier.filter((x) => !synonyms(x, answer)));
+  const tiers = related.map((tier) => tier.map((x) => x.term));
+  // Few terms have a match, so two wrong choices are terms that do, of the same
+  // kind if possible. Otherwise the only one ever asked for would stand out.
+  const matched = related.map((tier) => rng.shuffle(tier.filter((x) => all.includes(x) && (x.cat === t.cat || x.cat !== "qualifier"))));
+  tiers.unshift([...new Set(matched.flat().map((x) => x.term))].slice(0, 2));
   // One wrong choice repeats a word of the term, as in Con brio and Con dolore,
   // so that a repeated word does not mark the answer.
   const echoes = tiers[tiers.length - 1].filter((term) => givesAway.sharedWords(term, t.term).length);

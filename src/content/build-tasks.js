@@ -129,8 +129,8 @@ function pickKeyAndMode(rng, majors, minors = []) {
   return { key, mode, label: keyLabel({ key, mode }) };
 }
 
-function pickScopeKey(rng, grade) {
-  return pickKeyAndMode(rng, SCOPE[grade].majorKeys, SCOPE[grade].minorKeys);
+function pickScopeKey(rng, grade, mode) {
+  return pickKeyAndMode(rng, SCOPE[grade].majorKeys, mode === "major" ? [] : SCOPE[grade].minorKeys);
 }
 
 // The chord degrees and inversions (0 root position, 1 first, 2 second) a

@@ -58,7 +58,7 @@ import phraseEngine from "../aural/phrase-engine.js";
 import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
-const { pick, choices, tieredChoices, crossed, crossedChoices, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
+const { pick, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
 const { pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey, keyPairs } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
@@ -623,12 +623,11 @@ const beatsText = (count, unit) => `${NUMBER_WORD[count] || count} ${unit} beats
 function timeFact(rng, ext) {
   const t = metreAnswer(ext.timeSignature);
   const answer = beatsText(t.count, t.unit);
-  const units = ["minim", "crotchet", "quaver", "dotted crotchet", "dotted minim"];
-  const counts = [t.count - 1, t.count, t.count + 1].filter((c) => c >= 2 && (c <= 5 || t.count > 5) && NUMBER_WORD[c]);
-  const grid = (cs, us) => cs.flatMap((c) => us.map((u) => [c, u]));
+  // What the grade's other time signatures mean, so that any choice could be right.
+  const meanings = SCOPE[ext.grade].timeSignatures.map(metreAnswer).map(({ count, unit }) => [count, unit]);
   // In compound time the slip is to read the two numbers as they stand.
-  const pool = t.compound && rng.bool() ? grid([t.count, t.num], [t.unit, t.simpleUnit]) : grid(counts, units);
-  const oneOut = [...grid(counts, [t.unit]), ...grid([t.count], units)].map(([c, u]) => beatsText(c, u));
+  const pool = t.compound && rng.bool() ? [t.count, t.num].flatMap((c) => [t.unit, t.simpleUnit].map((u) => [c, u])) : meanings;
+  const oneOut = meanings.filter(([c, u]) => c === t.count || u === t.unit).map(([c, u]) => beatsText(c, u));
   const why = t.compound
     ? `The top number divides by 3, so ${ext.timeSignature} is compound time: its ${t.num} ${t.simpleUnit}s group in threes, making <b>${answer}</b>.`
     : `The top number gives the number of beats and the bottom number the beat's value, so ${ext.timeSignature} means <b>${answer}</b>.`;
@@ -637,7 +636,7 @@ function timeFact(rng, ext) {
     ask: "What does the time signature mean?",
     sentence: "The time signature means {}.",
     answer,
-    choices: crossedChoices(rng, [t.count, t.unit], pool, ([c, u]) => beatsText(c, u), () => tieredChoices(rng, answer, [oneOut])),
+    choices: crossedChoices(rng, [t.count, t.unit], pool, ([c, u]) => beatsText(c, u), () => tieredChoices(rng, answer, [oneOut, meanings.map(([c, u]) => beatsText(c, u))])),
     untrue: oneOut,
     why,
   };
@@ -830,8 +829,10 @@ function markedIntervalFact(rng, ext, { low, high, iv, marked }, where) {
 
 function intervalFact(rng, ext) {
   const pairs = intervalPairs(ext);
-  if (!pairs.length) return null;
-  return markedIntervalFact(rng, ext, pick(rng, pairs), "the two notes marked *");
+  // Most tunes leave the key note by step, so a pair is often passed over when
+  // every one to choose from is a 2nd.
+  if (!pairs.length || (pairs.every((p) => p.iv.number === 2) && rng.bool(0.75))) return null;
+  return markedIntervalFact(rng, ext, pickByAnswer(rng, pairs, (p) => p.iv.name), "the two notes marked *");
 }
 
 // A right-hand note and the left-hand note struck with it, a compound
@@ -852,7 +853,7 @@ function handsIntervalFact(rng, ext) {
     }
   });
   if (!pairs.length) return null;
-  return markedIntervalFact(rng, ext, pick(rng, pairs), "the two notes marked *, one in each hand");
+  return markedIntervalFact(rng, ext, pickByAnswer(rng, pairs, (p) => p.iv.name), "the two notes marked *, one in each hand");
 }
 
 function extremeFacts(rng, ext, end) {
@@ -900,17 +901,31 @@ function barKey(ext, bar, pitched) {
   }).join(" ");
 }
 
-const echoesOfBar1 = (ext, pitched) => range(2, ext.barCount).filter((b) => barKey(ext, b, pitched) === barKey(ext, 1, pitched));
+// A bar and the only other one like it, { bar, match }, or null if no bar has
+// just one. The second phrase often opens like the first, so bars 1 and 5 are
+// mostly passed over, and their notes are left to halvesFact.
+const PERIOD_SHARE = 0.25;
+function echoedBar(rng, ext, pitched) {
+  const keys = new Map(barNumbers(ext).map((b) => [b, barKey(ext, b, pitched)]));
+  const pairs = barNumbers(ext).flatMap((bar) => {
+    const like = barNumbers(ext).filter((b) => b !== bar && keys.get(b) === keys.get(bar));
+    return like.length === 1 ? [{ bar, match: like[0] }] : [];
+  });
+  const others = pairs.filter(({ bar, match }) => Math.min(bar, match) !== 1 || Math.max(bar, match) !== HALF + 1);
+  if (others.length) return pick(rng, others);
+  return pairs.length && !pitched && rng.bool(PERIOD_SHARE) ? pick(rng, pairs) : null;
+}
 
 function sameRhythmFact(rng, ext) {
-  const matches = echoesOfBar1(ext, false);
-  if (matches.length !== 1) return null;
-  const notes = barKey(ext, matches[0], true) === barKey(ext, 1, true) ? "and its notes" : "with different notes";
-  return Object.assign(barFact("rhythm", matches[0], range(2, ext.barCount)), {
+  const echo = echoedBar(rng, ext, false);
+  if (!echo) return null;
+  const { bar, match } = echo;
+  const notes = barKey(ext, match, true) === barKey(ext, bar, true) ? "the same notes too" : "different notes";
+  return Object.assign(barFact("rhythm", match, barNumbers(ext).filter((b) => b !== bar)), {
     group: "repeat",
-    ask: `Which bar of the ${ext.line} has exactly the same rhythm as bar 1?`,
-    sentence: `The rhythm of bar 1 of the ${ext.line} comes back exactly in bar {}.`,
-    why: `<b>Bar ${matches[0]}</b> repeats the rhythm of bar 1 ${notes}.`,
+    ask: `Which bar of the ${ext.line} has exactly the same rhythm as bar ${bar}?`,
+    sentence: `The bar of the ${ext.line} with exactly the same rhythm as bar ${bar} is bar {}.`,
+    why: `<b>Bar ${match}</b> has the rhythm of bar ${bar}, with ${notes}.`,
   });
 }
 
@@ -962,11 +977,14 @@ function worthFact(rng, ext) {
     return ["16", "8", "q"].map((d) => ({ i, unit: d, n: ticks / RM.valueTicks(d, 0) })).filter((o) => Number.isInteger(o.n) && o.n >= 2 && o.n <= 8);
   });
   if (!options.length) return null;
-  const { i, unit, n } = pick(rng, options);
+  const { i, unit, n } = pickByAnswer(rng, options, (o) => o.n);
   const place = placeOf(ext, i);
   const unitName = RM.VALUE_NAME[unit];
   const value = RM.valueName(ext.events[i]);
+  // Counts that some value of the grade lasts, nearest first.
+  const counts = [2, 3, 4, 6, ...(ext.grade >= 4 ? [7] : []), 8].filter((c) => c !== n).sort((a, b) => Math.abs(a - n) - Math.abs(b - n));
   return Object.assign(countFact("worth", n, 1), {
+    wrong: [counts.slice(0, 4).map(String)],
     ask: `How many ${unitName}s is ${place} worth?`,
     sentence: `${cap(place)} lasts as long as {} ${unitName}s.`,
     why: `${cap(place)} is ${aOrAn(value)} ${value}, which lasts as long as <b>${n}</b> ${unitName}s.`,
@@ -1146,17 +1164,25 @@ function suitabilityFact(rng, ext) {
 
 const lastNoteOf = (ext, bar) => ext.events[notesIn(ext, bar).slice(-1)[0]].note;
 
-// Where the first phrase ends: on a note that is not the key note, answered
-// by a phrase that closes on it.
+// The note the first phrase ends on: not the key note, and answered by a phrase
+// that closes on it. Every phrase is four bars long, so which bar it ends in
+// would always have the same answer.
 function phraseFact(rng, ext) {
   const isTonic = (bar) => ext.pitches.degree(M.diatonic(lastNoteOf(ext, bar))) === 1;
   if (isTonic(HALF) || !isTonic(BARS)) return null;
-  return Object.assign(barFact("phrase", HALF, barNumbers(ext).filter((b) => b < BARS)), {
-    ask: `In which bar does the first phrase of the ${ext.line} end?`,
-    sentence: `The first phrase of the ${ext.line} ends in bar {}.`,
-    why: `The ${ext.line} falls into two four-bar phrases. The first comes to rest in <b>bar ${HALF}</b> on ${M.spelledName(lastNoteOf(ext, HALF))}, `
+  const answer = M.spelledName(lastNoteOf(ext, HALF));
+  const names = (notes) => notes.map((n) => M.spelledName(n));
+  return {
+    topic: "phrase",
+    ask: `The ${ext.line} falls into two phrases. On which note does the first phrase end?`,
+    sentence: `The ${ext.line} falls into two phrases, and the first phrase ends on {}.`,
+    answer,
+    wrong: [names(barNumbers(ext).filter((b) => b !== HALF && notesIn(ext, b).length).map((b) => lastNoteOf(ext, b))), names(allNotes(ext))]
+      .map((tier) => tier.filter((name) => M.pitchClass(name) !== M.pitchClass(answer))),
+    key: M.pitchClass,
+    why: `The ${ext.line} falls into two four-bar phrases. The first comes to rest in bar ${HALF} on <b>${answer}</b>, `
       + `which is not the key note, so it sounds unfinished; bars ${HALF + 1}-${BARS} answer it and end on the key note, ${keyName(ext.key)}.`,
-  });
+  };
 }
 
 const CADENCE_SOUND = {
@@ -1190,13 +1216,14 @@ function cadenceFact(rng, ext) {
 }
 
 function repeatFact(rng, ext) {
-  const matches = echoesOfBar1(ext, true);
-  if (matches.length !== 1) return null;
-  return Object.assign(barFact("repeat", matches[0], range(2, ext.barCount)), {
+  const echo = echoedBar(rng, ext, true);
+  if (!echo) return null;
+  const { bar, match } = echo;
+  return Object.assign(barFact("repeat", match, barNumbers(ext).filter((b) => b !== bar)), {
     group: "repeat",
-    ask: `Which bar of the ${ext.line} has the same notes and rhythm as bar 1?`,
-    sentence: `Bar 1 of the ${ext.line} comes back with the same notes and rhythm in bar {}.`,
-    why: `<b>Bar ${matches[0]}</b> repeats bar 1 note for note, in the same rhythm.`,
+    ask: `Which bar of the ${ext.line} has the same notes and rhythm as bar ${bar}?`,
+    sentence: `The bar of the ${ext.line} with the same notes and rhythm as bar ${bar} is bar {}.`,
+    why: `<b>Bar ${match}</b> matches bar ${bar} note for note, in the same rhythm.`,
   });
 }
 

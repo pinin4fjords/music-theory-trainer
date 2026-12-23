@@ -49,6 +49,9 @@ function barTimeSignatureQuestion(rng, grade) {
     : `A bar of <b>${c}</b> has ${beatWords(c)}. Add up the notes and rests.`));
 }
 
+// How many notes of `events` that could be beamed are not.
+const looseIn = (events, joins) => indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+
 // The joins with those at `places` made if absent and broken if present.
 const toggled = (joins, places) => new Set([...joins].filter((i) => !places.includes(i)).concat(places.filter((i) => !joins.has(i))));
 
@@ -65,7 +68,7 @@ function beamings(rng, sig, flat, n) {
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
     return verdict.correct ? null : { spec: staffOf(sig, flat, { beams }), note: verdict.message };
   };
-  const loose = (joins) => indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+  const loose = (joins) => looseIn(events, joins);
   const right = RM.joinSet(flat.beams);
   const full = (places) => loose(toggled(right, places)) <= loose(right);
   const shuffled = rng.shuffle(changes);
@@ -223,6 +226,11 @@ function valueRewriteQuestion(rng, grade) {
     events = flat.events.map((e) => scaledValue(e, factor));
     swaps = events.every(usable) ? indicesWhere(events, (e, i) => events[i + 1] && ticksOf(e) !== ticksOf(events[i + 1]) && swapAt(events, i).every(usable)) : [];
   } while (flat.events.length < 3 || flat.events.length > REWRITE_NOTES || !swaps.length);
+  // A swap can leave a note with no neighbour to be beamed to, which would mark
+  // the bar as altered, so most sets use swaps that leave no more than there were.
+  const loose = (evs) => looseIn(evs, RM.joinSet(RM.beamsIn(evs, target)));
+  const tidy = swaps.filter((i) => loose(swapAt(events, i)) <= loose(events));
+  if (tidy.length && rng.bool(0.75)) swaps = tidy;
   const first = pick(rng, swaps);
   const apart = swaps.filter((i) => Math.abs(i - first) > 1);
   const swap = (i) => [{ change: (bar) => ({ ...bar, evs: swapAt(bar.evs, i) }), note: `Check the order of the values at places ${i + 1} and ${i + 2} against the original.` }];
