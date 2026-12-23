@@ -190,6 +190,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   transition: transform .07s, filter .15s, background .15s, border-color .15s;
 }
 @media (hover: hover) { .btn:hover { filter: brightness(1.08); } }
+.btn[hidden] { display: none; }
 .btn:active { transform: translateY(1px); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 @media (hover: hover) { .btn.ghost:hover { background: var(--hover); filter: none; border-color: var(--ink-faint); } }
@@ -396,6 +397,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   display: block; width: 100%; margin-top: 10px;
   padding: 11px 16px; font-size: 1rem;
 }
+.take-done { margin-top: 8px; }
 .mic-start-btn.mic-singing {
   background: var(--accent); color: var(--btn-fg);
   font-size: 1.1rem; font-weight: 600;

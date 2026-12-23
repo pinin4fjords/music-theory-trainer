@@ -177,14 +177,15 @@ function reportMicError(opts, statusEl, err) {
   else statusEl.textContent = micErrorMessage(err);
 }
 
-// Plays q.audio and returns how long its music is held back by a lead-in
-// (the exam simulation's q.audio returns { leadMs }), so a take waits for it.
-function playMusic(q) {
+// Plays q.audio, whose music lasts `musicMs`, and returns how long a take must
+// wait for it to end. The exam simulation's q.audio returns { leadMs, silent }:
+// what holds its music back, and whether no playing was left to sound.
+function playMusic(q, musicMs) {
   try {
-    const r = q.audio();
-    return r && Number.isFinite(r.leadMs) ? r.leadMs : 0;
+    const { leadMs = 0, silent = false } = q.audio() || {};
+    return silent ? 0 : musicMs + leadMs;
   } catch {
-    return 0;
+    return musicMs;
   }
 }
 

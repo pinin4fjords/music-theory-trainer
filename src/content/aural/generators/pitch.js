@@ -133,8 +133,10 @@ function g3EchoMelodyQuestion(rng) {
   });
 }
 
-// Music played twice over, and how long to wait before the reply.
-function playedTwice(play, durations, beatSec) {
+// A phrase to remember, and how long to wait before the reply: both of its
+// playings, or with `once` a single one, for a test that counts them itself.
+function toRemember(play, durations, beatSec, { once = false } = {}) {
+  if (once) return { play, respondMs: echoRespondMs(durations, beatSec) };
   const againMs = phraseMs(durations, beatSec) + 900;
   return {
     play: function () { play(); later(play, againMs); },
@@ -146,22 +148,22 @@ function playedTwice(play, durations, beatSec) {
 // twice, then the candidate reproduces it with no printed score. Octave range, major or minor
 // up to 3 sharps/flats, sung register kept within roughly A3-E5.
 const MODE_LABEL = { major: "major", minor: "minor" };
-function memorySingQuestion(rng, gradeLabel) {
+function memorySingQuestion(rng, gradeLabel, opts) {
   const m = auralGen().generateMelody(rng, MELODY_SPECS.memory);
   const beatSec = 0.5;
-  const twice = playedTwice(() => audio().sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec);
+  const heard = toRemember(() => audio().sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec, opts);
   const useFlats = melodyUsesFlats(m);
   const spelled = spellMelody(m);
   return {
     lead: leadFor(m, m.notes[0], 2 * m.beatsPerBar, beatSec),
     prompt: `Listen to this ${MODE_LABEL[m.mode]}-key melody, played <strong>twice</strong>. Then <strong>sing or play it back from memory</strong> - there is no score to read.`,
-    audio: twice.play,
+    audio: heard.play,
     micTask: {
       type: "sequence",
       useFlats: useFlats,
       targets: makeSequenceTargets(spelled),
       durations: m.durations,
-      autoPlayAndRespondMs: twice.respondMs,
+      autoPlayAndRespondMs: heard.respondMs,
       revealStaffHtml: sequenceStaff(spelled),
       key: keyModeLabel(m),
     },
@@ -170,8 +172,8 @@ function memorySingQuestion(rng, gradeLabel) {
     explanation: `${gradeLabel} melody from memory: a melody spanning up to an octave, major or minor (up to 3 sharps or flats), played twice. It may begin on the tonic, 3rd or 5th of the key and can leap by up to a 5th. Hold the overall shape and the tonic in your head during the gap, then reproduce it - the two hearings are your only reference.`,
   };
 }
-function g4MemorySingQuestion(rng) { return memorySingQuestion(rng, "Grade 4"); }
-function g5MemorySingQuestion(rng) { return memorySingQuestion(rng, "Grade 5"); }
+function g4MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 4", opts); }
+function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 5", opts); }
 
 // Test 4B: Sight-sing a 5-note phrase from a printed score.
 // Only tonic is played (for pitch reference). Student reads and sings in sequence.
@@ -217,15 +219,13 @@ function g5SightSingQuestion(rng) {
 }
 
 // Tests 6A, 7A and 8A: sing or play back one line of a phrase in two or three
-// parts, `which` being "upper", "lower" or "lowest". Its music is both
-// playings, or with `once` a single one, for a test that counts them itself.
-function partEchoQuestion(rng, { parts, which, toleranceSemitones = undefined, explanation }, { once = false } = {}) {
+// parts, `which` being "upper", "lower" or "lowest".
+function partEchoQuestion(rng, { parts, which, toleranceSemitones = undefined, explanation }, opts) {
   const { melody, lines } = auralGen().generateParts(rng, MULTI_PART_SPEC, parts);
   const { durations } = melody;
   const target = lines[which === "upper" ? 0 : parts - 1];
   const spelled = spellMelody(melody, target);
-  const play = playParts(lines, durations);
-  const heard = once ? { play, respondMs: echoRespondMs(durations, MULTI_BEAT) } : playedTwice(play, durations, MULTI_BEAT);
+  const heard = toRemember(playParts(lines, durations), durations, MULTI_BEAT, opts);
   return {
     lead: leadFor(melody, target[0], 2 * melody.beatsPerBar, MULTI_BEAT),
     prompt: `Listen to this ${parts === 3 ? "three" : "two"}-part phrase, played <strong>twice</strong>. Then sing or play back <strong>just the ${which} line</strong>. Your line stays hidden until afterwards - isolate it by ear.`,

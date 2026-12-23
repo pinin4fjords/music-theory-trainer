@@ -21,7 +21,7 @@ const D = "describing";
 const SPEC = {
   0: { A: [[P, 1, null]], B: [[P, 1, null], [P, 1, null]], C: [[P, 1, null]], D: [[D, 1, null]] },
   1: { A: [[P, 1, null], [L, 0, null]], B: [[P, 1, null]], C: [[L, 2, "replay", "together"]], D: [[D, 1, null]] },
-  4: { A: [[P, 2, "attempt", "together"]], B: [[P, 1, null]], C: [[D, 1, null], [P, 2, null], [L, 0, null]] },
+  4: { A: [[P, 2, "attempt"]], B: [[P, 1, null]], C: [[D, 1, null], [P, 2, null], [L, 0, null]] },
   6: { A: [[P, 2, "attempt"]], B: [[P, 1, "attempt"]], C: [[L, 2, null]], D: [[D, 1, null], [P, 2, null], [L, 0, null]] },
   7: { A: [[P, 2, "attempt"]], B: [[P, 1, "attempt"]], C: [[L, 2, null], [L, 1, null], [L, 1, null]], D: [[D, 1, null], [P, 2, null], [L, 0, null]] },
   8: { A: [[P, 2, "attempt"], [L, 2, null], [L, 1, null]], B: [[P, 1, "attempt"]], C: [[L, 1, null], [L, 1, null]], D: [[D, 1, null]] },

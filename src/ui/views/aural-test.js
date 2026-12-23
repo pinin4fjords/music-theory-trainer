@@ -334,10 +334,10 @@ function render(main, ctx, arg) {
       // counted and saved before it sounds: `hearings` hearings of `play`,
       // one after another `gapMs` apart. The lead comes before the first,
       // and { leadMs } tells a mode that listens afterwards how long to wait
-      // beyond one hearing.
+      // beyond one hearing, or { silent } that no playing was left.
       function hear(play, hearings = 1, gapMs = 0) {
         const n = Math.min(hearings, Math.floor(left() / each));
-        if (n <= 0) return null;
+        if (n <= 0) return { silent: true };
         const first = used.plays === 0;
         used.plays += n * each;
         save();

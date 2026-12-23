@@ -47,11 +47,18 @@ function metredMelody(rng, spec) {
   return Object.assign(melodyEngine.generateMelody(rng, Object.assign({}, spec, { rhythms, beatsPerBar })), { metre });
 }
 
-// Notation helpers — render a treble-clef staff snippet inline in a prompt.
+// The most ledger lines any of `notes` needs on a staff in `clef`.
+function ledgerLines(notes, clef) {
+  const middle = notation.middleLine(clef);
+  return Math.max(0, ...notes.map((n) => Math.floor((Math.abs(music.diatonic(n) - middle) - 4) / 2)));
+}
+
+const MOST_LEDGER_LINES = 2;
+
+// Notes on a staff, in the treble clef unless that needs too many ledger lines.
 function sequenceStaff(notes) {
-  const N = notation;
-  if (!N) return "";
-  return `<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: notes, accidentals: "each" })}</div>`;
+  const clef = ledgerLines(notes, "treble") > MOST_LEDGER_LINES ? "bass" : "treble";
+  return `<div class="staff-wrap">${notation.staffHTML({ clef, notes, accidentals: "each" })}</div>`;
 }
 // `notes` (a melody's own, or a line that goes with it) spelled in its key.
 function spellMelody(melody, notes = melody.notes) {
@@ -153,13 +160,12 @@ function choices(rng, correct, distractors, n) {
 }
 
 // The targets of a sequence micTask, one per spelled note:
-// { midi, name, pitchName, octave, staffHtml }. ui/quiz/mic-sequence.js uses
-// staffHtml to show the current note to sing, midi/name for pitch comparison and
-// meter label, and pitchName (no octave) to name a note any octave of which will do.
+// { midi, name, pitchName, octave }. ui/quiz/mic-sequence.js uses midi and name
+// for pitch comparison and labels, and pitchName (no octave) to name a note any octave of which will do.
 function makeSequenceTargets(spelledNotes) {
   return spelledNotes.map(function (spelled) {
     const pitchName = music.spelledName(spelled);
-    return { midi: music.spelledToMidi(spelled), name: pitchName + spelled.octave, pitchName, octave: spelled.octave, staffHtml: sequenceStaff([spelled]) };
+    return { midi: music.spelledToMidi(spelled), name: pitchName + spelled.octave, pitchName, octave: spelled.octave };
   });
 }
 

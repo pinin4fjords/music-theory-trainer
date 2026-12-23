@@ -48,6 +48,14 @@ function start() {
   button(/^Start the tests$/).click();
 }
 
+// Reloads the page and carries on with the saved sitting.
+function reload(grade) {
+  const kept = localStorage.getItem(RESUME_KEY);
+  boot(withGrade(grade));
+  localStorage.setItem(RESUME_KEY, kept);
+  inst.router.navigate("aural-test", { resume: true });
+}
+
 const withGrade = (grade) => Object.assign({}, START, { settings: Object.assign({}, START.settings, { grade }) });
 const saved = () => JSON.parse(localStorage.getItem(RESUME_KEY));
 
@@ -134,6 +142,8 @@ describe("DOM - aural test simulation", () => {
     expect(buttonByText(/Hear & respond/)).toBeUndefined();
     expect(main().querySelector(".aural-test-self").open).toBe(true);
     expect(main().textContent).toMatch(/2 playings left/);
+    playBtn().click();
+    expect(main().textContent).toMatch(/1 playing left/);
     playBtn().click();
     expect(main().textContent).toMatch(/No playings left/);
   });
@@ -321,6 +331,66 @@ describe("DOM - aural test simulation", () => {
     expect(buttonByText(/^Ask for a second attempt$/)).toBeUndefined();
     const saved = JSON.parse(localStorage.getItem(RESUME_KEY));
     expect(saved.chances[0][0].again).toBe(true);
+  });
+
+  it.each([4, 5, 6, 7, 8])("plays the phrase once more for a second attempt at Grade %i", (grade) => {
+    const { audio } = globalThis.MTT;
+    boot(withGrade(grade));
+    start();
+    vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
+    const sounded = vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
+    playBtn().click();
+    const parts = sounded.mock.calls.length;
+    playBtn().click();
+    expect(sounded).toHaveBeenCalledTimes(2 * parts);
+    expect(playBtn().disabled).toBe(true);
+    main().querySelector(".aural-test-self .choice").click();
+    button(/^Ask for a second attempt$/).click();
+    expect(main().textContent).toMatch(/1 playing left/);
+    playBtn().click();
+    expect(sounded).toHaveBeenCalledTimes(3 * parts);
+    expect(playBtn().disabled).toBe(true);
+  });
+
+  it.each([
+    [4, /^Sing or play the melody back$/, /Hear & play it back/],
+    [5, /^Sing or play the melody back$/, /Hear & play it back/],
+    [6, /^Sing or play the upper part back$/, /Hear & play it back/],
+    [7, /^Sing or play the lower part back$/, /Hear & play it back/],
+    [8, /^Sing or play the lowest part back$/, /Hear & play it back/],
+    [6, /^Clap the rhythm of an extract$/, /tap it on the piano/],
+  ])("listens to the piano at once when no playing is left (Grade %i, %s)", async (grade, task, answer) => {
+    boot(withGrade(grade));
+    start();
+    toTask(task);
+    vi.useFakeTimers();
+    const statuses = () => [...main().querySelectorAll(".mic-status")].map((e) => e.textContent).join(" ");
+    button(answer).click();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(statuses()).toMatch(/Listen carefully/);
+    reload(grade);
+    expect(main().textContent).toMatch(/No playings left/);
+    button(answer).click();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(statuses()).toMatch(/Play the phrase|Tap the rhythm/);
+  });
+
+  it("opens the microphone at once when no playing is left", async () => {
+    fakeMic(null);
+    const listen = vi.spyOn(audioInput, "startPitchDetection").mockImplementation(async () => () => {});
+    boot(withGrade(4));
+    inst.router.navigate("aural-test");
+    button(/^Start the tests$/).click();
+    await settle();
+    vi.useFakeTimers();
+    button(/Hear & respond/).click();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(listen).not.toHaveBeenCalled();
+    reload(4);
+    expect(main().textContent).toMatch(/No playings left/);
+    button(/Hear & respond/).click();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(listen).toHaveBeenCalledTimes(1);
   });
 
   it("sounds the sight-singing lead and music in the register of the clef chosen", () => {

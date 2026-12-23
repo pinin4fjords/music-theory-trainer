@@ -229,7 +229,7 @@ test.describe("text contrast in both themes", () => {
       await sing(page, 261.63);
       await expect(status).toHaveText("Singing…");
       await hush(page);
-      await expect(result).toBeVisible({ timeout: 5000 });
+      await expect(result).toBeVisible({ timeout: 8000 });
       await expectReadableInBoth(page, "sight-singing, scored");
     });
 

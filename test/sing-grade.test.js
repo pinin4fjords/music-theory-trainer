@@ -6,7 +6,7 @@ const HOP = SG.DEFAULTS.hopMs;
 
 function take(notes, target, singOpts) {
   const seg = SG.segment(sing(notes, singOpts), target);
-  return { seg, g: SG.grade(seg.notes, target) };
+  return { seg, g: SG.grade(seg, target) };
 }
 
 const TARGET = { midis: [60, 62, 64, 62, 60], durations: [1, 1, 2, 1, 2] };
@@ -59,7 +59,7 @@ describe("singGrade.segment", () => {
   it("tolerates a pickup-like late start: leading silence does not shift intervals", () => {
     const frames = [...Array(7).fill({ midi: null, clarity: 0.1 }), ...sing(CORRECT)];
     const seg = SG.segment(frames, TARGET);
-    const g = SG.grade(seg.notes, TARGET);
+    const g = SG.grade(seg, TARGET);
     expect(g.rhythm.score).toBe(1);
   });
 
@@ -160,7 +160,7 @@ describe("singGrade.grade", () => {
     const ON = [[60, 1], [62, 1], [64, 1], [62, 1], [60, 1]];
 
     it("by default credits nothing nearer another note", () => {
-      const sungWith = (off) => SG.grade([{ midi: 60 + off, onsetMs: 0 }], { midis: [60] }).perNote[0].pitch;
+      const sungWith = (off) => SG.grade({ notes: [{ midi: 60 + off, onsetMs: 0 }] }, { midis: [60] }).perNote[0].pitch;
       expect(sungWith(0.45)).toBe("close");
       expect(sungWith(-0.45)).toBe("close");
       expect(sungWith(0.55)).toBe("miss");
@@ -280,7 +280,7 @@ describe("takes that nearly mislead the division into notes", () => {
   it("does not take a scoop for a note", () => {
     const note = [66, 66.5, ...Array(14).fill(67)].map((midi) => ({ midi, clarity: 0.9 }));
     const target = { midis: [67, 67], durations: [2, 2] };
-    expect(SG.grade(SG.segment([...note, ...note], target).notes, target).pass).toBe(true);
+    expect(SG.grade(SG.segment([...note, ...note], target), target).pass).toBe(true);
   });
 
   it("hears both notes of a narrow semitone", () => {
@@ -291,8 +291,119 @@ describe("takes that nearly mislead the division into notes", () => {
   });
 });
 
+describe("sounds beside a sung phrase", () => {
+  const silence = (n) => Array(n).fill({ midi: null, clarity: 0.2 });
+  const sound = (midi, n) => Array(n).fill({ midi, clarity: 0.9 });
+  const gradeFrames = (frames, target = TARGET) => SG.grade(SG.segment(frames, target), target);
+
+  it("leaves out a cough before, after or within the phrase, smooth or not", () => {
+    for (const gap of [0, 1]) {
+      const phrase = sing(CORRECT, { gap });
+      for (const n of [1, 2, 3, 4]) {
+        const cough = sound(55.6, n);
+        const takes = {
+          before: [...cough, ...silence(5), ...phrase],
+          after: [...phrase, ...silence(5), ...cough],
+          both: [...cough, ...silence(5), ...phrase, ...silence(5), ...cough],
+        };
+        for (const [where, frames] of Object.entries(takes)) {
+          expect(gradeFrames(frames).feedback, `${n} frames ${where}, gap ${gap}`).toBe("Pitch and rhythm matched.");
+        }
+      }
+    }
+    const free = { midis: TARGET.midis };
+    const paused = [...sing(CORRECT.slice(0, 3)), ...silence(5), ...sound(55.6, 3), ...silence(5), ...sing(CORRECT.slice(3))];
+    expect(gradeFrames(paused, free).feedback).toBe("Pitch matched.");
+  });
+
+  it("keeps a short sound the phrase cannot do without", () => {
+    const wrongLast = [...sing(CORRECT.slice(0, -1)), ...silence(5), ...sound(57, 3)];
+    expect(gradeFrames(wrongLast).perNote[4].midi).toBe(57);
+    expect(gradeFrames(wrongLast).pass).toBe(false);
+    const wrongFirst = [...sound(65, 3), ...silence(5), ...sing(CORRECT.slice(1))];
+    expect(gradeFrames(wrongFirst).perNote[0].midi).toBe(65);
+  });
+
+  it("keeps an extra note as long as the others, or as detached", () => {
+    const long = [...sing(CORRECT), ...silence(5), ...sound(65, 6)];
+    expect(gradeFrames(long).pass).toBe(false);
+    const free = { midis: [60, 62, 64, 62, 60] };
+    const detached = [...free.midis, 65].flatMap((m) => [...sound(m, 3), ...silence(4)]);
+    expect(gradeFrames(detached, free).pass).toBe(false);
+  });
+
+  it("knows a take that has every note from one that may go on", () => {
+    const complete = (notes, opts) => SG.segment(sing(notes, opts), TARGET).complete;
+    for (const gap of [0, 1]) {
+      expect(complete(CORRECT, { gap })).toBe(true);
+      for (let n = 1; n < CORRECT.length; n++) expect(complete(CORRECT.slice(0, n), { gap }), `${n} notes, gap ${gap}`).toBe(false);
+    }
+  });
+});
+
+describe("a take played on the piano", () => {
+  const play = (notes) => {
+    let at = 0;
+    return notes.map(([midi, beats]) => { const note = { midi, onsetMs: at }; at += beats * 500; return note; });
+  };
+  const gradePlayed = (notes, target = TARGET) => SG.grade(SG.fit(play(notes), target), target);
+  const insert = (i, note) => [...CORRECT.slice(0, i), note, ...CORRECT.slice(i)];
+
+  it.each([
+    [0, "an extra note before note 1", true],
+    [1, "an extra note after note 1", true],
+    [2, "an extra note after note 2", true],
+    [4, "an extra note after note 4", true],
+    [5, "an extra note after note 5", false],
+  ])("counts an extra note at %i as one mistake and says where", (i, where, pass) => {
+    const g = gradePlayed(insert(i, [63, 1]));
+    expect(g.pitch).toEqual({ matched: 5, total: 5, score: 0.8 });
+    expect(g.feedback).toBe(`Rhythm matched; ${where}.`);
+    expect(g.pass).toBe(pass);
+  });
+
+  it("lands on a last note played twice, but still counts the slip", () => {
+    const g = gradePlayed([...CORRECT, [60, 1]]);
+    expect(g.pitch.score).toBe(0.8);
+    expect(g.finalOk).toBe(true);
+    expect(g.pass).toBe(true);
+  });
+
+  it.each([0, 1, 2, 3])("counts missing note %i as one mistake", (i) => {
+    const g = gradePlayed(CORRECT.filter((_, k) => k !== i));
+    expect(g.pitch.matched).toBe(4);
+    expect(g.perNote.map((p) => p.unsung)).toEqual(CORRECT.map((_, k) => k === i));
+    expect(g.feedback).toBe(`Rhythm matched; note ${i + 1} was not heard.`);
+    expect(g.pass).toBe(true);
+  });
+
+  it("fails without the last note", () => {
+    expect(gradePlayed(CORRECT.slice(0, -1)).pass).toBe(false);
+  });
+
+  it("marks the rhythm whatever the number of notes", () => {
+    const bad = [[60, 3], [62, 1], [64, 1], [62, 3], [60, 1]];
+    expect(gradePlayed(bad).pass).toBe(false);
+    const more = gradePlayed([...bad, [60, 1]]);
+    expect(more.rhythm.score).toBeLessThan(0.75);
+    expect(more.pass).toBe(false);
+  });
+
+  it("does not credit the phrase to someone who plays every key", () => {
+    const g = gradePlayed(Array.from({ length: 40 }, (_, k) => [55 + (k % 12), 0.25]));
+    expect(g.pitch.score).toBe(0);
+    expect(g.pass).toBe(false);
+  });
+
+  it("marks wrong notes in the right places as wrong, not as missing", () => {
+    const g = gradePlayed([[60, 1], [62, 1], [65, 2], [62, 1], [60, 2]]);
+    expect(g.extras).toEqual([]);
+    expect(g.feedback).toBe("Rhythm matched; note 3 was too high.");
+  });
+});
+
 describe("interval tolerance", () => {
-  const sing = (midis) => SG.grade(midis.map((midi, i) => ({ midi, onsetMs: i * 500 })), { midis: [60, 64] });
+  const sing = (midis) => SG.grade({ notes: midis.map((midi, i) => ({ midi, onsetMs: i * 500 })) }, { midis: [60, 64] });
 
   it("credits an interval sung under three-quarters of a semitone out", () => {
     expect(sing([60, 63.3]).intervals.matched).toBe(1);

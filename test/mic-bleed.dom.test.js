@@ -100,6 +100,44 @@ describe("sight-singing takes only score the singer", () => {
     expect(replayButtons().every((b) => !b.disabled)).toBe(true);
     expect(buttonByText(/Play it on the piano/).disabled).toBe(false);
   });
+
+  const singNote = (t) => { for (let i = 0; i < 6; i++) mic.onPitch({ midi: t.midi, cents: 0, clarity: 0.95 }); };
+  const rest = (n) => { for (let i = 0; i < n; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 }); };
+
+  it.each(["g4-aural-sight-sing", "g5-aural-sight-sing", "g6-aural-sight-sing"])("waits through a pause part-way (%s)", async (topicId) => {
+    const inst = await boot();
+    const { targets } = openQuestion(inst, topicId).micTask;
+    vi.useFakeTimers();
+    await startSinging();
+    targets.slice(0, 3).forEach((t) => { singNote(t); rest(1); });
+    rest(40);
+    expect(document.querySelector(".mic-sequence-panel > .mic-status").textContent).toMatch(/Sing on if there is more/);
+    targets.slice(3).forEach((t) => { singNote(t); rest(1); });
+    rest(16);
+    expect(takeResult().textContent).toContain(`All ${targets.length} notes correct`);
+  });
+
+  it("ends an unfinished take after a longer silence, or at once on request", async () => {
+    const inst = await boot();
+    const { targets } = openQuestion(inst, "g4-aural-sight-sing").micTask;
+    vi.useFakeTimers();
+    await startSinging();
+    expect(buttonByText(/I've finished/).hidden || buttonByText(/I've finished/).closest(".piano-practice")).toBeTruthy();
+    const done = document.querySelector(".mic-sequence-panel > .take-done");
+    expect(done.hidden).toBe(false);
+    singNote(targets[0]);
+    rest(63);
+    expect(takeResult().hidden).toBe(false);
+    expect(done.hidden).toBe(true);
+
+    buttonByText(/Try again/).click();
+    await startSinging();
+    singNote(targets[0]);
+    done.click();
+    expect(takeResult().hidden).toBe(false);
+    expect(document.activeElement).toBe(takeResult());
+    expect(mic.stopped).toBe(2);
+  });
 });
 
 describe("clap-back takes", () => {

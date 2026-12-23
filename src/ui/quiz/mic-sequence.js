@@ -60,7 +60,7 @@ const PARTIAL_SCORE_MIN = 0.3;
 // (echo, memory and metred sight-singing tasks), rhythm is graded alongside
 // pitch; free-time sight-singing is graded on pitch only.
 //
-// task.targets = [{midi, name, staffHtml}, ...]
+// task.targets = [{midi, name, pitchName, octave}, ...]
 // task.reading (see content/aural/helpers.js clefReadings), where present,
 // shows the phrase written out in a clef the learner picks, and swaps in that
 // clef's targets.
@@ -77,15 +77,22 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const N = targets.length;
   const hasAutoPlay = !!(task.autoPlayAndRespondMs && q.audio);
 
-  const SILENCE_READINGS = 15; // ~1.2 s at POLL_MS/poll, so a breath mid-phrase doesn't end the take
+  // How long a pause ends the take: a breath once every note has been heard,
+  // longer before that, when the singer may be finding the next one.
+  const SILENCE_MS = 1200;
+  const UNFINISHED_SILENCE_MS = 5000;
+  // A gap between notes is shorter than this.
+  const PAUSE_READINGS = 4;
   const POLL_MS = 80;          // pitch detector polling interval in milliseconds (matches audio-input.js)
   const MAX_LISTEN_MS = 20000; // hard stop so an open mic can't stay live forever
   const PIANO_QUIET_MS = 2000;
 
-  const take = micTake(lockPlayback);
+  const singingDone = finishButton(() => finishAttempt());
+  const take = micTake(lockPlayback, () => { singingDone.hidden = true; });
   let listening = false; // gated: ignore readings during playback
   let hasSang = false;
   let silenceCount = 0;
+  let pauseMs = SILENCE_MS;
   let readings = [];
   let startBtn = null;
 
@@ -98,8 +105,25 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   // Where the exam lets the phrase be played back, a piano take answers the
   // question; otherwise playing it is a practice step only, shown but never
   // scored.
+  const pianoDone = finishButton(() => pianoTake.finish());
   const piano = pianoInput(ctx, C, function () { return keyboardRange(targets.map(function (t) { return t.midi; })); });
-  let cancelPiano = null;
+  let pianoTake = null;
+
+  // Ends a take under way, for a performer who would rather not wait.
+  function finishButton(finish) {
+    const btn = C.button("✓ I've finished", function () {
+      finish();
+      if (resultEl.isConnected && !resultEl.hidden) C.focus(resultEl);
+    }, { className: "ghost take-done" });
+    btn.hidden = true;
+    return btn;
+  }
+
+  function stopPiano() {
+    if (pianoTake) pianoTake.cancel();
+    pianoTake = null;
+    pianoDone.hidden = true;
+  }
 
   if (task.reading && notation) {
     const picker = C.el(`<fieldset class="clef-picker"><legend>Read this phrase in</legend></fieldset>`);
@@ -156,8 +180,12 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!take.end()) return;
     endCue();
     statusEl.textContent = "";
-    const seg = SG.segment(readings, sungTarget(), { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
-    showResult(seg.notes, seg.notes ? null : NO_TAKE_TEXT[seg.reason], false);
+    const sung = heardSoFar();
+    showResult(sung.notes ? sung : null, sung.notes ? null : NO_TAKE_TEXT[sung.reason], false);
+  }
+
+  function heardSoFar() {
+    return SG.segment(readings, targetPhrase(), { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
   }
 
   // A sung note takes the spelling of a target that sounds the same in any
@@ -182,11 +210,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!detected) {
       html += `<span class="muted" style="font-style:italic">${noTakeText}</span>`;
     } else {
-      detected.forEach(function (note, i) {
-        const { pitch, unsung } = g.perNote[i] || { pitch: "miss", unsung: false };
-        html += `<span class="seq-note ${pitch}">${unsung ? "–" : noteLabel(note.midi)}</span>`;
-        if (i < detected.length - 1) html += `<span class="seq-arrow">→</span>`;
+      const cells = [];
+      const addExtras = function (after) {
+        g.extras.forEach(function (e) { if (e.after === after) cells.push(`<span class="seq-note miss">${noteLabel(e.midi)}</span>`); });
+      };
+      addExtras(-1);
+      g.perNote.forEach(function ({ midi, pitch, unsung }, i) {
+        cells.push(`<span class="seq-note ${pitch}">${unsung ? "–" : noteLabel(midi)}</span>`);
+        addExtras(i);
       });
+      html += cells.join(`<span class="seq-arrow">→</span>`);
     }
     html += `</div>`;
     if (detected && g.rhythm) {
@@ -219,29 +252,32 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     const result = mayPlay ? null : C.el(`<div class="mic-seq-result piano-practice-result" hidden></div>`);
     const label = hasAutoPlay ? PIANO_TEXT.hear : "🎹 Play it on the piano";
     const btn = take.pianoButton = C.button(label, async function () {
-      if (cancelPiano) cancelPiano();
+      stopPiano();
       btn.disabled = true;
       lockClefChoice(true);
       if (result) result.hidden = true;
       else clearResult();
-      let leadMs = 0;
+      let waitMs = 0;
       if (hasAutoPlay) {
         if (!(await take.ready(ctx, status, function () { btn.disabled = false; lockClefChoice(false); }))) return;
         status.textContent = "Listen carefully…";
-        leadMs = playMusic(q);
+        waitMs = playMusic(q, task.autoPlayAndRespondMs);
       }
-      cancelPiano = capturePiano(piano.source(), {
-        delayMs: hasAutoPlay ? task.autoPlayAndRespondMs + leadMs : 0,
-        quietMs: PIANO_QUIET_MS,
+      pianoTake = capturePiano(piano.source(), {
+        delayMs: waitMs,
+        quietMs: (count) => (count < N ? UNFINISHED_SILENCE_MS : PIANO_QUIET_MS),
         maxMs: MAX_LISTEN_MS,
-        onStart: function () { status.textContent = "Play the phrase, then stop."; },
+        onStart: function () {
+          pianoDone.hidden = false;
+          status.textContent = "Play the phrase, then stop.";
+        },
         onNote: function (e, n) { status.textContent = `${n} of ${N} notes…`; },
         onDone: function (take) {
-          cancelPiano = null;
+          stopPiano();
           btn.disabled = false;
           lockClefChoice(false);
           status.textContent = "";
-          const played = take.notes.length ? take.notes : null;
+          const played = take.notes.length ? SG.fit(take.notes, targetPhrase()) : null;
           if (mayPlay) {
             showResult(played, played ? null : "No notes played.", true);
             return;
@@ -256,6 +292,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       });
     }, { className: "ghost" });
     box.appendChild(btn);
+    box.appendChild(pianoDone);
     box.appendChild(piano.host);
     box.appendChild(status);
     if (result) box.appendChild(result);
@@ -265,10 +302,10 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function teardown() {
     take.teardown();
-    if (cancelPiano) cancelPiano();
+    stopPiano();
   }
 
-  function sungTarget() {
+  function targetPhrase() {
     return {
       midis: targets.map(function (t) { return t.midi; }),
       durations: task.durations,
@@ -276,8 +313,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     };
   }
 
-  function gradeTake(notes) {
-    return SG.grade(notes, sungTarget(), { passFraction: PASS_FRACTION });
+  function gradeTake(performed) {
+    return SG.grade(performed, targetPhrase(), { passFraction: PASS_FRACTION });
   }
 
   // A take not yet scored leaves its result and buttons behind; a new take
@@ -297,7 +334,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     const summaryParts = [];
     if (detected) {
       const n = g.pitch.total;
-      summaryParts.push(g.pitch.matched === n ? `All ${n} notes correct` : `${g.pitch.matched} of ${n} notes matched`);
+      const added = g.extras.length ? `, plus ${g.extras.length} extra` : "";
+      summaryParts.push((g.pitch.matched === n ? `All ${n} notes correct` : `${g.pitch.matched} of ${n} notes matched`) + added);
       if (g.intervals.total > 0) summaryParts.push(`${g.intervals.matched}/${g.intervals.total} intervals correct`);
       if (g.rhythm) summaryParts.push(`${g.rhythm.matched}/${g.rhythm.total} note lengths in time`);
       let cls = "bad";
@@ -390,11 +428,12 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       statusEl.textContent = "Singing…";
     } else if (hasSang) {
       silenceCount++;
-      const secLeft = Math.ceil((SILENCE_READINGS - silenceCount) * POLL_MS / 1000);
-      statusEl.textContent = secLeft > 0
-        ? `Pause detected — scoring in ${secLeft}s…`
-        : "Scoring…";
-      if (silenceCount >= SILENCE_READINGS) finishAttempt();
+      if (silenceCount < PAUSE_READINGS) return;
+      if (silenceCount === PAUSE_READINGS) pauseMs = heardSoFar().complete ? SILENCE_MS : UNFINISHED_SILENCE_MS;
+      const msLeft = pauseMs - silenceCount * POLL_MS;
+      if (msLeft <= 0) { finishAttempt(); return; }
+      const next = pauseMs === SILENCE_MS ? "Scoring" : "Sing on if there is more. Scoring";
+      statusEl.textContent = `Pause detected. ${next} in ${Math.ceil(msLeft / 1000)}s…`;
     }
   }
 
@@ -420,6 +459,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function startListening() {
     listening = true;
+    singingDone.hidden = false;
     take.stopBleedWatch = watchBleed(ctx, true, voidTake);
     armWatchdog();
   }
@@ -429,7 +469,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     clearResult();
     lockClefChoice(true);
     take.lock(true);
-    if (cancelPiano) { cancelPiano(); cancelPiano = null; }
+    stopPiano();
     silence(ctx);
     readings = [];
     hasSang = false;
@@ -446,7 +486,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       // melody must finish sounding before the mic opens.
       C.setBusy(startBtn, "▶ Playing…");
       statusEl.textContent = "Listen carefully…";
-      const leadMs = playMusic(q);
+      const waitMs = playMusic(q, task.autoPlayAndRespondMs);
 
       // Phase 2: after playback completes, open the mic during the silence.
       take.openTimer = globalThis.setTimeout(async function () {
@@ -461,7 +501,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
         C.setBusy(startBtn, "🎤 Sing now!");
         startBtn.classList.add("mic-singing");
         statusEl.textContent = "Sing the phrase — stop when done.";
-      }, task.autoPlayAndRespondMs + leadMs);
+      }, waitMs);
     } else {
       if (!(await beginListening())) return;
       startListening();
@@ -471,6 +511,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   panel.appendChild(meter);
   panel.appendChild(startBtn);
+  panel.appendChild(singingDone);
   panel.appendChild(statusEl);
   panel.appendChild(resultEl);
   view.appendChild(panel);

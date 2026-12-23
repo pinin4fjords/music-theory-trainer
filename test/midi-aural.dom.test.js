@@ -114,6 +114,31 @@ describe("playing test A back on the piano from Grade 4", () => {
     expect(played).not.toContain("D♭");
   });
 
+  it("waits through a pause part-way, and shows an extra note where it was played", async () => {
+    const { midi, press } = await connectedPiano();
+    const inst = bootWith(midi);
+    const q = openQuestion(inst, "g4-aural-memory", (t) => t.questions(globalThis.MTT.rng.create("memory")));
+    vi.useFakeTimers();
+    buttonByText(/Hear & play it back/).click();
+    await vi.advanceTimersByTimeAsync(q.micTask.autoPlayAndRespondMs + 10);
+    const { targets } = q.micTask;
+    const play = (note) => press(note, 70, performance.now());
+    play(targets[0].midi);
+    await vi.advanceTimersByTimeAsync(3000);
+    play(targets[0].midi + 6);
+    for (const t of targets.slice(1)) {
+      await vi.advanceTimersByTimeAsync(500);
+      play(t.midi);
+    }
+    await vi.advanceTimersByTimeAsync(2100);
+    vi.useRealTimers();
+    const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");
+    expect(result.textContent).toContain(`All ${targets.length} notes correct, plus 1 extra`);
+    expect(result.textContent).toContain("xtra note after note 1");
+    const played = result.querySelectorAll(".seq-row")[1].querySelectorAll(".seq-note");
+    expect([...played].map((e) => e.classList.contains("miss"))).toEqual([false, true, ...targets.slice(1).map(() => false)]);
+  });
+
   it("marks a wrongly played line as a miss", async () => {
     const { midi, press } = await connectedPiano();
     const inst = bootWith(midi);

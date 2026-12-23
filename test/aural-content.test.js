@@ -247,10 +247,34 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
   }
 });
 
+describe("aural content - lines shown on a staff", () => {
+  it("never need more than two ledger lines, at any grade", () => {
+    const clefs = new Set();
+    for (const { topic } of allTopics) {
+      const r = rng.create("ledger-" + topic.id);
+      for (let i = 0; i < 60; i++) {
+        const q = topic.questions(r);
+        if (!q.micTask) continue;
+        for (const task of q.micTask.phrases || [q.micTask]) {
+          for (const [, json] of (task.revealStaffHtml || "").matchAll(/data-staff="([^"]*)"/g)) {
+            const spec = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
+            clefs.add(spec.clef);
+            for (const n of spec.notes) {
+              const lines = Math.floor((Math.abs(music.diatonic(n) - notation.middleLine(spec.clef)) - 4) / 2);
+              expect(lines, `${topic.id}: ${music.spelledName(n)}${n.octave} in ${spec.clef}`).toBeLessThanOrEqual(2);
+            }
+          }
+        }
+      }
+    }
+    expect(clefs).toEqual(new Set(["treble", "bass"]));
+  });
+});
+
 describe("aural content - a phrase sung without gaps", () => {
   function gradeSmooth(midis, target) {
     const notes = midis.map((midi, i) => [midi, target.durations ? target.durations[i] : 1]);
-    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target).notes, target);
+    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target), target);
   }
   function sungTargets(task) {
     return sungPhrases(task).filter((t) => t.targets)
