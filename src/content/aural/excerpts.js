@@ -71,6 +71,9 @@ function settled() { return state !== "pending"; }
 
 function version() { return state === "ready" ? loadedVersion : state; }
 
+/** True when the excerpts could not be loaded, so questions do without them. */
+function failed() { return state === "failed"; }
+
 // Excerpts with a fact under `use`, optionally narrowed by `test(excerpt)`.
 function matching(use, test) {
   if (state === "pending") throw new Error("excerpts.matching() called before excerpts.load() settled");
@@ -114,6 +117,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, matching, events, score, bars, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, events, score, bars, credit };
 
 export default api;

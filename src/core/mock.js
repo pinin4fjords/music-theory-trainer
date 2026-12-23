@@ -42,6 +42,7 @@
 import session from "./session.js";
 import manifest from "./curriculum-manifest.js";
 import rngApi from "./rng.js";
+import fingerprint from "./fingerprint.js";
 import notation from "../notation.js";
 
 const EXTRACT = "extract";
@@ -462,6 +463,8 @@ function partsRight(it) {
   return it.answers.length === 1 ? [it.earned >= it.marks] : it.answers.map((a, k) => isRight(it.picks[k], a));
 }
 
+const questionsOf = (p) => p.items.map((item) => item.q);
+
 /** The stored record of a finished attempt (see core/storage.js normalizeMock). */
 function record(p, responses, attempt) {
   const items = p.items.map((item, i) => {
@@ -488,6 +491,7 @@ function record(p, responses, attempt) {
     timedOut: !!attempt.timedOut,
     earned: total.earned,
     marks: total.marks,
+    questions: fingerprint.of(questionsOf(p)),
     items,
   };
 }
@@ -500,9 +504,14 @@ function score(p, responses) {
 /** True for a record marked section by section out of TOTAL_MARKS. */
 const isBanded = (rec) => rec.marks === TOTAL_MARKS && rec.items.some((it) => it.section);
 
-/** True when rebuilding a stored attempt from its seed gives the same questions. */
+/**
+ * True when rebuilding a stored attempt from its seed gives the same questions.
+ * A record without a fingerprint is compared by its objectives and answers.
+ */
 function matches(p, rec) {
-  return !!p && p.items.length === rec.items.length && p.items.every((item, i) =>
+  if (!p) return false;
+  if (rec.questions != null) return rec.questions === fingerprint.of(questionsOf(p));
+  return p.items.length === rec.items.length && p.items.every((item, i) =>
     item.objectiveId === rec.items[i].objectiveId
     && answersOf(item.q).join("\n") === rec.items[i].answers.join("\n"));
 }
@@ -523,7 +532,7 @@ function answered(screen, responses) {
 
 const api = {
   BLUEPRINT, TOTAL_MARKS, TOPICS, CONTEXT_PARTS, EXTRACT,
-  grades, paper, planOf, sectionTitle, answersOf, marksOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
+  grades, paper, questionsOf, planOf, sectionTitle, answersOf, marksOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
   partsRight, score, record, isBanded, matches, screens, answered,
 };
 

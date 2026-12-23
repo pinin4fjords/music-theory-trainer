@@ -103,6 +103,13 @@ function score(tests, responses) {
   return { mark, band: bandOf(mark).name, tests: tests.map((t, i) => ({ id: t.id, title: t.title, marks: marks[i], outOf: share })) };
 }
 
+// Every question of `tests` in order, with its place: responses are kept by
+// test and part, and hearings are counted against the part's rules.
+function questionsOf(tests) {
+  return tests.flatMap((t) => t.parts.flatMap((p, pi) =>
+    p.items.map((q) => Object.assign({}, q, { place: [t.id, pi, p.plays, p.together, p.again] }))));
+}
+
 const plain = (html) => (html == null ? "" : N.plainText(html));
 
 // The stored result of a finished sitting: its mark, and every question with
@@ -128,6 +135,6 @@ function record(sitting, tests, responses, chances) {
   };
 }
 
-const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, score, record };
+const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, score, record };
 
 export default api;

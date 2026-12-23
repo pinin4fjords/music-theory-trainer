@@ -8,6 +8,7 @@
  */
 import music from "../music.js";
 import notationApi from "../notation.js";
+import quizResume from "../core/quiz-resume.js";
 
 // For any value interpolated into el(): progress is restored from files and
 // synced copies, so even fields expected to be numbers are untrusted.
@@ -305,17 +306,32 @@ function gradePicker(grades, { label, selected, onPick }) {
   return group;
 }
 
+function resumeNote(heading, line) {
+  return el(`<div class="why-box resume-box" role="note">
+      <p style="margin:0 0 10px"><strong>${heading}</strong></p>
+      <p style="margin:0">${line}</p>
+    </div>`);
+}
+
 // A note offering to pick up an interrupted session. `actions` are
 // [label, onClick, className?] triples, laid out in one row.
 function resumeBox(heading, line, actions) {
-  const panel = el(`<div class="why-box resume-box" role="note">
-      <p style="margin:0 0 8px"><strong>▶ ${heading}</strong></p>
-      <p style="margin:0 0 10px">${line}</p>
-    </div>`);
-  const row = el(`<div class="button-row"></div>`);
+  const panel = resumeNote(`▶ ${heading}`, line);
+  const row = el(`<div class="button-row" style="margin-top:10px"></div>`);
   actions.forEach(([label, onClick, className]) => row.appendChild(button(label, onClick, { className: className || "" })));
   panel.appendChild(row);
   return panel;
+}
+
+// Why the saved `what` cannot be carried on, given `fit` (core/quiz-resume.js)
+// and `answers`, what has become of the answers already given.
+function cannotResumeBox(what, fit, answers = "Your answers were to the old questions, so they have not been marked.") {
+  const heading = `${what} can't be carried on`;
+  const why = fit === quizResume.FIT.UNLOADED
+    ? "Some of its music could not be loaded. Check your connection, then reload the page to try again. Your place is saved."
+    : `The questions have changed since you stopped, most likely because the app was updated. ${answers}`;
+  announce(`${heading}. ${why}`);
+  return resumeNote(heading, why);
 }
 
 // The learner's own staff for a written answer, labelled with what they said.
@@ -327,6 +343,6 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
-const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox };
+const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;
