@@ -58,9 +58,10 @@ function placeSets(places, most) {
 // The items in just one of two lists.
 const inOne = (a, b) => [...a.filter((x) => !b.includes(x)), ...b.filter((x) => !a.includes(x))];
 
-// Writers differ on joining quavers over the beats of 3/4, or over the groups of
-// an irregular metre, so a bar with no other fault is not offered as wrong. Notes
-// left unbeamed are marked but, as they give the answer, not hinted at.
+// Quavers may be joined over the beats of 3/4, and no source checked rules it out
+// over the groups of an irregular metre, so a bar with no other fault is not offered
+// as wrong (FACT-CHECK.md). Notes left unbeamed are marked but, as they give the
+// answer, not hinted at.
 const isDisputed = (sig, events, { marks, hintMarks }) => (sig === "3/4" || isIrregular(sig))
   && Object.keys(marks.boundaries).length === Object.keys(hintMarks.boundaries).length
   && events.every((e) => !RM.beamable(e) || e.duration === "8");
@@ -233,7 +234,10 @@ function valueRewriteQuestion(rng, grade) {
   // A bar that does not fill its time signature rules itself out, so most sets have none.
   const everyBarFills = rng.bool(0.7);
   // Two swaps that each leave the beams alone can still change them together.
-  const alike = ([right, ...wrong]) => wrong.every(({ spec }) => RM.sameBeamCounts(RM.beamCounts(spec.notes, spec.beams), RM.beamCounts(right.spec.notes, right.spec.beams)));
+  const alike = (made) => {
+    const [right, ...wrong] = made.map(({ spec }) => RM.beamCounts(spec.notes, spec.beams));
+    return wrong.every((counts) => RM.sameBeamCounts(counts, right));
+  };
   let flat, options = [];
   while (!options.length || !alike(options)) {
     options = [];

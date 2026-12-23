@@ -9,8 +9,8 @@
     and a high one the right.
   - In "Which bar has its notes grouped correctly?", the right bar was the one with the
     fewest separate quavers or shorter notes about six times in ten (#341). One of the
-    wrong bars now always has just as many, and as many beams. A beaming that some
-    writers accept, such as five quavers joined in 5/8, is no longer called wrong, and
+    wrong bars now always has just as many, and as many beams. Quavers
+    joined over the beats of 3/4, which many writers do, are no longer called wrong, and
     the answers in 5/8 and 7/8 now explain the groups of two and three.
   - When you choose a bar rewritten in longer or shorter notes, all the choices are now
     beamed as much as each other, so the beams do not show which has been altered.

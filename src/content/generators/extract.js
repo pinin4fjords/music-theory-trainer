@@ -1190,12 +1190,13 @@ function rangeFact(rng, ext) {
     const bars = barNumbers(ext).map((bar) => {
       const notes = M.byPitch(notesIn(part, bar).flatMap((i) => headsOf(part.events[i]))).map((n) => M.spelled(n.letter, n.accidental, n.octave + move.by));
       const ends = notes.length ? [notes[0], notes[notes.length - 1]] : [];
-      return { bar, ends, sounds: ends.map(M.spelledToMidi) };
+      const [low, high] = ends.map(M.spelledToMidi);
+      return { bar, ends, low, high };
     });
     return Object.keys(SOUNDING_RANGES).flatMap((name) => {
       const [floor, ceiling] = rangeOf(name).map(M.spelledToMidi);
-      const fits = ({ sounds: [low, high] }) => floor <= low && high <= ceiling;
-      const fails = ({ sounds: [low, high] }) => low < floor - 2 || high > ceiling + 2;
+      const fits = ({ low, high }) => floor <= low && high <= ceiling;
+      const fails = ({ low, high }) => low < floor - 2 || high > ceiling + 2;
       return range(0, bars.length - HALF).map((from) => bars.slice(from, from + HALF))
         .filter((four) => four.every((b) => fits(b) || fails(b)))
         .map((four) => ({ line: part.name, move, name, four, able: four.filter(fits) }));

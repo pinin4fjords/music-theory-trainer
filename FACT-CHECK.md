@@ -106,6 +106,22 @@ Claims removed because no source supported them:
 
 ---
 
+## Beaming offered as wrong
+
+"Which bar has its notes grouped correctly?" never offers a bar as wrong when its
+only fault is quavers joined over the beats of 3/4, or over the groups of 5/8 or 7/8.
+
+| Claim | Source |
+|---|---|
+| In 3/4, several beats of quavers can be beamed together. | [Beaming rules, Kent State University](https://www.personal.kent.edu/~sbirch/Common/Encyclopedia/Rudiments/beaming_rules.htm) |
+| LilyPond beams a full bar of quavers in 3/4 as one by default. | [Setting automatic beam behaviour](https://lilypond.org/doc/v2.25/Documentation/notation/setting-automatic-beam-behavior) |
+| Dorico can beam all seven quavers of 7/8 together, or by 2+2+3. | [Beam grouping according to meters](https://www.steinberg.help/r/dorico-pro/5.1/en/dorico/topics/notation_reference/notation_reference_beaming/notation_reference_beaming_according_to_meter_c.html) |
+
+No source was found that says whether joining all five quavers of 5/8 is right or
+wrong, so the app does not mark it as wrong here.
+
+---
+
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract

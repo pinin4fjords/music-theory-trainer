@@ -292,8 +292,10 @@ function beamCounts(events, beams) {
 const sameBeamCounts = (a, b) => a.loose === b.loose && a.joined === b.joined && a.beams === b.beams;
 
 // `evs` with the values of the notes from `a` up to `b` and from `b` up to `c`
-// changing places. Pitches and rests stay where they are.
-function swapValues(evs, [a, b, c]) {
+// changing places, where `swap` is [a, b, c]. Pitches and rests stay where they are.
+/** @param {number[]} swap */
+function swapValues(evs, swap) {
+  const [a, b, c] = swap;
   const from = [...evs.slice(0, a), ...evs.slice(b, c), ...evs.slice(a, b), ...evs.slice(c)];
   return evs.map((e, i) => ({ ...e, duration: from[i].duration, dots: from[i].dots }));
 }
