@@ -1176,42 +1176,51 @@ function handFact(rng, ext) {
 
 const rangeOf = (name) => SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpelled(n, octave));
 
-// Which instrument could play two bars of one hand at the same pitch. An
-// instrument counts as unable only when the part runs more than a whole tone
-// past its usual range, so no choice rests on a disputed edge. It has no
-// statement form: high instruments fit most right hands and low ones never do,
-// so a claim about one could be judged without reading the bars.
-function suitabilityFact(rng, ext) {
+const OCTAVE_MOVES = [
+  { by: 0, where: "at the same pitch", when: "" },
+  { by: 1, where: "an octave higher", when: "an octave higher, " },
+  { by: -1, where: "an octave lower", when: "an octave lower, " },
+];
+
+// Which bar of one hand an instrument could play, or which it could not, at the
+// same pitch or an octave away. A bar counts as out of range only when it runs
+// more than a whole tone past the instrument's usual range, so no choice rests on
+// a disputed edge. The choices are bars because the hand alone settles which
+// instruments suit it: low ones nearly always fit a left hand and never a right.
+function rangeFact(rng, ext) {
   if (!ext.lh) return null;
-  const part = partOf(rng, ext);
-  const inPair = (i, b) => part.barOf[i] === b || part.barOf[i] === b + 1;
-  const pairs = range(1, ext.barCount - 1).filter((b) => soundingIn(part).some((i) => inPair(i, b)));
-  if (!pairs.length) return null;
-  const from = pick(rng, pairs);
-  const notes = soundingIn(part).filter((i) => inPair(i, from)).flatMap((i) => headsOf(part.events[i]));
-  const sorted = M.byPitch(notes);
-  const [low, high] = [sorted[0], sorted[sorted.length - 1]];
-  const [bottom, top] = [low, high].map(M.spelledToMidi);
-  const fits = [];
-  const unable = [];
-  Object.keys(SOUNDING_RANGES).forEach((name) => {
-    const [lo, hi] = rangeOf(name);
-    const [floor, ceiling] = [lo, hi].map(M.spelledToMidi);
-    if (floor <= bottom && top <= ceiling) fits.push(name);
-    else if (bottom < floor - 2) unable.push([name, `the ${name} cannot play below ${M.spelledNoteName(lo)}`]);
-    else if (top > ceiling + 2) unable.push([name, `the ${name} rarely goes above ${M.spelledNoteName(hi)}`]);
+  const barsOf = (part, by) => barNumbers(ext).flatMap((bar) => {
+    const notes = M.byPitch(notesIn(part, bar).flatMap((i) => headsOf(part.events[i])));
+    return notes.length ? [{ bar, ends: [notes[0], notes[notes.length - 1]].map((n) => M.spelled(n.letter, n.accidental, n.octave + by)) }] : [];
   });
-  if (!fits.length || unable.length < 3) return null;
-  const answer = pick(rng, fits);
-  const wrong = rng.shuffle(unable).slice(0, 3);
-  const [lo, hi] = rangeOf(answer).map(M.spelledNoteName);
-  const what = `the ${part.name} of bars ${from}-${from + 1}`;
+  const pool = [[ext.line, ext], ["left-hand part", ext.lh]].flatMap(([line, part]) => OCTAVE_MOVES.flatMap((move) => {
+    const bars = barsOf(part, move.by).map((b) => ({ ...b, sounds: b.ends.map(M.spelledToMidi) }));
+    return Object.keys(SOUNDING_RANGES).flatMap((name) => {
+      const [floor, ceiling] = rangeOf(name).map(M.spelledToMidi);
+      const fits = bars.filter(({ sounds: [low, high] }) => floor <= low && high <= ceiling);
+      const outside = bars.filter(({ sounds: [low, high] }) => low < floor - 2 || high > ceiling + 2);
+      return [[true, fits, outside], [false, outside, fits]].filter(([, , wrong]) => wrong.length >= 3)
+        .flatMap(([able, right, wrong]) => right.map((answer) => ({ line, move, name, able, answer, wrong })));
+    });
+  }));
+  if (!pool.length) return null;
+  const { line, move, name, able, answer, wrong } = pickByAnswer(rng, pool, (x) => x.answer.bar);
+  const [lo, hi] = rangeOf(name).map(M.spelledNoteName);
+  const label = ({ bar }) => `bar ${bar}`;
+  const spans = ({ bar, ends }) => {
+    const [low, high] = ends.map(M.spelledNoteName);
+    return low === high ? `bar ${bar} has only ${low}` : `bar ${bar} runs from ${low} to ${high}`;
+  };
+  const others = rng.shuffle(wrong).slice(0, 3);
+  const instrument = `${aOrAn(name)} ${name}`;
   return {
     topic: "instrument",
-    ask: `Which of these instruments could play ${what} at the same pitch?`,
-    answer,
-    choices: rng.shuffle([answer, ...wrong.map(([name]) => name)]),
-    why: `${cap(what)} runs from ${M.spelledNoteName(low)} to ${M.spelledNoteName(high)} (middle C is C4). The <b>${answer}</b> plays from ${lo} to about ${hi}, so it can play all of it at the same pitch, but ${M.andList(wrong.map(([, reason]) => reason))}.`,
+    about: [name],
+    ask: `Which of these bars of the ${line} ${able ? `could ${instrument} play` : `is out of range for ${instrument} playing`} ${move.where}?`,
+    answer: label(answer),
+    choices: rng.shuffle([answer, ...others].map(label)),
+    why: `The ${name} plays from ${lo} to about ${hi} (middle C is C4). ${cap(move.when + spans(answer))}, so <b>${label(answer)}</b> ${able ? "fits" : "does not fit"}. `
+      + `The others ${able ? "do not" : "do"}: ${M.andList(others.sort((a, b) => a.bar - b.bar).map(spans))}.`,
   };
 }
 
@@ -1537,7 +1546,7 @@ const BUILDERS = [
   (rng, ext) => extremeFacts(rng, ext, "highest"),
   (rng, ext) => extremeFacts(rng, ext, "lowest"),
   sameRhythmFact, countPitchFact, valuesFact, intervalCountFact,
-  instrumentFact, handFact, suitabilityFact,
+  instrumentFact, handFact, rangeFact,
   planned(phraseFact), planned(cadenceFact), repeatFact, planned(halvesFact),
   sameSoundFact, octaveFact, scaledRhythmFact,
 ];

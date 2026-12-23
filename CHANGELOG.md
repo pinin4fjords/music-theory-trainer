@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Three kinds of question could often be answered without the skill they test, and now
+  need it.
+  - At Grade 5, questions on piano music now name an instrument and ask which bar it
+    could play, or which is out of its range, as written or an octave away (#374). They used to ask which instrument
+    could play some bars, and a low one nearly always suited the left hand and a high
+    one the right.
+  - In "Which bar has its notes grouped correctly?", the right bar was the one with the
+    fewest separate quavers or shorter notes about six times in ten, and often the one
+    with the most beams (#341). The wrong bars now have similar numbers of both.
+  - Choosing a bar rewritten in longer or shorter notes, or in simple or compound time,
+    is also harder to guess from its beams or by adding up each bar.
+
 - In questions on a melody, the music now stays on screen while you answer (#321). Each
   question used to appear below the last, so by the third you had to scroll up to read
   the music and back down to answer.
