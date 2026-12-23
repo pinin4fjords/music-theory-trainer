@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Some questions could often be answered without the skill they test, and now need it.
+  - At Grade 5, questions on piano music now name an instrument and ask how many of
+    four bars it could play, as written or an octave away (#374). They used to ask which
+    instrument could play some bars, and a low one nearly always suited the left hand
+    and a high one the right.
+  - In "Which bar has its notes grouped correctly?", the right bar was the one with the
+    fewest separate quavers or shorter notes about six times in ten (#341). One of the
+    wrong bars now always has just as many, and as many beams. Quavers joined over the
+    beats of 3/4, which many writers do, are no longer called wrong, and the answers in
+    5/8 and 7/8 now explain the groups of two and three.
+  - When you choose a bar rewritten in longer or shorter notes, all the choices are now
+    beamed as much as each other, so the beams do not show which has been altered.
+
 - Clapped rhythms and tapped pulses are now marked more fairly. One slip costs about
   one mistake, and the app says what it was.
   - A knock or other sound well before or after a clapped rhythm is ignored (#381). It

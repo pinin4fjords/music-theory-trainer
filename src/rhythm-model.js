@@ -282,6 +282,43 @@ function beamsFromJoins(joins) {
   return beams;
 }
 
+// What can be counted in a bar without working out its beats: notes left on their
+// own that could be beamed, notes joined to the next, and beams.
+function beamCounts(events, beams) {
+  const joins = joinSet(beams);
+  const loose = events.filter((e, i) => beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+  return { loose, joined: joins.size, beams: beams.length };
+}
+const sameBeamCounts = (a, b) => a.loose === b.loose && a.joined === b.joined && a.beams === b.beams;
+
+// `evs` with the values of the notes from `a` up to `b` and from `b` up to `c`
+// changing places, where `swap` is [a, b, c]. Pitches and rests stay where they are.
+/** @param {number[]} swap */
+function swapValues(evs, swap) {
+  const [a, b, c] = swap;
+  const from = [...evs.slice(0, a), ...evs.slice(b, c), ...evs.slice(a, b), ...evs.slice(c)];
+  return evs.map((e, i) => ({ ...e, duration: from[i].duration, dots: from[i].dots }));
+}
+
+// The swaps of neighbouring values, or runs of up to `MOST_SWAPPED`, that change the
+// rhythm but not how much of the bar is beamed, which would mark it as altered.
+const MOST_SWAPPED = 3;
+function evenSwaps(evs, timeSignature) {
+  const counts = (list) => beamCounts(list, beamsIn(list, timeSignature));
+  const values = (list) => list.map((e) => `${e.duration}.${e.dots || 0}`).join();
+  const own = counts(evs);
+  const out = [];
+  for (let b = 1; b < evs.length; b++) {
+    for (let a = Math.max(0, b - MOST_SWAPPED); a < b; a++) {
+      for (let c = b + 1; c <= Math.min(evs.length, b + MOST_SWAPPED); c++) {
+        const swapped = swapValues(evs, [a, b, c]);
+        if (values(swapped) !== values(evs) && sameBeamCounts(counts(swapped), own)) out.push([a, b, c]);
+      }
+    }
+  }
+  return out;
+}
+
 function checkBeams(model) {
   const m = metre(model.timeSignature);
   const s = spans(model);
@@ -351,7 +388,7 @@ function check(spec, model) {
 
 const api = {
   TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, unitLayouts, joinSet, beamsFromJoins, beamsIn,
+  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, unitLayouts, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;
