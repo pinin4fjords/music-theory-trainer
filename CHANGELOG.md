@@ -11,6 +11,13 @@
   instrument could play a passage is now asked only as a choice, and "which hand
   plays this note" has the left hand as often as the right.
 
+- Questions on terms no longer mark a term wrong when it is as close as the answer
+  (#343). When asked which term is closest in meaning to Grave ("very slow and
+  solemn"), Largo ("broad and very slow") could be a wrong choice while Adagio was
+  right. The same went for Presto beside Allegro, Allegro beside Vivace, Ritenuto
+  beside Rallentando, and others. True or false statements no longer call a
+  meaning false when it overlaps the right one.
+
 - One question in a mock paper no longer gives away the answer to another (#345).
   About one in five questions on a key signature could be answered by finding that
   key's signature printed elsewhere in the paper, in an extract, an ornament, a

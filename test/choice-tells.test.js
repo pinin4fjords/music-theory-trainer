@@ -82,6 +82,8 @@ const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<
   .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").replace(/\ban\b/g, "a").slice(0, 40));
 
 const DRAWS = 800;
+// An extract asks many kinds of question, so each draw says less about any one.
+const drawsOf = (id) => (id.startsWith("analysis.extract") ? 2 * DRAWS : DRAWS);
 const ENOUGH = 60;
 // A tell that wins well over half as often again as a guess is a shortcut. The
 // margin allows for luck in a small sample.
@@ -131,6 +133,7 @@ const FEW_ANSWERS = [
   ["keys.", "signature-choice", 0.65, "the skill is also how a signature is written, and one badly written is never right"],
   ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
   ["terminology.instruments-voices", "Which of these is a instrument", 1, "the skill is knowing which instruments transpose"],
+  ["analysis.extract", "time", 0.6, "most of the real pieces are in two or four crotchet beats"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
 const allowed = (id, name) => (FEW_ANSWERS.find(([topic, start]) => id.startsWith(topic) && name.startsWith(start)) || [])[2];
@@ -201,7 +204,7 @@ describe("a choice that gives itself away", async () => {
   it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
     const groups = {};
-    for (let i = 0; i < DRAWS; i++) {
+    for (let i = 0; i < drawsOf(id); i++) {
       const q = topic.questions.forObjective(id, r);
       for (const p of answerable(q)) {
         if (!p.choices) continue;

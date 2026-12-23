@@ -13,8 +13,9 @@ problem, everywhere it occurs, so the same report can't come back about another
 grade, topic or screen.
 
 **What invoking this skill authorises:** a worktree, commits, a push of the new
-branch, opening the PR, and further commits to get that PR green. Invoking it is
-the go-ahead for those steps, so don't stop to ask again.
+branch, opening the PR, further commits to get that PR green, and filing issues for
+problems found but not fixed in it (step 9). Invoking it is the go-ahead for
+those steps, so don't stop to ask again.
 
 **What it does not authorise: merging.** Merge only if the user asked for it in
 this piece of work ("merge", "admin merge on green"). Permission given in an
@@ -140,8 +141,8 @@ when" as the minimum, not the scope.
    code, fix each one and let a shared test hold the rule.
 
 **Where to stop.** The scope is every confirmed case of that one problem. Don't
-add unrelated faults found along the way, or an abstraction for cases that don't
-exist. A wider search may find only the reported case: say so, and keep the fix
+add unrelated faults found along the way (note them, with the evidence, to file
+in step 9), or an abstraction for cases that don't exist. A wider search may find only the reported case: say so, and keep the fix
 small. If the whole problem is too big for one PR, split it as in step 1; don't
 fix the reported case and leave the rest as a footnote.
 
@@ -247,7 +248,31 @@ clean `origin/main`, selecting it by name (line numbers shift after merges) and
 with a different `PORT` for each. If `main` fails too, tell the user; fix it here
 only if it blocks this PR.
 
-## 9. Finish
+## 9. File what you found but didn't fix
+
+Create an issue for every problem discovered in the session that the PR doesn't
+address, whichever step turned it up: the wider search, a reviewer's finding you
+skipped as out of scope, a test that also fails on `main`, a part split off for
+later. A mention in the PR or the final report is not enough, because nobody
+picks work from there. Do this whether or not the PR is being merged, and also
+when the premise failed and there is no PR.
+
+- File only what you confirmed by reproducing it or reading the code. Leave out
+  matters of taste, and review suggestions you rejected on their merits.
+- Search open and closed issues first
+  (`gh issue list --state all --search "<keywords>"`). If one covers it, don't
+  file another; give its number in the report, with any new evidence.
+- One issue per root cause, not per symptom.
+- Follow the closest template in `.github/ISSUE_TEMPLATE/`, filling in its
+  required fields as headings and adding its labels with `--label`, as `gh`
+  doesn't apply them. If none fits, write a plain issue.
+- Make it stand alone for someone who wasn't in the session: what happens, how to
+  reproduce it, where in the code, any measurements, and what "done" looks like.
+  Link the PR or issue you were working on.
+- The repo is public. Don't put a security weakness or private details in an
+  issue; tell the user instead.
+
+## 10. Finish
 
 **Without a merge request:** stop here. Leave the PR open and the worktree in
 place, since review changes and changelog conflicts are likely.
@@ -272,5 +297,5 @@ checkout if it is clean.
 - The general problem, where you searched for it, and which cases you found
 - Where the issue was wrong or incomplete, and decisions worth knowing about
 - What simplify changed, and anything you skipped
-- Unrelated problems you found but didn't fix. Offer to file them, with drafts
-  that use the repo's issue templates, after searching for duplicates.
+- The issues you filed in step 9, with links, and any existing ones that already
+  covered a problem you found. If you found nothing else, say so.
