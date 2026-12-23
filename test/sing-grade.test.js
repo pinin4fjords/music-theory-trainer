@@ -416,7 +416,7 @@ describe("a take played on the piano", () => {
     expect(more.pass).toBe(false);
   });
 
-  it("never lets a slip hide a wrong length", () => {
+  it("counts wrong lengths elsewhere when a note is extra or missing", () => {
     const target = { midis: [60, 62, 64, 65, 67, 60], durations: [1, 1, 1, 1, 1, 1] };
     expect(gradePlayed([[60, 1], [62, 3], [64, 1], [65, 0.3], [67, 1], [60, 1]], target).pass).toBe(false);
     expect(gradePlayed([[60, 1], [62, 1.5], [70, 1.5], [64, 1], [65, 0.3], [67, 1], [60, 1]], target).pass).toBe(false);

@@ -381,7 +381,7 @@ function pcOffset(detMidi, expMidi) {
 // A slip (a null onset for a missing note, or an extra one) is already a mistake
 // of pitch, so it costs nothing more if the note before it kept its own length, or
 // if the note after it still came in time. A missing note's own length earns
-// nothing, so leaving a note out cannot hide a wrong length.
+// nothing, but counts in the total.
 function gradeRhythm(onsetsMs, durations, guessedOnset, extras, opts) {
   const tol = opt(opts, "rhythmTolerance");
   const slack = opt(opts, "hopMs") / 2;
