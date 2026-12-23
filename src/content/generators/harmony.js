@@ -43,13 +43,13 @@ function triadFunctionQuestion(rng) {
 }
 
 // A major or minor triad in root position with its 3rd made minor or major.
-function withOtherThird([root, third, fifth]) {
-  const shift = M.interval(root, third).quality === "major" ? -1 : 1;
-  return [root, M.spelled(third.letter, third.accidental + shift, third.octave), fifth];
+function withOtherThird(triad) {
+  const [root, third, fifth] = triad;
+  return [root, M.transpose(root, 3, M.interval(root, third).quality === "major" ? "minor" : "major"), fifth];
 }
 
 // Scale degrees a learner might stack on the key note in place of 1, 3 and 5.
-// Each has one gap of a 4th.
+// Each has one gap of a 4th (three degrees).
 const MISSTACKED = [[1, 4, 5], [1, 3, 6], [1, 4, 6]];
 
 // Grades 1-3: the tonic triad - the chord built on the key note. Asked from
@@ -68,15 +68,16 @@ function tonicTriadQuestion(rng, grade) {
   const stray = altered.find((n, i) => n.accidental !== t[i].accidental);
 
   const scale = M.keyScale(key, mode, 4);
-  const stacked = pick(rng, MISSTACKED).map((d) => scale[d - 1]);
-  const top = stacked.findIndex((n, i) => i > 0 && M.interval(stacked[i - 1], n).number === 4);
+  const degrees = pick(rng, MISSTACKED);
+  const below = degrees.find((d) => degrees.includes(d + 3));
+  const stacked = degrees.map((d) => scale[d - 1]);
 
   const degree = pick(rng, [2, 4, 5]);
   const elsewhere = M.triad(key, mode, degree, 0);
 
   const notes = {
     [noteList(altered)]: `<b>${M.spelledName(stray)}</b> is not in the scale of ${label}. Check each note against the key signature.`,
-    [noteList(stacked)]: `From ${M.spelledName(stacked[top - 1])} up to ${M.spelledName(stacked[top])} is a 4th. A triad is one 3rd stacked on another.`,
+    [noteList(stacked)]: `From ${M.spelledName(scale[below - 1])} up to ${M.spelledName(scale[below + 2])} is a 4th. Stack one 3rd on another instead.`,
     [noteList(elsewhere)]: `<b>${noteList(elsewhere)}</b> is built on ${M.spelledName(elsewhere[0])}, degree ${degree} of ${label}.`,
   };
   const spec = { clef: "treble", notes: [t] };

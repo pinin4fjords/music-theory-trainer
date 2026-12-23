@@ -5,6 +5,7 @@
  * Each takes the seeded rng and a grade and draws on every term, instrument
  * and voice up to that grade. content/exam-forms.js says which skills ask them.
  */
+import givesAway from "../../core/gives-away.js";
 import helpers from "../helpers.js";
 import instrumentsData from "../data/instruments.js";
 import terminology from "./terminology.js";
@@ -31,6 +32,10 @@ function similarTermQuestion(rng, grade) {
   const t = pickAdded(rng, all, added);
   const answer = pick(rng, alike(t, pool));
   const tiers = relatedTerms(t, pool).map((tier) => tier.filter((x) => !synonyms(x, answer)).map((x) => x.term));
+  // One wrong choice repeats a word of the term, as in Con brio and Con dolore,
+  // so that a repeated word does not mark the answer.
+  const echoes = tiers[tiers.length - 1].filter((term) => givesAway.sharedWords(term, t.term).length);
+  if (echoes.length) tiers.unshift([pick(rng, echoes)]);
   return withNotes({
     prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,
     choices: tieredChoices(rng, answer.term, tiers),

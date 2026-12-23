@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
+import answerModes from "../src/ui/quiz/answer-modes.js";
 import { bootApp, buttonByText, finishSession } from "./app-harness.js";
 
 const OBJECTIVE = "analysis.extract.g1";
@@ -132,5 +133,24 @@ describe("DOM - notated choices", () => {
     const miss = instance.ctx.store.get().misses[0];
     expect(miss.yourAnswer).toBe("1. Treble clef. Notes: C4, C5. · 2. G major");
     expect(miss.correctAnswer).toBe("1. Treble clef. Notes: D4, D5. · 2. G major");
+  });
+});
+
+describe("DOM - naming a printed value", () => {
+  const VALUE_PART = { prompt: "What is the value of the rest in bar 2?", choices: ["minim rest", "crotchet rest", "quaver rest"], answer: "crotchet rest", explanation: "" };
+  beforeAll(() => { asked = [VALUE_PART, PARTS[0]]; });
+  afterAll(() => { asked = PARTS; });
+
+  it("offers names without signs, and shows the sign once answered", () => {
+    expect(enabledChoices()).toHaveLength(3);
+    expect(main().querySelector(".choices .music-glyph")).toBeNull();
+    pick("minim rest");
+    expect(main().querySelector(".extract-feedback .music-glyph")).toBeTruthy();
+  });
+
+  it("keeps the signs where nothing is printed to match", () => {
+    const view = document.createElement("div");
+    answerModes.choiceButtons(view, instance.ctx.C, VALUE_PART.choices, () => {});
+    expect(view.querySelectorAll(".music-glyph")).toHaveLength(3);
   });
 });

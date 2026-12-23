@@ -2,13 +2,19 @@
 
 ## Unreleased
 
-- Tonic triad questions can no longer be answered from the first letter (#320).
-  At Grades 1 to 3, "Which three notes form the tonic triad?" now offers two
-  wrong answers that start on the key note: one with a note from outside the key,
-  such as D-F-A for D major, and one stacked wrongly, such as C-F-G for C major.
-  Each says what is wrong with it if you choose it. "Which key is this the tonic
-  triad of?" now also offers the keys that share the answer's letter whenever
-  your grade has any, such as A minor beside A major.
+- Questions are harder to answer by matching a choice to the question (#320,
+  #324). At Grades 1 to 3, "Which three notes form the tonic triad?" now offers
+  two wrong answers that start on the key note: one with a note from outside the
+  key, such as D-F-A for D major, and one stacked wrongly, such as C-F-G for C
+  major. Each says what is wrong with it if you choose it. In "This is the tonic
+  triad of ...", most false statements have the right lowest note and a wrong 3rd,
+  and "Which key is this the tonic triad of?" offers the keys in your grade that
+  share the answer's letter, such as A minor beside A major. When a question on a
+  melody asks you to name a printed note or rest, the choices are names without
+  their signs, in practice and in mock papers. The meanings of signs and terms no
+  longer contain the name you are asked for, the inversion of a perfect interval
+  is not the only perfect choice, and a term such as *Con forza* is offered
+  beside more than one other that begins with *Con*.
 
 - Writing a triad "using the key signature" now follows it (#325). A note added
   with + or by tapping a line or space takes the key's sharp or flat, as it

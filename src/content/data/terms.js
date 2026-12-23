@@ -9,8 +9,10 @@ import helpers from "../helpers.js";
 // offered as a wrong answer for another. `pace` and `loud` rank tempo words
 // and dynamic marks for "which is the slowest/quietest" questions; terms of
 // equal rank are never set against each other. `note` is the word itself:
-// what it literally means and how it differs from its neighbours. `written`
-// is how a score shows a term whose name is not the form a player meets.
+// what it literally means and how it differs from its neighbours. A meaning
+// never uses its own term, which would give the answer away: a phrase the term
+// appears in goes in the note. `written` is how a score shows a term whose name
+// is not the form a player meets.
 const TERMS = [
   // Tempo (Italian), broadly slow -> fast.
   { term: "Grave", lang: "It.", meaning: "very slow and solemn", cat: "tempo", same: "slow", pace: 1,
@@ -64,9 +66,9 @@ const TERMS = [
     note: "<i>Istesso</i> is an older form of <i>stesso</i>, 'same'. It is written where the time signature changes, so the beat keeps its speed though a different note value now carries it, for example a crotchet beat becoming a dotted crotchet beat." },
   { term: "Colla parte", lang: "It.", meaning: "follow the solo part's timing", cat: "tempochange",
     note: "'With the part': an accompanist gives way to the soloist's speed and pauses rather than keeping strict time." },
-  { term: "Giusto", lang: "It.", meaning: "exact, proper (tempo giusto: in strict time)", cat: "tempochange", same: "strict",
+  { term: "Giusto", lang: "It.", meaning: "exact, proper", cat: "tempochange", same: "strict",
     note: "'Just' or 'right', as in English 'just': <i>tempo giusto</i> asks for strict time, or for the speed that suits the music." },
-  { term: "Misura", lang: "It.", meaning: "measure (alla misura: in strict time)", cat: "tempochange", same: "strict",
+  { term: "Misura", lang: "It.", meaning: "measure", cat: "tempochange", same: "strict",
     note: "'Measure', meaning the beat or the bar: <i>alla misura</i> means keep strict time, and <i>senza misura</i> means play freely." },
   { term: "Allargando", lang: "It.", meaning: "broadening, slower and often louder", cat: "tempochange", same: "broad",
     note: "From <i>largo</i>, 'broad': the music widens as well as slows, usually at a climax. <i>Rallentando</i> only slows." },
@@ -206,7 +208,7 @@ const TERMS = [
     note: "<i>Brio</i> is fire or spirit; Beethoven's favourite marking, as in <i>Allegro con brio</i>." },
   { term: "Brioso", lang: "It.", meaning: "vigorously, with spirit", cat: "expression", same: "vigour",
     note: "The adjective from <i>brio</i>, fire or spirit: the same idea as <i>con brio</i>." },
-  { term: "Fuoco (con fuoco)", written: "con fuoco", lang: "It.", meaning: "fire (con fuoco: with fire)", cat: "expression", same: "vigour",
+  { term: "Fuoco (con fuoco)", written: "con fuoco", lang: "It.", meaning: "fire", cat: "expression", same: "vigour",
     note: "<i>Con fuoco</i>, 'with fire', asks for passion and energy. The word comes from Latin <i>focus</i>, 'hearth', the root of English 'focus'." },
   { term: "Brillante", lang: "It.", meaning: "brilliantly, sparkling", cat: "expression",
     note: "'Brilliant', from <i>brillare</i>, to sparkle: bright and showy, with every note clear." },
@@ -214,7 +216,7 @@ const TERMS = [
     note: "<i>Moto</i> is motion: keep the music moving, usually a little faster than the word before it suggests." },
   { term: "Tranquillo", lang: "It.", meaning: "calmly", cat: "expression", same: "calm",
     note: "'Tranquil': calm and unhurried." },
-  { term: "Calma", lang: "It.", meaning: "calm (con calma: calmly)", cat: "expression", same: "calm",
+  { term: "Calma", lang: "It.", meaning: "calm", cat: "expression", same: "calm",
     note: "The noun 'calm', often in <i>con calma</i>: quiet and unhurried." },
   { term: "Calmato", lang: "It.", meaning: "calmed, settled", cat: "expression", same: "calm",
     note: "The past participle of <i>calmare</i>, 'to calm': the music has settled, often after something more agitated." },
@@ -256,11 +258,11 @@ const TERMS = [
     note: "From Latin <i>tristis</i>, 'sad'. <i>Triste</i> is the adjective and <i>tristamente</i> the adverb." },
   { term: "Affettuoso", lang: "It.", meaning: "tenderly, with warmth", cat: "expression", same: "tender",
     note: "From <i>affetto</i>, feeling or affection: warm and loving." },
-  { term: "Amore (con amore)", written: "con amore", lang: "It.", meaning: "love (con amore: lovingly)", cat: "expression", same: "tender",
+  { term: "Amore (con amore)", written: "con amore", lang: "It.", meaning: "love", cat: "expression", same: "tender",
     note: "The ordinary word for love, from Latin <i>amor</i>. It appears as <i>con amore</i>, 'with love', asking for warmth and devotion." },
   { term: "Teneramente", lang: "It.", meaning: "tenderly", cat: "expression", same: "tender",
     note: "The adverb from <i>tenero</i>, 'tender' or 'soft': gentle and affectionate." },
-  { term: "Tenerezza (con tenerezza)", written: "con tenerezza", lang: "It.", meaning: "tenderness (con tenerezza: tenderly)", cat: "expression", same: "tender",
+  { term: "Tenerezza (con tenerezza)", written: "con tenerezza", lang: "It.", meaning: "tenderness", cat: "expression", same: "tender",
     note: "The noun from <i>tenero</i>: <i>con tenerezza</i>, 'with tenderness', asks for the same gentleness as <i>teneramente</i>." },
   { term: "Amabile", lang: "It.", meaning: "amiably, lovingly", cat: "expression", same: ["tender", "pleasant"],
     note: "'Lovable', from <i>amare</i>, to love, the root shared with English 'amiable': gentle and pleasant." },
@@ -309,7 +311,7 @@ const TERMS = [
     note: `'From the sign': go back to the ${N.glyph("segno")} sign, not to the beginning.` },
   { term: "Fine", lang: "It.", meaning: "the end", cat: "navigation",
     note: "'End', as in 'finish': after a D.C. or D.S., stop here." },
-  { term: "Al fine", lang: "It.", meaning: "as far as the word Fine", cat: "navigation",
+  { term: "Al fine", lang: "It.", meaning: "up to the word that marks the end", cat: "navigation",
     note: "'To the end': after a <i>D.C.</i> or <i>D.S.</i>, play on until the word <i>Fine</i>, as in <i>D.S. al Fine</i>." },
   { term: "Attacca", lang: "It.", meaning: "go straight on to the next section", cat: "navigation", same: "onwards",
     note: "'Attach' or 'attack': begin the next movement at once, with no break between." },
@@ -319,9 +321,9 @@ const TERMS = [
     note: "Literally 'tail': a section added after the main structure to round the piece off." },
   { term: "Fermata (pause)", glyph: "fermata", lang: "It.", meaning: "hold the note or rest longer than written", cat: "navigation", same: "pause",
     note: "'Stop' (<i>fermare</i>, to stop): the performer decides how long. In concertos it once marked where the soloist improvised a cadenza." },
-  { term: "Lunga (lunga pausa)", lang: "It.", meaning: "long (lunga pausa: a long pause)", cat: "navigation", same: "pause",
+  { term: "Lunga (lunga pausa)", lang: "It.", meaning: "long", cat: "navigation", same: "pause",
     note: "'Long': written by a pause sign to ask for a long hold, and <i>lunga pausa</i> is a long silence before the music goes on." },
-  { term: "Volta", lang: "It.", meaning: "time (seconda volta: second time)", cat: "navigation",
+  { term: "Volta", lang: "It.", meaning: "time", cat: "navigation",
     note: "'Turn' or 'time', from <i>voltare</i>, to turn. <i>Prima volta</i> and <i>seconda volta</i> label the first- and second-time bars under volta brackets." },
   { term: "Ossia", lang: "It.", meaning: "or, alternatively", cat: "navigation",
     note: "From <i>o sia</i>, 'or let it be': marks an alternative version of a passage, often an easier one, printed on a small extra stave." },
@@ -332,7 +334,7 @@ const TERMS = [
   // Qualifying words, which modify the terms around them.
   { term: "Molto", lang: "It.", meaning: "very, much", cat: "qualifier", same: "very",
     note: "As in <i>molto rit.</i>, 'much slower'. Related to Latin <i>multus</i>, 'many', as in 'multiply'." },
-  { term: "Tanto", lang: "It.", meaning: "so much (non tanto: not so much)", cat: "qualifier",
+  { term: "Tanto", lang: "It.", meaning: "so much", cat: "qualifier",
     note: "From Latin <i>tantum</i>: usually in <i>non tanto</i>, 'not so much', as in <i>Allegro non tanto</i>." },
   { term: "Possibile", lang: "It.", meaning: "possible: as much as can be", cat: "qualifier",
     note: "Pushes the word before it to its limit: <i>pp possibile</i> is as quiet as you can play." },
@@ -488,7 +490,7 @@ const TERMS = [
     note: "<i>Gesang</i> 'song' plus <i>voll</i> 'full': a German counterpart of <i>cantabile</i>." },
   { term: "Gesprochen", lang: "Ger.", meaning: "spoken, not sung", cat: "expression", same: "speaking",
     note: "The past participle of <i>sprechen</i>, 'to speak': in vocal music, say the words rather than sing them." },
-  { term: "Empfindung (mit Empfindung)", written: "mit Empfindung", lang: "Ger.", meaning: "feeling (mit Empfindung: with feeling)", cat: "expression", same: "expressive",
+  { term: "Empfindung (mit Empfindung)", written: "mit Empfindung", lang: "Ger.", meaning: "feeling", cat: "expression", same: "expressive",
     note: "From <i>empfinden</i>, 'to feel' or 'to sense': <i>mit Empfindung</i> asks for heartfelt expression." },
   { term: "Voll", lang: "Ger.", meaning: "full, with a rich tone", cat: "expression", same: "resonant",
     note: "Related to English 'full', as in <i>mit vollem Ton</i>, with a full tone." },
@@ -502,7 +504,7 @@ const TERMS = [
     note: "'Happy', from <i>froh</i>, glad: the mood that Italian <i>allegro</i> originally named." },
   { term: "Traurig", lang: "Ger.", meaning: "sad", cat: "expression", same: "sad",
     note: "From <i>Trauer</i>, 'grief' or 'mourning'." },
-  { term: "Ausdruck (ausdrucksvoll)", written: "ausdrucksvoll", lang: "Ger.", meaning: "expression (ausdrucksvoll: expressively)", cat: "expression", same: "expressive",
+  { term: "Ausdruck (ausdrucksvoll)", written: "ausdrucksvoll", lang: "Ger.", meaning: "expression", cat: "expression", same: "expressive",
     note: "<i>Ausdruck</i> is literally 'pressing out', the same image as English 'ex-press'. <i>Ausdrucksvoll</i>, 'full of expression', and <i>mit Ausdruck</i>, 'with expression', ask for the same." },
   { term: "Sehr", lang: "Ger.", meaning: "very", cat: "qualifier", same: "very",
     note: "As in <i>sehr langsam</i>, very slow." },
@@ -514,7 +516,7 @@ const TERMS = [
     note: "Related to English 'one': <i>ein wenig langsamer</i> is a little slower." },
   { term: "Zu", lang: "Ger.", meaning: "too", cat: "qualifier",
     note: "As in <i>nicht zu schnell</i>, not too fast. The same word also means 'to', and is related to English 'to' and 'too'." },
-  { term: "Als (langsamer als)", lang: "Ger.", meaning: "than (langsamer als: slower than)", cat: "qualifier",
+  { term: "Als (langsamer als)", lang: "Ger.", meaning: "than", cat: "qualifier",
     note: "The word for comparisons: <i>langsamer als vorher</i>, slower than before." },
   { term: "Wieder", lang: "Ger.", meaning: "again", cat: "qualifier", same: "again",
     note: "As in <i>wieder lebhaft</i>, lively again, or <i>auf Wiedersehen</i>, 'until we see each other again'." },

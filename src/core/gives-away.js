@@ -7,6 +7,7 @@
  *   namesAnswer(html, question, choice) -> true if the text names the
  *        question's answer. Mentions of `choice`, when given, don't count: a
  *        note on "dotted minim" does not name "minim".
+ *   sharedWords(a, b) -> the words two texts have in common.
  */
 import notation from "../notation.js";
 
@@ -44,6 +45,12 @@ function namesAnswer(html, question, choice) {
   return text.includes(phrase(question.answer));
 }
 
-const api = { givesAway, namesAnswer };
+/** The words of `a` that are also in `b`. */
+function sharedWords(a, b) {
+  const inB = new Set(words(b));
+  return [...new Set(words(a))].filter((w) => inB.has(w));
+}
+
+const api = { givesAway, namesAnswer, sharedWords };
 
 export default api;

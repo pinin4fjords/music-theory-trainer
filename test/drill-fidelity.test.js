@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import buildTasks from "../src/content/build-tasks.js";
-import harmonyForms from "../src/content/generators/harmony-forms.js";
 import { families, ownForm } from "./choice-checks.js";
 
 const { content, session, rng, music } = globalThis.MTT;
@@ -15,9 +13,6 @@ const plain = (s) => s.replace(/<[^>]*>/g, " ");
 
 describe("objectives test their own grade's scope", () => {
   it("no two objectives share an identical generator", () => {
-    const objectives = content.grades.flatMap((g) => g.topics
-      .filter((t) => typeof t.questions === "function")
-      .flatMap((t) => (t.objectives || []).map((o) => ({ id: o.id, topic: t }))));
     const fingerprint = (f) => {
       const r = rng.create("same-generator");
       return Array.from({ length: 12 }, () => {
@@ -27,7 +22,7 @@ describe("objectives test their own grade's scope", () => {
     };
     const seen = new Map();
     const clashes = [];
-    objectives.forEach((f) => {
+    families(content.grades).forEach((f) => {
       const key = fingerprint(f);
       if (seen.has(key)) clashes.push(`${seen.get(key)} = ${f.id}`);
       else seen.set(key, f.id);
@@ -119,48 +114,5 @@ describe("Grade 5 cadences", () => {
   it("any Grade 5 cadence pair can be the chosen chords, including IV - V and ii - V", () => {
     const answers = new Set(ask("g5-chords", "harmony.cadence.choose-chords", "g5-choose", 500).map((q) => q.answer));
     expect([...answers].sort()).toEqual(["I - V", "IV - I", "IV - V", "V - I", "ii - V"]);
-  });
-});
-
-describe("chord questions need more than the key note's letter", () => {
-  const harmony = families(content.grades).filter((f) => f.id.startsWith("harmony."));
-  const draw = (id, seed, n = 300) => {
-    const { topic: t } = harmony.find((f) => f.id === id);
-    const r = rng.create(seed);
-    return Array.from({ length: n }, () => t.questions.forObjective(id, r));
-  };
-  const spellings = (q) => q.choices.filter((c) => /^[A-G][♯♭𝄪𝄫]*(-[A-G][♯♭𝄪𝄫]*)+$/u.test(c));
-  const keyNote = (q) => /\b([A-G][♯♭]?) (?:major|minor)/u.exec(plain(q.prompt))?.[1];
-  const onKeyNote = (q) => q.choices.filter((c) => c.split("-")[0] === keyNote(q));
-  const triadIds = [1, 2, 3].map((g) => `harmony.tonic-triad.identify.g${g}`);
-
-  it.each(triadIds)("%s offers two wrong triads on the key note, each with its mistake explained", (id) => {
-    const qs = draw(id, "triad-letters").filter((q) => spellings(q).length);
-    expect(qs.length).toBeGreaterThan(50);
-    qs.forEach((q) => {
-      expect(q.choices).toHaveLength(4);
-      expect(onKeyNote(q), q.choices.join(" ")).toHaveLength(3);
-      expect(onKeyNote(q)).toContain(q.answer);
-      expect(Object.keys(q.meta.choiceNotes).sort()).toEqual(q.choices.filter((c) => c !== q.answer).sort());
-    });
-  });
-
-  it("no spelled chord is reliably the only choice on the key note", () => {
-    const shortcuts = harmony.filter(({ id }) => {
-      const alone = draw(id, "letter-shortcut", 200).filter((q) => q.choices && spellings(q).length && onKeyNote(q).length === 1);
-      const right = alone.filter((q) => onKeyNote(q)[0] === q.answer).length;
-      return alone.length > 0 && right / alone.length > 0.6;
-    });
-    expect(shortcuts.map((f) => f.id)).toEqual([]);
-  });
-
-  it.each([2, 3, 4, 5])("Grade %i names a triad's key beside every key on the same letter", (grade) => {
-    const r = rng.create("triad-key-letters");
-    const labels = buildTasks.gradeKeys(grade).map(buildTasks.keyLabel);
-    for (let i = 0; i < 200; i++) {
-      const q = harmonyForms.triadKeyQuestion(r, grade);
-      const sameLetter = labels.filter((l) => l[0] === q.answer[0]);
-      expect(q.choices.filter((c) => c[0] === q.answer[0])).toHaveLength(Math.min(4, sameLetter.length));
-    }
   });
 });

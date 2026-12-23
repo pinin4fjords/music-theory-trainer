@@ -76,14 +76,16 @@ const IDK_TEXT = "(said I don't know)";
 const choiceHtml = (choice) => (N.isValueName(choice) ? `<span>${N.signValues(choice)}</span>` : choice);
 
 // A numbered button per choice, appended to `view` in one group;
-// onClick(choice, button) runs on a click.
-function choiceButtons(view, C, choices, onClick) {
+// onClick(choice, button) runs on a click. `namesOnly` leaves out the signs of
+// note values, for a question about printed music: the learner could match the
+// sign to the music without knowing its name.
+function choiceButtons(view, C, choices, onClick, { namesOnly = false } = {}) {
   const wrap = C.el(`<div class="choices" role="group" aria-label="Answer choices" style="margin-top:16px"></div>`);
   const buttons = choices.map((choice, i) => {
     const btn = /** @type {ChoiceButton} */ (document.createElement("button"));
     btn.className = "choice";
     btn.type = "button";
-    btn.innerHTML = `<span class="choice-key" aria-hidden="true">${i + 1}</span> ${choiceHtml(choice)}`;
+    btn.innerHTML = `<span class="choice-key" aria-hidden="true">${i + 1}</span> ${namesOnly ? choice : choiceHtml(choice)}`;
     btn._choice = choice;
     btn.addEventListener("click", () => onClick(choice, btn));
     wrap.appendChild(btn);
@@ -111,9 +113,9 @@ function numberKeys(buttons, onKey) {
 }
 
 // Choice buttons (choiceButtons) and an "I don't know" button. onPick(choice,
-// button) gets null for both when the learner doesn't know.
-function choiceControls(view, C, choices, onPick) {
-  const buttons = choiceButtons(view, C, choices, onPick);
+// button) gets null for both when the learner doesn't know. `opts` are choiceButtons'.
+function choiceControls(view, C, choices, onPick, opts) {
+  const buttons = choiceButtons(view, C, choices, onPick, opts);
   const idkBtn = document.createElement("button");
   idkBtn.className = "idk-btn";
   idkBtn.type = "button";

@@ -222,6 +222,8 @@ function intervalInversionQuestion(rng) {
   const { number: num, quality: qual } = M.parseIntervalName(pickInScope(rng, 5, "intervals", invertible));
   const original = qual + " " + M.ordinal(num);
   const inv = M.invertInterval(num, qual);
+  // The inversion of a perfect interval is perfect, so it must not be the only perfect choice.
+  const samePerfect = qual === "perfect" ? G5_SIMPLE.filter((n) => M.parseIntervalName(n).quality === qual) : [];
   // Concrete example rooted on C for the explanation staff.
   const exLow = M.parseSpelled("C", 4);
   const exHigh = M.transpose(exLow, num, qual);
@@ -233,7 +235,7 @@ function intervalInversionQuestion(rng) {
     : [`the quality flips (${qual} becomes ${inv.quality})`, "Quality flips because inverting turns a major interval's extra semitone into a deficit, and vice versa."];
   return withNotes({
     prompt: `What is the <b>inversion</b> of ${aOrAn(original)} <b>${original}</b>?`,
-    choices: intervalChoices(rng, inv.name, G5_SIMPLE),
+    choices: tieredChoices(rng, inv.name, [samePerfect, sameNumber(inv.name, G5_SIMPLE), G5_SIMPLE]),
     answer: inv.name,
     explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`
