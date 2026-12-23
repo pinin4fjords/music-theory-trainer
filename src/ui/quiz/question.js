@@ -131,7 +131,7 @@ function playOrOffer(ctx, view, q, slower, why = "Sound is off.") {
     return;
   }
   if (view.querySelector(".sound-off-note")) return;
-  const notice = C.el(`<div class="sound-off-note" role="status" style="margin-top:10px;font-size:.9em"></div>`);
+  const notice = C.el(`<div class="sound-off-note text-small" role="status" style="margin-top:10px"></div>`);
   notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));
   notice.appendChild(C.button("Turn sound on", () => {
     ctx.audio.setEnabled(true);

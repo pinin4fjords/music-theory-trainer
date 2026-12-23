@@ -163,7 +163,7 @@ function render(main, ctx, arg) {
     if (resuming) ctx.quizResume.clear(ctx.resumeStore);
     main.appendChild(C.el(`
         <div class="view center card">
-          <div style="font-size:2rem" aria-hidden="true">🎼</div>
+          <div class="empty-icon" aria-hidden="true">🎼</div>
           <h1>No drills for Grade ${settings.grade} yet</h1>
           <p class="muted">Practice questions for this grade are still being authored. Try a lower grade, or explore the lessons.</p>
         </div>`));
@@ -431,7 +431,7 @@ function render(main, ctx, arg) {
       // Point weak topics at their next practice.
       const weak = rows.filter((r) => r.correct < r.total);
       if (weak.length) {
-        card.appendChild(C.el(`<p class="muted" style="font-size:.86rem;margin:12px 0 0">Those came back into the rotation - they'll resurface sooner in your next session.</p>`));
+        card.appendChild(C.el(`<p class="muted text-small" style="margin:12px 0 0">Those came back into the rotation - they'll resurface sooner in your next session.</p>`));
       }
       view.appendChild(card);
     }

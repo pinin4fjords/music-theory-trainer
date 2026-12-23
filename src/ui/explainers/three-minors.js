@@ -39,7 +39,7 @@ function build(host, env) {
     tableHTML += `</tr>`;
   });
   tableHTML += `</tbody></table></div>`;
-  tableHTML += `<p class="muted" style="font-size:.82rem;margin:8px 0 0"><span class="sg-alt" style="padding:1px 6px;border-radius:3px">raised</span> &nbsp;<span class="sg-aug2" style="padding:1px 6px;border-radius:3px">aug 2nd gap</span></p>`;
+  tableHTML += `<p class="muted text-small" style="margin:8px 0 0"><span class="sg-alt" style="padding:1px 6px;border-radius:3px">raised</span> &nbsp;<span class="sg-aug2" style="padding:1px 6px;border-radius:3px">aug 2nd gap</span></p>`;
   gridCard.appendChild(C.el(tableHTML));
   host.appendChild(gridCard);
   const forms = [
@@ -51,7 +51,7 @@ function build(host, env) {
     const card = C.el(`<div class="card"></div>`);
     card.appendChild(C.el(`<h2 class="card-title">${form.title}</h2>`));
     card.appendChild(C.el(`<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: M.scale("A", form.type) })}</div>`));
-    card.appendChild(C.el(`<p class="muted" style="font-size:.9rem">${form.note}</p>`));
+    card.appendChild(C.el(`<p class="muted text-small">${form.note}</p>`));
     const row = controls();
     row.appendChild(playBtn("Hear it", () => A.sequence(M.scale("A", form.type))));
     card.appendChild(row);
@@ -61,7 +61,7 @@ function build(host, env) {
   // Do it yourself: raise the 7th of A natural minor to reach harmonic minor.
   const diyCard = C.el(`<div class="card"></div>`);
   diyCard.appendChild(C.el(`<h2 class="card-title">Raise the 7th yourself</h2>`));
-  diyCard.appendChild(C.el(`<p class="muted" style="font-size:.9rem">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>Shift+↑</b> to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
+  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>Shift+↑</b> to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
   const diyCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const gSharp = M.scale("A", "harmonicMinor")[6];
   const diyEditor = SE.create({

@@ -54,7 +54,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function phraseCounter(idx) {
-    return C.el(`<p class="mic-echo-counter muted" style="font-size:.85em;margin:0 0 .4em">Phrase ${idx + 1} of ${N}</p>`);
+    return C.el(`<p class="mic-echo-counter muted text-small" style="margin:0 0 .4em">Phrase ${idx + 1} of ${N}</p>`);
   }
 
   if (takes.micOff(opts)) {

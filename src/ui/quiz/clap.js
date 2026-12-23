@@ -135,7 +135,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   if (micOff(opts)) {
-    panel.appendChild(C.el(`<p class="muted" style="font-size:.9em">Microphone not available, so tap it on the piano or pick the matching rhythm below instead.</p>`));
+    panel.appendChild(C.el(`<p class="muted text-small">Microphone not available, so tap it on the piano or pick the matching rhythm below instead.</p>`));
     panel.appendChild(pianoTapBtn());
     panel.appendChild(statusEl);
     panel.appendChild(resultEl);
@@ -228,7 +228,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     }
     let html = `<p class="seq-score ${res.pass ? "ok" : res.matched > 0 ? "part" : "bad"}">${res.feedback}</p>`;
     if (res.total > 0) {
-      html += `<p class="muted" style="font-size:.8em">${res.matched} of ${res.total} inter-clap gaps in time · ${res.detectedOnsets} claps detected.</p>`;
+      html += `<p class="muted text-small">${res.matched} of ${res.total} inter-clap gaps in time · ${res.detectedOnsets} claps detected.</p>`;
     }
     resultEl.innerHTML = html;
     resultEl.hidden = false;

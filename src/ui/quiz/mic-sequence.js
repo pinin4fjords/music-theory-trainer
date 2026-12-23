@@ -268,7 +268,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
           const g = gradeTake(played);
           let html = compareHTML("You played", played, g, "No notes played.");
           if (played) html += `<p class="seq-feedback">${g.feedback}</p>`;
-          html += `<p class="muted" style="font-size:.8em;margin:.3em 0 0">Practice only. Now sing it to score the question.</p>`;
+          html += `<p class="muted text-small" style="margin:.3em 0 0">Practice only. Now sing it to score the question.</p>`;
           result.innerHTML = html;
           result.hidden = false;
         },
@@ -322,7 +322,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       html += `<p class="seq-feedback">${g.feedback}</p>`;
       const tolText = played ? "" : ` within ${Math.round(tolerance * 100)} cents,`;
       const rhythmText = g.rhythm ? "; rhythm judged relative to your own tempo" : "";
-      html += `<p class="muted" style="font-size:.8em;margin:.3em 0 0">Pitch graded${tolText} in any octave${rhythmText}.</p>`;
+      html += `<p class="muted text-small" style="margin:.3em 0 0">Pitch graded${tolText} in any octave${rhythmText}.</p>`;
     }
 
     // Graded credit: near-success earns the same "correct" the mastery model
@@ -380,7 +380,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   if (micOff(opts)) {
-    panel.appendChild(C.el(`<p class="muted" style="font-size:.9em">${PIANO_TEXT.noMic}</p>`));
+    panel.appendChild(C.el(`<p class="muted text-small">${PIANO_TEXT.noMic}</p>`));
     panel.appendChild(resultEl);
     view.appendChild(panel);
     return teardown;

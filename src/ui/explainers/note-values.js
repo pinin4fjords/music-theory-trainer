@@ -20,19 +20,18 @@ function build(host, env) {
   const BASE_NOTE = "A4";
 
   const rows = [
-    { cls: "nt-semi",      count: 1,  label: "Semibreve",    step: 2.4, dur: 2.2 },
-    { cls: "nt-minim",     count: 2,  label: "Minim",        step: 1.2, dur: 1.1 },
-    { cls: "nt-crot",      count: 4,  label: "Crotchet",     step: 0.6, dur: 0.55 },
-    { cls: "nt-quav",      count: 8,  label: "Quaver",       step: 0.3, dur: 0.26 },
+    { cls: "nt-semi",      count: 1,  label: "Semibreve",    short: "Semibreve", step: 2.4, dur: 2.2 },
+    { cls: "nt-minim",     count: 2,  label: "Minim",        short: "Minim ×2", step: 1.2, dur: 1.1 },
+    { cls: "nt-crot",      count: 4,  label: "Crotchet",     short: "Crotchet ×4", step: 0.6, dur: 0.55 },
+    { cls: "nt-quav",      count: 8,  label: "Quaver",       short: "Quaver ×8", step: 0.3, dur: 0.26 },
     { cls: "nt-semi-quav", count: 16, label: "Semiquaver",   step: 0.15, dur: 0.12 },
   ];
-  const SHORT_LABELS = ["Semibreve", "Minim ×2", "Crotchet ×4", "Quaver ×8", "Semiquaver ×16"];
 
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Note value tree — click a row to hear it</h2>`));
   const tree = C.el(`<div class="note-tree" role="group" aria-label="Note value tree"></div>`);
 
-  rows.forEach(({ cls, count, label, step, dur }, ri) => {
+  rows.forEach(({ cls, count, label, short, step, dur }) => {
     const row = C.el(`<div class="nt-row"></div>`);
     const notes = Array(count).fill(BASE_NOTE);
     for (let i = 0; i < count; i++) {
@@ -40,7 +39,7 @@ function build(host, env) {
       bar.type = "button";
       bar.className = `nt-bar ${cls}`;
       bar.setAttribute("aria-label", `${label} (${count} per semibreve) - click to hear`);
-      if (i === 0) bar.textContent = SHORT_LABELS[ri];
+      if (i === 0 && short) bar.textContent = short;
       bar.addEventListener("click", () => A.sequence(notes, step, dur));
       row.appendChild(bar);
     }
@@ -48,13 +47,13 @@ function build(host, env) {
   });
 
   card.appendChild(tree);
-  card.appendChild(C.el(`<p class="muted" style="font-size:.82rem;margin-top:10px">Each row is the same total duration as the others. Click any row to hear one semibreve worth of that subdivision.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small" style="margin-top:10px">Each row is the same total duration as the others. Click any row to hear one semibreve worth of that subdivision.</p>`));
   host.appendChild(card);
 
   // Dotted notes supplement
   const dotCard = C.el(`<div class="card"></div>`);
   dotCard.appendChild(C.el(`<h2 class="card-title">Dotted notes: adding half again</h2>`));
-  dotCard.appendChild(C.el(`<p class="muted" style="font-size:.9rem">A dot after a note adds <b>half its value</b>. A dotted crotchet (1½ beats) pairs naturally with a quaver (½ beat) to fill 2 beats. In <b>compound time</b> (6/8, 9/8, 12/8) the beat is a dotted crotchet throughout.</p>`));
+  dotCard.appendChild(C.el(`<p class="muted text-small">A dot after a note adds <b>half its value</b>. A dotted crotchet (1½ beats) pairs naturally with a quaver (½ beat) to fill 2 beats. In <b>compound time</b> (6/8, 9/8, 12/8) the beat is a dotted crotchet throughout.</p>`));
 
   const dotTree = C.el(`<div class="note-tree"></div>`);
   // Row showing: dotted crotchet (3 quaver-lengths) + quaver (1 quaver-length) = 4 quaver-lengths
@@ -91,7 +90,7 @@ function build(host, env) {
   }
   dotTree.appendChild(crotRow);
 
-  dotCard.appendChild(C.el(`<p class="muted" style="font-size:.84rem">Top row: dotted crotchet + quaver = 2 beats. Bottom row: 2 plain crotchets = 2 beats. Same total length, different feel.</p>`));
+  dotCard.appendChild(C.el(`<p class="muted text-small">Top row: dotted crotchet + quaver = 2 beats. Bottom row: 2 plain crotchets = 2 beats. Same total length, different feel.</p>`));
   dotCard.appendChild(dotTree);
   const dotRow2 = controls();
   dotRow2.appendChild(playBtn("Hear dotted crotchet + quaver", () => A.sequenceRhythm([BASE_NOTE, BASE_NOTE], [1.5, 0.5], 0.6)));
