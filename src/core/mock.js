@@ -506,11 +506,12 @@ const isBanded = (rec) => rec.marks === TOTAL_MARKS && rec.items.some((it) => it
 
 /**
  * True when rebuilding a stored attempt from its seed gives the same questions.
- * A record without a fingerprint is compared by its answers alone.
+ * A record without a fingerprint is compared by its objectives and answers.
  */
 function matches(p, rec) {
-  return !!p && (rec.questions == null || rec.questions === fingerprint.of(questionsOf(p)))
-    && p.items.length === rec.items.length && p.items.every((item, i) =>
+  if (!p) return false;
+  if (rec.questions != null) return rec.questions === fingerprint.of(questionsOf(p));
+  return p.items.length === rec.items.length && p.items.every((item, i) =>
     item.objectiveId === rec.items[i].objectiveId
     && answersOf(item.q).join("\n") === rec.items[i].answers.join("\n"));
 }

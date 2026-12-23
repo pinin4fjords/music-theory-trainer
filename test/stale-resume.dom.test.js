@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { answerCurrent, bootApp, buttonByText } from "./app-harness.js";
 import excerpts from "../src/content/aural/excerpts.js";
 
-const { content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
+const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
 const NOW = 1_700_000_000_000;
 const STATE = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
@@ -114,12 +114,14 @@ describe.each(KINDS)("DOM - carrying on $name", (kind) => {
   it("keeps it for later when the music has not loaded", () => {
     const kept = left();
     boot(kept);
-    const version = vi.spyOn(excerpts, "version").mockReturnValue("failed");
+    kind.update();
+    vi.spyOn(excerpts, "failed").mockReturnValue(true);
     kind.carryOn();
     expect(main().querySelector(kind.sitting)).toBeNull();
     expect(main().textContent).toMatch(/music could not be loaded/);
     expect(localStorage.getItem(kind.key)).toBe(kept.text);
-    version.mockRestore();
+    expect(buttonByText(/^Start a new session$/)).toBeUndefined();
+    vi.restoreAllMocks();
     kind.carryOn();
     expect(main().querySelector(kind.sitting)).not.toBeNull();
   });
@@ -140,9 +142,25 @@ describe("DOM - carrying on a drill", () => {
   });
 });
 
+describe("DOM - aural tests whose music has not loaded", () => {
+  it("keep their place and say so, when the tests cannot be built at all", () => {
+    boot();
+    inst.store.chooseGrade(5);
+    KINDS[1].leave();
+    const kept = keep(quizResume.AURAL_TEST_KEY);
+    vi.spyOn(content.auralExam, "build").mockImplementation(() => { throw new Error("No piece"); });
+    vi.spyOn(excerpts, "failed").mockReturnValue(true);
+    boot(kept);
+    KINDS[1].carryOn();
+    expect(main().textContent).toMatch(/can't be carried on.*music could not be loaded/s);
+    expect(main().textContent).toContain("Grade 5 needs music that could not be loaded");
+    expect(buttonByText(/^Start the tests$/).disabled).toBe(true);
+    expect(localStorage.getItem(kept.key)).toBe(kept.text);
+  });
+});
+
 describe("question fingerprints", () => {
   const written = { prompt: "Name it", choices: ["a", "b"], answer: "a", explanation: "Because.", meta: { objectiveId: "x.g1", strand: "keys" } };
-  const aural = { ...written, meta: { objectiveId: "y.g1", strand: "aural-harmony" } };
   const of = (q, over) => fingerprint.of([{ ...q, ...over }]);
 
   it("notice anything the learner sees or answers", () => {
@@ -153,15 +171,21 @@ describe("question fingerprints", () => {
     expect(new Set(seen).size).toBe(seen.length);
   });
 
-  it("ignore the wording of a written explanation, but not what an aural one says was heard", () => {
+  it("ignore the wording of an explanation", () => {
     expect(of(written, { explanation: "Reworded." })).toBe(of(written));
-    expect(of(aural, { explanation: "It ended in the minor." })).not.toBe(of(aural));
+  });
+
+  it("notice an aural test's parts being arranged or played differently", () => {
+    const part = (over) => ({ items: [written], plays: 1, together: false, again: null, ...over });
+    const test = (parts) => fingerprint.of(auralTest.questionsOf([{ id: "A", parts }]));
+    const seen = [[part(), part()], [part({ items: [written, written] })], [part(), part({ plays: 2 })], [part(), part({ again: "replay" })]].map(test);
+    expect(new Set(seen).size).toBe(seen.length);
   });
 
   it("agree each time the same seed is built, at every grade", () => {
     const papers = () => mock.grades(content).map((g) => fingerprint.of(mock.questionsOf(mock.paper(content, g, 7))));
     const auralTests = () => content.auralExam.grades()
-      .map((g) => fingerprint.of(content.auralExam.build(g, 7).tests.flatMap((t) => t.parts.flatMap((p) => p.items))));
+      .map((g) => fingerprint.of(auralTest.questionsOf(content.auralExam.build(g, 7).tests)));
     expect(papers()).toEqual(papers());
     expect(auralTests()).toEqual(auralTests());
   });

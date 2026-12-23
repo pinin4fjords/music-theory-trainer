@@ -21,6 +21,7 @@
  */
 import notation from "../../notation.js";
 import srs from "../../core/srs.js";
+import fingerprint from "../../core/fingerprint.js";
 import teach from "../../core/teach.js";
 import labs from "../../labs.js";
 import autoGrade from "../auto-grade.js";
@@ -42,7 +43,7 @@ function isValidSnapshot(s) {
     && typeof s.idx === "number"
     && typeof s.score === "number"
     && s.settings && typeof s.settings === "object"
-    && (Array.isArray(s.drill) || PRACTICE_LABEL[s.curriculum]));
+    && (Array.isArray(s.drill) && s.drill.every((ref) => ref && typeof ref === "object") || PRACTICE_LABEL[s.curriculum]));
 }
 
 const LESSON_VIEW = { written: "learn", aural: "aural" };
@@ -60,7 +61,10 @@ function render(main, ctx, arg) {
   let single = null;
   if (resuming && saved.drill) {
     single = saved.drill.map((ref) => ctx.session.unitFor(ctx.content, ref));
-    if (single.some((unit) => !unit)) return cannotResume(ctx.quizResume.FIT.CHANGED, null);
+    if (single.some((unit) => !unit)) {
+      ctx.quizResume.clear(ctx.resumeStore);
+      return cannotResume(ctx.quizResume.FIT.CHANGED, null);
+    }
   } else if (!resuming && arg && arg.single) {
     single = [].concat(arg.single);
   }
@@ -86,21 +90,21 @@ function render(main, ctx, arg) {
     ? ctx.session.buildSingle(single, rng, sessionLength)
     : ctx.session.build({ content: ctx.content, settings, srsMap: srsSnapshot, rng, now, length: sessionLength, stretch, curriculum });
 
-  const stamp = ctx.quizResume.stamp(session.map(({ q }) => q), ctx.excerpts.version());
+  const questions = session.map(({ q }) => q);
   if (resuming) {
-    const fit = ctx.quizResume.fit(saved, stamp);
+    const fit = ctx.quizResume.check(saved, questions, { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
     if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : { curriculum });
   }
 
   // `again` starts a new session of the same kind, or is null when what it
-  // drilled is gone.
+  // drilled is gone. A session kept for later would be overwritten by one.
   function cannotResume(fit, again) {
-    if (fit === ctx.quizResume.FIT.CHANGED) ctx.quizResume.clear(ctx.resumeStore);
     const view = C.el(`<div class="view"><header class="page-heading"><h1 tabindex="-1">Practice</h1></header></div>`);
     view.appendChild(C.cannotResumeBox("Your last session", fit, "The answers you gave already count towards your progress."));
     const row = C.el(`<div class="button-row"></div>`);
-    if (again) row.appendChild(C.button("Start a new session", () => ctx.router.navigate("quiz", again)));
-    row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: again ? "ghost" : "" }));
+    const offer = again && fit === ctx.quizResume.FIT.CHANGED;
+    if (offer) row.appendChild(C.button("Start a new session", () => ctx.router.navigate("quiz", again)));
+    row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: offer ? "ghost" : "" }));
     view.appendChild(row);
     main.appendChild(view);
   }
@@ -204,6 +208,7 @@ function render(main, ctx, arg) {
   // recorded, pointing past it, so a reload during the reveal can't ask and
   // record the same question twice.
   let savedIdx = -1;
+  const fingerprintNow = fingerprint.of(questions);
   function persistProgress(atIdx) {
     if (atIdx === savedIdx) return;
     savedIdx = atIdx;
@@ -211,7 +216,7 @@ function render(main, ctx, arg) {
       v: 1,
       savedAt: ctx.now(),
       seed: rng.seed,
-      ...stamp,
+      questions: fingerprintNow,
       drill: single ? single.map(ctx.session.unitRef) : null,
       missed,
       curriculum: single ? null : curriculum,

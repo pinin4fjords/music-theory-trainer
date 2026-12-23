@@ -6,10 +6,11 @@
  * Anything stored against a question by its place in the list is worth reading
  * back only while the fingerprint agrees.
  *
- * It covers what the learner is shown, plays or answers. An explanation comes
- * after the answer, so rewording one changes nothing, except in an aural
- * question: its music is in functions, which cannot be compared, and the
- * explanation is where that music is described.
+ * It covers what the learner is asked and what counts as right, so while it
+ * agrees a saved answer keeps its mark. Explanations are left out, and so is
+ * the music of an aural question, which is in functions: other music with the
+ * same question and the same answer does not change a mark. A question that
+ * belongs to a part of a test gives its `place` there.
  *
  * Default export: the module's API object.
  */
@@ -18,11 +19,10 @@ import rng from "./rng.js";
 const asked = ({ prompt, choices, answer }) => ({ prompt, choices, answer });
 
 function essence(q) {
-  const { buildTask, micTask, describe, extract, explanation, meta } = q;
+  const { buildTask, micTask, describe, extract, place, meta } = q;
   return Object.assign(asked(q), {
-    objectiveId: meta.objectiveId, buildTask, micTask, describe,
+    objectiveId: meta.objectiveId, buildTask, micTask, describe, place,
     parts: extract && extract.parts.map(asked),
-    music: meta.strand.startsWith("aural-") ? explanation : undefined,
   });
 }
 

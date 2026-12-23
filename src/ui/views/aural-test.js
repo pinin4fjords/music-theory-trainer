@@ -31,6 +31,7 @@
  * Default export: the module's API object.
  */
 import auralTest from "../../core/aural-test.js";
+import fingerprint from "../../core/fingerprint.js";
 import audioInput from "../../audio-input.js";
 import modes from "../quiz/answer-modes.js";
 import takes from "../quiz/takes.js";
@@ -92,7 +93,7 @@ function render(main, ctx, arg) {
 
   const saved = arg && arg.resume ? savedSitting(ctx) : null;
   const past = arg && Number.isInteger(arg.review) ? ctx.store.get().auralTests[arg.review] : null;
-  if (saved) sit(saved);
+  if (saved) carryOn(saved);
   else if (past) review(past);
   else landing();
   return stop;
@@ -103,6 +104,16 @@ function render(main, ctx, arg) {
     main.appendChild(view);
     const h = view.querySelector("h1");
     if (h) C.focus(h);
+  }
+
+  // A grade's tests, or null when they need excerpts that failed to load.
+  function testsFor(grade, seed) {
+    try {
+      return exam.build(grade, seed).tests;
+    } catch (err) {
+      if (ctx.excerpts.failed()) return null;
+      throw err;
+    }
   }
 
   // --- Landing -------------------------------------------------------------
@@ -164,12 +175,16 @@ function render(main, ctx, arg) {
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", String(on));
       });
-      const { tests } = exam.build(grade, 1);
+      const tests = testsFor(grade, 1);
+      startBtn.disabled = !tests;
+      if (!tests) {
+        rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)} needs music that could not be loaded. Check your connection, then reload the page.</p>`;
+        return;
+      }
       rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)}: ${tests.length} tests.</p><ol class="aural-test-list">`
         + tests.map((t) => `<li><b>Test ${t.id}: ${t.title}.</b> `
           + t.parts.map((p) => `${p.task} (${rulesText(p)})`).join("; ") + ".</li>").join("") + "</ol>";
     }
-    paint();
     // The microphone is tried before anything plays, while the learner can
     // still put it right or choose to go without it.
     const micNote = view.querySelector(".aural-test-mic");
@@ -193,10 +208,11 @@ function render(main, ctx, arg) {
       }
     });
     startRow.appendChild(startBtn);
+    paint();
 
     if (notice) view.querySelector(".page-heading").after(notice);
     const sitting = savedSitting(ctx);
-    if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
+    if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => carryOn(sitting)));
 
     const records = ctx.store.get().auralTests;
     if (records.length) {
@@ -221,21 +237,18 @@ function render(main, ctx, arg) {
 
   function start(grade, seed, mic) {
     const built = exam.build(grade, seed);
-    sit({ ...stampOf(built.tests), seed: built.seed, grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
+    sit({ questions: fingerprint.of(auralTest.questionsOf(built.tests)), seed: built.seed, grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
   }
 
-  function stampOf(tests) {
-    return ctx.quizResume.stamp(tests.flatMap((t) => t.parts.flatMap((p) => p.items)), ctx.excerpts.version());
+  // Carries on a stored sitting, if its seed still builds the tests it was on.
+  function carryOn(sitting) {
+    const tests = testsFor(sitting.grade, sitting.seed);
+    const fit = slot.check(sitting, tests && auralTest.questionsOf(tests), { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
+    if (fit === ctx.quizResume.FIT.SAME) sit(sitting, tests);
+    else landing(C.cannotResumeBox(`Your ${C.gradeLabel(sitting.grade)} aural tests`, fit));
   }
 
-  function sit(sitting, built) {
-    const tests = built || exam.build(sitting.grade, sitting.seed).tests;
-    const fit = built ? ctx.quizResume.FIT.SAME : ctx.quizResume.fit(sitting, stampOf(tests));
-    if (fit !== ctx.quizResume.FIT.SAME) {
-      if (fit === ctx.quizResume.FIT.CHANGED) slot.clear(ctx.resumeStore);
-      landing(C.cannotResumeBox(`Your ${C.gradeLabel(sitting.grade)} aural tests`, fit, "Your answers were to the old questions, so they have not been marked."));
-      return;
-    }
+  function sit(sitting, tests) {
     const screens = screensOf(tests);
     if (sitting.at > screens.length) { slot.clear(ctx.resumeStore); landing(); return; }
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {

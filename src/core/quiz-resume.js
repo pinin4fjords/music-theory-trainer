@@ -17,8 +17,8 @@
  * a fake. slot(key) gives the same save/load/clear under another key, for
  * another kind of session.
  *
- * A snapshot also carries stamp(questions, corpus), and fit(saved, stamp) says
- * whether the questions its seed builds now are the ones it was saved with.
+ * A snapshot's `questions` is their fingerprint (core/fingerprint.js), and
+ * check() must pass before anything else in it is used.
  *
  * Default export: the module's API object.
  */
@@ -29,21 +29,9 @@ const MOCK_KEY = "mtt.mock-resume.v1";
 const AURAL_TEST_KEY = "mtt.aural-test-resume.v1";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-// What carrying on a snapshot would find: the questions it was saved with, no
-// excerpts because they failed to load this time, or other questions.
+// What carrying on a snapshot finds: the questions it was saved with, others
+// because their music failed to load this time, or others for good.
 const FIT = Object.freeze({ SAME: "same", UNLOADED: "unloaded", CHANGED: "changed" });
-const UNLOADED_CORPUS = "failed"; // excerpts.version() when they did not load
-
-/** What a snapshot keeps of its questions; `corpus` is excerpts.version(). */
-function stamp(questions, corpus) {
-  return { corpus, questions: fingerprint.of(questions) };
-}
-
-/** How the questions stamped `now` compare with those `saved` was stamped with. */
-function fit(saved, now) {
-  if (saved.corpus === now.corpus) return saved.questions === now.questions ? FIT.SAME : FIT.CHANGED;
-  return now.corpus === UNLOADED_CORPUS ? FIT.UNLOADED : FIT.CHANGED;
-}
 
 function getStore(store) {
   if (store) return store;
@@ -90,9 +78,21 @@ function slot(key) {
     try { s.removeItem(key); } catch { /* ok */ }
   }
 
-  return { KEY: key, save, load, clear };
+  /**
+   * How `questions`, rebuilt from the seed of `saved` (null when they cannot
+   * be), compare with those it was saved with. A snapshot whose questions are
+   * gone for good is cleared.
+   */
+  function check(saved, questions, { musicFailed, store }) {
+    if (questions && fingerprint.of(questions) === saved.questions) return FIT.SAME;
+    if (musicFailed) return FIT.UNLOADED;
+    clear(store);
+    return FIT.CHANGED;
+  }
+
+  return { KEY: key, save, load, clear, check };
 }
 
-const api = Object.assign({ MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, FIT, stamp, fit, slot }, slot(KEY));
+const api = Object.assign({ MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, FIT, slot }, slot(KEY));
 
 export default api;
