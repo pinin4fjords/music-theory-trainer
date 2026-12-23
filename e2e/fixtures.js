@@ -81,6 +81,16 @@ export async function open(page, hash = "") {
   await expect(page.locator("#main h1, #main h2").first()).toBeVisible();
 }
 
+/** Moves an open app to another page, once the new view has replaced the old. */
+export async function visit(page, route) {
+  await page.evaluate((hash) => new Promise((resolve) => {
+    if (location.hash === "#" + hash) resolve();
+    addEventListener("hashchange", () => requestAnimationFrame(() => resolve()), { once: true });
+    location.hash = hash;
+  }), route);
+  await expect(page.locator("#main h1").first()).toBeVisible();
+}
+
 export const goTab = (page, tab) => page.locator(`header.appbar [data-tab="${tab}"]`).click();
 export const goHome = (page) => goTab(page, "home");
 
@@ -132,6 +142,41 @@ export async function startMock(page) {
 export async function mockUntil(page, target) {
   for (let i = 0; i < 60 && !(await target.count()); i++) await page.locator("#main .mock-next").click();
   await expect(target.first()).toBeVisible();
+}
+
+/**
+ * Checks that all the text now on the page is drawn at a size and weight on the
+ * type scale. test/type-scale.test.js reads the stylesheet; this also sees what
+ * the browser's own styles do, such as making bold inside semibold heavier.
+ */
+export async function expectOnScale(page, where) {
+  const off = await page.evaluate(() => {
+    const names = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+      .flatMap((rule) => (rule instanceof CSSStyleRule ? [...rule.style] : [])).filter((name) => name.startsWith("--text-"));
+    const probe = document.body.appendChild(document.createElement("span"));
+    const sizes = new Set(names.map((name) => {
+      probe.style.fontSize = `var(${name})`;
+      return getComputedStyle(probe).fontSize;
+    }));
+    probe.remove();
+
+    const found = new Set();
+    let judged = 0;
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const shown = [...document.querySelectorAll("input:not([type=checkbox], [type=range]), select, textarea")];
+    while (texts.nextNode()) if (texts.currentNode.textContent.trim()) shown.push(texts.currentNode.parentElement);
+    for (const el of shown) {
+      // Drawings have their own units, and a music sign is scaled to its words.
+      if (!el.getClientRects().length || el.closest("svg, .music-glyph")) continue;
+      judged++;
+      const { fontSize, fontWeight } = getComputedStyle(el);
+      if (!sizes.has(fontSize) || !["400", "600", "700"].includes(fontWeight)) {
+        found.add(`${fontSize} at ${fontWeight}: ${el.outerHTML.slice(0, 100)}`);
+      }
+    }
+    return judged && sizes.size > 1 ? [...found] : ["no text was judged"];
+  });
+  expect(off, where).toEqual([]);
 }
 
 /** Waits until nothing the app scheduled is still sounding or due to sound. */

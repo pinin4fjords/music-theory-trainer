@@ -26,7 +26,7 @@ function build(host, env) {
   host.appendChild(spiralCard);
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Hear a major 3rd, two ways</h2>`));
-  card.appendChild(C.el(`<p class="muted">C and E together. The pure version sits still; the equal-tempered version beats slightly (listen for the wobble).</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">C and E together. The pure version sits still; the equal-tempered version beats slightly (listen for the wobble).</p>`));
   const row1 = controls();
   row1.appendChild(playBtn("Just 3rd (5:4, pure)", () => A.freqChord([f, f * 5 / 4], 2.2)));
   row1.appendChild(playBtn("Equal-tempered 3rd", () => A.freqChord([f, f * Math.pow(2, 4 / 12)], 2.2)));
@@ -36,7 +36,7 @@ function build(host, env) {
 
   const card2 = C.el(`<div class="card"></div>`);
   card2.appendChild(C.el(`<h2 class="card-title">The comma: why it can't all line up</h2>`));
-  card2.appendChild(C.el(`<p class="muted">Twelve pure 5ths (ratio 3:2) should land seven octaves up - but they overshoot by about a quarter of a semitone, the Pythagorean comma. Hear the target octave, then where the stacked 5ths actually arrive.</p>`));
+  card2.appendChild(C.el(`<p class="muted text-small">Twelve pure 5ths (ratio 3:2) should land seven octaves up - but they overshoot by about a quarter of a semitone, the Pythagorean comma. Hear the target octave, then where the stacked 5ths actually arrive.</p>`));
   const base = M.noteToFreq("C2");
   const row2 = controls();
   row2.appendChild(playBtn("Seven octaves (2⁷)", () => A.freqSequence([base, base * 128], 0.6, 0.55)));

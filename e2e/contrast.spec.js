@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { test, expect, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush, ROUTES } from "./fixtures.js";
+import { test, expect, expectOnScale, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush, ROUTES, visit } from "./fixtures.js";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -10,12 +10,13 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/
 const INACTIVE_ACTIONS = `.btn:not(.describe-value, [aria-busy="true"]), .idk-btn, .audio-btn, .staff-editor-btn`;
 
 /**
- * Checks the contrast of all the text now on the page, and of notes faded
+ * Checks the size and contrast of all the text now on the page, and of notes faded
  * because they are given, `where` naming it in a failure. axe cannot judge
  * text over a gradient, a picture or another drawn shape, or a music-font
  * glyph; those are not reported.
  */
 async function expectReadable(page, where) {
+  await expectOnScale(page, where);
   if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
   const failures = await page.evaluate(async (inactive) => {
     await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
@@ -90,12 +91,7 @@ for (const theme of THEMES) {
         test.slow();
         await open(page);
         for (const route of ROUTES) {
-          await page.evaluate((hash) => new Promise((resolve) => {
-            if (location.hash === "#" + hash) resolve();
-            addEventListener("hashchange", () => requestAnimationFrame(() => resolve()), { once: true });
-            location.hash = hash;
-          }), route);
-          await expect(page.locator("#main h1").first()).toBeVisible();
+          await visit(page, route);
           await expectReadable(page, route);
         }
       });

@@ -37,7 +37,7 @@ function renderGrade(main, ctx, grade) {
     : "You've been through everything this grade adds. Practice is what makes it stick."}</p>
         </header>
         <div class="button-row"></div>
-        <p class="muted teach-progress">${done} of ${total} steps done</p>
+        <p class="muted text-small teach-progress">${done} of ${total} steps done</p>
         <ol class="teach-chapters"></ol>
       </div>`);
   const actions = view.querySelector(".button-row");
