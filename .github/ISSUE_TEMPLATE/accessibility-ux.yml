@@ -1,6 +1,6 @@
 name: "♿ Accessibility / UX issue"
 description: Something is hard to use - keyboard, screen reader, contrast, motion, layout.
-labels: ["accessibility", "ux"]
+labels: ["a11y", "ux"]
 body:
   - type: markdown
     attributes:
