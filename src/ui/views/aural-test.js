@@ -107,7 +107,7 @@ function render(main, ctx, arg) {
 
   // --- Landing -------------------------------------------------------------
 
-  // `notice` is an element to show above the choices.
+  // `notice` is an element to show under the heading.
   function landing(notice) {
     const grades = exam.grades();
     const wanted = ctx.store.settings().grade;
@@ -194,7 +194,7 @@ function render(main, ctx, arg) {
     });
     startRow.appendChild(startBtn);
 
-    if (notice) view.querySelector("#aural-test-resume").appendChild(notice);
+    if (notice) view.querySelector(".page-heading").after(notice);
     const sitting = savedSitting(ctx);
     if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
 

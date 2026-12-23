@@ -88,7 +88,7 @@ function render(main, ctx, arg) {
 
   // --- Landing -------------------------------------------------------------
 
-  // `notice` is an element to show above the choices.
+  // `notice` is an element to show under the heading.
   function landing(notice) {
     const grades = mock.grades(ctx.content);
     const wanted = ctx.store.settings().grade;
@@ -164,7 +164,7 @@ function render(main, ctx, arg) {
       start(grade, ctx.seed, !!timed);
     }));
 
-    if (notice) view.querySelector("#mock-resume").appendChild(notice);
+    if (notice) view.querySelector(".page-heading").after(notice);
     const sitting = savedSitting(ctx);
     if (sitting) view.querySelector("#mock-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
 
