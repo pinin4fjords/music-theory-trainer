@@ -1,7 +1,7 @@
 // No question may be answered without the skill it tests: by comparing the choices
 // with each other (the one the wrong answers were altered from, the plainest, or
-// the one that repeats itself), or from habit, by the answer that is usually
-// right or by passing over the choices that never are.
+// the one that repeats itself), or from habit, by the choices that are usually
+// or never right.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
@@ -81,49 +81,59 @@ const TELLS = {
 const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<(b|i|strong)>.*?<\/\1>/g, ""))
   .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").replace(/\ban\b/g, "a").slice(0, 40));
 
-const DRAWS = 400;
-const ENOUGH = 40;
+const DRAWS = 800;
+const ENOUGH = 60;
 // A tell that wins well over half as often again as a guess is a shortcut. The
 // margin allows for luck in a small sample.
 const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
 // Of two choices, a guess is right half the time, so the margin is smaller.
-const isHabit = (won, chance, asked) => (chance === asked / 2 ? won > 1.4 * chance + 1.25 * Math.sqrt(chance) : isShortcut(won, chance));
+const isHabit = (won, chance, asked) => (chance === asked / 2 ? won > 1.3 * chance + 1.25 * Math.sqrt(chance) : isShortcut(won, chance));
 
 // What a learner scores on `asked` questions, each { choices, answer, about }, by
-// remembering which choices are right: always picking the usual answer where it is
-// offered, or passing over those that have never been right. A choice that goes
-// with one question of several is not counted, since knowing it is knowing the
-// answer to that question.
-const EXPECTED = 4;
-function habits(asked) {
-  const seen = new Map();
-  asked.forEach(({ choices, answer, about }) => choices.forEach((c) => {
-    if (!seen.has(c)) seen.set(c, { right: 0, chance: 0, about: new Set() });
-    const s = seen.get(c);
-    s.right += c === answer ? 1 : 0;
-    s.chance += 1 / choices.length;
-    s.about.add(about);
-  }));
+// picking the choice that has most often been right when offered. Each half of the
+// questions is answered from what the other half taught. A choice met too seldom to
+// remember teaches nothing, nor does one that goes with one question of several,
+// or is right for only one, since knowing it is knowing the answer to that question.
+const MET = 1 / 20;
+function habitScore(asked) {
   const several = new Set(asked.map((q) => q.about)).size > 1;
-  const known = [...seen].filter(([, s]) => !(several && s.about.size === 1));
-  const total = (score) => asked.reduce((sum, q) => sum + score(q), 0);
-  const usual = known.filter(([, s]) => s.right > s.chance)
-    .map(([c]) => [c, total(({ choices, answer }) => (choices.includes(c) ? Number(answer === c) : 1 / choices.length))])
-    .reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0]);
-  const never = known.filter(([, s]) => !s.right && s.chance >= EXPECTED).map(([c]) => c);
-  return { [`usually ${plain(usual[0])}`]: usual[1],
-    [`never ${never.map(plain).join(" / ")}`]: total(({ choices }) => 1 / choices.filter((c) => !never.includes(c)).length) };
+  const halves = [0, 1].map((half) => asked.filter((_, i) => i % 2 === half));
+  return halves.reduce((total, taught, half) => {
+    const seen = new Map();
+    taught.forEach(({ choices, answer, about }) => choices.forEach((c) => {
+      if (!seen.has(c)) seen.set(c, { right: 0, offered: 0, about: new Set(), rightFor: new Set() });
+      const s = seen.get(c);
+      s.right += Number(c === answer);
+      s.offered += 1;
+      s.about.add(about);
+      if (c === answer) s.rightFor.add(about);
+    }));
+    return total + halves[1 - half].reduce((sum, { choices, answer }) => {
+      const rates = choices.map((c) => {
+        const s = seen.get(c);
+        return !s || s.offered < MET * taught.length || (several && (s.about.size === 1 || s.rightFor.size === 1)) ? 1 / choices.length : (s.right + 1) / (s.offered + choices.length);
+      });
+      const best = choices.filter((_, i) => rates[i] === Math.max(...rates));
+      return sum + (best.includes(answer) ? 1 / best.length : 0);
+    }, 0);
+  }, 0);
+}
+// The answers most often right, to show what the habit is.
+function commonest(asked) {
+  const count = new Map();
+  asked.forEach(({ answer }) => count.set(answer, (count.get(answer) || 0) + 1));
+  return [...count].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c, n]) => `${plain(c)} ${n}`).join(", ");
 }
 
-// Questions whose answers the syllabus or the music makes few or uneven, by topic
-// and the start of their wording.
+// Questions whose answers the syllabus or the music makes few or uneven, by the start
+// of the topic and of the wording, with the most that habit may score.
 const FEW_ANSWERS = [
-  ["keys.signature.minor.g2", "signature-choice", "only two of the grade's minor keys have a signature, each of one sign"],
-  ["rhythm.metre.irregular", "Which of these is a", "the skill is knowing which time signatures are irregular"],
-  ["terminology.instruments-voices", "Which of these is a instrument", "the skill is knowing which instruments transpose"],
-  ["aural-features.describe-multiple.g8", "Texture", "most of the music has a melody with chords"],
+  ["keys.", "signature-choice", 0.65, "the skill is also how a signature is written, and one badly written is never right"],
+  ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
+  ["terminology.instruments-voices", "Which of these is a instrument", 1, "the skill is knowing which instruments transpose"],
+  ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
-const exempt = (id, name) => FEW_ANSWERS.some(([topic, start]) => topic === id && name.startsWith(start));
+const allowed = (id, name) => (FEW_ANSWERS.find(([topic, start]) => id.startsWith(topic) && name.startsWith(start)) || [])[2];
 
 describe("a choice that gives itself away", async () => {
   await excerpts.load();
@@ -149,9 +159,11 @@ describe("a choice that gives itself away", async () => {
     }
     const shortcuts = Object.entries(groups).flatMap(([name, { asked, chance, won, example }]) => {
       // A question with one possible answer is a fact to learn, whatever is beside it.
-      if (asked.length < ENOUGH || exempt(id, name) || new Set(asked.map((q) => q.answer)).size < 2) return [];
-      const found = [...Object.entries(won).filter(([, n]) => isShortcut(n, chance)),
-        ...Object.entries(habits(asked)).filter(([, n]) => isHabit(n, chance, asked.length))];
+      if (asked.length < ENOUGH || new Set(asked.map((q) => q.answer)).size < 2) return [];
+      const most = allowed(id, name);
+      const over = (limit) => ([, n]) => (most ? n > most * asked.length : limit(n, chance, asked.length));
+      const found = [...Object.entries(won).filter(over(isShortcut)),
+        ...[[`habit (${commonest(asked)})`, habitScore(asked)]].filter(over(isHabit))];
       const percent = (n) => `${Math.round((100 * n) / asked.length)}%`;
       return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
     });

@@ -23,7 +23,6 @@ import phraseEngine from "./phrase-engine.js";
 import performance from "./performance.js";
 import excerpts from "./excerpts.js";
 import auralHelpers from "./helpers.js";
-import helpers from "../helpers.js";
 
 const { auralAudio: audio } = auralHelpers;
 
@@ -113,9 +112,13 @@ const MIN_PER_ANSWER = 3;
 const pieces = (pool) => new Set(pool.map((ex) => ex.provenance.file)).size;
 function pickByAnswer(rng, pool, answerOf) {
   const heard = new Map();
-  pool.forEach((ex) => heard.set(answerOf(ex), (heard.get(answerOf(ex)) || []).concat(ex)));
-  const deep = [...heard.values()].filter((list) => pieces(list) >= MIN_PER_ANSWER).flat();
-  return helpers.pickByAnswer(rng, deep.length ? deep : pool, answerOf);
+  for (const ex of pool) {
+    const answer = answerOf(ex);
+    if (heard.has(answer)) heard.get(answer).push(ex); else heard.set(answer, [ex]);
+  }
+  const all = [...heard.values()];
+  const deep = all.filter((list) => pieces(list) >= MIN_PER_ANSWER);
+  return rng.pick(rng.pick(deep.length ? deep : all));
 }
 
 function excerptStimulus(ex) {

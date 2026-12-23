@@ -4,17 +4,17 @@
 
 - Questions can no longer be answered from habit (#340). In some topics one answer
   was right most of the time, or some choices never were, so you could score well
-  without reading or listening. Answers now vary, and wrong choices are mostly
-  ones that are right in another question. This covers note values, dotted notes,
-  triplets and duplets, irregular time signatures, key signatures and the key of a
-  melody, similar terms, instruments and their clefs, families and pitch,
-  suspensions, supertonic 7ths and interrupted cadences. In extracts it covers
-  repeated bars, marked intervals, note lengths, time signatures and phrases: you
-  are now asked which note the first phrase ends on, and any bar may be the one
-  that comes back. In the aural tests, modulations from a minor key, cadential
-  progressions and the Grade 8 description have more varied answers. Some answers
-  are still more common because the music makes them so, such as a melody with
-  chords at Grade 8.
+  without reading or listening. Something new to a grade was also usually right
+  whenever it was offered. Answers now vary, and wrong choices are ones that are
+  right in other questions. This covers note values, dotted notes, bars to
+  complete, triplets, duplets and other tuplets, time signatures, key signatures,
+  the key of a melody or triad, inverted intervals, similar terms, ornaments,
+  instruments, suspensions, supertonic 7ths and interrupted cadences. In extracts
+  you are now asked which note the first phrase ends on, and any bar may be the
+  one that comes back. Bars with no notes, or tied differently, are not compared.
+  In the aural tests, cadences, cadential progressions, modulations and the
+  Grade 8 description have more varied answers. A few answers are still more
+  common because the music makes them so, such as a melody with chords at Grade 8.
 
 - Answers can no longer be picked by comparing the choices with each other
   (#338). Wrong answers were usually small changes to the right one, so the right

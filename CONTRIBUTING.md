@@ -145,7 +145,8 @@ combine two changes so that no choice stands out, and make each change one that 
 not wrong at sight. A learner must not be able to answer from habit either: where
 some answers come up more often than others, choose the answer first with
 `pickByAnswer(rng, pool, answerOf)`, and take wrong answers from those that are
-right in another question. `test/choice-tells.test.js` checks every topic for both,
+right in another question. Where the answer is weighted toward what a grade adds,
+weight the wrong ones the same way with `orderAdded` or `othersInScope`. `test/choice-tells.test.js` checks every topic for both,
 and lists the few exceptions with a reason for each. `meta.type` (one of
 `interval`, `keysig`, `inversion`, `chordQuality`) lets `core/diagnose.js` explain
 the *likely confusion* behind a wrong answer - add it where it applies.

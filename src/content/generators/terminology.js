@@ -87,7 +87,7 @@ function ornamentSignQuestion(rng) {
   return withNotes({
     prompt: `In <b>${k}</b>, this ornament is written out in full. Which ornament sign does it stand for?` + staffBlock(spec),
     a11yText: a11y(`In ${k}, this ornament is written out in full. Which ornament sign does it stand for?`, spec),
-    choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
+    choices: choices(rng, o.name, REALISED_ORNAMENTS.map((x) => x.name)),
     answer: o.name,
     explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead, and the player takes the upper and lower notes from the key signature.`,
     audio: () => audio.sequence(played, 0.13, 0.16),
@@ -418,7 +418,7 @@ const PASSAGE_KINDS = {
   family: (rng, inst) => ({
     question: `Which family of instruments does the ${inst.name} belong to?`,
     answer: inst.family,
-    distractors: FAMILIES,
+    distractors: PASSAGE_INSTRUMENTS.map((i) => i.family),
     why: `The ${inst.name} is in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}.`,
   }),
   relative: (rng, inst) => {

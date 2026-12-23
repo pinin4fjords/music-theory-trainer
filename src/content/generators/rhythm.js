@@ -220,7 +220,6 @@ function dottedValueQuestion(rng) {
     explanation: single ? `A ${name} is ${base} ${unit}s, and one dot adds half (${base / 2}): ${base} + ${base / 2} = <b>${oneDot}</b>. A second dot would add ${base / 4} more.` : explanation,
   }, (c) => countNote(Number(c), unit, whole));
 }
-// `fills` maps each value to the note one group of it lasts, then two groups.
 const TUPLETS = {
   triplet: {
     played: 3, normal: 2,
@@ -230,7 +229,7 @@ const TUPLETS = {
       "3 notes in the time of 1": "Three quavers in the time of one would fill half a crotchet beat. A quaver triplet fills a whole one.",
     },
     why: "it fits three equal notes into the time of two, so it appears in simple time",
-    fills: { semiquaver: ["quaver", "crotchet"], quaver: ["crotchet", "minim"], crotchet: ["minim", "semibreve"], minim: ["semibreve"] },
+    values: ["semiquaver", "quaver", "crotchet", "minim"],
   },
   duplet: {
     played: 2, normal: 3,
@@ -240,13 +239,13 @@ const TUPLETS = {
       "3 notes in the time of 4": "A duplet is named for how many notes it has.",
     },
     why: "it squeezes two equal notes into a space that normally holds three, so it appears in compound time",
-    fills: { semiquaver: ["dotted quaver", "dotted crotchet"], quaver: ["dotted crotchet", "dotted minim"], crotchet: ["dotted minim"] },
+    values: ["semiquaver", "quaver", "crotchet"],
   },
 };
 // Every { value, groups, target } in which one, two or four tuplets of a value
-// fill a single note no longer than a semibreve, or a dotted one.
-const TUPLET_COUNTS = Object.fromEntries(Object.entries(TUPLETS).map(([kind, t]) => [kind,
-  Object.keys(t.fills).flatMap((value) => [1, 2, 4].map((groups) => ({ value, groups, ticks: groups * t.normal * LENGTH[value] })))
+// fill a single note no longer than a dotted semibreve.
+const TUPLET_FILLS = Object.fromEntries(Object.entries(TUPLETS).map(([kind, t]) => [kind,
+  t.values.flatMap((value) => [1, 2, 4].map((groups) => ({ value, groups, ticks: groups * t.normal * LENGTH[value] })))
     .filter(({ ticks }) => ticks <= lengthOf("dotted semibreve") && nameOfLength(ticks))
     .map(({ value, groups, ticks }) => ({ value, groups, target: nameOfLength(ticks) }))]));
 const GROUPS_WORD = { 2: "Two", 4: "Four" };
@@ -273,11 +272,9 @@ function tupletQuestion(rng, kind) {
     }, (c) => t.d[c]);
   }
   const asksCount = form === 2;
-  const drawn = asksCount ? pickByAnswer(rng, TUPLET_COUNTS[kind], (x) => x.groups) : null;
-  const v = asksCount ? drawn.value : pick(rng, Object.keys(t.fills));
-  const groups = asksCount ? drawn.groups : rng.int(1, t.fills[v].length);
-  const target = asksCount ? drawn.target : t.fills[v][groups - 1];
-  const explanation = `A ${kind} plays <b>${t.played}</b> ${v}s in the time of <b>${t.normal}</b> ordinary ones, which together make a <b>${t.fills[v][0]}</b>.`
+  const { value: v, groups, target } = asksCount ? pickByAnswer(rng, TUPLET_FILLS[kind], (x) => x.groups)
+    : pickByAnswer(rng, TUPLET_FILLS[kind].filter((x) => x.groups <= 2 && SPAN_NAMES.includes(x.target)), (x) => x.value);
+  const explanation = `A ${kind} plays <b>${t.played}</b> ${v}s in the time of <b>${t.normal}</b> ordinary ones, which together make a <b>${nameOfLength(t.normal * LENGTH[v])}</b>.`
     + (groups > 1 ? ` ${GROUPS_WORD[groups]} groups make a <b>${target}</b>.` : "");
   if (!asksCount) {
     const group = groups > 1 ? `Two ${kind}s of ${v}s, one after the other,` : `A ${kind} of ${t.played} ${v}s`;
@@ -351,7 +348,7 @@ function simpleTimeQuestion(rng, grade = 1) {
 // Grade 1 bar completion: a notated bar with one value missing. Lengths are
 // in quavers. A gap sits only where that value is idiomatic: a minim on beat
 // 1 or 3 of 4/4 (beat 1 or 2 of 3/4, notes only), a crotchet on any beat, a
-// quaver sharing its beat with a written quaver.
+// quaver sharing its beat with a written quaver, a dotted minim on beat 1 of 4/4.
 const BAR_VALUES = {
   semibreve: { len: 8, duration: "w" },
   "dotted minim": { len: 6, duration: "h", dots: 1 },
@@ -365,16 +362,17 @@ const BAR_PITCHES = M.scale("C", "major");
 function minimFits(barLen, p) { return barLen === 8 ? p % 4 === 0 : p === 0 || p === 2; }
 
 function barCompletionQuestion(rng) {
-  const sig = pick(rng, SCOPE[1].timeSignatures);
-  const barLen = Number(sig.split("/")[0]) * 2;
   const isRest = rng.bool();
-  const answers = ["crotchet", "quaver"];
-  if (barLen === 8 || (barLen === 6 && !isRest)) answers.push("minim");
-  const value = pick(rng, answers);
+  const value = pick(rng, ["crotchet", "quaver", "minim", ...(isRest ? [] : ["dotted minim"])]);
+  const long = value === "dotted minim" || (value === "minim" && isRest);
+  const shortest = long ? 8 : value === "minim" ? 6 : 4;
+  const sig = pick(rng, SCOPE[1].timeSignatures.filter((s) => Number(s.split("/")[0]) * 2 >= shortest));
+  const barLen = Number(sig.split("/")[0]) * 2;
   const gapLen = BAR_VALUES[value].len;
 
   let gapAt;
   if (value === "minim") gapAt = pick(rng, [0, 2, 4].filter((p) => p + 4 <= barLen && minimFits(barLen, p)));
+  else if (value === "dotted minim") gapAt = 0;
   else if (value === "crotchet") gapAt = 2 * rng.int(0, barLen / 2 - 1);
   else gapAt = rng.int(0, barLen - 1);
 
@@ -399,7 +397,7 @@ function barCompletionQuestion(rng) {
       }
     }
   }
-  const gap = { gap: true, duration: BAR_VALUES[value].duration };
+  const gap = { gap: true, duration: BAR_VALUES[value].duration, dots: BAR_VALUES[value].dots || 0 };
   if (value === "quaver") {
     const beat = gapAt - (gapAt % 2);
     fill(0, beat);
@@ -413,12 +411,12 @@ function barCompletionQuestion(rng) {
 
   const kind = isRest ? "rest" : "note";
   const label = (name) => (isRest ? name + " rest" : name);
-  const pool = Object.keys(BAR_VALUES).filter((v) => v !== (isRest ? "dotted minim" : "semiquaver"));
+  const pool = ["crotchet", "quaver", "minim", ...(isRest ? [] : ["dotted minim"])];
   const answer = label(value);
   const spec = { clef: "treble", timeSignature: sig, beams, notes: columns };
   const filledAt = columns.findIndex((c) => c.gap);
   const filled = columns.slice();
-  filled[filledAt] = isRest ? { rest: true, duration: gap.duration } : Object.assign(pitch(), { duration: gap.duration });
+  filled[filledAt] = isRest ? { rest: true, duration: gap.duration } : Object.assign(pitch(), { duration: gap.duration, dots: gap.dots });
   const beats = (len) => (len === 1 ? "half a beat" : `${len / 2} beat${len === 2 ? "" : "s"}`);
   return withNotes({
     prompt: `Which single <b>${kind}</b> completes this bar of <b>${sig}</b>?` + staffBlock(spec),
@@ -451,7 +449,7 @@ function irregularTimeQuestion(rng) {
       choices: rng.shuffle(IRREGULAR_TIMES.map(says)),
       answer: says(t),
       explanation: `The top number counts the beats and the bottom number names the note value counted, so <b>${t.sig}</b> holds <b>${says(t)}</b>. Because ${t.beats} won't divide evenly into 2s or 3s, the beats clump into unequal groups (often ${t.group}) - the source of irregular metre's off-balance drive.`,
-      meta: { type: "timesig", sig: t.sig, ask: "meaning" },
+      meta: { type: "timesig", sig: t.sig },
     }, (c) => `A bar of ${c} would be written <b>${IRREGULAR_TIMES.find((x) => says(x) === c).sig}</b>.`);
   }
   return withNotes({
@@ -518,7 +516,7 @@ function irregularDivisionQuestion(rng) {
   return withNotes({
     prompt: `Which single <b>note</b> completes this bar of <b>${sig}</b>?` + staffBlock(spec),
     a11yText: a11y(`Which single note completes this bar of ${sig}?`, spec),
-    choices: choices(rng, gapName, ["quaver", "crotchet", "minim", "dotted minim", "semibreve"]),
+    choices: choices(rng, gapName, Object.values(GAP_NAMES)),
     answer: gapName,
     explanation: `The ${group.name} plays ${group.count} ${value.name}s in the time of 4, so it lasts one ${value.whole}. That uses ${beatCount(used)} of ${bar}, leaving ${beatCount(gap)}: a <b>${gapName}</b>.`,
   }, (c) => `A <b>${c}</b> would make the bar add up to ${plural(used + lengthOf(c) / LENGTH.crotchet, "beat")}.`);

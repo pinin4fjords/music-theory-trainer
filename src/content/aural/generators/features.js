@@ -786,7 +786,7 @@ function piece(rng, grade, features, metres, opts) {
   const real = needsExcerpt || S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool)) === "transfer";
   if (real && pool.length) {
     const by = o.pickBy || features[0];
-    return excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, by))));
+    return balancedExcerpt(rng, pool, by);
   }
   if (needsExcerpt) return null;
   return generatedPiece(rng, grade, features, metres);
@@ -867,6 +867,8 @@ function ask(rng, p, feature) {
   return Object.assign(q, { meta: pieceMeta(p) });
 }
 
+// A real piece from `pool`, each answer about `feature` equally likely.
+const balancedExcerpt = (rng, pool, feature) => excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, feature))));
 function pieceAudio(p) { return S.playable(p.stim, p.perf); }
 
 // --- Describing the music in the learner's own words ------------------------
@@ -907,7 +909,8 @@ const KNOWN = {
   dynamics: (p, grade) => dynamicsKnown(p.facts.dynamics, grade),
   articulation: (p) => p.facts.articulation === "legato" || p.facts.articulation === "staccato",
   tempo: (p) => !!p.facts.tempoChange,
-  tonality: (p) => !!p.facts.mode,
+  // The second section of a form can close in another key, which a line without chords leaves open.
+  tonality: (p) => !!p.facts.mode && !(p.facts.form && p.facts.texture === "single"),
   character: (p) => !!p.facts.character,
   style: (p) => !!p.facts.period && PERIODS.includes(p.facts.period.name),
   texture: (p) => TEXTURES[p.facts.texture] != null,
@@ -984,15 +987,18 @@ function describeFeaturesQuestion(grade) {
   return function (rng) {
     const pool = S.excerpts.matching("metre", (ex) => spec.metres.includes(ex.facts.metre) && fits(excerptKnown(ex)));
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool));
-    // Each real piece is chosen to balance the answers to one of the features
-    // that real music covers least evenly. A generated one is described only by
-    // the features it was drawn for, since the rest are drawn from fewer answers.
-    const balanced = pick(rng, ["texture", "style", "dynamics"]);
-    const features = stage === "transfer" ? FEATURES : pick(rng, spec.generated);
-    const p = stage === "transfer"
-      ? excerptPiece(rng, S.pickByAnswer(rng, pool.filter((ex) => EXCERPT_HAS[balanced](ex, grade)), (ex) => String(answerFact(ex, balanced))))
-      : generatedPiece(rng, grade, features, spec.metres);
-    const known = focusFirst(FEATURES.filter((f) => features.includes(f) && KNOWN[f](p, grade)), spec.focus);
+    let p, features;
+    if (stage === "transfer") {
+      // Balanced by one of the features that real music covers least evenly.
+      const by = pick(rng, ["texture", "style", "dynamics", "articulation"]);
+      features = FEATURES;
+      p = balancedExcerpt(rng, pool.filter((ex) => EXCERPT_HAS[by](ex, grade)), by);
+    } else {
+      // Described only by the features it was drawn for: the rest are drawn from fewer answers.
+      features = pick(rng, spec.generated);
+      p = generatedPiece(rng, grade, features, spec.metres);
+    }
+    const known = focusFirst(features.filter((f) => KNOWN[f](p, grade)), spec.focus);
     return described(rng, p, known, { require: spec.require, prompt });
   };
 }

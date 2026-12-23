@@ -11,7 +11,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 
 const { pick, pickAdded, tieredChoices, crossedChanges, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
-const { pickInScope, rhythmAudio } = buildTasks;
+const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
 const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -28,13 +28,13 @@ function beamsRuleOut(other, sig, flat) {
 function barTimeSignatureQuestion(rng, grade) {
   const sig = pickInScope(rng, grade, "timeSignatures");
   const flat = composed(rng, sig);
-  const others = SCOPE[grade].timeSignatures.filter((s) => s !== sig);
+  const others = othersInScope(rng, grade, "timeSignatures", sig);
   const sameLength = others.filter((s) => barTicks(s) === barTicks(sig));
   const regrouped = sameLength.filter((s) => beamsRuleOut(s, sig, flat));
   const longerOrShorter = others.filter((s) => !sameLength.includes(s));
   const near = longerOrShorter.filter((s) => Math.abs(barTicks(s) - barTicks(sig)) <= RM.TICKS_PER_CROTCHET);
   const spec = staffOf(sig, flat, { timeSignature: undefined });
-  const list = tieredChoices(rng, sig, [regrouped, near, longerOrShorter]);
+  const list = tieredChoices(rng, sig, [...regrouped, ...near.slice(0, 1), ...longerOrShorter].map((s) => [s]));
   const twin = list.find((s) => regrouped.includes(s));
   return withNotes({
     ...asked("This is one whole bar. Which <b>time signature</b> does it need?", spec),

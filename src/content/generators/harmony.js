@@ -250,14 +250,13 @@ function dominant7thQuestion(rng) {
 function supertonic7thQuestion(rng) {
   const byFigure = rng.bool();
   // A figure for the dominant 7th of a minor key needs an accidental, which Grade 7 adds.
-  const { key, mode, label: k } = pickScopeKey(rng, 6, byFigure ? "major" : undefined);
+  const { key, mode, label: k } = pickScopeKey(rng, 6, { majorOnly: byFigure });
   const chordOf = (degree, inv) => {
     const numeral = degree === 5 ? "V7" : mode === "minor" ? "iiø7" : "ii7";
     return { degree, inv, notes: M.seventh(key, mode, degree, inv), label: `${numeral}${["", "b"][inv]} (${["root position", "first inversion"][inv]})` };
   };
   const all = [2, 5].flatMap((degree) => [0, 1].map((inv) => chordOf(degree, inv)));
-  const degree = rng.bool(2 / 3) ? 2 : 5;
-  const c = pick(rng, all.filter((x) => x.degree === degree));
+  const c = pick(rng, all);
   const bass = M.spelledName(c.notes[0]);
   const spec = byFigure
     ? { clef: "bass", keySignature: M.keySignature(key, mode), notes: placeFrom([c.notes[0]], M.spelled("D", 0, 3)) }
@@ -269,8 +268,8 @@ function supertonic7thQuestion(rng) {
     ...asked(`In <b>${k}</b>, ${ask}`, spec),
     choices: rng.shuffle([...byLabel.keys()]),
     answer: c.label,
-    explanation: `The notes are ${noteList(c.notes)}, with <b>${bass}</b> in the bass. Stacked in 3rds they stand on ${M.spelledName(M.seventh(key, mode, degree, 0)[0])}, degree ${degree} of ${k}, so this is the ${degree === 2 ? "supertonic" : "dominant"} 7th, <b>${c.label}</b>, figured ${SEVENTH_FIGURES[c.inv]}.`
-      + (degree === 2 ? " It usually leads to V." : ""),
+    explanation: `The notes are ${noteList(c.notes)}, with <b>${bass}</b> in the bass. Stacked in 3rds they stand on ${M.spelledName(M.seventh(key, mode, c.degree, 0)[0])}, degree ${c.degree} of ${k}, so this is the ${c.degree === 2 ? "supertonic" : "dominant"} 7th, <b>${c.label}</b>, figured ${SEVENTH_FIGURES[c.inv]}.`
+      + (c.degree === 2 ? " It usually leads to V." : ""),
     audio: () => audio.chord(c.notes),
   }, (label) => `<b>${label}</b> is ${noteList(byLabel.get(label).notes)}, with ${M.spelledName(byLabel.get(label).notes[0])} in the bass.`);
 }

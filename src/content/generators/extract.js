@@ -556,7 +556,7 @@ function keyFact(rng, ext) {
   const relative = keyLabel(relativeKey(ext));
   const others = gradeKeys(grade).map(keyLabel);
   const parallel = keyLabel(parallelKey(ext));
-  const pairs = keyPairs(rng, { key, mode }, gradeKeys(grade));
+  const pairs = keyPairs(rng, { key, mode }, gradeKeys(grade), grade);
   const tonic = keyName(key);
   const sigText = sig.count === 0 ? "no sharps or flats" : M.sigCount(sig);
   let why;
@@ -722,9 +722,11 @@ function curveFact(rng, ext) {
 const nameablePositions = (ext) => soundingIn(ext).filter((i) => placeOf(ext, i));
 
 function nameFact(rng, ext) {
-  const positions = nameablePositions(ext);
+  // phraseFact asks for the last note of the first phrase.
+  const phraseEnd = notesIn(ext, HALF).pop();
+  const positions = nameablePositions(ext).filter((i) => i !== phraseEnd);
   const inSig = positions.filter((i) => M.keyAccidental(ext.sig, ext.events[i].note.letter) !== 0);
-  const i = pick(rng, inSig.length && rng.bool(0.7) ? inSig : positions);
+  const i = pick(rng, inSig.length && rng.bool(0.35) ? inSig : positions);
   const place = placeOf(ext, i);
   const n = ext.events[i].note;
   const answer = M.spelledName(n);
@@ -732,8 +734,10 @@ function nameFact(rng, ext) {
   const neighbours = [-1, 1, -2, 2].map((s) => M.spelledName(ext.pitches.at(M.diatonic(n) + s)));
   // Its letter crossed with its sign, so that a sharp or flat is not a clue.
   const sign = n.accidental || Math.sign(ext.sig.count) || pick(rng, [-1, 1]);
-  const near = rng.shuffle([-1, 1, -2, 2]).map((s) => {
-    const { letter } = M.fromDiatonic(M.diatonic(n) + s);
+  // A letter the signature alters comes first, as a sign on any other is never right.
+  const letters = rng.shuffle([-1, 1, -2, 2]).map((s) => M.fromDiatonic(M.diatonic(n) + s).letter);
+  const altered = letters.filter((letter) => M.keyAccidental(ext.sig, letter) !== 0);
+  const near = [...altered, ...letters].map((letter) => {
     return crossed(rng, (moved, resigned) => M.spelledName(M.spelled(moved ? letter : n.letter, (n.accidental !== 0) !== resigned ? sign : 0, n.octave)));
   }).find((list) => new Set(list.map(M.pitchClass)).size === 4 && !list.slice(1).some((name) => ["E♯", "B♯", "C♭", "F♭"].includes(name)));
   const sigAcc = M.keyAccidental(ext.sig, n.letter);
@@ -784,12 +788,13 @@ function degreeFact(rng, ext) {
 
 // Grades 1 and 2 name the number only; later grades the number and type,
 // from the grade's own pool of interval names.
+// At Grade 3 the lower note is the key note, and tunes do not leap a 7th from it.
 function intervalChoices(rng, iv, grade) {
   if (grade < 3) {
     const { choices: list, answer } = intervalNumberChoices(rng, iv.number, iv.semitones);
     return { lead: "Give the number of the interval", answer, choices: list };
   }
-  return { lead: "Name the interval (number and type)", answer: iv.name, choices: nameChoices(rng, iv.name, SCOPE[grade].intervals) };
+  return { lead: "Name the interval (number and type)", answer: iv.name, choices: nameChoices(rng, iv.name, SCOPE[grade].intervals.filter((name) => grade > 3 || !/7th/.test(name))) };
 }
 
 // Grades 1-3 name intervals above the key note only, so the lower note of the
@@ -829,10 +834,13 @@ function markedIntervalFact(rng, ext, { low, high, iv, marked }, where) {
 
 function intervalFact(rng, ext) {
   const pairs = intervalPairs(ext);
-  // Most tunes leave the key note by step, so a pair is often passed over when
-  // every one to choose from is a 2nd.
-  if (!pairs.length || (pairs.every((p) => p.iv.number === 2) && rng.bool(0.75))) return null;
-  return markedIntervalFact(rng, ext, pickByAnswer(rng, pairs, (p) => p.iv.name), "the two notes marked *");
+  if (!pairs.length) return null;
+  // Tunes move by step far more than they leap, so the number is chosen first,
+  // leaning to the wide ones that few tunes have.
+  const number = rng.pickWeighted([2, 3, 4, 5, 6, 7, 8], (n) => n);
+  const offered = pairs.filter((p) => p.iv.number === number);
+  if (!offered.length) return null;
+  return markedIntervalFact(rng, ext, pickByAnswer(rng, offered, (p) => p.iv.name), "the two notes marked *");
 }
 
 // A right-hand note and the left-hand note struck with it, a compound
@@ -892,13 +900,18 @@ function allNotes(ext) {
     .flatMap((i) => headsOf(line.events[i]).map((n) => Object.assign({ bar: line.barOf[i] }, n))));
 }
 
-// A bar of the melody as text: its rhythm, and with `pitched` its pitches and
-// ties too.
+// A bar of the melody as text: its rhythm, and with `pitched` its pitches too.
 function barKey(ext, bar, pitched) {
-  return ext.events.filter((e, i) => ext.barOf[i] === bar).map((e) => {
-    const rhythm = `${e.duration}.${e.dots}.${e.rest ? "r" : "n"}${e.tuplet ? "t" : ""}`;
-    return pitched && !e.rest ? `${rhythm}${M.spelledToMidi(e.note)}${e.tieToNext ? "~" : ""}` : rhythm;
-  }).join(" ");
+  return ext.events.filter((e, i) => ext.barOf[i] === bar)
+    .map((e) => `${e.duration}.${e.dots}.${e.rest ? "r" : "n"}${e.tuplet ? "t" : ""}${pitched && !e.rest ? M.spelledToMidi(e.note) : ""}`).join(" ");
+}
+
+// Whether two bars are tied alike, inside and over their bar lines. Bars that
+// look alike but are tied differently sound different, so they are not compared.
+function tiedAlike(ext, a, b) {
+  const ties = (bar) => indicesWhere(ext.events, (_, i) => ext.barOf[i] === bar)
+    .map((i) => `${!!ext.events[i].tieToNext}${i > 0 && !!ext.events[i - 1].tieToNext}`).join();
+  return ties(a) === ties(b);
 }
 
 // A bar and the only other one like it, { bar, match }, or null if no bar has
@@ -907,9 +920,9 @@ function barKey(ext, bar, pitched) {
 const PERIOD_SHARE = 0.25;
 function echoedBar(rng, ext, pitched) {
   const keys = new Map(barNumbers(ext).map((b) => [b, barKey(ext, b, pitched)]));
-  const pairs = barNumbers(ext).flatMap((bar) => {
+  const pairs = barNumbers(ext).filter((b) => notesIn(ext, b).length).flatMap((bar) => {
     const like = barNumbers(ext).filter((b) => b !== bar && keys.get(b) === keys.get(bar));
-    return like.length === 1 ? [{ bar, match: like[0] }] : [];
+    return like.length === 1 && tiedAlike(ext, bar, like[0]) ? [{ bar, match: like[0] }] : [];
   });
   const others = pairs.filter(({ bar, match }) => Math.min(bar, match) !== 1 || Math.max(bar, match) !== HALF + 1);
   if (others.length) return pick(rng, others);
@@ -942,7 +955,10 @@ function valueFact(rng, ext) {
   const e = ev[i];
   const answer = RM.valueName(e);
   if (!(e.rest ? restNames : noteValues).includes(answer)) return null;
-  const pool = e.rest ? restNames : noteValues;
+  // Values that fall inside a beat are never where this asks, nor is a dotted
+  // crotchet at a grade with no compound time.
+  const inBeat = SCOPE[ext.grade].timeSignatures.some((sig) => RM.metre(sig).compound) ? /dotted (semi)?quaver|demisemiquaver/ : /dotted ((semi)?quaver|crotchet)|demisemiquaver/;
+  const pool = (e.rest ? restNames : noteValues).filter((v) => !inBeat.test(v));
   /** @returns {[string, string]} */
   const dotsAndPlain = (name) => { const [, dots = "", plain] = /^((?:double-)?dotted )?(.+)$/.exec(name); return [dots, plain]; };
   const where = e.rest ? `the rest in bar ${ext.barOf[i]}` : `the last note of the ${ext.line}`;
@@ -982,7 +998,7 @@ function worthFact(rng, ext) {
   const unitName = RM.VALUE_NAME[unit];
   const value = RM.valueName(ext.events[i]);
   // Counts that some value of the grade lasts, nearest first.
-  const counts = [2, 3, 4, 6, ...(ext.grade >= 4 ? [7] : []), 8].filter((c) => c !== n).sort((a, b) => Math.abs(a - n) - Math.abs(b - n));
+  const counts = [2, 3, 4, 6, 8].filter((c) => c !== n).sort((a, b) => Math.abs(a - n) - Math.abs(b - n));
   return Object.assign(countFact("worth", n, 1), {
     wrong: [counts.slice(0, 4).map(String)],
     ask: `How many ${unitName}s is ${place} worth?`,
@@ -1177,8 +1193,7 @@ function phraseFact(rng, ext) {
     ask: `The ${ext.line} falls into two phrases. On which note does the first phrase end?`,
     sentence: `The ${ext.line} falls into two phrases, and the first phrase ends on {}.`,
     answer,
-    wrong: [names(barNumbers(ext).filter((b) => b !== HALF && notesIn(ext, b).length).map((b) => lastNoteOf(ext, b))), names(allNotes(ext))]
-      .map((tier) => tier.filter((name) => M.pitchClass(name) !== M.pitchClass(answer))),
+    wrong: [names(barNumbers(ext).filter((b) => b !== HALF && notesIn(ext, b).length).map((b) => lastNoteOf(ext, b))), names(allNotes(ext))],
     key: M.pitchClass,
     why: `The ${ext.line} falls into two four-bar phrases. The first comes to rest in bar ${HALF} on <b>${answer}</b>, `
       + `which is not the key note, so it sounds unfinished; bars ${HALF + 1}-${BARS} answer it and end on the key note, ${keyName(ext.key)}.`,
@@ -1236,6 +1251,7 @@ const OPENINGS = [
 
 function halvesFact(rng, ext) {
   const second = HALF + 1;
+  if (!tiedAlike(ext, 1, second)) return null;
   const opening = OPENINGS.find((o) => o.pitched === undefined || barKey(ext, 1, o.pitched) === barKey(ext, second, o.pitched));
   return {
     topic: "halves",
