@@ -544,30 +544,11 @@ function singleLine(rng, spec) {
   return drawUntil(() => S.phrase(rng, Object.assign({}, spec, { accompaniment: "none" })), (p) => soundsThird(p.score));
 }
 
-// Whether two lines, a note of each at a time, move apart or together at least
-// as often as they move the same way, and close without parallel octaves or a
-// leap wider than a 5th.
-function independent(upper, lower) {
-  let contrary = 0, similar = 0;
-  for (let i = 1; i < upper.length; i++) {
-    const product = (upper[i] - upper[i - 1]) * (lower[i] - lower[i - 1]);
-    if (product < 0) contrary += 1;
-    else if (product > 0) similar += 1;
-  }
-  const last = upper.length - 1;
-  return contrary > 0 && contrary >= similar && upper[last - 1] - lower[last - 1] !== 12
-    && Math.abs(lower[last] - lower[last - 1]) <= 7;
-}
-
 // A generated melody over an independent companion line, as score events. The
 // lines close on the home note, in unison or an octave apart, and the melody
 // sounds the 3rd, so the key is clear without chords.
 function twoLineScore(rng) {
-  const spec = Object.assign({}, MULTI_PART_SPEC, { bars: 4, endsOn: "tonic", soundsThird: true });
-  const { m, companion } = drawUntil(() => {
-    const m = auralGen().generateMelody(rng, spec);
-    return { m, companion: auralGen().generateCompanion(rng, m, { direction: "below", endsOn: "tonic" }) };
-  }, ({ m, companion }) => independent(m.notes, companion));
+  const { melody: m, lines: [, companion] } = auralGen().generateParts(rng, MULTI_PART_SPEC, 2);
   const events = [];
   let at = 0;
   m.notes.forEach(function (n, i) {

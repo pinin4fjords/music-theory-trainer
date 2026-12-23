@@ -75,10 +75,11 @@ const CLAP_RHYTHM_PATTERNS_68 = [
   [0.5, 1, 1.5],
 ];
 
-// Spec for the generated multi-part material (Grade 6-8 two/three-part echo and
-// the texture question): a singable melodic line to which a real, independent
-// companion line is added by the counterpoint generator.
-const MULTI_PART_SPEC = { keys: ["C", "G", "D"], mode: "either", range: { above: 4, below: 0 }, bars: 2, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2, startsOn: "tonic", endsOn: "free" };
+// The top line of a phrase in two or three parts (the Grade 6-8 echoes and the
+// texture question), which generateParts adds the lines below to. It has the
+// keys and range of the melody from memory. The specification sets no length:
+// four short bars give at least as many notes as that melody has.
+const MULTI_PART_SPEC = { ...MELODY_SPECS.memory, bars: 4, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2 };
 const MULTI_BEAT = 0.55;
 
 const api = { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MIDI, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,

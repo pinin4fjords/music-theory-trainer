@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Echoing one line of a two- or three-part phrase, at Grades 6 to 8, now gives you a
+  proper phrase to remember (#361). You were told "it is in D major", then heard only
+  2 to 4 notes that mostly stopped somewhere else, and the line to sing could be one
+  repeated note. Phrases now have 4 to 8 notes, the top line has the 3rd that makes
+  the key major or minor, and it and the line you sing end on the key note. At Grade
+  8 the lowest line clashed with the top one in over half of phrases, and now it
+  always fits. The keys go up to three sharps or flats, as in the exam, where only C,
+  G and D were used, and practice plays each phrase twice, as the examiner does.
+
 - Leaving a question now stops everything it started (#364). After "Practise again",
   going to another page left the number keys answering the hidden question, which
   changed your progress and your saved place. The keys, or a connected piano, could
