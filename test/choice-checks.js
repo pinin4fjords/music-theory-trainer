@@ -56,3 +56,6 @@ export function ownForm(next) {
   while (!isOwnForm(q)) q = next();
   return q;
 }
+
+// The row of a table of exceptions, each [start of the objective id, start of the name, ...].
+export const entryFor = (table, id, name) => table.find(([topic, start]) => id.startsWith(topic) && name.startsWith(start));

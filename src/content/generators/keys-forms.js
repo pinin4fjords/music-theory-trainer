@@ -94,7 +94,7 @@ const TWO_BARS = { timeSignature: "4/4", barlines: [3], endBar: "final" };
 // The last note is always the key note, and the key's name says whether that has
 // a sign, so no choice may differ over it.
 const PICKABLE = Array.from({ length: MELODY_LENGTH - 1 }, (_, i) => i);
-const MOST_PICKED = 4;
+const MOST_PICKED = PICKABLE.length - 2;
 function someToPick(notes, test) {
   const count = PICKABLE.filter((i) => test(notes[i])).length;
   return count > 0 && count <= MOST_PICKED;
@@ -336,12 +336,14 @@ function semitonePairsQuestion(rng, grade) {
 const scaleDegree = (i, descending) => (descending ? 7 - i : i) % 7 + 1;
 
 // A statement about a written scale: its widest step, its semitones, or the
-// technical name of a degree.
+// technical name of a degree. Only a harmonic minor has an augmented 2nd and three
+// semitones, so it is drawn half the time, or a claim of either would mostly be false.
 function scaleStatementQuestion(rng, grade) {
-  const s = pickScale(rng, grade);
+  const augmented = rng.bool();
+  let s;
+  do s = pickScale(rng, grade); while (stepsOf(s.notes).includes(3) !== augmented);
   const isTrue = rng.bool();
   const pairs = semitonesIn(s.notes);
-  const augmented = stepsOf(s.notes).includes(3);
   const degree = rng.int(2, 7);
   const at = s.notes.findIndex((_, i) => scaleDegree(i, s.descending) === degree);
   const claimedAt = isTrue ? at : pick(rng, INNER.filter((i) => i !== at));

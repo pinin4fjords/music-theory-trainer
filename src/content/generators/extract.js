@@ -46,6 +46,7 @@ import M from "../../music.js";
 import N from "../../notation.js";
 import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
+import rngApi from "../../core/rng.js";
 import buildTasks from "../build-tasks.js";
 import helpers from "../helpers.js";
 import rhythmBuild from "./rhythm-build.js";
@@ -58,7 +59,7 @@ import phraseEngine from "../aural/phrase-engine.js";
 import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
-const { pick, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
+const { pick, pickByAnswer, tieredChoices, crossed, crossedChoices, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
 const { pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey, keyPairs } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
@@ -532,9 +533,9 @@ function systems(ext, marked) {
 //   sentence  the statement form, "{}" standing for the answer ("{a}" for
 //             it with "a" or "an")
 //   answer    the true answer; `wrong` holds tiers of false ones, closest
-//             first, or `choices` a ready list; `untrue` narrows the false
-//             ones a true-or-false statement may claim; `key` says which
-//             answers count as the same
+//             first, or `choices` a ready list; `untrue` lists instead the
+//             false ones a true-or-false statement may claim; `key` says
+//             which answers count as the same
 //   number    the answer is a count or a bar number
 //   marked    [line, index] pairs to star on the score
 //   asksKey / namesKey   it asks for the key / names the key in its prompt
@@ -821,6 +822,9 @@ function markedIntervalFact(rng, ext, { low, high, iv, marked }, where) {
   const span = ext.grade >= 3 ? ` It spans ${M.semitoneCount(iv.semitones)}.` : "";
   const simple = iv.compound && M.interval(low, M.spelled(high.letter, high.accidental, high.octave - 1)).name;
   const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}.` : "";
+  // Tunes leap an octave more than a 6th or 7th, so a false octave has to reach
+  // down to a 5th to be claimed at all often.
+  const near = (name) => Math.abs(M.parseOrdinal(name.split(" ").pop()) - iv.number) <= 3;
   return {
     topic: "marked",
     about: [notePair(low, high)],
@@ -829,6 +833,7 @@ function markedIntervalFact(rng, ext, { low, high, iv, marked }, where) {
     sentence: `The interval between the notes marked * is {a}.`,
     answer,
     choices: list,
+    untrue: (ext.grade < 3 ? SCOPE[1].intervalNumbers : SCOPE[ext.grade].intervals).filter(near),
     why: `From ${M.spelledName(low)} up to ${M.spelledName(high)} is ${iv.number} letter names counting both ends, ${aOrAn(answer)} <b>${answer}</b>.${compound}${span}`,
   };
 }
@@ -947,6 +952,9 @@ function sameRhythmFact(rng, ext) {
 
 const CROTCHET_SHARE = { 0.25: "a quarter of a crotchet", 0.5: "half a crotchet", 0.75: "three quarters of a crotchet", 1: "one crotchet" };
 
+// The rests most often right, offered first so that being usual is no clue.
+const USUAL_RESTS = ["minim rest", "crotchet rest", "quaver rest"];
+
 // The last note, or a rest that is the only one in its bar. Values and
 // rests the grade does not set are neither asked nor offered.
 function valueFact(rng, ext) {
@@ -972,8 +980,8 @@ function valueFact(rng, ext) {
     ask: `What is the value of ${where}?`,
     sentence: `${cap(where)} is {a}.`,
     answer,
-    choices: crossedChoices(rng, dotsAndPlain(answer), pool.map(dotsAndPlain), ([dots, plain]) => dots + plain, () => choices(rng, answer, pool)),
-    untrue: pool,
+    choices: crossedChoices(rng, dotsAndPlain(answer), pool.map(dotsAndPlain), ([dots, plain]) => dots + plain, () => tieredChoices(rng, answer, [e.rest ? USUAL_RESTS : [], pool])),
+    untrue: e.rest ? restNames : noteValues,
     why: `${cap(where)} is ${aOrAn(answer)} <b>${answer}</b>, worth ${CROTCHET_SHARE[beats] || `${beats} crotchets`}.${e.dots ? " The dot adds half the value again." : ""}`,
   };
 }
@@ -1131,7 +1139,7 @@ function handFact(rng, ext) {
       .concat([...l].filter((x) => !r.has(x)).map((x) => [b, x, "left hand"]));
   });
   if (!options.length) return null;
-  const [b, name, hand] = pick(rng, options);
+  const [b, name, hand] = pickByAnswer(rng, options, ([, , played]) => played);
   return {
     topic: "hand",
     ask: `In bar ${b}, which hand plays ${name}?`,
@@ -1146,7 +1154,9 @@ const rangeOf = (name) => SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpel
 
 // Which instrument could play two bars of one hand at the same pitch. An
 // instrument counts as unable only when the part runs more than a whole tone
-// past its usual range, so no choice rests on a disputed edge.
+// past its usual range, so no choice rests on a disputed edge. It has no
+// statement form: high instruments fit most right hands and low ones never do,
+// so a claim about one could be judged without reading the bars.
 function suitabilityFact(rng, ext) {
   if (!ext.lh) return null;
   const part = partOf(rng, ext);
@@ -1175,7 +1185,6 @@ function suitabilityFact(rng, ext) {
   return {
     topic: "instrument",
     ask: `Which of these instruments could play ${what} at the same pitch?`,
-    sentence: `${cap(what)} could be played at the same pitch on {a}.`,
     answer,
     wrong: [wrong.map(([name]) => name)],
     why: `${cap(what)} runs from ${M.spelledNoteName(low)} to ${M.spelledNoteName(high)} (middle C is C4). The <b>${answer}</b> plays from ${lo} to about ${hi}, so it can play all of it at the same pitch, but ${M.andList(wrong.map(([, reason]) => reason))}.`,
@@ -1508,6 +1517,7 @@ const BUILDERS = [
 
 // --- Formats ------------------------------------------------------------------
 
+// The false answers a statement may claim.
 function untrue(f) {
   const key = f.key || String;
   return (f.untrue || f.choices || f.wrong.flat()).filter((x) => key(x) !== key(f.answer));
@@ -1517,7 +1527,7 @@ const FORMATS = {
   pick: (f) => !!f.ask && !f.number,
   number: (f) => !!f.number,
   complete: (f) => !!f.sentence,
-  trueFalse: (f) => !!f.sentence && untrue(f).length > 0,
+  trueFalse: (f) => !!f.sentence,
 };
 
 const BLANK = "…";
@@ -1527,30 +1537,57 @@ function fill(sentence, value) {
   return value === BLANK ? out.replace(`${BLANK}.`, BLANK) : out;
 }
 
+// A statement without the terms, notes, keys and bars that would match it to too few
+// others. The bars a curve joins, a cadence closes or a hand plays in are kept, as
+// they can settle the answer.
+const template = (sentence) => sentence.replace(/<i>.*?<\/i>/g, "").replace(/(first|second|third|last) note of bar \d+/gi, "note")
+  .replace(/ (in|under) bar \d+/g, "").replace(/\b[A-G][♯♭♮𝄪𝄫]?(?=[ ,])( (major|minor))?/gu, "");
+
+// A false claim is the true answer to the same statement about another extract,
+// so a common answer is as common among false claims. Null when no other extract
+// gives one that is false here: the statement could then only be true.
+const OTHERS_READ = 40;
+function falseClaim(rng, { grade, kind }, fact) {
+  const claims = untrue(fact);
+  const asked = template(fact.sentence);
+  for (let i = 0; i < OTHERS_READ; i++) {
+    const other = drawExtract(rng, grade, kind);
+    const like = other && factsFrom(rng, other, fact.build).find((f) => template(f.sentence) === asked && claims.includes(f.answer));
+    if (like) return like.answer;
+  }
+  return null;
+}
+
 function asPart(rng, fact, format) {
   const base = { kind: fact.topic, format, explanation: fact.why, ...(fact.about ? { about: fact.about } : {}) };
   if (format === "trueFalse") {
     const truth = rng.bool();
-    const claim = fill(fact.sentence, truth ? fact.answer : pick(rng, untrue(fact)));
-    return Object.assign(base, { prompt: `True or false? ${claim}`, choices: ["True", "False"], answer: truth ? "True" : "False" });
+    const claim = truth ? fact.answer : fact.falseClaim;
+    return Object.assign(base, { claim, prompt: `True or false? ${fill(fact.sentence, claim)}`, choices: ["True", "False"], answer: truth ? "True" : "False" });
   }
   const prompt = format === "complete" ? `Complete the sentence: ${fill(fact.sentence, BLANK)}` : fact.ask;
   const list = fact.choices || tieredChoices(rng, fact.answer, fact.wrong, { key: fact.key });
   return Object.assign(base, { prompt, choices: list, answer: fact.answer });
 }
 
+const factsFrom = (rng, ext, build) => [].concat(build(rng, ext) || []).map((f) => Object.assign(f, { build }));
+
 // One fact per format slot, the scarcest formats filled first. A set never
 // asks two facts on one topic, stars more than one pair of notes, or names
 // the key in one part and asks for it in another. Null when this extract
 // cannot fill every slot.
 function chooseParts(rng, ext) {
-  const facts = rng.shuffle(BUILDERS.flatMap((b) => [].concat(b(rng, ext) || [])));
+  const facts = rng.shuffle(BUILDERS.flatMap((b) => factsFrom(rng, ext, b)));
   const slots = SECTION[ext.grade].formats;
   const chosen = new Array(slots.length).fill(null);
   const taken = () => chosen.filter(Boolean).map((c) => c.fact);
   const group = (f) => f.group || f.topic;
   const fits = (f) => taken().every((c) => group(c) !== group(f) && !(c.marked && f.marked)
     && !(c.asksKey && f.namesKey) && !(c.namesKey && f.asksKey));
+  // Other extracts are read with an rng of their own, so that how many it takes
+  // leaves the rest of the set alone.
+  const othersRng = rngApi.create(String(rng.next()));
+  const statable = (f) => { f.falseClaim = falseClaim(othersRng, ext, f); return f.falseClaim !== null; };
   const place = (f, i) => { chosen[i] = { fact: f, format: slots[i] }; };
   const needs = EXTRACT_KINDS[ext.kind].needs;
   if (needs) {
@@ -1561,7 +1598,7 @@ function chooseParts(rng, ext) {
   for (const format of ["number", "pick", "trueFalse", "complete"]) {
     for (let i = 0; i < slots.length; i++) {
       if (slots[i] !== format || chosen[i]) continue;
-      const f = facts.find((x) => FORMATS[format](x) && fits(x));
+      const f = facts.find((x) => FORMATS[format](x) && fits(x) && (format !== "trueFalse" || statable(x)));
       if (!f) return null;
       place(f, i);
     }
@@ -1569,11 +1606,15 @@ function chooseParts(rng, ext) {
   return chosen;
 }
 
+function drawExtract(rng, grade, kind) {
+  return (kind !== "passage" && rng.bool(REAL_SHARE) && realExtract(rng, grade, kind)) || buildExtract(rng, grade, kind);
+}
+
 function extractQuestion(rng, grade) {
   const section = SECTION[grade];
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const kind = pick(rng, section.kinds);
-    const ext = (kind !== "passage" && rng.bool(REAL_SHARE) && realExtract(rng, grade, kind)) || buildExtract(rng, grade, kind);
+    const ext = drawExtract(rng, grade, kind);
     const chosen = ext && chooseParts(rng, ext);
     if (!chosen) continue;
     const withMarks = chosen.find((c) => c.fact.marked);

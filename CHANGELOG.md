@@ -9,13 +9,23 @@
   rewriting a melody in another clef and transposing one for an instrument, melodies
   now end on the key note, include the 3rd and have no awkward leaps. Questions on
   accidentals use two bars. When you are asked for the key, a choice that could
-  never be right, such as C major beside D minor, is no longer offered. In Grade 2 clef questions the
-  notes can be too few to settle in a key, so the key is no longer named. In the
-  aural tests, a tune or second part in a minor key now raises its 7th when it
-  climbs to the key note, as minor music does. This covers echoes, melodies from
-  memory, sight-singing, spotting a change and pieces for two lines. The second
-  part has no awkward leaps either. Those raised
-  notes are named as the key spells them, so D minor has C♯ and not D♭.
+  never be right, such as C major beside D minor, is no longer offered. In Grade 2
+  clef questions the notes can be too few to settle in a key, so the key is no
+  longer named. In the aural tests, a tune or second part in a minor key now raises
+  its 7th when it climbs to the key note, as minor music does, and second parts have
+  no awkward leaps. This covers echoes, melodies from memory, sight-singing, spotting
+  a change and pieces for two lines. Those raised notes are named as the key spells
+  them, so D minor has C♯ and not D♭.
+
+- True or false statements about music can no longer be judged from their wording
+  (#346). False ones often claimed things that are never true, such as a diminished
+  4th, a breve rest or a hairpin meaning "play the notes short", so you could mark
+  them without looking. A false statement now says something that is true of other
+  music at your grade, and one that could only be true is not asked. This covers
+  every statement in the extracts, bars compared across clefs and octaves, and the
+  steps and semitones of a scale. Which instrument could play a passage is now asked
+  only as a choice, "which hand plays this note" has either answer equally often, and
+  the wrong choices for a rest at Grades 1 and 2 are more often ones you meet.
 
 - When you are asked whether a piece is major or minor, the music now makes it
   clear (#344). At Grades 6 to 8 a piece in two sections (AB) stopped in a

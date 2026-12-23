@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
 import RM from "../src/rhythm-model.js";
-import { answerable, families } from "./choice-checks.js";
+import { answerable, entryFor, families } from "./choice-checks.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
 const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
@@ -136,7 +136,7 @@ const FEW_ANSWERS = [
   ["analysis.extract", "time", 0.6, "most of the real pieces are in two or four crotchet beats"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
-const allowed = (id, name) => (FEW_ANSWERS.find(([topic, start]) => id.startsWith(topic) && name.startsWith(start)) || [])[2];
+const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
 
 describe("a choice that gives itself away", async () => {
   await excerpts.load();
