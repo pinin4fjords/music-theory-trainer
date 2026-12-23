@@ -556,7 +556,7 @@ function keyFact(rng, ext) {
   const relative = keyLabel(relativeKey(ext));
   const others = gradeKeys(grade).map(keyLabel);
   const parallel = keyLabel(parallelKey(ext));
-  const pairs = keyPairs(rng, { key, mode }, gradeKeys(grade), grade);
+  const pairs = keyPairs(rng, { key, mode }, grade);
   const tonic = keyName(key);
   const sigText = sig.count === 0 ? "no sharps or flats" : M.sigCount(sig);
   let why;
@@ -719,6 +719,7 @@ function curveFact(rng, ext) {
   };
 }
 
+const degreeOrdinal = (degree) => (degree === 1 ? "1st" : M.ordinal(degree));
 const nameablePositions = (ext) => soundingIn(ext).filter((i) => placeOf(ext, i));
 
 function nameFact(rng, ext) {
@@ -744,7 +745,7 @@ function nameFact(rng, ext) {
   const word = M.ACCIDENTAL_WORD[n.accidental] || "natural";
   let fromSig = "";
   if (n.accidental !== sigAcc) {
-    const degree = M.ordinal(ext.pitches.degree(M.diatonic(n)));
+    const degree = degreeOrdinal(ext.pitches.degree(M.diatonic(n)));
     fromSig = ` The ${word} is not in the key signature: it is the raised ${degree} of ${ext.label}, written as an accidental that lasts to the end of the bar.`;
   } else if (n.accidental !== 0) {
     fromSig = ` The ${word} comes from the key signature, which applies to every ${n.letter} in every octave.`;
@@ -956,6 +957,7 @@ function valueFact(rng, ext) {
   const i = rests.length && rng.bool() ? pick(rng, rests) : ev.length - 1;
   const e = ev[i];
   const answer = RM.valueName(e);
+  if (e.rest && !rests.includes(i)) return null;
   if (!(e.rest ? restNames : noteValues).includes(answer)) return null;
   // Values that fall inside a beat are never where this asks, nor is a dotted
   // crotchet at a grade with no compound time.
@@ -1033,7 +1035,7 @@ function countPitchFact(rng, ext) {
   let namesKey = false;
   if (byDegree) {
     namesKey = true;
-    what = ext.grade >= 4 ? `the ${M.degreeName(k)} of ${ext.label}` : `the ${M.ordinal(k)} degree of the scale of ${ext.label}`;
+    what = ext.grade >= 4 ? `the ${M.degreeName(k)} of ${ext.label}` : `the ${degreeOrdinal(k)} degree of the scale of ${ext.label}`;
   }
   return Object.assign(countFact("count-pitch", n, 1), {
     namesKey,
@@ -1053,7 +1055,7 @@ function valuesFact(rng, ext) {
   const at = indicesWhere(ev, (e) => RM.valueName(e) === name);
   const bars = [...new Set(at.map((i) => ext.barOf[i]))];
   const roll = rng.next();
-  if (roll < 0.35 && bars.length === 1) {
+  if (roll < 0.35 && at.length === 1) {
     return Object.assign(barFact("values", bars[0], barNumbers(ext)), {
       ask: `In which bar of the ${ext.line} is the only ${name}?`,
       sentence: `The only ${name} in the ${ext.line} is in bar {}.`,
@@ -1258,7 +1260,7 @@ function halvesFact(rng, ext) {
   return {
     topic: "halves",
     group: "repeat",
-    ask: `How does bar ${second}, where the second phrase begins, compare with bar 1?`,
+    ask: `How does bar ${second} compare with bar 1?`,
     sentence: `Bars 1 and ${second} of the ${ext.line} have {}.`,
     answer: opening.answer,
     wrong: [OPENINGS.filter((o) => o !== opening).map((o) => o.answer)],

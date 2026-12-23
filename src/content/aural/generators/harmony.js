@@ -13,7 +13,7 @@ import stimulus from "../stimulus.js";
 import performance from "../performance.js";
 import curriculum from "../../../core/curriculum-manifest.js";
 
-const { pick, pickByAnswer, placeFrom, tieredChoices } = helpers;
+const { pick, placeFrom } = helpers;
 const { auralAudio: audio, auralChoices: choices } = auralHelpers;
 const { CADENCES } = chordsData;
 const S = stimulus;
@@ -232,7 +232,7 @@ function g7ChordCadenceQuestion(rng) {
 // A phrase closing on one of the Grade 7 cadence pairs: from the transfer
 // stage a real excerpt, otherwise a generated phrase, each in either mode.
 function g7Cadence(rng) {
-  // Real cadences form some pairs far more than others, so half are written to
+  // Real cadences form some pairs far more than others, so most are written to
   // draw on them all.
   const real = rng.bool() ? S.excerpts.matching("cadence", (ex) => cadenceInSyllabus(ex.facts.cadence, 7) && g7PairOf(ex.facts.cadence)) : [];
   const stage = S.chooseStage(rng, 7, S.withTransfer(["generalise"], real));
@@ -339,22 +339,21 @@ function modulationsForKey(key) {
 // be major or minor.
 function modulationStimulus(rng, grade, mode, homeKeys, movesFor) {
   const excerpts = S.excerpts.matching("modulation", (ex) => ex.facts.modulation.from.mode === mode);
-  const key = pick(rng, homeKeys);
-  const moves = movesFor(key);
-  const move = pick(rng, moves);
+  const relationOf = (ex) => ex.facts.modulation.relation;
   // Real passages are used only where enough pieces make each of two moves:
   // otherwise a real one would always have the same answer.
-  const relations = [...new Set(excerpts.map((ex) => ex.facts.modulation.relation))];
-  const deep = relations.map((r) => excerpts.filter((ex) => ex.facts.modulation.relation === r)).filter((list) => S.pieces(list) >= S.MIN_PER_ANSWER);
-  const stage = S.chooseStage(rng, grade, deep.length > 1 ? S.withTransfer(["generalise"], excerpts) : ["generalise"]);
+  const stage = S.chooseStage(rng, grade, S.deepAnswers(excerpts, relationOf) > 1 ? S.withTransfer(["generalise"], excerpts) : ["generalise"]);
   if (stage === "transfer") {
-    const ex = pick(rng, pick(rng, deep));
+    const ex = S.pickByAnswer(rng, excerpts, relationOf);
     const mod = ex.facts.modulation;
     const realMoves = movesFor(mod.from.key, mod.to.mode);
     const stim = S.excerptStimulus(ex);
     return { stage, stim, key: mod.from.key, moves: realMoves, move: realMoves.find((x) => x.relation === mod.relation),
       perf: { tempo: S.excerptTempo(ex) } };
   }
+  const key = pick(rng, homeKeys);
+  const moves = movesFor(key);
+  const move = pick(rng, moves);
   return { stage, stim: modulatingPassage(rng, { key, mode }, move.to, move.pivot), key, moves, move, perf: PHRASE_PERF };
 }
 
@@ -493,7 +492,7 @@ function g8ProgressionOf({ key, mode, type, approach, chords }) {
 function g8Progression(rng) {
   // Real cadences form only a few of the progressions, so most are written to
   // draw on them all.
-  const real = rng.bool(0.4) ? S.excerpts.matching("cadence", (ex) => g8ProgressionOf(ex.facts.cadence)) : [];
+  const real = rng.bool(0.25) ? S.excerpts.matching("cadence", (ex) => g8ProgressionOf(ex.facts.cadence)) : [];
   const stage = S.chooseStage(rng, 8, S.withTransfer(["generalise"], real));
   if (stage === "transfer") {
     const { stim, cadence } = realCadence(rng, real, (c) => { const { seq, positions } = g8ProgressionOf(c); return seq.join() + positions; });
@@ -513,29 +512,20 @@ function g8Progression(rng) {
 }
 
 // Naming a progression's three chords with their positions: the answer,
-// choices and explanation. Distractors ending with the same cadence come
-// first, so the question turns on the chords and their positions. Two of the
-// four repeat a chord and two don't, where the cadence allows. The others mostly
-// gather around a wrong one: around the answer, they would show it as the one
-// that shares most with the rest. One choice ends with another cadence, each
-// equally likely, so that no cadence is offered mostly when it is right.
+// choices and explanation. Two choices end with the answer's cadence and two
+// with one other, so that no choice is the only one of its kind.
 function progressionNamed(rng, { key, mode, chosen, romans, type, stim }) {
   const ans = positionedProgressionLabel(romans, chosen.positions);
-  const repeats = (rs) => new Set(rs).size < rs.length;
-  const alike = [], same = [], other = [], cadences = new Map();
-  G8_PROGRESSIONS_IN[mode].forEach((p) => {
+  const all = G8_PROGRESSIONS_IN[mode].map((p) => {
     const rs = romansIn(key, mode, p.seq);
-    const tier = cadenceOf(rs) !== type ? other : repeats(rs) === repeats(romans) ? alike : same;
-    tier.push(positionedProgressionLabel(rs, p.positions));
-    if (tier === other) cadences.set(positionedProgressionLabel(rs, p.positions), cadenceOf(rs));
+    return { label: positionedProgressionLabel(rs, p.positions), cadence: cadenceOf(rs) };
   });
-  const outsider = pickByAnswer(rng, other, (label) => cadences.get(label));
-  const partner = rng.shuffle(alike.filter((c) => c !== ans)).slice(0, 1);
-  const centre = rng.bool(0.75) ? partner[0] || ans : ans;
-  const shared = (a, b) => a.split(" - ").filter((chord, i) => chord === b.split(" - ")[i]).length;
-  const near = (tier) => tier.filter((c) => shared(c, centre) === 2);
+  const [partner] = rng.shuffle(all.filter((p) => p.cadence === type && p.label !== ans));
+  const others = all.filter((p) => p.cadence !== type);
+  const pair = pick(rng, others).cadence;
+  const wrong = [partner, ...rng.shuffle(others.filter((p) => p.cadence === pair)).slice(0, 2)].map((p) => p.label);
   return {
-    choices: tieredChoices(rng, ans, [partner, [outsider], near(same), same, alike, other]),
+    choices: choices(rng, ans, wrong, 4),
     answer: ans,
     explanation: `That was <b>${ans}</b> - ${chosen.gloss}. Follow the bass note of each chord: if it's the chord's root that's root position (a); the 3rd above the root is first inversion (b); the 5th above is second inversion (c). You may answer with Roman numeral + position letter (e.g. "Vb"), technical name + position (e.g. "dominant, first inversion"), or the letter-name chord + position - all are accepted.${S.credit(stim)}`,
   };

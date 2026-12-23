@@ -807,6 +807,9 @@ function answerFact(ex, feature) {
   }[feature]();
 }
 
+// A real piece from `pool`, each answer about `feature` equally likely.
+const balancedExcerpt = (rng, pool, feature) => excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, feature))));
+
 // Questions asked after the piece has been heard, one per feature. Each
 // returns the prompt, choices, answer and explanation; the piece supplies
 // the audio.
@@ -867,8 +870,6 @@ function ask(rng, p, feature) {
   return Object.assign(q, { meta: pieceMeta(p) });
 }
 
-// A real piece from `pool`, each answer about `feature` equally likely.
-const balancedExcerpt = (rng, pool, feature) => excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, feature))));
 function pieceAudio(p) { return S.playable(p.stim, p.perf); }
 
 // --- Describing the music in the learner's own words ------------------------

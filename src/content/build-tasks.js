@@ -170,10 +170,11 @@ function keysByScope(rng, grade, keys) {
   return orderAdded(rng, keys, keys.filter((k) => GRADE_KEYS[grade].added.some((a) => sameKey(a, k))));
 }
 
-// `found` with three of `candidates` as the choices for naming a key: its
+// `found` with three more of the grade's keys, as choices for naming a key: its
 // relative (or parallel) and another such pair, so that neither the mode nor
 // the letter of the choices points to one of them. Null if there is no pair.
-function keyPairs(rng, found, candidates, grade) {
+function keyPairs(rng, found, grade) {
+  const candidates = gradeKeys(grade);
   const offered = (k) => candidates.some((c) => sameKey(c, k));
   const count = (k) => M.keySignature(k.key, k.mode).count;
   for (const partner of rng.shuffle([relativeKey, parallelKey])) {

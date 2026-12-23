@@ -59,7 +59,7 @@ function keysigChoices(rng, key, mode, grade) {
   const sameSign = sig.count ? own.filter((c) => c !== answer && c.includes(sig.type)) : [];
   // An empty signature must not be offered mostly when it is right.
   const none = sig.count && rng.bool() ? own.filter((c) => c === sigCount({ count: 0 })) : [];
-  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.length ? [sameSign[0]] : [], none, ...own.map((c) => [c]), pool]);
+  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.slice(0, 1), none, ...own.map((c) => [c]), pool]);
   return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors: tagsOn(list, answer, known) } };
 }
 

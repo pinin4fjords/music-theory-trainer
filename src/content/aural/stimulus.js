@@ -111,14 +111,20 @@ function withTransfer(stages, pool) {
 const MIN_PER_ANSWER = 3;
 const pieces = (pool) => new Set(pool.map((ex) => ex.provenance.file)).size;
 function pickByAnswer(rng, pool, answerOf) {
+  const all = byAnswer(pool, answerOf);
+  const deep = all.filter(isDeep);
+  return rng.pick(rng.pick(deep.length ? deep : all));
+}
+const isDeep = (list) => pieces(list) >= MIN_PER_ANSWER;
+/** How many answers in `pool` are heard in enough pieces. */
+const deepAnswers = (pool, answerOf) => byAnswer(pool, answerOf).filter(isDeep).length;
+function byAnswer(pool, answerOf) {
   const heard = new Map();
   for (const ex of pool) {
     const answer = answerOf(ex);
     if (heard.has(answer)) heard.get(answer).push(ex); else heard.set(answer, [ex]);
   }
-  const all = [...heard.values()];
-  const deep = all.filter((list) => pieces(list) >= MIN_PER_ANSWER);
-  return rng.pick(rng.pick(deep.length ? deep : all));
+  return [...heard.values()];
 }
 
 function excerptStimulus(ex) {
@@ -151,6 +157,6 @@ function credit(stimulus) {
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, twins,
-  excerptStimulus, withTransfer, pickByAnswer, pieces, MIN_PER_ANSWER, excerpts, playable, playableSequence, credit };
+  excerptStimulus, withTransfer, pickByAnswer, deepAnswers, excerpts, playable, playableSequence, credit };
 
 export default api;

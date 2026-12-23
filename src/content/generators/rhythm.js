@@ -350,12 +350,10 @@ function simpleTimeQuestion(rng, grade = 1) {
 // 1 or 3 of 4/4 (beat 1 or 2 of 3/4, notes only), a crotchet on any beat, a
 // quaver sharing its beat with a written quaver, a dotted minim on beat 1 of 4/4.
 const BAR_VALUES = {
-  semibreve: { len: 8, duration: "w" },
   "dotted minim": { len: 6, duration: "h", dots: 1 },
   minim: { len: 4, duration: "h" },
   crotchet: { len: 2, duration: "q" },
   quaver: { len: 1, duration: "8" },
-  semiquaver: { len: 0.5, duration: "16" },
 };
 const BAR_PITCHES = M.scale("C", "major");
 
@@ -363,7 +361,8 @@ function minimFits(barLen, p) { return barLen === 8 ? p % 4 === 0 : p === 0 || p
 
 function barCompletionQuestion(rng) {
   const isRest = rng.bool();
-  const value = pick(rng, ["crotchet", "quaver", "minim", ...(isRest ? [] : ["dotted minim"])]);
+  const pool = ["crotchet", "quaver", "minim", ...(isRest ? [] : ["dotted minim"])];
+  const value = pick(rng, pool);
   const long = value === "dotted minim" || (value === "minim" && isRest);
   const shortest = long ? 8 : value === "minim" ? 6 : 4;
   const sig = pick(rng, SCOPE[1].timeSignatures.filter((s) => Number(s.split("/")[0]) * 2 >= shortest));
@@ -411,7 +410,6 @@ function barCompletionQuestion(rng) {
 
   const kind = isRest ? "rest" : "note";
   const label = (name) => (isRest ? name + " rest" : name);
-  const pool = ["crotchet", "quaver", "minim", ...(isRest ? [] : ["dotted minim"])];
   const answer = label(value);
   const spec = { clef: "treble", timeSignature: sig, beams, notes: columns };
   const filledAt = columns.findIndex((c) => c.gap);

@@ -158,10 +158,11 @@ function notesInKey({ key, mode }) {
 // also fits its relative minor, so relatives are not offered together: only the
 // minor one could be right.
 function melodyKeys(rng, grade) {
-  const found = pickGradeKey(rng, grade);
-  const parallel = gradeKeys(grade).filter((k) => sameKey(k, parallelKey(found)));
+  const ordered = keysByScope(rng, grade, gradeKeys(grade));
+  const [found] = ordered;
+  const parallel = ordered.filter((k) => sameKey(k, parallelKey(found)));
   const list = [];
-  for (const k of [found, ...parallel, ...keysByScope(rng, grade, gradeKeys(grade))]) {
+  for (const k of [found, ...parallel, ...ordered]) {
     if (list.length < 4 && !list.some((other) => sameKey(other, k) || sameKey(relativeKey(other), k))) list.push(k);
   }
   return list;

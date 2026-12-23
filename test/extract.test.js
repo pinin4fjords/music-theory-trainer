@@ -260,6 +260,23 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     }));
   });
 
+  it("call a rest or note the only one just when it is, and number degrees 1st to 7th", () => {
+    let checked = 0;
+    for (const { q, spec } of buildSets(grade, `only-${grade}`, 500)) {
+      const inBars = bars(spec).map((at) => at.map((i) => head(spec.notes[i])));
+      for (const p of q.extract.parts) {
+        expect(p.prompt + p.explanation).not.toContain("unison degree");
+        const rest = p.kind === "value" && /the rest in bar (\d)/i.exec(p.prompt);
+        const one = p.kind === "values" && /only ([a-z -]+) (?:in|is in) the|is the only ([a-z -]+)\?/i.exec(p.prompt);
+        if (!rest && !one) continue;
+        checked++;
+        const like = rest ? inBars[rest[1] - 1].filter((n) => n.rest) : inBars.flat().filter((n) => RM.valueName(n) === (one[1] || one[2]));
+        expect(like, p.prompt).toHaveLength(1);
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
   it("say which hand plays a note", () => {
     all.forEach(({ staves, parts }) => parts("hand").forEach((p) => {
       const [, bar, name] = /In bar (\d+), (?:which hand plays )?(\S+?)[?, ]/.exec(p.prompt);
