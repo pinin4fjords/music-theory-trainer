@@ -46,7 +46,10 @@ function triadStatementQuestion(rng, grade) {
 }
 
 function triadKeyQuestion(rng, grade) {
-  const { key, mode, label } = pickGradeKey(rng, grade);
+  // The keys on one letter are always offered together, so each is as likely.
+  const drawn = pickGradeKey(rng, grade);
+  const { key, mode } = pick(rng, gradeKeys(grade).filter((k) => k.key[0] === drawn.key[0]));
+  const label = keyLabel({ key, mode });
   const spec = triadSpec(key, mode, 1, pick(rng, SCOPE[grade].clefs));
   const tonic = (k) => M.triad(k.key, k.mode, 1);
   const letters = (k) => tonic(k).map((n) => n.letter);

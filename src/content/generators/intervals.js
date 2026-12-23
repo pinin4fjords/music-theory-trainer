@@ -245,7 +245,7 @@ function intervalInversionQuestion(rng) {
     : [`the quality flips (${qual} becomes ${inv.quality})`, "Quality flips because inverting turns a major interval's extra semitone into a deficit, and vice versa."];
   return withNotes({
     prompt: `What is the <b>inversion</b> of ${aOrAn(original)} <b>${original}</b>?`,
-    choices: crossedIntervals(rng, inv.name, G5_SIMPLE),
+    choices: crossedIntervals(rng, inv.name, G5_SIMPLE.filter(invertible)),
     answer: inv.name,
     explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`

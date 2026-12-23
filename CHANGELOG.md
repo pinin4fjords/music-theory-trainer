@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Questions can no longer be answered from habit (#340). In some topics one answer
+  was right most of the time, or some choices never were, so you could score well
+  without reading or listening. Something new to a grade was also usually right
+  whenever it was offered. Answers now vary, and wrong choices are ones that are
+  right in other questions. This covers note values, dotted notes, bars to
+  complete, triplets, duplets and other tuplets, time signatures, key signatures,
+  the key of a melody or triad, inverted intervals, similar terms, ornaments,
+  instruments, suspensions, supertonic 7ths and interrupted cadences. In extracts
+  you are now asked which note the first phrase ends on, and any bar may be the
+  one that comes back. Bars with no notes, or tied differently, are not compared.
+  Extracts also no longer ask about "the rest" in a bar with two, or "the only"
+  note of a value when there are several, and say 1st degree, not unison.
+  In the aural tests, cadences, cadential progressions, modulations and the
+  Grade 8 description have more varied answers. A few answers are still more
+  common because the music makes them so, such as a melody with chords at Grade 8.
+
 - Answers and marking are now easy to read, in light and dark (#326, #278). After
   you answer, the right answer and the one you picked are in full-strength text
   and the other choices are only slightly dimmed; before, the right answer was one

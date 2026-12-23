@@ -16,7 +16,7 @@ import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
+const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
   tieSpec, withNotes } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, ORNAMENT_HISTORY } = ornamentsData;
@@ -87,7 +87,7 @@ function ornamentSignQuestion(rng) {
   return withNotes({
     prompt: `In <b>${k}</b>, this ornament is written out in full. Which ornament sign does it stand for?` + staffBlock(spec),
     a11yText: a11y(`In ${k}, this ornament is written out in full. Which ornament sign does it stand for?`, spec),
-    choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
+    choices: choices(rng, o.name, REALISED_ORNAMENTS.map((x) => x.name)),
     answer: o.name,
     explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead, and the player takes the upper and lower notes from the key signature.`,
     audio: () => audio.sequence(played, 0.13, 0.16),
@@ -312,7 +312,7 @@ function instrumentClefQuestion(rng) {
       meta: { about: [inst.name] },
     }, readsClef);
   }
-  const inst = pick(rng, CLEF_READERS);
+  const inst = pickByAnswer(rng, CLEF_READERS, (i) => i.clef);
   return withNotes({
     prompt: `Which clef does the <b>${inst.name}</b> normally read?`,
     choices: choices(rng, inst.clef, SCOPE[5].clefs),
@@ -322,7 +322,7 @@ function instrumentClefQuestion(rng) {
   }, (c) => CLEF_WHY[c] && `${cap(c)} clef: ${CLEF_WHY[c]}.`);
 }
 function instrumentSoundQuestion(rng) {
-  const inst = pick(rng, INSTRUMENTS);
+  const inst = pickByAnswer(rng, INSTRUMENTS, soundOf);
   const saxophone = inst.family === "woodwind" ? ": the metal saxophone is woodwind because it uses a reed" : "";
   const family = inFamily(inst) ? `, which places it in the ${inst.family} family. ${FAMILY_RULE}${saxophone}` : "";
   return withNotes({
@@ -338,7 +338,7 @@ const PERCUSSION = INSTRUMENTS.filter((i) => i.pitch);
 // Definite or indefinite pitch, from the percussion of grades up to maxLvl.
 function percussionPitchQuestion(rng, maxLvl) {
   const pool = PERCUSSION.filter((i) => i.lvl <= maxLvl);
-  const inst = pick(rng, pool);
+  const inst = pickByAnswer(rng, pool, (i) => i.pitch);
   const why = `The <b>${inst.name}</b> is of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.${aside(inst)}`;
   if (rng.bool()) {
     return {
@@ -373,7 +373,7 @@ function transposingQuestion(rng) {
 
 const FAMILY_MEMBERS = INSTRUMENTS.filter(inFamily);
 function instrumentFamilyQuestion(rng) {
-  const inst = pick(rng, FAMILY_MEMBERS);
+  const inst = pickByAnswer(rng, FAMILY_MEMBERS, (i) => i.family);
   return withNotes({
     prompt: `Which family does the <b>${inst.name}</b> belong to?`,
     choices: choices(rng, inst.family, FAMILIES),
@@ -418,7 +418,7 @@ const PASSAGE_KINDS = {
   family: (rng, inst) => ({
     question: `Which family of instruments does the ${inst.name} belong to?`,
     answer: inst.family,
-    distractors: FAMILIES,
+    distractors: PASSAGE_INSTRUMENTS.map((i) => i.family),
     why: `The ${inst.name} is in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}.`,
   }),
   relative: (rng, inst) => {

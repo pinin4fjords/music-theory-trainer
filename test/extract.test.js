@@ -242,10 +242,11 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     })));
   });
 
-  it("find the bar that repeats the first bar's rhythm", () => {
+  it("find the only other bar with a bar's rhythm", () => {
     all.forEach(({ spec, parts }) => parts("rhythm").forEach((p) => {
       const b = bars(spec);
-      checkAgainst(p, /bar (\d+)\.$/, (v) => rhythmOf(spec, b[Number(v) - 1]) === rhythmOf(spec, b[0]));
+      const at = Number(/as bar (\d+)/.exec(p.prompt)[1]);
+      checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) !== at && rhythmOf(spec, b[Number(v) - 1]) === rhythmOf(spec, b[at - 1]));
     }));
   });
 
@@ -257,6 +258,23 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
       const n = s.notes.flatMap(heads).filter((x) => !x.rest && M.spelledName(x) === m[1]).length;
       checkAgainst(p, /is (\d+)\.$/, (v) => Number(v) === n);
     }));
+  });
+
+  it("call a rest or note the only one just when it is, and number degrees 1st to 7th", () => {
+    let checked = 0;
+    for (const { q, spec } of buildSets(grade, `only-${grade}`, 500)) {
+      const inBars = bars(spec).map((at) => at.map((i) => head(spec.notes[i])));
+      for (const p of q.extract.parts) {
+        expect(p.prompt + p.explanation).not.toContain("unison degree");
+        const rest = p.kind === "value" && /the rest in bar (\d)/i.exec(p.prompt);
+        const one = p.kind === "values" && /only ([a-z -]+) (?:in|is in) the|is the only ([a-z -]+)\?/i.exec(p.prompt);
+        if (!rest && !one) continue;
+        checked++;
+        const like = rest ? inBars[rest[1] - 1].filter((n) => n.rest) : inBars.flat().filter((n) => RM.valueName(n) === (one[1] || one[2]));
+        expect(like, p.prompt).toHaveLength(1);
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 
   it("say which hand plays a note", () => {
@@ -290,7 +308,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
       const last = (b) => { const notes = sounding(spec, bars(spec)[b - 1]); return M.pitchClass(M.spelledName(spec.notes[notes[notes.length - 1]])); };
       expect(last(4)).not.toBe(tonic);
       expect(last(BARS)).toBe(tonic);
-      checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) === 4);
+      checkAgainst(p, /ends on (.+)\.$/, (v) => M.pitchClass(v) === last(4));
     }));
   });
 
@@ -317,7 +335,10 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
   it("compare the second phrase's opening with the first's, and find a bar repeated note for note", () => {
     all.forEach(({ spec, parts }) => {
       const b = bars(spec);
-      parts("repeat").forEach((p) => checkAgainst(p, /bar (\d+)\.$/, (v) => notesOf(spec, b[Number(v) - 1]) === notesOf(spec, b[0])));
+      parts("repeat").forEach((p) => {
+        const at = Number(/as bar (\d+)/.exec(p.prompt)[1]);
+        checkAgainst(p, /bar (\d+)\.$/, (v) => Number(v) !== at && notesOf(spec, b[Number(v) - 1]) === notesOf(spec, b[at - 1]));
+      });
       parts("halves").forEach((p) => checkAgainst(p, /have (.+)\.$/, (v) => {
         if (notesOf(spec, b[0]) === notesOf(spec, b[4])) return v === "the same notes and rhythm";
         return v === (rhythmOf(spec, b[0]) === rhythmOf(spec, b[4]) ? "the same rhythm with different notes" : "different rhythms");

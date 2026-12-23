@@ -43,7 +43,7 @@ const octaves = (grade) => ({
 const signatures = (grade, mode) => ({
   "signature-choice": at(keys.signatureChoiceQuestion, grade, mode),
   "accidentals-needed": at(keys.accidentalsNeededQuestion, grade, mode),
-  "melody-key": at(keys.melodyKeyQuestion, grade, mode),
+  "melody-key": at(keys.melodyKeyQuestion, grade),
   ...(grade >= 2 && mode !== "major" && { "accidentals-spare": at(keys.accidentalsSpareQuestion, grade) }),
 });
 const scales = (grade) => ({

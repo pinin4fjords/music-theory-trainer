@@ -12,7 +12,7 @@ import curriculum from "../core/curriculum-manifest.js";
 import helpers from "./helpers.js";
 import notationData from "./data/notation.js";
 
-const { pick, pickAdded, staffBlock, aOrAn, cap, diatonicShift, keyName, notePair } = helpers;
+const { pick, pickAdded, orderAdded, staffBlock, aOrAn, cap, diatonicShift, keyName, notePair } = helpers;
 const { READ_RANGES, ALTO_NOTES } = notationData;
 const NOTE_POOLS = Object.assign({ alto: ALTO_NOTES }, READ_RANGES);
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -129,8 +129,8 @@ function pickKeyAndMode(rng, majors, minors = []) {
   return { key, mode, label: keyLabel({ key, mode }) };
 }
 
-function pickScopeKey(rng, grade) {
-  return pickKeyAndMode(rng, SCOPE[grade].majorKeys, SCOPE[grade].minorKeys);
+function pickScopeKey(rng, grade, { majorOnly = false } = {}) {
+  return pickKeyAndMode(rng, SCOPE[grade].majorKeys, majorOnly ? [] : SCOPE[grade].minorKeys);
 }
 
 // The chord degrees and inversions (0 root position, 1 first, 2 second) a
@@ -149,6 +149,11 @@ function pickInScope(rng, grade, fact, keep = () => true) {
   return pickAdded(rng, SCOPE[grade][fact].filter(keep), SCOPE[grade].added[fact].filter(keep));
 }
 
+// The rest of a grade's `fact`, for wrong choices, in the order orderAdded gives.
+function othersInScope(rng, grade, fact, value) {
+  return orderAdded(rng, SCOPE[grade][fact], SCOPE[grade].added[fact]).filter((x) => x !== value);
+}
+
 const keyEntries = ({ majorKeys, minorKeys }) => [
   ...majorKeys.map((key) => ({ key, mode: "major" })),
   ...minorKeys.map((key) => ({ key, mode: "minor" })),
@@ -160,17 +165,23 @@ const gradeKeys = (grade) => GRADE_KEYS[grade].all;
 const sameKey = (a, b) => a.key === b.key && a.mode === b.mode;
 const relativeKey = ({ key, mode }) => (mode === "major" ? { key: M.relativeMinorOf(key), mode: "minor" } : { key: M.relativeMajorOf(key), mode: "major" });
 const parallelKey = ({ key, mode }) => ({ key, mode: mode === "major" ? "minor" : "major" });
-// `found` with three of `candidates` as the choices for naming a key: its
+// `keys`, all of the grade, in the order orderAdded gives.
+function keysByScope(rng, grade, keys) {
+  return orderAdded(rng, keys, keys.filter((k) => GRADE_KEYS[grade].added.some((a) => sameKey(a, k))));
+}
+
+// `found` with three more of the grade's keys, as choices for naming a key: its
 // relative (or parallel) and another such pair, so that neither the mode nor
 // the letter of the choices points to one of them. Null if there is no pair.
-function keyPairs(rng, found, candidates) {
+function keyPairs(rng, found, grade) {
+  const candidates = gradeKeys(grade);
   const offered = (k) => candidates.some((c) => sameKey(c, k));
   const count = (k) => M.keySignature(k.key, k.mode).count;
   for (const partner of rng.shuffle([relativeKey, parallelKey])) {
     const others = candidates.filter((k) => k.mode === found.mode && M.pitchClass(k.key) !== M.pitchClass(found.key) && offered(partner(k)));
     if (!others.length || !offered(partner(found))) continue;
     const near = others.filter((k) => Math.abs(count(k) - count(found)) <= 2);
-    const other = rng.pick(near.length ? near : others);
+    const [other] = keysByScope(rng, grade, near.length ? near : others);
     return [found, partner(found), other, partner(other)];
   }
   return null;
@@ -299,7 +310,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, gradeKeys, sameKey, relativeKey, parallelKey, keyPairs, pickScopeKey, pickInScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, gradeKeys, sameKey, relativeKey, parallelKey, keyPairs, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 
