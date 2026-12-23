@@ -1153,6 +1153,11 @@ describe("DOM - tap-the-pulse interaction (needs no mic)", () => {
 
     const playMs = fixed.micTask.beatMs * fixed.micTask.totalBeats;
     await vi.advanceTimersByTimeAsync(playMs + 700);
+    expect(document.querySelectorAll(".seq-btn-row")).toHaveLength(1);
+    document.querySelector(".mic-pulse-panel .mic-start-btn").click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelectorAll(".seq-btn-row")).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(playMs + 700);
     vi.useRealTimers();
 
     const scoreBtn = [...document.querySelectorAll(".seq-btn-row button")].find((b) => /Score it/.test(b.textContent));
@@ -1550,21 +1555,60 @@ describe("DOM - clap-back on the microphone", () => {
     });
   }
 
-  it("waits out a minim inside the pattern instead of ending the take", () => withFakeMic(async (mic) => {
-    const gaps = [500, 1000, 500];
+  // Opens the mic on a rhythm and returns a function that lets it hear claps
+  // at the given times until `until`.
+  async function listenTo(mic, gaps) {
     instance.router.navigate("quiz", { single: clapQuestion(gaps) });
     vi.useFakeTimers();
     document.querySelector(".mic-clap-panel .mic-start-btn").click();
     await vi.advanceTimersByTimeAsync(1010);
-    expect(mic.onFrame).toBeTruthy();
+    let t = 0;
+    return (clapAt, until) => {
+      for (; t <= until; t += 16) mic.onFrame({ t, energy: clapAt.some((c) => t >= c && t < c + 32) ? 0.3 : 0.001 });
+    };
+  }
+  const clapScore = () => document.querySelector(".mic-clap-panel .seq-score");
 
-    const clapAt = [0, 500, 1500, 2000].map((ms) => 200 + ms);
-    for (let t = 0; t <= 4000; t += 16) {
-      const clap = clapAt.some((c) => t >= c && t < c + 32);
-      mic.onFrame({ t, energy: clap ? 0.3 : 0.001 });
-    }
+  it("waits out a minim inside the pattern instead of ending the take", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 1000, 500]);
+    hear([200, 700, 1700, 2200], 4000);
+    expect(clapScore().textContent).toBe("Rhythm matched.");
+  }));
+
+  it("keeps listening after a knock before the rhythm, and does not count it", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 500, 250, 250]);
+    hear([200], 3000);
+    expect(clapScore()).toBeNull();
+    hear([3200, 3700, 4200, 4450, 4700], 6000);
+    expect(clapScore().textContent).toBe("Rhythm matched. A sound apart from the rhythm was ignored.");
+  }));
+
+  it("ends a take with a clap missing after a long pause, or when told to", () => withFakeMic(async (mic) => {
+    const claps = [200, 700, 1200, 1450];
+    const waited = await listenTo(mic, [500, 500, 250, 250]);
+    waited(claps, 6000);
+    expect(clapScore()).toBeNull();
+    waited(claps, 6600);
+    expect(clapScore().textContent).toMatch(/note 5 was missed/);
     vi.useRealTimers();
-    expect(document.querySelector(".mic-clap-panel .seq-score").textContent).toBe("Rhythm matched.");
+
+    const told = await listenTo(mic, [500, 500, 250, 250]);
+    told(claps, 2000);
+    document.querySelector(".mic-clap-panel > .take-done").click();
+    expect(clapScore().textContent).toMatch(/note 5 was missed/);
+    expect(document.querySelector(".mic-clap-panel > .take-done").hidden).toBe(true);
+  }));
+
+  it("clears the last take's result and buttons when a new take starts", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 500, 500]);
+    hear([200, 700, 1200, 1700], 3500);
+    const scoreButtons = () => [...document.querySelectorAll(".mic-clap-panel .seq-btn-row button")].filter((b) => /Score it/.test(b.textContent));
+    expect(scoreButtons()).toHaveLength(1);
+    document.querySelector(".mic-clap-panel .mic-start-btn").click();
+    expect(scoreButtons()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1010);
+    for (let t = 0; t <= 6500; t += 16) mic.onFrame({ t, energy: t >= 200 && t < 232 ? 0.3 : 0.001 });
+    expect(scoreButtons()).toHaveLength(1);
   }));
 
   it("never opens the mic once the question has been left during playback", () => withFakeMic(async (mic) => {

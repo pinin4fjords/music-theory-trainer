@@ -15,7 +15,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { connectedPiano } = pianoCapture;
-const { micTake, verdict, recordQuietly } = takes;
+const { micTake, clearResult, verdict, recordQuietly } = takes;
 
 // Both audio players schedule a sequence's first note this far after the call.
 const SEQUENCE_LEAD_MS = 40;
@@ -122,11 +122,11 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   async function begin() {
     startBtn.disabled = true;
+    clearResult(panel, resultEl);
     if (!(await take.ready(ctx, statusEl, function () { startBtn.disabled = false; }))) return;
     C.setBusy(startBtn, "🥁 Tapping…");
     taps = []; accents = []; velocities = []; finished = false; capturing = true;
     countEl.textContent = "Taps: 0";
-    resultEl.hidden = true;
     beatBtn.disabled = false;
     if (gradeAccents) accentBtn.disabled = false;
     statusEl.textContent = gradeAccents
@@ -163,6 +163,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
       accents: gradeAccents ? accentsWithTouch(accents, velocities) : null,
       targetBeatMs: beatMs,
       startMs: SEQUENCE_LEAD_MS,
+      totalBeats: task.totalBeats,
       beatsPerBar: gradeAccents ? task.beatsPerBar : null,
     }));
   }
@@ -172,7 +173,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   function showResult(res) {
     if (quiet) {
       stop();
-      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback));
+      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback, res.quality));
       return;
     }
     const rows = [`<div class="seq-row"><span class="seq-row-label">Steadiness</span><span class="seq-note ${res.ok.stability ? "match" : "miss"}">${pct(res.tempoStability)}%</span></div>`];
@@ -186,12 +187,12 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
     const detail = res.pass ? null : res.feedback;
     const actRow = C.el(`<div class="seq-btn-row"></div>`);
     actRow.appendChild(C.button("↺ Try again", function () {
-      resultEl.hidden = true; actRow.remove(); countEl.textContent = "";
+      clearResult(panel, resultEl); countEl.textContent = "";
       startBtn.textContent = "▶ Play pulse & tap along";
     }));
     actRow.appendChild(C.button("Score it", function () {
       stop();
-      onResult(verdict(q, res.pass), detail);
+      onResult(verdict(q, res.pass), detail, res.quality);
     }, { className: res.pass ? "" : "ghost" }));
     panel.appendChild(actRow);
   }
