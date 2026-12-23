@@ -1153,6 +1153,11 @@ describe("DOM - tap-the-pulse interaction (needs no mic)", () => {
 
     const playMs = fixed.micTask.beatMs * fixed.micTask.totalBeats;
     await vi.advanceTimersByTimeAsync(playMs + 700);
+    expect(document.querySelectorAll(".seq-btn-row")).toHaveLength(1);
+    document.querySelector(".mic-pulse-panel .mic-start-btn").click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelectorAll(".seq-btn-row")).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(playMs + 700);
     vi.useRealTimers();
 
     const scoreBtn = [...document.querySelectorAll(".seq-btn-row button")].find((b) => /Score it/.test(b.textContent));
@@ -1592,6 +1597,18 @@ describe("DOM - clap-back on the microphone", () => {
     document.querySelector(".mic-clap-panel > .take-done").click();
     expect(clapScore().textContent).toMatch(/note 5 was missed/);
     expect(document.querySelector(".mic-clap-panel > .take-done").hidden).toBe(true);
+  }));
+
+  it("clears the last take's result and buttons when a new take starts", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 500, 500]);
+    hear([200, 700, 1200, 1700], 3500);
+    const scoreButtons = () => [...document.querySelectorAll(".mic-clap-panel .seq-btn-row button")].filter((b) => /Score it/.test(b.textContent));
+    expect(scoreButtons()).toHaveLength(1);
+    document.querySelector(".mic-clap-panel .mic-start-btn").click();
+    expect(scoreButtons()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1010);
+    for (let t = 0; t <= 6500; t += 16) mic.onFrame({ t, energy: t >= 200 && t < 232 ? 0.3 : 0.001 });
+    expect(scoreButtons()).toHaveLength(1);
   }));
 
   it("never opens the mic once the question has been left during playback", () => withFakeMic(async (mic) => {

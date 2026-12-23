@@ -16,7 +16,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, clearResult, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Clap-back variant (type "clap"): play a target rhythm, then open the mic and
 // grade the clapped-back rhythm against the target inter-onset intervals via
@@ -24,7 +24,8 @@ const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, mi
 // rhythm-grade.js's detectOnsets/gradeClap). When the mic is unavailable the panel
 // steps aside and the self-report choices act as a match-the-notation fallback.
 //
-// task = { type:"clap", targetIOIs, beatsPerBar, autoPlayAndRespondMs }; the
+// task = { type:"clap", targetIOIs, others, beatsPerBar, autoPlayAndRespondMs },
+// `others` being the gaps of the rhythms this one could be taken for; the
 // rhythm plays via the question's top-level q.audio. opts.quiet (exam
 // conditions) records the first take without showing it; opts.noMic does
 // without the microphone; opts.onMicError takes a microphone failure
@@ -40,11 +41,15 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   // take must wait longer than the longest gap before calling it finished.
   const quietMs = Math.max(SILENCE_MS, Math.max.apply(null, task.targetIOIs.concat([0])) * 1.5);
 
+  function gradeTake(onsets) {
+    return RG.gradeClap(task.targetIOIs, onsets, { others: task.others });
+  }
+
   // How long a pause ends the take after `onsets`. A knock before the rhythm, or a
   // clap forgotten, leaves the learner with claps still to come.
   function pauseAfter(onsets) {
     if (onsets.length <= task.targetIOIs.length) return UNFINISHED_SILENCE_MS;
-    const heard = RG.gradeClap(task.targetIOIs, onsets);
+    const heard = gradeTake(onsets);
     return heard.detectedOnsets < heard.expectedOnsets || heard.missed.length ? UNFINISHED_SILENCE_MS : quietMs;
   }
 
@@ -96,7 +101,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     const btn = take.pianoButton = C.button("🎹 Hear & tap it on the piano", async function () {
       stopPiano();
       btn.disabled = true;
-      resultEl.hidden = true;
+      clearResult(panel, resultEl);
       if (!(await take.ready(ctx, statusEl, function () { btn.disabled = false; }))) return;
       statusEl.textContent = "Listen carefully…";
       const waitMs = playMusic(q, musicMs);
@@ -118,7 +123,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
           stopPiano();
           btn.disabled = false;
           statusEl.textContent = "";
-          showResult(RG.gradeClap(task.targetIOIs, take.onsets));
+          showResult(gradeTake(take.onsets));
         },
       });
     }, { className: "ghost" });
@@ -172,7 +177,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     C.setReady(startBtn, "▶ Play again & clap");
     pulseDot.classList.remove("clap-pulse-hit");
     statusEl.textContent = "";
-    showResult(RG.gradeClap(task.targetIOIs, onsetsSoFar()));
+    showResult(gradeTake(onsetsSoFar()));
   }
 
   function beginListening() {
@@ -188,7 +193,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     stopPiano();
     take.finished = false; listening = false; hasClapped = false;
     maxEnergy = 0; frames = []; lastLoudT = 0;
-    resultEl.hidden = true;
+    clearResult(panel, resultEl);
     const reset = function () { startBtn.disabled = false; take.lock(false); };
     if (!(await take.ready(ctx, statusEl, reset, opts))) return;
     C.setBusy(startBtn, "▶ Playing…");
@@ -231,7 +236,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     const detail = res.pass ? null : res.feedback;
     const actRow = C.el(`<div class="seq-btn-row"></div>`);
     actRow.appendChild(C.button("↺ Try again", function () {
-      resultEl.hidden = true; actRow.remove();
+      clearResult(panel, resultEl);
       if (startBtn) startBtn.textContent = "▶ Hear & clap back";
       statusEl.textContent = "";
     }));

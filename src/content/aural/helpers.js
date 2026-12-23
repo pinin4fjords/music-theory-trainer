@@ -224,12 +224,15 @@ function echoRespondMs(durations, beatSec) {
 // fallback still hears it when no mic is available); ui/quiz/clap.js detects the clapped
 // onsets and grades the inter-onset intervals against `targetIOIs` (in ms). The
 // final note carries no following onset, so only the gaps between notes count.
-function buildClapMicTask(durations, beatSec, beatsPerBar) {
+// `others` are the note lengths of rhythms this one could be taken for.
+function buildClapMicTask(durations, beatSec, beatsPerBar, others) {
+  const gaps = function (lengths) { return lengths.slice(0, -1).map(function (d) { return d * beatSec * 1000; }); };
   return {
     type: "clap",
     beatsPerBar: beatsPerBar,
     bars: durations.reduce(function (sum, duration) { return sum + duration; }, 0) / beatsPerBar,
-    targetIOIs: durations.slice(0, -1).map(function (d) { return d * beatSec * 1000; }),
+    targetIOIs: gaps(durations),
+    others: others.map(gaps),
     autoPlayAndRespondMs: echoRespondMs(durations, beatSec),
   };
 }

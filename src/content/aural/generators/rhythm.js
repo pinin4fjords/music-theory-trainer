@@ -149,6 +149,15 @@ function rhythmVariants(bar) {
 
 const patternsFor = (signature) => (signature === "6/8" ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[signature[0]]);
 
+// The two-bar rhythms with as many notes as `bars` that a clapped take of it could be
+// instead: any two of the patterns in its metre or the near variants of its own bars.
+function rhythmsWithAsMany(signature, bars) {
+  const [firsts, seconds] = bars.map((bar) => [bar, ...rhythmVariants(bar), ...patternsFor(signature)]);
+  const own = String(bars.flat());
+  const found = new Map(firsts.flatMap((a) => seconds.map((b) => [String([...a, ...b]), [...a, ...b]])));
+  return [...found.values()].filter((r) => r.length === bars.flat().length && String(r) !== own);
+}
+
 // `bars`, then two of the other ways to put two one-bar rhythms together: its
 // own two, or its one and another. Repeating a bar is then no sign of the
 // right answer.
@@ -201,7 +210,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim })
   return {
     prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back. No mic? Pick the notation you heard instead.`,
     audio: function () { audio().sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
-    micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar), { metre: signature }),
+    micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
     answer: barsLabel(signature, bars),
     explanation: `That was in <b>${signature}</b>. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
@@ -274,7 +283,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
   return {
     prompt: `Listen to this two-bar tune in ${beatsPerBar} time, then <strong>clap its rhythm back</strong>. No mic? Pick the pattern you heard instead.`,
     audio: function () { audio().sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar)); },
-    micTask: buildClapMicTask(durations, beatSec, beatsPerBar),
+    micTask: buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(`${beatsPerBar}/4`, [firstBar, secondBar])),
     choices: choices(rng, ans, distractors, 3),
     answer: ans,
     explanation: `That rhythm was ${patternGlyphs(firstBar)} | ${patternGlyphs(secondBar)} in ${beatsPerBar}/4. Clap the long and short notes exactly as you heard them, feeling the start of each bar.`,

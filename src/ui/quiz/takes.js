@@ -171,6 +171,13 @@ function finishButton(C, finish, resultOf) {
   return btn;
 }
 
+// A take not yet scored leaves its result and buttons behind. A new take clears
+// them, so that they cannot score the old one.
+function clearResult(panel, resultEl) {
+  resultEl.hidden = true;
+  panel.querySelectorAll(".seq-btn-row").forEach(function (row) { row.remove(); });
+}
+
 // Ends what an answered question's take panel offers: its music, its buttons
 // and any message about a take under way. Results stay.
 function closePanel(ctx, panel) {
@@ -220,6 +227,6 @@ function recordQuietly(resultEl, startBtn, report) {
   report();
 }
 
-const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, closePanel, micOff, reportMicError, playMusic, verdict, recordQuietly };
+const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, clearResult, closePanel, micOff, reportMicError, playMusic, verdict, recordQuietly };
 
 export default api;
