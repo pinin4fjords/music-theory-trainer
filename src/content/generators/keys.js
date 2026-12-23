@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, taggedChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
+const { pick, choices, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign } = helpers;
 const { keyLabel, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
