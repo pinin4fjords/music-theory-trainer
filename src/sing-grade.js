@@ -442,13 +442,15 @@ function notesWere(idxs, phrase) {
   return `${listNotes(idxs)} ${idxs.length === 1 ? "was" : "were"} ${phrase}`;
 }
 
-function extrasFeedback(extras) {
+// `extras` are `{ after }`, the index of the target note each follows (-1 before the
+// first), and `kind` what is extra: a note, or a clap.
+function extrasFeedback(extras, kind) {
   if (!extras.length) return "";
   const after = [...new Set(extras.map(function (e) { return e.after; }))].filter(function (i) { return i >= 0; });
   const places = [];
   if (extras[0].after < 0) places.push("before note 1");
   if (after.length) places.push("after " + listNotes(after));
-  return `${extras.length === 1 ? "an extra note" : `${extras.length} extra notes`} ${music.andList(places)}`;
+  return `${extras.length === 1 ? `an extra ${kind}` : `${extras.length} extra ${kind}s`} ${music.andList(places)}`;
 }
 
 function pitchFeedback(perNote) {
@@ -522,6 +524,19 @@ function classifyPitch(dist, tolerance) {
 
 function capitalise(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+// What to add about `count` noises left out of a take: the kind of `sound`, and the
+// `whole` they were apart from.
+function straysFeedback(count, sound, whole) {
+  if (!count) return "";
+  return count === 1 ? ` A ${sound} apart from the ${whole} was ignored.` : ` ${count} ${sound}s apart from the ${whole} were ignored.`;
+}
+
+// The scheduler promotes at quality >= DEFAULTS.passFraction, so the quality it is
+// given must sit on the same side of that line as the verdict shown.
+function qualityFor(pass, score) {
+  return pass ? Math.max(score, DEFAULTS.passFraction) : Math.min(score, DEFAULTS.passFraction - 0.01);
 }
 
 // Grade a take against a target phrase.
@@ -598,11 +613,9 @@ function grade(take, target, opts) {
   const pitchPass = sung.length > 0 && pitch.score >= passFraction && finalOk && !jumps.length;
   const rhythmOk = !rhythm || rhythm.score >= rhythmPass;
   const pass = pitchPass && rhythmOk;
-  // The scheduler promotes at quality >= passFraction, so the quality it is
-  // given must sit on the same side of that line as the verdict shown.
-  const quality = pass ? Math.max(combined, passFraction) : Math.min(combined, passFraction - 0.01);
+  const quality = qualityFor(pass, combined);
 
-  const pitchMsg = [pitchFeedback(perNote), extrasFeedback(extras), octaveFeedback(jumps)].filter(Boolean).join("; ");
+  const pitchMsg = [pitchFeedback(perNote), extrasFeedback(extras, "note"), octaveFeedback(jumps)].filter(Boolean).join("; ");
   const rhythmMsg = rhythm ? rhythmFeedback(rhythm.timing) : "";
   let feedback;
   if (!pitchMsg && !rhythmMsg) {
@@ -616,7 +629,7 @@ function grade(take, target, opts) {
   }
 
   const strays = (take && take.strays) || 0;
-  if (strays) feedback += strays === 1 ? " A short sound apart from the phrase was ignored." : ` ${strays} short sounds apart from the phrase were ignored.`;
+  feedback += straysFeedback(strays, "short sound", "phrase");
 
   return {
     pitch: pitch,
@@ -639,13 +652,14 @@ function gradePhrases(results, opts) {
   const n = results.length;
   if (!n) return { correct: 0, pass: false, quality: 0 };
   const correct = results.filter(function (r) { return r.correct; }).length;
+  const pass = correct / n >= opt(opts, "passFraction") && results[n - 1].correct;
   return {
     correct: correct,
-    pass: correct / n >= opt(opts, "passFraction") && results[n - 1].correct,
-    quality: results.reduce(function (s, r) { return s + r.quality; }, 0) / n,
+    pass: pass,
+    quality: qualityFor(pass, results.reduce(function (s, r) { return s + r.quality; }, 0) / n),
   };
 }
 
-const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
+const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, qualityFor: qualityFor, extrasFeedback: extrasFeedback, straysFeedback: straysFeedback, notesWere: notesWere, capitalise: capitalise, median: median, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
 
 export default api;

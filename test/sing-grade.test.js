@@ -478,6 +478,12 @@ describe("gradePhrases", () => {
     expect(SG.gradePhrases(phrases(true, true, true, true, false)).pass).toBe(false);
   });
 
+  it("keeps the credit for a failed set below a pass, and for a passed one at it", () => {
+    const set = (...quality) => SG.gradePhrases(quality.map((q) => ({ correct: q >= 0.8, quality: q })));
+    expect(set(1, 1, 1, 0.79)).toMatchObject({ pass: false, quality: 0.79 });
+    expect(set(0.8, 0, 0.8, 0.8, 0.8)).toMatchObject({ pass: true, quality: 0.8 });
+  });
+
   it("fails when too few phrases are correct", () => {
     expect(SG.gradePhrases(phrases(true, false, false, true, true)).pass).toBe(false);
   });
