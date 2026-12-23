@@ -188,7 +188,7 @@ describe("mock papers", () => {
     });
 
     it("asks for a tonic triad, an enharmonic or a silent bar's rest once", () => {
-      const once = [/tonic triad of ([A-G][♯♭]? \w+)(?: -|\?)/, /(?:^Rewrite|equivalent\) as) ([A-G][♯♭𝄪𝄫]*)(?=\d? as an enharmonic|\?)/, /\b(bar)\b.* (?:is silent|last\?)/i];
+      const once = [/tonic triad of ([A-G][♯♭]? \w+)(?: -|\?)/, /(?:^Rewrite|equivalent\) as) ([A-G][♯♭𝄪𝄫]*)(?=\d? as an enharmonic|\?)/u, /\b(bar)\b.* (?:is silent|last\?)/i];
       papers.forEach((p) => once.forEach((pattern) => {
         const found = p.items.map((i) => pattern.exec(notation.plainText(i.q.prompt, true))).filter(Boolean).map((m) => m[1].toLowerCase());
         expect(new Set(found).size, `seed ${p.seed}: ${found}`).toBe(found.length);

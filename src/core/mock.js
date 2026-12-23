@@ -157,7 +157,7 @@ const partTopic = (kind) => topicByPart.get(kind) || null;
 
 const ON_STAFF = "(written on the staff)";
 // Draws from one objective in search of a question that suits the paper.
-const QUESTION_DRAWS = 12;
+const QUESTION_DRAWS = 40;
 
 const isExtractUnit = (unit) => unit.scheduledObjectiveId.startsWith("analysis.extract.");
 const unitTopic = (unit) => topicOf(unit.scheduledObjectiveId);
