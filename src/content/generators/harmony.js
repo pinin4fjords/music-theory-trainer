@@ -42,22 +42,52 @@ function triadFunctionQuestion(rng) {
   }, (c) => `The <b>${c}</b> triad of ${k} is ${noteList(M.triad(key, mode, M.DEGREE_NAMES.indexOf(c) + 1, 0))}.`);
 }
 
-// Grades 1-2: the tonic triad - the chord built on the key note. Asked from
+// A major or minor triad in root position with its 3rd made minor or major.
+function withOtherThird([root, third, fifth]) {
+  const shift = M.interval(root, third).quality === "major" ? -1 : 1;
+  return [root, M.spelled(third.letter, third.accidental + shift, third.octave), fifth];
+}
+
+// Scale degrees a learner might stack on the key note in place of 1, 3 and 5.
+// Each has one gap of a 4th.
+const MISSTACKED = [[1, 4, 5], [1, 3, 6], [1, 4, 6]];
+
+// Grades 1-3: the tonic triad - the chord built on the key note. Asked from
 // the key name alone (no staff), so it tests construction, not note-reading.
+// Two wrong choices start on the key note, so its letter alone is not enough:
+// one has a note outside the key and one is stacked wrongly.
 function tonicTriadQuestion(rng, grade) {
-  const { key, mode } = pickGradeKey(rng, grade);
+  const { key, mode, label } = pickGradeKey(rng, grade);
   const t = M.triad(key, mode, 1, 0);
-  const correct = t.map((n) => M.spelledName(n)).join("-");
-  const degreeOf = Object.fromEntries([2, 4, 5].map((d) => [noteList(M.triad(key, mode, d, 0)), d]));
+  const correct = noteList(t);
+  const [root, third, fifth] = t;
+
+  const outside = [withOtherThird(t)];
+  if (fifth.accidental) outside.push([root, third, M.spelled(fifth.letter, 0, fifth.octave)]);
+  const altered = pick(rng, outside);
+  const stray = altered.find((n, i) => n.accidental !== t[i].accidental);
+
+  const scale = M.keyScale(key, mode, 4);
+  const stacked = pick(rng, MISSTACKED).map((d) => scale[d - 1]);
+  const top = stacked.findIndex((n, i) => i > 0 && M.interval(stacked[i - 1], n).number === 4);
+
+  const degree = pick(rng, [2, 4, 5]);
+  const elsewhere = M.triad(key, mode, degree, 0);
+
+  const notes = {
+    [noteList(altered)]: `<b>${M.spelledName(stray)}</b> is not in the scale of ${label}. Check each note against the key signature.`,
+    [noteList(stacked)]: `From ${M.spelledName(stacked[top - 1])} up to ${M.spelledName(stacked[top])} is a 4th. A triad is one 3rd stacked on another.`,
+    [noteList(elsewhere)]: `<b>${noteList(elsewhere)}</b> is built on ${M.spelledName(elsewhere[0])}, degree ${degree} of ${label}.`,
+  };
   const spec = { clef: "treble", notes: [t] };
   return withNotes({
-    prompt: `Which three notes form the <b>tonic triad</b> of <b>${key} ${mode}</b>?`,
-    choices: choices(rng, correct, Object.keys(degreeOf)),
+    prompt: `Which three notes form the <b>tonic triad</b> of <b>${label}</b>?`,
+    choices: choices(rng, correct, Object.keys(notes)),
     answer: correct,
-    explanation: `Build it on the key note: degree 1 (${M.spelledName(t[0])}), then a 3rd (${M.spelledName(t[1])}) and a 5th (${M.spelledName(t[2])}) stacked above - <b>${correct}</b>. 'Triad' is from Greek <i>trias</i>, a group of three. Stacked 3rds organise tonal triads and 7th chords, while other traditions and later styles also use suspended, quartal, added-note and cluster sonorities.` + staffBlock(spec),
+    explanation: `Build it on the key note: degree 1 (${M.spelledName(root)}), then a 3rd (${M.spelledName(third)}) and a 5th (${M.spelledName(fifth)}) stacked above - <b>${correct}</b>. 'Triad' is from Greek <i>trias</i>, a group of three. Stacked 3rds organise tonal triads and 7th chords, while other traditions and later styles also use suspended, quartal, added-note and cluster sonorities.` + staffBlock(spec),
     audio: () => audio.chord(t),
     meta: { type: "triad" },
-  }, (c) => `<b>${c}</b> is built on ${c.split("-")[0]}, degree ${degreeOf[c]} of ${key} ${mode}.`);
+  }, (c) => notes[c]);
 }
 
 const INV_SUFFIX = ["", ", first inversion", ", second inversion"];
@@ -698,7 +728,7 @@ function secondaryDominantQuestion(rng) {
   });
 }
 
-const api = { INV_SUFFIX, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
+const api = { INV_SUFFIX, withOtherThird, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
   beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, figuredBassQuestion,
   dominant7thQuestion, supertonic7thQuestion, dominant7thNotationQuestion,
   figuredBassInKeyQuestion, modulationQuestion, nonChordToneQuestion, suspensionQuestion,

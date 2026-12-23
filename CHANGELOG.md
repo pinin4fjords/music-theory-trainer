@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Tonic triad questions can no longer be answered from the first letter (#320).
+  At Grades 1 to 3, "Which three notes form the tonic triad?" now offers two
+  wrong answers that start on the key note: one with a note from outside the key,
+  such as D-F-A for D major, and one stacked wrongly, such as C-F-G for C major.
+  Each says what is wrong with it if you choose it. "Which key is this the tonic
+  triad of?" now also offers the keys that share the answer's letter whenever
+  your grade has any, such as A minor beside A major.
+
 - Writing a triad "using the key signature" now follows it (#325). A note added
   with + or by tapping a line or space takes the key's sharp or flat, as it
   already did when moved with the arrows, so in B major the notes above B come
