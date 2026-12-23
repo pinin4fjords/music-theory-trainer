@@ -1725,7 +1725,7 @@ describe("DOM - drilling one skill", () => {
     const due = { box: 1, seen: 3, correct: 1, streak: 0, lapses: 2, avgMs: 1500, lastSeen: 0, dueAt: 0 };
     app.boot({ document, storage: fakeStore(Object.assign({}, RETURNING, { stateVersion: 3, srs: { "rhythm.barlines.g3": due } })), now: () => NOW, seed: "s" })
       .router.navigate("learn", "g3-compound");
-    expect(skillRow(/Add bar lines in compound time/).querySelector(".pill").textContent).toBe("Due");
+    expect(skillRow(/Add bar lines in compound time/).querySelector(".pill").textContent).toBe("Due, needs work");
     expect(skillRow(/Beam/).querySelector(".pill").textContent).toBe("New");
   });
 

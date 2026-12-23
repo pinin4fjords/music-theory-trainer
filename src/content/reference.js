@@ -1,4 +1,4 @@
-/* content/reference.js - the Reference tab's look-up tables.
+/* content/reference.js - the look-up tables on the Library's Reference page.
  *
  * A static, searchable reference built from the same data the drills use, so
  * learners can find a fact directly instead of only meeting it in practice.

@@ -30,7 +30,6 @@ function uniqueObjectives(topics) {
       seen.add(objective.id);
       out.push(Object.assign({}, objective, {
         topicId: topic.id,
-        topicTitle: topic.title,
         grade: topic.grade,
       }));
     });
@@ -41,6 +40,11 @@ function uniqueObjectives(topics) {
 function objectiveCard(srsMap, objective) {
   const map = srsMap || {};
   return map[objective.id] || map[objective.topicId];
+}
+
+// A new skill starts in the lowest box, which is no weakness until it is missed.
+function isWeak(card) {
+  return srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
 }
 
 function objectiveProgress(srsMap, objective, topicId, now) {
@@ -55,7 +59,7 @@ function objectiveProgress(srsMap, objective, topicId, now) {
     attempted: true,
     secure: srs.isConfirmed(card),
     due: card.dueAt != null && card.dueAt <= now,
-    weak: weakness >= WEAKNESS_THRESHOLD,
+    weak: isWeak(card),
     weakness,
     topicId,
   };
@@ -73,8 +77,9 @@ const OBJECTIVE_LABELS = { due: "Due", "needs-work": "Needs work", secure: "Secu
 
 /** One objective's review status, on the same scale as topicProgress. */
 function objectiveStatus(srsMap, objective, now = Date.now()) {
-  const status = statusOf(objectiveProgress(srsMap, objective, null, now));
-  return { status, label: OBJECTIVE_LABELS[status] };
+  const progress = objectiveProgress(srsMap, objective, null, now);
+  const status = statusOf(progress);
+  return { status, label: progress.due && progress.weak ? "Due, needs work" : OBJECTIVE_LABELS[status] };
 }
 
 /**
@@ -106,11 +111,10 @@ function topicProgress(srsMap, topic, now = Date.now()) {
   const exactAttempted = states.filter((state) => state.attempted);
   const legacy = exactAttempted.length ? null : map[topic.id];
   const legacyAttempted = !!(legacy && srs.evidence(legacy) > 0);
-  const legacyWeakness = legacyAttempted ? srs.weakness(legacy) : 0;
   const dueStates = states.filter((state) => state.due);
   const weakStates = states.filter((state) => state.weak).sort((a, b) => b.weakness - a.weakness);
   const legacyDue = legacyAttempted && legacy.dueAt != null && legacy.dueAt <= now;
-  const legacyWeak = legacyAttempted && legacyWeakness >= WEAKNESS_THRESHOLD;
+  const legacyWeak = legacyAttempted && isWeak(legacy);
   const secure = states.filter((state) => state.secure).length
     + (objectives.length === 1 && legacyAttempted && srs.isConfirmed(legacy) ? 1 : 0);
   const attempted = exactAttempted.length + (legacyAttempted ? 1 : 0);

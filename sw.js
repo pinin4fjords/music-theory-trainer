@@ -112,6 +112,7 @@ const SHELL = [
   "src/ui/progress-visuals.js",
   "src/ui/keyboard.js",
   "src/ui/curriculum-dashboard.js",
+  "src/ui/study-links.js",
   "src/ui/auto-grade.js",
   "src/ui/grade-suggestion.js",
   "src/ui/lab-visuals.js",

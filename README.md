@@ -134,6 +134,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/components.js              reusable, accessible DOM primitives
 ├── src/ui/keyboard.js                on-screen piano keyboard
 ├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn
+├── src/ui/study-links.js             from something missed to its lesson or a drill
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results

@@ -12,11 +12,16 @@
  * announces the change, and moves focus to the new heading. A nav control is marked
  * current on its `data-tab` view and on any views listed in its `data-routes`.
  *
- * Default export: a factory, `{ create(opts) }`.
+ * Default export: a factory, `{ create(opts) }`, with `leadsTo(button, name)`.
  */
 import audio from "../audio.js";
 import audioInput from "../audio-input.js";
 import C from "./components.js";
+
+// Whether nav control `b` stands for the view `name`.
+function leadsTo(b, name) {
+  return b.dataset.tab === name || (b.dataset.routes || "").split(" ").includes(name);
+}
 
 function create(opts) {
   const main = opts.mainEl;
@@ -73,7 +78,7 @@ function create(opts) {
     currentParam = typeof arg === "string" ? arg : null;
     currentArg = arg === undefined ? null : arg;
     navButtons.forEach((b) => {
-      const on = b.dataset.tab === name || (b.dataset.routes || "").split(" ").includes(name);
+      const on = leadsTo(b, name);
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
@@ -120,6 +125,6 @@ function create(opts) {
   return { register, setContext, navigate, refresh, getCurrent, getParam, getArg, fromHash };
 }
 
-const api = { create };
+const api = { create, leadsTo };
 
 export default api;

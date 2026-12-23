@@ -22,6 +22,7 @@
  *
  * Default export: the module's API object.
  */
+import studyLinks from "../study-links.js";
 import mock from "../../core/mock.js";
 import fingerprint from "../../core/fingerprint.js";
 import modes from "../quiz/answer-modes.js";
@@ -513,22 +514,8 @@ function render(main, ctx, arg) {
     });
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
     if (q) extractView.addCredit(C, box, q);
-    if (stored.earned < stored.marks && found) box.appendChild(studyLinks(found, objective));
+    if (stored.earned < stored.marks && found) box.appendChild(studyLinks.row(ctx, found, objective && ctx.session.objectiveUnit(found.topic, objective.id)));
     return box;
-  }
-
-  function studyLinks(found, objective) {
-    const { topic } = found;
-    const row = C.el(`<div class="mock-study"></div>`);
-    if (found.curriculum === "written") {
-      row.appendChild(C.button(`Lesson: ${topic.title}`, () => ctx.router.navigate("learn", topic.id), { className: "ghost" }));
-    }
-    if (objective) {
-      row.appendChild(C.button(`Practise: ${objective.title}`, () => ctx.router.navigate("quiz", {
-        single: ctx.session.objectiveUnit(topic, objective.id),
-      }), { className: "ghost" }));
-    }
-    return row;
   }
 }
 

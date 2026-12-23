@@ -1,8 +1,9 @@
 import { test, expect, open, learner, practisedLearner, ROUTES } from "./fixtures.js";
 
 const TABS = ["home", "learn", "aural", "exams", "progress", "reference", "explore", "play"];
+const VIEWPORTS = [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]];
 
-for (const [name, width, height] of [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]]) {
+for (const [name, width, height] of VIEWPORTS) {
   test(`every destination fits the ${name} header without scrolling sideways`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page);
@@ -14,7 +15,7 @@ for (const [name, width, height] of [["laptop", 1280, 800], ["iPad portrait", 82
   });
 }
 
-for (const [name, width, height] of [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]]) {
+for (const [name, width, height] of VIEWPORTS) {
   test(`section tabs stay under the ${name} header as the page scrolls`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const hash of ["learn", "aural", "reference", "explore"]) {
@@ -45,6 +46,19 @@ test("section tabs work from the keyboard, and the browser's Back returns to the
   await expect(page.locator('[data-tab="aural"]')).toHaveAttribute("aria-current", "page");
 });
 
+test("a control reached with Tab is never under the bottom bar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "learn");
+  await page.locator("#main button").first().focus();
+  for (let i = 0; i < 45; i++) {
+    await page.keyboard.press("Tab");
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.activeElement;
+      return !el.closest("#main") || el.getBoundingClientRect().bottom <= document.querySelector("nav.tabs").getBoundingClientRect().top;
+    })).toBe(true);
+  }
+});
+
 test.describe("a long streak", () => {
   test.use({ savedState: learner({ streak: 365 }) });
 
@@ -65,13 +79,15 @@ test.describe("a long streak", () => {
 test.describe("a learner with weak and due skills everywhere", () => {
   test.use({ savedState: practisedLearner() });
 
-  test("no tab scrolls sideways on a phone", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 });
-    for (const tab of TABS) {
-      await open(page, tab);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(360);
-    }
-  });
+  for (const width of [320, 360]) {
+    test(`no tab scrolls sideways on a ${width}px phone`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 780 });
+      for (const tab of TABS) {
+        await open(page, tab);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(width);
+      }
+    });
+  }
 });
 
 test("every page leaves space below its heading", async ({ page }) => {

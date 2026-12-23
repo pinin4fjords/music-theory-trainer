@@ -16,11 +16,6 @@ import examsView from "./exams.js";
 import excerpts from "../../content/aural/excerpts.js";
 import practiseNext from "../../core/practise-next.js";
 
-function reason({ due, weak }) {
-  if (weak) return due ? "Due, needs work" : "Needs work";
-  return due ? "Due for review" : "New";
-}
-
 function musicSources() {
   return excerpts.SOURCES.map((s) => `${excerpts.link(s.url, s.name)}${s.by ? ` (${s.by})` : ""}, ${s.what}, ${s.licence}`)
     .join("; ");
@@ -128,7 +123,7 @@ function render(main, ctx) {
         ${statsHtml}
         <section class="home-section" aria-labelledby="home-next-heading">
           <div class="section-heading">
-            <div><p class="eyebrow">What next</p><h2 id="home-next-heading">Test yourself</h2></div>
+            <h2 id="home-next-heading">Test yourself</h2>
             <p>A whole grade under exam conditions, marked at the end.</p>
           </div>
           <div id="home-cards" class="home-links"></div>
@@ -193,10 +188,11 @@ function render(main, ctx) {
     }
     const list = area.appendChild(C.el(`<ul class="next-list"></ul>`));
     next.forEach((skill) => {
+      const { status, label } = ctx.analytics.objectiveStatus(store.srsMap(), skill, ctx.now());
       const item = C.el(`<li><button type="button" class="next-item">
           <span class="next-title">${skill.title}</span>
           <span class="next-meta"><span class="pill outline">${skill.subject}</span> ${C.gradeLabel(skill.grade)}</span>
-          <span class="pill curriculum-progress status-${skill.weak ? "needs-work" : skill.due ? "due" : "new"}">${reason(skill)}</span>
+          <span class="pill curriculum-progress status-${status}">${label}</span>
         </button></li>`);
       item.firstChild.addEventListener("click", () => ctx.router.navigate("quiz", { single: skill.unit }));
       list.appendChild(item);

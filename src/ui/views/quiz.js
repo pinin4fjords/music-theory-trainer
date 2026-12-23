@@ -19,6 +19,7 @@
  *
  * Default export: the module's API object.
  */
+import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
 import srs from "../../core/srs.js";
 import fingerprint from "../../core/fingerprint.js";
@@ -48,7 +49,6 @@ function isValidSnapshot(s) {
     && (Array.isArray(s.drill) && s.drill.every((ref) => ref && typeof ref === "object") || PRACTICE_LABEL[s.curriculum]));
 }
 
-const LESSON_VIEW = { written: "learn", aural: "aural" };
 const PRACTICE_LABEL = { written: "theory", aural: "aural" };
 
 // --- Main render ----------------------------------------------------------
@@ -113,7 +113,7 @@ function render(main, ctx, arg) {
 
   function findLesson(topicId) {
     const found = ctx.topics.locate(ctx.content, topicId);
-    return found ? { view: LESSON_VIEW[found.curriculum], lesson: found.topic } : null;
+    return found ? { view: studyLinks.LESSON_VIEW[found.curriculum], lesson: found.topic } : null;
   }
 
   // A button that opens the topic's "Why" explainer in a modal, falling back
@@ -167,7 +167,7 @@ function render(main, ctx, arg) {
           <h1>No drills for Grade ${settings.grade} yet</h1>
           <p class="muted">Practice questions for this grade are still being authored. Try a lower grade, or explore the lessons.</p>
         </div>`));
-    const back = C.button("Browse lessons", () => ctx.router.navigate(LESSON_VIEW[curriculum]), { className: "" });
+    const back = C.button("Browse lessons", () => ctx.router.navigate(studyLinks.LESSON_VIEW[curriculum]), { className: "" });
     main.querySelector(".view").appendChild(back);
     return;
   }

@@ -14,10 +14,16 @@
     longer repeats them.
 - Home has one "Practise next" list, in place of four that could disagree (#328).
   - It shows up to five skills, each marked Theory or Aural, and says whether each is
-    due or needs work. Skills at your grade come before those from grades further away.
-    Home used to ignore your grade, so at Grade 4 it could suggest only Grade 1 skills.
-  - If little needs doing, or you are just starting, it suggests new skills at your grade.
+    due or needs work. Home used to ignore your grade, so at Grade 4 it could suggest
+    only Grade 1 skills.
+  - Your own grade always has a place in it, with new skills if you are just starting or
+    have just changed grade.
   - "Focus areas" on Progress is now a button to this list.
+- A skill only counts as needing work once you have missed a question on it. One right
+  answer to a new skill used to be enough, as was a perfect record from an old save.
+- After an aural test, each missed task links to its lesson as well as to practice.
+- On a small phone, Playground no longer scrolls sideways, and moving through a page with
+  the Tab key no longer leaves a button hidden behind the bottom bar.
 
 - Clapped rhythms and tapped pulses are now marked more fairly. One slip costs about
   one mistake, and the app says what it was.

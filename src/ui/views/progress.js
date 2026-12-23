@@ -42,6 +42,10 @@ function render(main, ctx) {
 
   const view = C.el(`<div class="view"><h1 tabindex="-1">Your progress</h1></div>`);
   const dataButton = () => C.button("Your data", () => ctx.router.navigate("data"), { className: "ghost" });
+  const nextButton = () => C.button("See what to practise next", () => {
+    ctx.router.navigate("home");
+    C.focus(document.getElementById("practise-next-heading"));
+  });
   main.appendChild(view);
 
   const levelArea = view.appendChild(C.el(`<div></div>`));
@@ -59,7 +63,7 @@ function render(main, ctx) {
   if (!overall.evidence) {
     view.appendChild(C.el(`<div class="card"><p class="muted" style="margin:0">No data yet. Once you've answered a few questions, this shows your accuracy, the skills you're secure in, and the topics worth more practice.</p></div>`));
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(C.button("Start practising", () => ctx.router.navigate("quiz")));
+    row.appendChild(nextButton());
     row.appendChild(dataButton());
     view.appendChild(row);
     return unsubscribe;
@@ -96,12 +100,7 @@ function render(main, ctx) {
     if (suggestion) levelArea.appendChild(suggestion);
   }
 
-  const next = C.el(`<div class="button-row"></div>`);
-  next.appendChild(C.button("See what to practise next", () => {
-    ctx.router.navigate("home");
-    C.focus(document.getElementById("practise-next-heading"));
-  }));
-  view.appendChild(next);
+  view.appendChild(C.el(`<div class="button-row"></div>`)).appendChild(nextButton());
 
   view.appendChild(skillsCard("Theory skills", strands.THEORY, "written", topics));
   // Aural is a distinct exam component with its own pace, so its card waits

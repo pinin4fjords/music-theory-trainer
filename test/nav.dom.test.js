@@ -40,7 +40,7 @@ describe("nav - top-level destinations", () => {
       ["play", ["library", "play"]],
       ["learn", ["learn", "learn"]],
       ["aural", ["learn", "aural"]],
-      ["teach", ["learn"]],
+      ["teach", ["learn", "learn"]],
       ["data", []],
     ];
     cases.forEach(([view, want]) => {
@@ -119,7 +119,7 @@ describe("nav - the pages of a section", () => {
 
   it("shows no strip on other pages", () => {
     top("learn").click();
-    ["home", "exams", "progress", "data", "teach", "quiz"].forEach((view) => {
+    ["home", "exams", "progress", "data", "quiz"].forEach((view) => {
       inst.router.navigate(view);
       expect(strip(), view).toBeNull();
       expect(document.documentElement.hasAttribute("data-subtabs"), view).toBe(false);

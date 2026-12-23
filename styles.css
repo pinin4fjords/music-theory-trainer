@@ -76,7 +76,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 15px); }
+html { scroll-behavior: smooth; scroll-padding: calc(var(--header-h) + 15px) 0 calc(var(--tabbar-h) + 12px); }
 
 body {
   margin: 0;
@@ -288,7 +288,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* Start card + segmented control. */
 .start-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .seg {
-  display: inline-flex; gap: 2px; background: var(--bg-2); border: 1px solid var(--line);
+  display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; background: var(--bg-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 3px; margin-bottom: 8px;
 }
 .seg button {
@@ -1723,7 +1723,6 @@ nav.tabs > button {
 .grade-rail-button.on { background: var(--accent-soft); color: var(--accent); }
 .grade-rail-button.on::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 .learn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-/* The curriculum opens like a rehearsal plan: one clear cue, then the score. */
 .curriculum-dashboard { display: grid; gap: 42px; }
 .grade-intro + .curriculum-dashboard { margin-top: 34px; }
 .curriculum-browser { display: grid; gap: 18px; }
@@ -1806,9 +1805,8 @@ nav.tabs > button {
   .streak-chip { margin-left: 0; }
 
   nav.tabs { align-items: stretch; }
-  nav.tabs > button { flex: 1; min-width: 0; }
   nav.tabs > button {
-    width: 100%; min-height: 56px; padding: 7px 2px 5px;
+    flex: 1; min-width: 0; min-height: 56px; padding: 7px 2px 5px;
     flex-direction: column; gap: 3px; border-radius: 0; font-size: .7rem;
   }
   nav.tabs > button span { display: block; font-size: .7rem; line-height: 1; }
