@@ -1,7 +1,6 @@
 ---
 name: fix-issue
-description: Take GitHub issues on this repo from report to a reviewed, CI-green pull request. Use whenever the user asks to fix, tackle, address, do or validate an issue, by number, URL or description ("tackle 319", "address the easiest issue", "do 326 and anything related"), and also when they name no issue at all ("what should we fix next?", "pick the most useful issue and do it"), in which case it chooses the most useful unclaimed issue or linked group. Runs the simplify skill on every PR. Leaves the PR open unless the user explicitly asks for a merge.
-argument-hint: "[issue number(s) or URL(s)] [merge]"
+description: Take GitHub issues on this repo from report to a reviewed, CI-green pull request. Use whenever the user asks to fix, tackle, address, do or validate an issue, by number, URL or description ("tackle 319", "address the easiest issue", "do 326 and anything related"), and also when they name no issue at all ("what should we fix next?", "pick the most useful issue and do it"), in which case it chooses the most useful unclaimed issue or linked group. Puts every PR through a simplify review. Leaves the PR open unless the user explicitly asks for a merge.
 ---
 
 # Fix an issue
@@ -27,7 +26,7 @@ Start with the claim check, even when the user named the issue. Several sessions
 and outside contributors work on this repo at once.
 
 ```bash
-python3 .claude/skills/fix-issue/scripts/open_issues.py
+python3 .agents/skills/fix-issue/scripts/open_issues.py
 ```
 
 It fetches, then lists each open issue with its labels, the open issues linked
@@ -126,8 +125,17 @@ Delete temporary specs and stop your servers afterwards.
 
 ## 5. Simplify, before the PR
 
-Commit locally, then invoke the built-in `simplify` skill (not a plugin's) with the
-target spelled out, because the session's directory is usually the main checkout:
+Commit locally, then review the branch. In Claude Code, invoke the built-in
+`simplify` skill (not a plugin's). In an agent without one, do the same review
+yourself, with parallel read-only reviewers if you have them, from four angles:
+
+- **Reuse:** new code that repeats something the repo already has
+- **Simplification:** redundant state, copy-paste, needless nesting, dead code
+- **Efficiency:** wasted or repeated work
+- **Altitude:** a symptom patched where the underlying mechanism should change
+
+Spell out the target either way, because the session's directory is usually the
+main checkout:
 
 > the branch diff origin/main...HEAD in the worktree <absolute path>. Reviewers
 > are read-only and must not run test suites.
@@ -165,7 +173,7 @@ Push once, when it is ready, without a skip-CI marker. In the PR body:
 Run this in the background and act on its verdict:
 
 ```bash
-python3 .claude/skills/fix-issue/scripts/watch_ci.py <PR>
+python3 .agents/skills/fix-issue/scripts/watch_ci.py <PR>
 ```
 
 A normal run takes two to four minutes. Only `GREEN <sha>` means green.

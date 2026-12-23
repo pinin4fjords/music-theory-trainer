@@ -247,6 +247,13 @@ microphone does, and `__e2e.midi.press(note)` plays the one MIDI input. GitHub
 calls are answered by `page.route`, never sent. No browser permission is
 granted; the only launch flag lets sound start before a click.
 
+## Agent skills
+
+Skills for coding agents live in `.agents/skills/`, in the open
+[Agent Skills](https://agentskills.io/specification) format. Claude Code reads
+`.claude/skills/`, so each skill has a symlink there; edit the real file. `fix-issue`
+takes an issue, or picks one, through to a pull request.
+
 ## Pull requests
 
 - `npm run check` and `npm run test:e2e` must pass (CI runs both).
