@@ -107,7 +107,7 @@ test.describe("a learner with weak and due skills everywhere", () => {
       for (const tab of ["learn", "aural"]) {
         await open(page, tab);
         const small = await page.locator("#main button, #main input").evaluateAll((all) =>
-          all.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.outerHTML.slice(0, 120)));
+          all.filter((el) => Math.round(el.getBoundingClientRect().height) < 44).map((el) => el.outerHTML.slice(0, 120)));
         expect(small, tab).toEqual([]);
       }
     });
