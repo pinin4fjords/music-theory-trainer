@@ -329,6 +329,7 @@ function ledgerBuildQuestion(rng, grade) {
     explanation: `${letter} ${side} the ${clef} staff is <b>${noteText(target[0])}</b>. ${ledgerExplanation(target[0], clef)}`
       + staffBlock({ clef, notes: target }),
     audio: () => audio.note(target[0]),
+    meta: { about: [N.placeName(target[0], clef)] },
   });
 }
 
@@ -358,6 +359,7 @@ function accidentalBuildQuestion(rng) {
       explanation: `A ${sign} goes just before the notehead, on the same line or space, and ${acc > 0 ? "raises" : "lowers"} the note by a semitone: <b>${M.spelledName(marked)}</b> is the black key just ${acc > 0 ? "above" : "below"} ${letter}.`
         + staffBlock({ clef, notes: [marked] }),
       audio: () => audio.note(marked),
+      meta: { about: [N.placeName(marked, clef)] },
     });
   }
   const others = pool.filter(([l]) => l !== letter).map(([l, o]) => M.spelled(l, 0, o));
@@ -436,6 +438,7 @@ function enharmonicBuildQuestion(rng) {
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
       + staffBlock({ clef: "treble", notes: [given].concat(others), accidentals: "all" }),
     audio: () => audio.note(given),
+    meta: { about: [`enharmonics of ${M.pitchClass(e.a)}`] },
   });
 }
 
