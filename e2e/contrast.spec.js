@@ -68,6 +68,8 @@ const THEMES = ["light", "dark"];
 async function expectReadableInBoth(page, where) {
   for (const theme of THEMES) {
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    // WebKit goes on reporting the old theme's text colours for a moment.
+    await page.waitForTimeout(250);
     await expectReadable(page, `${where}, ${theme}`);
   }
 }
