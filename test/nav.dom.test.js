@@ -70,10 +70,14 @@ describe("nav - top-level destinations", () => {
     });
   });
 
-  it("the settings menu holds settings, with Your data as its one link", () => {
+  it("the settings menu holds settings, with links to the level check and Your data", () => {
     const links = [...document.querySelectorAll("#settings-menu button.menu-link")];
-    expect(links.map((b) => b.textContent.trim())).toEqual(["Your data›"]);
-    expect(document.getElementById("level")).toBeNull();
+    expect(links.map((b) => b.textContent.trim())).toEqual(["Check my level›", "Your data›"]);
+    expect(links[0].previousElementSibling.querySelector("#auto-grade-toggle")).not.toBeNull();
+    document.getElementById("settings-toggle").click();
+    links[0].click();
+    expect(inst.router.getCurrent()).toBe("placement");
+    expect(document.getElementById("settings-menu").hidden).toBe(true);
   });
 });
 
@@ -136,7 +140,7 @@ describe("nav - home dashboard", () => {
     expect(homeCards()[0].textContent).toMatch(/Last result: Grade 4: 80%/);
   });
 
-  it("offers the placement check and Your data", () => {
+  it("offers the level check and Your data", () => {
     buttonByText(/^Not sure Grade 4 is right\? Check your level$/).click();
     expect(inst.router.getCurrent()).toBe("placement");
     inst.router.navigate("home");

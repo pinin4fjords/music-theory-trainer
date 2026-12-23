@@ -47,6 +47,16 @@ test.describe("a learner with weak and due skills everywhere", () => {
   });
 });
 
+test("every page leaves space below its heading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const hash of [...TABS, "explore", "explore/harmonic-series", "play", "data", "reference", "placement", "mock", "aural-test", "learn/g4-key-signatures", "teach/4"]) {
+    await open(page, hash);
+    const gap = await page.locator("#main h1").evaluate((h1) =>
+      h1.nextElementSibling.getBoundingClientRect().top - h1.getBoundingClientRect().bottom);
+    expect(gap, hash).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test("the Exams tab stays current through a mock paper's landing", async ({ page }) => {
   await open(page, "exams");
   await page.getByRole("button", { name: "Set up a paper" }).click();

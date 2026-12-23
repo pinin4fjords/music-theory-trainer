@@ -553,7 +553,7 @@ describe("DOM - first-run onboarding", () => {
     }
   }
 
-  it("takes the placement check, suggests a grade, and seeds the SRS map", () => {
+  it("takes the level check, suggests a grade, and seeds the SRS map", () => {
     scaffold();
     const inst = app.boot({ document, storage: fakeStore(), now: () => NOW, seed: "place-run" });
     runPlacement();
@@ -601,9 +601,9 @@ describe("DOM - adaptive placement", () => {
     const inst = startPlacement("place-beginner");
     expect(inst.router.getCurrent()).toBe("placement");
     expect(document.activeElement).toBe(document.querySelector(".placement-view h1"));
-    expect(document.querySelector(".placement-progress").textContent).toMatch(/question 1, about \d+ more to go/);
+    expect(document.querySelector(".placement-progress").textContent).toMatch(/^Question 1, about \d+ more to go/);
     for (let i = 0; i < 2; i++) {
-      if (i === 1) expect(document.querySelector(".placement-progress").textContent).toMatch(/question 2, may be the last/);
+      if (i === 1) expect(document.querySelector(".placement-progress").textContent).toBe("Question 2, may be the last");
       document.querySelector(".placement-skip").click();
       expect(document.querySelector(".reveal").textContent).toMatch(/Not learnt yet/);
       [...document.querySelectorAll("#main .btn")].pop().click();
@@ -697,7 +697,7 @@ describe("DOM - progress view", () => {
     },
   };
 
-  it("renders a skill bar per grade and strand, an estimated level, and weak areas", () => {
+  it("renders a skill bar per grade and strand, and weak areas", () => {
     scaffold();
     const inst = app.boot({ document, storage: fakeStore(SEEDED), now: () => NOW, seed: "p" });
     inst.router.navigate("progress");

@@ -276,7 +276,7 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   const beyond = grades.filter((g) => g.grade > cap && g.attempted > 0)
     .map((g) => ({ grade: g.grade, secure: g.secure, assessable: g.assessable }));
   if (!grades.some((g) => g.attempted > 0)) {
-    return { level: null, cap, label: "New", detail: "Answer a few questions and your estimated level appears here.", grades: gm, beyond };
+    return { level: null, cap, label: "No theory answers yet", detail: "Answer a few theory questions to see this.", grades: gm, beyond };
   }
   let level = 0;
   for (const g of grades) {
@@ -284,16 +284,15 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
     else break;
   }
   const working = grades.find((g) => g.grade > level && g.grade <= cap && g.attempted > 0);
-  const label = level ? "Grade " + level : "Starting out";
+  const label = level ? `Solid through Grade ${level}` : "No grade solid yet";
   const parts = [];
-  if (!level) parts.push("Building the Grade 1 foundations.");
-  else if (level === cap) parts.push(`Solid through Grade ${level}, the highest level this app can currently assess.`);
-  else parts.push(`Solid through Grade ${level}.`);
+  if (level && level === cap) parts.push("That is the highest level this app can currently assess.");
+  else parts.push("A grade is solid once you're secure in most of its skills and those of every grade below.");
   const partial = grades.filter((g) => g.grade <= level).reduce((sum, g) => sum + g.partialSecure, 0);
   if (partial) {
     parts.push(`${partial} of the objectives counted have no writing drill yet.`);
   }
-  if (working) parts.push(`Working on Grade ${working.grade}.`);
+  if (working) parts.push(`You've started Grade ${working.grade}.`);
   beyond.forEach((g) => parts.push(`Grade ${g.grade} building blocks: ${g.secure} of ${g.assessable}.`));
   return { level, cap, label, detail: parts.join(" "), grades: gm, beyond };
 }

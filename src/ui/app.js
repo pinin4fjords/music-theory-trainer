@@ -123,7 +123,7 @@ function boot(opts) {
   midiController.create({ doc, store, midi });
   const theme = themeController.create({ doc, store });
 
-  // Keep the streak + estimated-level chips current whenever state changes.
+  // Keep the header's grade and streak current whenever state changes.
   store.subscribe(header.syncHeader);
   store.subscribe(() => {
     audio.setEnabled(store.settings().sound);

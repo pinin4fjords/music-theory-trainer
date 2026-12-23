@@ -1,7 +1,7 @@
 /* ui/views/progress.js - the progress / analytics view.
  *
- * A local-only read of how the learner is doing: estimated level (with any
- * suggested change of working grade and a link to re-run placement), overall
+ * A local-only read of how the learner is doing: the grade they practise at
+ * beside the level their results suggest (with the level check), overall
  * accuracy, the weakest learning objectives with one-tap practice, how many
  * skills are secure in each grade and strand (theory and aural apart), repeated
  * misconceptions, and a recent-misses list for deliberate review. Derived from
@@ -41,40 +41,57 @@ function render(main, ctx) {
   const now = ctx.now();
 
   const view = C.el(`<div class="view"><h1 tabindex="-1">Your progress</h1></div>`);
-  const recheckButton = () => C.button("Re-check my level", () => ctx.router.navigate("placement"), { className: "ghost" });
   const dataButton = () => C.button("Your data", () => ctx.router.navigate("data"), { className: "ghost" });
   main.appendChild(view);
 
+  const levelArea = view.appendChild(C.el(`<div></div>`));
+  renderLevel();
+  // Settings opens over this page, so its automatic grading switch can change
+  // what the card says.
+  let auto = autoGrade.on(ctx);
+  const unsubscribe = store.subscribe(() => {
+    if (autoGrade.on(ctx) === auto) return;
+    auto = !auto;
+    renderLevel();
+  });
+
   const overall = A.overall(srsMap);
   if (!overall.evidence) {
-    view.appendChild(C.el(`<div class="card"><p class="muted" style="margin:0">No data yet. Once you've answered a few questions, this shows your estimated level, accuracy by grade, and the topics worth more practice.</p></div>`));
+    view.appendChild(C.el(`<div class="card"><p class="muted" style="margin:0">No data yet. Once you've answered a few questions, this shows your accuracy, the skills you're secure in, and the topics worth more practice.</p></div>`));
     const row = C.el(`<div class="button-row"></div>`);
     row.appendChild(C.button("Start practising", () => ctx.router.navigate("quiz")));
-    row.appendChild(recheckButton());
     row.appendChild(dataButton());
     view.appendChild(row);
-    return;
+    return unsubscribe;
   }
 
-  const est = A.estimatedLevel(srsMap, topics);
   const acc = overall.accuracy == null ? "—" : pct(overall.accuracy) + "%";
 
   view.appendChild(C.el(`
       <div class="stats-row">
-        <div class="stat"><div class="stat-num">${est.label}</div><div class="stat-lbl">estimated level</div></div>
         <div class="stat"><div class="stat-num">${acc}</div><div class="stat-lbl">overall accuracy</div></div>
-        <div class="stat"><div class="stat-num">🔥 ${C.escapeHtml(st.streak)}</div><div class="stat-lbl">day streak</div></div>
         <div class="stat"><div class="stat-num">${C.escapeHtml(st.totalAnswered || 0)}</div><div class="stat-lbl">answered</div></div>
+        <div class="stat"><div class="stat-num">🔥 ${C.escapeHtml(st.streak)}</div><div class="stat-lbl">day streak</div></div>
+        <div class="stat"><div class="stat-num">${C.escapeHtml(st.daysPracticed || 0)}</div><div class="stat-lbl">days practised</div></div>
       </div>`));
-  view.appendChild(C.el(`<p class="muted" style="margin:-8px 0 18px">${est.detail}</p>`));
 
-  const suggestion = !autoGrade.on(ctx) && gradeSuggestion.card(ctx, { onAccept: () => ctx.router.refresh() });
-  if (suggestion) view.appendChild(suggestion);
-  const autoStatus = autoGrade.status(ctx);
-  const recheck = C.el(`<p class="muted" style="margin:0 0 18px"></p>`);
-  recheck.textContent = `Working at Grade ${st.settings.grade}. ${autoStatus ? autoStatus + " " : ""}`;
-  recheck.appendChild(recheckButton());
-  view.appendChild(recheck);
+  function renderLevel() {
+    const est = A.estimatedLevel(srsMap, topics);
+    const automatic = autoGrade.on(ctx);
+    const card = C.el(`
+        <div class="card level-card">
+          <h2 class="card-title">Your level</h2>
+          <dl>
+            <div><dt>Practising at</dt><dd><b>Grade ${store.settings().grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="muted">${autoGrade.rule(ctx)}</dd></div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}</dd></div>
+          </dl>
+        </div>`);
+    card.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
+    C.clear(levelArea);
+    levelArea.appendChild(card);
+    const suggestion = !automatic && gradeSuggestion.card(ctx, { onAccept: () => ctx.router.refresh() });
+    if (suggestion) levelArea.appendChild(suggestion);
+  }
 
   // Weakest objectives, with one-tap practice of their parent topic.
   const allTopics = ctx.topics.list(ctx.content, { quizable: true });
@@ -185,6 +202,7 @@ function render(main, ctx) {
   const footer = view.appendChild(C.el(`<div class="button-row"></div>`));
   footer.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
   footer.appendChild(dataButton());
+  return unsubscribe;
 }
 
 const api = { render };

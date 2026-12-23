@@ -167,6 +167,7 @@ nav.tabs button.active { color: var(--ink); font-weight: 600; box-shadow: inset 
 /* --- Layout ------------------------------------------------------------- */
 main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px) clamp(16px, 5vw, 40px) 96px; }
 .view { animation: fade .22s ease; }
+.view > h1 { margin-bottom: 16px; }
 @keyframes fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 /* index.html's message for a page whose modules never load (e.g. opened from
    file://). Boot replaces it; the delay keeps it unseen while a normal load is
@@ -867,8 +868,10 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .settings-menu .menu-note { margin: 0; font-size: .8rem; color: var(--ink-soft); max-width: 15rem; }
 @media (hover: hover) { .settings-menu .menu-note:hover { background: transparent; } }
 .settings-menu .menu-link {
-  width: 100%; border: 0; border-top: 1px solid var(--line); margin-top: 4px; background: transparent;
-  font: inherit; text-align: left; cursor: pointer; border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  width: 100%; border: 0; background: transparent; font: inherit; font-size: .9rem; text-align: left; cursor: pointer;
+}
+.settings-menu .menu-link:last-child {
+  border-top: 1px solid var(--line); margin-top: 4px; border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 .menu-chevron { color: var(--ink-faint); font-size: 1.1rem; line-height: 1; }
 
@@ -993,6 +996,13 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .mock-part.bad .mock-part-answer > span:first-child { color: var(--bad); font-weight: 700; }
 .mock-study { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .placement-skip { margin-top: 12px; }
+.placement-progress { margin: 0 0 8px; font-size: .9rem; }
+.level-card .card-title { margin-bottom: 12px; }
+.level-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 28px; margin: 0 0 18px; }
+.level-card dt { font-size: .82rem; color: var(--ink-soft); }
+.level-card dd { margin: 0; }
+.level-card dd b { font-size: 1.17em; }
+.level-card dd.muted { margin-top: 4px; font-size: .9rem; }
 
 /* --- Quiz: dominant prompt, counter, confident I-don't-know ------------- */
 .quiz-prompt { font-size: clamp(1.4rem, 3.2vw, 1.65rem); font-weight: 650; line-height: 1.3; margin: 6px 0 14px; }

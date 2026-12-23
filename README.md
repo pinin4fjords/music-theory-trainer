@@ -122,7 +122,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   │   └── curriculum.js  the aural topic tree
 │   └── index.js           assembles the content tree the rest of the app reads
 ├── src/core/session.js               session assembly (filter, order, validate)
-├── src/core/placement.js             adaptive onboarding placement diagnostic
+├── src/core/placement.js             the adaptive level check
 ├── src/core/teach.js                 grade intros: chapters, steps and progress
 ├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
 ├── src/core/practice-days.js         the last fortnight of credited practice days
@@ -274,13 +274,14 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   counts more than self-report. Weak and overdue objectives come first in review, and a
   missed one alternates with new material, so it comes back within days even while a
   grade still has plenty you haven't met.
-- **Estimated level** - a constant header badge estimates the highest grade you've
-  *demonstrated* (enough of the grade's curriculum objectives confirmed by repeated
-  evidence, high enough mastery, all lower grades solid too), computed locally from your
-  practice (`analytics.estimatedLevel`). Objectives the app has no questions for count
-  as not yet demonstrated, so the badge stops at the highest grade the app can assess
-  and shows higher grades as building blocks ("Grade 6 building
-  blocks: 3 of 4"). It's an estimate, not an assessment.
+- **Your level** - a card on Progress shows the grade you practise at beside the level
+  your results suggest: the highest grade you've *demonstrated* (enough of the grade's
+  curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
+  grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
+  Objectives the app has no questions for count as not yet demonstrated, so the level
+  stops at the highest grade the app can assess and shows higher grades as building
+  blocks ("Grade 6 building blocks: 3 of 4"). It's an estimate, not an assessment. A
+  short level check, there and in Settings, suggests a grade to practise at.
 - **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.
@@ -336,7 +337,7 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
-- **Progress tab**: estimated level, overall accuracy, tappable weak-area
+- **Progress tab**: your level, overall accuracy, tappable weak-area
   shortcuts, and how many skills are secure in each grade and strand.
 - **Reference tab**: every fact in look-up form (key signatures, clefs, intervals,
   scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a

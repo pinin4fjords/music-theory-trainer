@@ -38,7 +38,7 @@ function card(ctx, opts) {
     C.announce(`Grade set to ${s.grade}.`, true);
     if (o.onAccept) { o.onAccept(s); return; }
     C.clear(el);
-    el.appendChild(C.el(`<p></p>`)).textContent = `Done: you're now working at Grade ${s.grade}.`;
+    el.appendChild(C.el(`<p></p>`)).textContent = `Done: you're now practising at Grade ${s.grade}.`;
     if (s.direction === "up") gradeIntro.offer(ctx, el, s.grade);
   }));
   actions.appendChild(C.button(`Stay on Grade ${s.from}`, () => {

@@ -1,6 +1,7 @@
-/** ui/views/placement.js - the optional onboarding placement check.
+/** ui/views/placement.js - the level check.
  *
- * Offered at first run alongside the manual grade picker. The question order,
+ * Offered at first run alongside the manual grade picker, and from Home, Progress
+ * and Settings after that. The question order,
  * stopping rule and suggestion all come from core/placement.js; this view only
  * renders each step, records the outcome and shows the evidence at the end.
  * The learner can accept the suggestion or pick any grade.
@@ -89,12 +90,12 @@ function render(main, ctx) {
     const view = C.el(`<div class="view placement-view"></div>`);
     view.appendChild(C.el(`
         <div class="hero">
-          <h1 tabindex="-1">Placement check</h1>
+          <h1 tabindex="-1">Level check</h1>
           <p>A quick sense of where to start. Answer what you can, and say so when you haven't met something yet.</p>
         </div>`));
     view.appendChild(C.el(
-      `<div class="topic-label">Grade ${anchor.grade} · ${anchor.unit.title}`
-      + `<span class="muted placement-progress"> (question ${asked + 1}, ${toGo(remaining)})</span></div>`));
+      `<p class="muted placement-progress">Question ${asked + 1}, ${toGo(remaining)}</p>`));
+    view.appendChild(C.el(`<div class="topic-label">Grade ${anchor.grade} · ${anchor.unit.title}</div>`));
 
     view.appendChild(question.promptEl(C, q));
 
