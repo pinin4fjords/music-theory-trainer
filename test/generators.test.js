@@ -278,24 +278,16 @@ describe("content generators - property/smoke tests", () => {
     expect(seen).toEqual(realised);
   });
 
-  it("g6-chords: supertonic 7th is only ever root position (7) or first inversion (6/5)", () => {
+  it("g6-chords: supertonic 7ths are asked in root position and first inversion only, beside dominant 7ths", () => {
     const topic = topics.find((t) => t.id === "g6-chords");
-    const allowed = new Set(["root position", "first inversion", "7", "6/5"]);
     const r = rng.create("g6-supertonic");
-    let sawSupertonic = false;
-    let sawDominant = false;
+    const answers = new Set();
     for (let i = 0; i < 300; i++) {
-      const q = topic.questions(r);
-      if (/supertonic 7th/.test(q.prompt)) {
-        sawSupertonic = true;
-        expect(allowed.has(q.answer), `unexpected ii7 answer: ${q.answer}`).toBe(true);
-        expect(q.prompt).not.toMatch(/second inversion|third inversion/);
-      } else if (/dominant 7th/.test(q.prompt)) {
-        sawDominant = true;
-      }
+      const q = topic.questions.forObjective("harmony.supertonic-seventh.identify", r);
+      answers.add(q.answer.replace("iiø7", "ii7"));
+      expect(q.choices.join()).not.toMatch(/second inversion|third inversion/);
     }
-    expect(sawSupertonic).toBe(true);
-    expect(sawDominant).toBe(true);
+    expect([...answers].sort()).toEqual(["V7 (root position)", "V7b (first inversion)", "ii7 (root position)", "ii7b (first inversion)"]);
   });
 
   it("g6-modulation: the tell-tale accidental and pivot function match the target key", () => {

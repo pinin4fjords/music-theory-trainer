@@ -16,7 +16,7 @@ import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk } = helpers;
-const { keyLabel, gradeKeys, sameKey, keyPairs, pickGradeKey } = buildTasks;
+const { keyLabel, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -154,28 +154,44 @@ function notesInKey({ key, mode }) {
   return NOTES_IN_KEY.get(id);
 }
 
-function melodyKeyQuestion(rng, grade, mode) {
-  const found = pickGradeKey(rng, grade, inMode(mode));
-  const { key, mode: m, label } = found;
+// Four keys to choose from, some of them on the same key note. A major melody
+// also fits its relative minor, so relatives are not offered together: only the
+// minor one could be right.
+function melodyKeys(rng, grade) {
+  const ordered = keysByScope(rng, grade, gradeKeys(grade));
+  const [found] = ordered;
+  const parallel = ordered.filter((k) => sameKey(k, parallelKey(found)));
+  const list = [];
+  for (const k of [found, ...parallel, ...ordered]) {
+    if (list.length < 4 && !list.some((other) => sameKey(other, k) || sameKey(relativeKey(other), k))) list.push(k);
+  }
+  return list;
+}
+
+// The four keys are drawn before the one to ask for, so that each is as likely.
+function melodyKeyQuestion(rng, grade) {
   const clef = pick(rng, SCOPE[grade].clefs);
-  const pitches = keyPitches(key, m);
   const strayFrom = (k, notes) => notes.find((n) => !notesInKey(k).has(n.letter + n.accidental));
   // A straight run would print a scale that another question may ask for.
   const isRun = (ns) => [1, -1].some((by) => ns.slice(1).every((n, i) => M.diatonic(n) - M.diatonic(ns[i]) === by));
-  let notes, others;
+  let list, found, pitches, notes;
   do {
+    list = melodyKeys(rng, grade);
+    found = pick(rng, list);
+    pitches = keyPitches(found.key, found.mode);
     const next = keyWalk(rng, pitches, N.middleLine(clef), 5);
     notes = Array.from({ length: 7 }, next);
     // The key note nearest to where the melody has got to.
-    notes.push(...placeFrom([M.parseSpelled(key, 4)], diatonicShift(notes[6], -3)));
-    others = gradeKeys(grade).filter((k) => !sameKey(k, found) && strayFrom(k, notes));
-  } while (isRun(notes) || others.length < 3 || (m === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
+    notes.push(...placeFrom([M.parseSpelled(found.key, 4)], diatonicShift(notes[6], -3)));
+  } while (isRun(notes) || !list.every((k) => sameKey(k, found) || strayFrom(k, notes))
+    || (found.mode === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
+  const { key, mode: m } = found;
+  const label = keyLabel(found);
   const spec = { clef, notes, accidentals: "bar", timeSignature: "4/4", barlines: [3], endBar: "final" };
-  const pairs = keyPairs(rng, found, others);
-  const byLabel = new Map(others.map((k) => [keyLabel(k), k]));
+  const byLabel = new Map(list.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this melody in?", spec),
-    choices: pairs ? rng.shuffle(pairs.map(keyLabel)) : choices(rng, label, others.map(keyLabel)),
+    choices: rng.shuffle(list.map(keyLabel)),
     answer: label,
     explanation: `Every note belongs to the scale of <b>${label}</b>${m === "minor" ? `, whose raised 7th is ${nameWithSign(M.keyScale(key, m)[6])}` : ""}, and the melody ends on its key note.`,
     audio: () => audio.sequence(notes),
@@ -252,8 +268,8 @@ function missingNotesQuestion(rng, grade) {
   const s = pickScale(rng, grade);
   const [x, y] = pick(rng, INNER.flatMap((a) => INNER.filter((b) => b > a + 1).map((b) => [a, b])));
   const spec = { clef: s.clef, notes: s.notes.map((n, i) => (i === x || i === y ? { ...n, gap: true } : n)) };
-  // A natural is sometimes a letter out instead, so that a sign is not always wrong.
-  const wrongAt = (i) => (!s.notes[i].accidental && rng.bool() ? s.notes[i + pick(rng, [-1, 1])] : misspelt(rng, s.notes[i], s.notes));
+  // A natural is sometimes a letter out instead, so that a sign seldom shows a choice is wrong.
+  const wrongAt = (i) => (!s.notes[i].accidental && rng.bool(0.75) ? s.notes[i + pick(rng, [-1, 1])] : misspelt(rng, s.notes[i], s.notes));
   const [wrongX, wrongY] = [wrongAt(x), wrongAt(y)];
   const words = (a, b) => `${nameWithSign(a)} then ${nameWithSign(b)}`;
   const answer = words(s.notes[x], s.notes[y]);

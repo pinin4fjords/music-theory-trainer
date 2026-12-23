@@ -36,6 +36,27 @@ function pickAdded(rng, all, added) {
   return rng.bool(ADDED_SHARE) && added.length ? pick(rng, added) : pick(rng, all);
 }
 
+// `all` in the order repeated pickAdded draws would give. Wrong choices taken in
+// this order are offered about as often as they are right; an even draw would
+// make an added item usually the answer whenever it is offered.
+function orderAdded(rng, all, added) {
+  const left = [...all];
+  const out = [];
+  while (left.length) {
+    const next = pickAdded(rng, left, left.filter((x) => added.includes(x)));
+    out.push(...left.splice(left.indexOf(next), 1));
+  }
+  return out;
+}
+
+// An item from `pool` chosen so that each answer is equally likely, however many
+// items share it, so that no answer is right by habit. `answerOf(item)` gives
+// a string or a number.
+function pickByAnswer(rng, pool, answerOf) {
+  const answer = pick(rng, [...new Set(pool.map(answerOf))]);
+  return pick(rng, pool.filter((x) => answerOf(x) === answer));
+}
+
 // n answer choices including the correct one plus distinct distractors.
 // Pass excludeEnharmonic: true for questions whose answer is a specific
 // note/pitch, so no two choices sound the same: F# is never a "wrong" choice
@@ -318,7 +339,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { Q, QM, pick, pickAdded, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };

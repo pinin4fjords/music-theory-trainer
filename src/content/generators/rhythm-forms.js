@@ -11,7 +11,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 
 const { pick, pickAdded, tieredChoices, crossedChanges, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
-const { pickInScope, rhythmAudio } = buildTasks;
+const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
 const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -28,13 +28,13 @@ function beamsRuleOut(other, sig, flat) {
 function barTimeSignatureQuestion(rng, grade) {
   const sig = pickInScope(rng, grade, "timeSignatures");
   const flat = composed(rng, sig);
-  const others = SCOPE[grade].timeSignatures.filter((s) => s !== sig);
+  const others = othersInScope(rng, grade, "timeSignatures", sig);
   const sameLength = others.filter((s) => barTicks(s) === barTicks(sig));
   const regrouped = sameLength.filter((s) => beamsRuleOut(s, sig, flat));
   const longerOrShorter = others.filter((s) => !sameLength.includes(s));
   const near = longerOrShorter.filter((s) => Math.abs(barTicks(s) - barTicks(sig)) <= RM.TICKS_PER_CROTCHET);
   const spec = staffOf(sig, flat, { timeSignature: undefined });
-  const list = tieredChoices(rng, sig, [regrouped, near, longerOrShorter]);
+  const list = tieredChoices(rng, sig, [...regrouped, ...near.slice(0, 1), ...longerOrShorter].map((s) => [s]));
   const twin = list.find((s) => regrouped.includes(s));
   return withNotes({
     ...asked("This is one whole bar. Which <b>time signature</b> does it need?", spec),
@@ -48,6 +48,9 @@ function barTimeSignatureQuestion(rng, grade) {
     ? `A bar of <b>${c}</b> is this long, but it has ${beatWords(c)}. Look at how the notes are beamed.`
     : `A bar of <b>${c}</b> has ${beatWords(c)}. Add up the notes and rests.`));
 }
+
+// How many notes of `events` that could be beamed are not.
+const looseIn = (events, joins) => indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
 
 // The joins with those at `places` made if absent and broken if present.
 const toggled = (joins, places) => new Set([...joins].filter((i) => !places.includes(i)).concat(places.filter((i) => !joins.has(i))));
@@ -65,7 +68,7 @@ function beamings(rng, sig, flat, n) {
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
     return verdict.correct ? null : { spec: staffOf(sig, flat, { beams }), note: verdict.message };
   };
-  const loose = (joins) => indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+  const loose = (joins) => looseIn(events, joins);
   const right = RM.joinSet(flat.beams);
   const full = (places) => loose(toggled(right, places)) <= loose(right);
   const shuffled = rng.shuffle(changes);
@@ -223,6 +226,11 @@ function valueRewriteQuestion(rng, grade) {
     events = flat.events.map((e) => scaledValue(e, factor));
     swaps = events.every(usable) ? indicesWhere(events, (e, i) => events[i + 1] && ticksOf(e) !== ticksOf(events[i + 1]) && swapAt(events, i).every(usable)) : [];
   } while (flat.events.length < 3 || flat.events.length > REWRITE_NOTES || !swaps.length);
+  // A swap can leave a note with no neighbour to be beamed to, which would mark
+  // the bar as altered, so most sets use swaps that leave no more than there were.
+  const loose = (evs) => looseIn(evs, RM.joinSet(RM.beamsIn(evs, target)));
+  const tidy = swaps.filter((i) => loose(swapAt(events, i)) <= loose(events));
+  if (tidy.length && rng.bool(0.75)) swaps = tidy;
   const first = pick(rng, swaps);
   const apart = swaps.filter((i) => Math.abs(i - first) > 1);
   const swap = (i) => [{ change: (bar) => ({ ...bar, evs: swapAt(bar.evs, i) }), note: `Check the order of the values at places ${i + 1} and ${i + 2} against the original.` }];

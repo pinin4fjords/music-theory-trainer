@@ -57,6 +57,9 @@ function checkProgression(q, seen) {
   expect(gloss, q.answer).toContain(`${type} cadence`);
   CADENCE_TYPES.filter((t) => t !== type).forEach((t) => expect(gloss, q.answer).not.toMatch(new RegExp(`\\b${t} cadence`)));
   expect(q.choices).toContain(q.answer);
+  const others = q.choices.map((c) => cadenceFormed(parseProgression(c))).filter((t) => t !== type);
+  expect(others, "two choices end with another cadence, the same one").toHaveLength(2);
+  expect(new Set(others).size).toBe(1);
   return type;
 }
 
