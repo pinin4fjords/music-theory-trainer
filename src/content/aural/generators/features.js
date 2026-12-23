@@ -566,10 +566,8 @@ function twoLineScore(rng) {
   const spec = Object.assign({}, MULTI_PART_SPEC, { bars: 4, endsOn: "tonic", soundsThird: true });
   const { m, companion } = drawUntil(() => {
     const m = auralGen().generateMelody(rng, spec);
-    const companion = auralGen().generateCompanion(rng, m, { direction: "below" });
-    companion[companion.length - 1] = m.notes[m.notes.length - 1] - pick(rng, [0, 12]);
-    return { m, companion };
-  }, (lines) => independent(lines.m.notes, lines.companion));
+    return { m, companion: auralGen().generateCompanion(rng, m, { direction: "below", endsOn: "tonic" }) };
+  }, ({ m, companion }) => independent(m.notes, companion));
   const events = [];
   let at = 0;
   m.notes.forEach(function (n, i) {

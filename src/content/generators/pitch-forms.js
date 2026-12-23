@@ -178,7 +178,7 @@ function transposedMistakeQuestion(rng) {
     choices: choices(rng, place(wrongAt), [-1, 0, 1, 2, 3, 4].map(place)),
     answer: place(wrongAt),
     explanation: (wrongAt < 0
-      ? `The key moves with the notes: ${interval} ${up ? "above" : "below"} ${helpers.keyName(key)} ${mode} is <b>${helpers.keyName(target)} ${mode}</b>, which has ${sig.count ? M.sigCount(sig) : "no sharps or flats"}.`
+      ? `The key signature moves with the notes: ${interval} ${up ? "above" : "below"} that of ${helpers.keyName(key)} ${mode} is that of <b>${helpers.keyName(target)} ${mode}</b>, which has ${sig.count ? M.sigCount(sig) : "no sharps or flats"}.`
       : `${M.spelledName(melody[wrongAt])} moved ${up ? "up" : "down"} ${interval} is <b>${M.spelledName(right[wrongAt])}</b>, not ${M.spelledName(shown[wrongAt])}.`)
       + staffBlock({ ...second, keySignature: sig, notes: right }),
     audio: () => audio.sequencePair(melody, right),

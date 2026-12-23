@@ -7,6 +7,10 @@
  * by a per-grade spec that mirrors the exam-board requirements (key set, mode, range in scale
  * degrees, rhythm palette, maximum leap, start/end anchoring).
  *
+ * Minor melodies and companion lines are natural minor except where the 7th
+ * climbs to the tonic: there it is raised, and so is a 6th leading into it, as
+ * in the melodic minor.
+ *
  * Everything is threaded through the passed rng, so validate-content and the
  * generator tests keep their determinism guarantees.
  *
@@ -75,6 +79,64 @@ function startDegree(startsOn, rng, min, max) {
   const choice = Array.isArray(startsOn) ? rng.pick(startsOn) : (startsOn || "tonic");
   if (choice === "free") return rng.int(min, max);
   return START_DEGREE[choice] != null ? START_DEGREE[choice] : 0;
+}
+
+function pcOf(midi) { return ((midi % 12) + 12) % 12; }
+
+// Scale-degree number (tonic 0, counting up through octaves) of an in-key
+// note, or null for a note outside the key. A minor key accepts both forms
+// of its 6th and 7th.
+const DEGREE_OF = {
+  major: { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 },
+  minor: { 0: 0, 2: 1, 3: 2, 5: 3, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6 },
+};
+const INTERVAL_SEMIS = { 0: [0], 1: [1, 2], 2: [3, 4], 3: [5], 4: [7], 5: [8, 9], 7: [12] };
+
+function absoluteDegree(midi, tonicPc, mode) {
+  const rel = midi - tonicPc;
+  const deg = DEGREE_OF[mode][pcOf(rel)];
+  return deg == null ? null : Math.floor(rel / 12) * 7 + deg;
+}
+
+// Melodic intervals a singer or listener would hear as faults: a note
+// outside the key, a chromatic step between two forms of one degree, an
+// augmented or diminished interval, a 7th, or a leap wider than an octave.
+// Returns a description of each.
+function melodicFaults(notes, tonicPc, mode) {
+  const faults = [];
+  notes.forEach(function (n, i) {
+    if (absoluteDegree(n, tonicPc, mode) == null) faults.push(`note ${i} is outside the key`);
+  });
+  for (let i = 1; i < notes.length; i++) {
+    const a = absoluteDegree(notes[i - 1], tonicPc, mode);
+    const b = absoluteDegree(notes[i], tonicPc, mode);
+    if (a == null || b == null) continue;
+    const steps = Math.abs(b - a);
+    const semis = Math.abs(notes[i] - notes[i - 1]);
+    const allowed = INTERVAL_SEMIS[steps];
+    if (!allowed || allowed.indexOf(semis) === -1) faults.push(`notes ${i - 1}-${i}: ${steps} steps, ${semis} semitones`);
+  }
+  return faults;
+}
+
+// Whether two notes of a key sounding together are a 3rd, 5th, 6th, octave or
+// unison as written: a diminished 4th sounds like a 3rd but is not one.
+function consonant(a, b, tonicPc, mode) {
+  const steps = Math.abs(absoluteDegree(a, tonicPc, mode) - absoluteDegree(b, tonicPc, mode)) % 7;
+  return [0, 2, 4, 5].includes(steps) && INTERVAL_SEMIS[steps].includes(Math.abs(a - b) % 12);
+}
+
+// A minor line with its 7th raised where it climbs to the tonic, and its 6th
+// where it climbs to that raised 7th.
+function raiseLeadingNotes(notes, tonicPc, mode) {
+  if (mode !== "minor") return notes;
+  const out = notes.slice();
+  for (let i = out.length - 2; i >= 0; i--) {
+    const rel = pcOf(out[i] - tonicPc);
+    const climb = out[i + 1] - out[i];
+    if ((rel === 10 && climb === 2) || (rel === 8 && climb === 3)) out[i] += 1;
+  }
+  return out;
 }
 
 // A constrained random walk over scale degrees. Mostly stepwise, with the
@@ -178,15 +240,16 @@ function generateMelody(rng, spec) {
   const key = rng.pick(keyList);
   const durations = chooseRhythm(rng, spec);
   const n = durations.length;
-  const draw = () => walkDegrees(rng, n, spec, mode);
+  const tonicPc = M.pitchClass(key);
+  const tonicMidi = 60 + tonicPc;
   const hasThird = (degs) => degs.some((d) => (d + 7) % 7 === 2);
-  const degrees = spec.soundsThird ? drawUntil(draw, hasThird) : draw();
-  const tonicMidi = 60 + M.pitchClass(key);
-  let notes = degrees.map((d) => tonicMidi + degreeSemitone(d, mode));
-  notes = fitRegister(notes);
+  const { degrees, notes } = drawUntil(() => {
+    const degrees = walkDegrees(rng, n, spec, mode);
+    return { degrees, notes: raiseLeadingNotes(degrees.map((d) => tonicMidi + degreeSemitone(d, mode)), tonicPc, mode) };
+  }, (m) => (!spec.soundsThird || hasThird(m.degrees)) && !melodicFaults(m.notes, tonicPc, mode).length);
   return {
     key: key, mode: mode, tonicMidi: tonicMidi,
-    notes: notes, durations: durations, degrees: degrees,
+    notes: fitRegister(notes), durations: durations, degrees: degrees,
     bars: spec.bars || 1, beatsPerBar: spec.beatsPerBar || 4,
   };
 }
@@ -199,8 +262,19 @@ function generateMelody(rng, spec) {
 // "beginning" and "end".
 function generateChange(rng, melody, opts) {
   opts = opts || {};
-  const n = melody.notes.length;
+  const { mode } = melody;
+  const tonicPc = M.pitchClass(melody.key);
+  // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
+  const wellFormed = ({ modified: { notes }, index }) => Math.abs(notes[index] - melody.notes[index]) <= 2
+    && !melodicFaults(notes, tonicPc, mode).length
+    && raiseLeadingNotes(notes, tonicPc, mode).every((n, i) => n === notes[i]);
+  // Fixed before any redraw, so that both places are as likely in every phrase.
   const position = rng.bool() ? "beginning" : "end";
+  return drawUntil(() => drawChange(rng, melody, position, opts), (c) => c.kind === "rhythm" || wellFormed(c));
+}
+
+function drawChange(rng, melody, position, opts) {
+  const n = melody.notes.length;
   const span = Math.max(1, Math.min(2, Math.floor(n / 2)));
   const idx = position === "beginning" ? rng.int(0, span - 1) : n - 1 - rng.int(0, span - 1);
 
@@ -217,13 +291,11 @@ function generateChange(rng, melody, opts) {
   }
 
   // Diatonic-step pitch change: move that note one scale degree up or down.
-  const below = -3, above = 10; // generous bounds; we only shift by one degree
-  let dir = rng.bool() ? 1 : -1;
-  let newDeg = clamp(melody.degrees[idx] + dir, below, above);
-  if (newDeg === melody.degrees[idx]) { dir = -dir; newDeg = melody.degrees[idx] + dir; }
-  const offset = degreeSemitone(newDeg, melody.mode) - degreeSemitone(melody.degrees[idx], melody.mode);
+  const dir = rng.bool() ? 1 : -1;
+  const degree = melody.degrees[idx];
+  const raisedBy = pcOf(melody.notes[idx] - melody.tonicMidi - degreeSemitone(degree, melody.mode));
   const notes = melody.notes.slice();
-  notes[idx] = notes[idx] + offset;
+  notes[idx] += degreeSemitone(degree + dir, melody.mode) - degreeSemitone(degree, melody.mode) - raisedBy;
   return {
     kind: "pitch", position: position, index: idx, direction: dir > 0 ? "up" : "down",
     original: { notes: melody.notes.slice(), durations: melody.durations.slice() },
@@ -249,27 +321,40 @@ function scalePcSet(key, mode) {
 // are forbidden (so the two lines are not locked in parallel thirds).
 // `direction` places it below (default) or above. `maxRange` (semitones)
 // keeps the whole line within that span wherever a consonant, in-key note
-// allows it.
+// allows it, and `endsOn: "tonic"` closes it on the tonic, as the melody must.
 function generateCompanion(rng, melody, opts) {
-  opts = opts || {};
+  return drawUntil(() => drawCompanion(rng, melody, opts || {}), (line) => line !== null);
+}
+
+// Whether `line` has no melodic fault and stays consonant with the melody.
+function fitsMelody(line, melody, tonicPc) {
+  return !melodicFaults(line, tonicPc, melody.mode).length
+    && line.every((n, i) => consonant(n, melody.notes[i], tonicPc, melody.mode));
+}
+
+// A companion line, or null when a note has no candidate that fits.
+function drawCompanion(rng, melody, opts) {
   const below = opts.direction !== "above";
-  const pcs = scalePcSet(melody.key, melody.mode);
-  const line = [];
+  const { mode } = melody;
+  const tonicPc = M.pitchClass(melody.key);
+  const pcs = scalePcSet(melody.key, mode);
+  let line = [];
   let prevInterval = null;
-  let prevCompanion = null;
   for (let i = 0; i < melody.notes.length; i++) {
     const t = melody.notes[i];
+    const extended = (midi) => raiseLeadingNotes([...line, midi], tonicPc, mode);
+    const closes = opts.endsOn === "tonic" && i === melody.notes.length - 1;
     // Candidate companion pitches a consonant interval below (or above) that
     // are in key.
     const inKey = [];
-    for (const s of CONSONANT_SEMIS) {
+    for (const s of closes ? [0, 12] : CONSONANT_SEMIS) {
       const c = below ? t - s : t + s;
-      if (pcs.has(((c % 12) + 12) % 12)) inKey.push({ midi: c, semi: s });
+      if (pcs.has(pcOf(c)) && fitsMelody(extended(c), melody, tonicPc)) inKey.push({ midi: c, semi: s });
     }
     const withinRange = opts.maxRange == null ? inKey : inKey.filter((cand) =>
       Math.max(cand.midi, ...line) - Math.min(cand.midi, ...line) <= opts.maxRange);
     const cands = withinRange.length ? withinRange : inKey;
-    if (!cands.length) { line.push(below ? t - 12 : t + 12); prevInterval = 12; prevCompanion = line[i]; continue; }
+    if (!cands.length) return null;
     const scored = cands.map(function (cand) {
       let score = rng.float(0, 1);
       // Prefer imperfect consonances (3rds/6ths) for independence and colour.
@@ -277,7 +362,7 @@ function generateCompanion(rng, melody, opts) {
       // Prefer contrary/oblique motion between the two lines.
       if (i > 0) {
         const tMove = Math.sign(t - melody.notes[i - 1]);
-        const cMove = Math.sign(cand.midi - prevCompanion);
+        const cMove = Math.sign(cand.midi - line[i - 1]);
         if (tMove !== 0 && cMove !== 0 && tMove !== cMove) score += 1.0; // contrary
         else if (cMove === 0 || tMove === 0) score += 0.5;               // oblique
         // Forbid parallel perfect consonances (same perfect interval, similar motion).
@@ -289,9 +374,8 @@ function generateCompanion(rng, melody, opts) {
       return { cand: cand, score: score };
     }).sort(function (a, b) { return b.score - a.score; });
     const chosen = scored[0].cand;
-    line.push(chosen.midi);
+    line = extended(chosen.midi);
     prevInterval = chosen.semi;
-    prevCompanion = chosen.midi;
   }
   return line;
 }
@@ -301,9 +385,8 @@ const api = {
   generateChange: generateChange,
   generateCompanion: generateCompanion,
   fitRegister: fitRegister,
-  scalePcSet: scalePcSet,
-  CONSONANT_SEMIS: CONSONANT_SEMIS,
   degreeSemitone: degreeSemitone,
+  pcOf, DEGREE_OF, melodicFaults,
 };
 
 export default api;

@@ -41,6 +41,8 @@ import M from "../../music.js";
 import melodyEngine from "./melody-engine.js";
 import RM from "../../rhythm-model.js";
 
+const { pcOf, melodicFaults, DEGREE_OF } = melodyEngine;
+
 const MAJOR = M.scaleOffsets("major");
 const NATURAL_MINOR = M.scaleOffsets("naturalMinor");
 
@@ -93,8 +95,6 @@ function chordPitchClasses(tonicPc, mode, degree, seventh) {
 }
 
 const asChord = (c) => (typeof c === "number" ? { degree: c, seventh: false, inversion: 0 } : Object.assign({ seventh: false, inversion: 0 }, c));
-
-function pcOf(midi) { return ((midi % 12) + 12) % 12; }
 
 // The in-key MIDI notes between lo and hi, ascending, each tagged with its
 // scale degree (0-6). In a minor key the raised 6th and 7th are included
@@ -226,42 +226,6 @@ function melodicMinor(notes, chordPcs, tonicPc, mode) {
     if ((climbs && !chordTone) || besideRaised) out[i] += 1;
   }
   return out;
-}
-
-// Scale-degree number (tonic 0, counting up through octaves) of an in-key
-// note, or null for a note outside the key. A minor key accepts both forms
-// of its 6th and 7th.
-const DEGREE_OF = {
-  major: { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 },
-  minor: { 0: 0, 2: 1, 3: 2, 5: 3, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6 },
-};
-const INTERVAL_SEMIS = { 0: [0], 1: [1, 2], 2: [3, 4], 3: [5], 4: [7], 5: [8, 9], 7: [12] };
-
-function absoluteDegree(midi, tonicPc, mode) {
-  const rel = midi - tonicPc;
-  const deg = DEGREE_OF[mode][pcOf(rel)];
-  return deg == null ? null : Math.floor(rel / 12) * 7 + deg;
-}
-
-// Melodic intervals a singer or listener would hear as faults: a note
-// outside the key, a chromatic step between two forms of one degree, an
-// augmented or diminished interval, a 7th, or a leap wider than an octave.
-// Returns a description of each.
-function melodicFaults(notes, tonicPc, mode) {
-  const faults = [];
-  notes.forEach(function (n, i) {
-    if (absoluteDegree(n, tonicPc, mode) == null) faults.push(`note ${i} is outside the key`);
-  });
-  for (let i = 1; i < notes.length; i++) {
-    const a = absoluteDegree(notes[i - 1], tonicPc, mode);
-    const b = absoluteDegree(notes[i], tonicPc, mode);
-    if (a == null || b == null) continue;
-    const steps = Math.abs(b - a);
-    const semis = Math.abs(notes[i] - notes[i - 1]);
-    const allowed = INTERVAL_SEMIS[steps];
-    if (!allowed || allowed.indexOf(semis) === -1) faults.push(`notes ${i - 1}-${i}: ${steps} steps, ${semis} semitones`);
-  }
-  return faults;
 }
 
 // Bass and inner chord notes for one bar.

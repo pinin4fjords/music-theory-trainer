@@ -547,7 +547,8 @@ function vexKeySignature(sig) {
 // note departs from the key signature; "all" also prints accidentals the key
 // signature already supplies; "bar" follows engraving practice, where an
 // accidental lasts to the bar line, so a later note on the same line or space
-// needs a sign (a natural, say) only when it differs from the one in force.
+// needs a sign (a natural, say) only when it differs from the one in force;
+// "each" prints what either "auto" or "bar" would.
 function accidentalTracker(sig, mode) {
   let inForce = {};
   return {
@@ -555,11 +556,12 @@ function accidentalTracker(sig, mode) {
       if (mode === "none") return null;
       const keyAcc = M.keyAccidental(sig, n.letter);
       if (mode === "all") return n.accidental === 0 && keyAcc === 0 ? null : ACC_CODE[String(n.accidental)];
-      if (mode !== "bar") return n.accidental === keyAcc ? null : ACC_CODE[String(n.accidental)];
+      const departs = n.accidental !== keyAcc;
+      if (mode !== "bar" && mode !== "each") return !departs ? null : ACC_CODE[String(n.accidental)];
       const at = n.letter + n.octave;
       const current = at in inForce ? inForce[at] : keyAcc;
       inForce[at] = n.accidental;
-      return n.accidental === current ? null : ACC_CODE[String(n.accidental)];
+      return n.accidental === current && !(mode === "each" && departs) ? null : ACC_CODE[String(n.accidental)];
     },
     newBar() { inForce = {}; },
   };
