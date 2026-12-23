@@ -19,6 +19,21 @@ export function soundOf(choice) {
 
 export const pcOf = (n) => ((music.spelledToMidi(n) % 12) + 12) % 12;
 
+// What is wrong with the 6ths and 7ths of a minor line of MIDI notes: a 7th that
+// climbs to the key note is raised, as is a 6th that climbs to that 7th, and no
+// other note is.
+export function leadingFaults(notes, tonicPc) {
+  const degree = (n) => (((n - tonicPc) % 12) + 12) % 12;
+  return notes.flatMap((n, i) => {
+    const climb = notes[i + 1] - n;
+    if (degree(n) === 10 && climb === 2) return [`note ${i}: the 7th climbs to the key note unraised`];
+    if (degree(n) === 8 && climb === 3) return [`note ${i}: an augmented 2nd`];
+    if (degree(n) === 11 && climb !== 1) return [`note ${i}: a raised 7th that does not lead home`];
+    if (degree(n) === 9 && (climb !== 2 || degree(notes[i + 1]) !== 11)) return [`note ${i}: a raised 6th that does not lead to the 7th`];
+    return [];
+  });
+}
+
 // What the learner picks from: each part of an extract set, each category of
 // a described question, else the question.
 export function answerable(q) {

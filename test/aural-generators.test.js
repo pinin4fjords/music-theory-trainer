@@ -3,15 +3,17 @@ import auralData from "../src/content/aural/data.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import auralHelpers from "../src/content/aural/helpers.js";
 
+import { leadingFaults } from "./choice-checks.js";
+
 const { auralGen, rng, music: M } = globalThis.MTT;
 const { MELODY_SPECS } = auralData;
 const { melodicFaults, METRES } = phraseEngine;
 
-// Pitch-class membership of a key's scale, for asserting generated notes stay
-// in key. Built from the spelled scale, independently of the generator's tables.
+// Pitch-class membership of a key's scales, for asserting generated notes stay
+// in key. Built from the spelled scales, independently of the generator's tables.
 function scalePcs(key, mode) {
-  const notes = M.scale(key, mode === "minor" ? "naturalMinor" : "major");
-  return new Set(notes.map((n) => M.spelledToMidi(n) % 12));
+  const forms = mode === "minor" ? ["naturalMinor", "melodicMinorAsc"] : ["major"];
+  return new Set(forms.flatMap((form) => M.scale(key, form)).map((n) => M.spelledToMidi(n) % 12));
 }
 
 const SPECS = { "g1-echo": MELODY_SPECS.g1Echo, "g3-echo": MELODY_SPECS.g3Echo, "memory": MELODY_SPECS.memory };
@@ -159,7 +161,7 @@ describe("aural companion-line (counterpoint) generator", () => {
         const m = auralGen.generateMelody(r, spec);
         const comp = auralGen.generateCompanion(r, m, { direction: "below" });
         expect(comp.length).toBe(m.notes.length);
-        const pcs = auralGen.scalePcSet(m.key, m.mode);
+        const pcs = scalePcs(m.key, m.mode);
 
         const intervals = [];
         for (let k = 0; k < comp.length; k++) {
@@ -242,6 +244,43 @@ describe("per-grade melody specs", () => {
 
   it.each(Object.keys(MELODY_SPECS))("%s: no augmented or diminished melodic interval", (id) => {
     sample(id).forEach((m) => expect(melodicFaults(m.notes, M.pitchClass(m.key), m.mode)).toEqual([]));
+  });
+
+  it.each(Object.keys(MELODY_SPECS))("%s: a minor line and those that go with it raise the 7th to reach the key note, and only there", (id) => {
+    const r = rng.create("grade-leading-" + id);
+    sample(id).filter((m) => m.mode === "minor").forEach((m) => {
+      const lines = [m.notes, ...["below", "above"].map((direction) => auralGen.generateCompanion(r, m, { direction }))];
+      lines.forEach((line) => expect(leadingFaults(line, M.pitchClass(m.key)), `${m.key} minor: ${line.join(" ")}`).toEqual([]));
+    });
+  });
+
+  it.each(["g6SightSing", "g7SightSing", "g8SightSing"])("%s: a line that goes with another has no augmented or diminished interval or 7th", (id) => {
+    const r = rng.create("grade-companion-" + id);
+    sample(id).forEach((m) => ["below", "above"].forEach((direction) => {
+      const line = auralGen.generateCompanion(r, m, { direction });
+      expect(melodicFaults(line, M.pitchClass(m.key), m.mode), line.join(" ")).toEqual([]);
+    }));
+  });
+
+  it("a changed minor phrase stays in its key, with no awkward interval", () => {
+    const r = rng.create("grade-change");
+    sample("g3Change").forEach((m) => {
+      const { modified, index } = auralGen.generateChange(r, m, { allowRhythm: true });
+      expect(melodicFaults(modified.notes, M.pitchClass(m.key), m.mode)).toEqual([]);
+      if (m.mode === "minor") expect(leadingFaults(modified.notes, M.pitchClass(m.key)).filter((f) => /unraised/.test(f))).toEqual([]);
+      expect(Math.abs(modified.notes[index] - m.notes[index])).toBeLessThanOrEqual(2);
+    });
+  });
+
+  it("a minor phrase that closes from its raised 7th is changed at the end as often as at the beginning", () => {
+    const spec = MELODY_SPECS.g3Change;
+    const r = rng.create("change-place");
+    const closing = Array.from({ length: 12000 }, () => auralGen.generateMelody(r, spec))
+      .filter((m) => m.mode === "minor" && (m.notes.at(-2) - M.pitchClass(m.key)) % 12 === 11 && m.degrees.at(-1) === 0);
+    expect(closing.length).toBeGreaterThan(150);
+    const atEnd = closing.filter((m) => auralGen.generateChange(r, m, {}).position === "end").length / closing.length;
+    expect(atEnd).toBeGreaterThan(0.35);
+    expect(atEnd).toBeLessThan(0.65);
   });
 
   it("echo phrases from Initial Grade to Grade 2 are drawn from several major keys", () => {

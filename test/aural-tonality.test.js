@@ -2,9 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import M from "../src/music.js";
 import auralHelpers from "../src/content/aural/helpers.js";
 import exam from "../src/content/aural/exam.js";
+import phraseEngine from "../src/content/aural/phrase-engine.js";
 import features from "../src/content/aural/generators/features.js";
 import pitch from "../src/content/aural/generators/pitch.js";
-import { families } from "./choice-checks.js";
+import { families, leadingFaults } from "./choice-checks.js";
 
 const { content, rng } = globalThis.MTT;
 
@@ -106,6 +107,16 @@ describe("generated two-part and two-section music", () => {
       const lower = moves(line(p.stim.score.events, "inner"));
       expect(moves(line(p.stim.score.events, "melody")).some((m, i) => m * lower[i] < 0)).toBe(true);
     }
+  });
+
+  it("raises the 7th of a minor key where either line climbs to the key note, with no awkward interval", () => {
+    const minor = pieces("texture").filter((p) => p.facts.texture === "twoLines" && p.facts.mode === "minor");
+    const lines = minor.flatMap((p) => ["melody", "inner"].map((voice) => ({ notes: line(p.stim.score.events, voice), tonic: M.pitchClass(p.facts.key) })));
+    for (const { notes, tonic } of lines) {
+      expect(leadingFaults(notes, tonic)).toEqual([]);
+      expect(phraseEngine.melodicFaults(notes, tonic, "minor")).toEqual([]);
+    }
+    expect(lines.some(({ notes, tonic }) => (notes.at(-2) - tonic) % 12 === 11)).toBe(true);
   });
 
   it("has an AB form whose second tune is not a varied repeat of the first", () => {

@@ -229,6 +229,14 @@ second part nearly always closes with a perfect cadence in the home key:
 [Burstein and Straus, *Concise Introduction to Tonal Harmony*, phrase and binary form](https://music.arts.uci.edu/abauer/6.1/notes/Phrase_and_Binary_Form%20_Burstein__Straus_Concise_Introduction_to_Tonal_Harmony.pdf).
 Generated AB pieces therefore end at home.
 
+**The 7th in a minor melody (#358).** Raising the 7th gives a minor key a leading
+note, which establishes the tonic by ear:
+[Sharkey, *Equipping the Musical Ear*, 5.2.2](https://human.libretexts.org/Courses/Sierra_College/Equipping_the_Musical_Ear/05%3A_Minor_Keys/5.02%3A_Three_Forms_of_the_Minor_Scale/5.2.02%3A_Harmonic_Minor).
+Going up, the 6th is raised as well to avoid an augmented 2nd, and both are
+natural coming down:
+[5.2.3](https://human.libretexts.org/Courses/Sierra_College/Equipping_the_Musical_Ear/05%3A_Minor_Keys/5.02%3A_Three_Forms_of_the_Minor_Scale/5.2.03%3A_Melodic_Minor).
+Generated minor lines raise them only on the way up to the tonic.
+
 ---
 
 ## How to verify
