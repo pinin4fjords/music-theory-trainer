@@ -198,6 +198,7 @@ Content is validated automatically:
 npm run validate-content   # 60 generated questions per generator + schema checks
 npm test                   # full suite
 npm test -- test/grade-coverage.test.js # curriculum objective and task-form audit
+node scripts/sample-questions.mjs harmony.tonic-triad.identify.g1   # 300 questions as JSON lines
 ```
 
 `test/generators.test.js` already checks every generator produces 60 valid,
@@ -234,7 +235,7 @@ in their own job.
 
 ```bash
 npx playwright install chromium   # once
-npm run test:e2e
+npm run test:e2e                  # PORT=4190 npm run test:e2e if 4173 is taken
 ```
 
 Audio is real and only recorded: `window.__e2e.audio` reports how many sources
@@ -245,6 +246,13 @@ has neither: `__e2e.mic.sing(hz)` and `__e2e.mic.silence()` drive the stream
 microphone does, and `__e2e.midi.press(note)` plays the one MIDI input. GitHub
 calls are answered by `page.route`, never sent. No browser permission is
 granted; the only launch flag lets sound start before a click.
+
+## Agent skills
+
+Skills for coding agents live in `.agents/skills/`, in the open
+[Agent Skills](https://agentskills.io/specification) format. Claude Code reads
+`.claude/skills/`, so each skill has a symlink there; edit the real file. `fix-issue`
+takes an issue, or picks one, through to a pull request.
 
 ## Pull requests
 

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+const PORT = Number(process.env.PORT || 4173);
 
 export default defineConfig({
   testDir: "e2e",
@@ -30,6 +30,7 @@ export default defineConfig({
   webServer: {
     command: `node scripts/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
+    // A server already on the port may be serving another checkout.
+    reuseExistingServer: false,
   },
 });
