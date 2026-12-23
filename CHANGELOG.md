@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- When you are asked whether a piece is major or minor, the music now makes it
+  clear (#344). At Grades 6 to 8 a piece in two sections (AB) stopped in a
+  different key from the one it began in, so hearing a minor piece turn major was
+  marked wrong. It now returns to its home key at the end, as binary form usually
+  does. Pieces for two independent lines also end on their home note, and a tune
+  on its own always includes the note that makes it major or minor. Explanations
+  mention closing chords only when there are chords.
+
 - Questions on terms no longer mark a term wrong when it is as close as the answer
   (#343). When asked which term is closest in meaning to Grave ("very slow and
   solemn"), Largo ("broad and very slow") could be a wrong choice while Adagio was
