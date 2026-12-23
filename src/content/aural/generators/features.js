@@ -18,7 +18,7 @@ import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
 import auralData from "../data.js";
 
-const { pick } = helpers;
+const { pick, drawUntil } = helpers;
 const { auralAudio: audio, auralGen, auralChoices: choices } = auralHelpers;
 const S = stimulus;
 const { MULTI_PART_SPEC } = auralData;
@@ -344,9 +344,17 @@ function tonicAndThird(key, mode) {
 
 function tonalityEvidence(facts) {
   const { tonic, third } = tonicAndThird(facts.key, facts.mode);
-  const cadence = facts.cadence === "perfect"
-    ? ` The closing chords, the dominant then the tonic, make a perfect cadence that confirms ${tonic} as home.` : "";
-  return `The music keeps returning to <b>${tonic}</b>, its home note.${cadence} The 3rd above ${tonic} is <b>${third}</b>, ${facts.mode === "minor" ? "a <b>minor</b> 3rd (three semitones)" : "a <b>major</b> 3rd (four semitones)"}, and that 3rd is what makes the key ${facts.mode}.`;
+  const home = facts.cadence === "perfect"
+    ? `The home note is <b>${tonic}</b>: a perfect cadence, the dominant chord then the tonic, confirms it.`
+    : `The music comes to rest on <b>${tonic}</b>, its home note.`;
+  return `${home} The 3rd above ${tonic} is <b>${third}</b>, ${facts.mode === "minor" ? "a <b>minor</b> 3rd (three semitones)" : "a <b>major</b> 3rd (four semitones)"}, and that 3rd is what makes the key ${facts.mode}.`;
+}
+
+// Whether a score sounds the 3rd of its key, without which a line on its own
+// is neither major nor minor.
+function soundsThird(score) {
+  const third = M.pitchClass(tonicAndThird(score.key, score.mode).third);
+  return score.events.some((e) => e.notes.some((n) => n % 12 === third));
 }
 
 // The key of an excerpt with a tonality fact, which a perfect cadence confirms.
@@ -531,10 +539,37 @@ const TEXTURE_EXPLANATION = {
   twoLines: `That was <b>two independent lines</b>: each has its own shape, often moving in opposite directions, and neither is just accompanying the other (a <em>contrapuntal</em> texture).`,
 };
 
-// The companion counterpoint line under a generated melody, as score events.
+// A phrase's tune with no accompaniment, its mode clear from the tune alone.
+function singleLine(rng, spec) {
+  return drawUntil(() => S.phrase(rng, Object.assign({}, spec, { accompaniment: "none" })), (p) => soundsThird(p.score));
+}
+
+// Whether two lines, a note of each at a time, move apart or together at least
+// as often as they move the same way, and close without parallel octaves or a
+// leap wider than a 5th.
+function independent(upper, lower) {
+  let contrary = 0, similar = 0;
+  for (let i = 1; i < upper.length; i++) {
+    const product = (upper[i] - upper[i - 1]) * (lower[i] - lower[i - 1]);
+    if (product < 0) contrary += 1;
+    else if (product > 0) similar += 1;
+  }
+  const last = upper.length - 1;
+  return contrary > 0 && contrary >= similar && upper[last - 1] - lower[last - 1] !== 12
+    && Math.abs(lower[last] - lower[last - 1]) <= 7;
+}
+
+// A generated melody over an independent companion line, as score events. The
+// lines close on the home note, in unison or an octave apart, and the melody
+// sounds the 3rd, so the key is clear without chords.
 function twoLineScore(rng) {
-  const m = auralGen().generateMelody(rng, Object.assign({}, MULTI_PART_SPEC, { bars: 4 }));
-  const companion = auralGen().generateCompanion(rng, m, { direction: "below" });
+  const spec = Object.assign({}, MULTI_PART_SPEC, { bars: 4, endsOn: "tonic", soundsThird: true });
+  const { m, companion } = drawUntil(() => {
+    const m = auralGen().generateMelody(rng, spec);
+    const companion = auralGen().generateCompanion(rng, m, { direction: "below" });
+    companion[companion.length - 1] = m.notes[m.notes.length - 1] - pick(rng, [0, 12]);
+    return { m, companion };
+  }, (lines) => independent(lines.m.notes, lines.companion));
   const events = [];
   let at = 0;
   m.notes.forEach(function (n, i) {
@@ -559,9 +594,8 @@ function textureQuestion(grade) {
       type = pick(rng, Object.keys(TEXTURES));
       if (type === "twoLines") stim = S.generated(twoLineScore(rng));
       else {
-        const p = S.phrase(rng, { accompaniment: pick(rng, ["block", "waltz", "alberti"]), metre: pick(rng, ["3/4", "4/4"]) });
-        if (type === "single") p.score = Object.assign({}, p.score, { events: p.score.events.filter((e) => e.voice === "melody") });
-        stim = p;
+        const spec = { accompaniment: pick(rng, ["block", "waltz", "alberti"]), metre: pick(rng, ["3/4", "4/4"]) };
+        stim = type === "single" ? singleLine(rng, spec) : S.phrase(rng, spec);
       }
     }
     const ans = TEXTURES[type];
@@ -596,11 +630,33 @@ const STRUCTURE_PROMPT = `Listen to this passage, made of short sections. What i
 // The form named by an excerpt's structure fact ("ABA" and so on).
 const formNamed = (seq) => FORMS.find((f) => f.seq.join("") === seq);
 
-// Sections laid end to end into one score.
-function formStimulus(rng, form, metre, mode) {
-  const a = S.phrase(rng, { metre, mode, bars: 4, cadence: "perfect" }).score;
-  const other = contrastKey(a.key, a.mode);
-  const b = S.phrase(rng, { metre, key: other.key, mode: other.mode, bars: 4, cadence: "imperfect", accompaniment: a.metre === "3/4" ? "block" : "alberti" }).score;
+// Chords, bar by bar, for a second section that ends the piece: it sets out
+// from the relative key's side and closes with a perfect cadence at home, as
+// the second half of a binary form does.
+const CLOSING_PLANS = {
+  major: [[6, 2, 5, 1], [6, 4, 5, 1]],
+  minor: [[3, 6, 5, 1], [3, 4, 5, 1]],
+};
+
+// How much of tune `b` before its closing bar has the notes of `a` at the same
+// moments.
+function overlap(a, b) {
+  const heard = new Set(a.events.filter((e) => e.voice === "melody").map((e) => `${e.at}:${e.notes[0]}`));
+  const tune = b.events.filter((e) => e.voice === "melody").slice(0, -1);
+  return tune.filter((e) => heard.has(`${e.at}:${e.notes[0]}`)).length / tune.length;
+}
+
+// Sections laid end to end into one score, which ends in its home key. A
+// middle section moves to a contrasting key, as the opening returns after it.
+// A `single` line has no accompaniment.
+function formStimulus(rng, form, metre, mode, single) {
+  const a = (single ? singleLine : S.phrase)(rng, { metre, mode, bars: 4, cadence: "perfect" }).score;
+  const section = form.returned
+    ? Object.assign(contrastKey(a.key, a.mode), { cadence: "imperfect" })
+    : { key: a.key, mode: a.mode, cadence: "perfect",
+      plan: pick(rng, CLOSING_PLANS[a.mode].filter((plan) => plan[1] !== a.chords[1].degree)) };
+  const accompaniment = single ? "none" : a.metre === "3/4" ? "block" : "alberti";
+  const b = drawUntil(() => S.phrase(rng, Object.assign({ metre, bars: 4, accompaniment }, section)).score, (s) => overlap(a, s) < 1 / 3);
   const stim = S.generated(Object.assign(S.joinScores(form.seq.map((s) => (s === "A" ? a : b))), { key: a.key, mode: a.mode, metre }));
   return Object.assign(stim, { facts: { key: a.key, mode: a.mode, metre } });
 }
@@ -726,16 +782,13 @@ function generatedPiece(rng, grade, features, metres) {
   }
 
   let stim;
-  if (form) stim = formStimulus(rng, form, metre, mode);
+  if (form) stim = formStimulus(rng, form, metre, mode, texture === "single");
   else if (texture === "twoLines") {
     const score = twoLineScore(rng);
     stim = Object.assign(S.generated(Object.assign(score, { metre: "2/4" })), { facts: { key: score.key, mode: score.mode, metre: "2/4" } });
   } else {
-    stim = S.phrase(rng, { mode, metre, bars: has("tempo") ? 8 : 4, cadence: "perfect",
-      accompaniment: ch ? ch.accompaniment : undefined });
-  }
-  if (texture === "single") {
-    stim.score = Object.assign({}, stim.score, { events: stim.score.events.filter((e) => e.voice === "melody") });
+    const spec = { mode, metre, bars: has("tempo") ? 8 : 4, cadence: "perfect", accompaniment: ch ? ch.accompaniment : undefined };
+    stim = texture === "single" ? singleLine(rng, spec) : S.phrase(rng, spec);
   }
 
   const tempo = { bpm: ch ? TEMPO_BPM[ch.tempo] : freeTempo(rng).bpm };
@@ -765,7 +818,7 @@ function generatedPiece(rng, grade, features, metres) {
     perf: { tempo, articulation, dynamics, transpose: ch ? ch.transpose : 0 },
     facts: {
       metre: stim.facts.metre, key: stim.facts.key, mode: stim.facts.mode,
-      cadence: form || texture === "twoLines" ? null : "perfect",
+      cadence: texture === "accompanied" ? "perfect" : null,
       dynamics: dynFact, articulation, tempoChange, character: ch, marked: null,
       period: null, texture, form,
     },
@@ -910,8 +963,7 @@ const KNOWN = {
   dynamics: (p, grade) => dynamicsKnown(p.facts.dynamics, grade),
   articulation: (p) => p.facts.articulation === "legato" || p.facts.articulation === "staccato",
   tempo: (p) => !!p.facts.tempoChange,
-  // The second section of a form can close in another key, which a line without chords leaves open.
-  tonality: (p) => !!p.facts.mode && !(p.facts.form && p.facts.texture === "single"),
+  tonality: (p) => !!p.facts.mode,
   character: (p) => !!p.facts.character,
   style: (p) => !!p.facts.period && PERIODS.includes(p.facts.period.name),
   texture: (p) => TEXTURES[p.facts.texture] != null,
