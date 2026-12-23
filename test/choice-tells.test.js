@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
+import examForms from "../src/content/exam-forms.js";
 import RM from "../src/rhythm-model.js";
 import { answerable, entryFor, families } from "./choice-checks.js";
 
@@ -43,11 +44,16 @@ const signs = (parts, list) => list.map((c) => (N.isStaffHTML(c)
   ? N.staffSpecs(c).flatMap(({ notes = [], signature = [] }) => [...notes, ...signature]).filter((n) => n.accidental).length
   : (plain(c).match(/[♯♭]/gu) || []).length));
 
+// Adds up `count(notes, beams)` over the staves of each choice, 0 for one in words.
+const onStaves = (count) => (parts, list) => list.map((c) => (!N.isStaffHTML(c) ? 0
+  : N.staffSpecs(c).reduce((sum, { notes = [], beams = [] }) => sum + count(notes, beams), 0)));
 // How many notes with flags a choice leaves unbeamed.
-const flagged = (parts, list) => list.map((c) => (!N.isStaffHTML(c) ? 0 : N.staffSpecs(c).reduce((sum, { notes = [], beams = [] }) => {
+const flagged = onStaves((notes, beams) => {
   const joins = RM.joinSet(beams);
-  return sum + notes.filter((n, i) => n.duration && RM.beamable(n) && !joins.has(i) && !joins.has(i - 1)).length;
-}, 0)));
+  return notes.filter((n, i) => n.duration && RM.beamable(n) && !joins.has(i) && !joins.has(i - 1)).length;
+});
+const joined = onStaves((notes, beams) => RM.joinSet(beams).size);
+const beamed = onStaves((notes, beams) => beams.length);
 
 // Whether a choice is a bar that fills its own time signature.
 const fills = (parts, list) => list.map((c) => {
@@ -57,6 +63,19 @@ const fills = (parts, list) => list.map((c) => {
   (spec.tuplets || []).forEach(([from, to, time]) => { for (let i = from; i <= to; i++) ticks[i] *= time / (to - from + 1); });
   return Math.abs(ticks.reduce((a, b) => a + b, 0) - RM.metre(spec.timeSignature).bar) < 1e-6 ? 1 : 0;
 });
+
+const BEAM_TELLS = {
+  "fewest flags": fewest(flagged),
+  "most flags": flagged,
+  "fewest notes joined": fewest(joined),
+  "most notes joined": joined,
+  "fewest beams": fewest(beamed),
+  "most beams": beamed,
+  "beamed most like the others": (parts, list) => {
+    const counts = [flagged, joined, beamed].map((count) => count(parts, list));
+    return list.map((_, i) => counts.reduce((sum, of) => sum + of.filter((n) => n === of[i]).length, 0));
+  },
+};
 
 // Each scores the choices; a learner would pick the highest, or guess among equals.
 const TELLS = {
@@ -68,8 +87,7 @@ const TELLS = {
   "most parts": size,
   "fewest sharps and flats": fewest(signs),
   "most sharps and flats": signs,
-  "fewest flags": fewest(flagged),
-  "most flags": flagged,
+  ...BEAM_TELLS,
   "a bar that fills its time signature": fills,
   "both bars the same": (parts, list) => list.map((c) => {
     const bars = plain(c).replace(/^\S+:/, "").split("|").map((b) => b.trim());
@@ -84,6 +102,12 @@ const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<
 // A part of an extract, by its topic, whether its answers are numbers, and whether the
 // set says the music is real, since each tells a learner what to expect.
 const partName = (q, p) => `${p.kind}${p.choices.every((c) => /^\d+$/.test(c)) ? " number" : ""}${q.meta.excerpt ? ", real music" : ""}`;
+
+// What picking the choice that scores highest earns, guessing among equals.
+function earned(scores, choices, answer) {
+  const best = choices.filter((_, k) => scores[k] === Math.max(...scores));
+  return best.includes(answer) ? 1 / best.length : 0;
+}
 
 const DRAWS = 800;
 // An extract asks many kinds of question, so each draw says less about any one.
@@ -123,8 +147,7 @@ function habitScore(asked) {
         const s = seen.get(c);
         return !s || s.offered < MET * taught.length || (several && (s.about.size === 1 || s.rightFor.size === 1)) ? 1 / choices.length : (s.right + 1) / (s.offered + choices.length);
       });
-      const best = choices.filter((_, i) => rates[i] === Math.max(...rates));
-      return sum + (best.includes(answer) ? 1 / best.length : 0);
+      return sum + earned(rates, choices, answer);
     }, 0);
   }, 0);
 }
@@ -140,7 +163,6 @@ function commonest(asked) {
 const FEW_ANSWERS = [
   ["keys.", "signature-choice", 0.65, "the skill is also how a signature is written, and one badly written is never right"],
   ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
-  ["analysis.extract.g5", "instrument", 0.7, "most instruments suit the range of one hand's part and not the other's"],
   ["analysis.extract.g5", "highest number, real music", 0.55, "few real pieces fit the grade, so the same bars come round again"],
   ["terminology.instruments-voices", "Which of these is a instrument", 1, "the skill is knowing which instruments transpose"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
@@ -163,9 +185,7 @@ describe("a choice that gives itself away", async () => {
         if (p.choices.length < 3) continue;
         const parts = p.choices.map(partsOf);
         for (const [tell, score] of Object.entries(TELLS)) {
-          const scores = score(parts, p.choices);
-          const best = p.choices.filter((_, k) => scores[k] === Math.max(...scores));
-          group.won[tell] = (group.won[tell] || 0) + (best.includes(p.answer) ? 1 / best.length : 0);
+          group.won[tell] = (group.won[tell] || 0) + earned(score(parts, p.choices), p.choices, p.answer);
         }
       }
     }
@@ -180,6 +200,36 @@ describe("a choice that gives itself away", async () => {
       return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
     });
     expect(shortcuts).toEqual([]);
+  });
+});
+
+// Asked often enough here to need no margin for luck.
+describe("a bar chosen by its rhythm", () => {
+  const cases = Object.entries(examForms.FORMS).flatMap(([id, forms]) => ["grouping", "value-rewrite", "simple-compound"]
+    .filter((form) => forms[form]).map((form) => [form, id, forms[form]]));
+  it.each(cases)("is not given away by how much of it is beamed: %s in %s", (form, id, draw) => {
+    const r = rng.create(id);
+    const won = {};
+    let chance = 0;
+    for (let i = 0; i < 1000; i++) {
+      const { choices, answer } = draw(r);
+      chance += 1 / choices.length;
+      for (const [tell, score] of Object.entries(BEAM_TELLS)) {
+        won[tell] = (won[tell] || 0) + earned(score(null, choices), choices, answer);
+      }
+    }
+    expect(Object.entries(won).filter(([, n]) => n > 1.6 * chance)).toEqual([]);
+  });
+});
+
+describe("a bar rewritten in other values", () => {
+  const cases = Object.entries(examForms.FORMS).flatMap(([id, forms]) => (forms["value-rewrite"] ? [[id, forms["value-rewrite"]]] : []));
+  it.each(cases)("is beamed as much as every other choice: %s", (id, draw) => {
+    const r = rng.create(id);
+    for (let i = 0; i < 300; i++) {
+      const { choices, prompt } = draw(r);
+      [flagged, joined, beamed].forEach((count) => expect(new Set(count(null, choices)).size, prompt).toBe(1));
+    }
   });
 });
 
