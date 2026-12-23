@@ -88,6 +88,9 @@ const ENOUGH = 60;
 // A tell that wins well over half as often again as a guess is a shortcut. The
 // margin allows for luck in a small sample.
 const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
+// Wrong choices in an extract are right on other extracts, so habit hardly helps.
+const EVEN = "analysis.extract";
+const isUneven = (won, chance) => won > 1.3 * chance + 2.5 * Math.sqrt(chance);
 // Of two choices, a guess is right half the time, so the margin is smaller.
 const isHabit = (won, chance, asked) => (chance === asked / 2 ? won > 1.3 * chance + 1.25 * Math.sqrt(chance) : isShortcut(won, chance));
 
@@ -132,8 +135,8 @@ function commonest(asked) {
 const FEW_ANSWERS = [
   ["keys.", "signature-choice", 0.65, "the skill is also how a signature is written, and one badly written is never right"],
   ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
+  ["analysis.extract.g5", "instrument", 0.5, "most instruments suit the range of one hand's part and not the other's"],
   ["terminology.instruments-voices", "Which of these is a instrument", 1, "the skill is knowing which instruments transpose"],
-  ["analysis.extract", "time", 0.6, "most of the real pieces are in two or four crotchet beats"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
 const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
@@ -166,7 +169,7 @@ describe("a choice that gives itself away", async () => {
       const most = allowed(id, name);
       const over = (limit) => ([, n]) => (most ? n > most * asked.length : limit(n, chance, asked.length));
       const found = [...Object.entries(won).filter(over(isShortcut)),
-        ...[[`habit (${commonest(asked)})`, habitScore(asked)]].filter(over(isHabit))];
+        ...[[`habit (${commonest(asked)})`, habitScore(asked)]].filter(over(id.startsWith(EVEN) ? isUneven : isHabit))];
       const percent = (n) => `${Math.round((100 * n) / asked.length)}%`;
       return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
     });
