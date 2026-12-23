@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- One question in a mock paper no longer gives away the answer to another (#345).
+  About one in five questions on a key signature could be answered by finding that
+  key's signature printed elsewhere in the paper, in an extract, an ornament, a
+  melody to rewrite or a scale written out in full. Scales with gaps or mistakes,
+  and tonic triads, no longer sit beside the same scale or triad written out, and a
+  Grade 1 paper asks about the rest for a silent bar only once.
+
 - Answers and marking are now easy to read, in light and dark (#326, #278). After
   you answer, the right answer and the one you picked are in full-strength text
   and the other choices are only slightly dimmed; before, the right answer was one

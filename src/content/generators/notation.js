@@ -171,7 +171,7 @@ function enharmonicChoices(rng, e) {
   if (from.accidental !== 0) tagged.push([poolPitch(ENHARM_POOL, M.spelled(from.letter, 0, 4)), "accidental-ignored"]);
   if (Math.abs(from.accidental) === 2) tagged.push([poolPitch(ENHARM_POOL, M.spelled(from.letter, from.accidental / 2, 4)), "double-accidental-single"]);
   const { choices: list, distractors } = taggedChoices(rng, e.b, tagged.filter(([c]) => c), ENHARM_POOL, { key: M.pitchClass });
-  return { choices: list, answer: e.b, meta: { type: "enharmonic", from: e.a, distractors } };
+  return { choices: list, answer: e.b, meta: { type: "enharmonic", from: e.a, about: [`enharmonic of ${e.a}`], distractors } };
 }
 
 function enharmonicQuestion(rng) {

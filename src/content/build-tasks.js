@@ -203,6 +203,7 @@ function buildTonicTriadQuestion(rng, grade) {
     ignoreOctave: true,
     explanation: `The tonic triad of ${label} is <b>${target.map((n) => M.spelledName(n)).join(" - ")}</b>.` + staffBlock({ clef: "treble", notes: [target] }),
     audio: () => audio.chord(target),
+    meta: { about: [`${label} tonic triad`] },
   });
 }
 

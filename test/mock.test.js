@@ -19,6 +19,30 @@ const allRight = (p) => p.items.map((item) => ({ earned: item.marks, picks: mock
 const gradeUnits = (grade) => session.scheduleUnits(session.quizableTopics(content).filter((t) => t.grade === grade))
   .filter((u) => !ENRICHMENT.includes(u.scheduledObjectiveId) && !u.scheduledObjectiveId.startsWith("analysis."));
 
+// What the page shows, read from the questions themselves.
+const stavesOf = (html) => notation.staffSpecs(html).flatMap((spec) => spec.staves || [spec]);
+const wordsOf = (q) => [q.prompt].concat(q.extract ? q.extract.parts.flatMap((x) => [x.prompt, x.answer]) : q.answer)
+  .map((x) => notation.plainText(x || "", true)).join(" ");
+const KEY = "[A-G][♯♭]? (?:major|minor)";
+
+// The key whose signature a question asks for, or null.
+function signatureAsked(q) {
+  if (q.extract) return (q.extract.parts.find((x) => x.kind === "key") && q.meta.about.find((x) => new RegExp(`^${KEY}$`).test(x))) || null;
+  const words = notation.plainText(q.prompt, true);
+  if (/key has this key signature/.test(words)) return q.answer;
+  const asks = new RegExp(`(?:key signature of|should be in) (${KEY})(?:\\?| in the|, but its sharps or flats are missing)`).exec(words);
+  return asks && asks[1];
+}
+
+// The keys a question names while it prints a signature or the whole scale.
+function keysShown(q) {
+  const words = wordsOf(q);
+  const scale = /(?:^Which pairs .* scale of|This is the scale of) ([A-G][♯♭]?) (?:\w+ )?(major|minor)/.exec(words)
+    || /^([A-G][♯♭]?) (minor) - which form/.exec(words);
+  const signature = [...stavesOf(q.prompt), q.buildTask || {}].some((stave) => stave.keySignature);
+  return [...(signature ? words.match(new RegExp(KEY, "g")) || [] : []), ...(scale ? [`${scale[1]} ${scale[2]}`] : [])];
+}
+
 describe("mock blueprint", () => {
   // Qualification specification: section titles p. 26, marks and bands p. 25, timing p. 10.
   const LOWER = [["Rhythm", 15], ["Pitch and transposition", 15], ["Keys and scales", 15], ["Intervals", 10],
@@ -123,25 +147,52 @@ describe("mock papers", () => {
       });
     });
 
-    it("never prints the key signature, scale or interval that a staff question asks for", () => {
+    it("never prints the scale, interval or triad that a staff question asks for", () => {
       const names = (notes) => notes.map((n) => `${n.letter}${n.accidental}`).join(" ");
+      const sorted = (notes) => names(notes).split(" ").sort().join(" ");
       papers.forEach((p) => {
-        const printed = p.items.filter((i) => !i.q.buildTask).flatMap(({ q }) => {
-          const words = [q.prompt].concat(q.extract ? q.extract.parts.flatMap((x) => [x.prompt, x.answer]) : q.answer).map((x) => notation.plainText(x, true)).join(" ");
-          return notation.staffSpecs(q.prompt).map((spec) => ({ words, spec, notes: names((spec.notes || []).filter((n) => n.letter)) }));
-        });
-        p.items.filter((i) => i.q.buildTask).forEach(({ q, objectiveId }) => {
-          const { check, target } = q.buildTask;
+        const columns = p.items.filter((i) => !i.q.buildTask).flatMap(({ q }) => stavesOf(q.prompt)).map((stave) => stave.notes || []);
+        const rows = columns.map((cols) => names(cols.flat().filter((n) => n.letter)));
+        const chords = columns.flatMap((cols) => cols.filter(Array.isArray)).map(sorted);
+        p.items.filter((i) => i.q.buildTask).forEach(({ q: { buildTask: { target } }, objectiveId }) => {
           const at = `seed ${p.seed} ${objectiveId}`;
-          if (check && check.check === "signature") {
-            expect(printed.filter((x) => x.spec.keySignature && x.words.includes(check.label)).map((x) => x.words), at).toEqual([]);
-          }
           if (/^(keys\.scale|intervals)\./.test(objectiveId)) {
             const ways = target.length > 2 ? [target, target.slice().reverse()] : [target];
-            ways.forEach((notes) => expect(printed.map((x) => x.notes), at).not.toContain(names(notes)));
+            ways.forEach((notes) => expect(rows, at).not.toContain(names(notes)));
           }
+          if (objectiveId.startsWith("harmony.")) expect(chords, at).not.toContain(sorted(target));
         });
       });
+    });
+
+    it("never shows the signature of a key that another question asks about", () => {
+      let asked = 0;
+      papers.forEach((p) => p.items.forEach((item) => {
+        const key = signatureAsked(item.q);
+        if (!key) return;
+        asked++;
+        const giving = p.items.filter((i) => i !== item && keysShown(i.q).includes(key)).map((i) => wordsOf(i.q));
+        expect(giving, `seed ${p.seed}: ${key}`).toEqual([]);
+      }));
+      expect(asked).toBeGreaterThan(papers.length);
+    });
+
+    it("never writes out a scale that another question asks for", () => {
+      papers.forEach((p) => {
+        const prompts = p.items.map((i) => notation.plainText(i.q.prompt, true));
+        const named = (pattern) => prompts.map((x) => pattern.exec(x)).filter(Boolean).map((m) => m[1]);
+        const written = named(/(?:^Which pairs .* scale of|This is the scale of) (.+?), (?:asc|desc)ending/);
+        named(/(?:gaps in this scale of|wrong in this scale of|correctly written scale of|one octave of the) (.+?)(?: scale)?, (?:asc|desc)ending/)
+          .forEach((scale) => expect(written, `seed ${p.seed}`).not.toContain(scale));
+      });
+    });
+
+    it("asks for a tonic triad, an enharmonic or a silent bar's rest once", () => {
+      const once = [/tonic triad of ([A-G][♯♭]? \w+)(?: -|\?)/, /(?:^Rewrite|equivalent\) as) ([A-G][♯♭𝄪𝄫]*)(?=\d? as an enharmonic|\?)/, /\b(bar)\b.* (?:is silent|last\?)/i];
+      papers.forEach((p) => once.forEach((pattern) => {
+        const found = p.items.map((i) => pattern.exec(notation.plainText(i.q.prompt, true))).filter(Boolean).map((m) => m[1].toLowerCase());
+        expect(new Set(found).size, `seed ${p.seed}: ${found}`).toBe(found.length);
+      }));
     });
 
     it("asks a section on a topic per five marks where it can, sharing the extract's only when short", () => {

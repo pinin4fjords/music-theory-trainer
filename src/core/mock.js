@@ -11,9 +11,9 @@
  * has fewer objectives than places. A place is filled by one question, except
  * that a choice place in a section marked `oneMark` is filled by one-mark
  * questions, taken in turn from all the section's choice objectives, so that
- * one slip on a quick question costs one mark. No question prints what a
- * staff question asks for, and none tests what another has, for as long as the
- * generators can manage it (see ledger). Music in context is a set of
+ * one slip on a quick question costs one mark. No question prints what another
+ * asks for, and none tests what another has, for as long as the generators can
+ * manage it (see ledger). Music in context is a set of
  * questions on one printed extract.
  * Enrichment families, which a grade's level does not count, are left out.
  *
@@ -134,6 +134,7 @@ const TOPICS = Object.freeze({
     families: ["notation.rewrite.same-pitch.g2", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.clefs.octave-rewrite"],
   },
   barlines: { parts: [], families: ["rhythm.barlines.g3", "rhythm.upbeat.barlines.g3"] },
+  "whole-bar-rest": { parts: [], families: ["rhythm.whole-bar-rest.construct.g1", "rhythm.whole-bar-rest.g1"] },
   instrument: {
     parts: ["instrument"],
     families: ["terminology.instruments.passage", "terminology.instruments.percussion", "terminology.instruments-voices"],
@@ -229,49 +230,53 @@ function rotation(units, taken) {
  */
 const subjectsOf = (q) => q.meta.about || [`${notation.plainText(q.prompt, true)}|${q.answer}`];
 
-// The words of a question that prints a key signature, or "". One that names a
-// key as well shows what that key's signature is.
-function signatureWords(q) {
-  if (!notation.staffSpecs(q.prompt).some((spec) => spec.keySignature)) return "";
+const KEY_NAME = /[A-G][♯♭]? (?:major|minor)\b/g;
+
+// Every stave a question puts on the page, the one to be written on included.
+const stavesOf = (q) => notation.staffSpecs(q.prompt).flatMap((spec) => spec.staves || [spec]).concat(q.buildTask || []);
+
+// The keys whose signature a question shows, by printing one and naming them.
+function signaturesShown(q) {
+  if (!stavesOf(q).some((stave) => stave.keySignature)) return [];
   const parts = q.extract ? q.extract.parts : [q];
-  return [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].map((x) => notation.plainText(x, true)).join(" ");
+  return [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].flatMap((x) => notation.plainText(x || "", true).match(KEY_NAME) || []);
 }
 
+/** What a question's music gives away to one that tests it. */
+const showsOf = (q) => (q.meta.shows || []).concat(signaturesShown(q));
+
 const lettersOf = (notes) => notes.filter((n) => n.letter).map((n) => n.letter + n.accidental).join(" ");
+const turnsOf = (chord) => chord.map((_, i) => chord.slice(i).concat(chord.slice(0, i)));
 
 // The rows of notes that would answer a staff question if another printed them,
-// up or down, and the rows a question prints.
+// up or down, and the rows a question prints: its melodies, and its chords in
+// every inversion.
 function rowsAnswering({ buildTask: { target } }) {
   return Array.isArray(target) && target.length > 1 ? [target, target.slice().reverse()].map(lettersOf).filter(Boolean) : [];
 }
-const rowsPrinted = (q) => notation.staffSpecs(q.prompt).map((spec) => lettersOf(spec.notes || []));
+const rowsPrinted = (q) => notation.staffSpecs(q.prompt).flatMap((spec) => spec.staves || [spec]).flatMap(notation.voicesOf)
+  .flatMap((columns) => [columns.flat(), ...columns.filter((col) => col.length > 1).flatMap(turnsOf)].map(lettersOf));
 
 // Keeps a paper's questions from testing one thing twice, and from printing
-// what a staff question asks for: a candidate can move back and copy it.
+// what another asks for: a candidate can move between them and copy it.
 function ledger() {
   const tested = new Set();
   const onStaff = new Set();
-  const printed = new Set();
-  const signatures = [];
+  const offStaff = new Set();
+  const shown = new Set();
   const rows = { answering: new Set(), printed: new Set() };
   const givesAway = (q, about) => {
-    if (q.buildTask ? rowsAnswering(q).some((x) => rows.printed.has(x)) : rowsPrinted(q).some((x) => rows.answering.has(x))) return true;
-    if (q.buildTask) return about.some((x) => printed.has(x) || signatures.some((words) => words.includes(x)));
-    const words = signatureWords(q);
-    return [...onStaff].some((x) => about.includes(x) || (q.meta.shows || []).includes(x) || words.includes(x));
+    if (about.some((x) => shown.has(x)) || showsOf(q).some((x) => tested.has(x))) return true;
+    if (q.buildTask) return about.some((x) => offStaff.has(x)) || rowsAnswering(q).some((x) => rows.printed.has(x));
+    return about.some((x) => onStaff.has(x)) || rowsPrinted(q).some((x) => rows.answering.has(x));
   };
   return {
     add(q) {
       const about = subjectsOf(q);
-      about.forEach((x) => tested.add(x));
-      if (q.buildTask) {
-        about.forEach((x) => onStaff.add(x));
-        rowsAnswering(q).forEach((x) => rows.answering.add(x));
-        return;
-      }
-      rowsPrinted(q).forEach((x) => rows.printed.add(x));
-      about.concat(q.meta.shows || []).forEach((x) => printed.add(x));
-      signatures.push(signatureWords(q));
+      about.forEach((x) => { tested.add(x); (q.buildTask ? onStaff : offStaff).add(x); });
+      showsOf(q).forEach((x) => shown.add(x));
+      if (q.buildTask) rowsAnswering(q).forEach((x) => rows.answering.add(x));
+      else rowsPrinted(q).forEach((x) => rows.printed.add(x));
     },
     /** 0 for a question that suits the paper, 1 for a repeat, 2 for one that gives an answer away. */
     fault(q) {

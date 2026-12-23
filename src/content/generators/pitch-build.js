@@ -436,6 +436,7 @@ function enharmonicBuildQuestion(rng) {
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
       + staffBlock({ clef: "treble", notes: [given].concat(others), accidentals: "all" }),
     audio: () => audio.note(given),
+    meta: { about: [`enharmonic of ${e.a}`] },
   });
 }
 

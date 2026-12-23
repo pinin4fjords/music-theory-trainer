@@ -79,7 +79,7 @@ function tonicTriadQuestion(rng, grade) {
     answer: correct,
     explanation: `Build it on the key note: degree 1 (${M.spelledName(root)}), then a 3rd (${M.spelledName(third)}) and a 5th (${M.spelledName(fifth)}) stacked above - <b>${correct}</b>. 'Triad' is from Greek <i>trias</i>, a group of three. Stacked 3rds organise tonal triads and 7th chords, while other traditions and later styles also use suspended, quartal, added-note and cluster sonorities.` + staffBlock(spec),
     audio: () => audio.chord(t),
-    meta: { type: "triad" },
+    meta: { type: "triad", about: [`${label} tonic triad`] },
   }, (c) => hint(c.split("-")));
 }
 
