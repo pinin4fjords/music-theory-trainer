@@ -1,12 +1,12 @@
 // No question may be answered without the skill it tests: by comparing the choices
 // with each other (the one the wrong answers were altered from, the plainest, or
 // the one that repeats itself), or from habit, by the choices that are usually
-// or never right. Nor may a statement about printed music be judged from its claim.
+// or never right.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
 import RM from "../src/rhythm-model.js";
-import { answerable, families } from "./choice-checks.js";
+import { answerable, entryFor, families } from "./choice-checks.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
 const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
@@ -136,67 +136,7 @@ const FEW_ANSWERS = [
   ["analysis.extract", "time", 0.6, "most of the real pieces are in two or four crotchet beats"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
-const allowed = (id, name) => (FEW_ANSWERS.find(([topic, start]) => id.startsWith(topic) && name.startsWith(start)) || [])[2];
-
-// Statements whose claim is the skill, as they are not about what the music shows,
-// by the start of the topic and of the group.
-const CLAIM_IS_THE_SKILL = [
-  ["analysis.extract", "tempo", "the statement names the term it defines"],
-  ["analysis.extract", "dynamic", "the statement names the term it defines"],
-  ["keys.scale.check", "This is the scale", "the statement names the scale, and the steps of a named scale are a fact"],
-];
-
-// A true-or-false question about printed music as { group, claim, isTrue }: statements
-// alike in all but their claim, bars and notes share a group. Null for any other question.
-function statementOf(q, p) {
-  if (p.choices?.join() !== "True,False" || !(q.extract || N.isStaffHTML(p.prompt))) return null;
-  const text = plain(p.prompt.split(/<p>|<div class="staff-wrap">/)[0]).replace("True or false? ", "");
-  const at = p.claim === undefined ? -1 : text.lastIndexOf(p.claim);
-  const around = at < 0 ? text : `${text.slice(0, at)}…${text.slice(at + p.claim.length)}`;
-  const alike = around.replace(/\ban\b/g, "a").replace(/\b[A-G][♯♭♮]?(?![\w])/gu, "").replace(/\d+/g, "").replace(/\b(first|second|third|last)\b/gi, "");
-  const group = at < 0 ? alike.split(" ").slice(0, 4).join(" ") : `${p.kind}: ${alike}`;
-  return { group, claim: at < 0 ? alike : p.claim, isTrue: p.answer === "True" };
-}
-
-// What a learner scores by calling a claim true if it has mostly been true. Each half
-// of the statements is judged from what the other half taught.
-function claimScore(statements) {
-  const halves = [0, 1].map((half) => statements.filter((_, i) => i % 2 === half));
-  return halves.reduce((total, taught, half) => {
-    const lean = new Map();
-    taught.forEach(({ claim, isTrue }) => lean.set(claim, (lean.get(claim) || 0) + (isTrue ? 1 : -1)));
-    return total + halves[1 - half].reduce((sum, { claim, isTrue }) => {
-      const l = lean.get(claim) || 0;
-      return sum + (l === 0 ? 0.5 : Number(l > 0 === isTrue));
-    }, 0);
-  }, 0);
-}
-
-describe("a statement that can be judged from its claim", async () => {
-  await excerpts.load();
-  const r = rng.create("statement-tells");
-  const cases = families(content.grades.concat(content.auralGrades)).filter(({ id, topic }) => (
-    Array.from({ length: 60 }, () => topic.questions.forObjective(id, r)).some((q) => answerable(q).some((p) => statementOf(q, p)))));
-
-  it("covers the extracts and the statements beside a stave", () => {
-    const ids = cases.map((c) => c.id);
-    expect(ids.filter((id) => id.startsWith("analysis.extract"))).toHaveLength(5);
-    expect(ids).toContain("notation.transpose.octave");
-  });
-
-  it.each(cases.map((c) => [c.id, c.topic]))("is as often false as true: %s", (id, topic) => {
-    const groups = {};
-    for (let i = 0; i < 2 * DRAWS; i++) {
-      const q = topic.questions.forObjective(id, r);
-      answerable(q).map((p) => statementOf(q, p)).filter(Boolean).forEach((s) => (groups[s.group] ||= []).push(s));
-    }
-    const judged = Object.entries(groups).filter(([group, list]) => list.length >= ENOUGH
-      && !CLAIM_IS_THE_SKILL.some(([topicStart, start]) => id.startsWith(topicStart) && group.startsWith(start)))
-      .filter(([, list]) => isHabit(claimScore(list), list.length / 2, list.length))
-      .map(([group, list]) => `${group} ${Math.round((100 * claimScore(list)) / list.length)}% of ${list.length}`);
-    expect(judged).toEqual([]);
-  });
-});
+const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
 
 describe("a choice that gives itself away", async () => {
   await excerpts.load();

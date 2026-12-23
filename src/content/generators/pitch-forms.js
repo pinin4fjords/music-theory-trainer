@@ -83,10 +83,10 @@ function drawBars(rng, clefs) {
   do {
     const clef = pick(rng, clefs);
     const melody = clefWalk(rng, clef, 3, 4);
-    bars = [{ clef, steps: 0, positions: melody }, ...[1, 2].map(() => {
+    bars = rng.shuffle([{ clef, steps: 0, positions: melody }, ...[1, 2].map(() => {
       const steps = pick(rng, [-7, 0, 7]);
       return { clef: pick(rng, clefs), steps, positions: melody.map((p) => p + steps) };
-    })];
+    })]);
   } while (bars.some((b) => !fitsClef(b.positions, b.clef, 6)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
     || new Set(bars.map((b) => b.clef)).size < 2);
   const [x, y] = rng.shuffle([0, 1, 2]).slice(0, 2);

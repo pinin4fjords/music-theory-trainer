@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-- True or false statements can no longer be judged from their wording (#346). False
-  ones often made claims that are never true, such as a diminished 4th, a breve
-  rest or a hairpin meaning "play the notes short", so you could mark them without
-  looking at the music. A false statement now says something that is true of
-  another extract at your grade. This covers every kind of statement in the
-  extracts, and at Grade 3 statements about bars an octave or two apart. Which
-  instrument could play a passage is now asked only as a choice, and "which hand
-  plays this note" has the left hand as often as the right.
+- True or false statements about music can no longer be judged from their wording
+  (#346). False ones often claimed things that are never true, such as a diminished
+  4th, a breve rest or a hairpin meaning "play the notes short", so you could mark
+  them without looking. A false statement now says something that is true of other
+  music at your grade, and one that could only be true is not asked. This covers
+  every statement in the extracts, bars compared across clefs and octaves, and the
+  steps and semitones of a scale. Which instrument could play a passage is now asked
+  only as a choice, "which hand plays this note" has either answer equally often, and
+  the wrong choices for a rest at Grades 1 and 2 are more often ones you meet.
 
 - Questions on terms no longer mark a term wrong when it is as close as the answer
   (#343). When asked which term is closest in meaning to Grave ("very slow and

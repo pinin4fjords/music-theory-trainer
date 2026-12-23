@@ -1,0 +1,80 @@
+// No true-or-false statement about printed music may be judged from its claim, by
+// what has usually been true, without looking at the music.
+import { describe, it, expect } from "vitest";
+import excerpts from "../src/content/aural/excerpts.js";
+import { answerable, entryFor, families } from "./choice-checks.js";
+
+const { content, rng, notation: N } = globalThis.MTT;
+const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
+const ENOUGH = 60;
+
+// Statements about a term or a scale they name, so that the wording is the skill.
+const CLAIM_IS_THE_SKILL = [
+  ["analysis.extract", "tempo"],
+  ["analysis.extract", "dynamic"],
+  ["keys.scale.check", "as named"],
+];
+
+// Two ways to group a true-or-false question about printed music with others like it,
+// as { group, claim, isTrue }: by its words alone, and with the bars and notes it
+// names, as either may be a clue. None for any other question.
+function statementsOf(q, p) {
+  if (p.choices?.join() !== "True,False" || !(q.extract || N.isStaffHTML(p.prompt))) return [];
+  const isTrue = p.answer === "True";
+  const text = plain(p.prompt.split(/<p>|<div class="staff-wrap">/)[0]).replace("True or false? ", "").replace(/\ban\b/g, "a");
+  const bare = (s) => s.replace(/\b[A-G][♯♭♮]?(?!\w)/gu, "");
+  if (p.claim === undefined) {
+    return [{ group: "words alone", claim: bare(text.split(". ").pop()), isTrue }, { group: "as named", claim: text, isTrue }];
+  }
+  const at = text.lastIndexOf(p.claim);
+  const around = `${p.kind}: ${text.slice(0, at)}…${text.slice(at + p.claim.length)}`;
+  const wordsAlone = bare(around).replace(/\d+/g, "").replace(/\b(first|second|third|last)\b/gi, "");
+  return [{ group: wordsAlone, claim: p.claim, isTrue }, { group: around, claim: p.claim, isTrue }];
+}
+
+// What a learner scores by calling a claim true if it has mostly been true. Each half
+// of the statements is judged from what the other half taught.
+function claimScore(statements) {
+  const halves = [0, 1].map((half) => statements.filter((_, i) => i % 2 === half));
+  return halves.reduce((total, taught, half) => {
+    const lean = new Map();
+    taught.forEach(({ claim, isTrue }) => lean.set(claim, (lean.get(claim) || 0) + (isTrue ? 1 : -1)));
+    return total + halves[1 - half].reduce((sum, { claim, isTrue }) => {
+      const l = lean.get(claim) || 0;
+      return sum + (l === 0 ? 0.5 : Number(l > 0 === isTrue));
+    }, 0);
+  }, 0);
+}
+
+// Enough for the statements a grade seldom makes.
+const STATEMENT_DRAWS = 3000;
+// Of two answers a guess is right half the time. The margin allows for luck, as many
+// small groups are judged.
+const isJudged = (won, asked) => won > 0.65 * asked + 1.5 * Math.sqrt(asked);
+
+describe("a statement that can be judged from its claim", async () => {
+  await excerpts.load();
+  const r = rng.create("statement-tells");
+  const cases = families(content.grades.concat(content.auralGrades)).filter(({ id, topic }) => (
+    Array.from({ length: 60 }, () => topic.questions.forObjective(id, r)).some((q) => answerable(q).some((p) => statementsOf(q, p).length))));
+
+  it("covers the extracts and the statements beside a stave", () => {
+    const ids = cases.map((c) => c.id);
+    expect(ids.filter((id) => id.startsWith("analysis.extract"))).toHaveLength(5);
+    expect(ids).toContain("notation.transpose.octave");
+  });
+
+  it.each(cases.map((c) => [c.id, c.topic]))("is as often false as true: %s", (id, topic) => {
+    const groups = {};
+    for (let i = 0; i < STATEMENT_DRAWS; i++) {
+      const q = topic.questions.forObjective(id, r);
+      answerable(q).flatMap((p) => statementsOf(q, p)).forEach((s) => (groups[s.group] ||= []).push(s));
+    }
+    const judged = Object.entries(groups).flatMap(([group, list]) => {
+      if (list.length < ENOUGH || entryFor(CLAIM_IS_THE_SKILL, id, group)) return [];
+      const score = claimScore(list);
+      return isJudged(score, list.length) ? [`${group} ${Math.round((100 * score) / list.length)}% of ${list.length}`] : [];
+    });
+    expect(judged).toEqual([]);
+  });
+});
