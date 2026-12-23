@@ -3,13 +3,13 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import axe from "axe-core";
-import answerModes from "../src/ui/quiz/answer-modes.js";
 import { fakeStore, finishSession } from "./app-harness.js";
+import { sampleQuestions } from "./question-samples.js";
 
-const { app, midiInput, quizResume, content, rng, diagnose } = globalThis.MTT;
+const { app, midiInput, quizResume, content, diagnose } = globalThis.MTT;
 
 // jsdom cannot run these, so they need a real browser:
-// - color-contrast: jsdom does no layout or painting.
+// - color-contrast: jsdom does no layout or painting; e2e/contrast.spec.js checks it.
 // - label-content-name-mismatch: detects icon ligatures through <canvas>.
 const RULES_OFF = { "color-contrast": { enabled: false }, "label-content-name-mismatch": { enabled: false } };
 
@@ -60,21 +60,6 @@ const routes = [
   ...content.explainers.map((e) => ["explore", e.id]),
   ...content.reference.map((s) => ["reference", s.id]),
 ];
-
-// One question for each way of answering, and for each shape of staff-writing
-// task, so a new answer mode or build-task option is swept without listing it.
-function sampleQuestions() {
-  const samples = new Map();
-  for (const topic of [...writtenTopics, ...auralTopics]) {
-    for (const objective of topic.objectives || []) {
-      const q = topic.questions.forObjective(objective.id, rng.create("axe"));
-      if (!q) continue;
-      const shape = answerModes.forQuestion(q).id + (q.buildTask ? " " + Object.keys(q.buildTask).sort().join(",") : "");
-      if (!samples.has(shape)) samples.set(shape, { name: `${answerModes.forQuestion(q).id}: ${objective.id}`, topic, q });
-    }
-  }
-  return [...samples.values()];
-}
 
 const sweepRoute = async (_, name, arg) => {
   inst.router.navigate(name, arg);

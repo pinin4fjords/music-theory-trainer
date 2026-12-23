@@ -259,16 +259,14 @@ function render(main, ctx) {
           </div>`);
       const actions = connected.querySelector(".data-action-row");
       const syncBtn = C.button("Sync now", async () => {
-        syncBtn.disabled = true;
-        syncBtn.textContent = "Syncing…";
+        C.setBusy(syncBtn, "Syncing…");
         try {
           await ctx.syncGist();
           C.announce("Synced with GitHub.");
         } catch (error) {
           C.announce("Sync failed: " + error.message, true);
         } finally {
-          syncBtn.disabled = false;
-          syncBtn.textContent = "Sync now";
+          C.setReady(syncBtn, "Sync now");
         }
       }, { className: "ghost" });
       actions.appendChild(syncBtn);
@@ -315,8 +313,8 @@ function render(main, ctx) {
     }
 
     function setConnecting(yes) {
-      connectBtn.disabled = yes;
-      connectBtn.textContent = yes ? "Connecting…" : "Connect";
+      if (yes) C.setBusy(connectBtn, "Connecting…");
+      else C.setReady(connectBtn, "Connect");
       input.disabled = yes;
     }
 
