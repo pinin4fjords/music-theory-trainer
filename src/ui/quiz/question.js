@@ -4,9 +4,11 @@
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
- *   mount(ctx, view, q, { point, onFirst, onHint, onDone })
- *        -> { mode, prompt, answer, stop }: puts the whole question in `view`,
- *        plays it and runs its tries. The callbacks are those of attempts.js.
+ *   mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart })
+ *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
+ *        `view`, plays it (unless q.audioOnRequest) and runs its tries. The
+ *        callbacks are those of attempts.js, and onPart is the mode's.
+ *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
  *        number keys and any microphone, and has run by the time onDone does.
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
@@ -105,40 +107,47 @@ function promptEl(C, q) {
 function playback(ctx, view, q, mode) {
   const C = ctx.C;
   if (!q.audio) return [];
-  const play = C.playButton("Hear it", () => playAudio(ctx, q));
-  play.setAttribute("aria-label", "Replay the sound for this question");
+  const replay = (slower) => {
+    if (q.audioOnRequest && !ctx.audio.isEnabled()) offerSound("Sound is off.", slower);
+    else playAudio(ctx, q, slower);
+  };
+  const play = C.playButton("Hear it", () => replay(false));
+  if (!q.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
   view.appendChild(play);
   const buttons = [play];
   if (mode.slowReplay) {
-    const slow = C.playButton("Replay slower", () => playAudio(ctx, q, true));
-    slow.setAttribute("aria-label", "Replay the sound more slowly");
+    const slow = C.playButton("Replay slower", () => replay(true));
+    if (!q.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
     slow.style.marginLeft = "8px";
     view.appendChild(slow);
     buttons.push(slow);
   }
-  if (ctx.audio.isEnabled()) {
-    playAudio(ctx, q);
-    return buttons;
-  }
-  // Sound is off — this is a listening task, so say so and offer one-tap
-  // enable rather than leaving a silent, unusable question.
-  const notice = C.el(`<div class="sound-off-note" role="status" style="margin-top:10px;font-size:.9em"></div>`);
-  notice.appendChild(C.el(`<span class="muted">🔇 Sound is off — this is a listening task. </span>`));
-  notice.appendChild(C.button("Turn sound on", () => {
-    ctx.audio.setEnabled(true);
-    ctx.store.setSetting("sound", true);
-    ctx.audio.unlock();
-    notice.remove();
-    playAudio(ctx, q);
-  }, { className: "ghost" }));
-  view.appendChild(notice);
+  if (q.audioOnRequest) return buttons;
+  if (ctx.audio.isEnabled()) playAudio(ctx, q);
+  else offerSound("Sound is off — this is a listening task.", false);
   return buttons;
+
+  // A one-tap way to turn sound on, which then plays the question.
+  function offerSound(why, slower) {
+    if (view.querySelector(".sound-off-note")) return;
+    const notice = C.el(`<div class="sound-off-note" role="status" style="margin-top:10px;font-size:.9em"></div>`);
+    notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));
+    notice.appendChild(C.button("Turn sound on", () => {
+      ctx.audio.setEnabled(true);
+      ctx.store.setSetting("sound", true);
+      ctx.audio.unlock();
+      notice.remove();
+      playAudio(ctx, q, slower);
+    }, { className: "ghost" }));
+    view.appendChild(notice);
+  }
 }
 
-function mount(ctx, view, q, { point, onFirst, onHint, onDone }) {
+function mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart = undefined }) {
   const mode = modes.forQuestion(q);
   const prompt = view.appendChild(promptEl(ctx.C, q));
-  const replays = playback(ctx, view, q, mode);
+  const { sound, answers } = mode.arrange ? mode.arrange(ctx.C, view, prompt) : { sound: view, answers: view };
+  const replays = playback(ctx, sound, q, mode);
   let detachKeys = null;
   const stop = () => {
     if (detachKeys) detachKeys();
@@ -146,13 +155,13 @@ function mount(ctx, view, q, { point, onFirst, onHint, onDone }) {
     if (answer.stop) safe(answer.stop);
   };
   const reveal = attempts.start({
-    q, mode, ctx, view, point, onFirst, onHint,
+    q, mode, ctx, view: answers, point, onFirst, onHint,
     controls: () => answer,
     onDone: (...result) => { stop(); onDone(...result); },
   });
-  const answer = mode.mount(view, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }));
+  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }), { onPart });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
-  return { mode, prompt, answer, stop };
+  return { mode, prompt, answers, answer, stop };
 }
 
 function slip(ctx, q, picked) {
@@ -170,11 +179,13 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
 
   const correct = kind === "correct";
   const lateText = correct && tries > 1 ? [`Got it on try ${tries}.`, lateNote].filter(Boolean).join(" ") : "";
-  const verdict = correct ? `<span class="ok">✓ ${lateText || "Correct"}</span>` : mode.verdict(kind, q, scoreDetail);
+  const praise = lateText || (mode.praise ? mode.praise(scoreDetail) : "Correct");
+  const verdict = correct ? `<span class="ok">✓ ${praise}</span>` : mode.verdict(kind, q, scoreDetail);
   const slipLine = slipHtml ? `<div class="why-line diag-line">${tries > 1 ? "<b>Your first answer:</b> " : ""}${slipHtml}</div>` : "";
   const why = q.explanation ? `<div class="why-line">${q.explanation}</div>` : "";
   const cls = correct ? "good" : kind === "wrong" ? "bad" : "idk";
-  C.announce((correct ? (lateText || "Correct.") + " " : mode.missAnnouncement(q, scoreDetail))
+  C.announce((scoreDetail && scoreDetail.heard ? scoreDetail.heard + " " : "")
+    + (correct ? (lateText || `${praise}.`) + " " : mode.missAnnouncement(q, scoreDetail))
     + (q.explanation ? modes.stripTags(q.explanation) : ""));
   // Not a live region: the announcement speaks the verdict once.
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${slipLine}${why}${mode.revealHtml(q)}</div>`);

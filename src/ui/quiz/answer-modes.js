@@ -10,11 +10,17 @@
  *   rank       modes are asked in ascending rank, so a narrow mode claims a
  *              question ahead of a broader one
  *   claims(q)  true if this mode answers q
- *   mount(view, q, C, ctx, reveal, lockPlayback)
+ *   arrange(C, view, prompt)
+ *              optional: lays out the question once its prompt is in view, and
+ *              returns { sound, answers }, the elements that take its sound
+ *              buttons and its answer controls with their feedback. Without
+ *              it both go in view.
+ *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart })
  *              renders the answer controls into view. They report through
  *              reveal(kind, pickedBtn, scoreDetail, quality), kind being
  *              "correct", "wrong" or "idk". lockPlayback(locked) disables the
- *              question's replay buttons. Returns { stop, choiceButtons,
+ *              question's replay buttons. onPart(i, total), optional, is told
+ *              which part of a set is showing. Returns { stop, choiceButtons,
  *              idkBtn }: stop tears the controls down (or is null);
  *              choiceButtons are picked by number keys and marked on reveal;
  *              idkBtn (or null) is disabled on reveal.
@@ -37,6 +43,9 @@
  *                       quality, or null
  *   yourAnswer(kind, pickedBtn, scoreDetail), correctAnswer(q)
  *              plain text logged with a miss
+ *              A scoreDetail's `heard` is spoken before the verdict.
+ *   praise(scoreDetail)
+ *              optional: what a correct answer is told, for "Correct"
  *   verdict(kind, q, scoreDetail)
  *              reveal HTML for a "wrong" or "idk" answer
  *   missAnnouncement(q, scoreDetail)

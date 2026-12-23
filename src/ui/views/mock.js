@@ -25,6 +25,7 @@
 import mock from "../../core/mock.js";
 import fingerprint from "../../core/fingerprint.js";
 import modes from "../quiz/answer-modes.js";
+import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 
 const { stripTags } = modes;
@@ -266,7 +267,8 @@ function render(main, ctx, arg) {
       C.clear(main);
       main.appendChild(shown.view);
       tick();
-      C.focus(shown.focus);
+      C.focus(shown.focus, { preventScroll: !!shown.start });
+      if (shown.start) C.scrollToStart(shown.start);
     }
 
     const bar = (where) => C.el(`<div class="mock-bar"><span class="mock-where">${where}</span>`
@@ -328,8 +330,10 @@ function render(main, ctx, arg) {
       view.appendChild(prompt);
 
       const box = C.el(`<div class="mock-answer"></div>`);
-      view.appendChild(box);
+      const set = q.extract ? extractView.layout(C, view, prompt) : null;
+      (set ? set.side : view).appendChild(box);
       let focus = prompt;
+      let start = null;
       let stopAnswer;
       if (q.extract) {
         const part = q.extract.parts[s.part];
@@ -341,14 +345,17 @@ function render(main, ctx, arg) {
         group.appendChild(ask);
         box.appendChild(group);
         stopAnswer = choiceArea(group, s, part.choices, { namesOnly: true });
-        if (s.part > 0) focus = ask;
+        if (s.part > 0) {
+          focus = ask;
+          start = set.set;
+        }
       } else if (q.buildTask) {
         stopAnswer = buildArea(box, s, item);
       } else {
         stopAnswer = choiceArea(box, s, q.choices);
       }
-      view.appendChild(navRow());
-      return { view, focus, cleanup: () => { if (stopAnswer) stopAnswer(); } };
+      (set ? set.side : view).appendChild(navRow());
+      return { view, focus, start, cleanup: () => { if (stopAnswer) stopAnswer(); } };
     }
 
     function navRow() {
@@ -416,7 +423,7 @@ function render(main, ctx, arg) {
         C.announce(`Hand in the paper now? ${warn}`);
       }));
       view.appendChild(row);
-      return { view, focus: view.querySelector("h1"), cleanup: null };
+      return { view, focus: view.querySelector("h1"), start: null, cleanup: null };
     }
 
     timer = deadline == null ? null : globalThis.setInterval(tick, 1000);
@@ -515,6 +522,8 @@ function render(main, ctx, arg) {
       box.appendChild(line);
     });
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
+    const about = q ? extractView.aboutMusic(q) : "";
+    if (about) box.appendChild(C.el(about));
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks(found, objective));
     return box;
   }

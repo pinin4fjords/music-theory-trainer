@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- In questions on a melody, the music now stays on screen while you answer (#321). Each
+  question used to appear below the last, so by the third you had to scroll up to read
+  the music and back down to answer.
+  - Questions now take turns in one place: under the music on an upright iPad or a
+    phone, beside it on a wider screen. Mock papers do the same.
+  - Numbered tabs take you back over the questions you have answered, and show which
+    were right. They stay there at the end, when you see your score.
+  - "Hear it" and "Replay slower" play the music, with both hands of a piano piece, at
+    the speed its tempo word suggests (#322). It only plays when you ask, and mock
+    papers stay silent.
+  - The end of a set gives your score, such as "All 5 right", where it used to say
+    "Correct" twice (#323). Who wrote the music now has its own note, "About this
+    music".
+
 - Singing or playing a phrase back is now marked on the phrase, not on what happens
   around it.
   - Stopping to find the next note no longer ends your take (#377). The app ended it

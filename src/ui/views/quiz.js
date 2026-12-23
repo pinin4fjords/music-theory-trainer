@@ -29,6 +29,7 @@ import gradeSuggestion from "../grade-suggestion.js";
 import labApi from "../lab.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
+import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
 import explainerView from "./explainer.js";
@@ -263,7 +264,7 @@ function render(main, ctx, arg) {
 
     const view = C.el(`<div class="view"></div>`);
 
-    view.appendChild(C.progressRow("Question", idx, session.length));
+    let progress = view.appendChild(C.progressRow("Question", idx, session.length));
     view.appendChild(C.el(`<div class="topic-label">${C.gradeLabel(topic.grade)} · ${topic.title}`
       + `${isStretch ? ` <span class="stretch-tag">stretch</span>` : ""}</div>`));
 
@@ -297,13 +298,19 @@ function render(main, ctx, arg) {
           C.scrollToShow(hintEl, hintEl, answer.keep || prompt);
         },
         onDone: showAnswer,
+        onPart: (...part) => {
+          if (part[0] > 0) dropIntro();
+          const row = C.progressRow("Question", idx, session.length, part);
+          progress.replaceWith(row);
+          progress = row;
+        },
       });
     } catch {
       // A question that cannot be shown is skipped rather than ending the session.
       idx++;
       return nextQuestion();
     }
-    const { mode, prompt, answer } = asked;
+    const { mode, prompt, answers, answer } = asked;
     stopQuestion = asked.stop;
 
     main.appendChild(view);
@@ -374,12 +381,12 @@ function render(main, ctx, arg) {
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic, "Dig deeper");
       if (dig) revealEl.appendChild(dig);
-      view.appendChild(revealEl);
+      answers.appendChild(revealEl);
 
       const last = idx === session.length - 1;
       const next = C.button(last ? "Finish" : "Next", () => { idx++; nextQuestion(); });
       next.style.marginTop = "16px";
-      view.appendChild(next);
+      answers.appendChild(next);
       C.focus(next, { preventScroll: true });
       C.scrollToShow(revealEl, next, answer.keep || prompt);
     }
@@ -480,6 +487,8 @@ function render(main, ctx, arg) {
         if (m.attempt) body.appendChild(C.attemptStaff(m.attempt, m.yourAnswer));
         body.appendChild(C.el(`<p class="miss-answers">Correct: <b>${C.escapeHtml(m.correctAnswer)}</b></p>`));
         if (q.explanation) body.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
+        const about = extractView.aboutMusic(q);
+        if (about) body.appendChild(C.el(about));
         item.appendChild(body);
       });
       card.appendChild(item);

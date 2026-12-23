@@ -22,8 +22,8 @@
  * Some melody and piano sets print real music instead (REAL_SHARE of them,
  * when the grade has an excerpt that fits): eight bars of the real-music
  * corpus from content/generators/extract-real.js. The prompt says the music is
- * real; its credit is the whole set's explanation, shown once every part is
- * answered, since a work's title or a transposition can name the key.
+ * real; its credit, `extract.credit`, is shown once every part is answered,
+ * since a work's title or a transposition can name the key.
  * Its markings are the composer's, kept where the grade knows them; the
  * phrase, period and cadence facts, which read the engine's plan, are not
  * asked of it.
@@ -41,7 +41,10 @@
  *
  * The question carries `extract.parts`, each part a prompt with its own
  * choices, answer and explanation; ui/quiz/extract.js asks them one by one.
+ * Its sound is the whole score as written, at the speed of its tempo word.
  */
+import audio from "../../audio.js";
+import staffSound from "../../staff-sound.js";
 import M from "../../music.js";
 import N from "../../notation.js";
 import RM from "../../rhythm-model.js";
@@ -516,13 +519,39 @@ function lineSpec(ext, line, slice, marked) {
   };
 }
 
+// Bars `from` to `to` of the score, on one stave or two.
+function scoreSpec(ext, from, to, marked) {
+  const upper = lineSpec(ext, ext, sliceBars(ext, from, to), marked);
+  return ext.lh ? { brace: true, staves: [upper, lineSpec(ext, ext.lh, sliceBars(ext.lh, from, to), marked)] } : upper;
+}
+
 // The score as two systems of four bars, broken where the answering phrase
 // begins, as a printed eight-bar extract is.
 function systems(ext, marked) {
-  return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => {
-    const upper = lineSpec(ext, ext, sliceBars(ext, from, to), marked);
-    return ext.lh ? { brace: true, staves: [upper, lineSpec(ext, ext.lh, sliceBars(ext.lh, from, to), marked)] } : upper;
-  });
+  return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
+}
+
+// Beats a minute for each `pace` of tempo word (data/terms.js).
+const PACE_BPM = { 1: 60, 2: 84, 3: 108, 4: 116, 5: 132, 6: 176, 7: 200 };
+// The shortest a note may sound, in seconds, before the whole extract slows down.
+const SHORTEST_NOTE = 0.1;
+
+// The pace of a tempo word: its own, or that of a word meaning the same, or moderate.
+function paceOf(term) {
+  if (!term) return 3;
+  const senses = (t) => [].concat(t.same || []);
+  const like = term.pace ? term : termsUpTo(8).find((t) => t.pace && senses(t).some((s) => senses(term).includes(s)));
+  return like ? like.pace : 3;
+}
+
+// Plays the whole extract, both hands.
+function soundOf(ext) {
+  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []));
+  const perCrotchet = ext.excerpt
+    ? 60 / ext.excerpt.tempo.bpm / ext.excerpt.beatUnit
+    : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
+  const beatSec = Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
+  return () => audio.events(events, beatSec);
 }
 
 // --- Facts --------------------------------------------------------------------
@@ -1717,8 +1746,9 @@ function extractQuestion(rng, grade) {
     return {
       prompt: text + specs.map(staffBlock).join(""),
       a11yText: [text.replace(/<[^>]+>/g, "")].concat(described).join(" "),
-      extract: { parts },
-      explanation: ext.credit,
+      extract: { parts, credit: ext.credit },
+      audio: soundOf(ext),
+      audioOnRequest: true,
       meta: { type: "extract", about: parts.flatMap((p) => p.about || []), key: ext.key, mode: ext.mode, kind: ext.kind, ...(ext.excerpt ? { excerpt: ext.excerpt.id } : {}) },
     };
   }

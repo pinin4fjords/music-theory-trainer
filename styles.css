@@ -585,12 +585,47 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .feedback .idk-label { font-weight: 700; color: var(--ink); }
 .feedback .why-line { margin-top: 8px; color: var(--ink); font-size: .95rem; }
 
-/* Extract sets: the parts asked one by one under the shared extract. */
-.extract-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.extract-part:first-child { border-top: 0; padding-top: 0; }
+/* Extract sets: the music stays in view while its questions change. Upright, it
+   is pinned above them; in a window wider than it is tall, it has a column
+   beside them. Its two systems shrink before they take more than --music-h. */
+.extract-set {
+  --band-h: calc(var(--screen-h) - var(--header-h) - var(--tabbar-h));
+  --music-h: calc(.56 * var(--band-h));
+}
+.extract-music {
+  position: sticky; top: var(--header-h); z-index: 5; padding: 6px 0 10px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.extract-music .staff-wrap { margin: 0 0 6px; }
+.extract-music .staff svg { max-height: calc((var(--music-h) - 76px) / 2); }
+.extract-side { padding-top: 12px; }
+.extract-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 52px); gap: 5px; margin-bottom: 14px; }
+.extract-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; padding: 0;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink);
+  font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.15; cursor: pointer;
+}
+.extract-tab:disabled { cursor: default; background: none; border-color: var(--line); color: var(--ink-soft); }
+.extract-tab.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.extract-tab.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.extract-tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.extract-tab-sign:empty { display: none; }
 .extract-count { margin: 0 0 4px; font-size: .85rem; }
 .extract-ask { font-weight: 600; margin-bottom: 12px; }
+.extract-part .choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.extract-part.brief .choices { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .extract-next { margin-top: 12px; }
+.about-music { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .9rem; }
+.about-music p { margin: 4px 0 0; }
+@media (orientation: landscape) and (min-width: 640px) {
+  .extract-set {
+    --music-h: var(--band-h);
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: start;
+  }
+  main:has(.extract-set) { max-width: 1280px; }
+  .extract-music { border-bottom: 0; }
+  .extract-side { padding-top: 6px; }
+}
 .diag-line { border-left: 3px solid var(--accent); padding-left: 12px; margin-top: 8px; font-size: .93rem; }
 
 /* --- Why explainers ----------------------------------------------------- */

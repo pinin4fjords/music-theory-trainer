@@ -1,4 +1,4 @@
-import { test, expect, open, goHome, goTab, practise, finishSession, startMock, mockUntil, savedProgress, audioState, expectSilence } from "./fixtures.js";
+import { test, expect, learner, open, goHome, goTab, practise, finishSession, startMock, mockUntil, savedProgress, audioState, expectSilence } from "./fixtures.js";
 
 const answered = async (page) => (await savedProgress(page)).totalAnswered || 0;
 
@@ -217,4 +217,49 @@ test("one skill drilled across grades records only that skill, and its misses ca
 
   await page.locator("#main .drill-again-card").getByRole("button", { name: /^Drill again/ }).first().click();
   await expect(page.locator("#main .progress-count")).toBeVisible();
+});
+
+test.describe("questions on an extract", () => {
+  test.use({ savedState: learner({ settings: { grade: 5 } }) });
+
+  const inView = (page, selector) => page.locator(selector).evaluateAll((nodes) => {
+    const top = document.querySelector("header.appbar").getBoundingClientRect().bottom;
+    const tabs = document.querySelector("nav.tabs").getBoundingClientRect();
+    const bottom = tabs.top > innerHeight / 2 ? tabs.top : innerHeight;
+    return nodes.length > 0 && nodes.every((n) => {
+      const r = n.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return r.top >= top - 1 && r.bottom <= bottom + 1 && (n.contains(at) || at.contains(n));
+    });
+  });
+
+  for (const [name, width, height] of [["an upright iPad", 820, 1180], ["an iPad on its side", 1180, 820]]) {
+    test(`keep the music and the question in view together on ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await practise(page, "learn", "g5-passage");
+      const main = page.locator("#main");
+      for (let part = 1; part <= 10; part++) {
+        await expect(main.locator(".progress-count")).toContainText(`part ${part} of 10`);
+        if (part > 1) {
+          await expect(main.locator(".extract-ask")).toBeFocused();
+          await expect.poll(() => inView(page, "#main .extract-music .staff")).toBe(true);
+          await expect.poll(() => inView(page, "#main .extract-ask")).toBe(true);
+        }
+        await main.locator(".choice").first().click();
+        if (part < 10) await main.locator(".extract-next").click();
+      }
+      await expect(main.locator(".reveal")).toContainText(/All 10 right|\d of 10 right/);
+      await expect.poll(() => inView(page, "#main .extract-music .staff")).toBe(true);
+      await main.getByRole("tab", { name: /^Part 1,/ }).click();
+      await expect.poll(() => inView(page, "#main .extract-music .staff")).toBe(true);
+    });
+  }
+
+  test("play the music only when asked", async ({ page }) => {
+    await practise(page, "learn", "g5-passage");
+    await page.waitForTimeout(300);
+    expect((await audioState(page)).starts).toBe(0);
+    await page.locator("#main .extract-music").getByRole("button", { name: "Hear it" }).click();
+    await expect.poll(async () => (await audioState(page)).starts, { timeout: 15000 }).toBeGreaterThan(5);
+  });
 });

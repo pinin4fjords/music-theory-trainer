@@ -148,12 +148,12 @@ function renderChapter(main, ctx, chapter) {
     const area = view.appendChild(C.el(`<div></div>`));
     const actions = view.appendChild(C.el(`<div class="button-row teach-check-actions"></div>`));
     let slip = null;
-    const { mode, prompt, answer, stop } = question.mount(ctx, area, q, {
+    const { mode, prompt, answers, answer, stop } = question.mount(ctx, area, q, {
       point: step.lesson && step.lesson.point,
       onFirst: (kind, btn) => { slip = question.slip(ctx, q, kind === "wrong" && btn ? btn._choice : null); },
       onHint: (hintEl) => C.scrollToShow(hintEl, hintEl, answer.keep || prompt),
       onDone: (kind, _btn, scoreDetail, tries) => {
-        const revealEl = area.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
+        const revealEl = answers.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
         C.clear(actions);
         const next = actions.appendChild(C.button(at + 1 < steps.length ? "Next step" : "Finish the chapter", () => goOn(at)));
         actions.appendChild(C.button("Another question", () => showCheck(at), { className: "ghost" }));
