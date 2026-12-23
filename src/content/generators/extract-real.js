@@ -36,7 +36,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 
-const { pick, pickByAnswer } = helpers;
+const { pick } = helpers;
 const { gradeKeys } = buildTasks;
 const { flatten } = rhythmBuild;
 const { termsUpTo, signsUpTo, writtenForm } = terminology;
@@ -267,7 +267,7 @@ function markings(c, grade, flat) {
 function build(rng, grade, kind) {
   const pool = candidates(grade, kind);
   if (!pool.length) return null;
-  const c = pickByAnswer(rng, pool, (x) => x.ex.metre);
+  const c = pick(rng, pool);
   const keys = gradeKeys(grade).filter((k) => k.mode === c.mode);
   const own = keys.filter((k) => M.pitchClass(k.key) === c.tonicPc);
   const { key, mode } = pick(rng, own.length ? own : keys);

@@ -836,8 +836,10 @@ function intervalFact(rng, ext) {
   const pairs = intervalPairs(ext);
   if (!pairs.length) return null;
   // Tunes move by step far more than they leap, so the number is chosen first,
-  // leaning to the wide ones that few tunes have.
-  const number = rng.pickWeighted([2, 3, 4, 5, 6, 7, 8], (n) => n);
+  // leaning to the wide ones that few tunes have. A few tries find one that this
+  // tune has; many would mostly find a 2nd.
+  const wanted = Array.from({ length: 5 }, () => rng.pickWeighted([2, 3, 4, 5, 6, 7, 8], (n) => n - 1));
+  const number = wanted.find((n) => pairs.some((p) => p.iv.number === n));
   const offered = pairs.filter((p) => p.iv.number === number);
   if (!offered.length) return null;
   return markedIntervalFact(rng, ext, pickByAnswer(rng, offered, (p) => p.iv.name), "the two notes marked *");
@@ -915,8 +917,8 @@ function tiedAlike(ext, a, b) {
 }
 
 // A bar and the only other one like it, { bar, match }, or null if no bar has
-// just one. The second phrase often opens like the first, so bars 1 and 5 are
-// mostly passed over, and their notes are left to halvesFact.
+// just one. The two phrases often match bar for bar, so bars at the same place
+// in each are mostly passed over: counting on four would find the answer.
 const PERIOD_SHARE = 0.25;
 function echoedBar(rng, ext, pitched) {
   const keys = new Map(barNumbers(ext).map((b) => [b, barKey(ext, b, pitched)]));
@@ -924,7 +926,7 @@ function echoedBar(rng, ext, pitched) {
     const like = barNumbers(ext).filter((b) => b !== bar && keys.get(b) === keys.get(bar));
     return like.length === 1 && tiedAlike(ext, bar, like[0]) ? [{ bar, match: like[0] }] : [];
   });
-  const others = pairs.filter(({ bar, match }) => Math.min(bar, match) !== 1 || Math.max(bar, match) !== HALF + 1);
+  const others = pairs.filter(({ bar, match }) => Math.abs(bar - match) !== HALF);
   if (others.length) return pick(rng, others);
   return pairs.length && !pitched && rng.bool(PERIOD_SHARE) ? pick(rng, pairs) : null;
 }
