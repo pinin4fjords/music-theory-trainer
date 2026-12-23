@@ -313,7 +313,7 @@ function g7SightSingQuestion(rng) {
 }
 function g8EchoThreePartQuestion(rng, opts) {
   return partEchoQuestion(rng, { parts: 3, which: "lowest", toleranceSemitones: SING_TOLERANCE_ADVANCED,
-    explanation: `Grade 8 three-part memory test: three lines play together and you sing or play back only the <b>lowest</b> one. This is the hardest line to isolate — the ear naturally follows the top, so deliberately listen "underneath" the texture.` }, opts);
+    explanation: `Grade 8 three-part memory test: three lines play together and you sing or play back only the <b>lowest</b> one. This is the hardest line to isolate, because the ear naturally follows the top, so deliberately listen "underneath" the texture.` }, opts);
 }
 
 // Grade 8 sight-singing: the learner sings the lower part while the upper
