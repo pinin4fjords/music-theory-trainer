@@ -589,11 +589,11 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
    is pinned above them; in a window wider than it is tall, it has a column
    beside them. Its two systems shrink before they take more than --music-h. */
 .extract-set {
-  --band-h: calc(var(--screen-h) - var(--header-h) - var(--tabbar-h));
+  --band-h: calc(var(--screen-h) - var(--header-h) - var(--tabbar-h) - var(--bar-h, 0px));
   --music-h: calc(.56 * var(--band-h));
 }
 .extract-music {
-  position: sticky; top: var(--header-h); z-index: 5; padding: 6px 0 10px;
+  position: sticky; top: calc(var(--header-h) + var(--bar-h, 0px)); z-index: 5; padding: 6px 0 10px;
   background: var(--bg); border-bottom: 1px solid var(--line);
 }
 .extract-music .staff-wrap { margin: 0 0 6px; }
@@ -609,7 +609,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .extract-tab.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .extract-tab.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
 .extract-tab[aria-selected="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.extract-tab-sign:empty { display: none; }
 .extract-count { margin: 0 0 4px; font-size: .85rem; }
 .extract-ask { font-weight: 600; margin-bottom: 12px; }
 .extract-part .choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
@@ -991,6 +990,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .mock-past { grid-template-columns: 48px 1fr auto auto; }
 .mock-past-actions { display: flex; gap: 6px; }
 .mock-bar {
+  position: sticky; top: var(--header-h); z-index: 6; background: var(--bg);
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   font-size: .9rem; color: var(--ink-soft); margin-bottom: 12px;
 }

@@ -267,11 +267,14 @@ function render(main, ctx, arg) {
       C.clear(main);
       main.appendChild(shown.view);
       tick();
-      C.focus(shown.focus, { preventScroll: !!shown.start });
-      if (shown.start) C.scrollToStart(shown.start);
+      const pinnedBar = shown.view.querySelector(".mock-bar");
+      shown.view.style.setProperty("--bar-h", `${pinnedBar.offsetHeight}px`);
+      const set = shown.focus.closest(".extract-set");
+      C.focus(shown.focus, { preventScroll: !!set });
+      if (set) C.scrollToStart(set);
     }
 
-    const bar = (where) => C.el(`<div class="mock-bar"><span class="mock-where">${where}</span>`
+    const bar = (where) => C.el(`<div class="mock-bar" data-pinned><span class="mock-where">${where}</span>`
       + `<span class="mock-timer" role="timer" aria-label="Time left"></span></div>`);
 
     function setPick(s, choice) {
@@ -330,32 +333,27 @@ function render(main, ctx, arg) {
       view.appendChild(prompt);
 
       const box = C.el(`<div class="mock-answer"></div>`);
-      const set = q.extract ? extractView.layout(C, view, prompt) : null;
-      (set ? set.side : view).appendChild(box);
+      const side = q.extract ? extractView.layout(C, view, prompt).side : view;
+      side.appendChild(box);
       let focus = prompt;
-      let start = null;
       let stopAnswer;
       if (q.extract) {
         const part = q.extract.parts[s.part];
-        const ask = C.el(`<div class="extract-ask" tabindex="-1"></div>`);
-        ask.innerHTML = part.prompt;
+        const { box: group, ask } = extractView.partBox(C, part);
         const count = `Part ${s.part + 1} of ${s.parts}`;
-        const group = C.el(`<div class="extract-part" role="group" aria-label="${count}">`
-          + `<p class="extract-count muted">${count}</p></div>`);
-        group.appendChild(ask);
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", count);
+        group.prepend(C.el(`<p class="extract-count muted">${count}</p>`));
         box.appendChild(group);
         stopAnswer = choiceArea(group, s, part.choices, { namesOnly: true });
-        if (s.part > 0) {
-          focus = ask;
-          start = set.set;
-        }
+        if (s.part > 0) focus = ask;
       } else if (q.buildTask) {
         stopAnswer = buildArea(box, s, item);
       } else {
         stopAnswer = choiceArea(box, s, q.choices);
       }
-      (set ? set.side : view).appendChild(navRow());
-      return { view, focus, start, cleanup: () => { if (stopAnswer) stopAnswer(); } };
+      side.appendChild(navRow());
+      return { view, focus, cleanup: () => { if (stopAnswer) stopAnswer(); } };
     }
 
     function navRow() {
@@ -423,7 +421,7 @@ function render(main, ctx, arg) {
         C.announce(`Hand in the paper now? ${warn}`);
       }));
       view.appendChild(row);
-      return { view, focus: view.querySelector("h1"), start: null, cleanup: null };
+      return { view, focus: view.querySelector("h1"), cleanup: null };
     }
 
     timer = deadline == null ? null : globalThis.setInterval(tick, 1000);
@@ -512,18 +510,12 @@ function render(main, ctx, arg) {
       const part = parts[k] || {};
       const pick = stored.picks[k];
       const right = rightParts[k];
-      const line = C.el(`<div class="mock-part ${right ? "ok" : "bad"}"></div>`);
-      if (q && q.extract) line.appendChild(C.el(`<p class="mock-part-ask"><b>${k + 1}.</b> ${part.prompt}</p>`));
       const yours = q && q.buildTask ? C.escapeHtml(stripTags(pick == null ? BLANK : pick)) : shown(pick, part.choices);
-      line.appendChild(C.el(`<div class="mock-part-answer"><span aria-hidden="true">${right ? "✓" : "✗"}</span>`
-        + `<span class="sr-only">${right ? "Right." : "Wrong."}</span> Your answer: ${yours}`
-        + `${right ? "" : ` · Answer: <b>${modes.choiceHtml(answer)}</b>`}</div>`));
-      if (part.explanation) line.appendChild(C.el(`<div class="why-line">${part.explanation}</div>`));
-      box.appendChild(line);
+      const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
+      box.appendChild(extractView.answerLine(C, { ask, right, yours, answer: modes.choiceHtml(answer), why: part.explanation }));
     });
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
-    const about = q ? extractView.aboutMusic(q) : "";
-    if (about) box.appendChild(C.el(about));
+    if (q) extractView.addCredit(C, box, q);
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks(found, objective));
     return box;
   }

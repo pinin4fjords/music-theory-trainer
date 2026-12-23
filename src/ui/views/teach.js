@@ -12,6 +12,7 @@ import teach from "../../core/teach.js";
 import notation from "../../notation.js";
 import gradeIntro from "../grade-intro.js";
 import lessonExample from "../lesson-example.js";
+import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
 
@@ -146,7 +147,7 @@ function renderChapter(main, ctx, chapter) {
       if (folded.open && !folded.querySelector(".teach-lesson")) folded.appendChild(lessonBody(ctx, step));
     });
     const area = view.appendChild(C.el(`<div></div>`));
-    const actions = view.appendChild(C.el(`<div class="button-row teach-check-actions"></div>`));
+    const actions = C.el(`<div class="button-row teach-check-actions"></div>`);
     let slip = null;
     const { mode, prompt, answers, answer, stop } = question.mount(ctx, area, q, {
       point: step.lesson && step.lesson.point,
@@ -154,6 +155,8 @@ function renderChapter(main, ctx, chapter) {
       onHint: (hintEl) => C.scrollToShow(hintEl, hintEl, answer.keep || prompt),
       onDone: (kind, _btn, scoreDetail, tries) => {
         const revealEl = answers.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
+        extractView.addCredit(C, answers, q);
+        answers.appendChild(actions);
         C.clear(actions);
         const next = actions.appendChild(C.button(at + 1 < steps.length ? "Next step" : "Finish the chapter", () => goOn(at)));
         actions.appendChild(C.button("Another question", () => showCheck(at), { className: "ghost" }));
@@ -162,6 +165,7 @@ function renderChapter(main, ctx, chapter) {
       },
     });
     stopQuestion = stop;
+    answers.appendChild(actions);
     actions.appendChild(C.button("Skip this question", () => goOn(at), { className: "ghost" }));
     show(heading);
   }

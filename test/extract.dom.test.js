@@ -25,7 +25,6 @@ function extractTopic() {
       prompt: "Read this melody, then answer the questions about it.",
       extract: { parts: asked.map((p) => Object.assign({}, p)), credit },
       audio: sound,
-      audioOnRequest: true,
       meta: { objectiveId: OBJECTIVE, taskKind: "analyse", strand: "notation", difficulty: 1 },
     }),
   };
@@ -163,6 +162,26 @@ describe("DOM - extract sets", () => {
     expect(sound).toHaveBeenCalledTimes(1);
     button(/Hear it/).click();
     expect(sound).toHaveBeenCalledTimes(2);
+  });
+
+  it("reviews a missed set question by question, and offers to turn sound on there", () => {
+    pick("C major"); nextPart();
+    pick("F♯"); nextPart();
+    pick("a tie");
+    buttonByText(/^Finish$/).click();
+    const item = main().querySelector(".miss-review-item");
+    item.open = true;
+    item.dispatchEvent(new Event("toggle"));
+    const lines = [...item.querySelectorAll(".mock-part")].map((n) => n.textContent);
+    expect(lines).toHaveLength(3);
+    PARTS.forEach((p, k) => {
+      expect(lines[k]).toContain(p.prompt);
+      expect(lines[k]).toContain(p.explanation);
+    });
+    expect(lines[0]).toContain("Wrong. Your answer: C major · Answer: G major");
+    expect(lines[1]).toContain("Right. Your answer: F♯");
+    [...item.querySelectorAll("button")].find((b) => /Hear it/.test(b.textContent)).click();
+    expect(item.querySelector(".sound-off-note")).toBeTruthy();
   });
 
   it("lets the session helpers run a whole session of sets", () => {

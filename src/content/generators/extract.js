@@ -64,7 +64,7 @@ import real from "./extract-real.js";
 const { drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
 const { pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
-const { termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
+const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
 const { SOUNDING_RANGES } = instrumentsData;
@@ -539,8 +539,7 @@ const SHORTEST_NOTE = 0.1;
 // The pace of a tempo word: its own, or that of a word meaning the same, or moderate.
 function paceOf(term) {
   if (!term) return 3;
-  const senses = (t) => [].concat(t.same || []);
-  const like = term.pace ? term : termsUpTo(8).find((t) => t.pace && senses(t).some((s) => senses(term).includes(s)));
+  const like = term.pace ? term : termsUpTo(8).find((t) => t.pace && synonyms(t, term));
   return like ? like.pace : 3;
 }
 
@@ -1748,7 +1747,6 @@ function extractQuestion(rng, grade) {
       a11yText: [text.replace(/<[^>]+>/g, "")].concat(described).join(" "),
       extract: { parts, credit: ext.credit },
       audio: soundOf(ext),
-      audioOnRequest: true,
       meta: { type: "extract", about: parts.flatMap((p) => p.about || []), key: ext.key, mode: ext.mode, kind: ext.kind, ...(ext.excerpt ? { excerpt: ext.excerpt.id } : {}) },
     };
   }

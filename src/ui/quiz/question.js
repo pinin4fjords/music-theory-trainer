@@ -4,9 +4,11 @@
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
+ *   playOrOffer(ctx, view, q, slower)  the same, but with sound off it adds a
+ *                                   button to `view` that turns it on and plays
  *   mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart })
  *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
- *        `view`, plays it (unless q.audioOnRequest) and runs its tries. The
+ *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. The
  *        callbacks are those of attempts.js, and onPart is the mode's.
  *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
@@ -107,40 +109,38 @@ function promptEl(C, q) {
 function playback(ctx, view, q, mode) {
   const C = ctx.C;
   if (!q.audio) return [];
-  const replay = (slower) => {
-    if (q.audioOnRequest && !ctx.audio.isEnabled()) offerSound("Sound is off.", slower);
-    else playAudio(ctx, q, slower);
-  };
-  const play = C.playButton("Hear it", () => replay(false));
-  if (!q.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
+  const play = C.playButton("Hear it", () => playOrOffer(ctx, view, q, false));
+  if (!mode.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
   view.appendChild(play);
   const buttons = [play];
   if (mode.slowReplay) {
-    const slow = C.playButton("Replay slower", () => replay(true));
-    if (!q.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
+    const slow = C.playButton("Replay slower", () => playOrOffer(ctx, view, q, true));
+    if (!mode.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
     slow.style.marginLeft = "8px";
     view.appendChild(slow);
     buttons.push(slow);
   }
-  if (q.audioOnRequest) return buttons;
-  if (ctx.audio.isEnabled()) playAudio(ctx, q);
-  else offerSound("Sound is off — this is a listening task.", false);
+  if (!mode.audioOnRequest) playOrOffer(ctx, view, q, false, "Sound is off — this is a listening task.");
   return buttons;
+}
 
-  // A one-tap way to turn sound on, which then plays the question.
-  function offerSound(why, slower) {
-    if (view.querySelector(".sound-off-note")) return;
-    const notice = C.el(`<div class="sound-off-note" role="status" style="margin-top:10px;font-size:.9em"></div>`);
-    notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));
-    notice.appendChild(C.button("Turn sound on", () => {
-      ctx.audio.setEnabled(true);
-      ctx.store.setSetting("sound", true);
-      ctx.audio.unlock();
-      notice.remove();
-      playAudio(ctx, q, slower);
-    }, { className: "ghost" }));
-    view.appendChild(notice);
+function playOrOffer(ctx, view, q, slower, why = "Sound is off.") {
+  const C = ctx.C;
+  if (ctx.audio.isEnabled()) {
+    playAudio(ctx, q, slower);
+    return;
   }
+  if (view.querySelector(".sound-off-note")) return;
+  const notice = C.el(`<div class="sound-off-note" role="status" style="margin-top:10px;font-size:.9em"></div>`);
+  notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));
+  notice.appendChild(C.button("Turn sound on", () => {
+    ctx.audio.setEnabled(true);
+    ctx.store.setSetting("sound", true);
+    ctx.audio.unlock();
+    notice.remove();
+    playAudio(ctx, q, slower);
+  }, { className: "ghost" }));
+  view.appendChild(notice);
 }
 
 function mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart = undefined }) {
@@ -191,6 +191,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${slipLine}${why}${mode.revealHtml(q)}</div>`);
 }
 
-const api = { promptEl, playAudio, mount, slip, reveal };
+const api = { promptEl, playAudio, playOrOffer, mount, slip, reveal };
 
 export default api;

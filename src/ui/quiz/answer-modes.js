@@ -37,13 +37,16 @@
  *              answer-free HTML to go with another try; needed with retry.
  *              point is the skill's teaching point, if it has one.
  *   slowReplay          offer "Replay slower" next to "Hear it"
+ *   audioOnRequest      optional: play the sound only when asked, as the
+ *                       question can be answered without it
  *   numberKeys          keys 1-9 pick a choice button
  *   countsChoices       record the number of choices with the answer
  *   unscoredConfidence  confidence recorded when an answer carries no
  *                       quality, or null
  *   yourAnswer(kind, pickedBtn, scoreDetail), correctAnswer(q)
  *              plain text logged with a miss
- *              A scoreDetail's `heard` is spoken before the verdict.
+ *              A scoreDetail's `heard` is spoken before the verdict, and its
+ *              `given` lists the plain-text answer to each part of a set.
  *   praise(scoreDetail)
  *              optional: what a correct answer is told, for "Correct"
  *   verdict(kind, q, scoreDetail)

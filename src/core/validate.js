@@ -22,7 +22,7 @@
  * Default export: the module's API object.
  *
  * @typedef {{ prompt: string, choices?: string[], answer?: string,
- *   explanation?: string, audio?: Function, audioOnRequest?: boolean, a11yText?: string,
+ *   explanation?: string, audio?: Function, a11yText?: string,
  *   extract?: { credit?: string, parts: Array<{ prompt: string, choices: string[], answer: string,
  *     explanation?: string }> },
  *   describe?: { open: boolean, require: number, categories: Array<{ id: string,

@@ -66,8 +66,8 @@ function scrollToTop() { page().scrollTop = 0; }
 
 // The part of the window that sticky and fixed bars leave uncovered: the
 // header at the top and, on a phone, the tab bar at the bottom.
-// `over`'s own column may also lie under music pinned above it.
-function visibleBand(over) {
+// Anything marked data-pinned covers `node` too where it is pinned above it.
+function visibleBand(node) {
   const height = globalThis.innerHeight || 0;
   let top = 0, bottom = height;
   document.querySelectorAll("header.appbar, nav.tabs").forEach((bar) => {
@@ -76,19 +76,20 @@ function visibleBand(over) {
     if (r.top < height / 2) top = Math.max(top, r.bottom);
     else bottom = Math.min(bottom, r.top);
   });
-  const across = over.getBoundingClientRect();
-  document.querySelectorAll(".extract-music").forEach((pinned) => {
+  const across = node.getBoundingClientRect();
+  document.querySelectorAll("[data-pinned]").forEach((pinned) => {
     const r = pinned.getBoundingClientRect();
-    if (!pinned.contains(over) && r.left < across.right && r.right > across.left) top += r.height;
+    if (!node.contains(pinned) && !pinned.contains(node) && r.left < across.right && r.right > across.left) top += r.height;
   });
-  return { top: top + 8, bottom: bottom - 8 };
+  return { top, bottom };
 }
 
 // Scrolls down just far enough to show `start` through `end`, without pushing
 // `keep` (the learner's answer) above the visible band, unless that would
 // leave the beginning of `start` hidden.
 function scrollToShow(start, end, keep) {
-  const band = visibleBand(start);
+  const bars = visibleBand(start);
+  const band = { top: bars.top + 8, bottom: bars.bottom - 8 };
   const s = start.getBoundingClientRect();
   const needed = end.getBoundingClientRect().bottom - band.bottom;
   if (needed <= 0) return;
@@ -98,10 +99,9 @@ function scrollToShow(start, end, keep) {
   if (delta > 0) page().scrollTop += delta;
 }
 
-// Scrolls until `node` starts just under the header.
+// Scrolls until `node` starts at the top of the visible band.
 function scrollToStart(node) {
-  const header = document.querySelector("header.appbar");
-  page().scrollTop += node.getBoundingClientRect().top - (header ? header.getBoundingClientRect().bottom : 0);
+  page().scrollTop += node.getBoundingClientRect().top - visibleBand(node).top;
 }
 
 // A clickable card rendered as a real <button>, so it is keyboard-operable and

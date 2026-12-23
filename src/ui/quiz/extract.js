@@ -37,13 +37,12 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
   const picked = [];
   const boxes = [];
   const id = `extract-${++sets}`;
-  let shown = 0;
   let detachKeys = () => {};
 
   const tabRow = C.el(`<div class="extract-tabs" role="tablist" aria-label="Parts of this set"></div>`);
   const panel = C.el(`<div class="extract-panel" role="tabpanel" id="${id}-panel"></div>`);
   const tabs = parts.map((_, i) => {
-    const tab = C.el(`<button type="button" class="extract-tab" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel" disabled>`
+    const tab = C.el(`<button type="button" class="extract-tab" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel"${i ? " disabled" : ""}>`
       + `<span>${i + 1}</span><span class="extract-tab-sign" aria-hidden="true"></span></button>`);
     tab.setAttribute("aria-label", `Part ${i + 1}`);
     tab.addEventListener("click", () => show(i));
@@ -64,11 +63,9 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
 
   // Puts part `i` on screen, as it was left if it has been answered.
   function show(i) {
-    shown = i;
     boxes[i] = boxes[i] || build(i);
     panel.replaceChildren(boxes[i].box);
     panel.setAttribute("aria-labelledby", tabs[i].id);
-    tabs[i].disabled = false;
     tabs.forEach((tab, k) => {
       tab.setAttribute("aria-selected", String(k === i));
       tab.tabIndex = k === i ? 0 : -1;
@@ -85,8 +82,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
 
   function build(i) {
     const part = parts[i];
-    const box = C.el(`<div class="extract-part"></div>`);
-    const ask = box.appendChild(C.el(`<div class="extract-ask" tabindex="-1">${part.prompt}</div>`));
+    const { box, ask } = extractView.partBox(C, part);
     const { buttons, idkBtn } = choiceControls(box, C, part.choices, answer, { namesOnly: true });
     if (part.choices.every((c) => stripTags(c).length <= BRIEF)) box.classList.add("brief");
     detachKeys = numberKeys(buttons, (b) => b.click());
@@ -130,19 +126,13 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
   // `heard` is the last part's marking, spoken together with the set's.
   function finish(heard) {
     const right = picked.filter((p, i) => p === parts[i].answer).length;
-    const detail = {
-      right,
-      total: parts.length,
-      heard,
-      yours: numbered(picked.map((p) => (p == null ? IDK_TEXT : stripTags(p)))),
-    };
+    const given = picked.map((p) => (p == null ? IDK_TEXT : stripTags(p)));
+    const detail = { right, total: parts.length, heard, given, yours: numbered(given) };
     reveal(right === parts.length ? "correct" : "wrong", null, detail, right / parts.length);
-    const about = extractView.aboutMusic(q);
-    if (about) view.appendChild(C.el(about));
   }
 
   show(0);
-  return { stop: () => detachKeys(), choiceButtons: [], idkBtn: null, get keep() { return boxes[shown].box.querySelector(".extract-feedback"); } };
+  return { stop: () => detachKeys(), choiceButtons: [], idkBtn: null, get keep() { return panel.querySelector(".extract-feedback"); } };
 }
 
 const mode = answerModes.register({
@@ -155,6 +145,7 @@ const mode = answerModes.register({
   },
   mount,
   slowReplay: true,
+  audioOnRequest: true,
   numberKeys: false,
   countsChoices: false,
   unscoredConfidence: null,

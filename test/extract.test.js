@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import RM from "../src/rhythm-model.js";
 import extractGen from "../src/content/generators/extract.js";
 import terminology from "../src/content/generators/terminology.js";
@@ -470,15 +470,14 @@ describe("the sound of an extract", () => {
   const audio = globalThis.MTT.audio;
   // What pressing "Hear it" plays: the events and the seconds a crotchet lasts.
   function heard(q) {
-    const real = audio.events;
-    let played;
-    audio.events = (...args) => { played = args; };
-    try { q.audio(); } finally { audio.events = real; }
+    const events = vi.spyOn(audio, "events").mockImplementation(() => {});
+    q.audio();
+    const [played] = events.mock.calls;
+    events.mockRestore();
     return played;
   }
   it.each([1, 2, 3, 4, 5])("is the whole Grade %i score in time, with its ties joined", (grade) => {
     sets(grade).forEach(({ q, staves }) => {
-      expect(q.audioOnRequest).toBe(true);
       const [events, beatSec] = heard(q);
       const lasts = BARS * RM.metre(staves[0].timeSignature).bar / RM.TICKS_PER_CROTCHET;
       const lines = staves.map((s) => s.notes.map(head));

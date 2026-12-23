@@ -15,6 +15,9 @@
   - The end of a set gives your score, such as "All 5 right", where it used to say
     "Correct" twice (#323). Who wrote the music now has its own note, "About this
     music".
+  - The review at the end of a session shows each question of a missed set beside your
+    answer, where it used to list the answers alone.
+  - In a mock paper, the time left now stays on screen as you scroll.
 
 - Singing or playing a phrase back is now marked on the phrase, not on what happens
   around it.
