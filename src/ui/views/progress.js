@@ -133,7 +133,7 @@ function render(main, ctx) {
         <div class="grade-row">
           <div class="grade-row-head">
             <span class="grade-row-name">${name}</span>
-            <span class="muted grade-row-detail">${counts.secure} of ${counts.total} secure${review}</span>
+            <span class="muted text-small">${counts.secure} of ${counts.total} secure${review}</span>
           </div>
         </div>`);
     row.appendChild(visuals.skillBar(`${title}, ${name}`, counts));

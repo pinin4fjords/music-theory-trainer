@@ -25,7 +25,7 @@ function build(host, env) {
   ];
   const card = C.el(`<div class="card"></div>`);
   const out = C.el(`<div class="staff-wrap" id="mode-staff">${N.staffHTML({ clef: "treble", notes: M.scale("C", "ionian") })}</div>`);
-  const caption = C.el(`<p class="muted" id="mode-caption" aria-live="polite" style="font-size:.9rem">C Ionian - the major scale - bright, resolved</p>`);
+  const caption = C.el(`<p class="muted text-small" id="mode-caption" aria-live="polite">C Ionian - the major scale - bright, resolved</p>`);
   const list = C.el(`<div class="explainer-controls"></div>`);
   modes.forEach((m) => {
     const b = document.createElement("button");
@@ -49,7 +49,7 @@ function build(host, env) {
   // --- Modes comparison grid (all from C for easy comparison) ---
   const gridCard = C.el(`<div class="card"></div>`);
   gridCard.appendChild(C.el(`<h2 class="card-title">All seven modes from C</h2>`));
-  gridCard.appendChild(C.el(`<p class="muted" style="font-size:.9rem">Ionian (C major) is the reference. <span class="sg-char" style="padding:1px 6px;border-radius:3px">characteristic</span> marks the one note that defines each mode's sound. <span class="sg-alt" style="padding:1px 6px;border-radius:3px">altered</span> shows other differences from C major.</p>`));
+  gridCard.appendChild(C.el(`<p class="muted text-small">Ionian (C major) is the reference. <span class="sg-char" style="padding:1px 6px;border-radius:3px">characteristic</span> marks the one note that defines each mode's sound. <span class="sg-alt" style="padding:1px 6px;border-radius:3px">altered</span> shows other differences from C major.</p>`));
   // Each mode's notes from C, and which degree is the characteristic note
   const modeGrid = [
     { name: "Ionian",     notes: ["C","D","E","F","G","A","B"],     altered: [],      char: null },

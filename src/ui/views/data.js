@@ -121,7 +121,7 @@ function render(main, ctx) {
         <div class="data-method-grid">
           <section class="card data-method" aria-labelledby="file-save-title">
             <div class="data-method-head">
-              <h2 id="file-save-title">Linked save file</h2>
+              <h2 class="card-title" id="file-save-title">Linked save file</h2>
               <span class="data-badge">No account</span>
             </div>
             <p>Keep a second copy in a file you choose. Put it in a synced folder to carry progress between devices.</p>
@@ -130,7 +130,7 @@ function render(main, ctx) {
 
           <section class="card data-method data-method-github" aria-labelledby="github-sync-title">
             <div class="data-method-head">
-              <h2 id="github-sync-title">Private GitHub Gist</h2>
+              <h2 class="card-title" id="github-sync-title">Private GitHub Gist</h2>
               <span class="data-badge">Advanced</span>
             </div>
             <p>Connect once, then sync every progress change to one private Gist in your GitHub account.</p>
@@ -140,7 +140,7 @@ function render(main, ctx) {
 
         <section class="card manual-data-card" aria-labelledby="manual-data-title">
           <div>
-            <h2 id="manual-data-title">Manual controls</h2>
+            <h2 class="card-title" id="manual-data-title">Manual controls</h2>
             <p>Download a backup, restore one you already have, or reset your learning history.</p>
           </div>
           <div class="manual-data-actions">

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Text that does the same job now looks the same on every page (#331).
+  - There are eight text sizes in place of more than 60, and three weights in place of ten.
+    The smallest labels, such as the tab names and a skill's status, are bigger.
+  - Page headings are the same size everywhere, and headings no longer leave one word alone on
+    the last line where the browser can avoid it.
+  - Questions are in regular weight with the key words in bold, so "major 7th" or "treble
+    clef" stands out.
+  - Status badges are in ordinary letters, not capitals.
+  - On an iPhone, choosing from a menu or typing in a box no longer zooms the page in.
+  - "Your data" no longer runs past the edge of a phone screen.
+- In the explainers, the box that names an interval no longer runs its words together.
+
 - Home and Learn say things once, so there is less to read before you start (#330).
   - Home opens with "Today's practice" and its two buttons, with no welcome text to scroll past.
   - Each topic card has a title, one status, a one-sentence reason and its buttons. When

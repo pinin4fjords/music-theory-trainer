@@ -43,7 +43,7 @@ function render(main, ctx) {
           <section class="onboarding-shell">
             <div class="onboarding-copy">
               <p class="eyebrow">Daily music theory, Grades 1–8</p>
-              <h1 tabindex="-1">Read what you hear.<br>Hear what you read.</h1>
+              <h1 tabindex="-1"><span>Read what you hear.</span> <span>Hear what you read.</span></h1>
               <p>Motif turns a few spare minutes into focused theory practice, connecting the mark on the page with the reason it sounds that way.</p>
               <div class="onboarding-staff" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>

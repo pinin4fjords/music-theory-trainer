@@ -1,19 +1,12 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
+import { read, root, shipped } from "./shipped-files.js";
 
 // Shipped outside the import graph: theme-boot.js is a classic script that runs
 // in <head> before first paint; the worklet is loaded by audioWorklet.addModule.
 const OUTSIDE = ["src/theme-boot.js", "src/audio-capture-worklet.js"];
 const ENTRY = "src/main.js";
-
-const shipped = fs.readdirSync(path.join(root, "src"), { recursive: true })
-  .map((f) => path.posix.join("src", f.split(path.sep).join("/")))
-  .filter((f) => f.endsWith(".js") && !f.startsWith("src/vendor/"));
 
 const IMPORT = /^\s*import\s+(?:[\w$]+\s+from\s+)?"([^"]+)";?\s*$/gm;
 const DYNAMIC_IMPORT = /\bimport\("(\.{1,2}\/[^"]+)"\)/g;

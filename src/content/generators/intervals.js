@@ -249,8 +249,8 @@ function intervalInversionQuestion(rng) {
     answer: inv.name,
     explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`
-      + `<div><div class="muted" style="font-size:.82rem;margin-bottom:2px">${original}</div>${staffBlock(spec1)}</div>`
-      + `<div><div class="muted" style="font-size:.82rem;margin-bottom:2px">inverted → ${inv.name}</div>${staffBlock(spec2)}</div>`
+      + `<div><div class="muted text-small" style="margin-bottom:2px">${original}</div>${staffBlock(spec1)}</div>`
+      + `<div><div class="muted text-small" style="margin-bottom:2px">inverted → ${inv.name}</div>${staffBlock(spec2)}</div>`
       + `</div>`,
     meta: { type: "interval", number: inv.number, quality: inv.quality, about: [`inversion: ${[original, inv.name].sort().join(" and ")}`] },
   }, (c) => `${widthNote(c)} An interval and its inversion together span an octave, 12 semitones.`);

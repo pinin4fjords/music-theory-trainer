@@ -1,4 +1,4 @@
-import { test, expect, open, learner, practisedLearner, ROUTES } from "./fixtures.js";
+import { test, expect, open, learner, practisedLearner, ROUTES, visit } from "./fixtures.js";
 
 const TABS = ["home", "learn", "aural", "exams", "progress", "reference", "explore", "play"];
 const VIEWPORTS = [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]];
@@ -116,8 +116,9 @@ test.describe("a learner with weak and due skills everywhere", () => {
 
 test("every page leaves space below its heading", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
   for (const hash of ROUTES) {
-    await open(page, hash);
+    await visit(page, hash);
     const gap = await page.locator("#main h1").evaluate((h1) =>
       (h1.nextElementSibling || h1.parentElement.nextElementSibling).getBoundingClientRect().top - h1.getBoundingClientRect().bottom);
     expect(gap, hash).toBeGreaterThanOrEqual(12);

@@ -137,7 +137,7 @@ function render(main, ctx) {
 
   function rebuildBuild() {
     C.clear(stage);
-    stage.appendChild(C.el(`<p class="muted" style="font-size:.9rem;margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it, Shift+↑ ↓ for sharps and flats.</p>`));
+    stage.appendChild(C.el(`<p class="muted text-small" style="margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it, Shift+↑ ↓ for sharps and flats.</p>`));
     const caption = C.el(`<div class="deg-row" aria-live="polite" style="margin:8px 0"></div>`);
     const editor = SE.create({
       clef: pg.clef,

@@ -150,7 +150,7 @@ function render(main, ctx, arg) {
           <p class="muted mock-label">Grade</p>
           <div class="grade-picker mock-grades" role="group" aria-label="Grade of the tests"></div>
           <div class="aural-test-rules"></div>
-          <p class="muted aural-test-mic"></p>
+          <p class="muted text-small aural-test-mic"></p>
           <div class="start-action"></div>
         </div>
         <div id="aural-test-history"></div>
@@ -366,7 +366,7 @@ function render(main, ctx, arg) {
 
       const playsEl = C.el(`<p class="aural-test-plays">${sentence(part.plays === 0 ? `This question is ${playsText(part)}` : playsText(part))}</p>`);
       view.appendChild(playsEl);
-      const hearingsEl = C.el(`<p class="aural-test-hearings muted" aria-live="polite"></p>`);
+      const hearingsEl = C.el(`<p class="aural-test-hearings muted text-small" aria-live="polite"></p>`);
       const playBtn = C.button("▶ Play", () => {
         const play = audioOf(part.items[0]);
         if (play) hear(() => play());
@@ -453,7 +453,7 @@ function render(main, ctx, arg) {
         box.appendChild(prompt);
         const host = C.el(`<div></div>`);
         box.appendChild(host);
-        const status = C.el(`<p class="muted aural-test-taken" aria-live="polite"></p>`);
+        const status = C.el(`<p class="muted text-small aural-test-taken" aria-live="polite"></p>`);
         box.appendChild(status);
         let stopMode = null;
         const self = C.el(`<details class="aural-test-self"><summary>Report how it went yourself</summary></details>`);

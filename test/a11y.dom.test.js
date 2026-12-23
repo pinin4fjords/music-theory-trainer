@@ -20,7 +20,7 @@ function scaffold() {
       <div class="settings">
         <button type="button" class="icon-btn" id="settings-toggle" aria-expanded="false" aria-controls="settings-menu" aria-label="Settings">⚙</button>
         <div class="settings-menu" id="settings-menu" role="group" aria-label="Settings" hidden>
-          <label class="menu-row sound-label">
+          <label class="menu-row">
             <span>Sound</span>
             <input type="checkbox" id="sound-toggle" checked>
           </label>

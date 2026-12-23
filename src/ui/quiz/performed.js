@@ -20,7 +20,7 @@ function performedMode(def) {
         reveal(detected === q.answer ? "correct" : "wrong", null, scoreDetail, quality);
       }, lockPlayback);
       const selfReport = C.el(`<div class="mic-self-report"></div>`);
-      selfReport.appendChild(C.el(`<span class="muted" style="font-size:.88em;display:block;margin-bottom:6px">Self-report (if the mic or tapping isn't working) - your answer affects which topics the app revisits, so be honest:</span>`));
+      selfReport.appendChild(C.el(`<span class="muted text-small" style="display:block;margin-bottom:6px">Self-report (if the mic or tapping isn't working) - your answer affects which topics the app revisits, so be honest:</span>`));
       q.choices.forEach((choice) => {
         // innerHTML (not textContent) so choices carrying notation markup (the
         // clap task's rhythm patterns) render as glyphs, not literal tags.

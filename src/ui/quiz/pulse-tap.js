@@ -66,7 +66,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   const panel = C.el(`<div class="mic-panel mic-pulse-panel"></div>`);
   const statusEl = C.el(`<p class="mic-status" aria-live="polite" aria-atomic="true"></p>`);
-  const countEl = C.el(`<p class="pulse-count muted" style="font-size:.9em;margin:.3em 0" aria-hidden="true"></p>`);
+  const countEl = C.el(`<p class="pulse-count muted text-small" style="margin:.3em 0" aria-hidden="true"></p>`);
   const resultEl = C.el(`<div class="mic-seq-result"></div>`);
   resultEl.hidden = true;
 

@@ -43,13 +43,13 @@ function build(host, env) {
   row.appendChild(playBtn("Play all eight in turn", () => A.freqSequence(partials.map((p) => f * p.n), 0.5, 0.48)));
   row.appendChild(playBtn("Hear the major triad (4:5:6)", () => A.freqChord([4 * f, 5 * f, 6 * f], 2)));
   card.appendChild(row);
-  card.appendChild(C.el(`<p class="muted" style="font-size:.88rem">Partials 4, 5 and 6 (A, C♯, E - 440:550:660 Hz) form a 4:5:6 major triad. Their aligned periodicities can reduce sensory roughness; tonal training and musical context also contribute to hearing a major triad as settled.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">Partials 4, 5 and 6 (A, C♯, E - 440:550:660 Hz) form a 4:5:6 major triad. Their aligned periodicities can reduce sensory roughness; tonal training and musical context also contribute to hearing a major triad as settled.</p>`));
   host.appendChild(card);
 
   // --- Pitch ruler: show shrinking gaps visually on a log-scale axis ---
   const rulerCard = C.el(`<div class="card"></div>`);
   rulerCard.appendChild(C.el(`<h2 class="card-title">The gaps shrink: pitch ruler (log scale)</h2>`));
-  rulerCard.appendChild(C.el(`<p class="muted" style="font-size:.9rem">Each partial adds the same 110 Hz - but on a logarithmic pitch axis the <b>visual gaps shrink</b> because the ear hears ratios, not differences. Each marked gap is a smaller interval than the one below it.</p>`));
+  rulerCard.appendChild(C.el(`<p class="muted text-small">Each partial adds the same 110 Hz - but on a logarithmic pitch axis the <b>visual gaps shrink</b> because the ear hears ratios, not differences. Each marked gap is a smaller interval than the one below it.</p>`));
   rulerCard.appendChild(C.el(partialRuler()));
   host.appendChild(rulerCard);
 

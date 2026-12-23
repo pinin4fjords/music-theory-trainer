@@ -97,8 +97,8 @@ function renderTopic(main, ctx, t, home) {
   const lesson = C.el(`<div class="card">${t.what || ""}</div>`);
   if (t.examples) lesson.appendChild(lessonExample.list(ctx, t.examples));
   v.appendChild(lesson);
-  if (t.history) v.appendChild(C.el(`<p class="muted why-history"><strong>History:</strong> ${t.history}</p>`));
-  if (t.exam) v.appendChild(C.el(`<p class="muted exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));
+  if (t.history) v.appendChild(C.el(`<p class="muted text-small why-history"><strong>History:</strong> ${t.history}</p>`));
+  if (t.exam) v.appendChild(C.el(`<p class="muted text-small exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));
   if (!isComingNext(t)) {
     v.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
   } else {
