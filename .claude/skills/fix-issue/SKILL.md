@@ -10,9 +10,8 @@ Turn an issue, or a linked group of issues, into one complete PR that has been
 through `simplify` and is green in CI. Then stop, unless a merge was asked for.
 
 **What invoking this skill authorises:** a worktree, commits, a push of the new
-branch, opening the PR, and further commits to get that PR green. That covers any
-standing rule to have a plan approved before pushing or fixing CI, so don't stop
-to ask for those steps.
+branch, opening the PR, and further commits to get that PR green. Invoking it is
+the go-ahead for those steps, so don't stop to ask again.
 
 **What it does not authorise: merging.** Merge only if the user asked for it in
 this piece of work ("merge", "admin merge on green"). Permission given in an
@@ -57,10 +56,10 @@ If the user asked for the easiest issue, rank by effort instead.
 
 **Grouping.** Take linked issues together when they share a root cause in the
 code (a shared symptom is not enough), edit the same few files, or regenerate the
-same data (separate PRs there would only conflict). Read the candidates' bodies before deciding, because titles mislead.
-Keep an issue out if the PR would then need two unrelated descriptions, or if it
-could open up much more work than the rest. "And anything related" follows the
-same test. If one issue is too big for one complete PR, split it into PRs that
+same data (separate PRs there would only conflict). Read the candidates' bodies
+before deciding, because titles mislead. Keep an issue out if the PR would then
+need two unrelated descriptions, or if it could open up much more work than the
+rest. "And anything related" follows the same test. If one issue is too big for one complete PR, split it into PRs that
 each stand alone, and say so up front.
 
 ## 2. Set up a worktree
@@ -68,7 +67,7 @@ each stand alone, and say so up front.
 ```bash
 git worktree add ../music-theory-trainer-<slug>-<N> -b <fix|feat>/<slug>-<N> origin/main
 cd ../music-theory-trainer-<slug>-<N>
-ln -s ../music-theory-trainer/node_modules node_modules
+ln -s "$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules" node_modules
 ```
 
 Branch from `origin/main`, as the main checkout is often behind. End both names
@@ -85,11 +84,12 @@ not to suit. Look for the same fault elsewhere too, since a reported claim or bu
 has often had siblings in other files.
 
 - For generated questions, measure. This draws 300 from one objective as JSON
-  lines (with part of an id, it lists the matches). Count how often the problem
-  occurs, and keep the number to compare with after the fix:
+  lines (with part of an id, it lists the matches). Send them to a scratch file,
+  as they run to hundreds of kilobytes, then print only a count of how often the
+  problem occurs and an example or two. Keep the count to compare with later:
 
   ```bash
-  node .claude/skills/fix-issue/scripts/sample_questions.mjs harmony.tonic-triad.identify.g1
+  node scripts/sample-questions.mjs harmony.tonic-triad.identify.g1 > <scratch>/before.jsonl
   ```
 
 - For layout, take a "before" screenshot.
@@ -106,31 +106,28 @@ most often missed:
 - Fix the cause for every grade and generator it affects, not just the example
   in the issue. Scope comes from the per-grade tables, which follow the syllabus;
   sample papers only show how things are asked.
-- Use sources for facts only. Wording and examples must be original, and the exam
-  board is never named in prose (links to its documents are fine).
+- The exam board is never named in prose, though links to its documents are fine.
 - Look up any musical or syllabus fact while you work, primary source first, and
   record it in `FACT-CHECK.md`. Drop a claim you can't source.
 - Add a test that fails without the fix.
 - Add an entry at the top of `CHANGELOG.md` under Unreleased, written for a
   learner, with the issue number. Update `README.md` if it describes what changed.
 
-**Checks.** If other sessions or agents are working on the same machine, leave
-the checks to CI and run at most the test file you are unsure about: parallel
-suites have overloaded it before. Otherwise run `npm run lint`,
-`npm run typecheck`, `npm run validate-content` and `npm test` side by side.
+**Checks.** While building, and after simplify, run only the test files you
+affect. Run `npm run check` once, just before the push. If other sessions or
+agents are working on the same machine, skip that and leave it to CI, since
+parallel suites have overloaded it before.
 
 **Browser checks.** For anything visible, look at it at 390px, 820px (iPad
 portrait) and desktop width, in light and dark. The app is used on an iPad.
-Serve on a spare port (`node scripts/serve.mjs 8391`). Before running Playwright
-locally, check that port 4173 is free (`lsof -nP -iTCP:4173 -sTCP:LISTEN`): the
-config reuses any server already there, so you could be testing another
-worktree's code. Delete temporary specs and stop your servers afterwards.
+Use a port of your own, as other worktrees may be serving:
+`node scripts/serve.mjs 8391`, or `PORT=8392 npm run test:e2e`.
+Delete temporary specs and stop your servers afterwards.
 
 ## 5. Simplify, before the PR
 
-Commit locally, then invoke the `simplify` skill (the built-in one, not
-`pinin4fjords:simplify`) with the target spelled out, because the session's
-directory is usually the main checkout:
+Commit locally, then invoke the built-in `simplify` skill (not a plugin's) with the
+target spelled out, because the session's directory is usually the main checkout:
 
 > the branch diff origin/main...HEAD in the worktree <absolute path>. Reviewers
 > are read-only and must not run test suites.
@@ -144,14 +141,14 @@ the same time. Ask it to find cases where the change gives a wrong, leaked or
 repeated answer. For a redesigned screen, have it judge the screenshots.
 
 Wait for every reviewer before editing, as their findings overlap. Apply what is
-worthwhile, note what you skipped and why, and rerun the checks. If the edits
-were substantial, repeat your step 3 measurement.
+worthwhile, and note what you skipped and why. If the edits were substantial,
+repeat your step 3 measurement.
 
 ## 6. Open the PR
 
 Fetch and merge `origin/main` first if it has moved. `CHANGELOG.md` conflicts
 almost every time, because each PR adds an entry at the top: keep both entries.
-Rerun the checks if real code came in with the merge. Never rebase or force-push.
+Then run the checks. Never rebase or force-push.
 
 Before pushing, search the diff, commit messages and PR text for the exam
 board's name, em dashes and conflict markers.
@@ -176,7 +173,7 @@ A normal run takes two to four minutes. Only `GREEN <sha>` means green.
 | Verdict | What to do |
 |---|---|
 | `FAILED` | Read the failing log. Fix it if this branch caused it. |
-| `CONFLICT` | GitHub runs no CI on a conflicting PR. Merge `origin/main`, push, watch again. |
+| `CONFLICT` | GitHub runs no CI on a conflicting PR. Merge as in step 6, push, watch again. |
 | `NO_CHECKS` | CI never started: look for a skip-CI marker or a run awaiting approval. |
 | `STALLED` | See which step hangs. Cancel and rerun once; if it hangs again, investigate. |
 | `SUPERSEDED` | A newer commit was pushed. Watch again. |
@@ -185,7 +182,7 @@ A normal run takes two to four minutes. Only `GREEN <sha>` means green.
 
 Don't call a failure flaky on a hunch. Repeat the test on this branch and on a
 clean `origin/main`, selecting it by name (line numbers shift after merges) and
-with a different port for each. If `main` fails too, tell the user; fix it here
+with a different `PORT` for each. If `main` fails too, tell the user; fix it here
 only if it blocks this PR.
 
 ## 8. Finish
@@ -200,7 +197,7 @@ red. Merge only the exact commit that was reported green:
 gh pr merge <PR> --merge --match-head-commit <sha from GREEN>
 ```
 
-If a conflict appears first, resolve it and wait for green again. Afterwards,
+If a conflict appears first, treat it as `CONFLICT` above. Afterwards,
 confirm the PR is merged and every issue is closed (this can lag a few seconds).
 Check the worktree has nothing uncommitted or unmerged, then remove the
 `node_modules` link, the worktree and the local branch. Fast-forward the main

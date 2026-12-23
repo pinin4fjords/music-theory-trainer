@@ -20,6 +20,12 @@ def run(*cmd):
     ).stdout
 
 
+def gh_list(kind, fields):
+    return json.loads(
+        run("gh", kind, "list", "--state", "open", "--limit", "300", "--json", fields)
+    )
+
+
 def refs(text):
     return {int(n) for n in re.findall(r"(?:#|/issues/)(\d+)\b", text or "")}
 
@@ -30,31 +36,9 @@ def trailing_numbers(name):
 
 
 run("git", "fetch", "--quiet", "--prune", "origin")
-issues = json.loads(
-    run(
-        "gh",
-        "issue",
-        "list",
-        "--state",
-        "open",
-        "--limit",
-        "300",
-        "--json",
-        "number,title,labels,body,assignees,comments",
-    )
-)
-prs = json.loads(
-    run(
-        "gh",
-        "pr",
-        "list",
-        "--state",
-        "open",
-        "--limit",
-        "100",
-        "--json",
-        "number,title,body,headRefName,author,isDraft,closingIssuesReferences",
-    )
+issues = gh_list("issue", "number,title,labels,body,assignees,comments")
+prs = gh_list(
+    "pr", "number,title,body,headRefName,author,isDraft,closingIssuesReferences"
 )
 open_numbers = {i["number"] for i in issues}
 claims = {n: [] for n in open_numbers}

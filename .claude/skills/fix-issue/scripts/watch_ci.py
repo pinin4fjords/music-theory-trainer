@@ -58,8 +58,8 @@ def describe(check):
 
 
 def running_for(check):
-    started = check.get("startedAt") or ""
-    if outcome(check) or not started or started.startswith("0001"):
+    started = check.get("startedAt") or "0001"
+    if outcome(check) or started.startswith("0001"):
         return 0
     began = datetime.fromisoformat(started.replace("Z", "+00:00"))
     return (datetime.now(timezone.utc) - began).total_seconds()
