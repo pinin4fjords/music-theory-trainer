@@ -23,7 +23,7 @@
  *
  * @typedef {{ prompt: string, choices?: string[], answer?: string,
  *   explanation?: string, audio?: Function, a11yText?: string,
- *   extract?: { parts: Array<{ prompt: string, choices: string[], answer: string,
+ *   extract?: { credit?: string, parts: Array<{ prompt: string, choices: string[], answer: string,
  *     explanation?: string }> },
  *   describe?: { open: boolean, require: number, categories: Array<{ id: string,
  *     label: string, values: string[], answer: string, explanation?: string }> },

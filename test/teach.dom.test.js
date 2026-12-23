@@ -33,6 +33,19 @@ describe("a grade intro", () => {
     expect(Object.keys(store.get().taught)).toEqual(["keys.scale-degree.names"]);
   });
 
+  it("puts a hint with the question, above the button that skips it", () => {
+    const inst = bootApp({ state: seenGrade() });
+    inst.router.navigate("teach", "g4-degree-names");
+    press(/^Try a question$/);
+    for (let k = 0; k < 20 && !main().querySelector(".retry-hint"); k++) {
+      main().querySelector(".choice:not(:disabled)").click();
+      const another = buttonByText(/^Another question$/);
+      if (another) another.click();
+    }
+    const skip = buttonByText(/^Skip this question$/);
+    expect(main().querySelector(".retry-hint").compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("picks a chapter up where it was left", () => {
     const inst = bootApp({ state: seenGrade({ taught: { "notation.clef.alto": 1 } }) });
     inst.router.navigate("teach", "g4-alto-clef");

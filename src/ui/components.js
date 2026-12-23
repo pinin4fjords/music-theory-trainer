@@ -66,7 +66,8 @@ function scrollToTop() { page().scrollTop = 0; }
 
 // The part of the window that sticky and fixed bars leave uncovered: the
 // header at the top and, on a phone, the tab bar at the bottom.
-function visibleBand() {
+// Anything marked data-pinned covers `node` too where it sticks above it.
+function visibleBand(node) {
   const height = globalThis.innerHeight || 0;
   let top = 0, bottom = height;
   document.querySelectorAll("header.appbar, nav.tabs").forEach((bar) => {
@@ -75,14 +76,21 @@ function visibleBand() {
     if (r.top < height / 2) top = Math.max(top, r.bottom);
     else bottom = Math.min(bottom, r.top);
   });
-  return { top: top + 8, bottom: bottom - 8 };
+  const across = node.getBoundingClientRect();
+  document.querySelectorAll("[data-pinned]").forEach((pinned) => {
+    if (getComputedStyle(pinned).position !== "sticky") return;
+    const r = pinned.getBoundingClientRect();
+    if (!node.contains(pinned) && !pinned.contains(node) && r.left < across.right && r.right > across.left) top += r.height;
+  });
+  return { top, bottom };
 }
 
 // Scrolls down just far enough to show `start` through `end`, without pushing
 // `keep` (the learner's answer) above the visible band, unless that would
 // leave the beginning of `start` hidden.
 function scrollToShow(start, end, keep) {
-  const band = visibleBand();
+  const bars = visibleBand(start);
+  const band = { top: bars.top + 8, bottom: bars.bottom - 8 };
   const s = start.getBoundingClientRect();
   const needed = end.getBoundingClientRect().bottom - band.bottom;
   if (needed <= 0) return;
@@ -90,6 +98,18 @@ function scrollToShow(start, end, keep) {
   const glimpse = s.top + Math.min(s.height, 96) - band.bottom;
   const delta = Math.max(Math.min(needed, room), glimpse);
   if (delta > 0) page().scrollTop += delta;
+}
+
+// Keeps `node`'s height in the CSS variable `name` on `host`, for what sticks
+// below it: it changes as the window turns or its music is drawn.
+function trackHeight(node, host, name) {
+  if (typeof ResizeObserver !== "function") return;
+  new ResizeObserver(() => host.style.setProperty(name, `${node.offsetHeight}px`)).observe(node);
+}
+
+// Scrolls until `node` starts at the top of the visible band.
+function scrollToStart(node) {
+  page().scrollTop += node.getBoundingClientRect().top - visibleBand(node).top;
 }
 
 // A clickable card rendered as a real <button>, so it is keyboard-operable and
@@ -293,10 +313,12 @@ function scoreRow(title, got, total) {
 }
 
 // Where the learner is in a run of questions or steps; `at` counts from 0.
-function progressRow(noun, at, total) {
+// `part` ([index, count]), if given, places the learner within a set of parts.
+function progressRow(noun, at, total, part) {
   const dots = Array.from({ length: total }, (_, i) => `<span class="${i < at ? "done" : i === at ? "now" : ""}"></span>`).join("");
-  return el(`<div class="progress-row" role="img" aria-label="${noun} ${at + 1} of ${total}">`
-    + `<div class="progress-dots" aria-hidden="true">${dots}</div><span class="progress-count">${at + 1} / ${total}</span></div>`);
+  const place = `${noun} ${at + 1} of ${total}${part ? `, part ${part[0] + 1} of ${part[1]}` : ""}`;
+  return el(`<div class="progress-row" role="img" aria-label="${place}">`
+    + `<div class="progress-dots" aria-hidden="true">${dots}</div><span class="progress-count">${part ? place : `${at + 1} / ${total}`}</span></div>`);
 }
 
 // A button per grade; `selected`, if given, stands out.
@@ -348,6 +370,6 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
-const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;

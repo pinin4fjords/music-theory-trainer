@@ -10,11 +10,17 @@
  *   rank       modes are asked in ascending rank, so a narrow mode claims a
  *              question ahead of a broader one
  *   claims(q)  true if this mode answers q
- *   mount(view, q, C, ctx, reveal, lockPlayback)
+ *   arrange(C, view, prompt)
+ *              optional: lays out the question once its prompt is in view, and
+ *              returns { sound, answers }, the elements that take its sound
+ *              buttons and its answer controls with their feedback. Without
+ *              it both go in view.
+ *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart })
  *              renders the answer controls into view. They report through
  *              reveal(kind, pickedBtn, scoreDetail, quality), kind being
  *              "correct", "wrong" or "idk". lockPlayback(locked) disables the
- *              question's replay buttons. Returns { stop, choiceButtons,
+ *              question's replay buttons. onPart(i, total), optional, is told
+ *              which part of a set is showing. Returns { stop, choiceButtons,
  *              idkBtn }: stop tears the controls down (or is null);
  *              choiceButtons are picked by number keys and marked on reveal;
  *              idkBtn (or null) is disabled on reveal.
@@ -31,12 +37,18 @@
  *              answer-free HTML to go with another try; needed with retry.
  *              point is the skill's teaching point, if it has one.
  *   slowReplay          offer "Replay slower" next to "Hear it"
+ *   audioOnRequest      optional: play the sound only when asked, as the
+ *                       question can be answered without it
  *   numberKeys          keys 1-9 pick a choice button
  *   countsChoices       record the number of choices with the answer
  *   unscoredConfidence  confidence recorded when an answer carries no
  *                       quality, or null
  *   yourAnswer(kind, pickedBtn, scoreDetail), correctAnswer(q)
  *              plain text logged with a miss
+ *              A scoreDetail's `heard` is spoken before the verdict, and its
+ *              `given` lists the choice picked for each part of a set, or null.
+ *   praise(scoreDetail)
+ *              optional: what a correct answer is told, for "Correct"
  *   verdict(kind, q, scoreDetail)
  *              reveal HTML for a "wrong" or "idk" answer
  *   missAnnouncement(q, scoreDetail)
@@ -74,6 +86,10 @@ const IDK_TEXT = "(said I don't know)";
 // A choice or answer as HTML: one that only names note values shows their
 // signs too.
 const choiceHtml = (choice) => (N.isValueName(choice) ? `<span>${N.signValues(choice)}</span>` : choice);
+
+// A stored pick as HTML. A stored copy is untrusted, so it is markup only when
+// it is one of the question's own choices.
+const pickHtml = (C, pick, choices = []) => (choices.includes(pick) ? choiceHtml(pick) : C.escapeHtml(stripTags(pick)));
 
 // A numbered button per choice, appended to `view` in one group;
 // onClick(choice, button) runs on a click. `namesOnly` leaves out the signs of
@@ -151,6 +167,6 @@ function missVerdict(kind, answer, choices) {
     : `<span class="idk-label">The answer is <b>${named}</b>.</span>`;
 }
 
-const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
+const api = { register, forQuestion, byId, stripTags, choiceHtml, pickHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
 
 export default api;

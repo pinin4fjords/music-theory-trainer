@@ -29,6 +29,7 @@ import gradeSuggestion from "../grade-suggestion.js";
 import labApi from "../lab.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
+import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
 import explainerView from "./explainer.js";
@@ -263,7 +264,7 @@ function render(main, ctx, arg) {
 
     const view = C.el(`<div class="view"></div>`);
 
-    view.appendChild(C.progressRow("Question", idx, session.length));
+    let progress = view.appendChild(C.progressRow("Question", idx, session.length));
     view.appendChild(C.el(`<div class="topic-label">${C.gradeLabel(topic.grade)} · ${topic.title}`
       + `${isStretch ? ` <span class="stretch-tag">stretch</span>` : ""}</div>`));
 
@@ -297,13 +298,19 @@ function render(main, ctx, arg) {
           C.scrollToShow(hintEl, hintEl, answer.keep || prompt);
         },
         onDone: showAnswer,
+        onPart: (...part) => {
+          if (part[0] > 0) dropIntro();
+          const row = C.progressRow("Question", idx, session.length, part);
+          progress.replaceWith(row);
+          progress = row;
+        },
       });
     } catch {
       // A question that cannot be shown is skipped rather than ending the session.
       idx++;
       return nextQuestion();
     }
-    const { mode, prompt, answer } = asked;
+    const { mode, prompt, answers, answer } = asked;
     stopQuestion = asked.stop;
 
     main.appendChild(view);
@@ -336,7 +343,7 @@ function render(main, ctx, arg) {
         const correctAnswerText = mode.correctAnswer(q);
         const attempt = answer.attempt ? answer.attempt() : null;
         const staves = notation.staffSpecs(q.prompt);
-        missedQuestions.push({ idx, yourAnswer, correctAnswer: correctAnswerText, attempt });
+        missedQuestions.push({ idx, yourAnswer, correctAnswer: correctAnswerText, attempt, given: scoreDetail && scoreDetail.given });
         missCounts = ctx.store.recordMiss({
           topicId: topic.id,
           topicTitle: topic.title,
@@ -374,12 +381,13 @@ function render(main, ctx, arg) {
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic, "Dig deeper");
       if (dig) revealEl.appendChild(dig);
-      view.appendChild(revealEl);
+      answers.appendChild(revealEl);
 
       const last = idx === session.length - 1;
       const next = C.button(last ? "Finish" : "Next", () => { idx++; nextQuestion(); });
       next.style.marginTop = "16px";
-      view.appendChild(next);
+      answers.appendChild(next);
+      extractView.addCredit(C, answers, q);
       C.focus(next, { preventScroll: true });
       C.scrollToShow(revealEl, next, answer.keep || prompt);
     }
@@ -475,11 +483,25 @@ function render(main, ctx, arg) {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
         body.appendChild(question.promptEl(C, q));
-        if (q.audio) body.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));
-        body.appendChild(C.el(`<p class="miss-answers">You said: <b>${C.escapeHtml(m.yourAnswer)}</b></p>`));
-        if (m.attempt) body.appendChild(C.attemptStaff(m.attempt, m.yourAnswer));
-        body.appendChild(C.el(`<p class="miss-answers">Correct: <b>${C.escapeHtml(m.correctAnswer)}</b></p>`));
+        if (q.audio) {
+          const sound = body.appendChild(C.el(`<div></div>`));
+          sound.appendChild(C.playButton("Hear it", () => question.playOrOffer(ctx, sound, q)));
+        }
+        if (q.extract && Array.isArray(m.given)) {
+          q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {
+            ask: `<b>${k + 1}.</b> ${part.prompt}`,
+            right: m.given[k] === part.answer,
+            yours: modes.pickHtml(C, m.given[k] == null ? modes.IDK_TEXT : m.given[k], part.choices),
+            answer: modes.choiceHtml(part.answer),
+            why: part.explanation,
+          })));
+        } else {
+          body.appendChild(C.el(`<p class="miss-answers">You said: <b>${C.escapeHtml(m.yourAnswer)}</b></p>`));
+          if (m.attempt) body.appendChild(C.attemptStaff(m.attempt, m.yourAnswer));
+          body.appendChild(C.el(`<p class="miss-answers">Correct: <b>${C.escapeHtml(m.correctAnswer)}</b></p>`));
+        }
         if (q.explanation) body.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
+        extractView.addCredit(C, body, q);
         item.appendChild(body);
       });
       card.appendChild(item);

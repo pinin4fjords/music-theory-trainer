@@ -81,9 +81,9 @@ describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
       const ex = byId.get(q.meta.excerpt);
       expect(q.prompt).toContain("real piece");
       expect(q.a11yText).toContain("real piece");
-      expect(q.explanation).toContain(`${ex.composer} (${ex.lifespan}): ${ex.work}.`);
-      expect(q.explanation).toContain("From the <a href=");
-      if (ex.provenance.analysis) expect(q.explanation).toContain("When in Rome");
+      expect(q.extract.credit).toContain(`${ex.composer} (${ex.lifespan}): ${ex.work}.`);
+      expect(q.extract.credit).toContain("From the <a href=");
+      if (ex.provenance.analysis) expect(q.extract.credit).toContain("When in Rome");
       [q.prompt, ...q.extract.parts.flatMap((p) => [p.prompt, p.explanation])].forEach((text) => {
         expect(text).not.toContain(ex.composer);
         expect(text).not.toContain("excerpt-credit");
@@ -113,7 +113,7 @@ describe("real extracts", () => {
     const composed = setsOf(3).filter((q) => !q.meta.excerpt);
     expect(composed.length).toBeGreaterThan(0);
     composed.forEach((q) => {
-      expect(q.explanation).toBeUndefined();
+      expect(q.extract.credit).toBeUndefined();
       expect(q.prompt).not.toContain("real piece");
     });
   });

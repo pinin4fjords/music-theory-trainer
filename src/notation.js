@@ -911,6 +911,7 @@ function themeSvg(svg, width, height, scale) {
   });
   svg.removeAttribute("style");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "xMinYMid meet");
   svg.setAttribute("width", String(Math.round(width * DISPLAY_SCALE * scale)));
   svg.setAttribute("height", String(Math.round(height * DISPLAY_SCALE * scale)));
   svg.setAttribute("aria-hidden", "true");

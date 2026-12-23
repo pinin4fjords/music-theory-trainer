@@ -298,7 +298,8 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   section in size and form: five one-mark parts at Grades 1-3 and ten at Grades 4-5,
   mixing true-or-false statements, sentence completions, single choices and numbers
   to find, on a melody, a passage for a named instrument or (Grade 5) a two-stave
-  piano piece.
+  piano piece. The music stays on screen, and can be played, while the parts take
+  turns beside or below it; numbered tabs go back over the ones answered.
 - **Separate theory and aural practice**: each has its own start button and one adaptive
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Only theory results move

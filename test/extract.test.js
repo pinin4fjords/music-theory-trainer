@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import RM from "../src/rhythm-model.js";
 import extractGen from "../src/content/generators/extract.js";
 import terminology from "../src/content/generators/terminology.js";
@@ -463,5 +463,48 @@ describe("notated choices", () => {
         });
       });
     });
+  });
+});
+
+describe("the sound of an extract", () => {
+  const audio = globalThis.MTT.audio;
+  // What pressing "Hear it" plays: the events and the seconds a crotchet lasts.
+  function heard(q) {
+    const events = vi.spyOn(audio, "events").mockImplementation(() => {});
+    q.audio();
+    const [played] = events.mock.calls;
+    events.mockRestore();
+    return played;
+  }
+  it.each([1, 2, 3, 4, 5])("is the whole Grade %i score in time, with its ties joined", (grade) => {
+    sets(grade).forEach(({ q, staves }) => {
+      const [events, beatSec] = heard(q);
+      const lasts = BARS * RM.metre(staves[0].timeSignature).bar / RM.TICKS_PER_CROTCHET;
+      const lines = staves.map((s) => s.notes.map(head));
+      const struck = lines.map((line) => line.filter((n, i) => !n.rest && !(i > 0 && line[i - 1].tieToNext)));
+      expect(events).toHaveLength(struck.flat().length);
+      expect(events.map((e) => e.notes.length).reduce((x, y) => x + y)).toBe(
+        staves.flatMap((s) => s.notes.filter((c, i) => !head(c).rest && !(i > 0 && head(s.notes[i - 1]).tieToNext))).flatMap(heads).length);
+      const end = Math.max(...events.map((e) => e.at + e.beats));
+      if (lines.some((line) => !line[line.length - 1].rest)) expect(end).toBeCloseTo(lasts);
+      else expect(end).toBeLessThan(lasts);
+      expect(Math.min(...events.map((e) => e.beats)) * beatSec).toBeGreaterThan(0.099);
+      expect(lasts * beatSec).toBeGreaterThan(4);
+      expect(lasts * beatSec).toBeLessThan(75);
+    });
+  });
+
+  it("goes faster for a quicker tempo word", () => {
+    const seconds = { Adagio: [], Allegro: [], Presto: [] };
+    [1, 2, 3, 4, 5].flatMap((g) => sets(g)).filter(({ q }) => !q.meta.excerpt).forEach(({ q, spec }) => {
+      const word = head(spec.notes[0]).text;
+      if (seconds[word]) seconds[word].push(heard(q)[1] * RM.metre(spec.timeSignature).beat / RM.TICKS_PER_CROTCHET);
+    });
+    const slowest = (word) => Math.max(...seconds[word]);
+    const typical = (word) => seconds[word].sort((a, b) => a - b)[Math.floor(seconds[word].length / 2)];
+    Object.values(seconds).forEach((list) => expect(list.length).toBeGreaterThan(0));
+    expect(typical("Adagio")).toBeGreaterThan(typical("Allegro"));
+    expect(typical("Allegro")).toBeGreaterThanOrEqual(typical("Presto"));
+    expect(slowest("Allegro")).toBeLessThanOrEqual(slowest("Adagio"));
   });
 });
