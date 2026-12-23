@@ -243,6 +243,11 @@ twice, the line sung back is within an octave, and the key is major or minor wit
 to three sharps or flats. It gives no length. The four bars of two beats used here
 are our choice: 4 to 8 notes, where the Grade 4 and 5 melodies have 4 to 6.
 
+**A second attempt at a melody from memory (#372).** The same specification has the
+Grade 4 and 5 melody played twice, then, if necessary, played again for a second
+attempt: one more playing, as at Grades 6 to 8. In the Grade 1 to 3 test of a
+changed note or rhythm, the further hearing is of both versions.
+
 ---
 
 ## How to verify

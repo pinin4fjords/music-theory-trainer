@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { staffSpecsIn } from "./staff-specs.js";
 import { sing } from "./sung-takes.js";
 
 const { content, validate, rng, music, notation, singGrade } = globalThis.MTT;
@@ -247,10 +248,34 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
   }
 });
 
+describe("aural content - lines shown on a staff", () => {
+  it("never need more than two ledger lines, at any grade", () => {
+    const clefs = new Set();
+    for (const { topic } of allTopics) {
+      if (!topic.questions(rng.create("ledger")).micTask) continue;
+      const r = rng.create("ledger-" + topic.id);
+      for (let i = 0; i < 60; i++) {
+        const q = topic.questions(r);
+        if (!q.micTask) continue;
+        for (const task of q.micTask.phrases || [q.micTask]) {
+          for (const spec of staffSpecsIn(task.revealStaffHtml || "")) {
+            clefs.add(spec.clef);
+            for (const n of spec.notes) {
+              // The second ledger line and the space beyond it.
+              expect(Math.abs(music.diatonic(n) - notation.middleLine(spec.clef)), `${topic.id}: ${music.spelledName(n)}${n.octave} in ${spec.clef}`).toBeLessThanOrEqual(9);
+            }
+          }
+        }
+      }
+    }
+    expect(clefs).toEqual(new Set(["treble", "bass"]));
+  });
+});
+
 describe("aural content - a phrase sung without gaps", () => {
   function gradeSmooth(midis, target) {
     const notes = midis.map((midi, i) => [midi, target.durations ? target.durations[i] : 1]);
-    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target).notes, target);
+    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target), target);
   }
   function sungTargets(task) {
     return sungPhrases(task).filter((t) => t.targets)

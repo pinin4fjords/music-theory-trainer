@@ -42,11 +42,24 @@ test.describe("microphone takes", () => {
     await sing(page, 261.63);
     await expect(sight.status).toHaveText("Singing…");
     await hush(page);
-    await expect(sight.status).toContainText("Pause detected");
+    await expect(sight.status).toContainText("Sing on if there is more");
 
-    await expect(sight.result).toBeVisible({ timeout: 5000 });
+    await expect(sight.result).toBeVisible({ timeout: 8000 });
     expect((await mic(page)).liveTracks).toBe(0);
     expect(await closedContexts(page), "the take's listening context").toBe(1);
+  });
+
+  test("a take can be ended without waiting for the silence", async ({ page }) => {
+    const sight = await openSightSinging(page);
+    const finished = sight.panel.locator("> .take-done");
+    await expect(finished).toBeHidden();
+    await sight.start();
+    await sing(page, 261.63);
+    await expect(sight.status).toHaveText("Singing…");
+    await finished.click();
+    await expect(sight.result).toBeVisible();
+    await expect(finished).toBeHidden();
+    expect((await mic(page)).liveTracks).toBe(0);
   });
 
   test("leaving the question mid-take closes the microphone and its audio graph", async ({ page }) => {

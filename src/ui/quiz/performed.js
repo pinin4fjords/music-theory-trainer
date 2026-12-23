@@ -74,8 +74,8 @@ function performedMode(def) {
     // Echo/memory tasks hide the notation during the test (it's an ear test);
     // reveal it now so the learner can see what they were meant to sing.
     revealHtml: function (q) {
-      return q.micTask.revealStaffHtml
-        ? `<div class="why-line">Here's what it was:${q.micTask.revealStaffHtml}</div>` : "";
+      const staves = (q.micTask.phrases || [q.micTask]).map((task) => task.revealStaffHtml).filter(Boolean);
+      return staves.length ? `<div class="why-line">Here's what it was:${staves.join("")}</div>` : "";
     },
   }, def);
 }

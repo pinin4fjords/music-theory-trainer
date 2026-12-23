@@ -21,7 +21,7 @@ function sequenceMode() { return answerModes.byId("sequence"); }
 // that advances the quiz with the combined outcome.
 //
 // Each phrase descriptor: { targets, durations, audioFn, autoPlayAndRespondMs,
-//   toleranceSemitones, useFlats, revealStaffHtml }
+//   toleranceSemitones, useFlats, revealStaffHtml (shown by performed.js) }
 //
 // opts.quiet (exam conditions) records each phrase's first take without
 // showing it and moves straight on to the next phrase; until the last,
@@ -49,7 +49,6 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
         toleranceSemitones: phrase.toleranceSemitones,
         durations: phrase.durations,
         useFlats: phrase.useFlats,
-        revealStaffHtml: phrase.revealStaffHtml,
       },
     });
   }

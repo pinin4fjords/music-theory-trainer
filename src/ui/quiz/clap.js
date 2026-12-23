@@ -40,6 +40,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   // take must wait longer than the longest gap before calling it finished.
   const quietMs = Math.max(SILENCE_MS, Math.max.apply(null, task.targetIOIs.concat([0])) * 1.5);
 
+  const musicMs = task.autoPlayAndRespondMs || 1500;
+
   let listening = false;
   const take = micTake(lockPlayback, function () { listening = false; });
   let hasClapped = false;
@@ -80,10 +82,11 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       resultEl.hidden = true;
       if (!(await take.ready(ctx, statusEl, function () { btn.disabled = false; }))) return;
       statusEl.textContent = "Listen carefully…";
-      const leadMs = playMusic(q);
+      const waitMs = playMusic(q, musicMs);
       cancelPiano = capturePiano(piano.source(), {
-        delayMs: (task.autoPlayAndRespondMs || 1500) + leadMs,
-        quietMs: quietMs,
+        delayMs: waitMs,
+        quietMs: () => quietMs,
+        maxWaitMs: MAX_LISTEN_MS,
         maxMs: MAX_LISTEN_MS,
         onStart: function () { statusEl.textContent = "Tap the rhythm on any key, then stop."; },
         onNote: function () { statusEl.textContent = "Tapping…"; },
@@ -93,7 +96,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
           statusEl.textContent = "";
           showResult(RG.gradeClap(task.targetIOIs, take.onsets));
         },
-      });
+      }).cancel;
     }, { className: "ghost" });
     const wrap = C.el(`<div class="piano-tap"></div>`);
     wrap.appendChild(btn);
@@ -156,7 +159,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!(await take.ready(ctx, statusEl, reset, opts))) return;
     C.setBusy(startBtn, "▶ Playing…");
     statusEl.textContent = "Listen carefully…";
-    const leadMs = playMusic(q);
+    const waitMs = playMusic(q, musicMs);
 
     // Open the mic only after playback ends: on Android getUserMedia ducks any
     // sound currently playing, even on a separate context.
@@ -173,7 +176,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       take.maxTimer = globalThis.setTimeout(finishAttempt, MAX_LISTEN_MS);
       C.setBusy(startBtn, "👏 Clap now!");
       statusEl.textContent = "Clap the rhythm back, then stop.";
-    }, (task.autoPlayAndRespondMs || 1500) + leadMs);
+    }, waitMs);
   });
 
   function showResult(res) {

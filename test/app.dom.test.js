@@ -937,8 +937,8 @@ describe("DOM - aural echo-sing feedback on a mismatched attempt", () => {
       // F#4 (pitch class 6) — G1 phrases only ever use C/D/E (0/2/4), all
       // more than a semitone away, so every note is a guaranteed mismatch.
       for (let i = 0; i < targetCount + 3; i++) capturedCallback({ midi: 66, cents: 0, clarity: 0.9 });
-      // Trailing silence past the ~1.2 s window ends the take.
-      for (let i = 0; i < 18; i++) capturedCallback({ midi: null, cents: 0, clarity: 0 });
+      // One held note is less than the phrase, so only a long silence ends the take.
+      for (let i = 0; i < 63; i++) capturedCallback({ midi: null, cents: 0, clarity: 0 });
 
       // Click the phrase-level "Score it" button.
       const phraseScoreBtn = [...document.querySelectorAll(".seq-btn-row button")]
@@ -976,6 +976,7 @@ describe("DOM - aural echo-sing feedback on a mismatched attempt", () => {
       // The score detail string includes per-phrase note counts; check that the
       // self-report sentinel answer never leaks into the reveal feedback.
       expect(revealText).not.toMatch(/I sang all three phrases/);
+      expect(document.querySelectorAll(".reveal .staff-wrap")).toHaveLength(3);
     } finally {
       ai.isAvailable = realIsAvailable;
       ai.startPitchDetection = realStart;
@@ -1232,7 +1233,7 @@ async function singTake(readingMidis, { topicId = "g4-aural-sight-sing", task } 
     await new Promise((r) => setTimeout(r, 0)); // let the mic open (beginListening)
     expect(capturedCallback).toBeTruthy();
     readingMidis.forEach((m) => capturedCallback({ midi: m, cents: 0, clarity: m == null ? 0.2 : 0.9 }));
-    for (let i = 0; i < 18; i++) capturedCallback({ midi: null, cents: 0, clarity: 0 });
+    for (let i = 0; i < 63; i++) capturedCallback({ midi: null, cents: 0, clarity: 0 });
 
     const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");
     const rhythmCells = [...result.querySelectorAll(".seq-rhythm-row .seq-note")].map((n) => n.textContent);
@@ -1436,7 +1437,7 @@ describe("DOM - slower replay for singing/memory tasks (issue #54)", () => {
         choices: ["I sang it correctly", "I did not"],
         answer: "I sang it correctly",
         audio: () => globalThis.MTT.audio.sequence([60, 62, 64], step, dur),
-        micTask: { type: "sequence", targets: [{ midi: 60, name: "C4", staffHtml: "" }] },
+        micTask: { type: "sequence", targets: [{ midi: 60, name: "C4" }] },
       }, "test.mic-replay"),
     });
   }
@@ -1505,7 +1506,7 @@ describe("DOM - slower replay of multi-phase stimuli", () => {
           audio.sequence([60, 62], 0.4, 0.4);
           audio.after(() => audio.sequence([64, 65], 0.4, 0.4), 1000);
         },
-        micTask: { type: "sequence", targets: [{ midi: 60, name: "C4", staffHtml: "" }] },
+        micTask: { type: "sequence", targets: [{ midi: 60, name: "C4" }] },
       }, "test.mic-replay-phases"),
     });
     vi.useFakeTimers();

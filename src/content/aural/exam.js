@@ -14,8 +14,8 @@
  *             question asked about music already heard; for a set of echoes,
  *             how many times each phrase is played
  *   together  its playings run straight on from each other in one hearing,
- *             as the question's audio sounds them (a melody played twice
- *             over, or a phrase and then its changed version)
+ *             as the question's audio sounds them (a phrase and then its
+ *             changed version)
  *   again     the further chance the specification allows if needed:
  *             "replay" (hear it again before answering) or "attempt" (hear it
  *             again and answer again); either may lower the mark
@@ -230,12 +230,12 @@ const TESTS = Object.freeze({
     test("D", "Two features", featureTest(3, (rng) => [rng.pick(["dynamics", "articulation", "tempo"]), "tonality"])),
   ],
   4: [
-    test("A", "Sing or play a melody from memory", performed("Sing or play the melody back", "aural-pitch.memory.perform.g4", pitchGen.g4MemorySingQuestion, { plays: 2, together: true, again: AGAIN.ATTEMPT, lead: true })),
+    test("A", "Sing or play a melody from memory", performed("Sing or play the melody back", "aural-pitch.memory.perform.g4", once(pitchGen.g4MemorySingQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })),
     test("B", "Sight-sing five notes", performed("Sing the notes", "aural-pitch.sight-sing.perform.g4", pitchGen.g4SightSingQuestion, { lead: true })),
     test("C", "Features, then clap the rhythm", featureTest(4, (rng) => [rng.pick(["dynamics", "articulation", "tempo", "tonality"]), "character"], { clapMetres: SIMPLE })),
   ],
   5: [
-    test("A", "Sing or play a melody from memory", performed("Sing or play the melody back", "aural-pitch.memory.perform.g5", pitchGen.g5MemorySingQuestion, { plays: 2, together: true, again: AGAIN.ATTEMPT, lead: true })),
+    test("A", "Sing or play a melody from memory", performed("Sing or play the melody back", "aural-pitch.memory.perform.g5", once(pitchGen.g5MemorySingQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })),
     test("B", "Sight-sing six notes", performed("Sing the notes", "aural-pitch.sight-sing.perform.g5", pitchGen.g5SightSingQuestion, { lead: true })),
     test("C", "Features, then clap the rhythm", featureTest(5, (rng) => [rng.pick(["dynamics", "articulation", "tempo", "tonality", "character"]), "style"], { clapMetres: SIMPLE })),
   ],

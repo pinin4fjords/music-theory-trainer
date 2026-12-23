@@ -49,8 +49,9 @@ function keyboardRange(midis) {
 }
 
 // Record a take from the piano. Recording starts after `delayMs` (the prompt
-// plays first, as with the mic) and ends `quietMs` after the last note-on, or
-// at `maxMs`. Returns a cancel function.
+// plays first, as with the mic) and ends `quietMs()` after the last
+// note-on, `maxMs` after the first, or `maxWaitMs` with none. Returns { cancel, finish }: finish ends the
+// take early and reports it.
 function capturePiano(piano, opts) {
   let stopRecord = null, unsubscribe = null, quietTimer = null, maxTimer = null, count = 0, done = false;
   const startTimer = globalThis.setTimeout(function () {
@@ -58,11 +59,15 @@ function capturePiano(piano, opts) {
     unsubscribe = piano.subscribe(function (e) {
       if (e.type !== "noteon") return;
       count++;
+      if (count === 1) {
+        clearTimeout(maxTimer);
+        maxTimer = globalThis.setTimeout(finish, opts.maxMs);
+      }
       if (opts.onNote) opts.onNote(e, count);
       clearTimeout(quietTimer);
-      quietTimer = globalThis.setTimeout(finish, opts.quietMs);
+      quietTimer = globalThis.setTimeout(finish, opts.quietMs());
     });
-    maxTimer = globalThis.setTimeout(finish, opts.maxMs);
+    maxTimer = globalThis.setTimeout(finish, opts.maxWaitMs);
     if (opts.onStart) opts.onStart();
   }, opts.delayMs || 0);
   function cleanup() {
@@ -71,15 +76,16 @@ function capturePiano(piano, opts) {
     if (unsubscribe) unsubscribe();
   }
   function finish() {
-    if (done) return;
+    if (done || !stopRecord) return;
     cleanup();
     opts.onDone(stopRecord());
   }
-  return function cancel() {
+  function cancel() {
     if (done) return;
     cleanup();
     if (stopRecord) stopRecord();
-  };
+  }
+  return { cancel, finish };
 }
 
 const api = { connectedPiano, pianoInput, keyboardRange, capturePiano };

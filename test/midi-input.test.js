@@ -212,7 +212,7 @@ describe("midiInput.record", () => {
       send(a, [OFF, midi, 0], at + 450);
     });
     t = 1500;
-    const result = globalThis.MTT.singGrade.grade(stop().notes, { midis: [60, 62, 64], durations: [1, 1, 1] });
+    const result = globalThis.MTT.singGrade.grade({ notes: stop().notes }, { midis: [60, 62, 64], durations: [1, 1, 1] });
     expect(result.pass).toBe(true);
     expect(result.pitch.score).toBe(1);
   });
