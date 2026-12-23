@@ -13,9 +13,10 @@ problem, everywhere it occurs, so the same report can't come back about another
 grade, topic or screen.
 
 **What invoking this skill authorises:** assigning the issues to the user, a
-worktree, commits, a push of the new branch, opening the PR, further commits to get that PR green, and filing issues for
-problems found but not fixed in it (step 9). Invoking it is the go-ahead for
-those steps, so don't stop to ask again.
+worktree, commits, a push of the new branch, opening the PR, further commits to
+get that PR green, fixing other faults found along the way (in that PR, or a
+second one), and filing an issue for the rare one that has to wait (step 9).
+Invoking it is the go-ahead for those steps, so don't stop to ask again.
 
 **What it does not authorise: merging.** Merge only if the user asked for it in
 this piece of work ("merge", "admin merge on green"). Permission given in an
@@ -112,7 +113,8 @@ not to suit.
 - For layout, take a "before" screenshot.
 - If the premise fails, don't build something anyway. Report the evidence and
   recommend closing or rescoping. Show the user any issue comment before posting,
-  then remove the worktree and your assignment.
+  then remove your assignment, and the worktree unless you are fixing fallout in
+  it (step 4).
 
 ## 4. Find the whole problem
 
@@ -154,11 +156,29 @@ when" as the minimum, not the scope.
    the diagnosis is probably still too narrow. Where cases share a problem but no
    code, fix each one and let a shared test hold the rule.
 
-**Where to stop.** The scope is every confirmed case of that one problem. Don't
-add unrelated faults found along the way (note them, with the evidence, to file
-in step 9), or an abstraction for cases that don't exist. A wider search may find only the reported case: say so, and keep the fix
-small. If the whole problem is too big for one PR, split it as in step 1; don't
-fix the reported case and leave the rest as a footnote.
+**Where to stop searching.** Search for every case of that one problem, not for
+faults in general, and don't build an abstraction for cases that don't exist. A
+wider search may find only the reported case: say so, and keep the fix small. If
+the whole problem is too big for one PR, split it as in step 1; don't fix the
+reported case and leave the rest as a footnote.
+
+**Fallout: fix it, don't file it.** Any other fault you confirm along the way,
+at any step and whether or not it relates to the issue, is yours to fix in this
+session. You have the context and a worktree open now; an issue costs someone
+the whole investigation again, and has to be triaged, claimed and tracked. Being
+unrelated, already on `main`, or outside the issue's "done when" is not a reason
+to file.
+
+- **Default: this PR**, as its own commit with a test where one makes sense, and
+  a line in the PR body.
+- **A second PR, in this session**, if the fix is sizeable and unrelated enough
+  to make this one hard to review. Take it through the same steps, in its own
+  worktree from `origin/main`.
+- **An issue** only if it meets the test in step 9.
+
+Search open issues for the fault first. If an unclaimed one covers it, assign it
+and close it with the fix; if it is claimed, leave it to whoever has it. Fix
+fallout from the fallout by the same rule.
 
 ## 5. Build it
 
@@ -216,7 +236,8 @@ the same time. Ask it to find cases where the change gives a wrong, leaked or
 repeated answer. For a redesigned screen, have it judge the screenshots.
 
 Wait for every reviewer before editing, as their findings overlap. Apply what is
-worthwhile, and note what you skipped and why. If the edits were substantial,
+worthwhile, including confirmed faults outside the issue's scope (step 4,
+fallout), and note what you rejected and why. If the edits were substantial,
 repeat your step 3 measurement.
 
 ## 7. Open the PR
@@ -236,6 +257,7 @@ Push once, when it is ready, without a skip-CI marker. In the PR body:
 - State the general problem and every place it was fixed, not only the reported
   one. Say where the issue's diagnosis was wrong or too narrow, and name any part
   left undone.
+- List the fallout fixed alongside it, a line each, under its own heading.
 
 ## 8. Get CI green
 
@@ -259,18 +281,27 @@ A normal run takes two to four minutes. Only `GREEN <sha>` means green.
 
 Don't call a failure flaky on a hunch. Repeat the test on this branch and on a
 clean `origin/main`, selecting it by name (line numbers shift after merges) and
-with a different `PORT` for each. If `main` fails too, tell the user; fix it here
-only if it blocks this PR.
+with a different `PORT` for each. If `main` fails too, it is fallout: fix it as in
+step 4, and tell the user.
 
-## 9. File what you found but didn't fix
+## 9. File only what has to wait
 
-Create an issue for every problem discovered in the session that the PR doesn't
-address, whichever step turned it up: the wider search, a reviewer's finding you
-skipped as out of scope, a test that also fails on `main`, a part split off for
-later. A mention in the PR or the final report is not enough, because nobody
-picks work from there. Do this whether or not the PR is being merged, and also
-when the premise failed and there is no PR.
+Most sessions should file nothing. First go back over what turned up (the wider
+search, reviewers' findings, tests that fail on `main`) and fix whatever step 4
+says to fix. This applies when the premise failed too: a real fault found while
+checking it still gets its PR.
 
+File an issue only when the fix can't be finished in this session, because:
+
+- it needs a decision or information only a person can give, or
+- it is a project of its own, such as a new capability or a redesign, not merely
+  a fix that touches more files.
+
+"Out of scope", "unrelated" and "pre-existing" don't qualify. If you are unsure,
+fix it. Don't leave a confirmed fault only in the PR text or the report, because
+nobody picks work from there. When you do file:
+
+- Give the reason it had to wait.
 - File only what you confirmed by reproducing it or reading the code. Leave out
   matters of taste, and review suggestions you rejected on their merits.
 - Search open and closed issues first
@@ -311,5 +342,6 @@ checkout if it is clean.
 - The general problem, where you searched for it, and which cases you found
 - Where the issue was wrong or incomplete, and decisions worth knowing about
 - What simplify changed, and anything you skipped
-- The issues you filed in step 9, with links, and any existing ones that already
-  covered a problem you found. If you found nothing else, say so.
+- The fallout you fixed, and in which PR
+- Any issue you filed in step 9, with a link and why it couldn't be fixed now, and
+  any claimed ones that already covered a problem you found
