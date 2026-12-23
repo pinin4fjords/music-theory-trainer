@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-const { rhythmGrade } = globalThis.MTT;
+const { rhythmGrade, content, topics, rng } = globalThis.MTT;
 const { detectOnsets, gradeClap, gradeTaps, scoreAccents, strongByVelocity, toIOIs } = rhythmGrade;
 
 // Build a synthetic energy envelope: a flat noise floor with sharp triangular
@@ -128,6 +128,119 @@ describe("gradeClap", () => {
   });
 });
 
+const onsetsOf = (gaps) => gaps.reduce((onsets, gap) => onsets.concat(onsets[onsets.length - 1] + gap), [0]);
+const without = (list, i) => list.filter((_, k) => k !== i);
+
+describe("gradeClap with one slip", () => {
+  const GAPS = [500, 500, 250, 250, 500, 500, 500];
+  const exact = onsetsOf(GAPS);
+  const end = exact[exact.length - 1];
+
+  it.each([["before", [-900, ...exact]], ["after", [...exact, end + 900]], ["on both sides of", [-900, ...exact, end + 900]]])(
+    "ignores a sound well %s an exact rhythm, and says so", (_, onsets) => {
+      const r = gradeClap(GAPS, onsets);
+      expect(r).toMatchObject({ pass: true, matched: 7, score: 1, quality: 1, extras: [], missed: [] });
+      expect(r.detectedOnsets).toBe(8);
+      expect(r.feedback).toMatch(/ignored/);
+    });
+
+  it.each(exact.map((_, i) => i))("names a missed clap and takes off one gap for it (%i)", (i) => {
+    const r = gradeClap(GAPS, without(exact, i));
+    expect(r.missed).toEqual([i]);
+    expect(r.score).toBeCloseTo(6 / 7);
+    expect(r.feedback).toBe(`Too few claps (7 for 8): note ${i + 1} was missed.`);
+    expect(r.pass).toBe(false);
+  });
+
+  it.each(exact.map((_, i) => i))("names an extra clap and takes off one gap for it (%i)", (i) => {
+    const r = gradeClap(GAPS, [...exact, exact[i] + (GAPS[i] || 500) / 2]);
+    expect(r.extras).toEqual([{ after: i }]);
+    expect(r.score).toBeCloseTo(6 / 7);
+    expect(r.feedback).toBe(`Too many claps (9 for 8): an extra clap after note ${i + 1}.`);
+    expect(r.pass).toBe(false);
+  });
+
+  it("finds a missed clap in a take with a stray sound", () => {
+    const r = gradeClap(GAPS, [-900, ...without(exact, 3)]);
+    expect(r.missed).toEqual([3]);
+    expect(r.strays).toBe(1);
+    expect(r.score).toBeCloseTo(6 / 7);
+  });
+
+  it("counts a clap close to the rhythm as extra, not as a noise", () => {
+    expect(gradeClap(GAPS, [...exact, end + 500])).toMatchObject({ strays: 0, extras: [{ after: 7 }], pass: false });
+  });
+
+  it("does not guess where the slips were in a take that hardly matches", () => {
+    const r = gradeClap(GAPS, [0, 100, 900, 1000, 1100, 2400]);
+    expect(r.score).toBeLessThan(0.5);
+    expect(r.feedback).toMatch(/^Too few claps \(\d for 8\); clap every note\./);
+  });
+
+  it("gives nothing for claps all at once", () => {
+    expect(gradeClap(GAPS, exact.map(() => 0))).toMatchObject({ score: 0, quality: 0, pass: false });
+  });
+});
+
+describe("one slip in any rhythm or pulse the app sets", () => {
+  function tasks(type) {
+    const found = [];
+    topics.list(content, { quizable: true }).forEach((topic) => topic.objectives.forEach(({ id }) => {
+      if (!/^aural-rhythm.*[.]perform[.]/.test(id)) return;
+      for (let i = 0; i < 12; i++) {
+        const { micTask } = topic.questions.forObjective(id, rng.create(`slip-${i}`));
+        if (micTask && micTask.type === type) found.push({ id, task: micTask });
+      }
+    }));
+    return found;
+  }
+
+  it("costs a clapped rhythm about one gap, and a noise nothing", () => {
+    const claps = tasks("clap");
+    expect(new Set(claps.map((c) => c.id)).size).toBeGreaterThan(3);
+    claps.forEach(({ id, task: { targetIOIs } }) => {
+      const exact = onsetsOf(targetIOIs);
+      const total = targetIOIs.length;
+      const apart = 2 * Math.max(...targetIOIs);
+      const at = `${id} ${targetIOIs}`;
+      [[-apart, ...exact], [...exact, exact[total] + apart]].forEach((take) => expect(gradeClap(targetIOIs, take).pass, at).toBe(true));
+      exact.forEach((onset, i) => {
+        const slips = [without(exact, i)];
+        if (i < total) slips.push([...exact, onset + targetIOIs[i] / 2]);
+        slips.forEach((take) => {
+          const r = gradeClap(targetIOIs, take);
+          expect(r.score, at).toBeGreaterThanOrEqual((total - 1) / total - 1e-9);
+          expect(r.pass, at).toBe(false);
+          expect(r.quality, at).toBeLessThan(0.8);
+        });
+      });
+    });
+  });
+
+  it("leaves a steady pulse passing, with the slip named", () => {
+    const pulses = tasks("pulse");
+    expect(new Set(pulses.map((p) => p.id)).size).toBeGreaterThan(2);
+    pulses.forEach(({ id, task }) => {
+      const taps = Array.from({ length: task.totalBeats }, (_, i) => 40 + i * task.beatMs);
+      const strong = taps.map((_, i) => i % task.beatsPerBar === 0);
+      const grade = (t, accents) => gradeTaps({ taps: t, accents: task.gradeAccents === false ? null : accents,
+        targetBeatMs: task.beatMs, startMs: 40, beatsPerBar: task.gradeAccents === false ? null : task.beatsPerBar });
+      taps.forEach((tap, i) => {
+        const at = `${id} beat ${i + 1} of ${taps.length}`;
+        const inside = i > 0 && i < taps.length - 1;
+        if (inside) {
+          const missed = grade(without(taps, i), without(strong, i));
+          expect(missed.pass, at).toBe(true);
+          expect(missed.feedback, at).toMatch(/1 missed tap/);
+        }
+        const doubled = grade([...taps.slice(0, i + 1), tap + task.beatMs / 2, ...taps.slice(i + 1)], [...strong.slice(0, i + 1), false, ...strong.slice(i + 1)]);
+        expect(doubled.pass, at).toBe(true);
+        expect(doubled.feedback, at).toMatch(/1 extra tap/);
+      });
+    });
+  });
+});
+
 describe("scoreAccents", () => {
   it("scores 1 when accents fall exactly on every downbeat", () => {
     // beatsPerBar 2, accent on taps 0,2,4,...
@@ -211,6 +324,57 @@ describe("gradeTaps", () => {
     const r = gradeTaps({ taps, accents, targetBeatMs: 600, beatsPerBar: 2 });
     expect(r.accent).toBe(0);
     expect(r.pass).toBe(false);
+  });
+
+  describe("with slips", () => {
+    const BEAT = 500;
+    const pulse = (count, every = BEAT) => Array.from({ length: count }, (_, i) => i * every);
+    const grade = (taps) => gradeTaps({ taps, targetBeatMs: BEAT, startMs: 0 });
+
+    it.each([8, 12, 16])("takes a little off %i steady taps for one missed or doubled", (count) => {
+      const steady = pulse(count);
+      const missed = grade(without(steady, 3));
+      expect(missed).toMatchObject({ pass: true, missed: 1, extra: 0, feedback: "Steady pulse, with 1 missed tap." });
+      expect(missed.tempoStability).toBeCloseTo(1 - 1 / count);
+      expect(missed.meanIOI).toBeCloseTo(BEAT);
+      [60, 250, 440].forEach((later) => {
+        const doubled = grade([...steady, steady[3] + later]);
+        expect(doubled).toMatchObject({ pass: true, missed: 0, extra: 1, feedback: "Steady pulse, with 1 extra tap." });
+        expect(doubled.tempoStability).toBeCloseTo(1 - 1 / count);
+      });
+    });
+
+    it("finds the slip without a played pulse to compare with", () => {
+      const strong = pulse(12).map((_, i) => i % 3 === 0);
+      const r = gradeTaps({ taps: without(pulse(12), 4), accents: without(strong, 4), beatsPerBar: 3 });
+      expect(r).toMatchObject({ pass: true, missed: 1, accent: 1 });
+    });
+
+    it("counts a beat tapped twice as strong if either tap was", () => {
+      const taps = [0, 30, 500, 1000, 1030, 1500, 2000, 2030, 2500, 3000, 3030, 3500];
+      const accents = taps.map((t) => t % 1000 === 30);
+      expect(gradeTaps({ taps, accents, targetBeatMs: BEAT, startMs: 0, beatsPerBar: 2 }).accent).toBe(1);
+    });
+
+    it("fails a steady beat with too many slips, without calling it uneven", () => {
+      const r = grade(pulse(12).filter((_, i) => ![1, 3, 5].includes(i)));
+      expect(r.pass).toBe(false);
+      expect(r.feedback).toMatch(/steady, but with 3 missed taps/);
+    });
+
+    it.each([["half", 2], ["double", 0.5]])("fails tapping at %s speed", (_, ratio) => {
+      expect(grade(pulse(8, BEAT * ratio)).pass).toBe(false);
+    });
+
+    it.each([
+      ["alternating long and short", [0.7, 1.3, 0.7, 1.3, 0.7, 1.3, 0.7]],
+      ["one long hesitation", [1, 1, 1, 1.5, 1, 1, 1]],
+      ["wandering gaps", [1, 1.3, 0.8, 1.2, 0.7, 1.1, 0.8]],
+    ])("calls %s uneven", (_, beats) => {
+      const r = grade(onsetsOf(beats.map((b) => b * BEAT)));
+      expect(r.pass).toBe(false);
+      expect(r.feedback).toMatch(/uneven/i);
+    });
   });
 
   describe("accents against the played pulse", () => {
@@ -308,22 +472,20 @@ describe("strongByVelocity", () => {
 });
 
 describe("grading tolerances", () => {
-  const onsetsFrom = (iois) => iois.reduce((acc, d) => acc.concat(acc[acc.length - 1] + d), [0]);
-
   it("gradeClap credits a gap within 28% of its scaled target and not beyond", () => {
     const target = [400, 400, 400, 400];
-    expect(gradeClap(target, onsetsFrom([400, 400, 400, 500])).matched).toBe(4);
-    expect(gradeClap(target, onsetsFrom([400, 400, 400, 600])).matched).toBe(3);
+    expect(gradeClap(target, onsetsOf([400, 400, 400, 500])).matched).toBe(4);
+    expect(gradeClap(target, onsetsOf([400, 400, 400, 600])).matched).toBe(3);
   });
 
   it("gradeTaps accepts a little unevenness but not much", () => {
-    const wobbly = (d) => onsetsFrom([0, 1, 2, 3, 4, 5, 6, 7].map((i) => 600 * (i % 2 ? 1 + d : 1 - d)));
+    const wobbly = (d) => onsetsOf([0, 1, 2, 3, 4, 5, 6, 7].map((i) => 600 * (i % 2 ? 1 + d : 1 - d)));
     expect(gradeTaps({ taps: wobbly(0.07) }).ok.stability).toBe(true);
     expect(gradeTaps({ taps: wobbly(0.11) }).ok.stability).toBe(false);
   });
 
   it("gradeTaps accepts a tempo 12% off the target but not 15%", () => {
-    const at = (period) => ({ taps: onsetsFrom(Array(8).fill(period)), targetBeatMs: 600 });
+    const at = (period) => ({ taps: onsetsOf(Array(8).fill(period)), targetBeatMs: 600 });
     expect(gradeTaps(at(600 * 1.12)).ok.tempo).toBe(true);
     expect(gradeTaps(at(600 * 1.15)).ok.tempo).toBe(false);
   });

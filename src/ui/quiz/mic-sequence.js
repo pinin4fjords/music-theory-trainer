@@ -21,7 +21,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, keyboardRange, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, silence, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Fraction of a sung phrase's notes that must match (with the final note
 // landing) for the take to count as correct - graded credit so near-success
@@ -77,10 +77,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const N = targets.length;
   const hasAutoPlay = !!(task.autoPlayAndRespondMs && q.audio);
 
-  // How long a pause ends the take: a breath once every note has been heard,
-  // longer before that, when the singer may be finding the next one.
+  // How long a pause ends the take once every note has been heard.
   const SILENCE_MS = 1200;
-  const UNFINISHED_SILENCE_MS = 5000;
   // A gap between notes is shorter than this.
   const PAUSE_READINGS = 4;
   const POLL_MS = 80;          // pitch detector polling interval in milliseconds (matches audio-input.js)
@@ -90,7 +88,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const MAX_TAKE_MS = 60000;
   const PIANO_QUIET_MS = 2000;
 
-  const singingDone = finishButton(() => finishAttempt(), () => resultEl);
+  const singingDone = finishButton(C, () => finishAttempt(), () => resultEl);
   const take = micTake(lockPlayback, () => { singingDone.hidden = true; });
   let listening = false; // gated: ignore readings during playback
   let hasSang = false;
@@ -109,21 +107,9 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   // question; otherwise playing it is a practice step only, shown but never
   // scored.
   const practiceEl = mayPlay ? null : C.el(`<div class="mic-seq-result piano-practice-result" hidden></div>`);
-  const pianoDone = finishButton(() => pianoTake.finish(), () => practiceEl || resultEl);
+  const pianoDone = finishButton(C, () => pianoTake.finish(), () => practiceEl || resultEl);
   const piano = pianoInput(ctx, C, function () { return keyboardRange(targets.map(function (t) { return t.midi; })); });
   let pianoTake = null;
-
-  // Ends a take under way, for a performer who would rather not wait, and moves
-  // to its result.
-  function finishButton(finish, resultOf) {
-    const btn = C.button("✓ I've finished", function () {
-      finish();
-      const shown = resultOf();
-      if (shown.isConnected && !shown.hidden) C.focus(shown);
-    }, { className: "ghost take-done" });
-    btn.hidden = true;
-    return btn;
-  }
 
   function stopPiano() {
     if (pianoTake) pianoTake.cancel();

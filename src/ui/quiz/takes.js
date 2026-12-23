@@ -155,6 +155,22 @@ function micTake(lockPlayback, onStop) {
   return take;
 }
 
+// How long a pause ends a take that is still missing notes or claps, when the
+// performer may be finding the next one.
+const UNFINISHED_SILENCE_MS = 5000;
+
+// Ends a take under way, for a performer who would rather not wait, and moves
+// to its result, resultOf(). Hidden until there is a take to end.
+function finishButton(C, finish, resultOf) {
+  const btn = C.button("✓ I've finished", function () {
+    finish();
+    const shown = resultOf();
+    if (shown.isConnected && !shown.hidden) C.focus(shown);
+  }, { className: "ghost take-done" });
+  btn.hidden = true;
+  return btn;
+}
+
 // Ends what an answered question's take panel offers: its music, its buttons
 // and any message about a take under way. Results stay.
 function closePanel(ctx, panel) {
@@ -204,6 +220,6 @@ function recordQuietly(resultEl, startBtn, report) {
   report();
 }
 
-const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, micTake, closePanel, micOff, reportMicError, playMusic, verdict, recordQuietly };
+const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, closePanel, micOff, reportMicError, playMusic, verdict, recordQuietly };
 
 export default api;

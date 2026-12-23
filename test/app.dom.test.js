@@ -1567,6 +1567,44 @@ describe("DOM - clap-back on the microphone", () => {
     expect(document.querySelector(".mic-clap-panel .seq-score").textContent).toBe("Rhythm matched.");
   }));
 
+  // Opens the mic on a rhythm and returns a function that lets it hear claps
+  // at the given times until `until`.
+  async function listenTo(mic, gaps) {
+    instance.router.navigate("quiz", { single: clapQuestion(gaps) });
+    vi.useFakeTimers();
+    document.querySelector(".mic-clap-panel .mic-start-btn").click();
+    await vi.advanceTimersByTimeAsync(1010);
+    let t = 0;
+    return (clapAt, until) => {
+      for (; t <= until; t += 16) mic.onFrame({ t, energy: clapAt.some((c) => t >= c && t < c + 32) ? 0.3 : 0.001 });
+    };
+  }
+  const clapScore = () => document.querySelector(".mic-clap-panel .seq-score");
+
+  it("keeps listening after a knock before the rhythm, and does not count it", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 500, 250, 250]);
+    hear([200], 3000);
+    expect(clapScore()).toBeNull();
+    hear([3200, 3700, 4200, 4450, 4700], 6000);
+    expect(clapScore().textContent).toBe("Rhythm matched. A sound apart from the rhythm was ignored.");
+  }));
+
+  it("ends a take with a clap missing after a long pause, or when told to", () => withFakeMic(async (mic) => {
+    const claps = [200, 700, 1200, 1450];
+    const waited = await listenTo(mic, [500, 500, 250, 250]);
+    waited(claps, 6000);
+    expect(clapScore()).toBeNull();
+    waited(claps, 6600);
+    expect(clapScore().textContent).toMatch(/note 5 was missed/);
+    vi.useRealTimers();
+
+    const told = await listenTo(mic, [500, 500, 250, 250]);
+    told(claps, 2000);
+    document.querySelector(".mic-clap-panel > .take-done").click();
+    expect(clapScore().textContent).toMatch(/note 5 was missed/);
+    expect(document.querySelector(".mic-clap-panel > .take-done").hidden).toBe(true);
+  }));
+
   it("never opens the mic once the question has been left during playback", () => withFakeMic(async (mic) => {
     instance.router.navigate("quiz", { single: clapQuestion([500, 500]) });
     vi.useFakeTimers();

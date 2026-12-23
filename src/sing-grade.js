@@ -442,13 +442,15 @@ function notesWere(idxs, phrase) {
   return `${listNotes(idxs)} ${idxs.length === 1 ? "was" : "were"} ${phrase}`;
 }
 
-function extrasFeedback(extras) {
+// `extras` are `{ after }`, the index of the target note each follows (-1 before the
+// first), and `kind` what is extra: a note, or a clap.
+function extrasFeedback(extras, kind) {
   if (!extras.length) return "";
   const after = [...new Set(extras.map(function (e) { return e.after; }))].filter(function (i) { return i >= 0; });
   const places = [];
   if (extras[0].after < 0) places.push("before note 1");
   if (after.length) places.push("after " + listNotes(after));
-  return `${extras.length === 1 ? "an extra note" : `${extras.length} extra notes`} ${music.andList(places)}`;
+  return `${extras.length === 1 ? `an extra ${kind}` : `${extras.length} extra ${kind}s`} ${music.andList(places)}`;
 }
 
 function pitchFeedback(perNote) {
@@ -602,7 +604,7 @@ function grade(take, target, opts) {
   // given must sit on the same side of that line as the verdict shown.
   const quality = pass ? Math.max(combined, passFraction) : Math.min(combined, passFraction - 0.01);
 
-  const pitchMsg = [pitchFeedback(perNote), extrasFeedback(extras), octaveFeedback(jumps)].filter(Boolean).join("; ");
+  const pitchMsg = [pitchFeedback(perNote), extrasFeedback(extras, "note"), octaveFeedback(jumps)].filter(Boolean).join("; ");
   const rhythmMsg = rhythm ? rhythmFeedback(rhythm.timing) : "";
   let feedback;
   if (!pitchMsg && !rhythmMsg) {
@@ -646,6 +648,6 @@ function gradePhrases(results, opts) {
   };
 }
 
-const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
+const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, extrasFeedback: extrasFeedback, median: median, notesWere: notesWere, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
 
 export default api;

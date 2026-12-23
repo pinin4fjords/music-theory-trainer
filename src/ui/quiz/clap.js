@@ -16,7 +16,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Clap-back variant (type "clap"): play a target rhythm, then open the mic and
 // grade the clapped-back rhythm against the target inter-onset intervals via
@@ -34,17 +34,27 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const task = q.micTask;
   const ai = audioInput;
 
-  const SILENCE_MS = 900;       // trailing silence that ends the take
-  const MAX_LISTEN_MS = 12000;  // hard cap so an open mic can't stay live forever
+  const SILENCE_MS = 900;       // trailing silence that ends a take with every clap in it
+  const MAX_LISTEN_MS = 20000;  // hard cap so an open mic can't stay live forever
   // A held note inside the pattern is silent for its whole length, so the
   // take must wait longer than the longest gap before calling it finished.
   const quietMs = Math.max(SILENCE_MS, Math.max.apply(null, task.targetIOIs.concat([0])) * 1.5);
 
+  // How long a pause ends the take after `onsets`. A knock before the rhythm, or a
+  // clap forgotten, leaves the learner with claps still to come.
+  function pauseAfter(onsets) {
+    const heard = RG.gradeClap(task.targetIOIs, onsets);
+    return heard.detectedOnsets < heard.expectedOnsets ? UNFINISHED_SILENCE_MS : quietMs;
+  }
+
   const musicMs = task.autoPlayAndRespondMs || 1500;
 
   let listening = false;
-  const take = micTake(lockPlayback, function () { listening = false; });
+  const clappingDone = finishButton(C, () => finishAttempt(), () => resultEl);
+  const tappingDone = finishButton(C, () => pianoTake.finish(), () => resultEl);
+  const take = micTake(lockPlayback, function () { listening = false; clappingDone.hidden = true; });
   let hasClapped = false;
+  let pauseMs = null; // what ends the pause under way, once it is worth asking
   let lastLoudT = 0;
   let maxEnergy = 0;
   let frames = [];
@@ -56,7 +66,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   resultEl.hidden = true;
 
   const piano = pianoInput(ctx, C, { from: 60, to: 72 });
-  let cancelPiano = null;
+  let pianoTake = null;
   let startBtn = null;
 
   function voidTake(reason) {
@@ -68,38 +78,52 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     resultEl.hidden = false;
   }
 
+  function stopPiano() {
+    if (pianoTake) pianoTake.cancel();
+    pianoTake = null;
+    tappingDone.hidden = true;
+  }
+
   function teardown() {
     take.teardown();
-    if (cancelPiano) { cancelPiano(); cancelPiano = null; }
+    stopPiano();
   }
 
   // Tapping the rhythm on a piano key exercises the same skill as clapping it,
   // so a piano take is graded and scored like a clapped one.
   function pianoTapBtn() {
     const btn = take.pianoButton = C.button("🎹 Hear & tap it on the piano", async function () {
-      if (cancelPiano) cancelPiano();
+      stopPiano();
       btn.disabled = true;
       resultEl.hidden = true;
       if (!(await take.ready(ctx, statusEl, function () { btn.disabled = false; }))) return;
       statusEl.textContent = "Listen carefully…";
       const waitMs = playMusic(q, musicMs);
-      cancelPiano = capturePiano(piano.source(), {
+      const soFar = [];
+      pianoTake = capturePiano(piano.source(), {
         delayMs: waitMs,
-        quietMs: () => quietMs,
+        quietMs: () => pauseAfter(soFar),
         maxWaitMs: MAX_LISTEN_MS,
         maxMs: MAX_LISTEN_MS,
-        onStart: function () { statusEl.textContent = "Tap the rhythm on any key, then stop."; },
-        onNote: function () { statusEl.textContent = "Tapping…"; },
+        onStart: function () {
+          tappingDone.hidden = false;
+          statusEl.textContent = "Tap the rhythm on any key, then stop.";
+        },
+        onNote: function (e) {
+          soFar.push(e.time);
+          statusEl.textContent = "Tapping…";
+        },
         onDone: function (take) {
-          cancelPiano = null;
+          stopPiano();
           btn.disabled = false;
           statusEl.textContent = "";
           showResult(RG.gradeClap(task.targetIOIs, take.onsets));
         },
-      }).cancel;
+      });
     }, { className: "ghost" });
     const wrap = C.el(`<div class="piano-tap"></div>`);
     wrap.appendChild(btn);
+    wrap.appendChild(tappingDone);
     wrap.appendChild(piano.host);
     return wrap;
   }
@@ -125,10 +149,21 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     const loud = f.energy >= Math.max(0.02, maxEnergy * 0.1);
     if (loud !== pulseDot.classList.contains("clap-pulse-hit")) pulseDot.classList.toggle("clap-pulse-hit", loud);
     if (loud) {
-      if (!hasClapped) statusEl.textContent = "Clapping…";
+      if (!hasClapped || pauseMs != null) statusEl.textContent = "Clapping…";
       hasClapped = true;
       lastLoudT = f.t;
-    } else if (hasClapped && f.t - lastLoudT >= quietMs) { finishAttempt(); }
+      pauseMs = null;
+    } else if (hasClapped && f.t - lastLoudT >= quietMs) {
+      if (pauseMs == null) {
+        pauseMs = pauseAfter(onsetsSoFar());
+        if (pauseMs > quietMs) statusEl.textContent = "Clap on if there is more, or press “I've finished”.";
+      }
+      if (f.t - lastLoudT >= pauseMs) finishAttempt();
+    }
+  }
+
+  function onsetsSoFar() {
+    return RG.detectOnsets(frames, { hopMs: ai.ONSET_HOP_MS || 16 });
   }
 
   function finishAttempt() {
@@ -136,9 +171,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     C.setReady(startBtn, "▶ Play again & clap");
     pulseDot.classList.remove("clap-pulse-hit");
     statusEl.textContent = "";
-    const hopMs = ai.ONSET_HOP_MS || 16;
-    const onsets = RG.detectOnsets(frames, { hopMs: hopMs });
-    showResult(RG.gradeClap(task.targetIOIs, onsets));
+    showResult(RG.gradeClap(task.targetIOIs, onsetsSoFar()));
   }
 
   function beginListening() {
@@ -151,7 +184,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   startBtn.addEventListener("click", async function () {
     startBtn.disabled = true;
     take.lock(true);
-    if (cancelPiano) { cancelPiano(); cancelPiano = null; }
+    stopPiano();
     take.finished = false; listening = false; hasClapped = false;
     maxEnergy = 0; frames = []; lastLoudT = 0;
     resultEl.hidden = true;
@@ -168,8 +201,9 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       if (take.finished) return;
       C.setBusy(startBtn, "🎤 Opening mic…");
       if (!(await beginListening())) return;
-      frames = []; hasClapped = false; maxEnergy = 0;
+      frames = []; hasClapped = false; maxEnergy = 0; pauseMs = null;
       listening = true;
+      clappingDone.hidden = false;
       // Piano taps through the speakers are the rhythm itself, so only app
       // playback voids a clap take.
       take.stopBleedWatch = watchBleed(ctx, false, voidTake);
@@ -183,7 +217,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (quiet) {
       teardown();
       if (take.pianoButton) take.pianoButton.disabled = true;
-      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback, res.total ? res.matched / res.total : (res.pass ? 1 : 0)));
+      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback, res.quality));
       return;
     }
     let html = `<p class="seq-score ${res.pass ? "ok" : res.matched > 0 ? "part" : "bad"}">${res.feedback}</p>`;
@@ -202,12 +236,13 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     }));
     actRow.appendChild(C.button("Score it", function () {
       teardown();
-      onResult(verdict(q, res.pass), detail);
+      onResult(verdict(q, res.pass), detail, res.quality);
     }, { className: res.pass ? "" : "ghost" }));
     panel.appendChild(actRow);
   }
 
   panel.appendChild(startBtn);
+  panel.appendChild(clappingDone);
   panel.appendChild(pianoTapBtn());
   panel.appendChild(pulseDot);
   panel.appendChild(statusEl);
