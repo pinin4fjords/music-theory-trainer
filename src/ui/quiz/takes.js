@@ -57,21 +57,26 @@ function silence(ctx) {
 
 // Timed tasks open their response window a fixed time after the prompt
 // starts, so they must not start it while the piano is still loading.
-// Resolves false if the wait is cancelled (the view went away).
-function soundReady(ctx, statusEl) {
-  if (!ctx.audio || !ctx.audio.ready) return Promise.resolve(true);
+// Resolves false if the wait is cancelled (other sound was asked for, or the
+// view went away).
+async function soundReady(ctx, statusEl) {
+  if (!ctx.audio || !ctx.audio.ready) return true;
   statusEl.textContent = "Loading piano sound…";
-  return ctx.audio.ready();
+  const loaded = await ctx.audio.ready();
+  if (!loaded) statusEl.textContent = "";
+  return loaded;
 }
 
 // The microphone side of one sung or clapped take: the timers, bleed watch
 // and detector it holds open, and the lock on the question's replay buttons
 // and the mode's piano button (`pianoButton`) while it runs. The mode resets
-// `finished` to start a new take. onStop runs once the take's devices are
+// `finished` to start a new take. `turn` changes at each teardown, so that work
+// resuming after a wait can tell its question has gone. onStop runs once the take's devices are
 // closed, before the controls unlock.
 function micTake(lockPlayback, onStop) {
   const take = {
     finished: false,
+    turn: 0,
     pianoButton: null,
     openTimer: null,
     maxTimer: null,
@@ -103,19 +108,37 @@ function micTake(lockPlayback, onStop) {
 
   take.teardown = function () {
     take.finished = true;
+    take.turn++;
     take.stop();
+  };
+
+  // Resolves true when a take may go on to play its music: the piano has
+  // loaded, the microphone works and the question is still there. A caller
+  // that counts playings takes opts.onMicError, and for it the microphone is
+  // opened first, so a failure costs no playing.
+  take.ready = async function (ctx, statusEl, opts) {
+    const { turn } = take;
+    if (!(await soundReady(ctx, statusEl)) || take.turn !== turn) return false;
+    if (!(opts && opts.onMicError)) return true;
+    const err = await audioInput.probe();
+    if (take.turn !== turn) return false;
+    if (err) reportMicError(opts, statusEl, err);
+    return !err;
   };
 
   // Opens the mic with start(), which resolves to the detector's stop
   // function. Resolves true once listening, or false if the take ended
-  // meanwhile or access failed (onError(err) runs after the unlock).
+  // meanwhile or access failed (onError(err) runs after the unlock, unless the
+  // question has gone).
   take.listen = async function (start, onError) {
+    const { turn } = take;
     try {
       const stopTake = await start();
       if (take.finished) { stopTake(); return false; }
       take.stopDetector = stopTake;
       return true;
     } catch (err) {
+      if (take.turn !== turn) return false;
       take.lock(false);
       onError(err);
       return false;
@@ -136,16 +159,6 @@ function micOff(opts) {
 function reportMicError(opts, statusEl, err) {
   if (opts && opts.onMicError) opts.onMicError(err);
   else statusEl.textContent = micErrorMessage(err);
-}
-
-// Resolves true when a take may go on to play its music. A caller that
-// counts playings takes opts.onMicError, and for it the microphone is opened
-// first, so a failure costs no playing.
-async function micFirst(opts, statusEl) {
-  if (!(opts && opts.onMicError)) return true;
-  const err = await audioInput.probe();
-  if (err) reportMicError(opts, statusEl, err);
-  return !err;
 }
 
 // Plays q.audio and returns how long its music is held back by a lead-in
@@ -174,6 +187,6 @@ function recordQuietly(resultEl, startBtn, report) {
   report();
 }
 
-const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, soundReady, micTake, micOff, reportMicError, micFirst, playMusic, verdict, recordQuietly };
+const api = { micErrorKind, micErrorMessage, BLEED_TEXT, watchBleed, silence, soundReady, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly };
 
 export default api;

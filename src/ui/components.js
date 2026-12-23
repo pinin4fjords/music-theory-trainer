@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import audio from "../audio.js";
 import music from "../music.js";
 import notationApi from "../notation.js";
 
@@ -155,7 +156,8 @@ function makeBackgroundInert(overlay) {
 
 // Open an explainer in a floating panel without leaving the current view.
 // Returns { body, close } where `body` is the container to render into and
-// `close()` tears down the overlay and returns focus to the opener.
+// `close()` tears down the overlay, stops any sound and returns focus to the
+// opener.
 function openExplainerModal(trigger) {
   const opener = trigger || document.activeElement;
   const overlay = document.createElement("div");
@@ -188,6 +190,7 @@ function openExplainerModal(trigger) {
   function close() {
     if (!openModals.delete(close)) return;
     if (drawing) drawing.disconnect();
+    audio.cancel();
     document.removeEventListener("keydown", onKeydown);
     overlay.remove();
     restoreBackground();

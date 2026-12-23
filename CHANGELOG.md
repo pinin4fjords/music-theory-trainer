@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Leaving a question now stops everything it started (#364). After "Practise again",
+  going to another page left the number keys answering the hidden question, which
+  changed your progress and your saved place. The keys also answered a question
+  hidden behind an open explainer. A question's sound now stops when you press
+  Next, and an explainer's when you close it. If you answer or leave while the
+  piano or microphone is getting ready, the music no longer starts afterwards,
+  and in the aural tests this no longer uses up a playing or brings the test back
+  over another page.
+
 - Melodies now sound like the key they are said to be in (#357, #358). When you
   were told "this melody is in G major", it stopped on some other note about six
   times in seven, and often left out the note that makes a key major or minor. In

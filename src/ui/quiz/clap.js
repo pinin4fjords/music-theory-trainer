@@ -16,7 +16,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, silence, soundReady, micTake, micOff, reportMicError, micFirst, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, silence, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Clap-back variant (type "clap"): play a target rhythm, then open the mic and
 // grade the clapped-back rhythm against the target inter-onset intervals via
@@ -28,7 +28,7 @@ const { BLEED_TEXT, watchBleed, silence, soundReady, micTake, micOff, reportMicE
 // rhythm plays via the question's top-level q.audio. opts.quiet (exam
 // conditions) records the first take without showing it; opts.noMic does
 // without the microphone; opts.onMicError takes a microphone failure
-// (takes.micFirst).
+// (micTake.ready in takes.js).
 function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const quiet = !!(opts && opts.quiet);
   const task = q.micTask;
@@ -78,7 +78,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       if (cancelPiano) cancelPiano();
       btn.disabled = true;
       resultEl.hidden = true;
-      if (!(await soundReady(ctx, statusEl))) { btn.disabled = false; return; }
+      if (!(await take.ready(ctx, statusEl))) { btn.disabled = false; return; }
       statusEl.textContent = "Listen carefully…";
       silence(ctx);
       const leadMs = playMusic(q);
@@ -153,7 +153,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     take.finished = false; listening = false; hasClapped = false;
     maxEnergy = 0; frames = []; lastLoudT = 0;
     resultEl.hidden = true;
-    if (!(await soundReady(ctx, statusEl)) || !(await micFirst(opts, statusEl))) {
+    if (!(await take.ready(ctx, statusEl, opts))) {
       startBtn.disabled = false;
       take.lock(false);
       return;

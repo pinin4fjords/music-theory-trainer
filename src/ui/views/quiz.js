@@ -29,6 +29,7 @@ import labApi from "../lab.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
 import question from "../quiz/question.js";
+import takes from "../quiz/takes.js";
 import explainerView from "./explainer.js";
 
 // --- Resume support ---------------------------------------------------
@@ -223,10 +224,18 @@ function render(main, ctx, arg) {
     if (sessionLive) showLeavingSavedCue();
   };
 
+  // Empties the screen, after what its question left running is stopped.
+  function clearScreen() {
+    stopQuestion();
+    stopQuestion = () => {};
+    takes.silence(ctx);
+    C.clear(main);
+  }
+
   function nextQuestion() {
     if (idx >= session.length) return finish();
     persistProgress(idx);
-    C.clear(main);
+    clearScreen();
     const { topic, q, stretch: isStretch } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
     questionStart = ctx.now();
@@ -363,7 +372,7 @@ function render(main, ctx, arg) {
     // aural and single-topic ones included — recordSessionDay is idempotent per
     // day, so it can't be farmed by replaying.
     const first = session.length >= 5 && ctx.store.recordSessionDay(ctx.now());
-    C.clear(main);
+    clearScreen();
     const st = ctx.store.get();
     const streakLine = `🔥 ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
@@ -425,7 +434,7 @@ function render(main, ctx, arg) {
     }
 
     const row = C.el(`<div style="display:flex;gap:10px;flex-wrap:wrap"></div>`);
-    row.appendChild(C.button("Practise again", () => render(main, ctx, single ? { single } : { curriculum })));
+    row.appendChild(C.button("Practise again", () => ctx.router.navigate("quiz", single ? { single } : { curriculum })));
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     main.appendChild(view);

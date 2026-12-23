@@ -21,7 +21,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, keyboardRange, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, silence, soundReady, micTake, micOff, reportMicError, micFirst, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, silence, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Fraction of a sung phrase's notes that must match (with the final note
 // landing) for the take to count as correct - graded credit so near-success
@@ -68,7 +68,7 @@ const PARTIAL_SCORE_MIN = 0.3;
 // opts.quiet (exam conditions) records the first take without showing it,
 // and leaves out the piano practice step (but not a piano answer).
 // opts.noMic does without the microphone; opts.onMicError takes a
-// microphone failure (takes.micFirst).
+// microphone failure (micTake.ready in takes.js).
 function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const quiet = !!(opts && opts.quiet);
   const task = q.micTask;
@@ -226,7 +226,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       else clearResult();
       let leadMs = 0;
       if (hasAutoPlay) {
-        if (!(await soundReady(ctx, status))) { btn.disabled = false; lockClefChoice(false); return; }
+        if (!(await take.ready(ctx, status))) { btn.disabled = false; lockClefChoice(false); return; }
         status.textContent = "Listen carefully…";
         leadMs = playMusic(q);
       }
@@ -434,7 +434,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     listening = false;
 
     if (hasAutoPlay) {
-      if (!(await soundReady(ctx, statusEl)) || !(await micFirst(opts, statusEl))) {
+      if (!(await take.ready(ctx, statusEl, opts))) {
         resetStart();
         take.lock(false);
         return;

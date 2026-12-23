@@ -95,6 +95,12 @@ function choiceButtons(view, C, choices, onClick, { namesOnly = false } = {}) {
   return buttons;
 }
 
+// Whether a control is on the page and not behind a dialog. A shortcut key on
+// the document must act only on controls the learner could press.
+function reachable(control) {
+  return control.isConnected && !control.closest("[inert]");
+}
+
 // Keys 1-9 give onKey the matching button, except while typing in a field
 // or holding a modifier (Ctrl+1 and the like switch tabs). The listener is on
 // the document because focus is rarely on the question. Returns a detach.
@@ -103,7 +109,7 @@ function numberKeys(buttons, onKey) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const n = parseInt(e.key, 10);
-    if (n >= 1 && n <= buttons.length && !buttons[n - 1].disabled) {
+    if (n >= 1 && n <= buttons.length && !buttons[n - 1].disabled && reachable(buttons[n - 1])) {
       e.preventDefault();
       onKey(buttons[n - 1]);
     }
@@ -139,6 +145,6 @@ function missVerdict(kind, answer, choices) {
     : `<span class="idk-label">The answer is <b>${named}</b>.</span>`;
 }
 
-const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, numberKeys, choiceControls, missVerdict, IDK_TEXT };
+const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, reachable, numberKeys, choiceControls, missVerdict, IDK_TEXT };
 
 export default api;
