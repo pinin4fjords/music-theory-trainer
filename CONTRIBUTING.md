@@ -47,7 +47,8 @@ over `file://`.
   axe sweep in `test/axe-sweep.dom.test.js` fails on a skipped level.
   Colour text with the tokens at the top of `styles.css`: `--good` and `--bad` read
   on their `-soft` tints, and `--btn-fg` on a solid fill. An answer that is
-  disabled once marked needs its own text colour, or the browser greys it out;
+  disabled once marked needs its own text colour, or the browser greys it out,
+  and a button whose label says what is happening uses `C.setBusy`;
   `e2e/contrast.spec.js` fails on text too faint to read.
 - **No backend, no heavy dependencies.** Everything runs locally and offline.
   The exceptions are vendored, unmodified, in `src/vendor/`: the piano sound

@@ -7,9 +7,10 @@
   and the other choices are only slightly dimmed; before, the right answer was one
   of the faintest things on the page. The same goes for questions on a melody, the
   level check, and the features you picked when describing a piece. "Correct" and
-  "Not quite", the numbers on marked choices, the "Sing now!" button and the notes
-  heard in sight-singing are clearer too, as are the notes already given when you
-  write on the staff.
+  "Not quite", the numbers on marked choices and the notes heard in sight-singing are
+  clearer too, as are the notes already given when you write on the staff. Buttons
+  that say what is happening, such as "Clap now!" and "Syncing…", are no longer
+  faded.
 
 - Answers can no longer be picked by comparing the choices with each other
   (#338). Wrong answers were usually small changes to the right one, so the right

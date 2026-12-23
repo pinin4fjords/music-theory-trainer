@@ -92,6 +92,7 @@ body {
 h1 { font-family: var(--font-display); font-weight: 700; line-height: 1.02; letter-spacing: -0.035em; margin: 0; }
 h2, h3 { font-weight: 680; line-height: 1.15; letter-spacing: -0.022em; margin: 0; }
 a { color: var(--accent); text-underline-offset: 2px; }
+::placeholder { color: var(--ink-faint); opacity: 1; }
 
 /* --- Accessibility ------------------------------------------------------ */
 .sr-only {
@@ -194,6 +195,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) { .btn.ghost:hover { background: var(--hover); filter: none; border-color: var(--ink-faint); } }
 .btn.secondary { background: var(--accent-soft); color: var(--accent); }
 .btn:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+.btn[aria-busy="true"]:disabled { opacity: 1; }
 
 .pill {
   display: inline-block; font-size: .68rem; font-weight: 600; text-transform: uppercase;
@@ -317,8 +319,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .choice:active:not(:disabled) { transform: translateY(1px); }
 .choice.correct { border-color: var(--good); background: var(--good-soft); box-shadow: none; }
 .choice.wrong { border-color: var(--bad); background: var(--bad-soft); box-shadow: none; }
-.choice:disabled { cursor: default; color: var(--ink-soft); }
-.choice.correct:disabled, .choice.wrong:disabled { color: var(--ink); }
+.choice:disabled { cursor: default; color: var(--ink); }
+.choice:disabled:not(.correct, .wrong) { color: var(--ink-soft); }
 /* Glyphs so correct/wrong reads without relying on colour. */
 .choice.correct::after, .choice.wrong::after {
   margin-left: auto; padding-left: 12px; font-weight: 700; font-size: 1.05rem; flex: 0 0 auto;
@@ -395,7 +397,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   padding: 11px 16px; font-size: 1rem;
 }
 .mic-start-btn.mic-singing {
-  background: var(--accent); color: var(--btn-fg); opacity: 1;
+  background: var(--accent); color: var(--btn-fg);
   font-size: 1.1rem; font-weight: 600;
   animation: mic-pulse 1s ease-in-out infinite;
 }
@@ -508,7 +510,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .validity-mark { fill: var(--bad); font: bold 11px system-ui, sans-serif; }
 .staff .gap-mark { font-size: 15px; }
 .staff .edit-band { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-opacity: .5; stroke-width: 1; }
-.staff .fixed-note { opacity: .7; }
+.staff .fixed-note { opacity: .8; }
 .staff .gap-band { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2; }
 .staff-editor.locked .staff-editor-stage { cursor: default; }
 .staff-editor.locked .staff-editor-controls, .staff-editor.locked .staff-editor-help { display: none; }
@@ -939,8 +941,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .describe-values { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .describe-value.on { background: var(--accent-soft); border-color: currentColor; }
 /* The learner's description stays readable beside its marks. */
-.describe-value:disabled { opacity: 1; color: var(--ink-soft); }
-.describe-value.on:disabled { color: var(--ink); }
+.describe-value:disabled { opacity: 1; }
+.describe-value:disabled:not(.on) { color: var(--ink-soft); }
 .describe-words { display: block; font-size: .85em; color: var(--ink-soft); margin-bottom: 4px; }
 .describe-text { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
 .describe-text:disabled { color: var(--ink); -webkit-text-fill-color: currentColor; opacity: 1; }

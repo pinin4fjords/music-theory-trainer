@@ -1,5 +1,8 @@
 import { test as base, expect } from "@playwright/test";
+import content from "../src/content/index.js";
+import srs from "../src/core/srs.js";
 import storage from "../src/core/storage.js";
+import topics from "../src/core/topics.js";
 import { installBoundary } from "./boundary.js";
 
 /** A saved state for a learner who has picked grade 4, with sound on. */
@@ -11,6 +14,14 @@ export function learner(overrides = {}) {
     ...overrides,
     settings: { grade: 4, gradeChosen: true, sound: true, theme: "light", ...overrides.settings },
   };
+}
+
+const WEAK = { ...srs.defaultCard(), box: 1, seen: 6, correct: 2, lapses: 4, avgMs: 1500, lastSeen: 0, dueAt: 0, evidence: 6, earned: 2 };
+
+/** A learner who has practised every skill; `card(i)` overrides parts of the weak, due card each one gets. */
+export function practisedLearner({ card = () => ({}), ...overrides } = {}) {
+  const objectives = topics.list(content).flatMap((t) => t.objectives || []);
+  return learner({ srs: Object.fromEntries(objectives.map((o, i) => [o.id, { ...WEAK, ...card(i) }])), totalAnswered: 600, ...overrides });
 }
 
 /**
@@ -88,6 +99,21 @@ export const mic = (page) => page.evaluate(() => ({
   requests: window.__e2e.mic.requests,
   liveTracks: window.__e2e.mic.liveTracks(),
 }));
+
+export const sing = (page, hz) => page.evaluate((f) => window.__e2e.mic.sing(f), hz);
+export const hush = (page) => page.evaluate(() => window.__e2e.mic.silence());
+
+/** Starts a mock paper from its landing page. */
+export async function startMock(page) {
+  await open(page, "mock");
+  await page.getByRole("button", { name: /^Start/ }).first().click();
+}
+
+/** Moves on through a mock paper until `target` shows. */
+export async function mockUntil(page, target) {
+  for (let i = 0; i < 60 && !(await target.count()); i++) await page.locator("#main .mock-next").click();
+  await expect(target.first()).toBeVisible();
+}
 
 /** Waits until nothing the app scheduled is still sounding or due to sound. */
 export async function expectSilence(page) {

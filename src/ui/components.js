@@ -112,6 +112,20 @@ function button(label, onClick, opts) {
   return b;
 }
 
+// A button that says what is happening while it cannot be pressed. A busy label
+// is there to be read, so it is not faded as other disabled buttons are.
+function setBusy(b, label) {
+  b.disabled = true;
+  b.setAttribute("aria-busy", "true");
+  b.textContent = label;
+}
+
+function setReady(b, label) {
+  b.disabled = false;
+  b.removeAttribute("aria-busy");
+  b.textContent = label;
+}
+
 // Asks in a browser dialog; `fallback` answers where there is none.
 function ask(message, fallback) {
   return typeof confirm === "function" ? !!confirm(message) : !!fallback;
@@ -313,6 +327,6 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
-const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox };
+const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox };
 
 export default api;

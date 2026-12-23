@@ -1,5 +1,4 @@
-import { test, expect, open, learner } from "./fixtures.js";
-import content from "../src/content/index.js";
+import { test, expect, open, learner, practisedLearner } from "./fixtures.js";
 
 const TABS = ["home", "learn", "aural", "exams", "progress"];
 
@@ -37,9 +36,7 @@ test.describe("a long streak", () => {
 });
 
 test.describe("a learner with weak and due skills everywhere", () => {
-  const card = { box: 1, seen: 6, correct: 2, streak: 0, lapses: 4, avgMs: 1500, lastSeen: 0, dueAt: 0, evidence: 6, earned: 2 };
-  const objectives = [...content.grades, ...content.auralGrades].flatMap((g) => g.topics).flatMap((t) => t.objectives || []);
-  test.use({ savedState: learner({ srs: Object.fromEntries(objectives.map((o) => [o.id, card])), totalAnswered: 600 }) });
+  test.use({ savedState: practisedLearner() });
 
   test("no tab scrolls sideways on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });

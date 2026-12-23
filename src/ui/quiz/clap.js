@@ -59,8 +59,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function voidTake(reason) {
     if (!take.end()) return;
-    startBtn.disabled = false;
-    startBtn.textContent = "▶ Hear & clap back";
+    C.setReady(startBtn, "▶ Hear & clap back");
     pulseDot.classList.remove("clap-pulse-hit");
     statusEl.textContent = "";
     resultEl.innerHTML = `<p class="seq-score bad">${BLEED_TEXT[reason]}</p>`;
@@ -132,8 +131,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function finishAttempt() {
     if (!take.end()) return;
-    startBtn.disabled = false;
-    startBtn.textContent = "▶ Play again & clap";
+    C.setReady(startBtn, "▶ Play again & clap");
     pulseDot.classList.remove("clap-pulse-hit");
     statusEl.textContent = "";
     const hopMs = ai.ONSET_HOP_MS || 16;
@@ -143,8 +141,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function beginListening() {
     return take.listen(function () { return ai.startOnsetDetection(onFrame); }, function (err) {
-      startBtn.disabled = false;
-      startBtn.textContent = "▶ Hear & clap back";
+      C.setReady(startBtn, "▶ Hear & clap back");
       reportMicError(opts, statusEl, err);
     });
   }
@@ -161,7 +158,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       take.lock(false);
       return;
     }
-    startBtn.textContent = "▶ Playing…";
+    C.setBusy(startBtn, "▶ Playing…");
     statusEl.textContent = "Listen carefully…";
     silence(ctx);
     const leadMs = playMusic(q);
@@ -171,7 +168,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     take.openTimer = globalThis.setTimeout(async function () {
       take.openTimer = null;
       if (take.finished) return;
-      startBtn.textContent = "🎤 Opening mic…";
+      C.setBusy(startBtn, "🎤 Opening mic…");
       if (!(await beginListening())) return;
       frames = []; hasClapped = false; maxEnergy = 0;
       listening = true;
@@ -179,7 +176,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       // playback voids a clap take.
       take.stopBleedWatch = watchBleed(ctx, false, voidTake);
       take.maxTimer = globalThis.setTimeout(finishAttempt, MAX_LISTEN_MS);
-      startBtn.textContent = "👏 Clap now!";
+      C.setBusy(startBtn, "👏 Clap now!");
       statusEl.textContent = "Clap the rhythm back, then stop.";
     }, (task.autoPlayAndRespondMs || 1500) + leadMs);
   });
