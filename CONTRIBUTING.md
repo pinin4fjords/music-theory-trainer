@@ -152,6 +152,9 @@ some answers come up more often than others, choose the answer first with
 `pickByAnswer(rng, pool, answerOf)`, and take wrong answers from those that are
 right in another question. Where the answer is weighted toward what a grade adds,
 weight the wrong ones the same way with `orderAdded` or `othersInScope`.
+In an extract the music decides the answer, so a fact lists in `wrong` everything that
+may be offered, and `extract.js` picks from it what is right on other extracts. A
+statement about an instrument draws two facts with `claimAbout`, for the same reason.
 `test/choice-tells.test.js` checks every topic for both, and lists the few
 exceptions with a reason for each. `meta.type` (one of
 `interval`, `keysig`, `inversion`, `chordQuality`) lets `core/diagnose.js` explain

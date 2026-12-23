@@ -1,7 +1,9 @@
-// No true-or-false statement about printed music may be judged from its claim, by
-// what has usually been true, without looking at the music.
+// No true-or-false statement about printed music, an instrument or a term may be
+// judged from its claim, by what has usually been true, without looking at the music
+// or knowing what it names.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
+import instruments from "../src/content/data/instruments.js";
 import { answerable, entryFor, families } from "./choice-checks.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
@@ -15,11 +17,32 @@ const CLAIM_IS_THE_SKILL = [
   ["keys.scale.check", "as named"],
 ];
 
+const NAMED = new Set([...instruments.INSTRUMENTS, ...instruments.VOICES].map((x) => x.name));
+
+// A statement about an instrument or a voice, grouped with others that differ only in
+// which it names and what they claim of it, to be judged by either.
+function instrumentStatement(p) {
+  const bold = [...p.prompt.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
+  const claim = bold.find((x) => !NAMED.has(x));
+  const group = plain(p.prompt.replace(/<b>.*?<\/b>/g, "…").replace(/Of the .*?, the/, "Of these, the"));
+  const isTrue = p.answer === "True";
+  return [{ group, claim, isTrue }, { group: `${group} by name`, claim: bold.filter((x) => NAMED.has(x)).join(), isTrue }];
+}
+
+// A statement of what a term means, to be judged by the meaning or by the term.
+function termStatement(p) {
+  const [term, meaning] = [...p.prompt.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
+  return [{ group: "meaning", claim: meaning, isTrue: p.answer === "True" }, { group: "term", claim: term, isTrue: p.answer === "True" }];
+}
+
 // Two ways to group a true-or-false question about printed music with others like it,
 // as { group, claim, isTrue }: by its words alone, and with the bars and notes it
 // names, as either may be a clue. None for any other question.
 function statementsOf(q, p) {
-  if (p.choices?.join() !== "True,False" || !(q.extract || N.isStaffHTML(p.prompt))) return [];
+  if (p.choices?.join() !== "True,False") return [];
+  if (q.meta?.examForm === "instrument-statement") return instrumentStatement(p);
+  if (q.meta?.examForm === "term-statement") return termStatement(p);
+  if (!(q.extract || N.isStaffHTML(p.prompt))) return [];
   const isTrue = p.answer === "True";
   const text = plain(p.prompt.split(/<p>|<div class="staff-wrap">/)[0]).replace("True or false? ", "").replace(/\ban\b/g, "a");
   const bare = (s) => s.replace(/\b[A-G][♯♭♮]?(?!\w)/gu, "");
@@ -58,10 +81,10 @@ describe("a statement that can be judged from its claim", async () => {
   const cases = families(content.grades.concat(content.auralGrades)).filter(({ id, topic }) => (
     Array.from({ length: 60 }, () => topic.questions.forObjective(id, r)).some((q) => answerable(q).some((p) => statementsOf(q, p).length))));
 
-  it("covers the extracts and the statements beside a stave", () => {
+  it("covers the extracts, the statements beside a stave and those about instruments", () => {
     const ids = cases.map((c) => c.id);
     expect(ids.filter((id) => id.startsWith("analysis.extract"))).toHaveLength(5);
-    expect(ids).toContain("notation.transpose.octave");
+    expect(ids).toEqual(expect.arrayContaining(["notation.transpose.octave", "terminology.instruments.passage", "terminology.instruments-voices"]));
   });
 
   it.each(cases.map((c) => [c.id, c.topic]))("is as often false as true: %s", (id, topic) => {

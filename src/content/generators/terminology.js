@@ -472,7 +472,9 @@ function instrumentPassageQuestion(rng) {
     if (FAMILIES.includes(c)) return familyIs(c);
     const { family } = named(INSTRUMENTS, c);
     const adjective = FAMILY_ADJECTIVE[family];
-    return family !== inst.family && `The <b>${c}</b> is ${aOrAn(adjective)} ${adjective} instrument.`;
+    if (family !== inst.family) return `The <b>${c}</b> is ${aOrAn(adjective)} ${adjective} instrument.`;
+    const end = ["highest", "lowest"].find((e) => FAMILY_EXTREMES[family][e] === c);
+    return `The <b>${c}</b> sounds ${end ? `<b>${end}</b>` : "neither highest nor lowest"} of the ${adjective} instruments here.`;
   });
 }
 

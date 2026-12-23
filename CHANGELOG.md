@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- In questions on a melody, you can no longer do well by remembering which answers are
+  usually right (#354). Some choices were hardly ever the answer, such as a semiquaver
+  rest at Grade 1, a minor key at Grade 3 or a diminished 4th at Grade 4, so you could
+  rule them out without reading the music. Wrong choices are now answers that are right
+  for other pieces at your grade, and real pieces are matched with real pieces. This
+  covers every question where the answer comes from the music: keys, time signatures,
+  note and rest values, intervals, note names, dynamics, scale degrees, counts and bar
+  numbers. The meaning of a hairpin now has just two choices, as nothing else was ever
+  right, and some other questions have three. "How does bar 5 compare with bar 1?" now
+  has "different rhythms" as its answer about as often as the others, where before it
+  almost never did.
+
+- True or false statements about instruments and terms are now as often false as true
+  whatever they claim (#360). "Indefinite pitch" was right about three times in four at
+  Grade 4, "treble clef" even more often at Grade 5, and "tenor clef" was never right.
+  Among terms, some meanings, such as "sweet" at Grade 4, were always right. A claim
+  that two marked notes are an octave apart is balanced in the same way.
+
 - Echoing one line of a two- or three-part phrase, at Grades 6 to 8, now gives you a
   proper phrase to remember (#361). You were told "it is in D major", then heard only
   2 to 4 notes that mostly stopped somewhere else, and the line to sing could be one

@@ -81,13 +81,21 @@ const TELLS = {
 const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<(b|i|strong)>.*?<\/\1>/g, ""))
   .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").replace(/\ban\b/g, "a").slice(0, 40));
 
+// A part of an extract, by its topic, whether its answers are numbers, and whether the
+// set says the music is real, since each tells a learner what to expect.
+const partName = (q, p) => `${p.kind}${p.choices.every((c) => /^\d+$/.test(c)) ? " number" : ""}${q.meta.excerpt ? ", real music" : ""}`;
+
 const DRAWS = 800;
 // An extract asks many kinds of question, so each draw says less about any one.
-const drawsOf = (id) => (id.startsWith("analysis.extract") ? 2 * DRAWS : DRAWS);
+const isExtract = (id) => id.startsWith("analysis.extract");
+const drawsOf = (id) => (isExtract(id) ? 3 * DRAWS : DRAWS);
 const ENOUGH = 60;
 // A tell that wins well over half as often again as a guess is a shortcut. The
 // margin allows for luck in a small sample.
-const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
+const beats = (factor) => (won, chance) => won > factor * chance + 2.5 * Math.sqrt(chance);
+const isShortcut = beats(1.6);
+// Wrong choices in an extract are right on other extracts, so habit hardly helps.
+const isUneven = beats(1.3);
 // Of two choices, a guess is right half the time, so the margin is smaller.
 const isHabit = (won, chance, asked) => (chance === asked / 2 ? won > 1.3 * chance + 1.25 * Math.sqrt(chance) : isShortcut(won, chance));
 
@@ -132,8 +140,9 @@ function commonest(asked) {
 const FEW_ANSWERS = [
   ["keys.", "signature-choice", 0.65, "the skill is also how a signature is written, and one badly written is never right"],
   ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
+  ["analysis.extract.g5", "instrument", 0.7, "most instruments suit the range of one hand's part and not the other's"],
+  ["analysis.extract.g5", "highest number, real music", 0.55, "few real pieces fit the grade, so the same bars come round again"],
   ["terminology.instruments-voices", "Which of these is a instrument", 1, "the skill is knowing which instruments transpose"],
-  ["analysis.extract", "time", 0.6, "most of the real pieces are in two or four crotchet beats"],
   ["aural-features.describe-multiple.g8", "Texture", 0.75, "most of the music has a melody with chords"],
 ];
 const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
@@ -148,7 +157,7 @@ describe("a choice that gives itself away", async () => {
       const q = topic.questions.forObjective(id, r);
       for (const p of answerable(q)) {
         if (!p.choices) continue;
-        const group = (groups[p.kind || wording(q, p)] ||= { asked: [], chance: 0, won: {}, example: p.choices.map(plain).join(" / ") });
+        const group = (groups[p.kind ? partName(q, p) : wording(q, p)] ||= { asked: [], chance: 0, won: {}, example: p.choices.map(plain).join(" / ") });
         group.asked.push({ choices: p.choices, answer: p.answer, about: plain(p.prompt.split('<div class="staff-wrap">')[0]) });
         group.chance += 1 / p.choices.length;
         if (p.choices.length < 3) continue;
@@ -166,7 +175,7 @@ describe("a choice that gives itself away", async () => {
       const most = allowed(id, name);
       const over = (limit) => ([, n]) => (most ? n > most * asked.length : limit(n, chance, asked.length));
       const found = [...Object.entries(won).filter(over(isShortcut)),
-        ...[[`habit (${commonest(asked)})`, habitScore(asked)]].filter(over(isHabit))];
+        ...[[`habit (${commonest(asked)})`, habitScore(asked)]].filter(over(isExtract(id) ? isUneven : isHabit))];
       const percent = (n) => `${Math.round((100 * n) / asked.length)}%`;
       return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
     });
