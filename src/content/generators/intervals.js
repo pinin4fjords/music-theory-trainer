@@ -256,7 +256,7 @@ function intervalInversionQuestion(rng) {
   }, (c) => `${widthNote(c)} An interval and its inversion together span an octave, 12 semitones.`);
 }
 
-const api = { intervalNumberChoices, intervalChoices, toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion,
+const api = { toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion,
   g4IntervalQuestion, buildG4IntervalQuestion, buildG5IntervalQuestion, intervalQualityQuestion,
   compoundIntervalQuestion, intervalInversionQuestion };
 

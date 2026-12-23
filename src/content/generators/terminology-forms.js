@@ -57,21 +57,21 @@ function similarTermQuestion(rng, grade) {
 
 function termStatementQuestion(rng, grade) {
   const pool = termsUpTo(grade);
-  const t = pickAdded(rng, pool, termsAt(grade));
+  const first = pickAdded(rng, pool, termsAt(grade));
   const isTrue = rng.bool();
-  const other = relatedTerms(t, pool.filter((x) => !overlaps(x, t))).find((tier) => tier.length);
-  return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : pick(rng, other).meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t) } });
+  const related = relatedTerms(first, pool.filter((x) => !overlaps(x, first))).find((tier) => tier.length);
+  // Either of the two may be the term, so each meaning is as often false as true.
+  const [t, other] = rng.shuffle([first, pick(rng, related)]);
+  return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : other.meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t) } });
 }
-
-const other = (rng, list, x) => pick(rng, list.filter((y) => y !== x));
 
 // An instrument and what a statement claims of it, where factOf(instrument) is the
 // truth. Two facts that `differ` are drawn, and a false statement claims the second of
 // an instrument that has the first. Either could have come first, so each claim, and
 // each instrument, is as often in a false statement as in a true one.
-function claimAbout(rng, isTrue, pool, factOf, differ = (a, b) => a !== b) {
+function claimAbout(rng, isTrue, pool, factOf, differ = (_a, _b) => true) {
   const facts = [...new Set(pool.map(factOf))];
-  const [own, another] = pick(rng, facts.flatMap((a) => facts.filter((b) => differ(a, b)).map((b) => [a, b])));
+  const [own, another] = pick(rng, facts.flatMap((a) => facts.filter((b) => a !== b && differ(a, b)).map((b) => [a, b])));
   return { inst: pick(rng, pool.filter((i) => factOf(i) === own)), claim: isTrue ? own : another };
 }
 
@@ -86,9 +86,11 @@ const STATEMENTS = {
   range: (rng, isTrue) => {
     const family = pick(rng, Object.keys(FAMILY_EXTREMES));
     const extremes = FAMILY_EXTREMES[family];
-    const end = pick(rng, ["highest", "lowest"]);
+    // A false statement names the other extreme: an instrument that is neither would
+    // make any statement naming it false.
+    const [end, otherEnd] = rng.shuffle(["highest", "lowest"]);
     const members = membersOf(family);
-    return { says: `Of the ${andList(members)}, the <b>${isTrue ? extremes[end] : other(rng, members, extremes[end])}</b> sounds <b>${end}</b>.`,
+    return { says: `Of the ${andList(members)}, the <b>${extremes[isTrue ? end : otherEnd]}</b> sounds <b>${end}</b>.`,
       why: `The <b>${extremes[end]}</b> sounds ${end}: ${extremes.why}.`, about: [extremes[end]] };
   },
   pitch: (rng, isTrue, pool) => {
@@ -97,7 +99,7 @@ const STATEMENTS = {
       why: `The sounds of the ${inst.name} are of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.`, about: [inst.name] };
   },
   sound: (rng, isTrue, pool) => {
-    const { inst, claim } = claimAbout(rng, isTrue, pool, soundOf, (a, b) => a !== b && unlike(a).includes(b));
+    const { inst, claim } = claimAbout(rng, isTrue, pool, soundOf, (a, b) => unlike(a).includes(b));
     return { says: `This is what produces the sound of the <b>${inst.name}</b>: <b>${claim}</b>.`,
       why: `The sound of the ${inst.name} comes from <b>${soundOf(inst)}</b>.`, about: [inst.name] };
   },

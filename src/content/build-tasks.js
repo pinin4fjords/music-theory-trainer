@@ -179,23 +179,6 @@ function keysByScope(rng, grade, keys) {
   return orderAdded(rng, keys, keys.filter((k) => GRADE_KEYS[grade].added.some((a) => sameKey(a, k))));
 }
 
-// `found` with three more of the grade's keys, as choices for naming a key: its
-// relative (or parallel) and another such pair, so that neither the mode nor
-// the letter of the choices points to one of them. Null if there is no pair.
-function keyPairs(rng, found, grade) {
-  const candidates = gradeKeys(grade);
-  const offered = (k) => candidates.some((c) => sameKey(c, k));
-  const count = (k) => M.keySignature(k.key, k.mode).count;
-  for (const partner of rng.shuffle([relativeKey, parallelKey])) {
-    const others = candidates.filter((k) => k.mode === found.mode && M.pitchClass(k.key) !== M.pitchClass(found.key) && offered(partner(k)));
-    if (!others.length || !offered(partner(found))) continue;
-    const near = others.filter((k) => Math.abs(count(k) - count(found)) <= 2);
-    const [other] = keysByScope(rng, grade, near.length ? near : others);
-    return [found, partner(found), other, partner(other)];
-  }
-  return null;
-}
-
 // A key of the grade, weighted toward the keys the grade adds (see pickAdded).
 // `keep` narrows both lists to the keys a question can use.
 function pickGradeKey(rng, grade, keep = () => true) {
@@ -320,7 +303,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, keyPairs, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

@@ -1,6 +1,6 @@
-// No true-or-false statement about printed music or an instrument may be judged from
-// its claim, by what has usually been true, without looking at the music or knowing
-// the instrument.
+// No true-or-false statement about printed music, an instrument or a term may be
+// judged from its claim, by what has usually been true, without looking at the music
+// or knowing what it names.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import instruments from "../src/content/data/instruments.js";
@@ -20,12 +20,19 @@ const CLAIM_IS_THE_SKILL = [
 const NAMED = new Set([...instruments.INSTRUMENTS, ...instruments.VOICES].map((x) => x.name));
 
 // A statement about an instrument or a voice, grouped with others that differ only in
-// which it names and what they claim of it.
+// which it names and what they claim of it, to be judged by either.
 function instrumentStatement(p) {
   const bold = [...p.prompt.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
   const claim = bold.find((x) => !NAMED.has(x));
   const group = plain(p.prompt.replace(/<b>.*?<\/b>/g, "…").replace(/Of the .*?, the/, "Of these, the"));
-  return [{ group, claim, isTrue: p.answer === "True" }];
+  const isTrue = p.answer === "True";
+  return [{ group, claim, isTrue }, { group: `${group} by name`, claim: bold.filter((x) => NAMED.has(x)).join(), isTrue }];
+}
+
+// A statement of what a term means, to be judged by the meaning or by the term.
+function termStatement(p) {
+  const [term, meaning] = [...p.prompt.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
+  return [{ group: "meaning", claim: meaning, isTrue: p.answer === "True" }, { group: "term", claim: term, isTrue: p.answer === "True" }];
 }
 
 // Two ways to group a true-or-false question about printed music with others like it,
@@ -34,6 +41,7 @@ function instrumentStatement(p) {
 function statementsOf(q, p) {
   if (p.choices?.join() !== "True,False") return [];
   if (q.meta?.examForm === "instrument-statement") return instrumentStatement(p);
+  if (q.meta?.examForm === "term-statement") return termStatement(p);
   if (!(q.extract || N.isStaffHTML(p.prompt))) return [];
   const isTrue = p.answer === "True";
   const text = plain(p.prompt.split(/<p>|<div class="staff-wrap">/)[0]).replace("True or false? ", "").replace(/\ban\b/g, "a");

@@ -6,16 +6,17 @@
   usually right (#354). Some choices were hardly ever the answer, such as a semiquaver
   rest at Grade 1, a minor key at Grade 3 or a diminished 4th at Grade 4, so you could
   rule them out without reading the music. Wrong choices are now answers that are right
-  for other pieces at your grade. This covers every question where the answer comes
+  for other pieces at your grade, and real pieces are matched with real pieces. This covers every question where the answer comes
   from the music: keys, time signatures, note and rest values, intervals, note names,
-  dynamics, scale degrees, counts and bar numbers. A hairpin or a tie now has just two
-  choices, as nothing else was ever right. "How does bar 5 compare with bar 1?" now
+  dynamics, scale degrees, counts and bar numbers. The meaning of a hairpin now has just
+  two choices, as nothing else was ever right, and some other questions have three. "How does bar 5 compare with bar 1?" now
   has "different rhythms" as its answer about as often as the others, where before it
   almost never did.
 
-- True or false statements about instruments are now as often false as true whatever
-  they claim (#360). "Indefinite pitch" was right about three times in four at Grade 4,
-  "treble clef" even more often at Grade 5, and "tenor clef" was never right. A claim
+- True or false statements about instruments and terms are now as often false as true
+  whatever they claim (#360). "Indefinite pitch" was right about three times in four at Grade 4,
+  "treble clef" even more often at Grade 5, and "tenor clef" was never right. Among terms, some meanings, such as "sweet" at
+  Grade 4, were always right. A claim
   that two marked notes are an octave apart is balanced in the same way.
 
 - Carrying on after the app has been updated no longer puts your old answers on new
