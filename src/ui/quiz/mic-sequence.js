@@ -144,12 +144,17 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     clefButtons.forEach(function (button) { button.disabled = locked; });
   }
 
+  function endCue() {
+    startBtn.classList.remove("mic-singing");
+    startBtn.removeAttribute("aria-busy");
+    startBtn.textContent = "🎤 Done";
+  }
+
   // End the take and score whatever was captured. Called on trailing silence,
   // or by the watchdog if the singer never stops (or never starts).
   function finishAttempt() {
     if (!take.end()) return;
-    startBtn.classList.remove("mic-singing");
-    startBtn.textContent = "🎤 Done";
+    endCue();
     statusEl.textContent = "";
     const seg = SG.segment(readings, N, { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
     showResult(seg.notes, seg.notes ? null : NO_TAKE_TEXT[seg.reason], false);
@@ -333,9 +338,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       silenceCount = 0;
       listening = false;
       if (!startBtn) return;
-      startBtn.disabled = false;
+      C.setReady(startBtn, hasAutoPlay ? "▶ Hear & respond" : "🎤 Sing again");
       lockClefChoice(false);
-      startBtn.textContent = hasAutoPlay ? "▶ Hear & respond" : "🎤 Sing again";
       statusEl.textContent = hasAutoPlay ? "" : "Press start, then sing the full phrase.";
     }));
     return actRow;
@@ -343,8 +347,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function voidTake(reason) {
     if (!take.end()) return;
-    startBtn.classList.remove("mic-singing");
-    startBtn.textContent = "🎤 Done";
+    endCue();
     statusEl.textContent = "";
     resultEl.innerHTML = `<p class="seq-score bad">${BLEED_TEXT[reason]}</p>`;
     resultEl.hidden = false;
@@ -395,9 +398,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   // Open the mic (getUserMedia). Returns true on success, false if denied.
   function resetStart() {
-    startBtn.disabled = false;
+    C.setReady(startBtn, hasAutoPlay ? "▶ Hear & respond" : "🎤 Start singing");
     lockClefChoice(false);
-    startBtn.textContent = hasAutoPlay ? "▶ Hear & respond" : "🎤 Start singing";
   }
 
   function beginListening() {
@@ -436,7 +438,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       // switches the OS audio session to communication mode, which ducks/cuts
       // any sound currently playing — even on a separate AudioContext — so the
       // melody must finish sounding before the mic opens.
-      startBtn.textContent = "▶ Playing…";
+      C.setBusy(startBtn, "▶ Playing…");
       statusEl.textContent = "Listen carefully…";
       const leadMs = playMusic(q);
 
@@ -444,13 +446,13 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       take.openTimer = globalThis.setTimeout(async function () {
         take.openTimer = null;
         if (take.finished) return;
-        startBtn.textContent = "🎤 Opening mic…";
+        C.setBusy(startBtn, "🎤 Opening mic…");
         if (!(await beginListening())) return;
         readings = [];
         hasSang = false;
         silenceCount = 0;
         startListening();
-        startBtn.textContent = "🎤 Sing now!";
+        C.setBusy(startBtn, "🎤 Sing now!");
         startBtn.classList.add("mic-singing");
         statusEl.textContent = "Sing the phrase — stop when done.";
       }, task.autoPlayAndRespondMs + leadMs);

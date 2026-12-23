@@ -1,4 +1,4 @@
-import { test, expect, open, goHome, goTab, practise, finishSession, savedProgress, audioState, expectSilence } from "./fixtures.js";
+import { test, expect, open, goHome, goTab, practise, finishSession, startMock, mockUntil, savedProgress, audioState, expectSilence } from "./fixtures.js";
 
 const answered = async (page) => (await savedProgress(page)).totalAnswered || 0;
 
@@ -82,8 +82,7 @@ test("a ledger-line build task takes a click four ledger lines above or below th
 });
 
 test("a mock paper left part-way can be carried on where it stopped", async ({ page }) => {
-  await open(page, "mock");
-  await page.getByRole("button", { name: /^Start/ }).first().click();
+  await startMock(page);
   await expect(page.getByRole("heading", { name: /^Question 1 of \d+$/ })).toBeVisible();
   await expect(page.getByRole("timer")).toContainText("left");
   await page.locator("#main .mock-next").click();
@@ -109,11 +108,9 @@ test("the aural test simulation plays a test, falls silent when left, and can be
 });
 
 test("a mock paper keeps a staff answer from its first edit", async ({ page }) => {
-  await open(page, "mock");
-  await page.getByRole("button", { name: /^Start/ }).first().click();
+  await startMock(page);
   const panel = page.locator("#main .build-panel");
-  for (let i = 0; i < 40 && !(await panel.count()); i++) await page.locator("#main .mock-next").click();
-  await expect(panel).toBeVisible();
+  await mockUntil(page, panel);
   const where = await page.locator("#main .mock-where").textContent();
   const labels = () => panel.locator(".note-slot").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   const before = await labels();

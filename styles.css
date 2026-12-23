@@ -28,10 +28,10 @@
   --accent-strong: #4338ca;
   --accent-soft: #eef0fe;
   --btn-bg: #11141a;      /* primary action: ink */
-  --btn-fg: #ffffff;
-  --good: #15935a;
+  --btn-fg: #ffffff;      /* text on a solid --btn-bg, --accent, --good or --bad */
+  --good: #0f7a49;        /* --good and --bad: >= 4.5:1 on their -soft tints and every surface */
   --good-soft: #e7f5ee;
-  --bad: #cf3a3a;
+  --bad: #c03030;
   --bad-soft: #fbeaea;
   --hover: #f0f1f3;
   --radius: 10px;
@@ -92,6 +92,7 @@ body {
 h1 { font-family: var(--font-display); font-weight: 700; line-height: 1.02; letter-spacing: -0.035em; margin: 0; }
 h2, h3 { font-weight: 680; line-height: 1.15; letter-spacing: -0.022em; margin: 0; }
 a { color: var(--accent); text-underline-offset: 2px; }
+::placeholder { color: var(--ink-faint); opacity: 1; }
 
 /* --- Accessibility ------------------------------------------------------ */
 .sr-only {
@@ -194,6 +195,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) { .btn.ghost:hover { background: var(--hover); filter: none; border-color: var(--ink-faint); } }
 .btn.secondary { background: var(--accent-soft); color: var(--accent); }
 .btn:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+.btn[aria-busy="true"]:disabled { opacity: 1; }
 
 .pill {
   display: inline-block; font-size: .68rem; font-weight: 600; text-transform: uppercase;
@@ -309,6 +311,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .choice {
   display: flex; align-items: center; text-align: left;
   border: 1px solid var(--line-strong); background: var(--paper);
+  color: var(--ink);
   border-radius: var(--radius-sm); padding: 14px 15px; font: inherit; cursor: pointer;
   transition: border-color .12s, background .12s, transform .06s, box-shadow .12s;
 }
@@ -316,7 +319,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .choice:active:not(:disabled) { transform: translateY(1px); }
 .choice.correct { border-color: var(--good); background: var(--good-soft); box-shadow: none; }
 .choice.wrong { border-color: var(--bad); background: var(--bad-soft); box-shadow: none; }
-.choice:disabled { cursor: default; }
+.choice:disabled { cursor: default; color: var(--ink); }
+.choice:disabled:not(.correct, .wrong) { color: var(--ink-soft); }
 /* Glyphs so correct/wrong reads without relying on colour. */
 .choice.correct::after, .choice.wrong::after {
   margin-left: auto; padding-left: 12px; font-weight: 700; font-size: 1.05rem; flex: 0 0 auto;
@@ -331,8 +335,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 .choice > .staff { flex: 0 1 auto; }
 .choice > .staff[data-staff]:not([data-rendered]) { min-height: 96px; min-width: 160px; }
-.choice.correct .choice-key { background: var(--good); color: #fff; }
-.choice.wrong .choice-key { background: var(--bad); color: #fff; }
+.choice.correct .choice-key { background: var(--good); color: var(--btn-fg); }
+.choice.wrong .choice-key { background: var(--bad); color: var(--btn-fg); }
 
 .progress-dots { display: flex; gap: 6px; margin-bottom: 16px; }
 .progress-dots span { width: 9px; height: 9px; border-radius: 2px; background: var(--line-strong); }
@@ -393,13 +397,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   padding: 11px 16px; font-size: 1rem;
 }
 .mic-start-btn.mic-singing {
-  background: var(--accent); color: #fff;
+  background: var(--accent); color: var(--btn-fg);
   font-size: 1.1rem; font-weight: 600;
   animation: mic-pulse 1s ease-in-out infinite;
 }
 @keyframes mic-pulse {
   0%, 100% { opacity: 1; }
-  50%       { opacity: .75; }
+  50%       { opacity: .85; }
 }
 .mic-status {
   margin: 8px 0 0; font-size: .88rem; color: var(--ink-soft); min-height: 1.3em;
@@ -428,14 +432,14 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   font-weight: 600; padding: 2px 6px; border-radius: 4px;
   background: var(--surface-2); white-space: nowrap;
 }
-.seq-note.match { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+.seq-note.match { background: var(--good-soft); color: var(--good); }
 .seq-note.close {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
   text-decoration: underline dotted;
   text-underline-offset: 2px;
 }
-.seq-note.miss  { background: color-mix(in srgb, var(--bad)  18%, transparent); color: var(--bad); }
+.seq-note.miss  { background: var(--bad-soft); color: var(--bad); }
 .seq-note.exp   { background: transparent; }
 .seq-arrow { color: var(--ink-soft); font-size: .8rem; flex-shrink: 0; }
 .seq-score {
@@ -449,7 +453,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* Tap-the-pulse and clap-back panels. */
 .pulse-tap-row .btn { flex: 1 1 140px; padding: 16px 12px; font-size: 1.05rem; }
 .tap-flash {
-  background: var(--accent) !important; color: #fff !important;
+  background: var(--accent) !important; color: var(--btn-fg) !important;
   transform: scale(.97);
 }
 .clap-pulse {
@@ -469,7 +473,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   font-size: .85rem; font-weight: 600;
 }
 .clef-picker .seg { margin-bottom: 0; }
-.clef-picker .seg button:disabled { cursor: default; opacity: .72; }
+.clef-picker .seg button:disabled { cursor: default; }
 .sight-sing-staff {
   border-left: 3px solid var(--accent); padding-left: 10px; margin-top: 8px;
 }
@@ -506,7 +510,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .validity-mark { fill: var(--bad); font: bold 11px system-ui, sans-serif; }
 .staff .gap-mark { font-size: 15px; }
 .staff .edit-band { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-opacity: .5; stroke-width: 1; }
-.staff .fixed-note { opacity: .4; }
+.staff .fixed-note { opacity: .8; }
 .staff .gap-band { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2; }
 .staff-editor.locked .staff-editor-stage { cursor: default; }
 .staff-editor.locked .staff-editor-controls, .staff-editor.locked .staff-editor-help { display: none; }
@@ -601,7 +605,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   font: inherit; font-weight: 600; cursor: pointer; transition: transform .1s, background .15s, border-color .15s;
 }
 @media (hover: hover) { .cof-key:hover { transform: translate(-50%, -50%) scale(1.08); border-color: var(--accent); } }
-.cof-key.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cof-key.active { background: var(--accent); color: var(--btn-fg); border-color: var(--accent); }
 .cof-info { text-align: center; }
 .cof-info .explainer-controls { justify-content: center; }
 
@@ -936,8 +940,12 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .describe-cat.bad { border-color: var(--bad); }
 .describe-values { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .describe-value.on { background: var(--accent-soft); border-color: currentColor; }
+/* The learner's description stays readable beside its marks. */
+.describe-value:disabled { opacity: 1; }
+.describe-value:disabled:not(.on) { color: var(--ink-soft); }
 .describe-words { display: block; font-size: .85em; color: var(--ink-soft); margin-bottom: 4px; }
 .describe-text { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
+.describe-text:disabled { color: var(--ink); -webkit-text-fill-color: currentColor; opacity: 1; }
 .describe-read { font-size: .85em; margin: 4px 0 0; min-height: 1.2em; }
 .describe-mark { margin: 8px 0 0; }
 .describe-actions { margin-top: 14px; }
@@ -1248,8 +1256,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .scale-grid td:first-child { text-align: left; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .scale-grid tr:last-child td { border-bottom: 0; }
 .sg-alt { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-radius: 4px; }
-.sg-char { background: var(--accent); color: #fff; font-weight: 700; border-radius: 4px; }
-.sg-aug2 { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-weight: 700; border-radius: 4px; }
+.sg-char { background: var(--accent); color: var(--btn-fg); font-weight: 700; border-radius: 4px; }
+.sg-aug2 { background: var(--bad-soft); color: var(--bad); font-weight: 700; border-radius: 4px; }
 @media (max-width: 560px) {
   .scale-grid { font-size: .8rem; }
   .scale-grid td, .scale-grid th { padding: 6px 4px; }

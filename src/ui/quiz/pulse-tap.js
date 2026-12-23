@@ -121,7 +121,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   async function begin() {
     startBtn.disabled = true;
     if (!(await soundReady(ctx, statusEl))) return;
-    startBtn.textContent = "🥁 Tapping…";
+    C.setBusy(startBtn, "🥁 Tapping…");
     taps = []; accents = []; velocities = []; finished = false; capturing = true;
     countEl.textContent = "Taps: 0";
     resultEl.hidden = true;
@@ -154,8 +154,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
     finished = true;
     stop();
     beatBtn.disabled = true; accentBtn.disabled = true;
-    startBtn.disabled = false;
-    startBtn.textContent = "▶ Play again & tap";
+    C.setReady(startBtn, "▶ Play again & tap");
     statusEl.textContent = "";
     showResult(RG.gradeTaps({
       taps: taps,
