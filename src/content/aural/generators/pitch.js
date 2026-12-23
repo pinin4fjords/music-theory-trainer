@@ -219,7 +219,7 @@ function g5SightSingQuestion(rng) {
 // Tests 6A, 7A and 8A: sing or play back one line of a phrase in two or three
 // parts, `which` being "upper", "lower" or "lowest". Its music is both
 // playings, or with `once` a single one, for a test that counts them itself.
-function partEchoQuestion(rng, { parts, which, toleranceSemitones, explanation }, { once = false } = {}) {
+function partEchoQuestion(rng, { parts, which, toleranceSemitones = undefined, explanation }, { once = false } = {}) {
   const { melody, lines } = auralGen().generateParts(rng, MULTI_PART_SPEC, parts);
   const { durations } = melody;
   const target = lines[which === "upper" ? 0 : parts - 1];
