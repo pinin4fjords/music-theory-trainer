@@ -9,11 +9,12 @@
   - If you miss a clap or add one, the app names the place, such as "note 3 was missed".
     The rhythm still has to have the right number of claps to pass, but a near miss earns
     most of the credit in an aural test, and in practice no longer sets the topic back.
-    A failed rhythm could earn full marks before.
+    A failed rhythm could earn full marks before, and so could a failed set of echoes.
   - While claps are missing, the app waits five seconds for the next one, and "I've
     finished" ends the take straight away.
-  - One missed or doubled tap in eight beats of a steady pulse no longer fails it (#382).
-    The app used to say "Uneven tapping" when every other tap was on the beat.
+  - One missed or doubled tap in a steady pulse no longer fails it (#382). The app used
+    to say "Uneven tapping" when every other tap was on the beat. A steady pulse with
+    too many slips to pass now earns part of the credit.
 
 - In questions on a melody, the music now stays on screen while you answer (#321). Each
   question used to appear below the last, so by the third you had to scroll up to read

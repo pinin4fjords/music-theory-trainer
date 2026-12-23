@@ -43,8 +43,9 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   // How long a pause ends the take after `onsets`. A knock before the rhythm, or a
   // clap forgotten, leaves the learner with claps still to come.
   function pauseAfter(onsets) {
+    if (onsets.length <= task.targetIOIs.length) return UNFINISHED_SILENCE_MS;
     const heard = RG.gradeClap(task.targetIOIs, onsets);
-    return heard.detectedOnsets < heard.expectedOnsets ? UNFINISHED_SILENCE_MS : quietMs;
+    return heard.detectedOnsets < heard.expectedOnsets || heard.missed.length ? UNFINISHED_SILENCE_MS : quietMs;
   }
 
   const musicMs = task.autoPlayAndRespondMs || 1500;

@@ -172,7 +172,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   function showResult(res) {
     if (quiet) {
       stop();
-      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback));
+      recordQuietly(resultEl, startBtn, () => onResult(verdict(q, res.pass), res.feedback, res.quality));
       return;
     }
     const rows = [`<div class="seq-row"><span class="seq-row-label">Steadiness</span><span class="seq-note ${res.ok.stability ? "match" : "miss"}">${pct(res.tempoStability)}%</span></div>`];
@@ -191,7 +191,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
     }));
     actRow.appendChild(C.button("Score it", function () {
       stop();
-      onResult(verdict(q, res.pass), detail);
+      onResult(verdict(q, res.pass), detail, res.quality);
     }, { className: res.pass ? "" : "ghost" }));
     panel.appendChild(actRow);
   }

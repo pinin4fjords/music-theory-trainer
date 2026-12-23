@@ -12,7 +12,7 @@
 
 import singGrade from "./sing-grade.js";
 
-const { extrasFeedback, median, notesWere } = singGrade;
+const { capitalise, extrasFeedback, median, notesWere, qualityFor, straysFeedback } = singGrade;
 
 function mod(a, m) {
   return ((a % m) + m) % m;
@@ -68,47 +68,48 @@ function detectOnsets(frames, opts) {
   return onsets;
 }
 
-// A sound this many times the rhythm's longest gap away from it, at the tempo
-// clapped, is a noise beside the rhythm.
+// A sound this many times the rhythm's longest gap away from it, both as played and
+// at the tempo clapped, is a noise beside the rhythm.
 const APART_GAPS = 1.5;
 
-// The ways to leave sounds or notes out of the match.
+// The ways to leave sounds or notes out at the ends of a match, fewest first and
+// the end before the start, as a missed clap is likelier to be the last.
 const LEFT_OUT = [0, 1, 2].flatMap(function (before) { return [0, 1, 2].map(function (after) { return { before, after }; }); });
 
-// These choose between readings with equally many mistakes: a slip is likelier
-// before or after the claps that match than among them, a missed clap is likelier
-// to be at the end, and a sound is likelier to be a clap than a noise.
+// These choose between readings with equally many mistakes: a slip is likelier at
+// the ends than among the claps that match, and a sound is likelier to be a clap
+// than a noise.
 const SLIP_AMONG = 0.003;
-const SLIP_BEFORE = 0.002;
-const SLIP_AFTER = 0.001;
 const NOISE = 0.02;
 
-// Match `claps` to `notes`, both times in ms at the same tempo, first to first and
-// last to last, with the fewest mistakes between: a gap out of time, or an extra or
-// missed clap. A slip costs nothing more if the claps either side of it kept to
-// the rhythm, or if it only held the rhythm up. Returns the gaps in time less the
-// extra claps as `value`, and the `steps` from each clap matched to the next, as
-// `{ from, note, extras, inTime }`: the notes it runs between, the extra claps in
-// it, and whether it was in time.
+// `claps` and `notes` are times in ms at the same tempo.
+function gapInTime(claps, notes, tolerance, clap, nextClap, note, nextNote) {
+  const expected = notes[nextNote] - notes[note];
+  return Math.abs(claps[nextClap] - claps[clap] - expected) <= tolerance * expected;
+}
+
+// Match claps to notes, first to first and last to last, with the fewest mistakes
+// between: a gap out of time, or an extra or missed clap. A slip costs nothing more
+// if the claps either side of it kept to the rhythm, or if it only held the rhythm
+// up. Returns the gaps in time less the extra claps as `value`, and the `steps`
+// from each clap matched to the next, as `{ from, note, extras, inTime }`: the
+// notes it runs between, the extra claps in it, and whether it was in time.
 function matchClaps(claps, notes, tolerance) {
-  function fits(clap, clap2, note, note2) {
-    const expected = notes[note2] - notes[note];
-    return Math.abs(claps[clap2] - claps[clap] - expected) <= tolerance * expected;
-  }
   const lastClap = claps.length - 1;
   const lastNote = notes.length - 1;
   // best[clap][note]: the best match up to that clap, given that it is that note.
   const best = claps.map(function () { return new Array(notes.length).fill(null); });
-  best[0][0] = { value: 0, steps: [] };
+  best[0][0] = { value: 0, prev: null, step: null };
   function extend(clap, note, nextClap, nextNote) {
-    const inTime = fits(clap, nextClap, note, nextNote) || fits(clap, clap + 1, note, note + 1);
+    const inTime = gapInTime(claps, notes, tolerance, clap, nextClap, note, nextNote)
+      || gapInTime(claps, notes, tolerance, clap, clap + 1, note, note + 1);
     const extras = nextClap - clap - 1;
     const missed = nextNote - note - 1;
-    const here = best[clap][note];
+    const prev = best[clap][note];
     const known = best[nextClap][nextNote];
-    const value = here.value + (inTime ? 1 : 0) - extras - SLIP_AMONG * (extras + missed);
+    const value = prev.value + (inTime ? 1 : 0) - extras - SLIP_AMONG * (extras + missed);
     if (known && value <= known.value) return;
-    best[nextClap][nextNote] = { value: value, steps: here.steps.concat({ from: note, note: nextNote, extras: extras, inTime: inTime }) };
+    best[nextClap][nextNote] = { value, prev, step: { from: note, note: nextNote, extras, inTime } };
   }
   for (let clap = 0; clap < lastClap; clap++) {
     for (let note = 0; note < lastNote; note++) {
@@ -117,68 +118,89 @@ function matchClaps(claps, notes, tolerance) {
       for (let next = note + 2; next <= lastNote; next++) extend(clap, note, clap + 1, next);
     }
   }
-  return best[lastClap][lastNote];
+  const steps = [];
+  for (let at = best[lastClap][lastNote]; at.prev; at = at.prev) steps.unshift(at.step);
+  return { value: best[lastClap][lastNote].value, steps };
 }
 
-// Read a take as the rhythm with the fewest mistakes, trying each way to leave out
-// a few sounds or notes at its ends. The tempo is set by the claps matched, first
-// to last. Returns null if nothing matches, otherwise
+// Read a take as a rhythm. It is `exact` if every note has a clap, in order, with
+// nothing else but noises, and at least `passScore` of the gaps are in time.
+// Otherwise this is the reading with the fewest mistakes, trying each way to leave
+// out a few sounds or notes at its ends. The tempo is set by the claps matched,
+// first to last. Returns null if nothing matches, otherwise `exact` and
 //   inTime   gaps in time
-//   uneven   gaps, or stretches with a slip in them, out of time
 //   extras   `{ after }` for each extra clap, the note it follows (-1: before the first)
 //   missed   notes with no clap
-//   strays   sounds apart from the rhythm
-function readClaps(targets, onsets, tolerance) {
+//   strays   noises
+function readClaps(targets, onsets, tolerance, passScore) {
   const written = [0];
   targets.forEach(function (gap, i) { written.push(written[i] + gap); });
   const longest = Math.max.apply(null, targets);
   const m = onsets.length;
   const n = written.length;
 
-  function readingWithout({ before: clapsBefore, after: clapsAfter }, { before: notesBefore, after: notesAfter }) {
-    const claps = onsets.slice(clapsBefore, m - clapsAfter);
-    const notes = written.slice(notesBefore, n - notesAfter);
-    if (claps.length < 2 || notes.length < 2) return null;
-    const scale = (claps[claps.length - 1] - claps[0]) / (notes[notes.length - 1] - notes[0]);
+  // The claps and notes left at a common tempo, with the gaps between the sounds
+  // left out, outwards from the claps, and the gap that sets a noise apart.
+  function leaving(clapsOut, notesOut) {
+    const claps = onsets.slice(clapsOut.before, m - clapsOut.after);
+    const kept = written.slice(notesOut.before, n - notesOut.after);
+    if (claps.length < 2 || kept.length < 2) return null;
+    const scale = (claps[claps.length - 1] - claps[0]) / (kept[kept.length - 1] - kept[0]);
     if (!(scale > 0)) return null;
-    const match = matchClaps(claps, notes.map(function (t) { return (t - notes[0]) * scale; }), tolerance);
-    // Going outwards from the claps matched, every sound from the first one apart is
-    // a noise.
-    const isApart = function (gap) { return gap >= APART_GAPS * longest * scale; };
-    const extrasIn = function (gapsOutward) { return gapsOutward.concat(Infinity).findIndex(isApart); };
-    const extrasBefore = extrasIn(toIOIs(onsets.slice(0, clapsBefore + 1)).reverse());
-    const extrasAfter = extrasIn(toIOIs(onsets.slice(m - clapsAfter - 1)));
-    const strays = clapsBefore + clapsAfter - extrasBefore - extrasAfter;
-    const value = match.value - extrasBefore - extrasAfter - NOISE * strays
-      - SLIP_BEFORE * (clapsBefore + notesBefore) - SLIP_AFTER * (clapsAfter + notesAfter);
-    return { value, match, notesBefore, extrasBefore, extrasAfter, strays };
+    return {
+      claps,
+      notes: kept.map(function (t) { return (t - kept[0]) * scale; }),
+      apart: APART_GAPS * longest * Math.max(1, scale),
+      gapsBefore: toIOIs(onsets.slice(0, clapsOut.before + 1)).reverse(),
+      gapsAfter: toIOIs(onsets.slice(m - clapsOut.after - 1)),
+    };
   }
-  const readings = LEFT_OUT.flatMap(function (claps) {
-    return LEFT_OUT.map(function (notes) { return readingWithout(claps, notes); });
-  }).filter(Boolean);
-  if (!readings.length) return null;
-  const { match, notesBefore, extrasBefore, extrasAfter, strays } = readings.reduce(function (best, r) { return r.value > best.value ? r : best; });
 
-  const extras = new Array(extrasBefore).fill({ after: -1 });
-  match.steps.forEach(function (step) {
-    for (let k = 0; k < step.extras; k++) extras.push({ after: step.from + notesBefore });
+  for (const clapsOut of LEFT_OUT) {
+    const strays = clapsOut.before + clapsOut.after;
+    const left = m - strays === n ? leaving(clapsOut, LEFT_OUT[0]) : null;
+    if (!left || [left.gapsBefore, left.gapsAfter].some(function (gaps) { return gaps.length && gaps[0] < left.apart; })) continue;
+    const inTime = targets.filter(function (_, i) { return gapInTime(left.claps, left.notes, tolerance, i, i + 1, i, i + 1); }).length;
+    if (inTime >= passScore * targets.length) return { exact: true, inTime, extras: [], missed: [], strays };
+  }
+
+  // A sound and a note left out at the same end are a clap out of time. Of any other
+  // sounds, going outwards, those from the first one apart are noises.
+  function extrasBeyond(gaps, notesOut, apart) {
+    return gaps.slice(notesOut).concat(Infinity).findIndex(function (gap) { return gap >= apart; });
+  }
+  let best = null;
+  for (const clapsOut of LEFT_OUT) {
+    for (const notesOut of LEFT_OUT) {
+      const left = leaving(clapsOut, notesOut);
+      if (!left) continue;
+      const { value, steps } = matchClaps(left.claps, left.notes, tolerance);
+      const extrasBefore = extrasBeyond(left.gapsBefore, notesOut.before, left.apart);
+      const extrasAfter = extrasBeyond(left.gapsAfter, notesOut.after, left.apart);
+      const strays = Math.max(0, clapsOut.before - notesOut.before) + Math.max(0, clapsOut.after - notesOut.after) - extrasBefore - extrasAfter;
+      const total = value - extrasBefore - extrasAfter - NOISE * strays;
+      if (!best || total > best.total) best = { total, steps, clapsOut, notesOut, extrasBefore, extrasAfter, strays };
+    }
+  }
+  if (!best) return null;
+
+  const { steps, clapsOut, notesOut } = best;
+  const extras = new Array(best.extrasBefore).fill({ after: -1 });
+  steps.forEach(function (step) {
+    for (let k = 0; k < step.extras; k++) extras.push({ after: step.from + notesOut.before });
   });
-  const lastNote = match.steps[match.steps.length - 1].note + notesBefore;
-  for (let k = 0; k < extrasAfter; k++) extras.push({ after: lastNote });
-  const clapped = new Set([notesBefore].concat(match.steps.map(function (step) { return step.note + notesBefore; })));
-  const inTime = match.steps.filter(function (step) { return step.inTime; }).length;
+  const clapped = new Set([0].concat(steps.map(function (step) { return step.note; })).map(function (i) { return i + notesOut.before; }));
+  for (let k = 1; k <= Math.min(clapsOut.before, notesOut.before); k++) clapped.add(notesOut.before - k);
+  for (let k = 0; k < Math.min(clapsOut.after, notesOut.after); k++) clapped.add(n - notesOut.after + k);
+  for (let k = 0; k < best.extrasAfter; k++) extras.push({ after: Math.max.apply(null, [...clapped]) });
   return {
-    inTime: inTime,
-    uneven: match.steps.length - inTime,
-    extras: extras,
+    exact: false,
+    inTime: steps.filter(function (step) { return step.inTime; }).length,
+    extras,
     missed: written.map(function (_, i) { return i; }).filter(function (i) { return !clapped.has(i); }),
-    strays: strays,
+    strays: best.strays,
   };
 }
-
-// The scheduler promotes at this quality, so a take's quality must sit on the same
-// side of it as the verdict.
-const PASS_QUALITY = singGrade.DEFAULTS.passFraction;
 
 // A reading with more mistakes than this share of the gaps says little about which
 // clap was which, so its slips are only counted.
@@ -186,10 +208,10 @@ const PLACEABLE = 0.5;
 
 // Grade a clapped rhythm against target inter-onset intervals. Tempo is
 // normalised out (a correct rhythm clapped fast or slow still passes): the tempo
-// that explains the take best is found first, then each interval is checked
-// against its scaled target within `tolerance` (a fraction of that interval).
-// An extra or missed clap is one mistake and a noise apart from the rhythm none,
-// but a wrong number of claps never passes: it is a different rhythm.
+// is set by the claps, then each interval is checked against its scaled target
+// within `tolerance` (a fraction of that interval). An extra or missed clap is one
+// mistake but never passes, as it makes a different rhythm. A noise apart from the
+// rhythm is no mistake.
 //
 // targetIOIs and onsetTimes may be in any consistent unit (ms recommended).
 // The result's `matched` is the gaps in time, `score` also takes off extra claps,
@@ -227,7 +249,7 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
     return result;
   }
 
-  const match = readClaps(targets, onsets, tolerance);
+  const match = readClaps(targets, onsets, tolerance, passScore);
   if (match) {
     result.matched = match.inTime;
     result.extras = match.extras;
@@ -236,26 +258,25 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
     result.detectedOnsets -= match.strays;
     result.countOk = result.detectedOnsets === expected + 1;
     result.score = Math.max(0, match.inTime - match.extras.length) / expected;
+    result.pass = match.exact;
   }
-  result.pass = result.countOk && result.score >= passScore;
-  result.quality = result.pass ? Math.max(result.score, PASS_QUALITY) : Math.min(result.score, PASS_QUALITY - 0.01);
+  result.quality = qualityFor(result.pass, result.score);
 
+  const slips = result.score < PLACEABLE ? "" : [
+    extrasFeedback(result.extras, "clap"),
+    result.missed.length ? notesWere(result.missed, "missed") : "",
+  ].filter(Boolean).join("; ");
   if (result.pass) {
     result.feedback = "Rhythm matched.";
   } else if (result.countOk) {
-    result.feedback = `${result.matched} of ${expected} gaps in time; listen again for the long and short notes.`;
+    result.feedback = slips ? `${capitalise(slips)}.`
+      : `${result.matched} of ${expected} gaps in time; listen again for the long and short notes.`;
   } else {
     const many = result.detectedOnsets > expected + 1;
-    result.feedback = `Too ${many ? "many" : "few"} claps (${result.detectedOnsets} for ${expected + 1})`;
-    if (result.score >= PLACEABLE) {
-      const slips = [extrasFeedback(result.extras, "clap"), result.missed.length ? notesWere(result.missed, "missed") : ""];
-      result.feedback += `: ${slips.filter(Boolean).join("; ")}.`;
-      if (match && match.uneven) result.feedback += " Listen again for the long and short notes too.";
-    } else {
-      result.feedback += many ? "; clap only the notes you heard." : "; clap every note.";
-    }
+    result.feedback = `Too ${many ? "many" : "few"} claps (${result.detectedOnsets} for ${expected + 1})`
+      + (slips ? `: ${slips}.` : many ? "; clap only the notes you heard." : "; clap every note.");
   }
-  if (result.strays) result.feedback += result.strays === 1 ? " A sound apart from the rhythm was ignored." : ` ${result.strays} sounds apart from the rhythm were ignored.`;
+  result.feedback += straysFeedback(result.strays, "sound", "rhythm");
   return result;
 }
 
@@ -342,7 +363,7 @@ const RESUME_TOLERANCE = 0.25;
 // neighbour, as no beat beyond it shows which of the two was due.
 const END_TAP_EXTRA = 0.6;
 
-// One missed or extra tap in this many beats is a slip; more, and the pulse is lost.
+// One missed or extra tap may pass, or one for every this many beats of a long pulse.
 const BEATS_PER_SLIP = 8;
 
 // With more slips than one in this many beats, there is no steady beat to speak of.
@@ -360,9 +381,6 @@ function readPulse(taps) {
   const first = between(0, 1) < END_TAP_EXTRA && Math.abs(between(0, 2) - 1) > RESUME_TOLERANCE ? 1 : 0;
   const kept = [first];
   const beats = [0];
-  const gaps = [];
-  let extra = first;
-  let missed = 0;
   let at = first;
   while (at < taps.length - 1) {
     const offBeat = function (i, beat) { return Math.abs(between(at, i) - beat); };
@@ -373,19 +391,18 @@ function readPulse(taps) {
       next = at + 1;
       const passed = Math.round(between(at, next));
       if (passed > 1 && offBeat(next, passed) <= RESUME_TOLERANCE) steps = passed;
-      else if (next === taps.length - 1 && between(at, next) < END_TAP_EXTRA) {
-        extra++;
-        break;
-      }
+      else if (next === taps.length - 1 && between(at, next) < END_TAP_EXTRA) break;
     }
-    extra += next - at - 1;
-    missed += steps - 1;
-    gaps.push((taps[next] - taps[at]) / steps);
     kept.push(next);
     beats.push(beats[beats.length - 1] + steps);
     at = next;
   }
-  return { kept: kept, beats: beats, gaps: gaps, extra: extra, missed: missed };
+  return {
+    kept, beats,
+    gaps: toIOIs(kept.map(function (i) { return taps[i]; })).map(function (gap, i) { return gap / (beats[i + 1] - beats[i]); }),
+    extra: taps.length - kept.length,
+    missed: beats[beats.length - 1] + 1 - kept.length,
+  };
 }
 
 // The mean of some gaps, and their spread as a fraction of it.
@@ -413,7 +430,8 @@ function slipsFeedback(pulse) {
 // unevenness; `missed` and `extra` count them.
 // Returns component scores in [0,1] (tempoStability, tempoAccuracy, accent),
 // the taps' phase offset in beats, which components passed (`ok`), an overall
-// score, and a pass flag.
+// score, a pass flag, and `quality`, the credit earned: the share of beats without a
+// slip, if the taps otherwise kept with the pulse.
 // tempoAccuracy/phase/accent are null when the needed inputs are absent.
 // Accents are only graded over at least two bars of taps, the shortest span
 // that shows the accent recurring.
@@ -446,6 +464,7 @@ function gradeTaps(input, opts) {
     accent: null,
     ok: { stability: false, tempo: true, phase: true, accent: true },
     overall: 0,
+    quality: 0,
     pass: false,
     feedback: "",
   };
@@ -481,11 +500,13 @@ function gradeTaps(input, opts) {
   }
 
   const gradeAccents = accents && beatsPerBar && accents.length === taps.length;
-  const tooFewBars = gradeAccents && beatCount < 2 * beatsPerBar;
+  const tooFewBars = gradeAccents && pulse.kept.length < 2 * beatsPerBar;
   if (gradeAccents) {
-    // A beat is strong if any of the taps on it was.
-    const strong = pulse.kept.map(function (tap, i) {
-      return accents.slice(tap, pulse.kept[i + 1]).some(Boolean);
+    // A beat is strong if any tap nearest to it was.
+    const strong = pulse.kept.map(function () { return false; });
+    taps.forEach(function (tap, i) {
+      const away = pulse.kept.map(function (k) { return Math.abs(taps[k] - tap); });
+      if (accents[i]) strong[away.indexOf(Math.min.apply(null, away))] = true;
     });
     result.accent = tooFewBars ? 0 : scoreAccents(strong, beatsPerBar, beats, anchored);
   }
@@ -498,16 +519,18 @@ function gradeTaps(input, opts) {
   result.overall = overall / parts.length;
 
   const ok = result.ok;
-  const isSteady = steadiness >= passStability && slips * BEATS_PER_SLIP_STEADY <= beatCount;
-  ok.stability = isSteady && slips * BEATS_PER_SLIP <= beatCount;
+  const isSteady = steadiness >= passStability;
+  ok.stability = isSteady && slips <= Math.max(1, Math.floor(beatCount / BEATS_PER_SLIP));
   ok.tempo = result.tempoAccuracy == null || result.tempoAccuracy >= 0.4;
   ok.phase = result.phase == null || Math.abs(result.phase) <= phaseTol;
   ok.accent = result.accent == null || result.accent >= passAccent;
-  result.pass = ok.stability && ok.tempo && ok.phase && ok.accent;
+  const withPulse = isSteady && ok.tempo && ok.phase && ok.accent;
+  result.pass = withPulse && ok.stability;
+  result.quality = qualityFor(result.pass, withPulse ? 1 - slips / beatCount : 0);
 
   if (result.pass) {
     result.feedback = slips ? `Steady pulse, with ${slipsFeedback(pulse)}.` : "Steady pulse, well placed.";
-  } else if (isSteady && !ok.stability) {
+  } else if (!ok.stability && isSteady && slips * BEATS_PER_SLIP_STEADY <= beatCount) {
     result.feedback = `Your beat was steady, but with ${slipsFeedback(pulse)}. Tap once on every beat.`;
   } else if (!ok.stability) {
     result.feedback = "Uneven tapping. Keep the gaps between taps equal.";

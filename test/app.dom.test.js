@@ -1550,23 +1550,6 @@ describe("DOM - clap-back on the microphone", () => {
     });
   }
 
-  it("waits out a minim inside the pattern instead of ending the take", () => withFakeMic(async (mic) => {
-    const gaps = [500, 1000, 500];
-    instance.router.navigate("quiz", { single: clapQuestion(gaps) });
-    vi.useFakeTimers();
-    document.querySelector(".mic-clap-panel .mic-start-btn").click();
-    await vi.advanceTimersByTimeAsync(1010);
-    expect(mic.onFrame).toBeTruthy();
-
-    const clapAt = [0, 500, 1500, 2000].map((ms) => 200 + ms);
-    for (let t = 0; t <= 4000; t += 16) {
-      const clap = clapAt.some((c) => t >= c && t < c + 32);
-      mic.onFrame({ t, energy: clap ? 0.3 : 0.001 });
-    }
-    vi.useRealTimers();
-    expect(document.querySelector(".mic-clap-panel .seq-score").textContent).toBe("Rhythm matched.");
-  }));
-
   // Opens the mic on a rhythm and returns a function that lets it hear claps
   // at the given times until `until`.
   async function listenTo(mic, gaps) {
@@ -1580,6 +1563,12 @@ describe("DOM - clap-back on the microphone", () => {
     };
   }
   const clapScore = () => document.querySelector(".mic-clap-panel .seq-score");
+
+  it("waits out a minim inside the pattern instead of ending the take", () => withFakeMic(async (mic) => {
+    const hear = await listenTo(mic, [500, 1000, 500]);
+    hear([200, 700, 1700, 2200], 4000);
+    expect(clapScore().textContent).toBe("Rhythm matched.");
+  }));
 
   it("keeps listening after a knock before the rhythm, and does not count it", () => withFakeMic(async (mic) => {
     const hear = await listenTo(mic, [500, 500, 250, 250]);
