@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Leaving a question now stops everything it started (#364). After "Practise again",
+  going to another page left the number keys answering the hidden question, which
+  changed your progress and your saved place. The keys, or a connected piano, could
+  also change a question behind an open explainer, and the keys one behind an open
+  menu. A question's sound now stops when you press Next or open an explainer, and
+  an explainer's when you close it. If you answer, leave or start a different take
+  while the piano or microphone is getting ready, the first one no longer starts
+  afterwards. In the aural tests, reporting how it went yourself now ends the take,
+  which used to go on and replace your report.
+
 - Carrying on after the app has been updated no longer puts your old answers on new
   questions (#353). An unfinished mock paper, aural test or practice session is
   rebuilt when you come back to it, and an update nearly always changes a mock

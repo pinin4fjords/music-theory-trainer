@@ -95,15 +95,27 @@ function choiceButtons(view, C, choices, onClick, { namesOnly = false } = {}) {
   return buttons;
 }
 
-// Keys 1-9 give onKey the matching button, except while typing in a field
-// or holding a modifier (Ctrl+1 and the like switch tabs). The listener is on
-// the document because focus is rarely on the question. Returns a detach.
+// Whether a control is on the page and not behind a dialog, so that a key
+// press or a connected piano may act on it.
+function reachable(control) {
+  return control.isConnected && !control.closest("[inert]");
+}
+
+// Whether a key pressed anywhere on the page may work `control`: not while
+// typing in a field, using a header menu or holding a modifier (Ctrl+1 and
+// the like switch tabs).
+function shortcutReaches(e, control) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.target instanceof Element && e.target.closest("input, textarea, select, .library-menu, .settings-menu")) return false;
+  return reachable(control);
+}
+
+// Keys 1-9 give onKey the matching button. The listener is on the document
+// because focus is rarely on the question. Returns a detach.
 function numberKeys(buttons, onKey) {
   function listener(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const n = parseInt(e.key, 10);
-    if (n >= 1 && n <= buttons.length && !buttons[n - 1].disabled) {
+    if (n >= 1 && n <= buttons.length && !buttons[n - 1].disabled && shortcutReaches(e, buttons[n - 1])) {
       e.preventDefault();
       onKey(buttons[n - 1]);
     }
@@ -139,6 +151,6 @@ function missVerdict(kind, answer, choices) {
     : `<span class="idk-label">The answer is <b>${named}</b>.</span>`;
 }
 
-const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, numberKeys, choiceControls, missVerdict, IDK_TEXT };
+const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
 
 export default api;

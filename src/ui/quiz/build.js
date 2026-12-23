@@ -161,7 +161,7 @@ function buildFromPiano(panel, editor, task, C, ctx) {
     let struck = [];
     let timer = null;
     unsubscribe = source.subscribe(function (e) {
-      if (e.type !== "noteon") return;
+      if (e.type !== "noteon" || !answerModes.reachable(panel)) return;
       struck.push(e.midi);
       if (timer) return;
       timer = globalThis.setTimeout(function () {
