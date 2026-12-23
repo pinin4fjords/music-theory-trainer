@@ -61,10 +61,10 @@
       </div>
     </nav>
     <div class="header-tools">
-      <label class="grade-select" title="Your music theory grade">
+      <label class="grade-select" title="The grade you practise at">
         <span class="grade-staff" id="grade-staff" aria-hidden="true"><span class="grade-notehead"></span></span>
         <span class="grade-label">Grade</span>
-        <select id="grade-select" aria-label="Your music theory grade"></select>
+        <select id="grade-select" aria-label="The grade you practise at"></select>
       </label>
       <button type="button" class="grade-auto" id="grade-auto" title="Adjust grade automatically is on: your grade moves up or down with your practice results. Change it in Settings." aria-label="Grade adjusts automatically with your results. Open settings" hidden>auto</button>
       <span class="streak-chip" id="streak" aria-label="Current day streak">🔥 0</span>
@@ -90,6 +90,7 @@
             <span>Adjust grade automatically</span>
             <input type="checkbox" id="auto-grade-toggle" checked>
           </label>
+          <button type="button" class="menu-row menu-link" id="level-menu-link">Check my level<span class="menu-chevron" aria-hidden="true">›</span></button>
           <label class="menu-row">
             <span>Session length</span>
             <select id="session-length-select" aria-label="Number of questions per practice session">

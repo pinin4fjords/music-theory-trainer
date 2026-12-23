@@ -34,12 +34,15 @@ function stretch(ctx) {
   return s ? s.stretch : 0;
 }
 
-function nextGradeLine(s) {
-  const next = autoGrade.recent(s.history, s.grade + 1);
-  return `You've got ${next.correct} of your last ${next.answers} Grade ${s.grade + 1} questions right. `
-    + `Get ${pct(autoGrade.PROMOTE_ACCURACY)} of at least ${autoGrade.PROMOTE_MIN_ANSWERS} right`
-    + (autoGrade.covered(s.skills) ? " and you'll move up."
-      : ` and try every Grade ${s.grade} skill (${s.skills.met} of ${s.skills.total} so far), and you'll move up.`);
+function soFar({ correct, answers }) {
+  return answers ? ` (${correct} of your last ${answers} so far)` : "";
+}
+
+function moveUpRule(s) {
+  const skills = autoGrade.covered(s.skills) ? ""
+    : ` and try every Grade ${s.grade} skill (${s.skills.met} of ${s.skills.total} so far)`;
+  return `${pct(autoGrade.PROMOTE_ACCURACY)} of at least ${autoGrade.PROMOTE_MIN_ANSWERS} right`
+    + `${soFar(autoGrade.recent(s.history, s.grade + 1))}${skills} to move up.`;
 }
 
 function textCard(C, className, title, body) {
@@ -63,7 +66,7 @@ function afterSession(ctx, stretchAsked) {
   if (!change) {
     return stretchAsked
       ? textCard(C, "grade-change", `Grade ${s.grade + 1} stretch`,
-        `${stretchAsked} of these questions came from Grade ${s.grade + 1}. ${nextGradeLine(s)}`)
+        `${stretchAsked} of these questions came from Grade ${s.grade + 1}. Get ${moveUpRule(s)}`)
       : null;
   }
 
@@ -100,20 +103,18 @@ function afterSession(ctx, stretchAsked) {
   return el;
 }
 
-/** One line for the Progress view on where automatic grading stands. */
-function status(ctx) {
+/** One sentence on what it takes to move up, or at the top grade down, for the Progress view. */
+function rule(ctx) {
   const s = standing(ctx);
-  if (!s) return "";
-  const base = "Your grade adjusts automatically from your theory practice results.";
-  if (s.grade >= s.top) return base;
+  if (!s) return "Your grade changes only when you change it.";
+  if (s.grade >= s.top) return `There is no higher grade, but getting under ${pct(autoGrade.DEMOTE_ACCURACY)} of at least ${autoGrade.DEMOTE_MIN_ANSWERS} questions right in theory sessions moves you down.`;
   if (s.stretch > 0) {
-    return `${base} About ${pct(s.stretch)} of each theory session is now Grade ${s.grade + 1} stretch questions. ${nextGradeLine(s)}`;
+    return `About ${pct(s.stretch)} of each theory session is now Grade ${s.grade + 1} questions: get ${moveUpRule(s)}`;
   }
-  const here = autoGrade.recent(s.history, s.grade);
-  return `${base} Grade ${s.grade + 1} questions start to appear once you're getting ${pct(autoGrade.STRETCH_FROM)}`
-    + ` of Grade ${s.grade} right (${here.correct} of your last ${here.answers} so far).`;
+  return `Get ${pct(autoGrade.STRETCH_FROM)} of at least ${autoGrade.STRETCH_MIN_ANSWERS} Grade ${s.grade} questions right in theory sessions`
+    + `${soFar(autoGrade.recent(s.history, s.grade))} and Grade ${s.grade + 1} questions join in: do well on those${autoGrade.covered(s.skills) ? "" : ` and try every Grade ${s.grade} skill`} to move up.`;
 }
 
-const api = { on, stretch, afterSession, status };
+const api = { on, stretch, afterSession, rule };
 
 export default api;

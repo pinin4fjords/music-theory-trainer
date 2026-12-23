@@ -132,7 +132,7 @@ function decide(history, grade, topGrade, skills) {
 }
 
 const api = {
-  WINDOW, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS,
+  WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
   normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, decide, pct,
 };
 

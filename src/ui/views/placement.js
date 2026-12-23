@@ -1,6 +1,6 @@
-/** ui/views/placement.js - the optional onboarding placement check.
+/** ui/views/placement.js - the level check.
  *
- * Offered at first run alongside the manual grade picker. The question order,
+ * Optional, and can be retaken at any time. The question order,
  * stopping rule and suggestion all come from core/placement.js; this view only
  * renders each step, records the outcome and shows the evidence at the end.
  * The learner can accept the suggestion or pick any grade.
@@ -89,12 +89,12 @@ function render(main, ctx) {
     const view = C.el(`<div class="view placement-view"></div>`);
     view.appendChild(C.el(`
         <div class="hero">
-          <h1 tabindex="-1">Placement check</h1>
+          <h1 tabindex="-1">Level check</h1>
           <p>A quick sense of where to start. Answer what you can, and say so when you haven't met something yet.</p>
         </div>`));
     view.appendChild(C.el(
-      `<div class="topic-label">Grade ${anchor.grade} · ${anchor.unit.title}`
-      + `<span class="muted placement-progress"> (question ${asked + 1}, ${toGo(remaining)})</span></div>`));
+      `<p class="muted placement-progress">Question ${asked + 1}, ${toGo(remaining)}</p>`));
+    view.appendChild(C.el(`<div class="topic-label">Grade ${anchor.grade} · ${anchor.unit.title}</div>`));
 
     view.appendChild(question.promptEl(C, q));
 
@@ -181,9 +181,9 @@ function render(main, ctx) {
     const view = C.el(`<div class="view placement-result"></div>`);
     const intro = C.el(`
         <div class="card center onboard-card">
-          <h1 tabindex="-1" style="margin-top:0">We suggest Grade ${suggested}</h1>
+          <h1 tabindex="-1" style="margin-top:0">We suggest practising at Grade ${suggested}</h1>
           <p class="placement-summary"></p>
-          <p class="muted">A grade counts as secure after at least two correct answers. This sets your daily session, and you can change it any time in the header.</p>
+          <p class="muted">In this check, two correct answers can make a grade secure. Your choice sets your daily session, and you can change it any time in the header.</p>
         </div>`);
     intro.querySelector(".placement-summary").textContent = P.summary(res);
     view.appendChild(intro);

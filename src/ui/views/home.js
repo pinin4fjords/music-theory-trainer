@@ -74,10 +74,10 @@ function render(main, ctx) {
       },
     }));
 
-    // Optional placement check: a short adaptive diagnostic that suggests a
+    // Optional level check: a short adaptive diagnostic that suggests a
     // starting grade. The manual picker above stays the default/override.
     const cta = view.querySelector("#placement-cta");
-    cta.appendChild(C.button("Take a quick placement check", () => ctx.router.navigate("placement"), { className: "ghost" }));
+    cta.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
 
     C.focus(view.querySelector("h1"));
   }

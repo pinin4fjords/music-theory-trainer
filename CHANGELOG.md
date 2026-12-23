@@ -19,6 +19,17 @@
     answer, where it used to list the answers alone.
   - In a mock paper, the time left now stays on screen as you scroll.
 
+- Progress starts with a "Your level" card (#329).
+  - It shows the grade you practise at and the level your results suggest as two
+    labelled lines. They used to be two similar sentences, "Working at Grade 4" and
+    "Working on Grade 1".
+  - The rule for moving up is one short sentence, and no longer says "0 of your last 0"
+    before you have any results.
+  - "Check my level" has its own place in the card, and is in Settings too. It is called
+    the level check everywhere, its question count is on its own line, and its result
+    says that it suggests a grade to practise at.
+  - Progress and the explainer pages have space below the heading.
+
 - Singing or playing a phrase back is now marked on the phrase, not on what happens
   around it.
   - Stopping to find the next note no longer ends your take (#377). The app ended it
