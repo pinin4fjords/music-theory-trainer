@@ -15,7 +15,7 @@ import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, stepInKey, phrase,
+const { pick, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
   tieSpec, withNotes } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, ORNAMENT_HISTORY } = ornamentsData;
@@ -31,11 +31,11 @@ const nameOrigin = (o) => (o.ety ? `The name is ${o.ety}.` : `It is also called 
 
 const named = (list, name) => list.find((x) => x.name === name);
 
-function realise(o, main, sig) { return o.shape.map((step) => stepInKey(main, step, sig)); }
+function realise(o, main, sig) { return o.shape.map((step) => M.stepInKey(main, step, sig)); }
 
 function withSign(o, main, sig) {
   if (o.sign.ornament) return Object.assign({}, main, { ornament: o.sign.ornament });
-  return Object.assign({}, main, { grace: { note: stepInKey(main, o.shape[0], sig), slash: !!o.sign.slash } });
+  return Object.assign({}, main, { grace: { note: M.stepInKey(main, o.shape[0], sig), slash: !!o.sign.slash } });
 }
 
 const G4_ORNAMENT_NOTES = [["E", 4], ["F", 4], ["G", 4], ["A", 4], ["B", 4], ["C", 5], ["D", 5], ["E", 5]];
@@ -79,7 +79,7 @@ function ornamentSignQuestion(rng) {
   const o = pick(rng, REALISED_ORNAMENTS);
   const { key, mode, label: k } = pickScopeKey(rng, 5);
   const sig = M.keySignature(key, mode);
-  const main = stepInKey(M.spelled("E", 0, 4), rng.int(0, 7), sig);
+  const main = M.stepInKey(M.spelled("E", 0, 4), rng.int(0, 7), sig);
   const played = realise(o, main, sig);
   const written = played.map((n, i) => Object.assign({}, n, { duration: i === played.length - 1 ? "q" : "16" }));
   const spec = { clef: "treble", keySignature: sig, notes: written, beams: [[0, played.length - 2]] };

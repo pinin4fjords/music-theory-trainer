@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Writing a triad "using the key signature" now follows it (#325). A note added
+  with + or by tapping a line or space takes the key's sharp or flat, as it
+  already did when moved with the arrows, so in B major the notes above B come
+  out as D♯ and F♯. The staff shows a sharp, flat or natural only on a note
+  outside the key, such as the raised 3rd of chord V in a minor key.
+
 - One slip on a mock paper costs less (#297). Choice questions on keys,
   intervals, and terms and signs are now worth one mark each instead of five,
   with five of them in place of each one, so a result depends less on which

@@ -190,6 +190,11 @@ describe("staffEditor - adding and removing notes", () => {
     const topY = Math.floor(Number(/^M[\d.]+ ([\d.]+)/.exec(ed.el.querySelector(".vf-stave path").getAttribute("d"))[1]));
     return { stage: ed.el.querySelector(".staff-editor-stage"), svg, vb, topY };
   }
+  const clickPosition = (d) => {
+    const { stage, topY } = stageAt();
+    const y = topY + 5 * (N.topLine("treble") - d);
+    stage.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: y }));
+  };
   const button = (label) => ed.el.querySelector(`button[aria-label="${label}"]`);
   const names = () => ed.getNotes().map((n) => M.spelledName(n, { unicode: false }) + n.octave);
 
@@ -259,17 +264,60 @@ describe("staffEditor - adding and removing notes", () => {
 
   it("moves a single note to the line or space clicked, in the key", () => {
     mount({ columns: [[C4]], resizable: false, keySignature: M.keySignature("D", "major") });
-    const click = (steps) => {
-      const { stage, topY } = stageAt();
-      stage.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: topY + 5 * steps }));
-    };
-    // The top line is F5, which D major sharpens; two steps down is D5.
-    click(0);
+    clickPosition(M.diatonic(note("F", 0, 5)));
     expect(names()).toEqual(["F#5"]);
-    click(2);
+    clickPosition(M.diatonic(note("D", 0, 5)));
     expect(names()).toEqual(["D5"]);
     expect(onChange).toHaveBeenLastCalledWith(ed.getNotes());
     expect(ed.el.querySelector(".staff-editor-help").textContent).toMatch(/Click a line or space to move the selected note there/);
+  });
+
+  const SIGN_GLYPHS = [0xe260, 0xe261, 0xe262, 0xe263, 0xe264]; // SMuFL flat, natural, sharp, double sharp, double flat
+  const signsOnNotes = () => [...ed.el.querySelectorAll(".vf-stavenote text")]
+    .filter((t) => SIGN_GLYPHS.includes(t.textContent.codePointAt(0))).length;
+
+  it.each([
+    ["A", ["A4", "C#5", "E5"], "D5"],
+    ["Ab", ["Ab4", "C5", "Eb5"], "Db5"],
+  ])("spells the tonic triad of %s major from its signature, however a note gets there", (tonic, triad, fourth) => {
+    const seed = { keySignature: M.keySignature(tonic, "major"), columns: [[M.parseSpelled(tonic, 4)]] };
+    const root = M.diatonic(seed.columns[0][0]);
+
+    mount(seed);
+    button("Add a note").click();
+    button("Add a note").click();
+    expect(names()).toEqual(triad);
+    expect(signsOnNotes()).toBe(0);
+
+    mount(seed);
+    clickPosition(root + 2);
+    clickPosition(root + 4);
+    expect(names()).toEqual(triad);
+
+    mount(seed);
+    clickPosition(root + 3);
+    expect(names()).toEqual([triad[0], fourth]);
+    key(document.activeElement, "ArrowDown");
+    clickPosition(root + 4);
+    expect(names()).toEqual(triad);
+  });
+
+  it("prints a sign only on the notes outside the key in every triad to write", () => {
+    const fams = families(globalThis.MTT.content.grades)
+      .filter((f) => /^harmony\.(primary-triads\.construct|chord\.construct-inversion)\b/.test(f.id));
+    expect(fams).toHaveLength(2);
+    let signs = 0;
+    for (const fam of fams) {
+      for (let seed = 0; seed < 20; seed++) {
+        const { buildTask } = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("triad-" + seed));
+        const { target, keySignature } = buildTask;
+        const outside = target.filter((n) => n.accidental !== M.keyAccidental(keySignature, n.letter)).length;
+        mount(Object.assign({}, buildTask, { columns: [target] }));
+        expect(signsOnNotes()).toBe(outside);
+        signs += outside;
+      }
+    }
+    expect(signs).toBeGreaterThan(0);
   });
 
   it("selects the nearest note on a touch a step off, where a mouse click adds one", () => {

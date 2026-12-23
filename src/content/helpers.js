@@ -175,12 +175,6 @@ const resolving = (chord, next) => [{ at: 0, beats: 2.4, notes: chord }, { at: 2
 // start position a little away from the target so there is something to do.
 function diatonicShift(n, steps) { return M.fromDiatonic(M.diatonic(n) + steps); }
 
-// The note `step` letters from `n`, inflected by the key signature.
-function stepInKey(n, step, sig) {
-  const t = diatonicShift(n, step);
-  return M.spelled(t.letter, M.keyAccidental(sig, t.letter), t.octave);
-}
-
 function phrase(rng, n, extra) {
   const start = diatonicShift(M.spelled("E", 0, 4), rng.int(0, 5));
   const dir = rng.bool() ? 1 : -1;
@@ -263,7 +257,7 @@ function melodicMinorWhy(notes, descending) {
 
 const api = { Q, QM, pick, pickAdded, choices, tieredChoices, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
-  TREBLE_CHORD_FLOOR, resolving, diatonicShift, stepInKey, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
+  TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };
 
 export default api;
