@@ -242,3 +242,42 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
     });
   }
 });
+
+describe("aural content - a phrase sung without gaps", () => {
+  const HOP = singGrade.DEFAULTS.hopMs;
+  const BEAT_FRAMES = 9;
+
+  function smoothTake(midis, beats) {
+    return midis.flatMap((midi, i) => Array(Math.round(beats[i] * BEAT_FRAMES)).fill({ midi, clarity: 0.95 }));
+  }
+  function gradeSmooth(midis, target) {
+    const beats = target.durations || midis.map(() => 1);
+    return singGrade.grade(singGrade.segment(smoothTake(midis, beats), target, { hopMs: HOP }).notes, target);
+  }
+  function sungTargets(task) {
+    const sung = task?.phrases || (task?.targets ? [task] : []);
+    return sung.map((t) => ({ midis: t.targets.map((n) => n.midi), durations: t.durations, tolerance: t.toleranceSemitones }));
+  }
+  const sungTopics = allTopics.filter(({ topic }) => sungTargets(topic.questions(rng.create("smooth")).micTask).length);
+
+  it("covers the echo, memory and sight-singing topics", () => {
+    expect(sungTopics.length).toBeGreaterThanOrEqual(14);
+  });
+
+  for (const { topic } of sungTopics) {
+    it(`${topic.id}: passes when right and fails when it ends a semitone out`, () => {
+      const r = rng.create("smooth-" + topic.id);
+      for (let i = 0; i < 25; i++) {
+        for (const target of sungTargets(topic.questions(r).micTask)) {
+          const right = gradeSmooth(target.midis, target);
+          expect(right.pass, `${JSON.stringify(target)}: ${right.feedback}`).toBe(true);
+          for (const step of [-1, 1]) {
+            const wrong = [...target.midis];
+            wrong[wrong.length - 1] += step;
+            expect(gradeSmooth(wrong, target).pass, JSON.stringify(target)).toBe(false);
+          }
+        }
+      }
+    });
+  }
+});

@@ -2,7 +2,7 @@
  * sight-singing tasks. No Web Audio, no DOM: pitch-detector frames in, notes and
  * component scores out, so the grading can be unit-tested without a microphone.
  *
- *   segment(frames, n, opts)      fixed-rate pitch frames -> n notes with onsets
+ *   segment(frames, target, opts) fixed-rate pitch frames -> one note per target
  *   grade(notes, target, opts)    notes vs target: pitch, intervals, rhythm, landing
  *
  * Frames are the detector's readings in arrival order, one every `hopMs`, so a
@@ -20,8 +20,6 @@ const DEFAULTS = Object.freeze({
   // A clarity this high with no usable pitch still means "something was
   // sung"; below it the take is treated as silence.
   voicedClarity: 0.5,
-  splitSemitones: 1.5,
-  minNoteFrames: 2,
   rhythmTolerance: 0.25,
   passFraction: 0.8,
   rhythmPassFraction: 0.75,
@@ -43,94 +41,149 @@ function opt(opts, key) {
   return opts && opts[key] != null ? opts[key] : DEFAULTS[key];
 }
 
-function median(xs) {
-  const s = xs.slice().sort(function (a, b) { return a - b; });
-  return s[Math.floor(s.length / 2)];
-}
-
-function groupMidi(g) {
-  return median(g.map(function (f) { return f.midi; }));
-}
-
-// Split frames into exactly `n` notes. Returns `{ notes, reason }`: notes is
-// an array of `{ midi, onsetMs, endMs }`, or null with reason "silent" (no
-// voice heard), "unclear" (voice heard but no stable pitch) or "short" (some
-// pitch, but fewer clear frames than notes).
+// Costs that decide where a take is cut into notes, in units of one frame that
+// fits no note. What was heard always outweighs the target: a semitone held for
+// two frames, or a gap, costs more than every PRIOR in a phrase put together
+// is likely to save.
 //
-// A note boundary is a pitch jump or an unclear frame (the consonant or breath
-// that re-articulates a repeated note). The count is then forced to `n`:
-// first stray blips shorter than `minNoteFrames` are discarded as detector
-// noise, then the adjacent pair closest in pitch is merged, then the longest
-// note is halved (a legato repeated note with no audible break).
-function segment(frames, n, opts) {
+// Wavering this far from a note's own pitch is free (vibrato, detector noise).
+const WAVER_SEMITONES = 0.4;
+const STRAY_FRAME = 1;
+// A note never steady for two frames: more likely a slide or a blip.
+const UNSTEADY_NOTE = 1.5;
+// An unclear frame inside a note: a breath or consonant usually starts a new one.
+const GAP = 0.8;
+const GAP_PER_FRAME = 0.1;
+// Each note whose length or pitch disagrees with the target.
+const PRIOR = 0.1;
+
+// How long the last note may have been held, as multiples of its written
+// length. It is the only length the rhythm leaves free, so each guess gives a
+// tempo for the notes before it.
+const LAST_NOTE_HOLDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+
+// For a note starting at clear frame `from`, the cheapest way to account for
+// the frames up to each later start: `cost[to]`, with the note's pitch and last
+// frame in `midi[to]` and `last[to]`. One frame at most, a detector blip, may be
+// left over after the last; anything longer was sung, so it counts.
+function notesFrom(clear, from) {
+  const cost = [], midi = [], last = [];
+  const sorted = [];
+  let gaps = 0;
+  for (let end = from; end < clear.length; end++) {
+    const frame = clear[end];
+    let at = sorted.length;
+    while (at > 0 && sorted[at - 1] > frame.midi) at--;
+    sorted.splice(at, 0, frame.midi);
+    const unclear = end > from ? frame.i - clear[end - 1].i - 1 : 0;
+    if (unclear) gaps += GAP + GAP_PER_FRAME * unclear;
+    const mid = sorted[Math.floor(sorted.length / 2)];
+    let held = gaps;
+    let steady = 0;
+    sorted.forEach(function (m) {
+      const off = Math.abs(m - mid) - WAVER_SEMITONES;
+      if (off <= 0) steady++;
+      else held += Math.min(STRAY_FRAME, off);
+    });
+    if (steady < 2) held += UNSTEADY_NOTE;
+    const to = end + 1;
+    const stray = end > from && last[end] === end - 1 ? cost[end] + STRAY_FRAME : Infinity;
+    if (held <= stray) {
+      cost[to] = held; midi[to] = mid; last[to] = end;
+    } else {
+      cost[to] = stray; midi[to] = midi[end]; last[to] = last[end];
+    }
+  }
+  return { cost: cost, midi: midi, last: last };
+}
+
+// The cheapest division of the clear frames into one note per target at one
+// tempo. Returns `{ cost, starts }`, `starts` being indexes into `clear`.
+function divide(clear, spans, target, beats, framesPerBeat) {
+  const n = target.midis.length;
+  const count = clear.length;
+  // best[f]: cost of all before clear frame f, given that the current note starts there.
+  let best = clear.map(function (_, f) { return f <= 1 ? f * STRAY_FRAME : Infinity; });
+  const cameFrom = [];
+  for (let note = 0; note < n; note++) {
+    const isLast = note === n - 1;
+    const expected = beats[note] * framesPerBeat;
+    const next = new Array(count + 1).fill(Infinity);
+    const from = new Array(count + 1).fill(-1);
+    for (let start = note; start < count; start++) {
+      if (best[start] === Infinity) continue;
+      const span = spans[start];
+      for (let to = isLast ? count : start + 1; to <= count - (n - 1 - note); to++) {
+        let cost = best[start] + span.cost[to];
+        if (cost >= next[to]) continue;
+        if (Math.abs(pcOffset(span.midi[to], target.midis[note])) > DEFAULT_TOLERANCE) cost += PRIOR;
+        if (!isLast) cost += PRIOR * Math.min(1, Math.abs(clear[to].i - clear[start].i - expected) / expected);
+        if (cost < next[to]) { next[to] = cost; from[to] = start; }
+      }
+    }
+    cameFrom.push(from);
+    best = next;
+  }
+  const starts = [];
+  for (let note = n - 1, to = count; note >= 0; note--) {
+    to = cameFrom[note][to];
+    starts.unshift(to);
+  }
+  return { cost: best[count], starts: starts };
+}
+
+// Split frames into one note per target note. Returns `{ notes, reason }`:
+// notes is an array of `{ midi, onsetMs, endMs, joined }`, or null with reason
+// "silent" (no voice heard), "unclear" (voice heard but no stable pitch) or
+// "short" (some pitch, but fewer clear frames than notes). `joined` marks a note
+// with neither a gap nor a change of pitch to show where it started.
+//
+//   target.midis, target.durations   as for grade()
+//
+// Of all the ways to cut the take into that many notes, this finds the one that
+// best explains the whole of it: each note steady in pitch, and gaps between
+// notes rather than inside them. A repeated note sung without a break leaves no
+// trace, so the target's rhythm and pitches settle only what the sound leaves
+// open. The pitches returned are always the ones sung.
+function segment(frames, target, opts) {
   const hopMs = opt(opts, "hopMs");
   const minClarity = opt(opts, "minClarity");
   const voiced = opt(opts, "voicedClarity");
-  const splitSemi = opt(opts, "splitSemitones");
-  const minFrames = opt(opts, "minNoteFrames");
+  const n = target.midis.length;
 
-  const tagged = (frames || []).map(function (f, i) {
-    const clear = f && f.midi != null && (f.clarity || 0) >= minClarity;
-    return { i: i, midi: clear ? f.midi : null, clarity: (f && f.clarity) || 0 };
+  const all = frames || [];
+  const clear = [];
+  all.forEach(function (f, i) {
+    if (f && f.midi != null && (f.clarity || 0) >= minClarity) clear.push({ i: i, midi: f.midi });
   });
-  const clearCount = tagged.filter(function (f) { return f.midi != null; }).length;
-  if (clearCount === 0) {
-    const heard = tagged.some(function (f) { return f.clarity >= voiced; });
+  if (!clear.length) {
+    const heard = all.some(function (f) { return f && (f.clarity || 0) >= voiced; });
     return { notes: null, reason: heard ? "unclear" : "silent" };
   }
-  if (!n || clearCount < n) return { notes: null, reason: "short" };
+  if (!n || clear.length < n) return { notes: null, reason: "short" };
 
-  const groups = [];
-  let cur = [];
-  tagged.forEach(function (f) {
-    if (f.midi == null) {
-      if (cur.length) { groups.push(cur); cur = []; }
-      return;
-    }
-    if (cur.length && Math.abs(f.midi - groupMidi(cur)) > splitSemi) {
-      groups.push(cur);
-      cur = [];
-    }
-    cur.push(f);
+  const spans = clear.map(function (_, f) { return notesFrom(clear, f); });
+  const beats = target.durations || target.midis.map(function () { return 1; });
+  const lastBeats = beats[n - 1];
+  const beatsBefore = beats.reduce(function (sum, b) { return sum + b; }, 0) - lastBeats;
+  const heardFrames = clear[clear.length - 1].i + 1 - clear[0].i;
+
+  const best = LAST_NOTE_HOLDS.map(function (hold) {
+    return divide(clear, spans, target, beats, heardFrames / (beatsBefore + hold * lastBeats));
+  }).reduce(function (a, b) { return b.cost < a.cost ? b : a; });
+
+  const notes = best.starts.map(function (start, note) {
+    const to = note === n - 1 ? clear.length : best.starts[note + 1];
+    const span = spans[start];
+    return { midi: span.midi[to], onsetMs: clear[start].i * hopMs, endMs: (clear[span.last[to]].i + 1) * hopMs, joined: false };
   });
-  if (cur.length) groups.push(cur);
-
-  while (groups.length > n) {
-    let shortest = -1;
-    for (let i = 0; i < groups.length; i++) {
-      if (groups[i].length < minFrames && (shortest < 0 || groups[i].length < groups[shortest].length)) shortest = i;
-    }
-    if (shortest < 0) break;
-    const remaining = groups.reduce(function (s, g, i) { return i === shortest ? s : s + g.length; }, 0);
-    if (remaining < n) break;
-    groups.splice(shortest, 1);
-  }
-
-  while (groups.length > n) {
-    let best = 0, bestCost = Infinity;
-    for (let i = 0; i < groups.length - 1; i++) {
-      const pitchGap = Math.abs(groupMidi(groups[i]) - groupMidi(groups[i + 1]));
-      const timeGap = groups[i + 1][0].i - groups[i][groups[i].length - 1].i - 1;
-      const cost = pitchGap * 100 + timeGap;
-      if (cost < bestCost) { bestCost = cost; best = i; }
-    }
-    groups.splice(best, 2, groups[best].concat(groups[best + 1]));
-  }
-
-  while (groups.length < n) {
-    let longest = 0;
-    for (let i = 1; i < groups.length; i++) if (groups[i].length > groups[longest].length) longest = i;
-    const g = groups[longest];
-    const mid = Math.floor(g.length / 2);
-    groups.splice(longest, 1, g.slice(0, mid), g.slice(mid));
-  }
-
-  return {
-    reason: null,
-    notes: groups.map(function (g) {
-      return { midi: groupMidi(g), onsetMs: g[0].i * hopMs, endMs: (g[g.length - 1].i + 1) * hopMs };
-    }),
-  };
+  notes.forEach(function (note, i) {
+    if (!i) return;
+    const start = best.starts[i];
+    const gap = clear[start].i - clear[start - 1].i > 1;
+    note.joined = !gap && Math.abs(note.midi - notes[i - 1].midi) <= WAVER_SEMITONES;
+  });
+  return { reason: null, notes: notes };
 }
 
 // Signed pitch-class distance from expected to detected, in (-6, 6].
@@ -143,8 +196,9 @@ function pcOffset(detMidi, expMidi) {
 // Score sung inter-onset intervals against target durations (in beats). The
 // tempo is whichever single scale puts the most intervals in time, so a phrase
 // sung uniformly faster or slower is not penalised and one misjudged note
-// cannot drag every other note out of tolerance with it.
-function gradeRhythm(onsetsMs, durations, opts) {
+// cannot drag every other note out of tolerance with it. The lengths either side
+// of an onset marked in `unheard` are guesses, so they earn nothing.
+function gradeRhythm(onsetsMs, durations, unheard, opts) {
   const tol = opt(opts, "rhythmTolerance");
   const slack = opt(opts, "hopMs") / 2;
   const det = [];
@@ -158,13 +212,14 @@ function gradeRhythm(onsetsMs, durations, opts) {
 
   function classify(scale) {
     return det.map(function (d, i) {
+      if (unheard[i] || unheard[i + 1]) return null;
       const exp = tgt[i] * scale;
       if (Math.abs(d - exp) <= tol * exp + slack) return "ok";
       return d > exp ? "long" : "short";
     });
   }
 
-  /** @type {{ ok: number, timing: string[] } | null} */
+  /** @type {{ ok: number, timing: (string | null)[] } | null} */
   let best = null;
   det.forEach(function (d, i) {
     if (!(tgt[i] > 0)) return;
@@ -189,7 +244,12 @@ function notesWere(idxs, phrase) {
 function pitchFeedback(perNote) {
   const parts = [];
   const off = [];
-  perNote.forEach(function (p, i) { if (p.pitch === "miss") off.push(i); });
+  const unsung = [];
+  perNote.forEach(function (p, i) {
+    if (p.unsung) unsung.push(i);
+    else if (p.pitch === "miss") off.push(i);
+  });
+  if (unsung.length) parts.push(notesWere(unsung, "not heard"));
   if (off.length) {
     const dirs = off.map(function (i) { return perNote[i].offset > 0 ? "high" : "low"; });
     const same = dirs.every(function (d) { return d === dirs[0]; });
@@ -270,9 +330,20 @@ function grade(notes, target, opts) {
   const sung = notes || [];
   const perNote = expected.map(function (exp, i) {
     const s = sung[i];
-    if (!s) return { midi: null, pitch: "miss", offset: 0, timing: null };
+    if (!s) return { midi: null, pitch: "miss", offset: 0, timing: null, unsung: false };
     const offset = pcOffset(s.midi, exp);
-    return { midi: s.midi, pitch: classifyPitch(Math.abs(offset), tolerance), offset: offset, timing: null };
+    return { midi: s.midi, pitch: classifyPitch(Math.abs(offset), tolerance), offset: offset, timing: null, unsung: false };
+  });
+  // One unbroken pitch can be a repeated note, but where the target moves it is
+  // one note sung for two, and the one it does not match was left out.
+  const unheard = expected.map(function (exp, i) {
+    return !!(sung[i] && sung[i].joined) && exp !== expected[i - 1];
+  });
+  unheard.forEach(function (guessed, i) {
+    if (!guessed) return;
+    const missing = perNote[i - 1].pitch === "miss" && !perNote[i - 1].unsung ? perNote[i - 1] : perNote[i];
+    missing.unsung = true;
+    missing.pitch = "miss";
   });
 
   const pitchMatched = perNote.filter(function (p) { return p.pitch !== "miss"; }).length;
@@ -289,7 +360,7 @@ function grade(notes, target, opts) {
 
   let rhythm = null;
   if (durations && sung.length === n) {
-    rhythm = gradeRhythm(sung.map(function (s) { return s.onsetMs; }), durations, opts);
+    rhythm = gradeRhythm(sung.map(function (s) { return s.onsetMs; }), durations, unheard, opts);
     if (rhythm) rhythm.timing.forEach(function (t, i) { perNote[i].timing = t; });
   }
 
@@ -314,7 +385,7 @@ function grade(notes, target, opts) {
     feedback = rhythm ? "Pitch and rhythm matched." : "Pitch matched.";
   } else if (!pitchMsg) {
     feedback = `Pitch shape matched; ${rhythmMsg}.`;
-  } else if (rhythm && !rhythmMsg) {
+  } else if (rhythm && rhythm.matched === rhythm.total) {
     feedback = `Rhythm matched; ${pitchMsg}.`;
   } else {
     feedback = capitalise([pitchMsg, rhythmMsg].filter(Boolean).join("; ")) + ".";
