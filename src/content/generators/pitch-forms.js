@@ -76,10 +76,9 @@ const shiftOf = (steps) => OCTAVE_SHIFTS.find((s) => s.steps === steps);
 const compared = (steps) => { const { label } = shiftOf(steps); return `${label} ${label.startsWith("at") ? "as" : "than"}`; };
 const barOf = (clef, positions) => ({ clef, notes: positions.map(M.fromDiatonic), accidentals: "none" });
 
-// Three bars of one melody in different clefs and octaves, and a statement
-// about how two of them compare.
-function compareBarsQuestion(rng, grade) {
-  const { clefs } = SCOPE[grade];
+// Three bars of one melody in different clefs and octaves, the two of them to
+// compare, and how many steps the first of the two is above the second.
+function drawBars(rng, clefs) {
   let bars;
   do {
     const clef = pick(rng, clefs);
@@ -91,9 +90,17 @@ function compareBarsQuestion(rng, grade) {
   } while (bars.some((b) => !fitsClef(b.positions, b.clef, 6)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
     || new Set(bars.map((b) => b.clef)).size < 2);
   const [x, y] = rng.shuffle([0, 1, 2]).slice(0, 2);
-  const steps = bars[x].steps - bars[y].steps;
+  return { bars, x, y, steps: bars[x].steps - bars[y].steps };
+}
+
+// A statement about how two of three bars compare. A false one is true of
+// another three, so that no claim is always true or never.
+function compareBarsQuestion(rng, grade) {
+  const { clefs } = SCOPE[grade];
+  const { bars, x, y, steps } = drawBars(rng, clefs);
   const isTrue = rng.bool();
-  const claim = isTrue ? steps : pick(rng, [-7, 0, 7].filter((s) => s !== steps));
+  let claim = steps;
+  while (!isTrue && claim === steps) claim = drawBars(rng, clefs).steps;
   const name = (i) => `<b>${"ABC"[i]}</b>`;
   const first = (i) => N.noteName(M.fromDiatonic(bars[i].positions[0]));
   const specs = bars.map((b, i) => ({ ...barOf(b.clef, b.positions), label: `Bar ${"ABC"[i]}: ${N.describe(barOf(b.clef, b.positions))}` }));

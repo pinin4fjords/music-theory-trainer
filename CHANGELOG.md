@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- True or false statements can no longer be judged from their wording (#346). False
+  ones often made claims that are never true, such as a diminished 4th, a breve
+  rest or a hairpin meaning "play the notes short", so you could mark them without
+  looking at the music. A false statement now says something that is true of
+  another extract at your grade. This covers every kind of statement in the
+  extracts, and at Grade 3 statements about bars an octave or two apart. Which
+  instrument could play a passage is now asked only as a choice, and "which hand
+  plays this note" has the left hand as often as the right.
+
 - One question in a mock paper no longer gives away the answer to another (#345).
   About one in five questions on a key signature could be answered by finding that
   key's signature printed elsewhere in the paper, in an extract, an ornament, a
