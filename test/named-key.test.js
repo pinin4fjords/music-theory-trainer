@@ -5,7 +5,6 @@ import { families, pcOf } from "./choice-checks.js";
 const { content, rng, music: M, notation: N } = globalThis.MTT;
 
 const KEY_NAME = /\b([A-G][♯♭]?) (major|minor)\b/gu;
-const ascii = (name) => name.replace("♭", "b").replace("♯", "#");
 
 // The first line of notes a question plays, or null when it plays chords.
 function heard(q) {
@@ -17,11 +16,11 @@ function heard(q) {
   return line;
 }
 
-// The keys named in a question whose music is a melody, or a bar to transpose.
+// The keys named in a question whose music is a melody.
 function keysNamed(q) {
   const text = N.plainText(`${q.prompt} ${q.explanation}`);
-  if (q.extract || !/\bmelody\b|the same bar/.test(text)) return [];
-  return [...text.matchAll(KEY_NAME)].map(([, tonic, mode]) => ({ tonic: ascii(tonic), mode }));
+  if (q.extract || !/\bmelody\b/.test(text)) return [];
+  return [...text.matchAll(KEY_NAME)].map(([, tonic, mode]) => ({ tonic, mode }));
 }
 
 function faults(notes, { tonic, mode }) {
@@ -51,7 +50,7 @@ describe("a written melody said to be in a key", () => {
       }
     }
     expect([...reached]).toEqual(expect.arrayContaining(["keys.signature.g1", "keys.signature.minor.g2", "keys.signature.minor.g3", "keys.signature.g4",
-      "keys.identify.g5", "notation.rewrite.octave.g3", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.transpose.melody", "notation.transpose.instrument"]));
+      "keys.identify.g5", "notation.rewrite.octave.g3", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.transpose.melody"]));
   }, 30000);
 });
 
@@ -63,7 +62,7 @@ describe("choices of which notes need, or do not need, an accidental", () => {
         const q = topic.questions.forObjective(id, rng.create(`last-note-${id}-${i}`));
         if (!/^accidentals-/.test(q.meta?.examForm || "")) continue;
         asked += 1;
-        expect(new Set(q.choices.map((c) => /6th/.test(c))).size, q.choices.join(" | ")).toBe(1);
+        expect(new Set(q.choices.map((c) => /8th/.test(c))).size, q.choices.join(" | ")).toBe(1);
       }
     }
     expect(asked).toBeGreaterThan(50);

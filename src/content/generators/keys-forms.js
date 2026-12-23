@@ -14,9 +14,9 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
-const { drawUntil, pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
+const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -89,23 +89,28 @@ function pickNotes(rng, q, right, places, slip) {
   });
 }
 
-const MELODY_LENGTH = 6;
+const MELODY_LENGTH = 8;
+const TWO_BARS = { timeSignature: "4/4", barlines: [3], endBar: "final" };
 // The last note is always the key note, and the key's name says whether that has
 // a sign, so no choice may differ over it.
-const PICKABLE = [0, 1, 2, 3, 4];
-const MOST_PICKED = PICKABLE.length - 2;
-const someToPick = (notes, test) => { const count = PICKABLE.filter((i) => test(notes[i])).length; return count > 0 && count <= MOST_PICKED; };
+const PICKABLE = Array.from({ length: MELODY_LENGTH - 1 }, (_, i) => i);
+const MOST_PICKED = 4;
+function someToPick(notes, test) {
+  const count = PICKABLE.filter((i) => test(notes[i])).length;
+  return count > 0 && count <= MOST_PICKED;
+}
 const inKeySignature = (sig, n) => n.accidental === M.keyAccidental(sig, n.letter);
 
-// A melody of six notes that settles in the key; notes with a sharp or flat are not
-// repeated, since an accidental lasts for the rest of its bar.
+// Two bars of a melody that settles in the key; notes with a sharp or flat are not
+// repeated within a bar, since an accidental lasts for the rest of it.
 function melodyIn(rng, { key, mode }, clef, keep) {
   const pitches = keyPitches(key, mode);
-  let notes, signed;
-  do {
-    notes = Array.from({ length: MELODY_LENGTH }, keyWalk(rng, pitches, N.middleLine(clef), 5));
-    signed = notes.filter((n) => pitches.at(M.diatonic(n)).accidental !== 0 || M.keyAccidental(M.keySignature(key, mode), n.letter) !== 0);
-  } while (!settles(pitches, notes) || new Set(signed.map(M.diatonic)).size < signed.length || !keep(notes));
+  const sig = M.keySignature(key, mode);
+  const signed = (n) => n.accidental !== 0 || M.keyAccidental(sig, n.letter) !== 0;
+  const repeatsSign = (bar) => { const places = bar.filter(signed).map(M.diatonic); return new Set(places).size < places.length; };
+  let notes;
+  do notes = Array.from({ length: MELODY_LENGTH }, keyWalk(rng, pitches, N.middleLine(clef), 5));
+  while (!settles(pitches, notes) || repeatsSign(notes.slice(0, 4)) || repeatsSign(notes.slice(4)) || !keep(notes));
   return notes;
 }
 
@@ -116,11 +121,11 @@ function accidentalsNeededQuestion(rng, grade, mode) {
   const clef = pick(rng, SCOPE[grade].clefs);
   const notes = melodyIn(rng, found, clef, (ns) => someToPick(ns, (n) => n.accidental !== 0));
   const right = indicesWhere(notes, (n) => n.accidental !== 0);
-  const spec = { clef, notes: notes.map((n) => M.spelled(n.letter, 0, n.octave)) };
+  const spec = { clef, ...TWO_BARS, notes: notes.map((n) => M.spelled(n.letter, 0, n.octave)) };
   const ask = `This melody should be in <b>${label}</b>, but its sharps or flats are missing. Which notes need one?`;
   return pickNotes(rng, {
     ...asked(ask, spec),
-    explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, notes }),
+    explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label] },
   }, right, PICKABLE, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
@@ -136,11 +141,11 @@ function accidentalsSpareQuestion(rng, grade) {
   const spare = (n) => n.accidental !== 0 && inKeySignature(sig, n);
   const notes = melodyIn(rng, found, clef, (ns) => ns.some((n) => !inKeySignature(sig, n)) && someToPick(ns, spare));
   const right = indicesWhere(notes, spare);
-  const spec = { clef, keySignature: sig, notes, accidentals: "all" };
+  const spec = { clef, keySignature: sig, ...TWO_BARS, notes, accidentals: "all" };
   const ask = `This melody is in <b>${label}</b>. Which notes have an accidental they do <b>not</b> need?`;
   return pickNotes(rng, {
     ...asked(ask, spec),
-    explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, notes }),
+    explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode, about: [label] },
   }, right, PICKABLE, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
@@ -161,32 +166,30 @@ function notesInKey({ key, mode }) {
   return NOTES_IN_KEY.get(id);
 }
 
-// Four keys to choose from, some of them on the same key note. A major melody
-// also fits its relative minor, so relatives are not offered together: only the
-// minor one could be right.
+// Four keys to choose from, some of them on the same key note. A melody in C major
+// also fits A minor and D minor, which between their forms have all its notes, so
+// keys like those are not offered together: only the minor one could be right.
+const tellsApart = (a, b) => M.keyScale(a.key, a.mode).some((n) => !notesInKey(b).has(n.letter + n.accidental));
 function melodyKeys(rng, grade) {
   const ordered = keysByScope(rng, grade, gradeKeys(grade));
   const [found] = ordered;
   const parallel = ordered.filter((k) => sameKey(k, parallelKey(found)));
   const list = [];
   for (const k of [found, ...parallel, ...ordered]) {
-    if (list.length < 4 && !list.some((other) => sameKey(other, k) || sameKey(relativeKey(other), k))) list.push(k);
+    if (list.length < 4 && list.every((other) => tellsApart(k, other) && tellsApart(other, k))) list.push(k);
   }
   return list;
 }
 
 // The four keys are drawn before the one to ask for, and both before the melody,
-// so that each is as likely. Every note of C major is also in some form of D minor,
-// so keys like those, which no melody could tell apart, are not offered together.
+// so that each is as likely.
 function melodyKeyQuestion(rng, grade) {
   const clef = pick(rng, SCOPE[grade].clefs);
   const strayFrom = (k, notes) => notes.find((n) => !notesInKey(k).has(n.letter + n.accidental));
   // A straight run would print a scale that another question may ask for.
   const isRun = (ns) => [1, -1].some((by) => ns.slice(1).every((n, i) => M.diatonic(n) - M.diatonic(ns[i]) === by));
-  const { list, found } = drawUntil(() => {
-    const list = melodyKeys(rng, grade);
-    return { list, found: pick(rng, list) };
-  }, ({ list, found }) => list.every((k) => sameKey(k, found) || strayFrom(k, M.keyScale(found.key, found.mode))));
+  const list = melodyKeys(rng, grade);
+  const found = pick(rng, list);
   const pitches = keyPitches(found.key, found.mode);
   let notes;
   do {
@@ -198,7 +201,7 @@ function melodyKeyQuestion(rng, grade) {
     || (found.mode === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
   const { key, mode: m } = found;
   const label = keyLabel(found);
-  const spec = { clef, notes, accidentals: "bar", timeSignature: "4/4", barlines: [3], endBar: "final" };
+  const spec = { clef, notes, accidentals: "bar", ...TWO_BARS };
   const byLabel = new Map(list.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this melody in?", spec),

@@ -67,7 +67,7 @@ function multiEchoMelodyQuestion(rng, specKey, copy) {
     // Capture m by value in the IIFE so each audioFn closes over its own notes.
     phrases.push((function (notes, durations, uf) {
       return {
-        targets: makeSequenceTargets(notes, uf, spelled),
+        targets: makeSequenceTargets(spelled),
         durations: durations,
         durationBeats: durations.reduce(function (sum, duration) { return sum + duration; }, 0),
         audioFn: function () { audio().sequenceRhythm(notes, durations, beatSec); },
@@ -158,7 +158,7 @@ function memorySingQuestion(rng, gradeLabel) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(m.notes, useFlats, spelled),
+      targets: makeSequenceTargets(spelled),
       durations: m.durations,
       autoPlayAndRespondMs: autoPlayAndRespondMs,
       revealStaffHtml: sequenceStaff(spelled),
@@ -185,7 +185,7 @@ function g4SightSingQuestion(rng) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(m.notes, useFlats, spelled),
+      targets: makeSequenceTargets(spelled),
     },
     choices: ["I sang the phrase", "I couldn't manage it"],
     answer: "I sang the phrase",
@@ -207,7 +207,7 @@ function g5SightSingQuestion(rng) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(m.notes, useFlats, spelled),
+      targets: makeSequenceTargets(spelled),
     },
     choices: ["I sang the phrase", "I couldn't manage it"],
     answer: "I sang the phrase",
@@ -233,7 +233,7 @@ function twoPartEchoQuestion(rng, voice, gradeLabel) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(target, useFlats, spelled),
+      targets: makeSequenceTargets(spelled),
       durations: m.durations,
       autoPlayAndRespondMs: echoRespondMs(m.durations, MULTI_BEAT),
       toleranceSemitones: gradeLabel === "Grade 7" ? SING_TOLERANCE_ADVANCED : undefined,
@@ -259,7 +259,7 @@ function threePartEchoQuestion(rng) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(bottom, useFlats, spelled),
+      targets: makeSequenceTargets(spelled),
       durations: m.durations,
       autoPlayAndRespondMs: echoRespondMs(m.durations, MULTI_BEAT),
       toleranceSemitones: SING_TOLERANCE_ADVANCED,
@@ -283,7 +283,7 @@ const SIGHT_SING_BEAT_SEC = 0.6;
 function metredSightSing(sung, other, opts) {
   const tonicDurSec = 1.2;
   const useFlats = melodyUsesFlats(sung);
-  const reading = clefReadings(sung, useFlats);
+  const reading = clefReadings(sung);
   const { inRegister } = reading;
   return {
     lead: readingLead(leadFor(sung, sung.notes[0], 2 * sung.beatsPerBar, SIGHT_SING_BEAT_SEC), reading),

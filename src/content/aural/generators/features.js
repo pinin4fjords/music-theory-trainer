@@ -561,20 +561,13 @@ function independent(upper, lower) {
 
 // A generated melody over an independent companion line, as score events. The
 // lines close on the home note, in unison or an octave apart, and the melody
-// sounds the 3rd, so the key is clear without chords. In a minor key the 7th is
-// raised wherever a line climbs from it to the home note.
+// sounds the 3rd, so the key is clear without chords.
 function twoLineScore(rng) {
   const spec = Object.assign({}, MULTI_PART_SPEC, { bars: 4, endsOn: "tonic", soundsThird: true });
   const { m, companion } = drawUntil(() => {
     const m = auralGen().generateMelody(rng, spec);
-    const line = auralGen().generateCompanion(rng, m, { direction: "below" });
-    line[line.length - 1] = m.notes[m.notes.length - 1] - pick(rng, [0, 12]);
-    return { m, companion: auralGen().raiseLeadingNotes(line, M.pitchClass(m.key), m.mode) };
-  }, ({ m, companion }) => {
-    const tonicPc = M.pitchClass(m.key);
-    return independent(m.notes, companion) && !auralGen().melodicFaults(companion, tonicPc, m.mode).length
-      && companion.every((n, i) => auralGen().consonant(n, m.notes[i], tonicPc, m.mode));
-  });
+    return { m, companion: auralGen().generateCompanion(rng, m, { direction: "below", endsOn: "tonic" }) };
+  }, ({ m, companion }) => independent(m.notes, companion));
   const events = [];
   let at = 0;
   m.notes.forEach(function (n, i) {

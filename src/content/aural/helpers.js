@@ -51,7 +51,7 @@ function metredMelody(rng, spec) {
 function sequenceStaff(notes) {
   const N = notation;
   if (!N) return "";
-  return `<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: notes })}</div>`;
+  return `<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: notes, accidentals: "each" })}</div>`;
 }
 // `notes` (a melody's own, or a line that goes with it) spelled in its key.
 function spellMelody(melody, notes = melody.notes) {
@@ -81,6 +81,7 @@ function sightSingNotation(melody) {
   const notes = spellMelody(melody);
   return Object.assign({
     clefs: ["treble", "bass"],
+    accidentals: "bar",
     notes: notes,
     keySignature: music.keySignature(melody.key, melody.mode),
   }, melody.metre ? writtenRhythm(melody, notes) : null);
@@ -94,7 +95,7 @@ const OCTAVES_BELOW_TREBLE = { treble: 0, bass: 1 };
 // written notes and sung targets. ui/quiz/mic-sequence.js sets `clef` when the
 // learner chooses; inRegister() moves the music played around the line into
 // the singer's register.
-function clefReadings(melody, useFlats) {
+function clefReadings(melody) {
   const written = sightSingNotation(melody);
   const byClef = {};
   written.clefs.forEach(function (clef) {
@@ -102,7 +103,7 @@ function clefReadings(melody, useFlats) {
     const notes = down
       ? written.notes.map((note) => Object.assign({}, note, music.transpose(note, 1 + 7 * down, "perfect", -1)))
       : written.notes;
-    byClef[clef] = { notes, targets: makeSequenceTargets(notes.map(music.spelledToMidi), useFlats, notes) };
+    byClef[clef] = { notes, targets: makeSequenceTargets(notes) };
   });
   const reading = {
     written,
@@ -151,18 +152,14 @@ function choices(rng, correct, distractors, n) {
   return rng.shuffle([correct, ...pool.slice(0, n - 1)]);
 }
 
-// Build a targets array for a sequence micTask.
-// Each entry: { midi, name, pitchName, staffHtml } — ui/quiz/mic-sequence.js uses staffHtml to show the
-// current note to sing, midi/name for pitch comparison and meter label, and
-// pitchName (no octave) to name a note any octave of which will do.
-// useFlats should be true for flat keys so note names spell correctly
-// (e.g. "B♭4" not "A♯4") in the Expected and You-sang feedback rows.
-function makeSequenceTargets(midiNotes, useFlats, spelledNotes) {
-  const M = music;
-  return midiNotes.map(function (midi, i) {
-    const spelled = (spelledNotes && spelledNotes[i]) || M.midiToSpelled(midi, useFlats);
-    const pitchName = M.spelledName(spelled);
-    return { midi: midi, name: pitchName + spelled.octave, pitchName: pitchName, staffHtml: sequenceStaff([spelled]) };
+// The targets of a sequence micTask, one per spelled note:
+// { midi, name, pitchName, octave, staffHtml }. ui/quiz/mic-sequence.js uses
+// staffHtml to show the current note to sing, midi/name for pitch comparison and
+// meter label, and pitchName (no octave) to name a note any octave of which will do.
+function makeSequenceTargets(spelledNotes) {
+  return spelledNotes.map(function (spelled) {
+    const pitchName = music.spelledName(spelled);
+    return { midi: music.spelledToMidi(spelled), name: pitchName + spelled.octave, pitchName, octave: spelled.octave, staffHtml: sequenceStaff([spelled]) };
   });
 }
 

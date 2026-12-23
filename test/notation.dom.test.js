@@ -259,6 +259,13 @@ describe("notation - ornaments, grace notes, marks and bar accidentals", () => {
     ] });
     expect(glyphs(host).filter((g) => g === FLAT || g === NATURAL)).toEqual([FLAT, NATURAL, FLAT]);
   });
+
+  it("'each' repeats an accidental on every note and cancels it with a natural", () => {
+    const { host } = draw({ clef: "treble", accidentals: "each", notes: [
+      sp("E", -1, 4), sp("E", 0, 4), sp("E", 0, 4), sp("E", -1, 4), sp("E", -1, 4),
+    ] });
+    expect(glyphs(host).filter((g) => g === FLAT || g === NATURAL)).toEqual([FLAT, NATURAL, FLAT, FLAT]);
+  });
 });
 
 describe("notation - performance signs", () => {

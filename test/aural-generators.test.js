@@ -254,12 +254,33 @@ describe("per-grade melody specs", () => {
     });
   });
 
+  it.each(["g6SightSing", "g7SightSing", "g8SightSing"])("%s: a line that goes with another has no augmented or diminished interval or 7th", (id) => {
+    const r = rng.create("grade-companion-" + id);
+    sample(id).forEach((m) => ["below", "above"].forEach((direction) => {
+      const line = auralGen.generateCompanion(r, m, { direction });
+      expect(melodicFaults(line, M.pitchClass(m.key), m.mode), line.join(" ")).toEqual([]);
+    }));
+  });
+
   it("a changed minor phrase stays in its key, with no awkward interval", () => {
     const r = rng.create("grade-change");
     sample("g3Change").forEach((m) => {
-      const { modified } = auralGen.generateChange(r, m, { allowRhythm: true });
+      const { modified, index } = auralGen.generateChange(r, m, { allowRhythm: true });
       expect(melodicFaults(modified.notes, M.pitchClass(m.key), m.mode)).toEqual([]);
+      if (m.mode === "minor") expect(leadingFaults(modified.notes, M.pitchClass(m.key)).filter((f) => /unraised/.test(f))).toEqual([]);
+      expect(Math.abs(modified.notes[index] - m.notes[index])).toBeLessThanOrEqual(2);
     });
+  });
+
+  it("a minor phrase that closes from its raised 7th is changed at the end as often as at the beginning", () => {
+    const spec = MELODY_SPECS.g3Change;
+    const r = rng.create("change-place");
+    const closing = Array.from({ length: 12000 }, () => auralGen.generateMelody(r, spec))
+      .filter((m) => m.mode === "minor" && (m.notes.at(-2) - M.pitchClass(m.key)) % 12 === 11 && m.degrees.at(-1) === 0);
+    expect(closing.length).toBeGreaterThan(150);
+    const atEnd = closing.filter((m) => auralGen.generateChange(r, m, {}).position === "end").length / closing.length;
+    expect(atEnd).toBeGreaterThan(0.35);
+    expect(atEnd).toBeLessThan(0.65);
   });
 
   it("echo phrases from Initial Grade to Grade 2 are drawn from several major keys", () => {

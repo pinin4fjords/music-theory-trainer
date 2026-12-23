@@ -102,7 +102,11 @@ describe("playing test A back on the piano from Grade 4", () => {
     const inDMinor = (q) => q.micTask.key === "D minor" && q.micTask.targets.some((t) => t.pitchName === "C♯");
     const q = openQuestion(inst, "g4-aural-memory", (t) => {
       const r = globalThis.MTT.rng.create("raised");
-      return Array.from({ length: 3000 }, () => t.questions(r)).find(inDMinor);
+      for (let i = 0; i < 5000; i++) {
+        const drawn = t.questions(r);
+        if (inDMinor(drawn)) return drawn;
+      }
+      throw new Error("No D minor melody with a raised 7th");
     });
     await playBack(q, press, q.micTask.targets.map((t) => t.midi + 12));
     const played = document.querySelectorAll(".mic-seq-result:not(.piano-practice-result) .seq-row")[1].textContent;

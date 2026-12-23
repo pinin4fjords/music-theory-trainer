@@ -6,12 +6,15 @@
   were told "this melody is in G major", it stopped on some other note about six
   times in seven, and often left out the note that makes a key major or minor. In
   questions on missing or unneeded accidentals, finding the key of a melody,
-  rewriting a melody in another clef and transposing, melodies now end on the key
-  note, include the 3rd and have no awkward leaps. In Grade 2 clef questions the
+  rewriting a melody in another clef and transposing one for an instrument, melodies
+  now end on the key note, include the 3rd and have no awkward leaps. Questions on
+  accidentals use two bars. When you are asked for the key, a choice that could
+  never be right, such as C major beside D minor, is no longer offered. In Grade 2 clef questions the
   notes can be too few to settle in a key, so the key is no longer named. In the
   aural tests, a tune or second part in a minor key now raises its 7th when it
   climbs to the key note, as minor music does. This covers echoes, melodies from
-  memory, sight-singing, spotting a change and pieces for two lines. Those raised
+  memory, sight-singing, spotting a change and pieces for two lines. The second
+  part has no awkward leaps either. Those raised
   notes are named as the key spells them, so D minor has C♯ and not D♭.
 
 - When you are asked whether a piece is major or minor, the music now makes it

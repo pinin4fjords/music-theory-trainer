@@ -301,24 +301,31 @@ function clefWalk(rng, clef, start, reach, length = 4) {
   return positions;
 }
 
+// Whether a melody can move between two notes: by no augmented or diminished
+// interval, such as the step from the 6th of a minor key to its raised 7th.
+const melodic = (a, b) => /^(perfect|major|minor)$/.test(M.interval(a, b).quality);
+
 // Notes of a key by diatonic step, spelled from its major or harmonic minor
 // scale, and the scale degree (1-7) of any step.
 function keyPitches(key, mode) {
   const scale = M.keyScale(key, mode, 3);
   const spelling = Object.fromEntries(scale.slice(0, 7).map((n) => [n.letter, n.accidental]));
   const tonic = M.diatonic(scale[0]);
+  const at = (d) => { const n = M.fromDiatonic(d); return M.spelled(n.letter, spelling[n.letter], n.octave); };
+  const nextSteps = new Map();
   return {
-    at: (d) => { const n = M.fromDiatonic(d); return M.spelled(n.letter, spelling[n.letter], n.octave); },
+    at,
+    // Where a melody may go from step `d`, likelier moves listed twice.
+    nextFrom: (d) => {
+      if (!nextSteps.has(d)) nextSteps.set(d, [-2, -1, -1, 1, 1, 2, 3, -3].map((step) => d + step).filter((to) => melodic(at(d), at(to))));
+      return nextSteps.get(d);
+    },
     degree: (d) => (((d - tonic) % 7) + 7) % 7 + 1,
   };
 }
 
 // The scale degrees (1-7) of the triad on `root`, root first.
 const triadDegrees = (root) => [0, 2, 4].map((step) => ((root - 1 + step) % 7) + 1);
-
-// Whether a melody can move between two notes: by no augmented or diminished
-// interval, such as the step from the 6th of a minor key to its raised 7th.
-const melodic = (a, b) => /^(perfect|major|minor)$/.test(M.interval(a, b).quality);
 
 // A melody's next-note function: steps and small leaps in the key, starting
 // on a note of the tonic triad near `centre` and staying within `reach` steps
@@ -328,8 +335,7 @@ function keyWalk(rng, pitches, centre, reach) {
   while (![1, 3, 5].includes(pitches.degree(d))) d += 1;
   return () => {
     const out = pitches.at(d);
-    d = pick(rng, [-2, -1, -1, 1, 1, 2, 3, -3].map((step) => d + step)
-      .filter((to) => Math.abs(to - centre) <= reach && melodic(out, pitches.at(to))));
+    d = pick(rng, pitches.nextFrom(d).filter((to) => Math.abs(to - centre) <= reach));
     return out;
   };
 }

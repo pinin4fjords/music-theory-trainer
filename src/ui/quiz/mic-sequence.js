@@ -166,7 +166,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     const rounded = Math.round(midi);
     const same = targets.find((t) => (t.midi - rounded) % 12 === 0);
     if (!same) return music.midiToName(rounded, task.useFlats);
-    return same.pitchName + (Number(same.name.slice(same.pitchName.length)) + (rounded - same.midi) / 12);
+    return same.pitchName + (same.octave + (rounded - same.midi) / 12);
   }
 
   const tolerance = task.toleranceSemitones != null ? task.toleranceSemitones : SG.DEFAULT_TOLERANCE;

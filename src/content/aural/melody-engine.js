@@ -262,15 +262,19 @@ function generateMelody(rng, spec) {
 // "beginning" and "end".
 function generateChange(rng, melody, opts) {
   opts = opts || {};
+  const { mode } = melody;
   const tonicPc = M.pitchClass(melody.key);
-  const wellFormed = (notes) => !melodicFaults(notes, tonicPc, melody.mode).length
-    && raiseLeadingNotes(notes, tonicPc, melody.mode).every((n, i) => n === notes[i]);
-  return drawUntil(() => drawChange(rng, melody, opts), (c) => c.kind === "rhythm" || wellFormed(c.modified.notes));
+  // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
+  const wellFormed = ({ modified: { notes }, index }) => Math.abs(notes[index] - melody.notes[index]) <= 2
+    && !melodicFaults(notes, tonicPc, mode).length
+    && raiseLeadingNotes(notes, tonicPc, mode).every((n, i) => n === notes[i]);
+  // Fixed before any redraw, so that both places are as likely in every phrase.
+  const position = rng.bool() ? "beginning" : "end";
+  return drawUntil(() => drawChange(rng, melody, position, opts), (c) => c.kind === "rhythm" || wellFormed(c));
 }
 
-function drawChange(rng, melody, opts) {
+function drawChange(rng, melody, position, opts) {
   const n = melody.notes.length;
-  const position = rng.bool() ? "beginning" : "end";
   const span = Math.max(1, Math.min(2, Math.floor(n / 2)));
   const idx = position === "beginning" ? rng.int(0, span - 1) : n - 1 - rng.int(0, span - 1);
 
@@ -317,37 +321,40 @@ function scalePcSet(key, mode) {
 // are forbidden (so the two lines are not locked in parallel thirds).
 // `direction` places it below (default) or above. `maxRange` (semitones)
 // keeps the whole line within that span wherever a consonant, in-key note
-// allows it. In a minor key it climbs from the 7th to the tonic only where the
-// raised 7th fits the melody.
+// allows it, and `endsOn: "tonic"` closes it on the tonic, as the melody must.
 function generateCompanion(rng, melody, opts) {
-  opts = opts || {};
+  return drawUntil(() => drawCompanion(rng, melody, opts || {}), (line) => line !== null);
+}
+
+// Whether `line` has no melodic fault and stays consonant with the melody.
+function fitsMelody(line, melody, tonicPc) {
+  return !melodicFaults(line, tonicPc, melody.mode).length
+    && line.every((n, i) => consonant(n, melody.notes[i], tonicPc, melody.mode));
+}
+
+// A companion line, or null when a note has no candidate that fits.
+function drawCompanion(rng, melody, opts) {
   const below = opts.direction !== "above";
   const { mode } = melody;
   const tonicPc = M.pitchClass(melody.key);
   const pcs = scalePcSet(melody.key, mode);
   let line = [];
   let prevInterval = null;
-  let prevCompanion = null;
   for (let i = 0; i < melody.notes.length; i++) {
     const t = melody.notes[i];
     const extended = (midi) => raiseLeadingNotes([...line, midi], tonicPc, mode);
-    const leadsWell = (midi) => {
-      const next = extended(midi);
-      const from = next.findIndex((n, k) => k < i && n !== line[k]);
-      return from === -1 || (!melodicFaults(next.slice(Math.max(0, from - 1)), tonicPc, mode).length
-        && next.every((n, k) => k < from || consonant(n, melody.notes[k], tonicPc, mode)));
-    };
+    const closes = opts.endsOn === "tonic" && i === melody.notes.length - 1;
     // Candidate companion pitches a consonant interval below (or above) that
     // are in key.
     const inKey = [];
-    for (const s of CONSONANT_SEMIS) {
+    for (const s of closes ? [0, 12] : CONSONANT_SEMIS) {
       const c = below ? t - s : t + s;
-      if (pcs.has(pcOf(c)) && consonant(c, t, tonicPc, mode) && leadsWell(c)) inKey.push({ midi: c, semi: s });
+      if (pcs.has(pcOf(c)) && fitsMelody(extended(c), melody, tonicPc)) inKey.push({ midi: c, semi: s });
     }
     const withinRange = opts.maxRange == null ? inKey : inKey.filter((cand) =>
       Math.max(cand.midi, ...line) - Math.min(cand.midi, ...line) <= opts.maxRange);
     const cands = withinRange.length ? withinRange : inKey;
-    if (!cands.length) { line.push(below ? t - 12 : t + 12); prevInterval = 12; prevCompanion = line[i]; continue; }
+    if (!cands.length) return null;
     const scored = cands.map(function (cand) {
       let score = rng.float(0, 1);
       // Prefer imperfect consonances (3rds/6ths) for independence and colour.
@@ -355,7 +362,7 @@ function generateCompanion(rng, melody, opts) {
       // Prefer contrary/oblique motion between the two lines.
       if (i > 0) {
         const tMove = Math.sign(t - melody.notes[i - 1]);
-        const cMove = Math.sign(cand.midi - prevCompanion);
+        const cMove = Math.sign(cand.midi - line[i - 1]);
         if (tMove !== 0 && cMove !== 0 && tMove !== cMove) score += 1.0; // contrary
         else if (cMove === 0 || tMove === 0) score += 0.5;               // oblique
         // Forbid parallel perfect consonances (same perfect interval, similar motion).
@@ -369,7 +376,6 @@ function generateCompanion(rng, melody, opts) {
     const chosen = scored[0].cand;
     line = extended(chosen.midi);
     prevInterval = chosen.semi;
-    prevCompanion = chosen.midi;
   }
   return line;
 }
@@ -379,10 +385,8 @@ const api = {
   generateChange: generateChange,
   generateCompanion: generateCompanion,
   fitRegister: fitRegister,
-  scalePcSet: scalePcSet,
-  CONSONANT_SEMIS: CONSONANT_SEMIS,
   degreeSemitone: degreeSemitone,
-  pcOf, DEGREE_OF, melodicFaults, consonant, raiseLeadingNotes,
+  pcOf, DEGREE_OF, melodicFaults,
 };
 
 export default api;
