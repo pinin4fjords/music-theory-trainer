@@ -2,7 +2,7 @@
 // Whatever a screen or question starts (number keys, timers, sound, the
 // microphone) stops when it is left, replaced or covered.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, connectedPiano, finishSession, openQuestion } from "./app-harness.js";
+import { bootApp, buttonByText, connectedPiano, finishSession, openQuestion, pageBody } from "./app-harness.js";
 import { standIn } from "./stand-in.js";
 
 const { audio, audioInput, audioPiano, rng, quizResume } = globalThis.MTT;
@@ -28,6 +28,31 @@ const question = (extra) => Object.assign({
   meta: { objectiveId: "test.leaving", taskKind: "recognise", strand: "notation", difficulty: 1 },
 }, extra);
 const topicOf = (questions, extra) => Object.assign({ id: "leaving-test", grade: 1, title: "Leaving", questions }, extra);
+
+// Opens a performed question from the app's own aural topics.
+const TASKS = {
+  pulse: ["g1-aural-time", "aural-rhythm.pulse.perform.g1"],
+  clap: ["g4-aural-time", "aural-rhythm.clap-metre.perform.g4"],
+  sequence: ["g4-aural-memory", null],
+};
+function openTask(inst, type) {
+  const [topicId, objectiveId] = TASKS[type];
+  const r = rng.create("take");
+  const q = openQuestion(inst, topicId, ({ questions }) => (objectiveId ? questions.forObjective(objectiveId, r) : questions(r)));
+  expect(q.micTask.type).toBe(type);
+}
+
+// Starts the aural tests and goes to the first one that listens to the learner.
+async function toPerformedTest(inst) {
+  inst.router.navigate("aural-test");
+  click(/^Start the tests$/);
+  await settle();
+  for (let guard = 0; guard < 20 && !buttonByText(PERFORM); guard++) {
+    click(/^Next →$/);
+    if (buttonByText(/^Yes, move on$/)) click(/^Yes, move on$/);
+  }
+}
+const PERFORM = /Hear & (clap back|respond)/;
 
 let played;
 let loaded;
@@ -105,6 +130,19 @@ describe("moving on inside a session", () => {
   });
 });
 
+describe("a header menu opened over a question", () => {
+  it("keeps the number keys off the question", () => {
+    const inst = bootApp({ seed: "leaving", body: pageBody });
+    inst.router.navigate("quiz", { single: topicOf(() => question()) });
+    document.getElementById("library-toggle").click();
+    const press = (el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));
+    press(document.activeElement);
+    expect(answered(inst)).toEqual([]);
+    press(document.body);
+    expect(answered(inst)).toEqual(["test.leaving"]);
+  });
+});
+
 describe("an explainer opened over a question", () => {
   const open = (sound) => {
     const inst = bootApp({ seed: "leaving", sound });
@@ -124,6 +162,35 @@ describe("an explainer opened over a question", () => {
     expect(answered(inst)).toEqual(["test.leaving"]);
   });
 
+  it("keeps a connected piano off the staff until it closes", async () => {
+    const { midi, press } = await connectedPiano();
+    const inst = bootApp({ seed: "leaving", midi });
+    const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
+    const buildTask = { clef: "treble", count: 1, target: [{ letter: "E", accidental: "", octave: 4 }] };
+    const q = question({ choices: ["Correct", "Not yet"], answer: "Correct", buildTask });
+    inst.router.navigate("quiz", { single: topicOf(() => q, { explainer: topic.explainer }) });
+    const staff = () => main().querySelector(".build-panel").innerHTML;
+    const before = staff();
+    main().querySelector(".new-topic-actions .dig-deeper").click();
+    vi.useFakeTimers();
+    press(67);
+    vi.advanceTimersByTime(200);
+    expect(staff()).toBe(before);
+    document.querySelector(".explainer-modal-close").click();
+    press(67);
+    vi.advanceTimersByTime(200);
+    expect(staff()).not.toBe(before);
+  });
+
+  it("stops the sound of the page it covers", () => {
+    const inst = bootApp({ seed: "leaving", sound: true });
+    const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
+    inst.router.navigate("learn", topic.id);
+    audio.sequence(["C4"]);
+    main().querySelector(".dig-deeper").click();
+    expect(played.at(-1)).toBe("cancel");
+  });
+
   it("takes its sound with it when it closes", () => {
     open(true);
     audio.sequence(["C4"]);
@@ -133,21 +200,6 @@ describe("an explainer opened over a question", () => {
 });
 
 describe("a take waiting for the piano to load", () => {
-  // A question from the app's own aural topics whose task is of `type`.
-  function openTask(inst, type) {
-    const r = rng.create("leaving-task");
-    for (const topic of inst.ctx.content.auralGrades.flatMap((g) => g.topics)) {
-      for (let i = 0; topic.questions && i < 20; i++) {
-        const q = topic.questions(r);
-        if (q.micTask && q.micTask.type === type && (type !== "sequence" || q.micTask.autoPlayAndRespondMs)) {
-          openQuestion(inst, topic.id, () => q);
-          return;
-        }
-      }
-    }
-    throw new Error(`No ${type} task`);
-  }
-
   const buttons = [
     ["clapping", /Hear & clap back/, "clap"],
     ["singing", /Hear & respond/, "sequence"],
@@ -184,9 +236,57 @@ describe("a take waiting for the piano to load", () => {
     loaded = true;
     await vi.advanceTimersByTimeAsync(60000);
     expect(sounds()).toEqual([]);
+    expect(main().querySelector(".mic-start-btn")).toBeNull();
+    expect(main().querySelector(".mic-panel").textContent).not.toContain("Loading");
     expect(mic).not.toHaveBeenCalled();
     expect(listeners).not.toHaveBeenCalled();
     expect(pressKey(" ").defaultPrevented).toBe(false);
+  });
+});
+
+describe("changing from one kind of take to another while the piano loads", () => {
+  it.each([
+    ["clap", /tap it on the piano/, /Hear & clap back/],
+    ["sequence", /Hear & play it back/, /Hear & respond/],
+  ])("%s: only the last one starts", async (type, first, second) => {
+    vi.spyOn(audioInput, "isAvailable").mockReturnValue(true);
+    vi.spyOn(audioInput, "startPitchDetection").mockResolvedValue(() => {});
+    vi.spyOn(audioInput, "startOnsetDetection").mockResolvedValue(() => {});
+    const { midi } = await connectedPiano();
+    const inst = bootApp({ seed: "leaving", midi, sound: true });
+    openTask(inst, type);
+    audio.cancel();
+    played = [];
+    vi.useFakeTimers();
+    loaded = false;
+    click(first);
+    click(second);
+    loaded = true;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sounds()).toHaveLength(1);
+    expect(buttonByText(first).disabled).toBe(true);
+  });
+});
+
+describe("reporting an aural test answer yourself during a take", () => {
+  it("ends the take, so that the report stands", async () => {
+    vi.spyOn(audioInput, "isAvailable").mockReturnValue(true);
+    vi.spyOn(audioInput, "probe").mockResolvedValue(null);
+    const mic = vi.spyOn(audioInput, "startOnsetDetection").mockResolvedValue(() => {});
+    const inst = bootApp({ seed: "leaving", sound: true });
+    await toPerformedTest(inst);
+    const pitch = vi.spyOn(audioInput, "startPitchDetection").mockResolvedValue(() => {});
+    vi.useFakeTimers();
+    click(PERFORM);
+    await vi.advanceTimersByTimeAsync(10);
+    main().querySelector(".aural-test-self .choice").click();
+    const stored = () => JSON.parse(localStorage.getItem(quizResume.AURAL_TEST_KEY)).responses;
+    const reported = stored();
+    expect(JSON.stringify(reported)).toContain('"self":true');
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(mic).not.toHaveBeenCalled();
+    expect(pitch).not.toHaveBeenCalled();
+    expect(stored()).toEqual(reported);
   });
 });
 
@@ -198,15 +298,9 @@ describe("leaving the aural tests while the microphone is being checked", () => 
     let answer;
     const probe = vi.spyOn(audioInput, "probe").mockResolvedValue(null);
     const inst = bootApp({ seed: "leaving", sound: true });
-    inst.router.navigate("aural-test");
-    click(/^Start the tests$/);
-    await settle();
-    for (let guard = 0; guard < 20 && !buttonByText(/Hear & (clap back|respond)/); guard++) {
-      click(/^Next →$/);
-      if (buttonByText(/^Yes, move on$/)) click(/^Yes, move on$/);
-    }
+    await toPerformedTest(inst);
     probe.mockImplementation(() => new Promise((r) => { answer = r; }));
-    click(/Hear & (clap back|respond)/);
+    click(PERFORM);
     await vi.waitFor(() => expect(answer).toBeTruthy());
     const before = saved();
     inst.router.navigate("home");

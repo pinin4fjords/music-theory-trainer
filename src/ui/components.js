@@ -154,12 +154,14 @@ function makeBackgroundInert(overlay) {
   return () => { for (const node of inerted) node.removeAttribute("inert"); };
 }
 
-// Open an explainer in a floating panel without leaving the current view.
+// Open an explainer in a floating panel without leaving the current view, whose
+// sound it stops.
 // Returns { body, close } where `body` is the container to render into and
 // `close()` tears down the overlay, stops any sound and returns focus to the
 // opener.
 function openExplainerModal(trigger) {
   const opener = trigger || document.activeElement;
+  audio.cancel();
   const overlay = document.createElement("div");
   overlay.className = "explainer-modal-overlay";
   overlay.setAttribute("role", "dialog");

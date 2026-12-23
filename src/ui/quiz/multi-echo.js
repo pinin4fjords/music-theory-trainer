@@ -64,6 +64,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
     let stopPractice = null;
     const practise = function (idx) {
       if (stopPractice) stopPractice();
+      takes.silence(ctx);
       panel.innerHTML = "";
       panel.appendChild(phraseCounter(idx));
       stopPractice = sequenceMode().render(panel, phraseQuestion(idx), C, ctx, function () {}, lockPlayback, { noMic: true });
@@ -86,6 +87,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function showPhrase(idx) {
     stopActive();
+    takes.silence(ctx);
     panel.innerHTML = "";
 
     panel.appendChild(phraseCounter(idx));
@@ -112,6 +114,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
         return;
       }
 
+      takes.closePanel(ctx, panel);
       // Replace the "Score it / Try again" row with a navigation button.
       const actRow = panel.querySelector(".seq-btn-row");
       if (actRow) actRow.innerHTML = "";

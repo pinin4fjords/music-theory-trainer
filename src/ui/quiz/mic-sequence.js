@@ -226,7 +226,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       else clearResult();
       let leadMs = 0;
       if (hasAutoPlay) {
-        if (!(await take.ready(ctx, status))) { btn.disabled = false; lockClefChoice(false); return; }
+        if (!(await take.ready(ctx, status, function () { btn.disabled = false; lockClefChoice(false); }))) return;
         status.textContent = "Listen carefully…";
         leadMs = playMusic(q);
       }
@@ -434,11 +434,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     listening = false;
 
     if (hasAutoPlay) {
-      if (!(await take.ready(ctx, statusEl, opts))) {
-        resetStart();
-        take.lock(false);
-        return;
-      }
+      const reset = function () { resetStart(); take.lock(false); };
+      if (!(await take.ready(ctx, statusEl, reset, opts))) return;
       // Phase 1: play the phrase with the mic CLOSED. On Android, getUserMedia
       // switches the OS audio session to communication mode, which ducks/cuts
       // any sound currently playing — even on a separate AudioContext — so the

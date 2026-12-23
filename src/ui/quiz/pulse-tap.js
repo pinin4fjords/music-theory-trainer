@@ -15,7 +15,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { connectedPiano } = pianoCapture;
-const { soundReady, verdict, recordQuietly } = takes;
+const { micTake, verdict, recordQuietly } = takes;
 
 // Both audio players schedule a sequence's first note this far after the call.
 const SEQUENCE_LEAD_MS = 40;
@@ -59,7 +59,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   let t0 = 0;
   let capturing = false;
   let finished = false;
-  let turn = 0; // changes at each stop, so a start still waiting can tell
+  const take = micTake(lockPlayback);
   let endTimer = null;
   let keyHandler = null;
   let unsubscribePiano = null;
@@ -97,7 +97,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function stop() {
-    turn++;
+    take.teardown();
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     detachKeys();
     if (unsubscribePiano) { unsubscribePiano(); unsubscribePiano = null; }
@@ -122,8 +122,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   async function begin() {
     startBtn.disabled = true;
-    const mine = turn;
-    if (!(await soundReady(ctx, statusEl)) || turn !== mine) { startBtn.disabled = false; return; }
+    if (!(await take.ready(ctx, statusEl, function () { startBtn.disabled = false; }))) return;
     C.setBusy(startBtn, "🥁 Tapping…");
     taps = []; accents = []; velocities = []; finished = false; capturing = true;
     countEl.textContent = "Taps: 0";
@@ -144,7 +143,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
     t0 = nowMs();
     try { task.playFn(); } catch { /* ignore */ }
     keyHandler = function (e) {
-      if (e.repeat || !answerModes.reachable(beatBtn)) return;
+      if (e.repeat || !answerModes.shortcutReaches(e, beatBtn)) return;
       if (e.code === "Space" || e.key === " ") { e.preventDefault(); tapFrom(false, e); }
       else if (gradeAccents && (e.key === "a" || e.key === "A")) { e.preventDefault(); tapFrom(true, e); }
     };

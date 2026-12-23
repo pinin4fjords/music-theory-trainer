@@ -16,7 +16,7 @@ import takes from "./takes.js";
 import performedMode from "./performed.js";
 
 const { pianoInput, capturePiano } = pianoCapture;
-const { BLEED_TEXT, watchBleed, silence, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
+const { BLEED_TEXT, watchBleed, micTake, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
 // Clap-back variant (type "clap"): play a target rhythm, then open the mic and
 // grade the clapped-back rhythm against the target inter-onset intervals via
@@ -78,9 +78,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       if (cancelPiano) cancelPiano();
       btn.disabled = true;
       resultEl.hidden = true;
-      if (!(await take.ready(ctx, statusEl))) { btn.disabled = false; return; }
+      if (!(await take.ready(ctx, statusEl, function () { btn.disabled = false; }))) return;
       statusEl.textContent = "Listen carefully…";
-      silence(ctx);
       const leadMs = playMusic(q);
       cancelPiano = capturePiano(piano.source(), {
         delayMs: (task.autoPlayAndRespondMs || 1500) + leadMs,
@@ -153,14 +152,10 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     take.finished = false; listening = false; hasClapped = false;
     maxEnergy = 0; frames = []; lastLoudT = 0;
     resultEl.hidden = true;
-    if (!(await take.ready(ctx, statusEl, opts))) {
-      startBtn.disabled = false;
-      take.lock(false);
-      return;
-    }
+    const reset = function () { startBtn.disabled = false; take.lock(false); };
+    if (!(await take.ready(ctx, statusEl, reset, opts))) return;
     C.setBusy(startBtn, "▶ Playing…");
     statusEl.textContent = "Listen carefully…";
-    silence(ctx);
     const leadMs = playMusic(q);
 
     // Open the mic only after playback ends: on Android getUserMedia ducks any
