@@ -19,8 +19,10 @@ const COMMON = new Set(("the are its and with for from this that which what how 
 const clues = (a, b) => givesAway.sharedWords(...[a, b].map((s) => s.replace(/\b(\d+)(?:st|nd|rd|th)s?\b/g, "$1")))
   .filter((w) => (w.length > 2 || /^\d+$/.test(w)) && !COMMON.has(w));
 
-// Matches that win this often, over at least this many questions, are a shortcut.
-const isShortcut = ({ right, asked }) => asked >= 5 && right / asked > 0.8;
+// Matches that win this often, over at least this share of the draws, are a shortcut.
+const isShortcut = ({ right, asked }, draws) => asked >= draws / 50 && right / asked > 0.8;
+// An extract asks many kinds of question, so each draw says less about any one.
+const drawsOf = (id) => (id.startsWith("analysis.extract") ? 1000 : 250);
 
 describe("a choice that repeats a word, number or note value of the prompt", () => {
   it.each(families(content.grades.concat(content.auralGrades)).map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
@@ -37,7 +39,7 @@ describe("a choice that repeats a word, number or note value of the prompt", () 
       if (best[0] === p.answer) seen.right++;
       tallies.set(what, seen);
     };
-    for (let i = 0; i < 250; i++) {
+    for (let i = 0; i < drawsOf(id); i++) {
       const q = topic.questions.forObjective(id, r);
       for (const p of answerable(q)) {
         if (!p.choices || p.choices.length < 3 || p.choices.some(N.isStaffHTML)) continue;
@@ -48,7 +50,7 @@ describe("a choice that repeats a word, number or note value of the prompt", () 
         tally(p, p.choices.map((c) => (printed.includes(c) ? ["a printed value"] : [])));
       }
     }
-    expect([...tallies].filter(([, seen]) => isShortcut(seen))).toEqual([]);
+    expect([...tallies].filter(([, seen]) => isShortcut(seen, drawsOf(id)))).toEqual([]);
   });
 
   it("is never a word only the term or sign described has in its name", () => {
