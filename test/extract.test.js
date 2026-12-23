@@ -394,6 +394,20 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
   });
 });
 
+describe("a comparison of the two openings", () => {
+  it("has each answer about as often", () => {
+    const r = rng.create("openings");
+    const count = new Map();
+    for (let i = 0; i < 4000; i++) {
+      extractGen.extractQuestion(r, 1 + (i % 3)).extract.parts.filter((p) => p.kind === "halves" && p.format !== "trueFalse")
+        .forEach((p) => count.set(p.answer, (count.get(p.answer) || 0) + 1));
+    }
+    const total = [...count.values()].reduce((a, b) => a + b, 0);
+    expect(count.size).toBe(3);
+    count.forEach((n) => expect(n).toBeGreaterThan(total / 6));
+  });
+});
+
 describe("notated choices", () => {
   const NOTATED = ["same-sound", "octave", "scaled-rhythm"];
   const sound = (notes, shift = 0) => notes.map((c) => `${head(c).rest ? "r" : midi(head(c)) + shift}`).join(" ");
