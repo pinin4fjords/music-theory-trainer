@@ -3,7 +3,7 @@ import auralData from "../src/content/aural/data.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import auralHelpers from "../src/content/aural/helpers.js";
 
-import { leadingFaults } from "./choice-checks.js";
+import { counterpointFaults, leadingFaults } from "./choice-checks.js";
 
 const { auralGen, rng, music: M } = globalThis.MTT;
 const { MELODY_SPECS } = auralData;
@@ -145,8 +145,6 @@ describe("aural sight-sing melody generator - spec conformance", () => {
 });
 
 describe("aural companion-line (counterpoint) generator", () => {
-  const CONSONANT = new Set([0, 3, 4, 7, 8, 9]); // semitones mod octave
-  const PERFECT = new Set([0, 7]);
   // The g3 echo melody and the Grade 7/8 two-part sight-singing line are both
   // harmonised by generateCompanion below; the counterpoint must hold for each.
   const COMPANION_SPECS = {
@@ -163,25 +161,8 @@ describe("aural companion-line (counterpoint) generator", () => {
         expect(comp.length).toBe(m.notes.length);
         const pcs = scalePcs(m.key, m.mode);
 
-        const intervals = [];
-        for (let k = 0; k < comp.length; k++) {
-          expect(comp[k]).toBeLessThanOrEqual(m.notes[k]); // below (or unison)
-          expect(pcs.has(((comp[k] % 12) + 12) % 12)).toBe(true); // diatonic
-          const semi = ((m.notes[k] - comp[k]) % 12 + 12) % 12;
-          expect(CONSONANT.has(semi)).toBe(true); // consonant
-          intervals.push(semi);
-        }
-
-        // No two consecutive identical perfect consonances moving in the same
-        // direction (parallel 5ths / octaves).
-        for (let k = 1; k < comp.length; k++) {
-          if (PERFECT.has(intervals[k]) && intervals[k] === intervals[k - 1]) {
-            const tMove = Math.sign(m.notes[k] - m.notes[k - 1]);
-            const cMove = Math.sign(comp[k] - comp[k - 1]);
-            const parallel = tMove !== 0 && tMove === cMove;
-            expect(parallel).toBe(false);
-          }
-        }
+        for (const midi of comp) expect(pcs.has(((midi % 12) + 12) % 12)).toBe(true);
+        expect(counterpointFaults(m.notes, comp)).toEqual([]);
       }
     });
   }
@@ -259,6 +240,16 @@ describe("per-grade melody specs", () => {
     sample(id).forEach((m) => ["below", "above"].forEach((direction) => {
       const line = auralGen.generateCompanion(r, m, { direction });
       expect(melodicFaults(line, M.pitchClass(m.key), m.mode), line.join(" ")).toEqual([]);
+    }));
+  });
+
+  it.each(["g6SightSing", "g7SightSing", "g8SightSing"])("%s: a line that goes with one ending on a note of the key chord ends on one too", (id) => {
+    const r = rng.create("grade-close-" + id);
+    const settled = sample(id).filter((m) => [0, 2, 4].includes((m.degrees.at(-1) + 7) % 7));
+    expect(settled.length).toBeGreaterThan(100);
+    settled.forEach((m) => ["below", "above"].forEach((direction) => {
+      const last = auralGen.generateCompanion(r, m, { direction }).at(-1);
+      expect([0, m.mode === "minor" ? 3 : 4, 7]).toContain((last - M.pitchClass(m.key)) % 12);
     }));
   });
 

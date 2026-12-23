@@ -206,11 +206,15 @@ function compoundRhythmAccents(durations) {
   return velocities;
 }
 
-// Milliseconds a rhythmic phrase sounds for, plus a small buffer, used to
-// time when the mic opens for a clap-back response.
+// Milliseconds a rhythmic phrase sounds for.
+function phraseMs(durations, beatSec) {
+  return durations.reduce(function (s, d) { return s + d; }, 0) * beatSec * 1000;
+}
+
+// The same plus a small buffer, used to time when the mic opens for a
+// response.
 function echoRespondMs(durations, beatSec) {
-  const total = durations.reduce(function (s, d) { return s + d; }, 0);
-  return Math.round(total * beatSec * 1000 + 350);
+  return Math.round(phraseMs(durations, beatSec) + 350);
 }
 
 // micTask payload for a clap-back interaction (answer mode "clap"). The target
@@ -239,6 +243,6 @@ function playParts(lines, durations) {
 const api = { auralAudio: audio, later, auralGen, metredMelody, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   patternGlyphs, patternLabel, rhythmAccents,
-  compoundRhythmAccents, echoRespondMs, buildClapMicTask, playParts };
+  compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, playParts };
 
 export default api;

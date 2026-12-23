@@ -319,41 +319,98 @@ function scalePcSet(key, mode) {
 // first-species-style counterpoint where every note forms a consonance with
 // the melody, the companion stays diatonic, and parallel perfect 5ths/octaves
 // are forbidden (so the two lines are not locked in parallel thirds).
-// `direction` places it below (default) or above. `maxRange` (semitones)
-// keeps the whole line within that span wherever a consonant, in-key note
-// allows it, and `endsOn: "tonic"` closes it on the tonic, as the melody must.
+// `direction` places it below (default) or above. Where the melody ends on a
+// note of the tonic chord, so does the companion.
 function generateCompanion(rng, melody, opts) {
-  return drawUntil(() => drawCompanion(rng, melody, opts || {}), (line) => line !== null);
+  const { degrees } = melody;
+  const settled = isTonicChord(degrees[degrees.length - 1]);
+  return drawUntil(() => drawCompanion(rng, melody, Object.assign(settled ? { endsOn: TONIC_CHORD } : {}, opts)), (line) => line !== null);
 }
 
-// Whether `line` has no melodic fault and stays consonant with the melody.
-function fitsMelody(line, melody, tonicPc) {
-  return !melodicFaults(line, tonicPc, melody.mode).length
-    && line.every((n, i) => consonant(n, melody.notes[i], tonicPc, melody.mode));
+const TONIC_CHORD = ["tonic", "mediant", "dominant"];
+const isTonicChord = (degree) => TONIC_CHORD.some((name) => START_DEGREE[name] === ((degree % 7) + 7) % 7);
+
+const moves = (line) => line.slice(1).map((n, i) => Math.sign(n - line[i]));
+
+// Whether two lines have the same shape from start to finish.
+function locked(a, b) {
+  const other = moves(b);
+  return moves(a).every((move, i) => move === other[i]);
 }
 
-// A companion line, or null when a note has no candidate that fits.
+// Whether two lines move in opposite directions at least as often as in the same one.
+function independent(a, b) {
+  const other = moves(b);
+  const products = moves(a).map((move, i) => move * other[i]);
+  const contrary = products.filter((x) => x < 0).length;
+  return contrary > 0 && contrary >= products.filter((x) => x > 0).length;
+}
+
+// Whether a line moves to its last note, by no more than a 5th.
+function movesHome(line) {
+  const last = Math.abs(line[line.length - 1] - line[line.length - 2]);
+  return last > 0 && last <= 7;
+}
+
+// About one draw in twenty of a three-part phrase fits.
+const PARTS_TRIES = 2000;
+
+// A phrase in two or three parts: a melody for `spec`, which must end on the
+// tonic, and the lines below it, as { melody, lines } with the top line first.
+// Every line is consonant with each above it, has a shape of its own and spans
+// at most an octave. The lowest closes on the tonic and a middle one on the
+// 3rd, so the key is heard.
+function generateParts(rng, spec, count) {
+  const endings = count === 3 ? ["mediant", "tonic"] : ["tonic"];
+  return drawUntil(() => {
+    const melody = generateMelody(rng, spec);
+    const lines = [melody.notes];
+    if (!movesHome(melody.notes)) return null;
+    for (const ending of endings) {
+      const above = Object.assign({}, melody, { notes: lines[lines.length - 1] });
+      const line = drawCompanion(rng, above, { endsOn: [ending], maxRange: 12, others: lines });
+      if (!line || !movesHome(line) || lines.some((other) => locked(other, line))) return null;
+      lines.push(line);
+    }
+    return independent(melody.notes, lines[lines.length - 1]) ? { melody, lines } : null;
+  }, (parts) => parts !== null, PARTS_TRIES);
+}
+
+// Whether `line` ever moves in parallel 5ths, octaves or unisons with `notes`.
+function parallelPerfects(line, notes) {
+  const apart = (i) => Math.abs(line[i] - notes[i]) % 12;
+  return line.some((n, i) => i > 0 && n !== line[i - 1] && PERFECT_SEMIS.has(apart(i)) && apart(i) === apart(i - 1)
+    && Math.sign(n - line[i - 1]) === Math.sign(notes[i] - notes[i - 1]));
+}
+
+// A companion line, or null when a note has no candidate that fits. Besides
+// generateCompanion's `direction`: `maxRange` is the widest span of the line in
+// semitones, `endsOn` lists the degrees ("tonic", "mediant", "dominant") it may
+// end on, and `others` the lines it must go with, by default the melody alone.
 function drawCompanion(rng, melody, opts) {
   const below = opts.direction !== "above";
   const { mode } = melody;
   const tonicPc = M.pitchClass(melody.key);
   const pcs = scalePcSet(melody.key, mode);
+  const endPcs = opts.endsOn && opts.endsOn.map((name) => pcOf(tonicPc + degreeSemitone(START_DEGREE[name], mode)));
+  const others = opts.others || [melody.notes];
   let line = [];
-  let prevInterval = null;
   for (let i = 0; i < melody.notes.length; i++) {
     const t = melody.notes[i];
     const extended = (midi) => raiseLeadingNotes([...line, midi], tonicPc, mode);
-    const closes = opts.endsOn === "tonic" && i === melody.notes.length - 1;
+    const closes = endPcs && i === melody.notes.length - 1;
     // Candidate companion pitches a consonant interval below (or above) that
     // are in key.
-    const inKey = [];
-    for (const s of closes ? [0, 12] : CONSONANT_SEMIS) {
+    const cands = [];
+    for (const s of closes ? [0, ...CONSONANT_SEMIS] : CONSONANT_SEMIS) {
       const c = below ? t - s : t + s;
-      if (pcs.has(pcOf(c)) && fitsMelody(extended(c), melody, tonicPc)) inKey.push({ midi: c, semi: s });
+      if (closes ? !endPcs.includes(pcOf(c)) : !pcs.has(pcOf(c))) continue;
+      if (opts.maxRange != null && Math.max(c, ...line) - Math.min(c, ...line) > opts.maxRange) continue;
+      const soFar = extended(c);
+      if (melodicFaults(soFar, tonicPc, mode).length) continue;
+      const goesWith = (notes) => soFar.every((n, k) => consonant(n, notes[k], tonicPc, mode)) && !parallelPerfects(soFar, notes);
+      if (others.every(goesWith)) cands.push({ midi: c, semi: s });
     }
-    const withinRange = opts.maxRange == null ? inKey : inKey.filter((cand) =>
-      Math.max(cand.midi, ...line) - Math.min(cand.midi, ...line) <= opts.maxRange);
-    const cands = withinRange.length ? withinRange : inKey;
     if (!cands.length) return null;
     const scored = cands.map(function (cand) {
       let score = rng.float(0, 1);
@@ -365,17 +422,11 @@ function drawCompanion(rng, melody, opts) {
         const cMove = Math.sign(cand.midi - line[i - 1]);
         if (tMove !== 0 && cMove !== 0 && tMove !== cMove) score += 1.0; // contrary
         else if (cMove === 0 || tMove === 0) score += 0.5;               // oblique
-        // Forbid parallel perfect consonances (same perfect interval, similar motion).
-        if (PERFECT_SEMIS.has(cand.semi) && PERFECT_SEMIS.has(prevInterval) &&
-            cand.semi === prevInterval && tMove === cMove && tMove !== 0) {
-          score -= 10;
-        }
       }
       return { cand: cand, score: score };
     }).sort(function (a, b) { return b.score - a.score; });
     const chosen = scored[0].cand;
     line = extended(chosen.midi);
-    prevInterval = chosen.semi;
   }
   return line;
 }
@@ -384,6 +435,7 @@ const api = {
   generateMelody: generateMelody,
   generateChange: generateChange,
   generateCompanion: generateCompanion,
+  generateParts: generateParts,
   fitRegister: fitRegister,
   degreeSemitone: degreeSemitone,
   pcOf, DEGREE_OF, melodicFaults,
