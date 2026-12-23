@@ -121,7 +121,7 @@ function g3ChangeTypeQuestion(rng) { return changeTypeQuestion(rng, "g3Change");
 // Grade 2 echo melody: major only (tonic-to-dominant); minor enters at 3B.
 function g2EchoMelodyQuestion(rng) {
   return multiEchoMelodyQuestion(rng, "g2Echo", {
-    prompt: `Listen to each phrase, then <strong>sing it back immediately</strong>. Three phrases in turn — notes hidden until you're done.`,
+    prompt: `Listen to each phrase, then <strong>sing it back immediately</strong>. Three phrases in turn, with the notes hidden until you're done.`,
     explanation: `Grade 2 echo singing: three short phrases, each spanning up to a 5th from tonic to dominant. Fix the tonic in your ear first, then follow the shape up and down from it.`,
   });
 }
