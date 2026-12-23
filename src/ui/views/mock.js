@@ -14,7 +14,8 @@
  * opens again in the editor as it was left.
  *
  * The sitting is saved after every change under its own resume key, with the
- * answers, the flags and the screen, so a reload carries on where it was.
+ * answers, the flags and the screen, so a reload carries on where it was. If
+ * its seed no longer builds the same questions, the landing page says so.
  *
  * Routed as `#mock`; `{ resume: true }` carries on the saved sitting and
  * `{ review: i }` opens past attempt i (newest first).
@@ -87,7 +88,8 @@ function render(main, ctx, arg) {
 
   // --- Landing -------------------------------------------------------------
 
-  function landing() {
+  // `notice` is an element to show above the choices.
+  function landing(notice) {
     const grades = mock.grades(ctx.content);
     const wanted = ctx.store.settings().grade;
     let grade = grades.includes(wanted) ? wanted : grades.filter((g) => g <= wanted).pop() || grades[0];
@@ -162,6 +164,7 @@ function render(main, ctx, arg) {
       start(grade, ctx.seed, !!timed);
     }));
 
+    if (notice) view.querySelector("#mock-resume").appendChild(notice);
     const sitting = savedSitting(ctx);
     if (sitting) view.querySelector("#mock-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
 
@@ -193,14 +196,23 @@ function render(main, ctx, arg) {
     const p = mock.paper(ctx.content, grade, seed);
     if (!p) { landing(); return; }
     sit({
-      seed: p.seed, corpus: ctx.excerpts.version(), grade, limitMin: timed ? mock.planOf(grade).minutes : 0, startedAt: ctx.now(),
+      ...stampOf(p), seed: p.seed, grade, limitMin: timed ? mock.planOf(grade).minutes : 0, startedAt: ctx.now(),
       total: p.items.length, at: 0, responses: [], flags: [],
     }, p);
   }
 
+  function stampOf(p) {
+    return ctx.quizResume.stamp(mock.questionsOf(p), ctx.excerpts.version());
+  }
+
   function sit(sitting, built) {
     const p = built || mock.paper(ctx.content, sitting.grade, sitting.seed);
-    if (!p || p.items.length !== sitting.total) { slot.clear(ctx.resumeStore); landing(); return; }
+    const fit = built ? ctx.quizResume.FIT.SAME : p ? ctx.quizResume.fit(sitting, stampOf(p)) : ctx.quizResume.FIT.CHANGED;
+    if (fit !== ctx.quizResume.FIT.SAME) {
+      if (fit === ctx.quizResume.FIT.CHANGED) slot.clear(ctx.resumeStore);
+      landing(C.cannotResumeBox(`Your Grade ${sitting.grade} mock paper`, fit, "Your answers were to the old questions, so they have not been marked."));
+      return;
+    }
     const screens = mock.screens(p);
     const overviewAt = screens.length;
     const responses = p.items.map((_, i) => restored(sitting.responses[i]));
@@ -455,7 +467,7 @@ function render(main, ctx, arg) {
 
     const row = C.el(`<div class="button-row"></div>`);
     row.appendChild(C.button("Sit this paper again", () => start(rec.grade, rec.seed, rec.limitMin > 0)));
-    row.appendChild(C.button("Mock papers", landing, { className: "ghost" }));
+    row.appendChild(C.button("Mock papers", () => landing(), { className: "ghost" }));
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     show(view);
@@ -549,10 +561,10 @@ function resumePanel(ctx, saved, onResume) {
   return panel;
 }
 
-/** The saved sitting, or null when there is none worth carrying on. */
+/** The saved sitting, or null when there is none. Its questions are checked when it is carried on. */
 function savedSitting(ctx) {
   const saved = ctx.mockResume.load(ctx.resumeStore, ctx.now());
-  return isValidSitting(saved) && saved.corpus === ctx.excerpts.version() ? saved : null;
+  return isValidSitting(saved) ? saved : null;
 }
 
 const api = { render, resumePanel, savedSitting, lastResult };

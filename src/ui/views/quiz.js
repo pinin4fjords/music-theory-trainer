@@ -53,18 +53,14 @@ const PRACTICE_LABEL = { written: "theory", aural: "aural" };
 function render(main, ctx, arg) {
   const C = ctx.C;
   const saved = (arg && arg.resume) ? ctx.quizResume.load(ctx.resumeStore, ctx.now()) : null;
-  const resuming = isValidSnapshot(saved) && saved.corpus === ctx.excerpts.version();
+  const resuming = isValidSnapshot(saved);
 
   // `single` is what a drill session draws from: a topic, an objective unit,
   // or an array of units; null for a scheduled session.
   let single = null;
   if (resuming && saved.drill) {
     single = saved.drill.map((ref) => ctx.session.unitFor(ctx.content, ref));
-    if (single.some((unit) => !unit)) {
-      // Content changed since the snapshot, so it can't be honoured.
-      ctx.quizResume.clear(ctx.resumeStore);
-      return render(main, ctx, {});
-    }
+    if (single.some((unit) => !unit)) return cannotResume(ctx.quizResume.FIT.CHANGED, null);
   } else if (!resuming && arg && arg.single) {
     single = [].concat(arg.single);
   }
@@ -89,6 +85,25 @@ function render(main, ctx, arg) {
   const session = single
     ? ctx.session.buildSingle(single, rng, sessionLength)
     : ctx.session.build({ content: ctx.content, settings, srsMap: srsSnapshot, rng, now, length: sessionLength, stretch, curriculum });
+
+  const stamp = ctx.quizResume.stamp(session.map(({ q }) => q), ctx.excerpts.version());
+  if (resuming) {
+    const fit = ctx.quizResume.fit(saved, stamp);
+    if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : { curriculum });
+  }
+
+  // `again` starts a new session of the same kind, or is null when what it
+  // drilled is gone.
+  function cannotResume(fit, again) {
+    if (fit === ctx.quizResume.FIT.CHANGED) ctx.quizResume.clear(ctx.resumeStore);
+    const view = C.el(`<div class="view"><header class="page-heading"><h1 tabindex="-1">Practice</h1></header></div>`);
+    view.appendChild(C.cannotResumeBox("Your last session", fit, "The answers you gave already count towards your progress."));
+    const row = C.el(`<div class="button-row"></div>`);
+    if (again) row.appendChild(C.button("Start a new session", () => ctx.router.navigate("quiz", again)));
+    row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: again ? "ghost" : "" }));
+    view.appendChild(row);
+    main.appendChild(view);
+  }
 
   function findLesson(topicId) {
     const found = ctx.topics.locate(ctx.content, topicId);
@@ -196,7 +211,7 @@ function render(main, ctx, arg) {
       v: 1,
       savedAt: ctx.now(),
       seed: rng.seed,
-      corpus: ctx.excerpts.version(),
+      ...stamp,
       drill: single ? single.map(ctx.session.unitRef) : null,
       missed,
       curriculum: single ? null : curriculum,

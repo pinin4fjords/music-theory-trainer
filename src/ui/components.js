@@ -8,6 +8,7 @@
  */
 import music from "../music.js";
 import notationApi from "../notation.js";
+import quizResume from "../core/quiz-resume.js";
 
 // For any value interpolated into el(): progress is restored from files and
 // synced copies, so even fields expected to be numbers are untrusted.
@@ -318,6 +319,19 @@ function resumeBox(heading, line, actions) {
   return panel;
 }
 
+// Why the saved `what` cannot be carried on, given `fit` (core/quiz-resume.js)
+// and `answers`, what has become of the answers already given.
+function cannotResumeBox(what, fit, answers) {
+  const why = fit === quizResume.FIT.UNLOADED
+    ? "Some of its music could not be loaded. Check your connection, then reload the page to try again. Your place is saved."
+    : `The questions have changed since you stopped, most likely because the app was updated. ${answers}`;
+  announce(`${what} can't be carried on. ${why}`);
+  return el(`<div class="why-box resume-box" role="note">
+      <p style="margin:0 0 8px"><strong>${what} can't be carried on</strong></p>
+      <p style="margin:0">${why}</p>
+    </div>`);
+}
+
 // The learner's own staff for a written answer, labelled with what they said.
 function attemptStaff(spec, yourAnswer) {
   return notationApi.staff(Object.assign({}, spec, { label: "Your answer: " + yourAnswer }));
@@ -327,6 +341,6 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
-const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox };
+const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;

@@ -22,7 +22,8 @@
  * with a question unanswered asks first.
  *
  * The sitting is saved under its own resume key after every answer and before
- * every hearing, so a reload carries on with the hearings already spent.
+ * every hearing, so a reload carries on with the hearings already spent. If
+ * its seed no longer builds the same questions, the landing page says so.
  *
  * Routed as `#aural-test`; `{ resume: true }` carries on the saved sitting and
  * `{ review: i }` opens past result i (newest first).
@@ -106,7 +107,8 @@ function render(main, ctx, arg) {
 
   // --- Landing -------------------------------------------------------------
 
-  function landing() {
+  // `notice` is an element to show above the choices.
+  function landing(notice) {
     const grades = exam.grades();
     const wanted = ctx.store.settings().grade;
     let grade = grades.includes(wanted) ? wanted : grades[grades.length - 1];
@@ -192,6 +194,7 @@ function render(main, ctx, arg) {
     });
     startRow.appendChild(startBtn);
 
+    if (notice) view.querySelector("#aural-test-resume").appendChild(notice);
     const sitting = savedSitting(ctx);
     if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
 
@@ -218,11 +221,21 @@ function render(main, ctx, arg) {
 
   function start(grade, seed, mic) {
     const built = exam.build(grade, seed);
-    sit({ seed: built.seed, corpus: ctx.excerpts.version(), grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
+    sit({ ...stampOf(built.tests), seed: built.seed, grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
+  }
+
+  function stampOf(tests) {
+    return ctx.quizResume.stamp(tests.flatMap((t) => t.parts.flatMap((p) => p.items)), ctx.excerpts.version());
   }
 
   function sit(sitting, built) {
     const tests = built || exam.build(sitting.grade, sitting.seed).tests;
+    const fit = built ? ctx.quizResume.FIT.SAME : ctx.quizResume.fit(sitting, stampOf(tests));
+    if (fit !== ctx.quizResume.FIT.SAME) {
+      if (fit === ctx.quizResume.FIT.CHANGED) slot.clear(ctx.resumeStore);
+      landing(C.cannotResumeBox(`Your ${C.gradeLabel(sitting.grade)} aural tests`, fit, "Your answers were to the old questions, so they have not been marked."));
+      return;
+    }
     const screens = screensOf(tests);
     if (sitting.at > screens.length) { slot.clear(ctx.resumeStore); landing(); return; }
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {
@@ -543,7 +556,7 @@ function render(main, ctx, arg) {
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(C.button("Aural tests", landing));
+    row.appendChild(C.button("Aural tests", () => landing()));
     row.appendChild(C.button("Aural practice", () => ctx.router.navigate("aural"), { className: "ghost" }));
     view.appendChild(row);
     show(view);
@@ -594,10 +607,10 @@ function lastResult(ctx) {
   return rec ? `${C.gradeLabel(rec.grade)}: ${rec.mark}/${auralTest.TOTAL_MARKS}, ${rec.band}` : null;
 }
 
-/** The saved sitting, or null when there is none worth carrying on. */
+/** The saved sitting, or null when there is none. Its questions are checked when it is carried on. */
 function savedSitting(ctx) {
   const saved = ctx.auralTestResume.load(ctx.resumeStore, ctx.now());
-  return isValidSitting(saved, ctx.content.auralExam) && saved.corpus === ctx.excerpts.version() ? saved : null;
+  return isValidSitting(saved, ctx.content.auralExam) ? saved : null;
 }
 
 const api = { render, resumePanel, savedSitting, lastResult };

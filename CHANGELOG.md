@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Carrying on after the app has been updated no longer puts your old answers on new
+  questions (#353). An unfinished mock paper, aural test or practice session is
+  rebuilt when you come back to it, and an update nearly always changes a mock
+  paper's questions, so answers could be marked against questions you had never
+  seen. The app now checks that the questions are the same ones. If they are not, it
+  says so and offers a fresh start, and if the music could not be loaded it keeps
+  your place. Reviewing a finished paper makes the same check before showing its
+  questions beside your answers.
+
 - True or false statements about music can no longer be judged from their wording
   (#346). False ones often claimed things that are never true, such as a diminished
   4th, a breve rest or a hairpin meaning "play the notes short", so you could mark
