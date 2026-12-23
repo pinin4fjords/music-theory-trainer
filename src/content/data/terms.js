@@ -7,9 +7,10 @@ import helpers from "../helpers.js";
 // Performance terms. `cat` is the job a term does, `lang` its language.
 // Terms sharing a `same` group (one name or several) mean (nearly) the same
 // thing, so one is never offered as a wrong answer for another. `near` names
-// groups a term overlaps without being a fair match for them, as Larghetto does
-// "slow": when a question asks for the closest term, it is neither the answer
-// nor a wrong choice. `pace` and `loud` rank tempo words and dynamic marks for
+// groups a term overlaps without meaning the same, as Presto does "fast". Terms
+// that reach one group, by `same` or `near`, can still be told apart by their
+// exact meanings, but neither is called wrong as the closest term to the other,
+// nor its meaning called false of the other. `pace` and `loud` rank tempo words and dynamic marks for
 // "which is the slowest/quietest" questions; terms of equal rank are never set
 // against each other. `note` is the word itself: what it literally means and
 // how it differs from its neighbours. A meaning never uses its own term, which
@@ -26,7 +27,7 @@ const TERMS = [
     note: "<i>Largo</i> plus the diminutive '-etto' ('little'): a little broad, so a little less slow than Largo." },
   { term: "Lento", lang: "It.", meaning: "slow", cat: "tempo", same: "slow", pace: 1,
     note: "From Latin <i>lentus</i>, 'sluggish': a plain statement of speed with no mood attached, unlike Grave or Largo." },
-  { term: "Adagio", lang: "It.", meaning: "slow, at ease", cat: "tempo", same: "slow", pace: 1,
+  { term: "Adagio", lang: "It.", meaning: "slow, at ease", cat: "tempo", same: "slow", near: "easy", pace: 1,
     note: "From <i>ad agio</i>, 'at ease': slow but unhurried and comfortable rather than heavy." },
   { term: "Adagietto", lang: "It.", meaning: "fairly slow, a little quicker than adagio", cat: "tempo", same: "fairly-slow", near: "slow",
     note: "<i>Adagio</i> plus the diminutive '-etto': a little adagio, slow but lighter. It also names a short slow piece, such as the fourth movement of Mahler's Fifth Symphony." },
@@ -46,7 +47,7 @@ const TERMS = [
     note: "'Lively', from the root of 'vivid' and 'vital': as much about spirit as speed, and at least as quick as Allegro." },
   { term: "Vivo", lang: "It.", meaning: "lively, spirited", cat: "tempo", same: "lively", near: ["fast", "vigour"], pace: 5,
     note: "'Alive', from Latin <i>vivus</i>: the plain adjective beside <i>vivace</i>, asking for the same spirited, quick movement." },
-  { term: "Presto", lang: "It.", meaning: "very fast", cat: "tempo", same: "fast", pace: 6,
+  { term: "Presto", lang: "It.", meaning: "very fast", cat: "tempo", near: "fast", pace: 6,
     note: "'Quickly' or 'at once' (the conjuror's 'hey presto'): faster than Allegro." },
   { term: "Prestissimo", lang: "It.", meaning: "as fast as possible", cat: "tempo", near: "fast", pace: 7,
     note: "<i>Presto</i> with the superlative '-issimo' ('most'), the same ending as <i>pianissimo</i> and <i>fortissimo</i>." },
@@ -104,7 +105,7 @@ const TERMS = [
   { term: "A piacere", lang: "It.", meaning: "freely, as the performer pleases", cat: "tempochange", same: "free",
     note: "<i>Piacere</i> is 'pleasure', as in <i>per piacere</i>, 'please': the Italian counterpart of the Latin <i>ad libitum</i>." },
   // Dynamics.
-  { term: "pp (pianissimo)", glyph: "pianissimo", lang: "It.", meaning: "very quiet", cat: "dynamics", near: "quiet", loud: 1,
+  { term: "pp (pianissimo)", glyph: "pianissimo", lang: "It.", meaning: "very quiet", cat: "dynamics", same: "quietest", near: "quiet", loud: 1,
     note: "<i>Piano</i> with the superlative '-issimo': 'most quiet'." },
   { term: "p (piano)", glyph: "piano", lang: "It.", meaning: "quiet", cat: "dynamics", same: "quiet", loud: 2,
     note: "'Soft' or 'level'. The instrument's full name, <i>pianoforte</i> ('soft-loud'), boasted that unlike the harpsichord it could play both." },
@@ -144,7 +145,7 @@ const TERMS = [
     note: "Two more shorthands for <i>rinforzando</i>, alongside <i>rfz</i>: a sudden boost of tone that can cover a short group of notes as well as a single one." },
   { term: "Mancando", lang: "It.", meaning: "fading away", cat: "dynamics", same: "quieter",
     note: "From <i>mancare</i>, 'to be lacking' or 'to fail': the tone weakens as if running short." },
-  { term: "Estinto", lang: "It.", meaning: "as quiet as possible, barely audible", cat: "dynamics", same: ["quiet", "quieter"],
+  { term: "Estinto", lang: "It.", meaning: "as quiet as possible, barely audible", cat: "dynamics", same: "quietest", near: ["quiet", "quieter"],
     note: "'Extinguished', the past participle of <i>estinguere</i>: the sound is all but put out, with almost no life left in the tone." },
   // Articulation & touch.
   { term: "Legato", lang: "It.", meaning: "smoothly, notes connected", cat: "articulation", same: "smooth",
@@ -191,7 +192,7 @@ const TERMS = [
     note: "'Sweet', the root of 'dulcet': a soft, gentle tone rather than a speed or a volume." },
   { term: "Dolcissimo (dolciss.)", lang: "It.", meaning: "very sweetly", cat: "expression", same: "sweet",
     note: "<i>Dolce</i> with the superlative '-issimo': as sweet and gentle as the music allows." },
-  { term: "Soave", lang: "It.", meaning: "gently, sweetly", cat: "expression", same: "sweet",
+  { term: "Soave", lang: "It.", meaning: "gently, sweetly", cat: "expression", same: "sweet", near: "tender",
     note: "From Latin <i>suavis</i>, 'sweet' or 'pleasant', the root of English 'suave'." },
   { term: "Delicato", lang: "It.", meaning: "delicately", cat: "expression", same: "delicate",
     note: "'Delicate': a fine, careful touch, with nothing forced or heavy." },
@@ -381,7 +382,7 @@ const TERMS = [
     note: "As in <i>quasi recitativo</i>, 'like a recitative'. The same Latin word English borrowed in 'quasi-'." },
   { term: "Sopra", lang: "It.", meaning: "above", cat: "qualifier",
     note: "The root of <i>soprano</i>, the voice on top. In keyboard music it tells one hand to cross over and play above the other." },
-  { term: "Ancora", lang: "It.", meaning: "again, or still more", cat: "qualifier", same: "again",
+  { term: "Ancora", lang: "It.", meaning: "again, or still more", cat: "qualifier", same: "again", near: "more",
     note: "Everyday Italian for 'again' or 'still': as in <i>ancora più mosso</i>, with still more movement." },
   // French.
   { term: "Lent", lang: "Fr.", meaning: "slow", cat: "tempo", same: "slow",
@@ -392,7 +393,7 @@ const TERMS = [
     note: "The adverb from <i>modéré</i>: at a moderate pace, neither hurried nor held back." },
   { term: "Vite", lang: "Fr.", meaning: "quick", cat: "tempo", same: "fast",
     note: "The everyday French word for 'quickly'." },
-  { term: "Vif", lang: "Fr.", meaning: "lively", cat: "tempo", same: "lively",
+  { term: "Vif", lang: "Fr.", meaning: "lively", cat: "tempo", same: "lively", near: "fast",
     note: "'Lively' or 'alive', from the same Latin root as Italian <i>vivace</i>." },
   { term: "Animé", lang: "Fr.", meaning: "animated", cat: "tempochange", same: "lively",
     note: "From Latin <i>anima</i>, 'breath' or 'soul': with more life, often a little faster." },
@@ -465,7 +466,7 @@ const TERMS = [
     note: "Related to English 'rash', which once meant simply 'quick': swift and without delay." },
   { term: "Geschwind", lang: "Ger.", meaning: "quick, swift", cat: "tempo", same: "fast",
     note: "It gives German its everyday word for speed, <i>Geschwindigkeit</i>." },
-  { term: "Lebhaft", lang: "Ger.", meaning: "lively", cat: "tempo", same: "lively",
+  { term: "Lebhaft", lang: "Ger.", meaning: "lively", cat: "tempo", same: "lively", near: "fast",
     note: "From <i>Leben</i>, 'life': full of life." },
   { term: "Lebhafter", lang: "Ger.", meaning: "livelier", cat: "tempochange", same: "lively",
     note: "<i>Lebhaft</i> with the comparative '-er': with more life than before." },

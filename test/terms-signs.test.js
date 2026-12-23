@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { staffSpecsIn as staves } from "./staff-specs.js";
 import { answerable, families, ownForm } from "./choice-checks.js";
+import givesAway from "../src/core/gives-away.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 import terminology from "../src/content/generators/terminology.js";
@@ -261,24 +262,18 @@ describe("terms - questions", () => {
 });
 
 // What a meaning says first, before any comparison: "fairly quick" for
-// "fairly quick, slower than allegro". Words for degree and manner are left out,
-// as many unrelated meanings share them.
+// "fairly quick, slower than allegro".
+const quality = (t) => t.meaning.toLowerCase().split(/[,:]| than /)[0];
+// Words that opposites and unrelated meanings share.
 const COMMON_WORDS = new Set(["a", "an", "and", "as", "at", "by", "in", "of", "on", "or", "the", "to", "with", "without",
-  "very", "fairly", "rather", "moderately", "gradually", "getting", "movement", "possible", "style", "full", "back", "not", "section"]);
-const qualities = (t) => t.meaning.toLowerCase().split(/[,:]| than /)[0].split(/[^\p{L}]+/u)
-  .filter((w) => w && !COMMON_WORDS.has(w));
-// Groups that share a word but differ: an amount and a rate of change
-// ("little by little"), and opposites.
-const UNLIKE = [["little", "gradually"], ["muted", "unmuted"]];
-const grouped = (t, group) => [].concat(t.same || []).includes(group);
-const unlike = (a, b) => UNLIKE.some(([g, h]) => (grouped(a, g) && grouped(b, h)) || (grouped(a, h) && grouped(b, g)));
+  "very", "fairly", "gradually", "getting", "movement", "style", "back", "not", "section", "little", "mute", "mutes"]);
 
 describe("terms - closest in meaning", () => {
   it("relates every term to those of its kind that name the same quality", () => {
     const loose = [];
     for (const t of TERMS.filter((x) => x.same)) {
-      for (const o of TERMS.filter((x) => x.cat === t.cat && !terminology.overlaps(x, t) && !unlike(x, t))) {
-        const shared = qualities(t).filter((w) => qualities(o).includes(w));
+      for (const o of TERMS.filter((x) => x.cat === t.cat && !terminology.overlaps(x, t))) {
+        const shared = givesAway.sharedWords(quality(t), quality(o)).filter((w) => !COMMON_WORDS.has(w));
         if (shared.length) loose.push(`${t.term} (${t.meaning}) / ${o.term} (${o.meaning})`);
       }
     }
@@ -293,6 +288,18 @@ describe("terms - closest in meaning", () => {
       expect(synonyms(byTerm.get(q.answer), t), `${t.term}: ${q.answer}`).toBe(true);
       const close = q.choices.filter((c) => c !== q.answer && terminology.overlaps(byTerm.get(c), t));
       expect(close, `${t.term}: ${q.answer}`).toEqual([]);
+      const rivals = q.choices.filter((c) => c !== q.answer && byTerm.get(c).cat === t.cat);
+      expect(rivals.length, `${t.term}: ${q.choices}`).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(SPEC_GRADES)("Grade %i never calls a meaning false that overlaps the term's own", (grade) => {
+    const r = rng.create(`statement-${grade}`);
+    for (let i = 0; i < 1500; i++) {
+      const q = terminologyForms.termStatementQuestion(r, grade);
+      const [, term, meaning] = /<b>(.+?)<\/b> means <b>(.+?)<\/b>/.exec(q.prompt);
+      if (byTerm.get(term).meaning === meaning) continue;
+      byMeaning(meaning).forEach((o) => expect(terminology.overlaps(o, byTerm.get(term)), `${term}: ${meaning}`).toBe(false));
     }
   });
 });

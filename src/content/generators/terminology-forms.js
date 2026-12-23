@@ -34,16 +34,18 @@ function similarTermQuestion(rng, grade) {
   const { all, added } = matchedTerms(grade);
   const t = pickAdded(rng, all, added);
   const answer = pick(rng, alike(t, pool));
-  const related = relatedTerms(t, pool).map((tier) => tier.filter((x) => !overlaps(x, t) && !synonyms(x, answer)));
+  const related = relatedTerms(t, pool.filter((x) => !overlaps(x, t) && !synonyms(x, answer)));
   const tiers = related.map((tier) => tier.map((x) => x.term));
   // Few terms have a match, so two wrong choices are terms that do, of the same
   // kind if possible. Otherwise the only one ever asked for would stand out.
   const matched = related.map((tier) => rng.shuffle(tier.filter((x) => all.includes(x) && (x.cat === t.cat || x.cat !== "qualifier"))));
   tiers.unshift([...new Set(matched.flat().map((x) => x.term))].slice(0, 2));
-  // One wrong choice repeats a word of the term, as in Con brio and Con dolore,
-  // so that a repeated word does not mark the answer.
-  const echoes = tiers[tiers.length - 1].filter((term) => givesAway.sharedWords(term, t.term).length);
-  if (echoes.length) tiers.unshift([pick(rng, echoes)]);
+  // The other is of the same kind, so that the answer is not the only one that
+  // is. It repeats a word of the term if it can, as in Con brio and Con dolore,
+  // so that a repeated word does not mark the answer either.
+  const kin = related[1];
+  const echoes = kin.filter((x) => givesAway.sharedWords(x.term, t.term).length);
+  tiers.unshift([pick(rng, echoes.length ? echoes : kin).term]);
   return withNotes({
     prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,
     choices: tieredChoices(rng, answer.term, tiers),
@@ -57,7 +59,7 @@ function termStatementQuestion(rng, grade) {
   const pool = termsUpTo(grade);
   const t = pickAdded(rng, pool, termsAt(grade));
   const isTrue = rng.bool();
-  const other = relatedTerms(t, pool).find((tier) => tier.length);
+  const other = relatedTerms(t, pool.filter((x) => !overlaps(x, t))).find((tier) => tier.length);
   return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : pick(rng, other).meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t) } });
 }
 

@@ -108,8 +108,9 @@ const termsAt = byGrade(TERMS, (x, lvl) => x === lvl);
 const share = (a, b) => a.some((g) => b.includes(g));
 const groupsOf = (t) => [].concat(t.same || []);
 const synonyms = (a, b) => a === b || a.meaning === b.meaning || share(groupsOf(a), groupsOf(b));
-// Whether two terms are too close for either to be wrong as the other's nearest.
 const reachOf = (t) => groupsOf(t).concat(t.near || []);
+// Whether two terms are too close for either to be called wrong for the other
+// without its exact meaning to compare.
 const overlaps = (a, b) => synonyms(a, b) || share(reachOf(a), reachOf(b));
 
 // Closest relatives first: French tempo words beside French tempo words.
