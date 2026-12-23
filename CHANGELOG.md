@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Answers and marking are now easy to read, in light and dark (#326, #278). After
+  you answer, the right answer and the one you picked are in full-strength text
+  and the other choices are only slightly dimmed; before, the right answer was one
+  of the faintest things on the page. The same goes for questions on a melody, the
+  level check, and the features you picked when describing a piece. "Correct" and
+  "Not quite", the numbers on marked choices, the "Sing now!" button and the notes
+  heard in sight-singing are clearer too, as are the notes already given when you
+  write on the staff.
+
 - Answers can no longer be picked by comparing the choices with each other
   (#338). Wrong answers were usually small changes to the right one, so the right
   one was the choice most like the rest. In clap-back questions at Grades 4 to 7

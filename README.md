@@ -253,6 +253,10 @@ or hand-edited state is merged onto defaults so no key is ever missing.
 - **Automated rule sweep** - `test/axe-sweep.dom.test.js` runs axe-core over every
   route, a question of each answer mode, the menus and the explainer modal, for a
   new and a returning learner. A new view or answer mode is swept without a new test.
+- **Readable colours** - `e2e/contrast.spec.js` checks in a real browser that text
+  reaches 4.5:1 (3:1 when large) in light and dark: every kind of page, and each
+  answer mode before and after marking, including the disabled answers that axe
+  skips by default. Buttons that cannot be used at the moment are exempt.
 - **Reduced motion** - animations/transitions are disabled under
   `prefers-reduced-motion` (and a stored setting).
 - **Light / dark theme** - a header toggle cycles light → dark → system; "system"
@@ -364,8 +368,8 @@ The suite (`test/`, Vitest + jsdom) covers:
 - deterministic lab calculations, shared lab DOM, lesson/feedback links and mastery separation
 - DOM quiz flow (boot, navigation, answering, feedback, streak)
 - accessibility (live region, staff labels, button choices, number-key select, focus)
-- an axe-core rule sweep of every view, answer mode and menu state (not colour
-  contrast, which needs a real browser)
+- an axe-core rule sweep of every view, answer mode and menu state (colour contrast
+  is checked in the browser tests)
 
 ## Roadmap
 

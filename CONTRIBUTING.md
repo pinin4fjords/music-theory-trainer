@@ -45,6 +45,10 @@ over `file://`.
   Headings step down one level at a time: a card title directly under a view's
   `<h1>` is an `<h2 class="card-title">`, which keeps the smaller card size. The
   axe sweep in `test/axe-sweep.dom.test.js` fails on a skipped level.
+  Colour text with the tokens at the top of `styles.css`: `--good` and `--bad` read
+  on their `-soft` tints, and `--btn-fg` on a solid fill. An answer that is
+  disabled once marked needs its own text colour, or the browser greys it out;
+  `e2e/contrast.spec.js` fails on text too faint to read.
 - **No backend, no heavy dependencies.** Everything runs locally and offline.
   The exceptions are vendored, unmodified, in `src/vendor/`: the piano sound
   engine, and VexFlow for staff notation, which loads only when a staff is first
