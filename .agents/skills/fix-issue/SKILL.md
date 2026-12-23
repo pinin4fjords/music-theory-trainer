@@ -8,6 +8,10 @@ description: Take GitHub issues on this repo from report to a reviewed, CI-green
 Turn an issue, or a linked group of issues, into one complete PR that has been
 through `simplify` and is green in CI. Then stop, unless a merge was asked for.
 
+An issue reports one place where someone noticed a problem. The job is to fix the
+problem, everywhere it occurs, so the same report can't come back about another
+grade, topic or screen.
+
 **What invoking this skill authorises:** a worktree, commits, a push of the new
 branch, opening the PR, and further commits to get that PR green. Invoking it is
 the go-ahead for those steps, so don't stop to ask again.
@@ -53,8 +57,8 @@ Within a level, prefer the wider reach and the clearer "done when". Pass over
 issues that are speculative, labelled `stretch`, or need an answer from a person.
 If the user asked for the easiest issue, rank by effort instead.
 
-**Grouping.** Take linked issues together when they share a root cause in the
-code (a shared symptom is not enough), edit the same few files, or regenerate the
+**Grouping.** Take issues together when they share a root cause in the code, are
+cases of one wider problem (step 4), edit the same few files, or regenerate the
 same data (separate PRs there would only conflict). Read the candidates' bodies
 before deciding, because titles mislead. Keep an issue out if the PR would then
 need two unrelated descriptions, or if it could open up much more work than the
@@ -79,8 +83,7 @@ checkout's, run `npm ci` in the worktree instead of linking.
 Read the issue with its comments, then reproduce the problem in the new worktree
 before changing anything. Issues here are often partly wrong: some were already
 half fixed, some had the wrong cause, and one proposed a library that turned out
-not to suit. Look for the same fault elsewhere too, since a reported claim or bug
-has often had siblings in other files.
+not to suit.
 
 - For generated questions, measure. This draws 300 from one objective as JSON
   lines (with part of an id, it lists the matches). Send them to a scratch file,
@@ -96,19 +99,66 @@ has often had siblings in other files.
   recommend closing or rescoping. Show the user any issue comment before posting,
   and remove the worktree.
 
-## 4. Build it
+## 4. Find the whole problem
+
+Do this before designing a fix, and treat the issue's own diagnosis and "done
+when" as the minimum, not the scope.
+
+1. **State the general problem** in one sentence that doesn't mention the
+   issue's example. Keep asking what allowed it until the answer is a rule the
+   app should always keep, or a mechanism that lets the fault in. For a question
+   that is too easy or misleading, name the strategy that beats it, as a learner
+   would use it.
+
+   | Reported | Too narrow | The problem |
+   |---|---|---|
+   | Only one tonic triad choice starts on the key note | Those wrong answers are poor | A choice can be picked by matching the prompt, without the skill |
+   | A rest's name can be found by matching its sign | Rest choices show signs | The same problem, by a different route |
+   | Notes added with + ignore the key signature | The + button is wrong | Several pieces of code each decide how a line reads in a key |
+
+2. **Search for every case**, by behaviour as well as by code. Look at the other
+   callers of the faulty code, code that does the same job separately, and
+   places with the same weakness but no shared code. Cover every grade, both
+   clefs and modes, theory and aural, and each place questions appear: practice,
+   teaching steps, extracts, placement and mock papers. For generated questions,
+   write a check for the general problem and run it over every objective, not
+   only the reported one. This lists all their ids:
+
+   ```bash
+   node scripts/sample-questions.mjs 2>&1 | tail -n +2
+   ```
+
+   Then look through the open issues again for other cases of it. Take in any
+   that are unclaimed, adding their numbers to the branch and worktree names
+   (`git branch -m`, `git worktree move`) so that other sessions see the claim.
+   Leave claimed ones to whoever has them, and mention the overlap in the PR.
+
+3. **Choose where to fix it.** Prefer the one place that makes the fault
+   impossible, or a shared rule that every case uses, over the same patch in
+   each. If a fix needs a special case for the reported topic, grade or string,
+   the diagnosis is probably still too narrow. Where cases share a problem but no
+   code, fix each one and let a shared test hold the rule.
+
+**Where to stop.** The scope is every confirmed case of that one problem. Don't
+add unrelated faults found along the way, or an abstraction for cases that don't
+exist. A wider search may find only the reported case: say so, and keep the fix
+small. If the whole problem is too big for one PR, split it as in step 1; don't
+fix the reported case and leave the rest as a footnote.
+
+## 5. Build it
 
 Read `CONTRIBUTING.md` first: it says where each kind of content, table and
 test belongs. If you have project memory, read its feedback notes too. The points
 most often missed:
 
-- Fix the cause for every grade and generator it affects, not just the example
-  in the issue. Scope comes from the per-grade tables, which follow the syllabus;
-  sample papers only show how things are asked.
+- Fix every case found in step 4. What each grade covers comes from the per-grade
+  tables, which follow the syllabus; sample papers only show how things are asked.
 - The exam board is never named in prose, though links to its documents are fine.
 - Look up any musical or syllabus fact while you work, primary source first, and
   record it in `FACT-CHECK.md`. Drop a claim you can't source.
-- Add a test that fails without the fix.
+- Add a test that fails without the fix. Test the general rule across every
+  objective, grade or screen it applies to, so that new content is held to it
+  too, rather than only the example in the issue.
 - Add an entry at the top of `CHANGELOG.md` under Unreleased, written for a
   learner, with the issue number. Update `README.md` if it describes what changed.
 
@@ -123,7 +173,7 @@ Use a port of your own, as other worktrees may be serving:
 `node scripts/serve.mjs 8391`, or `PORT=8392 npm run test:e2e`.
 Delete temporary specs and stop your servers afterwards.
 
-## 5. Simplify, before the PR
+## 6. Simplify, before the PR
 
 Commit locally, then review the branch. In Claude Code, invoke the built-in
 `simplify` skill (not a plugin's). In an agent without one, do the same review
@@ -132,7 +182,9 @@ yourself, with parallel read-only reviewers if you have them, from four angles:
 - **Reuse:** new code that repeats something the repo already has
 - **Simplification:** redundant state, copy-paste, needless nesting, dead code
 - **Efficiency:** wasted or repeated work
-- **Altitude:** a symptom patched where the underlying mechanism should change
+- **Altitude:** a symptom patched where the underlying mechanism should change,
+  or a case of the general problem left unfixed. Give this reviewer your
+  one-sentence statement from step 4 and ask it to look for cases you missed.
 
 Spell out the target either way, because the session's directory is usually the
 main checkout:
@@ -152,7 +204,7 @@ Wait for every reviewer before editing, as their findings overlap. Apply what is
 worthwhile, and note what you skipped and why. If the edits were substantial,
 repeat your step 3 measurement.
 
-## 6. Open the PR
+## 7. Open the PR
 
 Fetch and merge `origin/main` first if it has moved. `CHANGELOG.md` conflicts
 almost every time, because each PR adds an entry at the top: keep both entries.
@@ -166,9 +218,11 @@ Push once, when it is ready, without a skip-CI marker. In the PR body:
 - Put a closing keyword before each issue (`Closes #293. Closes #290.`), since
   GitHub ignores the later numbers in `Closes #293, #290`.
 - Describe what the PR does now compared with `main`, not how it got there.
-- Say where the issue's diagnosis was wrong, and name any part left undone.
+- State the general problem and every place it was fixed, not only the reported
+  one. Say where the issue's diagnosis was wrong or too narrow, and name any part
+  left undone.
 
-## 7. Get CI green
+## 8. Get CI green
 
 Run this in the background and act on its verdict:
 
@@ -181,7 +235,7 @@ A normal run takes two to four minutes. Only `GREEN <sha>` means green.
 | Verdict | What to do |
 |---|---|
 | `FAILED` | Read the failing log. Fix it if this branch caused it. |
-| `CONFLICT` | GitHub runs no CI on a conflicting PR. Merge as in step 6, push, watch again. |
+| `CONFLICT` | GitHub runs no CI on a conflicting PR. Merge as in step 7, push, watch again. |
 | `NO_CHECKS` | CI never started: look for a skip-CI marker or a run awaiting approval. |
 | `STALLED` | See which step hangs. Cancel and rerun once; if it hangs again, investigate. |
 | `SUPERSEDED` | A newer commit was pushed. Watch again. |
@@ -193,7 +247,7 @@ clean `origin/main`, selecting it by name (line numbers shift after merges) and
 with a different `PORT` for each. If `main` fails too, tell the user; fix it here
 only if it blocks this PR.
 
-## 8. Finish
+## 9. Finish
 
 **Without a merge request:** stop here. Leave the PR open and the worktree in
 place, since review changes and changelog conflicts are likely.
@@ -215,7 +269,8 @@ checkout if it is clean.
 
 - PR link and state: open and green at which commit, or merged
 - What changed for a learner, with before and after numbers if you measured
+- The general problem, where you searched for it, and which cases you found
 - Where the issue was wrong or incomplete, and decisions worth knowing about
 - What simplify changed, and anything you skipped
-- Problems you found but didn't fix. Offer to file them, with drafts that use the
-  repo's issue templates, after searching for duplicates.
+- Unrelated problems you found but didn't fix. Offer to file them, with drafts
+  that use the repo's issue templates, after searching for duplicates.
