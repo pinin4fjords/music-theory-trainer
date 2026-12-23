@@ -147,7 +147,7 @@ describe("aural test blueprint", () => {
       const q = exam.build(grade, seed).tests[1].parts[0].items[0];
       const root = q.lead.chord[0] % 12;
       const major = q.lead.chord[1] - q.lead.chord[0] === 4;
-      const scale = (major ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10, 11]).map((s) => (root + s) % 12);
+      const scale = (major ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 9, 10, 11]).map((s) => (root + s) % 12);
       expect(q.micTask.phrases[0].targets[0].midi).toBe(q.lead.note);
       q.micTask.phrases.forEach((ph) => ph.targets.forEach((t) => expect(scale).toContain(t.midi % 12)));
     }));

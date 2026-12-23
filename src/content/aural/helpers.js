@@ -53,25 +53,9 @@ function sequenceStaff(notes) {
   if (!N) return "";
   return `<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: notes })}</div>`;
 }
-function midiStaff(midiNotes, useFlats) {
-  return sequenceStaff(midiNotes.map((midi) => music.midiToSpelled(midi, useFlats)));
-}
-
-function spellMelody(melody) {
-  const M = music;
-  const scaleType = melody.mode === "minor" ? "naturalMinor" : "major";
-  const scale = M.scale(melody.key, scaleType, 4);
-  return melody.notes.map(function (midi, i) {
-    const degree = melody.degrees[i];
-    const idx = ((degree % 7) + 7) % 7;
-    const template = scale[idx];
-    const baseMidi = M.spelledToMidi(template);
-    return {
-      letter: template.letter,
-      accidental: template.accidental,
-      octave: template.octave + ((midi - baseMidi) / 12),
-    };
-  });
+// `notes` (a melody's own, or a line that goes with it) spelled in its key.
+function spellMelody(melody, notes = melody.notes) {
+  return notes.map((midi) => phraseEngine.spellNote(midi, melody.key, melody.mode));
 }
 
 // Written value of a duration in crotchet beats.
@@ -255,7 +239,7 @@ function playParts(lines, durations) {
   };
 }
 
-const api = { auralAudio: audio, later, auralGen, metredMelody, sequenceStaff, midiStaff, spellMelody,
+const api = { auralAudio: audio, later, auralGen, metredMelody, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   patternGlyphs, patternLabel, rhythmAccents,
   compoundRhythmAccents, echoRespondMs, buildClapMicTask, playParts };

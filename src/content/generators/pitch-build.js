@@ -16,7 +16,7 @@ import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
-const { pick, staffBlock, keyName, aOrAn, cap, keyPitches, keyWalk, diatonicShift,
+const { pick, staffBlock, keyName, aOrAn, cap, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy } = helpers;
 const { buildQ, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
@@ -82,24 +82,29 @@ function spanWalk(rng, pitches, [low, high]) {
   let d = pick(rng, steps.filter((s) => [1, 3, 5].includes(pitches.degree(s))));
   return () => {
     const out = pitches.at(d);
-    d = pick(rng, steps.filter((s) => s !== d && Math.abs(s - d) <= 2));
+    d = pick(rng, steps.filter((s) => s !== d && Math.abs(s - d) <= 2 && melodic(out, pitches.at(s))));
     return out;
   };
 }
 
 // A short melody in a key: a bar of 4/4 or 3/4 (or two of 2/4) whose notes
 // walk by steps and small leaps, starting on a note of the tonic triad,
-// never more than MELODY_REACH steps from `centre` (a diatonic step), or
-// kept within `span` when one is given.
+// never more than MELODY_REACH steps from `centre` (a diatonic step), and
+// settling in the key. One kept within `span` instead may not settle, as the
+// key note or its 3rd can lie outside.
 function keyMelody(rng, key, mode, centre, span) {
   const sig = M.keySignature(key, mode);
   const timeSignature = pick(rng, ["4/4", "3/4", "2/4"]);
   const bars = timeSignature === "2/4" ? 2 : 1;
   const pitches = keyPitches(key, mode);
-  const pitch = span ? spanWalk(rng, pitches, span) : keyWalk(rng, pitches, centre, MELODY_REACH);
-  const groups = Array.from({ length: bars }, () => composeBar(rng, timeSignature, pitch, { rests: false, patterns: MELODY_PATTERNS, noLong: true }));
-  const flat = flatten(groups);
-  return { sig, timeSignature, flat, notes: flat.events.map((e) => e.note) };
+  let flat, notes;
+  do {
+    const pitch = span ? spanWalk(rng, pitches, span) : keyWalk(rng, pitches, centre, MELODY_REACH);
+    const groups = Array.from({ length: bars }, () => composeBar(rng, timeSignature, pitch, { rests: false, patterns: MELODY_PATTERNS, noLong: true }));
+    flat = flatten(groups);
+    notes = flat.events.map((e) => e.note);
+  } while (!span && !settles(pitches, notes));
+  return { sig, timeSignature, flat, notes };
 }
 
 // What a melody's staff and its editor share: clef, key, metre, bar lines.
@@ -173,17 +178,20 @@ function rewritePairs(grade) {
 function rewriteMelodyQuestion(rng, grade) {
   const [from, to, shift] = pick(rng, rewritePairs(grade));
   const { key, mode, label } = pickGradeKey(rng, grade);
-  const melody = keyMelody(rng, key, mode, Math.round((N.middleLine(from) + N.middleLine(to) - shift) / 2),
-    grade === 2 ? SAME_PITCH_SPAN : null);
+  const span = grade === 2 ? SAME_PITCH_SPAN : null;
+  const melody = keyMelody(rng, key, mode, Math.round((N.middleLine(from) + N.middleLine(to) - shift) / 2), span);
+  // A key is named only where the melody can settle in it.
+  const inKey = (name) => (span ? "" : ` in ${name}`);
   const target = melody.notes.map((n) => octaveShift(n, shift / 7));
   const source = melodySpec(from, melody.sig, melody, melody.notes);
   const shiftWords = SHIFT_WORDS[shift];
   return buildQ(Object.assign(melodyTask(to, melody.sig, melody, target), {
-    prompt: `Rewrite this melody in <b>${label}</b> in the <b>${to} clef</b>, <b>${shiftWords}</b>. The key signature is already there; place each note with ↑ ↓.` + staffBlock(source),
-    a11yText: `Rewrite this melody in ${label} in the ${to} clef, ${shiftWords}. Melody: ${N.describe(source)}`,
+    prompt: `Rewrite this melody${inKey(`<b>${label}</b>`)} in the <b>${to} clef</b>, <b>${shiftWords}</b>. The key signature is already there; place each note with ↑ ↓.` + staffBlock(source),
+    a11yText: `Rewrite this melody${inKey(label)} in the ${to} clef, ${shiftWords}. Melody: ${N.describe(source)}`,
     explanation: `${shift ? "An octave transposition keeps every letter name and accidental; only the register moves" : "The pitches stay exactly the same; only the clef that names the lines changes"}. Middle C is the landmark: ${M.andList(SCOPE[grade].clefs.map((c) => MIDDLE_C[c]))}.`
       + staffBlock(melodySpec(to, melody.sig, melody, target)),
     audio: rhythmAudio(melody.flat, { notes: target }),
+    meta: { key, mode },
   }));
 }
 

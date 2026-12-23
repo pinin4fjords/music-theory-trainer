@@ -8,7 +8,7 @@
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
 
-const { auralAudio: audio, later, auralGen, sequenceStaff, midiStaff, spellMelody,
+const { auralAudio: audio, later, auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT } = auralData;
@@ -225,6 +225,7 @@ function twoPartEchoQuestion(rng, voice, gradeLabel) {
   const target = voice === "top" ? m.notes : bottom;
   const which = voice === "top" ? "upper" : "lower";
   const useFlats = melodyUsesFlats(m);
+  const spelled = spellMelody(m, target);
   return {
     lead: leadFor(m, target[0], 2 * m.beatsPerBar, MULTI_BEAT),
     prompt: `Listen to this two-part phrase, then sing or play back <strong>just the ${which} line</strong>. Your line stays hidden until afterwards - isolate it by ear.`,
@@ -232,11 +233,11 @@ function twoPartEchoQuestion(rng, voice, gradeLabel) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(target, useFlats),
+      targets: makeSequenceTargets(target, useFlats, spelled),
       durations: m.durations,
       autoPlayAndRespondMs: echoRespondMs(m.durations, MULTI_BEAT),
       toleranceSemitones: gradeLabel === "Grade 7" ? SING_TOLERANCE_ADVANCED : undefined,
-      revealStaffHtml: midiStaff(target, useFlats),
+      revealStaffHtml: sequenceStaff(spelled),
       key: keyModeLabel(m),
     },
     choices: ["I sang or played the " + which + " line", "I couldn't match it"],
@@ -250,6 +251,7 @@ function threePartEchoQuestion(rng) {
   const mid = auralGen().generateCompanion(rng, m, { direction: "below" });
   const bottom = auralGen().generateCompanion(rng, { notes: mid, key: m.key, mode: m.mode }, { direction: "below", maxRange: 12 });
   const useFlats = melodyUsesFlats(m);
+  const spelled = spellMelody(m, bottom);
   return {
     lead: leadFor(m, bottom[0], 2 * m.beatsPerBar, MULTI_BEAT),
     prompt: `Listen to this three-part phrase, then sing or play back <strong>just the lowest line</strong>. It stays hidden until afterwards - track it by ear.`,
@@ -257,11 +259,11 @@ function threePartEchoQuestion(rng) {
     micTask: {
       type: "sequence",
       useFlats: useFlats,
-      targets: makeSequenceTargets(bottom, useFlats),
+      targets: makeSequenceTargets(bottom, useFlats, spelled),
       durations: m.durations,
       autoPlayAndRespondMs: echoRespondMs(m.durations, MULTI_BEAT),
       toleranceSemitones: SING_TOLERANCE_ADVANCED,
-      revealStaffHtml: midiStaff(bottom, useFlats),
+      revealStaffHtml: sequenceStaff(spelled),
       key: keyModeLabel(m),
     },
     choices: ["I sang or played the lowest line", "I couldn't match it"],

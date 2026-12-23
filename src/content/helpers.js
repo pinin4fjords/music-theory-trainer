@@ -316,18 +316,29 @@ function keyPitches(key, mode) {
 // The scale degrees (1-7) of the triad on `root`, root first.
 const triadDegrees = (root) => [0, 2, 4].map((step) => ((root - 1 + step) % 7) + 1);
 
+// Whether a melody can move between two notes: by no augmented or diminished
+// interval, such as the step from the 6th of a minor key to its raised 7th.
+const melodic = (a, b) => /^(perfect|major|minor)$/.test(M.interval(a, b).quality);
+
 // A melody's next-note function: steps and small leaps in the key, starting
-// on a note of the tonic triad near `centre`, turning back before it strays
-// more than `reach` steps from it.
+// on a note of the tonic triad near `centre` and staying within `reach` steps
+// of it.
 function keyWalk(rng, pitches, centre, reach) {
   let d = centre + rng.int(-2, 2);
   while (![1, 3, 5].includes(pitches.degree(d))) d += 1;
   return () => {
     const out = pitches.at(d);
-    const step = pick(rng, [-2, -1, -1, 1, 1, 2, 3, -3]);
-    d = Math.abs(d + step - centre) <= reach ? d + step : d - step;
+    d = pick(rng, [-2, -1, -1, 1, 1, 2, 3, -3].map((step) => d + step)
+      .filter((to) => Math.abs(to - centre) <= reach && melodic(out, pitches.at(to))));
     return out;
   };
+}
+
+// Whether a melody sounds in the key of `pitches`: it ends on the key note and
+// has the 3rd that makes the key major or minor.
+function settles(pitches, notes) {
+  const degrees = notes.map((n) => pitches.degree(M.diatonic(n)));
+  return degrees.at(-1) === 1 && degrees.includes(3);
 }
 
 // Sets each item's `lvl` to the grade `table` ({ grade: [keys] }) lists it
@@ -349,7 +360,7 @@ function melodicMinorWhy(notes, descending) {
 
 const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
-  TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
+  TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 
 export default api;

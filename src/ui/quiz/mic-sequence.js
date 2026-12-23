@@ -160,8 +160,13 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     showResult(seg.notes, seg.notes ? null : NO_TAKE_TEXT[seg.reason], false);
   }
 
+  // A sung note takes the spelling of a target that sounds the same in any
+  // octave: D minor has flats, but its raised 7th is C♯.
   function noteLabel(midi) {
-    return music.midiToName(Math.round(midi), task.useFlats);
+    const rounded = Math.round(midi);
+    const same = targets.find((t) => (t.midi - rounded) % 12 === 0);
+    if (!same) return music.midiToName(rounded, task.useFlats);
+    return same.pitchName + (Number(same.name.slice(same.pitchName.length)) + (rounded - same.midi) / 12);
   }
 
   const tolerance = task.toleranceSemitones != null ? task.toleranceSemitones : SG.DEFAULT_TOLERANCE;

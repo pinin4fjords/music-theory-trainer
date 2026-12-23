@@ -14,8 +14,8 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
-const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
-  sigCount, sigOrder, andList, keyPitches, keyWalk } = helpers;
+const { drawUntil, pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
+  sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
 const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
@@ -67,13 +67,15 @@ const swapped = (places, moves) => places.map((p) => moves.find((m) => m.from ==
 
 // --- Accidentals in a melody ----------------------------------------------
 
-// `right` and three wrong sets of as many `places`, so that size is no clue: one
-// place swapped for another, a second one, or both. At least two places must be
-// free. A single place has nothing to cross, so it stands beside three others.
+// `right` and three wrong sets as large, so that size is no clue: one of `places`
+// swapped for another, a second one, or both. At least two places must be free. A
+// single place has nothing to cross, so it stands beside three others. Any other
+// place in `right` is in every set.
 function setsLike(rng, right, places) {
   const free = rng.shuffle(places.filter((i) => !right.includes(i)));
-  if (right.length === 1) return [right, ...free.slice(0, 3).map((i) => [i])];
-  const [a, b] = rng.shuffle(right).slice(0, 2).map((from, k) => ({ from, to: free[k] }));
+  const movable = right.filter((i) => places.includes(i));
+  if (movable.length === 1) return [right, ...free.slice(0, 3).map((to) => swapped(right, [{ from: movable[0], to }]))];
+  const [a, b] = rng.shuffle(movable).slice(0, 2).map((from, k) => ({ from, to: free[k] }));
   return crossedChanges(rng, a, b, (swaps) => swapped(right, swaps));
 }
 
@@ -88,10 +90,14 @@ function pickNotes(rng, q, right, places, slip) {
 }
 
 const MELODY_LENGTH = 6;
-const MOST_PICKED = MELODY_LENGTH - 2;
+// The last note is always the key note, and the key's name says whether that has
+// a sign, so no choice may differ over it.
+const PICKABLE = [0, 1, 2, 3, 4];
+const MOST_PICKED = PICKABLE.length - 2;
+const someToPick = (notes, test) => { const count = PICKABLE.filter((i) => test(notes[i])).length; return count > 0 && count <= MOST_PICKED; };
 const inKeySignature = (sig, n) => n.accidental === M.keyAccidental(sig, n.letter);
 
-// A melody of six notes in the key; notes with a sharp or flat are not
+// A melody of six notes that settles in the key; notes with a sharp or flat are not
 // repeated, since an accidental lasts for the rest of its bar.
 function melodyIn(rng, { key, mode }, clef, keep) {
   const pitches = keyPitches(key, mode);
@@ -99,7 +105,7 @@ function melodyIn(rng, { key, mode }, clef, keep) {
   do {
     notes = Array.from({ length: MELODY_LENGTH }, keyWalk(rng, pitches, N.middleLine(clef), 5));
     signed = notes.filter((n) => pitches.at(M.diatonic(n)).accidental !== 0 || M.keyAccidental(M.keySignature(key, mode), n.letter) !== 0);
-  } while (new Set(signed.map(M.diatonic)).size < signed.length || !keep(notes));
+  } while (!settles(pitches, notes) || new Set(signed.map(M.diatonic)).size < signed.length || !keep(notes));
   return notes;
 }
 
@@ -108,7 +114,7 @@ function accidentalsNeededQuestion(rng, grade, mode) {
   const found = pickGradeKey(rng, grade, (k) => inMode(mode)(k) && M.keyScale(k.key, k.mode).some((n) => n.accidental));
   const { key, mode: m, label } = found;
   const clef = pick(rng, SCOPE[grade].clefs);
-  const notes = melodyIn(rng, found, clef, (ns) => { const signs = ns.filter((n) => n.accidental).length; return signs > 0 && signs <= MOST_PICKED; });
+  const notes = melodyIn(rng, found, clef, (ns) => someToPick(ns, (n) => n.accidental !== 0));
   const right = indicesWhere(notes, (n) => n.accidental !== 0);
   const spec = { clef, notes: notes.map((n) => M.spelled(n.letter, 0, n.octave)) };
   const ask = `This melody should be in <b>${label}</b>, but its sharps or flats are missing. Which notes need one?`;
@@ -117,7 +123,7 @@ function accidentalsNeededQuestion(rng, grade, mode) {
     explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label] },
-  }, right, [...notes.keys()], (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
+  }, right, PICKABLE, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
 }
 
 // With the key signature there, which printed accidentals only repeat it? Set
@@ -128,7 +134,7 @@ function accidentalsSpareQuestion(rng, grade) {
   const sig = M.keySignature(key, mode);
   const clef = pick(rng, SCOPE[grade].clefs);
   const spare = (n) => n.accidental !== 0 && inKeySignature(sig, n);
-  const notes = melodyIn(rng, found, clef, (ns) => ns.some((n) => !inKeySignature(sig, n)) && ns.some(spare) && ns.filter(spare).length <= MOST_PICKED);
+  const notes = melodyIn(rng, found, clef, (ns) => ns.some((n) => !inKeySignature(sig, n)) && someToPick(ns, spare));
   const right = indicesWhere(notes, spare);
   const spec = { clef, keySignature: sig, notes, accidentals: "all" };
   const ask = `This melody is in <b>${label}</b>. Which notes have an accidental they do <b>not</b> need?`;
@@ -137,7 +143,7 @@ function accidentalsSpareQuestion(rng, grade) {
     explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode, about: [label] },
-  }, right, [...notes.keys()], (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
+  }, right, PICKABLE, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
     ? `Compare ${notesAt([i])}, ${nameWithSign(notes[i])}, with the key signature.`
     : `${cap(notesAt([i]))} has no accidental at all.`));
 }
@@ -169,22 +175,26 @@ function melodyKeys(rng, grade) {
   return list;
 }
 
-// The four keys are drawn before the one to ask for, so that each is as likely.
+// The four keys are drawn before the one to ask for, and both before the melody,
+// so that each is as likely. Every note of C major is also in some form of D minor,
+// so keys like those, which no melody could tell apart, are not offered together.
 function melodyKeyQuestion(rng, grade) {
   const clef = pick(rng, SCOPE[grade].clefs);
   const strayFrom = (k, notes) => notes.find((n) => !notesInKey(k).has(n.letter + n.accidental));
   // A straight run would print a scale that another question may ask for.
   const isRun = (ns) => [1, -1].some((by) => ns.slice(1).every((n, i) => M.diatonic(n) - M.diatonic(ns[i]) === by));
-  let list, found, pitches, notes;
+  const { list, found } = drawUntil(() => {
+    const list = melodyKeys(rng, grade);
+    return { list, found: pick(rng, list) };
+  }, ({ list, found }) => list.every((k) => sameKey(k, found) || strayFrom(k, M.keyScale(found.key, found.mode))));
+  const pitches = keyPitches(found.key, found.mode);
+  let notes;
   do {
-    list = melodyKeys(rng, grade);
-    found = pick(rng, list);
-    pitches = keyPitches(found.key, found.mode);
     const next = keyWalk(rng, pitches, N.middleLine(clef), 5);
     notes = Array.from({ length: 7 }, next);
     // The key note nearest to where the melody has got to.
     notes.push(...placeFrom([M.parseSpelled(found.key, 4)], diatonicShift(notes[6], -3)));
-  } while (isRun(notes) || !list.every((k) => sameKey(k, found) || strayFrom(k, notes))
+  } while (!settles(pitches, notes) || isRun(notes) || !list.every((k) => sameKey(k, found) || strayFrom(k, notes))
     || (found.mode === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
   const { key, mode: m } = found;
   const label = keyLabel(found);

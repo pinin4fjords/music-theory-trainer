@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import notation from "./notation.js";
 
-const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
+const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, settles, plain, asked } = helpers;
 const { LEDGER_NOTES } = notationData;
 const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -149,7 +149,9 @@ function transposedMistakeQuestion(rng) {
   const key = pick(rng, keysOf[mode].filter((k) => keysOf[mode].includes(moveKey(k))));
   const target = moveKey(key);
   const centre = N.middleLine("treble") + (up ? -2 : 1);
-  const melody = Array.from({ length: 5 }, keyWalk(rng, keyPitches(key, mode), centre, 4));
+  const pitches = keyPitches(key, mode);
+  let melody;
+  do melody = Array.from({ length: 5 }, keyWalk(rng, pitches, centre, 4)); while (!settles(pitches, melody));
   const right = melody.map(move);
   const wrongAt = rng.int(-1, 4);
   const shown = right.map((n, i) => (i !== wrongAt ? n : pick(rng, [

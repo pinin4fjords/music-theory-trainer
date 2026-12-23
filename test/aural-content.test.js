@@ -221,8 +221,13 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
         }
 
         const names = task.targets.map((target) => target.name).join(" ");
+        const raised = spec.notes.filter((n) => n.accidental !== music.keyAccidental(spec.keySignature, n.letter));
+        // Only a minor key's raised 6th and 7th differ from its signature.
+        raised.forEach((n) => {
+          expect(mode).toBe("minor");
+          expect(n.accidental).toBe(music.keyAccidental(spec.keySignature, n.letter) + 1);
+        });
         if (spec.keySignature.type === "flat" && spec.keySignature.count < 0) {
-          expect(names).not.toContain("♯");
           sawFlatSpelling ||= names.includes("♭");
         }
         if (spec.keySignature.type === "sharp" && spec.keySignature.count > 0) {
