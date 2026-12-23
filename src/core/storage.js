@@ -270,6 +270,7 @@ function normalizeMock(m) {
     timedOut: m.timedOut === true,
     earned: Math.min(count(m.earned), count(m.marks)),
     marks: count(m.marks),
+    questions: Number.isFinite(m.questions) ? m.questions : null,
     items: m.items.slice(0, MOCK_ITEMS_MAX).filter(isPlainObject).map((it) => ({
       objectiveId: str(it.objectiveId),
       topicId: str(it.topicId),

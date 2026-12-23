@@ -22,7 +22,8 @@
  * with a question unanswered asks first.
  *
  * The sitting is saved under its own resume key after every answer and before
- * every hearing, so a reload carries on with the hearings already spent.
+ * every hearing, so a reload carries on with the hearings already spent. If
+ * its seed no longer builds the same questions, the landing page says so.
  *
  * Routed as `#aural-test`; `{ resume: true }` carries on the saved sitting and
  * `{ review: i }` opens past result i (newest first).
@@ -30,6 +31,7 @@
  * Default export: the module's API object.
  */
 import auralTest from "../../core/aural-test.js";
+import fingerprint from "../../core/fingerprint.js";
 import audioInput from "../../audio-input.js";
 import modes from "../quiz/answer-modes.js";
 import takes from "../quiz/takes.js";
@@ -91,7 +93,7 @@ function render(main, ctx, arg) {
 
   const saved = arg && arg.resume ? savedSitting(ctx) : null;
   const past = arg && Number.isInteger(arg.review) ? ctx.store.get().auralTests[arg.review] : null;
-  if (saved) sit(saved);
+  if (saved) carryOn(saved);
   else if (past) review(past);
   else landing();
   return stop;
@@ -104,9 +106,20 @@ function render(main, ctx, arg) {
     if (h) C.focus(h);
   }
 
+  // A grade's tests, or null when they need excerpts that failed to load.
+  function testsFor(grade, seed) {
+    try {
+      return exam.build(grade, seed).tests;
+    } catch (err) {
+      if (ctx.excerpts.failed()) return null;
+      throw err;
+    }
+  }
+
   // --- Landing -------------------------------------------------------------
 
-  function landing() {
+  // `notice` is an element to show under the heading.
+  function landing(notice) {
     const grades = exam.grades();
     const wanted = ctx.store.settings().grade;
     let grade = grades.includes(wanted) ? wanted : grades[grades.length - 1];
@@ -162,12 +175,16 @@ function render(main, ctx, arg) {
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", String(on));
       });
-      const { tests } = exam.build(grade, 1);
+      const tests = testsFor(grade, 1);
+      startBtn.disabled = !tests;
+      if (!tests) {
+        rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)} needs music that could not be loaded. Check your connection, then reload the page.</p>`;
+        return;
+      }
       rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)}: ${tests.length} tests.</p><ol class="aural-test-list">`
         + tests.map((t) => `<li><b>Test ${t.id}: ${t.title}.</b> `
           + t.parts.map((p) => `${p.task} (${rulesText(p)})`).join("; ") + ".</li>").join("") + "</ol>";
     }
-    paint();
     // The microphone is tried before anything plays, while the learner can
     // still put it right or choose to go without it.
     const micNote = view.querySelector(".aural-test-mic");
@@ -191,9 +208,11 @@ function render(main, ctx, arg) {
       }
     });
     startRow.appendChild(startBtn);
+    paint();
 
+    if (notice) view.querySelector(".page-heading").after(notice);
     const sitting = savedSitting(ctx);
-    if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => sit(sitting)));
+    if (sitting) view.querySelector("#aural-test-resume").appendChild(resumePanel(ctx, sitting, () => carryOn(sitting)));
 
     const records = ctx.store.get().auralTests;
     if (records.length) {
@@ -218,11 +237,18 @@ function render(main, ctx, arg) {
 
   function start(grade, seed, mic) {
     const built = exam.build(grade, seed);
-    sit({ seed: built.seed, corpus: ctx.excerpts.version(), grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
+    sit({ questions: fingerprint.of(auralTest.questionsOf(built.tests)), seed: built.seed, grade, mic, startedAt: ctx.now(), at: 0, responses: [], chances: [] }, built.tests);
   }
 
-  function sit(sitting, built) {
-    const tests = built || exam.build(sitting.grade, sitting.seed).tests;
+  // Carries on a stored sitting, if its seed still builds the tests it was on.
+  function carryOn(sitting) {
+    const tests = testsFor(sitting.grade, sitting.seed);
+    const fit = slot.check(sitting, tests && auralTest.questionsOf(tests), { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
+    if (fit === ctx.quizResume.FIT.SAME) sit(sitting, tests);
+    else landing(C.cannotResumeBox(`Your ${C.gradeLabel(sitting.grade)} aural tests`, fit));
+  }
+
+  function sit(sitting, tests) {
     const screens = screensOf(tests);
     if (sitting.at > screens.length) { slot.clear(ctx.resumeStore); landing(); return; }
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {
@@ -547,7 +573,7 @@ function render(main, ctx, arg) {
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(C.button("Aural tests", landing));
+    row.appendChild(C.button("Aural tests", () => landing()));
     row.appendChild(C.button("Aural practice", () => ctx.router.navigate("aural"), { className: "ghost" }));
     view.appendChild(row);
     show(view);
@@ -598,10 +624,10 @@ function lastResult(ctx) {
   return rec ? `${C.gradeLabel(rec.grade)}: ${rec.mark}/${auralTest.TOTAL_MARKS}, ${rec.band}` : null;
 }
 
-/** The saved sitting, or null when there is none worth carrying on. */
+/** The saved sitting, or null when there is none. Its questions are checked when it is carried on. */
 function savedSitting(ctx) {
   const saved = ctx.auralTestResume.load(ctx.resumeStore, ctx.now());
-  return isValidSitting(saved, ctx.content.auralExam) && saved.corpus === ctx.excerpts.version() ? saved : null;
+  return isValidSitting(saved, ctx.content.auralExam) ? saved : null;
 }
 
 const api = { render, resumePanel, savedSitting, lastResult };

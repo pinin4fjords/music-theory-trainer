@@ -97,6 +97,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/analytics.js             local-only weak-area analytics
 ├── src/core/storage.js               versioned persistence + migration + backup
 ├── src/core/quiz-resume.js           snapshot for resuming an interrupted quiz
+├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions
 ├── src/core/persist.js               durable: persist()+IndexedDB+linked file
 ├── src/core/gives-away.js            whether a worked example would answer a question
 ├── src/core/gist.js                  optional private GitHub Gist sync

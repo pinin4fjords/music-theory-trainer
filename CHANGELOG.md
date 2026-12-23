@@ -12,6 +12,15 @@
   afterwards. In the aural tests, reporting how it went yourself now ends the take,
   which used to go on and replace your report.
 
+- Carrying on after the app has been updated no longer puts your old answers on new
+  questions (#353). An unfinished mock paper, aural test or practice session is
+  rebuilt when you come back to it, and an update nearly always changes a mock
+  paper's questions, so answers could be marked against questions you had never
+  seen. The app now checks that the questions are the same ones. If they are not, it
+  says so and offers a fresh start, and if the music could not be loaded it keeps
+  your place. Reviewing a finished paper makes the same check before showing its
+  questions beside your answers.
+
 - Melodies now sound like the key they are said to be in (#357, #358). When you
   were told "this melody is in G major", it stopped on some other note about six
   times in seven, and often left out the note that makes a key major or minor. In

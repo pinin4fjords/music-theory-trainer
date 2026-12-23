@@ -45,6 +45,7 @@ const SHELL = [
   "src/core/analytics.js",
   "src/core/auto-grade.js",
   "src/core/storage.js",
+  "src/core/fingerprint.js",
   "src/core/quiz-resume.js",
   "src/core/persist.js",
   "src/core/gist.js",

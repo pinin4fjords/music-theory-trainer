@@ -17,13 +17,21 @@
  * a fake. slot(key) gives the same save/load/clear under another key, for
  * another kind of session.
  *
+ * A snapshot's `questions` is their fingerprint (core/fingerprint.js), and
+ * check() must pass before anything else in it is used.
+ *
  * Default export: the module's API object.
  */
+import fingerprint from "./fingerprint.js";
 
 const KEY = "mtt.quiz-resume.v1";
 const MOCK_KEY = "mtt.mock-resume.v1";
 const AURAL_TEST_KEY = "mtt.aural-test-resume.v1";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+// What carrying on a snapshot finds: the questions it was saved with, others
+// because their music failed to load this time, or others for good.
+const FIT = Object.freeze({ SAME: "same", UNLOADED: "unloaded", CHANGED: "changed" });
 
 function getStore(store) {
   if (store) return store;
@@ -70,9 +78,21 @@ function slot(key) {
     try { s.removeItem(key); } catch { /* ok */ }
   }
 
-  return { KEY: key, save, load, clear };
+  /**
+   * How `questions`, rebuilt from the seed of `saved` (null when they cannot
+   * be), compare with those it was saved with. A snapshot whose questions are
+   * gone for good is cleared.
+   */
+  function check(saved, questions, { musicFailed, store }) {
+    if (questions && fingerprint.of(questions) === saved.questions) return FIT.SAME;
+    if (musicFailed) return FIT.UNLOADED;
+    clear(store);
+    return FIT.CHANGED;
+  }
+
+  return { KEY: key, save, load, clear, check };
 }
 
-const api = Object.assign({ MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, slot }, slot(KEY));
+const api = Object.assign({ MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, FIT, slot }, slot(KEY));
 
 export default api;

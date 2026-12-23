@@ -351,7 +351,8 @@ describe("mock marking and records", () => {
     expect(mock.tally(2, storage.normalizeMock(rec).items)).toEqual(mock.score(p, responses));
     expect(mock.isBanded(storage.normalizeMock(rec))).toBe(true);
     expect(mock.matches(mock.paper(content, 2, p.seed), rec)).toBe(true);
-    const changed = JSON.parse(JSON.stringify(rec));
+    const changed = Object.assign(JSON.parse(JSON.stringify(rec)), { questions: null });
+    expect(mock.matches(mock.paper(content, 2, p.seed), changed)).toBe(true);
     changed.items[0].answers = ["something else"];
     expect(mock.matches(mock.paper(content, 2, p.seed), changed)).toBe(false);
   });
