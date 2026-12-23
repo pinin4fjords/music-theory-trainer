@@ -30,6 +30,8 @@
  *                                        // none is a tritone
  *     startsOn: "tonic" | "mediant" | "dominant" | "free" | ["tonic","mediant"],
  *     endsOn: "tonic" | "free",
+ *     soundsThird: true,                // optional: the melody includes the
+ *                                        // 3rd that makes it major or minor
  *     leap: { from: -3, to: 0, chance: 0.5 }, // optional: the ONE exception to
  *                                        // maxLeap allowed - a jump straight
  *                                        // from degree `from` to degree `to`
@@ -44,6 +46,9 @@
  * Default export: the module's API object.
  */
 import M from "../../music.js";
+import helpers from "../helpers.js";
+
+const { drawUntil } = helpers;
 
 const MAJOR_STEPS = M.scaleOffsets("major");
 const MINOR_STEPS = M.scaleOffsets("naturalMinor");
@@ -173,7 +178,9 @@ function generateMelody(rng, spec) {
   const key = rng.pick(keyList);
   const durations = chooseRhythm(rng, spec);
   const n = durations.length;
-  const degrees = walkDegrees(rng, n, spec, mode);
+  const draw = () => walkDegrees(rng, n, spec, mode);
+  const hasThird = (degs) => degs.some((d) => (d + 7) % 7 === 2);
+  const degrees = spec.soundsThird ? drawUntil(draw, hasThird) : draw();
   const tonicMidi = 60 + M.pitchClass(key);
   let notes = degrees.map((d) => tonicMidi + degreeSemitone(d, mode));
   notes = fitRegister(notes);

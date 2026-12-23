@@ -223,6 +223,12 @@ rest: [OpenLearn, *An introduction to music theory*, 4.2](https://www.open.edu/o
 Writers differ on a minim rest that opens a bar of 3/4, so the drills never ask
 about one.
 
+**Where a binary form ends (#344).** The first part may close in the home key or
+in another, most often the dominant or, in a minor key, the relative major. The
+second part nearly always closes with a perfect cadence in the home key:
+[Burstein and Straus, *Concise Introduction to Tonal Harmony*, phrase and binary form](https://music.arts.uci.edu/abauer/6.1/notes/Phrase_and_Binary_Form%20_Burstein__Straus_Concise_Introduction_to_Tonal_Harmony.pdf).
+Generated AB pieces therefore end at home.
+
 ---
 
 ## How to verify
