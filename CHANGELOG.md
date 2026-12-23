@@ -22,7 +22,7 @@
 - A skill only counts as needing work once you have missed a question on it. One right
   answer to a new skill used to be enough, as was a perfect record from an old save.
 - After an aural test, each missed task links to its lesson as well as to practice.
-- On a small phone, Playground no longer scrolls sideways, and moving through a page with
+- On a small phone, Learn and Playground no longer scroll sideways, and moving through a page with
   the Tab key no longer leaves a button hidden behind the bottom bar.
 
 - Some questions could often be answered without the skill they test, and now need it.

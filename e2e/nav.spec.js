@@ -84,7 +84,11 @@ test.describe("a learner with weak and due skills everywhere", () => {
       await page.setViewportSize({ width, height: 780 });
       for (const tab of TABS) {
         await open(page, tab);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(width);
+        // System fonts differ in width, so this holds in a wide one too.
+        for (const font of ["", "Verdana, 'DejaVu Sans'"]) {
+          await page.evaluate((f) => ["--font-body", "--font-display"].forEach((name) => document.documentElement.style.setProperty(name, f)), font);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab} ${font}`).toBeLessThanOrEqual(width);
+        }
       }
     });
   }

@@ -1490,7 +1490,7 @@ nav.tabs > button {
 .subtabs button.active { border-bottom-color: var(--accent); color: var(--accent); }
 .subtabs button:focus-visible { outline-offset: -3px; }
 @media (hover: hover) { .subtabs button:hover { background: var(--hover); } }
-@media (max-width: 860px) { .subtabs button { flex: 1; } }
+@media (max-width: 860px) { .subtabs button { flex: 1 1 auto; padding: 0 4px; } }
 
 .header-tools { display: flex; align-items: center; gap: 9px; }
 .grade-select[hidden] { display: none; }
@@ -1723,9 +1723,9 @@ nav.tabs > button {
 .grade-rail-button.on { background: var(--accent-soft); color: var(--accent); }
 .grade-rail-button.on::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 .learn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-.curriculum-dashboard { display: grid; gap: 42px; }
+.curriculum-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 42px; }
 .grade-intro + .curriculum-dashboard { margin-top: 34px; }
-.curriculum-browser { display: grid; gap: 18px; }
+.curriculum-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
 .curriculum-browser-heading { align-items: end; }
 .curriculum-search { display: grid; gap: 5px; width: min(300px, 100%); color: var(--ink-soft); font: 650 .68rem var(--font-utility); text-transform: uppercase; letter-spacing: .05em; }
@@ -1752,8 +1752,8 @@ nav.tabs > button {
 .curriculum-results { min-height: 260px; }
 .curriculum-grid { align-items: stretch; }
 .curriculum-topic-card.card { display: flex; flex-direction: column; min-height: 298px; margin: 0; padding: 20px; }
-.curriculum-topic-card .topic-head { align-items: flex-start; }
-.curriculum-topic-card .topic-head h3 { flex: 1; margin: 4px 0; font-size: 1rem; }
+.curriculum-topic-card .topic-head { flex-wrap: wrap; align-items: flex-start; }
+.curriculum-topic-card .topic-head h3 { flex: 1 1 6.5rem; min-width: 0; margin: 4px 0; font-size: 1rem; }
 .curriculum-topic-card .why {
   display: -webkit-box; margin-top: 12px; overflow: hidden;
   -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.5;
