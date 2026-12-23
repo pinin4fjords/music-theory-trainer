@@ -1240,9 +1240,9 @@ function bestClef(ext, evs, prefer) {
 // A note `steps` lines and spaces higher, keeping its departure from the key
 // signature; a departure that would need a double sharp or flat is dropped.
 function moveSteps(n, steps, sig) {
-  const to = helpers.diatonicShift(n, steps);
-  const acc = M.keyAccidental(sig, to.letter) + n.accidental - M.keyAccidental(sig, n.letter);
-  return M.spelled(to.letter, Math.abs(acc) > 1 ? M.keyAccidental(sig, to.letter) : acc, to.octave);
+  const to = M.stepInKey(n, steps, sig);
+  const acc = to.accidental + n.accidental - M.keyAccidental(sig, n.letter);
+  return Math.abs(acc) > 1 ? to : M.spelled(to.letter, acc, to.octave);
 }
 
 const mapNotes = (evs, f) => evs.map((e, k) => (e.rest ? e : Object.assign({}, e, { note: f(e.note, k) })));
