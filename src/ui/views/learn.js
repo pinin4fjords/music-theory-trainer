@@ -1,4 +1,4 @@
-/* ui/views/learn.js - focused lesson dashboard and topic detail. */
+/* ui/views/learn.js - the Theory side of Learn, and the lesson page both sides use. */
 import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";
 import curriculumDashboard from "../curriculum-dashboard.js";
@@ -39,9 +39,8 @@ function render(main, ctx, arg) {
   const view = C.el(`
       <div class="view learn-view">
         <header class="page-heading">
-          <p class="eyebrow">Curriculum</p>
-          <h1 tabindex="-1">Learn</h1>
-          <p>Follow the next useful step, revisit a weak skill, or browse the curriculum by grade and strand.</p>
+          <h1 tabindex="-1">Theory lessons</h1>
+          <p>What each grade adds, one step at a time, or any topic by grade and strand.</p>
         </header>
       </div>`);
   main.appendChild(view);

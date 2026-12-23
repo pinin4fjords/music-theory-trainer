@@ -1,4 +1,4 @@
-/* ui/curriculum-dashboard.js - shared Learn and Aural curriculum navigator. */
+/* ui/curriculum-dashboard.js - the topic browser on both sides of Learn. */
 import analyticsApi from "../core/analytics.js";
 import strandsApi from "../core/strands.js";
 import components from "./components.js";
@@ -17,38 +17,12 @@ function topicFormats(topic, hasLesson) {
   return formats;
 }
 
-function availableForRecommendation(topic) {
+function isDrillable(topic) {
   return typeof topic.questions === "function";
 }
 
-function recommendationScore(entry, currentGrade) {
-  const statusScore = { due: 90, "needs-work": 75, "in-progress": 55, new: 35, secure: 0 };
-  let score = statusScore[entry.progress.status] || 0;
-  if (entry.grade === currentGrade) score += 100;
-  else if (entry.grade < currentGrade) score += Math.max(15, 35 - (currentGrade - entry.grade) * 3);
-  else if (entry.grade === currentGrade + 1) score += 10;
-  score += entry.progress.due * 2 + entry.progress.weak;
-  return score;
-}
-
-function recommendedEntry(entries, currentGrade) {
-  return entries.filter((entry) => availableForRecommendation(entry.topic)).slice().sort((a, b) => {
-    const score = recommendationScore(b, currentGrade) - recommendationScore(a, currentGrade);
-    return score || a.order - b.order;
-  })[0] || null;
-}
-
-function recommendationReason(entry) {
-  const focus = entry.progress.focus && entry.progress.focus.title;
-  if (entry.progress.status === "due") return focus ? `Review ${focus}.` : "This skill is due for review.";
-  if (entry.progress.status === "needs-work") return focus ? `Strengthen ${focus}.` : "This topic needs more practice.";
-  if (entry.progress.status === "in-progress") return "Continue the skills you have started here.";
-  if (entry.progress.status === "secure") return "Keep this secure with a short review.";
-  return "Start here for the next useful step at your grade.";
-}
-
 function prefersPractice(entry, kind) {
-  return availableForRecommendation(entry.topic)
+  return isDrillable(entry.topic)
     && (kind === "aural" || entry.progress.status !== "new");
 }
 
@@ -74,7 +48,6 @@ function render(root, options) {
       entries.push({
         topic,
         grade: gradeGroup.grade,
-        order: entries.length,
         strands: strandsApi.ofTopic(topic),
         progress: analytics.topicProgress(srsMap, topic, now),
       });
@@ -89,33 +62,6 @@ function render(root, options) {
 
   const dashboard = C.el(`
       <div class="curriculum-dashboard">
-        <section class="curriculum-cue" aria-labelledby="curriculum-recommendation-heading">
-          <div class="curriculum-cue-copy">
-            <p class="eyebrow">Recommended next</p>
-            <h2 id="curriculum-recommendation-heading"></h2>
-            <p class="curriculum-cue-reason"></p>
-            <p class="curriculum-cue-meta"></p>
-          </div>
-          <div class="curriculum-cue-action"></div>
-        </section>
-
-        <section class="curriculum-priorities" aria-labelledby="curriculum-priorities-heading">
-          <div class="section-heading">
-            <div><p class="eyebrow">Practice signals</p><h2 id="curriculum-priorities-heading">Your next steps</h2></div>
-            <p>Based only on practice saved on this device.</p>
-          </div>
-          <div class="curriculum-priority-grid">
-            <section aria-labelledby="curriculum-due-heading">
-              <h3 id="curriculum-due-heading">Due for review</h3>
-              <div class="curriculum-priority-list" data-priority-list="due"></div>
-            </section>
-            <section aria-labelledby="curriculum-weak-heading">
-              <h3 id="curriculum-weak-heading">Needs work</h3>
-              <div class="curriculum-priority-list" data-priority-list="needs-work"></div>
-            </section>
-          </div>
-        </section>
-
         <section class="curriculum-browser" aria-labelledby="curriculum-browser-heading">
           <div class="section-heading curriculum-browser-heading">
             <div><p class="eyebrow">Curriculum</p><h2 id="curriculum-browser-heading">Choose what to study</h2></div>
@@ -135,57 +81,6 @@ function render(root, options) {
         </div>
       </div>`);
   root.appendChild(dashboard);
-
-  const recommendation = recommendedEntry(entries, options.currentGrade);
-  const recommendationHeading = dashboard.querySelector("#curriculum-recommendation-heading");
-  const recommendationReasonEl = dashboard.querySelector(".curriculum-cue-reason");
-  const recommendationMeta = dashboard.querySelector(".curriculum-cue-meta");
-  const recommendationAction = dashboard.querySelector(".curriculum-cue-action");
-  if (recommendation) {
-    recommendationHeading.textContent = shortTitle(recommendation.topic);
-    recommendationReasonEl.textContent = recommendationReason(recommendation);
-    recommendationMeta.textContent = `${components.gradeLabel(recommendation.grade)} · ${statusDetail(recommendation.progress)}`;
-    const practise = prefersPractice(recommendation, kind);
-    recommendationAction.appendChild(C.button(
-      practise ? "Start practice" : "Open lesson",
-      () => (practise ? options.onPractice : options.onLesson)(recommendation.topic, recommendation.grade),
-    ));
-  } else {
-    recommendationHeading.textContent = "Choose a curriculum topic";
-    recommendationReasonEl.textContent = "Select a grade below to begin.";
-  }
-
-  // A topic is listed under each signal it shows: one with a weak skill that
-  // is also due appears in both lists.
-  function renderPriority(status, emptyText) {
-    const list = dashboard.querySelector(`[data-priority-list="${status}"]`);
-    const count = status === "due" ? "due" : "weak";
-    const matches = entries.filter((entry) => entry.progress[count] > 0)
-      .sort((a, b) => {
-        const gradeOrder = Math.abs(a.grade - options.currentGrade) - Math.abs(b.grade - options.currentGrade);
-        return gradeOrder || b.progress[count] - a.progress[count] || a.order - b.order;
-      }).slice(0, 3);
-    if (!matches.length) {
-      list.appendChild(C.el(`<p class="curriculum-priority-empty">${emptyText}</p>`));
-      return;
-    }
-    matches.forEach((entry) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "curriculum-priority-item";
-      const detail = count === "weak" && entry.progress.status !== "needs-work"
-        ? (entry.progress.weak === 1 ? "1 skill needs work" : `${entry.progress.weak} skills need work`)
-        : statusDetail(entry.progress);
-      button.innerHTML = `<span><b>${shortTitle(entry.topic)}</b><small>${detail}</small></span><span>${components.gradeLabel(entry.grade)} <span aria-hidden="true">→</span></span>`;
-      button.addEventListener("click", () => {
-        const open = availableForRecommendation(entry.topic) ? options.onPractice : options.onLesson;
-        open(entry.topic, entry.grade);
-      });
-      list.appendChild(button);
-    });
-  }
-  renderPriority("due", "Nothing is due. New review items appear after practice.");
-  renderPriority("needs-work", "No weak skills in this section yet. This fills in as you practise.");
 
   const gradeRail = dashboard.querySelector(".grade-rail");
   gradeRail.setAttribute("aria-label", kind === "aural" ? "Choose listening curriculum by grade" : "Choose lessons by grade");
@@ -228,7 +123,7 @@ function render(root, options) {
 
   function cardFor(entry) {
     const topic = entry.topic;
-    const coming = !availableForRecommendation(topic);
+    const coming = !isDrillable(topic);
     const formats = topicFormats(topic, Boolean(options.onLesson));
     const icon = icons.iconHtml(topic.id);
     const progress = coming
@@ -318,7 +213,6 @@ function render(root, options) {
 
 const api = {
   topicFormats,
-  recommendedEntry,
   render,
 };
 

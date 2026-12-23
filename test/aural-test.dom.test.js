@@ -72,8 +72,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); localStorage.removeI
 describe("DOM - aural test simulation", () => {
   it("is set apart from Aural practice, and lists the chosen grade's tests", () => {
     boot();
-    inst.router.navigate("aural");
-    button(/^Sit the aural tests$/).click();
+    inst.router.navigate("aural-test");
     expect(heading()).toBe("Aural tests");
     expect(main().querySelector(".mock-compare").textContent).toMatch(/Aural practice[\s\S]*Aural tests/);
     const grade1 = main().querySelector('.mock-grades button[aria-pressed="true"]');
@@ -255,11 +254,11 @@ describe("DOM - aural test simulation", () => {
     expect(main().textContent).toMatch(/No playings left/);
   });
 
-  it("offers the saved sitting on the aural page and the landing page", () => {
+  it("offers the saved sitting on the Exams page", () => {
     boot();
     start();
     skip();
-    inst.router.navigate("aural");
+    inst.router.navigate("exams");
     expect(main().textContent).toMatch(/Carry on your aural tests/);
     button(/^Carry on$/).click();
     expect(heading()).toBe("Say the time");

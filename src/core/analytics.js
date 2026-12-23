@@ -2,8 +2,7 @@
  *
  * Read-only derivations over the SRS card map and the curriculum: which learning
  * objectives are weak, overall and per-grade accuracy, response-time signals. Everything
- * stays on the device - nothing is sent anywhere. Used to surface "focus areas"
- * on the home screen and to bias session assembly toward weak topics.
+ * stays on the device - nothing is sent anywhere.
  *
  * Default export: the module's API object.
  */
@@ -11,20 +10,6 @@ import srs from "./srs.js";
 import curriculum from "./curriculum-manifest.js";
 
 const WEAKNESS_THRESHOLD = 0.34;
-
-function cardStats(card) {
-  const s = srs;
-  const c = card || s.defaultCard();
-  return {
-    seen: c.seen || 0,
-    correct: c.correct || 0,
-    accuracy: s.accuracy(c),
-    box: c.box || 0,
-    avgMs: c.avgMs,
-    weakness: s.weakness(c),
-    evidence: s.evidence(c),
-  };
-}
 
 function cardMastery(card) {
   const s = srs;
@@ -150,32 +135,6 @@ function topicProgress(srsMap, topic, now = Date.now()) {
     focus: (dueStates[0] || weakStates[0] || {}).objective || null,
     legacy: legacyAttempted,
   };
-}
-
-/**
- * Learning objectives the learner is weakest at, highest need first.
- * @returns {Array<{ id, title, topicId, topicTitle, grade, weakness, accuracy, seen }>}
- */
-function weakAreas(srsMap, topics, limit = 3) {
-  const map = srsMap || {};
-  return uniqueObjectives(topics)
-    .filter((objective) => srs.evidence(objectiveCard(map, objective)) > 0)
-    .map((objective) => {
-      const st = cardStats(objectiveCard(map, objective));
-      return {
-        id: objective.id,
-        title: objective.title,
-        topicId: objective.topicId,
-        topicTitle: objective.topicTitle,
-        grade: objective.grade,
-        weakness: st.weakness,
-        accuracy: st.accuracy,
-        seen: st.seen,
-      };
-    })
-    .filter((x) => x.weakness >= WEAKNESS_THRESHOLD) // only genuinely shaky objectives
-    .sort((a, b) => b.weakness - a.weakness)
-    .slice(0, limit);
 }
 
 function overall(srsMap) {
@@ -336,14 +295,12 @@ const api = {
   STRUGGLE_MIN_EVIDENCE,
   STRUGGLE_ACCURACY,
   gradeSuggestion,
-  cardStats,
   uniqueObjectives,
   objectiveCard,
   objectiveProgress,
   objectiveStatus,
   skillCounts,
   topicProgress,
-  weakAreas,
   overall,
   byGrade,
   manifestGrades,

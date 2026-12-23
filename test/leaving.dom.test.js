@@ -134,7 +134,7 @@ describe("a header menu opened over a question", () => {
   it("keeps the number keys off the question", () => {
     const inst = bootApp({ seed: "leaving", body: pageBody });
     inst.router.navigate("quiz", { single: topicOf(() => question()) });
-    document.getElementById("library-toggle").click();
+    document.getElementById("settings-toggle").click();
     const press = (el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));
     press(document.activeElement);
     expect(answered(inst)).toEqual([]);

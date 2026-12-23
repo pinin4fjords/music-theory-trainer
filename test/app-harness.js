@@ -42,6 +42,7 @@ export function bootApp({ seed, midi, sound, state, now, body } = {}) {
   localStorage.removeItem(globalThis.MTT.quizResume.KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.MOCK_KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.AURAL_TEST_KEY);
+  localStorage.removeItem(globalThis.MTT.ui.controllers.sections.KEY);
   window.location.hash = "";
   return app.boot({ document, storage: fakeStore({ sound, state }), seed, now, midi: midi || midiInput.create({ navigator: {} }) });
 }

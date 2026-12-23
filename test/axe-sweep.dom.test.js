@@ -108,10 +108,9 @@ describe("axe rule sweep - returning learner", () => {
     expect(await violations()).toEqual([]);
   });
 
-  it("with the settings and library menus open", async () => {
+  it("with the settings menu open", async () => {
     inst.router.navigate("home");
     document.getElementById("settings-toggle").click();
-    document.getElementById("library-toggle").click();
     expect(await violations()).toEqual([]);
   });
 

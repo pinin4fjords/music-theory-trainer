@@ -167,7 +167,7 @@ function render(main, ctx, arg) {
           <h1>No drills for Grade ${settings.grade} yet</h1>
           <p class="muted">Practice questions for this grade are still being authored. Try a lower grade, or explore the lessons.</p>
         </div>`));
-    const back = C.button("Browse lessons", () => ctx.router.navigate("learn"), { className: "" });
+    const back = C.button("Browse lessons", () => ctx.router.navigate(LESSON_VIEW[curriculum]), { className: "" });
     main.querySelector(".view").appendChild(back);
     return;
   }

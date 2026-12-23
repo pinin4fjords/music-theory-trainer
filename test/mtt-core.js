@@ -30,6 +30,7 @@ import labs from "../src/labs.js";
 import auralGen from "../src/content/aural/melody-engine.js";
 import content from "../src/content/index.js";
 import session from "../src/core/session.js";
+import practiseNext from "../src/core/practise-next.js";
 import placement from "../src/core/placement.js";
 import mock from "../src/core/mock.js";
 import auralTest from "../src/core/aural-test.js";
@@ -40,5 +41,5 @@ export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
   audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, curriculum,
   analytics, autoGrade, storage, practiceDays, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
-  placement, mock, auralTest, strands, state,
+  practiseNext, placement, mock, auralTest, strands, state,
 };

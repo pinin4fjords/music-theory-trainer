@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { bootApp, buttonByText, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, fakeStore, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
@@ -14,8 +14,8 @@ function boot(settings = {}) {
 
 const main = () => document.getElementById("main");
 const heading = () => main().querySelector("h1").textContent;
-const current = () => [...document.querySelectorAll('header.appbar [aria-current="page"]')]
-  .map((el) => el.dataset.tab || el.id);
+const current = () => [...document.querySelectorAll('header.appbar [aria-current="page"], nav.subtabs:not([hidden]) [aria-current="page"]')]
+  .map((el) => el.dataset.section || el.dataset.tab);
 const homeCards = () => [...main().querySelectorAll("#home-cards button")];
 
 function finishMock() {
@@ -36,8 +36,11 @@ describe("nav - top-level destinations", () => {
       ["aural-test", ["exams"]],
       ["progress", ["progress"]],
       ["placement", ["progress"]],
-      ["reference", ["library-toggle", "reference"]],
-      ["play", ["library-toggle", "play"]],
+      ["reference", ["library", "reference"]],
+      ["play", ["library", "play"]],
+      ["learn", ["learn", "learn"]],
+      ["aural", ["learn", "aural"]],
+      ["teach", ["learn"]],
       ["data", []],
     ];
     cases.forEach(([view, want]) => {
@@ -78,6 +81,94 @@ describe("nav - top-level destinations", () => {
     links[0].click();
     expect(inst.router.getCurrent()).toBe("placement");
     expect(document.getElementById("settings-menu").hidden).toBe(true);
+  });
+});
+
+describe("nav - the pages of a section", () => {
+  const top = (section) => document.querySelector(`nav.tabs [data-section="${section}"]`);
+  const strip = () => document.querySelector("nav.subtabs:not([hidden])");
+  const tab = (name) => strip().querySelector(`[data-tab="${name}"]`);
+  const reload = () => {
+    const state = inst.store.get();
+    document.body.innerHTML = pageBody;
+    window.location.hash = "";
+    inst = globalThis.MTT.app.boot({ document, storage: fakeStore({ state }), now: () => NOW, seed: "nav" });
+  };
+
+  it("has five top-level tabs, all plain buttons", () => {
+    const tabs = [...document.querySelectorAll("nav.tabs > *")];
+    expect(tabs.map((b) => b.textContent.trim())).toEqual(["Home", "Learn", "Exams", "Progress", "Library"]);
+    tabs.forEach((b) => {
+      expect(b.tagName).toBe("BUTTON");
+      expect(b.hasAttribute("aria-expanded")).toBe(false);
+    });
+  });
+
+  it.each([
+    ["learn", "Learn", ["Theory", "Aural"], "Theory lessons"],
+    ["library", "Library", ["Reference", "Explainers", "Playground"], "Reference"],
+  ])("%s opens a page with its strip in a labelled nav, straight after the header", (section, label, names, title) => {
+    top(section).click();
+    expect(heading()).toBe(title);
+    expect(document.activeElement).toBe(main().querySelector("h1"));
+    expect(strip().getAttribute("aria-label")).toBe(label);
+    expect([...strip().querySelectorAll("button")].map((b) => b.textContent)).toEqual(names);
+    expect(document.querySelectorAll("nav.subtabs:not([hidden])")).toHaveLength(1);
+    expect(strip().compareDocumentPosition(main()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no strip on other pages", () => {
+    top("learn").click();
+    ["home", "exams", "progress", "data", "teach", "quiz"].forEach((view) => {
+      inst.router.navigate(view);
+      expect(strip(), view).toBeNull();
+      expect(document.documentElement.hasAttribute("data-subtabs"), view).toBe(false);
+    });
+  });
+
+  it("each opens on the page last used, after a reload too", () => {
+    top("learn").click();
+    tab("aural").click();
+    expect(heading()).toBe("Aural lessons");
+    top("library").click();
+    tab("play").click();
+    top("learn").click();
+    expect(inst.router.getCurrent()).toBe("aural");
+    reload();
+    top("library").click();
+    expect(inst.router.getCurrent()).toBe("play");
+    top("learn").click();
+    expect(inst.router.getCurrent()).toBe("aural");
+    inst.router.navigate("teach");
+    top("learn").click();
+    expect(inst.router.getCurrent()).toBe("learn");
+  });
+
+  it("ignores a remembered page the section does not hold", () => {
+    localStorage.setItem(globalThis.MTT.ui.controllers.sections.KEY, JSON.stringify({ learn: "nonsense", library: 3 }));
+    reload();
+    top("learn").click();
+    expect(inst.router.getCurrent()).toBe("learn");
+    top("library").click();
+    expect(inst.router.getCurrent()).toBe("reference");
+  });
+
+  it.each([
+    ["learn", "g4-intervals", "learn"], ["aural", "g4-aural-time", "learn"],
+    ["reference", "keys", "library"], ["explore", "circle-of-fifths", "library"],
+  ])("a link to #%s/%s keeps the strip, and its tab leads back to the whole page", (view, id, section) => {
+    inst.router.navigate(view, id);
+    expect(current()).toEqual([section, view]);
+    tab(view).click();
+    expect(window.location.hash).toBe(`#${view}`);
+  });
+
+  it("a lesson's Back button returns to its own side", () => {
+    [["learn", "g4-intervals"], ["aural", "g4-aural-time"]].forEach(([view, id]) => {
+      inst.router.navigate(view, id);
+      buttonByText(/^← Back$/).click();
+      expect(window.location.hash).toBe(`#${view}`);
+    });
   });
 });
 

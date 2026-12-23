@@ -149,21 +149,6 @@ describe("analytics - level capped by curriculum coverage", () => {
   });
 });
 
-describe("analytics - objective-level weak areas", () => {
-  it("surfaces a weak subskill without labelling its whole topic weak", () => {
-    const topic = topics.find((candidate) => candidate.id === "g5-chords");
-    const weakId = "harmony.cadence.choose-chords";
-    const map = {};
-    topic.objectives.forEach((objective) => { map[objective.id] = masteredCard(); });
-    map[weakId] = srs.update(srs.defaultCard(), { correct: false, now: 0 });
-
-    const weak = analytics.weakAreas(map, [topic], 5);
-    expect(weak.map((objective) => objective.id)).toEqual([weakId]);
-    expect(weak[0].topicId).toBe("g5-chords");
-    expect(weak[0].title).toMatch(/cadence points/i);
-  });
-});
-
 describe("analytics - curriculum topic progress", () => {
   const topic = {
     id: "broad-topic",

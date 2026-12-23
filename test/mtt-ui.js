@@ -29,6 +29,7 @@ import progressView from "../src/ui/views/progress.js";
 import referenceView from "../src/ui/views/reference.js";
 import auralView from "../src/ui/views/aural.js";
 import header from "../src/ui/app/header.js";
+import sections from "../src/ui/app/sections.js";
 import midi from "../src/ui/app/midi.js";
 import theme from "../src/ui/app/theme.js";
 import sync from "../src/ui/app/sync.js";
@@ -46,6 +47,6 @@ export default {
       explainer: explainerView, playground: playgroundView, progress: progressView,
       reference: referenceView, aural: auralView,
     },
-    controllers: { header, midi, theme, sync, saveWarning, environment },
+    controllers: { header, sections, midi, theme, sync, saveWarning, environment },
   },
 };

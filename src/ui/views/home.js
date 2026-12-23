@@ -1,8 +1,7 @@
 /* ui/views/home.js - the landing view.
  *
  * The daily-practice front door: streak + totals, recent practice days, a
- * "focus areas" panel that surfaces the learner's weakest learning objectives
- * (local analytics), a start button each for theory and aural practice, prompts
+ * "Practise next" list of single skills (core/practise-next.js), a start button each for theory and aural practice, prompts
  * for Mock papers and Aural tests with their latest results, and a concise
  * save-status line.
  *
@@ -15,6 +14,12 @@ import dataView from "./data.js";
 import quizView from "./quiz.js";
 import examsView from "./exams.js";
 import excerpts from "../../content/aural/excerpts.js";
+import practiseNext from "../../core/practise-next.js";
+
+function reason({ due, weak }) {
+  if (weak) return due ? "Due, needs work" : "Needs work";
+  return due ? "Due for review" : "New";
+}
 
 function musicSources() {
   return excerpts.SOURCES.map((s) => `${excerpts.link(s.url, s.name)}${s.by ? ` (${s.by})` : ""}, ${s.what}, ${s.licence}`)
@@ -113,7 +118,12 @@ function render(main, ctx) {
         </section>
         <div id="resume-area"></div>
         <div id="intro-area"></div>
-        <div id="focus-area"></div>
+        <section class="home-section" id="practise-next" aria-labelledby="practise-next-heading">
+          <div class="section-heading">
+            <h2 id="practise-next-heading" tabindex="-1">Practise next</h2>
+            <p>One skill at a time, from what is due, what needs work and your grade.</p>
+          </div>
+        </section>
         ${warn}
         ${statsHtml}
         <section class="home-section" aria-labelledby="home-next-heading">
@@ -173,27 +183,24 @@ function render(main, ctx) {
     return due ? `<b class="aural-due">${due} ${due === 1 ? "skill is" : "skills are"} due for review.</b>` : "";
   }
 
-  // Focus areas (weak topics) - theory and aural topics both count, since
-  // both feed the same SRS data.
-  const topics = ctx.topics.list(ctx.content, { quizable: true });
-  const weak = ctx.analytics.weakAreas(store.srsMap(), topics, 3);
-  if (weak.length) {
-    const panel = C.el(`<div class="card focus-card"><h2 class="card-title">Focus areas</h2>
-        <p class="muted" style="margin-top:0">Skills worth another look, based on your answers.</p></div>`);
-    const row = C.el(`<div class="focus-chips"></div>`);
-    weak.forEach((w) => {
-      const topic = topics.find((t) => t.id === w.topicId);
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "focus-chip";
-      const pct = w.accuracy == null ? "" : ` · ${Math.round(w.accuracy * 100)}%`;
-      chip.innerHTML = `${w.title}<span class="muted"> (Grade ${w.grade}${pct})</span>`;
-      chip.setAttribute("aria-label", `Practise ${w.title}, Grade ${w.grade}`);
-      chip.addEventListener("click", () => ctx.router.navigate("quiz", { single: ctx.session.objectiveUnit(topic, w.id) }));
-      row.appendChild(chip);
+  renderPractiseNext();
+  function renderPractiseNext() {
+    const area = view.querySelector("#practise-next");
+    const next = practiseNext.list({ content: ctx.content, srsMap: store.srsMap(), grade, now: ctx.now() });
+    if (!next.length) {
+      area.appendChild(C.el(`<p class="muted">Nothing is due and nothing needs work. Skills come back here when it is time to review them.</p>`));
+      return;
+    }
+    const list = area.appendChild(C.el(`<ul class="next-list"></ul>`));
+    next.forEach((skill) => {
+      const item = C.el(`<li><button type="button" class="next-item">
+          <span class="next-title">${skill.title}</span>
+          <span class="next-meta"><span class="pill outline">${skill.subject}</span> ${C.gradeLabel(skill.grade)}</span>
+          <span class="pill curriculum-progress status-${skill.weak ? "needs-work" : skill.due ? "due" : "new"}">${reason(skill)}</span>
+        </button></li>`);
+      item.firstChild.addEventListener("click", () => ctx.router.navigate("quiz", { single: skill.unit }));
+      list.appendChild(item);
     });
-    panel.appendChild(row);
-    view.querySelector("#focus-area").appendChild(panel);
   }
 
   const cards = view.querySelector("#home-cards");

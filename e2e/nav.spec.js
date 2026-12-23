@@ -1,22 +1,49 @@
 import { test, expect, open, learner, practisedLearner, ROUTES } from "./fixtures.js";
 
-const TABS = ["home", "learn", "aural", "exams", "progress"];
+const TABS = ["home", "learn", "aural", "exams", "progress", "reference", "explore", "play"];
 
 for (const [name, width, height] of [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]]) {
   test(`every destination fits the ${name} header without scrolling sideways`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page);
-    for (const tab of TABS) {
-      const box = await page.locator(`nav.tabs [data-tab="${tab}"]`).boundingBox();
-      expect(box, tab).not.toBeNull();
-      expect(box.x, tab).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width, tab).toBeLessThanOrEqual(width);
-    }
-    await expect(page.locator("#library-toggle")).toBeInViewport();
+    const tabs = page.locator("nav.tabs > button");
+    await expect(tabs).toHaveCount(5);
+    for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#grade-auto")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const [name, width, height] of [["laptop", 1280, 800], ["iPad portrait", 820, 1180], ["phone", 390, 844]]) {
+  test(`section tabs stay under the ${name} header as the page scrolls`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const hash of ["learn", "aural", "reference", "explore"]) {
+      await open(page, hash);
+      await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+      const strip = page.locator("nav.subtabs:visible");
+      await expect(strip).toHaveCount(1);
+      const [bar, header] = [await strip.boundingBox(), await page.locator("header.appbar").boundingBox()];
+      expect(Math.abs(bar.y - header.height), hash).toBeLessThanOrEqual(1);
+      expect(bar.width, hash).toBe(width);
+      for (const tab of await strip.locator("button").all()) {
+        expect((await tab.boundingBox()).height, hash).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+}
+
+test("section tabs work from the keyboard, and the browser's Back returns to the side left", async ({ page }) => {
+  await open(page, "aural");
+  await page.locator("nav.subtabs:visible").getByRole("button", { name: "Theory" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator('[data-tab="aural"]')).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Theory lessons" })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Aural lessons" })).toBeVisible();
+  await expect(page.locator('[data-tab="aural"]')).toHaveAttribute("aria-current", "page");
+});
 
 test.describe("a long streak", () => {
   test.use({ savedState: learner({ streak: 365 }) });

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Finding your way around is simpler: practise on Home, learn on Learn (#327).
+  - There are five tabs: Home, Learn, Exams, Progress and Library.
+  - Learn has Theory and Aural tabs across the top. Each lists that side's topics, with
+    a lesson and practice for each. Your old links to aural lessons still work.
+  - Library opens as a page, with Reference, Explainers and Playground across the top.
+    It used to be a menu that covered the page on an iPad.
+  - The tabs stay in view as you scroll, and Learn and Library open on the page you last
+    used.
+  - "Practise aural" is on Home, and the aural tests are under Exams. The Aural page no
+    longer repeats them.
+- Home has one "Practise next" list, in place of four that could disagree (#328).
+  - It shows up to five skills, each marked Theory or Aural, and says whether each is
+    due or needs work. Skills at your grade come before those from grades further away.
+    Home used to ignore your grade, so at Grade 4 it could suggest only Grade 1 skills.
+  - If little needs doing, or you are just starting, it suggests new skills at your grade.
+  - "Focus areas" on Progress is now a button to this list.
+
 - Clapped rhythms and tapped pulses are now marked more fairly. One slip costs about
   one mistake, and the app says what it was.
   - A knock or other sound well before or after a clapped rhythm is ignored (#381). It

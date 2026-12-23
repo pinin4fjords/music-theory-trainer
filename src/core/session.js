@@ -382,7 +382,7 @@ const api = {
   SESSION_LEN, DOMAINS, HIGH_EFFORT_MS,
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
-  orderPool, assemble, build,
+  alternate, orderPool, assemble, build,
   buildSingle, qSig, setWarn, isHighEffort, loadBalance,
 };
 
