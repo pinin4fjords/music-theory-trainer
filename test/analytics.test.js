@@ -14,16 +14,16 @@ function shakyCard() {
 const masterUpTo = (upto) => masterTopicsUpTo(topics, upto);
 
 describe("analytics - estimated level", () => {
-  it("reports 'New' with no data", () => {
+  it("asks for theory answers with no data", () => {
     const est = analytics.estimatedLevel({}, topics);
     expect(est.level).toBeNull();
-    expect(est.label).toBe("New");
+    expect(est.label).toBe("No theory answers yet");
   });
 
   it("estimates the highest fully-demonstrated grade", () => {
     const est = analytics.estimatedLevel(masterUpTo(3), topics);
     expect(est.level).toBe(3);
-    expect(est.label).toBe("Grade 3");
+    expect(est.label).toBe("Solid through Grade 3");
   });
 
   it("notes the grade currently being worked on", () => {
@@ -33,7 +33,7 @@ describe("analytics - estimated level", () => {
     topic.objectives.forEach((objective) => { map[objective.id] = shakyCard(); });
     const est = analytics.estimatedLevel(map, topics);
     expect(est.level).toBe(2);
-    expect(est.detail).toMatch(/Working on Grade 3/);
+    expect(est.detail).toContain("You've started Grade 3.");
   });
 
   it("does not promote past a grade that isn't really mastered", () => {
@@ -56,13 +56,13 @@ describe("analytics - estimated level", () => {
     expect(analytics.estimatedLevel(masterUpTo(3), topics).detail).not.toContain("no writing drill");
   });
 
-  it("a little weak practice reads as 'Starting out', not a grade", () => {
+  it("a little weak practice reads as no grade solid yet", () => {
     const map = {};
     const topic = topics.find((candidate) => candidate.grade === 1);
     topic.objectives.forEach((objective) => { map[objective.id] = shakyCard(); });
     const est = analytics.estimatedLevel(map, topics);
     expect(est.level).toBe(0);
-    expect(est.label).toBe("Starting out");
+    expect(est.label).toBe("No grade solid yet");
   });
 });
 
@@ -112,8 +112,8 @@ describe("analytics - level capped by curriculum coverage", () => {
     // Moves when curriculum coverage changes; update it alongside the manifest.
     expect(est.cap).toBe(5);
     expect(est.level).toBe(5);
-    expect(est.label).toBe("Grade 5");
-    expect(est.detail).toMatch(/Solid through Grade 5, the highest level this app can currently assess/);
+    expect(est.label).toBe("Solid through Grade 5");
+    expect(est.detail).toContain("the highest level this app can currently assess");
   });
 
   it("reports progress above the cap as building blocks, not a grade", () => {
@@ -122,7 +122,7 @@ describe("analytics - level capped by curriculum coverage", () => {
     expect(est.beyond.map((g) => g.grade)).toEqual([6, 7, 8]);
     expect(est.beyond[0]).toEqual({ grade: 6, secure: g6, assessable: g6 });
     expect(est.detail).toContain(`Grade 6 building blocks: ${g6} of ${g6}.`);
-    expect(est.detail).not.toMatch(/Working on Grade [6-8]/);
+    expect(est.detail).not.toMatch(/started Grade [6-8]/);
   });
 
   it("counts objectives with no questions against a grade's coverage", () => {

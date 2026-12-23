@@ -40,7 +40,7 @@ describe("grade suggestion", () => {
     buttonByText(/Switch to Grade 5/).click();
     expect(inst.store.settings().grade).toBe(5);
     expect(document.getElementById("grade-select").value).toBe("5");
-    expect(card.textContent).toMatch(/now working at Grade 5/);
+    expect(card.textContent).toMatch(/now practising at Grade 5/);
   });
 
   it("remembers a declined suggestion at session end, but still shows it on Progress", () => {
@@ -65,12 +65,6 @@ describe("grade suggestion", () => {
     const topic = content.grades[0].topics[0];
     playSession(inst, { single: topic });
     expect(document.querySelector(".grade-suggestion")).toBeNull();
-  });
-
-  it("links to the placement check from Progress", () => {
-    inst.router.navigate("progress");
-    buttonByText(/Re-check my level/).click();
-    expect(inst.router.getCurrent()).toBe("placement");
   });
 });
 
@@ -159,10 +153,70 @@ describe("automatic grading", () => {
     expect(document.querySelector(".grade-change")).toBeNull();
   });
 
-  it("says where things stand on Progress", () => {
+});
+
+describe("Your level card on Progress", () => {
+  const lines = () => [...document.querySelectorAll(".level-card dl > div")]
+    .map((line) => [...line.children].map((part) => part.textContent));
+
+  it("tells the grade practised at from the level results suggest", () => {
+    const app = bootAuto({ grade: 4 }, {}, mastered(2));
+    app.router.navigate("progress");
+    const [practising, results] = lines();
+    expect(practising.slice(0, 2)).toEqual(["Practising at", "Grade 4 (adjusts automatically)"]);
+    expect(results.slice(0, 2)).toEqual(["Your results suggest", "Solid through Grade 2"]);
+  });
+
+  it("opens the level check, with or without results", () => {
+    [{}, mastered(2)].forEach((srs) => {
+      const app = bootAuto({ grade: 2 }, {}, srs);
+      app.router.navigate("progress");
+      buttonByText(/^Check my level$/).click();
+      expect(app.router.getCurrent()).toBe("placement");
+    });
+  });
+
+  it.each([
+    ["no answers", 4, {}],
+    ["too few answers", 4, { 4: ones(4) }],
+    ["a stretch just starting", 4, { 4: ones(20) }],
+    ["a stretch under way", 4, { 4: ones(20), 5: [1, 0] }],
+    ["the top grade", 8, {}],
+  ])("gives the rule for moving in one sentence, with %s", (_, grade, history) => {
+    bootAuto({ grade }, history).router.navigate("progress");
+    const rule = lines()[0][2];
+    expect(rule).toMatch(/^[A-Z][^.]*\.$/);
+    expect(rule).not.toMatch(/last 0/);
+  });
+
+  it("says how high the results line goes to a learner practising above it", () => {
+    const app = bootAuto({ grade: 7 }, {}, mastered(2));
+    app.router.navigate("progress");
+    expect(lines()[1][2]).toMatch(/It goes up to Grade 5 at most\.$/);
+    app.store.chooseGrade(4);
+    app.router.refresh();
+    expect(lines()[1][2]).not.toMatch(/at most/);
+  });
+
+  it("says how a stretch is going", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: [1, 0] }, mastered(2));
     app.router.navigate("progress");
-    expect(document.querySelector("#main").textContent)
-      .toMatch(/adjusts automatically.*About 40% of each theory session is now Grade 3 stretch questions. You've got 1 of your last 2 Grade 3 questions right/);
+    expect(lines()[0][2]).toBe("About 40% of each theory session is now Grade 3 questions: "
+      + "get 80% of at least 12 right (1 of your last 2 so far) to move up.");
+  });
+
+  it("follows the automatic grading switch while the page is open", () => {
+    const app = bootAuto({ grade: 2 }, {}, mastered(4));
+    app.router.navigate("progress");
+    expect(document.querySelector(".grade-suggestion")).toBeNull();
+    app.store.setSetting("autoGrade", false);
+    expect(lines()[0].slice(1)).toEqual(["Grade 2", "Your grade changes only when you change it."]);
+    expect(document.querySelector(".grade-suggestion h2").textContent).toBe("Ready for Grade 5?");
+    buttonByText(/^Stay on Grade 2$/).click();
+    expect(document.querySelector(".grade-suggestion")).toBeNull();
+    app.store.setSetting("autoGrade", true);
+    app.router.navigate("home");
+    app.store.setSetting("autoGrade", false);
+    expect(document.querySelector(".level-card")).toBeNull();
   });
 });

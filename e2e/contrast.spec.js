@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { test, expect, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush } from "./fixtures.js";
-import content from "../src/content/index.js";
+import { test, expect, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush, ROUTES } from "./fixtures.js";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -73,22 +72,6 @@ async function expectReadableInBoth(page, where) {
     await expectReadable(page, `${where}, ${theme}`);
   }
 }
-
-// One reference section for each layout, with and without signs.
-const layouts = new Map(content.reference.map((s) => {
-  const signs = !!s.glyphs || (s.items || []).some((item) => item.glyph);
-  return [`${s.type} ${signs}`, s.id];
-}));
-
-const TABS = ["home", "learn", "aural", "exams", "explore", "play", "progress", "data", "reference", "placement", "mock", "aural-test"];
-const ROUTES = [
-  ...TABS,
-  ...content.grades.map((g) => `learn/${g.topics[0].id}`),
-  ...content.auralGrades.map((g) => `aural/${g.topics[0].id}`),
-  `teach/${content.grades[0].topics[0].id}`,
-  ...content.explainers.map((e) => `explore/${e.id}`),
-  ...[...layouts.values()].map((id) => `reference/${id}`),
-];
 
 // Every third skill is secure and the rest are weak and due, so each status shows.
 const secure = { box: 5, correct: 6, streak: 6, lapses: 0, dueAt: 4e12, earned: 6 };

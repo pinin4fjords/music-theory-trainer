@@ -1,4 +1,4 @@
-import { test, expect, open, learner, practisedLearner } from "./fixtures.js";
+import { test, expect, open, learner, practisedLearner, ROUTES } from "./fixtures.js";
 
 const TABS = ["home", "learn", "aural", "exams", "progress"];
 
@@ -45,6 +45,16 @@ test.describe("a learner with weak and due skills everywhere", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(360);
     }
   });
+});
+
+test("every page leaves space below its heading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const hash of ROUTES) {
+    await open(page, hash);
+    const gap = await page.locator("#main h1").evaluate((h1) =>
+      h1.nextElementSibling.getBoundingClientRect().top - h1.getBoundingClientRect().bottom);
+    expect(gap, hash).toBeGreaterThanOrEqual(12);
+  }
 });
 
 test("the Exams tab stays current through a mock paper's landing", async ({ page }) => {

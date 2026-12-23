@@ -112,13 +112,14 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     });
   }
 
-  const dataMenuLink = doc.getElementById("data-menu-link");
-  if (dataMenuLink) {
-    dataMenuLink.addEventListener("click", () => {
+  [["level-menu-link", "placement"], ["data-menu-link", "data"]].forEach(([id, route]) => {
+    const link = doc.getElementById(id);
+    if (!link) return;
+    link.addEventListener("click", () => {
       setSettingsOpen(false);
-      router.navigate("data");
+      router.navigate(route);
     });
-  }
+  });
 
   // Sound toggle.
   const soundToggle = doc.getElementById("sound-toggle");
