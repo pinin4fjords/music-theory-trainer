@@ -31,7 +31,7 @@ const MELODY_SPECS = {
   g1Echo: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 2, below: 0 }, bars: 2, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2, startsOn: ["tonic", "mediant"], endsOn: "free" },
   g2Echo: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 4, below: 0 }, bars: 2, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
   g3Echo: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 2, beatsPerBar: 2, rhythmPalette: [[1, 1], [2], [0.5, 0.5, 1]], maxLeap: 4, startsOn: "tonic", endsOn: "free" },
-  memory: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 2, beatsPerBar: 3, rhythmPalette: [[1, 1, 1], [2, 1], [1, 2]], maxLeap: 4, startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic" },
+  memory: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 2, beatsPerBar: 3, rhythmPalette: [[1, 1, 1], [2, 1], [1, 2]], maxLeap: 4, startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true },
   g1Change: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 4, below: 0 }, bars: 2, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
   g3Change: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 4, beatsPerBar: 2, rhythmPalette: [[1, 1], [2], [0.5, 0.5, 1]], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
   // Grade 4 and 5 sight-singing is in free time, so one even bar stands for

@@ -6,9 +6,12 @@
   clear (#344). At Grades 6 to 8 a piece in two sections (AB) stopped in a
   different key from the one it began in, so hearing a minor piece turn major was
   marked wrong. It now returns to its home key at the end, as binary form usually
-  does. Pieces for two independent lines also end on their home note, and a tune
-  on its own always includes the note that makes it major or minor. Explanations
-  mention closing chords only when there are chords.
+  does, and its second tune is never a near copy of the first. Pieces for two
+  independent lines also end on their home note. Tunes without chords, including
+  the ones you sing back from memory at Grades 4 and 5, always include the note
+  that makes them major or minor. The Grade 8 description asks about the key
+  whatever the texture, where leaving it out used to show that the piece was a
+  single line. Explanations mention a cadence only when there are chords.
 
 - Questions on terms no longer mark a term wrong when it is as close as the answer
   (#343). When asked which term is closest in meaning to Grave ("very slow and

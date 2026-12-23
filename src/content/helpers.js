@@ -57,6 +57,14 @@ function pickByAnswer(rng, pool, answerOf) {
   return pick(rng, pool.filter((x) => answerOf(x) === answer));
 }
 
+function drawUntil(make, fits) {
+  for (let tries = 0; tries < 200; tries++) {
+    const drawn = make();
+    if (fits(drawn)) return drawn;
+  }
+  throw new Error("No draw fits");
+}
+
 // n answer choices including the correct one plus distinct distractors.
 // Pass excludeEnharmonic: true for questions whose answer is a specific
 // note/pitch, so no two choices sound the same: F# is never a "wrong" choice
@@ -339,7 +347,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };
