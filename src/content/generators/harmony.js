@@ -14,7 +14,7 @@ import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, choices, tieredChoices, taggedChoices, staffBlock, a11y, keyName, aOrAn, cap,
-  noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, stepInKey, triadDegrees,
+  noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -460,7 +460,7 @@ function nonChordToneQuestion(rng) {
   const key = pick(rng, SCOPE[6].majorKeys);
   const sig = M.keySignature(key, "major");
   const tonic = M.parseSpelled(key, 4);
-  const scaleNote = (deg) => stepInKey(tonic, deg, sig);
+  const scaleNote = (deg) => M.stepInKey(tonic, deg, sig);
   const bars = d.melody.map((bar) => parseBar(bar, scaleNote));
   // Root-position chords in the bass, leaving out any upper chord note the
   // melody already sounds in that bar so the four parts never double it.

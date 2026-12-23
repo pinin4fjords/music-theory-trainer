@@ -280,6 +280,13 @@ function simpleNumber(number) {
 // A staff position: one step per line or space, counted upward from C0.
 function diatonic(n) { return n.octave * 7 + LETTERS.indexOf(n.letter); }
 function fromDiatonic(d) { return spelled(LETTERS[((d % 7) + 7) % 7], 0, Math.floor(d / 7)); }
+// The note a plain notehead on a staff position reads as under a key signature.
+function noteInKey(d, sig) {
+  const n = fromDiatonic(d);
+  return spelled(n.letter, keyAccidental(sig, n.letter), n.octave);
+}
+// The note `step` lines and spaces from `n`, as the key signature reads it.
+function stepInKey(n, step, sig) { return noteInKey(diatonic(n) + step, sig); }
 
 const CLEF_BOTTOM_LINE = { treble: ["E", 4], bass: ["G", 2], alto: ["F", 3], tenor: ["D", 3] };
 const bottomLine = (clef) => diatonic(spelled(CLEF_BOTTOM_LINE[clef][0], 0, CLEF_BOTTOM_LINE[clef][1]));
@@ -503,7 +510,7 @@ const api = {
   MAJOR_SIGNATURES, SHARP_ORDER, FLAT_ORDER, BEAT_UNIT,
   noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pitchClass, scaleOffsets,
   spelled, spelledToMidi, spelledName, spelledNoteName, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
-  diatonic, fromDiatonic, letterInClef,
+  diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount,
   simpleNumber, ordinal, aOrAn, andList, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,

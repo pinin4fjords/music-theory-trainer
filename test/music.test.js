@@ -240,6 +240,14 @@ describe("music - scales", () => {
 });
 
 describe("music - key signatures", () => {
+  it("reads a line or space as the key signature does", () => {
+    const read = (key, mode, letter) => M.spelledName(M.noteInKey(M.diatonic(M.spelled(letter, 0, 4)), M.keySignature(key, mode)), { unicode: false });
+    expect(M.LETTERS.map((l) => read("B", "major", l))).toEqual(["C#", "D#", "E", "F#", "G#", "A#", "B"]);
+    expect(M.LETTERS.map((l) => read("C", "minor", l))).toEqual(["C", "D", "Eb", "F", "G", "Ab", "Bb"]);
+    expect(M.noteInKey(M.diatonic(M.spelled("F", 1, 4)), null)).toEqual(M.spelled("F", 0, 4));
+    expect(M.stepInKey(M.spelled("B", 0, 4), 1, M.keySignature("D", "major"))).toEqual(M.spelled("C", 1, 5));
+  });
+
   it("counts sharps/flats correctly", () => {
     expect(M.keySignature("C", "major").count).toBe(0);
     expect(M.keySignature("G", "major")).toMatchObject({ count: 1, type: "sharp", accidentals: ["F"] });

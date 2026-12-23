@@ -16,7 +16,7 @@ import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
-const { pick, staffBlock, keyName, aOrAn, cap, stepInKey, keyPitches, keyWalk, diatonicShift,
+const { pick, staffBlock, keyName, aOrAn, cap, keyPitches, keyWalk, diatonicShift,
   melodicMinorWhy } = helpers;
 const { buildQ, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
@@ -28,7 +28,7 @@ const noteText = M.spelledNoteName;
 const octaveShift = (n, octaves) => Object.assign({}, n, { octave: n.octave + octaves });
 
 // Where every editable note starts, so each must be placed.
-function middleNote(clef, sig) { return stepInKey(M.fromDiatonic(N.middleLine(clef)), 0, sig); }
+function middleNote(clef, sig) { return M.noteInKey(N.middleLine(clef), sig); }
 
 // The notes moved by whole octaves so they sit around the middle line.
 function centreOn(notes, clef) {

@@ -1,8 +1,18 @@
 # Contributing
 
-Thanks for helping improve the trainer. This is a no-build static site with a
-real test suite; the bar is "musically correct, accessible, and covered by a
-test".
+Thanks for helping improve the trainer. The most useful thing you can send is an
+[issue](https://github.com/pinin4fjords/music-theory-trainer/issues/new/choose):
+a wrong or unclear question, something that is hard to use, or an idea.
+
+**Pull requests are open to collaborators only.** Reviewing a change properly
+takes longer than writing one, so the maintainer makes the changes here. If you
+would like to work on something yourself, say so on its issue first, with what
+you have in mind. You are also free to fork the project under its
+[licence](LICENSE).
+
+The rest of this guide is for anyone changing the code. This is a no-build
+static site with a real test suite; the bar is "musically correct, accessible,
+and covered by a test".
 
 ## Setup
 
@@ -255,6 +265,8 @@ Skills for coding agents live in `.agents/skills/`, in the open
 takes an issue, or picks one, through to a pull request.
 
 ## Pull requests
+
+For collaborators (see the top of this guide):
 
 - `npm run check` and `npm run test:e2e` must pass (CI runs both).
 - Keep PRs focused and the change complete.

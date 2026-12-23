@@ -14,7 +14,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import harmony from "./harmony.js";
 
-const { pick, choices, tieredChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, stepInKey, asked } = helpers;
+const { pick, choices, tieredChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
 const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
 const { INV_SUFFIX } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -83,7 +83,7 @@ function passageChordQuestion(rng, grade) {
   const bass = chords.map((c) => placeFrom(spelled(c), BASS_FLOOR).map((n) => ({ ...n, duration: "h" })));
   const melody = chords.flatMap((c, i) => {
     const [first, second] = rng.shuffle(onStaff(spelled(c), "treble")).slice(0, 2);
-    const moves = [second, stepInKey(first, pick(rng, [-1, 1]), sig)];
+    const moves = [second, M.stepInKey(first, pick(rng, [-1, 1]), sig)];
     return [{ ...first, duration: "q", mark: i === asked }, { ...pick(rng, moves), duration: "q" }];
   });
   const spec = {
