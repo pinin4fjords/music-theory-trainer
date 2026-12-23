@@ -250,6 +250,7 @@ test.describe("questions on an extract", () => {
       }
       await expect(main.locator(".reveal")).toContainText(/All 10 right|\d of 10 right/);
       await expect.poll(() => inView(page, "#main .extract-music .staff")).toBe(true);
+      await expect.poll(() => inView(page, "#main .extract-tab")).toBe(true);
       await main.getByRole("tab", { name: /^Part 1,/ }).click();
       await expect.poll(() => inView(page, "#main .extract-music .staff")).toBe(true);
     });

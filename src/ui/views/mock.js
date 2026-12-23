@@ -267,8 +267,7 @@ function render(main, ctx, arg) {
       C.clear(main);
       main.appendChild(shown.view);
       tick();
-      const pinnedBar = shown.view.querySelector(".mock-bar");
-      shown.view.style.setProperty("--bar-h", `${pinnedBar.offsetHeight}px`);
+      C.trackHeight(shown.view.querySelector(".mock-bar"), shown.view, "--bar-h");
       const set = shown.focus.closest(".extract-set");
       C.focus(shown.focus, { preventScroll: !!set });
       if (set) C.scrollToStart(set);
@@ -480,11 +479,9 @@ function render(main, ctx, arg) {
     }
   }
 
-  // A pick is shown as markup only when it is one of the question's own
-  // choices; anything else (a stored copy is untrusted) is shown as text.
   function shown(pick, choices) {
     if (pick == null) return `<span class="muted">${BLANK}</span>`;
-    return (choices || []).includes(pick) ? modes.choiceHtml(pick) : C.escapeHtml(stripTags(pick));
+    return modes.pickHtml(C, pick, choices);
   }
 
   // `q` is the rebuilt question, or null when it does not match the record.

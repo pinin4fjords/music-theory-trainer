@@ -155,8 +155,8 @@ function renderChapter(main, ctx, chapter) {
       onHint: (hintEl) => C.scrollToShow(hintEl, hintEl, answer.keep || prompt),
       onDone: (kind, _btn, scoreDetail, tries) => {
         const revealEl = answers.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
-        extractView.addCredit(C, answers, q);
-        answers.appendChild(actions);
+        host.appendChild(actions);
+        extractView.addCredit(C, host, q);
         C.clear(actions);
         const next = actions.appendChild(C.button(at + 1 < steps.length ? "Next step" : "Finish the chapter", () => goOn(at)));
         actions.appendChild(C.button("Another question", () => showCheck(at), { className: "ghost" }));
@@ -165,7 +165,9 @@ function renderChapter(main, ctx, chapter) {
       },
     });
     stopQuestion = stop;
-    answers.appendChild(actions);
+    // Beside a set's music, the buttons go with its answers.
+    const host = answers === area ? view : answers;
+    host.appendChild(actions);
     actions.appendChild(C.button("Skip this question", () => goOn(at), { className: "ghost" }));
     show(heading);
   }

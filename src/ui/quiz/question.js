@@ -120,7 +120,7 @@ function playback(ctx, view, q, mode) {
     view.appendChild(slow);
     buttons.push(slow);
   }
-  if (!mode.audioOnRequest) playOrOffer(ctx, view, q, false, "Sound is off — this is a listening task.");
+  if (!mode.audioOnRequest) playOrOffer(ctx, view, q, false, "Sound is off, and this is a listening task.");
   return buttons;
 }
 

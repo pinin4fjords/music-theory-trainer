@@ -39,8 +39,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
   const id = `extract-${++sets}`;
   let detachKeys = () => {};
 
-  const tabRow = C.el(`<div class="extract-tabs" role="tablist" aria-label="Parts of this set"></div>`);
-  const panel = C.el(`<div class="extract-panel" role="tabpanel" id="${id}-panel"></div>`);
+  const tabRow = C.el(`<div class="extract-tabs" data-pinned role="tablist" aria-label="Parts of this set"></div>`);
+  const panel = C.el(`<div class="extract-panel" role="tabpanel" tabindex="0" id="${id}-panel"></div>`);
   const tabs = parts.map((_, i) => {
     const tab = C.el(`<button type="button" class="extract-tab" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel"${i ? " disabled" : ""}>`
       + `<span>${i + 1}</span><span class="extract-tab-sign" aria-hidden="true"></span></button>`);
@@ -126,8 +126,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
   // `heard` is the last part's marking, spoken together with the set's.
   function finish(heard) {
     const right = picked.filter((p, i) => p === parts[i].answer).length;
-    const given = picked.map((p) => (p == null ? IDK_TEXT : stripTags(p)));
-    const detail = { right, total: parts.length, heard, given, yours: numbered(given) };
+    const yours = numbered(picked.map((p) => (p == null ? IDK_TEXT : stripTags(p))));
+    const detail = { right, total: parts.length, heard, given: picked, yours };
     reveal(right === parts.length ? "correct" : "wrong", null, detail, right / parts.length);
   }
 

@@ -46,7 +46,7 @@
  *   yourAnswer(kind, pickedBtn, scoreDetail), correctAnswer(q)
  *              plain text logged with a miss
  *              A scoreDetail's `heard` is spoken before the verdict, and its
- *              `given` lists the plain-text answer to each part of a set.
+ *              `given` lists the choice picked for each part of a set, or null.
  *   praise(scoreDetail)
  *              optional: what a correct answer is told, for "Correct"
  *   verdict(kind, q, scoreDetail)
@@ -86,6 +86,10 @@ const IDK_TEXT = "(said I don't know)";
 // A choice or answer as HTML: one that only names note values shows their
 // signs too.
 const choiceHtml = (choice) => (N.isValueName(choice) ? `<span>${N.signValues(choice)}</span>` : choice);
+
+// A stored pick as HTML. A stored copy is untrusted, so it is markup only when
+// it is one of the question's own choices.
+const pickHtml = (C, pick, choices = []) => (choices.includes(pick) ? choiceHtml(pick) : C.escapeHtml(stripTags(pick)));
 
 // A numbered button per choice, appended to `view` in one group;
 // onClick(choice, button) runs on a click. `namesOnly` leaves out the signs of
@@ -163,6 +167,6 @@ function missVerdict(kind, answer, choices) {
     : `<span class="idk-label">The answer is <b>${named}</b>.</span>`;
 }
 
-const api = { register, forQuestion, byId, stripTags, choiceHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
+const api = { register, forQuestion, byId, stripTags, choiceHtml, pickHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
 
 export default api;

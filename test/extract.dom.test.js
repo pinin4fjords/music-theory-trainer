@@ -222,6 +222,17 @@ describe("DOM - notated choices", () => {
     expect(feedback.textContent).toContain("the answer is choice 2");
   });
 
+  it("reviews a notated answer as the stave it was", () => {
+    pick(bar("C")); nextPart();
+    pick("G major");
+    buttonByText(/^Finish$/).click();
+    const item = main().querySelector(".miss-review-item");
+    item.open = true;
+    item.dispatchEvent(new Event("toggle"));
+    const labels = [...item.querySelector(".mock-part-answer").querySelectorAll(".staff")].map((n) => n.getAttribute("aria-label"));
+    expect(labels).toEqual(["Treble clef. Notes: C4, C5.", "Treble clef. Notes: D4, D5."]);
+  });
+
   it("logs a notated answer as its stave's text", () => {
     pick(bar("C")); nextPart();
     pick("G major");

@@ -382,12 +382,12 @@ function render(main, ctx, arg) {
       const dig = makeDigDeeperButton(topic, "Dig deeper");
       if (dig) revealEl.appendChild(dig);
       answers.appendChild(revealEl);
-      extractView.addCredit(C, answers, q);
 
       const last = idx === session.length - 1;
       const next = C.button(last ? "Finish" : "Next", () => { idx++; nextQuestion(); });
       next.style.marginTop = "16px";
       answers.appendChild(next);
+      extractView.addCredit(C, answers, q);
       C.focus(next, { preventScroll: true });
       C.scrollToShow(revealEl, next, answer.keep || prompt);
     }
@@ -483,12 +483,15 @@ function render(main, ctx, arg) {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
         body.appendChild(question.promptEl(C, q));
-        if (q.audio) body.appendChild(C.playButton("Hear it", () => question.playOrOffer(ctx, body, q)));
+        if (q.audio) {
+          const sound = body.appendChild(C.el(`<div></div>`));
+          sound.appendChild(C.playButton("Hear it", () => question.playOrOffer(ctx, sound, q)));
+        }
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {
             ask: `<b>${k + 1}.</b> ${part.prompt}`,
-            right: m.given[k] === stripTags(part.answer),
-            yours: C.escapeHtml(m.given[k]),
+            right: m.given[k] === part.answer,
+            yours: modes.pickHtml(C, m.given[k] == null ? modes.IDK_TEXT : m.given[k], part.choices),
             answer: modes.choiceHtml(part.answer),
             why: part.explanation,
           })));

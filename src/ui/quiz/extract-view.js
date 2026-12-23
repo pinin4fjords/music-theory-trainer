@@ -18,6 +18,7 @@ function layout(C, view, prompt) {
   const [music, side] = set.children;
   music.append(...prompt.querySelectorAll(".staff-wrap"));
   view.appendChild(set);
+  C.trackHeight(music, set, "--music-now");
   return { music, side };
 }
 
