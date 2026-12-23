@@ -16,7 +16,7 @@ import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk } = helpers;
-const { keyLabel, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -56,7 +56,8 @@ function signatureChoiceQuestion(rng, grade, mode) {
   return staveChoices(rng, {
     prompt: `Which is the correctly written key signature of <b>${label}</b>?`,
     explanation: `${label} has <b>${sigCount(sig)}</b>: ${sigOrder(sig)}, always in that order and in the same places on the ${clef} clef.`,
-    meta: { key, mode: m, about: [label] },
+    // One of the choices is the signature.
+    meta: { key, mode: m, about: [label], shows: [label] },
   }, crossedStaves(rng, axes, { count: sig.count, arrange: (list) => list },
     ({ count, arrange }) => signSpec(clef, arrange(N.keySignatureNotes(ofCount(count), clef)))));
 }
@@ -220,9 +221,8 @@ function pickScale(rng, grade) {
   return { key, mode, form, descending, clef, notes, name, dir, title: `<b>${name}</b>, ${dir}`, meta: { key, mode, about: [`${name} scale`], shows } };
 }
 
-// The meta of a question that prints the scale in full, which shows the scale
-// and its key's sharps or flats.
-const metaInFull = ({ key, mode, meta }) => ({ ...meta, shows: [...meta.shows, ...meta.about, keyLabel({ key, mode })] });
+// The meta of a question that prints the scale in full, and so its key's sharps or flats.
+const metaInFull = ({ meta }) => ({ ...meta, shows: shownByScale(keyLabel(meta)) });
 
 // A scale's 1st and 8th notes name it, so faults go between them.
 const INNER = [1, 2, 3, 4, 5, 6];

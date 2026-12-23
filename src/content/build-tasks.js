@@ -6,6 +6,7 @@
  * trick mic tasks use); the real grading is q.buildTask.target + spelling.
  */
 import M from "../music.js";
+import N from "../notation.js";
 import RM from "../rhythm-model.js";
 import audio from "../audio.js";
 import curriculum from "../core/curriculum-manifest.js";
@@ -116,10 +117,18 @@ function buildNoteQuestion(rng, clef) {
     ignoreOctave: true,
     explanation: `<b>${letter}</b> sits here on the ${c} clef.` + staffBlock({ clef: c, notes: target, accidentals: "none" }),
     audio: () => audio.note(target[0]),
+    meta: { about: [N.placeName(target[0], c)] },
   });
 }
 
 const keyLabel = ({ key, mode }) => `${keyName(key)} ${mode}`;
+
+const MINOR_SCALES = ["natural minor", "harmonic minor", "melodic minor"];
+/** What a scale written out in full gives away, for meta.shows, given its key's label. A minor key's forms share all but their 6th and 7th. */
+function shownByScale(label) {
+  const [tonic, mode] = label.split(" ");
+  return [label, `${label} tonic triad`, ...(mode === "major" ? [mode] : MINOR_SCALES).map((form) => `${tonic} ${form} scale`)];
+}
 
 // Every key in either list is equally likely.
 function pickKeyAndMode(rng, majors, minors = []) {
@@ -311,7 +320,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, gradeKeys, sameKey, relativeKey, parallelKey, keyPairs, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, keyPairs, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

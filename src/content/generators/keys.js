@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 
 const { pick, choices, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign } = helpers;
-const { keyLabel, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => { const sig = M.keySignature(key, mode); return sig.count ? sigCount(sig) : "no sharps or flats"; };
 
@@ -174,8 +174,7 @@ function melodicMinorQuestion(rng) {
     answer,
     explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef: "treble", notes: correct }),
     audio: () => audio.sequence(notes),
-    // With its 6th changed, an ascending scale is the harmonic form.
-    meta: { about: [`${root} melodic minor scale`], shows: [`${root} harmonic minor scale`, `${root} minor`] },
+    meta: { about: [`${root} melodic minor scale`], shows: shownByScale(`${root} minor`) },
   }, verdictNote);
 }
 const MINOR_FORM_NOTES = {
@@ -201,8 +200,7 @@ function minorFormQuestion(rng) {
     answer: label,
     explanation: `This is <b>${root} ${label}</b>. ${why}`,
     audio: () => audio.sequence(notes),
-    // A melodic minor scale comes down as the natural minor.
-    meta: { about: [`${root} ${label.replace(" (ascending)", "")} scale`], shows: [`${root} melodic minor scale`, `${root} minor`] },
+    meta: { about: [`${root} ${label.replace(" (ascending)", "")} scale`], shows: shownByScale(`${root} minor`) },
   }, (c) => MINOR_FORM_NOTES[c]);
 }
 
