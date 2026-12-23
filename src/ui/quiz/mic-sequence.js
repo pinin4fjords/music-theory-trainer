@@ -156,7 +156,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!take.end()) return;
     endCue();
     statusEl.textContent = "";
-    const seg = SG.segment(readings, N, { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
+    const seg = SG.segment(readings, sungTarget(), { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
     showResult(seg.notes, seg.notes ? null : NO_TAKE_TEXT[seg.reason], false);
   }
 
@@ -183,8 +183,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       html += `<span class="muted" style="font-style:italic">${noTakeText}</span>`;
     } else {
       detected.forEach(function (note, i) {
-        const cls = g.perNote[i] ? g.perNote[i].pitch : "miss";
-        html += `<span class="seq-note ${cls}">${noteLabel(note.midi)}</span>`;
+        const { pitch, unsung } = g.perNote[i] || { pitch: "miss", unsung: false };
+        html += `<span class="seq-note ${pitch}">${unsung ? "–" : noteLabel(note.midi)}</span>`;
         if (i < detected.length - 1) html += `<span class="seq-arrow">→</span>`;
       });
     }
@@ -268,12 +268,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (cancelPiano) cancelPiano();
   }
 
-  function gradeTake(notes) {
-    return SG.grade(notes, {
+  function sungTarget() {
+    return {
       midis: targets.map(function (t) { return t.midi; }),
       durations: task.durations,
       tolerance: tolerance,
-    }, { passFraction: PASS_FRACTION });
+    };
+  }
+
+  function gradeTake(notes) {
+    return SG.grade(notes, sungTarget(), { passFraction: PASS_FRACTION });
   }
 
   // A take not yet scored leaves its result and buttons behind; a new take

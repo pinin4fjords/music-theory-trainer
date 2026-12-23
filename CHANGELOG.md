@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Singing smoothly, with no gap between notes, is now marked fairly (#371). The app
+  has to work out where each note starts, and notes a semitone apart or repeated
+  could be run together, so a correct answer was marked wrong. In a simulation with
+  perfect singing, that happened to over a quarter of Grade 4 and 5 melodies from
+  memory and about four in five sight-singing phrases at Grades 6 to 8. Singing with
+  gaps could go wrong too, if the microphone lost a note for a moment. The app now
+  weighs up the whole take before deciding where the notes are. If you leave a note
+  out or add one, it says where.
+
 - In questions on a melody, you can no longer do well by remembering which answers are
   usually right (#354). Some choices were hardly ever the answer, such as a semiquaver
   rest at Grade 1, a minor key at Grade 3 or a diminished 4th at Grade 4, so you could

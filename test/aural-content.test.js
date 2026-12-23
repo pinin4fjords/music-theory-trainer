@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { sing } from "./sung-takes.js";
 
 const { content, validate, rng, music, notation, singGrade } = globalThis.MTT;
 
@@ -46,10 +47,13 @@ describe("aural content - every generator passes the Question schema", () => {
   }
 });
 
+function sungPhrases(task) {
+  return task?.phrases || (["sequence", "single"].includes(task?.type) ? [task] : []);
+}
+
 describe("aural content - sung pitch tolerance", () => {
   function tolerances(task) {
-    const sung = task?.phrases || (["sequence", "single"].includes(task?.type) ? [task] : []);
-    return sung.map((t) => t.toleranceSemitones ?? singGrade.DEFAULT_TOLERANCE);
+    return sungPhrases(task).map((t) => t.toleranceSemitones ?? singGrade.DEFAULT_TOLERANCE);
   }
 
   it("never credits a note nearer a neighbouring semitone, and is tighter at Grades 7-8", () => {
@@ -239,6 +243,39 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
       expect(modes).toEqual(new Set(["major", "minor"]));
       expect(sawFlatSpelling).toBe(true);
       expect(sawSharpSpelling).toBe(true);
+    });
+  }
+});
+
+describe("aural content - a phrase sung without gaps", () => {
+  function gradeSmooth(midis, target) {
+    const notes = midis.map((midi, i) => [midi, target.durations ? target.durations[i] : 1]);
+    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target).notes, target);
+  }
+  function sungTargets(task) {
+    return sungPhrases(task).filter((t) => t.targets)
+      .map((t) => ({ midis: t.targets.map((n) => n.midi), durations: t.durations, tolerance: t.toleranceSemitones }));
+  }
+  const sungTopics = allTopics.filter(({ topic }) => sungTargets(topic.questions(rng.create("smooth")).micTask).length);
+
+  it("covers the echo, memory and sight-singing topics", () => {
+    expect(sungTopics.length).toBeGreaterThanOrEqual(14);
+  });
+
+  for (const { topic } of sungTopics) {
+    it(`${topic.id}: passes when right and fails when it ends a semitone out`, () => {
+      const r = rng.create("smooth-" + topic.id);
+      for (let i = 0; i < 25; i++) {
+        for (const target of sungTargets(topic.questions(r).micTask)) {
+          const right = gradeSmooth(target.midis, target);
+          expect(right.pass, `${JSON.stringify(target)}: ${right.feedback}`).toBe(true);
+          for (const step of [-1, 1]) {
+            const wrong = [...target.midis];
+            wrong[wrong.length - 1] += step;
+            expect(gradeSmooth(wrong, target).pass, JSON.stringify(target)).toBe(false);
+          }
+        }
+      }
     });
   }
 });

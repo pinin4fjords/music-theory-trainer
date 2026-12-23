@@ -1,24 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { sing } from "./sung-takes.js";
 
 const SG = globalThis.MTT.singGrade;
 const HOP = SG.DEFAULTS.hopMs;
 
-// Build detector frames for a sung phrase. Each note is [midi, beats]; one beat
-// lasts `beatFrames` frames. `gap` unclear frames separate notes (a breath or
-// consonant); the gap is taken from the note's own length so onsets stay on
-// the beat grid.
-function sing(notes, { beatFrames = 6, gap = 1, clarity = 0.9 } = {}) {
-  const frames = [];
-  notes.forEach(([midi, beats]) => {
-    const len = Math.round(beats * beatFrames);
-    for (let i = 0; i < len - gap; i++) frames.push({ midi, clarity });
-    for (let i = 0; i < gap; i++) frames.push({ midi: null, clarity: 0.2 });
-  });
-  return frames;
-}
-
 function take(notes, target, singOpts) {
-  const seg = SG.segment(sing(notes, singOpts), target.midis.length);
+  const seg = SG.segment(sing(notes, singOpts), target);
   return { seg, g: SG.grade(seg.notes, target) };
 }
 
@@ -32,8 +19,8 @@ describe("singGrade.segment", () => {
     expect(seg.notes.map((n) => n.onsetMs)).toEqual([0, 6, 12, 24, 30].map((f) => f * HOP));
   });
 
-  it("splits repeated notes at the re-articulation gap, not by halving", () => {
-    const seg = SG.segment(sing([[60, 1], [60, 2], [62, 1]]), 3);
+  it("splits repeated notes at the re-articulation gap", () => {
+    const seg = SG.segment(sing([[60, 1], [60, 2], [62, 1]]), { midis: [60, 60, 62], durations: [2, 1, 1] });
     expect(seg.notes.map((n) => n.onsetMs)).toEqual([0, 6 * HOP, 18 * HOP]);
   });
 
@@ -44,7 +31,7 @@ describe("singGrade.segment", () => {
       ...Array(4).fill({ midi: 60, clarity: 0.9 }),
       ...Array(6).fill({ midi: 64, clarity: 0.9 }),
     ];
-    const seg = SG.segment(frames, 2);
+    const seg = SG.segment(frames, { midis: [60, 64] });
     expect(seg.notes.map((n) => n.midi)).toEqual([60, 64]);
     expect(seg.notes[1].onsetMs).toBe(9 * HOP);
   });
@@ -56,21 +43,31 @@ describe("singGrade.segment", () => {
       ...Array(5).fill({ midi: 60, clarity: 0.9 }),
       ...Array(6).fill({ midi: 67, clarity: 0.9 }),
     ];
-    const seg = SG.segment(frames, 2);
+    const seg = SG.segment(frames, { midis: [60, 67] });
     expect(seg.notes.map((n) => n.midi)).toEqual([60, 67]);
+  });
+
+  it("keeps a repeated note apart when another note briefly drops out", () => {
+    const target = { midis: [60, 60, 64, 62], durations: [1, 1, 2, 1] };
+    const frames = sing([[60, 1], [60, 1], [64, 2], [62, 1]]);
+    frames[17] = { midi: null, clarity: 0.3 };
+    const seg = SG.segment(frames, target);
+    expect(seg.notes.map((n) => n.midi)).toEqual([60, 60, 64, 62]);
+    expect(seg.notes.map((n) => n.onsetMs)).toEqual([0, 6, 12, 24].map((f) => f * HOP));
   });
 
   it("tolerates a pickup-like late start: leading silence does not shift intervals", () => {
     const frames = [...Array(7).fill({ midi: null, clarity: 0.1 }), ...sing(CORRECT)];
-    const seg = SG.segment(frames, 5);
+    const seg = SG.segment(frames, TARGET);
     const g = SG.grade(seg.notes, TARGET);
     expect(g.rhythm.score).toBe(1);
   });
 
   it("distinguishes silence, unclear sound and a partial take", () => {
-    expect(SG.segment(Array(20).fill({ midi: null, clarity: 0.1 }), 3).reason).toBe("silent");
-    expect(SG.segment(Array(20).fill({ midi: null, clarity: 0.6 }), 3).reason).toBe("unclear");
-    expect(SG.segment([{ midi: 60, clarity: 0.9 }, { midi: 62, clarity: 0.9 }], 3).reason).toBe("short");
+    const three = { midis: [60, 62, 64] };
+    expect(SG.segment(Array(20).fill({ midi: null, clarity: 0.1 }), three).reason).toBe("silent");
+    expect(SG.segment(Array(20).fill({ midi: null, clarity: 0.6 }), three).reason).toBe("unclear");
+    expect(SG.segment([{ midi: 60, clarity: 0.9 }, { midi: 62, clarity: 0.9 }], three).reason).toBe("short");
   });
 });
 
@@ -199,6 +196,8 @@ describe("singGrade.grade", () => {
       const { seg, g } = take([[60, 1], [62, 1], [64, 2], [60, 1]], target);
       expect(seg.notes).toHaveLength(5);
       expect(g.perNote[3].pitch).toBe("miss");
+      expect(g.perNote[3].unsung).toBe(true);
+      expect(g.feedback).toBe("Note 4 was not heard.");
     });
 
     it("passes a whole phrase an octave down", () => {
@@ -219,6 +218,76 @@ describe("singGrade.grade", () => {
     expect(g.pass).toBe(false);
     expect(g.pitch.score).toBe(0);
     expect(g.rhythm).toBe(null);
+  });
+});
+
+describe("a take sung without gaps", () => {
+  const smooth = { gap: 0 };
+
+  it("cuts at a semitone", () => {
+    const target = { midis: [60, 64, 65, 67], durations: [3, 1, 1, 1] };
+    const { seg, g } = take([[60, 3], [64, 1], [65, 1], [67, 1]], target, smooth);
+    expect(seg.notes.map((n) => n.midi)).toEqual([60, 64, 65, 67]);
+    expect(seg.notes.map((n) => n.onsetMs)).toEqual([0, 18, 24, 30].map((f) => f * HOP));
+    expect(g.pass).toBe(true);
+  });
+
+  it("places a repeated note where the rhythm has it", () => {
+    const target = { midis: [60, 60, 62, 60], durations: [1, 2, 4, 1] };
+    const { seg, g } = take([[60, 1], [60, 2], [62, 4], [60, 1]], target, smooth);
+    expect(seg.notes.map((n) => n.midi)).toEqual([60, 60, 62, 60]);
+    expect(g.rhythm.score).toBe(1);
+    expect(g.pass).toBe(true);
+  });
+
+  it("does not credit the wrong side of a semitone", () => {
+    const target = { midis: [60, 64, 65], durations: [1, 1, 1] };
+    const { g } = take([[60, 1], [65, 1], [64, 1]], target, smooth);
+    expect(g.pitch.matched).toBe(1);
+    expect(g.pass).toBe(false);
+  });
+
+  it("gives a left-out note no pitch or rhythm credit", () => {
+    const target = { midis: [63, 65, 63, 67, 63], durations: [2, 1, 1, 2, 2] };
+    const { g } = take([[63, 2], [65, 1], [67, 2], [63, 2]], target, smooth);
+    expect(g.perNote.map((p) => p.unsung)).toEqual([false, false, true, false, false]);
+    expect(g.rhythm.matched).toBe(2);
+    expect(g.pass).toBe(false);
+    expect(g.feedback).toBe("Note 3 was not heard.");
+  });
+});
+
+describe("takes that nearly mislead the division into notes", () => {
+  it("catches a whole extra note, smooth or not", () => {
+    const target = { midis: [70, 72, 74, 72], durations: [1, 1, 1, 1] };
+    const extras = [[70, 72, 74, 68, 72], [70, 72, 74, 72, 68]];
+    for (const midis of extras) {
+      for (const gap of [0, 1]) {
+        const { g } = take(midis.map((m) => [m, 1]), target, { beatFrames: 8, gap });
+        expect(g.pass, `${midis} with gap ${gap}`).toBe(false);
+      }
+    }
+    expect(take(extras[0].map((m) => [m, 1]), target, { gap: 0 }).g.feedback).toContain("extra sound around note 4");
+  });
+
+  it("hears a note only one frame long between gaps", () => {
+    const target = { midis: [67, 66, 64, 62, 64], durations: [1, 1, 0.5, 0.5, 1] };
+    const { g } = take(target.midis.map((m, i) => [m, target.durations[i]]), target, { beatFrames: 4 });
+    expect(g.pass).toBe(true);
+    expect(g.feedback).toBe("Pitch and rhythm matched.");
+  });
+
+  it("does not take a scoop for a note", () => {
+    const note = [66, 66.5, ...Array(14).fill(67)].map((midi) => ({ midi, clarity: 0.9 }));
+    const target = { midis: [67, 67], durations: [2, 2] };
+    expect(SG.grade(SG.segment([...note, ...note], target).notes, target).pass).toBe(true);
+  });
+
+  it("hears both notes of a narrow semitone", () => {
+    const target = { midis: [60, 64, 65], durations: [1, 1, 1] };
+    const { g } = take([[60, 1], [64.4, 1], [64.6, 1]], target, { gap: 0, beatFrames: 8 });
+    expect(g.pass).toBe(true);
+    expect(g.feedback).not.toContain("not heard");
   });
 });
 
