@@ -28,7 +28,7 @@ describe("a grade intro", () => {
     expect(main().querySelector(".reveal")).toBeTruthy();
     expect(main().textContent).not.toMatch(/counts as a miss/);
     press(/^Finish the chapter$/);
-    expect(title()).toMatch(/^Chapter done: /);
+    expect(title()).toBe("Chapter done");
     expect(JSON.stringify([store.get().srs, store.get().totalAnswered, store.get().gradeHistory, store.get().misses])).toBe(before);
     expect(Object.keys(store.get().taught)).toEqual(["keys.scale-degree.names"]);
   });
@@ -79,7 +79,8 @@ describe("a grade intro", () => {
     expect(main().querySelector(".grade-intro")).toBeNull();
     inst.router.navigate("learn");
     expect(main().querySelector(".grade-intro")).toBeTruthy();
-    expect(main().querySelectorAll(".intro-picker .grade-pick")).toHaveLength(8);
+    main().querySelector('[data-curriculum-grade="6"]').click();
+    expect(main().querySelector(".grade-intro button").getAttribute("aria-label")).toBe("Start the Grade 6 intro");
   });
 
   it("gives a reading step to a topic with no questions", () => {

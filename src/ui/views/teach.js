@@ -31,7 +31,6 @@ function renderGrade(main, ctx, grade) {
   const view = C.el(`
       <div class="view teach-view">
         <header class="page-heading">
-          <p class="eyebrow">Grade intro</p>
           <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : "all covered"}</h1>
           <p>${next
     ? "Each chapter teaches a few new things, with a question to try after each. Nothing here is scored, and you can stop and come back at any point."
@@ -60,7 +59,7 @@ function renderGrade(main, ctx, grade) {
     () => openChapter(ctx, c), "teach-chapter"));
     list.appendChild(item);
   });
-  view.appendChild(gradeIntro.picker(ctx, "Other grades", grade));
+  view.appendChild(gradeIntro.picker(ctx, grade));
   main.appendChild(view);
 }
 
@@ -102,7 +101,7 @@ function renderChapter(main, ctx, chapter) {
     C.clear(main);
     const view = C.el(`<div class="view teach-view"></div>`);
     view.appendChild(C.button(`← Grade ${grade} chapters`, () => ctx.router.navigate("teach", gradeIntro.route(grade)), { className: "ghost" }));
-    view.appendChild(C.el(`<div class="topic-label">Grade ${grade} · Chapter ${number} of ${chapters.length} · ${topic.title}</div>`));
+    view.appendChild(C.el(`<div class="topic-label">Chapter ${number} of ${chapters.length} · ${topic.title}</div>`));
     if (at < steps.length) view.appendChild(C.progressRow("Step", at, steps.length));
     main.appendChild(view);
     return view;
@@ -175,7 +174,7 @@ function renderChapter(main, ctx, chapter) {
   function showEnd() {
     const view = screen(steps.length);
     const next = teach.nextChapter(chapters, topic.id, ctx.store.get().taught);
-    const card = view.appendChild(C.el(`<div class="card"><h1 class="teach-title" tabindex="-1">Chapter done: ${topic.title}</h1>`
+    const card = view.appendChild(C.el(`<div class="card"><h1 class="teach-title" tabindex="-1">Chapter done</h1>`
       + `<p>You've covered:</p><ul>${steps.map((s) => `<li>${s.title}</li>`).join("")}</ul><div class="button-row"></div></div>`));
     const actions = card.querySelector(".button-row");
     if (next) actions.appendChild(C.button(`Next chapter: ${next.topic.title}`, () => openChapter(ctx, next)));

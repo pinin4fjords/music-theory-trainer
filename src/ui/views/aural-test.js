@@ -128,7 +128,6 @@ function render(main, ctx, arg) {
     const view = C.el(`
       <div class="view aural-test-view">
         <header class="page-heading">
-          <p class="eyebrow">Exam practice</p>
           <h1 tabindex="-1">Aural tests</h1>
           <p>A grade's aural tests in the order and form a practical exam gives them, marked at the end.</p>
         </header>

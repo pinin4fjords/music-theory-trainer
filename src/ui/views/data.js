@@ -106,7 +106,6 @@ function render(main, ctx) {
   const view = C.el(`
       <div class="view data-view">
         <header class="page-heading data-heading">
-          <p class="eyebrow">Settings</p>
           <h1 tabindex="-1">Your data</h1>
           <p>Choose where your progress is kept, make a portable copy, or clear your practice history.</p>
         </header>
@@ -114,7 +113,6 @@ function render(main, ctx) {
         <section class="data-status-card" aria-labelledby="data-status-title">
           <span class="data-status-pulse" aria-hidden="true"></span>
           <div>
-            <p class="eyebrow">Current save status</p>
             <h2 id="data-status-title"></h2>
             <p id="data-status-detail"></p>
           </div>
@@ -123,7 +121,7 @@ function render(main, ctx) {
         <div class="data-method-grid">
           <section class="card data-method" aria-labelledby="file-save-title">
             <div class="data-method-head">
-              <div><p class="eyebrow">Automatic copy</p><h2 id="file-save-title">Linked save file</h2></div>
+              <h2 id="file-save-title">Linked save file</h2>
               <span class="data-badge">No account</span>
             </div>
             <p>Keep a second copy in a file you choose. Put it in a synced folder to carry progress between devices.</p>
@@ -132,7 +130,7 @@ function render(main, ctx) {
 
           <section class="card data-method data-method-github" aria-labelledby="github-sync-title">
             <div class="data-method-head">
-              <div><p class="eyebrow">Automatic cloud sync</p><h2 id="github-sync-title">Private GitHub Gist</h2></div>
+              <h2 id="github-sync-title">Private GitHub Gist</h2>
               <span class="data-badge">Advanced</span>
             </div>
             <p>Connect once, then sync every progress change to one private Gist in your GitHub account.</p>
@@ -142,7 +140,6 @@ function render(main, ctx) {
 
         <section class="card manual-data-card" aria-labelledby="manual-data-title">
           <div>
-            <p class="eyebrow">Portable and local</p>
             <h2 id="manual-data-title">Manual controls</h2>
             <p>Download a backup, restore one you already have, or reset your learning history.</p>
           </div>

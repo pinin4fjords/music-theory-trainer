@@ -74,8 +74,8 @@ function render(main, ctx) {
   view.appendChild(C.el(`
       <div class="stats-row">
         <div class="stat"><div class="stat-num">${acc}</div><div class="stat-lbl">overall accuracy</div></div>
-        <div class="stat"><div class="stat-num">${C.escapeHtml(st.totalAnswered || 0)}</div><div class="stat-lbl">answered</div></div>
-        <div class="stat"><div class="stat-num">🔥 ${C.escapeHtml(st.streak)}</div><div class="stat-lbl">day streak</div></div>
+        <div class="stat"><div class="stat-num">${C.escapeHtml(st.totalAnswered || 0)}</div><div class="stat-lbl">questions answered</div></div>
+        <div class="stat"><div class="stat-num">🔥 ${C.escapeHtml(st.streak)}</div><div class="stat-lbl">day streak, best ${C.escapeHtml(st.bestStreak || 0)}</div></div>
         <div class="stat"><div class="stat-num">${C.escapeHtml(st.daysPracticed || 0)}</div><div class="stat-lbl">days practised</div></div>
       </div>`));
 

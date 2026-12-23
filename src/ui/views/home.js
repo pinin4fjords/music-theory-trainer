@@ -1,9 +1,10 @@
 /* ui/views/home.js - the landing view.
  *
- * The daily-practice front door: streak + totals, recent practice days, a
- * "Practise next" list of single skills (core/practise-next.js), a start button each for theory and aural practice, prompts
- * for Mock papers and Aural tests with their latest results, and a concise
- * save-status line.
+ * The daily-practice front door: a start button each for theory
+ * and aural practice, the grade's intro, a "Practise next" list of single skills
+ * (core/practise-next.js), recent practice days, prompts for Mock papers and
+ * Aural tests with their latest results, a concise save-status line, and where
+ * the music comes from.
  *
  * Default export: the module's API object.
  */
@@ -36,16 +37,6 @@ function render(main, ctx) {
   const warn = store.storageOK ? "" :
     `<div class="why-box" role="alert">⚠ This browser isn't saving progress on its own (common when opening the file directly). Open Your data to link a save file, or use the hosted version.</div>`;
 
-  // Hide the stats panel until there's something to show (no cold zeroes).
-  const showStats = (st.totalAnswered || 0) > 0;
-  const statsHtml = showStats ? `
-        <div class="stats-row">
-          <div class="stat"><div class="stat-num">🔥 ${C.escapeHtml(st.streak)}</div><div class="stat-lbl">day streak</div></div>
-          <div class="stat"><div class="stat-num">${C.escapeHtml(st.bestStreak || 0)}</div><div class="stat-lbl">best streak</div></div>
-          <div class="stat"><div class="stat-num">${C.escapeHtml(st.daysPracticed || 0)}</div><div class="stat-lbl">days practised</div></div>
-          <div class="stat"><div class="stat-num">${C.escapeHtml(st.totalAnswered || 0)}</div><div class="stat-lbl">questions answered</div></div>
-        </div>` : "";
-
   function renderOnboarding() {
     const view = C.el(`
         <div class="view onboard-view">
@@ -57,7 +48,6 @@ function render(main, ctx) {
               <div class="onboarding-staff" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
             <div class="card onboard-card">
-              <p class="eyebrow">Set your starting point</p>
               <h2>What grade are you working towards?</h2>
               <p class="muted">This shapes your daily session. You can change it whenever you like.</p>
               <div id="grade-choice"></div>
@@ -82,50 +72,28 @@ function render(main, ctx) {
     C.focus(view.querySelector("h1"));
   }
 
-  const beneath = grade > 1 ? " and the grades beneath it" : "";
   const view = C.el(`
       <div class="view home-view">
-        <section class="home-hero">
-          <div class="home-hero-copy">
-            <p class="eyebrow">Grade ${grade} · daily practice</p>
-            <h1 tabindex="-1">A few minutes of theory a day</h1>
-            <p>Connect what you see, hear and understand through one focused session at a time.</p>
-            <details class="project-note">
-              <summary>About this project</summary>
-              <p>Motif is an independent hobby project. It is not affiliated with an exam board, has not been checked by a teacher, and should not replace an official syllabus or published study materials.</p>
-              <p>The real music in listening questions comes from openly licensed editions and analyses made by volunteers: ${musicSources()}. Each excerpt names its source after you answer. Full details are in the project&rsquo;s ${excerpts.link("https://github.com/pinin4fjords/music-theory-trainer/blob/main/THIRD_PARTY_NOTICES.md", "third-party notices")}.</p>
-            </details>
-          </div>
-          <div class="card start-card">
-            <div class="session-heading">
-              <span>Today’s practice</span>
-              <strong>${sessionLength} questions · ${sessionMinutes} min</strong>
-            </div>
+        <header class="page-heading"><h1 tabindex="-1">Today’s practice</h1></header>
+        <section class="card start-card" aria-labelledby="start-heading">
+          <h2 id="start-heading">${done ? `Done for today. ${sessionLength} more?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
+          <div class="practice-options">
             <div class="practice-start" data-practice="written">
-              <p class="muted">Written questions from Grade ${grade}${beneath}, with new and weaker skills first.</p>
+              <p class="muted">${grade > 1 ? `Grades 1 to ${grade}` : "Grade 1"}, new and weaker skills first.</p>
             </div>
             <div class="practice-start" data-practice="aural">
-              <p class="muted">Listening, singing and clapping from Grade ${grade}${beneath}. ${auralDueLine()}</p>
+              <p class="muted">Listening, singing and clapping. ${auralDueLine()}</p>
             </div>
-            <p class="session-status">${done ? "Today’s session is complete. Extra practice will not change your streak." : "Ready when you are."}</p>
-            <button class="linkish placement-link" type="button">Not sure Grade ${grade} is right? Check your level</button>
           </div>
         </section>
         <div id="resume-area"></div>
         <div id="intro-area"></div>
         <section class="home-section" id="practise-next" aria-labelledby="practise-next-heading">
-          <div class="section-heading">
-            <h2 id="practise-next-heading" tabindex="-1">Practise next</h2>
-            <p>One skill at a time, from what is due, what needs work and your grade.</p>
-          </div>
+          <h2 id="practise-next-heading" tabindex="-1">Practise next</h2>
         </section>
         ${warn}
-        ${statsHtml}
         <section class="home-section" aria-labelledby="home-next-heading">
-          <div class="section-heading">
-            <h2 id="home-next-heading">Test yourself</h2>
-            <p>A whole grade under exam conditions, marked at the end.</p>
-          </div>
+          <h2 id="home-next-heading">Test yourself</h2>
           <div id="home-cards" class="home-links"></div>
         </section>
         <section class="home-data-status" aria-label="Progress save status">
@@ -133,10 +101,14 @@ function render(main, ctx) {
           <span class="home-data-copy"><b id="home-data-title"></b><small id="home-data-detail"></small></span>
           <button class="linkish" id="manage-data" type="button">Your data</button>
         </section>
+        <details class="project-note">
+          <summary>Where the music comes from</summary>
+          <p>The real music in listening questions comes from openly licensed editions and analyses made by volunteers: ${musicSources()}. Each excerpt names its source after you answer. Full details are in the project&rsquo;s ${excerpts.link("https://github.com/pinin4fjords/music-theory-trainer/blob/main/THIRD_PARTY_NOTICES.md", "third-party notices")}.</p>
+        </details>
       </div>`);
   main.appendChild(view);
-  const days = showStats && visuals.dayGrid(st.practiceDays, ctx.now());
-  if (days) view.querySelector(".stats-row").after(days);
+  const days = st.totalAnswered > 0 && visuals.dayGrid(st.practiceDays, ctx.now());
+  if (days) view.querySelector("#practise-next").after(days);
 
   const exams = examsView.kinds(ctx);
 
@@ -144,7 +116,6 @@ function render(main, ctx) {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)
       .prepend(C.button(label, () => ctx.router.navigate("quiz", { curriculum }), { className }));
   });
-  view.querySelector(".placement-link").addEventListener("click", () => ctx.router.navigate("placement"));
 
   const intro = gradeIntro.homeCard(ctx);
   if (intro) view.querySelector("#intro-area").appendChild(intro);
@@ -191,7 +162,7 @@ function render(main, ctx) {
       const { status, label } = ctx.analytics.objectiveStatus(store.srsMap(), skill, ctx.now());
       const item = C.el(`<li><button type="button" class="next-item">
           <span class="next-title">${skill.title}</span>
-          <span class="next-meta"><span class="pill outline">${skill.subject}</span> ${C.gradeLabel(skill.grade)}</span>
+          <span class="next-meta"><span class="pill outline">${skill.subject}</span>${skill.title.includes(C.gradeLabel(skill.grade)) ? "" : ` ${C.gradeLabel(skill.grade)}`}</span>
           <span class="pill curriculum-progress status-${status}">${label}</span>
         </button></li>`);
       item.firstChild.addEventListener("click", () => ctx.router.navigate("quiz", { single: skill.unit }));

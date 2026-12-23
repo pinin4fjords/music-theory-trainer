@@ -137,7 +137,6 @@ function topicProgress(srsMap, topic, now = Date.now()) {
     status,
     label,
     focus: (dueStates[0] || weakStates[0] || {}).objective || null,
-    legacy: legacyAttempted,
   };
 }
 

@@ -522,10 +522,6 @@ function classifyPitch(dist, tolerance) {
   return dist <= tolerance ? "close" : "miss";
 }
 
-function capitalise(s) {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-}
-
 // What to add about `count` noises left out of a take: the kind of `sound`, and the
 // `whole` they were apart from.
 function straysFeedback(count, sound, whole) {
@@ -625,7 +621,7 @@ function grade(take, target, opts) {
   } else if (rhythm && rhythm.matched === rhythm.total) {
     feedback = `Rhythm matched; ${pitchMsg}.`;
   } else {
-    feedback = capitalise([pitchMsg, rhythmMsg].filter(Boolean).join("; ")) + ".";
+    feedback = music.capitalise([pitchMsg, rhythmMsg].filter(Boolean).join("; ")) + ".";
   }
 
   const strays = (take && take.strays) || 0;
@@ -660,6 +656,6 @@ function gradePhrases(results, opts) {
   };
 }
 
-const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, qualityFor: qualityFor, extrasFeedback: extrasFeedback, straysFeedback: straysFeedback, notesWere: notesWere, capitalise: capitalise, median: median, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
+const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, qualityFor: qualityFor, extrasFeedback: extrasFeedback, straysFeedback: straysFeedback, notesWere: notesWere, median: median, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
 
 export default api;

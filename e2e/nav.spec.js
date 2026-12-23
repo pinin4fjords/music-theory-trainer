@@ -92,6 +92,26 @@ test.describe("a learner with weak and due skills everywhere", () => {
       }
     });
   }
+
+  test("practice starts on a phone's first screen", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page);
+    const start = page.getByRole("button", { name: "Practise theory" });
+    const bar = page.locator("nav.tabs");
+    expect((await start.boundingBox()).y + 48).toBeLessThan((await bar.boundingBox()).y);
+  });
+
+  for (const [name, width, height] of VIEWPORTS) {
+    test(`Learn's controls are big enough to tap on a ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      for (const tab of ["learn", "aural"]) {
+        await open(page, tab);
+        const small = await page.locator("#main button, #main input").evaluateAll((all) =>
+          all.filter((el) => Math.round(el.getBoundingClientRect().height) < 44).map((el) => el.outerHTML.slice(0, 120)));
+        expect(small, tab).toEqual([]);
+      }
+    });
+  }
 });
 
 test("every page leaves space below its heading", async ({ page }) => {
@@ -99,7 +119,7 @@ test("every page leaves space below its heading", async ({ page }) => {
   for (const hash of ROUTES) {
     await open(page, hash);
     const gap = await page.locator("#main h1").evaluate((h1) =>
-      h1.nextElementSibling.getBoundingClientRect().top - h1.getBoundingClientRect().bottom);
+      (h1.nextElementSibling || h1.parentElement.nextElementSibling).getBoundingClientRect().top - h1.getBoundingClientRect().bottom);
     expect(gap, hash).toBeGreaterThanOrEqual(12);
   }
 });

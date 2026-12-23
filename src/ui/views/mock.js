@@ -101,7 +101,6 @@ function render(main, ctx, arg) {
     const view = C.el(`
       <div class="view mock-view">
         <header class="page-heading">
-          <p class="eyebrow">Exam practice</p>
           <h1 tabindex="-1">Mock papers</h1>
           <p>One sitting of a grade's written theory, set out and marked the way the online exam is.</p>
         </header>

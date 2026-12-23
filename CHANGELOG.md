@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Home and Learn say things once, so there is less to read before you start (#330).
+  - Home opens with "Today's practice" and its two buttons, with no welcome text to scroll past.
+  - Each topic card has a title, one status, a one-sentence reason and its buttons. When
+    several skills could be meant, it names one that is due or needs work.
+  - Choosing a grade in Learn also shows what's new at that grade, so there is one
+    row of grades instead of two. Aural topic titles start with a capital.
+  - Your best streak is on Progress with the other totals, and the link to check your level
+    is there too. The practice-day grid stays on Home.
+  - Buttons on topic cards, and the strand filters, are bigger and easier to tap.
+  - Small labels that repeated the heading below them are gone from every page.
+
 - Finding your way around is simpler: practise on Home, learn on Learn (#327).
   - There are five tabs: Home, Learn, Exams, Progress and Library.
   - Learn has Theory and Aural tabs across the top. Each lists that side's topics, with

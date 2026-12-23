@@ -163,7 +163,6 @@ describe("analytics - curriculum topic progress", () => {
     const progress = analytics.topicProgress({ [topic.id]: masteredCard() }, topic, 10);
     expect(progress.status).toBe("in-progress");
     expect(progress.secure).toBe(0);
-    expect(progress.legacy).toBe(true);
   });
 
   it("only calls a broad topic secure when every objective is confirmed", () => {

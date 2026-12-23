@@ -5,11 +5,11 @@
  *   route(grade)       the intro's route argument, as in #teach/grade-4
  *   gradeOf(content, arg) the grade such an argument names, or null
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
- *   card(ctx, grade)   what the intro covers, how far the learner is, and a
- *        button to start or go on
+ *   card(ctx, grade, { progress, heading }) what the intro covers, how far the
+ *        learner is, and a button to start or go on
  *   homeCard(ctx)      the same for the working grade, with a way to put it
  *        away; null once it is finished or put away
- *   picker(ctx, label, grade) buttons to every grade's intro, `grade` marked
+ *   picker(ctx, grade) buttons to every grade's intro, `grade` marked
  *   offer(ctx, parent, grade) adds a button to the intro, unless it is finished
  */
 import teach from "../core/teach.js";
@@ -31,12 +31,15 @@ function offer(ctx, parent, grade) {
   parent.appendChild(ctx.C.button(`Learn what's new at Grade ${grade}`, () => ctx.router.navigate("teach", route(grade))));
 }
 
-function card(ctx, grade, progress = progressOf(ctx, grade)) {
+function card(ctx, grade, {
+  progress = progressOf(ctx, grade),
+  heading = `<h2 class="card-title" id="grade-intro-heading">Grade ${grade}: what's new</h2>`,
+} = {}) {
   const C = ctx.C;
   const { chapters, done, total, next } = progress;
   const verb = !done ? "Start" : next ? "Continue" : "Look back at";
   const el = C.el(`<section class="card grade-intro" aria-labelledby="grade-intro-heading">`
-    + `<h2 class="card-title" id="grade-intro-heading">Grade ${grade}: what's new</h2>`
+    + heading
     + `<p class="muted">Everything this grade adds, taught one small step at a time: ${chapters.length} chapters, ${total} steps.`
     + `${done ? ` You've done ${done}.` : ""}</p><div class="button-row"></div></section>`);
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
@@ -49,7 +52,7 @@ function homeCard(ctx) {
   if (ctx.store.get().introsHidden.includes(grade)) return null;
   const progress = progressOf(ctx, grade);
   if (!progress.next) return null;
-  const el = card(ctx, grade, progress);
+  const el = card(ctx, grade, { progress });
   el.querySelector(".button-row").appendChild(ctx.C.button("Hide", () => {
     ctx.store.hideIntro(grade);
     el.remove();
@@ -58,8 +61,8 @@ function homeCard(ctx) {
   return el;
 }
 
-function picker(ctx, label, grade) {
-  const el = ctx.C.el(`<div class="intro-picker"><span class="muted">${label}</span></div>`);
+function picker(ctx, grade) {
+  const el = ctx.C.el(`<div class="intro-picker"><span class="muted">Other grades</span></div>`);
   el.appendChild(ctx.C.gradePicker(ctx.content.grades, {
     label: "Grade intros", selected: grade, onPick: (g) => ctx.router.navigate("teach", route(g)),
   }));

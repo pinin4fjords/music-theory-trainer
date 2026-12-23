@@ -10,9 +10,10 @@
  * Default export: the module's API object.
  */
 
+import music from "./music.js";
 import singGrade from "./sing-grade.js";
 
-const { capitalise, extrasFeedback, median, notesWere, qualityFor, straysFeedback } = singGrade;
+const { extrasFeedback, median, notesWere, qualityFor, straysFeedback } = singGrade;
 
 function mod(a, m) {
   return ((a % m) + m) % m;
@@ -309,7 +310,7 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
   } else if (match && match.nearer) {
     result.feedback = "Close, but nearer to a different rhythm; listen again for the long and short notes.";
   } else if (result.countOk) {
-    result.feedback = slips ? `${capitalise(slips)}.`
+    result.feedback = slips ? `${music.capitalise(slips)}.`
       : `${result.matched} of ${expected} gaps in time; listen again for the long and short notes.`;
   } else {
     const many = result.detectedOnsets > expected + 1;

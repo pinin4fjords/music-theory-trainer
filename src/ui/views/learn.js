@@ -40,13 +40,10 @@ function render(main, ctx, arg) {
       <div class="view learn-view">
         <header class="page-heading">
           <h1 tabindex="-1">Theory lessons</h1>
-          <p>What each grade adds, one step at a time, or any topic by grade and strand.</p>
         </header>
       </div>`);
   main.appendChild(view);
   const { grade } = ctx.store.settings();
-  const intro = view.appendChild(gradeIntro.card(ctx, grade));
-  intro.appendChild(gradeIntro.picker(ctx, "Or see what another grade adds:", grade));
   curriculumDashboard.render(view, {
     C,
     kind: "theory",
@@ -54,6 +51,7 @@ function render(main, ctx, arg) {
     currentGrade: grade,
     srsMap: ctx.store.srsMap(),
     now: ctx.now ? ctx.now() : Date.now(),
+    intro: (shown) => gradeIntro.card(ctx, shown, { heading: `<h3 class="card-title" id="grade-intro-heading">What's new</h3>` }),
     onLesson: (topic) => ctx.router.navigate("learn", topic.id),
     onPractice: (topic, grade) => ctx.router.navigate("quiz", { single: Object.assign({}, topic, { grade }) }),
     onLab: (topic, grade, trigger) => openLab(ctx, topic, trigger),
