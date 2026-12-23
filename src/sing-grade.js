@@ -15,6 +15,8 @@
  * Default export: the module's API object.
  */
 
+import music from "./music.js";
+
 const DEFAULTS = Object.freeze({
   hopMs: 80,
   minClarity: 0.78,
@@ -31,6 +33,10 @@ const DEFAULTS = Object.freeze({
 const MATCH_SEMITONES = 0.25;
 // In semitones; under one, so a major interval sung minor doesn't count.
 const INTERVAL_TOLERANCE = 0.75;
+
+// No one performs faster than this, and at a tempo near zero notes struck all at
+// once would be in time.
+const FASTEST_BEAT_MS = 160;
 
 // Default pitch tolerance in semitones: nothing nearer another note passes.
 const DEFAULT_TOLERANCE = 0.5;
@@ -71,7 +77,10 @@ const APART_FRAMES = 4;
 const APART_FROM_USUAL = 2;
 // More short sounds than this are how the phrase is being sung.
 const MAX_STRAY_SOUNDS = 3;
-// A note this far from the one before is a new one even without a gap.
+// A reading of the take this much dearer than another, in the costs above, has
+// had to run a sound into a note across a silence.
+const CLEARLY_WORSE = 1;
+// A note this far from the one before is certainly a new one.
 const NEW_NOTE_SEMITONES = 0.5;
 
 // How long the last note may have been held, as multiples of its written
@@ -100,12 +109,11 @@ function notesFrom(clear, from) {
     if (unclear) gaps += GAP + GAP_PER_FRAME * unclear;
     const midi = sorted[Math.floor(sorted.length / 2)];
     let cost = gaps;
-    let steady = 0;
-    sorted.forEach(function (m) {
-      const off = Math.abs(m - midi) - WAVER_SEMITONES;
-      if (off <= 0) steady++;
-      else cost += Math.min(STRAY_FRAME, off);
-    });
+    let low = 0;
+    let high = sorted.length - 1;
+    for (; midi - sorted[low] > WAVER_SEMITONES; low++) cost += Math.min(STRAY_FRAME, midi - sorted[low] - WAVER_SEMITONES);
+    for (; sorted[high] - midi > WAVER_SEMITONES; high--) cost += Math.min(STRAY_FRAME, sorted[high] - midi - WAVER_SEMITONES);
+    const steady = high - low + 1;
     if (steady < 3) {
       const alone = gapBefore(clear, from) && gapBefore(clear, end + 1);
       cost += (alone ? BRIEF_NOTE.alone : BRIEF_NOTE.joinedOn)[steady];
@@ -167,8 +175,8 @@ function holdsExtraNote(noteFrames, midi) {
   });
 }
 
-// The clear frames cut into one note per target note, or null if there are
-// fewer frames than notes. See segment().
+// The clear frames cut into one note per target note, as `{ cost, notes }`, or
+// null if there are fewer frames than notes. See segment().
 function cut(clear, target, hopMs) {
   const n = target.midis.length;
   if (!n || clear.length < n) return null;
@@ -186,21 +194,32 @@ function cut(clear, target, hopMs) {
   const notes = [];
   best.starts.forEach(function (start, i) {
     const { midi, last } = spans[start][i === n - 1 ? clear.length : best.starts[i + 1]];
-    const change = i > 0 && !gapBefore(clear, start) ? Math.abs(midi - notes[i - 1].midi) : Infinity;
+    const gap = gapBefore(clear, start);
     notes.push({
       midi: midi,
       onsetMs: clear[start].i * hopMs,
-      endMs: (clear[last].i + 1) * hopMs,
-      joined: change <= SAME_NOTE_SEMITONES,
-      separate: change > NEW_NOTE_SEMITONES,
-      extra: holdsExtraNote(clear.slice(start, last + 1), midi),
+      gap: gap,
+      joined: !gap && i > 0 && Math.abs(midi - notes[i - 1].midi) <= SAME_NOTE_SEMITONES,
+      holdsExtra: holdsExtraNote(clear.slice(start, last + 1), midi),
     });
   });
-  return notes;
+  return { cost: best.cost, notes: notes };
 }
 
-// The short sounds that stand apart from the rest of a take, each a list of
-// clear frames. Any of them may be a note of the phrase.
+// How many of the notes may be one sung note cut in two. Where the target moves,
+// only a change of pitch shows a new note, as a gap may be a lost frame. A
+// repeated note needs a gap if it ends the phrase, when it may be still to come,
+// unless `heldOut` says that nothing more is.
+function uncertainNotes(notes, target, heldOut) {
+  const n = notes.length;
+  return notes.filter(function (note, i) {
+    if (i === 0 || Math.abs(note.midi - notes[i - 1].midi) > NEW_NOTE_SEMITONES) return false;
+    const repeats = target.midis[i] === target.midis[i - 1];
+    return !repeats || !(note.gap || heldOut || i < n - 1);
+  }).length;
+}
+
+// The sounds that long silences divide a take into, as `{ frames, short }`.
 function soundsApart(clear, noteCount) {
   const gaps = [];
   for (let f = 1; f < clear.length; f++) {
@@ -216,36 +235,53 @@ function soundsApart(clear, noteCount) {
     if (f === 0 || frame.i - clear[f - 1].i - 1 >= apart) sounds.push([]);
     sounds[sounds.length - 1].push(frame);
   });
-  return sounds.filter(function (s) { return s[s.length - 1].i - s[0].i < STRAY_SOUND_FRAMES; });
+  return sounds.map(function (frames) {
+    return { frames: frames, short: frames[frames.length - 1].i - frames[0].i < STRAY_SOUND_FRAMES };
+  });
 }
 
-// The take with stray sounds left out, as notes: the fewest sounds kept that
-// leave a separate note for each target. Null if every sound is needed, since
-// one that is may be a wrong note.
-function cutWithoutStrays(clear, target, hopMs) {
-  const sounds = soundsApart(clear, target.midis.length);
-  if (!sounds.length || sounds.length > MAX_STRAY_SOUNDS) return null;
+// The ways to leave out short sounds, most first. Two in a row are being sung.
+function strayChoices(sounds) {
+  const short = sounds.map(function (_, i) { return i; }).filter(function (i) { return sounds[i].short; });
+  if (short.length > MAX_STRAY_SOUNDS) return [];
   const choices = [];
-  for (let bits = 1; bits < 1 << sounds.length; bits++) {
-    choices.push(sounds.filter(function (_, i) { return bits & (1 << i); }));
+  for (let bits = 1; bits < 1 << short.length; bits++) {
+    const strays = short.filter(function (_, k) { return bits & (1 << k); });
+    if (strays.every(function (i, k) { return k === 0 || i - strays[k - 1] > 1; })) choices.push(strays);
   }
-  choices.sort(function (a, b) { return b.length - a.length; });
-  for (const strays of choices) {
-    const left = new Set(strays.flat());
-    const notes = cut(clear.filter(function (f) { return !left.has(f); }), target, hopMs);
-    if (notes && notes.every(function (note, i) { return note.separate || target.midis[i] === target.midis[i - 1]; })) return notes;
-  }
-  return null;
+  return choices.sort(function (a, b) { return b.length - a.length; });
 }
 
-// Split frames into one note per target note. Returns `{ notes, reason, complete }`:
-// notes is an array of `{ midi, onsetMs, endMs, joined, separate, extra }`, or null with
-// reason "silent" (no voice heard), "unclear" (voice heard but no stable pitch)
-// or "short" (some pitch, but fewer clear frames than notes). `joined` marks a
-// note with neither a gap nor a change of pitch to show where it started,
-// `separate` one that plainly has either, and `extra` one that takes in another
-// note the target has no place for. The take is `complete` when every note is
-// separate; one that is not may have notes still to come.
+// The take as `{ notes, strays }`, `strays` counting the sounds left out. One is
+// left out only if the rest has every note without it and matches the target
+// better, so a short note that belongs to the phrase stays.
+function cutWithoutStrays(clear, target, hopMs) {
+  const whole = cut(clear, target, hopMs);
+  if (!whole) return null;
+  function matches(notes) {
+    return notes.filter(function (note, i) { return Math.abs(pcOffset(note.midi, target.midis[i])) <= DEFAULT_TOLERANCE; }).length;
+  }
+  const wholeMatches = matches(whole.notes);
+  const asSung = { notes: whole.notes, strays: 0 };
+  if (wholeMatches === target.midis.length && whole.cost <= CLEARLY_WORSE) return asSung;
+  const sounds = soundsApart(clear, target.midis.length);
+  for (const strays of strayChoices(sounds)) {
+    const rest = cut(sounds.filter(function (_, i) { return !strays.includes(i); }).flatMap(function (s) { return s.frames; }), target, hopMs);
+    if (!rest || uncertainNotes(rest.notes, target, true)) continue;
+    const better = matches(rest.notes) - wholeMatches;
+    if (better > 0 || (better === 0 && whole.cost - rest.cost > CLEARLY_WORSE)) return { notes: rest.notes, strays: strays.length };
+  }
+  return asSung;
+}
+
+// Split frames into one note per target note. Returns
+// `{ notes, reason, complete, strays }`: notes is an array of
+// `{ midi, onsetMs, gap, joined, holdsExtra }`, or null with reason "silent" (no
+// voice heard), "unclear" (voice heard but no stable pitch) or "short" (some
+// pitch, but fewer clear frames than notes). `joined` marks a note with neither a
+// gap nor a change of pitch to show where it started, and `holdsExtra` one that
+// takes in another note the target has no place for. The take is `complete` when
+// no note is still to come, and `strays` counts the sounds left out of it.
 //
 //   target.midis, target.durations   as for grade()
 //
@@ -265,32 +301,42 @@ function segment(frames, target, opts) {
   all.forEach(function (f, i) {
     if (f && f.midi != null && (f.clarity || 0) >= minClarity) clear.push({ i: i, midi: f.midi });
   });
+  const none = function (reason) { return { notes: null, reason: reason, complete: false, strays: 0 }; };
   if (!clear.length) {
-    const heard = all.some(function (f) { return f && (f.clarity || 0) >= voiced; });
-    return { notes: null, reason: heard ? "unclear" : "silent", complete: false };
+    return none(all.some(function (f) { return f && (f.clarity || 0) >= voiced; }) ? "unclear" : "silent");
   }
-  const notes = cutWithoutStrays(clear, target, hopMs) || cut(clear, target, hopMs);
-  if (!notes) return { notes: null, reason: "short", complete: false };
-  return { notes: notes, reason: null, complete: notes.every(function (note) { return note.separate; }) };
+  const take = cutWithoutStrays(clear, target, hopMs);
+  if (!take) return none("short");
+  return { notes: take.notes, reason: null, complete: !uncertainNotes(take.notes, target, false), strays: take.strays };
 }
 
-// Costs of matching played notes to the target, in mistakes. An extra note
-// inside the phrase costs a shade more than one outside it, so that of two
-// equal notes the one that leaves the phrase whole is the extra.
+// Costs of matching played notes to the target, in mistakes. The small ones only
+// choose between equal numbers of mistakes: an extra or missing note is likelier
+// before or after the notes that match than among them, a missing one likelier
+// still to be at the end, and a note an octave from the rest to be the slip.
 const MISTAKE = 1;
-const EXTRA_INSIDE = 1.01;
+const AMONG_MATCHES = 0.01;
+const OTHER_OCTAVE = 0.001;
+
+function median(values) {
+  return values.slice().sort(function (a, b) { return a - b; })[Math.floor(values.length / 2)];
+}
 
 // Match the notes of a piano take to the target with the fewest mistakes, each
 // a wrong, missing or extra note. Returns `{ notes, extras }`: one note per
-// target, null where it was missed, and `{ midi, after }` for each extra one,
-// `after` being the index of the target note it follows (-1 before the first).
+// target, null where it was missed, and `{ midi, onsetMs, after }` for each extra
+// one, `after` being the index of the target note it follows (-1 before the first).
 function fit(played, target) {
   const n = target.midis.length;
   const m = played.length;
-  function wrong(p, t) {
-    return Math.abs(pcOffset(played[p].midi, target.midis[t])) > DEFAULT_TOLERANCE ? MISTAKE : 0;
+  const octave = m && n ? Math.round((median(played.map(function (p) { return p.midi; })) - median(target.midis)) / 12) : 0;
+  function pairCost(p, t) {
+    const off = played[p].midi - target.midis[t];
+    if (Math.abs(pcOffset(played[p].midi, target.midis[t])) > DEFAULT_TOLERANCE) return MISTAKE;
+    return Math.round(off / 12) === octave ? 0 : OTHER_OCTAVE;
   }
-  function extraCost(t) { return t > 0 && t < n ? EXTRA_INSIDE : MISTAKE; }
+  function extraCost(t) { return MISTAKE + (t > 0 && t < n ? AMONG_MATCHES : 0); }
+  function missCost(p) { return MISTAKE + (p < m ? AMONG_MATCHES : 0); }
   // cost[p][t]: the first p notes played against the first t of the target.
   /** @type {number[][]} */
   const cost = [];
@@ -298,18 +344,23 @@ function fit(played, target) {
     cost.push([]);
     for (let t = 0; t <= n; t++) {
       cost[p].push(p || t ? Math.min(
-        p && t ? cost[p - 1][t - 1] + wrong(p - 1, t - 1) : Infinity,
+        p && t ? cost[p - 1][t - 1] + pairCost(p - 1, t - 1) : Infinity,
         p ? cost[p - 1][t] + extraCost(t) : Infinity,
-        t ? cost[p][t - 1] + MISTAKE : Infinity
+        t ? cost[p][t - 1] + missCost(p) : Infinity
       ) : 0);
     }
   }
   const notes = new Array(n).fill(null);
   const extras = [];
   for (let p = m, t = n; p || t;) {
-    if (p && t && cost[p][t] === cost[p - 1][t - 1] + wrong(p - 1, t - 1)) notes[--t] = played[--p];
-    else if (p && cost[p][t] === cost[p - 1][t] + extraCost(t)) extras.unshift({ midi: played[--p].midi, after: t - 1 });
-    else t--;
+    if (p && t && cost[p][t] === cost[p - 1][t - 1] + pairCost(p - 1, t - 1)) {
+      notes[--t] = played[--p];
+    } else if (p && cost[p][t] === cost[p - 1][t] + extraCost(t)) {
+      const { midi, onsetMs } = played[--p];
+      extras.unshift({ midi, onsetMs, after: t - 1 });
+    } else {
+      t--;
+    }
   }
   return { notes: notes, extras: extras };
 }
@@ -325,49 +376,66 @@ function pcOffset(detMidi, expMidi) {
 // whichever single scale puts the most intervals in time, so a phrase performed
 // uniformly faster or slower is not penalised and one misjudged note cannot drag
 // every other note out of tolerance with it. The lengths either side of an onset
-// marked in `guessedOnset` are unknown, so they earn nothing. A missing note
-// (a null onset) or an extra one (`extraAfter[i]`, following note i) has already
-// been counted as a mistake, so the lengths it disturbs are left out.
-function gradeRhythm(onsetsMs, durations, guessedOnset, extraAfter, opts) {
+// marked in `guessedOnset` are unknown, so they earn nothing.
+//
+// A slip (a null onset for a missing note, or an extra one) is already a mistake
+// of pitch, so it costs nothing more if the note before it kept its own length, or
+// if the note after it still came in time. A missing note's own length earns
+// nothing, so leaving a note out cannot hide a wrong length.
+function gradeRhythm(onsetsMs, durations, guessedOnset, extras, opts) {
   const tol = opt(opts, "rhythmTolerance");
   const slack = opt(opts, "hopMs") / 2;
-  const lengths = [];
-  for (let i = 0; i + 1 < onsetsMs.length && i < durations.length; i++) {
-    if (onsetsMs[i] == null || onsetsMs[i + 1] == null || extraAfter[i]) continue;
-    lengths.push({ note: i, ms: onsetsMs[i + 1] - onsetsMs[i], beats: durations[i], known: !guessedOnset[i] && !guessedOnset[i + 1] });
-  }
-  const total = lengths.length;
-  if (!total) return null;
-
-  function classify(scale) {
-    const timing = onsetsMs.map(function () { return null; });
-    lengths.forEach(function (l) {
-      if (!l.known) return;
-      const exp = l.beats * scale;
-      if (Math.abs(l.ms - exp) <= tol * exp + slack) timing[l.note] = "ok";
-      else timing[l.note] = l.ms > exp ? "long" : "short";
+  const total = onsetsMs.length - 1;
+  // Each stretch from one note to the next one heard, with the lengths it may
+  // have.
+  const stretches = [];
+  onsetsMs.forEach(function (onset, i) {
+    if (onset == null) return;
+    let next = i + 1;
+    while (next < onsetsMs.length && onsetsMs[next] == null) next++;
+    if (next === onsetsMs.length) return;
+    const extra = extras.find(function (e) { return e.after >= i && e.after < next; });
+    const beats = durations.slice(i, next).reduce(function (sum, d) { return sum + d; }, 0);
+    stretches.push({
+      note: i,
+      known: !guessedOnset[i] && !guessedOnset[next],
+      readings: [
+        { ms: (extra ? extra.onsetMs : onsetsMs[next]) - onset, beats: durations[i] },
+        { ms: onsetsMs[next] - onset, beats: beats },
+      ],
     });
-    return timing;
+  });
+  if (!stretches.length) return null;
+
+  function atTempo(beatMs) {
+    const timing = onsetsMs.map(function () { return null; });
+    let matched = 0;
+    stretches.forEach(function (s) {
+      if (!s.known) return;
+      const inTime = s.readings.some(function (r) {
+        const exp = r.beats * beatMs;
+        return Math.abs(r.ms - exp) <= tol * exp + slack;
+      });
+      const [own] = s.readings;
+      if (inTime) matched++;
+      timing[s.note] = inTime ? "ok" : own.ms > own.beats * beatMs ? "long" : "short";
+    });
+    return { matched: matched, timing: timing };
   }
 
-  /** @type {{ ok: number, timing: (string | null)[] } | null} */
-  let best = null;
-  lengths.forEach(function (l) {
-    if (!(l.beats > 0)) return;
-    const timing = classify(l.ms / l.beats);
-    const ok = timing.filter(function (t) { return t === "ok"; }).length;
-    if (!best || ok > best.ok) best = { ok: ok, timing: timing };
+  let best = atTempo(FASTEST_BEAT_MS);
+  stretches.forEach(function (s) {
+    s.readings.forEach(function (r) {
+      if (!(r.beats > 0)) return;
+      const tried = atTempo(Math.max(FASTEST_BEAT_MS, r.ms / r.beats));
+      if (tried.matched > best.matched) best = tried;
+    });
   });
-  if (!best) return null;
-  return { matched: best.ok, total: total, score: best.ok / total, timing: best.timing };
-}
-
-function listed(items) {
-  return items.length === 1 ? String(items[0]) : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
+  return { matched: best.matched, total: total, score: best.matched / total, timing: best.timing };
 }
 
 function listNotes(idxs) {
-  return (idxs.length === 1 ? "note " : "notes ") + listed(idxs.map(function (i) { return i + 1; }));
+  return (idxs.length === 1 ? "note " : "notes ") + music.andList(idxs.map(function (i) { return i + 1; }));
 }
 
 function notesWere(idxs, phrase) {
@@ -380,7 +448,7 @@ function extrasFeedback(extras) {
   const places = [];
   if (extras[0].after < 0) places.push("before note 1");
   if (after.length) places.push("after " + listNotes(after));
-  return `${extras.length === 1 ? "an extra note" : `${extras.length} extra notes`} ${listed(places)}`;
+  return `${extras.length === 1 ? "an extra note" : `${extras.length} extra notes`} ${music.andList(places)}`;
 }
 
 function pitchFeedback(perNote) {
@@ -390,7 +458,7 @@ function pitchFeedback(perNote) {
   const extra = [];
   perNote.forEach(function (p, i) {
     if (p.unsung) unsung.push(i);
-    else if (p.extra) extra.push(i);
+    else if (p.holdsExtra) extra.push(i);
     else if (p.pitch === "miss") off.push(i);
   });
   if (unsung.length) parts.push(notesWere(unsung, "not heard"));
@@ -457,8 +525,8 @@ function capitalise(s) {
 }
 
 // Grade a take against a target phrase.
-//   take               { notes, extras } from segment() or fit(), a note per
-//                      target (null where one is missing); null for no take
+//   take               { notes, extras, strays } from segment() or fit(), a note
+//                      per target (null where one is missing); null for no take
 //   target.midis       expected MIDI notes
 //   target.durations   optional note lengths in beats; omit to skip rhythm
 //   target.tolerance   pitch tolerance in semitones, fractional (a whole
@@ -476,12 +544,12 @@ function grade(take, target, opts) {
 
   const sung = (take && take.notes) || [];
   const extras = (take && take.extras) || [];
-  const extraAfter = expected.map(function (_, i) { return extras.some(function (e) { return e.after === i; }); });
+  const extraAfter = new Set(extras.map(function (e) { return e.after; }));
   const perNote = expected.map(function (exp, i) {
     const s = sung[i];
-    if (!s) return { midi: null, pitch: "miss", offset: 0, timing: null, unsung: true, extra: false };
+    if (!s) return { midi: null, pitch: "miss", offset: 0, timing: null, unsung: true, holdsExtra: false };
     const offset = pcOffset(s.midi, exp);
-    return { midi: s.midi, pitch: classifyPitch(Math.abs(offset), tolerance), offset: offset, timing: null, unsung: false, extra: false };
+    return { midi: s.midi, pitch: classifyPitch(Math.abs(offset), tolerance), offset: offset, timing: null, unsung: false, holdsExtra: false };
   });
   // One unbroken pitch can be a repeated note, but where the target moves it is
   // one note sung for two, and the one it does not match was left out.
@@ -494,8 +562,8 @@ function grade(take, target, opts) {
     return true;
   });
   perNote.forEach(function (p, i) {
-    if (!sung[i] || !sung[i].extra || p.unsung) return;
-    p.extra = true;
+    if (!sung[i] || !sung[i].holdsExtra || p.unsung) return;
+    p.holdsExtra = true;
     p.pitch = "miss";
   });
 
@@ -505,7 +573,7 @@ function grade(take, target, opts) {
   let intMatched = 0;
   const intTotal = Math.max(0, n - 1);
   for (let i = 0; i < intTotal; i++) {
-    if (!sung[i] || !sung[i + 1] || extraAfter[i]) continue;
+    if (!sung[i] || !sung[i + 1] || extraAfter.has(i)) continue;
     const ds = sung[i + 1].midi - sung[i].midi;
     const es = expected[i + 1] - expected[i];
     if (Math.abs(ds - es) <= INTERVAL_TOLERANCE) intMatched++;
@@ -514,11 +582,11 @@ function grade(take, target, opts) {
 
   let rhythm = null;
   if (durations) {
-    rhythm = gradeRhythm(expected.map(function (_, i) { return sung[i] ? sung[i].onsetMs : null; }), durations, guessedOnset, extraAfter, opts);
+    rhythm = gradeRhythm(expected.map(function (_, i) { return sung[i] ? sung[i].onsetMs : null; }), durations, guessedOnset, extras, opts);
     if (rhythm) rhythm.timing.forEach(function (t, i) { perNote[i].timing = t; });
   }
 
-  const lastExtra = extras.length && extras[extras.length - 1].after === n - 1 ? extras[extras.length - 1] : null;
+  const lastExtra = extras.filter(function (e) { return e.after === n - 1; }).pop();
   const finalOk = n > 0 && perNote[n - 1].pitch !== "miss"
     && (!lastExtra || classifyPitch(Math.abs(pcOffset(lastExtra.midi, expected[n - 1])), tolerance) !== "miss");
 
@@ -546,6 +614,9 @@ function grade(take, target, opts) {
   } else {
     feedback = capitalise([pitchMsg, rhythmMsg].filter(Boolean).join("; ")) + ".";
   }
+
+  const strays = (take && take.strays) || 0;
+  if (strays) feedback += strays === 1 ? " A short sound apart from the phrase was ignored." : ` ${strays} short sounds apart from the phrase were ignored.`;
 
   return {
     pitch: pitch,

@@ -117,12 +117,24 @@ describe("sight-singing takes only score the singer", () => {
     expect(takeResult().textContent).toContain(`All ${targets.length} notes correct`);
   });
 
+  it("does not cut off a slow take once it has begun", async () => {
+    const inst = await boot();
+    const { targets } = openQuestion(inst, "g4-aural-sight-sing").micTask;
+    vi.useFakeTimers();
+    await startSinging();
+    for (const t of targets) {
+      singNote(t);
+      rest(50);
+      await vi.advanceTimersByTimeAsync(5000);
+    }
+    expect(takeResult().textContent).toContain(`All ${targets.length} notes correct`);
+  });
+
   it("ends an unfinished take after a longer silence, or at once on request", async () => {
     const inst = await boot();
     const { targets } = openQuestion(inst, "g4-aural-sight-sing").micTask;
     vi.useFakeTimers();
     await startSinging();
-    expect(buttonByText(/I've finished/).hidden || buttonByText(/I've finished/).closest(".piano-practice")).toBeTruthy();
     const done = document.querySelector(".mic-sequence-panel > .take-done");
     expect(done.hidden).toBe(false);
     singNote(targets[0]);

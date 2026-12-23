@@ -259,7 +259,8 @@ function render(main, ctx, arg) {
     })));
     const chances = tests.map((t, ti) => t.parts.map((p, pi) => {
       const c = sitting.chances[ti] && sitting.chances[ti][pi];
-      return { plays: c && Number.isInteger(c.plays) ? c.plays : 0, again: !!(c && c.again) };
+      return { plays: c && Number.isInteger(c.plays) ? c.plays : 0, again: !!(c && c.again),
+        phrases: c && Array.isArray(c.phrases) ? c.phrases.map((n) => (Number.isInteger(n) ? n : 0)) : [] };
     }));
     let at = sitting.at;
     let leave = null;
@@ -348,6 +349,14 @@ function render(main, ctx, arg) {
           if (delay) ctx.audio.after(play, delay); else play();
         }
         return { leadMs: leadMs + (n - 1) * gapMs };
+      }
+      // A set of echoes has its playings phrase by phrase, so hearing one again
+      // cannot use up the next.
+      function hearPhrase(play, i) {
+        const heard = used.phrases[i] || 0;
+        if (heard >= part.plays) return { silent: true };
+        used.phrases[i] = heard + 1;
+        return hear(play);
       }
       const lead = part.items.map((q) => q.lead).find(Boolean);
       const audioOf = (q) => (q.micTask ? q.audio : part.audio);
@@ -509,7 +518,7 @@ function render(main, ctx, arg) {
         }
         if (q.micTask && q.micTask.phrases) {
           out.micTask = Object.assign({}, q.micTask, {
-            phrases: q.micTask.phrases.map((ph) => Object.assign({}, ph, { audioFn: () => hear(() => ph.audioFn()) })),
+            phrases: q.micTask.phrases.map((ph, i) => Object.assign({}, ph, { audioFn: () => hearPhrase(() => ph.audioFn(), i) })),
           });
         }
         return out;

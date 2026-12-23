@@ -103,7 +103,7 @@ describe("DOM - aural test simulation", () => {
     playBtn().click();
     expect(playBtn().disabled).toBe(true);
     expect(again.hidden).toBe(true);
-    expect(saved().chances[2][0]).toEqual({ plays: 4, again: true });
+    expect(saved().chances[2][0]).toMatchObject({ plays: 4, again: true });
   });
 
   it("says how often the music plays in the same words on the landing page and in the test", () => {
@@ -249,10 +249,7 @@ describe("DOM - aural test simulation", () => {
     start();
     toTask(/^Say where the note changed$/);
     playBtn().click();
-    const kept = localStorage.getItem(RESUME_KEY);
-    boot();
-    localStorage.setItem(RESUME_KEY, kept);
-    inst.router.navigate("aural-test", { resume: true });
+    reload(1);
     expect(heading()).toBe("Say where the note changed");
     expect(playBtn().disabled).toBe(true);
     expect(main().textContent).toMatch(/No playings left/);
@@ -373,6 +370,24 @@ describe("DOM - aural test simulation", () => {
     button(answer).click();
     await vi.advanceTimersByTimeAsync(10);
     expect(statuses()).toMatch(/Play the phrase|Tap the rhythm/);
+  });
+
+  it("keeps a playing for every echo in a set, however often one is started", async () => {
+    const { audio } = globalThis.MTT;
+    boot();
+    start();
+    toTask(/^Sing back three phrases$/);
+    vi.useFakeTimers();
+    const sounded = vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
+    vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
+    for (let phrase = 1; phrase <= 3; phrase++) {
+      for (let k = 0; k < 2; k++) {
+        button(/Hear & find it on the piano|Hear & play it back/).click();
+        await vi.advanceTimersByTimeAsync(40000);
+      }
+      expect(sounded).toHaveBeenCalledTimes(phrase);
+      if (phrase < 3) button(new RegExp(`Phrase ${phrase + 1} of 3`)).click();
+    }
   });
 
   it("opens the microphone at once when no playing is left", async () => {

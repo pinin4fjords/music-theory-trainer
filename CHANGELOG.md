@@ -6,19 +6,23 @@
   around it.
   - Stopping to find the next note no longer ends your take (#377). The app ended it
     after 1.2 seconds of silence, or two on the piano. If notes are missing it now
-    waits five seconds, and "I've finished" ends a take straight away.
-  - A cough or hum beside the phrase no longer counts as a note (#379). In a
-    simulation of correct singing, one made up to four takes in five fail, and now
-    none do.
+    waits five seconds, and "I've finished" ends a take straight away. A slow take is
+    no longer cut off at 20 seconds either.
+  - A cough or hum beside the phrase no longer counts as a note, and the app says
+    that it ignored one (#379). In a simulation of correct singing, a short hum made
+    up to four takes in five fail, and now at most one or two in a hundred do.
   - On the piano, an extra or missing note is one mistake, and the app says where it
     was (#378). One extra note used to make every later note wrong, and turned off
-    the marking of rhythm, so a badly wrong rhythm could pass.
+    the marking of rhythm, so a badly wrong rhythm could pass. Pressing all the notes
+    at once could pass too.
   - In the Grade 4 and 5 aural tests, a second attempt plays the melody once more, as
     the examiner does, not twice (#372). When no playings are left, the app starts
     listening straight away at every grade, where it used to wait in silence and miss
-    what you played.
+    what you played. In a set of echoes, starting one again no longer uses up the
+    playing of a later one.
   - Low lines are shown in the bass clef when the treble would need more than two
-    ledger lines (#373). At Grade 8 that was about four lines in five.
+    ledger lines (#373). At Grade 8 that was about four lines in five. Echoes up to
+    Grade 3 now show their notes on a staff afterwards too.
 
 - Singing smoothly, with no gap between notes, is now marked fairly (#371). The app
   has to work out where each note starts, and notes a semitone apart or repeated

@@ -86,6 +86,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       cancelPiano = capturePiano(piano.source(), {
         delayMs: waitMs,
         quietMs: () => quietMs,
+        maxWaitMs: MAX_LISTEN_MS,
         maxMs: MAX_LISTEN_MS,
         onStart: function () { statusEl.textContent = "Tap the rhythm on any key, then stop."; },
         onNote: function () { statusEl.textContent = "Tapping…"; },

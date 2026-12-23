@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { staffSpecsIn } from "./staff-specs.js";
 import { sing } from "./sung-takes.js";
 
 const { content, validate, rng, music, notation, singGrade } = globalThis.MTT;
@@ -251,17 +252,17 @@ describe("aural content - lines shown on a staff", () => {
   it("never need more than two ledger lines, at any grade", () => {
     const clefs = new Set();
     for (const { topic } of allTopics) {
+      if (!topic.questions(rng.create("ledger")).micTask) continue;
       const r = rng.create("ledger-" + topic.id);
       for (let i = 0; i < 60; i++) {
         const q = topic.questions(r);
         if (!q.micTask) continue;
         for (const task of q.micTask.phrases || [q.micTask]) {
-          for (const [, json] of (task.revealStaffHtml || "").matchAll(/data-staff="([^"]*)"/g)) {
-            const spec = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
+          for (const spec of staffSpecsIn(task.revealStaffHtml || "")) {
             clefs.add(spec.clef);
             for (const n of spec.notes) {
-              const lines = Math.floor((Math.abs(music.diatonic(n) - notation.middleLine(spec.clef)) - 4) / 2);
-              expect(lines, `${topic.id}: ${music.spelledName(n)}${n.octave} in ${spec.clef}`).toBeLessThanOrEqual(2);
+              // The second ledger line and the space beyond it.
+              expect(Math.abs(music.diatonic(n) - notation.middleLine(spec.clef)), `${topic.id}: ${music.spelledName(n)}${n.octave} in ${spec.clef}`).toBeLessThanOrEqual(9);
             }
           }
         }

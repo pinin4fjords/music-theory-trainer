@@ -126,10 +126,12 @@ describe("playing test A back on the piano from Grade 4", () => {
     play(targets[0].midi);
     await vi.advanceTimersByTimeAsync(3000);
     play(targets[0].midi + 6);
-    for (const t of targets.slice(1)) {
+    for (const t of targets.slice(1, -1)) {
       await vi.advanceTimersByTimeAsync(500);
       play(t.midi);
     }
+    await vi.advanceTimersByTimeAsync(3000);
+    play(targets.at(-1).midi);
     await vi.advanceTimersByTimeAsync(2100);
     vi.useRealTimers();
     const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");

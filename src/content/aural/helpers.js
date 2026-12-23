@@ -47,17 +47,13 @@ function metredMelody(rng, spec) {
   return Object.assign(melodyEngine.generateMelody(rng, Object.assign({}, spec, { rhythms, beatsPerBar })), { metre });
 }
 
-// The most ledger lines any of `notes` needs on a staff in `clef`.
-function ledgerLines(notes, clef) {
-  const middle = notation.middleLine(clef);
-  return Math.max(0, ...notes.map((n) => Math.floor((Math.abs(music.diatonic(n) - middle) - 4) / 2)));
-}
+// How far from the middle line a note may be, in steps, with two ledger lines.
+const TWO_LEDGER_LINES = 9;
 
-const MOST_LEDGER_LINES = 2;
-
-// Notes on a staff, in the treble clef unless that needs too many ledger lines.
+// Notes on a staff, in the treble clef unless one is so low that it needs more
+// than two ledger lines.
 function sequenceStaff(notes) {
-  const clef = ledgerLines(notes, "treble") > MOST_LEDGER_LINES ? "bass" : "treble";
+  const clef = notes.some((n) => notation.middleLine("treble") - music.diatonic(n) > TWO_LEDGER_LINES) ? "bass" : "treble";
   return `<div class="staff-wrap">${notation.staffHTML({ clef, notes, accidentals: "each" })}</div>`;
 }
 // `notes` (a melody's own, or a line that goes with it) spelled in its key.

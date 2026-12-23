@@ -84,15 +84,18 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   // A gap between notes is shorter than this.
   const PAUSE_READINGS = 4;
   const POLL_MS = 80;          // pitch detector polling interval in milliseconds (matches audio-input.js)
-  const MAX_LISTEN_MS = 20000; // hard stop so an open mic can't stay live forever
+  // Hard stops, so an open mic can't stay live forever: with nothing heard, and
+  // once the phrase has begun, which may have several long pauses in it.
+  const MAX_WAIT_MS = 20000;
+  const MAX_TAKE_MS = 60000;
   const PIANO_QUIET_MS = 2000;
 
-  const singingDone = finishButton(() => finishAttempt());
+  const singingDone = finishButton(() => finishAttempt(), () => resultEl);
   const take = micTake(lockPlayback, () => { singingDone.hidden = true; });
   let listening = false; // gated: ignore readings during playback
   let hasSang = false;
   let silenceCount = 0;
-  let pauseMs = SILENCE_MS;
+  let paused = null; // the take as heard when the pause under way began
   let readings = [];
   let startBtn = null;
 
@@ -105,15 +108,18 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   // Where the exam lets the phrase be played back, a piano take answers the
   // question; otherwise playing it is a practice step only, shown but never
   // scored.
-  const pianoDone = finishButton(() => pianoTake.finish());
+  const practiceEl = mayPlay ? null : C.el(`<div class="mic-seq-result piano-practice-result" hidden></div>`);
+  const pianoDone = finishButton(() => pianoTake.finish(), () => practiceEl || resultEl);
   const piano = pianoInput(ctx, C, function () { return keyboardRange(targets.map(function (t) { return t.midi; })); });
   let pianoTake = null;
 
-  // Ends a take under way, for a performer who would rather not wait.
-  function finishButton(finish) {
+  // Ends a take under way, for a performer who would rather not wait, and moves
+  // to its result.
+  function finishButton(finish, resultOf) {
     const btn = C.button("✓ I've finished", function () {
       finish();
-      if (resultEl.isConnected && !resultEl.hidden) C.focus(resultEl);
+      const shown = resultOf();
+      if (shown.isConnected && !shown.hidden) C.focus(shown);
     }, { className: "ghost take-done" });
     btn.hidden = true;
     return btn;
@@ -180,8 +186,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!take.end()) return;
     endCue();
     statusEl.textContent = "";
-    const sung = heardSoFar();
-    showResult(sung.notes ? sung : null, sung.notes ? null : NO_TAKE_TEXT[sung.reason], false);
+    const sung = paused || heardSoFar();
+    showResult(sung.notes && sung, NO_TAKE_TEXT[sung.reason], false);
   }
 
   function heardSoFar() {
@@ -200,38 +206,24 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const tolerance = task.toleranceSemitones != null ? task.toleranceSemitones : SG.DEFAULT_TOLERANCE;
 
   function compareHTML(label, detected, g, noTakeText) {
-    let html = `<div class="seq-compare">`;
-    html += `<div class="seq-row"><span class="seq-row-label">Expected</span>`;
-    targets.forEach(function (t, i) {
-      html += `<span class="seq-note exp">${t.name}</span>`;
-      if (i < targets.length - 1) html += `<span class="seq-arrow">→</span>`;
-    });
-    html += `</div><div class="seq-row"><span class="seq-row-label">${label}</span>`;
+    const cell = (cls, text) => `<span class="seq-note ${cls}">${text}</span>`;
+    const row = (heading, content, cls = "") => `<div class="seq-row ${cls}"><span class="seq-row-label">${heading}</span>${content}</div>`;
+    const inOrder = (cells) => cells.join(`<span class="seq-arrow">→</span>`);
+    let html = row("Expected", inOrder(targets.map((t) => cell("exp", t.name))));
     if (!detected) {
-      html += `<span class="muted" style="font-style:italic">${noTakeText}</span>`;
+      html += row(label, `<span class="muted" style="font-style:italic">${noTakeText}</span>`);
     } else {
-      const cells = [];
-      const addExtras = function (after) {
-        g.extras.forEach(function (e) { if (e.after === after) cells.push(`<span class="seq-note miss">${noteLabel(e.midi)}</span>`); });
-      };
-      addExtras(-1);
-      g.perNote.forEach(function ({ midi, pitch, unsung }, i) {
-        cells.push(`<span class="seq-note ${pitch}">${unsung ? "–" : noteLabel(midi)}</span>`);
-        addExtras(i);
-      });
-      html += cells.join(`<span class="seq-arrow">→</span>`);
+      const extrasAfter = (i) => g.extras.filter((e) => e.after === i).map((e) => cell("miss", noteLabel(e.midi)));
+      html += row(label, inOrder(extrasAfter(-1).concat(g.perNote.flatMap(({ midi, pitch, unsung }, i) =>
+        [cell(pitch, unsung ? "–" : noteLabel(midi)), ...extrasAfter(i)]))));
     }
-    html += `</div>`;
     if (detected && g.rhythm) {
-      html += `<div class="seq-row seq-rhythm-row"><span class="seq-row-label">Rhythm</span>`;
-      g.perNote.forEach(function (p, i) {
-        const cell = TIMING_CELL[p.timing] || UNTIMED_CELL;
-        html += `<span class="seq-note ${cell.cls}">${cell.label}</span>`;
-        if (i < g.perNote.length - 1) html += `<span class="seq-arrow">→</span>`;
-      });
-      html += `</div>`;
+      html += row("Rhythm", inOrder(g.perNote.map(({ timing }) => {
+        const { cls, label: mark } = TIMING_CELL[timing] || UNTIMED_CELL;
+        return cell(cls, mark);
+      })), "seq-rhythm-row");
     }
-    return html + `</div>`;
+    return `<div class="seq-compare">${html}</div>`;
   }
 
   // Where the exam lets the phrase be played back, the examiner names the key
@@ -249,7 +241,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     const box = C.el(`<div class="piano-practice"></div>`);
     box.appendChild(C.el(`<p class="muted piano-practice-note">${PIANO_TEXT.note}</p>`));
     const status = C.el(`<p class="mic-status" aria-live="polite" aria-atomic="true"></p>`);
-    const result = mayPlay ? null : C.el(`<div class="mic-seq-result piano-practice-result" hidden></div>`);
+    const result = practiceEl;
     const label = hasAutoPlay ? PIANO_TEXT.hear : "🎹 Play it on the piano";
     const btn = take.pianoButton = C.button(label, async function () {
       stopPiano();
@@ -263,15 +255,20 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
         status.textContent = "Listen carefully…";
         waitMs = playMusic(q, task.autoPlayAndRespondMs);
       }
+      const soFar = [];
       pianoTake = capturePiano(piano.source(), {
         delayMs: waitMs,
-        quietMs: (count) => (count < N ? UNFINISHED_SILENCE_MS : PIANO_QUIET_MS),
-        maxMs: MAX_LISTEN_MS,
+        quietMs: () => (SG.fit(soFar, targetPhrase()).notes.includes(null) ? UNFINISHED_SILENCE_MS : PIANO_QUIET_MS),
+        maxWaitMs: MAX_WAIT_MS,
+        maxMs: MAX_TAKE_MS,
         onStart: function () {
           pianoDone.hidden = false;
           status.textContent = "Play the phrase, then stop.";
         },
-        onNote: function (e, n) { status.textContent = `${n} of ${N} notes…`; },
+        onNote: function (e, n) {
+          soFar.push({ midi: e.midi });
+          status.textContent = n > N ? `${n} notes…` : `${n} of ${N} notes…`;
+        },
         onDone: function (take) {
           stopPiano();
           btn.disabled = false;
@@ -279,7 +276,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
           status.textContent = "";
           const played = take.notes.length ? SG.fit(take.notes, targetPhrase()) : null;
           if (mayPlay) {
-            showResult(played, played ? null : "No notes played.", true);
+            showResult(played, "No notes played.", true);
             return;
           }
           const g = gradeTake(played);
@@ -291,8 +288,10 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
         },
       });
     }, { className: "ghost" });
-    box.appendChild(btn);
-    box.appendChild(pianoDone);
+    const buttons = C.el(`<div class="button-row"></div>`);
+    buttons.appendChild(btn);
+    buttons.appendChild(pianoDone);
+    box.appendChild(buttons);
     box.appendChild(piano.host);
     box.appendChild(status);
     if (result) box.appendChild(result);
@@ -381,6 +380,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       actRow.remove();
       readings = [];
       hasSang = false;
+      paused = null;
       take.finished = false;
       silenceCount = 0;
       listening = false;
@@ -423,25 +423,27 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     readings.push({ midi: midi == null ? null : exactMidi(midi, cents), clarity: clarity || 0 });
     const clear = midi != null;
     if (clear) {
+      if (!hasSang) armWatchdog(MAX_TAKE_MS);
       hasSang = true;
+      paused = null;
       silenceCount = 0;
       statusEl.textContent = "Singing…";
     } else if (hasSang) {
       silenceCount++;
       if (silenceCount < PAUSE_READINGS) return;
-      if (silenceCount === PAUSE_READINGS) pauseMs = heardSoFar().complete ? SILENCE_MS : UNFINISHED_SILENCE_MS;
-      const msLeft = pauseMs - silenceCount * POLL_MS;
+      if (!paused) paused = heardSoFar();
+      const msLeft = (paused.complete ? SILENCE_MS : UNFINISHED_SILENCE_MS) - silenceCount * POLL_MS;
       if (msLeft <= 0) { finishAttempt(); return; }
-      const next = pauseMs === SILENCE_MS ? "Scoring" : "Sing on if there is more. Scoring";
+      const next = paused.complete ? "Scoring" : "Sing on if there is more. Scoring";
       statusEl.textContent = `Pause detected. ${next} in ${Math.ceil(msLeft / 1000)}s…`;
     }
   }
 
   // Start the watchdog once the mic is actually open, so an unresponsive or
   // silent session can't leave the stream running indefinitely.
-  function armWatchdog() {
+  function armWatchdog(ms) {
     if (take.maxTimer) clearTimeout(take.maxTimer);
-    take.maxTimer = setTimeout(finishAttempt, MAX_LISTEN_MS);
+    take.maxTimer = setTimeout(finishAttempt, ms);
   }
 
   // Open the mic (getUserMedia). Returns true on success, false if denied.
@@ -461,7 +463,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     listening = true;
     singingDone.hidden = false;
     take.stopBleedWatch = watchBleed(ctx, true, voidTake);
-    armWatchdog();
+    armWatchdog(MAX_WAIT_MS);
   }
 
   startBtn.addEventListener("click", async function () {
@@ -473,6 +475,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     silence(ctx);
     readings = [];
     hasSang = false;
+    paused = null;
     take.finished = false;
     silenceCount = 0;
     listening = false;
@@ -496,6 +499,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
         if (!(await beginListening())) return;
         readings = [];
         hasSang = false;
+        paused = null;
         silenceCount = 0;
         startListening();
         C.setBusy(startBtn, "🎤 Sing now!");

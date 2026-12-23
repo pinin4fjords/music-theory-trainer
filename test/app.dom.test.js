@@ -976,6 +976,7 @@ describe("DOM - aural echo-sing feedback on a mismatched attempt", () => {
       // The score detail string includes per-phrase note counts; check that the
       // self-report sentinel answer never leaks into the reveal feedback.
       expect(revealText).not.toMatch(/I sang all three phrases/);
+      expect(document.querySelectorAll(".reveal .staff-wrap")).toHaveLength(3);
     } finally {
       ai.isAvailable = realIsAvailable;
       ai.startPitchDetection = realStart;

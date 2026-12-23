@@ -307,13 +307,31 @@ describe("sounds beside a sung phrase", () => {
           both: [...cough, ...silence(5), ...phrase, ...silence(5), ...cough],
         };
         for (const [where, frames] of Object.entries(takes)) {
-          expect(gradeFrames(frames).feedback, `${n} frames ${where}, gap ${gap}`).toBe("Pitch and rhythm matched.");
+          const g = gradeFrames(frames);
+          expect(g.combined, `${n} frames ${where}, gap ${gap}: ${g.feedback}`).toBeCloseTo(1);
+          // A single frame is a detector blip, not a sound to report.
+          if (n > 1) expect(g.feedback).toMatch(/^Pitch and rhythm matched\. .*apart from the phrase w(as|ere) ignored\.$/);
         }
       }
     }
     const free = { midis: TARGET.midis };
     const paused = [...sing(CORRECT.slice(0, 3)), ...silence(5), ...sound(55.6, 3), ...silence(5), ...sing(CORRECT.slice(3))];
-    expect(gradeFrames(paused, free).feedback).toBe("Pitch matched.");
+    expect(gradeFrames(paused, free).feedback).toBe("Pitch matched. A short sound apart from the phrase was ignored.");
+  });
+
+  it("keeps short notes that belong to the phrase", () => {
+    const detached = (midis) => midis.flatMap((m) => [...sound(m, 3), ...silence(4)]);
+    const even = (midis) => ({ midis, durations: midis.map(() => 1) });
+    for (const midis of [[60, 60, 62], [64, 62, 62], [60, 62, 64], [60, 60, 62, 62]]) {
+      expect(gradeFrames(detached(midis), even(midis)).feedback, String(midis)).toBe("Pitch and rhythm matched.");
+    }
+    const lostFrame = [...sound(60, 3), ...silence(1), ...sound(60, 3), ...sound(62, 7), ...silence(4), ...sound(64, 3)];
+    expect(gradeFrames(lostFrame, { midis: [60, 62, 64], durations: [1, 1.5, 1] }).feedback).toBe("Pitch and rhythm matched.");
+  });
+
+  it("counts two short notes in a row as sung", () => {
+    const falseStart = [...sound(65, 4), ...silence(4), ...sound(57, 4), ...silence(4), ...sing(CORRECT)];
+    expect(SG.segment(falseStart, TARGET).strays).toBeLessThan(2);
   });
 
   it("keeps a short sound the phrase cannot do without", () => {
@@ -338,6 +356,14 @@ describe("sounds beside a sung phrase", () => {
       expect(complete(CORRECT, { gap })).toBe(true);
       for (let n = 1; n < CORRECT.length; n++) expect(complete(CORRECT.slice(0, n), { gap }), `${n} notes, gap ${gap}`).toBe(false);
     }
+  });
+
+  it("does not take a lost frame for a new note, or a held repeat for a missing one", () => {
+    const held = [...sound(60, 6), ...sound(62, 3), ...silence(1), ...sound(62, 3), ...silence(1), ...sound(62, 5)];
+    expect(SG.segment(held, { midis: [60, 62, 64, 62] }).complete).toBe(false);
+    const smooth = (midis) => SG.segment(sing(midis.map((m) => [m, 1]), { gap: 0 }), { midis }).complete;
+    expect(smooth([60, 60, 62, 64])).toBe(true);
+    expect(smooth([60, 62, 64, 64])).toBe(false);
   });
 });
 
@@ -373,7 +399,8 @@ describe("a take played on the piano", () => {
     const g = gradePlayed(CORRECT.filter((_, k) => k !== i));
     expect(g.pitch.matched).toBe(4);
     expect(g.perNote.map((p) => p.unsung)).toEqual(CORRECT.map((_, k) => k === i));
-    expect(g.feedback).toBe(`Rhythm matched; note ${i + 1} was not heard.`);
+    expect(g.feedback).toBe(`Note ${i + 1} was not heard.`);
+    expect(g.rhythm.matched).toBe(3);
     expect(g.pass).toBe(true);
   });
 
@@ -387,6 +414,29 @@ describe("a take played on the piano", () => {
     const more = gradePlayed([...bad, [60, 1]]);
     expect(more.rhythm.score).toBeLessThan(0.75);
     expect(more.pass).toBe(false);
+  });
+
+  it("never lets a slip hide a wrong length", () => {
+    const target = { midis: [60, 62, 64, 65, 67, 60], durations: [1, 1, 1, 1, 1, 1] };
+    expect(gradePlayed([[60, 1], [62, 3], [64, 1], [65, 0.3], [67, 1], [60, 1]], target).pass).toBe(false);
+    expect(gradePlayed([[60, 1], [62, 1.5], [70, 1.5], [64, 1], [65, 0.3], [67, 1], [60, 1]], target).pass).toBe(false);
+    expect(gradePlayed([[60, 1], [62, 3], [65, 0.3], [67, 1], [60, 1]], target).pass).toBe(false);
+  });
+
+  it("fails notes struck all at once", () => {
+    const chord = SG.fit(TARGET.midis.map((midi) => ({ midi, onsetMs: 0 })), TARGET);
+    expect(SG.grade(chord, TARGET).pass).toBe(false);
+  });
+
+  it("names the notes after the last one played as missing", () => {
+    const target = { midis: [72, 69, 71, 69], durations: [1, 1, 1, 1] };
+    expect(gradePlayed([[72, 1], [69, 1]], target).perNote.map((p) => p.unsung)).toEqual([false, false, true, true]);
+  });
+
+  it.each([1, 2])("takes a slip to another octave as the extra note, before or after the right one (%i)", (at) => {
+    const g = gradePlayed(insert(at, [74, 0.1]));
+    expect(g.extras.map((e) => e.midi)).toEqual([74]);
+    expect(g.feedback).not.toContain("octave");
   });
 
   it("does not credit the phrase to someone who plays every key", () => {
