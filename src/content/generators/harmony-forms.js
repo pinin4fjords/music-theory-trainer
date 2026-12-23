@@ -16,7 +16,7 @@ import harmony from "./harmony.js";
 
 const { pick, choices, tieredChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
 const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
-const { INV_SUFFIX } = harmony;
+const { INV_SUFFIX, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // `chord` in root position or inversion, on the staff of `clef`.
@@ -31,12 +31,12 @@ function triadStatementQuestion(rng, grade) {
   const degree = pick(rng, degrees);
   const isTrue = rng.bool();
   const right = triadSpec(key, mode, degree, clef);
-  const [root, third, fifth] = right.notes[0];
-  const wrong = [
-    { ...right, notes: [[root, M.spelled(third.letter, third.accidental + (M.interval(root, third).quality === "major" ? -1 : 1), third.octave), fifth]] },
-    ...[...new Set([...degrees, 4, 5])].filter((d) => d !== degree).map((d) => triadSpec(key, mode, d, clef)),
-  ];
-  const spec = isTrue ? right : pick(rng, wrong);
+  // Most false statements keep the right root, so checking the lowest note is not enough.
+  const otherDegrees = [...new Set([...degrees, 4, 5])].filter((d) => d !== degree);
+  let spec = right;
+  if (!isTrue) {
+    spec = rng.bool(0.75) ? { ...right, notes: [withOtherThird(right.notes[0])] } : triadSpec(key, mode, pick(rng, otherDegrees), clef);
+  }
   const name = M.degreeName(degree);
   return trueOrFalse(`This is the <b>${name} triad</b> of <b>${label}</b>.`, isTrue, [spec], {
     explanation: `The ${name} triad of ${label} is <b>${noteList(right.notes[0])}</b>${isTrue ? "" : `, and this one is ${noteList(spec.notes[0])}`}.`,
@@ -52,11 +52,13 @@ function triadKeyQuestion(rng, grade) {
   const letters = (k) => tonic(k).map((n) => n.letter);
   const here = letters({ key, mode });
   const others = gradeKeys(grade).filter((k) => keyLabel(k) !== label);
+  // Keys on the same letter come first, so the lowest note alone does not name the key.
+  const sameLetter = others.filter((k) => letters(k)[0] === here[0]);
   const sharing = others.filter((k) => letters(k).filter((l) => here.includes(l)).length >= 2);
   const byLabel = new Map(others.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this the <b>tonic triad</b> of?", spec),
-    choices: tieredChoices(rng, label, [sharing.map(keyLabel), others.map(keyLabel)]),
+    choices: tieredChoices(rng, label, [sameLetter.map(keyLabel), sharing.map(keyLabel), others.map(keyLabel)]),
     answer: label,
     explanation: `The lowest note of a tonic triad in root position is the key note, and the 3rd above it shows whether the key is major or minor. <b>${noteList(spec.notes[0])}</b> is the tonic triad of ${label}.`,
     audio: () => audio.chord(spec.notes[0]),

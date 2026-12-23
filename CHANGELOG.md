@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Questions are harder to answer by matching a choice to the question (#320,
+  #324). Two of the wrong tonic triads at Grades 1 to 3 now start on the key note,
+  such as D-F-A and D-G-A for D major, and each says what is wrong with it. When a
+  question on a melody asks you to name a printed note or rest, the choices no
+  longer show the signs, in practice and in mock papers. Suspensions at Grade 7
+  are read from the stave. Questions on terms, signs, key signatures, intervals
+  and 7th chords no longer repeat a word or number that gives the answer.
+
 - Writing a triad "using the key signature" now follows it (#325). A note added
   with + or by tapping a line or space takes the key's sharp or flat, as it
   already did when moved with the arrows, so in B major the notes above B come

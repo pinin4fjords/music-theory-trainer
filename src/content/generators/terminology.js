@@ -8,6 +8,7 @@ import M from "../../music.js";
 import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
+import givesAway from "../../core/gives-away.js";
 import helpers from "../helpers.js";
 import ornamentsData from "../data/ornaments.js";
 import termsData from "../data/terms.js";
@@ -251,9 +252,11 @@ function signQuestion(rng, maxLvl) {
 
 function aboutSign(rng, s, pool, roll) {
   if (roll < 0.45) {
+    // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
+    const echoes = pool.filter((x) => givesAway.sharedWords(x.name, s.meaning).length);
     return withNotes({
       prompt: `Which sign tells the player to <b>${s.meaning}</b>?`,
-      choices: choices(rng, s.name, pool.map((x) => x.name)),
+      choices: tieredChoices(rng, s.name, [echoes, pool].map((tier) => tier.map((x) => x.name))),
       answer: s.name,
       explanation: signLabel(s),
       meta: { about: signSubjects(s) },

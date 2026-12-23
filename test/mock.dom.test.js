@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText, fakeStore } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
 
-const { app, midiInput, mock, staffEditor } = globalThis.MTT;
+const { app, midiInput, mock, notation, staffEditor } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
 const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
@@ -176,6 +176,23 @@ describe("DOM - mock papers", () => {
     expect(selected()).toBe(-1);
     button(/^Overview$/).click();
     expect(main().textContent).toContain("0 answered");
+  });
+
+  it("names printed note values without showing their signs", () => {
+    let at = -1;
+    for (let n = 0; at < 0 && n < 30; n++) {
+      boot(undefined, `values-${n}`);
+      startPaper();
+      const { items } = paper();
+      at = mock.screens({ items }).findIndex(({ item, part }) => {
+        const { extract } = items[item].q;
+        return extract && extract.parts[part].choices.every(notation.isValueName);
+      });
+      if (at < 0) localStorage.removeItem(RESUME_KEY);
+    }
+    for (let i = 0; i < at; i++) button(/^Next →$/).click();
+    expect(choices().every((b) => notation.isValueName(b._choice))).toBe(true);
+    expect(main().querySelector(".mock-choice .music-glyph")).toBeNull();
   });
 
   it("lets each extract part be visited and changed on its own", () => {

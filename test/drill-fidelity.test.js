@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ownForm } from "./choice-checks.js";
+import { families, ownForm } from "./choice-checks.js";
 
 const { content, session, rng, music } = globalThis.MTT;
 
@@ -13,9 +13,6 @@ const plain = (s) => s.replace(/<[^>]*>/g, " ");
 
 describe("objectives test their own grade's scope", () => {
   it("no two objectives share an identical generator", () => {
-    const families = content.grades.flatMap((g) => g.topics
-      .filter((t) => typeof t.questions === "function")
-      .flatMap((t) => (t.objectives || []).map((o) => ({ id: o.id, topic: t }))));
     const fingerprint = (f) => {
       const r = rng.create("same-generator");
       return Array.from({ length: 12 }, () => {
@@ -25,7 +22,7 @@ describe("objectives test their own grade's scope", () => {
     };
     const seen = new Map();
     const clashes = [];
-    families.forEach((f) => {
+    families(content.grades).forEach((f) => {
       const key = fingerprint(f);
       if (seen.has(key)) clashes.push(`${seen.get(key)} = ${f.id}`);
       else seen.set(key, f.id);

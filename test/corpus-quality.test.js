@@ -16,7 +16,6 @@ const CHANCE_SPREAD = 3;
 const SMALL_POOLS = {
   "harmony.tonic-triad.construct.g1": "one per Grade 1 key (C, G, D, F)",
   "keys.relative.g2": "three Grade 2 relative pairs, asked both ways",
-  "harmony.figured-bass.suspensions": "the three standard suspensions, asked both ways",
   "terminology.instruments.percussion": "the four Grade 4 percussion instruments, asked both ways",
 };
 

@@ -43,7 +43,7 @@ function mount(view, q, C, ctx, reveal) {
     const ask = C.el(`<div class="extract-ask" tabindex="-1"></div>`);
     ask.innerHTML = part.prompt;
     box.appendChild(ask);
-    const { buttons, idkBtn } = choiceControls(box, C, part.choices, answer);
+    const { buttons, idkBtn } = choiceControls(box, C, part.choices, answer, { namesOnly: true });
     panel.appendChild(box);
     C.focus(ask);
 

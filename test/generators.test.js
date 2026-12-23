@@ -280,7 +280,7 @@ describe("content generators - property/smoke tests", () => {
 
   it("g6-chords: supertonic 7th is only ever root position (7) or first inversion (6/5)", () => {
     const topic = topics.find((t) => t.id === "g6-chords");
-    const allowed = new Set(["ii7 (root position)", "ii7b (first inversion)", "iiø7 (root position)", "iiø7b (first inversion)", "7", "6/5"]);
+    const allowed = new Set(["root position", "first inversion", "7", "6/5"]);
     const r = rng.create("g6-supertonic");
     let sawSupertonic = false;
     let sawDominant = false;
@@ -365,7 +365,7 @@ describe("content generators - property/smoke tests", () => {
     let sawLabel = false;
     for (let i = 0; i < 300; i++) {
       const q = topic.questions(r);
-      const qm = q.prompt.match(/on the <b>([a-z ]+)<\/b> \(<b>/);
+      const qm = q.prompt.match(/7th chord on the <b>([a-z ]+)<\/b>/);
       if (qm) {
         sawQuality = true;
         expect(q.answer).toBe(seventhQuality(degreeOf[qm[1]]));

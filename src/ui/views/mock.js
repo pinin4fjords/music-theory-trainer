@@ -273,10 +273,10 @@ function render(main, ctx, arg) {
     }
 
     // Choice buttons that hold the current pick; keys 1-9 pick too.
-    function choiceArea(box, s, choices) {
+    function choiceArea(box, s, choices, opts) {
       const r = responses[s.item];
       const current = r ? r.picks[s.part] : null;
-      const buttons = modes.choiceButtons(box, C, choices, (choice, b) => select(b));
+      const buttons = modes.choiceButtons(box, C, choices, (choice, b) => select(b), opts);
       const mark = (picked) => buttons.forEach((b) => {
         b.classList.toggle("selected", b === picked);
         b.setAttribute("aria-pressed", String(b === picked));
@@ -330,7 +330,7 @@ function render(main, ctx, arg) {
           + `<p class="extract-count muted">${count}</p></div>`);
         group.appendChild(ask);
         box.appendChild(group);
-        stopAnswer = choiceArea(group, s, part.choices);
+        stopAnswer = choiceArea(group, s, part.choices, { namesOnly: true });
         if (s.part > 0) focus = ask;
       } else if (q.buildTask) {
         stopAnswer = buildArea(box, s, item);
