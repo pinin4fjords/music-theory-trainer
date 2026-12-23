@@ -110,7 +110,7 @@ function accidentalReadQuestion(rng) {
   const others = pool.filter(([l]) => l !== letter);
   const other = () => { const [l, o] = pick(rng, others); return M.spelled(l, 0, o); };
   const plain = M.spelled(letter, 0, octave);
-  const situation = pick(rng, ["carry", "cancel", "next-bar"]);
+  const situation = rng.bool() ? "carry" : pick(rng, ["cancel", "next-bar"]);
   let notes, barlines, timeSignature, asked, answer;
   if (situation === "next-bar") {
     timeSignature = "2/4";

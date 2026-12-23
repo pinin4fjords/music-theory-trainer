@@ -65,22 +65,26 @@ function tieredChoices(rng, correct, tiers, { n = 4, key = (d) => d } = {}) {
 // Wrong answers that each alter the right one leave it the choice most like the
 // others, which shows without the skill. So near misses are built from two
 // independent changes: the right answer, each change alone, and both together.
-// Every choice then has the same likeness to the rest.
+// Every choice then has the same likeness to the rest. Each change should give
+// something that could be right for another question: one that is wrong at sight
+// rules out both the choices that have it.
 
-// The answer, then n - 1 of its altered versions: version(a, b) gives what
-// results from making the first change, the second, both or neither.
+// The right answer, then n - 1 wrong ones: version(a, b) gives what results
+// from making the first change, the second, both or neither.
 function crossed(rng, version, n = 4) {
   return [version(false, false), ...rng.shuffle([version(true, false), version(false, true), version(true, true)]).slice(0, n - 1)];
 }
 
-// The same with each change given as a value: build(changes) makes a version
-// from the list of those made, none for the answer.
+// The right answer, then n - 1 wrong ones, made from two changes given as
+// values: build(changes) makes a version from the list of changes in it, empty
+// for the answer.
 function crossedChanges(rng, a, b, build, n) {
   return crossed(rng, (first, second) => build([...(first ? [a] : []), ...(second ? [b] : [])]), n);
 }
 
-// The same for an answer with two parts, such as an interval's quality and
-// number: four [a, b] pairs from `pool`, or null if it has no such four.
+// Four choices for an answer with two parts, such as an interval's quality and
+// number: [a, b] first, then three pairs from `pool` that change one part or
+// both. Null if the pool has no such four.
 function crossedPairs(rng, [a, b], pool) {
   const has = (x, y) => pool.some(([p, q]) => p === x && q === y);
   const corners = pool.filter(([p, q]) => p !== a && q !== b && has(p, b) && has(a, q));
@@ -89,19 +93,22 @@ function crossedPairs(rng, [a, b], pool) {
   return crossed(rng, (first, second) => [first ? p : a, second ? q : b]);
 }
 
-// Those pairs as shuffled choices worded by `format`, or fallback() for none.
+// Shuffled choices for an answer with two parts, from crossedPairs, worded by
+// `format`; fallback() gives them if the pool has too few.
 function crossedChoices(rng, answer, pool, format, fallback) {
   const pairs = crossedPairs(rng, answer, pool);
   return pairs ? rng.shuffle(pairs.map(format)) : fallback();
 }
 
-// The same as the options of staveChoices. Each of `axes` lists faults that
-// exclude each other, each with a `note` if its hint is fixed; draw(faults) gives the stave with
-// those faults, or null if it can't be offered. Empty if no two faults cross.
-function crossedStaves(rng, axes, draw, n = 4) {
+// Options for staveChoices with two faults crossed. `right` is whatever draw()
+// needs to make the right stave. Each of `axes` lists faults that exclude each
+// other, { change, note }: change(state) gives `right` or a faulty version of it
+// with the fault made, and faults on earlier axes are made first. draw(state)
+// gives null for a stave that can't be offered. Empty if no two faults cross.
+function crossedStaves(rng, axes, right, draw, n = 4) {
   const pairs = axes.flatMap((axis, i) => axes.slice(i + 1).flatMap((other) => axis.flatMap((a) => other.map((b) => [a, b]))));
   for (const [a, b] of rng.shuffle(pairs)) {
-    const options = crossedChanges(rng, a, b, (faults) => ({ spec: draw(faults), note: faults[0]?.note }));
+    const options = crossedChanges(rng, a, b, (faults) => ({ spec: draw(faults.reduce((state, f) => f.change(state), right)), note: faults[0]?.note }));
     if (options.every((o) => o.spec) && new Set(options.map((o) => N.staffHTML(o.spec))).size === 4) return options.slice(0, n);
   }
   return [];
@@ -153,10 +160,12 @@ const indicesWhere = (list, test) => list.flatMap((x, i) => (test(x, i) ? [i] : 
 const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
 
 // `n` a semitone out, by the sign most likely to be mistaken for it: dropped
-// where it has one, added where it has not, but never as an E♯, B♯, C♭ or F♭.
-function misspelt(rng, n) {
+// where it has one; where it has not, added to match the signs of the notes
+// `among` which it stands, but never as an E♯, B♯, C♭ or F♭.
+function misspelt(rng, n, among) {
   if (n.accidental) return altered(n, -Math.sign(n.accidental));
-  return altered(n, "EB".includes(n.letter) ? -1 : "CF".includes(n.letter) ? 1 : pick(rng, [-1, 1]));
+  if ("EBCF".includes(n.letter)) return altered(n, "EB".includes(n.letter) ? -1 : 1);
+  return altered(n, Math.sign(among.reduce((sum, m) => sum + m.accidental, 0)) || pick(rng, [-1, 1]));
 }
 
 // A note's name, with a natural sign where it has no other.

@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 import timeSignaturesData from "../data/time-signatures.js";
 
-const { pick, pickAdded, choices, crossed, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
+const { pick, pickAdded, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
 const { TIMES } = timeSignaturesData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -119,13 +119,13 @@ function timeClassifyQuestion(rng, grade = 3) {
   const tagged = [];
   if (kind === "compound") tagged.push([`simple ${count}`, "compound-grouping"]);
   else if (top % 3 === 0) tagged.push([`compound ${count}`, "compound-top-number"]);
-  const { choices: list, distractors } = taggedChoices(rng, t.cat, tagged, TIME_CATS);
+  const list = crossedChoices(rng, [kind, count], TIME_CATS.map((c) => c.split(" ")), (parts) => parts.join(" "), () => choices(rng, t.cat, TIME_CATS));
   return withNotes({
     prompt: `How is the time signature <b>${t.sig}</b> described?`,
     choices: list,
     answer: t.cat,
     explanation: `<b>${t.sig}</b> is <b>${t.cat}</b>: ${t.why}.`,
-    meta: { type: "metre", sig: t.sig, distractors },
+    meta: { type: "metre", sig: t.sig, distractors: tagsOn(list, t.cat, tagged) },
   }, (c) => {
     const [kindOf, countOf] = c.split(" ");
     const beats = { duple: "two", triple: "three", quadruple: "four" }[countOf];

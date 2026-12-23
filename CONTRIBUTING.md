@@ -141,7 +141,8 @@ Helpers in `src/content/helpers.js` (`choices(rng, correct, distractors)`,
 `pick(rng, arr)`, `staffBlock(spec)`) keep generators short. Wrong answers that each
 alter the right one make it the choice most like the others, which gives it away.
 Build near misses with `crossed`, `crossedChoices` or `crossedStaves` instead, which
-combine two changes so that no choice stands out; `test/choice-tells.test.js`
+combine two changes so that no choice stands out, and make each change one that is
+not wrong at sight; `test/choice-tells.test.js`
 fails when one reliably does. `meta.type` (one of
 `interval`, `keysig`, `inversion`, `chordQuality`) lets `core/diagnose.js` explain
 the *likely confusion* behind a wrong answer - add it where it applies.

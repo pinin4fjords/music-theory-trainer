@@ -35,7 +35,27 @@ function distance(a, b) {
 const likeness = (parts) => parts.map((a) => -parts.reduce((sum, b) => sum + distance(a, b), 0));
 const kinds = (parts) => parts.map((a) => new Set(a).size);
 const size = (parts) => parts.map((a) => a.length);
-const fewest = (score) => (parts) => score(parts).map((x) => -x);
+const fewest = (score) => (parts, list) => score(parts, list).map((x) => -x);
+
+// How many sharps and flats a choice shows.
+const signs = (parts, list) => list.map((c) => (N.isStaffHTML(c)
+  ? N.staffSpecs(c).flatMap(({ notes = [], signature = [] }) => [...notes, ...signature]).filter((n) => n.accidental).length
+  : (plain(c).match(/[♯♭]/gu) || []).length));
+
+// How many notes with flags a choice leaves unbeamed.
+const flagged = (parts, list) => list.map((c) => (!N.isStaffHTML(c) ? 0 : N.staffSpecs(c).reduce((sum, { notes = [], beams = [] }) => {
+  const joins = RM.joinSet(beams);
+  return sum + notes.filter((n, i) => n.duration && RM.beamable(n) && !joins.has(i) && !joins.has(i - 1)).length;
+}, 0)));
+
+// Whether a choice is a bar that fills its own time signature.
+const fills = (parts, list) => list.map((c) => {
+  const [spec] = N.isStaffHTML(c) ? N.staffSpecs(c) : [];
+  if (!spec?.timeSignature || !spec.notes || spec.barlines?.length) return 0;
+  const ticks = spec.notes.map((n) => RM.valueTicks(n.duration, n.dots || 0));
+  (spec.tuplets || []).forEach(([from, to, time]) => { for (let i = from; i <= to; i++) ticks[i] *= time / (to - from + 1); });
+  return Math.abs(ticks.reduce((a, b) => a + b, 0) - RM.metre(spec.timeSignature).bar) < 1e-6 ? 1 : 0;
+});
 
 // Each scores the choices; a learner would pick the highest, or guess among equals.
 const TELLS = {
@@ -45,6 +65,11 @@ const TELLS = {
   "most kinds of part": kinds,
   "fewest parts": fewest(size),
   "most parts": size,
+  "fewest sharps and flats": fewest(signs),
+  "most sharps and flats": signs,
+  "fewest flags": fewest(flagged),
+  "most flags": flagged,
+  "a bar that fills its time signature": fills,
   "both bars the same": (parts, list) => list.map((c) => {
     const bars = plain(c).replace(/^\S+:/, "").split("|").map((b) => b.trim());
     return bars.length === 2 && bars[0] === bars[1] ? 1 : 0;
@@ -61,14 +86,15 @@ const ENOUGH = 40;
 // margin allows for luck in a small sample.
 const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
 
-// Topics whose answers are few and uneven, so that the tell is only the shape
-// of the commonest one.
-const FEW_ANSWERS = {
-  "keys.signature.minor.g2": "one of the three keys has no sharps or flats",
-  "harmony.supertonic-seventh.identify": "the grade covers root position and first inversion only",
-  "aural-features.describe-multiple.g8": "most of the music has a melody with chords",
-  "aural-harmony.modulation.g8": "most minor pieces modulate to the relative major",
-};
+// Questions whose answers are few and uneven, so that a tell is only the shape
+// of the commonest one, by topic and the start of their wording.
+const FEW_ANSWERS = [
+  ["keys.signature.minor.g2", "How many sharps or flats", "one of the three keys has no sharps or flats"],
+  ["harmony.supertonic-seventh.identify", "In , this supertonic", "the grade covers root position and first inversion only"],
+  ["aural-features.describe-multiple.g8", "Texture", "most of the music has a melody with chords"],
+  ["aural-harmony.modulation.g8", "Listen: this passage starts", "most minor pieces modulate to the relative major"],
+];
+const hasFewAnswers = (id, name) => FEW_ANSWERS.some(([topic, start]) => topic === id && name.startsWith(start));
 
 describe("a choice that stands out from the others", async () => {
   await excerpts.load();
@@ -92,10 +118,10 @@ describe("a choice that stands out from the others", async () => {
       }
     }
     // A question with one possible answer is a fact to learn, whatever is beside it.
-    const shortcuts = Object.entries(groups).filter(([, g]) => g.asked >= ENOUGH && g.answers.size > 1)
+    const shortcuts = Object.entries(groups).filter(([name, g]) => g.asked >= ENOUGH && g.answers.size > 1 && !hasFewAnswers(id, name))
       .flatMap(([name, g]) => Object.entries(g.won).filter(([, won]) => isShortcut(won, g.chance))
         .map(([tell, won]) => `${tell}: ${name}: ${Math.round((100 * won) / g.asked)}% of ${g.asked}, by chance ${Math.round((100 * g.chance) / g.asked)}%: ${g.example}`));
-    expect(id in FEW_ANSWERS ? [] : shortcuts).toEqual([]);
+    expect(shortcuts).toEqual([]);
   });
 });
 

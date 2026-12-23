@@ -147,17 +147,20 @@ function rhythmVariants(bar) {
   return out;
 }
 
+const patternsFor = (signature) => (signature === "6/8" ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[signature[0]]);
+
 // `bars`, then two of the other ways to put two one-bar rhythms together: its
 // own two, or its one and another. Repeating a bar is then no sign of the
 // right answer.
 function rhythmsLike(rng, signature, [one, two]) {
-  const same = String(one) === String(two);
-  const patterns = signature === "6/8" ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[signature[0]];
   // In 6/8 a note should not run across the second main beat.
   const clear = (bar) => signature !== "6/8" || bar.some((_, i) => bar.slice(0, i).reduce((a, b) => a + b, 0) === 1.5);
-  const variants = rhythmVariants(one).filter(clear);
-  const other = same && pick(rng, variants.length && rng.bool() ? variants : patterns.filter((p) => String(p) !== String(one)));
-  return crossed(rng, (first, second) => [first ? other || two : one, second ? other || one : two], 3);
+  const another = () => {
+    const variants = rhythmVariants(one).filter(clear);
+    return pick(rng, variants.length && rng.bool() ? variants : patternsFor(signature).filter((p) => String(p) !== String(one)));
+  };
+  const [first, second] = String(one) === String(two) ? Array(2).fill(another()) : [two, one];
+  return crossed(rng, (a, b) => [a ? first : one, b ? second : two], 3);
 }
 
 // From Grade 4 the clap-back tune may be an unaccompanied two-bar extract
@@ -173,10 +176,11 @@ function clapBackQuestion(rng, grade, allowCompound) {
   if (stage === "transfer") return excerptClap(rng, pick(rng, excerpts), stage);
   const compound = allowCompound && rng.int(0, 3) === 3;
   const beatsPerBar = compound ? 3 : pick(rng, [2, 3, 4]);
-  const patterns = compound ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[beatsPerBar];
+  const signature = compound ? "6/8" : `${beatsPerBar}/4`;
+  const patterns = patternsFor(signature);
   const one = pick(rng, patterns);
   const bars = [one, rng.bool() ? one : pick(rng, patterns.filter((p) => p !== one))];
-  return clapQuestion(rng, { signature: compound ? "6/8" : `${beatsPerBar}/4`, bars,
+  return clapQuestion(rng, { signature, bars,
     notes: tuneFor(rng, bars[0].concat(bars[1])), crotchetSec: 0.5, stage, stim: null });
 }
 

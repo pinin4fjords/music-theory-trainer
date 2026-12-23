@@ -50,9 +50,10 @@ function withOtherThird(triad) {
 
 // Grades 1-3: the tonic triad - the chord built on the key note. Asked from
 // the key name alone (no staff), so it tests construction, not note-reading.
-// Every choice starts on the key note, so its letter alone is not enough. The
-// wrong ones have the 3rd or 5th outside the key, the other of the two moved a
-// degree up so that the chord is not stacked in 3rds, or both.
+// Every choice starts on the key note, so its letter alone is not enough, and
+// has the notes of a major or minor triad, so none looks wrong by itself. The
+// wrong ones come from the key of the other mode, have the notes of an
+// inversion, or both.
 function tonicTriadQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const t = M.triad(key, mode, 1, 0);
@@ -60,16 +61,17 @@ function tonicTriadQuestion(rng, grade) {
   const [root, third, fifth] = t;
 
   const scale = M.keyScale(key, mode, 4);
-  const badThird = rng.bool();
-  const stray = badThird ? withOtherThird(t)[1] : misspelt(rng, fifth);
-  const moved = scale[badThird ? 5 : 3];
-  const version = (altered, misstacked) => [root,
-    badThird ? (altered ? stray : third) : (misstacked ? moved : third),
-    badThird ? (misstacked ? moved : fifth) : (altered ? stray : fifth)];
-  const gap = badThird ? [third, moved] : [root, moved];
+  const otherMode = M.keyScale(key, mode === "major" ? "minor" : "major", 4);
+  // Each inversion has a 4th, above the degree `below`.
+  const { degrees, below } = pick(rng, [{ degrees: [1, 4, 6], below: 1 }, { degrees: [1, 3, 6], below: 3 }]);
+  const version = (otherKey, inverted) => (inverted ? degrees : [1, 3, 5]).map((d) => (otherKey ? otherMode : scale)[d - 1]);
   const name = M.spelledName;
-  const hint = (list) => (list.includes(name(stray)) ? `<b>${name(stray)}</b> is not in the scale of ${label}. Check each note against the key signature.`
-    : `From ${name(gap[0])} up to ${name(gap[1])} is a 4th. Stack one 3rd on another instead.`);
+  const outside = [3, 6].map((d) => name(otherMode[d - 1]));
+  const hint = (list) => {
+    const stray = list.find((n) => outside.includes(n));
+    return stray ? `<b>${stray}</b> is not in the scale of ${label}. Check each note against the key signature.`
+      : `From ${name(scale[below - 1])} up to ${name(scale[below + 2])} is a 4th. Stack one 3rd on another instead.`;
+  };
   const spec = { clef: "treble", notes: [t] };
   return withNotes({
     prompt: `Which three notes form the <b>tonic triad</b> of <b>${label}</b>?`,
@@ -588,18 +590,19 @@ function secondarySeventhQuestion(rng) {
 const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
 const about = (table, name) => table.find((x) => x.name === name);
 
-const sameName = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
-const strays = (a, b) => a.filter((n) => !b.some((m) => sameName(n, m)));
+const namesIn = (notes) => notes.map((n) => M.spelledName(n));
+const strays = (a, b) => a.filter((n) => !b.includes(n));
 
 // `notes`, a chord in `pool` that shares all but one of its notes, and each of
 // those with one shared note a semitone out; null if there is no such chord.
 function chordsLike(rng, notes, pool) {
-  const related = pool.filter((other) => noteList(other) !== noteList(notes) && strays(other, notes).length <= 1 && strays(notes, other).length <= 1);
+  const differ = (a, b) => strays(namesIn(a), namesIn(b)).length;
+  const related = pool.filter((other) => noteList(other) !== noteList(notes) && differ(other, notes) <= 1 && differ(notes, other) <= 1);
   if (!related.length) return null;
   const other = pick(rng, related);
-  const shared = pick(rng, notes.slice(1).filter((n) => !strays([n], other).length));
-  const wrong = misspelt(rng, shared);
-  const bent = (list) => list.map((n) => (sameName(n, shared) ? wrong : n));
+  const shared = pick(rng, notes.slice(1).filter((n) => namesIn(other).includes(M.spelledName(n))));
+  const wrong = misspelt(rng, shared, notes);
+  const bent = (list) => list.map((n) => (M.spelledName(n) === M.spelledName(shared) ? wrong : n));
   return crossed(rng, (swap, bend) => { const list = swap ? other : notes; return bend ? bent(list) : list; });
 }
 
@@ -635,7 +638,7 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
   }, (list) => {
     const other = chords.find((x) => noteList(x.notes) === list);
     if (other) return `Those notes form ${other.called || `a ${other.name}`}.`;
-    const extra = list.split("-").filter((x) => !answer.split("-").includes(x));
+    const extra = strays(list.split("-"), answer.split("-"));
     return extra.length ? `${M.andList(extra)} ${extra.length > 1 ? "do" : "does"} not belong in this chord.`
       : "Those are the right notes, but the chord is in the wrong position.";
   });

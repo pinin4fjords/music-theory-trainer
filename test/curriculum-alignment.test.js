@@ -156,9 +156,13 @@ const WRITTEN_SAMPLES = 450;
 const writtenFamilies = content.grades.flatMap((group) => families([group])
   .map((family) => ({ ...family, grade: group.grade })));
 
+const samplesOf = new Map();
 function writtenSamples(family) {
-  const r = rng.create(`written-scope-${family.id}`);
-  return Array.from({ length: WRITTEN_SAMPLES }, () => family.topic.questions.forObjective(family.id, r));
+  if (!samplesOf.has(family.id)) {
+    const r = rng.create(`written-scope-${family.id}`);
+    samplesOf.set(family.id, Array.from({ length: WRITTEN_SAMPLES }, () => family.topic.questions.forObjective(family.id, r)));
+  }
+  return samplesOf.get(family.id);
 }
 
 describe("written scope table", () => {

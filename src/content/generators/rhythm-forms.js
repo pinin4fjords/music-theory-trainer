@@ -49,22 +49,29 @@ function barTimeSignatureQuestion(rng, grade) {
     : `A bar of <b>${c}</b> has ${beatWords(c)}. Add up the notes and rests.`));
 }
 
+// The joins with those at `places` made if absent and broken if present.
+const toggled = (joins, places) => new Set([...joins].filter((i) => !places.includes(i)).concat(places.filter((i) => !joins.has(i))));
+
 // `flat` as beamed, then `n` - 1 wrong ways to beam it, each with what is
 // wrong; empty if it has too few. Two changes to the beams, each in one or two
-// places, are made singly and together.
+// // places, are made singly and together. The right bar beams every note it can, so
+// most sets use changes that leave no more notes on their own than it does.
 function beamings(rng, sig, flat, n) {
   const { events } = flat;
   const places = indicesWhere(events, (e, i) => RM.beamable(e) && events[i + 1] && RM.beamable(events[i + 1]));
   const changes = places.flatMap((a, k) => [[a], ...places.slice(k + 1).map((b) => [a, b])]);
   const rebeamed = (places) => {
-    const joins = RM.joinSet(flat.beams);
-    places.forEach((i) => (joins.has(i) ? joins.delete(i) : joins.add(i)));
-    const beams = RM.beamsFromJoins(joins);
+    const beams = RM.beamsFromJoins(toggled(RM.joinSet(flat.beams), places));
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
     return verdict.correct ? null : { spec: staffOf(sig, flat, { beams }), note: verdict.message };
   };
+  const loose = (joins) => indicesWhere(events, (e, i) => RM.beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+  const right = RM.joinSet(flat.beams);
+  const full = (places) => loose(toggled(right, places)) <= loose(right);
+  const shuffled = rng.shuffle(changes);
+  const ordered = rng.bool(0.75) ? [...shuffled.filter(full), ...shuffled.filter((c) => !full(c))] : shuffled;
   const wrong = [];
-  for (const a of rng.shuffle(changes)) {
+  for (const a of ordered) {
     if (!rebeamed(a)) continue;
     const b = wrong.find((c) => !c.some((i) => a.includes(i)) && rebeamed([...a, ...c]));
     if (b) return crossedChanges(rng, a, b, (made) => (made.length ? rebeamed(made.flat()) : { spec: staffOf(sig, flat) }), n);
@@ -168,14 +175,16 @@ const parseValue = (name) => BY_LENGTH.flatMap((duration) => [0, 1, 2].map((dots
 const ticksOf = (v) => RM.valueTicks(v.duration, v.dots);
 
 // Four note values in order of length.
+// `values` with the one at `i` and the next changing places.
+const swapNext = (values, i) => values.map((v, k) => (k === i ? values[i + 1] : k === i + 1 ? values[i] : v));
+
 function valueOrderQuestion(rng, grade) {
   const { noteValues, added } = SCOPE[grade];
   const first = pickAdded(rng, noteValues, added.noteValues);
   const names = [first, ...rng.shuffle(noteValues.filter((v) => v !== first)).slice(0, 3)];
   const up = rng.bool();
   const ordered = names.map(parseValue).sort((a, b) => (up ? 1 : -1) * (ticksOf(a) - ticksOf(b)));
-  const swapped = (i) => ({ i, note: `Compare the ${helpers.ORDINALS[i]} and ${helpers.ORDINALS[i + 1]} notes: a <b>${RM.valueName(ordered[i + 1])}</b> is not ${up ? "shorter" : "longer"} than a <b>${RM.valueName(ordered[i])}</b>.` });
-  const draw = (faults) => spec(faults.reduce((values, { i }) => values.map((v, k) => (k === i ? values[i + 1] : k === i + 1 ? values[i] : v)), ordered));
+  const swapped = (i) => ({ change: (values) => swapNext(values, i), note: `Compare the ${helpers.ORDINALS[i]} and ${helpers.ORDINALS[i + 1]} notes: a <b>${RM.valueName(ordered[i + 1])}</b> is not ${up ? "shorter" : "longer"} than a <b>${RM.valueName(ordered[i])}</b>.` });
   const [from, to] = up ? ["shortest", "longest"] : ["longest", "shortest"];
   const spec = (values) => ({
     notes: values.map((v) => ({ letter: "B", accidental: 0, octave: 4, ...v })),
@@ -185,7 +194,7 @@ function valueOrderQuestion(rng, grade) {
     prompt: `Which of these runs from the <b>${from}</b> note value to the <b>${to}</b>?`,
     explanation: `From ${from} to ${to}: <b>${ordered.map(RM.valueName).join(", ")}</b>. Each plain value lasts half as long as the next one up, and a dot adds half as much again.`,
     meta: { value: first },
-  }, crossedStaves(rng, [[swapped(0)], [swapped(2)]], draw));
+  }, crossedStaves(rng, [[swapped(0)], [swapped(2)]], ordered, spec));
 }
 
 const scaledSig = (sig, factor) => { const [n, d] = sig.split("/").map(Number); return `${n}/${d / factor}`; };
@@ -206,20 +215,21 @@ function valueRewriteQuestion(rng, grade) {
     .map((sig) => ({ sig, factor })));
   const { sig, factor } = pick(rng, pairs);
   const target = scaledSig(sig, factor);
-  let flat, events;
+  // The events keep their pitches and rests when the values at i and i + 1 change places.
+  const swapAt = (evs, i) => swapNext(evs.map(({ duration, dots }) => ({ duration, dots })), i).map((v, k) => ({ ...evs[k], ...v }));
+  let flat, events, swaps;
   do {
     flat = composed(rng, sig);
     events = flat.events.map((e) => scaledValue(e, factor));
-  } while (flat.events.length < 3 || flat.events.length > REWRITE_NOTES || !events.every(usable));
-  const draw = (faults) => {
-    const evs = events.map((e, k) => faults.find((f) => f.at === k)?.value || e);
-    const { ts } = Object.assign({ ts: target }, ...faults);
-    return staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, ts) });
-  };
-  const [i, j] = rng.shuffle(events.map((_, k) => k));
-  const twice = scaledValue(events[j], factor);
+    swaps = events.every(usable) ? indicesWhere(events, (e, i) => events[i + 1] && ticksOf(e) !== ticksOf(events[i + 1]) && swapAt(events, i).every(usable)) : [];
+  } while (flat.events.length < 3 || flat.events.length > REWRITE_NOTES || !swaps.length);
+  const first = pick(rng, swaps);
+  const apart = swaps.filter((i) => Math.abs(i - first) > 1);
+  const swap = (i) => [{ change: (bar) => ({ ...bar, evs: swapAt(bar.evs, i) }), note: `Check the order of the values at places ${i + 1} and ${i + 2} against the original.` }];
+  const oldMetre = [{ change: (bar) => ({ ...bar, ts: sig }), note: "The notes have changed value, so ask whether this time signature still fits them." }];
+  // A bar that does not fill its time signature rules itself out, so where two swaps fit, half the sets have none.
+  const axes = [swap(first), ...(apart.length ? [swap(pick(rng, apart))] : []), ...(apart.length && rng.bool() ? [] : [oldMetre])];
   const word = factor === 2 ? "twice" : "half";
-  const slip = (at, value) => ({ at, value, note: `Check the ${events[at].rest ? "rest" : "note"} at place ${at + 1} against the original.` });
   const original = staffOf(sig, flat);
   const ask = `Which bar is this one rewritten in notes of <b>${word} the value</b>?`;
   return staveChoices(rng, {
@@ -227,17 +237,14 @@ function valueRewriteQuestion(rng, grade) {
     explanation: `Every note and rest is written as the value ${factor === 2 ? "twice as long" : "half as long"}, so the beat changes too: ${sig} becomes <b>${target}</b>, with the same number of beats in the bar. Played with the new beat at the old beat's speed, it sounds the same.`,
     audio: rhythmAudio(flat),
     meta: { sig },
-  }, crossedStaves(rng, [
-    [slip(i, flat.events[i])],
-    [slip(j, usable(twice) ? twice : flat.events[j])],
-    [{ ts: sig, note: "The notes have changed value, so ask whether this time signature still fits them." }],
-  ], draw));
+  }, crossedStaves(rng, axes, { evs: events, ts: target }, ({ evs, ts }) => staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, ts) })));
 }
 
 // Simple and compound metres with the same number of beats, and what fills
 // each beat of the pair.
 const TWIN_METRES = [["2/4", "6/8"], ["3/4", "9/8"], ["4/4", "12/8"], ["2/2", "6/4"], ["3/2", "9/4"], ["3/8", "9/16"], ["4/8", "12/16"]];
 const BEAT_KINDS = { whole: 1, thirds: 3, halves: 2 };
+const OTHER_SPLIT = { thirds: "halves", halves: "thirds" };
 
 // One bar as `kinds` of beat, written in `sig`. `slips` names what has been
 // carried over from the other metre: "dots" or "tuplets".
@@ -274,7 +281,14 @@ function simpleCompoundQuestion(rng, grade) {
   const draw = (flat, ts) => staffOf(ts, flat, { tuplets: flat.tuplets });
   const from = writeBeats(sig, kinds, pitches);
   const wrongSig = pick(rng, SCOPE[grade].timeSignatures.filter((s) => barTicks(s) !== barTicks(target) && RM.metre(s).compound === toCompound && RM.metre(s).den === RM.metre(target).den));
-  const drawFaults = (faults) => draw(writeBeats(target, kinds, pitches, faults.map((f) => f.slip)), Object.assign({ ts: target }, ...faults).ts);
+  const slip = (name) => (bar) => ({ ...bar, slips: [...bar.slips, name] });
+  const uneven = pick(rng, indicesWhere(kinds, (kind, i) => i + 1 < kinds.length && kind !== kinds[i + 1]));
+  const split = pick(rng, indicesWhere(kinds, (kind) => kind !== "whole"));
+  const reordered = { change: (bar) => ({ ...bar, kinds: swapNext(bar.kinds, uneven) }), note: "Compare the order of the beats with the original." };
+  const resplit = {
+    change: (bar) => ({ ...bar, kinds: kinds.map((kind, i) => (i === split ? OTHER_SPLIT[kind] : kind)) }),
+    note: "Count the notes in each beat against the original.",
+  };
   const original = draw(from, sig);
   const [before, after] = toCompound ? ["simple", "compound"] : ["compound", "simple"];
   const ask = `This bar is in ${before} time. Which bar is it rewritten in <b>${after} time</b>, so that it sounds the same?`;
@@ -286,10 +300,14 @@ function simpleCompoundQuestion(rng, grade) {
     audio: rhythmAudio(from, { tuplets: from.tuplets }),
     meta: { sig },
   }, crossedStaves(rng, [
-    [{ slip: "dots", note: `Look at the notes that fill a whole beat. In ${after} time a beat is ${toCompound ? "" : "not "}a dotted note.` }],
-    [{ slip: "tuplets", note: `Look at the beats split into equal parts. How does ${after} time normally divide a beat?` }],
-    [{ ts: wrongSig, note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` }],
-  ], drawFaults));
+    [resplit],
+    [reordered],
+    [
+      { change: slip("dots"), note: `Look at the notes that fill a whole beat. In ${after} time a beat is ${toCompound ? "" : "not "}a dotted note.` },
+      { change: slip("tuplets"), note: `Look at the beats split into equal parts. How does ${after} time normally divide a beat?` },
+      { change: (bar) => ({ ...bar, ts: wrongSig }), note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` },
+    ],
+  ], { kinds, slips: [], ts: target }, (bar) => draw(writeBeats(target, bar.kinds, pitches, bar.slips), bar.ts)));
 }
 
 const api = { barTimeSignatureQuestion, groupingQuestion, restQuestion, valueOrderQuestion, valueRewriteQuestion, simpleCompoundQuestion };

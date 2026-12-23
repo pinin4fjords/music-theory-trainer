@@ -731,6 +731,12 @@ function nameFact(rng, ext) {
   const answer = M.spelledName(n);
   const plain = M.spelledName(M.spelled(n.letter, 0, n.octave));
   const neighbours = [-1, 1, -2, 2].map((s) => M.spelledName(ext.pitches.at(M.diatonic(n) + s)));
+  // Its letter crossed with its sign, so that a sharp or flat is not a clue.
+  const sign = n.accidental || Math.sign(ext.sig.count) || pick(rng, [-1, 1]);
+  const near = rng.shuffle([-1, 1, -2, 2]).map((s) => {
+    const { letter } = M.fromDiatonic(M.diatonic(n) + s);
+    return crossed(rng, (moved, resigned) => M.spelledName(M.spelled(moved ? letter : n.letter, (n.accidental !== 0) !== resigned ? sign : 0, n.octave)));
+  }).find((list) => new Set(list.map(M.pitchClass)).size === 4 && !list.slice(1).some((name) => ["E♯", "B♯", "C♭", "F♭"].includes(name)));
   const sigAcc = M.keyAccidental(ext.sig, n.letter);
   const word = M.ACCIDENTAL_WORD[n.accidental] || "natural";
   let fromSig = "";
@@ -745,8 +751,7 @@ function nameFact(rng, ext) {
     ask: `Name ${place}.`,
     sentence: `${cap(place)} is {}.`,
     answer,
-    wrong: [[plain].concat(neighbours)],
-    key: M.pitchClass,
+    ...(near ? { choices: rng.shuffle(near), untrue: near.slice(1) } : { wrong: [[plain].concat(neighbours)], key: M.pitchClass }),
     why: `In the ${ext.clef} clef, ${place} is <b>${answer}</b>.${fromSig}`,
   };
 }
@@ -1334,7 +1339,7 @@ function sameSoundFact(rng, ext) {
     group: "rewrite-bar",
     options: crossed(rng, version),
     ask: `Which of these sounds exactly the same as bar ${b} of the ${ext.line}?`,
-    why: `Bar ${b} is ${namesOf(evs)}. <b>The ${clef}-clef bar</b> has the same pitches in the same rhythm.${respelling}`
+    why: `Bar ${b} is ${namesOf(evs)}. In the ${clef} clef those pitches lie on other lines and spaces.${respelling}`
       + ` Each other bar sounds different: a note moved, the octave changed, or the ${ext.clef}-clef lines and spaces kept in the ${clef} clef.`,
   });
 }
@@ -1365,7 +1370,7 @@ function octaveFact(rng, ext) {
     options: crossed(rng, version),
     ask: `Which of these is bar ${b} of the ${ext.line} written an octave ${way}?`,
     why: `Bar ${b} is ${namesOf(evs)}. Every note keeps its letter name and moves ${dir < 0 ? "down" : "up"} an octave:`
-      + ` ${namesOf(answer)}, which <b>the ${clef}-clef bar</b> shows.`,
+      + ` <b>${namesOf(answer)}</b>.`,
   });
 }
 
@@ -1402,24 +1407,28 @@ function scaledRhythmFact(rng, ext) {
   const b = pick(rng, bars);
   const evs = barEvents(ext, b);
   const answer = scale(evs, scaling);
-  const scaledOption = (notes, s) => ({ evs: notes, clef: ext.clef, beams: RM.beamsIn(notes, `${m.num}/${s.beatDen(m.den)}`) });
+  const right = { bar: answer, by: scaling };
+  const asWritten = { bar: evs, by: null };
   const scaledOther = scale(evs, other);
-  const asWritten = { evs, clef: ext.clef, beams: barBeams(ext, b) };
+  const wrongScale = scaledOther && { bar: scaledOther, by: other };
+  const option = ({ bar, by }) => ({
+    evs: bar,
+    clef: ext.clef,
+    beams: bar === evs ? barBeams(ext, b) : RM.beamsIn(bar, `${m.num}/${by ? by.beatDen(m.den) : m.den}`),
+  });
   const swapAt = (bar, k) => {
     const swapped = bar.slice();
     swapped[k] = withValue(bar[k], bar[k + 1]);
     swapped[k + 1] = withValue(bar[k + 1], bar[k]);
     return swapped;
   };
-  const whole = scaledOther && rng.bool() ? { bar: scaledOther, by: other } : { bar: evs, by: null };
+  const whole = wrongScale && rng.bool() ? wrongScale : asWritten;
   const swaps = range(0, evs.length - 2).filter((k) => RM.valueName(answer[k]) !== RM.valueName(answer[k + 1])
     && [answer, whole.bar].every((bar) => swapAt(bar, k).every(inScope)));
   const k = swaps.length ? pick(rng, swaps) : null;
-  const optionOf = ({ bar, by }) => (by ? scaledOption(bar, by) : bar === evs ? asWritten : { evs: bar, clef: ext.clef, beams: RM.beamsIn(bar, ext.timeSignature) });
-  const right = { bar: answer, by: scaling };
   // A bar of equal values has none to swap, so only the scalings are offered.
-  const options = k === null ? [right, { bar: evs, by: null }, ...(scaledOther ? [{ bar: scaledOther, by: other }] : [])].map(optionOf)
-    : crossed(rng, (first, second) => { const { bar, by } = first ? whole : right; return optionOf({ bar: second ? swapAt(bar, k) : bar, by }); });
+  const options = (k === null ? [right, asWritten, wrongScale].filter(Boolean)
+    : crossed(rng, (first, second) => { const { bar, by } = first ? whole : right; return { bar: second ? swapAt(bar, k) : bar, by }; })).map(option);
   const changes = [...new Map(evs.map((e, k) => [RM.valueName(e), valueChange(e, answer[k])])).values()];
   return notatedFact(rng, ext, {
     topic: "scaled-rhythm",

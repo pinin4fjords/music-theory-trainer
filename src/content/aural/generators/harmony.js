@@ -506,16 +506,19 @@ function g8Progression(rng) {
 
 // Naming a progression's three chords with their positions: the answer,
 // choices and explanation. Distractors ending with the same cadence come
-// first, so the question turns on the chords and their positions.
+// first, led by those that repeat a chord if the answer does, so the question
+// turns on the chords and their positions.
 function progressionNamed(rng, { key, mode, chosen, romans, type, stim }) {
   const ans = positionedProgressionLabel(romans, chosen.positions);
-  const same = [], other = [];
+  const repeats = (rs) => new Set(rs).size < rs.length;
+  const alike = [], same = [], other = [];
   G8_PROGRESSIONS_IN[mode].forEach((p) => {
     const rs = romansIn(key, mode, p.seq);
-    (cadenceOf(rs) === type ? same : other).push(positionedProgressionLabel(rs, p.positions));
+    const tier = cadenceOf(rs) !== type ? other : repeats(rs) === repeats(romans) ? alike : same;
+    tier.push(positionedProgressionLabel(rs, p.positions));
   });
   return {
-    choices: tieredChoices(rng, ans, [same, other]),
+    choices: tieredChoices(rng, ans, [alike, same, other]),
     answer: ans,
     explanation: `That was <b>${ans}</b> - ${chosen.gloss}. Follow the bass note of each chord: if it's the chord's root that's root position (a); the 3rd above the root is first inversion (b); the 5th above is second inversion (c). You may answer with Roman numeral + position letter (e.g. "Vb"), technical name + position (e.g. "dominant, first inversion"), or the letter-name chord + position - all are accepted.${S.credit(stim)}`,
   };

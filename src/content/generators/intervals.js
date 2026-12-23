@@ -42,9 +42,9 @@ const sameNumber = (name, pool) => pool.filter((n) => numberOf(n) === numberOf(n
 // Choices for naming an interval: the other qualities of its number first.
 const intervalChoices = (rng, name, pool) => tieredChoices(rng, name, [sameNumber(name, pool), pool]);
 
-// Choices that cross an interval's quality with its number.
 /** @returns {[string, number]} */
 const qualityAndNumber = (name) => { const { quality, number } = M.parseIntervalName(name); return [quality, number]; };
+// Choices that cross an interval's quality with its number.
 const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng, name, pool)) => crossedChoices(rng,
   qualityAndNumber(name), pool.map(qualityAndNumber), ([quality, number]) => `${quality} ${M.ordinal(number)}`, fallback);
 
