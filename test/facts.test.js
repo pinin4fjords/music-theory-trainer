@@ -1,5 +1,5 @@
 /**
- * Fact-check of the published numbers. Every figure shown in the Reference tab
+ * Fact-check of the published numbers. Every figure shown on the Reference page
  * is re-derived here from first principles (or cross-checked against the music
  * engine) so a typo or an edit-drift in the curriculum fails the suite. This is
  * the deterministic half of the project's fact-checking pass; conceptual and

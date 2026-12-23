@@ -30,6 +30,7 @@
  *
  * Default export: the module's API object.
  */
+import studyLinks from "../study-links.js";
 import auralTest from "../../core/aural-test.js";
 import fingerprint from "../../core/fingerprint.js";
 import audioInput from "../../audio-input.js";
@@ -583,7 +584,7 @@ function render(main, ctx, arg) {
 
     const row = C.el(`<div class="button-row"></div>`);
     row.appendChild(C.button("Aural tests", () => landing()));
-    row.appendChild(C.button("Aural practice", () => ctx.router.navigate("aural"), { className: "ghost" }));
+    row.appendChild(C.button("Practise aural", () => ctx.router.navigate("quiz", { curriculum: "aural" }), { className: "ghost" }));
     view.appendChild(row);
     show(view);
     if (justFinished) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
@@ -602,15 +603,7 @@ function render(main, ctx, arg) {
       + `${right ? "" : ` · Answer: <b>${C.escapeHtml(it.answer)}</b>`}</p>`));
     if (chancesText) box.appendChild(C.el(`<p class="muted aural-test-chances">${chancesText}</p>`));
     const found = ctx.topics.locate(ctx.content, it.topicId, { quizable: true });
-    if (!right && found) {
-      const unit = ctx.session.objectiveUnit(found.topic, it.objectiveId);
-      if (unit) {
-        const study = C.el(`<div class="mock-study"></div>`);
-        study.appendChild(C.button(`Practise: ${unit.scheduledObjective.title}`,
-          () => ctx.router.navigate("quiz", { single: unit }), { className: "ghost" }));
-        box.appendChild(study);
-      }
-    }
+    if (!right && found) box.appendChild(studyLinks.row(ctx, found, ctx.session.objectiveUnit(found.topic, it.objectiveId)));
     return box;
   }
 }

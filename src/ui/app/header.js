@@ -1,8 +1,8 @@
-/* ui/app/header.js - header controls: tabs, library menu, grade select, settings menu and brand.
+/* ui/app/header.js - header controls: tabs, grade select, settings menu and brand.
  *
  * Wires the header bar's DOM controls and returns `syncHeader`, which reflects
  * the store's grade, automatic grading, sound, session length and streak back
- * into them, plus `setLibraryOpen` for the router's navigation hook.
+ * into them.
  *
  * Default export: a factory, `{ create(deps) }`.
  */
@@ -19,37 +19,7 @@ function closeOnOutsidePress(doc, menu, toggle, close) {
 }
 
 function create({ doc, store, router, navButtons, getResumeStore }) {
-  const libraryToggle = doc.getElementById("library-toggle");
-  const libraryMenu = doc.getElementById("library-menu");
-
-  function setLibraryOpen(open) {
-    if (!libraryToggle || !libraryMenu) return;
-    libraryMenu.hidden = !open;
-    libraryToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) {
-      const first = libraryMenu.querySelector("button");
-      if (first) first.focus();
-    }
-  }
-
-  navButtons.forEach((b) => b.addEventListener("click", () => {
-    router.navigate(b.dataset.tab);
-    if (libraryMenu && libraryMenu.contains(b)) setLibraryOpen(false);
-  }));
-
-  if (libraryToggle && libraryMenu) {
-    libraryToggle.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setLibraryOpen(libraryMenu.hidden);
-    });
-    closeOnOutsidePress(doc, libraryMenu, libraryToggle, () => setLibraryOpen(false));
-    doc.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !libraryMenu.hidden) {
-        setLibraryOpen(false);
-        libraryToggle.focus();
-      }
-    });
-  }
+  navButtons.forEach((b) => b.addEventListener("click", () => router.navigate(b.dataset.tab)));
 
   // Grade selector.
   const gradeSelect = doc.getElementById("grade-select");
@@ -187,7 +157,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     if (streakChip) streakChip.textContent = "🔥 " + store.get().streak;
   }
 
-  return { syncHeader, setLibraryOpen };
+  return { syncHeader };
 }
 
 const api = { create };

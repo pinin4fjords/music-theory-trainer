@@ -2,7 +2,7 @@
  *
  * A local-only read of how the learner is doing: the grade they practise at
  * beside the level their results suggest (with the level check), overall
- * accuracy, the weakest learning objectives with one-tap practice, how many
+ * accuracy, a way to Home's list of what to practise next, how many
  * skills are secure in each grade and strand (theory and aural apart), repeated
  * misconceptions, and a recent-misses list for deliberate review. Derived from
  * the SRS card map via core/analytics.js and the miss and misconception logs in
@@ -42,6 +42,10 @@ function render(main, ctx) {
 
   const view = C.el(`<div class="view"><h1 tabindex="-1">Your progress</h1></div>`);
   const dataButton = () => C.button("Your data", () => ctx.router.navigate("data"), { className: "ghost" });
+  const nextButton = () => C.button("See what to practise next", () => {
+    ctx.router.navigate("home");
+    C.focus(document.getElementById("practise-next-heading"));
+  });
   main.appendChild(view);
 
   const levelArea = view.appendChild(C.el(`<div></div>`));
@@ -59,7 +63,7 @@ function render(main, ctx) {
   if (!overall.evidence) {
     view.appendChild(C.el(`<div class="card"><p class="muted" style="margin:0">No data yet. Once you've answered a few questions, this shows your accuracy, the skills you're secure in, and the topics worth more practice.</p></div>`));
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(C.button("Start practising", () => ctx.router.navigate("quiz")));
+    row.appendChild(nextButton());
     row.appendChild(dataButton());
     view.appendChild(row);
     return unsubscribe;
@@ -96,26 +100,7 @@ function render(main, ctx) {
     if (suggestion) levelArea.appendChild(suggestion);
   }
 
-  // Weakest objectives, with one-tap practice of their parent topic.
-  const allTopics = ctx.topics.list(ctx.content, { quizable: true });
-  const weak = A.weakAreas(srsMap, allTopics, 5);
-  if (weak.length) {
-    const fc = C.el(`<div class="card focus-card"><h2 class="card-title">Focus areas</h2><p class="muted" style="margin-top:0">Your weakest skills - tap to practise the related topic.</p></div>`);
-    const row = C.el(`<div class="focus-chips"></div>`);
-    weak.forEach((w) => {
-      const topic = allTopics.find((t) => t.id === w.topicId);
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "focus-chip";
-      const a = w.accuracy == null ? "" : ` · ${pct(w.accuracy)}%`;
-      chip.innerHTML = `${w.title} <span class="muted">(G${w.grade}${a})</span>`;
-      chip.setAttribute("aria-label", `Practise ${w.title}, Grade ${w.grade}`);
-      chip.addEventListener("click", () => ctx.router.navigate("quiz", { single: ctx.session.objectiveUnit(topic, w.id) }));
-      row.appendChild(chip);
-    });
-    fc.appendChild(row);
-    view.appendChild(fc);
-  }
+  view.appendChild(C.el(`<div class="button-row"></div>`)).appendChild(nextButton());
 
   view.appendChild(skillsCard("Theory skills", strands.THEORY, "written", topics));
   // Aural is a distinct exam component with its own pace, so its card waits
@@ -156,6 +141,7 @@ function render(main, ctx) {
   }
 
   const patterns = ctx.diagnose.patterns(st.misconceptionLog);
+  const allTopics = ctx.topics.list(ctx.content, { quizable: true });
   if (patterns.length) {
     const pc = C.el(`<div class="card patterns-card"><h2 class="card-title">Patterns in your mistakes</h2><p class="muted" style="margin-top:0">Slips that keep coming back, and the rule that fixes each.</p></div>`);
     patterns.forEach((p) => {

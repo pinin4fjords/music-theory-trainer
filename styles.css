@@ -76,7 +76,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+html { scroll-behavior: smooth; scroll-padding: calc(var(--header-h) + 15px) 0 calc(var(--tabbar-h) + 12px); }
 
 body {
   margin: 0;
@@ -288,7 +288,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* Start card + segmented control. */
 .start-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .seg {
-  display: inline-flex; gap: 2px; background: var(--bg-2); border: 1px solid var(--line);
+  display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; background: var(--bg-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 3px; margin-bottom: 8px;
 }
 .seg button {
@@ -297,15 +297,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 .seg button.on { background: var(--btn-bg); color: var(--btn-fg); }
 .seg { align-self: flex-start; }
-
-/* Focus-area chips. */
-.focus-card .focus-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-.focus-chip {
-  border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink);
-  border-radius: var(--radius-sm); padding: 8px 14px; font: inherit; font-weight: 500; cursor: pointer;
-  transition: border-color .12s, background .12s;
-}
-@media (hover: hover) { .focus-chip:hover { border-color: var(--accent); background: var(--accent-soft); } }
 
 /* --- Quiz --------------------------------------------------------------- */
 .quiz-prompt { font-size: 1.28rem; line-height: 1.35; font-weight: 600; margin: 8px 0 16px; }
@@ -532,9 +523,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .build-panel { margin-top: 12px; }
 .build-actions { margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* What the sticky header and the bottom tab bar cover, for anything that has
-   to stay clear of both. */
-:root { --header-h: 61px; --tabbar-h: 0px; --screen-h: 100vh; }
+/* What the sticky header, any section tabs under it and the bottom tab bar
+   cover, for anything that has to stay clear of them. */
+:root {
+  --appbar-h: 61px; --subtabs-h: 0px; --header-h: calc(var(--appbar-h) + var(--subtabs-h));
+  --tabbar-h: 0px; --screen-h: 100vh;
+}
+:root[data-subtabs] { --subtabs-h: 49px; }
 @supports (height: 100svh) { :root { --screen-h: 100svh; } }
 @media (max-width: 860px) { :root { --tabbar-h: calc(57px + env(safe-area-inset-bottom, 0px)); } }
 
@@ -969,7 +964,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .aural-test-list { text-align: left; margin: 8px auto 0; max-width: 560px; padding-left: 1.4em; }
 .aural-test-list li { margin: 4px 0; }
 .aural-test-mic { font-size: .9em; }
-.aural-test-entry { margin-bottom: 16px; }
 .aural-test-play { align-items: center; }
 .aural-test-hearings { margin: 0; }
 .aural-test-item { margin: 18px 0; }
@@ -1236,7 +1230,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* Menu + content layout. */
 .ref-layout { display: grid; grid-template-columns: 210px 1fr; gap: 22px; align-items: start; }
-.ref-menu { display: flex; flex-direction: column; gap: 1px; position: sticky; top: 72px; }
+.ref-menu { display: flex; flex-direction: column; gap: 1px; position: sticky; top: calc(var(--header-h) + 11px); }
 .ref-menu-group { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); font-weight: 700; margin: 16px 0 4px; padding: 0 10px; }
 .ref-menu-group:first-child { margin-top: 0; }
 .ref-menu-item { text-align: left; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: .9rem; font-weight: 500; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; transition: background .12s, color .12s; }
@@ -1406,7 +1400,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .metre-cell.accent { height: 44px; background: var(--accent); border-color: var(--accent); }
 
 /* --- Bottom tab bar (≤ 860 px) ------------------------------------------ */
-/* Below this width the six destinations, brand and header tools cannot share
+/* Below this width the five destinations, brand and header tools cannot share
    one row, so the tabs move to a fixed bar along the bottom. */
 @media (max-width: 860px) {
   /* Remove backdrop-filter so it doesn't trap fixed-position children
@@ -1456,9 +1450,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
   .start-card .btn { width: 100%; }
 
-  /* Focus-area chips: taller touch target */
-  .focus-chip { padding: 10px 14px; }
-
   /* Quiz finish: buttons stack vertically */
   .finish-card + * [style*="display:flex"][style*="gap:10px"] { flex-direction: column; }
 
@@ -1479,48 +1470,27 @@ header.appbar {
 .brand-sub { margin-left: 3px; }
 
 nav.tabs { align-items: center; flex-wrap: nowrap; gap: 3px; }
-nav.tabs > button, .library-toggle {
+nav.tabs > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 44px;
 }
 .nav-icon { display: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.library-nav { position: relative; display: flex; }
-.library-toggle {
-  border: 0; background: transparent; color: var(--ink-soft);
-  font: inherit; font-weight: 500; font-size: .92rem; padding: 7px 11px;
-  border-radius: var(--radius-sm); cursor: pointer;
-  transition: background .14s, color .14s, box-shadow .14s;
+
+/* The pages of one section, as a strip that stays under the header. */
+.subtabs {
+  position: sticky; top: var(--appbar-h); z-index: 9;
+  display: flex; height: var(--subtabs-h); padding: 0 max(8px, (100% - var(--maxw)) / 2 + 40px);
+  background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.library-toggle > span::after {
-  content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 8px;
-  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg); transition: transform .14s;
+.subtabs[hidden] { display: none; }
+.subtabs button {
+  flex: 0 1 180px; min-width: 0; padding: 0 12px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--ink-soft); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
 }
-.library-toggle[aria-expanded="true"] > span::after { transform: translateY(3px) rotate(-135deg); }
-.library-toggle[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
-@media (hover: hover) { .library-toggle:hover { background: var(--hover); color: var(--ink); } }
-.library-toggle.active {
-  color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0;
-}
-.library-menu {
-  position: absolute; top: calc(100% + 10px); right: 0; z-index: 40;
-  width: 292px; padding: 7px;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-}
-.library-menu[hidden] { display: none; }
-.library-menu button {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  padding: 11px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--ink); text-align: left; cursor: pointer;
-  font: inherit; transition: background .12s, color .12s;
-}
-.library-menu button.active { background: var(--accent-soft); color: var(--accent); }
-@media (hover: hover) { .library-menu button:hover { background: var(--accent-soft); color: var(--accent); } }
-.library-menu button span { display: flex; flex-direction: column; gap: 2px; }
-.library-menu button b { font-size: .9rem; }
-.library-menu button small { color: var(--ink-soft); font-size: .75rem; }
-.menu-icon { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.subtabs button.active { border-bottom-color: var(--accent); color: var(--accent); }
+.subtabs button:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .subtabs button:hover { background: var(--hover); } }
+@media (max-width: 860px) { .subtabs button { flex: 1 1 auto; padding: 0 4px; } }
 
 .header-tools { display: flex; align-items: center; gap: 9px; }
 .grade-select[hidden] { display: none; }
@@ -1609,7 +1579,7 @@ nav.tabs > button, .library-toggle {
 .practice-start p { margin: 7px 0 0; font-size: .85rem; line-height: 1.5; }
 .session-status { margin: -4px 0 0; color: var(--ink-faint); font-size: .75rem; text-align: center; }
 
-.home-view > .why-box, .home-view > .stats-row, .home-view > .day-grid-card, .home-view > #resume-area:not(:empty), .home-view > #focus-area:not(:empty), .home-view > #intro-area:not(:empty) { margin-bottom: 24px; }
+.home-view > .why-box, .home-view > .stats-row, .home-view > .day-grid-card, .home-view > #resume-area:not(:empty), .home-view > #intro-area:not(:empty) { margin-bottom: 24px; }
 .home-section { padding: 34px 0 12px; border-top: 1px solid var(--line); }
 .placement-link { display: block; margin: 0 auto; min-height: 36px; font-size: .78rem; font-weight: 500; color: var(--ink-soft); }
 .section-heading, .learn-grade-heading {
@@ -1617,6 +1587,18 @@ nav.tabs > button, .library-toggle {
 }
 .section-heading h2, .learn-grade-heading h2 { font-family: var(--font-display); font-size: 2rem; letter-spacing: -.03em; }
 .section-heading > p, .learn-grade-heading > p { margin: 0; color: var(--ink-soft); font-size: .84rem; }
+.next-list { list-style: none; margin: 0 0 12px; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.next-list li + li { border-top: 1px solid var(--line); }
+.next-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px;
+  width: 100%; min-height: 60px; padding: 11px 17px; border: 0; background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.next-item:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .next-item:hover { background: var(--hover); } }
+.next-title { font-weight: 600; }
+.next-meta { grid-row: 2; color: var(--ink-soft); font-size: .85rem; }
+.next-item .curriculum-progress { grid-row: 1 / 3; grid-column: 2; margin: 0; }
 .home-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .home-link.card {
   display: flex; align-items: center; gap: 14px;
@@ -1741,47 +1723,9 @@ nav.tabs > button, .library-toggle {
 .grade-rail-button.on { background: var(--accent-soft); color: var(--accent); }
 .grade-rail-button.on::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 .learn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-/* The curriculum opens like a rehearsal plan: one clear cue, then the score. */
-.curriculum-dashboard { display: grid; gap: 42px; }
-.curriculum-cue {
-  position: relative; isolation: isolate; overflow: hidden;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px;
-  min-height: 210px; padding: clamp(24px, 5vw, 42px);
-  color: var(--bg); background: var(--ink); border-radius: 14px;
-}
-.curriculum-cue::before {
-  content: ""; position: absolute; z-index: -1; left: 44%; right: -4%; top: calc(50% - 24px); height: 49px;
-  color: currentColor; opacity: .12;
-  background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 12px);
-}
-.curriculum-cue::after {
-  content: ""; position: absolute; z-index: -1; right: 14%; top: calc(50% + 2px);
-  width: 22px; height: 15px; border-radius: 50%; background: currentColor; opacity: .18;
-  transform: rotate(-14deg);
-}
-.curriculum-cue .eyebrow { color: color-mix(in srgb, var(--bg) 68%, transparent); }
-.curriculum-cue h2 { max-width: 680px; margin-top: 8px; font-family: var(--font-display); font-size: clamp(2rem, 4.2vw, 3.25rem); letter-spacing: -.035em; }
-.curriculum-cue-reason { max-width: 620px; margin: 16px 0 0; font-size: 1rem; }
-.curriculum-cue-meta { margin: 9px 0 0; color: color-mix(in srgb, var(--bg) 70%, transparent); font: 600 .72rem/1.4 var(--font-utility); text-transform: uppercase; letter-spacing: .05em; }
-.curriculum-cue .btn { min-width: 150px; background: var(--paper); color: var(--ink); }
-
-.curriculum-priorities, .curriculum-browser { display: grid; gap: 18px; }
-.curriculum-priority-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.curriculum-priority-grid > section { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.curriculum-priority-grid h3 { padding: 15px 17px; border-bottom: 1px solid var(--line); font-size: .88rem; }
-.curriculum-priority-list { display: grid; grid-template-columns: minmax(0, 1fr); }
-.curriculum-priority-item {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  width: 100%; padding: 13px 16px; border: 0; border-bottom: 1px solid var(--line);
-  color: var(--ink); background: transparent; text-align: left; font: inherit; cursor: pointer;
-}
-.curriculum-priority-item:last-child { border-bottom: 0; }
-@media (hover: hover) { .curriculum-priority-item:hover { background: var(--hover); } }
-.curriculum-priority-item > span:first-child { display: grid; gap: 2px; min-width: 0; }
-.curriculum-priority-item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; }
-.curriculum-priority-item small { overflow: hidden; color: var(--ink-soft); text-overflow: ellipsis; white-space: nowrap; font-size: .71rem; }
-.curriculum-priority-item > span:last-child { color: var(--ink-faint); font: 600 .67rem var(--font-utility); text-transform: uppercase; white-space: nowrap; }
-.curriculum-priority-empty { margin: 0; padding: 16px; color: var(--ink-soft); font-size: .8rem; }
+.curriculum-dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 42px; }
+.grade-intro + .curriculum-dashboard { margin-top: 34px; }
+.curriculum-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
 .curriculum-browser-heading { align-items: end; }
 .curriculum-search { display: grid; gap: 5px; width: min(300px, 100%); color: var(--ink-soft); font: 650 .68rem var(--font-utility); text-transform: uppercase; letter-spacing: .05em; }
@@ -1808,8 +1752,8 @@ nav.tabs > button, .library-toggle {
 .curriculum-results { min-height: 260px; }
 .curriculum-grid { align-items: stretch; }
 .curriculum-topic-card.card { display: flex; flex-direction: column; min-height: 298px; margin: 0; padding: 20px; }
-.curriculum-topic-card .topic-head { align-items: flex-start; }
-.curriculum-topic-card .topic-head h3 { flex: 1; margin: 4px 0; font-size: 1rem; }
+.curriculum-topic-card .topic-head { flex-wrap: wrap; align-items: flex-start; }
+.curriculum-topic-card .topic-head h3 { flex: 1 1 6.5rem; min-width: 0; margin: 4px 0; font-size: 1rem; }
 .curriculum-topic-card .why {
   display: -webkit-box; margin-top: 12px; overflow: hidden;
   -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.5;
@@ -1837,7 +1781,7 @@ nav.tabs > button, .library-toggle {
   .brand-sub, .grade-staff { display: none; }
   header.appbar { gap: 12px; }
   .brand { white-space: nowrap; }
-  nav.tabs > button, .library-toggle { padding-left: 8px; padding-right: 8px; }
+  nav.tabs > button { padding-left: 8px; padding-right: 8px; }
 }
 
 @media (max-width: 900px) {
@@ -1850,9 +1794,6 @@ nav.tabs > button, .library-toggle {
   .home-hero { padding-top: 34px; }
   .home-hero-copy h1 { max-width: 560px; }
   .onboarding-shell { padding: 34px 0; gap: 38px; }
-  .curriculum-cue { grid-template-columns: 1fr; align-items: start; }
-  .curriculum-cue-action { justify-self: start; }
-  .curriculum-priority-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 860px) {
@@ -1864,28 +1805,12 @@ nav.tabs > button, .library-toggle {
   .streak-chip { margin-left: 0; }
 
   nav.tabs { align-items: stretch; }
-  nav.tabs > button, nav.tabs > .library-nav { flex: 1; min-width: 0; }
-  nav.tabs > button, .library-toggle {
-    width: 100%; min-height: 56px; padding: 7px 2px 5px;
+  nav.tabs > button {
+    flex: 1; min-width: 0; min-height: 56px; padding: 7px 2px 5px;
     flex-direction: column; gap: 3px; border-radius: 0; font-size: .7rem;
   }
-  nav.tabs > button span, .library-toggle span { display: block; font-size: .7rem; line-height: 1; }
+  nav.tabs > button span { display: block; font-size: .7rem; line-height: 1; }
   .nav-icon { display: block; width: 20px; height: 20px; }
-  .library-toggle.active {
-    box-shadow: inset 0 2px 0 var(--accent);
-  }
-  /* The menu opens upwards from the bottom bar. */
-  .library-toggle > span::after { margin: 0 0 0 4px; transform: translateY(1px) rotate(-135deg); }
-  .library-toggle[aria-expanded="true"] > span::after { transform: translateY(-2px) rotate(45deg); }
-  .library-menu {
-    position: fixed; inset: auto 10px calc(62px + env(safe-area-inset-bottom, 0));
-    width: auto; padding: 7px;
-  }
-  nav.tabs .library-menu button {
-    min-height: 0; padding: 11px; flex-direction: row; justify-content: flex-start; gap: 12px;
-    font-size: .9rem; border-radius: 8px;
-  }
-  nav.tabs .library-menu button span { display: flex; font-size: inherit; line-height: inherit; }
 }
 
 @media (max-width: 600px) {
@@ -1922,9 +1847,6 @@ nav.tabs > button, .library-toggle {
   }
   .grade-rail-button { min-height: 60px; scroll-snap-align: start; }
   .curriculum-dashboard { gap: 32px; }
-  .curriculum-cue { min-height: 0; padding: 24px 20px; }
-  .curriculum-cue::before { left: 25%; }
-  .curriculum-cue .btn { width: 100%; }
   .curriculum-browser-heading { align-items: stretch; }
   .curriculum-search { width: 100%; }
   .curriculum-strands { flex-wrap: nowrap; overflow-x: auto; margin: -13px -4px 6px; padding: 4px; }

@@ -76,6 +76,8 @@ export const ROUTES = [
 /** Opens the app at `hash` and waits for the view to render. */
 export async function open(page, hash = "") {
   await page.goto(hash ? "/#" + hash : "/");
+  // index.html has a heading of its own, for a browser that cannot run the app.
+  await expect(page.locator("#main .boot-fallback")).toHaveCount(0);
   await expect(page.locator("#main h1, #main h2").first()).toBeVisible();
 }
 

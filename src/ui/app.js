@@ -2,7 +2,7 @@
  *
  * Creates the state store and a session RNG, builds the shared `ctx` the views
  * receive, registers views with the router, and hands the DOM-facing concerns
- * to the controllers in ui/app/ (header, MIDI row, theme, Gist sync, save
+ * to the controllers in ui/app/ (header, section tabs, MIDI row, theme, Gist sync, save
  * warning, audio gestures and reduced motion). Each controller takes the
  * collaborators it needs explicitly.
  *
@@ -44,6 +44,7 @@ import referenceView from "./views/reference.js";
 import auralView from "./views/aural.js";
 import examsView from "./views/exams.js";
 import headerController from "./app/header.js";
+import sectionsController from "./app/sections.js";
 import midiController from "./app/midi.js";
 import themeController from "./app/theme.js";
 import syncController from "./app/sync.js";
@@ -102,15 +103,15 @@ function boot(opts) {
 
   const main = doc.getElementById("main");
   notation.autoHydrate(main);
-  const navButtons = [...doc.querySelectorAll("header.appbar [data-tab]")];
+  const navButtons = [...doc.querySelectorAll("header.appbar [data-tab], nav.subtabs [data-tab]")];
 
   const router = routerApi.create({
     mainEl: main,
-    navButtons: [...doc.querySelectorAll("header.appbar [data-tab], header.appbar [data-routes]")],
+    navButtons: [...navButtons, ...doc.querySelectorAll("header.appbar [data-section]")],
     window: win,
     onNavigate: (name) => {
       components.closeModals();
-      header.setLibraryOpen(false);
+      sections.show(name);
     },
   });
 
@@ -120,6 +121,7 @@ function boot(opts) {
   const header = headerController.create({
     doc, store, router, navButtons, getResumeStore: () => ctx.resumeStore,
   });
+  const sections = sectionsController.create({ doc, router, storage: opts.resumeStorage || null });
   midiController.create({ doc, store, midi });
   const theme = themeController.create({ doc, store });
 

@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("aural SRS scheduling - due dashboard signals", () => {
-  it("badges a due topic and surfaces it in the review list", () => {
+  it("badges a due topic in Learn and lists its skill on Home", () => {
     expect(g4Aural.length).toBeGreaterThanOrEqual(2);
     const inst = app.boot({ document, storage: fakeStore(seededState()), now: () => NOW, seed: "aural-due-dom" });
     inst.router.navigate("aural");
@@ -72,9 +72,10 @@ describe("aural SRS scheduling - due dashboard signals", () => {
     expect(badges.length).toBe(1);
     expect(badges[0].textContent.trim()).toMatch(/skill due/i);
 
-    const dueList = document.querySelector('[data-priority-list="due"]');
-    expect(dueList.querySelector(".curriculum-priority-item")).toBeTruthy();
-    expect(dueList.textContent).toContain(g4Aural[g4Aural.length - 1].title.replace(/^Aural:\s*/i, ""));
+    inst.router.navigate("home");
+    const items = [...document.querySelectorAll("#practise-next .next-item")];
+    expect(items[0].querySelector(".next-title").textContent).toBe(g4Aural[g4Aural.length - 1].objectives[0].title);
+    expect(items[0].textContent).toMatch(/Aural[\s\S]*Due/);
   });
 
   it("shows no due badge when nothing is due", () => {
@@ -82,7 +83,6 @@ describe("aural SRS scheduling - due dashboard signals", () => {
     const inst = app.boot({ document, storage: fakeStore(clean), now: () => NOW, seed: "aural-clean-dom" });
     inst.router.navigate("aural");
     expect(document.querySelectorAll("#main .curriculum-progress.status-due").length).toBe(0);
-    expect(document.querySelector('[data-priority-list="due"]').textContent).toMatch(/Nothing is due/);
   });
 });
 
@@ -112,11 +112,8 @@ describe("aural practice - its own session", () => {
     expect(document.querySelector(".aural-due")).toBeNull();
   });
 
-  it("starts from Home and from the Aural tab, and theory starts separately", () => {
+  it("starts from Home, and theory starts separately", () => {
     const inst = boot("starts");
-    start("Practise aural");
-    expect(saved(inst).label).toBe("Grade 4 aural");
-    inst.router.navigate("aural");
     start("Practise aural");
     expect(saved(inst).label).toBe("Grade 4 aural");
     inst.router.navigate("home");

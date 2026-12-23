@@ -14,14 +14,6 @@ function scaffold() {
         <button type="button" data-tab="explore">Why</button>
         <button type="button" data-tab="play">Playground</button>
         <button type="button" data-tab="progress" data-routes="placement">Progress</button>
-        <div class="library-nav">
-          <button type="button" id="library-toggle" data-routes="reference explore play" aria-expanded="false" aria-controls="library-menu">Library</button>
-          <div id="library-menu" aria-label="Library" hidden>
-            <button type="button" data-tab="reference">Reference</button>
-            <button type="button" data-tab="explore">Explainers</button>
-            <button type="button" data-tab="play">Playground</button>
-          </div>
-        </div>
       </nav>
       <select id="grade-select" aria-label="grade"></select>
       <span id="streak">🔥 0</span>
@@ -166,42 +158,6 @@ describe("a11y - settings menu focus management", () => {
     expect(document.getElementById("settings-menu").hidden).toBe(true);
     expect(instance.router.getCurrent()).toBe("data");
     expect(document.querySelector("#main h1").textContent).toBe("Your data");
-  });
-});
-
-describe("a11y - library menu focus management", () => {
-  it("opens on its first destination and closes with Escape", () => {
-    const toggle = document.getElementById("library-toggle");
-    const menu = document.getElementById("library-menu");
-    toggle.click();
-    expect(menu.hidden).toBe(false);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(menu.querySelector("button"));
-
-    document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(menu.hidden).toBe(true);
-    expect(document.activeElement).toBe(toggle);
-  });
-
-  it("closes on a press outside it, and stays open for one inside it or on its toggle", () => {
-    const toggle = document.getElementById("library-toggle");
-    const menu = document.getElementById("library-menu");
-    const press = (target) => target.dispatchEvent(new window.MouseEvent("pointerdown", { bubbles: true }));
-    toggle.click();
-    press(menu.querySelector("button"));
-    expect(menu.hidden).toBe(false);
-    press(toggle.firstElementChild || toggle);
-    expect(menu.hidden).toBe(false);
-    press(document.getElementById("main"));
-    expect(menu.hidden).toBe(true);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("navigates from a library destination and closes the menu", () => {
-    document.getElementById("library-toggle").click();
-    document.querySelector('#library-menu [data-tab="reference"]').click();
-    expect(instance.router.getCurrent()).toBe("reference");
-    expect(document.getElementById("library-menu").hidden).toBe(true);
   });
 });
 

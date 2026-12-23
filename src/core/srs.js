@@ -245,7 +245,7 @@ function priority(card, now) {
 // A 0..1 "needs work" score for analytics/weak-area surfacing.
 function weakness(card) {
   const c = normalizeCard(card);
-  if (!c.seen) return 0.5; // unknown: neutral-high
+  if (!c.evidence) return 0.5; // unknown: neutral-high
   const acc = accuracy(c);
   const boxFactor = 1 - clampBox(c.box) / MAX_BOX;
   return Math.max(0, Math.min(1, 0.6 * (1 - acc) + 0.4 * boxFactor));

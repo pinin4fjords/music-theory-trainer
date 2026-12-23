@@ -95,15 +95,14 @@ test("a mock paper left part-way can be carried on where it stopped", async ({ p
 });
 
 test("the aural test simulation plays a test, falls silent when left, and can be carried on", async ({ page }) => {
-  await open(page, "aural");
-  await page.getByRole("button", { name: "Sit the aural tests" }).click();
+  await open(page, "aural-test");
   await page.getByRole("button", { name: "Start the tests" }).click();
   await page.getByRole("button", { name: /Hear & respond/ }).click();
   await expect.poll(async () => (await audioState(page)).pending, { timeout: 15000 }).toBeGreaterThan(0);
 
   await goHome(page);
   await expectSilence(page);
-  await goTab(page, "aural");
+  await goTab(page, "exams");
   await expect(page.locator("#main .mock-resume")).toContainText("Carry on your aural tests");
 });
 

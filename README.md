@@ -94,7 +94,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/sing-grade.js                 pure analysis of a sung phrase
 ├── src/core/srs.js                   Leitner spaced repetition + response signals
 ├── src/core/curriculum-manifest.js   written and listening objectives by stage
-├── src/core/analytics.js             local-only weak-area analytics
+├── src/core/analytics.js             local-only analytics: skill progress, level estimate
 ├── src/core/storage.js               versioned persistence + migration + backup
 ├── src/core/quiz-resume.js           snapshot for resuming an interrupted quiz
 ├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions
@@ -112,7 +112,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
 │   ├── micro-lessons.js   one short teaching point per written objective
 │   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
-│   ├── reference.js       Reference tab look-up tables
+│   ├── reference.js       the Library's Reference look-up tables
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator
 │   │   ├── data.js        melody specs, sung-pitch tolerance, clap-back rhythms
@@ -122,6 +122,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   │   └── curriculum.js  the aural topic tree
 │   └── index.js           assembles the content tree the rest of the app reads
 ├── src/core/session.js               session assembly (filter, order, validate)
+├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
 ├── src/core/placement.js             the adaptive level check
 ├── src/core/teach.js                 grade intros: chapters, steps and progress
 ├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
@@ -132,7 +133,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/icons.js                   category glyphs for topic tiles
 ├── src/ui/components.js              reusable, accessible DOM primitives
 ├── src/ui/keyboard.js                on-screen piano keyboard
-├── src/ui/curriculum-dashboard.js    shared Learn and Aural navigator
+├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn
+├── src/ui/study-links.js             from something missed to its lesson or a drill
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
@@ -140,6 +142,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/lesson-example.js          a lesson's stave, caption and Hear it button
 ├── src/ui/micro-lesson.js            short lesson above the first question on a skill
 ├── src/ui/router.js                  view routing + focus/announce on change
+├── src/ui/app/sections.js            Learn's and Library's own tabs, and the page last used
 ├── src/ui/views/*.js                 home, learn, teach, aural, quiz, placement, mock,
 │                                     explainer, playground, progress, reference, data
 ├── src/ui/quiz/answer-modes.js       answer-mode registry
@@ -338,9 +341,12 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
-- **Progress tab**: your level, overall accuracy, tappable weak-area
-  shortcuts, and how many skills are secure in each grade and strand.
-- **Reference tab**: every fact in look-up form (key signatures, clefs, intervals,
+- **Progress tab**: your level, overall accuracy, and how many skills are secure in each grade and strand.
+- **Practise next**: one list on Home of up to five single skills, theory and aural
+  together, ranked by what needs work, what is due and how near it is to your grade.
+- **Learn**: lessons and practice for every topic, with Theory and Aural side by side.
+- **Library**: Reference, Explainers and Playground, one tap apart.
+- **Reference**: every fact in look-up form (key signatures, clefs, intervals,
   scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
   large tempo/dynamics/articulation/expression glossary incl. French & German,
   instruments & transposing) - a grouped menu plus a search box that filters across

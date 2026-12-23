@@ -122,7 +122,7 @@ function reachable(control) {
 // the like switch tabs).
 function shortcutReaches(e, control) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  if (e.target instanceof Element && e.target.closest("input, textarea, select, .library-menu, .settings-menu")) return false;
+  if (e.target instanceof Element && e.target.closest("input, textarea, select, .settings-menu")) return false;
   return reachable(control);
 }
 

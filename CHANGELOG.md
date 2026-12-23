@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- Finding your way around is simpler: practise on Home, learn on Learn (#327).
+  - There are five tabs: Home, Learn, Exams, Progress and Library.
+  - Learn has Theory and Aural tabs across the top. Each lists that side's topics, with
+    a lesson and practice for each. Your old links to aural lessons still work.
+  - Library opens as a page, with Reference, Explainers and Playground across the top.
+    It used to be a menu that covered the page on an iPad.
+  - The tabs stay in view as you scroll, and Learn and Library open on the page you last
+    used.
+  - "Practise aural" is on Home, and the aural tests are under Exams. The Aural page no
+    longer repeats them.
+- Home has one "Practise next" list, in place of four that could disagree (#328).
+  - It shows up to five skills, each marked Theory or Aural, and says whether each is
+    due or needs work. Home used to ignore your grade, so at Grade 4 it could suggest
+    only Grade 1 skills.
+  - Your own grade always has a place in it, with new skills if you are just starting or
+    have just changed grade.
+  - "Focus areas" on Progress is now a button to this list.
+- A skill only counts as needing work once you have missed a question on it. One right
+  answer to a new skill used to be enough, as was a perfect record from an old save.
+- After an aural test, each missed task links to its lesson as well as to practice.
+- On a small phone, Learn and Playground no longer scroll sideways, and moving through a page with
+  the Tab key no longer leaves a button hidden behind the bottom bar.
+
 - Some questions could often be answered without the skill they test, and now need it.
   - At Grade 5, questions on piano music now name an instrument and ask how many of
     four bars it could play, as written or an octave away (#374). They used to ask which

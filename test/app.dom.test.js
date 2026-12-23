@@ -75,7 +75,7 @@ describe("DOM - boot & navigation", () => {
     document.querySelector('[data-tab="play"]').click();
     expect(document.querySelector("#main h1").textContent).toMatch(/Playground/);
     document.querySelector('[data-tab="learn"]').click();
-    expect(document.querySelector("#main h1").textContent).toMatch(/Learn/);
+    expect(document.querySelector("#main h1").textContent).toMatch(/Theory lessons/);
   });
 
   it("ignores clicks on the already-active top-level tab", () => {
@@ -697,7 +697,7 @@ describe("DOM - progress view", () => {
     },
   };
 
-  it("renders a skill bar per grade and strand, and weak areas", () => {
+  it("renders a skill bar per grade and strand, and leads to what to practise next", () => {
     scaffold();
     const inst = app.boot({ document, storage: fakeStore(SEEDED), now: () => NOW, seed: "p" });
     inst.router.navigate("progress");
@@ -714,7 +714,9 @@ describe("DOM - progress view", () => {
       expect(label).toContain(`skills: ${key.join(", ")}`);
     });
     expect(text).toMatch(/By strand/);
-    expect(text).toMatch(/Focus areas/);
+    [...document.querySelectorAll("#main button")].find((b) => b.textContent === "See what to practise next").click();
+    expect(inst.router.getCurrent()).toBe("home");
+    expect(document.activeElement.textContent).toBe("Practise next");
   });
 
   it("Home shows the recent practice days on record", () => {
@@ -753,7 +755,7 @@ describe("DOM - progress view", () => {
     expect(document.querySelector("#main").textContent).toMatch(/No data yet/);
   });
 
-  it("shows conservatively migrated evidence as objective focus areas", () => {
+  it("counts conservatively migrated evidence, and Home suggests that skill", () => {
     scaffold();
     const migrated = {
       stateVersion: 3,
@@ -767,8 +769,8 @@ describe("DOM - progress view", () => {
     inst.router.navigate("progress");
     const text = document.querySelector("#main").textContent;
     expect(text).not.toMatch(/No data yet/);
-    expect(text).toMatch(/Focus areas/);
-    expect(text).toMatch(/Identify cadence types/);
+    inst.router.navigate("home");
+    expect(document.querySelector("#practise-next").textContent).toMatch(/Identify cadence types/);
   });
 });
 
@@ -1723,7 +1725,7 @@ describe("DOM - drilling one skill", () => {
     const due = { box: 1, seen: 3, correct: 1, streak: 0, lapses: 2, avgMs: 1500, lastSeen: 0, dueAt: 0 };
     app.boot({ document, storage: fakeStore(Object.assign({}, RETURNING, { stateVersion: 3, srs: { "rhythm.barlines.g3": due } })), now: () => NOW, seed: "s" })
       .router.navigate("learn", "g3-compound");
-    expect(skillRow(/Add bar lines in compound time/).querySelector(".pill").textContent).toBe("Due");
+    expect(skillRow(/Add bar lines in compound time/).querySelector(".pill").textContent).toBe("Due, needs work");
     expect(skillRow(/Beam/).querySelector(".pill").textContent).toBe("New");
   });
 
