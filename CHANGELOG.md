@@ -8,12 +8,13 @@
   it was also the one that repeated a bar. Wrong answers are now built so that
   every choice is as much like the others, and clap-back tunes may have two
   different bars. This covers clap-back rhythms, key signatures, scales and their
-  semitones, accidentals in a melody, the key of a melody, compound and inverted
-  intervals, chords, beaming, dotted notes, duplets, time signatures, and bars
-  rewritten in another octave, note value or metre.
+  semitones, accidentals in a melody, the key of a melody, tonic triads and other
+  chords, compound and inverted intervals, beaming, dotted notes, duplets, time
+  signatures, dynamics and hairpins in an extract, and bars rewritten in another
+  clef, octave, note value or metre.
 
 - Questions are harder to answer by matching a choice to the question (#320,
-  #324). Two of the wrong tonic triads at Grades 1 to 3 now start on the key note,
+  #324). The wrong tonic triads at Grades 1 to 3 now all start on the key note,
   such as D-F-A and D-G-A for D major, and each says what is wrong with it. When a
   question on a melody asks you to name a printed note or rest, the choices no
   longer show the signs, in practice and in mock papers. Suspensions at Grade 7

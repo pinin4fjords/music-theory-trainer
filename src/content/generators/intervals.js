@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, crossedPairs, taggedChoices, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
+const { pick, choices, tieredChoices, crossedChoices, taggedChoices, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
 const { EDITOR_RANGE, buildIntervalQ, pickGradeKey, pickInScope, intervalAboveTonic, KEY_FORMS } = buildTasks;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -41,6 +41,12 @@ const numberOf = (name) => M.parseIntervalName(name).number;
 const sameNumber = (name, pool) => pool.filter((n) => numberOf(n) === numberOf(name));
 // Choices for naming an interval: the other qualities of its number first.
 const intervalChoices = (rng, name, pool) => tieredChoices(rng, name, [sameNumber(name, pool), pool]);
+
+// Choices that cross an interval's quality with its number.
+/** @returns {[string, number]} */
+const qualityAndNumber = (name) => { const { quality, number } = M.parseIntervalName(name); return [quality, number]; };
+const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng, name, pool)) => crossedChoices(rng,
+  qualityAndNumber(name), pool.map(qualityAndNumber), ([quality, number]) => `${quality} ${M.ordinal(number)}`, fallback);
 
 // How wide a picked interval is, to compare with the one asked about.
 function widthNote(name) {
@@ -196,16 +202,12 @@ function intervalQualityQuestion(rng) {
 
 // Compound intervals (greater than an octave). The simple interval an octave
 // smaller is the likeliest slip, so half the questions offer it.
-/** @returns {[string, number]} */
-const qualityAndNumber = (name) => { const { quality, number } = M.parseIntervalName(name); return [quality, number]; };
-const intervalName = ([quality, number]) => `${quality} ${M.ordinal(number)}`;
 function compoundChoices(rng, name) {
-  const [quality, number] = qualityAndNumber(name);
-  const octaveLower = G5_SIMPLE.filter((n) => numberOf(n) === number - 7).concat(sameNumber(name, G5_COMPOUND));
-  const pools = rng.shuffle([octaveLower, G5_COMPOUND]).map((pool) => pool.map(qualityAndNumber));
-  const pairs = crossedPairs(rng, [quality, number], pools[0]) || crossedPairs(rng, [quality, number], pools[1]);
-  return rng.shuffle(pairs.map(intervalName));
+  const octaveLower = G5_SIMPLE.filter((n) => numberOf(n) === numberOf(name) - 7).concat(sameNumber(name, G5_COMPOUND));
+  const [first, second] = rng.shuffle([octaveLower, G5_COMPOUND]);
+  return crossedIntervals(rng, name, first, () => crossedIntervals(rng, name, second, () => intervalChoices(rng, name, G5_COMPOUND)));
 }
+
 function compoundIntervalQuestion(rng) {
   const { low: root, high: top } = g5Interval(rng, isCompound);
   const iv = M.interval(root, top);
@@ -232,7 +234,6 @@ function intervalInversionQuestion(rng) {
   const { number: num, quality: qual } = M.parseIntervalName(pickInScope(rng, 5, "intervals", invertible));
   const original = qual + " " + M.ordinal(num);
   const inv = M.invertInterval(num, qual);
-  const pairs = crossedPairs(rng, [inv.quality, inv.number], G5_SIMPLE.map(qualityAndNumber));
   // Concrete example rooted on C for the explanation staff.
   const exLow = M.parseSpelled("C", 4);
   const exHigh = M.transpose(exLow, num, qual);
@@ -244,7 +245,7 @@ function intervalInversionQuestion(rng) {
     : [`the quality flips (${qual} becomes ${inv.quality})`, "Quality flips because inverting turns a major interval's extra semitone into a deficit, and vice versa."];
   return withNotes({
     prompt: `What is the <b>inversion</b> of ${aOrAn(original)} <b>${original}</b>?`,
-    choices: rng.shuffle(pairs.map(intervalName)),
+    choices: crossedIntervals(rng, inv.name, G5_SIMPLE),
     answer: inv.name,
     explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`

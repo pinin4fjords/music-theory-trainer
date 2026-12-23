@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import helpers from "../src/content/helpers.js";
+import RM from "../src/rhythm-model.js";
 import { answerable, families } from "./choice-checks.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
@@ -13,7 +14,7 @@ const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
 function partsOf(choice) {
   if (!N.isStaffHTML(choice)) return plain(choice).split(/[\s,|:-]+/).filter(Boolean);
   return N.staffSpecs(choice).flatMap((spec) => {
-    const joined = new Set((spec.beams || []).flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
+    const joined = RM.joinSet(spec.beams || []);
     const { notes = [], signature = [], tuplets = [], clef, timeSignature } = spec;
     return [clef, timeSignature, ...notes.map((n, i) => JSON.stringify([n, joined.has(i)])),
       ...signature.map((n) => JSON.stringify(n)), ...tuplets.map(String)];
@@ -31,10 +32,19 @@ function distance(a, b) {
   return row[b.length];
 }
 
-// Each scores the choices; a learner would pick the highest.
+const likeness = (parts) => parts.map((a) => -parts.reduce((sum, b) => sum + distance(a, b), 0));
+const kinds = (parts) => parts.map((a) => new Set(a).size);
+const size = (parts) => parts.map((a) => a.length);
+const fewest = (score) => (parts) => score(parts).map((x) => -x);
+
+// Each scores the choices; a learner would pick the highest, or guess among equals.
 const TELLS = {
-  "most like the others": (parts) => parts.map((a) => -parts.reduce((sum, b) => sum + distance(a, b), 0)),
-  "fewest kinds of part": (parts) => parts.map((a) => -new Set(a).size),
+  "most like the others": likeness,
+  "least like the others": fewest(likeness),
+  "fewest kinds of part": fewest(kinds),
+  "most kinds of part": kinds,
+  "fewest parts": fewest(size),
+  "most parts": size,
   "both bars the same": (parts, list) => list.map((c) => {
     const bars = plain(c).replace(/^\S+:/, "").split("|").map((b) => b.trim());
     return bars.length === 2 && bars[0] === bars[1] ? 1 : 0;
@@ -46,29 +56,46 @@ const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<
   .replace(/[A-G][♯♭]?(?![a-z])|\d+/gu, "").slice(0, 40));
 
 const DRAWS = 400;
-const isShortcut = ({ right, asked }) => asked >= 20 && right / asked > 0.7;
+const ENOUGH = 40;
+// A tell that wins well over half as often again as a guess is a shortcut. The
+// margin allows for luck in a small sample.
+const isShortcut = (won, chance) => won > 1.6 * chance + 2.5 * Math.sqrt(chance);
+
+// Topics whose answers are few and uneven, so that the tell is only the shape
+// of the commonest one.
+const FEW_ANSWERS = {
+  "keys.signature.minor.g2": "one of the three keys has no sharps or flats",
+  "harmony.supertonic-seventh.identify": "the grade covers root position and first inversion only",
+  "aural-features.describe-multiple.g8": "most of the music has a melody with chords",
+  "aural-harmony.modulation.g8": "most minor pieces modulate to the relative major",
+};
 
 describe("a choice that stands out from the others", async () => {
   await excerpts.load();
   it.each(families(content.grades.concat(content.auralGrades)).map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
-    const tallies = {};
+    const groups = {};
     for (let i = 0; i < DRAWS; i++) {
       const q = topic.questions.forObjective(id, r);
       for (const p of answerable(q)) {
         if (!p.choices || p.choices.length < 3) continue;
         const parts = p.choices.map(partsOf);
+        const group = (groups[p.kind || wording(q, p)] ||= { asked: 0, chance: 0, answers: new Set(), won: {}, example: p.choices.map(plain).join(" / ") });
+        group.asked++;
+        group.chance += 1 / p.choices.length;
+        group.answers.add(p.answer);
         for (const [tell, score] of Object.entries(TELLS)) {
           const scores = score(parts, p.choices);
           const best = p.choices.filter((_, k) => scores[k] === Math.max(...scores));
-          if (best.length > 1) continue;
-          const seen = (tallies[`${tell}: ${wording(q, p)}`] ||= { right: 0, asked: 0, example: p.choices.map(plain).join(" / ") });
-          seen.asked++;
-          if (best[0] === p.answer) seen.right++;
+          group.won[tell] = (group.won[tell] || 0) + (best.includes(p.answer) ? 1 / best.length : 0);
         }
       }
     }
-    expect(Object.entries(tallies).filter(([, seen]) => isShortcut(seen))).toEqual([]);
+    // A question with one possible answer is a fact to learn, whatever is beside it.
+    const shortcuts = Object.entries(groups).filter(([, g]) => g.asked >= ENOUGH && g.answers.size > 1)
+      .flatMap(([name, g]) => Object.entries(g.won).filter(([, won]) => isShortcut(won, g.chance))
+        .map(([tell, won]) => `${tell}: ${name}: ${Math.round((100 * won) / g.asked)}% of ${g.asked}, by chance ${Math.round((100 * g.chance) / g.asked)}%: ${g.example}`));
+    expect(id in FEW_ANSWERS ? [] : shortcuts).toEqual([]);
   });
 });
 

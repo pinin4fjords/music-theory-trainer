@@ -117,16 +117,13 @@ function octaveCopyQuestion(rng, grade) {
     copy = melody.map((p) => p + 7 * dir);
     const shifts = [0, -7 * dir, 14 * dir].map((steps) => ({ steps, note: `This bar starts ${compared(steps)} the original.` }));
     const slips = rng.shuffle([1, 2, 3]).slice(0, 2).map((at) => [{ at, by: pick(rng, [-1, 1]), note: "A note has moved by the wrong distance. Name the notes in both bars." }]);
-    const drawn = new Map();
     const draw = (faults) => {
-      const { steps = 7 * dir } = faults.find((f) => f.steps !== undefined) || {};
+      const { steps } = Object.assign({ steps: 7 * dir }, ...faults);
       const positions = melody.map((p, i) => p + steps + (faults.find((f) => f.at === i)?.by || 0));
-      const id = positions.join();
-      if (!drawn.has(id)) drawn.set(id, clefFor(positions));
-      const clef = drawn.get(id);
-      return !clef || (clef === from && id === melody.join()) ? null : barOf(clef, positions);
+      const clef = clefFor(positions);
+      return !clef || (clef === from && positions.join() === melody.join()) ? null : barOf(clef, positions);
     };
-    options = draw([]) ? crossedStaves(rng, [shifts, ...slips], draw) : [];
+    options = crossedStaves(rng, [shifts, ...slips], draw);
   } while (options.length < 4);
   const original = barOf(from, melody);
   const word = dir < 0 ? "lower" : "higher";

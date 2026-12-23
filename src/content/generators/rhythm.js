@@ -140,8 +140,10 @@ const DOTTED_ITEMS = DOTTED_PAIRS.flatMap(([base, small, n]) => [false, true]
   .filter(({ rest, whole }) => !rest || SCOPE[2].rests.includes(whole)));
 const G2_ADDED_VALUES = [...SCOPE[2].added.noteValues, ...SCOPE[2].added.rests];
 const G2_DOTTED_ADDED = DOTTED_ITEMS.filter(({ whole }) => G2_ADDED_VALUES.includes(whole));
-// A dotted value beside another with the same dots, and both with `fewer` dots.
+// Half the time a dotted value beside others with the same dots, so that dots
+// alone don't point to it; otherwise beside one other, and both with `fewer`.
 function dottedChoices(rng, dots, fewer, plain, pool) {
+  if (rng.bool()) return choices(rng, dots + plain, pool.map((v) => dots + v));
   const other = pick(rng, pool.filter((v) => v !== plain));
   return rng.shuffle(crossed(rng, (swap, drop) => (drop ? fewer : dots) + (swap ? other : plain)));
 }

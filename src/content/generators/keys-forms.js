@@ -14,16 +14,15 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
-const { pick, choices, tieredChoices, crossed, crossedStaves, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
+const { pick, choices, crossed, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk } = helpers;
-const { keyLabel, gradeKeys, sameKey, relativeKey, keyPairs, pickGradeKey } = buildTasks;
+const { keyLabel, gradeKeys, sameKey, keyPairs, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const inMode = (mode) => ({ mode: m }) => !mode || m === mode;
 const midi = M.spelledToMidi;
-const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
 
 // --- Key signatures -------------------------------------------------------
 
@@ -50,7 +49,7 @@ function signatureChoiceQuestion(rng, grade, mode) {
   const misplaced = { change: (list) => list.map((n, i) => (i === moved ? inOtherOctave(n) : n)), note: "Check that each sign sits in its usual octave." };
   const reordered = { change: ([a, b, ...rest]) => (b ? [b, a, ...rest] : [a]), note: "Sharps and flats are always written in one fixed order." };
   const draw = (faults) => {
-    const { count = sig.count } = faults.find((f) => f.count) || {};
+    const { count } = Object.assign({ count: sig.count }, ...faults);
     return signSpec(clef, faults.reduce((list, f) => (f.change ? f.change(list) : list), N.keySignatureNotes(ofCount(count), clef)));
   };
   return staveChoices(rng, {
@@ -60,22 +59,20 @@ function signatureChoiceQuestion(rng, grade, mode) {
   }, crossedStaves(rng, [otherSignature, [misplaced], [reordered]], draw));
 }
 
+// `places` with some of them moved, each { from, to }.
+const swapped = (places, moves) => places.map((p) => moves.find((m) => m.from === p)?.to ?? p).sort((a, b) => a - b);
+
 // --- Accidentals in a melody ----------------------------------------------
 
-const toggle = (set, i) => (set.includes(i) ? set.filter((x) => x !== i) : [...set, i].sort((a, b) => a - b));
-
-// `right` and three wrong sets of places like it: one place swapped for
-// another, a third put in or left out, or both. Two of the four sets are then
-// the size of the right one.
+// `right`, at most `length` - 2 of a melody's places, and three wrong sets of
+// the same size, so that size is no clue: one place swapped for another, a
+// second one, or both. A single place has nothing to cross, so it stands beside
+// three others.
 function setsLike(rng, right, length) {
-  const places = Array.from({ length }, (_, i) => i);
-  const from = pick(rng, right);
-  const to = pick(rng, places.filter((i) => !right.includes(i)));
-  const third = pick(rng, places.filter((i) => i !== from && i !== to));
-  return crossed(rng, (swap, change) => {
-    const set = swap ? toggle(toggle(right, from), to) : right;
-    return change ? toggle(set, third) : set;
-  });
+  const rest = rng.shuffle(Array.from({ length }, (_, i) => i).filter((i) => !right.includes(i)));
+  if (right.length === 1) return [right, ...rest.slice(0, 3).map((i) => [i])];
+  const [a, b] = rng.shuffle(right).slice(0, 2).map((from, k) => ({ from, to: rest[k] }));
+  return crossedChanges(rng, a, b, (swaps) => swapped(right, swaps));
 }
 
 // `q` as a question that picks a set of a melody's notes; `slip(i)` hints at
@@ -171,14 +168,12 @@ function melodyKeyQuestion(rng, grade, mode) {
     notes.push(...placeFrom([M.parseSpelled(key, 4)], diatonicShift(notes[6], -3)));
     others = gradeKeys(grade).filter((k) => !sameKey(k, found) && strayFrom(k, notes));
   } while (isRun(notes) || others.length < 3 || (m === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
-  const count = (k) => M.keySignature(k.key, k.mode).count;
-  const near = others.filter((k) => sameKey(k, relativeKey(found)) || k.key === key || Math.abs(count(k) - count(found)) <= 1);
   const spec = { clef, notes, accidentals: "bar", timeSignature: "4/4", barlines: [3], endBar: "final" };
   const pairs = keyPairs(rng, found, others);
   const byLabel = new Map(others.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this melody in?", spec),
-    choices: pairs ? rng.shuffle(pairs.map(keyLabel)) : tieredChoices(rng, label, [near.map(keyLabel), others.map(keyLabel)]),
+    choices: pairs ? rng.shuffle(pairs.map(keyLabel)) : choices(rng, label, others.map(keyLabel)),
     answer: label,
     explanation: `Every note belongs to the scale of <b>${label}</b>${m === "minor" ? `, whose raised 7th is ${nameWithSign(M.keyScale(key, m)[6])}` : ""}, and the melody ends on its key note.`,
     audio: () => audio.sequence(notes),
@@ -207,12 +202,6 @@ function pickScale(rng, grade) {
   return { key, mode, form, descending, clef, notes, name, dir, title: `<b>${name}</b>, ${dir}`, meta: { key, mode, about: [`${name} scale`], shows } };
 }
 
-// `n` a semitone out, by the sign most likely to be mistaken for it: dropped
-// where it has one, added where it has not.
-function misspelt(rng, n) {
-  return altered(n, n.accidental ? -Math.sign(n.accidental) : pick(rng, [-1, 1]));
-}
-
 // A scale's 1st and 8th notes name it, so faults go between them.
 const INNER = [1, 2, 3, 4, 5, 6];
 const withFaults = (rng, notes, places) => notes.map((n, i) => (places.includes(i) ? misspelt(rng, n) : n));
@@ -223,7 +212,7 @@ function scaleChoiceQuestion(rng, grade) {
     .map((form) => ({ notes: scaleNotes(s.key, form, s.descending, s.clef) }));
   const slips = rng.shuffle(INNER).slice(0, 2).map((at) => [{ at, as: misspelt(rng, s.notes[at]) }]);
   const draw = (faults) => {
-    const { notes = s.notes } = faults.find((f) => f.notes) || {};
+    const { notes } = Object.assign({ notes: s.notes }, ...faults);
     return { clef: s.clef, notes: notes.map((n, i) => faults.find((f) => f.at === i)?.as || n) };
   };
   return staveChoices(rng, {
@@ -234,7 +223,7 @@ function scaleChoiceQuestion(rng, grade) {
   }, crossedStaves(rng, [forms, ...slips], draw, 3).map(({ spec }) => {
     const at = spec.notes.findIndex((n, i) => !M.sameSpelling(n, s.notes[i]));
     return { spec, note: at >= 0 ? `Check the ${ORDINALS[at]} note, ${nameWithSign(spec.notes[at])}.` : undefined };
-  }), 3);
+  }));
 }
 
 function wrongNotesQuestion(rng, grade) {
@@ -282,17 +271,15 @@ function missingNotesQuestion(rng, grade) {
 
 const stepsOf = (notes) => notes.slice(1).map((n, i) => Math.abs(midi(n) - midi(notes[i])));
 const semitonesIn = (notes) => indicesWhere(stepsOf(notes), (step) => step === 1);
-// Wrong sets of steps a scale's semitones may be confused with, `right` first:
-// two of its steps moved, singly and together, or with too few steps free for
-// that, one. No two steps in a set touch, as no two semitones do.
+// The steps of a scale that are semitones, then three wrong sets: two of the
+// steps moved, singly and together. No two steps in a set touch, as no two semitones do.
 function stepsLike(rng, right) {
   const apart = (set) => set.every((a, i) => set.every((b, k) => i === k || Math.abs(a - b) > 1));
   const places = [0, 1, 2, 3, 4, 5, 6].filter((i) => !right.includes(i));
   const moves = right.flatMap((from) => places.map((to) => ({ from, to })));
-  const moved = (list) => right.map((r) => list.find((m) => m.from === r)?.to ?? r).sort((a, b) => a - b);
   const pairs = moves.flatMap((a) => moves.filter((b) => b.from > a.from && b.to !== a.to).map((b) => [a, b]));
-  const [a, b] = pick(rng, pairs.filter(([a, b]) => [[a], [b], [a, b]].every((list) => apart(moved(list)))));
-  return crossed(rng, (first, second) => moved([...(first ? [a] : []), ...(second ? [b] : [])]));
+  const [a, b] = pick(rng, pairs.filter(([a, b]) => [[a], [b], [a, b]].every((list) => apart(swapped(right, list)))));
+  return crossedChanges(rng, a, b, (list) => swapped(right, list));
 }
 const pairName = (notes, i) => `${M.spelledName(notes[i])}-${M.spelledName(notes[i + 1])}`;
 

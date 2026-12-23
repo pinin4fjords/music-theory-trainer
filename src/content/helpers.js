@@ -73,6 +73,12 @@ function crossed(rng, version, n = 4) {
   return [version(false, false), ...rng.shuffle([version(true, false), version(false, true), version(true, true)]).slice(0, n - 1)];
 }
 
+// The same with each change given as a value: build(changes) makes a version
+// from the list of those made, none for the answer.
+function crossedChanges(rng, a, b, build, n) {
+  return crossed(rng, (first, second) => build([...(first ? [a] : []), ...(second ? [b] : [])]), n);
+}
+
 // The same for an answer with two parts, such as an interval's quality and
 // number: four [a, b] pairs from `pool`, or null if it has no such four.
 function crossedPairs(rng, [a, b], pool) {
@@ -83,16 +89,19 @@ function crossedPairs(rng, [a, b], pool) {
   return crossed(rng, (first, second) => [first ? p : a, second ? q : b]);
 }
 
+// Those pairs as shuffled choices worded by `format`, or fallback() for none.
+function crossedChoices(rng, answer, pool, format, fallback) {
+  const pairs = crossedPairs(rng, answer, pool);
+  return pairs ? rng.shuffle(pairs.map(format)) : fallback();
+}
+
 // The same as the options of staveChoices. Each of `axes` lists faults that
-// exclude each other, each with a `note`; draw(faults) gives the stave with
+// exclude each other, each with a `note` if its hint is fixed; draw(faults) gives the stave with
 // those faults, or null if it can't be offered. Empty if no two faults cross.
 function crossedStaves(rng, axes, draw, n = 4) {
   const pairs = axes.flatMap((axis, i) => axes.slice(i + 1).flatMap((other) => axis.flatMap((a) => other.map((b) => [a, b]))));
   for (const [a, b] of rng.shuffle(pairs)) {
-    const options = crossed(rng, (first, second) => {
-      const faults = [...(first ? [a] : []), ...(second ? [b] : [])];
-      return { spec: draw(faults), note: faults[0]?.note };
-    });
+    const options = crossedChanges(rng, a, b, (faults) => ({ spec: draw(faults), note: faults[0]?.note }));
     if (options.every((o) => o.spec) && new Set(options.map((o) => N.staffHTML(o.spec))).size === 4) return options.slice(0, n);
   }
   return [];
@@ -140,6 +149,15 @@ function asked(ask, spec) {
 }
 
 const indicesWhere = (list, test) => list.flatMap((x, i) => (test(x, i) ? [i] : []));
+
+const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
+
+// `n` a semitone out, by the sign most likely to be mistaken for it: dropped
+// where it has one, added where it has not, but never as an E♯, B♯, C♭ or F♭.
+function misspelt(rng, n) {
+  if (n.accidental) return altered(n, -Math.sign(n.accidental));
+  return altered(n, "EB".includes(n.letter) ? -1 : "CF".includes(n.letter) ? 1 : pick(rng, [-1, 1]));
+}
 
 // A note's name, with a natural sign where it has no other.
 const nameWithSign = (n) => (n.accidental ? M.spelledName(n) : `${n.letter}♮`);
@@ -291,7 +309,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { Q, QM, pick, pickAdded, choices, tieredChoices, crossed, crossedPairs, crossedStaves, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { Q, QM, pick, pickAdded, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };

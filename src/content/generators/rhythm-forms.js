@@ -10,7 +10,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 
-const { pick, pickAdded, tieredChoices, crossed, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
+const { pick, pickAdded, tieredChoices, crossedChanges, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, rhythmAudio } = buildTasks;
 const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -63,12 +63,12 @@ function beamings(rng, sig, flat, n) {
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
     return verdict.correct ? null : { spec: staffOf(sig, flat, { beams }), note: verdict.message };
   };
-  const wrong = rng.shuffle(changes).filter(rebeamed);
-  for (const [k, a] of wrong.entries()) {
-    const b = wrong.slice(k + 1).find((c) => !c.some((i) => a.includes(i)) && rebeamed([...a, ...c]));
-    if (!b) continue;
-    return crossed(rng, (first, second) => (first || second
-      ? rebeamed([...(first ? a : []), ...(second ? b : [])]) : { spec: staffOf(sig, flat) }), n);
+  const wrong = [];
+  for (const a of rng.shuffle(changes)) {
+    if (!rebeamed(a)) continue;
+    const b = wrong.find((c) => !c.some((i) => a.includes(i)) && rebeamed([...a, ...c]));
+    if (b) return crossedChanges(rng, a, b, (made) => (made.length ? rebeamed(made.flat()) : { spec: staffOf(sig, flat) }), n);
+    wrong.push(a);
   }
   return [];
 }
@@ -213,7 +213,7 @@ function valueRewriteQuestion(rng, grade) {
   } while (flat.events.length < 3 || flat.events.length > REWRITE_NOTES || !events.every(usable));
   const draw = (faults) => {
     const evs = events.map((e, k) => faults.find((f) => f.at === k)?.value || e);
-    const ts = faults.some((f) => f.oldMetre) ? sig : target;
+    const { ts } = Object.assign({ ts: target }, ...faults);
     return staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, ts) });
   };
   const [i, j] = rng.shuffle(events.map((_, k) => k));
@@ -230,7 +230,7 @@ function valueRewriteQuestion(rng, grade) {
   }, crossedStaves(rng, [
     [slip(i, flat.events[i])],
     [slip(j, usable(twice) ? twice : flat.events[j])],
-    [{ oldMetre: true, note: "The notes have changed value, so ask whether this time signature still fits them." }],
+    [{ ts: sig, note: "The notes have changed value, so ask whether this time signature still fits them." }],
   ], draw));
 }
 
@@ -273,8 +273,8 @@ function simpleCompoundQuestion(rng, grade) {
   const pitches = Array.from({ length: 3 * beats }, pitch);
   const draw = (flat, ts) => staffOf(ts, flat, { tuplets: flat.tuplets });
   const from = writeBeats(sig, kinds, pitches);
-  const drawFaults = (faults) => draw(writeBeats(target, kinds, pitches, faults.map((f) => f.slip)), faults.some((f) => f.sig) ? wrongSig : target);
   const wrongSig = pick(rng, SCOPE[grade].timeSignatures.filter((s) => barTicks(s) !== barTicks(target) && RM.metre(s).compound === toCompound && RM.metre(s).den === RM.metre(target).den));
+  const drawFaults = (faults) => draw(writeBeats(target, kinds, pitches, faults.map((f) => f.slip)), Object.assign({ ts: target }, ...faults).ts);
   const original = draw(from, sig);
   const [before, after] = toCompound ? ["simple", "compound"] : ["compound", "simple"];
   const ask = `This bar is in ${before} time. Which bar is it rewritten in <b>${after} time</b>, so that it sounds the same?`;
@@ -288,7 +288,7 @@ function simpleCompoundQuestion(rng, grade) {
   }, crossedStaves(rng, [
     [{ slip: "dots", note: `Look at the notes that fill a whole beat. In ${after} time a beat is ${toCompound ? "" : "not "}a dotted note.` }],
     [{ slip: "tuplets", note: `Look at the beats split into equal parts. How does ${after} time normally divide a beat?` }],
-    [{ sig: wrongSig, note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` }],
+    [{ ts: wrongSig, note: `The original has ${beats} beats in its bar. How many does ${wrongSig} have?` }],
   ], drawFaults));
 }
 
