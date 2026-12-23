@@ -12,8 +12,8 @@ An issue reports one place where someone noticed a problem. The job is to fix th
 problem, everywhere it occurs, so the same report can't come back about another
 grade, topic or screen.
 
-**What invoking this skill authorises:** a worktree, commits, a push of the new
-branch, opening the PR, further commits to get that PR green, and filing issues for
+**What invoking this skill authorises:** assigning the issues to the user, a
+worktree, commits, a push of the new branch, opening the PR, further commits to get that PR green, and filing issues for
 problems found but not fixed in it (step 9). Invoking it is the go-ahead for
 those steps, so don't stop to ask again.
 
@@ -35,7 +35,7 @@ python3 .agents/skills/fix-issue/scripts/open_issues.py
 ```
 
 It fetches, then lists each open issue with its labels, the open issues linked
-to it, and any claim: an open PR, a worktree or an unmerged branch.
+to it, and any claim: an assignee, an open PR, a worktree or an unmerged branch.
 
 - **Issue named and unclaimed:** take it.
 - **Issue named but claimed:** say who has it and stop before duplicating the
@@ -66,7 +66,21 @@ need two unrelated descriptions, or if it could open up much more work than the
 rest. "And anything related" follows the same test. If one issue is too big for one complete PR, split it into PRs that
 each stand alone, and say so up front.
 
-## 2. Set up a worktree
+## 2. Claim it and set up a worktree
+
+Assign every issue you are taking to the user as soon as you have chosen, before
+any investigation, so that other sessions and contributors see it is taken:
+
+```bash
+gh issue edit <N> [<N> ...] --add-assignee @me
+```
+
+Every session here assigns the same account, so an issue already assigned to the
+user may belong to another session: treat it as claimed unless the user says
+otherwise. If assigning fails for lack of permission, tell the user and carry on;
+the branch name still marks the claim. Claim only what this piece of work covers,
+and if you drop an issue without a PR, release it with
+`gh issue edit <N> --remove-assignee @me`.
 
 ```bash
 git worktree add ../music-theory-trainer-<slug>-<N> -b <fix|feat>/<slug>-<N> origin/main
@@ -76,7 +90,7 @@ ln -s "$(git worktree list --porcelain | sed -n '1s/^worktree //p')/node_modules
 
 Branch from `origin/main`, as the main checkout is often behind. End both names
 with the issue number, or every number for a group (`-326-278`), because that is
-how other sessions see the claim. If `package-lock.json` differs from the main
+how other sessions tell whose claim it is. If `package-lock.json` differs from the main
 checkout's, run `npm ci` in the worktree instead of linking.
 
 ## 3. Check the premise
@@ -98,7 +112,7 @@ not to suit.
 - For layout, take a "before" screenshot.
 - If the premise fails, don't build something anyway. Report the evidence and
   recommend closing or rescoping. Show the user any issue comment before posting,
-  and remove the worktree.
+  then remove the worktree and your assignment.
 
 ## 4. Find the whole problem
 
@@ -130,8 +144,8 @@ when" as the minimum, not the scope.
    ```
 
    Then look through the open issues again for other cases of it. Take in any
-   that are unclaimed, adding their numbers to the branch and worktree names
-   (`git branch -m`, `git worktree move`) so that other sessions see the claim.
+   that are unclaimed: assign them as in step 2, and add their numbers to the
+   branch and worktree names (`git branch -m`, `git worktree move`).
    Leave claimed ones to whoever has them, and mention the overlap in the PR.
 
 3. **Choose where to fix it.** Prefer the one place that makes the fault

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List open issues with the open issues linked to them and who has claimed them.
 
-A claim is an open PR that closes or names the issue, a worktree, or a remote
+A claim is an assignee, an open PR that closes or names the issue, a worktree, or a remote
 branch with commits not in origin/main, where the name ends in the issue number (or several: -326-278).
 Run from anywhere inside the repo, or pass its path. Reads only, bar a git fetch.
 """
