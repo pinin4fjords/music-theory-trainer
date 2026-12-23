@@ -24,7 +24,7 @@ const G5_TRANSPOSERS = TRANSPOSERS.filter((inst) => SCOPE[5].transposingKeys.inc
 function clefReadChoices(rng, clef, letter, octave, otherClefs) {
   const misread = otherClefs.map((as) => [M.letterInClef(letter, octave, clef, as), "clef-anchor"]);
   const { choices: list, distractors } = taggedChoices(rng, letter, misread, M.LETTERS);
-  return withNotes({ choices: list, answer: letter, meta: { type: "clefRead", clef, letter, octave, otherClefs, distractors } },
+  return withNotes({ choices: list, answer: letter, meta: { type: "clefRead", about: [N.placeName(M.spelled(letter, 0, octave), clef)], clef, letter, octave, otherClefs, distractors } },
     (picked) => placeNote(picked, M.spelled(letter, 0, octave), clef));
 }
 const PLACES = ["first", "second", "third", "fourth", "fifth"];
@@ -171,7 +171,7 @@ function enharmonicChoices(rng, e) {
   if (from.accidental !== 0) tagged.push([poolPitch(ENHARM_POOL, M.spelled(from.letter, 0, 4)), "accidental-ignored"]);
   if (Math.abs(from.accidental) === 2) tagged.push([poolPitch(ENHARM_POOL, M.spelled(from.letter, from.accidental / 2, 4)), "double-accidental-single"]);
   const { choices: list, distractors } = taggedChoices(rng, e.b, tagged.filter(([c]) => c), ENHARM_POOL, { key: M.pitchClass });
-  return { choices: list, answer: e.b, meta: { type: "enharmonic", from: e.a, distractors } };
+  return { choices: list, answer: e.b, meta: { type: "enharmonic", from: e.a, about: [`enharmonics of ${M.pitchClass(e.a)}`], distractors } };
 }
 
 function enharmonicQuestion(rng) {

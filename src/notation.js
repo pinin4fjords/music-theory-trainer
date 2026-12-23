@@ -156,6 +156,9 @@ function escapeAttr(s) {
 
 // --- Text alternative (pure) ---------------------------------------------
 
+// A note's place whatever its octave, as a mock paper compares them: "C on the treble clef".
+function placeName(n, clef = "treble") { return `${M.spelledName(n)} on the ${clef} clef`; }
+
 function noteName(n) { return M.spelledName(n, { unicode: false }) + n.octave; }
 
 function durationWord(head) {
@@ -1016,7 +1019,7 @@ function keyboardHTML(midiSet) {
 
 const api = {
   staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
-  noteName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, voicesOf,
+  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, voicesOf,
 };
 
 export default api;

@@ -16,7 +16,7 @@ import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk } = helpers;
-const { keyLabel, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, relativeKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -56,7 +56,8 @@ function signatureChoiceQuestion(rng, grade, mode) {
   return staveChoices(rng, {
     prompt: `Which is the correctly written key signature of <b>${label}</b>?`,
     explanation: `${label} has <b>${sigCount(sig)}</b>: ${sigOrder(sig)}, always in that order and in the same places on the ${clef} clef.`,
-    meta: { key, mode: m, about: [label] },
+    // One of the choices is the signature.
+    meta: { key, mode: m, about: [label], shows: [label] },
   }, crossedStaves(rng, axes, { count: sig.count, arrange: (list) => list },
     ({ count, arrange }) => signSpec(clef, arrange(N.keySignatureNotes(ofCount(count), clef)))));
 }
@@ -220,6 +221,9 @@ function pickScale(rng, grade) {
   return { key, mode, form, descending, clef, notes, name, dir, title: `<b>${name}</b>, ${dir}`, meta: { key, mode, about: [`${name} scale`], shows } };
 }
 
+// The meta of a question that prints the scale in full, and so its key's sharps or flats.
+const metaInFull = ({ meta }) => ({ ...meta, shows: shownByScale(keyLabel(meta)) });
+
 // A scale's 1st and 8th notes name it, so faults go between them.
 const INNER = [1, 2, 3, 4, 5, 6];
 const withFaults = (rng, notes, places) => notes.map((n, i) => (places.includes(i) ? misspelt(rng, n, notes) : n));
@@ -312,7 +316,7 @@ function semitonePairsQuestion(rng, grade) {
     answer: words(right),
     explanation: `The semitones are <b>${words(right)}</b>. ${s.mode === "major" ? "A major scale has them between degrees 3 and 4 and between 7 and 8." : "In a minor scale the 2nd and 3rd degrees are always a semitone apart, and the form decides the rest."}`,
     audio: () => audio.sequence(s.notes),
-    meta: s.meta,
+    meta: metaInFull(s),
   }, (c) => `${pairName(s.notes, byWords.get(c).find((i) => !right.includes(i)))} is wider than a semitone.`);
 }
 
@@ -341,7 +345,7 @@ function scaleStatementQuestion(rng, grade) {
     degreeNamed,
   ].filter(Boolean));
   return trueOrFalse(`This is the scale of ${s.title}. ${says}`, isTrue, [{ clef: s.clef, notes: s.notes }], {
-    explanation: why, audio: () => audio.sequence(s.notes), meta: s.meta,
+    explanation: why, audio: () => audio.sequence(s.notes), meta: metaInFull(s),
   });
 }
 

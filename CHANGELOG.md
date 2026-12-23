@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- One question in a mock paper no longer gives away the answer to another (#345).
+  About one in five questions on a key signature could be answered by finding that
+  key's signature printed elsewhere in the paper, in an extract, an ornament, a
+  melody to rewrite or a scale written out in full. A full scale also no longer
+  sits beside a question on the same scale or its tonic triad, and a note you are
+  asked to write is not printed and named in another question. Grade 1 papers ask
+  about the rest for a silent bar only once.
+
 - Questions can no longer be answered from habit (#340). In some topics one answer
   was right most of the time, or some choices never were, so you could score well
   without reading or listening. Something new to a grade was also usually right

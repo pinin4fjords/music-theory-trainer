@@ -11,9 +11,9 @@
  * has fewer objectives than places. A place is filled by one question, except
  * that a choice place in a section marked `oneMark` is filled by one-mark
  * questions, taken in turn from all the section's choice objectives, so that
- * one slip on a quick question costs one mark. No question prints what a
- * staff question asks for, and none tests what another has, for as long as the
- * generators can manage it (see ledger). Music in context is a set of
+ * one slip on a quick question costs one mark. No question prints what another
+ * asks for, and none tests what another has, for as long as the generators can
+ * manage it (see ledger). Music in context is a set of
  * questions on one printed extract.
  * Enrichment families, which a grade's level does not count, are left out.
  *
@@ -134,6 +134,7 @@ const TOPICS = Object.freeze({
     families: ["notation.rewrite.same-pitch.g2", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.clefs.octave-rewrite"],
   },
   barlines: { parts: [], families: ["rhythm.barlines.g3", "rhythm.upbeat.barlines.g3"] },
+  "whole-bar-rest": { parts: [], families: ["rhythm.whole-bar-rest.construct.g1", "rhythm.whole-bar-rest.g1"] },
   instrument: {
     parts: ["instrument"],
     families: ["terminology.instruments.passage", "terminology.instruments.percussion", "terminology.instruments-voices"],
@@ -156,7 +157,7 @@ const partTopic = (kind) => topicByPart.get(kind) || null;
 
 const ON_STAFF = "(written on the staff)";
 // Draws from one objective in search of a question that suits the paper.
-const QUESTION_DRAWS = 12;
+const QUESTION_DRAWS = 40;
 
 const isExtractUnit = (unit) => unit.scheduledObjectiveId.startsWith("analysis.extract.");
 const unitTopic = (unit) => topicOf(unit.scheduledObjectiveId);
@@ -229,55 +230,59 @@ function rotation(units, taken) {
  */
 const subjectsOf = (q) => q.meta.about || [`${notation.plainText(q.prompt, true)}|${q.answer}`];
 
-// The words of a question that prints a key signature, or "". One that names a
-// key as well shows what that key's signature is.
-function signatureWords(q) {
-  if (!notation.staffSpecs(q.prompt).some((spec) => spec.keySignature)) return "";
-  const parts = q.extract ? q.extract.parts : [q];
-  return [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].map((x) => notation.plainText(x, true)).join(" ");
-}
+const KEY_NAME = /[A-G][♯♭]? (?:major|minor)\b/g;
 
 const lettersOf = (notes) => notes.filter((n) => n.letter).map((n) => n.letter + n.accidental).join(" ");
+const turnsOf = (chord) => chord.map((_, i) => chord.slice(i).concat(chord.slice(0, i)));
 
-// The rows of notes that would answer a staff question if another printed them,
-// up or down, and the rows a question prints.
-function rowsAnswering({ buildTask: { target } }) {
-  return Array.isArray(target) && target.length > 1 ? [target, target.slice().reverse()].map(lettersOf).filter(Boolean) : [];
+// The printed notes a question names, each as its place on its clef. A stave
+// with a note left unnamed says nothing about which is which.
+function notesNamed(staves, words) {
+  const names = new Set(words.split(/[^\p{L}♯♭𝄪𝄫]+/u));
+  return staves.flatMap(({ clef, notes }) => {
+    const places = notes.filter((n) => n.letter).map((n) => notation.placeName(n, clef));
+    return places.every((place) => names.has(place.split(" ")[0])) ? places : [];
+  });
 }
-const rowsPrinted = (q) => notation.staffSpecs(q.prompt).map((spec) => lettersOf(spec.notes || []));
 
-// Keeps a paper's questions from testing one thing twice, and from printing
-// what a staff question asks for: a candidate can move back and copy it.
-function ledger() {
-  const tested = new Set();
-  const onStaff = new Set();
-  const printed = new Set();
-  const signatures = [];
-  const rows = { answering: new Set(), printed: new Set() };
-  const givesAway = (q, about) => {
-    if (q.buildTask ? rowsAnswering(q).some((x) => rows.printed.has(x)) : rowsPrinted(q).some((x) => rows.answering.has(x))) return true;
-    if (q.buildTask) return about.some((x) => printed.has(x) || signatures.some((words) => words.includes(x)));
-    const words = signatureWords(q);
-    return [...onStaff].some((x) => about.includes(x) || (q.meta.shows || []).includes(x) || words.includes(x));
-  };
+// What the paper keeps of a question: what it tests, what it shows, and the
+// rows of notes it prints or, for a staff question, asks for. A row can be
+// written up or down, and a chord read in any inversion.
+function entryOf(q) {
+  const task = q.buildTask;
+  const parts = q.extract ? q.extract.parts : [q];
+  const words = [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].map((x) => notation.plainText(x, true)).join(" ");
+  const voices = notation.staffSpecs(q.prompt).flatMap((spec) => spec.staves || [spec]).flatMap((stave) =>
+    notation.voicesOf(stave).map((columns) => ({ clef: stave.clef, signature: !!stave.keySignature, columns, notes: columns.flat() })));
+  const given = task ? [{ clef: task.clef, notes: (task.columns || []).filter((_, i) => !(task.editableCols || []).includes(i)).flat() }] : [];
+  const signature = voices.some((v) => v.signature) || !!(task && task.keySignature);
+  const target = task && Array.isArray(task.target) && task.target.length > 1 ? task.target : [];
   return {
-    add(q) {
-      const about = subjectsOf(q);
-      about.forEach((x) => tested.add(x));
-      if (q.buildTask) {
-        about.forEach((x) => onStaff.add(x));
-        rowsAnswering(q).forEach((x) => rows.answering.add(x));
-        return;
-      }
-      rowsPrinted(q).forEach((x) => rows.printed.add(x));
-      about.concat(q.meta.shows || []).forEach((x) => printed.add(x));
-      signatures.push(signatureWords(q));
-    },
+    onStaff: !!task,
+    about: subjectsOf(q),
+    shows: [...(q.meta.shows || []), ...(signature && words.match(KEY_NAME) || []), ...notesNamed(voices.concat(given), words)],
+    rows: (task ? [target, target.slice().reverse()]
+      : voices.flatMap(({ notes, columns }) => [notes, ...columns.filter((col) => col.length > 1).flatMap(turnsOf)])).map(lettersOf).filter(Boolean),
+  };
+}
+
+const overlap = (a, b) => a.some((x) => b.includes(x));
+
+// Whether one of two questions prints what the other asks for. A candidate can
+// move between them, so the order they come in makes no difference.
+const givesAway = (a, b) => overlap(a.about, b.shows) || overlap(a.shows, b.about)
+  || (a.onStaff !== b.onStaff && (overlap(a.about, b.about) || overlap(a.rows, b.rows)));
+
+// Keeps a paper's questions from testing one thing twice, and from giving each
+// other away. It works on entries (see entryOf).
+function ledger() {
+  const asked = [];
+  return {
+    add(entry) { asked.push(entry); },
     /** 0 for a question that suits the paper, 1 for a repeat, 2 for one that gives an answer away. */
-    fault(q) {
-      const about = subjectsOf(q);
-      if (givesAway(q, about)) return 2;
-      return about.some((x) => tested.has(x)) ? 1 : 0;
+    fault(entry) {
+      if (asked.some((other) => givesAway(entry, other))) return 2;
+      return asked.some((other) => overlap(entry.about, other.about)) ? 1 : 0;
     },
   };
 }
@@ -298,7 +303,7 @@ function paper(content, grade, seed) {
   const [extract] = session.assemble([extractUnit], 1, rng, seen);
   if (!extract) return null;
   const paperLedger = ledger();
-  paperLedger.add(extract.q);
+  paperLedger.add(entryOf(extract.q));
   const claimed = claimedBy(extract.q);
   const taken = new Set(claimed);
   const item = (unit, pick, sectionId, value) => ({
@@ -317,21 +322,31 @@ function paper(content, grade, seed) {
     order.forEach((u) => taken.add(unitTopic(u)));
     return { pool, order, next: 0, quick: order.filter((u) => asksOneMark(pool, u)), places: [], dry: false };
   });
+  // The least fault each objective could manage when last asked. A paper only
+  // fills up, so there is no use in drawing longer for a better one.
+  const leastFault = new Map();
   // A new question from the first of `from` that has one suiting the paper, or
   // failing that the least unsuitable found. Null once they have all run out.
   const ask = (from) => {
     let best = null;
     for (const unit of from) {
-      for (let n = 0; n < QUESTION_DRAWS && !(best && best.fault === 0); n++) {
+      const least = leastFault.get(unit) || 0;
+      let found = null;
+      for (let n = 0; n < QUESTION_DRAWS && !(found && found.fault <= least); n++) {
         const [pick] = session.assemble([unit], 1, rng, new Set(seen));
         if (!pick) break;
-        const fault = paperLedger.fault(pick.q);
-        if (!best || fault < best.fault) best = { unit, pick, fault };
+        const entry = entryOf(pick.q);
+        const fault = paperLedger.fault(entry);
+        if (!found || fault < found.fault) found = { unit, pick, entry, fault };
       }
+      if (!found) continue;
+      leastFault.set(unit, found.fault);
+      if (!best || found.fault < best.fault) best = found;
+      if (!best.fault) break;
     }
     if (best) {
       seen.add(session.qSig(best.pick.q));
-      paperLedger.add(best.pick.q);
+      paperLedger.add(best.entry);
     }
     return best;
   };
