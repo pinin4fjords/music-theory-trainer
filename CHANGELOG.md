@@ -9,7 +9,8 @@
   - The rule for moving up is one short sentence, and no longer says "0 of your last 0"
     before you have any results.
   - "Check my level" has its own place in the card, and is in Settings too. It is called
-    the level check everywhere, and its question count is on its own line.
+    the level check everywhere, its question count is on its own line, and its result
+    says that it suggests a grade to practise at.
   - Progress and the explainer pages have space below the heading.
 
 - Singing or playing a phrase back is now marked on the phrase, not on what happens

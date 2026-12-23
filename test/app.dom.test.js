@@ -560,7 +560,7 @@ describe("DOM - first-run onboarding", () => {
 
     const heading = document.querySelector(".placement-result h1");
     expect(heading).toBeTruthy();
-    expect(heading.textContent).toMatch(/We suggest Grade [1-8]/);
+    expect(heading.textContent).toMatch(/We suggest practising at Grade [1-8]/);
 
     // Placement answers were recorded honestly, seeding the SRS map.
     expect(inst.store.get().totalAnswered).toBeGreaterThan(0);
@@ -610,7 +610,7 @@ describe("DOM - adaptive placement", () => {
     }
     const result = document.querySelector(".placement-result");
     expect(result).toBeTruthy();
-    expect(result.querySelector("h1").textContent).toBe("We suggest Grade 1");
+    expect(result.querySelector("h1").textContent).toBe("We suggest practising at Grade 1");
     expect(document.activeElement).toBe(result.querySelector("h1"));
     expect(result.querySelector(".placement-summary").textContent).toBe("Most likely Grade 1.");
     const row = result.querySelector(".breakdown-row");

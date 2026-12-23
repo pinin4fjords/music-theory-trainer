@@ -78,13 +78,16 @@ function render(main, ctx) {
   function renderLevel() {
     const est = A.estimatedLevel(srsMap, topics);
     const automatic = autoGrade.on(ctx);
+    const grade = store.settings().grade;
+    const limit = grade > est.cap && est.level < est.cap ? ` It goes up to Grade ${est.cap} at most.` : "";
     const card = C.el(`
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
-            <div><dt>Practising at</dt><dd><b>Grade ${store.settings().grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="muted">${autoGrade.rule(ctx)}</dd></div>
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}</dd></div>
+            <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="muted">${autoGrade.rule(ctx)}</dd></div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}</dd></div>
           </dl>
+          <p class="muted">A few questions will suggest which grade to practise at.</p>
         </div>`);
     card.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
     C.clear(levelArea);

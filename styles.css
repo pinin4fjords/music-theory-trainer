@@ -998,6 +998,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .placement-skip { margin-top: 12px; }
 .placement-progress { margin: 0 0 8px; font-size: .9rem; }
 .level-card .card-title { margin-bottom: 12px; }
+.level-card > p { margin: 0 0 10px; font-size: .9rem; }
 .level-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 28px; margin: 0 0 18px; }
 .level-card dt { font-size: .82rem; color: var(--ink-soft); }
 .level-card dd { margin: 0; }

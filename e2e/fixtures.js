@@ -56,6 +56,23 @@ export const test = base.extend({
 
 export { expect };
 
+// One reference section for each layout, with and without signs.
+const layouts = new Map(content.reference.map((s) => {
+  const signs = !!s.glyphs || (s.items || []).some((item) => item.glyph);
+  return [`${s.type} ${signs}`, s.id];
+}));
+
+const TABS = ["home", "learn", "aural", "exams", "explore", "play", "progress", "data", "reference", "placement", "mock", "aural-test"];
+/** Every kind of page, by hash. */
+export const ROUTES = [
+  ...TABS,
+  ...content.grades.map((g) => `learn/${g.topics[0].id}`),
+  ...content.auralGrades.map((g) => `aural/${g.topics[0].id}`),
+  `teach/${content.grades[0].topics[0].id}`,
+  ...content.explainers.map((e) => `explore/${e.id}`),
+  ...[...layouts.values()].map((id) => `reference/${id}`),
+];
+
 /** Opens the app at `hash` and waits for the view to render. */
 export async function open(page, hash = "") {
   await page.goto(hash ? "/#" + hash : "/");

@@ -176,16 +176,26 @@ describe("Your level card on Progress", () => {
     });
   });
 
-  it("gives the rule for moving up in one sentence, counting answers only once there are some", () => {
-    [1, 2, 3, 4, 5, 6, 7, 8].forEach((grade) => {
-      [{}, { [grade]: ones(4) }, { [grade]: ones(20) }, { [grade]: ones(20), [grade + 1]: [1, 0] }].forEach((history) => {
-        const app = bootAuto({ grade }, history);
-        app.router.navigate("progress");
-        const rule = lines()[0][2];
-        expect(rule).toMatch(/^[A-Z][^.]*\.$/);
-        expect(rule).not.toMatch(/last 0/);
-      });
-    });
+  it.each([
+    ["no answers", 4, {}],
+    ["too few answers", 4, { 4: ones(4) }],
+    ["a stretch just starting", 4, { 4: ones(20) }],
+    ["a stretch under way", 4, { 4: ones(20), 5: [1, 0] }],
+    ["the top grade", 8, {}],
+  ])("gives the rule for moving in one sentence, with %s", (_, grade, history) => {
+    bootAuto({ grade }, history).router.navigate("progress");
+    const rule = lines()[0][2];
+    expect(rule).toMatch(/^[A-Z][^.]*\.$/);
+    expect(rule).not.toMatch(/last 0/);
+  });
+
+  it("says how high the results line goes to a learner practising above it", () => {
+    const app = bootAuto({ grade: 7 }, {}, mastered(2));
+    app.router.navigate("progress");
+    expect(lines()[1][2]).toMatch(/It goes up to Grade 5 at most\.$/);
+    app.store.chooseGrade(4);
+    app.router.refresh();
+    expect(lines()[1][2]).not.toMatch(/at most/);
   });
 
   it("says how a stretch is going", () => {

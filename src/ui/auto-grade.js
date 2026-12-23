@@ -34,7 +34,6 @@ function stretch(ctx) {
   return s ? s.stretch : 0;
 }
 
-// Empty before the first answer, so no sentence reads "0 of your last 0".
 function soFar({ correct, answers }) {
   return answers ? ` (${correct} of your last ${answers} so far)` : "";
 }
@@ -42,7 +41,7 @@ function soFar({ correct, answers }) {
 function moveUpRule(s) {
   const skills = autoGrade.covered(s.skills) ? ""
     : ` and try every Grade ${s.grade} skill (${s.skills.met} of ${s.skills.total} so far)`;
-  return `get ${pct(autoGrade.PROMOTE_ACCURACY)} of at least ${autoGrade.PROMOTE_MIN_ANSWERS} right`
+  return `${pct(autoGrade.PROMOTE_ACCURACY)} of at least ${autoGrade.PROMOTE_MIN_ANSWERS} right`
     + `${soFar(autoGrade.recent(s.history, s.grade + 1))}${skills} to move up.`;
 }
 
@@ -67,7 +66,7 @@ function afterSession(ctx, stretchAsked) {
   if (!change) {
     return stretchAsked
       ? textCard(C, "grade-change", `Grade ${s.grade + 1} stretch`,
-        `${stretchAsked} of these questions came from Grade ${s.grade + 1}: ${moveUpRule(s)}`)
+        `${stretchAsked} of these questions came from Grade ${s.grade + 1}. Get ${moveUpRule(s)}`)
       : null;
   }
 
@@ -104,16 +103,16 @@ function afterSession(ctx, stretchAsked) {
   return el;
 }
 
-/** One sentence on what changes the working grade, for the Progress view. */
+/** One sentence on what it takes to move up, or at the top grade down, for the Progress view. */
 function rule(ctx) {
   const s = standing(ctx);
   if (!s) return "Your grade changes only when you change it.";
-  if (s.grade >= s.top) return `Grade ${s.top} is the highest grade here.`;
+  if (s.grade >= s.top) return `There is no higher grade, but getting under ${pct(autoGrade.DEMOTE_ACCURACY)} of at least ${autoGrade.DEMOTE_MIN_ANSWERS} questions right in theory sessions moves you down.`;
   if (s.stretch > 0) {
-    return `About ${pct(s.stretch)} of each theory session is now Grade ${s.grade + 1} questions: ${moveUpRule(s)}`;
+    return `About ${pct(s.stretch)} of each theory session is now Grade ${s.grade + 1} questions: get ${moveUpRule(s)}`;
   }
-  return `Get ${pct(autoGrade.STRETCH_FROM)} of at least ${autoGrade.STRETCH_MIN_ANSWERS} Grade ${s.grade} theory questions right`
-    + `${soFar(autoGrade.recent(s.history, s.grade))} and Grade ${s.grade + 1} questions join in; do well on those to move up.`;
+  return `Get ${pct(autoGrade.STRETCH_FROM)} of at least ${autoGrade.STRETCH_MIN_ANSWERS} Grade ${s.grade} questions right in theory sessions`
+    + `${soFar(autoGrade.recent(s.history, s.grade))} and Grade ${s.grade + 1} questions join in: do well on those${autoGrade.covered(s.skills) ? "" : ` and try every Grade ${s.grade} skill`} to move up.`;
 }
 
 const api = { on, stretch, afterSession, rule };
