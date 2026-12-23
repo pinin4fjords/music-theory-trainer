@@ -10,17 +10,16 @@ import auralHelpers from "../helpers.js";
 
 const { auralAudio: audio, later, auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
-  echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
+  phraseMs, echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT } = auralData;
 
 // Test 1C: Spot where the pitch change is (beginning or end).
 // Play a phrase, then its one-note variant, each with its own rhythm.
 function playChangePair(orig, mod, beatSec) {
-  const totalMs = orig.durations.reduce(function (s, d) { return s + d; }, 0) * beatSec * 1000;
   return function () {
     const a = audio();
     a.sequenceRhythm(orig.notes, orig.durations, beatSec);
-    later(function () { a.sequenceRhythm(mod.notes, mod.durations, beatSec); }, totalMs + 700);
+    later(function () { a.sequenceRhythm(mod.notes, mod.durations, beatSec); }, phraseMs(orig.durations, beatSec) + 700);
   };
 }
 
@@ -136,7 +135,7 @@ function g3EchoMelodyQuestion(rng) {
 
 // Music played twice over, and how long to wait before the reply.
 function playedTwice(play, durations, beatSec) {
-  const againMs = durations.reduce((sum, d) => sum + d, 0) * beatSec * 1000 + 900;
+  const againMs = phraseMs(durations, beatSec) + 900;
   return {
     play: function () { play(); later(play, againMs); },
     respondMs: Math.round(againMs) + echoRespondMs(durations, beatSec),
@@ -218,23 +217,25 @@ function g5SightSingQuestion(rng) {
 }
 
 // Tests 6A, 7A and 8A: sing or play back one line of a phrase in two or three
-// parts, played twice. `sung` is the line's place counting from the top.
-function partEchoQuestion(rng, { parts, sung, which, toleranceSemitones, explanation }) {
+// parts, `which` being "upper", "lower" or "lowest". Its music is both
+// playings, or with `once` a single one, for a test that counts them itself.
+function partEchoQuestion(rng, { parts, which, toleranceSemitones, explanation }, { once = false } = {}) {
   const { melody, lines } = auralGen().generateParts(rng, MULTI_PART_SPEC, parts);
   const { durations } = melody;
-  const target = lines[sung];
+  const target = lines[which === "upper" ? 0 : parts - 1];
   const spelled = spellMelody(melody, target);
-  const twice = playedTwice(playParts(lines, durations), durations, MULTI_BEAT);
+  const play = playParts(lines, durations);
+  const heard = once ? { play, respondMs: echoRespondMs(durations, MULTI_BEAT) } : playedTwice(play, durations, MULTI_BEAT);
   return {
     lead: leadFor(melody, target[0], 2 * melody.beatsPerBar, MULTI_BEAT),
     prompt: `Listen to this ${parts === 3 ? "three" : "two"}-part phrase, played <strong>twice</strong>. Then sing or play back <strong>just the ${which} line</strong>. Your line stays hidden until afterwards - isolate it by ear.`,
-    audio: twice.play,
+    audio: heard.play,
     micTask: {
       type: "sequence",
       useFlats: melodyUsesFlats(melody),
       targets: makeSequenceTargets(spelled),
       durations,
-      autoPlayAndRespondMs: twice.respondMs,
+      autoPlayAndRespondMs: heard.respondMs,
       toleranceSemitones,
       revealStaffHtml: sequenceStaff(spelled),
       key: keyModeLabel(melody),
@@ -247,8 +248,8 @@ function partEchoQuestion(rng, { parts, sung, which, toleranceSemitones, explana
 
 const twoPartWhy = (grade, which) => `${grade} two-part memory test: two lines play together and you sing or play back only the <b>${which}</b> one, ignoring the other. Use the first hearing for the whole texture, then follow only your line in the second.`;
 
-function g6EchoTwoPartQuestion(rng) {
-  return partEchoQuestion(rng, { parts: 2, sung: 0, which: "upper", explanation: twoPartWhy("Grade 6", "upper") });
+function g6EchoTwoPartQuestion(rng, opts) {
+  return partEchoQuestion(rng, { parts: 2, which: "upper", explanation: twoPartWhy("Grade 6", "upper") }, opts);
 }
 
 const SOLO_TAKE_NOTE = "The other part stops when you start singing, so the mic hears only you; in the exam it plays along.";
@@ -294,8 +295,8 @@ function g6SightSingQuestion(rng) {
     explanation: `Grade 6 sight-singing: a ${m.metre} melody within an octave in a major or minor key with up to 3 sharps or flats, sung in time with an accompaniment. Unlike Grade 5, it does not have to begin or end on the tonic and may leap by a 4th either way. The accompaniment supplies harmonic context while you hold the printed line.`,
   });
 }
-function g7EchoTwoPartQuestion(rng) {
-  return partEchoQuestion(rng, { parts: 2, sung: 1, which: "lower", toleranceSemitones: SING_TOLERANCE_ADVANCED, explanation: twoPartWhy("Grade 7", "lower") });
+function g7EchoTwoPartQuestion(rng, opts) {
+  return partEchoQuestion(rng, { parts: 2, which: "lower", toleranceSemitones: SING_TOLERANCE_ADVANCED, explanation: twoPartWhy("Grade 7", "lower") }, opts);
 }
 
 // Grade 7 sight-singing: the learner sings the generated upper line while the
@@ -310,9 +311,9 @@ function g7SightSingQuestion(rng) {
     explanation: `Grade 7 sight-singing: you sing the upper part of a two-part phrase in ${m.metre}, in a major or minor key with up to 4 sharps or flats, while the lower part plays underneath in the same rhythm. Hold your line and the pulse steady even as the other part moves against it.`,
   });
 }
-function g8EchoThreePartQuestion(rng) {
-  return partEchoQuestion(rng, { parts: 3, sung: 2, which: "lowest", toleranceSemitones: SING_TOLERANCE_ADVANCED,
-    explanation: `Grade 8 three-part memory test: three lines play together and you sing or play back only the <b>lowest</b> one. This is the hardest line to isolate — the ear naturally follows the top, so deliberately listen "underneath" the texture.` });
+function g8EchoThreePartQuestion(rng, opts) {
+  return partEchoQuestion(rng, { parts: 3, which: "lowest", toleranceSemitones: SING_TOLERANCE_ADVANCED,
+    explanation: `Grade 8 three-part memory test: three lines play together and you sing or play back only the <b>lowest</b> one. This is the hardest line to isolate — the ear naturally follows the top, so deliberately listen "underneath" the texture.` }, opts);
 }
 
 // Grade 8 sight-singing: the learner sings the lower part while the upper
@@ -344,8 +345,8 @@ function g0EchoSingQuestion(rng) {
 // so a generated phrase is the faithful stimulus: the phrase itself is what
 // the learner echoes, sings or compares.
 const COMPOSED = { stimulus: { class: "atomic", stage: "generalise", source: "generated" } };
-const composed = (generator) => (rng) => {
-  const q = generator(rng);
+const composed = (generator) => (rng, opts) => {
+  const q = generator(rng, opts);
   q.meta = Object.assign({}, q.meta, COMPOSED);
   return q;
 };

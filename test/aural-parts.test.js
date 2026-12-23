@@ -3,13 +3,10 @@ import M from "../src/music.js";
 import audio from "../src/audio.js";
 import features from "../src/content/aural/generators/features.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
-import { families, leadingFaults } from "./choice-checks.js";
+import { counterpointFaults, families, leadingFaults } from "./choice-checks.js";
 
 const { content, rng } = globalThis.MTT;
 const { pcOf } = globalThis.MTT.auralGen;
-
-const CONSONANT = [0, 3, 4, 7, 8, 9];
-const PERFECT = [0, 7];
 
 // The lines a question sounds together at its first playing, top first, and
 // how many times it plays them.
@@ -23,6 +20,8 @@ function linesOf(q) {
   [line, after, ...others].forEach((spy) => spy.mockRestore());
   return { lines: playings[0], playings };
 }
+
+const shape = (line) => line.slice(1).map((n, i) => Math.sign(n - line[i])).join();
 
 // What is wrong with two or three lines said to be in a key.
 function faults(lines, key, mode) {
@@ -39,12 +38,10 @@ function faults(lines, key, mode) {
     say(Math.max(...line) - Math.min(...line) > 12, `line ${i} is wider than an octave`);
     out.push(...phraseEngine.melodicFaults(line, tonic, mode));
     if (mode === "minor") out.push(...leadingFaults(line, tonic));
+    say(line.at(-1) === line.at(-2), `line ${i} has stopped before its last note`);
     lines.slice(i + 1).forEach((lower) => {
-      const apart = line.map((n, k) => n - lower[k]);
-      say(apart.some((semis) => semis < 0), "lines cross");
-      say(apart.some((semis) => !CONSONANT.includes(semis % 12)), "lines clash");
-      say(apart.some((semis, k) => k > 0 && PERFECT.includes(semis % 12) && semis % 12 === apart[k - 1] % 12
-        && (line[k] - line[k - 1]) * (lower[k] - lower[k - 1]) > 0), "parallel 5ths or octaves");
+      out.push(...counterpointFaults(line, lower));
+      say(shape(line) === shape(lower), "two lines have the same shape throughout");
     });
   });
   return out;

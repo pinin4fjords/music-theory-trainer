@@ -81,6 +81,9 @@ const performed = (task, objectiveId, generator, opts) => (rng) => [part(Object.
   task, category: PERFORMING, items: [tagged(objectiveId, generator(rng))],
 }, opts))];
 
+// A generator whose question sounds its music once, as each playing is counted.
+const once = (generator) => (rng) => generator(rng, { once: true });
+
 const listened = (task, objectiveId, generator, opts) => (rng) => {
   const q = tagged(objectiveId, generator(rng));
   return [part(Object.assign({ task, category: LISTENING, items: [q], audio: q.audio }, opts))];
@@ -237,14 +240,14 @@ const TESTS = Object.freeze({
     test("C", "Features, then clap the rhythm", featureTest(5, (rng) => [rng.pick(["dynamics", "articulation", "tempo", "tonality", "character"]), "style"], { clapMetres: SIMPLE })),
   ],
   6: [
-    test("A", "Sing or play back the upper part", performed("Sing or play the upper part back", "aural-pitch.echo-upper.perform.g6", pitchGen.g6EchoTwoPartQuestion, { plays: 2, together: true, again: AGAIN.ATTEMPT, lead: true })),
+    test("A", "Sing or play back the upper part", performed("Sing or play the upper part back", "aural-pitch.echo-upper.perform.g6", once(pitchGen.g6EchoTwoPartQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })),
     test("B", "Sight-sing with an accompaniment", performed("Sing the melody", "aural-pitch.sight-sing.perform.g6", pitchGen.g6SightSingQuestion, { again: AGAIN.ATTEMPT, lead: true, prepare: true })),
     test("C", "Name the cadence", listened("Name the cadence", "aural-harmony.cadence.identify.g6", harmonyGen.g6CadenceQuestion, { plays: 2 })),
     test("D", "Features, then clap the rhythm", featureTest(6, (rng) => chooseFeatures(rng, ["texture", "structure"], ALL_FEATURES),
       { clapMetres: SIMPLE })),
   ],
   7: [
-    test("A", "Sing or play back the lower part", performed("Sing or play the lower part back", "aural-pitch.echo-lower.perform.g7", pitchGen.g7EchoTwoPartQuestion, { plays: 2, together: true, again: AGAIN.ATTEMPT, lead: true })),
+    test("A", "Sing or play back the lower part", performed("Sing or play the lower part back", "aural-pitch.echo-lower.perform.g7", once(pitchGen.g7EchoTwoPartQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })),
     test("B", "Sight-sing the upper part", performed("Sing the upper part", "aural-pitch.sight-sing-upper.perform.g7", pitchGen.g7SightSingQuestion, { again: AGAIN.ATTEMPT, lead: true, prepare: true })),
     test("C", "Cadence, chords and modulation", (rng) => cadenceAndChords(7, harmonyGen.g7CadenceAndChords, "Name the two chords")(rng)
       .concat(listened("Name the modulation", "aural-harmony.modulation.g7", harmonyGen.g7ModulationQuestion, { lead: true })(rng))),
@@ -252,7 +255,7 @@ const TESTS = Object.freeze({
       { metres: WITH_COMPOUND, clapMetres: WITH_COMPOUND })),
   ],
   8: [
-    test("A", "Lowest part, cadence and chords", (rng) => performed("Sing or play the lowest part back", "aural-pitch.echo-lowest.perform.g8", pitchGen.g8EchoThreePartQuestion, { plays: 2, together: true, again: AGAIN.ATTEMPT, lead: true })(rng)
+    test("A", "Lowest part, cadence and chords", (rng) => performed("Sing or play the lowest part back", "aural-pitch.echo-lowest.perform.g8", once(pitchGen.g8EchoThreePartQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })(rng)
       .concat(cadenceAndChords(8, harmonyGen.g8CadenceAndChords, "Name the three chords")(rng))),
     test("B", "Sight-sing the lower part", performed("Sing the lower part", "aural-pitch.sight-sing-lower.perform.g8", pitchGen.g8SightSingQuestion, { again: AGAIN.ATTEMPT, lead: true, prepare: true })),
     test("C", "Two modulations", modulations),

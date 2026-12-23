@@ -552,7 +552,7 @@ const tree = [
         title: "Aural: echo the lowest line",
         why: "With three parts the lowest line competes with two higher voices, which listeners encode more strongly, so singing it back trains attention where it is hardest to direct.",
         exam: "Grade 8 adds a third line: three parts play together and you sing or play back only the lowest.",
-        what: "<p>With three lines sounding at once, deliberately listen \"underneath\" the texture rather than following the top line, which will otherwise dominate your attention. Anchor on the bass line's rhythm as much as its pitch.</p>",
+        what: "<p>With three lines sounding at once, deliberately listen \"underneath\" the texture rather than following the top line, which will otherwise dominate your attention. All three lines move in the same rhythm, so follow the shape of the bass: where it steps, where it leaps, and how it comes home to the key note.</p>",
         mayPlay: true,
         questions: Q("aural-pitch.echo-lowest.perform.g8", "Sing or play back the lowest of three lines", "aural-pitch", "perform", 8, g8EchoThreePartQuestion),
         tags: ["aural"],

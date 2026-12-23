@@ -9,7 +9,9 @@
   the key major or minor, and it and the line you sing end on the key note. At Grade
   8 the lowest line clashed with the top one in over half of phrases, and now it
   always fits. The keys go up to three sharps or flats, as in the exam, where only C,
-  G and D were used, and practice plays each phrase twice, as the examiner does.
+  G and D were used, and practice plays each phrase twice, as the examiner does. In
+  sight-singing at these grades, the part played with you now ends on a note of the
+  key chord whenever yours does.
 
 - Leaving a question now stops everything it started (#364). After "Practise again",
   going to another page left the number keys answering the hidden question, which

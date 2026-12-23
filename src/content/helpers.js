@@ -57,8 +57,8 @@ function pickByAnswer(rng, pool, answerOf) {
   return pick(rng, pool.filter((x) => answerOf(x) === answer));
 }
 
-function drawUntil(make, fits) {
-  for (let tries = 0; tries < 200; tries++) {
+function drawUntil(make, fits, limit = 200) {
+  for (let tries = 0; tries < limit; tries++) {
     const drawn = make();
     if (fits(drawn)) return drawn;
   }

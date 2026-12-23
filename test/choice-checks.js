@@ -34,6 +34,18 @@ export function leadingFaults(notes, tonicPc) {
   });
 }
 
+// What is wrong between a line of MIDI notes and one meant to go below it.
+export function counterpointFaults(upper, lower) {
+  const apart = upper.map((n, i) => n - lower[i]);
+  const parallel = (i) => [0, 7].includes(apart[i] % 12) && apart[i] % 12 === apart[i - 1] % 12
+    && (upper[i] - upper[i - 1]) * (lower[i] - lower[i - 1]) > 0;
+  return [
+    apart.some((semis) => semis < 0) && "the lines cross",
+    apart.some((semis) => ![0, 3, 4, 7, 8, 9].includes(semis % 12)) && "the lines clash",
+    apart.some((_, i) => i > 0 && parallel(i)) && "parallel 5ths or octaves",
+  ].filter(Boolean);
+}
+
 // What the learner picks from: each part of an extract set, each category of
 // a described question, else the question.
 export function answerable(q) {
