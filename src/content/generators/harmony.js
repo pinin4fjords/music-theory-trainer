@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, taggedChoices, staffBlock, a11y, keyName, aOrAn, cap,
+const { pick, choices, tieredChoices, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
@@ -49,8 +49,8 @@ function withOtherThird(triad) {
 }
 
 // Scale degrees a learner might stack on the key note in place of 1, 3 and 5.
-// Each has one gap of a 4th (three degrees).
-const MISSTACKED = [[1, 4, 5], [1, 3, 6], [1, 4, 6]];
+// Each has one gap of a 4th, above the degree `below`.
+const MISSTACKED = [{ degrees: [1, 4, 5], below: 1 }, { degrees: [1, 3, 6], below: 3 }, { degrees: [1, 4, 6], below: 1 }];
 
 // Grades 1-3: the tonic triad - the chord built on the key note. Asked from
 // the key name alone (no staff), so it tests construction, not note-reading.
@@ -62,14 +62,16 @@ function tonicTriadQuestion(rng, grade) {
   const correct = noteList(t);
   const [root, third, fifth] = t;
 
-  const outside = [withOtherThird(t)];
-  if (fifth.accidental) outside.push([root, third, M.spelled(fifth.letter, 0, fifth.octave)]);
-  const altered = pick(rng, outside);
-  const stray = altered.find((n, i) => n.accidental !== t[i].accidental);
+  const wrongThird = withOtherThird(t);
+  const outside = [{ altered: wrongThird, stray: wrongThird[1] }];
+  if (fifth.accidental) {
+    const natural = M.spelled(fifth.letter, 0, fifth.octave);
+    outside.push({ altered: [root, third, natural], stray: natural });
+  }
+  const { altered, stray } = pick(rng, outside);
 
   const scale = M.keyScale(key, mode, 4);
-  const degrees = pick(rng, MISSTACKED);
-  const below = degrees.find((d) => degrees.includes(d + 3));
+  const { degrees, below } = pick(rng, MISSTACKED);
   const stacked = degrees.map((d) => scale[d - 1]);
 
   const degree = pick(rng, [2, 4, 5]);
@@ -216,11 +218,13 @@ function cadenceHarmonyQuestion(rng) {
 // Dominant 7th and its inversions, plus ii7 - chord identification.
 function figuredBassQuestion(rng) {
   const f = pick(rng, FIGURED);
+  const sameSize = FIGURED.filter((x) => x.size === f.size);
   const contHist = ` Figured bass developed in early 17th-century Italy for Baroque continuo: the keyboard player (harpsichordist or organist) improvised the middle harmonies from a bass line and these chord-number shorthand symbols, without a fully written-out part.`;
-  if (rng.bool()) {
+  // "Which symbol is a 7th chord in root position?" would name its own answer, 7.
+  if (f.fig === "7" || rng.bool()) {
     return withNotes({
       prompt: `In figured bass, what does the figure <b>${f.fig}</b> indicate?`,
-      choices: choices(rng, f.inv, FIGURED.map((x) => x.inv)),
+      choices: tieredChoices(rng, f.inv, [sameSize.map((x) => x.inv), FIGURED.map((x) => x.inv)]),
       answer: f.inv,
       explanation: `<b>${f.fig}</b> indicates a <b>${f.inv}</b>. The figures count the intervals above the bass note.${contHist}`,
     }, (c) => `${cap(aOrAn(c))} <b>${c}</b> is figured ${FIGURED.find((x) => x.inv === c).fig}.`);
@@ -257,8 +261,8 @@ function supertonic7thQuestion(rng) {
   const ii7 = mode === "minor" ? "iiø7" : "ii7";
   const inv = pick(rng, [0, 1]);
   const figures = ["7", "6/5"];
-  const positionPool = [`${ii7} (root position)`, `${ii7}b (first inversion)`, `${ii7}c (second inversion)`, `${ii7}d (third inversion)`];
-  const labels = positionPool.slice(0, 2);
+  const positions = ["root position", "first inversion", "second inversion", "third inversion"];
+  const label = [`${ii7} (root position)`, `${ii7}b (first inversion)`][inv];
   const figurePool = SEVENTH_FIGURES;
   const notes = M.seventh(key, mode, 2, inv);
   const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [notes] };
@@ -267,18 +271,18 @@ function supertonic7thQuestion(rng) {
     return withNotes({
       prompt: `In <b>${k}</b>, this supertonic 7th chord (${ii7}) is figured <b>${figures[inv]}</b>. Which position is it?` + staffBlock(spec),
       a11yText: a11y(`In ${k}, a supertonic 7th chord figured ${figures[inv]}.`, spec),
-      choices: choices(rng, labels[inv], positionPool),
-      answer: labels[inv],
-      explanation: `The figure <b>${figures[inv]}</b> on a supertonic 7th means <b>${labels[inv]}</b>, with <b>${bass}</b> in the bass. ${ii7} adds a minor 7th above the supertonic triad and usually leads to V; at Grade 6 it is met in root position (7) and first inversion (6/5).`,
+      choices: choices(rng, positions[inv], positions),
+      answer: positions[inv],
+      explanation: `The figure <b>${figures[inv]}</b> on a supertonic 7th means <b>${label}</b>, with <b>${bass}</b> in the bass. ${ii7} adds a minor 7th above the supertonic triad and usually leads to V; at Grade 6 it is met in root position (7) and first inversion (6/5).`,
       audio: () => audio.chord(notes),
-    }, (c) => `<b>${c}</b> is figured ${figurePool[positionPool.indexOf(c)]}.`);
+    }, (c) => `A 7th chord in <b>${c}</b> is figured ${figurePool[positions.indexOf(c)]}.`);
   }
   return withNotes({
-    prompt: `In <b>${k}</b>, what is the figured bass of this supertonic 7th (<b>${labels[inv]}</b>)?` + staffBlock(spec),
+    prompt: `In <b>${k}</b>, what is the figured bass of this supertonic 7th (<b>${label}</b>)?` + staffBlock(spec),
     a11yText: a11y(`In ${k}, name the figured bass of a supertonic 7th in ${inv === 0 ? "root position" : "first inversion"}.`, spec),
     choices: choices(rng, figures[inv], figurePool),
     answer: figures[inv],
-    explanation: `A ${labels[inv]} is figured <b>${figures[inv]}</b>: the figures count the intervals above the bass note <b>${bass}</b>. ${ii7} most often precedes V.`,
+    explanation: `A ${label} is figured <b>${figures[inv]}</b>: the figures count the intervals above the bass note <b>${bass}</b>. ${ii7} most often precedes V.`,
     audio: () => audio.chord(notes),
   }, (c) => `<b>${c}</b> puts the chord's ${CHORD_MEMBER[figurePool.indexOf(c)]} in the bass.`);
 }
@@ -523,32 +527,36 @@ function nonChordToneQuestion(rng) {
     audio: () => audio.events(staffSound.soundOf(spec)),
   }, (c) => { const { desc } = about(NON_CHORD, c); return `${cap(aOrAn(c))} <b>${c}</b> ${/^an? /.test(desc) ? "is " : ""}${desc}.`; });
 }
-const NOT_SUSPENSIONS = {
-  "a note of the following chord sounded early, before the bass changes": "That is an anticipation: it arrives early, where a suspension leaves late.",
-  "a note filling the gap between two chord notes by step": "That is a passing note, which is not held over from the chord before.",
-};
 const NOT_SUSPENSION_FIGURES = {
   "5-4": "A 5th above the bass is already a consonance, so it has no need to resolve.",
   "8-7": "8-7 moves from a consonance to a dissonance, the opposite of a resolution.",
   "6-5": "A 6th and a 5th above the bass are both consonances, so nothing resolves.",
 };
+// Read from the stave, because any wording of a suspension names its figures.
 function suspensionQuestion(rng) {
   const s = pick(rng, SUSPENSIONS);
-  const suspHist = " A suspension has three stages: preparation (the note is consonant), suspension (it is held as the harmony changes beneath it, turning dissonant) and resolution (it falls a step to a consonance). The two figures give the held interval above the bass and its resolution.";
+  const key = pick(rng, SCOPE[7].majorKeys);
+  const sig = M.keySignature(key, "major");
+  const bass = M.keyScale(key, "major", 4)[pick(rng, s.bassDegrees) - 1];
+  const pairs = (fig) => fig.split("-").map((n) => placeFrom([bass, M.stepInKey(bass, n - 1, sig)], TREBLE_CHORD_FLOOR));
+  const specOf = (fig) => ({ clef: "treble", keySignature: sig, notes: pairs(fig).map((pair) => pair.map((n) => ({ ...n, duration: "h" }))) });
+  const wrong = [...SUSPENSIONS.filter((x) => x !== s).map((x) => x.fig), ...Object.keys(NOT_SUSPENSION_FIGURES)];
+  const noteOf = (fig) => NOT_SUSPENSION_FIGURES[fig] || `<b>${fig}</b> is ${SUSPENSIONS.find((x) => x.fig === fig).desc}.`;
+  const rest = {
+    explanation: `This is a <b>${s.fig}</b> suspension: ${s.desc}. A suspension has three stages: preparation (the note is consonant), suspension (it is held as the harmony changes beneath it, turning dissonant) and resolution (it falls a step to a consonance). The two figures give the held interval above the bass and its resolution.`,
+    audio: () => audio.events(resolving(...pairs(s.fig))),
+    meta: { key, mode: "major" },
+  };
   if (rng.bool()) {
-    return withNotes({
-      prompt: `In figured bass, what does the suspension figure <b>${s.fig}</b> indicate?`,
-      choices: choices(rng, s.desc, SUSPENSIONS.map((x) => x.desc).concat(Object.keys(NOT_SUSPENSIONS))),
-      answer: s.desc,
-      explanation: `<b>${s.fig}</b> means ${s.desc}.${suspHist}`,
-    }, (c) => NOT_SUSPENSIONS[c] || `That is the ${SUSPENSIONS.find((x) => x.desc === c).fig} suspension.`);
+    return staveChoices(rng, { prompt: `Which of these shows a <b>${s.fig}</b> suspension resolving?`, ...rest },
+      [s.fig, ...rng.shuffle(wrong)].map((fig) => ({ spec: specOf(fig), note: `Count both intervals above the bass: this is ${fig}. ${NOT_SUSPENSION_FIGURES[fig] || ""}`.trim() })));
   }
   return withNotes({
-    prompt: `Which figured-bass suspension is <b>${s.desc}</b>?`,
-    choices: choices(rng, s.fig, SUSPENSIONS.map((x) => x.fig).concat(Object.keys(NOT_SUSPENSION_FIGURES))),
+    ...asked("The upper note is held over from the chord before, then resolves. Which suspension is this?", specOf(s.fig)),
+    choices: choices(rng, s.fig, wrong),
     answer: s.fig,
-    explanation: `That is the <b>${s.fig}</b> suspension.${suspHist}`,
-  }, (c) => NOT_SUSPENSION_FIGURES[c] || `<b>${c}</b> is ${SUSPENSIONS.find((x) => x.fig === c).desc}.`);
+    ...rest,
+  }, noteOf);
 }
 const SECONDARY_SEVENTHS = DIATONIC_SEVENTHS.filter((d) => d.degree !== 5);
 // Major keys only: DIATONIC_SEVENTHS gives each degree's quality in major.
@@ -573,7 +581,7 @@ function secondarySeventhQuestion(rng) {
   }
   if (form === 1) {
     return withNotes({
-      prompt: `In a major key, what is the quality of the diatonic 7th chord on the <b>${d.degName}</b> (<b>${d.label}</b>)?`,
+      prompt: `In a major key, what is the quality of the diatonic 7th chord on the <b>${d.degName}</b>?`,
       choices: choices(rng, d.quality, DIATONIC_SEVENTHS.map((x) => x.quality)),
       answer: d.quality,
       explanation: `<b>${d.label}</b> is ${d.make}, so it is a <b>${d.quality}</b> chord.`,

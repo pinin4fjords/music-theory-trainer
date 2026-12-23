@@ -23,8 +23,8 @@ export const stavesOf = (q) => stavesIn(q.prompt);
 // Every staff the learner reads: in the prompt and in the choices.
 export const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
 // The note values drawn on them, or the rests.
-const valuesDrawn = (q, rests) => stavesShown(q).flatMap((staff) => staff.notes || []).flat()
-  .filter((n) => n.duration && !n.wholeBar && !!n.rest === rests)
+export const valuesDrawn = (q, rests) => stavesShown(q).flatMap((staff) => staff.notes || []).flat()
+  .filter((n) => n.duration && !n.gap && !n.wholeBar && !!n.rest === rests)
   .map((n) => RM.valueName({ duration: n.duration, dots: n.dots || 0, rest: rests }));
 
 // The common-time and alla breve signs written in place of their metres.

@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, taggedChoices, staffBlock, a11y, keyName, cap, sigCount,
+const { pick, choices, tieredChoices, taggedChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign } = helpers;
 const { keyLabel, gradeKeys, pickInScope, pickGradeKey, pickGradeMinor } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -46,11 +46,15 @@ function readKeySignatureQuestion(rng, key, mode, pool) {
 // "How many sharps or flats" choices, led by the parallel major's signature
 // for a minor key.
 function keysigChoices(rng, key, mode, pool) {
-  const answer = sigCount(M.keySignature(key, mode));
+  const sig = M.keySignature(key, mode);
+  const answer = sigCount(sig);
   const tagged = [];
   if (mode === "minor" && key in M.MAJOR_SIGNATURES) tagged.push([sigCount(M.keySignature(key, "major")), "relative-parallel"]);
-  const { choices: list, distractors } = taggedChoices(rng, answer, tagged.filter(([c]) => pool.includes(c)), pool);
-  return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors } };
+  const known = tagged.filter(([c]) => pool.includes(c));
+  // The sign in a name such as G♭ major must not pick out the only choice with flats.
+  const sameSign = sig.count ? pool.filter((c) => c !== answer && c.includes(sig.type)) : [];
+  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.length ? [pick(rng, sameSign)] : [], pool]);
+  return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors: tagsOn(list, answer, known) } };
 }
 
 // The signatures a grade's keys use, as "how many" answers.

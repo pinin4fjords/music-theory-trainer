@@ -32,9 +32,11 @@ function triadStatementQuestion(rng, grade) {
   const isTrue = rng.bool();
   const right = triadSpec(key, mode, degree, clef);
   // Most false statements keep the right root, so checking the lowest note is not enough.
-  const wrong = () => (rng.bool(0.75) ? { ...right, notes: [withOtherThird(right.notes[0])] }
-    : triadSpec(key, mode, pick(rng, [...new Set([...degrees, 4, 5])].filter((d) => d !== degree)), clef));
-  const spec = isTrue ? right : wrong();
+  const otherDegrees = [...new Set([...degrees, 4, 5])].filter((d) => d !== degree);
+  let spec = right;
+  if (!isTrue) {
+    spec = rng.bool(0.75) ? { ...right, notes: [withOtherThird(right.notes[0])] } : triadSpec(key, mode, pick(rng, otherDegrees), clef);
+  }
   const name = M.degreeName(degree);
   return trueOrFalse(`This is the <b>${name} triad</b> of <b>${label}</b>.`, isTrue, [spec], {
     explanation: `The ${name} triad of ${label} is <b>${noteList(right.notes[0])}</b>${isTrue ? "" : `, and this one is ${noteList(spec.notes[0])}`}.`,

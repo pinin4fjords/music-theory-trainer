@@ -14,7 +14,10 @@ const { pick, pickAdded, tieredChoices, withNotes, trueOrFalse, aOrAn, andList }
 const { INSTRUMENTS, FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES } = instrumentsData;
 const { synonyms, relatedTerms, termSubjects, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, PERCUSSION, membersOf } = terminology;
 
-const alike = (t, pool) => pool.filter((x) => x !== t && x.cat === t.cat && synonyms(x, t));
+// Terms with one stem, such as sforzando and sforzato, can be paired by eye.
+const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
+const sameStem = (a, b) => stems(a).some((stem) => stems(b).includes(stem));
+const alike = (t, pool) => pool.filter((x) => x !== t && x.cat === t.cat && synonyms(x, t) && !sameStem(x, t));
 
 // The terms up to a grade that have another like them, and those it adds.
 const MATCHED = new Map();

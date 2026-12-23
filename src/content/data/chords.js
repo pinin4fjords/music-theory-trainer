@@ -9,20 +9,22 @@ const CADENCES = [
   { name: "interrupted", prog: [5, 6], why: "V leads not to I but to vi - the expected resolution is 'interrupted'", nameNote: "Called 'interrupted' because the ear expects V to resolve to I, but instead it goes to vi - the expected cadence is cut short." },
 ];
 const FIGURED = [
-  { fig: "5/3 (or no figure)", inv: "root-position triad" },
-  { fig: "6 (or 6/3)", inv: "first-inversion triad" },
-  { fig: "6/4", inv: "second-inversion triad" },
-  { fig: "7", inv: "root-position 7th chord" },
-  { fig: "6/5", inv: "first-inversion 7th chord" },
-  { fig: "4/3", inv: "second-inversion 7th chord" },
-  { fig: "4/2 (or 2)", inv: "third-inversion 7th chord" },
+  { fig: "5/3 (or no figure)", inv: "root-position triad", size: 3 },
+  { fig: "6 (or 6/3)", inv: "first-inversion triad", size: 3 },
+  { fig: "6/4", inv: "second-inversion triad", size: 3 },
+  { fig: "7", inv: "root-position 7th chord", size: 4 },
+  { fig: "6/5", inv: "first-inversion 7th chord", size: 4 },
+  { fig: "4/3", inv: "second-inversion 7th chord", size: 4 },
+  { fig: "4/2 (or 2)", inv: "third-inversion 7th chord", size: 4 },
 ];
 
 // Suspensions figured by held-interval and its downward step of resolution.
+// `bassDegrees` are bass notes in a major key over which each is diatonic, with
+// a perfect 4th in 4-3 and a major 9th in 9-8.
 const SUSPENSIONS = [
-  { fig: "4-3", desc: "a 4th above the bass, held over then resolving down by step to the 3rd" },
-  { fig: "7-6", desc: "a 7th above the bass, held over then resolving down by step to the 6th" },
-  { fig: "9-8", desc: "a 9th above the bass, held over then resolving down by step to the octave" },
+  { fig: "4-3", bassDegrees: [1, 5], desc: "a 4th above the bass, held over then resolving down by step to the 3rd" },
+  { fig: "7-6", bassDegrees: [3, 4, 7], desc: "a 7th above the bass, held over then resolving down by step to the 6th" },
+  { fig: "9-8", bassDegrees: [1, 6], desc: "a 9th above the bass, held over then resolving down by step to the octave" },
 ];
 
 // Diatonic 7th chords of a major key. The secondary 7ths are all of these
