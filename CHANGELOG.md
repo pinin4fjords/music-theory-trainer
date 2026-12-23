@@ -9,7 +9,7 @@
   memory and about four in five sight-singing phrases at Grades 6 to 8. Singing with
   gaps could go wrong too, if the microphone lost a note for a moment. The app now
   weighs up the whole take before deciding where the notes are. If you leave a note
-  out, it tells you which one it did not hear.
+  out or add one, it says where.
 
 - Echoing one line of a two- or three-part phrase, at Grades 6 to 8, now gives you a
   proper phrase to remember (#361). You were told "it is in D major", then heard only

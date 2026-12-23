@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { sing } from "./sung-takes.js";
 
 const { content, validate, rng, music, notation, singGrade } = globalThis.MTT;
 
@@ -46,10 +47,13 @@ describe("aural content - every generator passes the Question schema", () => {
   }
 });
 
+function sungPhrases(task) {
+  return task?.phrases || (["sequence", "single"].includes(task?.type) ? [task] : []);
+}
+
 describe("aural content - sung pitch tolerance", () => {
   function tolerances(task) {
-    const sung = task?.phrases || (["sequence", "single"].includes(task?.type) ? [task] : []);
-    return sung.map((t) => t.toleranceSemitones ?? singGrade.DEFAULT_TOLERANCE);
+    return sungPhrases(task).map((t) => t.toleranceSemitones ?? singGrade.DEFAULT_TOLERANCE);
   }
 
   it("never credits a note nearer a neighbouring semitone, and is tighter at Grades 7-8", () => {
@@ -244,19 +248,13 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
 });
 
 describe("aural content - a phrase sung without gaps", () => {
-  const HOP = singGrade.DEFAULTS.hopMs;
-  const BEAT_FRAMES = 9;
-
-  function smoothTake(midis, beats) {
-    return midis.flatMap((midi, i) => Array(Math.round(beats[i] * BEAT_FRAMES)).fill({ midi, clarity: 0.95 }));
-  }
   function gradeSmooth(midis, target) {
-    const beats = target.durations || midis.map(() => 1);
-    return singGrade.grade(singGrade.segment(smoothTake(midis, beats), target, { hopMs: HOP }).notes, target);
+    const notes = midis.map((midi, i) => [midi, target.durations ? target.durations[i] : 1]);
+    return singGrade.grade(singGrade.segment(sing(notes, { beatFrames: 9, gap: 0 }), target).notes, target);
   }
   function sungTargets(task) {
-    const sung = task?.phrases || (task?.targets ? [task] : []);
-    return sung.map((t) => ({ midis: t.targets.map((n) => n.midi), durations: t.durations, tolerance: t.toleranceSemitones }));
+    return sungPhrases(task).filter((t) => t.targets)
+      .map((t) => ({ midis: t.targets.map((n) => n.midi), durations: t.durations, tolerance: t.toleranceSemitones }));
   }
   const sungTopics = allTopics.filter(({ topic }) => sungTargets(topic.questions(rng.create("smooth")).micTask).length);
 
