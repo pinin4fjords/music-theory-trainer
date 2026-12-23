@@ -151,7 +151,7 @@ describe("current practical listening curriculum", () => {
 });
 
 const STAGES = [1, 2, 3, 4, 5, 6, 7, 8];
-const WRITTEN_SAMPLES = 300;
+const WRITTEN_SAMPLES = 450;
 
 const writtenFamilies = content.grades.flatMap((group) => families([group])
   .map((family) => ({ ...family, grade: group.grade })));

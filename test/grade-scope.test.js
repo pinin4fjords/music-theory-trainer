@@ -200,13 +200,25 @@ const IN_SCOPE = {
   values: (scope) => [...scope.noteValues, ...scope.rests],
 };
 const drawsOf = (family, dimension) => sample(family).map(DRAW[dimension]).filter(Boolean);
+// Some objectives name a value in only a few of their questions, so draw until
+// there are enough to judge a share by.
+const ENOUGH = 200;
+function enoughDraws(family, dimension) {
+  const r = rng.create(`grade-scope-${family.id}`);
+  const draws = [];
+  for (let i = 0; i < SAMPLES * 10 && draws.length < ENOUGH; i++) {
+    const value = DRAW[dimension](family.topic.questions.forObjective(family.id, r));
+    if (value) draws.push(value);
+  }
+  return draws;
+}
 const isWeighted = (id, dimension) => WEIGHTED.some(([w, d]) => w === id && d === dimension);
 
 describe("drills mostly ask what their grade adds", () => {
   it.each(WEIGHTED)("%s draws its %s mostly from the grade's additions", (id, dimension) => {
     const family = byId.get(id);
     const added = new Set(IN_SCOPE[dimension](WRITTEN_SCOPE[family.grade].added));
-    const draws = drawsOf(family, dimension);
+    const draws = enoughDraws(family, dimension);
     const share = draws.filter((value) => added.has(value)).length / draws.length;
     expect(share, `${id}: ${Math.round(share * 100)}% from Grade ${family.grade}'s additions`).toBeGreaterThanOrEqual(MIN_ADDED_SHARE);
   });

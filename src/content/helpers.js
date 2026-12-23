@@ -62,6 +62,42 @@ function tieredChoices(rng, correct, tiers, { n = 4, key = (d) => d } = {}) {
   return rng.shuffle([correct, ...out]);
 }
 
+// Wrong answers that each alter the right one leave it the choice most like the
+// others, which shows without the skill. So near misses are built from two
+// independent changes: the right answer, each change alone, and both together.
+// Every choice then has the same likeness to the rest.
+
+// The answer, then n - 1 of its altered versions: version(a, b) gives what
+// results from making the first change, the second, both or neither.
+function crossed(rng, version, n = 4) {
+  return [version(false, false), ...rng.shuffle([version(true, false), version(false, true), version(true, true)]).slice(0, n - 1)];
+}
+
+// The same for an answer with two parts, such as an interval's quality and
+// number: four [a, b] pairs from `pool`, or null if it has no such four.
+function crossedPairs(rng, [a, b], pool) {
+  const has = (x, y) => pool.some(([p, q]) => p === x && q === y);
+  const corners = pool.filter(([p, q]) => p !== a && q !== b && has(p, b) && has(a, q));
+  if (!corners.length) return null;
+  const [p, q] = pick(rng, corners);
+  return crossed(rng, (first, second) => [first ? p : a, second ? q : b]);
+}
+
+// The same as the options of staveChoices. Each of `axes` lists faults that
+// exclude each other, each with a `note`; draw(faults) gives the stave with
+// those faults, or null if it can't be offered. Empty if no two faults cross.
+function crossedStaves(rng, axes, draw, n = 4) {
+  const pairs = axes.flatMap((axis, i) => axes.slice(i + 1).flatMap((other) => axis.flatMap((a) => other.map((b) => [a, b]))));
+  for (const [a, b] of rng.shuffle(pairs)) {
+    const options = crossed(rng, (first, second) => {
+      const faults = [...(first ? [a] : []), ...(second ? [b] : [])];
+      return { spec: draw(faults), note: faults[0]?.note };
+    });
+    if (options.every((o) => o.spec) && new Set(options.map((o) => N.staffHTML(o.spec))).size === 4) return options.slice(0, n);
+  }
+  return [];
+}
+
 // Choices that offer the wrong answers a known misconception produces before
 // any others. `tagged` is [[choice, misconceptionId]]; the tags of those
 // that make it onto the list go in `distractors` for core/diagnose.js.
@@ -255,7 +291,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { Q, QM, pick, pickAdded, choices, tieredChoices, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { Q, QM, pick, pickAdded, choices, tieredChoices, crossed, crossedPairs, crossedStaves, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };

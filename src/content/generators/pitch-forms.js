@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import notation from "./notation.js";
 
-const { pick, choices, withNotes, staveChoices, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
+const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
 const { LEDGER_NOTES } = notationData;
 const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -110,27 +110,31 @@ function octaveCopyQuestion(rng, grade) {
   const { clefs } = SCOPE[grade];
   const clefFor = (positions) => { const fit = clefs.filter((c) => fitsClef(positions, c, 6)); return fit.length ? pick(rng, fit) : null; };
   const dir = pick(rng, [-1, 1]);
-  let from, melody, options;
+  let from, melody, copy, options;
   do {
     from = pick(rng, clefs);
     melody = clefWalk(rng, from, 3, 4);
-    const moved = (steps) => melody.map((p) => p + steps);
-    const slipped = (at) => moved(7 * dir).map((p, i) => (i === at ? p + pick(rng, [-1, 1]) : p));
-    options = [
-      { positions: moved(7 * dir) },
-      ...rng.shuffle([1, 2, 3]).slice(0, 2).map((at) => ({ positions: slipped(at), note: "One note has moved by the wrong distance. Name the notes in both bars." })),
-      ...[0, -7 * dir, 14 * dir].map((steps) => ({ positions: moved(steps), note: `This bar is ${compared(steps)} the original.` })),
-    ].map((o) => ({ ...o, clef: clefFor(o.positions) }));
-  } while (!options[0].clef);
+    copy = melody.map((p) => p + 7 * dir);
+    const shifts = [0, -7 * dir, 14 * dir].map((steps) => ({ steps, note: `This bar starts ${compared(steps)} the original.` }));
+    const slips = rng.shuffle([1, 2, 3]).slice(0, 2).map((at) => [{ at, by: pick(rng, [-1, 1]), note: "A note has moved by the wrong distance. Name the notes in both bars." }]);
+    const drawn = new Map();
+    const draw = (faults) => {
+      const { steps = 7 * dir } = faults.find((f) => f.steps !== undefined) || {};
+      const positions = melody.map((p, i) => p + steps + (faults.find((f) => f.at === i)?.by || 0));
+      const id = positions.join();
+      if (!drawn.has(id)) drawn.set(id, clefFor(positions));
+      const clef = drawn.get(id);
+      return !clef || (clef === from && id === melody.join()) ? null : barOf(clef, positions);
+    };
+    options = draw([]) ? crossedStaves(rng, [shifts, ...slips], draw) : [];
+  } while (options.length < 4);
   const original = barOf(from, melody);
   const word = dir < 0 ? "lower" : "higher";
-  const drawn = options.filter((o) => o.clef && !(o.clef === from && o.positions.every((p, i) => p === melody[i])));
-  const start = drawn[0].positions[0];
   return staveChoices(rng, {
     ...asked(`Which bar is this one rewritten <b>an octave ${word}</b>?`, original),
-    explanation: `The original starts on ${N.noteName(M.fromDiatonic(melody[0]))}, so the copy starts on <b>${N.noteName(M.fromDiatonic(start))}</b> and keeps every letter name after it. Middle C is C4.`,
-    audio: () => audio.sequencePair(original.notes, drawn[0].positions.map(M.fromDiatonic)),
-  }, drawn.map((o) => ({ spec: barOf(o.clef, o.positions), note: o.note })));
+    explanation: `The original starts on ${N.noteName(M.fromDiatonic(melody[0]))}, so the copy starts on <b>${N.noteName(M.fromDiatonic(copy[0]))}</b> and keeps every letter name after it. Middle C is C4.`,
+    audio: () => audio.sequencePair(original.notes, copy.map(M.fromDiatonic)),
+  }, options);
 }
 
 // A bar and its transposition for an instrument, with one thing wrong in it.

@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 import timeSignaturesData from "../data/time-signatures.js";
 
-const { pick, pickAdded, choices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
+const { pick, pickAdded, choices, crossed, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
 const { TIMES } = timeSignaturesData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -140,6 +140,11 @@ const DOTTED_ITEMS = DOTTED_PAIRS.flatMap(([base, small, n]) => [false, true]
   .filter(({ rest, whole }) => !rest || SCOPE[2].rests.includes(whole)));
 const G2_ADDED_VALUES = [...SCOPE[2].added.noteValues, ...SCOPE[2].added.rests];
 const G2_DOTTED_ADDED = DOTTED_ITEMS.filter(({ whole }) => G2_ADDED_VALUES.includes(whole));
+// A dotted value beside another with the same dots, and both with `fewer` dots.
+function dottedChoices(rng, dots, fewer, plain, pool) {
+  const other = pick(rng, pool.filter((v) => v !== plain));
+  return rng.shuffle(crossed(rng, (swap, drop) => (drop ? fewer : dots) + (swap ? other : plain)));
+}
 function dottedPairQuestion(rng) {
   const { base, small, n, rest, whole } = pickAdded(rng, DOTTED_ITEMS, G2_DOTTED_ADDED);
   const plainValue = rest ? `${base} rest` : base;
@@ -148,7 +153,7 @@ function dottedPairQuestion(rng) {
   const plain = (n * 2) / 3;
   if (!rest && rng.bool()) {
     const answer = `dotted ${base}`;
-    const list = tieredChoices(rng, answer, [[base, ...DOTTED_PAIRS.map(([b]) => `dotted ${b}`)], VALUE_PAIRS.map(([b]) => b)]);
+    const list = dottedChoices(rng, "dotted ", "", base, DOTTED_PAIRS.map(([b]) => b));
     return withNotes({
       prompt: `Which note lasts as long as <b>${n} ${N.signValues(small)}</b>?`,
       choices: list,
@@ -181,7 +186,7 @@ function dottedValueQuestion(rng) {
   const explanation = `A ${name} is ${base} ${unit}s. The first dot adds half (${base / 2}), the second dot adds half again (${base / 4}): ${base} + ${base / 2} + ${base / 4} = <b>${dd}</b>.`;
   if (rng.bool()) {
     const answer = `double-dotted ${name}`;
-    const list = tieredChoices(rng, answer, [[name, `dotted ${name}`], DOUBLE_DOTTED.map((v) => `double-dotted ${v}`)]);
+    const list = dottedChoices(rng, "double-dotted ", pick(rng, ["", "dotted "]), name, DOUBLE_DOTTED);
     return withNotes({
       prompt: `Which note lasts as long as <b>${dd} ${N.signValues(unit + "s")}</b>?`,
       choices: list,
@@ -217,7 +222,7 @@ const TUPLETS = {
     a: "2 notes in the time of 3", d: {
       "3 notes in the time of 2": "A duplet is named for how many notes it has.",
       "2 notes in the time of 4": "Two quavers in the time of four would last longer than one dotted-crotchet beat. A quaver duplet fills exactly one.",
-      "4 notes in the time of 3": "A duplet is named for how many notes it has.",
+      "3 notes in the time of 4": "A duplet is named for how many notes it has.",
     },
     why: "it squeezes two equal notes into a space that normally holds three, so it appears in compound time",
     fills: { semiquaver: ["dotted quaver", "dotted crotchet"], quaver: ["dotted crotchet", "dotted minim"], crotchet: ["dotted minim"] },

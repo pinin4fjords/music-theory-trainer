@@ -53,7 +53,9 @@ function keysigChoices(rng, key, mode, pool) {
   const known = tagged.filter(([c]) => pool.includes(c));
   // The sign in a name such as G♭ major must not pick out the only choice with flats.
   const sameSign = sig.count ? pool.filter((c) => c !== answer && c.includes(sig.type)) : [];
-  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.length ? [pick(rng, sameSign)] : [], pool]);
+  // An empty signature must not be offered mostly when it is right.
+  const none = sig.count && rng.bool() ? pool.filter((c) => c === sigCount({ count: 0 })) : [];
+  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.length ? [pick(rng, sameSign)] : [], none, pool]);
   return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors: tagsOn(list, answer, known) } };
 }
 

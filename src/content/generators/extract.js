@@ -58,8 +58,8 @@ import phraseEngine from "../aural/phrase-engine.js";
 import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
-const { pick, tieredChoices, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { pickScopeKey, gradeKeys, keyLabel } = buildTasks;
+const { pick, tieredChoices, crossedPairs, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
+const { pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey, keyPairs } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
 const { intervalNumberChoices, intervalChoices: nameChoices } = intervals;
@@ -553,9 +553,10 @@ function shownName(n, sig) {
 
 function keyFact(rng, ext) {
   const { key, mode, label, sig, grade, noun } = ext;
-  const relative = mode === "major" ? keyLabel({ key: M.relativeMinorOf(key), mode: "minor" }) : keyLabel({ key: M.relativeMajorOf(key), mode: "major" });
+  const relative = keyLabel(relativeKey(ext));
   const others = gradeKeys(grade).map(keyLabel);
-  const parallel = keyLabel({ key, mode: mode === "major" ? "minor" : "major" });
+  const parallel = keyLabel(parallelKey(ext));
+  const pairs = keyPairs(rng, { key, mode }, gradeKeys(grade));
   const tonic = keyName(key);
   const sigText = sig.count === 0 ? "no sharps or flats" : M.sigCount(sig);
   let why;
@@ -578,6 +579,7 @@ function keyFact(rng, ext) {
     sentence: `This ${noun} is in {}.`,
     answer: label,
     wrong: [[relative, parallel].filter((k) => others.includes(k)), others],
+    ...(pairs && { choices: rng.shuffle(pairs.map(keyLabel)) }),
     key: keySound,
     why,
   };
@@ -623,7 +625,9 @@ function timeFact(rng, ext) {
   const answer = beatsText(t.count, t.unit);
   const units = ["minim", "crotchet", "quaver", "dotted crotchet", "dotted minim"].filter((u) => u !== t.unit);
   const near = [t.count - 1, t.count + 1].filter((c) => c >= 2 && c <= 5).map((c) => beatsText(c, t.unit));
-  const traps = t.compound ? [beatsText(t.num, t.simpleUnit)] : [];
+  // In compound time the slip is to read the two numbers as they stand.
+  const pool = t.compound && rng.bool() ? [[t.count, t.unit], [t.num, t.unit], [t.count, t.simpleUnit], [t.num, t.simpleUnit]]
+    : [t.unit, ...units].flatMap((u) => [t.count - 1, t.count, t.count + 1].filter((c) => c >= 2 && (c <= 5 || t.count > 5) && NUMBER_WORD[c]).map((c) => [c, u]));
   const why = t.compound
     ? `The top number divides by 3, so ${ext.timeSignature} is compound time: its ${t.num} ${t.simpleUnit}s group in threes, making <b>${answer}</b>.`
     : `The top number gives the number of beats and the bottom number the beat's value, so ${ext.timeSignature} means <b>${answer}</b>.`;
@@ -632,7 +636,7 @@ function timeFact(rng, ext) {
     ask: "What does the time signature mean?",
     sentence: "The time signature means {}.",
     answer,
-    wrong: [traps, near, units.map((u) => beatsText(t.count, u))],
+    choices: rng.shuffle(crossedPairs(rng, [t.count, t.unit], pool).map(([c, u]) => beatsText(c, u))),
     untrue: near.concat(units.map((u) => beatsText(t.count, u))),
     why,
   };
@@ -913,7 +917,9 @@ function valueFact(rng, ext) {
   const answer = RM.valueName(e);
   if (!(e.rest ? restNames : noteValues).includes(answer)) return null;
   const pool = e.rest ? restNames : noteValues;
-  const near = [RM.valueName(Object.assign({}, e, { dots: e.dots ? 0 : 1 }))].filter((v) => pool.includes(v));
+  /** @returns {[string, string]} */
+  const dotsAndPlain = (name) => { const [, dots = "", plain] = /^((?:double-)?dotted )?(.+)$/.exec(name); return [dots, plain]; };
+  const near = crossedPairs(rng, dotsAndPlain(answer), pool.map(dotsAndPlain));
   const where = e.rest ? `the rest in bar ${ext.barOf[i]}` : `the last note of the ${ext.line}`;
   const beats = RM.valueTicks(e.duration, e.dots) / RM.TICKS_PER_CROTCHET;
   return {
@@ -921,7 +927,8 @@ function valueFact(rng, ext) {
     ask: `What is the value of ${where}?`,
     sentence: `${cap(where)} is {a}.`,
     answer,
-    wrong: [near, pool],
+    wrong: [pool],
+    ...(near && { choices: rng.shuffle(near.map(([dots, plain]) => dots + plain)) }),
     why: `${cap(where)} is ${aOrAn(answer)} <b>${answer}</b>, worth ${CROTCHET_SHARE[beats] || `${beats} crotchets`}.${e.dots ? " The dot adds half the value again." : ""}`,
   };
 }

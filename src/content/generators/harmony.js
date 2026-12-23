@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
+const { pick, choices, tieredChoices, crossed, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
@@ -601,9 +601,23 @@ const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
 const about = (table, name) => table.find((x) => x.name === name);
 
 // A chord drawn in a key, asked both ways: name it, or pick its spelling.
-// Each chord is { name, called, notes, nearMisses? }; `nearMisses` replace
-// most of the other chords as distractors when its spelling is asked.
+// Each chord is { name, called, notes, nearMisses? }; `nearMisses` are likely
+// misspellings of it.
 // `nameOnly` keeps a chord out of the spelling form.
+const strays = (a, b) => a.filter((n) => !b.some((m) => M.sameSpelling(n, m)));
+
+// `notes`, a chord in `pool` that shares all but one of its notes, and each of
+// those with one shared note a semitone out; null if there is no such chord.
+function chordsLike(rng, notes, pool) {
+  const related = pool.filter((other) => noteList(other) !== noteList(notes) && strays(other, notes).length <= 1 && strays(notes, other).length <= 1);
+  if (!related.length) return null;
+  const other = pick(rng, related);
+  const shared = pick(rng, notes.slice(1).filter((n) => !strays([n], other).length));
+  const by = shared.accidental ? -Math.sign(shared.accidental) : pick(rng, [-1, 1]);
+  const bent = (list) => list.map((n) => (M.sameSpelling(n, shared) ? M.spelled(n.letter, n.accidental + by, n.octave) : n));
+  return crossed(rng, (swap, bend) => { const list = swap ? other : notes; return bend ? bent(list) : list; });
+}
+
 /** @param {*} rng
  * @param {{ k: string, sig: any, chords: any[], c: any, ask: string, why: string, shown?: any[], play: () => void }} spec */
 function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
@@ -621,18 +635,19 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
     }, (c) => `${/^V7/.test(c) ? "" : "The "}<b>${c}</b> here would be ${noteList(about(chords, c).notes)}.`);
   }
   const answer = noteList(c.notes);
-  const others = c.nearMisses ? [...c.nearMisses, pick(rng, chords.filter((x) => x !== c)).notes] : chords.map((x) => x.notes);
+  const pool = [...chords.map((x) => x.notes), ...(c.nearMisses || [])];
+  const near = chordsLike(rng, c.notes, pool);
   return withNotes({
     prompt: `In <b>${k}</b>, which notes form <b>${c.called}</b>?`,
-    choices: choices(rng, answer, others.map(noteList)),
+    choices: near ? rng.shuffle(near.map(noteList)) : choices(rng, answer, pool.map(noteList)),
     answer,
     explanation,
     audio: play,
   }, (list) => {
     const other = chords.find((x) => noteList(x.notes) === list);
     if (other) return `Those notes form ${other.called || `a ${other.name}`}.`;
-    const strays = list.split("-").filter((x) => !answer.split("-").includes(x));
-    return strays.length ? `${M.andList(strays)} ${strays.length > 1 ? "do" : "does"} not belong in this chord.`
+    const extra = list.split("-").filter((x) => !answer.split("-").includes(x));
+    return extra.length ? `${M.andList(extra)} ${extra.length > 1 ? "do" : "does"} not belong in this chord.`
       : "Those are the right notes, but the chord is in the wrong position.";
   });
 }

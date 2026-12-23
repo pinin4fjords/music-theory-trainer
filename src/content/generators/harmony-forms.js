@@ -14,7 +14,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import harmony from "./harmony.js";
 
-const { pick, choices, tieredChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
+const { pick, choices, tieredChoices, crossedPairs, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
 const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
 const { INV_SUFFIX, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -97,13 +97,14 @@ function passageChordQuestion(rng, grade) {
   };
   const answer = name(chords[asked]);
   const all = degrees.flatMap((degree) => inversions.map((inversion) => ({ degree, inversion })));
-  const near = all.filter((c) => c.degree === chords[asked].degree || c.inversion === chords[asked].inversion);
+  const right = chords[asked];
+  const near = crossedPairs(rng, [right.degree, right.inversion], all.map((c) => [c.degree, c.inversion]));
   const byName = new Map(all.map((c) => [name(c), c]));
   const position = inversions.length > 1 ? " and its position" : "";
   return withNotes({
     prompt: `The key is <b>${label}</b>. Name the chord in the bar marked *${position}.` + staffBlock(spec),
     a11yText: a11y(`The key is ${label}. Name the chord in the marked bar${position}.`, spec),
-    choices: degrees.length * inversions.length > 4 ? tieredChoices(rng, answer, [near.map(name), all.map(name)]) : choices(rng, answer, all.map(name)),
+    choices: near ? rng.shuffle(near.map(([degree, inversion]) => name({ degree, inversion }))) : choices(rng, answer, all.map(name)),
     answer,
     explanation: `The left hand has <b>${noteList(bass[asked])}</b>. Stacked in thirds that is ${noteList(M.triad(key, mode, chords[asked].degree))}, the ${M.degreeName(chords[asked].degree)} triad${inversions.length > 1 ? `, with ${M.spelledName(bass[asked][0])} in the bass` : ""}: <b>${answer}</b>.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
