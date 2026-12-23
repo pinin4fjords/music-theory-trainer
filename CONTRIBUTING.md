@@ -163,8 +163,8 @@ differently worded questions could test the same thing. Name a key as `keyLabel`
 does ("E♭ major") and a note as `N.placeName` does ("C on the treble clef"), and
 list `shownByScale(label)` for a scale printed in full. A key named beside its
 printed signature, and a note named where it is printed, are found without being
-listed. The `Q`
-wrapper supplies the required objective ID, task kind, strand, and difficulty.
+listed. The `Q` wrapper supplies the required objective ID, task kind, strand, and
+difficulty.
 
 For written theory, also update `src/core/curriculum-manifest.js`. The
 manifest records the stage, strand, required task forms, prerequisites,

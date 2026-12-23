@@ -232,7 +232,6 @@ const subjectsOf = (q) => q.meta.about || [`${notation.plainText(q.prompt, true)
 
 const KEY_NAME = /[A-G][♯♭]? (?:major|minor)\b/g;
 
-const flatten = (specs) => specs.flatMap((spec) => spec.staves || [spec]);
 const lettersOf = (notes) => notes.filter((n) => n.letter).map((n) => n.letter + n.accidental).join(" ");
 const turnsOf = (chord) => chord.map((_, i) => chord.slice(i).concat(chord.slice(0, i)));
 
@@ -253,7 +252,7 @@ function entryOf(q) {
   const task = q.buildTask;
   const parts = q.extract ? q.extract.parts : [q];
   const words = [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].map((x) => notation.plainText(x, true)).join(" ");
-  const voices = flatten(notation.staffSpecs(q.prompt)).flatMap((stave) =>
+  const voices = notation.staffSpecs(q.prompt).flatMap((spec) => spec.staves || [spec]).flatMap((stave) =>
     notation.voicesOf(stave).map((columns) => ({ clef: stave.clef, signature: !!stave.keySignature, columns, notes: columns.flat() })));
   const given = task ? [{ clef: task.clef, notes: (task.columns || []).filter((_, i) => !(task.editableCols || []).includes(i)).flat() }] : [];
   const signature = voices.some((v) => v.signature) || !!(task && task.keySignature);
