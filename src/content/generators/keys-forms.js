@@ -323,12 +323,14 @@ function semitonePairsQuestion(rng, grade) {
 const scaleDegree = (i, descending) => (descending ? 7 - i : i) % 7 + 1;
 
 // A statement about a written scale: its widest step, its semitones, or the
-// technical name of a degree.
+// technical name of a degree. Only a harmonic minor has an augmented 2nd and three
+// semitones, so it is drawn half the time, or a claim of either would mostly be false.
 function scaleStatementQuestion(rng, grade) {
-  const s = pickScale(rng, grade);
+  const augmented = rng.bool();
+  let s;
+  do s = pickScale(rng, grade); while (stepsOf(s.notes).includes(3) !== augmented);
   const isTrue = rng.bool();
   const pairs = semitonesIn(s.notes);
-  const augmented = stepsOf(s.notes).includes(3);
   const degree = rng.int(2, 7);
   const at = s.notes.findIndex((_, i) => scaleDegree(i, s.descending) === degree);
   const claimedAt = isTrue ? at : pick(rng, INNER.filter((i) => i !== at));

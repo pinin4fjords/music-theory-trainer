@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- True or false statements about music can no longer be judged from their wording
+  (#346). False ones often claimed things that are never true, such as a diminished
+  4th, a breve rest or a hairpin meaning "play the notes short", so you could mark
+  them without looking. A false statement now says something that is true of other
+  music at your grade, and one that could only be true is not asked. This covers
+  every statement in the extracts, bars compared across clefs and octaves, and the
+  steps and semitones of a scale. Which instrument could play a passage is now asked
+  only as a choice, "which hand plays this note" has either answer equally often, and
+  the wrong choices for a rest at Grades 1 and 2 are more often ones you meet.
+
 - When you are asked whether a piece is major or minor, the music now makes it
   clear (#344). At Grades 6 to 8 a piece in two sections (AB) stopped in a
   different key from the one it began in, so hearing a minor piece turn major was
