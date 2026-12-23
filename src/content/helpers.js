@@ -62,6 +62,58 @@ function tieredChoices(rng, correct, tiers, { n = 4, key = (d) => d } = {}) {
   return rng.shuffle([correct, ...out]);
 }
 
+// Wrong answers that each alter the right one leave it the choice most like the
+// others, which shows without the skill. So near misses are built from two
+// independent changes: the right answer, each change alone, and both together.
+// Every choice then has the same likeness to the rest. Each change should give
+// something that could be right for another question: one that is wrong at sight
+// rules out both the choices that have it.
+
+// The right answer, then n - 1 wrong ones: version(a, b) gives what results
+// from making the first change, the second, both or neither.
+function crossed(rng, version, n = 4) {
+  return [version(false, false), ...rng.shuffle([version(true, false), version(false, true), version(true, true)]).slice(0, n - 1)];
+}
+
+// The right answer, then n - 1 wrong ones, made from two changes given as
+// values: build(changes) makes a version from the list of changes in it, empty
+// for the answer.
+function crossedChanges(rng, a, b, build, n) {
+  return crossed(rng, (first, second) => build([...(first ? [a] : []), ...(second ? [b] : [])]), n);
+}
+
+// Four choices for an answer with two parts, such as an interval's quality and
+// number: [a, b] first, then three pairs from `pool` that change one part or
+// both. Null if the pool has no such four.
+function crossedPairs(rng, [a, b], pool) {
+  const has = (x, y) => pool.some(([p, q]) => p === x && q === y);
+  const corners = pool.filter(([p, q]) => p !== a && q !== b && has(p, b) && has(a, q));
+  if (!corners.length) return null;
+  const [p, q] = pick(rng, corners);
+  return crossed(rng, (first, second) => [first ? p : a, second ? q : b]);
+}
+
+// Shuffled choices for an answer with two parts, from crossedPairs, worded by
+// `format`; fallback() gives them if the pool has too few.
+function crossedChoices(rng, answer, pool, format, fallback) {
+  const pairs = crossedPairs(rng, answer, pool);
+  return pairs ? rng.shuffle(pairs.map(format)) : fallback();
+}
+
+// Options for staveChoices with two faults crossed. `right` is whatever draw()
+// needs to make the right stave. Each of `axes` lists faults that exclude each
+// other, { change, note }: change(state) gives `right` or a faulty version of it
+// with the fault made, and faults on earlier axes are made first. draw(state)
+// gives null for a stave that can't be offered. Empty if no two faults cross.
+function crossedStaves(rng, axes, right, draw, n = 4) {
+  const pairs = axes.flatMap((axis, i) => axes.slice(i + 1).flatMap((other) => axis.flatMap((a) => other.map((b) => [a, b]))));
+  for (const [a, b] of rng.shuffle(pairs)) {
+    const options = crossedChanges(rng, a, b, (faults) => ({ spec: draw(faults.reduce((state, f) => f.change(state), right)), note: faults[0]?.note }));
+    if (options.every((o) => o.spec) && new Set(options.map((o) => N.staffHTML(o.spec))).size === 4) return options.slice(0, n);
+  }
+  return [];
+}
+
 // Choices that offer the wrong answers a known misconception produces before
 // any others. `tagged` is [[choice, misconceptionId]]; the tags of those
 // that make it onto the list go in `distractors` for core/diagnose.js.
@@ -104,6 +156,17 @@ function asked(ask, spec) {
 }
 
 const indicesWhere = (list, test) => list.flatMap((x, i) => (test(x, i) ? [i] : []));
+
+const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
+
+// `n` a semitone out, by the sign most likely to be mistaken for it: dropped
+// where it has one; where it has not, added to match the signs of the notes
+// `among` which it stands, but never as an E♯, B♯, C♭ or F♭.
+function misspelt(rng, n, among) {
+  if (n.accidental) return altered(n, -Math.sign(n.accidental));
+  if ("EBCF".includes(n.letter)) return altered(n, "EB".includes(n.letter) ? -1 : 1);
+  return altered(n, Math.sign(among.reduce((sum, m) => sum + m.accidental, 0)) || pick(rng, [-1, 1]));
+}
 
 // A note's name, with a natural sign where it has no other.
 const nameWithSign = (n) => (n.accidental ? M.spelledName(n) : `${n.letter}♮`);
@@ -255,7 +318,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { Q, QM, pick, pickAdded, choices, tieredChoices, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { Q, QM, pick, pickAdded, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, keyWalk, triadDegrees, stampGrades,
   melodicMinorWhy };

@@ -17,7 +17,7 @@ import auralHelpers from "../helpers.js";
 import listeningNotes from "../listening-notes.js";
 import stimulus from "../stimulus.js";
 
-const { QM, pick } = helpers;
+const { QM, pick, crossed } = helpers;
 const { Q } = listeningNotes;
 const { auralAudio: audio, auralGen, auralChoices: choices, patternGlyphs, rhythmAccents,
   compoundRhythmAccents, buildClapMicTask } = auralHelpers;
@@ -134,7 +134,7 @@ function clapAccents(durations, beatsPerBar, compound) {
   return compound ? compoundRhythmAccents(durations) : rhythmAccents(durations, beatsPerBar);
 }
 
-// One-bar rhythms a clap-back answer may be confused with: the same bar
+// One-bar rhythms that `bar` may be confused with: the same bar
 // with two neighbouring notes swapped, two quavers merged, or a crotchet
 // split, each still filling the bar.
 function rhythmVariants(bar) {
@@ -147,9 +147,25 @@ function rhythmVariants(bar) {
   return out;
 }
 
+const patternsFor = (signature) => (signature === "6/8" ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[signature[0]]);
+
+// `bars`, then two of the other ways to put two one-bar rhythms together: its
+// own two, or its one and another. Repeating a bar is then no sign of the
+// right answer.
+function rhythmsLike(rng, signature, [one, two]) {
+  // In 6/8 a note should not run across the second main beat.
+  const clear = (bar) => signature !== "6/8" || bar.some((_, i) => bar.slice(0, i).reduce((a, b) => a + b, 0) === 1.5);
+  const another = () => {
+    const variants = rhythmVariants(one).filter(clear);
+    return pick(rng, variants.length && rng.bool() ? variants : patternsFor(signature).filter((p) => String(p) !== String(one)));
+  };
+  const [first, second] = String(one) === String(two) ? Array(2).fill(another()) : [two, one];
+  return crossed(rng, (a, b) => [a ? first : one, b ? second : two], 3);
+}
+
 // From Grade 4 the clap-back tune may be an unaccompanied two-bar extract
 // from a real piece, as long as its rhythm uses only the note values the
-// answer notation can show and varies enough to give two wrong answers.
+// answer notation can show and varies enough to be worth clapping.
 function clapExcerpts(compoundAllowed) {
   return S.excerpts.matching("clap", (ex) => (compoundAllowed || ex.facts.clap.metre !== "6/8") && clappable(ex.facts.clap.bars));
 }
@@ -160,10 +176,11 @@ function clapBackQuestion(rng, grade, allowCompound) {
   if (stage === "transfer") return excerptClap(rng, pick(rng, excerpts), stage);
   const compound = allowCompound && rng.int(0, 3) === 3;
   const beatsPerBar = compound ? 3 : pick(rng, [2, 3, 4]);
-  const patterns = compound ? CLAP_RHYTHM_PATTERNS_68 : CLAP_RHYTHM_PATTERNS[beatsPerBar];
+  const signature = compound ? "6/8" : `${beatsPerBar}/4`;
+  const patterns = patternsFor(signature);
   const one = pick(rng, patterns);
-  const bars = [one, one];
-  return clapQuestion(rng, { signature: compound ? "6/8" : `${beatsPerBar}/4`, bars,
+  const bars = [one, rng.bool() ? one : pick(rng, patterns.filter((p) => p !== one))];
+  return clapQuestion(rng, { signature, bars,
     notes: tuneFor(rng, bars[0].concat(bars[1])), crotchetSec: 0.5, stage, stim: null });
 }
 
@@ -172,6 +189,8 @@ function excerptClap(rng, ex, stage) {
     crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex) });
 }
 
+const barsLabel = (signature, bars) => `<b>${signature}</b>: ${bars.map((b) => patternGlyphs(b)).join(" &nbsp;|&nbsp; ")}`;
+
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches.
 function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim }) {
@@ -179,24 +198,19 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim })
   const beatsPerBar = compound ? 3 : Number(signature.split("/")[0]);
   const durations = [].concat(...bars);
   const beatSec = Math.min(0.6, crotchetSec);
-  const label = (bs) => bs.map((b) => patternGlyphs(b)).join(" &nbsp;|&nbsp; ");
-  const answer = `<b>${signature}</b>: ${label(bars)}`;
-  const distractors = rhythmVariants(bars[0]).map((v) => [v, bars[1]])
-    .concat(rhythmVariants(bars[1]).map((v) => [bars[0], v]))
-    .map((bs) => `<b>${signature}</b>: ${label(bs)}`);
   return {
     prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back. No mic? Pick the notation you heard instead.`,
     audio: function () { audio().sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar), { metre: signature }),
-    choices: choices(rng, answer, distractors, 3),
-    answer,
+    choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
+    answer: barsLabel(signature, bars),
     explanation: `That was in <b>${signature}</b>. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
     meta: meta(stage, stim, "atomic"),
   };
 }
 
 // Whether two bars of note lengths can be clapped back: every value is one
-// the answer notation shows, and there are at least two wrong answers.
+// the answer notation shows, and the rhythm is varied enough to be misheard.
 function clappable(bars) {
   return bars.flat().every((d) => BEAT_NAMES[d] != null)
     && bars.reduce((n, bar) => n + rhythmVariants(bar).length, 0) >= 2;
@@ -254,7 +268,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
   const secondBar = pick(rng, patterns);
   const durations = firstBar.concat(secondBar);
   const notes = tuneFor(rng, durations);
-  const twoBarLabel = (one, two) => `<b>${beatsPerBar}/4</b>: ${patternGlyphs(one)} &nbsp;|&nbsp; ${patternGlyphs(two)}`;
+  const twoBarLabel = (one, two) => barsLabel(`${beatsPerBar}/4`, [one, two]);
   const ans = twoBarLabel(firstBar, secondBar);
   const distractors = patterns.flatMap((one) => patterns.map((two) => twoBarLabel(one, two)));
   return {

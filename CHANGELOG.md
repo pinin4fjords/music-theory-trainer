@@ -2,9 +2,23 @@
 
 ## Unreleased
 
+- Answers can no longer be picked by comparing the choices with each other
+  (#338). Wrong answers were usually small changes to the right one, so the right
+  one was the choice most like the rest. In clap-back questions at Grades 4 to 7
+  it was also the one that repeated a bar. Wrong answers are now built so that
+  every choice is as much like the others, and clap-back tunes may have two
+  different bars. This covers clap-back rhythms, key signatures, scales and their
+  semitones, accidentals in a melody, the key of a melody, tonic triads and other
+  chords, compound and inverted intervals, beaming, dotted notes, duplets, time
+  signatures, dynamics and hairpins in an extract, and bars rewritten in another
+  clef, octave, note value or metre. Wrong bars mostly fill their time signature,
+  a sharp or flat no longer marks out the answer, and wrong notes in a scale are
+  chosen by place. Mock papers no longer print a scale or interval that another
+  question in the paper asks you to write.
+
 - Questions are harder to answer by matching a choice to the question (#320,
-  #324). Two of the wrong tonic triads at Grades 1 to 3 now start on the key note,
-  such as D-F-A and D-G-A for D major, and each says what is wrong with it. When a
+  #324). The wrong tonic triads at Grades 1 to 3 now all start on the key note,
+  such as D-F-A and D-G-B for D major, and each says what is wrong with it. When a
   question on a melody asks you to name a printed note or rest, the choices no
   longer show the signs, in practice and in mock papers. Suspensions at Grade 7
   are read from the stave. Questions on terms, signs, key signatures, intervals

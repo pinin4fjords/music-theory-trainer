@@ -237,6 +237,15 @@ function signatureWords(q) {
   return [q.prompt, ...parts.flatMap((p) => [p.prompt, p.answer])].map((x) => notation.plainText(x, true)).join(" ");
 }
 
+const lettersOf = (notes) => notes.filter((n) => n.letter).map((n) => n.letter + n.accidental).join(" ");
+
+// The rows of notes that would answer a staff question if another printed them,
+// up or down, and the rows a question prints.
+function rowsAnswering({ buildTask: { target } }) {
+  return Array.isArray(target) && target.length > 1 ? [target, target.slice().reverse()].map(lettersOf).filter(Boolean) : [];
+}
+const rowsPrinted = (q) => notation.staffSpecs(q.prompt).map((spec) => lettersOf(spec.notes || []));
+
 // Keeps a paper's questions from testing one thing twice, and from printing
 // what a staff question asks for: a candidate can move back and copy it.
 function ledger() {
@@ -244,7 +253,9 @@ function ledger() {
   const onStaff = new Set();
   const printed = new Set();
   const signatures = [];
+  const rows = { answering: new Set(), printed: new Set() };
   const givesAway = (q, about) => {
+    if (q.buildTask ? rowsAnswering(q).some((x) => rows.printed.has(x)) : rowsPrinted(q).some((x) => rows.answering.has(x))) return true;
     if (q.buildTask) return about.some((x) => printed.has(x) || signatures.some((words) => words.includes(x)));
     const words = signatureWords(q);
     return [...onStaff].some((x) => about.includes(x) || (q.meta.shows || []).includes(x) || words.includes(x));
@@ -253,7 +264,12 @@ function ledger() {
     add(q) {
       const about = subjectsOf(q);
       about.forEach((x) => tested.add(x));
-      if (q.buildTask) { about.forEach((x) => onStaff.add(x)); return; }
+      if (q.buildTask) {
+        about.forEach((x) => onStaff.add(x));
+        rowsAnswering(q).forEach((x) => rows.answering.add(x));
+        return;
+      }
+      rowsPrinted(q).forEach((x) => rows.printed.add(x));
       about.concat(q.meta.shows || []).forEach((x) => printed.add(x));
       signatures.push(signatureWords(q));
     },

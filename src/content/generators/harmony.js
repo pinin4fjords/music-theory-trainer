@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
+const { pick, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
@@ -48,49 +48,39 @@ function withOtherThird(triad) {
   return [root, M.transpose(root, 3, M.interval(root, third).quality === "major" ? "minor" : "major"), fifth];
 }
 
-// Scale degrees a learner might stack on the key note in place of 1, 3 and 5.
-// Each has one gap of a 4th, above the degree `below`.
-const MISSTACKED = [{ degrees: [1, 4, 5], below: 1 }, { degrees: [1, 3, 6], below: 3 }, { degrees: [1, 4, 6], below: 1 }];
-
 // Grades 1-3: the tonic triad - the chord built on the key note. Asked from
 // the key name alone (no staff), so it tests construction, not note-reading.
-// Two wrong choices start on the key note, so its letter alone is not enough:
-// one has a note outside the key and one is stacked wrongly.
+// Every choice starts on the key note, so its letter alone is not enough, and
+// has the notes of a major or minor triad, so none looks wrong by itself. The
+// wrong ones come from the key of the other mode, have the notes of an
+// inversion, or both.
 function tonicTriadQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const t = M.triad(key, mode, 1, 0);
   const correct = noteList(t);
   const [root, third, fifth] = t;
 
-  const wrongThird = withOtherThird(t);
-  const outside = [{ altered: wrongThird, stray: wrongThird[1] }];
-  if (fifth.accidental) {
-    const natural = M.spelled(fifth.letter, 0, fifth.octave);
-    outside.push({ altered: [root, third, natural], stray: natural });
-  }
-  const { altered, stray } = pick(rng, outside);
-
   const scale = M.keyScale(key, mode, 4);
-  const { degrees, below } = pick(rng, MISSTACKED);
-  const stacked = degrees.map((d) => scale[d - 1]);
-
-  const degree = pick(rng, [2, 4, 5]);
-  const elsewhere = M.triad(key, mode, degree, 0);
-
-  const notes = {
-    [noteList(altered)]: `<b>${M.spelledName(stray)}</b> is not in the scale of ${label}. Check each note against the key signature.`,
-    [noteList(stacked)]: `From ${M.spelledName(scale[below - 1])} up to ${M.spelledName(scale[below + 2])} is a 4th. Stack one 3rd on another instead.`,
-    [noteList(elsewhere)]: `<b>${noteList(elsewhere)}</b> is built on ${M.spelledName(elsewhere[0])}, degree ${degree} of ${label}.`,
+  const otherMode = M.keyScale(key, mode === "major" ? "minor" : "major", 4);
+  // Each inversion has a 4th, above the degree `below`.
+  const { degrees, below } = pick(rng, [{ degrees: [1, 4, 6], below: 1 }, { degrees: [1, 3, 6], below: 3 }]);
+  const version = (otherKey, inverted) => (inverted ? degrees : [1, 3, 5]).map((d) => (otherKey ? otherMode : scale)[d - 1]);
+  const name = M.spelledName;
+  const outside = [3, 6].map((d) => name(otherMode[d - 1]));
+  const hint = (list) => {
+    const stray = list.find((n) => outside.includes(n));
+    return stray ? `<b>${stray}</b> is not in the scale of ${label}. Check each note against the key signature.`
+      : `From ${name(scale[below - 1])} up to ${name(scale[below + 2])} is a 4th. Stack one 3rd on another instead.`;
   };
   const spec = { clef: "treble", notes: [t] };
   return withNotes({
     prompt: `Which three notes form the <b>tonic triad</b> of <b>${label}</b>?`,
-    choices: choices(rng, correct, Object.keys(notes)),
+    choices: rng.shuffle(crossed(rng, version).map(noteList)),
     answer: correct,
     explanation: `Build it on the key note: degree 1 (${M.spelledName(root)}), then a 3rd (${M.spelledName(third)}) and a 5th (${M.spelledName(fifth)}) stacked above - <b>${correct}</b>. 'Triad' is from Greek <i>trias</i>, a group of three. Stacked 3rds organise tonal triads and 7th chords, while other traditions and later styles also use suspended, quartal, added-note and cluster sonorities.` + staffBlock(spec),
     audio: () => audio.chord(t),
     meta: { type: "triad" },
-  }, (c) => notes[c]);
+  }, (c) => hint(c.split("-")));
 }
 
 const INV_SUFFIX = ["", ", first inversion", ", second inversion"];
@@ -600,9 +590,25 @@ function secondarySeventhQuestion(rng) {
 const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
 const about = (table, name) => table.find((x) => x.name === name);
 
+const namesIn = (notes) => notes.map((n) => M.spelledName(n));
+const strays = (a, b) => a.filter((n) => !b.includes(n));
+
+// `notes`, a chord in `pool` that shares all but one of its notes, and each of
+// those with one shared note a semitone out; null if there is no such chord.
+function chordsLike(rng, notes, pool) {
+  const differ = (a, b) => strays(namesIn(a), namesIn(b)).length;
+  const related = pool.filter((other) => noteList(other) !== noteList(notes) && differ(other, notes) <= 1 && differ(notes, other) <= 1);
+  if (!related.length) return null;
+  const other = pick(rng, related);
+  const shared = pick(rng, notes.slice(1).filter((n) => namesIn(other).includes(M.spelledName(n))));
+  const wrong = misspelt(rng, shared, notes);
+  const bent = (list) => list.map((n) => (M.spelledName(n) === M.spelledName(shared) ? wrong : n));
+  return crossed(rng, (swap, bend) => { const list = swap ? other : notes; return bend ? bent(list) : list; });
+}
+
 // A chord drawn in a key, asked both ways: name it, or pick its spelling.
-// Each chord is { name, called, notes, nearMisses? }; `nearMisses` replace
-// most of the other chords as distractors when its spelling is asked.
+// Each chord is { name, called, notes, nearMisses? }; `nearMisses` are likely
+// misspellings of it.
 // `nameOnly` keeps a chord out of the spelling form.
 /** @param {*} rng
  * @param {{ k: string, sig: any, chords: any[], c: any, ask: string, why: string, shown?: any[], play: () => void }} spec */
@@ -621,18 +627,19 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
     }, (c) => `${/^V7/.test(c) ? "" : "The "}<b>${c}</b> here would be ${noteList(about(chords, c).notes)}.`);
   }
   const answer = noteList(c.notes);
-  const others = c.nearMisses ? [...c.nearMisses, pick(rng, chords.filter((x) => x !== c)).notes] : chords.map((x) => x.notes);
+  const pool = [...chords.map((x) => x.notes), ...(c.nearMisses || [])];
+  const near = chordsLike(rng, c.notes, pool);
   return withNotes({
     prompt: `In <b>${k}</b>, which notes form <b>${c.called}</b>?`,
-    choices: choices(rng, answer, others.map(noteList)),
+    choices: near ? rng.shuffle(near.map(noteList)) : choices(rng, answer, pool.map(noteList)),
     answer,
     explanation,
     audio: play,
   }, (list) => {
     const other = chords.find((x) => noteList(x.notes) === list);
     if (other) return `Those notes form ${other.called || `a ${other.name}`}.`;
-    const strays = list.split("-").filter((x) => !answer.split("-").includes(x));
-    return strays.length ? `${M.andList(strays)} ${strays.length > 1 ? "do" : "does"} not belong in this chord.`
+    const extra = strays(list.split("-"), answer.split("-"));
+    return extra.length ? `${M.andList(extra)} ${extra.length > 1 ? "do" : "does"} not belong in this chord.`
       : "Those are the right notes, but the chord is in the wrong position.";
   });
 }
@@ -654,7 +661,7 @@ function chromaticChordsIn(key, mode) {
       `a major triad on the flattened supertonic, ${name(flat2)}, in first inversion with its 3rd, ${name(n6bass)}, in the bass`,
       { nearMisses: [M.chordTriad(flat2, "major"), stack(n6bass, [[3, mode === "major" ? "major" : "minor"], [6, "major"]])] }),
     chord("dominant 7th", "V7", dom, `a major triad on the dominant, ${name(dom[0])}, with a minor 7th added`),
-    chord("supertonic 7th", "ii7", sup,
+    chord("supertonic 7th", mode === "minor" ? "iiø7" : "ii7", sup,
       `the diatonic 7th chord on the supertonic, ${name(sup[0])}${mode === "minor" ? " (half-diminished in a minor key)" : ""}`),
   ];
 }

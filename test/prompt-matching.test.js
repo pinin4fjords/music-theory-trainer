@@ -71,13 +71,12 @@ describe("chord questions need more than the key note's letter", () => {
   const onKeyNote = (q) => q.choices.filter((c) => c.split("-")[0] === keyNote(q));
   const triadIds = [1, 2, 3].map((g) => `harmony.tonic-triad.identify.g${g}`);
 
-  it.each(triadIds)("%s offers two wrong triads on the key note, each with its mistake explained", (id) => {
+  it.each(triadIds)("%s offers only triads on the key note, each wrong one with its mistake explained", (id) => {
     const qs = draw(id, "triad-letters").filter((q) => spellings(q).length);
     expect(qs.length).toBeGreaterThan(50);
     qs.forEach((q) => {
       expect(q.choices).toHaveLength(4);
-      expect(onKeyNote(q), q.choices.join(" ")).toHaveLength(3);
-      expect(onKeyNote(q)).toContain(q.answer);
+      expect(onKeyNote(q), q.choices.join(" ")).toHaveLength(4);
       expect(Object.keys(q.meta.choiceNotes).sort()).toEqual(q.choices.filter((c) => c !== q.answer).sort());
     });
   });
