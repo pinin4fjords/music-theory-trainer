@@ -279,7 +279,7 @@ describe("a11y - quiz interactivity", () => {
 
 describe("a11y - playground keyboard", () => {
   it("keys are labelled with note names, not raw MIDI numbers", () => {
-    instance.router.navigate("play");
+    instance.router.navigate("play", "scales-chords");
     const keys = [...document.querySelectorAll("#pg-kb .kb-key")];
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.every((k) => !/MIDI note/.test(k.getAttribute("aria-label")))).toBe(true);
@@ -287,7 +287,7 @@ describe("a11y - playground keyboard", () => {
   });
 
   it("keys that are part of the built structure expose aria-pressed, not just a colour class", () => {
-    instance.router.navigate("play");
+    instance.router.navigate("play", "scales-chords");
     const active = document.querySelectorAll("#pg-kb .kb-key.active");
     const inactive = document.querySelectorAll("#pg-kb .kb-key:not(.active)");
     expect(active.length).toBeGreaterThan(0);

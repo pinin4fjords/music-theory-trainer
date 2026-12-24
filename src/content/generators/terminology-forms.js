@@ -12,7 +12,7 @@ import terminology from "./terminology.js";
 
 const { pick, pickAdded, tieredChoices, withNotes, trueOrFalse, aOrAn, andList } = helpers;
 const { INSTRUMENTS, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES } = instrumentsData;
-const { synonyms, overlaps, relatedTerms, termSubjects, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, PERCUSSION, membersOf } = terminology;
+const { synonyms, overlaps, relatedTerms, termSubjects, practisedTerm, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, PERCUSSION, membersOf } = terminology;
 
 // Terms with one stem, such as sforzando and sforzato, can be paired by eye.
 const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
@@ -57,7 +57,7 @@ function similarTermQuestion(rng, grade) {
     choices: tieredChoices(rng, answer.term, tiers),
     answer: answer.term,
     explanation: `${termIs(t)} ${termIs(answer)} ${answer.note}`,
-    meta: { about: [...termSubjects(t), ...termSubjects(answer)] },
+    meta: { about: [...termSubjects(t), ...termSubjects(answer)], practised: practisedTerm(t) },
   }, (c) => termIs(pool.find((x) => x.term === c)));
 }
 
@@ -68,7 +68,7 @@ function termStatementQuestion(rng, grade) {
   const related = relatedTerms(first, pool.filter((x) => !overlaps(x, first))).find((tier) => tier.length);
   // Either of the two may be the term, so each meaning is as often false as true.
   const [t, other] = rng.shuffle([first, pick(rng, related)]);
-  return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : other.meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t) } });
+  return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : other.meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t), practised: practisedTerm(t) } });
 }
 
 // An instrument and what a statement claims of it, where factOf(instrument) is the

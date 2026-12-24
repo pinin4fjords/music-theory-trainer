@@ -41,7 +41,7 @@ test.describe("offline", () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator("#main h1").first()).toBeVisible();
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     await expect(page.locator("#main .staff svg").first()).toBeVisible();
     await playButton(page, "Play").click();
     await expect.poll(() => page.evaluate(() => typeof window.WebAudioFontPlayer), { timeout: 15000 }).toBe("function");

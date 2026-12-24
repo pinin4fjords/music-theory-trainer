@@ -213,20 +213,6 @@ describe("excerpt facts match the notes", () => {
     }
   });
 
-  it("cadence: the chord before it sounds as analysed and leads straight into the cadence", () => {
-    const approached = withFact("cadence").filter((ex) => ex.facts.cadence.approach);
-    expect(approached.length).toBeGreaterThan(0);
-    for (const ex of approached) {
-      const { approach, chords } = ex.facts.cadence;
-      expect(approach.roman, ex.id).toBeTruthy();
-      expect(approach.at, ex.id).toBeGreaterThanOrEqual(0);
-      expect(approach.at + approach.length, ex.id).toBe(chords[0].at);
-      const { fit, lowest } = chordFit(notes(ex), approach);
-      expect(fit, `${ex.id} ${approach.pcs}`).toBeGreaterThanOrEqual(0.6);
-      expect(lowest % 12, `${ex.id} bass`).toBe(approach.bass);
-    }
-  });
-
   it("cadence: the chords are the ones the cadence type names", () => {
     const DEGREES = { perfect: [7, 0], plagal: [5, 0], interrupted: [7, null] };
     for (const ex of withFact("cadence")) {

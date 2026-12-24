@@ -89,7 +89,7 @@ describe("DOM - interactive editors in explainers", () => {
 
 describe("DOM - Playground build mode", () => {
   it("switches to a free-compose staff and updates as notes move", () => {
-    instance.router.navigate("play");
+    instance.router.navigate("play", "scales-chords");
     const main = document.getElementById("main");
     const buildSeg = [...main.querySelectorAll(".seg button")].find((b) => b.textContent === "Build");
     expect(buildSeg).toBeTruthy();
@@ -114,7 +114,7 @@ describe("DOM - key names", () => {
   });
 
   it("are written with signs in the Playground's root menu", () => {
-    instance.router.navigate("play");
+    instance.router.navigate("play", "scales-chords");
     /** @type {HTMLElement[]} */ ([...document.querySelectorAll("#main .seg button")]).find((b) => b.textContent === "Scale").click();
     const root = /** @type {HTMLOptionElement} */ (document.querySelector('#main option[value="F#"]'));
     expect(root.textContent).toBe("F♯");

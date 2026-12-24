@@ -128,7 +128,7 @@ function clapsByFile(metres) {
 // to hand) are redrawn.
 function featurePiece(rng, grade, pickFeatures, metres, clapMetres) {
   const claps = clapMetres ? clapsByFile(clapMetres) : null;
-  const accept = claps ? (ex) => claps.has(ex.provenance.file) : undefined;
+  const accept = (ex) => !claps || claps.has(ex.provenance.file);
   for (let tries = 0; tries < 40; tries++) {
     const features = pickFeatures(rng);
     const p = featuresGen.piece(rng, grade, features, metres, { accept });

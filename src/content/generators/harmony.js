@@ -16,7 +16,7 @@ import buildTasks from "../build-tasks.js";
 const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
-const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
+const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
 
@@ -26,11 +26,11 @@ function triadFunctionQuestion(rng) {
   const { key, mode, label: k } = pickGradeKey(rng, 4);
   const roman = (d) => M.romanNumeral(key, mode, d);
   const degree = pick(rng, G4_CHORDS.degrees);
-  const notes = M.triad(key, mode, degree, 0);
+  const { clef, notes } = placeInAClef(rng, 4, M.triad(key, mode, degree, 0));
   const correct = M.degreeName(degree);
   const names = notes.map((n) => M.spelledName(n)).join("-");
   const all = G4_CHORDS.degrees.map((d) => `${roman(d)} ${M.degreeName(d)} ${noteList(M.triad(key, mode, d, 0))}`).join(", ");
-  const spec = { clef: "treble", notes: [notes] };
+  const spec = { clef, notes: [notes] };
   return withNotes({
     prompt: `In <b>${k}</b>, which triad is this?` + staffBlock(spec),
     a11yText: a11y(`In ${k}, name this triad by function.`, spec),
@@ -92,10 +92,10 @@ function chordIdQuestion(rng) {
   const roman = Object.fromEntries(degrees.map((d) => [d, M.romanNumeral(key, mode, d)]));
   const degree = pick(rng, degrees);
   const inv = pick(rng, inversions);
-  const notes = placeFrom(M.triad(key, mode, degree, inv), TREBLE_CHORD_FLOOR);
+  const { clef, notes } = placeInAClef(rng, 5, M.triad(key, mode, degree, inv));
   const correct = roman[degree] + INV_SUFFIX[inv];
   const distractors = degrees.flatMap((d) => inversions.map((iv) => roman[d] + INV_SUFFIX[iv]));
-  const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [notes] };
+  const spec = { clef, keySignature: M.keySignature(key, mode), notes: [notes] };
   const bass = M.spelledName(notes[0]);
   const bassDegree = triadDegrees(degree)[inv];
   const tagged = [[roman[degree] + INV_SUFFIX[(inv + 1) % 3], "inversion-bass"]];
@@ -137,7 +137,7 @@ function cadenceQuestion(rng, c, pool) {
     a11yText: a11y(`In ${key} major, identify this cadence.`, spec),
     choices: choices(rng, c.name, pool.map((x) => x.name)),
     answer: c.name,
-    meta: { type: "cadence", key },
+    meta: { type: "cadence", key, practised: { cadence: c.name } },
     explanation: `${r1} - ${r2} is ${aOrAn(c.name)} <b>${c.name} cadence</b>: ${c.why}. ${c.nameNote}`,
     audio: () => audio.events(resolving(chord1, chord2)),
   };

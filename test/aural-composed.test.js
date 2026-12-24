@@ -1,13 +1,17 @@
 // The music composed for an aural question has in it what the question says it
 // has, and neither its length nor its source gives the answer away.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import auralData from "../src/content/aural/data.js";
-import auralHelpers from "../src/content/aural/helpers.js";
+import { drawMelodies } from "./melody-draws.js";
 import excerpts from "../src/content/aural/excerpts.js";
 import exam from "../src/content/aural/exam.js";
+import audio from "../src/audio.js";
+import rhythmGen from "../src/content/aural/generators/rhythm.js";
 import featuresGen from "../src/content/aural/generators/features.js";
 import performance from "../src/content/aural/performance.js";
 import topicsApi from "../src/core/topics.js";
+import helpers from "../src/content/helpers.js";
+import { families } from "./choice-checks.js";
 
 const { auralGen, rng, content, music: M } = globalThis.MTT;
 const { MELODY_SPECS, MULTI_PART_SPEC } = auralData;
@@ -16,12 +20,7 @@ const share = (list, test) => list.filter(test).length / list.length;
 const width = (line) => Math.max(...line) - Math.min(...line);
 
 describe("composed melodies", () => {
-  const drawn = (id, count = 400) => {
-    const spec = MELODY_SPECS[id];
-    const r = rng.create("composed-" + id);
-    const make = spec.metres ? auralHelpers.metredMelody : auralGen.generateMelody;
-    return Array.from({ length: count }, () => make(r, spec));
-  };
+  const drawn = (id) => drawMelodies(id, "composed-" + id, 400);
 
   it.each(Object.keys(MELODY_SPECS))("%s: never stays on one note, and fills its bars", (id) => {
     drawn(id).forEach((m) => {
@@ -38,7 +37,7 @@ describe("composed melodies", () => {
   });
 
   it("has enough notes to be worth remembering, in more than one time, and more at each stage", () => {
-    const fewest = { g1Echo: 4, g2Echo: 5, g3Echo: 5, g1Change: 4, g3Change: 7, g4Memory: 7, g5Memory: 9 };
+    const fewest = { g1Echo: 4, g2Echo: 5, g3Echo: 5, g1Change: 4, g2Change: 5, g3Change: 7, g4Memory: 7, g5Memory: 9 };
     const mean = {};
     Object.entries(fewest).forEach(([id, least]) => {
       const melodies = drawn(id);
@@ -72,6 +71,7 @@ describe("composed melodies", () => {
         const { lead, micTask } = topic.questions(r);
         micTask.phrases.forEach((p) => expect(p.durationBeats).toBe(lead.beats));
         times.add(lead.beats / 2);
+        expect(new Set(micTask.phrases.map((p) => JSON.stringify([p.targets, p.durations]))).size, "phrases").toBe(3);
       }
       expect(times, grade).toEqual(new Set([2, 3, 4]));
     });
@@ -84,23 +84,24 @@ describe("a changed phrase", () => {
     return Array.from({ length: 1500 }, () => auralGen.generateChangedPhrase(r, MELODY_SPECS[id], { allowRhythm: true }));
   };
 
-  it.each(["g1Change", "g3Change"])("%s: a rhythm change keeps every bar full and the notes the same", (id) => {
+  it.each(["g2Change", "g3Change"])("%s: a rhythm change keeps every bar full and the notes the same", (id) => {
     drawn(id).filter(({ change }) => change.kind === "rhythm").forEach(({ melody, change }) => {
-      const { original, modified, index, longer } = change;
-      expect(modified.notes).toEqual(original.notes);
-      expect(modified.durations[index] > original.durations[index]).toBe(longer);
-      expect(modified.durations.flatMap((d, i) => (d === original.durations[i] ? [] : [i]))).toEqual([index, index + 1]);
+      const { modified, index, direction } = change;
+      expect(modified.notes).toEqual(melody.notes);
+      expect(modified.durations[index] > melody.durations[index]).toBe(direction === "longer");
+      expect(helpers.indicesWhere(modified.durations, (d, i) => d !== melody.durations[i])).toEqual([index, index + 1]);
+      expect(Math.floor(sum(melody.durations.slice(0, index)) / melody.beatsPerBar)).toBe(change.bar);
       const downbeats = (durations) => {
         let at = 0;
         const starts = new Set(durations.map((d) => { const start = at; at += d; return start; }));
         return Array.from({ length: melody.bars }, (_, bar) => starts.has(bar * melody.beatsPerBar)).concat(at);
       };
-      expect(downbeats(modified.durations)).toEqual(downbeats(original.durations));
+      expect(downbeats(modified.durations)).toEqual(downbeats(melody.durations));
       expect(downbeats(modified.durations).every(Boolean)).toBe(true);
     });
   });
 
-  it.each(["g1Change", "g3Change"])("%s: what changed, which way and where are each as likely", (id) => {
+  it.each(["g2Change", "g3Change"])("%s: what changed, which way and where are each as likely", (id) => {
     const all = drawn(id).map((x) => x.change);
     const even = (list, test, what) => {
       expect(share(list, test), what).toBeGreaterThan(0.43);
@@ -108,18 +109,35 @@ describe("a changed phrase", () => {
     };
     const [pitch, rhythm] = ["pitch", "rhythm"].map((kind) => all.filter((c) => c.kind === kind));
     even(all, (c) => c.kind === "pitch", "kind");
-    even(all, (c) => c.position === "end", "place");
+    even(pitch, (c) => c.position === "end", "place");
     even(pitch, (c) => c.direction === "up", "pitch direction");
-    even(rhythm, (c) => c.longer, "rhythm direction");
+    even(rhythm, (c) => c.direction === "longer", "rhythm direction");
   });
 
   it("is as long, on average, whichever kind of change follows", () => {
-    ["g1Change", "g3Change"].forEach((id) => {
+    ["g2Change", "g3Change"].forEach((id) => {
       const count = (kind) => {
         const some = drawn(id).filter((x) => x.change.kind === kind);
         return sum(some.map((x) => x.melody.notes.length)) / some.length;
       };
       expect(Math.abs(count("pitch") - count("rhythm")), id).toBeLessThan(0.3);
+    });
+  });
+});
+
+describe("the first playing of a changed phrase", () => {
+  it.each(["g2Change", "g3Change"])("%s: its rhythm does not say which way the rhythm will change", (id) => {
+    const r = rng.create("composed-first-" + id);
+    const byRhythm = {};
+    for (let i = 0; i < 12000; i++) {
+      const { melody, change } = auralGen.generateChangedPhrase(r, MELODY_SPECS[id], { allowRhythm: true });
+      if (change.kind === "rhythm") (byRhythm[`${melody.beatsPerBar}: ${melody.durations}`] ||= []).push(change.direction);
+    }
+    const common = Object.entries(byRhythm).filter(([, ways]) => ways.length >= 15);
+    expect(common.length).toBeGreaterThan(5);
+    common.forEach(([rhythm, ways]) => {
+      const longer = share(ways, (w) => w === "longer");
+      expect(Math.abs(longer - 0.5), rhythm).toBeLessThan(2 / Math.sqrt(ways.length));
     });
   });
 });
@@ -176,7 +194,7 @@ describe("composed style clips", () => {
     clips("chromatic").forEach(({ score, perf }) => {
       const scale = new Set(M.scale(score.key, "major").map((n) => M.spelledToMidi(n) % 12));
       const notes = pitches(score);
-      const outside = notes.flatMap((n, i) => (scale.has(n % 12) ? [] : [i]));
+      const outside = helpers.indicesWhere(notes, (n) => !scale.has(n % 12));
       expect(outside.length).toBe(1);
       const [i] = outside;
       expect(Math.abs(notes[i + 1] - notes[i - 1])).toBe(2);
@@ -196,6 +214,7 @@ describe("composed style clips", () => {
       steps(pitches(score)).forEach((s) => expect(Math.abs(s)).toBe(2));
       line(score).slice(1).forEach((e, i) => expect(e.beats).not.toBe(line(score)[i].beats));
       expect(width(pitches(score))).toBeGreaterThanOrEqual(10);
+      expect(line(score).filter((e) => e.accent > 1).length).toBeGreaterThanOrEqual(2);
     });
   });
 });
@@ -203,11 +222,8 @@ describe("composed style clips", () => {
 // A learner can tell real music from composed, so neither may rule an answer out.
 describe("real and composed music", () => {
   const plain = (label) => label.replace(/<[^>]+>/g, "").replace(/ \([Vi]+-[iv]+\)/i, "");
-  const objectives = topicsApi.list(content, { quizable: true })
-    .flatMap((topic) => topic.objectives.map(({ id }) => ({ id, topic })))
-    .filter(({ id }) => id.startsWith("aural-"));
 
-  it.each(objectives.map(({ id, topic }) => [id, topic]))("%s: every choice is right about as often with either", (id, topic) => {
+  it.each(families(content.auralGrades).map(({ id, topic }) => [id, topic]))("%s: every choice is right about as often with either", (id, topic) => {
     const counts = {};
     for (let i = 0; i < 400; i++) {
       const q = topic.questions.forObjective(id, rng.create(`source-${i}`));
@@ -228,20 +244,35 @@ describe("real and composed music", () => {
     }));
   });
 
-  it("a test's piece may keep a steady tempo, real or not", () => {
-    const steady = { excerpt: 0, generated: 0 };
-    const asked = { excerpt: 0, generated: 0 };
-    for (let i = 0; i < 300; i++) {
-      const { tests } = exam.build(2, `steady-${i}`);
-      const q = tests.find((t) => t.id === "D").parts[0].items[1];
-      const { source } = q.meta.stimulus;
-      asked[source] += 1;
-      if (q.answer === "Staying the same") steady[source] += 1;
+  // What the questions about a test's piece were answered, by feature.
+  const answersAbout = (q) => (q.describe ? q.describe.categories.map((c) => [c.id, c.answer, c.values])
+    : [[q.meta.objectiveId.split(".")[1], q.answer, q.choices]]);
+
+  it.each([1, 2, 3, 4, 6])("Grade %i tests: where two features may be asked of either, real music gives every answer composed music does", (grade) => {
+    const heard = {};
+    for (let i = 0; i < 1500; i++) {
+      const test = exam.build(grade, `pair-${i}`).tests.find((t) => t.parts.some((p) => p.features));
+      const { items } = test.parts[0];
+      const answers = items.flatMap(answersAbout);
+      const pair = answers.map(([feature]) => feature).sort().join(" and ");
+      const from = ((heard[pair] ||= {})[items[0].meta.stimulus.source] ||= { n: 0, answers: {} });
+      from.n += 1;
+      answers.forEach(([feature, answer]) => { const k = `${feature}: ${answer}`; from.answers[k] = (from.answers[k] || 0) + 1; });
     }
-    Object.keys(asked).forEach((source) => {
-      expect(steady[source] / asked[source], source).toBeGreaterThan(0.2);
-      expect(steady[source] / asked[source], source).toBeLessThan(0.47);
+    Object.entries(heard).filter(([, { excerpt, generated }]) => excerpt?.n >= 60 && generated?.n >= 60).forEach(([pair, { excerpt, generated }]) => {
+      const all = new Set([...Object.keys(excerpt.answers), ...Object.keys(generated.answers)]);
+      all.forEach((k) => [excerpt, generated].forEach((from) => expect((from.answers[k] || 0) / from.n, `${pair}, ${k}`).toBeGreaterThan(0.06)));
     });
+  });
+
+  it("a test asks for the time without having named it", () => {
+    for (const grade of [4, 5, 6, 7]) {
+      for (let i = 0; i < 40; i++) {
+        const { parts } = exam.build(grade, `time-${i}`).tests.find((t) => /clap/.test(t.title));
+        const at = parts.findIndex((p) => p.task === "Say the time");
+        parts.slice(0, at).forEach((p) => p.items.forEach((q) => expect(q.prompt).not.toMatch(/\d\/\d|(two|three|four) time/i)));
+      }
+    }
   });
 
   it("calls a real tempo steady only where the score has no words to change it", () => {
@@ -252,5 +283,40 @@ describe("real and composed music", () => {
       const ex = excerpts.matching("metre").find((e) => e.id === q.meta.stimulus.excerptId);
       expect(ex.marks.texts).toEqual([]);
     }
+  });
+});
+
+describe("how long a composed passage lasts", () => {
+  // The share of passages a learner would get right from their length alone, to the half second.
+  const byLength = (gen, seed) => {
+    const r = rng.create(seed);
+    const played = [];
+    const events = vi.spyOn(audio, "events").mockImplementation((list, beatSec) => {
+      played.push(Math.round(Math.max(...list.map((e) => (e.at + e.beats) * beatSec)) * 2) / 2);
+    });
+    const drawn = [];
+    while (drawn.length < 1200) {
+      const q = gen(r);
+      if (q.meta.stimulus.source !== "generated") continue;
+      q.audio();
+      drawn.push([played.pop(), q.answer]);
+    }
+    events.mockRestore();
+    const tally = {};
+    drawn.forEach(([length, answer]) => { const at = (tally[length] ||= {}); at[answer] = (at[answer] || 0) + 1; });
+    return sum(Object.values(tally).map((at) => Math.max(...Object.values(at)))) / drawn.length;
+  };
+
+  // A slow piece lasts longer than a fast one, and more sections longer than fewer, so
+  // character and structure can only be kept from being certain.
+  it.each([
+    ["metre, Grade 1", rhythmGen.metreQuestion(1, [2, 3]), 0.72],
+    ["metre, Grade 3", rhythmGen.metreQuestion(3, [2, 3, 4]), 0.62],
+    ["metre, Grade 7", rhythmGen.g7TimeSigQuestion, 0.52],
+    ["texture", featuresGen.textureQuestion(6), 0.5],
+    ["character", featuresGen.characterQuestion(4), 0.78],
+    ["structure", featuresGen.structureQuestion(6), 0.64],
+  ])("does not name the %s", (name, gen, most) => {
+    expect(byLength(gen, "length-" + name)).toBeLessThan(most);
   });
 });

@@ -220,6 +220,9 @@ function asExtra(q, tag, note) {
   return q;
 }
 
+// Marks a question on something the exam leaves out at every grade.
+const notExamined = (q) => asExtra(q, "Extra", "Not something the exam asks, so it doesn't count towards moving up a grade.");
+
 const indicesWhere = (list, test) => list.flatMap((x, i) => (test(x, i) ? [i] : []));
 
 const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
@@ -421,8 +424,8 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom, centreOn,
+const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 

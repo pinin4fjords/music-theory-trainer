@@ -89,6 +89,32 @@ function excerptTempo(ex) {
   return { bpm: ex.tempo.bpm };
 }
 
+// The loudness a change starting at `level` rises (`up`) or falls to.
+function changeTarget(level, up) {
+  if (up) return level === "f" ? "ff" : "f";
+  return level === "p" ? "pp" : "p";
+}
+
+// How to play an excerpt's dynamics fact: a sudden change jumps to its
+// marked level, a gradual one moves a step past where it started.
+function excerptDynamics(d) {
+  if (!d) return { level: "mf" };
+  if (!d.change) return { level: d.level };
+  const to = d.change === "sudden" ? d.to : changeTarget(d.level, d.change === "cresc");
+  return { level: d.level, change: d.change, to, from: d.from || 0 };
+}
+
+// An excerpt played as its score marks it. `articulation` supplies one where the
+// score marks none.
+function excerptPerf(ex, articulation = () => "legato") {
+  const { tempoChange: t, dynamics, articulation: marked } = ex.facts;
+  return {
+    tempo: { ...excerptTempo(ex), ...(t && { change: t.change, from: t.from || 0, amount: 0.4 }) },
+    articulation: marked || articulation(),
+    dynamics: excerptDynamics(dynamics),
+  };
+}
+
 // Two phrases from one seed, identical in everything but the overrides.
 function twins(rng, base, overridesA, overridesB) {
   const seed = "twin-" + rng.int(0, 1e9);
@@ -187,7 +213,8 @@ function credit(stimulus) {
   return excerpts.credit(stimulus.source.excerpt);
 }
 
-const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, twins,
-  excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, melodyOf, excerpts, playable, playableSequence, credit };
+const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, changeTarget,
+  excerptDynamics, excerptPerf, twins, excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, melodyOf,
+  excerpts, playable, playableSequence, credit };
 
 export default api;

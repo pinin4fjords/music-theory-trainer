@@ -508,6 +508,7 @@ const api = {
   generateChangedPhrase,
   generateCompanion: generateCompanion,
   generateParts: generateParts,
+  parallelPerfects: parallelPerfects,
   fitRegister: fitRegister,
   degreeSemitone: degreeSemitone,
   pcOf, DEGREE_OF, melodicFaults,

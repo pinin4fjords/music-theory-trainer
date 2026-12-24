@@ -193,11 +193,6 @@ The tests check these against the marks stored with each excerpt.
   postlude), the piano's right hand is the melody. It never is while the
   voice sings: the app plays only the melody detached, so a sung line would
   sound staccato.
-- **Cadence approach (`build.approach_chord`).** An analysed cadence also
-  stores the chord before it, when that chord is in the cadence's key,
-  sounds as analysed and leads straight into it. The Grade 8 questions that
-  name all three chords of a cadential progression use the real cadences
-  whose three chords form one of the progressions they ask about.
 
 ## Facts the notes decide
 

@@ -6,6 +6,10 @@ What the app does for a learner, and why it works that way.
 
 ## Practice, lessons and exams
 
+- **Encore** - a session ends with a passage of real music that has something just
+  practised (`meta.practised` on the question), chosen from the excerpts' checked facts and printed markings
+  (`core/encore.js`). Skills answered correctly come first, a piece the session used is
+  passed over, and with no true match there is no card.
 - **Diagnostic feedback**: a wrong answer explains the *likely confusion* (e.g. "right
   number, wrong quality: a major 6th vs a minor 6th differ by a semitone"), not just
   "wrong".
@@ -111,6 +115,11 @@ What the app does for a learner, and why it works that way.
   together, ranked by what needs work, what is due and how near it is to your grade.
 - **Learn**: lessons and practice for every topic, with Theory and Aural side by side.
 - **Library**: Reference, Explainers and Playground, one tap apart.
+- **Playground**: music to play with. Nothing there is marked, and no activity writes to the
+  review schedule, results or streak. "Finish the tune" gives six bars of a real melody to end
+  and compares the result with the composer's. Its comments say what works and what to try;
+  only a bar of the wrong length is called a mistake. "Call and response" plays the opening of a
+  real melody to play back by ear, a note longer each round, then shows the notes and the composer.
 - **Reference**: every fact in look-up form (key signatures, clefs, intervals,
   scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
   large tempo/dynamics/articulation/expression glossary incl. French & German,

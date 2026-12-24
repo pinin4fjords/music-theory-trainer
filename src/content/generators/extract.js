@@ -545,13 +545,18 @@ function paceOf(term) {
   return like ? like.pace : 3;
 }
 
-// Plays the whole extract, both hands.
-function soundOf(ext) {
-  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []));
+// Seconds to a crotchet for playing `events` at the extract's tempo.
+function crotchetSec(ext, events) {
   const perCrotchet = ext.excerpt
     ? 60 / ext.excerpt.tempo.bpm / ext.excerpt.beatUnit
     : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
-  const beatSec = Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
+  return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
+}
+
+// Plays the whole extract, both hands.
+function soundOf(ext) {
+  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []));
+  const beatSec = crotchetSec(ext, events);
   return () => audio.events(events, beatSec);
 }
 
@@ -866,8 +871,8 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
   const [lead, answer, wrong] = ext.grade < 3 ? ["Give the number of the interval", M.ordinal(iv.number), SCOPE[1].intervalNumbers]
     : ["Name the interval (number and type)", iv.name, SCOPE[ext.grade].intervals];
   const span = ext.grade >= 3 ? ` It spans ${M.semitoneCount(iv.semitones)}.` : "";
-  const simple = iv.compound && M.interval(low, M.spelled(high.letter, high.accidental, high.octave - 1)).name;
-  const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}.` : "";
+  const simple = iv.compound && M.simpleName(iv.name);
+  const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}, so it is also called a ${M.compoundName(iv.name)}.` : "";
   const near = (name) => Math.abs(M.parseOrdinal(name.split(" ").pop()) - iv.number) <= 3;
   return {
     topic: "marked",
@@ -1767,6 +1772,6 @@ function extractQuestion(rng, grade) {
   throw new Error(`No Grade ${grade} extract set in ${MAX_ATTEMPTS} tries`);
 }
 
-const api = { extractQuestion, SECTION };
+const api = { extractQuestion, SECTION, BARS, realExtract, scoreSpec, crotchetSec };
 
 export default api;

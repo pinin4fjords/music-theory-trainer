@@ -503,16 +503,25 @@ function parseOrdinal(s) {
   return m ? parseInt(m[1], 10) : null;
 }
 
-// "minor 6th", "perfect 5th", "augmented 4th", "octave", "unison" -> { quality, number }.
+// "minor 6th", "perfect 5th", "compound major 3rd", "octave", "unison" -> { quality, number }.
 // Null for anything else.
 function parseIntervalName(s) {
   const str = String(s).trim().toLowerCase().replace(/\s+/g, " ");
   if (str === "octave" || str === "unison") return { quality: "perfect", number: parseOrdinal(str) };
-  const m = /^(?:compound )?(.+) (\S+)$/.exec(str);
-  const number = m && parseOrdinal(m[2]);
-  if (!number || findQualityOffset(number, m[1]) === null) return null;
-  return { quality: m[1], number };
+  const m = /^(compound )?(.+) (\S+)$/.exec(str);
+  const number = m && parseOrdinal(m[3]);
+  if (!number || findQualityOffset(number, m[2]) === null) return null;
+  return { quality: m[2], number: m[1] && number <= 8 ? number + 7 : number };
 }
+
+// What is left of an interval without its octaves: "major 10th" -> "major 3rd".
+function simpleName(name) {
+  const { quality, number } = parseIntervalName(name);
+  return `${quality} ${ordinal(simpleNumber(number))}`;
+}
+// The other name of an interval wider than an octave: "major 10th" -> "compound
+// major 3rd". A simple interval keeps its name.
+const compoundName = (name) => (parseIntervalName(name).number > 8 ? `compound ${simpleName(name)}` : name);
 
 const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
@@ -523,7 +532,7 @@ const api = {
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
-  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName,
+  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 
 export default api;

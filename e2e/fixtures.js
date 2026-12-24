@@ -78,6 +78,9 @@ export const ROUTES = [
   ...content.auralGrades.map((g) => `aural/${g.topics[0].id}`),
   `teach/${content.grades[0].topics[0].id}`,
   ...content.explainers.map((e) => `explore/${e.id}`),
+  "play/finish-tune",
+  "play/call-response",
+  "play/scales-chords",
   ...[...layouts.values()].map((id) => `reference/${id}`),
 ];
 

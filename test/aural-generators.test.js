@@ -3,6 +3,8 @@ import auralData from "../src/content/aural/data.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import auralHelpers from "../src/content/aural/helpers.js";
 
+import helpers from "../src/content/helpers.js";
+import { drawMelodies } from "./melody-draws.js";
 import { counterpointFaults, leadingFaults } from "./choice-checks.js";
 
 const { auralGen, rng, music: M } = globalThis.MTT;
@@ -170,32 +172,20 @@ describe("aural companion-line (counterpoint) generator", () => {
 });
 
 describe("aural spot-the-change generator", () => {
-  it("changes one note by a step, or the join between two, near the start or end and never where the two could be confused", () => {
+  it("changes one note by a step, near the start or end and never where the two could be confused", () => {
     const r = rng.create("change");
-    for (const id of ["g1Change", "g3Change"]) for (let i = 0; i < 500; i++) {
-      const { melody, change: c } = auralGen.generateChangedPhrase(r, MELODY_SPECS[id], { allowRhythm: true });
-      const n = melody.notes.length;
-      if (c.kind === "pitch") {
-        expect(c.modified.durations).toEqual(c.original.durations);
-        expect(c.modified.notes.flatMap((v, k) => (v === c.original.notes[k] ? [] : [k]))).toEqual([c.index]);
-        expect(c.position === "beginning" ? c.index : n - 1 - c.index).toBeLessThanOrEqual(1);
-      } else {
-        const startsAt = c.original.durations.slice(0, c.index).reduce((sum, d) => sum + d, 0);
-        const bar = Math.floor(startsAt / melody.beatsPerBar);
-        expect(bar).toBe(c.position === "beginning" ? 0 : melody.bars - 1);
-      }
+    for (const id of ["g1Change", "g2Change", "g3Change"]) for (let i = 0; i < 500; i++) {
+      const { melody, change: c } = auralGen.generateChangedPhrase(r, MELODY_SPECS[id]);
+      expect(c.modified.durations).toEqual(melody.durations);
+      expect(helpers.indicesWhere(c.modified.notes, (v, k) => v !== melody.notes[k])).toEqual([c.index]);
+      expect(c.position === "beginning" ? c.index : melody.notes.length - 1 - c.index).toBeLessThanOrEqual(1);
     }
   });
 });
 
 describe("per-grade melody specs", () => {
   const SAMPLES = 400;
-  const sample = (id) => {
-    const spec = MELODY_SPECS[id];
-    const r = rng.create("grade-spec-" + id);
-    const make = spec.metres ? auralHelpers.metredMelody : auralGen.generateMelody;
-    return Array.from({ length: SAMPLES }, () => make(r, spec));
-  };
+  const sample = (id) => drawMelodies(id, "grade-spec-" + id, SAMPLES);
   const leaps = (m) => m.degrees.slice(1).map((d, i) => d - m.degrees[i]);
 
   it.each(Object.keys(MELODY_SPECS))("%s: no augmented or diminished melodic interval", (id) => {
@@ -241,10 +231,10 @@ describe("per-grade melody specs", () => {
   it("a minor phrase that closes from its raised 7th is changed at the end as often as at the beginning", () => {
     const spec = MELODY_SPECS.g3Change;
     const r = rng.create("change-place");
-    const closing = Array.from({ length: 12000 }, () => auralGen.generateMelody(r, spec))
-      .filter((m) => m.mode === "minor" && (m.notes.at(-2) - M.pitchClass(m.key)) % 12 === 11 && m.degrees.at(-1) === 0);
+    const closing = Array.from({ length: 12000 }, () => auralGen.generateChangedPhrase(r, spec))
+      .filter(({ melody: m }) => m.mode === "minor" && (m.notes.at(-2) - M.pitchClass(m.key)) % 12 === 11 && m.degrees.at(-1) === 0);
     expect(closing.length).toBeGreaterThan(150);
-    const atEnd = closing.filter((m) => auralGen.generateChange(r, m, {}).position === "end").length / closing.length;
+    const atEnd = closing.filter(({ change }) => change.position === "end").length / closing.length;
     expect(atEnd).toBeGreaterThan(0.35);
     expect(atEnd).toBeLessThan(0.65);
   });

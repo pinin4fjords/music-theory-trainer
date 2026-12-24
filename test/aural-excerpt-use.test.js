@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import harmony from "../src/content/aural/generators/harmony.js";
@@ -45,6 +45,29 @@ describe("real cadences keep to the exam's chords", () => {
   });
 });
 
+describe("composed cadences at Grade 8", () => {
+  it("sometimes have one of their two chords in first inversion, whichever cadence it is", () => {
+    const r = rng.create("cadence-inverted");
+    const inverted = {};
+    let total = 0;
+    const phrase = vi.spyOn(stimulus, "phrase");
+    for (let i = 0; i < 400; i++) {
+      phrase.mockClear();
+      const q = harmony.g8CadenceQuestion(r);
+      if (q.meta.stimulus.source !== "generated") continue;
+      const { plan } = phrase.mock.calls[0][1];
+      const turned = plan.filter((chord) => chord.inversion);
+      expect(turned.length).toBeLessThanOrEqual(1);
+      turned.forEach((chord) => expect([1, 2, 5]).toContain(chord.degree));
+      total += 1;
+      if (plan.slice(2).some((chord) => chord.inversion)) inverted[q.answer.split(" ")[0]] = true;
+    }
+    phrase.mockRestore();
+    expect(total).toBeGreaterThan(80);
+    expect(Object.keys(inverted).sort()).toEqual(["Imperfect", "Interrupted", "Perfect", "Plagal"]);
+  });
+});
+
 describe("the pulse test", () => {
   it("is sometimes tapped to real music, at a tappable steady beat covering the whole excerpt", () => {
     const r = rng.create("pulse-real");
@@ -68,8 +91,8 @@ describe("choosing an excerpt by its answer", () => {
     const ex = (answer, file) => ({ answer, provenance: { file } });
     const pool = [
       ...Array.from({ length: 6 }, () => ex("one piece", "a")),
-      ex("two pieces", "b"), ex("two pieces", "c"),
-      ex("also two", "d"), ex("also two", "e"),
+      ex("three pieces", "b"), ex("three pieces", "c"), ex("three pieces", "d"),
+      ex("also three", "e"), ex("also three", "f"), ex("also three", "g"),
     ];
     const r = rng.create("by-piece");
     for (let i = 0; i < 200; i++) expect(stimulus.pickByAnswer(r, pool, (e) => e.answer).answer).not.toBe("one piece");
@@ -106,9 +129,9 @@ describe("structure from real music", () => {
 describe("pairs of features from one real piece", () => {
   // Each pair a grade's features test asks, which real music should be able to carry.
   const PAIRS = [
-    [3, ["tempo", "tonality"]], [3, ["articulation", "tonality"]], [3, ["dynamics", "tonality"]],
-    [4, ["tonality", "character"]], [6, ["structure", "dynamics"]], [6, ["structure", "texture"]],
-    [6, ["structure", "tonality"]], [7, ["character", "structure"]], [7, ["style", "structure"]],
+    [2, ["dynamics", "tempo"]], [2, ["articulation", "tempo"]], [3, ["articulation", "tonality"]], [3, ["dynamics", "tonality"]],
+    [4, ["articulation", "character"]], [4, ["tempo", "character"]], [5, ["tempo", "style"]], [6, ["texture", "dynamics"]],
+    [6, ["texture", "tempo"]], [7, ["character", "structure"]], [7, ["style", "structure"]],
   ];
   it.each(PAIRS)("Grade %i: %j", (grade, pair) => {
     const r = rng.create(`pair-${grade}-${pair.join("-")}`);

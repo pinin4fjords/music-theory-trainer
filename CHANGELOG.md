@@ -3,10 +3,11 @@
 ## Unreleased
 
 - The music the app composes for aural practice now has in it what each question says.
-  - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. At Grades
-    2 and 3 you say what changed: a note higher or lower, or held longer or cut shorter (#451).
+  - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. It can come
+    in any bar. At Grades 2 and 3 you say what changed: a note higher or lower, or held longer or cut
+    shorter (#451).
   - Phrases to echo have more notes, some quavers, and two, three or four beats in a bar. None stays on one
-    note, and from Initial Grade to Grade 2 they all start on the key note. Most Grade 2 phrases reach the 5th (#450).
+    note or comes twice in a set, and from Initial Grade to Grade 2 they all start on the key note. Most Grade 2 phrases reach the 5th (#450).
   - Melodies from memory are four bars long, with quavers, dotted rhythms and wider ranges, and Grade 5 is
     longer and wider than Grade 4 (#450). The two- and three-part phrases at Grades 6 to 8 are more varied too.
   - Sight-singing tunes at Grades 6 to 8 always include the key note and end on a note of the key chord (#450).
@@ -14,8 +15,43 @@
     the Alberti bass, a tempo that really bends, and a turn in every figure of the sequence (#455).
 - Hearing that a passage is real music no longer rules out an answer (#455).
   - Real passages now include ones that keep a steady tempo, and ones that move to the subdominant.
+  - In the aural tests, two questions on one piece use real music only where it can give every answer to both.
   - Naming the chords of a cadence at Grades 7 and 8 uses composed phrases only, as the real ones
     have only some of the answers. Naming the cadence itself still uses real music.
+- Other clues to an answer are gone from aural practice and the aural tests.
+  - How long a passage lasts no longer tells you its time, and says much less about its texture, structure
+    or character.
+  - The aural tests at Grades 4 to 7 no longer print the time of the tune just before asking you for it.
+  - At Grade 8, a composed cadence may now have one of its own two chords in inversion, as the lesson says.
+- New in the Playground: "Call and response". Hear the start of a real tune and play it back on a MIDI
+  piano or the on-screen keyboard. It grows by a note each time you get it right, up to ten, then
+  shows you the notes and who wrote it.
+- Interval questions now have to be read from the staff, in every clef your grade uses (#440).
+  - Questions no longer name the notes they print. "Name the interval from A up to D♭" could be answered
+    without looking at the music. Questions on the degrees of a scale did the same, and at Grade 4 the
+    question on technical names even gave the degree's number. When you write a note above a given one, or
+    a chromatic scale from one, or rewrite one as its enharmonic equivalent, you now have to read that
+    note too. The explanation names the notes once you have answered.
+  - Intervals to name were only in the treble clef, and so were those to write from Grade 3. Now both also
+    come in the bass, in the alto from Grade 4 and in the tenor at Grade 5.
+  - So do degrees of the scale, triads to name or write, the forms of the minor scale, chromatic scales and
+    key signatures, wherever a question left out a clef your grade reads.
+  - Hints on counting an interval no longer tell you the lower note.
+  - Grade 5 uses both names for an interval wider than an octave: a major 10th is also a compound major 3rd.
+  - Inverting an interval is now marked "Extra", as the exam doesn't ask for it. It no longer comes up in
+    mock papers, where it could take the place of every question on naming an interval.
+  - Mock papers avoid asking about the same degree of the same scale twice.
+  - The Grade 3 lesson now has a method that works in every key of the grade. It used to rely on major
+    scales that you don't meet until later, such as C♯ major. The Grade 5 lesson has a way round them too.
+- The Playground has a new activity, "Finish the tune". Hear six bars of a real melody, write the next
+  two yourself, and compare your ending with the composer's. There is no single right answer: the
+  comments say what works and what you could try. The Playground now opens on a list of its
+  activities, and the scale and chord builder is there as "Scales and chords".
+- A semibreve rest alone in a bar now counts as a whole bar's rest in any metre when a bar's length is
+  checked, so it is not called too long in 3/4.
+- Practice sessions now end with an encore: a short passage of real music with something you have
+  just practised, such as a song in 6/8 or a quartet movement in D minor. It says what to listen for
+  and who wrote it, and plays only when you press the button.
 - Starting from nothing is easier (#435).
   - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
     then your first scale. At every grade, a skill that introduces something comes before those

@@ -38,9 +38,9 @@ const TPQ = 48;
 // Where the excerpts' notes and analyses come from, credited to learners
 // (the Credits page and each excerpt's explanation).
 const SOURCES = [
-  { name: "OpenScore Lieder", url: "https://github.com/OpenScore/Lieder", licence: "CC0 1.0", what: "songs" },
-  { name: "OpenScore String Quartets", url: "https://github.com/OpenScore/StringQuartets", licence: "CC0 1.0", what: "string quartets" },
-  { name: "Mutopia Project", url: "https://www.mutopiaproject.org/", licence: "CC0 1.0", what: "Baroque pieces" },
+  { name: "OpenScore Lieder", url: "https://github.com/OpenScore/Lieder", licence: "CC0 1.0", what: "songs", one: "a song" },
+  { name: "OpenScore String Quartets", url: "https://github.com/OpenScore/StringQuartets", licence: "CC0 1.0", what: "string quartets", one: "a string quartet" },
+  { name: "Mutopia Project", url: "https://www.mutopiaproject.org/", licence: "CC0 1.0", what: "Baroque pieces", one: "a Baroque piece" },
   { name: "When in Rome", by: "Mark Gotham et al.", url: "https://github.com/MarkGotham/When-in-Rome", licence: "CC BY-SA 4.0", what: "harmonic analyses of the songs and of Haydn's Op. 20 quartets, for the cadence, key and modulation questions" },
   { name: "Haydn Op. 20 analyses", by: "Néstor Nápoles López", url: "https://doi.org/10.5281/zenodo.1095617", licence: "Apache 2.0", what: "the quartet analyses included in When in Rome" },
 ];
@@ -100,6 +100,9 @@ function score(ex) {
   return { beatsPerBar: ex.beatsPerBar, beatUnit: ex.beatUnit, tempo: ex.tempo, events: events(ex) };
 }
 
+// What sort of piece the excerpt is from, as in "a song".
+const kindOf = (ex) => SOURCES.find((s) => s.name === ex.provenance.corpus)?.one || "a piece";
+
 const bars = (ex) => ex.last - ex.first + 1;
 
 // Learner-facing credit for an excerpt: composer, dates and work, `note`
@@ -118,6 +121,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, events, score, bars, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, events, score, bars, kindOf, credit };
 
 export default api;

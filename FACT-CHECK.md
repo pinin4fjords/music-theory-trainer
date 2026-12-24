@@ -360,6 +360,13 @@ sounds open. The grade each interval and chord falls in, and the order (rising, 
 then together), are our choice: the practical specification asks for no chord by name before the
 cadence chords of Grades 7 and 8, and never for an interval.
 
+**What the exam asks about intervals (#440).** The
+[specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf),
+p. 16, lists melodic intervals, above the tonic only up to Grade 3 and between any two diatonic notes at
+Grade 4. At Grade 5 it adds chromatic and compound intervals, and gives each compound two names ("10th or
+compound 3rd"). It limits none of them to one clef. The only inversions it lists are of chords, so
+inverting an interval is marked as an extra.
+
 ---
 
 ## How to verify

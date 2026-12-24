@@ -62,7 +62,7 @@ function metreQuestion(grade, beatOptions) {
       choices: choices(rng, label, beatOptions.map(String), beatOptions.length),
       answer: label,
       explanation: `That was in <b>${metre}</b>: ${METRE_EVIDENCE[metre]}. Count along from one strong beat to the next.${S.credit(stim)}`,
-      meta: meta(stage, stim),
+      meta: { ...meta(stage, stim), practised: { metre } },
     };
   };
 }
@@ -83,7 +83,7 @@ function g7TimeSigQuestion(rng) {
     choices: choices(rng, opt.label, METRE_OPTIONS_G7.map((o) => o.label), 4),
     answer: opt.label,
     explanation: `That was in <b>${metre}</b>: ${METRE_EVIDENCE[metre]}. The tell for 6/8 is the beat dividing into three: count "1-and-a, 2-and-a" against two main pulses.${S.credit(stim)}`,
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { metre } },
   };
 }
 
@@ -98,7 +98,7 @@ function metreAskedQuestion(rng, metre, options) {
     choices: choices(rng, ans, options.map((m) => TIME_NAMES[m]), options.length),
     answer: ans,
     explanation: `That was in <b>${metre}</b>: ${METRE_EVIDENCE[metre]}.`,
-    meta: meta("generalise", null),
+    meta: { ...meta("generalise", null), practised: { metre } },
   };
 }
 
@@ -122,7 +122,7 @@ function pulseTapQuestion(rng, grade, beatOptions, gradeAccents) {
     explanation: (accentsRequired
       ? `That passage was in <b>${beats}/4</b>: ${beats} beats per bar, with the accent on beat 1. Feel the pulse and mark the downbeat as "${count}".`
       : `Keep each tap evenly spaced while the music goes on, whatever the tune does. The passage was in <b>${beats}/4</b>, counted "${count}".`) + S.credit(stim),
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { metre } },
   };
 }
 function g1PulseTapQuestion(rng) { return pulseTapQuestion(rng, 1, [2, 3]); }
@@ -225,7 +225,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
     answer: barsLabel(signature, bars),
     explanation: `That was ${barsLabel(signature, bars)}. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
-    meta: meta(stage, stim, "atomic"),
+    meta: { ...meta(stage, stim, "atomic"), practised: { metre: signature } },
   };
 }
 

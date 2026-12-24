@@ -18,7 +18,7 @@ import notationGen from "./notation.js";
 
 const { pick, pickAdded, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
-const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -256,7 +256,6 @@ function scaleBuildQuestion(rng, grade, types) {
 
 const INVERSION_WORDS = ["root position", "first inversion", "second inversion"];
 const INVERSION_LETTER = ["a", "b", "c"];
-const TRIAD_CLEFS = ["treble", "bass"];
 
 function keySignsWhy(label, sig) {
   return sig.count ? `${label} has ${M.sigCount(sig)}: ${sigOrder(sig)}.` : `${label} has no sharps or flats.`;
@@ -270,10 +269,9 @@ function triadBuildQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const degree = pick(rng, degrees);
   const inversion = pick(rng, inversions);
-  const clef = pick(rng, TRIAD_CLEFS);
   const triad = M.triad(key, mode, degree, 0);
   const [root, third] = triad;
-  const target = centreOn(M.triad(key, mode, degree, inversion, 4), clef);
+  const { clef, notes: target } = placeInAClef(rng, grade, M.triad(key, mode, degree, inversion));
   const numeral = M.romanNumeral(key, mode, degree);
   const name = inversions.length === 1
     ? `the ${M.degreeName(degree)} triad (${numeral})`
@@ -390,9 +388,7 @@ const CHROMATIC_TONICS = ["C", "D", "Eb", "E", "F", "G", "A", "Bb"];
 // rather than against one spelling. The notes are crotchets in one bar, so
 // accidentals carry and naturals show as they would on paper.
 function chromaticBuildQuestion(rng) {
-  const clef = pick(rng, ["treble", "bass"]);
-  const base = M.parseSpelled(pick(rng, CHROMATIC_TONICS), 4);
-  const up = centreOn(harmonicChromatic(base), clef);
+  const { clef, notes: up } = placeInAClef(rng, 4, harmonicChromatic(M.parseSpelled(pick(rng, CHROMATIC_TONICS), 4)));
   const descending = rng.bool();
   const example = descending ? up.slice().reverse() : up;
   const tonic = example[0];
@@ -400,8 +396,8 @@ function chromaticBuildQuestion(rng) {
   return buildQ({
     clef,
     rhythm: example.map(() => ({ duration: "q" })),
-    prompt: `Write a <b>chromatic scale</b> ${way} from <b>${M.spelledName(tonic)}</b>, one octave, in the ${clef} clef. The first note is given; set each of the others with ↑ ↓ and the accidental buttons (or the S, F and N keys).`,
-    a11yText: `Write a chromatic scale ${way} from ${M.spelledName(tonic, { unicode: false })}, one octave, in the ${clef} clef. The first note is given.`,
+    prompt: `Write a <b>chromatic scale</b> ${way} for one octave from the note given, in the ${clef} clef. Set each of the others with ↑ ↓ and the accidental buttons (or the S, F and N keys).`,
+    a11yText: `Write a chromatic scale ${way} for one octave from ${N.noteName(tonic)}, in the ${clef} clef. The first note is given.`,
     columns: example.map((_, i) => [i ? diatonicShift(tonic, 0) : tonic]),
     editableCols: example.map((_, i) => i).slice(1),
     target: example,
@@ -418,11 +414,11 @@ function chromaticBuildQuestion(rng) {
 
 function enharmonicBuildQuestion(rng) {
   const e = pick(rng, ENHARM);
-  const given = M.parseSpelled(e.a, (e._oct || [4, 4])[0]);
+  const { clef, notes: [given] } = placeInAClef(rng, 4, [M.parseSpelled(e.a)]);
   const others = M.spellingsOf(M.spelledToMidi(given)).filter((n) => n.letter !== given.letter);
   return buildQ({
-    clef: "treble",
-    prompt: `Rewrite <b>${noteText(given)}</b> as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Respell it with R (or ⇄), or move it and change its accidental.`,
+    clef,
+    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Respell it with R (or ⇄), or move it and change its accidental.`,
     a11yText: `Rewrite ${M.spelledName(given, { unicode: false })}${given.octave} as an enharmonic equivalent: the same pitch with a different letter name.`,
     columns: [[given]],
     editableCols: [0],
@@ -430,7 +426,7 @@ function enharmonicBuildQuestion(rng) {
     check: { check: "enharmonic", given },
     answerText: others.map(noteText).join(" or "),
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
-      + staffBlock({ clef: "treble", notes: [given].concat(others), accidentals: "all" }),
+      + staffBlock({ clef, notes: [given].concat(others), accidentals: "all" }),
     audio: () => audio.note(given),
     meta: { about: [`enharmonics of ${M.pitchClass(e.a)}`] },
   });
