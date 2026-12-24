@@ -1,0 +1,122 @@
+# Learning design
+
+[Developer docs](README.md)
+
+What the app does for a learner, and why it works that way.
+
+## Practice, lessons and exams
+
+- **Diagnostic feedback**: a wrong answer explains the *likely confusion* (e.g. "right
+  number, wrong quality: a major 6th vs a minor 6th differ by a semitone"), not just
+  "wrong".
+- **Spaced repetition** tracks independent learning objectives inside each topic, so
+  cadence choice can be weak while chord recognition is strong. Measured performance
+  counts more than self-report. Weak and overdue objectives come first in review, and a
+  missed one alternates with new material, so it comes back within days even while a
+  grade still has plenty you haven't met.
+- **Your level** - a card on Progress shows the grade you practise at beside the level
+  your results suggest: the highest grade you've *demonstrated* (enough of the grade's
+  curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
+  grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
+  Objectives the app has no questions for count as not yet demonstrated, so the level
+  stops at the highest grade the app can assess and only names any higher grades
+  you've started. It's an estimate, not an assessment. A short level check, there and in
+  Settings, suggests a grade to practise at.
+- **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
+  of lower-grade questions, so the app can see what you *do* know even when the
+  grade-level questions are hard.
+- **Grade intros** (Grades 1-8) - everything new at a grade as short chapters: a
+  lesson on one skill, then a question to try, with hints. Unscored, saved step by
+  step, and open to any grade.
+- **Writing, not just choosing** - where two objectives are equally due, a session
+  alternates one you answer by writing on the staff with one you answer by choosing,
+  so a new learner's theory session at any of Grades 1-5 is at least half
+  written answers.
+- **A fair turn for every kind of question** - new skills are taken from the strands in
+  turn, so terms, signs and score reading start alongside notes and rhythm.
+- **Questions on a printed extract** for Grades 1-5 match the music-in-context
+  section in size and form: five one-mark parts at Grades 1-3 and ten at Grades 4-5,
+  mixing true-or-false statements, sentence completions, single choices and numbers
+  to find, on a melody, a passage for a named instrument or (Grade 5) a two-stave
+  piano piece. The music stays on screen, and can be played, while the parts take
+  turns beside or below it; numbered tabs go back over the ones answered.
+- **Separate theory and aural practice**: each has its own start button and one adaptive
+  session, built from the current grade and those beneath it. Theory never contains a
+  listening question, and aural is there from the first day. Only theory results move
+  your grade automatically, and it moves up only once you have tried every theory
+  skill the grade asks for. Extras the exam doesn't ask about are marked, and never
+  affect your grade.
+- **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
+  like the online exam instead. Each grade's
+  paper follows the exam's blueprint: seven sections in the exam's order and with
+  its titles, staff-writing and choice mixed, and a set of one-mark questions on
+  one printed extract for music in context. Choice questions on keys, intervals,
+  and terms and signs are worth one mark each, so one slip costs little; the other
+  questions in the first six sections are worth five. A topic belongs to one
+  section, and is shared with the extract only when a section would otherwise have
+  too few. No question appears twice, and questions are chosen so that none gives
+  away what another asks you to write. The paper is timed to
+  the exam's limit (1 hour 30 minutes for Grades 1-3, 2 hours for Grades 4-5)
+  with a countdown on every screen, or sat untimed. Move back and forth, change
+  any answer, flag questions, and check the overview of answered, blank and
+  flagged questions before handing in. Nothing is marked until then. Each
+  section is marked as its share of the section's real marks, so the result is
+  out of 75 with the exam's bands (Distinction 65-75, Merit 60-64, Pass 50-59,
+  Below Pass 0-49); the review shows every answer and explanation and links
+  each lost mark to its lesson. A paper is rebuilt from its seed, so a reload
+  carries on with its answers, flags and place, and a past paper can be reviewed
+  or sat again. If an app update has changed its questions, a new paper is offered
+  instead. Results are kept apart from practice and never change the
+  spaced-repetition schedule.
+- **Music labs**, tied into practice: five shared predict, manipulate/listen,
+  observe and explain experiments cover frequency and cents, beating, harmonic
+  spectra and missing-fundamental pitch, stretched strings, and metric
+  entrainment. Every lab distinguishes calculated results, perceptual inference
+  and musical convention. One optional note per lab is saved automatically and
+  never counts toward spaced-repetition mastery.
+- **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
+  timbre, circle of fifths, temperament, minor forms, modes, keyboard semitones,
+  triads, clefs, note values and metre. Lessons and answer feedback link
+  directly to a relevant lab or explainer.
+- **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
+  breakdown** so a session opens and closes with structure.
+- **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
+  skills are secure in each grade and strand. Open a grade or strand to see which they
+  are and practise any one of them.
+- **Practise next**: one list on Home of up to five single skills, theory and aural
+  together, ranked by what needs work, what is due and how near it is to your grade.
+- **Learn**: lessons and practice for every topic, with Theory and Aural side by side.
+- **Library**: Reference, Explainers and Playground, one tap apart.
+- **Reference**: every fact in look-up form (key signatures, clefs, intervals,
+  scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
+  large tempo/dynamics/articulation/expression glossary incl. French & German,
+  instruments & transposing) - a grouped menu plus a search box that filters across
+  all of it, for finding things directly, not only via practice.
+- **Linkable pages**: hash routing (`#reference/keys`, `#explore/harmonic-series`,
+  `#learn/g4-key-signatures`) makes individual pages bookmarkable/shareable and the
+  back/forward buttons work - with no server-side routing (fine on GitHub Pages).
+- **Grades 1-6** carry full practice drills; **Grades 7-8** carry the drillable
+  identification items (chromatic chords, augmented sixths, secondary dominants) plus
+  clearly-flagged "coming next" topics for the open-ended composition/analysis work that
+  isn't suited to multiple-choice drilling.
+
+## Accessibility
+
+- **Full keyboard operability** - every control is a real `<button>`/`<select>`;
+  clickable cards are buttons, not divs. Quiz answers also accept number-key shortcuts.
+- **ARIA-live announcements** for answer feedback and session changes.
+- **Text alternatives for notation** - every rendered staff carries an `aria-label`
+  describing it, and notation-bearing prompts set a plain-text `a11yText`.
+- **Visible focus** via `:focus-visible`, plus a skip-to-content link.
+- **Automated rule sweep** - `test/axe-sweep.dom.test.js` runs axe-core over every
+  route, a question of each answer mode, the menus and the explainer modal, for a
+  new and a returning learner. A new view or answer mode is swept without a new test.
+- **Readable colours** - `e2e/contrast.spec.js` checks in a real browser that text
+  reaches 4.5:1 (3:1 when large) in light and dark: every kind of page, and each
+  answer mode before and after marking, including the disabled answers that axe
+  skips by default. Buttons that cannot be used at the moment are exempt.
+- **Reduced motion** - animations/transitions are disabled under
+  `prefers-reduced-motion` (and a stored setting).
+- **Light / dark theme** - a header toggle cycles light → dark → system; "system"
+  follows (and live-updates with) the OS `prefers-color-scheme`. All colours are CSS
+  custom-property tokens themed for both modes.

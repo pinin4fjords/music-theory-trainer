@@ -1,407 +1,108 @@
-# Motif - a music theory trainer
+<div align="center">
 
-> ⚠️ **Disclaimer.** This is a personal toy project I built to help my own revision,
-> shared as-is with **absolutely no warranty**. It is not affiliated with or endorsed by
-> any examination board, it is not guaranteed to be correct, and it must not be relied on
-> for exam preparation - if you use it and an exam goes badly, that's on the exam, not on
-> this. Use entirely at your own risk.
+<img src="icons/icon.svg" width="72" alt="">
 
-A clean, self-contained web app for a few minutes of music-theory practice each day.
-This is graded music *theory* (the written side). Set any grade from 1 to 8 and the
-daily session follows. Every topic is grounded in *why* (where equal temperament comes
-from, why minor has three forms, modes beyond major/minor) as well as *what*.
+# Motif
 
-It is a **no-build, no-server static site**: the browser loads the source directly, with
-no bundler and no transpile step. It also has a real automated test suite and CI.
+**A few minutes of music theory a day, from Grade 1 to Grade 8.**
 
-It runs in current Chrome, Edge and Firefox, and in Safari from 15 (iPadOS 15 on iPad).
-Because nothing is transpiled, `npm run lint` rejects JavaScript syntax and built-ins
-that Safari 15 can't run.
+### [Open Motif](https://pinin4fjords.github.io/music-theory-trainer/)
 
-## Running it
+Free, with no account and nothing to install. Works on phones, tablets and computers.
 
-Live at **https://pinin4fjords.github.io/music-theory-trainer/** - no install needed.
-After one visit it also works offline, and "Add to Home Screen" installs it as an app.
-`sw.js` precaches every file the app loads and answers network-first, so an online visit
-always gets the deployed build; a new file under `src/` must be added to its `SHELL` list
-(a test fails until it is).
+<img src="docs/images/home.png" width="800" alt="Motif's home page, with buttons to practise theory or aural in a session of about five minutes, and a list of skills to practise next.">
 
-A push to `main` goes live once every job in the CI workflow has passed. The site holds only
-the files in `SHELL`, `sw.js` and the licences, copied by `scripts/package-site.mjs`.
+</div>
 
-Locally, serve the folder: `npm start` runs a small dependency-free server
-(`scripts/serve.mjs`, Node built-ins only) at http://127.0.0.1:8000/ (pass another port as
-`npm start -- 8080`). Any static server works too. Opening `index.html` straight from disk
-does not work: the app is made of ES modules, which browsers refuse to load from
-`file://`, so the page shows a note pointing to the hosted site or `npm start` instead.
+Pick your grade and press **Practise theory**. Motif chooses ten questions, spends more time
+on what you find hard, and brings each skill back for review. It explains *why*
+music works the way it does, as well as what to remember.
 
-## Developing
+## What you can do
 
-```bash
-npm install
-npm start            # serve the app at http://127.0.0.1:8000/
-npm run check        # lint + type check + content validation + tests (exactly what CI runs)
+### Learn from your mistakes
 
-npm test             # vitest (watch: npm run test:watch)
-npm run lint         # eslint
-npm run typecheck    # tsc --checkJs over src/ (JSDoc types; nothing is emitted)
-npm run validate-content   # schema-check the curriculum + 60 questions/generator
-npm run coverage     # test coverage report
-```
+A wrong answer gets a hint about what went wrong, then another try. You can listen to the
+music in a question, and many questions ask you to write on the staff yourself.
 
-No build step is required to *run* the app, only a static server; the tooling above is
-only for development.
+<img src="docs/images/feedback.png" width="700" alt="A question asking which key a melody is in. F sharp minor is marked wrong, with a hint that the melody has a C natural and that key does not.">
 
-## Architecture
+### Read real music
 
-The app is split into small native ES modules under `src/`, which the browser loads
-directly: `index.html` has a single module script, `src/main.js`, and every other module
-arrives through `import` statements with explicit relative paths
-(`import M from "../music.js";`). There is no bundler and no transpile step, and the
-test suite and Node scripts import the exact same files.
+Some questions use melodies from real pieces. Play them, slow them down, and answer
+questions on what you see.
 
-Each module default-exports one API object; callers import it and call through it
-(`M.scale(...)`), so the dependency graph is written down in each file's imports rather
-than in a hand-kept script order. Modules that exist to register themselves are imported
-by their owner: `ui/views/quiz.js` imports every answer mode in `ui/quiz/`, and
-`ui/views/explainer.js` imports every explainer page in `ui/explainers/`.
+<img src="docs/images/real-music.png" width="700" alt="A printed melody in A major beside a numbered set of five questions about it, with buttons to hear it at full speed or slower.">
 
-Three things stay outside the import graph: `src/theme-boot.js`, a classic script in
-`<head>` that stamps the saved theme before first paint; `src/audio-capture-worklet.js`,
-loaded by `audioWorklet.addModule`; and the vendored libraries in `src/vendor/`, injected
-with a script tag the first time they are needed. `test/modules.test.js` checks that every
-other file under `src/` is reachable from `main.js` and that the `sw.js` precache lists
-every file the page can load.
+### Find out why
 
-```
-index.html ── <script src="src/theme-boot.js">          theme before first paint (classic)
-│             <script type="module" src="src/main.js">  the one module entry
-│
-├── src/main.js                       browser entry: boots the app, registers sw.js
-├── src/core/rng.js                   seeded PRNG (deterministic randomness)
-├── src/music.js                      theory model: notes, intervals, scales,
-│                                     key sigs, triads, transposition, inversion
-├── src/core/topics.js                topic list + lookup across both curricula
-├── src/core/objectives.js            learning-objective metadata for questions
-├── src/core/validate.js              Topic + Question schema contracts
-├── src/core/diagnose.js              diagnostic feedback (likely-confusion hints)
-├── src/notation.js                   staff placeholders + text description;
-│                                     draws them with VexFlow (lazy-loaded)
-├── src/staff-editor.js               interactive, keyboard-first music staff
-├── src/audio.js                      Web Audio synth (autoplay-safe lifecycle)
-├── src/audio-piano.js                sampled piano audio (lazy-loaded)
-├── src/audio-input.js                microphone pitch and onset detection
-├── src/audio-capture-worklet.js      AudioWorklet that frames mic audio (addModule)
-├── src/midi-input.js                 MIDI keyboard input via Web MIDI
-├── src/rhythm-grade.js               pure timing analysis for pulse and clap tasks
-├── src/sing-grade.js                 pure analysis of a sung phrase
-├── src/core/srs.js                   Leitner spaced repetition + response signals
-├── src/core/curriculum-manifest.js   written and listening objectives by stage
-├── src/core/analytics.js             local-only analytics: skill progress, level estimate
-├── src/core/storage.js               versioned persistence + migration + backup
-├── src/core/quiz-resume.js           snapshot for resuming an interrupted quiz
-├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions
-├── src/core/persist.js               durable: persist()+IndexedDB+linked file
-├── src/core/gives-away.js            whether a worked example would answer a question
-├── src/core/question-scope.js        the keys, clefs, metres and so on a question uses
-├── src/core/gist.js                  optional private GitHub Gist sync
-├── src/labs.js                       deterministic music-lab models + evidence
-├── src/content/                      written and aural curricula, split by kind
-│   ├── helpers.js         Q/QM objective wiring; rng-threaded choice, staff, a11y helpers
-│   ├── data/*.js          pure data tables (clef ranges, metres, terms, signs, instruments, chords)
-│   ├── build-tasks.js     constructed-answer (interactive staff) task authoring
-│   ├── generators/*.js    question generators, one file per strand; *-forms.js ask in exam forms
-│   ├── exam-forms.js      which skills also ask which exam question forms
-│   ├── curriculum.js      the written topic tree (prose + Q wiring), explainer index + links
-│   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
-│   ├── micro-lessons.js   one short teaching point per written objective
-│   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
-│   ├── reference.js       the Library's Reference look-up tables
-│   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
-│   │   ├── melody-engine.js  seeded, spec-constrained melody generator
-│   │   ├── data.js        melody specs, sung-pitch tolerance, clap-back rhythms
-│   │   ├── helpers.js     playback routing, mic-task targets, click tracks, choices
-│   │   ├── generators/*.js  question generators, one file per aural strand
-│   │   ├── listening-notes.js  what each wrong pick would sound like
-│   │   └── curriculum.js  the aural topic tree
-│   └── index.js           assembles the content tree the rest of the app reads
-├── src/core/session.js               session assembly (filter, order, validate)
-├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
-├── src/core/placement.js             the adaptive level check
-├── src/core/teach.js                 grade intros: chapters, steps and progress
-├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
-├── src/core/practice-days.js         the last fortnight of credited practice days
-├── src/core/strands.js               the strands skills are grouped by, and progress in each
-├── src/core/state.js                 central state store (DOM-free)
-├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
-├── src/ui/icons.js                   category glyphs for topic tiles
-├── src/ui/components.js              reusable, accessible DOM primitives
-├── src/ui/keyboard.js                on-screen piano keyboard
-├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn
-├── src/ui/study-links.js             from something missed to its lesson or a drill
-├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
-├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
-├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
-├── src/ui/lab.js                     shared four-stage lab + optional note
-├── src/ui/lesson-example.js          a lesson's stave, caption and Hear it button
-├── src/ui/micro-lesson.js            short lesson above the first question on a skill
-├── src/ui/router.js                  view routing + focus/announce on change
-├── src/ui/app/sections.js            Learn's and Library's own tabs, and the page last used
-├── src/ui/views/*.js                 home, learn, teach, aural, quiz, placement, mock,
-│                                     explainer, playground, progress, reference, data
-├── src/ui/quiz/answer-modes.js       answer-mode registry
-├── src/ui/quiz/attempts.js           hints and further tries after a wrong answer
-├── src/ui/quiz/question.js           a question's prompt, sound and feedback
-├── src/ui/quiz/*.js                  answer modes, one per file: choice, build,
-│                                     sung phrase, multi-echo, pulse tap, clap;
-│                                     plus shared piano capture and mic takes
-├── src/ui/explainers/registry.js     explainer page registry
-├── src/ui/explainers/*.js            one page per explainer id
-├── src/ui/app/*.js                   header, MIDI, theme, sync, save-warning, environment
-├── src/ui/app.js                     orchestrator: wires store + router + header
-├── src/theme-boot.js                 stamps the saved theme before first paint (classic)
-└── src/vendor/                       VexFlow, WebAudioFont player, piano soundfont
-                                      (unmodified; injected on first use)
-```
+Interactive explainers let you play with the ideas behind the rules: the circle of fifths,
+why minor has three forms, why pianos are slightly out of tune, and more.
 
-**Responsibilities are kept separate:** theory maths lives only in `music.js`, notation
-rendering only in `notation.js`, the audio engine only in `audio.js`, and the curriculum
-only in `src/content/`. The quiz engine is content-agnostic - growing `src/content/` grows
-the app with no changes elsewhere. The content files import what they need from each other directly: each
-default-exports the names it contributes (a data table, a strand's generators, a topic
-tree), and only `content/index.js` assembles the content tree the rest of the app reads.
-That tree carries the written and aural topic trees as `grades` and `auralGrades`; code
-that lists topics or finds one by id uses `core/topics.js` (`list`, `find`, `locate`),
-which walks both and gives each topic its grade and session domain.
+<img src="docs/images/circle-of-fifths.png" width="700" alt="The circle of fifths with D selected, showing D major's two sharps, its relative minor and its scale on a staff.">
 
-The practice loop (`ui/views/quiz.js`) is likewise
-agnostic about how a question is answered: it asks the answer-mode registry
-(`ui/quiz/answer-modes.js`) which mode handles the question, and that mode renders the
-answer controls and supplies the mode-specific feedback wording.
+### Train your ear
 
-Critical data shapes (`SpelledNote`, `Interval`, `KeySig`, `Question`, `Card`) are
-documented as JSDoc typedefs in their modules.
+Aural practice covers listening, singing and clapping, from Initial Grade to Grade 8. The
+app can listen through your microphone and tell you how you did.
 
-### Why native modules and no build?
+### Try a mock paper
 
-Every browser the app supports (Safari 15 included) loads ES modules natively, so the
-dependency graph can live in each file's `import` lines with nothing to build: what the
-browser runs is what the tests import, with no bundle or second copy. The price is that
-browsers refuse to load modules from `file://`, so the app has to be opened from the
-hosted site or a local server (`npm start`); `index.html` carries a short note in
-`<main>` that says so, which boot replaces.
+Sit a full paper for Grades 1 to 5, timed or untimed. Afterwards, go over every answer, with
+a link to the right lesson for each mark you lost.
 
-## Deterministic generation & testing
+<img src="docs/images/mock-paper.png" width="700" alt="The first question of a timed Grade 3 mock paper, which asks for notes in 9/8 to be beamed correctly.">
 
-All randomness flows through a single seeded PRNG (`src/core/rng.js`, Mulberry32). Every
-question generator takes an `rng` argument and uses it for every choice; session assembly,
-card ordering and shuffling all thread the same instance. Production seeds from the clock
-(sessions vary); **tests pass a fixed seed, so a generator's output is exactly
-reproducible** and can be asserted on.
+### See how far you've come
 
-`test/generators.test.js` and `npm run validate-content` generate 60 questions from every
-generator under a fixed seed and assert each one is schema-valid; a malformed question
-fails the build. At runtime, the session builder revalidates each generated question and
-**skips** any invalid one (logging a structured warning with the topic id and reason), so
-one bad generator can never crash practice.
+Progress shows which skills are secure, which you are still learning and what to do next.
 
-`test/properties.test.js` uses [fast-check](https://github.com/dubzzz/fast-check) to assert
-laws over thousands of generated inputs: interval arithmetic, scale spelling, staff-editor
-grading, SRS box moves, and that every objective builds a valid question with distinct
-choices from any seed. It runs from a fixed seed so CI is reproducible; set `FC_SEED` to
-explore others. A failure prints the seed and the shrunk counterexample.
+<img src="docs/images/progress.png" width="700" alt="The Progress page, with accuracy, a practice streak, and a bar for each grade showing how many skills are secure.">
 
-## Persistence & migration
+## Getting started
 
-Progress, settings and optional per-lab notes are stored locally,
-**per-browser and per-device**. There is no server, by design - so every visitor gets their
-own private progress.
+1. [Open Motif](https://pinin4fjords.github.io/music-theory-trainer/) and choose your grade.
+   If you're not sure, the short level check in Settings suggests one.
+2. New to a grade? Start with **what's new** on the home page, which teaches it in small steps.
+3. Come back for a few minutes each day.
 
-Durability without a backend (`src/core/persist.js`):
+<img src="docs/images/home-phone.png" width="240" align="right" alt="Motif's home page on a phone.">
 
-- **`navigator.storage.persist()`** is requested on load, asking the browser not to evict
-  the data under storage pressure.
-- An **IndexedDB mirror** (sturdier and larger than `localStorage`) is written on every
-  change, so a cleared `localStorage` can recover.
-- An optional **linked save-file** (File System Access API): pick a file once and every
-  change auto-saves to it. Point it at a Drive/Dropbox folder and progress follows you
-  across devices - no accounts, no server. Chromium-only; other browsers fall back to the
-  manual **Back up / Restore** file (still available everywhere).
-- Optional **GitHub Gist sync**: connect once with a token carrying the `gist` scope and
-  every change syncs to one private progress Gist. The token stays in this browser's
-  `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
-  account, and any script on the app's origin can read local storage, so the Data page
-  explains the trade-off before connection. See [SECURITY.md](SECURITY.md).
+**Put it on your home screen.** Use your browser's "Add to Home Screen" option to open Motif
+like an app. After your first visit it also works offline.
 
-On load, the **newest** copy across `localStorage` / IndexedDB / the linked file / GitHub
-Gist wins (each save stamps `savedAt`), reconciled after first paint so the UI stays
-instant.
+**Use a piano.** In browsers that support it, you can connect a MIDI keyboard in Settings.
 
-State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
-migration pipeline to the current shape, so a returning learner never loses progress:
+## Good to know
 
-| Version | Shape | Migration |
-| --- | --- | --- |
-| v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
-| v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
-| **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
+**Which grades are covered?** Grades 1 to 5 are the most complete, and have mock papers.
+Grades 6 to 8 cover what can be asked as short questions, such as naming chords. Longer
+harmony and composition tasks there are marked "coming next".
 
-Resilience: corrupt or unreadable stored data falls back to clean defaults; imported
-backups are parsed, validated (clear error messages on a bad file) and migrated; partial
-or hand-edited state is merged onto defaults so no key is ever missing.
+**Where is my progress kept?** In your browser, on your device. There is no Motif server or
+account. To keep a copy or use several devices, open **Your data**, where you can back up to a
+file or sync through your own GitHub account.
 
-## Accessibility
+**Which browsers work?** Current Chrome, Edge and Firefox, and Safari 15 or later.
 
-- **Full keyboard operability** - every control is a real `<button>`/`<select>`;
-  clickable cards are buttons, not divs. Quiz answers also accept number-key shortcuts.
-- **ARIA-live announcements** for answer feedback and session changes.
-- **Text alternatives for notation** - every rendered staff carries an `aria-label`
-  describing it, and notation-bearing prompts set a plain-text `a11yText`.
-- **Visible focus** via `:focus-visible`, plus a skip-to-content link.
-- **Automated rule sweep** - `test/axe-sweep.dom.test.js` runs axe-core over every
-  route, a question of each answer mode, the menus and the explainer modal, for a
-  new and a returning learner. A new view or answer mode is swept without a new test.
-- **Readable colours** - `e2e/contrast.spec.js` checks in a real browser that text
-  reaches 4.5:1 (3:1 when large) in light and dark: every kind of page, and each
-  answer mode before and after marking, including the disabled answers that axe
-  skips by default. Buttons that cannot be used at the moment are exempt.
-- **Reduced motion** - animations/transitions are disabled under
-  `prefers-reduced-motion` (and a stored setting).
-- **Light / dark theme** - a header toggle cycles light → dark → system; "system"
-  follows (and live-updates with) the OS `prefers-color-scheme`. All colours are CSS
-  custom-property tokens themed for both modes.
+**Can I rely on it for an exam?** Please don't. This is a personal project I built to help
+my own revision, shared as-is with **no warranty**. It isn't affiliated with or endorsed by any
+exam board, and it may contain mistakes. Use it alongside the official syllabus and
+published study materials, at your own risk.
 
-## Pedagogy
+<br clear="both">
 
-- **Diagnostic feedback**: a wrong answer explains the *likely confusion* (e.g. "right
-  number, wrong quality: a major 6th vs a minor 6th differ by a semitone"), not just
-  "wrong".
-- **Spaced repetition** tracks independent learning objectives inside each topic, so
-  cadence choice can be weak while chord recognition is strong. Measured performance
-  counts more than self-report. Weak and overdue objectives come first in review, and a
-  missed one alternates with new material, so it comes back within days even while a
-  grade still has plenty you haven't met.
-- **Your level** - a card on Progress shows the grade you practise at beside the level
-  your results suggest: the highest grade you've *demonstrated* (enough of the grade's
-  curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
-  grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
-  Objectives the app has no questions for count as not yet demonstrated, so the level
-  stops at the highest grade the app can assess and only names any higher grades
-  you've started. It's an estimate, not an assessment. A short level check, there and in
-  Settings, suggests a grade to practise at.
-- **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
-  of lower-grade questions, so the app can see what you *do* know even when the
-  grade-level questions are hard.
-- **Grade intros** (Grades 1-8) - everything new at a grade as short chapters: a
-  lesson on one skill, then a question to try, with hints. Unscored, saved step by
-  step, and open to any grade.
-- **Writing, not just choosing** - where two objectives are equally due, a session
-  alternates one you answer by writing on the staff with one you answer by choosing,
-  so a new learner's theory session at any of Grades 1-5 is at least half
-  written answers.
-- **A fair turn for every kind of question** - new skills are taken from the strands in
-  turn, so terms, signs and score reading start alongside notes and rhythm.
-- **Questions on a printed extract** for Grades 1-5 match the music-in-context
-  section in size and form: five one-mark parts at Grades 1-3 and ten at Grades 4-5,
-  mixing true-or-false statements, sentence completions, single choices and numbers
-  to find, on a melody, a passage for a named instrument or (Grade 5) a two-stave
-  piano piece. The music stays on screen, and can be played, while the parts take
-  turns beside or below it; numbered tabs go back over the ones answered.
-- **Separate theory and aural practice**: each has its own start button and one adaptive
-  session, built from the current grade and those beneath it. Theory never contains a
-  listening question, and aural is there from the first day. Only theory results move
-  your grade automatically, and it moves up only once you have tried every theory
-  skill the grade asks for. Extras the exam doesn't ask about are marked, and never
-  affect your grade.
-- **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
-  like the online exam instead. Each grade's
-  paper follows the exam's blueprint: seven sections in the exam's order and with
-  its titles, staff-writing and choice mixed, and a set of one-mark questions on
-  one printed extract for music in context. Choice questions on keys, intervals,
-  and terms and signs are worth one mark each, so one slip costs little; the other
-  questions in the first six sections are worth five. A topic belongs to one
-  section, and is shared with the extract only when a section would otherwise have
-  too few. No question appears twice, and questions are chosen so that none gives
-  away what another asks you to write. The paper is timed to
-  the exam's limit (1 hour 30 minutes for Grades 1-3, 2 hours for Grades 4-5)
-  with a countdown on every screen, or sat untimed. Move back and forth, change
-  any answer, flag questions, and check the overview of answered, blank and
-  flagged questions before handing in. Nothing is marked until then. Each
-  section is marked as its share of the section's real marks, so the result is
-  out of 75 with the exam's bands (Distinction 65-75, Merit 60-64, Pass 50-59,
-  Below Pass 0-49); the review shows every answer and explanation and links
-  each lost mark to its lesson. A paper is rebuilt from its seed, so a reload
-  carries on with its answers, flags and place, and a past paper can be reviewed
-  or sat again. If an app update has changed its questions, a new paper is offered
-  instead. Results are kept apart from practice and never change the
-  spaced-repetition schedule.
-- **Music labs**, tied into practice: five shared predict, manipulate/listen,
-  observe and explain experiments cover frequency and cents, beating, harmonic
-  spectra and missing-fundamental pitch, stretched strings, and metric
-  entrainment. Every lab distinguishes calculated results, perceptual inference
-  and musical convention. One optional note per lab is saved automatically and
-  never counts toward spaced-repetition mastery.
-- **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
-  timbre, circle of fifths, temperament, minor forms, modes, keyboard semitones,
-  triads, clefs, note values and metre. Lessons and answer feedback link
-  directly to a relevant lab or explainer.
-- **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
-  breakdown** so a session opens and closes with structure.
-- **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
-  skills are secure in each grade and strand. Open a grade or strand to see which they
-  are and practise any one of them.
-- **Practise next**: one list on Home of up to five single skills, theory and aural
-  together, ranked by what needs work, what is due and how near it is to your grade.
-- **Learn**: lessons and practice for every topic, with Theory and Aural side by side.
-- **Library**: Reference, Explainers and Playground, one tap apart.
-- **Reference**: every fact in look-up form (key signatures, clefs, intervals,
-  scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
-  large tempo/dynamics/articulation/expression glossary incl. French & German,
-  instruments & transposing) - a grouped menu plus a search box that filters across
-  all of it, for finding things directly, not only via practice.
-- **Linkable pages**: hash routing (`#reference/keys`, `#explore/harmonic-series`,
-  `#learn/g4-key-signatures`) makes individual pages bookmarkable/shareable and the
-  back/forward buttons work - with no server-side routing (fine on GitHub Pages).
-- **Grades 1-6** carry full practice drills; **Grades 7-8** carry the drillable
-  identification items (chromatic chords, augmented sixths, secondary dominants) plus
-  clearly-flagged "coming next" topics for the open-ended composition/analysis work that
-  isn't suited to multiple-choice drilling.
+## Spotted a mistake, or have an idea?
 
-## Testing
+[Open an issue](https://github.com/pinin4fjords/music-theory-trainer/issues/new/choose). Wrong
+or confusing questions are the most useful thing to hear about.
 
-The suite (`test/`, Vitest + jsdom) covers:
+## For developers
 
-- music primitives (intervals incl. compound/inversion, scales, key sigs, enharmonics, roundtrip invariants)
-- SRS behaviour (promotion/demotion/due/priority/weakness)
-- property-based laws for the theory model, grading and generators (fast-check)
-- aural grading boundaries (pitch, interval, clap, pulse and multi-phrase tolerances)
-- session assembly (grade filtering, foundational review, determinism, invalid-content skipping)
-- deterministic RNG
-- schema validation + whole-curriculum validity
-- developer-only curriculum coverage by objective, task form, stage and prerequisite
-- content generators (60 questions/generator, determinism, diagnostic meta)
-- storage migration + backup/restore + corruption fallback
-- the state store (answers, streaks, lab notes, persistence)
-- deterministic lab calculations, shared lab DOM, lesson/feedback links and mastery separation
-- DOM quiz flow (boot, navigation, answering, feedback, streak)
-- accessibility (live region, staff labels, button choices, number-key select, focus)
-- an axe-core rule sweep of every view, answer mode and menu state (colour contrast
-  is checked in the browser tests)
+Motif is plain JavaScript with no build step. Run `npm start` to serve it locally, and see
+the [developer docs](docs/README.md) and [contributing guide](CONTRIBUTING.md).
 
-## Roadmap
+## Licence
 
-- Operationalise the Grade 6-8 open-ended topics with guided, checkable steps
-  (figured-bass realisation, melody continuation, harmonisation) rather than free text.
-- Notation for the Grade 6-7 harmony questions that are asked in words only: Grade 6
-  figured-bass symbols, dominant 7th positions named from a figure, and modulation;
-  Grade 7 suspension figures and the quality and figuring of secondary 7ths. The other
-  Grade 6-8 chord questions already draw the chord on a stave, including diminished
-  7ths, Neapolitan and augmented 6ths and secondary dominants, apart from forms that
-  ask you to pick a chord's spelling.
-- Audio-first ear-training drills (interval/chord recognition by sound alone).
-- Richer analytics view (progress over time per grade).
-
-## License
-
-GPL-3.0-or-later - see `LICENSE`. Vendored component provenance and licence
-details are in `THIRD_PARTY_NOTICES.md`.
+GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components are credited in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
