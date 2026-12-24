@@ -96,7 +96,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/router.js                  view routing + focus/announce on change
 ├── src/ui/app/sections.js            Learn's and Library's own tabs, and the page last used
 ├── src/ui/views/*.js                 home, learn, teach, aural, quiz, placement, mock,
-│                                     explainer, playground, progress, reference, data
+│                                     explainer, playground, progress, reference, data,
+│                                     exams, credits
 ├── src/ui/quiz/answer-modes.js       answer-mode registry
 ├── src/ui/quiz/attempts.js           hints and further tries after a wrong answer
 ├── src/ui/quiz/question.js           a question's prompt, sound and feedback

@@ -12,6 +12,8 @@ Free, with no account and nothing to install. Works on phones, tablets and compu
 
 An unofficial personal project, not affiliated with any exam board. [It may contain mistakes](#good-to-know).
 
+Made by Jonathan Manning, with heartfelt thanks to everyone whose music, software and research made it possible. [Meet them in the credits](https://motiftheory.app/#credits).
+
 <img src="docs/images/home.png" width="800" alt="Motif's home page, with buttons to practise theory or aural in a session of about five minutes, and a list of skills to practise next.">
 
 </div>
@@ -104,7 +106,9 @@ or confusing questions are the most useful thing to hear about.
 Motif is plain JavaScript with no build step. Run `npm start` to serve it locally, and see
 the [developer docs](docs/README.md) and [contributing guide](CONTRIBUTING.md).
 
-## Licence
+## Credits and licence
+
+The [fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
 
 GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components are credited in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
