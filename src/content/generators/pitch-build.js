@@ -418,12 +418,15 @@ function enharmonicBuildQuestion(rng) {
   const others = M.spellingsOf(M.spelledToMidi(given)).filter((n) => n.letter !== given.letter);
   return buildQ({
     clef,
-    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Respell it with R (or ⇄), or move it and change its accidental.`,
+    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Move it to another line or space, then change its accidental.`,
     a11yText: `Rewrite ${M.spelledName(given, { unicode: false })}${given.octave} as an enharmonic equivalent: the same pitch with a different letter name.`,
     columns: [[given]],
     editableCols: [0],
     target: [others[0]],
     check: { check: "enharmonic", given },
+    // Either would find the other spelling for the learner.
+    respell: false,
+    piano: false,
     answerText: others.map(noteText).join(" or "),
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
       + staffBlock({ clef, notes: [given].concat(others), accidentals: "all" }),

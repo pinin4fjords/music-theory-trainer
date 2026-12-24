@@ -227,16 +227,16 @@ function pickGradeKey(rng, grade, keep = () => true) {
 const pickGradeMinor = (rng, grade) => pickGradeKey(rng, grade, ({ mode }) => mode === "minor").key;
 
 // "Build the tonic triad of <key> major" - three notes, any octave/voicing,
-// spelt correctly (a set: root, 3rd, 5th). Only the root's letter is given:
-// pre-placing all three would start many keys already solved.
+// spelt correctly (a set: root, 3rd, 5th). The learner finds the root first: from
+// a given one, stacking 3rds alone would finish every key whose triad is all naturals.
 function buildTonicTriadQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const { clef, notes: target } = placeInAClef(rng, grade, M.triad(key, mode, 1));
   return buildQ({
     clef,
-    prompt: `Build the <b>tonic triad</b> of <b>${label}</b> - the key note with a 3rd and a 5th stacked above it. The key note's letter is given: press <b>+</b> to stack each 3rd, then add any sharps or flats.`,
-    a11yText: `Build the tonic triad of ${label}. The key note's letter is given without an accidental; press plus to stack each third above it, then add any sharps or flats ${WITH_SIGN_CONTROLS}.`,
-    columns: [[diatonicShift(target[0], 0)]],
+    prompt: `Build the <b>tonic triad</b> of <b>${label}</b> - the key note with a 3rd and a 5th stacked above it. Move the note to the key note, press <b>+</b> to stack each 3rd, then add any sharps or flats.`,
+    a11yText: `Build the tonic triad of ${label}. Move the given note to the key note, press plus to stack each third above it, then add any sharps or flats ${WITH_SIGN_CONTROLS}.`,
+    columns: [[seedNote(target[0], pick(rng, [-3, -1, 1, 3]), (n) => canRead(grade, clef, [n]))]],
     resizable: true,
     editableCols: [0],
     target,

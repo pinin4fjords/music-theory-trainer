@@ -15,7 +15,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
 import helpers from "../helpers.js";
 
-const { pick, staffBlock } = helpers;
+const { pick, pickByAnswer, staffBlock } = helpers;
 const { rhythmBuildQ, pickInScope, rhythmAudio, playModel } = buildTasks;
 const { describeTicks } = RM;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -249,6 +249,7 @@ function gradeBeamingQuestion(rng, grade) {
 // --- Complete the bar -----------------------------------------------------
 
 const COMPLETE_DURATIONS = ["w", "h", "q", "8", "16"];
+const START_DURATIONS = ["h", "q", "8", "16"];
 
 const ticksOf = (groups) => RM.totalTicks({ events: groups.flat() });
 
@@ -257,11 +258,12 @@ const ticksOf = (groups) => RM.totalTicks({ events: groups.flat() });
 // `spec` adds the question's words and its check. Any filling that adds up
 // is right, so playback sounds the learner's bar rather than passing one
 // composed filling off as the answer.
-function completeTask(sig, bars, keep, pitch, spec) {
+function completeTask(rng, sig, bars, keep, pitch, spec) {
   const last = bars[bars.length - 1];
   const shown = flatten(bars.slice(0, -1).concat([last.slice(0, keep)]));
   const gapTicks = ticksOf(last.slice(keep));
-  const start = shown.events.concat([{ note: pitch(), duration: gapTicks === RM.valueTicks("q", 0) ? "8" : "q", dots: 0, rest: false }]);
+  const wrong = START_DURATIONS.filter((d) => RM.valueTicks(d, 0) !== gapTicks);
+  const start = shown.events.concat([{ note: pitch(), duration: pick(rng, wrong), dots: 0, rest: false }]);
   const full = flatten(bars);
   return rhythmBuildQ(Object.assign({
     timeSignature: sig,
@@ -275,17 +277,24 @@ function completeTask(sig, bars, keep, pitch, spec) {
   }, spec, { explanation: spec.explanation + staffBlock(staffOf(sig, full)) }));
 }
 
+// Every length in whole beats that can be missing from the end of a Grade 1 bar.
+const BAR_GAPS = SCOPE[1].timeSignatures.flatMap((sig) => {
+  const { bar, beat } = RM.metre(sig);
+  return Array.from({ length: bar / beat - 1 }, (_, i) => ({ sig, gapTicks: (i + 1) * beat }));
+});
+
 function completeBarQuestion(rng) {
-  const sig = pick(rng, SCOPE[1].timeSignatures);
+  const { sig, gapTicks } = pickByAnswer(rng, BAR_GAPS, (g) => g.gapTicks);
   const pitch = pitchWalk(rng);
-  const groups = composeBar(rng, sig, pitch, { rests: false });
-  if (groups.length < 2) return completeBarQuestion(rng);
-  const keep = rng.int(1, groups.length - 1);
-  const missing = groups.slice(keep).flat();
   const m = RM.metre(sig);
-  const gapTicks = ticksOf([missing]);
+  let groups, keep;
+  do {
+    groups = composeBar(rng, sig, pitch, { rests: false });
+    keep = groups.findIndex((_, i) => ticksOf(groups.slice(i)) === gapTicks);
+  } while (keep < 0);
+  const missing = groups.slice(keep).flat();
   const beats = (t) => t / RM.TICKS_PER_CROTCHET;
-  return completeTask(sig, [groups], keep, pitch, {
+  return completeTask(rng, sig, [groups], keep, pitch, {
     prompt: `Complete this bar of <b>${sig}</b> by adding notes or rests after the written ones. Change the value of the last note, and add more notes if you need them.`,
     a11yText: `Complete this bar of ${sig} by adding notes or rests after the written ones. Change the value of the last note, and add more if needed.`,
     check: { check: "bar-total" },
@@ -367,7 +376,7 @@ function upbeatCompleteQuestion(rng) {
   const keep = rng.int(0, ending.length - 1);
   const gapTicks = ticksOf(ending.slice(keep));
   const closing = RM.metre(sig).bar - ticks;
-  return completeTask(sig, bars, keep, pitch, {
+  return completeTask(rng, sig, bars, keep, pitch, {
     prompt: `This melody in <b>${sig}</b> begins with an <b>upbeat</b>. Complete the <b>last bar</b> by adding notes or rests after the written ones. Change the value of the last note, and add more notes if you need them.`,
     a11yText: `This melody in ${sig} begins with an upbeat. Complete the last bar by adding notes or rests after the written ones. Change the value of the last note, and add more if needed.`,
     check: { check: "bar-total", upbeat: ticks },
@@ -429,11 +438,11 @@ function wholeBarRestBuildQuestion(rng) {
 // be the one left wrong.
 const GAP_FEATURES = {
   3: [
-    { unit: "q", notes: [["8"], ["16", 1], ["32"]], gaps: [1, 2] },
-    { unit: "q", notes: [["16", 1], ["32"], ["8"]], gaps: [0, 1] },
-    { unit: "q", notes: [["32"], ["32"], ["16"], ["8"]], gaps: [0, 1] },
-    { unit: "q", notes: [["8", 1], ["32"], ["32"]], gaps: [1, 2] },
-    { unit: "q", notes: [["16"], ["32"], ["32"], ["8"]], gaps: [1, 2] },
+    { unit: "q", notes: [["8"], ["16", 1], ["32"]], gaps: [0, 1, 2] },
+    { unit: "q", notes: [["16", 1], ["32"], ["8"]], gaps: [0, 1, 2] },
+    { unit: "q", notes: [["32"], ["32"], ["16"], ["8"]], gaps: [0, 1, 2, 3] },
+    { unit: "q", notes: [["8", 1], ["32"], ["32"]], gaps: [0, 1, 2] },
+    { unit: "q", notes: [["16"], ["32"], ["32"], ["8"]], gaps: [0, 1, 2, 3] },
     { unit: "q", notes: [["8", 1], ["32", 0, true], ["32"]], gaps: [1] },
     { unit: "q", notes: [["16", 1], ["32", 0, true], ["8"]], gaps: [1] },
   ],
@@ -458,6 +467,9 @@ const VALUE_FACT = {
   demisemiquaver: "A demisemiquaver is half a semiquaver: eight of them make a crotchet.",
   "demisemiquaver rest": "A demisemiquaver rest lasts as long as a demisemiquaver: an eighth of a crotchet.",
   "dotted semiquaver": "A dot adds half the note's value again, so a dotted semiquaver lasts three demisemiquavers.",
+  quaver: "A quaver lasts four demisemiquavers.",
+  semiquaver: "A semiquaver lasts two demisemiquavers.",
+  "dotted quaver": "A dot adds half the note's value again, so a dotted quaver lasts six demisemiquavers.",
   breve: "A breve lasts two semibreves, so it fills a whole bar of 4/2 on its own.",
 };
 const EIGHTHS = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -470,29 +482,39 @@ function crotchetsText(ticks) {
   return `${whole}${part} crotchet${x === 1 ? "" : "s"}`;
 }
 
-// Any other offered value would do as the start; a neighbouring one keeps the
-// written beams valid.
-function startValue(answer, durations) {
-  if (answer.dots) return { duration: answer.duration, dots: 0 };
-  const i = durations.indexOf(answer.duration);
-  return { duration: durations[i + 1] || durations[i - 1], dots: 0 };
+// A plain value near the answer's, so that no fixed change to it is always
+// right. One beamed as the answer is keeps the written beams valid.
+function startValue(rng, answer, durations) {
+  const at = durations.indexOf(answer.duration);
+  const beamed = (duration) => RM.beamable({ duration });
+  const near = durations.filter((d, i) => Math.abs(i - at) <= 2 && beamed(d) === beamed(answer.duration)
+    && (answer.dots || d !== answer.duration));
+  return { duration: pick(rng, near), dots: 0 };
 }
+
+// The gaps of a grade's features, under the value each asks for. Values met in
+// earlier grades count as one, so that most questions ask for a new one.
+const GAPS = Object.fromEntries(Object.entries(GAP_FEATURES).map(([grade, features]) => [grade, features.flatMap((feature) => feature.gaps.map((at) => {
+  const [duration, dots = 0] = feature.notes[at];
+  const value = RM.valueName({ duration, dots });
+  return { feature, at, value: SCOPE[grade].added.noteValues.includes(value) ? value : "earlier" };
+}))]));
 
 // A bar with one value left wrong. Only that value can change and the number
 // of events is fixed, so the one value that fills the bar is the answer.
 function fillGapQuestion(rng, grade) {
-  const feature = pick(rng, GAP_FEATURES[grade]);
+  const { feature, at } = pickByAnswer(rng, GAPS[grade], (g) => g.value);
   const span = spanBeats(feature);
   const sig = pick(rng, GAP_SIGS[feature.unit].filter((s) => beatsIn(s) >= span));
   const start = rng.int(0, beatsIn(sig) - span);
   const pitch = pitchWalk(rng);
   const groups = composeBar(rng, sig, pitch, { noLong: true });
   groups.splice(start, span, toBeats(feature.notes, pitch));
-  const gap = groups.slice(0, start).flat().length + pick(rng, feature.gaps);
+  const gap = groups.slice(0, start).flat().length + at;
   const full = flatten([groups]);
   const answer = full.events[gap];
   const durations = GAP_DURATIONS[grade];
-  const startEvents = full.events.map((e, i) => (i === gap ? Object.assign({}, e, startValue(answer, durations)) : e));
+  const startEvents = full.events.map((e, i) => (i === gap ? Object.assign({}, e, startValue(rng, answer, durations)) : e));
   const name = RM.valueName(answer);
   const thing = answer.rest ? "rest" : "note";
   const bar = RM.metre(sig).bar;

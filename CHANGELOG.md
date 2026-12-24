@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
+  - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
+    answer for you. Move the note yourself, then change its accidental.
+  - Completing a bar in Grade 1 often needed only the + button, because the note to change was half the
+    missing length. It now starts from a different wrong value each time, and one, two or three beats are
+    missing equally often. The last bar after an upbeat starts from a different value too.
+  - Filling a gap in Grade 3 nearly always wanted a demisemiquaver, and in Grade 4 a double dot. The
+    answers now vary, and so does the value you start from.
+  - For a tonic triad, you now find the key note yourself before stacking the 3rds.
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break
