@@ -135,7 +135,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   if (micOff(opts)) {
-    panel.appendChild(C.el(`<p class="muted text-small">Microphone not available, so tap it on the piano or pick the matching rhythm below instead.</p>`));
+    panel.appendChild(C.el(`<p class="muted text-small">Microphone not available, so tap it on the piano or pick the matching rhythm below.</p>`));
     panel.appendChild(pianoTapBtn());
     panel.appendChild(statusEl);
     panel.appendChild(resultEl);

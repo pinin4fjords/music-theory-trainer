@@ -9,6 +9,7 @@
  * Default export: the registered mode.
  */
 import givesAway from "../../core/gives-away.js";
+import strands from "../../core/strands.js";
 import answerModes from "./answer-modes.js";
 
 const { stripTags, choiceControls, missVerdict, IDK_TEXT } = answerModes;
@@ -39,7 +40,7 @@ const mode = answerModes.register({
     const usePoint = point && (!note || (q.meta.strand !== "terminology" && !givesAway.namesAnswer(point, q)));
     const method = ctx.diagnose.hint(q, picked) || (usePoint ? point : "");
     return [note, method].filter(Boolean).join(" ")
-      || `${q.audio ? "Listen again" : "Read the question again"}, then choose from the answers that are left.`;
+      || `${strands.needsSound(q) ? "Listen again" : "Read the question again"}, then choose from the answers that are left.`;
   },
   slowReplay: false,
   numberKeys: true,

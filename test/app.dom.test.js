@@ -179,12 +179,20 @@ describe("DOM - quiz flow & feedback", () => {
   it("plays through a whole session and records the day's streak", () => {
     instance.router.navigate("quiz");
     finishSession();
-    const finishText = document.querySelector("#main").textContent;
     expect(document.querySelector(".finish-card h1").textContent).toMatch(/^(Full marks|Strong session|Getting there|A tough session)$/);
-    expect(finishText).toMatch(/By topic/); // per-topic breakdown closes the loop
     expect(instance.store.get().totalAnswered).toBe(10);
     expect(instance.store.get().streak).toBe(1); // first session today
     expect(document.getElementById("streak").textContent).toBe("🔥 1");
+  });
+
+  it("scores each topic only when one was asked more than once", () => {
+    const g1 = instance.ctx.content.grades[0].topics.filter((t) => typeof t.questions === "function");
+    const headings = () => [...document.querySelectorAll("#main h2")].map((h) => h.textContent);
+    const drill = (single) => { instance.router.navigate("quiz", { single }); finishSession(); };
+    drill(g1.slice(0, 2));
+    expect(headings()).toContain("By topic");
+    drill(g1[0]);
+    expect(headings()).not.toContain("By topic");
   });
 
   it("names a weak session plainly and lists every missed question for review", () => {
@@ -1824,8 +1832,10 @@ describe("DOM - drilling one skill", () => {
     finishSession();
     expect(answeredIds(instance)).toEqual(BARLINES);
 
-    const missed = document.querySelector(".drill-again-card");
-    expect(missed.querySelector("h2.card-title").textContent).toBe("Skills you missed");
+    const missed = document.querySelector(".miss-review");
+    const rows = [...missed.querySelectorAll(".miss-review-row")];
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => expect(row.querySelectorAll(":scope > button")).toHaveLength(1));
     const again = [...missed.querySelectorAll("button")].find((b) => /Add bar lines in simple time/.test(b.getAttribute("aria-label")));
     expect(again.textContent).toBe("Drill again");
     again.click();

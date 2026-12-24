@@ -26,7 +26,7 @@ describe("piano practice on sing-back tasks", () => {
     expect(box.querySelector(".kb")).toBe(null);
 
     vi.useFakeTimers({ toFake: FAKED });
-    buttonByText(/Play it on the piano/).click();
+    buttonByText(/Practise it on the piano/).click();
     await vi.advanceTimersByTimeAsync(10);
     expect(box.querySelector(".kb")).toBeTruthy();
     for (const t of q.micTask.targets) {
@@ -45,10 +45,10 @@ describe("piano practice on sing-back tasks", () => {
     const inst = bootWith(midi);
     const q = openQuestion(inst, "g4-aural-sight-sing", (t) => t.questions(globalThis.MTT.rng.create("s")));
     const box = document.querySelector(".piano-practice");
-    expect(box.textContent).toMatch(/Only singing is scored/);
+    expect(box.querySelector(".piano-practice-note")).toBeNull();
 
     vi.useFakeTimers();
-    buttonByText(/Play it on the piano/).click();
+    buttonByText(/Practise it on the piano/).click();
     await vi.advanceTimersByTimeAsync(10);
     q.micTask.targets.forEach((t, i) => press(t.midi, 70, 1000 + i * 500));
     await vi.advanceTimersByTimeAsync(2500);

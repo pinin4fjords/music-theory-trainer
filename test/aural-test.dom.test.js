@@ -381,7 +381,7 @@ describe("DOM - aural test simulation", () => {
     vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
     for (let phrase = 1; phrase <= 3; phrase++) {
       for (let k = 0; k < 2; k++) {
-        button(/Hear & find it on the piano|Hear & play it back/).click();
+        button(/Hear & practise it on the piano|Hear & play it back/).click();
         await vi.advanceTimersByTimeAsync(40000);
       }
       expect(sounded).toHaveBeenCalledTimes(phrase);

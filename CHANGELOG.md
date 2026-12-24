@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Smaller fixes from a review of every page (#332).
+  - With sound off, a question says it needs sound only when it does. Written questions no
+    longer say so, and the echo and tap-the-pulse questions at the early grades now do.
+  - The hint after a wrong answer to a written question no longer tells you to listen again.
+  - The session summary lists each missed question once, with a "Drill again" button beside it.
+    "By topic" shows only when it adds something: several topics, with at least one asked
+    more than once.
+  - Singing and clapping questions have less text around the controls. Reporting how it went
+    yourself is under "Microphone not working?", which opens if the microphone can't be used.
+  - The progress squares above a question line up with the counter beside them.
+
 - Open a bar on Progress to see which skills it counts (#400).
   - It works for every grade and strand, in theory and aural. Skills are listed as learning,
     not started and secure, and those due for review or needing work are marked.

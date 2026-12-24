@@ -217,18 +217,20 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const PIANO_TEXT = mayPlay ? {
     note: `You may play it back on the piano instead of singing, as the exam allows.${task.key ? ` It is in ${task.key} and starts on ${targets[0].pitchName}.` : ""}`,
     hear: "🎹 Hear & play it back",
+    play: "🎹 Play it back",
     noMic: "Microphone not available, so play it on the piano or report how it went below.",
   } : {
-    note: "Practice step: find the phrase on the piano, then sing it. Only singing is scored, as in the exam.",
-    hear: "🎹 Hear & find it on the piano",
-    noMic: "Microphone not available — use self-report below.",
+    note: "",
+    hear: "🎹 Hear & practise it on the piano",
+    play: "🎹 Practise it on the piano",
+    noMic: "Microphone not available, so report how it went below.",
   };
   function pianoEl() {
     const box = C.el(`<div class="piano-practice"></div>`);
-    box.appendChild(C.el(`<p class="muted piano-practice-note">${PIANO_TEXT.note}</p>`));
+    if (PIANO_TEXT.note) box.appendChild(C.el(`<p class="muted piano-practice-note">${PIANO_TEXT.note}</p>`));
     const status = C.el(`<p class="mic-status" aria-live="polite" aria-atomic="true"></p>`);
     const result = practiceEl;
-    const label = hasAutoPlay ? PIANO_TEXT.hear : "🎹 Play it on the piano";
+    const label = hasAutoPlay ? PIANO_TEXT.hear : PIANO_TEXT.play;
     const btn = take.pianoButton = C.button(label, async function () {
       stopPiano();
       btn.disabled = true;

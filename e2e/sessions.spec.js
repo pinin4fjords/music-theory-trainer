@@ -214,7 +214,7 @@ test("one skill drilled across grades records only that skill, and its misses ca
   const drilled = Object.keys((await savedProgress(page)).srs).sort();
   expect(drilled).toEqual(["rhythm.barlines.g1", "rhythm.barlines.g2", "rhythm.barlines.g3"]);
 
-  await page.locator("#main .drill-again-card").getByRole("button", { name: /^Drill again/ }).first().click();
+  await page.locator("#main .miss-review").getByRole("button", { name: /^Drill again/ }).first().click();
   await expect(page.locator("#main .progress-count")).toBeVisible();
 });
 

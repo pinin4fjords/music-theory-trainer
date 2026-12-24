@@ -8,7 +8,8 @@
  *                                   button to `view` that turns it on and plays
  *   mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart })
  *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
- *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. The
+ *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
+ *        sound off, a question that needs it says so. The
  *        callbacks are those of attempts.js, and onPart is the mode's.
  *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
@@ -22,6 +23,7 @@
  */
 import audio from "../../audio.js";
 import audioPiano from "../../audio-piano.js";
+import strands from "../../core/strands.js";
 import attempts from "./attempts.js";
 import modes from "./answer-modes.js";
 import "./choice.js";
@@ -92,6 +94,7 @@ function safe(fn) {
 
 function playAudio(ctx, q, slower) {
   takes.silence(ctx);
+  if (!q.audio) return;
   if (slower) withStretchedAudio(SLOW_REPLAY_FACTOR, function () { safe(q.audio); });
   else safe(q.audio);
 }
@@ -107,8 +110,15 @@ function promptEl(C, q) {
 }
 
 function playback(ctx, view, q, mode) {
+  const buttons = q.audio ? playButtons(ctx, view, q, mode) : [];
+  if (!ctx.audio.isEnabled()) {
+    if (strands.needsSound(q)) offerSound(ctx, view, q, false, "Sound is off, and you need it for this question.");
+  } else if (!mode.audioOnRequest) playAudio(ctx, q, false);
+  return buttons;
+}
+
+function playButtons(ctx, view, q, mode) {
   const C = ctx.C;
-  if (!q.audio) return [];
   const play = C.playButton("Hear it", () => playOrOffer(ctx, view, q, false));
   if (!mode.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
   view.appendChild(play);
@@ -120,16 +130,16 @@ function playback(ctx, view, q, mode) {
     view.appendChild(slow);
     buttons.push(slow);
   }
-  if (!mode.audioOnRequest) playOrOffer(ctx, view, q, false, "Sound is off, and this is a listening task.");
   return buttons;
 }
 
-function playOrOffer(ctx, view, q, slower, why = "Sound is off.") {
+function playOrOffer(ctx, view, q, slower) {
+  if (ctx.audio.isEnabled()) playAudio(ctx, q, slower);
+  else offerSound(ctx, view, q, slower, "Sound is off.");
+}
+
+function offerSound(ctx, view, q, slower, why) {
   const C = ctx.C;
-  if (ctx.audio.isEnabled()) {
-    playAudio(ctx, q, slower);
-    return;
-  }
   if (view.querySelector(".sound-off-note")) return;
   const notice = C.el(`<div class="sound-off-note text-small" role="status" style="margin-top:10px"></div>`);
   notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));

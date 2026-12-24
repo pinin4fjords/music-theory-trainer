@@ -23,9 +23,9 @@ function micErrorKind(err) {
 // A recovery-oriented message for a getUserMedia failure, so the user is told
 // what to actually do.
 const MIC_ERROR_TEXT = {
-  blocked: "Microphone blocked — allow mic access for this site in your browser settings, then try again. You can also self-report below.",
-  missing: "No microphone found — connect one, or use self-report below.",
-  other: "Could not access the microphone — use self-report below.",
+  blocked: "Microphone blocked — allow mic access for this site in your browser settings and try again, or answer below.",
+  missing: "No microphone found. Connect one, or answer below.",
+  other: "Could not access the microphone. Try again, or answer below.",
 };
 function micErrorMessage(err) {
   return MIC_ERROR_TEXT[micErrorKind(err)];
@@ -194,10 +194,15 @@ function micOff(opts) {
 }
 
 // Reports a microphone failure to opts.onMicError(err) where the caller
-// takes it, otherwise as a message in statusEl.
+// takes it, otherwise as a message in statusEl, followed by
+// opts.afterMicError().
 function reportMicError(opts, statusEl, err) {
-  if (opts && opts.onMicError) opts.onMicError(err);
-  else statusEl.textContent = micErrorMessage(err);
+  if (opts && opts.onMicError) {
+    opts.onMicError(err);
+    return;
+  }
+  statusEl.textContent = micErrorMessage(err);
+  if (opts && opts.afterMicError) opts.afterMicError();
 }
 
 // Plays q.audio, whose music lasts `musicMs`, and returns how long a take must

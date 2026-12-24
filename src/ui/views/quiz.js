@@ -183,7 +183,6 @@ function render(main, ctx, arg) {
   // never fires for a completed session's summary screen.
   let sessionLive = true;
   const tally = (resuming && saved.tally && typeof saved.tally === "object") ? Object.assign({}, saved.tally) : {};
-  const missed = (resuming && saved.missed && typeof saved.missed === "object") ? Object.assign({}, saved.missed) : {};
   // Each wrong answer, by question index, for the summary's review list.
   const missedQuestions = (resuming && Array.isArray(saved.missedQuestions) ? saved.missedQuestions : [])
     .filter((m) => m && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < session.length);
@@ -220,7 +219,6 @@ function render(main, ctx, arg) {
       seed: rng.seed,
       questions: fingerprintNow,
       drill: single ? single.map(ctx.session.unitRef) : null,
-      missed,
       curriculum: single ? null : curriculum,
       settings: { grade: settings.grade, sessionLength },
       srsMap: single ? null : srsSnapshot,
@@ -363,10 +361,6 @@ function render(main, ctx, arg) {
       const t = tally[topic.id] || (tally[topic.id] = { title: topic.title, grade: topic.grade, correct: 0, total: 0 });
       t.total++;
       if (correct) t.correct++;
-      else {
-        const m = missed[q.meta.objectiveId] || (missed[q.meta.objectiveId] = { topicId: topic.id, count: 0 });
-        m.count++;
-      }
       persistProgress(idx + 1);
     }
 
@@ -421,38 +415,17 @@ function render(main, ctx, arg) {
       }, { className: "ghost finish-review-link" }));
     }
 
-    // Per-topic breakdown closes the loop: where you were strong / shaky.
+    // Scores by topic, unless they would only repeat the total or the list of misses.
     const rows = Object.values(tally).sort((a, b) => a.grade - b.grade || a.title.localeCompare(b.title));
-    if (rows.length) {
+    if (rows.length > 1 && rows.some((r) => r.total > 1)) {
       const card = C.el(`<div class="card"><h2 class="card-title">By topic</h2></div>`);
       const list = C.el(`<div class="breakdown"></div>`);
       rows.forEach((r) => list.appendChild(C.scoreRow(r.title, r.correct, r.total)));
       card.appendChild(list);
-      // Point weak topics at their next practice.
-      const weak = rows.filter((r) => r.correct < r.total);
-      if (weak.length) {
-        card.appendChild(C.el(`<p class="muted text-small" style="margin:12px 0 0">Those came back into the rotation - they'll resurface sooner in your next session.</p>`));
-      }
       view.appendChild(card);
     }
 
     if (review) view.appendChild(review);
-
-    const missedUnits = Object.entries(missed)
-      .map(([objectiveId, m]) => ({ unit: ctx.session.unitFor(ctx.content, { topicId: m.topicId, objectiveId }), count: m.count }))
-      .filter((m) => m.unit);
-    if (missedUnits.length) {
-      const card = C.el(`<div class="card drill-again-card"><h2 class="card-title">Skills you missed</h2></div>`);
-      missedUnits.forEach(({ unit, count }) => {
-        const title = unit.scheduledObjective.title;
-        const row = C.el(`<div class="miss-row"><div class="miss-row-head"><span>${C.gradeLabel(unit.grade)} · ${C.escapeHtml(title)}</span>`
-          + `<span class="muted">${count} missed</span></div></div>`);
-        row.appendChild(C.button("Drill again", () => ctx.router.navigate("quiz", { single: unit }),
-          { className: "ghost", ariaLabel: `Drill again: ${title}` }));
-        card.appendChild(row);
-      });
-      view.appendChild(card);
-    }
 
     if (movesGrade) {
       const gradeCard = autoGrade.on(ctx)
@@ -470,14 +443,17 @@ function render(main, ctx, arg) {
   }
 
   // Every missed question as it was asked, with the learner's answer (their
-  // staff too, for a written one) and the correct one.
+  // staff too, for a written one) and the correct one, and a way to drill its skill.
   function missReview() {
     const card = C.el(`<section class="card miss-review" aria-labelledby="miss-review-heading">`
-      + `<h2 class="card-title" id="miss-review-heading" tabindex="-1">Questions you missed</h2></section>`);
+      + `<h2 class="card-title" id="miss-review-heading" tabindex="-1">Questions you missed</h2>`
+      + `<p class="muted text-small">These skills will come back sooner in your next sessions.</p></section>`);
     missedQuestions.forEach((m) => {
       const { topic, q } = session[m.idx];
       const grade = C.gradeLabel(topic.grade);
-      const item = C.el(`<details class="miss-review-item"><summary>Question ${m.idx + 1} · ${grade} · ${objectiveTitle(topic, q)}</summary></details>`);
+      const title = objectiveTitle(topic, q);
+      const row = card.appendChild(C.el(`<div class="miss-review-row"></div>`));
+      const item = row.appendChild(C.el(`<details class="miss-review-item"><summary>Question ${m.idx + 1} · ${grade} · ${title}</summary></details>`));
       // Filled on first opening, so closed items draw no staves.
       item.addEventListener("toggle", () => {
         if (!item.open || item.querySelector(".miss-review-body")) return;
@@ -504,7 +480,11 @@ function render(main, ctx, arg) {
         extractView.addCredit(C, body, q);
         item.appendChild(body);
       });
-      card.appendChild(item);
+      const unit = ctx.session.unitFor(ctx.content, { topicId: topic.id, objectiveId: q.meta.objectiveId });
+      if (unit) {
+        row.appendChild(C.button("Drill again", () => ctx.router.navigate("quiz", { single: unit }),
+          { className: "ghost", ariaLabel: `Drill again: ${title}` }));
+      }
     });
     return card;
   }

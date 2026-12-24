@@ -3,10 +3,11 @@
  * A q.micTask question is answered by performing: singing, clapping or
  * tapping. Its mode's panel grades the take and reports
  * onResult(answer, scoreDetail, quality), where answer is q.answer for a pass
- * and any other choice for a miss. Below the panel, the question's choices
- * become self-report buttons, the fallback for when the microphone or tapping
- * isn't working. performedMode(def) completes a mode definition ({ id, rank,
- * claims, render }) with this shared behaviour.
+ * and any other choice for a miss. Below the panel, folded away until it is
+ * needed, the question's choices become self-report buttons, the fallback for
+ * when the microphone or tapping isn't working. performedMode(def) completes a
+ * mode definition ({ id, rank, claims, render }) with this shared behaviour; a
+ * mode that never listens sets usesMic to false.
  *
  * Default export: the `performedMode(def)` function.
  */
@@ -15,12 +16,15 @@ import takes from "./takes.js";
 
 function performedMode(def) {
   return Object.assign({
-    mount: /** @this {{ render: Function }} */ function (view, q, C, ctx, reveal, lockPlayback) {
+    mount: /** @this {{ render: Function, usesMic: boolean }} */ function (view, q, C, ctx, reveal, lockPlayback) {
+      const selfReport = /** @type {HTMLDetailsElement} */ (C.el(`<details class="mic-self-report">`
+        + `<summary>${this.usesMic ? "Microphone" : "Tapping"} not working?</summary>`
+        + `<p class="muted text-small">Answer here instead. This decides which skills come back, so be honest.</p></details>`));
+      selfReport.open = this.usesMic && takes.micOff();
       const stopTake = this.render(view, q, C, ctx, function (detected, scoreDetail, quality) {
         reveal(detected === q.answer ? "correct" : "wrong", null, scoreDetail, quality);
-      }, lockPlayback);
-      const selfReport = C.el(`<div class="mic-self-report"></div>`);
-      selfReport.appendChild(C.el(`<span class="muted text-small" style="display:block;margin-bottom:6px">Self-report (if the mic or tapping isn't working) - your answer affects which topics the app revisits, so be honest:</span>`));
+      }, lockPlayback, { afterMicError: () => { selfReport.open = true; } });
+      const options = selfReport.appendChild(C.el(`<div class="button-row"></div>`));
       q.choices.forEach((choice) => {
         // innerHTML (not textContent) so choices carrying notation markup (the
         // clap task's rhythm patterns) render as glyphs, not literal tags.
@@ -31,7 +35,7 @@ function performedMode(def) {
         sb.addEventListener("click", () => {
           reveal(choice === q.answer ? "correct" : "wrong", null);
         });
-        selfReport.appendChild(sb);
+        options.appendChild(sb);
       });
       view.appendChild(selfReport);
       const stop = () => {
@@ -40,6 +44,7 @@ function performedMode(def) {
       };
       return { stop, choiceButtons: [], idkBtn: null };
     },
+    usesMic: true,
     // Singing/memory tasks (micTask) are where a slower repeat is most
     // requested - the learner is trying to capture exact pitches/rhythm,
     // not just recognise a sound.
