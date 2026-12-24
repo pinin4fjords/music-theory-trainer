@@ -346,7 +346,7 @@ describe("DOM - mock papers", () => {
     startPaper();
     while (!main().querySelector(".build-panel")) button(/^Next →$/).click();
     editStaff();
-    const slots = () => [...main().querySelectorAll(".staff-editor .note-slot")].map((n) => n.getAttribute("aria-label").split(",")[0]);
+    const slots = () => [...main().querySelectorAll(".staff-editor .note-slot")].map((n) => n.getAttribute("aria-label").split(/,| \(/)[0]);
     const written = slots();
     button(/^Overview$/).click();
     handIn();

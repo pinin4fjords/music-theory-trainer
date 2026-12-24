@@ -256,6 +256,7 @@ function create(options) {
   const maxDots = opts.maxDots === undefined ? 1 : opts.maxDots;
   const tupletShape = opts.tuplet || { notes: 3, occupied: 2 };
   const timeSignature = opts.timeSignature || null;
+  const beamsAdded = !!timeSignature && tools.has("insert") && !tools.has("beam");
 
   const seedColumns = (opts.columns || []).map((col) => col.map(copyNote));
   const seedEditable = opts.editableCols ? new Set(opts.editableCols) : null;
@@ -914,9 +915,10 @@ function create(options) {
   // without that tool, the added notes are beamed for them.
   function drawnJoins() {
     if (tools.has("beam")) return joins;
-    const added = tools.has("insert") && timeSignature
-      ? [...RM.joinSet(RM.barBeams({ timeSignature, events: rhythm, barlines: [...barlines] }))].filter((i) => editable[i] || editable[i + 1]) : [];
-    return new Set([...joins, ...added].filter((i) => !barlines.has(i)));
+    if (!beamsAdded) return new Set([...joins].filter((i) => !barlines.has(i)));
+    const isAdded = (i) => editable[i] || editable[i + 1];
+    const usual = RM.joinSet(RM.barBeams({ timeSignature, events: rhythm, barlines: [...barlines] }));
+    return new Set([...joins].filter((i) => !isAdded(i) && !barlines.has(i)).concat([...usual].filter(isAdded)));
   }
 
   function staffSpec() {
@@ -1220,7 +1222,7 @@ function create(options) {
       timeSignature,
       events: columns.map((col, i) => Object.assign({ notes: col.map(copyNote) }, rhythm ? copyBeat(rhythm[i]) : copyBeat({}))),
       barlines: [...barlines].sort((a, b) => a - b),
-      beams: RM.beamsFromJoins(joins),
+      beams: RM.beamsFromJoins(beamsAdded ? drawnJoins() : joins),
       tuplets: tuplets.map((t) => t.slice()),
       signature: signature.map(copyNote),
     };

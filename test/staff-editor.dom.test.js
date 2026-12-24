@@ -1131,6 +1131,7 @@ describe("staffEditor - beams of notes a learner adds", () => {
       key(ed.el.querySelector(".vf-notehead-slot.active, .active") || ed.el.querySelector(".staff"), "i");
       expect(beams()).toEqual(expected);
     }
+    expect(SE.fromSnapshot(ed.snapshot()).getStaffSpec().beams).toEqual(beams());
   });
 
   it("leaves the beams alone where writing them is the task", () => {
