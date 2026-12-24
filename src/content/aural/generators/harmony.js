@@ -31,7 +31,6 @@ function withKeyChord(tonicChord, stim, perf) {
 }
 
 const PHRASE_PERF = { tempo: { bpm: 88 }, articulation: "legato", dynamics: { level: "mf" } };
-const CADENCE_DEGREES = { perfect: [5, 1], imperfect: [null, 5], interrupted: [5, 6], plagal: [4, 1] };
 const POSITION_INVERSION = { a: 0, b: 1, c: 2 };
 
 // A phrase-engine chord from a Roman numeral ("V7") and a position letter.
@@ -167,9 +166,9 @@ function auralCadenceQuestion(rng, count, grade) {
   const mode = rng.bool() ? "minor" : "major";
   const key = pick(rng, mode === "minor" ? MINOR_KEYS : MAJOR_KEYS);
   const type = pick(rng, types);
-  const degrees = CADENCE_DEGREES[type];
-  const approach = degrees[0] == null ? pick(rng, [1, 4, 2]) : degrees[0];
-  const romans = [approach, degrees[1]].map((d) => (mode === "minor" && d === 2 ? 4 : d)).map((d) => (d === 5 ? "V" : M.romanNumeral(key, mode, d)));
+  const { prog, approaches } = CADENCES.find((c) => c.name === type);
+  const approach = approaches ? pick(rng, approaches) : prog[0];
+  const romans = [approach, prog[1]].map((d) => (mode === "minor" && d === 2 ? 4 : d)).map((d) => (d === 5 ? "V" : M.romanNumeral(key, mode, d)));
   const plan = planEnding(rng, romans);
   if (grade === 8 && rng.bool()) {
     const at = pick(rng, [1, 2, 3].filter((bar) => INVERTIBLE.includes(plan[bar].degree)));

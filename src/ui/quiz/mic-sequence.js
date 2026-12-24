@@ -23,11 +23,6 @@ import performedMode from "./performed.js";
 const { pianoInput, keyboardRange, capturePiano } = pianoCapture;
 const { BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, clearResult, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
-// Fraction of a sung phrase's notes that must match (with the final note
-// landing) for the take to count as correct - graded credit so near-success
-// is rewarded rather than scored identically to singing nothing.
-const PASS_FRACTION = 0.8;
-
 function exactMidi(midi, cents) { return midi + (cents || 0) / 100; }
 
 const NO_TAKE_TEXT = {
@@ -82,7 +77,6 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   const SILENCE_MS = 1200;
   // A gap between notes is shorter than this.
   const PAUSE_READINGS = 4;
-  const POLL_MS = 80;          // pitch detector polling interval in milliseconds (matches audio-input.js)
   // Hard stops, so an open mic can't stay live forever: with nothing heard, and
   // once the phrase has begun, which may have several long pauses in it.
   const MAX_WAIT_MS = 20000;
@@ -176,7 +170,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function heardSoFar() {
-    return SG.segment(readings, targetPhrase(), { hopMs: POLL_MS, minClarity: audioInput.MIN_CLARITY });
+    return SG.segment(readings, targetPhrase());
   }
 
   // A sung note takes the spelling of a target that sounds the same in any
@@ -307,7 +301,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function gradeTake(performed) {
-    return SG.grade(performed, targetPhrase(), { passFraction: PASS_FRACTION });
+    return SG.grade(performed, targetPhrase());
   }
 
   function showResult(detected, noTakeText, played) {
@@ -430,7 +424,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       silenceCount++;
       if (silenceCount < PAUSE_READINGS) return;
       if (!paused) paused = heardSoFar();
-      const msLeft = (paused.complete ? SILENCE_MS : UNFINISHED_SILENCE_MS) - silenceCount * POLL_MS;
+      const msLeft = (paused.complete ? SILENCE_MS : UNFINISHED_SILENCE_MS) - silenceCount * audioInput.PITCH_HOP_MS;
       if (msLeft <= 0) { finishAttempt(); return; }
       const next = paused.complete ? "Scoring" : "Sing on if there is more. Scoring";
       statusEl.textContent = `Pause detected. ${next} in ${Math.ceil(msLeft / 1000)}s…`;
@@ -530,7 +524,6 @@ const mode = answerModes.register(performedMode({
   rank: 30,
   claims: function (q) { return !!q.micTask; },
   render: renderMicSequence,
-  passFraction: PASS_FRACTION,
 }));
 
 export default mode;

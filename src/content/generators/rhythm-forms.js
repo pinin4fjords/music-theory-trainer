@@ -12,7 +12,7 @@ import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
-const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING, BEAMED_WIDER } = rhythmBuild;
+const { composeBar, flatten, staffOf, pitchWalk, beatWords, inQuaverGroups, SETTLED_BEAMING, BEAMED_WIDER } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const barTicks = (sig) => RM.metre(sig).bar;
@@ -68,7 +68,7 @@ const inOne = (a, b) => [...a.filter((x) => !b.includes(x)), ...b.filter((x) => 
 // over the groups of an irregular metre, so a bar with no other fault is not offered
 // as wrong (FACT-CHECK.md). Notes left unbeamed are marked but, as they give the
 // answer, not hinted at.
-const isDisputed = (sig, events, { marks, hintMarks }) => (sig === "3/4" || isIrregular(sig))
+const isDisputed = (sig, events, { marks, hintMarks }) => (sig === "3/4" || inQuaverGroups(sig))
   && Object.keys(marks.boundaries).length === Object.keys(hintMarks.boundaries).length
   && events.every((e) => !RM.beamable(e) || e.duration === "8");
 
@@ -106,7 +106,7 @@ function groupingQuestion(rng, grade) {
   } while (!options.length);
   return staveChoices(rng, {
     prompt: `Which bar of <b>${sig}</b> has its notes grouped correctly?`,
-    explanation: (isIrregular(sig) ? `A bar of ${sig} divides into groups of two and three quavers. Notes in the same group are beamed together, and the beams let you see where each group starts.`
+    explanation: (inQuaverGroups(sig) ? `A bar of ${sig} divides into groups of two and three quavers. Notes in the same group are beamed together, and the beams let you see where each group starts.`
       : `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.${BEAMED_WIDER[sig] ? ` ${BEAMED_WIDER[sig]}` : ""}`)
       + staffBlock(staffOf(sig, flat)),
     audio: rhythmAudio(flat),
@@ -137,7 +137,7 @@ const HIDDEN_BEATS = { "3/4": "in 3/4 a rest that starts on beat 2 should not ru
 // an irregular metre) after the first where its patterns gave it none.
 function barWithRest(rng, sig, rests) {
   const groups = composeBar(rng, sig, pitchWalk(rng));
-  const longest = isIrregular(sig) ? 1.5 * RM.TICKS_PER_CROTCHET : RM.metre(sig).beat;
+  const longest = inQuaverGroups(sig) ? 1.5 * RM.TICKS_PER_CROTCHET : RM.metre(sig).beat;
   const silent = (g) => ({ ...g[0], rest: true });
   const able = indicesWhere(groups, (g, i) => i > 0 && g.length === 1 && ticksOf(g[0]) <= longest
     && rests.includes(RM.valueName(silent(g))));
@@ -231,7 +231,7 @@ function valueRewriteQuestion(rng, grade) {
   const allowed = new Set([...scope.noteValues, ...scope.rests]);
   const usable = (ev) => ev && allowed.has(RM.valueName(ev));
   const pairs = [0.5, 2].flatMap((factor) => scope.timeSignatures
-    .filter((s) => barTicks(s) <= REWRITE_CROTCHETS * RM.TICKS_PER_CROTCHET && scope.timeSignatures.includes(scaledSig(s, factor)) && !isIrregular(scaledSig(s, factor)))
+    .filter((s) => barTicks(s) <= REWRITE_CROTCHETS * RM.TICKS_PER_CROTCHET && scope.timeSignatures.includes(scaledSig(s, factor)) && !inQuaverGroups(scaledSig(s, factor)))
     .map((sig) => ({ sig, factor })));
   const { sig, factor } = pick(rng, pairs);
   const target = scaledSig(sig, factor);

@@ -10,6 +10,10 @@
  */
 import music from "./music.js";
 
+// Notes are queued this far ahead, so that the first is not clipped. The synth
+// (audio.js) does the same, as taps are timed from the first note of either.
+const START_LEAD_SEC = 0.04;
+
 const VENDOR_SCRIPTS = [
   "src/vendor/webaudiofont-player.js",
   "src/vendor/piano-fluidr3.js",
@@ -110,7 +114,7 @@ function note(n, dur) {
   dur = dur === undefined ? 0.6 : dur;
   const ctx = ensure();
   if (!ctx) return;
-  queueNote(ctx, toMidi(n), ctx.currentTime + 0.04, dur, 1.0);
+  queueNote(ctx, toMidi(n), ctx.currentTime + START_LEAD_SEC, dur, 1.0);
 }
 
 function sequence(notes, step, dur, velocities) {
@@ -118,7 +122,7 @@ function sequence(notes, step, dur, velocities) {
   dur = dur === undefined ? 0.46 : dur;
   const ctx = ensure();
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.04;
+  const t0 = ctx.currentTime + START_LEAD_SEC;
   notes.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, velocities ? velocities[i] : 1.0); });
 }
 
@@ -128,7 +132,7 @@ function sequencePair(notes1, notes2, step, dur) {
   dur = dur === undefined ? 0.46 : dur;
   const ctx = ensure();
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.04;
+  const t0 = ctx.currentTime + START_LEAD_SEC;
   const gap = notes1.length * step + step;
   notes1.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, 1.0); });
   notes2.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + gap + i * step, dur, 1.0); });
@@ -141,7 +145,7 @@ function sequenceAt(notes, gain, step, dur) {
   dur = dur === undefined ? 0.46 : dur;
   const ctx = ensure();
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.04;
+  const t0 = ctx.currentTime + START_LEAD_SEC;
   const vol = Math.max(0.04, Math.min(1.0, gain / 0.75));
   notes.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, vol); });
 }
@@ -152,7 +156,7 @@ function sequenceRhythm(notes, durations, beatSec, velocities) {
   beatSec = beatSec === undefined ? 0.5 : beatSec;
   const ctx = ensure();
   if (!ctx) return;
-  let t = ctx.currentTime + 0.04;
+  let t = ctx.currentTime + START_LEAD_SEC;
   notes.forEach(function (n, i) {
     const noteDur = (durations[i] || 1) * beatSec;
     if (n !== null) queueNote(ctx, toMidi(n), t, noteDur * 0.88, velocities ? velocities[i] : 1.0);
@@ -164,7 +168,7 @@ function chord(notes, dur) {
   dur = dur === undefined ? 1.1 : dur;
   const ctx = ensure();
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.04;
+  const t0 = ctx.currentTime + START_LEAD_SEC;
   notes.forEach(function (n) { queueNote(ctx, toMidi(n), t0, dur, 0.7); });
 }
 
@@ -173,7 +177,7 @@ function events(list, beatSec) {
   beatSec = beatSec === undefined ? 0.5 : beatSec;
   const ctx = ensure();
   if (!ctx) return;
-  const t0 = ctx.currentTime + 0.04;
+  const t0 = ctx.currentTime + START_LEAD_SEC;
   list.forEach(function (e) {
     const vol = e.vel != null ? e.vel : (e.notes.length > 1 ? 0.7 : 1.0);
     const sound = e.sound != null ? e.sound : 0.88;
@@ -192,6 +196,7 @@ function unlock() {
 }
 
 const api = {
+  START_LEAD_SEC: START_LEAD_SEC,
   note: note,
   sequence: sequence,
   sequenceRhythm: sequenceRhythm,

@@ -1924,6 +1924,18 @@ describe("DOM - drilling one skill", () => {
     expect(document.querySelector(".topic-label").textContent).toMatch(/^Grade 1/);
   });
 
+  it("keeps a drill shorter than its grades to the nearest ones, and the skill it was opened from", () => {
+    scaffold();
+    instance = app.boot({ document, storage: fakeStore({ ...RETURNING, settings: { ...RETURNING.settings, sessionLength: 5 } }), now: () => NOW, seed: "s" });
+    const { content, topics } = globalThis.MTT;
+    const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === "keys.signature.g4"));
+    instance.router.navigate("learn", topic.id);
+    rowButton(skillRow(/Recognise Grade 4 key signatures/), "Across grades").click();
+    finishSession();
+    expect(answeredIds(instance).sort()).toEqual(["keys.signature.g4", "keys.signature.major.g2", "keys.signature.major.g3",
+      "keys.signature.minor.g2", "keys.signature.minor.g3"]);
+  });
+
   it("resumes a cross-grade drill with the same objectives, not their whole topics", () => {
     instance.router.navigate("learn", "g3-compound");
     rowButton(skillRow(/Add bar lines in compound time/), "Across grades").click();

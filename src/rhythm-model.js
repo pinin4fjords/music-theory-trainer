@@ -59,7 +59,7 @@ function metre(sig) {
   const [num, den] = sig.split("/").map(Number);
   const unit = (4 / den) * TICKS_PER_CROTCHET;
   const compound = num > 3 && num % 3 === 0;
-  return { num, den, unit, bar: num * unit, beat: compound ? 3 * unit : unit, compound, irregular: den === 8 && (num === 5 || num === 7) };
+  return { num, den, unit, bar: num * unit, beat: compound ? 3 * unit : unit, compound, quaverGroups: den === 8 && (num === 5 || num === 7) };
 }
 
 function totalTicks(model) {
@@ -213,7 +213,7 @@ function fitsLayout(layout, barEvents) {
 // `barEvents` start from the bar line.
 function unitLayouts(sig, barEvents) {
   const m = metre(sig);
-  if (m.irregular) {
+  if (m.quaverGroups) {
     const all = compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
     const fitting = all.filter((layout) => fitsLayout(layout, barEvents));
     return fitting.length ? fitting : all;
@@ -359,7 +359,7 @@ function checkBeams(model) {
   const s = spans(model);
   const have = joinSet(model.beams);
   const marks = { columns: {}, boundaries: {} };
-  const unit = m.irregular ? "group" : "beat";
+  const unit = m.quaverGroups ? "group" : "beat";
   const missing = [];
   const crossing = [];
   const overMiddle = [];

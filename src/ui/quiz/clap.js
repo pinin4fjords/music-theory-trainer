@@ -179,7 +179,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function onsetsSoFar() {
-    return RG.detectOnsets(frames, { hopMs: ai.ONSET_HOP_MS || 16 });
+    return RG.detectOnsets(frames);
   }
 
   function finishAttempt() {
