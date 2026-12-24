@@ -95,7 +95,9 @@ What the app does for a learner, and why it works that way.
   breakdown** so a session opens and closes with structure.
 - **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
   skills are secure in each grade and strand. Open a grade or strand to see which they
-  are and practise any one of them.
+  are and practise any one of them. "Week by week" charts each grade's accuracy and secure
+  skills over 12 weeks. It compares four weeks with the four before rather than single weeks,
+  and only with at least 20 answers in each, so that a passing dip isn't called a decline.
 - **Practise next**: one list on Home of up to five single skills, theory and aural
   together, ranked by what needs work, what is due and how near it is to your grade.
 - **Learn**: lessons and practice for every topic, with Theory and Aural side by side.

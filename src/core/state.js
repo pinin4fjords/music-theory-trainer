@@ -9,13 +9,15 @@
  * a fake store and a fixed `now`.
  *
  * Default export: a factory; the app creates one instance.
- *   const store = state.create({ storage, now });
+ *   const store = state.create({ storage, now, gradeKeyOf });
+ * `gradeKeyOf` finds the grade a skill belongs to (trends.gradeKeys), for the weekly results.
  */
 import srs from "./srs.js";
 import storage from "./storage.js";
 import autoGrade from "./auto-grade.js";
 import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
+import trends from "./trends.js";
 
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
@@ -122,7 +124,11 @@ function create(opts) {
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;
-    state.srs[objectiveId] = srs.update(state.srs[objectiveId], update);
+    const before = state.srs[objectiveId];
+    const after = srs.update(before, update);
+    state.srs[objectiveId] = after;
+    const gradeKey = opts.gradeKeyOf && opts.gradeKeyOf(objectiveId);
+    if (gradeKey) state.weeklyResults = trends.record(state.weeklyResults, gradeKey, before, after, now);
     state.totalAnswered = (state.totalAnswered || 0) + 1;
     if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {
       state.gradeHistory = autoGrade.record(state.gradeHistory, result.grade, result.correct);

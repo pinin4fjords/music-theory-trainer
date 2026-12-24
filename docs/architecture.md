@@ -79,6 +79,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/teach.js                 grade intros: chapters, steps and progress
 ├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
 ├── src/core/practice-days.js         the last fortnight of credited practice days
+├── src/core/trends.js                weekly results in each grade, and how they compare
 ├── src/core/strands.js               the strands skills are grouped by, and progress in each
 ├── src/core/state.js                 central state store (DOM-free)
 ├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
@@ -88,6 +89,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn
 ├── src/ui/study-links.js             from something missed to its lesson or a drill
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
+├── src/ui/trends-card.js             "Week by week" charts on Progress
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
 ├── src/ui/lab.js                     shared four-stage lab + optional note

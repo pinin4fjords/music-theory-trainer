@@ -12,11 +12,11 @@ const INACTIVE_ACTIONS = `.btn:not(.describe-value, .btn-done, [aria-busy="true"
 
 // Marks drawn with CSS that say something by being seen: by their outline, or by their fill.
 const OUTLINED = [
-  ".pitch-zone", ".pitch-bar", ".clap-pulse", ".kb-key", ".skill-learning", ".skill-unseen", ".progress-dots span", ".day i",
+  ".pitch-zone", ".pitch-bar", ".clap-pulse", ".kb-key", ".skill-learning", ".skill-unseen", ".progress-dots span", ".day i", ".trend-column.few",
   ".nt-bar", ".nt-dotted-bar", ".grade-select", ".pg-field select", ".lab-control select",
   "input:not([type=checkbox], [type=range], [type=file])", "textarea",
 ];
-const FILLED = [".pitch-needle", ".skill-secure", ".data-status-pulse", ".home-data-dot"];
+const FILLED = [".pitch-needle", ".skill-secure", ".trend-column:not(.few)", ".data-status-pulse", ".home-data-dot"];
 // Parts of a drawing that would say as much if they were missing.
 const DECORATION = ".lab-string-box, .lab-string-wave-echo, .csp-center";
 

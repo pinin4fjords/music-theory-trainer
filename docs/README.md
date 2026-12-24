@@ -21,4 +21,3 @@ changing the code.
   Grade 6-8 chord questions already draw the chord on a stave, including diminished
   7ths, Neapolitan and augmented 6ths and secondary dominants, apart from forms that
   ask you to pick a chord's spelling.
-- Richer analytics view (progress over time per grade).

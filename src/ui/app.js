@@ -14,6 +14,7 @@
 import rng from "../core/rng.js";
 import music from "../music.js";
 import topics from "../core/topics.js";
+import trends from "../core/trends.js";
 import diagnose from "../core/diagnose.js";
 import notation from "../notation.js";
 import audio from "../audio.js";
@@ -88,6 +89,7 @@ function boot(opts) {
   const store = state.create({
     storage: opts.storage || null,
     now: opts.now,
+    gradeKeyOf: trends.gradeKeys(content),
     onPersist: (s) => {
       Promise.resolve(persist.mirror(s)).then((r) => {
         const fileResult = r && r.file;
