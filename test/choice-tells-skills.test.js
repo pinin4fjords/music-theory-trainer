@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import helpers from "../src/content/helpers.js";
 import examForms from "../src/content/exam-forms.js";
 import { families } from "./choice-checks.js";
-import { BEAM_TELLS, beamed, earned, flagged, joined, plain, testTells } from "./choice-tells.js";
+import { BEAM_TELLS, beamed, earned, flagged, joined, testTells } from "./choice-tells.js";
 
 const { content, rng } = globalThis.MTT;
 
