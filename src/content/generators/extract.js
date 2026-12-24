@@ -867,7 +867,7 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
     : ["Name the interval (number and type)", iv.name, SCOPE[ext.grade].intervals];
   const span = ext.grade >= 3 ? ` It spans ${M.semitoneCount(iv.semitones)}.` : "";
   const simple = iv.compound && M.interval(low, M.spelled(high.letter, high.accidental, high.octave - 1)).name;
-  const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}.` : "";
+  const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}, so it is also called a ${M.compoundName(iv.name)}.` : "";
   const near = (name) => Math.abs(M.parseOrdinal(name.split(" ").pop()) - iv.number) <= 3;
   return {
     topic: "marked",

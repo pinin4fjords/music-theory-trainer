@@ -124,7 +124,7 @@ describe("content generators - property/smoke tests", () => {
       const [, root, dir] = q.prompt.match(/<b>([A-G][♯♭]?) melodic minor<\/b> scale, <b>(ascending|descending)<\/b>/);
       const right = dir === "ascending" ? music.scale(root, "melodicMinorAsc") : music.scale(root, "naturalMinor").reverse();
       const [{ notes }] = specsOf(q.prompt);
-      const fixes = notes.flatMap((n, j) => (music.sameSpelling(n, right[j]) ? []
+      const fixes = notes.flatMap((n, j) => (music.spelledName(n) === music.spelledName(right[j]) ? []
         : [`${music.spelledName(n)} should be ${right[j].accidental ? music.spelledName(right[j]) : right[j].letter + "♮"}`]));
       expect(q.answer).toBe(fixes.length ? `No - ${fixes.join(" and ")}` : "Yes - it is written correctly");
       expect(new Set(q.choices).size).toBe(4);
@@ -469,7 +469,7 @@ describe("Grade 5 written scope", () => {
     expect(mapped).not.toContain("harmony.dominant-seventh.construct");
   });
 
-  it("writes simple and compound intervals above any note at Grade 5, inside the treble editor", () => {
+  it("writes simple and compound intervals above any note at Grade 5, inside the editor's range", () => {
     const r = rng.create("g5-interval-build");
     const numbers = new Set();
     for (let i = 0; i < 200; i++) {

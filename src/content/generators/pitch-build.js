@@ -18,7 +18,7 @@ import notationGen from "./notation.js";
 
 const { pick, pickAdded, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
-const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -390,9 +390,7 @@ const CHROMATIC_TONICS = ["C", "D", "Eb", "E", "F", "G", "A", "Bb"];
 // rather than against one spelling. The notes are crotchets in one bar, so
 // accidentals carry and naturals show as they would on paper.
 function chromaticBuildQuestion(rng) {
-  const clef = pick(rng, ["treble", "bass"]);
-  const base = M.parseSpelled(pick(rng, CHROMATIC_TONICS), 4);
-  const up = centreOn(harmonicChromatic(base), clef);
+  const { clef, notes: up } = placeInAClef(rng, 4, harmonicChromatic(M.parseSpelled(pick(rng, CHROMATIC_TONICS), 4)));
   const descending = rng.bool();
   const example = descending ? up.slice().reverse() : up;
   const tonic = example[0];
@@ -400,8 +398,8 @@ function chromaticBuildQuestion(rng) {
   return buildQ({
     clef,
     rhythm: example.map(() => ({ duration: "q" })),
-    prompt: `Write a <b>chromatic scale</b> ${way} from <b>${M.spelledName(tonic)}</b>, one octave, in the ${clef} clef. The first note is given; set each of the others with ↑ ↓ and the accidental buttons (or the S, F and N keys).`,
-    a11yText: `Write a chromatic scale ${way} from ${M.spelledName(tonic, { unicode: false })}, one octave, in the ${clef} clef. The first note is given.`,
+    prompt: `Write a <b>chromatic scale</b> ${way} for one octave from the note given, in the ${clef} clef. Set each of the others with ↑ ↓ and the accidental buttons (or the S, F and N keys).`,
+    a11yText: `Write a chromatic scale ${way} for one octave from ${N.noteName(tonic)}, in the ${clef} clef. The first note is given.`,
     columns: example.map((_, i) => [i ? diatonicShift(tonic, 0) : tonic]),
     editableCols: example.map((_, i) => i).slice(1),
     target: example,

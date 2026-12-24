@@ -13,7 +13,7 @@ import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
+const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, notExamined, indicesWhere, notesAt } = helpers;
 const { ENHARM } = notationData;
 const { gradeNotes, canRead } = buildTasks;
 const { TRANSPOSERS } = instrumentsData;
@@ -403,7 +403,7 @@ function stemQuestion(rng) {
   const turn = (which) => (ways) => ways.map((way, i) => (!which.includes(i) ? way : way === "up" ? "down" : "up"));
   const groupWay = wayOf(beamed);
   const [furthest, side] = groupWay === "up" ? [Math.min(...group), "below"] : [Math.max(...group), "above"];
-  return asExtra(staveChoices(rng, {
+  return notExamined(staveChoices(rng, {
     prompt: "In which bar do <b>all the stems</b> point the right way?",
     explanation: `In the beamed group, <b>${N.noteName(notes[before + group.indexOf(furthest)])}</b> is furthest from the middle line. It is ${side} the line, so every stem in the group points <b>${groupWay}</b>. `
       + "Each note on its own has its stem down if it is above the middle line and up if it is below.",
@@ -413,7 +413,7 @@ function stemQuestion(rng) {
     [{ change: turn([single]), note: `Look at ${notesAt([single])}. Is it above or below the middle line?` }],
   ], right, (ways) => ({
     clef, timeSignature: "3/4", beams: [[before, before + size - 1]], notes: notes.map((n, i) => ({ ...n, stem: ways[i] })),
-  }))), "Extra", "Not something the exam asks, so it doesn't count towards moving up a grade.");
+  }))));
 }
 
 const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,

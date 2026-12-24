@@ -864,12 +864,11 @@ const MANIFEST = Object.freeze([
     stage: 5,
     sourceReferences: ["5.3/simple-and-compound-intervals"],
     strand: "intervals",
-    objective: "Calculate, invert, and construct simple and compound intervals",
+    objective: "Name and construct simple and compound intervals",
     requiredTaskForms: ["calculate", "construct"],
     prerequisiteIds: ["intervals.quality.g4"],
     implementations: [
       family("intervals.quality.g5", "calculate"),
-      family("intervals.inversion", "calculate"),
       family("intervals.compound", "calculate"),
       family("intervals.construct.g5", "construct"),
     ],
@@ -1247,6 +1246,7 @@ const OPEN_ENDED_ALLOWLIST = Object.freeze([
 // estimate.
 const ENRICHMENT_FAMILIES = Object.freeze([
   "notation.stem-direction.g1",
+  "intervals.inversion",
   "harmony.dominant-seventh.construct",
   "harmony.cadence.interrupted",
 ]);
