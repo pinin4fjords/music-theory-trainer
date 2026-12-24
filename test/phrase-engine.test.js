@@ -3,11 +3,19 @@ import phraseEngine from "../src/content/aural/phrase-engine.js";
 import performance from "../src/content/aural/performance.js";
 import R from "../src/core/rng.js";
 import M from "../src/music.js";
+import chords from "../src/content/data/chords.js";
 
 const { generatePhrase, melodicFaults, spellNote, METRES, PLANS } = phraseEngine;
 
 const KEYS = { keys: ["C", "G", "D", "A", "F", "Bb", "Eb"], minorKeys: ["A", "E", "B", "D", "G", "C", "F#"] };
 const pc = (m) => ((m % 12) + 12) % 12;
+
+describe("phrase plans", () => {
+  it("end on the cadence they are named for", () => {
+    const pairs = chords.CADENCE_PAIRS.map(({ name, chords: pair }) => `${name} ${pair}`);
+    Object.entries(PLANS).forEach(([name, plans]) => plans.forEach((plan) => expect(pairs).toContain(`${name} ${plan.slice(-2)}`)));
+  });
+});
 
 // Pitch classes of a key's scale; a minor key also admits its raised 6th
 // and 7th (melodic and harmonic minor).

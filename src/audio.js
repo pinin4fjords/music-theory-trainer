@@ -35,8 +35,7 @@ const voices = new Set(); // synth oscillators that have not yet ended
 // timbre mid-exercise; the synth is used only if it never becomes ready.
 const PIANO_WAIT_MS = 10000;
 const PIANO_POLL_MS = 100;
-// Notes are queued this far ahead, so that the first is not clipped.
-const START_LEAD_SEC = 0.04;
+const { START_LEAD_SEC } = audioPiano;
 let pianoFailed = false;
 let pendingSound = null; // { piano, synth, secs, over, phases }, waiting for the piano
 let readyWaiters = [];
@@ -437,6 +436,7 @@ function cancel() {
 }
 
 const api = {
+  START_LEAD_SEC,
   note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord,
   after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
 };

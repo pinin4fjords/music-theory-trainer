@@ -2,9 +2,9 @@
  * sight-singing tasks. No Web Audio, no DOM: pitch-detector frames in, notes and
  * component scores out, so the grading can be unit-tested without a microphone.
  *
- *   segment(frames, target, opts) fixed-rate pitch frames -> one note per target
+ *   segment(frames, target)       fixed-rate pitch frames -> one note per target
  *   fit(played, target)           notes played on a piano -> one per target, and extras
- *   grade(take, target, opts)     notes vs target: pitch, intervals, rhythm, landing
+ *   grade(take, target)           notes vs target: pitch, intervals, rhythm, landing
  *
  * Frames are the detector's readings in arrival order, one every `hopMs`, so a
  * frame's index is its timestamp. A frame's `midi` may be fractional (the exact
@@ -46,10 +46,6 @@ const DEFAULT_TOLERANCE = 0.5;
 
 const WEIGHTS_TIMED = { pitch: 0.4, intervals: 0.2, rhythm: 0.3, final: 0.1 };
 const WEIGHTS_UNTIMED = { pitch: 0.6, intervals: 0.25, rhythm: 0, final: 0.15 };
-
-function opt(opts, key) {
-  return opts && opts[key] != null ? opts[key] : DEFAULTS[key];
-}
 
 // Costs that decide where a take is cut into notes. The unit is one frame that
 // fits no note. The target only breaks near-ties: a PRIOR is small beside a gap
@@ -294,9 +290,8 @@ function cutWithoutStrays(clear, target, hopMs) {
 // trace, so the target's rhythm and pitches settle only what the sound leaves
 // open. The pitches returned are always the ones sung. A short sound that
 // stands apart, such as a cough, is left out if the rest has every note.
-function segment(frames, target, opts) {
-  const hopMs = opt(opts, "hopMs");
-  const voiced = opt(opts, "voicedClarity");
+function segment(frames, target) {
+  const { hopMs, voicedClarity } = DEFAULTS;
 
   const all = frames || [];
   const clear = [];
@@ -305,7 +300,7 @@ function segment(frames, target, opts) {
   });
   const none = function (reason) { return { notes: null, reason: reason, complete: false, strays: 0 }; };
   if (!clear.length) {
-    return none(all.some(function (f) { return f && (f.clarity || 0) >= voiced; }) ? "unclear" : "silent");
+    return none(all.some(function (f) { return f && (f.clarity || 0) >= voicedClarity; }) ? "unclear" : "silent");
   }
   const take = cutWithoutStrays(clear, target, hopMs);
   if (!take) return none("short");
@@ -384,9 +379,9 @@ function pcOffset(detMidi, expMidi) {
 // of pitch, so it costs nothing more if the note before it kept its own length, or
 // if the note after it still came in time. A missing note's own length earns
 // nothing, but counts in the total.
-function gradeRhythm(onsetsMs, durations, guessedOnset, extras, opts) {
-  const tol = opt(opts, "rhythmTolerance");
-  const slack = opt(opts, "hopMs") / 2;
+function gradeRhythm(onsetsMs, durations, guessedOnset, extras) {
+  const tol = DEFAULTS.rhythmTolerance;
+  const slack = DEFAULTS.hopMs / 2;
   const total = onsetsMs.length - 1;
   // Each stretch from one note to the next one heard, with the lengths it may
   // have.
@@ -547,13 +542,11 @@ function qualityFor(pass, score) {
 // Returns separate pitch, interval, rhythm (null when untimed) and final-note
 // results, a per-note breakdown, a combined 0..1 score, a scheduling quality,
 // a pass flag and a one-line feedback sentence.
-function grade(take, target, opts) {
+function grade(take, target) {
   const expected = target.midis || [];
   const n = expected.length;
   const tolerance = target.tolerance != null ? target.tolerance : DEFAULT_TOLERANCE;
   const durations = target.durations || null;
-  const passFraction = opt(opts, "passFraction");
-  const rhythmPass = opt(opts, "rhythmPassFraction");
 
   const sung = (take && take.notes) || [];
   const extras = (take && take.extras) || [];
@@ -595,7 +588,7 @@ function grade(take, target, opts) {
 
   let rhythm = null;
   if (durations) {
-    rhythm = gradeRhythm(expected.map(function (_, i) { return sung[i] ? sung[i].onsetMs : null; }), durations, guessedOnset, extras, opts);
+    rhythm = gradeRhythm(expected.map(function (_, i) { return sung[i] ? sung[i].onsetMs : null; }), durations, guessedOnset, extras);
     if (rhythm) rhythm.timing.forEach(function (t, i) { perNote[i].timing = t; });
   }
 
@@ -608,8 +601,8 @@ function grade(take, target, opts) {
     : w.pitch * pitch.score + w.intervals * intervals.score + w.rhythm * (rhythm ? rhythm.score : 0) + w.final * (finalOk ? 1 : 0);
 
   const jumps = octaveJumps(perNote, expected);
-  const pitchPass = sung.length > 0 && pitch.score >= passFraction && finalOk && !jumps.length;
-  const rhythmOk = !rhythm || rhythm.score >= rhythmPass;
+  const pitchPass = sung.length > 0 && pitch.score >= DEFAULTS.passFraction && finalOk && !jumps.length;
+  const rhythmOk = !rhythm || rhythm.score >= DEFAULTS.rhythmPassFraction;
   const pass = pitchPass && rhythmOk;
   const quality = qualityFor(pass, combined);
 
@@ -646,11 +639,11 @@ function grade(take, target, opts) {
 // Credit for a multi-phrase echo: enough phrases correct, and the last one
 // among them, since a sequence that falls apart at the end has not landed.
 //   results   one { correct, quality } per phrase, in order
-function gradePhrases(results, opts) {
+function gradePhrases(results) {
   const n = results.length;
   if (!n) return { correct: 0, pass: false, quality: 0 };
   const correct = results.filter(function (r) { return r.correct; }).length;
-  const pass = correct / n >= opt(opts, "passFraction") && results[n - 1].correct;
+  const pass = correct / n >= DEFAULTS.passFraction && results[n - 1].correct;
   return {
     correct: correct,
     pass: pass,
