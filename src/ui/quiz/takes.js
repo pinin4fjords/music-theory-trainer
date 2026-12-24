@@ -39,6 +39,8 @@ const BLEED_TEXT = {
   piano: "The piano sounded while the mic was listening, so this take can't be scored as singing. Find the notes first, then sing without playing.",
 };
 
+const CUT_TEXT = "The music was stopped before the end. Start again when you're ready.";
+
 // Calls onBleed("playback" | "piano") whenever the app starts a sound or,
 // with watchPiano, a connected MIDI piano plays a note. Returns a stop
 // function.
@@ -81,15 +83,36 @@ function micTake(lockPlayback, onStop) {
     openTimer: null,
     maxTimer: null,
     stopBleedWatch: null,
+    stopCutWatch: null,
     stopDetector: null,
   };
 
+  // Locks the question's replay buttons alone, for a take on the piano.
+  take.lockReplays = function (locked) { if (lockPlayback) lockPlayback(locked); };
+
   take.lock = function (locked) {
-    if (lockPlayback) lockPlayback(locked);
+    take.lockReplays(locked);
     if (take.pianoButton) take.pianoButton.disabled = locked;
   };
 
+  // Plays the take's music with play(), and returns what that returns. If the
+  // music is stopped before musicOver(), onCut(why) runs instead of the take
+  // going on to mark an answer to music that was not heard.
+  take.playMusic = function (ctx, play, onCut) {
+    take.musicOver();
+    const played = play();
+    take.stopCutWatch = ctx.audio.onCut(function () {
+      take.musicOver();
+      onCut(CUT_TEXT);
+    });
+    return played;
+  };
+  take.musicOver = function () {
+    if (take.stopCutWatch) { take.stopCutWatch(); take.stopCutWatch = null; }
+  };
+
   take.stop = function () {
+    take.musicOver();
     if (take.openTimer) { clearTimeout(take.openTimer); take.openTimer = null; }
     if (take.maxTimer) { clearTimeout(take.maxTimer); take.maxTimer = null; }
     if (take.stopBleedWatch) { take.stopBleedWatch(); take.stopBleedWatch = null; }

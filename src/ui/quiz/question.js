@@ -20,7 +20,6 @@
  *        on try 2."
  */
 import audio from "../../audio.js";
-import audioPiano from "../../audio-piano.js";
 import strands from "../../core/strands.js";
 import attempts from "./attempts.js";
 import modes from "./answer-modes.js";
@@ -40,11 +39,10 @@ import takes from "./takes.js";
 const SLOW_REPLAY_FACTOR = 1.5;
 
 // Argument indices (per method) that carry a timing value in seconds/beats -
-// step, dur, or beatSec - rather than a note list or gain. Aural content
-// calls the engines through their API objects at call time (audio.js or
-// audio-piano.js), so wrapping these methods on both engines for the
-// duration of one playback call is enough to stretch a fixed q.audio()
-// closure's timing without either engine or the closure itself knowing about
+// step, dur, or beatSec - rather than a note list or gain. Content calls
+// audio.js through its API object at call time, so wrapping these methods for
+// the duration of one playback call is enough to stretch a fixed q.audio()
+// closure's timing without either audio.js or the closure itself knowing about
 // "slow" mode.
 const TIMING_ARG_INDICES = {
   sequence: [1, 2],        // (notes, step, dur, velocities)
@@ -56,34 +54,25 @@ const TIMING_ARG_INDICES = {
   events: [1],             // (list, beatSec)
 };
 
-// Run `fn` with every engine's timing methods temporarily scaled by `factor`,
-// then restore the originals - even if fn throws. A phase scheduled with
-// after() fires once the originals are back, so its delay is stretched and the
-// phase itself re-enters stretched mode when it runs.
+// Run `fn` with the timing methods temporarily scaled by `factor`, then restore
+// the originals - even if fn throws. A phase scheduled with after() fires once
+// the originals are back, so its delay is stretched and the phase itself
+// re-enters stretched mode when it runs.
 function withStretchedAudio(factor, fn) {
-  const engines = [audio, audioPiano].filter(Boolean);
-  const restores = [];
-  engines.forEach(function (engine) {
-    if (typeof engine.after === "function") {
-      const origAfter = engine.after;
-      engine.after = function (phase, ms) {
-        return origAfter.call(engine, function () { withStretchedAudio(factor, phase); }, ms * factor);
-      };
-      restores.push(function () { engine.after = origAfter; });
-    }
-    Object.keys(TIMING_ARG_INDICES).forEach(function (name) {
-      const orig = engine[name];
-      if (typeof orig !== "function") return;
-      engine[name] = function (...args) {
-        TIMING_ARG_INDICES[name].forEach(function (i) {
-          if (typeof args[i] === "number") args[i] = args[i] * factor;
-        });
-        return orig.apply(engine, args);
-      };
-      restores.push(function () { engine[name] = orig; });
-    });
+  const originals = { after: audio.after };
+  audio.after = function (phase, ms) {
+    return originals.after(function () { withStretchedAudio(factor, phase); }, ms * factor);
+  };
+  Object.keys(TIMING_ARG_INDICES).forEach(function (name) {
+    originals[name] = audio[name];
+    audio[name] = function (...args) {
+      TIMING_ARG_INDICES[name].forEach(function (i) {
+        if (typeof args[i] === "number") args[i] = args[i] * factor;
+      });
+      return originals[name](...args);
+    };
   });
-  try { fn(); } finally { restores.forEach(function (r) { r(); }); }
+  try { fn(); } finally { Object.assign(audio, originals); }
 }
 
 function safe(fn) {

@@ -89,6 +89,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (pianoTake) pianoTake.cancel();
     pianoTake = null;
     tappingDone.hidden = true;
+    take.musicOver();
+    take.lockReplays(false);
   }
 
   function teardown() {
@@ -103,9 +105,15 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       stopPiano();
       btn.disabled = true;
       clearResult(panel, resultEl);
-      if (!(await take.ready(ctx, statusEl, function () { btn.disabled = false; }))) return;
+      take.lockReplays(true);
+      const reset = function (why = "") {
+        stopPiano();
+        btn.disabled = false;
+        statusEl.textContent = why;
+      };
+      if (!(await take.ready(ctx, statusEl, reset))) return;
       statusEl.textContent = "Listen carefully…";
-      const waitMs = playMusic(q, musicMs);
+      const waitMs = take.playMusic(ctx, () => playMusic(q, musicMs), reset);
       const soFar = [];
       pianoTake = capturePiano(piano.source(), {
         delayMs: waitMs,
@@ -113,6 +121,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
         maxWaitMs: MAX_LISTEN_MS,
         maxMs: MAX_LISTEN_MS,
         onStart: function () {
+          take.musicOver();
           tappingDone.hidden = false;
           statusEl.textContent = "Tap the rhythm on any key, then stop.";
         },
@@ -127,7 +136,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
           showResult(gradeTake(take.onsets));
         },
       });
-    }, { className: "ghost" });
+    }, { className: "ghost take-start" });
     const wrap = C.el(`<div class="piano-tap"></div>`);
     wrap.appendChild(btn);
     wrap.appendChild(tappingDone);
@@ -145,7 +154,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   startBtn = document.createElement("button");
-  startBtn.className = "btn mic-start-btn";
+  startBtn.className = "btn mic-start-btn take-start";
   startBtn.type = "button";
   startBtn.textContent = "▶ Hear & clap back";
 
@@ -190,8 +199,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   startBtn.addEventListener("click", async function () {
     startBtn.disabled = true;
-    take.lock(true);
     stopPiano();
+    take.lock(true);
     take.finished = false; listening = false; hasClapped = false;
     maxEnergy = 0; frames = []; lastLoudT = 0;
     clearResult(panel, resultEl);
@@ -199,12 +208,17 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (!(await take.ready(ctx, statusEl, reset, opts))) return;
     C.setBusy(startBtn, "▶ Playing…");
     statusEl.textContent = "Listen carefully…";
-    const waitMs = playMusic(q, musicMs);
+    const waitMs = take.playMusic(ctx, () => playMusic(q, musicMs), function (why) {
+      take.teardown();
+      C.setReady(startBtn, "▶ Hear & clap back");
+      statusEl.textContent = why;
+    });
 
     // Open the mic only after playback ends: on Android getUserMedia ducks any
     // sound currently playing, even on a separate context.
     take.openTimer = globalThis.setTimeout(async function () {
       take.openTimer = null;
+      take.musicOver();
       if (take.finished) return;
       C.setBusy(startBtn, "🎤 Opening mic…");
       if (!(await beginListening())) return;

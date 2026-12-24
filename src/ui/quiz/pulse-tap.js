@@ -141,7 +141,13 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
       });
     }
     t0 = nowMs();
-    try { task.playFn(); } catch { /* ignore */ }
+    take.playMusic(ctx, () => { try { task.playFn(); } catch { /* ignore */ } }, function (why) {
+      stop();
+      beatBtn.disabled = true; accentBtn.disabled = true;
+      C.setReady(startBtn, "▶ Play pulse & tap along");
+      countEl.textContent = "";
+      statusEl.textContent = why;
+    });
     keyHandler = function (e) {
       if (e.repeat || !answerModes.shortcutReaches(e, beatBtn)) return;
       if (e.code === "Space" || e.key === " ") { e.preventDefault(); tapFrom(false, e); }

@@ -1,15 +1,10 @@
-/* audio-piano.js - sampled piano audio for the aural trainer.
+/* audio-piano.js - sampled piano audio.
  *
  * Wraps the WebAudioFont player + FluidR3 GM piano soundfont to provide the
- * same surface as audio.js (note, sequence, sequencePair, sequenceAt). The
+ * play calls of audio.js, its only caller for playback. The
  * two vendor scripts (~1.4MB combined) are not part of the static import
  * graph - they are lazy-injected on first use so they never block first
- * paint. Until they finish loading, isReady() is false and callers fall back
- * to the oscillator synth in audio.js.
- *
- * Aural content (content/aural/helpers.js) prefers
- * this when isReady() returns true, falling back to the oscillator synth in
- * audio.js.
+ * paint. Until they finish loading, isReady() is false.
  *
  * Default export: the module's API object.
  */
@@ -35,8 +30,8 @@ function vendorLoaded() {
 
 // The player decodes each sample zone asynchronously and silently drops any
 // note queued before its zone has a buffer, so the piano only counts as
-// ready once every zone is decoded. Asking starts the decode; until it
-// finishes, audio.js plays the synth instead.
+// ready once every zone is decoded. Asking starts the decode; audio.js holds
+// its sounds until it finishes.
 function isReady() {
   if (!vendorLoaded() || !createEngine()) return false;
   return _instrument.zones.every(function (zone) { return !!zone.buffer; });

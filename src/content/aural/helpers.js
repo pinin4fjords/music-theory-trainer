@@ -1,40 +1,17 @@
 /* content/aural/helpers.js - authoring helpers for the aural tasks.
  *
- * Playback routing (sampled piano when ready, synth otherwise), the
- * cancellable scheduler for multi-part stimuli, staff and sung-target
- * builders for mic tasks, the rhythm-accent builders, and the aural
- * answer-choice shuffler.
+ * Staff and sung-target builders for mic tasks, the rhythm-accent builders,
+ * playback of several lines together, and the aural answer-choice shuffler.
  */
 import music from "../../music.js";
 import notation from "../../notation.js";
-import audioEngine from "../../audio.js";
-import audioPiano from "../../audio-piano.js";
+import audio from "../../audio.js";
 import melodyEngine from "./melody-engine.js";
 import phraseEngine from "./phrase-engine.js";
 import RM from "../../rhythm-model.js";
 import auralData from "./data.js";
 
 const { BEAT_NAMES, MULTI_BEAT } = auralData;
-
-function audio() {
-  const main = audioEngine;
-  // Honour the sound toggle: the sampled-piano engine has no enabled flag of
-  // its own, so when sound is off fall back to the synth engine, whose play
-  // calls are gated and become no-ops. Otherwise "Hear it" would blast the
-  // piano at full volume with sound switched off.
-  if (main && main.isEnabled && !main.isEnabled()) return main;
-  const piano = audioPiano;
-  return (piano && piano.isReady()) ? piano : main;
-}
-
-// Schedule a later phase of a multi-part stimulus through the audio module's
-// cancellable scheduler, so leaving the view mid-phrase silences it. Falls
-// back to a plain setTimeout where the coordinator isn't present (e.g. tests).
-function later(fn, ms) {
-  const a = audioEngine;
-  if (a && a.after) return a.after(fn, ms);
-  return globalThis.setTimeout(fn, ms);
-}
 
 function auralGen() { return melodyEngine; }
 
@@ -243,12 +220,19 @@ function buildClapMicTask(durations, beatSec, beatsPerBar, others) {
 // Play several note-against-note lines together with a shared rhythm.
 function playParts(lines, durations) {
   return function () {
-    const a = audio();
-    lines.forEach(function (line) { a.sequenceRhythm(line, durations, MULTI_BEAT); });
+    const list = lines.flatMap((line) => {
+      let at = 0;
+      return line.map((note, i) => {
+        const event = { at, beats: durations[i], notes: [note] };
+        at += durations[i];
+        return event;
+      });
+    });
+    audio.events(list, MULTI_BEAT);
   };
 }
 
-const api = { auralAudio: audio, later, auralGen, metredMelody, sequenceStaff, spellMelody,
+const api = { auralGen, metredMelody, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   patternGlyphs, patternLabel, rhythmAccents,
   compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, playParts };

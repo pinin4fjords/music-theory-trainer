@@ -5,10 +5,11 @@
  * A generator takes the seeded rng and returns a fresh Question (see
  * core/validate.js); content/aural/curriculum.js wires it to its topics.
  */
+import audio from "../../../audio.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
 
-const { auralAudio: audio, later, auralGen, sequenceStaff, spellMelody,
+const { auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   phraseMs, echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT } = auralData;
@@ -17,9 +18,8 @@ const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT } = a
 // Play a phrase, then its one-note variant, each with its own rhythm.
 function playChangePair(orig, mod, beatSec) {
   return function () {
-    const a = audio();
-    a.sequenceRhythm(orig.notes, orig.durations, beatSec);
-    later(function () { a.sequenceRhythm(mod.notes, mod.durations, beatSec); }, phraseMs(orig.durations, beatSec) + 700);
+    audio.sequenceRhythm(orig.notes, orig.durations, beatSec);
+    audio.after(function () { audio.sequenceRhythm(mod.notes, mod.durations, beatSec); }, phraseMs(orig.durations, beatSec) + 700);
   };
 }
 
@@ -69,7 +69,7 @@ function multiEchoMelodyQuestion(rng, specKey, copy) {
         targets: makeSequenceTargets(spelled),
         durations: durations,
         durationBeats: durations.reduce(function (sum, duration) { return sum + duration; }, 0),
-        audioFn: function () { audio().sequenceRhythm(notes, durations, beatSec); },
+        audioFn: function () { audio.sequenceRhythm(notes, durations, beatSec); },
         autoPlayAndRespondMs: echoRespondMs(durations, beatSec),
         useFlats: uf,
         revealStaffHtml: sequenceStaff(spelled),
@@ -139,7 +139,7 @@ function toRemember(play, durations, beatSec, { once = false } = {}) {
   if (once) return { play, respondMs: echoRespondMs(durations, beatSec) };
   const againMs = phraseMs(durations, beatSec) + 900;
   return {
-    play: function () { play(); later(play, againMs); },
+    play: function () { play(); audio.after(play, againMs); },
     respondMs: Math.round(againMs) + echoRespondMs(durations, beatSec),
   };
 }
@@ -151,7 +151,7 @@ const MODE_LABEL = { major: "major", minor: "minor" };
 function memorySingQuestion(rng, gradeLabel, opts) {
   const m = auralGen().generateMelody(rng, MELODY_SPECS.memory);
   const beatSec = 0.5;
-  const heard = toRemember(() => audio().sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec, opts);
+  const heard = toRemember(() => audio.sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec, opts);
   const useFlats = melodyUsesFlats(m);
   const spelled = spellMelody(m);
   return {
@@ -175,12 +175,14 @@ function memorySingQuestion(rng, gradeLabel, opts) {
 function g4MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 4", opts); }
 function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 5", opts); }
 
+const SIGHT_SING_BEAT_SEC = 0.6;
+
 // A sight-singing question at any grade, for the printed line `sung`. The
 // learner reads it in either clef, and everything heard follows that choice.
 //   lead           what comes before it in the aural tests (see leadFor)
 //   hear, sing, note  what the prompt says to listen for, to sing, and last
-//   playAfterTonic (audio, inRegister) plays any part heard with the line
-function sightSingQuestion(sung, { lead, hear = "", sing, note, playAfterTonic = null, toleranceSemitones = undefined, explanation }) {
+//   other          any part heard with it, in the same rhythm
+function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, toleranceSemitones = undefined, explanation }) {
   const tonicDurSec = 1.2;
   const reading = clefReadings(sung);
   const { inRegister } = reading;
@@ -188,9 +190,10 @@ function sightSingQuestion(sung, { lead, hear = "", sing, note, playAfterTonic =
     lead: readingLead(lead, reading),
     prompt: `Choose treble or bass clef. Listen to the tonic of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}. ${note}`,
     audio: function () {
-      const a = audio();
-      a.note(inRegister(sung.tonicMidi), tonicDurSec);
-      if (playAfterTonic) later(function () { playAfterTonic(a, inRegister); }, tonicDurSec * 1000 + 100);
+      audio.note(inRegister(sung.tonicMidi), tonicDurSec);
+      if (!other) return;
+      const line = other.map(inRegister);
+      audio.after(function () { audio.sequenceRhythm(line, sung.durations, SIGHT_SING_BEAT_SEC); }, tonicDurSec * 1000 + 100);
     },
     micTask: {
       type: "sequence",
@@ -257,9 +260,7 @@ function g6EchoTwoPartQuestion(rng, opts) {
   return partEchoQuestion(rng, { parts: 2, which: "upper", explanation: twoPartWhy("Grade 6", "upper") }, opts);
 }
 
-const SOLO_TAKE_NOTE = "The other part stops when you start singing, so the mic hears only you; in the exam it plays along.";
-
-const SIGHT_SING_BEAT_SEC = 0.6;
+const SOLO_TAKE_NOTE = "The other part plays before you sing, so the mic hears only you; in the exam it plays along.";
 
 // Tests 6B, 7B and 8B: `sung` is the printed line, `other` the part played with
 // it, in the same rhythm.
@@ -269,7 +270,7 @@ function metredSightSing(sung, other, { hear, part, toleranceSemitones = undefin
     hear: ` and ${hear}`,
     sing: `the ${part}`,
     note: SOLO_TAKE_NOTE,
-    playAfterTonic: (a, inRegister) => a.sequenceRhythm(other.map(inRegister), sung.durations, SIGHT_SING_BEAT_SEC),
+    other,
     toleranceSemitones,
     explanation,
   });

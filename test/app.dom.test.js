@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readyPiano } from "./stand-in.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { answerCurrent, buttonByText, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
 import { cardStates } from "./srs-fixtures.js";
@@ -1618,6 +1619,31 @@ describe("DOM - slower replay for singing/memory tasks (issue #54)", () => {
       expect(calls[0][2]).toBeCloseTo(0.4);
     } finally {
       audio.sequence = realSequence;
+    }
+  });
+});
+
+describe("DOM - slower replay on the piano", () => {
+  it("stretches the timing once", () => {
+    const steps = [];
+    const undo = readyPiano({ sequence: (notes, step) => { steps.push(step); } });
+    try {
+      const base = instance.ctx.content.auralGrades.flatMap((ag) => ag.topics)[0];
+      instance.router.navigate("quiz", { single: Object.assign({}, base, {
+        questions: () => testQuestion({
+          prompt: "Listen and sing it back",
+          choices: ["I sang it correctly", "I did not"],
+          answer: "I sang it correctly",
+          audio: () => globalThis.MTT.audio.sequence([60, 62], 0.4, 0.4),
+          micTask: { type: "sequence", targets: [{ midi: 60, name: "C4" }] },
+        }, "test.mic-replay-piano"),
+      }) });
+      steps.length = 0;
+      [...document.querySelectorAll(".audio-btn")].find((b) => /Replay slower/.test(b.textContent)).click();
+      expect(steps).toHaveLength(1);
+      expect(steps[0]).toBeCloseTo(0.6);
+    } finally {
+      undo();
     }
   });
 });

@@ -6,13 +6,15 @@ const { audio } = globalThis.MTT;
 let ready;
 let failed;
 let played;
+let stopped;
 const fakePiano = {
   preload() {},
   isReady: () => ready,
   hasFailed: () => failed,
+  note: (n) => played.push(n),
   sequence: (notes) => played.push(notes),
   events: (list) => played.push(list.map((e) => e.notes)),
-  cancel() {},
+  cancel() { stopped++; },
 };
 
 let restorePiano = () => {};
@@ -24,6 +26,7 @@ beforeEach(() => {
   ready = false;
   failed = false;
   played = [];
+  stopped = 0;
   loading.length = 0;
   restorePiano = standIn(globalThis.MTT.audioPiano, fakePiano);
   globalThis.AudioContext = class {};
@@ -63,6 +66,93 @@ describe("sound notifications", () => {
     audio.note(60);
     stop();
     expect(heard).toBe(0);
+  });
+});
+
+describe("one sound at a time", () => {
+  const PLAYS = {
+    note: () => audio.note(60),
+    sequence: () => audio.sequence([60, 62]),
+    sequenceRhythm: () => audio.sequenceRhythm([60, 62], [1, 1]),
+    sequencePair: () => audio.sequencePair([60], [62]),
+    sequenceAt: () => audio.sequenceAt([60, 62], 0.5),
+    chord: () => audio.chord([60, 64]),
+    events: () => audio.events([{ at: 0, beats: 1, notes: [60] }]),
+    freqSequence: () => audio.freqSequence([220, 440]),
+    freqChord: () => audio.freqChord([220, 440]),
+  };
+  const NOT_PROMPTS = ["key", "after", "cancel", "setEnabled", "isEnabled", "isPlaying", "ensure", "unlock", "isAvailable", "ready",
+    "onLoadingChange", "onPlayingChange", "onCut", "onSound", "onEnabledChange"];
+
+  it("covers every play call", () => {
+    expect(Object.keys(audio).filter((name) => !NOT_PROMPTS.includes(name)).sort()).toEqual(Object.keys(PLAYS).sort());
+  });
+
+  it.each(Object.keys(PLAYS))("%s stops the sound before it, and the phases that sound had to come", async (name) => {
+    ready = true;
+    audio.sequence([40]);
+    audio.after(() => audio.sequence([41]), 1000);
+    played = [];
+    stopped = 0;
+    PLAYS[name]();
+    expect(stopped).toBe(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(played).not.toContainEqual([41]);
+  });
+
+  it("adds later phases and on-screen keys to the sound under way", async () => {
+    ready = true;
+    audio.sequence([60]);
+    audio.after(() => { audio.sequence([62]); audio.after(() => audio.sequence([64]), 100); }, 100);
+    stopped = 0;
+    audio.key(72);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(played).toEqual([[60], 72, [62], [64]]);
+    expect(stopped).toBe(0);
+  });
+
+  it("holds a sound's later phases with it while the piano loads, whatever keys are pressed", async () => {
+    audio.sequence([60]);
+    audio.after(() => audio.sequence([62]), 200);
+    audio.key(72);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(played).toEqual([]);
+    ready = true;
+    await vi.advanceTimersByTimeAsync(100);
+    expect(played).toEqual([[60]]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(played).toEqual([[60], [62]]);
+  });
+});
+
+describe("whether a sound is playing", () => {
+  let changes;
+  let stop;
+  beforeEach(() => { changes = []; stop = audio.onPlayingChange((on) => changes.push(on)); });
+  afterEach(() => stop());
+
+  it("lasts from the press to the end of the last phase, gaps and loading included", async () => {
+    audio.sequence([60, 62], 1, 1);
+    audio.after(() => audio.sequence([64], 1, 1), 5000);
+    expect(audio.isPlaying()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    ready = true;
+    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(5900);
+    expect(changes).toEqual([true]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(changes).toEqual([true, false]);
+  });
+
+  it("ends at once when silenced, and stays off for a key or with sound off", () => {
+    ready = true;
+    audio.sequence([60]);
+    audio.cancel();
+    expect(changes).toEqual([true, false]);
+    audio.key(60);
+    audio.setEnabled(false);
+    audio.sequence([60]);
+    expect(changes).toEqual([true, false]);
   });
 });
 
@@ -148,5 +238,8 @@ describe("audio waits for the sampled piano", () => {
     await expect(audio.ready()).resolves.toBe(true);
     audio.sequence([62]);
     expect(played).toEqual([]);
+    ready = true;
+    audio.sequence([64]);
+    expect(played).toEqual([[64]]);
   });
 });

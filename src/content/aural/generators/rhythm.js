@@ -11,6 +11,7 @@
  * A generator takes the seeded rng and returns a fresh Question (see
  * core/validate.js); content/aural/curriculum.js wires it to its topics.
  */
+import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
@@ -19,7 +20,7 @@ import stimulus from "../stimulus.js";
 
 const { QM, pick, crossed } = helpers;
 const { Q } = listeningNotes;
-const { auralAudio: audio, auralGen, auralChoices: choices, patternGlyphs, rhythmAccents,
+const { auralGen, auralChoices: choices, patternGlyphs, rhythmAccents,
   compoundRhythmAccents, buildClapMicTask } = auralHelpers;
 const { CLAP_RHYTHM_PATTERNS, CLAP_RHYTHM_PATTERNS_68, BEAT_NAMES } = auralData;
 const S = stimulus;
@@ -213,7 +214,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim })
   const beatSec = Math.min(0.6, crotchetSec);
   return {
     prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back.`,
-    audio: function () { audio().sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
+    audio: function () { audio.sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
     answer: barsLabel(signature, bars),
@@ -286,7 +287,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
   const distractors = patterns.flatMap((one) => patterns.map((two) => twoBarLabel(one, two)));
   return {
     prompt: `Listen to this two-bar tune in ${beatsPerBar} time, then <strong>clap its rhythm back</strong>.`,
-    audio: function () { audio().sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar)); },
+    audio: function () { audio.sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar)); },
     micTask: buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(`${beatsPerBar}/4`, [firstBar, secondBar])),
     choices: choices(rng, ans, distractors, 3),
     answer: ans,

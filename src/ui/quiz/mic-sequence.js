@@ -116,6 +116,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (pianoTake) pianoTake.cancel();
     pianoTake = null;
     pianoDone.hidden = true;
+    take.musicOver();
+    take.lockReplays(false);
   }
 
   if (task.reading && notation) {
@@ -236,9 +238,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       else clearResult(panel, resultEl);
       let waitMs = 0;
       if (hasAutoPlay) {
-        if (!(await take.ready(ctx, status, function () { btn.disabled = false; lockClefChoice(false); }))) return;
+        take.lockReplays(true);
+        const reset = function (why = "") {
+          stopPiano();
+          btn.disabled = false;
+          lockClefChoice(false);
+          status.textContent = why;
+        };
+        if (!(await take.ready(ctx, status, reset))) return;
         status.textContent = "Listen carefully…";
-        waitMs = playMusic(q, task.autoPlayAndRespondMs);
+        waitMs = take.playMusic(ctx, () => playMusic(q, task.autoPlayAndRespondMs), reset);
       }
       const soFar = [];
       pianoTake = capturePiano(piano.source(), {
@@ -247,6 +256,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
         maxWaitMs: MAX_WAIT_MS,
         maxMs: MAX_TAKE_MS,
         onStart: function () {
+          take.musicOver();
           pianoDone.hidden = false;
           status.textContent = "Play the phrase, then stop.";
         },
@@ -272,7 +282,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
           result.hidden = false;
         },
       });
-    }, { className: "ghost" });
+    }, { className: "ghost take-start" });
     const buttons = C.el(`<div class="button-row"></div>`);
     buttons.appendChild(btn);
     buttons.appendChild(pianoDone);
@@ -386,7 +396,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   startBtn = document.createElement("button");
-  startBtn.className = "btn mic-start-btn";
+  startBtn.className = "btn mic-start-btn take-start";
   startBtn.type = "button";
   startBtn.textContent = hasAutoPlay ? "▶ Hear & respond" : "🎤 Start singing";
   statusEl.textContent = hasAutoPlay ? "" : "Press start, then sing the full phrase.";
@@ -447,8 +457,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     startBtn.disabled = true;
     clearResult(panel, resultEl);
     lockClefChoice(true);
-    take.lock(true);
     stopPiano();
+    take.lock(true);
     silence(ctx);
     readings = [];
     hasSang = false;
@@ -466,11 +476,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       // melody must finish sounding before the mic opens.
       C.setBusy(startBtn, "▶ Playing…");
       statusEl.textContent = "Listen carefully…";
-      const waitMs = playMusic(q, task.autoPlayAndRespondMs);
+      const waitMs = take.playMusic(ctx, () => playMusic(q, task.autoPlayAndRespondMs), function (why) {
+        take.teardown();
+        resetStart();
+        statusEl.textContent = why;
+      });
 
       // Phase 2: after playback completes, open the mic during the silence.
       take.openTimer = globalThis.setTimeout(async function () {
         take.openTimer = null;
+        take.musicOver();
         if (take.finished) return;
         C.setBusy(startBtn, "🎤 Opening mic…");
         if (!(await beginListening())) return;

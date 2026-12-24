@@ -13,13 +13,14 @@
  * (see core/validate.js) whose meta.stimulus records its class and stage.
  */
 import M from "../../../music.js";
+import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
 import auralData from "../data.js";
 
 const { pick, drawUntil } = helpers;
-const { auralAudio: audio, auralGen, auralChoices: choices } = auralHelpers;
+const { auralGen, auralChoices: choices } = auralHelpers;
 const S = stimulus;
 const { MULTI_PART_SPEC } = auralData;
 
@@ -465,18 +466,18 @@ function characterQuestion(grade) {
 const DEVICES = [
   {
     desc: "A melody decorated with a <b>turn</b> ornament, each little figure a step lower than the last (a descending <b>sequence</b>), at a strict, even tempo",
-    audio: function () { audio().sequence([76, 77, 76, 74, 76, 74, 76, 74, 72, 74, 72, 74, 72, 71, 72], 0.22, 0.2); },
+    audio: function () { audio.sequence([76, 77, 76, 74, 76, 74, 76, 74, 72, 74, 72, 74, 72, 71, 72], 0.22, 0.2); },
     era: "the ornamented, sequential writing common in Baroque music",
   },
   {
     desc: "A tune over a broken-chord <b>Alberti bass</b> (a low-high-middle-high accompaniment figure) moving through a clear cadence",
-    audio: function () { audio().sequence([60, 67, 64, 67, 65, 72, 69, 72, 67, 74, 71, 74, 60, 67, 64, 67], 0.22, 0.2); },
+    audio: function () { audio.sequence([60, 67, 64, 67, 65, 72, 69, 72, 67, 74, 71, 74, 60, 67, 64, 67], 0.22, 0.2); },
     era: "the Alberti-bass accompaniment common in Classical-era music",
   },
   {
     desc: "A flowing melody with a <b>chromatic</b> passing note, stretching and relaxing the tempo (<b>rubato</b>) under a broad dynamic swell",
     audio: function () {
-      audio().sequenceRhythm([60, 64, 67, 72, 71, 69, 66, 67, 64, 62, 60], [1.5, 0.5, 1, 2, 0.5, 1.5, 0.5, 1, 1, 1, 2], 0.5,
+      audio.sequenceRhythm([60, 64, 67, 72, 71, 69, 66, 67, 64, 62, 60], [1.5, 0.5, 1, 2, 0.5, 1.5, 0.5, 1, 1, 1, 2], 0.5,
         [0.3, 0.45, 0.65, 1.0, 0.85, 0.6, 0.5, 0.45, 0.5, 0.6, 0.35]);
     },
     era: "the chromatic, rubato-driven melody common in Romantic music",
@@ -484,7 +485,7 @@ const DEVICES = [
   {
     desc: "A scale of equal <b>whole-tone</b> steps (no semitones at all), played with deliberately irregular note-lengths and accents",
     audio: function () {
-      audio().sequenceRhythm([60, 62, 64, 66, 68, 70, 72, 70, 66, 62, 60], [0.5, 0.5, 0.5, 0.75, 0.25, 1, 0.75, 0.25, 0.5, 1, 1.5], 0.45,
+      audio.sequenceRhythm([60, 62, 64, 66, 68, 70, 72, 70, 66, 62, 60], [0.5, 0.5, 0.5, 0.75, 0.25, 1, 0.75, 0.25, 0.5, 1, 1.5], 0.45,
         [0.5, 0.4, 0.5, 0.4, 0.9, 0.5, 0.6, 0.9, 0.5, 0.4, 0.6]);
     },
     era: "the whole-tone colour explored by early-twentieth-century composers",
