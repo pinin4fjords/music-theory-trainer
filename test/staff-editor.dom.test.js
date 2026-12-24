@@ -302,7 +302,14 @@ describe("staffEditor - adding and removing notes", () => {
     expect(names()).toEqual(triad);
   });
 
-  it("prints a sign only on the notes outside the key in every triad to write", () => {
+  it("prints a sign only on the notes outside a printed signature", () => {
+    [["A", "minor", 5, 1], ["C", "minor", 5, 1], ["B", "major", 1, 0], ["Db", "major", 4, 0]].forEach(([key, mode, degree, signs]) => {
+      mount({ keySignature: M.keySignature(key, mode), columns: [M.triad(key, mode, degree)] });
+      expect(signsOnNotes(), `${key} ${mode} ${degree}`).toBe(signs);
+    });
+  });
+
+  it("prints every sharp and flat of a triad to write on its notes", () => {
     const fams = families(globalThis.MTT.content.grades)
       .filter((f) => /^harmony\.(primary-triads\.construct|chord\.construct-inversion)\b/.test(f.id));
     expect(fams).toHaveLength(2);
@@ -310,11 +317,11 @@ describe("staffEditor - adding and removing notes", () => {
     for (const fam of fams) {
       for (let seed = 0; seed < 20; seed++) {
         const { buildTask } = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("triad-" + seed));
-        const { target, keySignature } = buildTask;
-        const outside = target.filter((n) => n.accidental !== M.keyAccidental(keySignature, n.letter)).length;
+        const { target } = buildTask;
+        const altered = target.filter((n) => n.accidental).length;
         mount(Object.assign({}, buildTask, { columns: [target] }));
-        expect(signsOnNotes()).toBe(outside);
-        signs += outside;
+        expect(signsOnNotes()).toBe(altered);
+        signs += altered;
       }
     }
     expect(signs).toBeGreaterThan(0);

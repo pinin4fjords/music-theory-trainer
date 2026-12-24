@@ -275,15 +275,24 @@ const INVERSION_WORDS = ["root position", "first inversion", "second inversion"]
 const INVERSION_LETTER = ["a", "b", "c"];
 const TRIAD_CLEFS = ["treble", "bass"];
 
-// A triad on a degree of a key, in the key's signature, in a given
-// position: graded from the bottom note up, in any octave.
+// Where a key's sharps or flats come from, for a chord written without them
+// in a signature.
+function keySignsWhy(label, sig) {
+  if (!sig.count) return `${label} has no sharps or flats.`;
+  const sign = sig.type === "sharp" ? 1 : -1;
+  return `${label} has ${M.sigCount(sig)}: ${M.andList(sig.accidentals.map((l) => M.spelledName(M.spelled(l, sign, 4))))}.`;
+}
+
+// A triad on a degree of a key, in a given position, written with accidentals
+// rather than a key signature, which would supply most of them: graded from
+// the bottom note up, in any octave.
 function triadBuildQuestion(rng, grade) {
   const { degrees, inversions } = scopeChords(grade);
   const { key, mode, label } = pickGradeKey(rng, grade);
   const degree = pick(rng, degrees);
   const inversion = pick(rng, inversions);
   const clef = pick(rng, TRIAD_CLEFS);
-  const sig = M.keySignature(key, mode);
+  const root = M.triad(key, mode, degree, 0);
   const target = centreOn(M.triad(key, mode, degree, inversion, 4), clef);
   const numeral = M.romanNumeral(key, mode, degree);
   const name = inversions.length === 1
@@ -291,20 +300,23 @@ function triadBuildQuestion(rng, grade) {
     : `chord ${numeral}${INVERSION_LETTER[inversion]} (${INVERSION_WORDS[inversion]})`;
   return buildQ({
     clef,
-    keySignature: sig,
-    prompt: `In <b>${label}</b>, write <b>${name}</b> in the ${clef} clef, using the key signature. Add the notes and move each one to its line or space.`,
-    a11yText: `In ${label}, write ${name} in the ${clef} clef, using the key signature. Add the notes and move each one to its line or space.`,
-    columns: [[middleNote(clef, sig)]],
+    prompt: `In <b>${label}</b>, write <b>${name}</b> in the ${clef} clef. Use accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats.`,
+    a11yText: `In ${label}, write ${name} in the ${clef} clef, using accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats with Shift and the arrows.`,
+    columns: [[middleNote(clef, null)]],
     editableCols: [0],
     resizable: true,
     target,
     check: { check: "chord", target },
     answerText: target.map(M.spelledName).join(", ") + " from the bottom up",
-    explanation: `${numeral} in ${label} is <b>${M.triad(key, mode, degree, 0).map((n) => M.spelledName(n)).join(" - ")}</b>`
+    explanation: `${numeral} in ${label} is <b>${root.map((n) => M.spelledName(n)).join(" - ")}</b>`
       + (inversion ? `; in ${INVERSION_WORDS[inversion]} its ${inversion === 1 ? "3rd" : "5th"}, <b>${M.spelledName(target[0])}</b>, is the lowest note.` : ", with the root at the bottom.")
-      + (mode === "minor" && degree === 5 ? " In a minor key the dominant takes the raised 7th of the harmonic minor, which needs an accidental." : "")
-      + staffBlock({ clef, keySignature: sig, notes: [target] }),
+      + ` ${keySignsWhy(label, M.keySignature(key, mode))}`
+      + (mode === "minor" && degree === 5 ? ` The 3rd of the dominant is the raised 7th of the harmonic minor, so it is <b>${M.spelledName(root[1])}</b>, not ${M.spelledName(M.transpose(root[0], 3, "minor"))}.` : "")
+      + staffBlock({ clef, notes: [target] }),
     audio: () => audio.chord(target),
+    // The key's own sharps or flats are part of what is tested, so its
+    // signature or scale printed elsewhere would give some of the answer.
+    meta: { about: [label, `${label} ${M.degreeName(degree)} triad`] },
   });
 }
 

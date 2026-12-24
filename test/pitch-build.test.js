@@ -145,6 +145,28 @@ describe("pitch build drills", () => {
     expect(new Set(g5.map((q) => /root position|first inversion|second inversion/.exec(q.prompt)[0])).size).toBe(3);
   });
 
+  it("leaves the sharps and flats of every chord to the learner, with no signature to supply them", () => {
+    const chords = ALL.filter((f) => f.id.includes(".construct")).flatMap((f) => ask(f.id, "chord-" + f.id, 20).filter((q) => q.buildTask?.resizable && q.buildTask.target?.length > 1));
+    expect(new Set(chords.map((q) => q.meta.objectiveId)).size).toBeGreaterThanOrEqual(6);
+    chords.forEach((q) => {
+      const bt = q.buildTask;
+      expect(bt.keySignature, q.prompt).toBeFalsy();
+      expect(bt.columns.flat().every((n) => n.accidental === 0), q.prompt).toBe(true);
+      staffSpecsIn(q.prompt + q.explanation).forEach((spec) => expect(spec.keySignature, q.prompt).toBeFalsy());
+    });
+  });
+
+  it("explains a written triad by the key's signs and the raised 3rd of a minor dominant", () => {
+    const qs = ["harmony.primary-triads.construct", "harmony.chord.construct-inversion"].flatMap((id) => ask(id, "why-" + id, 200));
+    const dominants = qs.filter((q) => / minor<\/b>, write <b>(the dominant|chord V)/.test(q.prompt));
+    expect(dominants.length).toBeGreaterThan(10);
+    dominants.forEach((q) => expect(q.explanation).toMatch(/raised 7th of the harmonic minor, so it is <b>[A-G][♯𝄪]?<\/b>, not [A-G][♯♭]?\./u));
+    qs.forEach((q) => {
+      expect(q.prompt).toContain("Use accidentals, not a key signature");
+      expect(q.explanation).toMatch(/ has (no sharps or flats|\d (sharp|flat)s?: [A-G][♯♭])/);
+    });
+  });
+
   it("offers every enharmonic spelling as an answer", () => {
     ask("notation.enharmonic.construct").forEach((q) => {
       const given = q.buildTask.check.given;

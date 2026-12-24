@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Writing a triad now asks you for its sharps and flats (#398). "Write primary triads" at
+  Grade 4 and "Write chords in root position and inversion" at Grade 5 used to print the key
+  signature, which supplied them for you. The answer now lists the key's sharps or flats, and
+  says which note a minor key's dominant raises.
+
 - Text that does the same job now looks the same on every page (#331).
   - There are eight text sizes in place of more than 60, and three weights in place of ten.
     The smallest labels, such as the tab names and a skill's status, are bigger.
