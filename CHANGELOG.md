@@ -4,13 +4,31 @@
 
 - Looking back over a mock paper or an aural test now shows you more (#461).
   - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
-    only said that you had written something. Papers finished before this update are not affected.
+    only said that you had written something. It cannot be drawn for papers finished before this update.
+  - Every question with music can be played again.
   - Every aural question can be heard again, phrase by phrase for the ones you echo, with its explanation. This
-    works for past results too, unless the questions have changed since.
+    works later on too, unless the questions or the music have changed since. Results from before this update
+    have the explanations but not the sound.
+- A key signature you had written came back blank if you left a mock paper's question and returned to it. It is now
+  kept.
 - A mock paper's section on terms and signs now asks about each kind in turn: terms, signs, ornaments and
   instruments. No kind has more than three questions where the grade has several. Some Grade 4 papers used to have
   seven questions on instruments and none on terms. In Grades 1 and 2, questions on keys are spread more evenly
-  too (#461).
+  too, and none of them asks for the same scale degree as the printed extract (#461).
+- Key signatures are now drawn when they are taught, in every clef you are asked to write them in (#439).
+  - Each grade's lesson shows its new signatures with the signs named in order: treble and bass in Grades 1 to 3,
+    the alto clef too in Grade 4, and the tenor clef in Grade 5.
+  - In the tenor clef sharps follow a pattern of their own, starting low. The lesson, the explanation and the
+    hint after a wrong answer now say so. They used to say the signs always sit in the same places.
+- New question from Grade 2: which key is this melody in, when its key signature fits two of the choices? Look for
+  the raised 7th, and at the last note, to tell a major key from its relative minor (#447).
+- The reference page shows where all seven sharps and all seven flats go in each of the four clefs, and Grade 6 now
+  shows its new signatures of seven sharps and seven flats before asking about them.
+- Naming a key from its signature is no longer easier than it should be. Which keys were offered could show which
+  one was right.
+- The example beside a question on scale degrees no longer shows the answer. In the bass and alto clefs it could
+  print the note asked about with its number or name. Where one example would show the answer, you now see
+  another instead of none.
 - Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
   - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
     answer for you. Move the note yourself, then give it the accidental it needs. The note given can now be

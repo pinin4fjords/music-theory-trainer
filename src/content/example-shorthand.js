@@ -7,9 +7,11 @@
 import M from "../music.js";
 import N from "../notation.js";
 import staffSound from "../staff-sound.js";
+import helpers from "./helpers.js";
 import buildTasks from "./build-tasks.js";
 
 const { paceFor } = buildTasks;
+const { centreOn } = helpers;
 
 // "C4 F#4:h. C4+E4+G4 -:q Eb5:8~" - pitch, then ":" and a duration with its
 // dots; "+" stacks a chord, "-" is a rest. A final "~" ties to the
@@ -44,8 +46,12 @@ const bass = (notes, extra) => Object.assign({ clef: "bass", notes }, extra);
 const inKey = (key, mode, extra) => Object.assign({ keySignature: M.keySignature(key, mode) }, extra);
 
 const grand = (upper, lower) => ({ brace: true, staves: [upper, lower] });
-const signature = (key) => grand(treble([], inKey(key, "major")), bass([], inKey(key, "major")));
-const keyScale = (key, type, texts = []) => treble(above(M.scale(key, type), texts), inKey(key, type === "major" ? "major" : "minor"));
+// A major key's signature on a stave for each of `clefs`.
+const signature = (key, clefs) => ({ staves: clefs.map((clef) => ({ clef, notes: [], ...inKey(key, "major") })) });
+const keyScale = (key, type, texts, clef) => {
+  const notes = M.scale(key, type);
+  return { clef, notes: above(clef === "treble" ? notes : centreOn(notes, clef), texts), ...inKey(key, type === "major" ? "major" : "minor") };
+};
 
 // Prints every note's letter above it, and describes the spec without the repeats.
 function lettered(spec) {
@@ -56,6 +62,13 @@ function lettered(spec) {
 const named = (clef, notes, extra) => lettered(Object.assign({ clef, notes }, extra));
 
 const DEGREES = [1, 2, 3, 4, 5, 6, 7, 8];
+
+// A key's scale on both staves, so that its signature is seen in each clef. It
+// sounds as one line.
+function scaleInBothClefs(caption, key, type) {
+  const [upper, lower] = ["treble", "bass"].map((clef) => keyScale(key, type, DEGREES, clef));
+  return example(caption, grand(upper, lower), staffSound.soundOf(upper));
+}
 
 function example(caption, spec, sound = staffSound.soundOf(spec)) {
   if (!sound) return { caption, spec, sound };
@@ -88,6 +101,6 @@ function inClef(shown, clef) {
   });
 }
 
-const api = { line, above, treble, bass, inKey, grand, signature, keyScale, lettered, named, DEGREES, example, inClef };
+const api = { line, above, treble, bass, inKey, grand, signature, keyScale, scaleInBothClefs, lettered, named, DEGREES, example, inClef };
 
 export default api;

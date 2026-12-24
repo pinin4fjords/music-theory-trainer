@@ -40,11 +40,12 @@ const octaves = (grade) => ({
   "compare-bars": at(pitch.compareBarsQuestion, grade),
   "octave-copy": at(pitch.octaveCopyQuestion, grade),
 });
+const relatives = (grade) => ({ "relative-key": at(keys.relativeKeyMelodyQuestion, grade) });
 const signatures = (grade, mode) => ({
   "signature-choice": at(keys.signatureChoiceQuestion, grade, mode),
   "accidentals-needed": at(keys.accidentalsNeededQuestion, grade, mode),
   "melody-key": at(keys.melodyKeyQuestion, grade),
-  ...(grade >= 2 && mode !== "major" && { "accidentals-spare": at(keys.accidentalsSpareQuestion, grade) }),
+  ...(grade >= 2 && mode !== "major" && { "accidentals-spare": at(keys.accidentalsSpareQuestion, grade), ...relatives(grade) }),
 });
 const scales = (grade) => ({
   "scale-choice": at(keys.scaleChoiceQuestion, grade),
@@ -86,6 +87,7 @@ const FORMS = Object.freeze({
   "keys.signature.g1": signatures(1, "major"),
   "keys.signature.major.g2": signatures(2, "major"),
   "keys.signature.minor.g2": signatures(2, "minor"),
+  "keys.relative.g2": relatives(2),
   "keys.signature.major.g3": signatures(3, "major"),
   "keys.signature.minor.g3": signatures(3, "minor"),
   "keys.signature.g4": signatures(4),

@@ -277,8 +277,9 @@ function entryOf(q) {
 // `units` with `asked` put last, after any others on its topic, so that the topic
 // asked longest ago comes first.
 function lastInTurn(units, asked) {
-  const alike = units.filter((u) => u !== asked && unitTopic(u) === unitTopic(asked));
-  return units.filter((u) => unitTopic(u) !== unitTopic(asked)).concat(alike, asked);
+  const topic = unitTopic(asked);
+  const onTopic = units.filter((u) => u !== asked && unitTopic(u) === topic);
+  return units.filter((u) => unitTopic(u) !== topic).concat(onTopic, asked);
 }
 
 const overlap = (a, b) => a.some((x) => b.includes(x));
@@ -524,10 +525,9 @@ const isBanded = (rec) => rec.marks === TOTAL_MARKS && rec.items.some((it) => it
  */
 function matches(p, rec) {
   if (!p) return false;
-  if (rec.questions != null) return rec.questions === fingerprint.of(questionsOf(p));
-  return p.items.length === rec.items.length && p.items.every((item, i) =>
+  return fingerprint.agrees(questionsOf(p), rec.questions, () => p.items.length === rec.items.length && p.items.every((item, i) =>
     item.objectiveId === rec.items[i].objectiveId
-    && answersOf(item.q).join("\n") === rec.items[i].answers.join("\n"));
+    && answersOf(item.q).join("\n") === rec.items[i].answers.join("\n")));
 }
 
 /**

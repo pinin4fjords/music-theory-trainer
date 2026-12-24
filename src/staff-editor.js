@@ -204,7 +204,7 @@ function slotValidity(notes, target, opts) {
 const isInt = Number.isInteger;
 const validNote = (n) => !!n && M.LETTERS.includes(n.letter) && isInt(n.accidental) && Math.abs(n.accidental) <= 2
   && isInt(n.octave) && n.octave >= 0 && n.octave <= 9;
-const validBeat = (e) => !!DURATION_GLYPH[e.duration] && isInt(e.dots) && e.dots >= 0 && e.dots <= 2
+const validBeat = (e) => Object.prototype.hasOwnProperty.call(DURATION_GLYPH, e.duration) && isInt(e.dots) && e.dots >= 0 && e.dots <= 2
   && typeof e.rest === "boolean" && typeof e.tie === "boolean";
 const validRanges = (list, n, width) => Array.isArray(list) && list.every((r) => Array.isArray(r) && r.length >= 2
   && r.length <= width && r.every(isInt) && r[0] >= 0 && r[0] <= r[1] && r[1] < n);
@@ -217,7 +217,7 @@ function restorable(state, columns, editable, rhythmic) {
   if (!state || !Array.isArray(state.events) || !Array.isArray(state.editable)) return null;
   const { events } = state;
   const n = events.length;
-  if (!n || n > Math.max(MAX_COLUMNS, columns.length) || state.editable.length !== n) return null;
+  if ((!n && columns.length) || n > Math.max(MAX_COLUMNS, columns.length) || state.editable.length !== n) return null;
   if (!rhythmic && n !== columns.length) return null;
   const wellFormed = events.every((e) => e && Array.isArray(e.notes) && e.notes.length >= 1
     && e.notes.length <= MAX_PER_COLUMN && e.notes.every(validNote) && validBeat(e))
@@ -1226,9 +1226,10 @@ function create(options) {
     el,
     getNotes,
     getModel,
-    // The answer as plain data: getModel() and which columns are editable.
-    // create({ restore }) takes it up again.
-    snapshot() { return Object.assign(getModel(), { editable: editable.slice() }); },
+    // The answer as plain data: getModel(), which columns are editable, and the
+    // staff it is on. create({ restore }) takes it up again, and fromSnapshot() draws
+    // it without its question.
+    snapshot() { return Object.assign(getModel(), { editable: editable.slice(), clef, keySignature, rhythmic }); },
     play,
     toggle,
     takesChord: resizable,
@@ -1267,6 +1268,25 @@ function create(options) {
   };
 }
 
-const api = { create, grade, slotValidity };
+const validKey = (sig) => sig == null || (["sharp", "flat"].includes(sig.type) && isInt(sig.count)
+  && Array.isArray(sig.accidentals) && sig.accidentals.every((l) => M.LETTERS.includes(l)));
+
+// An editor holding only a saved answer, whose question is gone, or null if the
+// answer cannot be read.
+function fromSnapshot(saved, options) {
+  const { clef, keySignature, rhythmic, events } = saved || {};
+  if (!["treble", "alto", "tenor", "bass"].includes(clef) || !validKey(keySignature) || !Array.isArray(events)
+    || !events.every((e) => e && Array.isArray(e.notes))) return null;
+  const editor = create(Object.assign({}, options, {
+    clef, keySignature, rhythm: rhythmic === true, timeSignature: typeof saved.timeSignature === "string" ? saved.timeSignature : null,
+    tools: Array.isArray(saved.signature) && saved.signature.length ? ["keysig"] : [],
+    columns: events.map((e) => e.notes), editableCols: [], restore: Object.assign({}, saved, { editable: events.map(() => false) }),
+  }));
+  if (editor.restored) return editor;
+  editor.destroy();
+  return null;
+}
+
+const api = { create, fromSnapshot, grade, slotValidity };
 
 export default api;

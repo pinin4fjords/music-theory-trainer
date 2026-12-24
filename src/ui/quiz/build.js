@@ -9,8 +9,9 @@
  *
  * Default export: the registered mode. Its marked(q, staff) gives a staff answer
  * kept from a quiet sitting, as the editor's snapshot, drawn with its mistakes
- * marked: { el, message }, or null if it cannot be read. Show `el` before calling
- * its draw(), which needs to know how wide it is.
+ * marked, or unmarked when its question is gone and `q` is null: { el, message, fit },
+ * or null if it cannot be read. Call fit() once `el` is on the page, to break it into
+ * lines that fit.
  */
 import staffEditor from "../../staff-editor.js";
 import staffCheck from "../../staff-check.js";
@@ -106,19 +107,21 @@ function markStaff(editor, task, { notes, verdict }, asHint) {
 }
 
 function markedStaff(q, staff) {
-  const task = q.buildTask;
-  const editor = staffEditor.create(Object.assign({}, task, { restore: staff, label: "Your answer" }));
-  const notes = editor.getNotes();
-  const verdict = judge(task, editor.getModel(), notes);
-  if (!editor.restored) { editor.destroy(); return null; }
-  return {
-    el: editor.el,
-    message: (!verdict.correct && verdict.message) || "",
-    draw() {
-      markStaff(editor, task, { notes, verdict }, false);
-      editor.destroy();
-    },
-  };
+  const label = "Your answer";
+  // A saved copy may be corrupt in ways that only show once it is drawn.
+  try {
+    if (!q) {
+      const editor = staffEditor.fromSnapshot(staff, { label });
+      return editor && { el: editor.el, message: "", fit: editor.destroy };
+    }
+    const task = q.buildTask;
+    const editor = staffEditor.create(Object.assign({}, task, { restore: staff, label }));
+    if (!editor.restored) { editor.destroy(); return null; }
+    const notes = editor.getNotes();
+    const verdict = judge(task, editor.getModel(), notes);
+    markStaff(editor, task, { notes, verdict }, false);
+    return { el: editor.el, message: (!verdict.correct && verdict.message) || "", fit: editor.destroy };
+  } catch { return null; }
 }
 
 function gradeOptions(task) {

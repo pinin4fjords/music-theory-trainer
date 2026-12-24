@@ -15,10 +15,10 @@ import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, centreOn, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
-  sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey, degreeOf } = buildTasks;
+  sigCount, signsText, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
+const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, relativeKey, parallelKey, pickGradeKey, degreeOf } = buildTasks;
 const { placeWords } = notation;
-const { SCALE_NAME } = pitchBuild;
+const { SCALE_NAME, signPattern } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const inMode = (mode) => ({ mode: m }) => !mode || m === mode;
@@ -55,7 +55,7 @@ function signatureChoiceQuestion(rng, grade, mode) {
   const axes = rng.bool() ? [[otherKind], otherSize] : [[otherKind, ...otherSize], badlyWritten];
   return staveChoices(rng, {
     prompt: `Which is the correctly written key signature of <b>${label}</b>?`,
-    explanation: `${label} has <b>${sigCount(sig)}</b>: ${sigOrder(sig)}, always in that order and in the same places on the ${clef} clef.`,
+    explanation: `${label} has <b>${sigCount(sig)}</b>: ${sigOrder(sig)}, always in that order and in the same places on the ${clef} clef. ${signPattern(sig, clef)}`,
     // One of the choices is the signature.
     meta: { key, mode: m, about: [label], shows: [label] },
   }, crossedStaves(rng, axes, { count: sig.count, arrange: (list) => list },
@@ -226,6 +226,45 @@ function melodyKeyQuestion(rng, grade) {
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label] },
   }, (c) => `<b>${c}</b> has no ${nameWithSign(strayFrom(byLabel.get(c), notes))}, and this melody does.`);
+}
+
+// A melody under its key signature, which two of the four choices have. Only its raised
+// 7th and last note tell those two apart, so a major melody always has the note that
+// its relative minor would raise. Where the grade has the keys, the second pair of
+// relatives shares a key note with the first, or the last note alone would do.
+function relativeKeyMelodyQuestion(rng, grade) {
+  const known = gradeKeys(grade);
+  const minors = keysByScope(rng, grade, known).filter((k) => k.mode === "minor" && known.some((other) => sameKey(other, relativeKey(k))));
+  const shareKeyNote = (a, b) => sameKey(parallelKey(a), relativeKey(b)) || sameKey(parallelKey(b), relativeKey(a));
+  const [first, ...others] = minors;
+  const list = [first, others.find((k) => shareKeyNote(k, first)) || others[0]].flatMap((k) => [k, relativeKey(k)]);
+  const found = pick(rng, list);
+  const { key, mode } = found;
+  const clef = pick(rng, SCOPE[grade].clefs);
+  const partner = relativeKey(found);
+  const [major, minor] = mode === "major" ? [found, partner] : [partner, found];
+  const seventh = M.keyScale(minor.key, "minor")[6];
+  const notes = melodyIn(rng, found, clef, (ns) => canRead(grade, clef, ns) && ns.some((n) => n.letter === seventh.letter));
+  const label = keyLabel(found);
+  const sig = M.keySignature(key, mode);
+  const raised = nameWithSign(seventh);
+  const unraised = nameWithSign(M.keyScale(major.key, "major")[4]);
+  const { evidence, slip } = mode === "minor"
+    ? { evidence: `${raised}, the raised 7th of ${label}`, slip: `has no ${raised}, and this melody does.` }
+    : { evidence: `${unraised}, which ${keyLabel(minor)} would raise to ${raised}`, slip: `would have ${raised}, its raised 7th, and end on ${keyName(minor.key)}.` };
+  const byLabel = new Map(list.map((k) => [keyLabel(k), k]));
+  const spec = { clef, keySignature: sig, ...TWO_BARS, notes, accidentals: "bar" };
+  return withNotes({
+    ...asked("Look at the key signature and the notes. Which key is this melody in?", spec),
+    choices: rng.shuffle([...byLabel.keys()]),
+    answer: label,
+    explanation: `A key signature of ${signsText(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${evidence}. So it is in <b>${label}</b>.`,
+    audio: () => audio.sequence(notes),
+    meta: { key, mode, about: [label, `relative of ${keyLabel(major)}`], shows: [keyLabel(partner)] },
+  }, (c) => {
+    const k = byLabel.get(c);
+    return `<b>${c}</b> ${sameKey(k, partner) ? slip : `has ${signsText(M.keySignature(k.key, k.mode))} in its key signature.`}`;
+  });
 }
 
 // --- Scales -----------------------------------------------------------------
@@ -440,7 +479,7 @@ function degreeStatementQuestion(rng, grade) {
   });
 }
 
-const api = { signatureChoiceQuestion, accidentalsNeededQuestion, accidentalsSpareQuestion, melodyKeyQuestion, scaleChoiceQuestion,
+const api = { signatureChoiceQuestion, accidentalsNeededQuestion, accidentalsSpareQuestion, melodyKeyQuestion, relativeKeyMelodyQuestion, scaleChoiceQuestion,
   wrongNotesQuestion, missingNotesQuestion, semitonePairsQuestion, scaleStatementQuestion, clefForScaleQuestion, degreeStatementQuestion };
 
 export default api;

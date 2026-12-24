@@ -42,7 +42,7 @@ describe("session - assembly", () => {
   });
 
   // Objectives with fewer different questions than a session holds.
-  const SMALL = new Set(["keys.relative.g2", "terminology.instruments.percussion"]);
+  const SMALL = new Set(["terminology.instruments.percussion"]);
   const drills = topics.list(content, { quizable: true })
     .flatMap((topic) => topic.objectives.map((o) => [o.id, session.objectiveUnit(topic, o.id)]));
   it.each(drills)("fills a drill on %s", (id, unit) => {

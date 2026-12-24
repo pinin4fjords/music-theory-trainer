@@ -496,10 +496,9 @@ function render(main, ctx, arg) {
     }
     const staves = [];
     rec.items.forEach((stored, i) => {
-      const q = full ? p.items[i].q : null;
-      const written = q && q.buildTask && stored.staff ? modes.byId("build").marked(q, stored.staff) : null;
+      const { box, written } = reviewItem(i, stored, full ? p.items[i].q : null, banded);
       if (written) staves.push(written);
-      list.appendChild(reviewItem(i, stored, q, banded, written));
+      list.appendChild(box);
     });
     view.appendChild(list);
 
@@ -509,7 +508,7 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     show(view);
-    staves.forEach((staff) => staff.draw());
+    staves.forEach((staff) => staff.fit());
     if (justFinished) {
       C.announce(`Paper handed in. You scored ${rec.earned} out of ${rec.marks}${band ? `: ${band.name}` : ""}.`, true);
     }
@@ -520,9 +519,9 @@ function render(main, ctx, arg) {
     return modes.pickHtml(C, pick, choices);
   }
 
-  // `q` is the rebuilt question, or null when it does not match the record, and
-  // `written` the staff answer to it, marked, if there is one to show.
-  function reviewItem(i, stored, q, banded, written) {
+  // `q` is the rebuilt question, or null when it does not match the record. Returns
+  // the item's `box` and, when it draws a staff answer, that as `written`.
+  function reviewItem(i, stored, q, banded) {
     const found = ctx.topics.locate(ctx.content, stored.topicId, { quizable: true });
     const topic = found && found.topic;
     const objective = topic && (topic.objectives || []).find((o) => o.id === stored.objectiveId);
@@ -536,7 +535,14 @@ function render(main, ctx, arg) {
       const prompt = C.el(`<div class="mock-item-prompt"></div>`);
       prompt.innerHTML = q.prompt;
       box.appendChild(prompt);
+      const sound = question.soundRow(ctx, q);
+      if (sound) box.appendChild(sound);
     }
+    const written = stored.staff && (!q || q.buildTask) ? modes.byId("build").marked(q, stored.staff) : null;
+    const yoursHtml = (pick, choices) => {
+      if (written) return "as drawn below";
+      return q && q.buildTask ? C.escapeHtml(stripTags(pick == null ? BLANK : pick)) : shown(pick, choices);
+    };
     const parts = q && q.extract ? q.extract.parts : [q ? { choices: q.choices } : {}];
     const answers = q ? mock.answersOf(q) : stored.answers.map((a) => C.escapeHtml(stripTags(a)));
     const rightParts = mock.partsRight(stored);
@@ -544,9 +550,8 @@ function render(main, ctx, arg) {
       const part = parts[k] || {};
       const pick = stored.picks[k];
       const right = rightParts[k];
-      const yours = written ? "as drawn below" : q && q.buildTask ? C.escapeHtml(stripTags(pick == null ? BLANK : pick)) : shown(pick, part.choices);
       const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
-      box.appendChild(extractView.answerLine(C, { ask, right, yours, answer: modes.choiceHtml(answer), why: part.explanation }));
+      box.appendChild(extractView.answerLine(C, { ask, right, yours: yoursHtml(pick, part.choices), answer: modes.choiceHtml(answer), why: part.explanation }));
     });
     if (written) {
       box.appendChild(written.el);
@@ -555,7 +560,7 @@ function render(main, ctx, arg) {
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
     if (q) extractView.addCredit(C, box, q);
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks.row(ctx, found, objective && ctx.session.objectiveUnit(found.topic, objective.id)));
-    return box;
+    return { box, written };
   }
 }
 

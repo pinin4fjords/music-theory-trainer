@@ -67,7 +67,7 @@ What the app does for a learner, and why it works that way.
   and terms and signs are worth one mark each, so one slip costs little; the other
   questions in the first six sections are worth five. A topic belongs to one
   section, and is shared with the extract only when a section would otherwise have
-  too few to ask no more than three one-mark questions on each. No question appears twice, and questions are chosen so that none gives
+  too few to share its one-mark questions out, about three to a topic. No question appears twice, and questions are chosen so that none gives
   away what another asks you to write. The paper is timed to
   the exam's limit (1 hour 30 minutes for Grades 1-3, 2 hours for Grades 4-5)
   with a countdown on every screen, or sat untimed. Move back and forth, change

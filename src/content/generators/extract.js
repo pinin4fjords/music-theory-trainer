@@ -62,7 +62,7 @@ import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
 const { drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { canRead, pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey } = buildTasks;
+const { canRead, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
@@ -609,7 +609,7 @@ function keyFact(rng, ext) {
   const relative = keyLabel(relativeKey(ext));
   const known = gradeKeys(grade);
   const tonic = keyName(key);
-  const sigText = sig.count === 0 ? "no sharps or flats" : M.sigCount(sig);
+  const sigText = helpers.signsText(sig);
   let why;
   if (grade === 1) {
     why = `A key signature of ${sigText} belongs to ${label}, and the ${noun} ends on its key note, ${tonic}.`;
@@ -828,7 +828,7 @@ function degreeFact(rng, ext) {
   const place = placeOf(ext, i);
   const n = ext.events[i].note;
   const degree = ext.pitches.degree(M.diatonic(n));
-  const base = { topic: "degree", namesKey: true };
+  const base = { topic: "degree", namesKey: true, about: [degreeOf(degree, ext.label)] };
   if (ext.grade >= 4) {
     const answer = M.degreeName(degree);
     return Object.assign(base, {

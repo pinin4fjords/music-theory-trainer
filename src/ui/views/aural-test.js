@@ -262,6 +262,7 @@ function render(main, ctx, arg) {
 
   function sit(sitting, tests) {
     const screens = screensOf(tests);
+    sitting.music = ctx.excerpts.version();
     if (sitting.at > screens.length) { slot.clear(ctx.resumeStore); landing(); return; }
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {
       const r = sitting.responses[ti] && sitting.responses[ti][pi] && sitting.responses[ti][pi][ii];
@@ -303,7 +304,7 @@ function render(main, ctx, arg) {
       if (ctx.audio && ctx.audio.cancel) ctx.audio.cancel();
       slot.clear(ctx.resumeStore);
       const rec = auralTest.record(Object.assign({}, sitting, { finishedAt: ctx.now() }), tests, responses, chances);
-      review(ctx.store.recordAuralTest(rec) || rec, tests);
+      review(ctx.store.recordAuralTest(rec) || rec, true);
     }
 
     function next() {
@@ -589,8 +590,7 @@ function render(main, ctx, arg) {
 
   // --- Review --------------------------------------------------------------
 
-  // `built` holds the tests just sat; a past result's are rebuilt from its seed.
-  function review(rec, built) {
+  function review(rec, justFinished) {
     const band = auralTest.bandOf(rec.mark);
     const view = C.el(`<div class="view mock-review"></div>`);
     const bands = `<p class="mock-bands">${auralTest.BANDS.map((b) => {
@@ -613,9 +613,12 @@ function render(main, ctx, arg) {
     }
 
     const list = C.el(`<div class="card"><h2 class="card-title">Your answers</h2></div>`);
-    const behind = auralTest.questionsBehind(built || testsFor(rec.grade, rec.seed), rec);
+    const behind = auralTest.questionsBehind(testsFor(rec.grade, rec.seed), rec, ctx.excerpts.version());
     if (!behind) {
       list.appendChild(C.el(`<p class="muted">${ctx.excerpts.failed() ? "Some of the music could not be loaded" : "The questions have changed since these tests were sat"}, so only the answers are shown.</p>`));
+    }
+    if (behind && rec.music !== ctx.excerpts.version()) {
+      list.appendChild(C.el(`<p class="muted">The music may have changed since these tests were sat, so it cannot be played again.</p>`));
     }
     rec.items.forEach((it, i) => list.appendChild(reviewItem(it, behind && behind[i])));
     view.appendChild(list);
@@ -625,7 +628,7 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Practise aural", () => ctx.router.navigate("quiz", { curriculum: "aural" }), { className: "ghost" }));
     view.appendChild(row);
     show(view);
-    if (built) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
+    if (justFinished) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
   }
 
   // `behind` is the question and its music, or null if they can no longer be built.
@@ -637,13 +640,11 @@ function render(main, ctx, arg) {
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Test ${C.escapeHtml(it.test)} · ${C.escapeHtml(it.task)}</span>`
       + `<span class="breakdown-score">${Math.round(it.credit * 100)}%</span></h3>`));
     if (behind) {
-      questionScope.chooseClef(behind.q, it.clef);
+      // A result kept without its clef names it in the text of its prompt.
+      questionScope.chooseClef(behind.q, it.clef || (/\bBass clef\b/.test(it.prompt) ? "bass" : "treble"));
       box.appendChild(C.el(`<div class="mock-item-prompt">${questionScope.answered(behind.q)}</div>`));
-      const row = C.el(`<div class="button-row"></div>`);
-      behind.plays.forEach((audio, i) => {
-        row.appendChild(C.playButton(behind.plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", () => question.playAudio(ctx, { audio }, false)));
-      });
-      box.appendChild(row);
+      const sound = question.soundRow(ctx, behind.q, behind.plays);
+      if (sound) box.appendChild(sound);
     } else {
       box.appendChild(C.el(`<p class="mock-item-prompt">${C.escapeHtml(it.prompt)}</p>`));
     }

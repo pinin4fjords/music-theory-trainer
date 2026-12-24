@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import plainData from "../src/content/aural/excerpts-data.js";
+import fingerprint from "../src/core/fingerprint.js";
+import questionScope from "../src/core/question-scope.js";
 
 const { content, auralTest, storage, state, validate } = globalThis.MTT;
 const exam = content.auralExam;
@@ -280,12 +282,14 @@ describe("aural test marking", () => {
 describe("the questions behind a stored result", () => {
   const sat = (grade) => {
     const { tests } = exam.build(grade, 9);
-    return { tests, rec: auralTest.record({ grade, seed: 9, startedAt: 1, finishedAt: 2 }, tests, [], []) };
+    const questions = fingerprint.of(auralTest.questionsOf(tests));
+    tests.flatMap((t) => t.parts).flatMap((p) => p.items).forEach((q) => questionScope.chooseClef(q, "bass"));
+    return { rec: storage.normalizeAuralTest(auralTest.record({ grade, seed: 9, startedAt: 1, finishedAt: 2, questions, music: "v1" }, tests, [], [])) };
   };
 
   it.each(exam.grades())("are each there with the music they were asked about, at grade %i", (grade) => {
     const { rec } = sat(grade);
-    const behind = auralTest.questionsBehind(exam.build(grade, 9).tests, rec);
+    const behind = auralTest.questionsBehind(exam.build(grade, 9).tests, rec, "v1");
     expect(behind.map(({ q }) => q.meta.objectiveId)).toEqual(rec.items.map((it) => it.objectiveId));
     behind.forEach(({ q, plays }) => {
       expect(plays.length, q.prompt).toBeGreaterThan(0);
@@ -294,7 +298,8 @@ describe("the questions behind a stored result", () => {
   });
 
   it("are not given once the seed builds others, even for a result kept without its fingerprint", () => {
-    const { tests, rec } = sat(3);
+    const { rec } = sat(3);
+    const { tests } = exam.build(3, 9);
     const others = exam.build(3, 10).tests;
     const older = { ...rec, questions: null };
     expect(auralTest.questionsBehind(others, rec)).toBeNull();
@@ -302,11 +307,19 @@ describe("the questions behind a stored result", () => {
     expect(auralTest.questionsBehind(tests, older)).toHaveLength(rec.items.length);
     expect(auralTest.questionsBehind(null, rec)).toBeNull();
   });
+
+  it("come without their music when other excerpts are loaded, or it is not known which were", () => {
+    const { rec } = sat(3);
+    const plays = (music, record) => auralTest.questionsBehind(exam.build(3, 9).tests, record, music).flatMap((x) => x.plays);
+    expect(plays("v1", rec).length).toBeGreaterThan(0);
+    expect(plays("v2", rec)).toEqual([]);
+    expect(plays("v1", { ...rec, music: null })).toEqual([]);
+  });
 });
 
 describe("aural test storage", () => {
   const { tests } = exam.build(2, 9);
-  const rec = auralTest.record({ grade: 2, seed: 9, startedAt: 1, finishedAt: 2 }, tests, [], []);
+  const rec = auralTest.record({ grade: 2, seed: 9, startedAt: 1, finishedAt: 2, questions: 5, music: "v1" }, tests, [], []);
 
   it("keeps a sound record and refuses an unusable one", () => {
     expect(storage.normalizeAuralTest(rec)).toEqual(rec);

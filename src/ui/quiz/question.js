@@ -17,7 +17,9 @@
  *        assisted(graded) says whether the line to follow was singled out before
  *        the answer, or, for a `graded` take, before the take began. `helped`
  *        says it already had been, and onHelp() runs when it first is.
- *   lineButtons(ctx, q)             buttons that single out its line, if it has one
+ *   soundRow(ctx, q, plays)         a row of buttons to hear an answered question again,
+ *        with those that single out its line, or null if it has no sound. `plays`,
+ *        optional, is a list of functions that each play a phrase of it
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
  *        its diagnosis (with its misconception ids) or else its own note
  *   reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote, note })
@@ -123,6 +125,14 @@ function lineButtons(ctx, q) {
   return q.line ? lineHelp.buttons(ctx.C, q.line, playLine(ctx, q)) : [];
 }
 
+function soundRow(ctx, q, plays = q.audio ? [q.audio] : []) {
+  if (!plays.length) return null;
+  const row = ctx.C.el(`<div class="button-row"></div>`);
+  row.append(...plays.map((audio, i) => ctx.C.playButton(plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", () => playAudio(ctx, { audio }, false))),
+    ...lineButtons(ctx, q));
+  return row;
+}
+
 function promptEl(C, q) {
   const prompt = C.el(`<div class="quiz-prompt"></div>`);
   prompt.innerHTML = q.prompt;
@@ -216,6 +226,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q)}</div>`);
 }
 
-const api = { promptEl, playAudio, lineButtons, mount, slip, reveal };
+const api = { promptEl, playAudio, soundRow, mount, slip, reveal };
 
 export default api;

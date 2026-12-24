@@ -284,6 +284,16 @@ These are outside the issue 75 lab scope and remain candidates for a later pass.
 
 ---
 
+## Key signatures in each clef
+
+The signs keep their order in every clef, and their zigzag too, except for sharps in
+the tenor clef, which are arranged differently so that none needs a ledger line.
+Source: the diagram of signatures in four clefs under
+[Key signature](https://en.wikipedia.org/wiki/Key_signature). VexFlow engraves them the
+same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to the places drawn.
+
+---
+
 ## Spot-checked and confirmed correct
 
 A large body of claims was verified accurate and left untouched, including: the

@@ -115,7 +115,9 @@ function questionsOf(tests) {
 const plain = (html) => (html == null ? "" : N.plainText(html));
 
 // The stored result of a finished sitting: its mark, and every question with
-// what was given, the answer and the chances used. `chances[t][p]` is
+// what was given, the answer and the chances used. The sitting's `questions` is their
+// fingerprint from before any clef was chosen, which changes it, and `music` names
+// the excerpts they were drawn from. `chances[t][p]` is
 // { plays, again } for each part.
 function record(sitting, tests, responses, chances) {
   const s = score(tests, responses);
@@ -132,7 +134,8 @@ function record(sitting, tests, responses, chances) {
   })));
   return {
     grade: sitting.grade, seed: sitting.seed, startedAt: sitting.startedAt, finishedAt: sitting.finishedAt,
-    mark: s.mark, band: s.band, questions: fingerprint.of(questionsOf(tests)), tests: s.tests,
+    mark: s.mark, band: s.band, tests: s.tests,
+    questions: sitting.questions, music: sitting.music,
     items,
   };
 }
@@ -142,27 +145,28 @@ function record(sitting, tests, responses, chances) {
 function musicOf(q, p) {
   const task = q.micTask;
   if (task && task.phrases) return task.phrases.map((phrase) => phrase.audioFn);
-  return [(task ? q.audio || task.playFn : p.audio || q.audio)].filter(Boolean);
+  const play = task ? q.audio || task.playFn : p.audio || q.audio;
+  return play ? [play] : [];
 }
 
 /**
  * The question behind each item of a stored result, as { q, plays } with the
- * music it was asked about (see musicOf), or null when `tests`, rebuilt from its seed, does not
- * ask the same questions. A result kept without its questions' fingerprint is
- * compared by its objectives and answers.
+ * music it was asked about (see musicOf), or null when `tests`, newly built from
+ * its seed, does not ask the same questions. `plays` is empty unless `music`, the
+ * excerpts now loaded, is what the result was sat with.
  */
-function questionsBehind(tests, rec) {
+function questionsBehind(tests, rec, music) {
   if (!tests) return null;
   // A question asked about music already heard goes with the part before it.
   let heard = [];
   const list = tests.flatMap((t) => t.parts.flatMap((p) => p.items.map((q) => {
     const own = musicOf(q, p);
     heard = own.length ? own : heard;
-    return { q, plays: heard };
+    return { q, plays: rec.music === music ? heard : [] };
   })));
-  const same = rec.questions != null ? rec.questions === fingerprint.of(questionsOf(tests))
-    : list.length === rec.items.length && list.every(({ q }, i) => q.meta.objectiveId === rec.items[i].objectiveId && plain(q.answer) === rec.items[i].answer);
-  return same ? list : null;
+  const alike = () => list.length === rec.items.length && list.every(({ q }, i) =>
+    q.meta.objectiveId === rec.items[i].objectiveId && plain(q.answer) === rec.items[i].answer);
+  return fingerprint.agrees(questionsOf(tests), rec.questions, alike) ? list : null;
 }
 
 const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, questionsBehind, score, record };

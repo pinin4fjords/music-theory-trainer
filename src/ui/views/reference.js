@@ -10,6 +10,7 @@
  * Default export: the module's API object.
  */
 import notation from "../../notation.js";
+import lessonExample from "../lesson-example.js";
 
 /** Lower case, with signs as they are typed, so "bb" and "B♭" find each other. */
 const searchable = (s) => String(s).toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b");
@@ -96,6 +97,7 @@ function render(main, ctx, arg) {
       const items = s.items.map((it) => `<div class="ref-term"><dt>${it.term}${signs(it.glyph)}</dt><dd>${it.def}</dd></div>`).join("");
       card.appendChild(C.el(`<dl class="ref-glossary">${items}</dl>`));
     }
+    if (s.examples) card.appendChild(lessonExample.list(ctx, s.examples));
     return card;
   }
 
