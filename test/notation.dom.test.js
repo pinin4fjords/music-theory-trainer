@@ -145,18 +145,34 @@ describe("notation - drawing", () => {
     expect(count(".vf-stavenote")).toBe(4);
   });
 
-  it("points every stem of a beamed group the same way when the group straddles the middle line", () => {
-    const semi = (letter, octave) => timed(letter, 0, octave, { duration: "16" });
-    const { host } = draw({
-      clef: "treble", timeSignature: "2/4", beams: [[0, 3]],
-      notes: [semi("C", 5), semi("B", 4), semi("A", 4), semi("G", 4)],
-    });
-    const ways = [...host.querySelectorAll(".vf-stem path")].map((p) => {
-      const [, y1, , y2] = p.getAttribute("d").match(/-?[\d.]+/g).map(Number);
-      return Math.sign(y2 - y1);
-    });
-    expect(ways).toHaveLength(4);
-    expect(new Set(ways).size).toBe(1);
+  // 1 for a stem drawn down from its note, -1 for up.
+  const stemsOf = (host) => [...host.querySelectorAll(".vf-stem path")].map((p) => {
+    const [, y1, , y2] = p.getAttribute("d").match(/-?[\d.]+/g).map(Number);
+    return Math.sign(y2 - y1);
+  });
+
+  it.each([
+    ["C5 C5 C5 G4", "treble", "up"], // more notes above, the furthest below
+    ["A4 A4 A4 D5", "treble", "down"],
+    ["F2 F3 A3", "bass", "up"],
+    ["C5 B4 A4 G4", "treble", "up"],
+    ["A4 C5 C5", "treble", "down"], // equally far, more above
+    ["A4 A4 C5", "treble", "up"],
+    ["A4 C5", "treble", "down"],
+    ["A4 B4 B4", "treble", "up"],
+    ["D4 D4 C5", "alto", "down"],
+  ])("follows the beamed note furthest from the middle line: %s in the %s clef goes %s", (names, clef, way) => {
+    const notes = names.split(" ").map((name) => timed(name[0], 0, Number(name[1]), { duration: "8" }));
+    expect(N.stemWay(notes.map((n) => [n]), clef)).toBe(way);
+    const { host } = draw({ clef, beams: [[0, notes.length - 1]], notes });
+    expect(stemsOf(host)).toEqual(notes.map(() => (way === "up" ? -1 : 1)));
+  });
+
+  it("draws a stem the way the spec asks, wrong or not, and says so", () => {
+    const notes = [timed("E", 0, 4, { duration: "q", stem: "down" }), timed("F", 0, 5, { duration: "8", stem: "up" }), timed("F", 0, 5, { duration: "8", stem: "up" })];
+    const spec = { clef: "treble", beams: [[1, 2]], notes };
+    expect(stemsOf(draw(spec).host)).toEqual([1, -1, -1]);
+    expect(N.describe(spec)).toContain("E4 crotchet with its stem down, F5 quaver with its stem up");
   });
 
   it("keeps a staccato on the notehead side of a stem the beam has turned", () => {

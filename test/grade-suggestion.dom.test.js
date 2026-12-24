@@ -195,11 +195,16 @@ describe("Your level card on Progress", () => {
     if (next.length) expect(scores.join(" ")).toMatch(new RegExp(`${next.filter(Boolean).length} (?:of your last|right out of) ${next.length}\\b`));
   });
 
+  it.each([[1, "1 extra skill the"], [5, "2 extra skills the"]])("says how many extras Grade %i leaves out", (grade, words) => {
+    bootAuto({ grade }, {}).router.navigate("progress");
+    expect(lines()[0][2]).toContain(`This leaves out ${words} exam doesn't ask about.`);
+  });
+
   it("matches the bar's count for every grade, once skills that go past the grade are allowed for", () => {
     for (let grade = 1; grade < 8; grade++) {
       bootAuto({ grade }, {}, mastered(1)).router.navigate("progress");
       const [, total] = lines()[0][2].match(/(?:of|all) (\d+)/);
-      const [, extra] = lines()[0][2].match(/The (\d+) extra/) || [0, 0];
+      const [, extra] = lines()[0][2].match(/leaves out (\d+) extra/) || [0, 0];
       const row = [...document.querySelectorAll(".grade-row")].find((r) => r.textContent.includes(`Grade ${grade}`));
       expect(row.textContent).toContain(`of ${Number(total) + Number(extra)} secure`);
     }

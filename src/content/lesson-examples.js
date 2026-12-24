@@ -63,6 +63,14 @@ const EXAMPLES = {
     example("<b>3/4</b>: three crotchet beats, then a bar line.",
       treble(above(line("G4 A4 B4 C5:h A4 G4:h."), [1, 2, 3, "1 2", 3, "1 2 3"]), { timeSignature: "3/4", barlines: [2, 4] })),
   ],
+  "g1-stems": [
+    example("<b>Treble clef</b>: the middle line is <b>B</b>. A stem going up is on the right of its note, and a stem going down is on the left.",
+      named("treble", line("E4 G4 A4 C5 D5 F5"))),
+    example("<b>Bass clef</b>: the middle line is <b>D</b>, and the rule is the same.",
+      named("bass", line("G2 B2 C3 E3 F3 A3"))),
+    example("In the first pair G is furthest from the middle line, so both stems go up. In the second pair E is, so both go down.",
+      named("treble", line("G4:8 C5:8 A4:8 E5:8"), { timeSignature: "2/4", beams: [[0, 1], [2, 3]] })),
+  ],
   "g1-whole-bar-rest": [
     example("Bar 2 is silent for all three beats of 3/4, yet it is written with a semibreve rest.",
       treble(line("G4 A4 B4 -:w C5:h."), { timeSignature: "3/4", barlines: [2, 3] })),

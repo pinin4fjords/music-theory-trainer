@@ -291,6 +291,11 @@ describe("analytics - grade suggestion", () => {
     expect(analytics.gradeSuggestion(map, topics, 5)).toBeNull();
   });
 
+  it("leaves enrichment out of a grade's accuracy", () => {
+    const map = Object.fromEntries(globalThis.MTT.curriculum.ENRICHMENT_FAMILIES.map((id) => [id, failedCard()]));
+    expect(analytics.byGrade(map, topics)).toEqual({});
+  });
+
   it("never suggests below Grade 1", () => {
     expect(analytics.gradeSuggestion(failingAt(1), topics, 1)).toBeNull();
   });

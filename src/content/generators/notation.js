@@ -12,7 +12,7 @@ import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 
-const { pick, choices, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes } = helpers;
+const { pick, choices, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
 const { READ_RANGES, LEDGER_NOTES, ALTO_NOTES, ENHARM, TENOR_NOTES } = notationData;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -359,7 +359,56 @@ function transposeIntervalQuestion(rng) {
   });
 }
 
-const api = { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
+// Beamed groups to judge the stems of, as steps from the middle line with leaps of
+// up to a 5th. Each has notes both sides of the line, one side reaching further.
+const STEPS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+const within = (from, leap) => STEPS.filter((p) => p !== from && Math.abs(p - from) <= leap);
+function beamedGroups(size) {
+  let groups = STEPS.map((p) => [p]);
+  while (groups[0].length < size) groups = groups.flatMap((g) => within(g[g.length - 1], 4).map((p) => [...g, p]));
+  return groups.filter((g) => Math.min(...g) < 0 && Math.max(...g) > 0 && Math.min(...g) + Math.max(...g));
+}
+const BEAMED = { 2: beamedGroups(2), 4: beamedGroups(4) };
+
+// The side of the middle line the furthest note is on, and the side the notes
+// average out to, which a learner may take for the rule.
+const sidesOf = (group) => [Math.min(...group) + Math.max(...group), group.reduce((a, b) => a + b)].map(Math.sign).join();
+
+// Two crotchets and a beamed beat, in any order. No crotchet is on the middle
+// line, where its stem may go either way.
+function stemQuestion(rng) {
+  const clef = pick(rng, SCOPE[1].clefs);
+  const size = pick(rng, [2, 4]);
+  const group = pickByAnswer(rng, BEAMED[size], sidesOf);
+  const crotchets = (from, count) => {
+    const out = [];
+    while (out.length < count) out.push(from = pick(rng, within(from, 3).filter((p) => p)));
+    return out;
+  };
+  const before = rng.int(0, 2);
+  const places = [...crotchets(group[0], before).reverse(), ...group, ...crotchets(group[size - 1], 2 - before)];
+  const beamed = group.map((_, i) => before + i);
+  const single = pick(rng, indicesWhere(places, (_, i) => !beamed.includes(i)));
+  const notes = places.map((p, i) => ({ ...M.fromDiatonic(N.middleLine(clef) + p), duration: !beamed.includes(i) ? "q" : size === 2 ? "8" : "16" }));
+  const wayOf = (which) => N.stemWay(which.map((i) => [notes[i]]), clef);
+  const right = notes.map((_, i) => wayOf(beamed.includes(i) ? beamed : [i]));
+  const turn = (which) => (ways) => ways.map((way, i) => (!which.includes(i) ? way : way === "up" ? "down" : "up"));
+  const groupWay = wayOf(beamed);
+  const [furthest, side] = groupWay === "up" ? [Math.min(...group), "below"] : [Math.max(...group), "above"];
+  return asExtra(staveChoices(rng, {
+    prompt: "In which bar do <b>all the stems</b> point the right way?",
+    explanation: `In the beamed group, <b>${N.noteName(notes[before + group.indexOf(furthest)])}</b> is furthest from the middle line. It is ${side} the line, so every stem in the group points <b>${groupWay}</b>. `
+      + "Each note on its own has its stem down if it is above the middle line and up if it is below.",
+    audio: () => audio.sequence(notes),
+  }, crossedStaves(rng, [
+    [{ change: turn(beamed), note: "Find the beamed note furthest from the middle line. Which side is it on? The whole group follows it." }],
+    [{ change: turn([single]), note: `Look at ${notesAt([single])}. Is it above or below the middle line?` }],
+  ], right, (ways) => ({
+    clef, timeSignature: "3/4", beams: [[before, before + size - 1]], notes: notes.map((n, i) => ({ ...n, stem: ways[i] })),
+  }))), "Extra", "Not something the exam asks, so it doesn't count towards moving up a grade.");
+}
+
+const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
   ledgerPlace, ledgerWords, ledgerExplanation, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion, fourClefQuestion, clefRewriteQuestion,
   transposeInstrumentQuestion, transposeIntervalQuestion };
 

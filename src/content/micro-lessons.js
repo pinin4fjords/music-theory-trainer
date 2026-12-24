@@ -48,6 +48,9 @@ const BY_TOPIC = {
       example("Each crotchet beat has its own beam.",
         treble(above(line("G4:8 A4:8 B4:16 A4:16 G4:8 B4:q"), [1, null, 2, null, null, 3]), { timeSignature: "3/4", beams: [[0, 1], [2, 4]] }))],
   },
+  "g1-stems": {
+    "notation.stem-direction.g1": ["Stems go <b>down</b> from notes above the middle line and <b>up</b> from notes below it. Under a beam, find the note <b>furthest</b> from the middle line: every stem in the group goes the way that note's would.", 2],
+  },
   "g1-whole-bar-rest": {
     "rhythm.whole-bar-rest.g1": ["A <b>semibreve rest</b> alone in a bar means the whole bar is silent, however many beats the bar has.", 0],
     "rhythm.whole-bar-rest.construct.g1": ["For a silent bar, always write a <b>semibreve rest</b>, even in 2/4 or 3/4 where the bar is shorter than a semibreve.", 0],

@@ -279,6 +279,17 @@ Grade 4 and 5 melody played twice, then, if necessary, played again for a second
 attempt: one more playing, as at Grades 6 to 8. In the Grade 1 to 3 test of a
 changed note or rhythm, the further hearing is of both versions.
 
+**Which way stems go (#402).** Stems go down from notes above the middle line, on the
+left of the notehead, and up from notes below it, on the right:
+[Open Music Theory, notation of notes](https://viva.pressbooks.pub/openmusictheory/?p=29).
+On the middle line either way is allowed, and down is the usual choice. A beamed group
+follows the average of its highest and lowest notes, which is the side of whichever is
+further from the middle line, and a stem is about an octave long:
+[Stem (music)](https://en.wikipedia.org/wiki/Stem_(music)). Where those two are equally far,
+sources differ. The app goes by the side with more notes, as in
+[this engraving discussion](https://musescore.org/en/node/113221), and no question asks
+about such a group. The specification lists grouping and beaming but never mentions stems.
+
 ---
 
 ## How to verify
