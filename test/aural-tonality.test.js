@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import M from "../src/music.js";
-import auralHelpers from "../src/content/aural/helpers.js";
+import audio from "../src/audio.js";
 import exam from "../src/content/aural/exam.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import features from "../src/content/aural/generators/features.js";
@@ -13,7 +13,7 @@ const { content, rng } = globalThis.MTT;
 const CLAIM = /(?:comes to rest on|home note is) <b>([^<]+)<\/b>.*what makes the key (major|minor)/;
 
 function played(play) {
-  const spy = vi.spyOn(auralHelpers.auralAudio(), "events").mockImplementation(() => {});
+  const spy = vi.spyOn(audio, "events").mockImplementation(() => {});
   play();
   const events = spy.mock.calls[0][0];
   spy.mockRestore();

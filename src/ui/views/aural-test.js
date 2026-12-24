@@ -371,7 +371,7 @@ function render(main, ctx, arg) {
       const playBtn = C.button("▶ Play", () => {
         const play = audioOf(part.items[0]);
         if (!play) return;
-        const start = () => { if (view.isConnected) hear(() => play()); };
+        const start = () => { if (view.isConnected && !ctx.audio.isPlaying()) hear(() => play()); };
         if (ctx.audio.isEnabled()) start();
         else C.offerSound(view.querySelector(".aural-test-play"), { needed: true, onOn: start });
       });
@@ -385,8 +385,13 @@ function render(main, ctx, arg) {
         const n = left();
         if (answerPlays) hearingsEl.textContent = n ? "The music plays when you start your answer, then your answer is taken." : "No playings left.";
         else hearingsEl.textContent = n ? `${n} ${n === 1 ? "playing" : "playings"} left.` : "No playings left.";
-        playBtn.disabled = n < each;
+        paintPlay();
         if (againBtn) againBtn.hidden = used.again || n > 0;
+      }
+      function paintPlay() {
+        if (ctx.audio.isPlaying()) C.setBusy(playBtn, "▶ Playing…");
+        else C.setReady(playBtn, "▶ Play");
+        if (left() < each) playBtn.disabled = true;
       }
       const offerPlay = part.plays > 0 && !answerPlays && !part.items.some(playsItself) && part.items.some(audioOf);
       if (offerPlay) {
@@ -529,6 +534,15 @@ function render(main, ctx, arg) {
       }
 
       paintHearings();
+      // Music under way is not cut short by starting it again or by answering
+      // another way, since its playing is already spent.
+      let held = [];
+      stops.push(ctx.audio.onPlayingChange((playing) => {
+        paintPlay();
+        held.forEach((b) => { b.disabled = false; });
+        held = playing && answerPlays ? [...view.querySelectorAll(".mic-start-btn:not(:disabled)")] : [];
+        held.forEach((b) => { b.disabled = true; });
+      }));
       const nav = C.el(`<div class="button-row mock-nav"></div>`);
       const last = at === screens.length - 1;
       const unanswered = () => part.items.some((q, ii) => !responses[ti][pi][ii]);

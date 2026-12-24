@@ -81,6 +81,23 @@ test.describe("silencing", () => {
     expect(await page.evaluate((n) => window.__e2e.audio.pending(0, n), before), "sources left from the first hearing").toBe(0);
   });
 
+  for (const [route, first, second] of [
+    ["explore/modes", "C Ionian", "D Dorian"],
+    ["explore/harmonic-series", "Play all eight in turn", "Hear the major triad (4:5:6)"],
+  ]) {
+    test(`${route}: a second sound stops the first`, async ({ page }) => {
+      await open(page, route);
+      const from = (await audioState(page)).starts;
+      await page.getByRole("button", { name: first }).first().click();
+      await expect.poll(async () => (await audioState(page)).pending).toBeGreaterThan(1);
+      const before = (await audioState(page)).starts;
+      expect(before).toBeGreaterThan(from);
+      await page.getByRole("button", { name: second }).first().click();
+      await expect.poll(async () => (await audioState(page)).starts).toBeGreaterThan(before);
+      expect(await page.evaluate((n) => window.__e2e.audio.pending(0, n), before), "sources left from the first sound").toBe(0);
+    });
+  }
+
   test("leaving a view mid-phrase silences it and its later phases", async ({ page }) => {
     await practise(page, "aural", "g4-aural-memory");
     await page.getByRole("button", { name: /Hear & respond/ }).click();

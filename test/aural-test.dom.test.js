@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
+import { standIn } from "./stand-in.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
@@ -334,17 +335,19 @@ describe("DOM - aural test simulation", () => {
     boot(withGrade(grade));
     start();
     vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
-    const sounded = vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
+    let hearings = 0;
+    vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => { hearings++; });
+    // Only the lead-in's events carry a loudness.
+    vi.spyOn(audio, "events").mockImplementation((list) => { if (list[0].vel == null) hearings++; });
     playBtn().click();
-    const parts = sounded.mock.calls.length;
     playBtn().click();
-    expect(sounded).toHaveBeenCalledTimes(2 * parts);
+    expect(hearings).toBe(2);
     expect(playBtn().disabled).toBe(true);
     main().querySelector(".aural-test-self .choice").click();
     button(/^Ask for a second attempt$/).click();
     expect(main().textContent).toMatch(/1 playing left/);
     playBtn().click();
-    expect(sounded).toHaveBeenCalledTimes(3 * parts);
+    expect(hearings).toBe(3);
     expect(playBtn().disabled).toBe(true);
   });
 
@@ -430,5 +433,55 @@ describe("DOM - aural test simulation", () => {
     expect(notes).toEqual([chord.notes[0]]);
     expect(chord.notes[0]).toBeLessThanOrEqual(bassStart + 7);
     expect(chord.notes[0]).toBeGreaterThan(bassStart - 12);
+  });
+});
+
+describe("DOM - aural tests while music is sounding", () => {
+  let restorePiano;
+  const quiet = () => {};
+  beforeEach(() => {
+    vi.useFakeTimers();
+    globalThis.AudioContext = class {};
+    restorePiano = standIn(globalThis.MTT.audioPiano, { preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
+      note: quiet, chord: quiet, sequence: quiet, sequenceRhythm: quiet, sequencePair: quiet, sequenceAt: quiet, events: quiet });
+  });
+  afterEach(() => {
+    globalThis.MTT.audio.cancel();
+    restorePiano();
+    delete globalThis.AudioContext;
+  });
+
+  it("cannot spend a second hearing until the first has ended", async () => {
+    boot();
+    start();
+    toTask(/^Say where the note changed$/);
+    const playsLeft = () => main().querySelector(".aural-test-hearings").textContent;
+    const before = playsLeft();
+    playBtn().click();
+    const during = playsLeft();
+    expect(during).not.toBe(before);
+    expect(playBtn().disabled).toBe(true);
+    expect(playBtn().textContent).toBe("▶ Playing…");
+    playBtn().click();
+    expect(playsLeft()).toBe(during);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(playBtn().textContent).toBe("▶ Play");
+  });
+
+  it("cannot cut a sung part's music short by starting to sing during the piano's turn", async () => {
+    fakeMic();
+    boot(withGrade(4));
+    start();
+    await vi.advanceTimersByTimeAsync(0);
+    toTask(/^Sing or play the melody back$/);
+    const sing = () => main().querySelector(".mic-start-btn");
+    expect(sing().disabled).toBe(false);
+    button(/Hear & play it back/).click();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(globalThis.MTT.audio.isPlaying()).toBe(true);
+    expect(sing().disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(globalThis.MTT.audio.isPlaying()).toBe(false);
+    expect(sing().disabled).toBe(false);
   });
 });
