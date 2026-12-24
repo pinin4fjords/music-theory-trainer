@@ -79,7 +79,7 @@ const BY_TOPIC = {
     "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 4],
   },
   "g1-keys": {
-    "keys.signature.g1": ["Learn four: <b>C major</b> has none, <b>G major</b> has F♯, <b>D major</b> has F♯ and C♯, and <b>F major</b> has B♭.", 1],
+    "keys.signature.g1": ["Learn four: <b>C major</b> has none, <b>G major</b> has F♯, <b>D major</b> has F♯ and C♯, and <b>F major</b> has B♭.", [1, 0, 2]],
     "intervals.number.g1": ["Count the letter names, with the lower note as <b>1</b>. D up to G is D-E-F-G, so it is a 4th. An 8th is called an <b>octave</b>.", EXAMPLES["g2-intervals"][0]],
     "keys.degree-number.g1": ["Call the key note <b>1</b> and count up the scale, one number for each letter, until you reach the note.", 0],
     "keys.scale.construct.major.g1": ["Going up, a major scale steps <b>tone, tone, semitone, tone, tone, tone, semitone</b>. The semitones fall between degrees 3-4 and 7-8. Coming down has the same notes in reverse.", 2],
@@ -115,11 +115,11 @@ const BY_TOPIC = {
   },
 
   "g2-keys": {
-    "keys.signature.major.g2": ["Three new major keys: <b>A</b> has three sharps, <b>B♭</b> two flats and <b>E♭</b> three flats. With two or more flats, the second-to-last flat names the key.", 0],
-    "keys.signature.minor.g2": ["A minor key borrows the signature of the major key a <b>minor 3rd above</b>: A minor has none like C, E minor one sharp like G, D minor one flat like F.", 1],
-    "keys.relative.g2": ["Relative keys share a key signature. From the major, go to the <b>6th</b> note of its scale; from the minor, go to the <b>3rd</b>.", 1],
+    "keys.signature.major.g2": ["Three new major keys: <b>A</b> has F♯ C♯ G♯, <b>B♭</b> has B♭ E♭, and <b>E♭</b> has B♭ E♭ A♭. With two or more flats, the second-to-last flat names the key.", [0, 1, 2]],
+    "keys.signature.minor.g2": ["A minor key borrows the signature of the major key a <b>minor 3rd above</b>: A minor has none like C, E minor one sharp like G, D minor one flat like F.", [3, 4]],
+    "keys.relative.g2": ["Relative keys share a key signature. From the major, go to the <b>6th</b> note of its scale; from the minor, to the <b>3rd</b>. A tune in the minor raises its 7th and ends on the minor key note.", 3],
     "keys.degree-number.g2": ["Count up from the key note as <b>1</b>, in minor keys as well as major. A raised 7th is still the 7th. The clef and octave make no difference.", 0],
-    "keys.scale.construct.harmonic-minor.g2": ["Start with the notes of the key signature, then <b>raise the 7th</b> by a semitone. It stays raised going up and coming down.", 1],
+    "keys.scale.construct.harmonic-minor.g2": ["Start with the notes of the key signature, then <b>raise the 7th</b> by a semitone. It stays raised going up and coming down.", 3],
     "keys.scale.check.g2": ["Write the key signature's sharps or flats beside the scale first. A harmonic minor scale also raises the 7th, going up and coming down. Then compare note by note.", 0],
   },
   "g2-time": {
@@ -160,13 +160,15 @@ const BY_TOPIC = {
     "keys.minor-scale.forms": ["Look at the 6th and 7th. Neither raised is <b>natural</b>, only the 7th raised is <b>harmonic</b>, and both raised is <b>melodic</b> (ascending).", [0, 1, 2]],
   },
   "g3-keys": {
-    "keys.signature.major.g3": ["With sharps, the key note is a semitone above the last sharp. With two or more flats, it is the second-to-last flat.", 0],
+    "keys.signature.major.g3": ["With sharps, the key note is a semitone above the last sharp. With two or more flats, it is the second-to-last flat.", [0, 1]],
     "keys.signature.minor.g3": ["Go up a <b>minor 3rd</b> (three semitones, three letters) to the relative major, and use its signature.",
       example("<b>F♯ minor</b> takes the three sharps of A major, a minor 3rd above.", treble(line("F#4 A4"), inKey("A", "major")))],
     "keys.degree-number.g3": ["Count up from the key note as <b>1</b>. In a minor key, a raised 6th or 7th keeps its number.", 0],
     "harmony.tonic-triad.identify.g3": ["Take notes <b>1, 3 and 5</b> of the scale, with the key signature's sharps or flats. The raised 7th never affects the tonic triad.", EXAMPLES["g2-triad"][0]],
     "harmony.tonic-triad.construct.g3": ["Stack notes 1, 3 and 5, then check each one against the key signature. A major triad has 4 semitones from root to 3rd; a minor one has 3.", EXAMPLES["g2-triad"][0]],
-    "keys.signature.construct.g3": ["Always write the signs in this order: sharps <b>F C G D A E B</b>, flats <b>B E A D G C F</b>. Work out how many the key has, then stop there.", 1],
+    "keys.signature.construct.g3": ["Always write the signs in this order: sharps <b>F C G D A E B</b>, flats <b>B E A D G C F</b>. Work out how many the key has, then stop there.",
+      [example("Three sharps, in order, in both clefs: <b>A major</b> or <b>F♯ minor</b>.", signature("A", ["treble", "bass"]), null),
+        example("Three flats, in order, in both clefs: <b>E♭ major</b> or <b>C minor</b>.", signature("Eb", ["treble", "bass"]), null)]],
     "keys.scale.check.g3": ["Start from the key signature. Harmonic minor raises the 7th both ways. Melodic minor raises the 6th and 7th going up, and coming down keeps the key signature's own notes.", EXAMPLES["g3-melodic"].slice(2)],
   },
   "g3-compound": {
@@ -205,8 +207,10 @@ const BY_TOPIC = {
     "intervals.quality.identify.g4": ["Count letters for the number, then semitones for the quality. A semitone wider than major or perfect is <b>augmented</b>; a semitone narrower than minor or perfect is <b>diminished</b>.", [2, 1]],
   },
   "g4-key-signatures": {
-    "keys.signature.g4": ["New here are five sharps, <b>B major and G♯ minor</b>, and five flats, <b>D♭ major and B♭ minor</b>. The minor key note is always a minor 3rd below the major one.", 0],
-    "keys.signature.construct.g4": ["For a minor key, go up a minor 3rd to its relative major first. Then write the signs in order: sharps <b>F C G D A</b>, flats <b>B E A D G</b>.", example("Four sharps, in order, in both clefs: <b>E major</b> or <b>C♯ minor</b>.", signature("E"), null)],
+    "keys.signature.g4": ["New here are five sharps, <b>B major and G♯ minor</b>, and five flats, <b>D♭ major and B♭ minor</b>. The minor key note is always a minor 3rd below the major one.", [0, 1]],
+    "keys.signature.construct.g4": ["For a minor key, go up a minor 3rd to its relative major first. Then write the signs in order: sharps <b>F C G D A</b>, flats <b>B E A D G</b>. The alto clef has the treble clef's zigzag, a little lower.",
+      [example("Four sharps, in order, in the alto, treble and bass clefs: <b>E major</b> or <b>C♯ minor</b>.", signature("E", ["alto", "treble", "bass"]), null),
+        example("Four flats, in the same clefs: <b>A♭ major</b> or <b>F minor</b>.", signature("Ab", ["alto", "treble", "bass"]), null)]],
     "keys.scale.check.g4": [`Start from the key signature, then raise what the minor form asks for. Raising a note that is already sharp gives a double sharp ${N.glyphBeside("double sharp")}; raising a flat gives a natural.`, 1],
   },
   "g4-alto-clef": {
@@ -254,8 +258,10 @@ const BY_TOPIC = {
   },
 
   "g5-key-id": {
-    "keys.identify.g5": ["Six sharps is <b>F♯ major or D♯ minor</b>; six flats is <b>G♭ major or E♭ minor</b>. For any minor key, use the major key a minor 3rd above.", 0],
-    "keys.signature.construct.g5": ["Work out the number of signs, going through the relative major for a minor key. Then write them in order: <b>F C G D A E</b> or <b>B E A D G C</b>.", example("Five sharps, in order, in both clefs: <b>B major</b> or <b>G♯ minor</b>.", signature("B"), null)],
+    "keys.identify.g5": ["Six sharps is <b>F♯ major or D♯ minor</b>; six flats is <b>G♭ major or E♭ minor</b>. For any minor key, use the major key a minor 3rd above.", [0, 1]],
+    "keys.signature.construct.g5": ["Work out the number of signs, going through the relative major for a minor key. Then write them in order: <b>F C G D A E</b> or <b>B E A D G C</b>. In the <b>tenor clef</b>, sharps start low, on the second line up.",
+      [example("Five sharps: <b>B major</b> or <b>G♯ minor</b>. In the tenor clef, at the top, they go up a 5th and down a 4th by turns. The alto clef below it has the usual zigzag.", signature("B", ["tenor", "alto"]), null),
+        example("Five flats: <b>D♭ major</b> or <b>B♭ minor</b>. Their zigzag is the same in every clef, the tenor included.", signature("Db", ["tenor", "alto"]), null)]],
     "keys.scale.check.g5": ["With no clef given, try each one. Work out the first three notes: in a minor scale they rise by a tone and then a semitone. Then check the 6th and 7th.", 0],
   },
   "g5-intervals": {

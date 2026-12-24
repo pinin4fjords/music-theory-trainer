@@ -29,8 +29,9 @@ function exampleFor(lesson, question) {
   const fits = ({ spec }) => (spec.staves || [spec]).some((stave) => clefs.includes(stave.clef));
   const fitting = lesson.examples.find(fits);
   const example = fitting || lesson.examples[0];
-  if (!example || givesAway.showsAnswer(example, question)) return undefined;
-  return (!fitting && clefs.length && shorthand.inClef(example, clefs[0])) || example;
+  if (!example) return undefined;
+  const shown = (!fitting && clefs.length && shorthand.inClef(example, clefs[0])) || example;
+  return givesAway.showsAnswer(shown, question) ? undefined : shown;
 }
 
 function card(ctx, { lesson, title, question, open }) {

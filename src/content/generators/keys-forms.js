@@ -16,7 +16,7 @@ import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, centreOn, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey, degreeOf } = buildTasks;
+const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, relativeKey, parallelKey, pickGradeKey, degreeOf } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -226,6 +226,42 @@ function melodyKeyQuestion(rng, grade) {
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label] },
   }, (c) => `<b>${c}</b> has no ${nameWithSign(strayFrom(byLabel.get(c), notes))}, and this melody does.`);
+}
+
+// A melody under its key signature, which two of the four choices have. Only its raised
+// 7th and last note tell those two apart, so a major melody always has the note that
+// its relative minor would raise.
+function relativeKeyMelodyQuestion(rng, grade) {
+  const known = gradeKeys(grade);
+  const minors = keysByScope(rng, grade, known).filter((k) => k.mode === "minor" && known.some((other) => sameKey(other, relativeKey(k))));
+  const list = minors.slice(0, 2).flatMap((k) => [k, relativeKey(k)]);
+  const found = pick(rng, list);
+  const { key, mode } = found;
+  const clef = pick(rng, SCOPE[grade].clefs);
+  const pitches = keyPitches(key, mode);
+  const telling = mode === "minor" ? 7 : 5;
+  const notes = melodyIn(rng, found, clef, (ns) => canRead(grade, clef, ns) && ns.some((n) => pitches.degree(M.diatonic(n)) === telling));
+  const label = keyLabel(found);
+  const partner = relativeKey(found);
+  const [major, minor] = mode === "major" ? [found, partner] : [partner, found];
+  const sig = M.keySignature(key, mode);
+  const signs = (s) => (s.count ? sigCount(s) : "no sharps or flats");
+  const raised = nameWithSign(M.keyScale(minor.key, "minor")[6]);
+  const unraised = nameWithSign(M.keyScale(major.key, "major")[4]);
+  const byLabel = new Map(list.map((k) => [keyLabel(k), k]));
+  const spec = { clef, keySignature: sig, ...TWO_BARS, notes, accidentals: "bar" };
+  return withNotes({
+    ...asked("Look at the key signature and the notes. Which key is this melody in?", spec),
+    choices: rng.shuffle([...byLabel.keys()]),
+    answer: label,
+    explanation: `A key signature of ${signs(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${mode === "minor" ? `${raised}, the raised 7th of ${label}` : `${unraised}, which ${keyLabel(minor)} would raise to ${raised}`}. So it is in <b>${label}</b>.`,
+    audio: () => audio.sequence(notes),
+    meta: { key, mode, about: [label], shows: [keyLabel(partner)] },
+  }, (c) => {
+    const k = byLabel.get(c);
+    if (!sameKey(k, partner)) return `<b>${c}</b> has ${signs(M.keySignature(k.key, k.mode))} in its key signature.`;
+    return mode === "major" ? `<b>${c}</b> would have ${raised}, its raised 7th, and end on ${keyName(partner.key)}.` : `<b>${c}</b> has no ${raised}, and this melody does.`;
+  });
 }
 
 // --- Scales -----------------------------------------------------------------
@@ -440,7 +476,7 @@ function degreeStatementQuestion(rng, grade) {
   });
 }
 
-const api = { signatureChoiceQuestion, accidentalsNeededQuestion, accidentalsSpareQuestion, melodyKeyQuestion, scaleChoiceQuestion,
+const api = { signatureChoiceQuestion, accidentalsNeededQuestion, accidentalsSpareQuestion, melodyKeyQuestion, relativeKeyMelodyQuestion, scaleChoiceQuestion,
   wrongNotesQuestion, missingNotesQuestion, semitonePairsQuestion, scaleStatementQuestion, clefForScaleQuestion, degreeStatementQuestion };
 
 export default api;

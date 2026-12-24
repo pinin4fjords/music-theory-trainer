@@ -387,7 +387,7 @@ const grades = [
       {
         id: "g4-key-signatures", title: "Keys up to 5 sharps and flats",
         why: "Key signatures aren't arbitrary - they fall straight out of the circle of fifths. Each step clockwise adds one sharp, each step anticlockwise adds one flat, always in a fixed order (FCGDAEB / BEADGCF). That order isn't arbitrary either: each new sharp is a 5th above the previous one (F♯→C♯→G♯→...), and each new flat a 5th below (B♭→E♭→A♭→...). The same interval that generates the keys generates their accidentals.",
-        what: "<p>This level covers all major and minor keys up to five sharps and five flats, in both clefs, plus harmonic and melodic minor forms.</p>",
+        what: "<p>This level covers all major and minor keys up to five sharps and five flats, in the treble, alto and bass clefs, plus harmonic and melodic minor forms.</p>",
         questions: QM([
           Q("keys.signature.g4", "Recognise Grade 4 key signatures", "keys", "recognise", 4, (rng) => keySignatureQuestion(rng, 4)),
           Q("keys.signature.construct.g4", "Write Grade 4 key signatures", "keys", "construct", 4, (rng) => keySignatureBuildQuestion(rng, 4)),

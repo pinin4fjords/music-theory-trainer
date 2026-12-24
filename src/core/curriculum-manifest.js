@@ -1463,6 +1463,7 @@ const FIRST_TAUGHT = Object.freeze({
 const FORM_SKILLS = Object.freeze({
   grouping: "rhythm.beaming",
   rests: "rhythm.bar-completion.construct",
+  "relative-key": "keys.relative",
 });
 
 /** What a skill at `stage` is the first to teach: { fact: values }. */

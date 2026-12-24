@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Key signatures are now drawn when they are taught, in every clef you are asked to write them in (#439).
+  - Each grade's lesson shows its new signatures with the signs named in order: treble and bass in Grades 1 to 3,
+    the alto clef too in Grade 4, and the tenor clef in Grade 5.
+  - In the tenor clef sharps follow a pattern of their own, starting low. The lesson, the explanation and the
+    hint after a wrong answer now say so. They used to say the signs always sit in the same places.
+- New question from Grade 2: which key is this melody in, when its key signature fits two of the choices? Look for
+  the raised 7th, and at the last note, to tell a major key from its relative minor (#447).
+- Naming a key from its signature is no longer easier than it should be. Which keys were offered could show which
+  one was right.
+- The example beside a question on scale degrees no longer shows the answer. In the bass and alto clefs it could
+  print the note asked about with its number or name.
 - Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
   - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
     answer for you. Move the note yourself, then give it the accidental it needs. The note given can now be

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import microLesson from "../src/ui/micro-lesson.js";
 import shorthand from "../src/content/example-shorthand.js";
+import givesAway from "../src/core/gives-away.js";
 import questionScope from "../src/core/question-scope.js";
 
 const { content, music: M, notation: N, session, rng } = globalThis.MTT;
@@ -56,9 +57,20 @@ describe("an example that shows the answer", () => {
   };
 
   it("is left out when its key signature is the one to write", () => {
-    const flats = (n) => (q) => q.buildTask.check.target.length === n && q.buildTask.check.target[0].letter === "B" && q.buildTask.clef === "bass";
-    expect(ask("keys.signature.construct.g3", flats(4))).toBeUndefined();
-    expect(ask("keys.signature.construct.g3", flats(3))).toBeTruthy();
+    const sharps = (n) => (q) => q.buildTask.check.target.length === n && q.buildTask.check.target[0].letter === "F" && q.buildTask.clef === "bass";
+    expect(ask("keys.signature.construct.g3", sharps(3))).toBeUndefined();
+    expect(ask("keys.signature.construct.g3", sharps(4))).toBeTruthy();
+  });
+
+  it("is left out when moving it into the question's clef would show the answer", () => {
+    const shown = units.flatMap((u) => {
+      const id = u.scheduledObjectiveId;
+      const r = rng.create(`moved-${id}`);
+      return Array.from({ length: 40 }, () => u.questions.forObjective(id, r))
+        .filter((q) => { const x = microLesson.exampleFor(u.microLessons[id], q); return x && givesAway.showsAnswer(x, q); })
+        .map((q) => `${id}: ${N.plainText(q.prompt)}`);
+    });
+    expect(shown).toEqual([]);
   });
 
   it("is left out when it prints the asked note with its letter", () => {
