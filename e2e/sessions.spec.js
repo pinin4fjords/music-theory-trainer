@@ -32,7 +32,7 @@ test("an aural session runs to its summary and leaves nothing sounding", async (
 });
 
 test("staff notation is laid out with the music font", async ({ page }) => {
-  await open(page, "play");
+  await open(page, "play/scales-chords");
   const staff = page.locator("#main .staff svg").first();
   await expect(staff).toBeVisible();
   const box = await staff.boundingBox();
@@ -43,7 +43,7 @@ test("staff notation is laid out with the music font", async ({ page }) => {
 });
 
 test("a ledger-line build task takes a click past the third ledger line above or below the stave", async ({ page }) => {
-  await open(page, "play");
+  await open(page, "play/scales-chords");
   for (const side of ["above", "below"]) {
     const point = await page.evaluate(async (side) => {
       const M = (await import("/src/music.js")).default;
@@ -132,7 +132,7 @@ test("a mock paper keeps a staff answer from its first edit", async ({ page }) =
 for (const [name, width, height] of [["phone", 390, 664], ["small phone", 320, 568], ["phone on its side", 844, 390]]) {
   test(`the staff editor's buttons stay on screen beside a long answer on a ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     await page.evaluate(async () => {
       const load = async (path) => (await import(path)).default;
       const N = await load("/src/notation.js");
@@ -177,7 +177,7 @@ for (const [name, width, height] of [["phone", 390, 664], ["small phone", 320, 5
 }
 
 test("a long melody in the staff editor wraps onto systems with room to tap", async ({ page }) => {
-  await open(page, "play");
+  await open(page, "play/scales-chords");
   const gaps = await page.evaluate(async () => {
     const N = (await import("/src/notation.js")).default;
     const SE = (await import("/src/staff-editor.js")).default;

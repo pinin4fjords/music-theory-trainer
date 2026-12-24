@@ -289,7 +289,7 @@ function cadenceAsked(rng, stim, key, mode, type, count) {
     choices: choices(rng, c.label, pool.map((x) => x.label), count),
     answer: c.label,
     explanation: c.explanation + S.credit(stim),
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { cadence: type } },
   };
 }
 

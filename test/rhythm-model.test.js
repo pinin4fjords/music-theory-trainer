@@ -57,6 +57,8 @@ describe("rhythm-model - bar totals", () => {
   it("accepts any values that fill the bar", () => {
     expect(RM.checkBarTotals(model("3/4", "q. 8 8r 8")).correct).toBe(true);
     expect(RM.checkBarTotals(model("4/4", "q 8 8 h")).correct).toBe(true);
+    expect(RM.checkBarTotals(model("3/4", "wr")).correct).toBe(true);
+    expect(RM.checkBarTotals(model("3/4", "w")).correct).toBe(false);
   });
 
   it("says how far short a bar is and marks the gap after its last note, not the note", () => {

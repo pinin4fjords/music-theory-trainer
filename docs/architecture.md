@@ -64,6 +64,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
 │   ├── micro-lessons.js   one short teaching point per written objective
 │   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
+│   ├── tunes.js           real tunes with the ending taken off, for the Playground
 │   ├── reference.js       the Library's Reference look-up tables
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator
@@ -74,6 +75,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   │   └── curriculum.js  the aural topic tree
 │   └── index.js           assembles the content tree the rest of the app reads
 ├── src/core/session.js               session assembly (filter, order, validate)
+├── src/core/ending-notes.js          comments on an ending written in the Playground
+├── src/core/encore.js                the real piece a finished session ends on
 ├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
 ├── src/core/placement.js             the adaptive level check
 ├── src/core/teach.js                 grade intros: chapters, steps and progress
@@ -90,8 +93,11 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/study-links.js             from something missed to its lesson or a drill
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
 ├── src/ui/trends-card.js             "Week by week" charts on Progress
+├── src/ui/after-excerpts.js          holds a view back until the real music has loaded
+├── src/ui/encore-card.js             the "Encore" card (quiz end)
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
+├── src/ui/dig-deeper.js             from a topic to its explainer or lab, in a modal
 ├── src/ui/lab.js                     shared four-stage lab + optional note
 ├── src/ui/lesson-example.js          a lesson's stave, caption and Hear it button
 ├── src/ui/micro-lesson.js            short lesson above the first question on a skill
@@ -100,6 +106,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/views/*.js                 home, learn, teach, aural, quiz, placement, mock,
 │                                     explainer, playground, progress, reference, data,
 │                                     exams, credits
+├── src/ui/playground/*.js            the Playground's activities, one per file
 ├── src/ui/quiz/answer-modes.js       answer-mode registry
 ├── src/ui/quiz/attempts.js           hints and further tries after a wrong answer
 ├── src/ui/quiz/question.js           a question's prompt, sound and feedback

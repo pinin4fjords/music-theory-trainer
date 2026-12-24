@@ -4,6 +4,9 @@
  *   givesAway(example, question) -> true if the example's music is the
  *        question's music, or the answer the learner has to write. Octaves and
  *        note order are ignored.
+ *   showsAnswer(example, question) -> true if givesAway, or if one part of the
+ *        example can be copied: the key signature asked for or about, or the
+ *        asked note with its letter, on the same clef.
  *   namesAnswer(html, question, choice) -> true if the text names the
  *        question's answer. Mentions of `choice`, when given, don't count: a
  *        note on "dotted minim" does not name "minim".
@@ -36,6 +39,23 @@ function givesAway(example, question) {
   return asked.some((music) => shown.has(music));
 }
 
+const notesOf = (stave) => columnsOf(stave).flat().filter((n) => n.letter && !n.rest);
+const signatureOf = (stave) => (stave.keySignature ? spelling(notation.keySignatureNotes(stave.keySignature, stave.clef)) : "");
+
+function showsAnswer(example, question) {
+  if (givesAway(example, question)) return true;
+  const task = question.buildTask || {};
+  const target = (task.target || (task.check && task.check.target) || []).flat();
+  const asked = notation.staffSpecs(question.prompt).flatMap(stavesOf);
+  const writesSignature = (task.tools || []).includes("keysig");
+  const signatures = asked.filter((stave) => !columnsOf(stave).length).map(signatureOf).concat(writesSignature ? spelling(target) : []);
+  const notes = asked.flatMap((stave) => notesOf(stave).map((n) => ({ ...n, clef: stave.clef })))
+    .concat(writesSignature ? [] : target.map((n) => ({ ...n, clef: task.clef })));
+  const [only] = notes.length === 1 ? notes : [];
+  return stavesOf(example.spec).some((stave) => (signatureOf(stave) && signatures.includes(signatureOf(stave)))
+    || (only && stave.clef === only.clef && notesOf(stave).some((n) => n.text && n.octave === only.octave && spelling([n]) === spelling([only]))));
+}
+
 // Case tells a one-letter answer from a word: the note A, not the article.
 function words(html, caseSensitive) {
   const text = notation.plainText(String(html));
@@ -56,6 +76,6 @@ function sharedWords(a, b) {
   return [...new Set(words(a))].filter((w) => inB.has(w));
 }
 
-const api = { givesAway, namesAnswer, sharedWords };
+const api = { givesAway, showsAnswer, namesAnswer, sharedWords };
 
 export default api;

@@ -137,7 +137,7 @@ function cadenceQuestion(rng, c, pool) {
     a11yText: a11y(`In ${key} major, identify this cadence.`, spec),
     choices: choices(rng, c.name, pool.map((x) => x.name)),
     answer: c.name,
-    meta: { type: "cadence", key },
+    meta: { type: "cadence", key, practised: { cadence: c.name } },
     explanation: `${r1} - ${r2} is ${aOrAn(c.name)} <b>${c.name} cadence</b>: ${c.why}. ${c.nameNote}`,
     audio: () => audio.events(resolving(chord1, chord2)),
   };

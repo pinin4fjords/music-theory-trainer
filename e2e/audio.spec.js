@@ -18,7 +18,7 @@ function watchSoundfont(page) {
 test.describe("sampled piano", () => {
   test("loads the soundfont only when sound is first needed, then plays on it", async ({ page }) => {
     const soundfont = watchSoundfont(page);
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     expect(soundfont).toEqual([]);
     expect(await page.evaluate(() => typeof window.WebAudioFontPlayer)).toBe("undefined");
 
@@ -33,7 +33,7 @@ test.describe("sampled piano", () => {
   });
 
   test("schedules every note of a chord to start together", async ({ page }) => {
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     await page.getByRole("button", { name: "Triad", exact: true }).click();
     await playButton(page, "Play chord").click();
     await expect.poll(() => pianoReady(page), { timeout: 15000 }).toBe(true);
@@ -48,7 +48,7 @@ test.describe("with sound off", () => {
 
   test("a play button neither sounds nor downloads the soundfont", async ({ page }) => {
     const soundfont = watchSoundfont(page);
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     await playButton(page, "Play").click();
     await page.waitForTimeout(500);
     expect(soundfont).toEqual([]);
@@ -65,7 +65,7 @@ test.describe("with sound off", () => {
 
 test.describe("silencing", () => {
   test.beforeEach(async ({ page }) => {
-    await open(page, "play");
+    await open(page, "play/scales-chords");
     await playButton(page, "Play").click();
     await expect.poll(() => pianoReady(page), { timeout: 15000 }).toBe(true);
   });
