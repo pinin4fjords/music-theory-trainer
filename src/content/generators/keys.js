@@ -52,10 +52,11 @@ function parallelMajorSig(key, mode) {
 }
 
 // Four signatures to choose from and a key that has one of them. Two sizes are
-// drawn, each as sharps and as flats, then the answer evenly from the four, so that
+// drawn, each as sharps and as flats, then the answer about evenly from the four, so that
 // neither the grade's new keys nor a sign in the key's name points to it. One size is
-// always new to the grade where it can be, which makes half the answers new.
-const NO_SIGNS_SHARE = 0.3;
+// always new to the grade where it can be, and is asked for a little more often.
+const NEW_LEAN = 0.25;
+const NO_SIGNS_SHARE = 0.2;
 function keyFromFour(rng, mode, grade) {
   const keys = SCOPE[grade][`${mode}Keys`];
   const counts = keys.map((k) => countOf(k, mode));
@@ -78,7 +79,8 @@ function keyFromFour(rng, mode, grade) {
     four[replaced] = 0;
   }
   const keyWith = (count) => keys[counts.indexOf(count)];
-  return { key: keyWith(pick(rng, answers)), list: rng.shuffle(four.map((count) => sigCount(M.keySignature(keyWith(count), mode)))) };
+  const fresh = answers.filter((count) => added.includes(keyWith(count)));
+  return { key: keyWith(pick(rng, fresh.length > 1 && rng.bool(NEW_LEAN) ? fresh : answers)), list: rng.shuffle(four.map((count) => sigCount(M.keySignature(keyWith(count), mode)))) };
 }
 
 // The same for a grade with too few keys to pair: every signature its keys have, made

@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, itemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
+const { pick, itemFromSet, newItemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
 const { EDITOR_RANGE, buildIntervalQ, pickGradeKey, pickInScope, intervalAboveTonic, KEY_FORMS } = buildTasks;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -154,7 +154,7 @@ const g4DiatonicInterval = (rng) => g4Named(rng, pickInScope(rng, 4, "intervals"
 
 function g4IntervalQuestion(rng) {
   const pool = SCOPE[4].intervals;
-  const { item, list } = itemFromSet(rng, pool, pickInScope(rng, 4, "intervals"), String, (name) => intervalChoices(rng, name, pool));
+  const { item, list } = newItemFromSet(rng, pool, SCOPE[4].added.intervals, String, (name) => intervalChoices(rng, name, pool));
   const { low, high, context, key, mode } = g4Named(rng, item);
   return inKey(nameIntervalQuestion(low, high, list, ` Both notes belong to ${context}.`), key, mode);
 }
@@ -187,7 +187,7 @@ function buildG5IntervalQuestion(rng) {
 
 // Two notes of a Grade 5 interval and the four names to choose from.
 function g5IntervalFrom(rng, keep, choicesFor) {
-  const { item, list } = itemFromSet(rng, SCOPE[5].intervals.filter(keep), pickInScope(rng, 5, "intervals", keep), String, choicesFor);
+  const { item, list } = newItemFromSet(rng, SCOPE[5].intervals.filter(keep), SCOPE[5].added.intervals, String, choicesFor);
   const [low, high] = pick(rng, G5_PAIRS.get(item));
   return { low, high, offered: list };
 }
@@ -241,7 +241,7 @@ const invertible = (name) => {
 function intervalInversionQuestion(rng) {
   const inversionOf = (name) => { const { number, quality } = M.parseIntervalName(name); return M.invertInterval(number, quality).name; };
   const pool = G5_SIMPLE.filter(invertible);
-  const { item, list } = itemFromSet(rng, pool, pickInScope(rng, 5, "intervals", invertible), inversionOf, (name) => crossedIntervals(rng, inversionOf(name), pool));
+  const { item, list } = newItemFromSet(rng, pool, SCOPE[5].added.intervals, inversionOf, (name) => crossedIntervals(rng, inversionOf(name), pool));
   const { number: num, quality: qual } = M.parseIntervalName(item);
   const original = qual + " " + M.ordinal(num);
   const inv = M.invertInterval(num, qual);

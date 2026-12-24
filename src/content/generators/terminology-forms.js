@@ -49,7 +49,8 @@ function similarTermQuestion(rng, grade) {
   // One repeats a word of the term if it can, as in Con brio and Con dolore, so that a
   // repeated word does not mark the answer either.
   const echo = rng.shuffle(related[1].filter((x) => like.has(x) && givesAway.sharedWords(x.term, t.term).length)).slice(0, 1);
-  const closest = [...echo, ...kin.slice(0, 2), ...drawn];
+  const sameKind = kin.length ? kin.slice(0, 2) : rng.shuffle(related[1]).slice(0, 1);
+  const closest = [...echo, ...sameKind, ...drawn];
   const tiers = closest.map((x) => [x.term]).concat(related.map((tier) => tier.map((x) => x.term)));
   return withNotes({
     prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,

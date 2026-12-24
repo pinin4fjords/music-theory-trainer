@@ -155,7 +155,7 @@ function dottedChoices(rng, dots, fewer, plain, pool) {
 function dottedPairQuestion(rng) {
   // Grade 2 adds a single dotted note, so the additions are mostly met in the counts.
   const asksName = rng.bool(1 / 3);
-  const counted = rng.bool() ? G2_DOTTED_ADDED : DOTTED_ITEMS;
+  const counted = rng.bool(0.65) ? G2_DOTTED_ADDED : DOTTED_ITEMS;
   const counts = DOTTED_PAIRS.map(([, , count]) => String(count));
   const slipsOf = ({ n: count }) => [[String((count * 2) / 3), "dot-ignored"], [String((count * 4) / 3), "dot-doubles"]];
   const { item, list: countList } = itemFromSet(rng, counted, pickByAnswer(rng, counted, (x) => x.n), (x) => String(x.n),

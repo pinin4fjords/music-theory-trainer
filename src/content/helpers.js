@@ -63,8 +63,26 @@ function pickByAnswer(rng, pool, answerOf) {
 // answer is drawn evenly from those that are some item's.
 function itemFromSet(rng, items, first, answerOf, choicesFor) {
   const list = choicesFor(first);
+  return { item: askedFrom(rng, items, list, answerOf), list };
+}
+function askedFrom(rng, items, list, answerOf) {
   const answer = pick(rng, list.filter((c) => items.some((x) => answerOf(x) === c)));
-  return { item: pick(rng, items.filter((x) => answerOf(x) === answer)), list };
+  return pick(rng, items.filter((x) => answerOf(x) === answer));
+}
+
+// The same for a drill that mostly asks what its grade adds. A set holds two or more
+// new answers, so that asking for them a little more often marks neither.
+const NEW_LEAN = 0.25;
+const TRIES_FOR_TWO_NEW = 20;
+function newItemFromSet(rng, items, added, answerOf, choicesFor) {
+  const fresh = items.filter((x) => added.includes(x));
+  let list = [];
+  let asked = [];
+  for (let i = 0; i < TRIES_FOR_TWO_NEW && asked.length < 2; i++) {
+    list = choicesFor(pickAdded(rng, items, fresh));
+    asked = fresh.filter((x) => list.includes(answerOf(x)));
+  }
+  return { item: askedFrom(rng, asked.length > 1 && rng.bool(NEW_LEAN) ? asked : items, list, answerOf), list };
 }
 
 function drawUntil(make, fits, limit = 200) {
@@ -394,7 +412,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, itemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
