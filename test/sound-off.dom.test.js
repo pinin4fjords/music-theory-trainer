@@ -51,6 +51,16 @@ describe("with sound off", () => {
       expect(document.querySelectorAll(".sound-off-note")).toHaveLength(1);
     });
 
+  it("asks for no sound once the question is answered another way", async () => {
+    ask(bootApp({ sound: false }), SELF_PLAYED[0]);
+    buttonByText(/Play pulse/).click();
+    await Promise.resolve();
+    expect(note()).toBeTruthy();
+    document.querySelector(".mic-self-report button").click();
+    expect(document.querySelector("#main .reveal")).toBeTruthy();
+    expect(note()).toBeNull();
+  });
+
   it("a lesson's example offers to turn sound on, then plays", () => {
     const inst = bootApp({ sound: false });
     inst.router.navigate("learn", "g3-compound");

@@ -185,9 +185,10 @@ function clearResult(panel, resultEl) {
 }
 
 // Ends what an answered question's take panel offers: its music, its buttons
-// and any message about a take under way. Results stay.
+// and any message about a take under way or its sound. Results stay.
 function closePanel(ctx, panel) {
   silence(ctx);
+  panel.querySelectorAll(".sound-off-note").forEach(function (note) { note.remove(); });
   panel.querySelectorAll(".mic-start-btn").forEach(function (b) { b.remove(); });
   panel.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
   panel.querySelectorAll(".mic-status").forEach(function (el) { el.textContent = ""; });
