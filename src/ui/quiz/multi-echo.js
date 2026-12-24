@@ -25,9 +25,9 @@ function sequenceMode() { return answerModes.byId("sequence"); }
 //
 // opts.quiet (exam conditions) records each phrase's first take without
 // showing it and moves straight on to the next phrase; until the last,
-// opts.onProgress(answer, detail, quality) reports the set so far, the
-// phrases still to come counting as missed. Other opts go to the sung-phrase
-// mode.
+// opts.onProgress(answer, detail, quality, results) reports the set so far, the
+// phrases still to come counting as missed. Those `results` as opts.sung take
+// the set up again at the next phrase. Other opts go to the sung-phrase mode.
 function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
   const quiet = !!(opts && opts.quiet);
   const phrases = q.micTask.phrases;
@@ -58,7 +58,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   let activeStop = null;
-  const phraseResults = []; // { correct: bool, scoreDetail: string|null, quality: number }
+  const phraseResults = (opts && opts.sung || []).slice(); // { correct: bool, scoreDetail: string|null, quality: number }
 
   function stopActive() {
     if (activeStop) { try { activeStop(); } catch { /* ok */ } activeStop = null; }
@@ -92,15 +92,14 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
     offerPractice(idx);
   }
 
-  const phraseOpts = (idx) => Object.assign({}, opts, {
-    afterMicError: function () {
-      if (opts && opts.afterMicError) opts.afterMicError();
-      offerPractice(idx);
-    },
-  });
-
   function showPhrase(idx) {
     openPhrase(idx);
+    const phraseOpts = Object.assign({}, opts, {
+      afterMicError: function () {
+        if (opts && opts.afterMicError) opts.afterMicError();
+        offerPractice(idx);
+      },
+    });
 
     activeStop = sequenceMode().render(panel, phraseQuestion(idx), C, ctx, function (phraseAnswer, scoreDetail, quality) {
       phraseResults.push({
@@ -116,7 +115,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
         const { pass, quality } = SG.gradePhrases(all, { passFraction: sequenceMode().passFraction });
         const details = all.map(function (r, i) { return "Phrase " + (i + 1) + ": " + (r.scoreDetail || "matched"); }).join("; ");
         if (idx < N - 1) {
-          if (opts.onProgress) opts.onProgress(takes.verdict(q, pass), details, quality);
+          if (opts.onProgress) opts.onProgress(takes.verdict(q, pass), details, quality, phraseResults.slice());
           showPhrase(idx + 1);
           return;
         }
@@ -152,10 +151,11 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
       }
 
       if (!actRow) panel.appendChild(row);
-    }, lockPlayback, phraseOpts(idx));
+    }, lockPlayback, phraseOpts);
   }
 
-  if (takes.micOff(opts)) practise(0); else showPhrase(0);
+  const first = phraseResults.length;
+  if (takes.micOff(opts)) practise(first); else showPhrase(first);
   return stopActive;
 }
 

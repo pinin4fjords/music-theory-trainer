@@ -4,6 +4,9 @@
 
 - Echo singing without a microphone: if the microphone is refused or fails, you can now go on to hear the
   second and third phrases before saying how it went. You can also try the microphone again (#453).
+  In the aural test simulation, a microphone that failed after the first phrase ended the question there and
+  marked the rest as not sung. Now you carry on from the phrase you had reached, or report how it went.
+  Reloading the page part-way does the same.
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break
