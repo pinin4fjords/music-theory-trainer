@@ -42,6 +42,7 @@ const SOURCES = [
   { name: "OpenScore String Quartets", url: "https://github.com/OpenScore/StringQuartets", licence: "CC0 1.0", what: "string quartets" },
   { name: "Mutopia Project", url: "https://www.mutopiaproject.org/", licence: "CC0 1.0", what: "Baroque pieces" },
   { name: "When in Rome", by: "Mark Gotham et al.", url: "https://github.com/MarkGotham/When-in-Rome", licence: "CC BY-SA 4.0", what: "harmonic analyses of the songs and of Haydn's Op. 20 quartets, for the cadence, key and modulation questions" },
+  { name: "Haydn Op. 20 analyses", by: "Néstor Nápoles López", url: "https://doi.org/10.5281/zenodo.1095617", licence: "Apache 2.0", what: "the quartet analyses included in When in Rome" },
 ];
 
 const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;

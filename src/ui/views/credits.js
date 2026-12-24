@@ -35,7 +35,7 @@ function render(main, ctx) {
           <h2 class="card-title">Real music</h2>
           <p>The extracts from real pieces are out of copyright. They come from openly licensed editions and analyses, many made by volunteers. Each extract names its source after you answer.</p>
           ${list(excerpts.SOURCES)}
-          <p>The analyses of Haydn&rsquo;s Op. 20 quartets are ${link("https://doi.org/10.5281/zenodo.1095617", "by Néstor Nápoles López")} (Apache License 2.0), as included in When in Rome. Motif keeps only the cadences, keys and modulations from the analyses, and shares that adapted data under ${link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0")}.</p>
+          <p>Motif keeps only the cadences, keys and modulations from the analyses, and shares that adapted data under ${link("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0")}.</p>
         </section>
         <section class="card">
           <h2 class="card-title">Notation, sound and icons</h2>

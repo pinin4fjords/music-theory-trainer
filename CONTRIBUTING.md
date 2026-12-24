@@ -62,7 +62,8 @@ has the other commands, and what to know about serving, browsers and offline use
 - **No backend, no heavy dependencies.** Everything runs locally and offline.
   The exceptions are vendored, unmodified, in `src/vendor/`: the piano sound
   engine, and VexFlow for staff notation, which loads only when a staff is first
-  drawn. Each is listed with its licence in `THIRD_PARTY_NOTICES.md`.
+  drawn. Each is listed with its licence in `THIRD_PARTY_NOTICES.md` and on the
+  Credits page (`src/ui/views/credits.js`).
 
 ## Adding a file
 

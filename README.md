@@ -108,8 +108,7 @@ the [developer docs](docs/README.md) and [contributing guide](CONTRIBUTING.md).
 
 ## Credits and licence
 
-The [Credits page](https://motiftheory.app/#credits) says where the music, sounds, notation and facts
-in Motif come from. The [fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
+The [fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
 
 GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components are credited in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
