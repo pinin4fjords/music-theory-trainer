@@ -483,13 +483,44 @@ describe("session - drilling one skill", () => {
       "aural-features.tonality.g3", "aural-harmony.chord-quality.identify.g3",
       "aural-rhythm.clap-metre.perform.g4", "aural-features.character.g4", "aural-pitch.sight-sing.perform.g4",
       "aural-features.style-devices.g5", "aural-harmony.progression.identify.g5",
-      "aural-harmony.cadence.identify.g6", "aural-features.texture.g6", "aural-features.structure.g6", "aural-pitch.echo-upper.perform.g6",
+      "aural-harmony.cadence.identify.g6", "aural-features.texture.g6", "aural-features.structure.g6",
       "aural-harmony.cadence-chords.g7", "aural-harmony.modulation.g7",
       "aural-features.describe-multiple.g8",
     ];
     const units = session.scheduleUnits(topics.list(content, { quizable: true })).filter((u) => u.grade > 1);
     const alone = units.filter((u) => session.gradeLadder(content, u, 8).length === 1).map((u) => u.scheduledObjectiveId);
     expect([...new Set(alone)].sort()).toEqual(NEW_AT_THEIR_GRADE.sort());
+  });
+
+  it("no skill skips a grade that teaches it", () => {
+    // Skill -> the grades between its own and its lowest that add nothing to it.
+    const NOTHING_NEW = {
+      "rhythm.beaming.g3": [2],
+      "rhythm.upbeat.complete.g3": [2],
+      "rhythm.note-values.breve": [3],
+      "rhythm.note-values.double-dotted": [3],
+      "rhythm.tuplet.duplet": [3],
+      "rhythm.beaming.g4": [2],
+      "rhythm.tuplet.construct.duplet": [3],
+      "terminology.signs.g4": [3],
+      "notation.clefs.octave-rewrite": [4],
+      "terminology.signs.g5": [3],
+      "rhythm.tuplet.irregular": [3],
+      "rhythm.beaming.g5": [2],
+      "rhythm.tuplet.construct.irregular": [3],
+      "aural-harmony.chord-quality.identify.g5": [4],
+      "aural-harmony.chord-quality.identify.g6": [4],
+      "aural-harmony.chord-quality.identify.g7": [4],
+    };
+    const units = session.scheduleUnits(topics.list(content, { quizable: true }));
+    const gaps = {};
+    units.forEach((u) => {
+      const grades = new Set(session.gradeLadder(content, u, 8).map((x) => x.grade));
+      const missing = [];
+      for (let g = Math.min(...grades); g < u.grade; g++) if (!grades.has(g)) missing.push(g);
+      if (missing.length) gaps[u.scheduledObjectiveId] = missing;
+    });
+    expect(gaps).toEqual(NOTHING_NEW);
   });
 
   it("a skill only carries on from a skill in its strand at a lower grade", () => {

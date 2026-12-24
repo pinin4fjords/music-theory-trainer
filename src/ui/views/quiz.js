@@ -86,6 +86,9 @@ function render(main, ctx, arg) {
   const now = resuming ? saved.now : ctx.now();
 
   const sessionLength = settings.sessionLength || ctx.session.SESSION_LEN;
+  // A drill across more grades than it has questions keeps the nearest ones, and with
+  // them the skill it was opened from, which comes last.
+  if (single) single = single.slice(-sessionLength);
   // Frozen at session start (or restored from the snapshot) so answers
   // recorded mid-session - which update the live SRS map immediately - can't
   // change topic selection if the session is rebuilt here on resume.
