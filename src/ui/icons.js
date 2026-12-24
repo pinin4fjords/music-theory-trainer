@@ -53,6 +53,8 @@ const APP_ICONS = {
 // concepts - those get an explicit override instead of a fragile regex.
 const OVERRIDES = {
   "g7-chromatic": "chord", // "Chromatic chords", not the chromatic scale.
+  "break-the-rules": "chord",
+  "mystery-piece": "ear",
   monochord: "wave", // its id contains the substring "chord", not a harmony topic.
 };
 

@@ -80,6 +80,7 @@ export const ROUTES = [
   ...content.explainers.map((e) => `explore/${e.id}`),
   "play/finish-tune",
   "play/call-response",
+  "play/mystery-piece",
   "play/scales-chords",
   ...[...layouts.values()].map((id) => `reference/${id}`),
 ];

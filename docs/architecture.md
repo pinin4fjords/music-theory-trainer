@@ -79,6 +79,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/echo-game.js             the rounds of the Playground's "Call and response"
 ├── src/core/ending-notes.js          comments on an ending written in the Playground
 ├── src/core/encore.js                the real piece a finished session ends on
+├── src/core/mystery.js               the Playground's daily piece and its clues
 ├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
 ├── src/core/placement.js             the adaptive level check
 ├── src/core/teach.js                 grade intros: chapters, steps and progress

@@ -715,6 +715,7 @@ const explainers = [
   { id: "cents", title: "Pitch is logarithmic", blurb: "Why we hear ratios, and what a cent is." },
   { id: "timbre", title: "Timbre & the missing fundamental", blurb: "Tone colour as a recipe of harmonics." },
   { id: "streaming", title: "One line among several", blurb: "What helps your ear pick one tune out of two." },
+  { id: "break-the-rules", title: "Break the rules", blurb: "Hear what the rules of harmony do by breaking them." },
   { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },
   { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Equal temperament vs just intonation." },
   { id: "three-minors", title: "Why minor has three forms", blurb: "Natural, harmonic, melodic - and the awkward gap." },

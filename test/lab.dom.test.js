@@ -44,15 +44,15 @@ beforeEach(() => {
 });
 
 describe("DOM - shared music labs", () => {
-  it("renders all six labs through the same four-stage component", () => {
-    const explainers = ["cents", "consonance", "timbre", "monochord", "metre", "streaming"];
+  it("renders every lab through the same four-stage component", () => {
+    const explainers = ["cents", "consonance", "timbre", "monochord", "metre", "streaming", "break-the-rules"];
     explainers.forEach((explainer) => {
       instance.router.navigate("explore", explainer);
       const lab = document.querySelector(".music-lab");
       expect(lab).toBeTruthy();
       expect(document.querySelectorAll(".view > .card")).toHaveLength(1);
       expect(lab.querySelectorAll(".lab-step")).toHaveLength(4);
-      expect(lab.querySelector(".lab-diagram").getAttribute("aria-label").length).toBeGreaterThan(20);
+      expect(lab.querySelector(".lab-diagram, .lab-visual .staff").getAttribute("aria-label").length).toBeGreaterThan(20);
       expect(lab.querySelector(".lab-manipulate .lab-audio .audio-btn")).toBeTruthy();
       expect(lab.querySelector(".lab-step-body .lab-audio")).toBeNull();
       expect(lab.querySelectorAll(".lab-explanation")).toHaveLength(2);
