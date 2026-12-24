@@ -2,9 +2,7 @@
 
 [Developer docs](README.md)
 
-Motif is a **no-build, no-server static site**: the browser loads the source directly.
-
-The app is split into small native ES modules under `src/`, which the browser loads
+Motif is a **no-build, no-server static site**, split into small native ES modules under `src/`, which the browser loads
 directly: `index.html` has a single module script, `src/main.js`, and every other module
 arrives through `import` statements with explicit relative paths
 (`import M from "../music.js";`). There is no bundler and no transpile step, and the

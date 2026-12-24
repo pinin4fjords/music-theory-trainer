@@ -40,8 +40,8 @@ built-ins that Safari 15 can't run.
 ## Offline support
 
 `sw.js` precaches every file the app loads and answers network-first, so an online visit
-always gets the deployed build. A new file under `src/` must be added to its `SHELL` list
-(a test fails until it is).
+always gets the deployed build. For adding a file to it, see
+[Adding a file](../CONTRIBUTING.md#adding-a-file).
 
 ## Deterministic generation
 

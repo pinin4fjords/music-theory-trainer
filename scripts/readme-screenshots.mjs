@@ -19,13 +19,12 @@ import { learner, open, practise, seedStorage, startMock } from "../e2e/fixtures
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(process.argv[2] || path.join(root, "docs", "images"));
 const PORT = 4174;
-const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date(2026, 2, 14, 17, 30).getTime();
 const GRADE = 3;
 
 const card = (box, seen, correct, daysAgo, dueInDays) => ({
   ...srs.defaultCard(), box, seen, correct, evidence: seen, earned: correct, lapses: seen - correct,
-  avgMs: 9000, lastSeen: NOW - daysAgo * DAY, dueAt: NOW + dueInDays * DAY,
+  avgMs: 9000, lastSeen: NOW - daysAgo * srs.DAY, dueAt: NOW + dueInDays * srs.DAY,
 });
 const SECURE = card(5, 9, 8, 3, 12);
 const LEARNING = card(2, 4, 3, 1, 2);
@@ -47,8 +46,8 @@ function progress(grades) {
 const savedState = learner({
   srs: { ...progress(content.grades), ...progress(content.auralGrades) },
   totalAnswered: 412, streak: 6, bestStreak: 11, daysPracticed: 34,
-  lastDay: srs.dayKey(NOW - DAY),
-  practiceDays: [1, 2, 3, 4, 5, 6, 8, 9, 11].map((n) => srs.dayKey(NOW - n * DAY)),
+  lastDay: srs.dayKey(NOW - srs.DAY),
+  practiceDays: [1, 2, 3, 4, 5, 6, 8, 9, 11].map((n) => srs.dayKey(NOW - n * srs.DAY)),
   settings: { grade: GRADE },
 });
 
@@ -57,6 +56,15 @@ const PHONE = { width: 390, height: 844 };
 
 const main = (page) => page.locator("#main");
 const staff = (page) => main(page).locator(".staff svg, .staff-editor svg").first().waitFor();
+/** Scrolls until `target` sits just below the sticky header and any section tabs. */
+const alignTop = (target) => target.evaluate((el) => {
+  const bars = [...document.querySelectorAll("header.appbar, nav.subtabs")].filter((bar) => bar.offsetHeight);
+  const covered = bars.reduce((sum, bar) => sum + bar.offsetHeight, 0);
+  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - covered - 12, behavior: "instant" });
+});
+
+// The shots of a question look for the words its alt text in README.md describes,
+// so a retake that draws another question fails: update both together.
 
 const SHOTS = [
   { name: "home", view: LAPTOP, go: (page) => open(page) },
@@ -66,7 +74,8 @@ const SHOTS = [
     async go(page) {
       await practise(page, "learn", "g3-keys");
       await staff(page);
-      await main(page).locator(".choice").first().click();
+      await main(page).locator(".choice", { hasText: /F.? minor/ }).click();
+      await main(page).getByText("Not quite.").waitFor();
     },
   },
   {
@@ -74,15 +83,15 @@ const SHOTS = [
     async go(page) {
       await practise(page, "learn", "g3-melody");
       await staff(page);
+      await main(page).getByText("In A major").waitFor();
     },
   },
   {
     name: "circle-of-fifths", view: LAPTOP,
     async go(page) {
       await open(page, "explore/circle-of-fifths");
-      const key = main(page).getByRole("button", { name: /^D\b/ }).first();
-      await key.click();
-      await key.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 215, behavior: "instant" }));
+      await main(page).locator(".cof-key", { hasText: /^D$/ }).click();
+      await alignTop(main(page).locator(".card", { has: page.locator(".cof-wheel") }));
     },
   },
   {
@@ -90,13 +99,14 @@ const SHOTS = [
     async go(page) {
       await startMock(page);
       await staff(page);
+      await main(page).getByText("Beam these notes").waitFor();
     },
   },
   {
     name: "progress", view: LAPTOP,
     async go(page) {
       await open(page, "progress");
-      await page.evaluate(() => window.scrollTo({ top: 480, behavior: "instant" }));
+      await alignTop(main(page).locator(".stats-row").first());
     },
   },
 ];
@@ -108,23 +118,19 @@ try {
   if (!started) throw new Error(`Could not serve the app on port ${PORT}`);
   browser = await chromium.launch();
   await fs.mkdir(OUT, { recursive: true });
-  const queue = [...SHOTS];
-  await Promise.all(Array.from({ length: 3 }, async () => {
-    for (let shot = queue.shift(); shot; shot = queue.shift()) {
-      const context = await browser.newContext({
-        baseURL: `http://127.0.0.1:${PORT}/`, viewport: shot.view, deviceScaleFactor: 2,
-        reducedMotion: "reduce", serviceWorkers: "block",
-      });
-      const page = await context.newPage();
-      page.setDefaultTimeout(10000);
-      await page.clock.setFixedTime(NOW);
-      await page.addInitScript(() => { Math.random = () => 0.4; });
-      await seedStorage(page, { [storage.KEY]: JSON.stringify(savedState) });
-      await shot.go(page);
-      await page.screenshot({ path: path.join(OUT, shot.name + ".png"), animations: "disabled" });
-      await context.close();
-      console.log(path.join(OUT, shot.name + ".png"));
-    }
+  await Promise.all(SHOTS.map(async ({ name, view, go }) => {
+    const page = await browser.newPage({
+      baseURL: `http://127.0.0.1:${PORT}/`, viewport: view, deviceScaleFactor: 1.5,
+      reducedMotion: "reduce", serviceWorkers: "block",
+    });
+    page.setDefaultTimeout(10000);
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript(() => { Math.random = () => 0.4; });
+    await seedStorage(page, { [storage.KEY]: JSON.stringify(savedState) });
+    await go(page);
+    const file = path.join(OUT, name + ".png");
+    await page.screenshot({ path: file, animations: "disabled" });
+    console.log(file);
   }));
 } finally {
   await browser?.close();
