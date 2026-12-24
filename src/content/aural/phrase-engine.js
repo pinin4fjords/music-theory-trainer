@@ -12,7 +12,7 @@
  *   {
  *     keys: ["C", "G"], minorKeys: ["A", "E"], mode: "major" | "minor" | "either",
  *     metre: "2/4" | "3/4" | "4/4" | "6/8",   // or any other, given `rhythms`
- *     bars: 4 | 8,
+ *     bars: 4 | 6 | 8,
  *     rhythms: [[1, 0.5, 0.5], ...],    // the tune's rhythm, bar by bar
  *     range: [62, 79],                  // the tune's lowest and highest MIDI notes
  *     repeatOpening: true,              // the answering phrase opens like the first
@@ -119,7 +119,8 @@ function keyNotes(tonicPc, mode, lo, hi, minorRaised) {
 // A minor key's supertonic triad is diminished, so a minor plan takes iv
 // wherever a major plan takes ii.
 function plannedChords(rng, cadence, bars, mode) {
-  const plan = bars === 4 ? rng.pick(PLANS[cadence]) : rng.pick(PLANS.imperfect).concat(rng.pick(PLANS[cadence]));
+  const opening = { 4: () => [], 6: () => [1, rng.pick([4, 5])], 8: () => rng.pick(PLANS.imperfect) }[bars];
+  const plan = opening().concat(rng.pick(PLANS[cadence]));
   return mode === "minor" ? plan.map((d) => (d === 2 ? 4 : d)) : plan.slice();
 }
 

@@ -6,9 +6,11 @@
  * core/validate.js); content/aural/curriculum.js wires it to its topics.
  */
 import audio from "../../../audio.js";
+import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
 
+const { drawUntil } = helpers;
 const { auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   phraseMs, echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
@@ -29,13 +31,12 @@ function playChangePair(orig, mod, beatSec) {
 const changeLead = (m) => leadFor(m, m.tonicMidi, 2 * m.beatsPerBar, 0.5);
 
 function spotChangeQuestion(rng, specKey) {
-  const m = auralGen().generateMelody(rng, MELODY_SPECS[specKey]);
-  const c = auralGen().generateChange(rng, m, { allowRhythm: false });
+  const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey]);
   const dirWord = c.direction === "up" ? "higher" : "lower";
   return {
     lead: changeLead(m),
     prompt: `Listen to this phrase played <strong>twice</strong>. One note is <strong>different</strong> the second time. Where is the change?`,
-    audio: playChangePair(c.original, c.modified, 0.5),
+    audio: playChangePair(m, c.modified, 0.5),
     choices: choices(rng, "At the " + c.position, ["At the beginning", "At the end"], 2),
     answer: "At the " + c.position,
     explanation: `The change was <b>near the ${c.position}</b>. Compare the ${c.position === "beginning" ? "opening" : "closing"} notes of each playing — the second time one note was a step ${dirWord}.`,
@@ -56,11 +57,18 @@ function multiEchoMelodyQuestion(rng, specKey, copy) {
   const phrases = [];
   const phraseCount = copy.phraseCount || ECHO_PHRASE_COUNT;
   // The examiner plays the key chord and the tonic before the first phrase,
-  // which starts on that tonic, and every phrase is in that key.
-  const first = auralGen().generateMelody(rng, Object.assign({}, MELODY_SPECS[specKey], { startsOn: "tonic" }));
-  const spec = Object.assign({}, MELODY_SPECS[specKey], { mode: first.mode, keys: [first.key], minorKeys: [first.key] });
-  for (let i = 0; i < phraseCount; i++) {
-    const m = i === 0 ? first : auralGen().generateMelody(rng, spec);
+  // which starts on that tonic. Every phrase is in that key, and in the time
+  // counted in.
+  const wanted = MELODY_SPECS[specKey];
+  const first = auralGen().generateMelody(rng, wanted);
+  const spec = Object.assign({}, wanted, { mode: first.mode, keys: [first.key], minorKeys: [first.key],
+    rhythmsByMetre: { [first.beatsPerBar]: wanted.rhythmsByMetre[first.beatsPerBar] } });
+  const same = (a, b) => String(a.notes) === String(b.notes) && String(a.durations) === String(b.durations);
+  const melodies = [first];
+  while (melodies.length < phraseCount) {
+    melodies.push(drawUntil(() => auralGen().generateMelody(rng, spec), (m) => !melodies.some((earlier) => same(m, earlier))));
+  }
+  for (const m of melodies) {
     const useFlats = melodyUsesFlats(m);
     const spelled = spellMelody(m);
     // Capture m by value in the IIFE so each audioFn closes over its own notes.
@@ -97,24 +105,29 @@ function g1EchoMelodyQuestion(rng) {
   });
 }
 
-// Tests 2C and 3C: identify a pitch or rhythm change.
+// Tests 2C and 3C: describe a pitch or rhythm change.
+const CHANGES = {
+  up: "Pitch: a note was higher",
+  down: "Pitch: a note was lower",
+  longer: "Rhythm: a note was held longer, so the next came late",
+  shorter: "Rhythm: a note was cut shorter, so the next came early",
+};
 function changeTypeQuestion(rng, specKey) {
-  const m = auralGen().generateMelody(rng, MELODY_SPECS[specKey]);
-  const c = auralGen().generateChange(rng, m, { allowRhythm: true });
+  const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey], { allowRhythm: true });
   const isPitch = c.kind === "pitch";
-  const ans = isPitch ? "A pitch (note) change" : "A rhythm change";
+  const ans = CHANGES[c.direction];
   return {
     lead: changeLead(m),
-    prompt: `Listen to this phrase played <strong>twice</strong>. One thing is <strong>different</strong> the second time — is it the <em>pitch</em> (which note) or the <em>rhythm</em> (how long)?`,
-    audio: playChangePair(c.original, c.modified, 0.5),
-    choices: choices(rng, ans, ["A pitch (note) change", "A rhythm change"], 2),
+    prompt: `Listen to this phrase played <strong>twice</strong>. One thing is <strong>different</strong> the second time, in the <em>pitch</em> or in the <em>rhythm</em>. What changed?`,
+    audio: playChangePair(m, c.modified, 0.5),
+    choices: choices(rng, ans, Object.values(CHANGES), 4),
     answer: ans,
     explanation: isPitch
-      ? `The change was in the <b>pitch</b> — near the ${c.position}, one note moved a step ${c.direction === "up" ? "higher" : "lower"} the second time. Listen for whether any note sounds higher or lower, not shorter or longer.`
-      : `The change was in the <b>rhythm</b> — near the ${c.position}, one note became ${c.longer ? "longer" : "shorter"} the second time. Listen for whether a note is held longer or cut shorter, not whether it's higher or lower.`,
+      ? `The change was in the <b>pitch</b>: near the ${c.position}, one note moved a step ${c.direction === "up" ? "higher" : "lower"}. The rhythm stayed the same, so tapping along with both playings would feel the same.`
+      : `The change was in the <b>rhythm</b>: in bar ${c.bar + 1}, one note became ${c.direction === "longer" ? "longer and the next one shorter" : "shorter and the next one longer"}, so the bar was still full. The notes themselves stayed the same, so the tune went up and down in the same places.`,
   };
 }
-function g2ChangeTypeQuestion(rng) { return changeTypeQuestion(rng, "g1Change"); }
+function g2ChangeTypeQuestion(rng) { return changeTypeQuestion(rng, "g2Change"); }
 function g3ChangeTypeQuestion(rng) { return changeTypeQuestion(rng, "g3Change"); }
 
 // Grade 2 echo melody: major only (tonic-to-dominant); minor enters at 3B.
@@ -148,8 +161,8 @@ function toRemember(play, durations, beatSec, { once = false } = {}) {
 // twice, then the candidate reproduces it with no printed score. Octave range, major or minor
 // up to 3 sharps/flats, sung register kept within roughly A3-E5.
 const MODE_LABEL = { major: "major", minor: "minor" };
-function memorySingQuestion(rng, gradeLabel, opts) {
-  const m = auralGen().generateMelody(rng, MELODY_SPECS.memory);
+function memorySingQuestion(rng, grade, opts) {
+  const m = auralGen().generateMelody(rng, MELODY_SPECS[`g${grade}Memory`]);
   const beatSec = 0.5;
   const heard = toRemember(() => audio.sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec, opts);
   const useFlats = melodyUsesFlats(m);
@@ -169,11 +182,11 @@ function memorySingQuestion(rng, gradeLabel, opts) {
     },
     choices: ["I sang or played it back", "I couldn't manage it"],
     answer: "I sang or played it back",
-    explanation: `${gradeLabel} melody from memory: a melody spanning up to an octave, major or minor (up to 3 sharps or flats), played twice. It may begin on the tonic, 3rd or 5th of the key and can leap by up to a 5th. Hold the overall shape and the tonic in your head during the gap, then reproduce it - the two hearings are your only reference.`,
+    explanation: `Grade ${grade} melody from memory: a melody spanning up to an octave, major or minor (up to 3 sharps or flats), played twice. It may begin on the tonic, 3rd or 5th of the key and can leap by up to a 5th. Hold the overall shape and the tonic in your head during the gap, then reproduce it - the two hearings are your only reference.`,
   };
 }
-function g4MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 4", opts); }
-function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade 5", opts); }
+function g4MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, 4, opts); }
+function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, 5, opts); }
 
 const SIGHT_SING_BEAT_SEC = 0.6;
 

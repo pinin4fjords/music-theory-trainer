@@ -10,15 +10,17 @@
  * with a beatSec of 1: times in seconds, a loudness per event and the fraction
  * of each note that sounds. A performance sets
  *
- *   tempo:        { bpm, change: "steady" | "accel" | "rit", amount, from }
- *   dynamics:     { level, change: "steady" | "cresc" | "dim" | "sudden", to, from }
+ *   tempo:        { bpm, change: "steady" | "accel" | "rit" | "rubato", amount, from }
+ *   dynamics:     { level, change: "steady" | "cresc" | "dim" | "sudden" | "swell", to, from }
  *   articulation: "legato" | "detached" | "staccato"
  *   transpose:    semitones
  *   voices:       loudness weights by voice, to bring one out
  *
  * Loudness levels run 0-1. A change starts at fraction `from` of the score
  * (default 0) and runs to its end; a sudden change jumps to `to` at the bar
- * line nearest that point, never the first. Every performance also gives the bar's
+ * line nearest that point, never the first. Rubato hurries and holds back once
+ * in every two bars, and a swell grows to `to` halfway and falls away again. An
+ * event may carry an `accent`, a loudness weight of its own. Every performance also gives the bar's
  * strong beats their accent and keeps accompanying voices under the melody,
  * as a player would, so metre and texture come from the playing and not from
  * a click.
@@ -64,6 +66,10 @@ function timeWarp(score, tempo) {
   const change = (tempo && tempo.change) || "steady";
   if (change === "steady") return (b) => b * beatSec;
   const amount = tempo.amount != null ? tempo.amount : 0.45;
+  if (change === "rubato") {
+    const turn = (2 * Math.PI) / (2 * barLength(score));
+    return (b) => beatSec * (b - (amount / turn) * (1 - Math.cos(turn * b)));
+  }
   const start = ((tempo.from != null) ? tempo.from : 0) * total;
   const endBeat = change === "accel" ? beatSec * (1 - amount) : beatSec * (1 + amount);
   const span = Math.max(total - start, 1e-6);
@@ -96,6 +102,7 @@ function dynamicCurve(score, dynamics) {
     const at = Math.max(barLen, Math.round(start / barLen) * barLen);
     return (b) => (b < at - 1e-6 ? level : to);
   }
+  if (change === "swell") return (b) => level + (to - level) * (1 - Math.abs((2 * b) / total - 1));
   return function (b) {
     if (b <= start) return level;
     const x = Math.min(1, (b - start) / Math.max(total - start, 1e-6));
@@ -114,7 +121,7 @@ function render(score, performance) {
     const start = seconds(e.at);
     const end = seconds(e.at + e.beats);
     const melodic = (e.voice || "melody") === "melody";
-    const vel = Math.max(0.05, Math.min(1, loudness(e.at) * metricWeight(e.at, score) * voices[e.voice || "melody"]));
+    const vel = Math.max(0.05, Math.min(1, loudness(e.at) * metricWeight(e.at, score) * voices[e.voice || "melody"] * (e.accent || 1)));
     return {
       at: start,
       beats: end - start,

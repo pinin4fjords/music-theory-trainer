@@ -32,10 +32,21 @@
  *     maxLeap: 2,                       // largest jump, in scale degrees;
  *                                        // smaller leaps are likelier, and
  *                                        // none is a tritone
+ *     rhythmsByMetre: { 2: [[1,1]], 3: [[2,1]] }, // optional: palettes by beats
+ *                                        // in a bar, in place of beatsPerBar and
+ *                                        // rhythmPalette; one is chosen per call
+ *     ranges: [{ above: 4, below: 3 }],  // optional: one is chosen per call, in
+ *                                        // place of range
+ *     noteCount: [4, 7],                // optional: fewest and most notes
  *     startsOn: "tonic" | "mediant" | "dominant" | "free" | ["tonic","mediant"],
- *     endsOn: "tonic" | "free",
+ *     endsOn: "tonic" | "tonicChord" | "free",
  *     soundsThird: true,                // optional: the melody includes the
  *                                        // 3rd that makes it major or minor
+ *     soundsTonic: true,                // optional: it includes the key note
+ *     reaches: { degree: 4, chance: 0.75 }, // optional: how often it must touch
+ *                                        // a degree
+ *     spans: { degrees: 5, chance: 0.5 }, // optional: how often its lowest and
+ *                                        // highest notes must be this far apart
  *     leap: { from: -3, to: 0, chance: 0.5 }, // optional: the ONE exception to
  *                                        // maxLeap allowed - a jump straight
  *                                        // from degree `from` to degree `to`
@@ -45,7 +56,8 @@
  * generateMelody returns:
  *   { key, mode, tonicMidi, notes: [midi...], durations: [beats...],
  *     degrees: [scaleDegree...], bars, beatsPerBar }
- * where notes.length === durations.length === degrees.length.
+ * where notes.length === durations.length === degrees.length. A melody never
+ * stays on one note throughout.
  *
  * Default export: the module's API object.
  */
@@ -155,7 +167,7 @@ function walkDegrees(rng, n, spec, mode) {
   const above = (spec.range && spec.range.above != null) ? spec.range.above : 2;
   const min = -below, max = above;
   const maxLeap = spec.maxLeap || 1;
-  const endTonic = spec.endsOn !== "free";
+  const endTonic = !spec.endsOn || spec.endsOn === "tonic";
   const leap = spec.leap;
 
   const degs = [clamp(startDegree(spec.startsOn, rng, min, max), min, max)];
@@ -187,20 +199,20 @@ function walkDegrees(rng, n, spec, mode) {
     }
     let next = clamp(prev + move, min, max);
     if (next === prev) next = clamp(prev + (rng.bool() ? 1 : -1), min, max);
+    const bound = endTonic ? ((n - 1) - i) * maxLeap : Infinity;
     // Reachability: with R steps left to reach the tonic, the note must stay
     // within R*maxLeap of it, or the closing step would have to be a bigger
     // leap than allowed. Pull it back toward the tonic when it strays too far
     // - unless it has landed exactly on the leap exception's departure
     // point, which is allowed to sit outside that bound since the named
     // leap (not a stepwise close) can cover the remaining distance.
-    if (endTonic && !(leap && next === leap.from)) {
-      const bound = ((n - 1) - i) * maxLeap;
-      if (next > bound) next = bound;
-      else if (next < -bound) next = -bound;
+    if (!(leap && next === leap.from)) next = clamp(next, -bound, bound);
+    // Swap a tritone for the shortest move toward the tonic that keeps it
+    // reachable: a step, or a 3rd from the edge of a wide range.
+    if (isTritone(prev, next, mode)) {
+      next = prev - Math.sign(prev);
+      if (Math.abs(next) > bound) next -= Math.sign(prev);
     }
-    // A step toward the tonic never forms a tritone, and keeps the tonic
-    // reachable whenever the bound above did.
-    if (isTritone(prev, next, mode)) next = prev - Math.sign(prev);
     degs.push(next);
   }
   return degs;
@@ -234,19 +246,52 @@ function fitRegister(notes) {
   return out;
 }
 
+// A spec with its choices between metres, ranges and demands made, so that a
+// caller which redraws melodies until one fits does not favour the easier ones.
+function settleSpec(rng, spec) {
+  const out = Object.assign({}, spec);
+  if (spec.rhythmsByMetre) {
+    out.beatsPerBar = Number(rng.pick(Object.keys(spec.rhythmsByMetre)));
+    out.rhythmPalette = spec.rhythmsByMetre[out.beatsPerBar];
+  }
+  if (spec.ranges) out.range = rng.pick(spec.ranges);
+  for (const demand of ["reaches", "spans"]) {
+    if (spec[demand] && !rng.bool(spec[demand].chance)) delete out[demand];
+  }
+  return out;
+}
+
+const widthOf = (line) => Math.max(...line) - Math.min(...line);
+
+// Whether a line of scale degrees has what `spec` asks of a finished melody.
+function meetsDemands(degrees, spec) {
+  const sounds = (degree) => degrees.some((d) => (d + 7) % 7 === degree);
+  return widthOf(degrees) > 0
+    && (!spec.soundsThird || sounds(START_DEGREE.mediant))
+    && (!spec.soundsTonic || sounds(START_DEGREE.tonic))
+    && (spec.endsOn !== "tonicChord" || isTonicChord(degrees[degrees.length - 1]))
+    && (!spec.reaches || degrees.includes(spec.reaches.degree))
+    && (!spec.spans || widthOf(degrees) >= spec.spans.degrees);
+}
+
+const MELODY_TRIES = 2000;
+
 function generateMelody(rng, spec) {
+  return drawMelody(rng, settleSpec(rng, spec));
+}
+
+function drawMelody(rng, spec) {
   const mode = spec.mode === "either" ? (rng.bool() ? "major" : "minor") : (spec.mode || "major");
   const keyList = (mode === "minor" && spec.minorKeys) ? spec.minorKeys : spec.keys;
   const key = rng.pick(keyList);
-  const durations = chooseRhythm(rng, spec);
-  const n = durations.length;
+  const [fewest, most] = spec.noteCount || [1, Infinity];
   const tonicPc = M.pitchClass(key);
   const tonicMidi = 60 + tonicPc;
-  const hasThird = (degs) => degs.some((d) => (d + 7) % 7 === 2);
-  const { degrees, notes } = drawUntil(() => {
-    const degrees = walkDegrees(rng, n, spec, mode);
-    return { degrees, notes: raiseLeadingNotes(degrees.map((d) => tonicMidi + degreeSemitone(d, mode)), tonicPc, mode) };
-  }, (m) => (!spec.soundsThird || hasThird(m.degrees)) && !melodicFaults(m.notes, tonicPc, mode).length);
+  const { durations, degrees, notes } = drawUntil(() => {
+    const durations = drawUntil(() => chooseRhythm(rng, spec), (d) => d.length >= fewest && d.length <= most);
+    const degrees = walkDegrees(rng, durations.length, spec, mode);
+    return { durations, degrees, notes: raiseLeadingNotes(degrees.map((d) => tonicMidi + degreeSemitone(d, mode)), tonicPc, mode) };
+  }, (m) => meetsDemands(m.degrees, spec) && !melodicFaults(m.notes, tonicPc, mode).length, MELODY_TRIES);
   return {
     key: key, mode: mode, tonicMidi: tonicMidi,
     notes: fitRegister(notes), durations: durations, degrees: degrees,
@@ -254,53 +299,81 @@ function generateMelody(rng, spec) {
   };
 }
 
-// Produce a one-note variant of a generated melody for the spot-the-change
-// task. The change sits in the first or last two notes, and is either a
-// diatonic-step pitch change (up or down) or, when allowRhythm is set, a
-// lengthen/shorten of one note's duration. Short phrases narrow both windows
-// so they never share a note: a changed middle note of three would fit both
-// "beginning" and "end".
-function generateChange(rng, melody, opts) {
-  opts = opts || {};
-  const { mode } = melody;
-  const tonicPc = M.pitchClass(melody.key);
-  // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
-  const wellFormed = ({ modified: { notes }, index }) => Math.abs(notes[index] - melody.notes[index]) <= 2
-    && !melodicFaults(notes, tonicPc, mode).length
-    && raiseLeadingNotes(notes, tonicPc, mode).every((n, i) => n === notes[i]);
-  // Fixed before any redraw, so that both places are as likely in every phrase.
-  const position = rng.bool() ? "beginning" : "end";
-  return drawUntil(() => drawChange(rng, melody, position, opts), (c) => c.kind === "rhythm" || wellFormed(c));
+// Whether every note of a crotchet or longer starts on a beat.
+function onTheBeat(durations) {
+  let at = 0;
+  return durations.every((d) => {
+    const fits = d < 1 || Number.isInteger(at);
+    at += d;
+    return fits;
+  });
 }
 
-function drawChange(rng, melody, position, opts) {
-  const n = melody.notes.length;
-  const span = Math.max(1, Math.min(2, Math.floor(n / 2)));
-  const idx = position === "beginning" ? rng.int(0, span - 1) : n - 1 - rng.int(0, span - 1);
+const NOTE_LENGTHS = [0.5, 1, 1.5, 2, 3];
 
-  const isRhythm = !!opts.allowRhythm && rng.bool();
-  if (isRhythm) {
-    const durations = melody.durations.slice();
-    const longer = rng.bool();
-    durations[idx] = longer ? durations[idx] * 2 : durations[idx] / 2;
-    return {
-      kind: "rhythm", position: position, index: idx, longer: longer,
-      original: { notes: melody.notes.slice(), durations: melody.durations.slice() },
-      modified: { notes: melody.notes.slice(), durations: durations },
-    };
+// The ways to change a melody's rhythm and keep every bar full: one of two
+// neighbouring notes in a bar takes some of the other's time. Each is
+// { index, bar, direction, durations }, `index` being the first of the two and
+// `direction` "longer" or "shorter" for what happens to it.
+function rhythmChanges({ durations, beatsPerBar }) {
+  const out = [];
+  let at = 0;
+  for (let i = 0; i < durations.length - 1; i++) {
+    const both = durations[i] + durations[i + 1];
+    const bar = Math.floor(at / beatsPerBar);
+    if (at + both <= (bar + 1) * beatsPerBar) {
+      for (const first of NOTE_LENGTHS) {
+        if (first === durations[i] || !NOTE_LENGTHS.includes(both - first)) continue;
+        const changed = durations.slice();
+        changed[i] = first;
+        changed[i + 1] = both - first;
+        if (onTheBeat(changed)) out.push({ index: i, bar, direction: first > durations[i] ? "longer" : "shorter", durations: changed });
+      }
+    }
+    at += durations[i];
   }
+  return out;
+}
 
-  // Diatonic-step pitch change: move that note one scale degree up or down.
-  const dir = rng.bool() ? 1 : -1;
-  const degree = melody.degrees[idx];
-  const raisedBy = pcOf(melody.notes[idx] - melody.tonicMidi - degreeSemitone(degree, melody.mode));
-  const notes = melody.notes.slice();
-  notes[idx] += degreeSemitone(degree + dir, melody.mode) - degreeSemitone(degree, melody.mode) - raisedBy;
-  return {
-    kind: "pitch", position: position, index: idx, direction: dir > 0 ? "up" : "down",
-    original: { notes: melody.notes.slice(), durations: melody.durations.slice() },
-    modified: { notes: notes, durations: melody.durations.slice() },
-  };
+function changeRhythm(rng, melody, direction) {
+  const { durations, ...way } = rng.pick(rhythmChanges(melody).filter((w) => w.direction === direction));
+  return { kind: "rhythm", ...way, modified: { notes: melody.notes.slice(), durations } };
+}
+
+// Moves one of the first or last two notes by a step. A phrase too short for the
+// two places to be apart throws.
+function changePitch(rng, melody, position) {
+  const { notes, durations, mode } = melody;
+  const tonicPc = M.pitchClass(melody.key);
+  // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
+  const wellFormed = ({ modified, index }) => Math.abs(modified.notes[index] - notes[index]) <= 2
+    && !melodicFaults(modified.notes, tonicPc, mode).length
+    && raiseLeadingNotes(modified.notes, tonicPc, mode).every((n, i) => n === modified.notes[i]);
+  return drawUntil(() => {
+    const fromEdge = rng.int(0, Math.min(2, Math.floor(notes.length / 2)) - 1);
+    const index = position === "beginning" ? fromEdge : notes.length - 1 - fromEdge;
+    const dir = rng.bool() ? 1 : -1;
+    const degree = melody.degrees[index];
+    const raisedBy = pcOf(notes[index] - melody.tonicMidi - degreeSemitone(degree, mode));
+    const moved = notes.slice();
+    moved[index] += degreeSemitone(degree + dir, mode) - degreeSemitone(degree, mode) - raisedBy;
+    return { kind: "pitch", position, index, direction: dir > 0 ? "up" : "down", modified: { notes: moved, durations: durations.slice() } };
+  }, wellFormed);
+}
+
+// A melody for `spec` and what changes when it is played again, as
+// { melody, change }: a "pitch" change near its `position`, "beginning" or "end",
+// or with `allowRhythm` as often a "rhythm" change in one `bar`. What changes is
+// settled before the melody is drawn, and with `allowRhythm` every melody has both
+// a note that could be lengthened and one that could be shortened, so the first
+// playing gives nothing away.
+function generateChangedPhrase(rng, spec, { allowRhythm = false } = {}) {
+  const kind = allowRhythm && rng.bool() ? "rhythm" : "pitch";
+  const direction = rng.bool() ? "longer" : "shorter";
+  const position = rng.bool() ? "beginning" : "end";
+  const melody = drawUntil(() => generateMelody(rng, spec),
+    (m) => !allowRhythm || new Set(rhythmChanges(m).map((w) => w.direction)).size === 2);
+  return { melody, change: kind === "rhythm" ? changeRhythm(rng, melody, direction) : changePitch(rng, melody, position) };
 }
 
 // Consonant harmonic intervals, in semitones (ignoring octave doublings):
@@ -358,10 +431,11 @@ const PARTS_TRIES = 2000;
 // Every line is consonant with each above it, has a shape of its own and spans
 // at most an octave. The lowest closes on the tonic and a middle one on the
 // 3rd, so the key is heard.
-function generateParts(rng, spec, count) {
+function generateParts(rng, wanted, count) {
+  const spec = settleSpec(rng, wanted);
   const endings = count === 3 ? ["mediant", "tonic"] : ["tonic"];
   return drawUntil(() => {
-    const melody = generateMelody(rng, spec);
+    const melody = drawMelody(rng, spec);
     const lines = [melody.notes];
     if (!movesHome(melody.notes)) return null;
     for (const ending of endings) {
@@ -431,9 +505,10 @@ function drawCompanion(rng, melody, opts) {
 
 const api = {
   generateMelody: generateMelody,
-  generateChange: generateChange,
+  generateChangedPhrase,
   generateCompanion: generateCompanion,
   generateParts: generateParts,
+  parallelPerfects: parallelPerfects,
   fitRegister: fitRegister,
   degreeSemitone: degreeSemitone,
   pcOf, DEGREE_OF, melodicFaults,

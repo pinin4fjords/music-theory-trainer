@@ -72,20 +72,19 @@ describe("Grade 8 cadential progressions", () => {
     ["practice question", (r) => ({ chords: topic.questions(r) })],
     ["exam cadence and chords", (r) => harmony.g8CadenceAndChords(r)],
   ]) {
-    it(`${name}: idiomatic positions, a true cadence gloss, both modes, exactly the spec vocabulary, and real music too`, () => {
+    it(`${name}: idiomatic positions, a true cadence gloss, both modes, exactly the spec vocabulary, always composed`, () => {
       const r = rng.create(`g8-cadential-${name}`);
       const seen = { modes: new Set(), chords: new Set(), types: new Set() };
-      const real = new Set();
       for (let i = 0; i < 300; i++) {
         const { cadence, chords } = build(r);
         const type = checkProgression(chords, seen);
-        if (chords.meta.stimulus.source === "excerpt") real.add(chords.meta.stimulus.excerptId);
+        // Real cadences form too few of the progressions, which would rule the rest out.
+        expect(chords.meta.stimulus.source).toBe("generated");
         if (cadence) expect(cadence.answer.toLowerCase()).toMatch(new RegExp(`^${type} cadence`));
       }
       expect([...seen.modes].sort()).toEqual(["major", "minor"]);
       expect([...seen.types].sort()).toEqual([...CADENCE_TYPES].sort());
       expect([...seen.chords].sort()).toEqual([...VOCABULARY].sort());
-      expect(real.size).toBeGreaterThan(5);
     });
   }
 });

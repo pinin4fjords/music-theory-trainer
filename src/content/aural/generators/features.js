@@ -13,14 +13,13 @@
  * (see core/validate.js) whose meta.stimulus records its class and stage.
  */
 import M from "../../../music.js";
-import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
 import auralData from "../data.js";
 
 const { pick, drawUntil } = helpers;
-const { auralGen, auralChoices: choices } = auralHelpers;
+const { auralGen, auralChoices: choices, lineEvents } = auralHelpers;
 const S = stimulus;
 const { MULTI_PART_SPEC, PERIODS } = auralData;
 
@@ -71,6 +70,7 @@ const DYNAMICS_ASKS = Object.freeze({
 
 // Whether a grade's dynamics questions ask about changes, sudden or gradual.
 const asksChange = (grade) => DYNAMICS_ASKS[grade].includes("manner");
+const asksDirection = (grade) => DYNAMICS_ASKS[grade].includes("direction");
 
 // Whether `d` ({ level, change }) answers a dynamics question at `grade`
 // surely: a clear loud or quiet throughout, or a change the grade asks about.
@@ -288,19 +288,24 @@ const TEMPO_EXPLANATION = {
   steady: `The tempo stayed <b>steady</b>: the beat kept the same speed from start to finish, even where the notes were shorter or longer.`,
 };
 
-const tempoMarked = (marking) => ` The score marks it <em>${marking}</em>.`;
+const tempoMarked = (marking) => (marking ? ` The score marks it <em>${marking}</em>.` : "");
+
+// What an excerpt's tempo does: the change marked in its score, or steady where
+// the score has no words at all that could ask for one. Null where it has some
+// that leave the tempo in doubt.
+const STEADY = Object.freeze({ change: "steady", from: 0, marking: null });
+const excerptTempoChange = (ex) => ex.facts.tempoChange || (ex.marks.texts.length ? null : STEADY);
 
 function tempoQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("tempoChange");
+    const excerpts = S.excerpts.matching("metre", excerptTempoChange);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
-    let stim, change, from, bpm;
+    let stim, change, from, bpm, marking;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.tempoChange.change);
+      const ex = S.pickByAnswer(rng, excerpts, (e) => excerptTempoChange(e).change);
       stim = S.excerptStimulus(ex);
-      change = ex.facts.tempoChange.change;
-      from = ex.facts.tempoChange.from || 0;
+      ({ change, from, marking } = excerptTempoChange(ex));
       bpm = S.excerptTempo(ex).bpm;
     } else {
       stim = S.phrase(rng, { bars: 8 });
@@ -314,7 +319,7 @@ function tempoQuestion(grade) {
       audio: S.playable(stim, { tempo: { bpm, change, from, amount: 0.4 }, articulation: freeArticulation(rng), dynamics: { level: freeLevel(rng) } }),
       choices: choices(rng, ans, Object.values(TEMPO_LABEL), 3),
       answer: ans,
-      explanation: TEMPO_EXPLANATION[change] + (stage === "transfer" ? tempoMarked(stim.facts.tempoChange.marking) : "") + creditLine(stim),
+      explanation: TEMPO_EXPLANATION[change] + tempoMarked(marking) + creditLine(stim),
       meta: { ...meta(stage, stim), practised: { tempoChange: change } },
     };
   };
@@ -394,14 +399,17 @@ function tonalityQuestion(grade) {
 
 // Each character is a point in {tempo, articulation, mode, register, metre,
 // accompaniment} space, chosen so the four are distinguishable by ear.
+// `simple` is what differs where a piece has to be in simple time, and `bars` the
+// lengths a composed one may have, so that how long it lasts says little about it.
 const CHARACTERS = [
-  { name: "march-like", tempo: "moderate", articulation: "detached", mode: "major", transpose: 0, metre: "2/4", accompaniment: "march", level: "f",
+  { name: "march-like", tempo: "moderate", articulation: "detached", mode: "major", transpose: 0, metre: "2/4", bars: [6, 8], accompaniment: "march", level: "f",
     why: "a steady, moderate two-in-a-bar tread with firm, detached notes over an oom-pah bass, in a major key" },
-  { name: "playful", tempo: "fast", articulation: "staccato", mode: "major", transpose: 12, metre: "6/8", accompaniment: "compound", level: "mp",
-    why: "a quick, skipping 6/8 lilt with light staccato notes in a high, bright register" },
-  { name: "songful", tempo: "moderate", articulation: "legato", mode: "major", transpose: 0, metre: "3/4", accompaniment: "block", level: "mp",
+  { name: "playful", tempo: "fast", articulation: "staccato", mode: "major", transpose: 12, metre: "6/8", bars: [8], accompaniment: "compound", level: "mp",
+    why: "a quick, skipping 6/8 lilt with light staccato notes in a high, bright register",
+    simple: { metre: "2/4", accompaniment: "block", why: "a quick, light two-in-a-bar with staccato notes in a high, bright register" } },
+  { name: "songful", tempo: "moderate", articulation: "legato", mode: "major", transpose: 0, metre: "3/4", bars: [4, 6, 8], accompaniment: "block", level: "mp",
     why: "a flowing tune with every note joined to the next over sustained chords, like a song" },
-  { name: "solemn", tempo: "slow", articulation: "legato", mode: "minor", transpose: -12, metre: "4/4", accompaniment: "block", level: "p",
+  { name: "solemn", tempo: "slow", articulation: "legato", mode: "minor", transpose: -12, metre: "4/4", bars: [4], accompaniment: "block", level: "p",
     why: "a slow, low, minor-key tune over held chords: grave and weighty" },
 ];
 
@@ -412,6 +420,8 @@ function characterExplanation(ch) {
 function markedCharacterExplanation(ch, marked) {
   return `<b>${ch.name}</b>. The composer's own heading is <em>${marked.marking}</em>: <em>${marked.keyword}</em> means ${marked.meaning}. Listen for how tempo, articulation and accompaniment carry that character.`;
 }
+
+const characterTempo = (rng, ch) => ({ bpm: Math.round(TEMPO_BPM[ch.tempo] * rng.int(88, 112) / 100) });
 
 function characterQuestion(grade) {
   return function (rng) {
@@ -432,10 +442,10 @@ function characterQuestion(grade) {
       };
     }
     const ch = pick(rng, CHARACTERS);
-    const stim = S.phrase(rng, { mode: ch.mode, metre: ch.metre, accompaniment: ch.accompaniment, bars: 4, keys: S.MAJOR_KEYS, minorKeys: S.MINOR_KEYS });
+    const stim = S.phrase(rng, { mode: ch.mode, metre: ch.metre, accompaniment: ch.accompaniment, bars: pick(rng, ch.bars), keys: S.MAJOR_KEYS, minorKeys: S.MINOR_KEYS });
     return {
       prompt: `Listen to this passage. Which word best describes its <strong>character</strong>?`,
-      audio: S.playable(stim, { tempo: { bpm: TEMPO_BPM[ch.tempo] }, articulation: ch.articulation, transpose: ch.transpose, dynamics: { level: ch.level } }),
+      audio: S.playable(stim, { tempo: characterTempo(rng, ch), articulation: ch.articulation, transpose: ch.transpose, dynamics: { level: ch.level } }),
       choices: choices(rng, ch.name, CHARACTERS.map((c) => c.name), 4),
       answer: ch.name,
       explanation: characterExplanation(ch),
@@ -446,33 +456,75 @@ function characterQuestion(grade) {
 
 // --- Style and period --------------------------------------------------------
 
-// Each option plays a genuine textbook device; the answer describes the device
-// and the explanation names the era it is associated with.
+// A turn on each of three to five neighbouring notes, falling by step to the key
+// note: the note, the one above, the note, the one below, the note.
+function turnSequence(rng) {
+  const tonic = 60 + M.pitchClass(pick(rng, S.MAJOR_KEYS));
+  const mains = Array.from({ length: rng.int(3, 5) }, (_, i) => i).reverse();
+  const degrees = [...mains.flatMap((main) => [main, main + 1, main, main - 1, main]), 0];
+  const durations = [...mains.flatMap(() => [1, 0.25, 0.25, 0.25, 0.25]), 2];
+  const events = lineEvents(degrees.map((degree) => tonic + auralGen().degreeSemitone(degree, "major")), durations, { voice: "melody" });
+  return { score: { beatsPerBar: 2, beatUnit: 1, events }, perf: { tempo: { bpm: rng.int(72, 84) }, articulation: "detached", dynamics: { level: "mf" } } };
+}
+
+function albertiPhrase(rng) {
+  const { score } = S.phrase(rng, { mode: "major", metre: "4/4", accompaniment: "alberti", range: [69, 84] });
+  return { score, perf: { tempo: { bpm: rng.int(100, 120) }, articulation: "legato", dynamics: { level: "mf" } } };
+}
+
+// The places in a tune where it moves by a tone from a note long enough to share
+// its time with the semitone between.
+const tonesToFill = (tune) => tune.filter((e, i) => e.beats >= 1 && tune[i + 1] && Math.abs(tune[i + 1].notes[0] - e.notes[0]) === 2);
+
+function chromaticRubato(rng) {
+  const { score } = drawUntil(() => S.phrase(rng, { mode: "major", metre: pick(rng, ["3/4", "4/4"]), accompaniment: "waltz" }),
+    (p) => tonesToFill(S.melodyOf(p.score)).length > 0);
+  const tune = S.melodyOf(score);
+  const from = pick(rng, tonesToFill(tune));
+  const to = tune[tune.indexOf(from) + 1];
+  const half = from.beats / 2;
+  const events = score.events.flatMap((e) => (e !== from ? [e] : [Object.assign({}, e, { beats: half }),
+    { at: e.at + half, beats: half, notes: [(e.notes[0] + to.notes[0]) / 2], voice: "melody" }]));
+  return { score: Object.assign({}, score, { events }),
+    perf: { tempo: { bpm: rng.int(80, 96), change: "rubato", amount: 0.4 }, articulation: "legato", dynamics: { level: "p", change: "swell", to: "ff" } } };
+}
+
+// Up a whole-tone scale and part of the way down, no two notes in a row the same
+// length, with accents on two to four of them.
+function wholeToneScale(rng) {
+  const start = rng.int(57, 64);
+  const top = rng.int(5, 7);
+  const steps = [...Array(top + 1).keys(), ...Array.from({ length: rng.int(3, top) }, (_, i) => top - 1 - i)];
+  const durations = [];
+  steps.forEach((_, i) => durations.push(pick(rng, [0.25, 0.5, 0.75, 1.25].filter((b) => b !== durations[i - 1]))));
+  const accented = rng.shuffle([...steps.keys()]).slice(0, rng.int(2, 4));
+  const events = lineEvents(steps.map((step) => start + 2 * step), durations, { voice: "melody" })
+    .map((e, i) => Object.assign(e, { accent: accented.includes(i) ? 1.6 : 0.8 }));
+  return { score: { beatsPerBar: 4, beatUnit: 1, events }, perf: { tempo: { bpm: rng.int(84, 108) }, articulation: "legato", dynamics: { level: "mf" } } };
+}
+
+// Each option is a textbook device, composed afresh every time as
+// { score, perf }; the answer describes the device and the explanation names the
+// era it is associated with.
 const DEVICES = [
   {
     desc: "A melody decorated with a <b>turn</b> ornament, each little figure a step lower than the last (a descending <b>sequence</b>), at a strict, even tempo",
-    audio: function () { audio.sequence([76, 77, 76, 74, 76, 74, 76, 74, 72, 74, 72, 74, 72, 71, 72], 0.22, 0.2); },
+    compose: turnSequence,
     era: "the ornamented, sequential writing common in Baroque music",
   },
   {
     desc: "A tune over a broken-chord <b>Alberti bass</b> (a low-high-middle-high accompaniment figure) moving through a clear cadence",
-    audio: function () { audio.sequence([60, 67, 64, 67, 65, 72, 69, 72, 67, 74, 71, 74, 60, 67, 64, 67], 0.22, 0.2); },
+    compose: albertiPhrase,
     era: "the Alberti-bass accompaniment common in Classical-era music",
   },
   {
     desc: "A flowing melody with a <b>chromatic</b> passing note, stretching and relaxing the tempo (<b>rubato</b>) under a broad dynamic swell",
-    audio: function () {
-      audio.sequenceRhythm([60, 64, 67, 72, 71, 69, 66, 67, 64, 62, 60], [1.5, 0.5, 1, 2, 0.5, 1.5, 0.5, 1, 1, 1, 2], 0.5,
-        [0.3, 0.45, 0.65, 1.0, 0.85, 0.6, 0.5, 0.45, 0.5, 0.6, 0.35]);
-    },
+    compose: chromaticRubato,
     era: "the chromatic, rubato-driven melody common in Romantic music",
   },
   {
     desc: "A scale of equal <b>whole-tone</b> steps (no semitones at all), played with deliberately irregular note-lengths and accents",
-    audio: function () {
-      audio.sequenceRhythm([60, 62, 64, 66, 68, 70, 72, 70, 66, 62, 60], [0.5, 0.5, 0.5, 0.75, 0.25, 1, 0.75, 0.25, 0.5, 1, 1.5], 0.45,
-        [0.5, 0.4, 0.5, 0.4, 0.9, 0.5, 0.6, 0.9, 0.5, 0.4, 0.6]);
-    },
+    compose: wholeToneScale,
     era: "the whole-tone colour explored by early-twentieth-century composers",
   },
 ];
@@ -500,12 +552,13 @@ function styleQuestion(grade) {
       };
     }
     const d = pick(rng, DEVICES);
+    const { score, perf } = d.compose(rng);
     return {
       prompt: `Listen to this short passage. Which <strong>description</strong> best matches what you hear?`,
-      audio: d.audio,
+      audio: S.playable({ score }, perf),
       choices: choices(rng, d.desc, DEVICES.map((x) => x.desc), 4),
       answer: d.desc,
-      explanation: `You heard ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}. That kind of writing is associated with ${d.era}. A single device is a clue, not proof: real pieces combine several, which is why the later questions use real music.`,
+      explanation: `You heard ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}. That kind of writing is associated with ${d.era}. A single device is a clue, not proof: real pieces combine several, which is why other questions here use real music.`,
       meta: meta("introduce", null, "scaffolded"),
     };
   };
@@ -531,17 +584,39 @@ function singleLine(rng, spec) {
 
 // A generated melody over an independent companion line, as score events. The
 // lines close on the home note, in unison or an octave apart, and the melody
-// sounds the 3rd, so the key is clear without chords.
-function twoLineScore(rng) {
-  const { melody: m, lines: [, companion] } = auralGen().generateParts(rng, MULTI_PART_SPEC, 2);
-  const events = [];
-  let at = 0;
-  m.notes.forEach(function (n, i) {
-    events.push({ at, beats: m.durations[i], notes: [n], voice: "melody" });
-    events.push({ at, beats: m.durations[i], notes: [companion[i]], voice: "inner" });
-    at += m.durations[i];
+// sounds the 3rd, so the key is clear without chords. It is in `key` and `mode`
+// where they are given, and always four bars of 2/4.
+function twoLineScore(rng, { key = null, mode = null } = {}) {
+  const spec = Object.assign({}, MULTI_PART_SPEC, key && { keys: [key], minorKeys: [key] }, mode && { mode });
+  const { melody: m, lines: [, companion] } = auralGen().generateParts(rng, spec, 2);
+  const events = [...lineEvents(m.notes, m.durations, { voice: "melody" }), ...lineEvents(companion, m.durations, { voice: "inner" })];
+  return { metre: "2/4", beatsPerBar: m.beatsPerBar, beatUnit: 1, bars: m.bars, events, key: m.key, mode: m.mode };
+}
+
+const lineOf = (score, voice) => score.events.filter((e) => e.voice === voice).map((e) => e.notes[0]);
+
+// Whether each line of `a` runs on into `b` as one line would: within an octave
+// over both, with no wide or awkward leap where they meet, and the two lines not
+// moving there in parallel 5ths or octaves.
+function runsOn(a, b) {
+  const lines = ["melody", "inner"].map((voice) => ({ from: lineOf(a, voice), to: lineOf(b, voice) }));
+  const meeting = lines.map(({ from, to }) => [from.at(-1), to[0]]);
+  return !auralGen().parallelPerfects(meeting[1], meeting[0]) && lines.every(({ from, to }, i) => {
+    const line = [...from, ...to];
+    return Math.max(...line) - Math.min(...line) <= 12 && Math.abs(meeting[i][1] - meeting[i][0]) <= 7
+      && !auralGen().melodicFaults(line, M.pitchClass(a.key), a.mode).length;
   });
-  return { beatsPerBar: m.beatsPerBar, beatUnit: 1, events, key: m.key, mode: m.mode };
+}
+
+// Two independent lines for four or eight bars: one phrase, or two in one key.
+function twoLines(rng, bars, given) {
+  const [first, second] = bars === 4 ? [twoLineScore(rng, given)] : drawUntil(() => {
+    const opening = twoLineScore(rng, given);
+    return [opening, twoLineScore(rng, opening)];
+  }, ([a, b]) => runsOn(a, b));
+  const { key, mode, metre } = first;
+  const score = second ? Object.assign(S.joinScores([first, second]), { key, mode, metre }) : first;
+  return Object.assign(S.generated(score), { facts: { key, mode, metre } });
 }
 
 function textureQuestion(grade) {
@@ -556,9 +631,9 @@ function textureQuestion(grade) {
       type = ex.facts.texture;
     } else {
       type = pick(rng, Object.keys(TEXTURES));
-      if (type === "twoLines") stim = S.generated(twoLineScore(rng));
+      if (type === "twoLines") stim = twoLines(rng, pick(rng, [4, 8]));
       else {
-        const spec = { accompaniment: pick(rng, ["block", "waltz", "alberti"]), metre: pick(rng, ["3/4", "4/4"]) };
+        const spec = { accompaniment: pick(rng, ["block", "waltz", "alberti"]), metre: pick(rng, ["2/4", "3/4", "4/4"]) };
         stim = type === "single" ? singleLine(rng, spec) : S.phrase(rng, spec);
       }
     }
@@ -601,28 +676,45 @@ const CLOSING_PLANS = {
   major: [[6, 2, 5, 1], [6, 4, 5, 1]],
   minor: [[3, 6, 5, 1], [3, 4, 5, 1]],
 };
+// The half that comes before it in a section of eight bars, resting on V.
+const OPENING_PLANS = { major: [6, 2, 4, 5], minor: [3, 6, 4, 5] };
 
 // How much of tune `b` before its closing bar has the notes of `a` at the same
 // moments.
 function overlap(a, b) {
-  const heard = new Set(a.events.filter((e) => e.voice === "melody").map((e) => `${e.at}:${e.notes[0]}`));
-  const tune = b.events.filter((e) => e.voice === "melody").slice(0, -1);
+  const heard = new Set(S.melodyOf(a).map((e) => `${e.at}:${e.notes[0]}`));
+  const tune = S.melodyOf(b).slice(0, -1);
   return tune.filter((e) => heard.has(`${e.at}:${e.notes[0]}`)).length / tune.length;
 }
 
 // Sections laid end to end into one score, which ends in its home key. A
 // middle section moves to a contrasting key, as the opening returns after it.
-// A `single` line has no accompaniment.
-function formStimulus(rng, form, metre, mode, single) {
-  const a = (single ? singleLine : S.phrase)(rng, { metre, mode, bars: 4, cadence: "perfect" }).score;
+// `texture` is one of TEXTURES, two lines being always in 2/4. The two sections of
+// an AB piece may be twice as long, so that a longer piece need not have more of them.
+function formStimulus(rng, form, metre, mode, texture) {
+  if (texture === "twoLines") return twoLineForm(rng, form, mode);
+  const single = texture === "single";
+  const bars = form.returned ? 4 : pick(rng, [4, 8]);
+  const a = (single ? singleLine : S.phrase)(rng, { metre, mode, bars, cadence: "perfect" }).score;
   const section = form.returned
     ? Object.assign(contrastKey(a.key, a.mode), { cadence: "imperfect" })
     : { key: a.key, mode: a.mode, cadence: "perfect",
-      plan: pick(rng, CLOSING_PLANS[a.mode].filter((plan) => plan[1] !== a.chords[1].degree)) };
+      plan: (bars === 8 ? OPENING_PLANS[a.mode] : []).concat(pick(rng, CLOSING_PLANS[a.mode].filter((plan) => plan[1] !== a.chords[1].degree))) };
   const accompaniment = single ? "none" : a.metre === "3/4" ? "block" : "alberti";
   const b = drawUntil(() => S.phrase(rng, Object.assign({ metre, bars: 4, accompaniment }, section)).score, (s) => overlap(a, s) < 1 / 3);
-  const stim = S.generated(Object.assign(S.joinScores(form.seq.map((s) => (s === "A" ? a : b))), { key: a.key, mode: a.mode, metre }));
-  return Object.assign(stim, { facts: { key: a.key, mode: a.mode, metre } });
+  return joinSections(form, a, b);
+}
+
+function twoLineForm(rng, form, mode) {
+  const a = twoLineScore(rng, { mode });
+  const b = drawUntil(() => twoLineScore(rng, form.returned ? contrastKey(a.key, a.mode) : a), (s) => overlap(a, s) < 1 / 3);
+  return joinSections(form, a, b);
+}
+
+function joinSections(form, a, b) {
+  const { key, mode, metre } = a;
+  const score = Object.assign(S.joinScores(form.seq.map((s) => (s === "A" ? a : b))), { key, mode, metre });
+  return Object.assign(S.generated(score), { facts: { key, mode, metre } });
 }
 
 // `sectionBars`, for real music, is how many bars each section lasted.
@@ -644,7 +736,7 @@ function structureQuestion(grade) {
       perf = { tempo: S.excerptTempo(ex), articulation: ex.facts.articulation || "legato", dynamics: S.excerptDynamics(ex.facts.dynamics) };
     } else {
       form = pick(rng, FORMS);
-      stim = formStimulus(rng, form, pick(rng, ["2/4", "3/4", "4/4"]), "major");
+      stim = formStimulus(rng, form, pick(rng, ["2/4", "3/4", "4/4"]), "major", "accompanied");
       perf = { tempo: freeTempo(rng), articulation: "legato", dynamics: { level: "mf" } };
     }
     return {
@@ -671,22 +763,21 @@ const FEATURES = ["dynamics", "articulation", "tempo", "tonality", "character", 
 // accompaniment and tune a form would replace, and only real music has a
 // period. A piece asked about both must be an excerpt.
 const CLASHES = [["character", "structure"], ["style", "structure"]];
-const generatedClash = (features) => CLASHES.some((pair) => pair.every((f) => features.includes(f)));
+// Pairs where one answer would give away the other in a generated piece, as a
+// character fixes its articulation and texture. Asked together, they need an excerpt too.
+const TELLING = [["character", "articulation"], ["character", "texture"]];
+const hasPair = (pairs, features) => pairs.some((pair) => pair.every((f) => features.includes(f)));
+const generatedClash = (features) => hasPair(CLASHES, features);
 
-// Characters a piece may take when `features` are also asked about, in one
-// of `metres`. Articulation questions ask legato or staccato, so a
-// detached-sounding character would have no right answer.
-function charactersFor(features, metres) {
-  return CHARACTERS.filter((c) => metres.includes(c.metre)
-    && (!features.includes("articulation") || c.articulation !== "detached"));
-}
+// The characters as a composed piece in one of `metres` has them.
+const charactersIn = (metres) => CHARACTERS.map((c) => (metres.includes(c.metre) ? c : Object.assign({}, c, c.simple)));
 
 // Whether an excerpt has the fact each feature needs, as the single-feature
 // questions read it.
 const EXCERPT_HAS = {
   dynamics: (ex, grade) => dynamicsKnown(ex.facts.dynamics, grade),
   articulation: (ex) => ex.facts.articulation === "legato" || ex.facts.articulation === "staccato",
-  tempo: (ex) => !!ex.facts.tempoChange,
+  tempo: (ex) => !!excerptTempoChange(ex),
   tonality: (ex) => !!ex.facts.tonality,
   character: (ex) => !!ex.facts.character && CHARACTERS.some((c) => c.name === ex.facts.character.word),
   style: (ex) => !!ex.facts.period && PERIODS.includes(ex.facts.period.name),
@@ -704,6 +795,7 @@ function excerptsFor(features, metres, grade) {
 function excerptPiece(rng, ex) {
   const f = ex.facts;
   const dyn = f.dynamics || null;
+  const tempoChange = excerptTempoChange(ex);
   const character = f.character ? CHARACTERS.find((c) => c.name === f.character.word) : null;
   const key = f.tonality ? excerptKey(ex) : null;
   return {
@@ -716,8 +808,8 @@ function excerptPiece(rng, ex) {
       cadence: key && key.cadence,
       dynamics: dyn ? { level: dyn.level, change: dyn.change || null, to: dyn.to || null } : null,
       articulation: f.articulation || null,
-      tempoChange: f.tempoChange ? f.tempoChange.change : null,
-      tempoMarking: f.tempoChange ? f.tempoChange.marking : null,
+      tempoChange: tempoChange && tempoChange.change,
+      tempoMarking: tempoChange && tempoChange.marking,
       character,
       marked: character ? f.character : null,
       period: f.period || null,
@@ -732,27 +824,22 @@ function excerptPiece(rng, ex) {
 // one of `metres`. Every setting no feature asks about is drawn freely.
 function generatedPiece(rng, grade, features, metres) {
   const has = (f) => features.includes(f);
-  const ch = has("character") ? pick(rng, charactersFor(features, metres)) : null;
+  const ch = has("character") ? pick(rng, charactersIn(metres)) : null;
   const mode = ch ? ch.mode : pick(rng, ["major", "minor"]);
   const metre = ch ? ch.metre : pick(rng, metres);
   const form = has("structure") ? pick(rng, FORMS) : null;
   let texture = "accompanied";
-  if (has("texture") && !ch) {
-    const twoLinesFit = metres.includes("2/4") && !has("tempo") && !form;
-    texture = pick(rng, Object.keys(TEXTURES).filter((t) => t !== "twoLines" || twoLinesFit));
-  }
+  if (has("texture") && !ch) texture = pick(rng, Object.keys(TEXTURES).filter((t) => t !== "twoLines" || metres.includes("2/4")));
 
   let stim;
-  if (form) stim = formStimulus(rng, form, metre, mode, texture === "single");
-  else if (texture === "twoLines") {
-    const score = twoLineScore(rng);
-    stim = Object.assign(S.generated(Object.assign(score, { metre: "2/4" })), { facts: { key: score.key, mode: score.mode, metre: "2/4" } });
-  } else {
-    const spec = { mode, metre, bars: has("tempo") ? 8 : 4, cadence: "perfect", accompaniment: ch ? ch.accompaniment : undefined };
+  if (form) stim = formStimulus(rng, form, metre, mode, texture);
+  else if (texture === "twoLines") stim = twoLines(rng, has("tempo") ? 8 : pick(rng, [4, 8]), { mode });
+  else {
+    const spec = { mode, metre, bars: has("tempo") ? 8 : ch ? pick(rng, ch.bars) : 4, cadence: "perfect", accompaniment: ch ? ch.accompaniment : undefined };
     stim = texture === "single" ? singleLine(rng, spec) : S.phrase(rng, spec);
   }
 
-  const tempo = { bpm: ch ? TEMPO_BPM[ch.tempo] : freeTempo(rng).bpm };
+  const tempo = ch ? characterTempo(rng, ch) : { bpm: freeTempo(rng).bpm };
   const tempoChange = has("tempo") ? pick(rng, ["accel", "rit", "steady"]) : null;
   if (tempoChange) Object.assign(tempo, { change: tempoChange, from: 0.4, amount: 0.4 });
 
@@ -762,13 +849,14 @@ function generatedPiece(rng, grade, features, metres) {
   let dynamics = { level: ch ? ch.level : freeLevel(rng) };
   let dynFact = null;
   if (has("dynamics")) {
-    if (asksChange(grade) && (ch || rng.bool())) {
+    // Four of the six answers are changes once their direction is asked for.
+    if (asksChange(grade) && rng.bool(asksDirection(grade) ? 2 / 3 : 1 / 2)) {
       const up = rng.bool();
       const level = ch ? ch.level : (up ? "p" : "f");
       dynamics = dynamicChange(rng, level, S.changeTarget(level, up), up, rng.bool());
       dynFact = { level, change: dynamics.change, to: dynamics.to };
     } else {
-      const level = pick(rng, ["p", "f"]);
+      const level = !ch ? pick(rng, ["p", "f"]) : isLoudLevel(ch.level) ? "f" : "p";
       dynamics = { level };
       dynFact = { level, change: null };
     }
@@ -787,32 +875,34 @@ function generatedPiece(rng, grade, features, metres) {
 }
 
 // A piece that answers every one of `features`, in one of `metres`. A real
-// excerpt is used when the grade's share of real music comes up and one
-// fits; style and period are only ever asked of real music, and no
-// generated piece carries a CLASHES pair, so those need an excerpt that fits. `pickBy` balances the
-// excerpt's answers for one feature, and `accept` narrows the excerpts
-// further (to those with a clap-back extract in the same piece, say).
-function piece(rng, grade, features, metres, opts) {
-  const o = opts || {};
-  const accept = o.accept || (() => true);
-  const pool = excerptsFor(features, metres, grade).filter(accept);
-  const needsExcerpt = features.includes("style") || generatedClash(features);
-  const real = needsExcerpt || S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool)) === "transfer";
-  if (real && pool.length) {
-    const by = o.pickBy || features[0];
-    return balancedExcerpt(rng, pool, by);
+// excerpt is used when the grade's share of real music comes up and those that fit
+// give every answer to each feature, as a learner who hears that the music is real
+// could otherwise rule one out. Style and period are only ever asked of real music,
+// and no generated piece is asked about a CLASHES or TELLING pair, so those need an excerpt, and the
+// pair is null if the excerpts leave either feature a single answer. `accept`
+// narrows the excerpts further (to those with a clap-back extract in the same
+// piece, say).
+function piece(rng, grade, features, metres, { accept = null } = {}) {
+  const pool = excerptsFor(features, metres, grade).filter((ex) => !accept || accept(ex));
+  const answerOf = (f) => (ex) => answerFact(ex, f, grade);
+  const real = () => excerptPiece(rng, S.pickBalanced(rng, pool, features.map(answerOf)));
+  if (features.includes("style") || generatedClash(features) || hasPair(TELLING, features)) {
+    return features.every((f) => S.answersHeard(pool, answerOf(f)).length > 1) ? real() : null;
   }
-  if (needsExcerpt) return null;
-  return generatedPiece(rng, grade, features, metres);
+  const covered = features.every((f) => S.coversAnswers(pool, answerOf(f), answersTo(f, grade)));
+  const stage = S.chooseStage(rng, grade, covered ? S.withTransfer(["generalise"], pool) : ["generalise"]);
+  return stage === "transfer" ? real() : generatedPiece(rng, grade, features, metres);
 }
 
-// The answer an excerpt gives for a feature, used to balance a pool.
-function answerFact(ex, feature) {
+// The answer an excerpt gives for a feature at `grade`, as one of answersTo's, or
+// null if it has none.
+function answerFact(ex, feature, grade) {
+  if (!EXCERPT_HAS[feature](ex, grade)) return null;
   const f = ex.facts;
   return {
-    dynamics: () => dynamicsValue(f.dynamics),
+    dynamics: () => askedDynamics(f.dynamics, grade),
     articulation: () => f.articulation,
-    tempo: () => f.tempoChange.change,
+    tempo: () => excerptTempoChange(ex).change,
     tonality: () => f.tonality,
     character: () => f.character.word,
     style: () => f.period.name,
@@ -821,8 +911,23 @@ function answerFact(ex, feature) {
   }[feature]();
 }
 
-// A real piece from `pool`, each answer about `feature` equally likely.
-const balancedExcerpt = (rng, pool, feature) => excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, feature))));
+// Every answer to a feature at `grade`, as answerFact gives them.
+function answersTo(feature, grade) {
+  return {
+    dynamics: () => (!asksChange(grade) ? [LOUD, QUIET] : asksDirection(grade) ? VALUES.dynamics : [LOUD, QUIET, SUDDEN, GRADUAL]),
+    articulation: () => ["legato", "staccato"],
+    tempo: () => Object.keys(TEMPO_LABEL),
+    tonality: () => ["major", "minor"],
+    character: () => CHARACTERS.map((c) => c.name),
+    style: () => PERIODS,
+    texture: () => Object.keys(TEXTURES),
+    structure: () => FORMS.map((form) => form.seq.join("")),
+  }[feature]();
+}
+
+// A piece's dynamics as the questions at `grade` have them answered: a change by
+// its manner alone until they ask for its direction too.
+const askedDynamics = (d, grade) => (d.change && !asksDirection(grade) ? mannerValue(d) : dynamicsValue(d));
 
 // Questions asked after the piece has been heard, one per feature. Each
 // returns the prompt, choices, answer and explanation; the piece supplies
@@ -849,7 +954,7 @@ const ASK = {
     const ans = TEMPO_LABEL[facts.tempoChange];
     return { prompt: `Did the <strong>tempo</strong> get faster, get slower, or stay the same?`,
       choices: choices(rng, ans, Object.values(TEMPO_LABEL), 3), answer: ans,
-      explanation: TEMPO_EXPLANATION[facts.tempoChange] + (facts.tempoMarking ? tempoMarked(facts.tempoMarking) : "") };
+      explanation: TEMPO_EXPLANATION[facts.tempoChange] + tempoMarked(facts.tempoMarking) };
   },
   tonality(rng, facts) {
     const ans = facts.mode === "minor" ? "Minor" : "Major";
@@ -931,6 +1036,10 @@ const KNOWN = {
   structure: (p) => !!p.facts.form,
 };
 
+// The features whose answers real music covers least evenly, in the sets an open
+// description balances: with all of them at once, the same few pieces would come up.
+const BALANCED_TOGETHER = [["style", "dynamics", "articulation"], ["style", "articulation", "tempo"], ["dynamics", "texture", "tempo"]];
+
 // Open descriptions by grade. At Grade 8 the candidate describes any notable
 // features, the specification's examples being texture, structure,
 // character, and style and period. Every piece answers at least `minFocus`
@@ -995,18 +1104,20 @@ const focusFirst = (features, focus) => features.filter((f) => focus.includes(f)
 function describeFeaturesQuestion(grade) {
   const spec = OPEN_DESCRIBE[grade];
   const fits = (known) => known.length >= spec.require && known.filter((f) => spec.focus.includes(f)).length >= spec.minFocus;
-  const excerptKnown = (ex) => FEATURES.filter((f) => EXCERPT_HAS[f](ex, grade));
   const focusNames = spec.focus.map((f) => FEATURE_LABEL[f].toLowerCase());
   const prompt = `Listen to this piece, then describe what stands out in your own words: its ${focusNames.slice(0, -1).join(", ")} or ${focusNames[focusNames.length - 1]}, and anything else you notice.`;
   return function (rng) {
-    const pool = S.excerpts.matching("metre", (ex) => spec.metres.includes(ex.facts.metre) && fits(excerptKnown(ex)));
+    const inMetre = S.excerpts.matching("metre", (ex) => spec.metres.includes(ex.facts.metre));
+    const poolOf = (asked) => inMetre.filter((ex) => fits(asked.filter((f) => EXCERPT_HAS[f](ex, grade))));
+    // Real music is described only by features it gives every answer to.
+    const wide = poolOf(FEATURES);
+    const covered = FEATURES.filter((f) => S.coversAnswers(wide.filter((ex) => EXCERPT_HAS[f](ex, grade)), (ex) => answerFact(ex, f, grade), answersTo(f, grade)));
+    const pool = poolOf(covered);
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool));
     let p, features;
     if (stage === "transfer") {
-      // Balanced by one of the features that real music covers least evenly.
-      const by = pick(rng, ["texture", "style", "dynamics", "articulation"]);
-      features = FEATURES;
-      p = balancedExcerpt(rng, pool.filter((ex) => EXCERPT_HAS[by](ex, grade)), by);
+      features = covered;
+      p = excerptPiece(rng, S.pickBalanced(rng, pool, pick(rng, BALANCED_TOGETHER).map((f) => (ex) => answerFact(ex, f, grade))));
     } else {
       // Described only by the features it was drawn for: the rest are drawn from fewer answers.
       features = pick(rng, spec.generated);
@@ -1024,6 +1135,6 @@ function g0FeatureQuestion(rng) {
 
 const api = { dynamicsQuestion, articulationQuestion, tempoQuestion, tonalityQuestion, styleQuestion,
   textureQuestion, characterQuestion, structureQuestion, describeFeaturesQuestion, g0FeatureQuestion,
-  FEATURES, FEATURE_LABEL, DESCRIBE_VALUES: VALUES, DYNAMICS_ASKS, OPEN_DESCRIBE, generatedClash, piece, ask, describeAsked, pieceAudio };
+  FEATURES, FEATURE_LABEL, DEVICES, DESCRIBE_VALUES: VALUES, DYNAMICS_ASKS, OPEN_DESCRIBE, generatedClash, piece, ask, describeAsked, pieceAudio };
 
 export default api;
