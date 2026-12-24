@@ -9,6 +9,7 @@
  * Default export: the registered mode.
  */
 import RG from "../../rhythm-grade.js";
+import audio from "../../audio.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
 import takes from "./takes.js";
@@ -16,9 +17,6 @@ import performedMode from "./performed.js";
 
 const { connectedPiano } = pianoCapture;
 const { micTake, clearResult, verdict, recordQuietly } = takes;
-
-// Both audio players schedule a sequence's first note this far after the call.
-const SEQUENCE_LEAD_MS = 40;
 
 // A monotonic millisecond clock for tap/onset timing, independent of the
 // injected ctx.now (which tests may stub to Date.now).
@@ -168,7 +166,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
       taps: taps,
       accents: gradeAccents ? accentsWithTouch(accents, velocities) : null,
       targetBeatMs: beatMs,
-      startMs: SEQUENCE_LEAD_MS,
+      startMs: audio.START_LEAD_SEC * 1000,
       totalBeats: task.totalBeats,
       beatsPerBar: gradeAccents ? task.beatsPerBar : null,
     }));

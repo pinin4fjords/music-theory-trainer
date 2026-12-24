@@ -91,7 +91,7 @@ describe("rhythm build drills", () => {
         const sig = start.timeSignature;
         const beats = RM.metre(sig).beat;
         const starts = RM.spans(start).map(([at]) => Math.floor(at / beats));
-        const joinsBeats = !RM.metre(sig).irregular && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
+        const joinsBeats = !RM.metre(sig).quaverGroups && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
         if (joinsBeats) wider.add(sig);
         expect(shown.length).toBe(joinsBeats ? 2 : 1);
         if (joinsBeats) expect(q.explanation).not.toMatch(/never joins two beats/);

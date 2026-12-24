@@ -18,7 +18,7 @@ const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, crossed, misspe
   withNotes, asExtra } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
-const { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
+const { CADENCES, CADENCE_PAIRS, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
 
 const majorNumeral = (degree) => M.romanNumeral("C", "major", degree);
 const G4_CHORDS = scopeChords(4);
@@ -124,8 +124,7 @@ const BEYOND_G5_EXTRA = "An extra that goes past what Grade 5 asks for, as a loo
 const BEYOND_G5_CHOICE = "The choices include the interrupted cadence, which goes past what Grade 5 asks for.";
 function cadenceQuestion(rng, c, pool) {
   const key = pick(rng, CADENCE_KEYS);
-  // Imperfect cadences can end on V from I, ii, or IV; vary the starting chord.
-  const prog = (c.name === "imperfect") ? [pick(rng, [1, 2, 4]), 5] : c.prog;
+  const prog = c.approaches ? [pick(rng, c.approaches), c.prog[1]] : c.prog;
   const chord1 = M.triad(key, "major", prog[0], 0);
   const chord2 = M.triad(key, "major", prog[1], 0);
   const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: [chord1, chord2] };
@@ -157,14 +156,11 @@ function interruptedCadenceQuestion(rng) {
 // major). Any cadence a Grade 5 answer may use can be the target. The
 // distractors are only pairs that cannot harmonise the melody, so no other
 // valid answer is ever on offer.
-const CADENCE_PAIRS = [
-  { chords: [5, 1], name: "perfect" }, { chords: [4, 1], name: "plagal" },
-  { chords: [1, 5], name: "imperfect" }, { chords: [2, 5], name: "imperfect" }, { chords: [4, 5], name: "imperfect" },
-].filter((c) => SCOPE[5].cadences.includes(c.name));
+const G5_CADENCE_PAIRS = CADENCE_PAIRS.filter((c) => SCOPE[5].cadences.includes(c.name));
 const CHORD_PAIRS = G5_CHORDS.degrees.flatMap((a) => G5_CHORDS.degrees.filter((b) => b !== a).map((b) => [a, b]));
 const harmonises = (pair, mel) => triadDegrees(pair[0]).includes(mel[0]) && triadDegrees(pair[1]).includes(mel[1]);
 const pairLabel = (pair) => pair.map(majorNumeral).join(" - ");
-const isCadencePair = (pair) => CADENCE_PAIRS.some((c) => c.chords.join() === pair.join());
+const isCadencePair = (pair) => G5_CADENCE_PAIRS.some((c) => c.chords.join() === pair.join());
 function nearest(note, from) {
   const target = M.spelledToMidi(from);
   const distance = (n) => Math.abs(M.spelledToMidi(n) - target);
@@ -173,14 +169,14 @@ function nearest(note, from) {
 }
 function cadenceHarmonyQuestion(rng) {
   const key = pick(rng, CADENCE_KEYS);
-  const c = pick(rng, CADENCE_PAIRS);
+  const c = pick(rng, G5_CADENCE_PAIRS);
   const degs = [pick(rng, triadDegrees(c.chords[0])), pick(rng, triadDegrees(c.chords[1]))];
   const sc = M.scale(key, "major");
   const first = sc[degs[0] - 1];
   const mel = [first, nearest(sc[degs[1] - 1], first)];
   const correct = pairLabel(c.chords);
   const fails = CHORD_PAIRS.filter((p) => !harmonises(p, degs));
-  const alsoFit = CADENCE_PAIRS.filter((o) => o !== c && harmonises(o.chords, degs)).map((o) => pairLabel(o.chords));
+  const alsoFit = G5_CADENCE_PAIRS.filter((o) => o !== c && harmonises(o.chords, degs)).map((o) => pairLabel(o.chords));
   const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: mel };
   const chord1 = M.triad(key, "major", c.chords[0], 0);
   const chord2 = M.triad(key, "major", c.chords[1], 0);
