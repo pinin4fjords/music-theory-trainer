@@ -192,7 +192,7 @@ describe("Your level card on Progress", () => {
     expect(scores.join(" ")).toMatch(/Grade 5 questions/);
     scores.forEach((score) => expect(score).not.toMatch(/last 0|0 of 0|skill/));
     const next = history[5] || [];
-    if (next.length) expect(scores.join(" ")).toMatch(new RegExp(`${next.filter(Boolean).length} of (your last )?${next.length}\\b`));
+    if (next.length) expect(scores.join(" ")).toMatch(new RegExp(`${next.filter(Boolean).length} (?:of your last|right out of) ${next.length}\\b`));
   });
 
   it("matches the bar's count for every grade, once skills that go past the grade are allowed for", () => {
@@ -207,12 +207,12 @@ describe("Your level card on Progress", () => {
 
   it.each([
     ["ready", ones(20), "You're getting enough Grade 3 questions right: 20 of your last 20."],
-    ["part way", [1, 0, 1], "Then score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12: 2 of 3 so far."],
+    ["part way", [1, 0, 1], "Then score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12 (2 right out of 3 so far)."],
     ["not started", [], "Grade 3 questions then join in: score 80% on those too."],
   ])("says when working-grade results hold the move up, with the next grade %s", (_, next, line) => {
     bootAuto({ grade: 2 }, { 2: Array(20).fill(0), 3: next }, mastered(2)).router.navigate("progress");
     expect(lines()[0].slice(3)).toEqual([
-      "To move up, score 75% over your last 20 Grade 2 questions in theory sessions, or as few as 10: 0 of 20 so far.", line,
+      "To move up, score 75% over your last 20 Grade 2 questions in theory sessions, or as few as 10 (0 right out of 20 so far).", line,
     ]);
   });
 
@@ -240,7 +240,7 @@ describe("Your level card on Progress", () => {
     app.router.navigate("progress");
     expect(lines()[0].slice(2)).toEqual([
       "You've tried all 21 Grade 2 theory skills.",
-      "To move up, score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12: 1 of 2 so far. They now come up among your Grade 2 ones.",
+      "To move up, score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12 (1 right out of 2 so far). They now come up among your Grade 2 ones.",
     ]);
   });
 

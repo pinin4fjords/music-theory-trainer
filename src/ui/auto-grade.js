@@ -44,7 +44,7 @@ function skillsLine({ grade, skills }) {
 
 function target(share, min, grade, { answers, correct }) {
   return `score ${pct(share)} over your last ${autoGrade.WINDOW} Grade ${grade} questions in theory sessions, or as few as ${min}`
-    + `${answers ? `: ${correct} of ${answers} so far` : ""}.`;
+    + `${answers ? ` (${correct} right out of ${answers} so far)` : ""}.`;
 }
 
 function scoreLines({ history, grade, skills, stretch }) {
