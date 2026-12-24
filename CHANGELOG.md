@@ -10,6 +10,9 @@
   - Writing a chromatic scale from E♭ or B♭ starts the other notes without a flat.
   - The highest and lowest lines and spaces can be reached whatever accidental a note has. A few
     Grade 5 interval answers, such as D𝄫, sat just past where the arrows would go.
+- A chord played on a piano that reaches past the staff's range moves by a whole octave, so it
+  keeps its lowest note. Only the notes out of range used to move, which turned it upside down.
+- In "Raise the 7th yourself", the caption is right when you move the note off G.
 
 - A new Grade 1 topic, "Which way stems go", teaches when a note's stem points up and when it
   points down, including for notes joined by a beam (#402). It is an extra: the exam doesn't

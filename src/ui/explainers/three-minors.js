@@ -64,6 +64,7 @@ function build(host, env) {
   diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>♯</b> (or the S key) to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
   const diyCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const gSharp = M.scale("A", "harmonicMinor")[6];
+  const gNatural = M.scale("A", "naturalMinor")[6];
   const diyEditor = SE.create({
     clef: "treble",
     columns: M.scale("A", "naturalMinor").map((n) => [n]),
@@ -74,8 +75,10 @@ function build(host, env) {
   });
   function describeMinor() {
     const seventh = diyEditor.getNotes()[6];
-    if (M.spelledName(seventh) === M.spelledName(gSharp)) {
+    if (M.sameSpelling(seventh, gSharp)) {
       diyCaption.innerHTML = `<b>${M.spelledName(seventh)}</b> is now a semitone below A - the <b>leading note</b> of A harmonic minor. But look at the gap to F: an <b>augmented 2nd</b>.`;
+    } else if (!M.sameSpelling(seventh, gNatural)) {
+      diyCaption.innerHTML = `The last note is now <b>${M.spelledName(seventh)}</b>. The 7th note of A minor is a kind of G: put it back on the space above the top line, and make it natural or sharp.`;
     } else {
       diyCaption.innerHTML = `The 7th is <b>${M.spelledName(seventh)}</b>, a whole tone below A - no pull home yet. Sharpen it with ♯ (or the S key).`;
     }

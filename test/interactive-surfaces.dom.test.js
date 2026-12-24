@@ -75,6 +75,15 @@ describe("DOM - interactive editors in explainers", () => {
     const main = document.getElementById("main");
     expect(main.querySelector(".staff-editor")).toBeTruthy();
     expect(main.textContent).toMatch(/Raise the 7th yourself/i);
+    const seventh = () => [...main.querySelectorAll(".staff-editor")].pop().querySelectorAll(".note-slot")[6];
+    const caption = () => [...main.querySelectorAll(".iv-display")].pop().textContent;
+    const press = (k) => seventh().dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+    expect(caption()).toMatch(/G, a whole tone below A/);
+    press("s");
+    expect(caption()).toMatch(/leading note/);
+    press("ArrowUp");
+    expect(caption()).toMatch(/now A♯/);
+    expect(caption()).not.toMatch(/whole tone/);
   });
 });
 

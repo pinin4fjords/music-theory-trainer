@@ -132,7 +132,12 @@ function plainSpelling(midi, allowAccidentals) {
   return all.find((n) => n.accidental === 0) || all.find((n) => n.accidental === 1) || null;
 }
 
-function copyNote(n) { return { letter: n.letter, accidental: n.accidental, octave: n.octave }; }
+// `signed` marks an accidental the learner's note brought with it when it moved,
+// which on a letter the key alters alike cannot be told from the key's own.
+function copyNote(n) {
+  const copy = { letter: n.letter, accidental: n.accidental, octave: n.octave };
+  return n.signed ? Object.assign(copy, { signed: true }) : copy;
+}
 const sameNote = M.sameSpelling;
 function sameNotes(a, b) { return a.length === b.length && a.every((n, i) => sameNote(n, b[i])); }
 function copyBeat(b) {
@@ -358,8 +363,8 @@ function create(options) {
   controls.appendChild(ctlBtn("◀", "Previous note", () => moveActive(-1)));
   controls.appendChild(ctlBtn("▶", "Next note", () => moveActive(1)));
   if (editableCount > 0) {
-    controls.appendChild(ctlBtn("▲", "Raise pitch a step", () => nudgeActive(1)));
-    controls.appendChild(ctlBtn("▼", "Lower pitch a step", () => nudgeActive(-1)));
+    controls.appendChild(ctlBtn("▲", "Move up a line or space", () => nudgeActive(1)));
+    controls.appendChild(ctlBtn("▼", "Move down a line or space", () => nudgeActive(-1)));
     if (allowAccidentals) {
       ["sharp", "natural", "flat"].forEach((sign) => {
         const aria = { sharp: "Sharpen", natural: "Natural", flat: "Flatten" }[sign];
@@ -582,14 +587,12 @@ function create(options) {
     moveNoteTo(d);
   }
 
-  // `signed` marks an accidental the note brought with it, so that crossing a
-  // letter the key gives the same accidental does not lose it.
   function moveNoteTo(d) {
     if (!inRange(d, range)) return;
     const n = columns[active.col][active.note];
     const plain = M.noteInKey(d, keySignature);
     const own = allowAccidentals && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
-    setActiveNote(own ? Object.assign(withAccidental(plain, n.accidental), { signed: true }) : plain);
+    setActiveNote(own ? Object.assign(plain, { accidental: n.accidental, signed: true }) : plain);
   }
 
   function noteActive() { return allowAccidentals && !!active && !isSign(active); }
@@ -609,7 +612,8 @@ function create(options) {
     if (!noteActive()) return;
     const n = columns[active.col][active.note];
     const options = spellingsOf(M.spelledToMidi(n), true)
-      .filter((s) => sameNote(s, n) || !occupied(active.col, M.diatonic(s), active.note));
+      .filter((s) => sameNote(s, n)
+        || (inRange(M.diatonic(s), range) && !occupied(active.col, M.diatonic(s), active.note)));
     const next = options[(options.findIndex((s) => sameNote(s, n)) + 1) % options.length];
     setActiveNote(next);
   }
@@ -786,13 +790,15 @@ function create(options) {
 
   // --- Piano input ---------------------------------------------------------
 
-  // Moves a played pitch by octaves into the editor's range.
-  function fitRange(midi) {
-    if (!range) return midi;
-    let m = midi;
-    while (m > range.maxMidi) m -= 12;
-    while (m < range.minMidi) m += 12;
-    return m <= range.maxMidi ? m : null;
+  // Moves played pitches by octaves, all together, into the editor's range;
+  // null when they do not fit.
+  function fitRange(midis) {
+    if (!range) return midis;
+    const low = Math.min(...midis), high = Math.max(...midis);
+    const up = Math.max(0, Math.ceil((range.minMidi - low) / 12));
+    const down = up ? 0 : Math.max(0, Math.ceil((high - range.maxMidi) / 12));
+    const by = 12 * (up - down);
+    return low + by >= range.minMidi && high + by <= range.maxMidi ? midis.map((m) => m + by) : null;
   }
 
   // Keeps the spelling of a note already in the column at that pitch, so a
@@ -810,8 +816,10 @@ function create(options) {
   function editableSlots() { return flatSlots().filter((s) => editable[s.col]); }
 
   function play(midis) {
-    if (locked) return;
-    const pitches = [...new Set(midis.map(fitRange).filter((m) => m !== null))].sort((a, b) => a - b);
+    if (locked || !midis.length) return;
+    // A chord too wide to move whole is fitted note by note.
+    const fitted = (resizable && fitRange(midis)) || midis.flatMap((m) => fitRange([m]) || []);
+    const pitches = [...new Set(fitted)].sort((a, b) => a - b);
     if (!pitches.length) return;
     if (resizable) {
       const col = active ? active.col : editable.indexOf(true);
@@ -848,10 +856,11 @@ function create(options) {
   function toggle(midi) {
     if (locked) return;
     if (!resizable) { play([midi]); return; }
-    const m = fitRange(midi);
-    if (m === null) return;
     const col = active ? active.col : editable.indexOf(true);
-    const at = columns[col].findIndex((n) => M.spelledToMidi(n) === m);
+    const indexOf = (m) => columns[col].findIndex((n) => M.spelledToMidi(n) === m);
+    const [m] = indexOf(midi) !== -1 ? [midi] : fitRange([midi]) || [];
+    if (m === undefined) return;
+    const at = indexOf(m);
     if (at !== -1) {
       if (columns[col].length <= 1) return;
       columns[col].splice(at, 1);

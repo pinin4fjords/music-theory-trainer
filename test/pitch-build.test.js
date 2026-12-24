@@ -232,7 +232,7 @@ describe("every staff-writing question", () => {
 
   it("puts each answer on lines and spaces the arrows can reach", () => {
     TASKS.filter(({ bt }) => bt.target && !bt.ignoreOctave).forEach(({ id, bt }) => bt.target.forEach((n) => {
-      const plain = M.spelledToMidi(Object.assign({}, n, { accidental: 0 }));
+      const plain = M.spelledToMidi(M.fromDiatonic(M.diatonic(n)));
       expect(plain, id).toBeGreaterThanOrEqual(bt.range.minMidi);
       expect(plain, id).toBeLessThanOrEqual(bt.range.maxMidi);
     }));
