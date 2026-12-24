@@ -11,6 +11,8 @@ const { FIRST_TAUGHT, WRITTEN_FACTS, WRITTEN_SCOPE, firstTaughtBy } = curriculum
 const { FACTS, namedValues } = questionScope;
 
 const DRAWS = 80;
+// Enough to judge a share by.
+const MANY = 400;
 const steps = content.grades.flatMap(({ grade }) => teach.chapters(content, grade)
   .flatMap(({ topic, steps: list }) => list.map((step) => ({ ...step, grade, topic }))));
 const asking = steps.filter((s) => s.check);
@@ -100,11 +102,11 @@ describe("a step's own question", () => {
   it.each(skills.filter((s) => newSettings(s).length).map(id))("on %s mostly practises what the step teaches", (_id, s) => {
     const nothing = Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []]));
     const fresh = { ...nothing, ...firstTaughtBy(s.objectiveId, s.grade) };
-    const onIt = checks.get(s).filter((q) => {
+    const onIt = draw(s, s.check, MANY).filter((q) => {
       const named = namedValues(q);
       return newSettings(s).some((fact) => named[fact].some((value) => FACTS[fact].allowed(fresh).includes(value)));
     });
-    expect(onIt.length / DRAWS).toBeGreaterThan(0.4);
+    expect(onIt.length / MANY).toBeGreaterThan(0.4);
   });
 
   // Where a question has one of a few answers, passing over those the step's

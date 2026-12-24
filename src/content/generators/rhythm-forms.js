@@ -10,7 +10,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 
-const { pick, pickAdded, tieredChoices, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
+const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
 const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -18,24 +18,30 @@ const SCOPE = curriculum.WRITTEN_SCOPE;
 const barTicks = (sig) => RM.metre(sig).bar;
 const composed = (rng, sig, opts) => flatten([composeBar(rng, sig, pitchWalk(rng), opts)]);
 
-// Whether the beams of a bar show that it is not in `other`, a metre of the
-// same length: 3/4 and 6/8 differ only in how the notes group.
-function beamsRuleOut(other, sig, flat) {
-  return [other, sig].every((s) => SETTLED_BEAMING.includes(s)) && RM.metre(other).compound !== RM.metre(sig).compound
-    && !RM.checkBeams({ timeSignature: other, events: flat.events, beams: flat.beams }).correct;
+// Whether one bar can show which of two metres it is in: by its length, or by its beams,
+// as 3/4 and 6/8 differ only in how the notes group.
+const beamsDiffer = (a, b) => [a, b].every((s) => SETTLED_BEAMING.includes(s)) && RM.metre(a).compound !== RM.metre(b).compound;
+const tellApart = (a, b) => barTicks(a) !== barTicks(b) || beamsDiffer(a, b);
+const beamsRuleOut = (other, flat) => !RM.checkBeams({ timeSignature: other, events: flat.events, beams: flat.beams }).correct;
+
+// Four time signatures that a bar can tell apart: `first`, one of the same length if
+// there is one, one about as long, then any.
+function signaturesWith(rng, grade, first) {
+  const others = othersInScope(rng, grade, "timeSignatures", first);
+  const near = others.filter((s) => barTicks(s) !== barTicks(first) && Math.abs(barTicks(s) - barTicks(first)) <= RM.TICKS_PER_CROTCHET);
+  const list = [first];
+  for (const s of [...others.filter((x) => barTicks(x) === barTicks(first)), ...near.slice(0, 1), ...others]) {
+    if (list.length < 4 && list.every((x) => x !== s && tellApart(x, s))) list.push(s);
+  }
+  return rng.shuffle(list);
 }
 
 function barTimeSignatureQuestion(rng, grade) {
-  const sig = pickInScope(rng, grade, "timeSignatures");
-  const flat = composed(rng, sig);
-  const others = othersInScope(rng, grade, "timeSignatures", sig);
-  const sameLength = others.filter((s) => barTicks(s) === barTicks(sig));
-  const regrouped = sameLength.filter((s) => beamsRuleOut(s, sig, flat));
-  const longerOrShorter = others.filter((s) => !sameLength.includes(s));
-  const near = longerOrShorter.filter((s) => Math.abs(barTicks(s) - barTicks(sig)) <= RM.TICKS_PER_CROTCHET);
+  const { item: sig, list } = itemFromSet(rng, SCOPE[grade].timeSignatures, pickInScope(rng, grade, "timeSignatures"), String,
+    (first) => signaturesWith(rng, grade, first));
+  const twin = list.find((s) => s !== sig && barTicks(s) === barTicks(sig));
+  const flat = drawUntil(() => composed(rng, sig), (bar) => !twin || beamsRuleOut(twin, bar));
   const spec = staffOf(sig, flat, { timeSignature: undefined });
-  const list = tieredChoices(rng, sig, [...regrouped, ...near.slice(0, 1), ...longerOrShorter].map((s) => [s]));
-  const twin = list.find((s) => regrouped.includes(s));
   return withNotes({
     ...asked("This is one whole bar. Which <b>time signature</b> does it need?", spec),
     choices: list,
@@ -44,7 +50,7 @@ function barTimeSignatureQuestion(rng, grade) {
       + (twin ? ` A bar of ${twin} is just as long, but it has ${beatWords(twin)}, and the beams here do not follow them.` : ""),
     audio: rhythmAudio(flat),
     meta: { type: "metre", sig },
-  }, (c) => (regrouped.includes(c)
+  }, (c) => (c === twin
     ? `A bar of <b>${c}</b> is this long, but it has ${beatWords(c)}. Look at how the notes are beamed.`
     : `A bar of <b>${c}</b> has ${beatWords(c)}. Add up the notes and rests.`));
 }
@@ -216,6 +222,8 @@ const scaledValue = (ev, factor) => { const v = RM.valueOfTicks(ticksOf(ev) * fa
 // stay readable with.
 const REWRITE_CROTCHETS = 6;
 const REWRITE_NOTES = 9;
+// A bar as short as 3/8 has no room for two swaps, however often one is drawn.
+const TRIES_FOR_TWO_SWAPS = 100;
 
 // A bar rewritten in notes of half or twice the value.
 function valueRewriteQuestion(rng, grade) {
@@ -232,7 +240,8 @@ function valueRewriteQuestion(rng, grade) {
   // The new values set the beams of every choice, so that only the time signature is out of place.
   const rebarred = ({ evs, ts }) => staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, target) });
   // A bar that does not fill its time signature rules itself out, so most sets have none.
-  const everyBarFills = rng.bool(0.7);
+  const everyBarFills = rng.bool(0.8);
+  let tries = 0;
   // Two swaps that each leave the beams alone can still change them together.
   const alike = (made) => {
     const [right, ...wrong] = made.map(({ spec }) => RM.beamCounts(spec.notes, spec.beams));
@@ -248,6 +257,7 @@ function valueRewriteQuestion(rng, grade) {
     if (!swaps.length) continue;
     const [first] = swaps;
     const second = swaps.find(([from, , to]) => to <= first[0] || from >= first[2]);
+    if (everyBarFills && !second && tries++ < TRIES_FOR_TWO_SWAPS) continue;
     options = crossedStaves(rng, [swapping(first), ...(second ? [swapping(second)] : []), ...(everyBarFills && second ? [] : [oldMetre])], { evs: events, ts: target }, rebarred);
   }
   const word = factor === 2 ? "twice" : "half";

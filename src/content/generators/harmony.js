@@ -13,7 +13,7 @@ import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
+const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
@@ -326,18 +326,20 @@ function figuredChordsIn(key, mode) {
 function figuredBassInKeyQuestion(rng) {
   const { key, mode, label: k } = pickScopeKey(rng, 7);
   const all = figuredChordsIn(key, mode);
-  const c = pick(rng, all);
+  const { item: c, list } = itemFromSet(rng, all, pick(rng, all), (x) => x.label, (own) => {
+    const sameBass = all.filter((x) => x.notes[0].letter === own.notes[0].letter);
+    const sameRoot = all.filter((x) => x.roman === own.roman);
+    return tieredChoices(rng, own.label, [sameBass, sameRoot, all].map((tier) => tier.map((x) => x.label)));
+  });
   const sig = M.keySignature(key, mode);
   const [bass] = placeFrom([c.notes[0]], M.spelled("D", 0, 3));
   const spec = { clef: "bass", keySignature: sig, notes: [bass] };
   const shown = c.figure || "no figure";
-  const sameBass = all.filter((x) => x.notes[0].letter === c.notes[0].letter).map((x) => x.label);
-  const sameRoot = all.filter((x) => x.roman === c.roman).map((x) => x.label);
   const altered = c.notes.slice(1).find((n) => n.accidental !== M.keyAccidental(sig, n.letter));
   return withNotes({
     prompt: `In <b>${k}</b>, this bass note is figured <b>${shown}</b>. Which chord does it call for?` + staffBlock(spec),
     a11yText: a11y(`In ${k}, a bass note figured ${shown}. Which chord does it call for?`, spec),
-    choices: tieredChoices(rng, c.label, [sameBass, sameRoot, all.map((x) => x.label)]),
+    choices: list,
     answer: c.label,
     explanation: `Counting up from <b>${M.spelledName(c.notes[0])}</b>, the figure ${c.figure || "(none means 5/3)"} gives ${noteList(c.notes)}: <b>${c.label}</b>, with its ${CHORD_MEMBER[c.inv]} in the bass.`
       + (altered ? ` The accidental in the figure raises ${M.spelledName(altered)}, the leading note of ${k}, which the key signature does not give.` : ""),

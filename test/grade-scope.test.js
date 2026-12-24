@@ -204,11 +204,11 @@ const IN_SCOPE = {
 const drawsOf = (family, dimension) => sample(family).map(DRAW[dimension]).filter(Boolean);
 // Some objectives name a value in only a few of their questions, so draw until
 // there are enough to judge a share by.
-const ENOUGH = 200;
+const ENOUGH = 1000;
 function enoughDraws(family, dimension) {
   const r = rng.create(`grade-scope-${family.id}`);
   const draws = [];
-  for (let i = 0; i < SAMPLES * 10 && draws.length < ENOUGH; i++) {
+  for (let i = 0; i < ENOUGH * 10 && draws.length < ENOUGH; i++) {
     const value = DRAW[dimension](family.topic.questions.forObjective(family.id, r));
     if (value) draws.push(value);
   }

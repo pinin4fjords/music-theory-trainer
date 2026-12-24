@@ -57,6 +57,34 @@ function pickByAnswer(rng, pool, answerOf) {
   return pick(rng, pool.filter((x) => answerOf(x) === answer));
 }
 
+// Choices, and the item to ask about, one of `items`. Choices made for one answer can
+// show which it is by the company it keeps: a number beside the slips made from it, or
+// what a grade adds beside what it does not. So they are made for `first`, then the
+// answer is drawn evenly from those that are some item's.
+function itemFromSet(rng, items, first, answerOf, choicesFor) {
+  const list = choicesFor(first);
+  return { item: askedFrom(rng, items, list, answerOf), list };
+}
+function askedFrom(rng, items, list, answerOf) {
+  const answer = pick(rng, list.filter((c) => items.some((x) => answerOf(x) === c)));
+  return pick(rng, items.filter((x) => answerOf(x) === answer));
+}
+
+// The same for a drill that mostly asks what its grade adds. A set holds two or more
+// new answers, so that asking for them a little more often marks neither.
+const NEW_LEAN = 0.25;
+const TRIES_FOR_TWO_NEW = 20;
+function newItemFromSet(rng, items, added, answerOf, choicesFor) {
+  const fresh = items.filter((x) => added.includes(x));
+  let list = [];
+  let asked = [];
+  for (let i = 0; i < TRIES_FOR_TWO_NEW && asked.length < 2; i++) {
+    list = choicesFor(pickAdded(rng, items, fresh));
+    asked = fresh.filter((x) => list.includes(answerOf(x)));
+  }
+  return { item: askedFrom(rng, asked.length > 1 && rng.bool(NEW_LEAN) ? asked : items, list, answerOf), list };
+}
+
 function drawUntil(make, fits, limit = 200) {
   for (let tries = 0; tries < limit; tries++) {
     const drawn = make();
@@ -197,11 +225,14 @@ const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
 
 // `n` a semitone out, by the sign most likely to be mistaken for it: dropped
 // where it has one; where it has not, added to match the signs of the notes
-// `among` which it stands, but never as an E♯, B♯, C♭ or F♭.
+// `among` which it stands. An E♯, B♯, C♭ or F♭ is written only where most of those
+// have signs, as a sign of the other kind would look wrong there.
 function misspelt(rng, n, among) {
   if (n.accidental) return altered(n, -Math.sign(n.accidental));
-  if ("EBCF".includes(n.letter)) return altered(n, "EB".includes(n.letter) ? -1 : 1);
-  return altered(n, Math.sign(among.reduce((sum, m) => sum + m.accidental, 0)) || pick(rng, [-1, 1]));
+  const matching = Math.sign(among.reduce((sum, m) => sum + m.accidental, 0));
+  const mostSigned = among.filter((m) => m.accidental).length > among.length / 2;
+  if ("EBCF".includes(n.letter) && !mostSigned) return altered(n, "EB".includes(n.letter) ? -1 : 1);
+  return altered(n, matching || pick(rng, [-1, 1]));
 }
 
 // A note's name, with a natural sign where it has no other.
@@ -381,7 +412,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

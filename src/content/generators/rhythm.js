@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 import timeSignaturesData from "../data/time-signatures.js";
 
-const { pick, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
+const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
 const { TIMES } = timeSignaturesData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -77,17 +77,21 @@ const VALUE_PAIRS_BREVE = [
 function noteValueQuestion(rng, pairs) {
   const set = pairs || VALUE_PAIRS;
   const asksName = rng.bool();
-  const [big, small, n] = pickByAnswer(rng, set, asksName ? ([b]) => b : ([, , count]) => count);
+  const counts = [...new Set(set.map(([, , count]) => String(count)))];
+  const slips = (count) => [String(count * 2), String(count / 2)].filter((c) => counts.includes(c));
+  const answerOf = asksName ? ([b]) => b : ([, , count]) => String(count);
+  const longs = [...new Set(set.map(([b]) => b))];
+  const { item: [big, small, n], list } = itemFromSet(rng, set, pickByAnswer(rng, set, answerOf), answerOf, ([b, , count]) => (asksName ? choices(rng, b, longs)
+    : tieredChoices(rng, String(count), [slips(count), counts])));
   const smallSingular = small.replace(/s$/, "");
   const explanation = `A ${big} lasts <b>${n} ${small}</b>. ${N.glyph(big)} = ${n} × ${N.glyph(smallSingular)}`;
   if (asksName) {
-    const names = [...new Set(set.flatMap(([b, s]) => [b, s.replace(/s$/, "")]))];
     // With one long value in the set, asking for it would always have the
     // same answer, so ask for the short one instead.
     if (set.every(([b]) => b === big)) {
       return withNotes({
         prompt: `Which note fits exactly <b>${n}</b> times into a <b>${N.signValues(big)}</b>?`,
-        choices: choices(rng, smallSingular, names.filter((v) => v !== big)),
+        choices: choices(rng, smallSingular, set.map(([, s]) => s.replace(/s$/, ""))),
         answer: smallSingular,
         explanation,
         meta: { type: "noteValue", ask: "short" },
@@ -96,15 +100,13 @@ function noteValueQuestion(rng, pairs) {
     }
     return withNotes({
       prompt: `Which single note lasts as long as <b>${n} ${N.signValues(small)}</b>?`,
-      choices: choices(rng, big, names.filter((v) => v !== smallSingular)),
+      choices: list,
       answer: big,
       explanation,
       meta: { type: "noteValue", ask: "long" },
     }, (c) => valueNote(c, smallSingular));
   }
-  const counts = [...new Set(set.map(([, , count]) => String(count)))];
-  const { choices: list, distractors } = taggedChoices(rng, String(n),
-    [String(n * 2), String(n / 2)].filter((c) => counts.includes(c)).map((c) => [c, "value-halving"]), counts);
+  const distractors = tagsOn(list, String(n), slips(n).map((c) => [c, "value-halving"]));
   return withNotes({
     prompt: `How many <b>${N.signValues(small)}</b> fit in a <b>${N.signValues(big)}</b>?`,
     choices: list,
@@ -153,8 +155,12 @@ function dottedChoices(rng, dots, fewer, plain, pool) {
 function dottedPairQuestion(rng) {
   // Grade 2 adds a single dotted note, so the additions are mostly met in the counts.
   const asksName = rng.bool(1 / 3);
-  const { base, small, n, rest, whole } = asksName ? pickByAnswer(rng, DOTTED_ITEMS.filter((x) => !x.rest), (x) => x.base)
-    : pickByAnswer(rng, rng.bool() ? G2_DOTTED_ADDED : DOTTED_ITEMS, (x) => x.n);
+  const counted = rng.bool(0.65) ? G2_DOTTED_ADDED : DOTTED_ITEMS;
+  const counts = DOTTED_PAIRS.map(([, , count]) => String(count));
+  const slipsOf = ({ n: count }) => [[String((count * 2) / 3), "dot-ignored"], [String((count * 4) / 3), "dot-doubles"]];
+  const { item, list: countList } = itemFromSet(rng, counted, pickByAnswer(rng, counted, (x) => x.n), (x) => String(x.n),
+    (x) => tieredChoices(rng, String(x.n), [[pick(rng, slipsOf(x))[0]], counts]));
+  const { base, small, n, rest, whole } = asksName ? pickByAnswer(rng, DOTTED_ITEMS.filter((x) => !x.rest), (x) => x.base) : item;
   const plainValue = rest ? `${base} rest` : base;
   const explanation = `A ${plainValue} lasts ${(n * 2) / 3} ${small}, and the dot adds half as much again (${n / 3} more), so a ${whole} lasts <b>${n} ${small}</b>.`
     + (rest ? " Rests take dots exactly as notes do." : "");
@@ -170,11 +176,10 @@ function dottedPairQuestion(rng) {
       meta: { type: "dotted", ask: "name", base, plain, value: whole, distractors: tagsOn(list, answer, [[base, "dot-ignored"]]) },
     }, (c) => valueNote(c, small.replace(/s$/, "")));
   }
-  const { choices: list, distractors } = taggedChoices(rng, String(n),
-    [pick(rng, [[String(plain), "dot-ignored"], [String(plain * 2), "dot-doubles"]])], DOTTED_PAIRS.map(([, , count]) => String(count)));
+  const distractors = tagsOn(countList, String(n), slipsOf(item));
   return withNotes({
     prompt: `How many <b>${N.signValues(small)}</b> fill a <b>${N.signValues(whole)}</b>?`,
-    choices: list,
+    choices: countList,
     answer: String(n),
     explanation,
     meta: { type: "dotted", ask: "count", plain, value: whole, distractors },
@@ -187,26 +192,33 @@ function dottedPairQuestion(rng) {
 const DOUBLE_DOTTED = SCOPE[4].noteValues.filter((v) => v.startsWith("double-dotted ")).map((v) => v.split(" ")[1]);
 const DOUBLE_DOT_UNITS = DOUBLE_DOTTED.flatMap((name) => Object.keys(LENGTH)
   .filter((unit) => [4, 8].includes(LENGTH[name] / LENGTH[unit])).map((unit) => [name, unit]));
+// Only a semibreve is four or eight crotchets, so a count of crotchets could only be 6 or 7.
+const COUNTED_UNITS = DOUBLE_DOT_UNITS.filter(([, unit]) => unit !== "crotchet");
 function dottedValueQuestion(rng) {
-  const [name, unit] = pick(rng, DOUBLE_DOT_UNITS);
+  const asksName = rng.bool();
+  const [name, unit] = asksName ? pickByAnswer(rng, DOUBLE_DOT_UNITS, ([value]) => value) : pick(rng, COUNTED_UNITS);
   const base = LENGTH[name] / LENGTH[unit];
   const oneDot = base + base / 2;
   const dd = oneDot + base / 4;
-  const explanation = `A ${name} is ${base} ${unit}s. The first dot adds half (${base / 2}), the second dot adds half again (${base / 4}): ${base} + ${base / 2} + ${base / 4} = <b>${dd}</b>.`;
-  if (rng.bool()) {
-    const answer = `double-dotted ${name}`;
-    const list = dottedChoices(rng, "double-dotted ", pick(rng, ["", "dotted "]), name, DOUBLE_DOTTED);
+  const doubleWhy = `A ${name} is ${base} ${unit}s. The first dot adds half (${base / 2}), the second dot adds half again (${base / 4}): ${base} + ${base / 2} + ${base / 4} = <b>${dd}</b>.`;
+  // Fewer dots are sometimes right, or they would show that a choice is wrong.
+  const single = rng.bool(asksName ? 0.25 : 0.5);
+  const total = single ? oneDot : dd;
+  const explanation = !single ? doubleWhy : `A ${name} is ${base} ${unit}s, and one dot adds half (${base / 2}): ${base} + ${base / 2} = <b>${oneDot}</b>. A second dot would add ${base / 4} more.`;
+  if (asksName) {
+    const [dots, others] = single ? ["dotted ", ["double-dotted "]] : ["double-dotted ", ["", "dotted "]];
+    const answer = dots + name;
+    const list = dottedChoices(rng, dots, pick(rng, others), name, DOUBLE_DOTTED);
     return withNotes({
-      prompt: `Which note lasts as long as <b>${dd} ${N.signValues(unit + "s")}</b>?`,
+      prompt: `Which note lasts as long as <b>${total} ${N.signValues(unit + "s")}</b>?`,
       choices: list,
       answer,
-      meta: { type: "doubleDotted", ask: "name", plain: name, distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
+      meta: { ...(single ? { type: "dotted", base: name, plain: base } : { type: "doubleDotted", plain: name }), ask: "name", distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
       explanation,
     }, (c) => valueNote(c, unit));
   }
-  const single = rng.bool();
   const whole = `${single ? "" : "double-"}dotted ${name}`;
-  const answer = String(single ? oneDot : dd);
+  const answer = String(total);
   const slips = [[String(oneDot), "double-dot-one-dot"], [String(base * 2), "double-dot-halves"]];
   const counts = ["6", "7", "12", "14"];
   // Now and then the slip of adding half for each dot takes the place of a count that could be right.
@@ -217,7 +229,7 @@ function dottedValueQuestion(rng) {
     answer,
     meta: single ? { type: "dotted", ask: "count", plain: base }
       : { type: "doubleDotted", plain: base, distractors: tagsOn(list, answer, slips) },
-    explanation: single ? `A ${name} is ${base} ${unit}s, and one dot adds half (${base / 2}): ${base} + ${base / 2} = <b>${oneDot}</b>. A second dot would add ${base / 4} more.` : explanation,
+    explanation,
   }, (c) => countNote(Number(c), unit, whole));
 }
 const TUPLETS = {
@@ -289,9 +301,12 @@ function tupletQuestion(rng, kind) {
     }, (c) => valueNote(c, v));
   }
   const n = String(t.played * groups);
+  // The count without the tuplet, for one, two or four groups. It is drawn whatever the
+  // answer, as the right number of groups would show which count is right.
+  const plainCount = String(t.normal * pick(rng, [1, 2, 4]));
   return withNotes({
     prompt: `How many ${kind} <b>${N.signValues(v + "s")}</b> fill a <b>${N.signValues(target)}</b>?`,
-    choices: tieredChoices(rng, n, [[1, 2, 4].map((k) => String(t.played * k)), [String(t.normal * groups)], ["1", "5"]]),
+    choices: rng.shuffle([...[1, 2, 4].map((k) => String(t.played * k)), plainCount]),
     answer: n,
     explanation,
   }, (c) => {

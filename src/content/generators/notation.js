@@ -12,20 +12,26 @@ import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 
-const { pick, choices, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
+const { pick, itemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
 const { READ_RANGES, LEDGER_NOTES, ALTO_NOTES, ENHARM, TENOR_NOTES } = notationData;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const CLEFS = SCOPE[5].clefs;
 const G5_TRANSPOSERS = TRANSPOSERS.filter((inst) => SCOPE[5].transposingKeys.includes(inst.key));
 
-// Letter-name choices led by what the note would be in each of `otherClefs`,
-// each wrong one noted with where that letter really sits.
-function clefReadChoices(rng, clef, letter, octave, otherClefs) {
-  const misread = otherClefs.map((as) => [M.letterInClef(letter, octave, clef, as), "clef-anchor"]);
-  const { choices: list, distractors } = taggedChoices(rng, letter, misread, M.LETTERS);
-  return withNotes({ choices: list, answer: letter, meta: { type: "clefRead", about: [N.placeName(M.spelled(letter, 0, octave), clef)], clef, letter, octave, otherClefs, distractors } },
-    (picked) => placeNote(picked, M.spelled(letter, 0, octave), clef));
+// One of `notes` ([letter, octave]) in `clef` to name, and four letters to choose from,
+// led by what a note would be in one of `otherClefs`. Each wrong one is noted with where
+// that letter really sits.
+function clefRead(rng, clef, notes, otherClefs) {
+  const letters = [...new Set(notes.map(([l]) => l))];
+  const { item: [letter, octave], list } = itemFromSet(rng, notes, pick(rng, notes), ([l]) => l, ([l, at]) => {
+    const misread = M.letterInClef(l, at, clef, pick(rng, otherClefs));
+    return tieredChoices(rng, l, [letters.filter((x) => x === misread), letters]);
+  });
+  const n = M.spelled(letter, 0, octave);
+  const distractors = tagsOn(list, letter, otherClefs.map((as) => [M.letterInClef(letter, octave, clef, as), "clef-anchor"]));
+  return { letter, octave, n, offer: withNotes({ choices: list, answer: letter, meta: { type: "clefRead", about: [N.placeName(n, clef)], clef, letter, octave, otherClefs, distractors } },
+    (picked) => placeNote(picked, n, clef)) };
 }
 const PLACES = ["first", "second", "third", "fourth", "fifth"];
 // "on the second line up", "just below the staff"
@@ -45,13 +51,12 @@ function placeNote(picked, n, clef) {
 }
 function readNotesQuestion(rng, clef) {
   const c = clef || pick(rng, SCOPE[1].clefs);
-  const [letter, octave] = pick(rng, READ_RANGES[c]);
-  const n = M.spelled(letter, 0, octave);
+  const { letter, octave, n, offer } = clefRead(rng, c, READ_RANGES[c], [c === "treble" ? "bass" : "treble"]);
   const spec = { clef: c, notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
     a11yText: a11y(`Name this note on the ${c} clef.`, spec),
-    ...clefReadChoices(rng, c, letter, octave, [c === "treble" ? "bass" : "treble"]),
+    ...offer,
     explanation: `This note is <b>${letter}</b> (${letter}${octave}) on the ${c} clef.`,
     audio: () => audio.note(n),
   };
@@ -82,13 +87,12 @@ function ledgerExplanation(n, clef) {
 // further.
 function ledgerReadQuestion(rng, grade) {
   const c = pick(rng, SCOPE[grade].clefs.filter((k) => LEDGER_NOTES[grade][k]));
-  const [letter, octave] = pick(rng, LEDGER_NOTES[grade][c]);
-  const n = M.spelled(letter, 0, octave);
+  const { letter, octave, n, offer } = clefRead(rng, c, LEDGER_NOTES[grade][c], [c === "treble" ? "bass" : "treble"]);
   const spec = { clef: c, notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
     a11yText: a11y(`Name this note on the ${c} clef.`, spec),
-    ...clefReadChoices(rng, c, letter, octave, [c === "treble" ? "bass" : "treble"]),
+    ...offer,
     explanation: `This note is <b>${letter}</b> (${letter}${octave}). ${ledgerExplanation(n, c)}`,
     audio: () => audio.note(n),
   };
@@ -152,13 +156,12 @@ function accidentalReadQuestion(rng) {
 }
 
 function altoClefQuestion(rng) {
-  const [letter, octave] = pick(rng, ALTO_NOTES);
-  const n = M.spelled(letter, 0, octave);
+  const { letter, octave, n, offer } = clefRead(rng, "alto", ALTO_NOTES, ["treble", "bass"]);
   const spec = { clef: "alto", notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note written on the <b>alto clef</b>:` + staffBlock(spec),
     a11yText: a11y("Name this note on the alto clef.", spec),
-    ...clefReadChoices(rng, "alto", letter, octave, ["treble", "bass"]),
+    ...offer,
     explanation: `Middle C (C4) sits on the centre line of the alto clef, so this note is <b>${letter}</b> (${letter}${octave}).`,
     audio: () => audio.note(n),
   };
@@ -215,8 +218,7 @@ function octaveTransposeQuestion(rng) {
 const CLEF_NOTES = { ...READ_RANGES, alto: ALTO_NOTES, tenor: TENOR_NOTES };
 function fourClefQuestion(rng) {
   const clef = pick(rng, CLEFS);
-  const [letter, octave] = pick(rng, CLEF_NOTES[clef]);
-  const n = M.spelled(letter, 0, octave);
+  const { letter, octave, n, offer } = clefRead(rng, clef, CLEF_NOTES[clef], CLEFS.filter((c) => c !== clef));
   const spec = { clef, notes: [n], accidentals: "none" };
   const hint = {
     treble: "the second line up is G", bass: "the second line down is F",
@@ -225,7 +227,7 @@ function fourClefQuestion(rng) {
   return {
     prompt: `Name this note on the <b>${clef} clef</b>:` + staffBlock(spec),
     a11yText: a11y(`Name this note on the ${clef} clef.`, spec),
-    ...clefReadChoices(rng, clef, letter, octave, CLEFS.filter((c) => c !== clef)),
+    ...offer,
     explanation: `On the ${clef} clef, ${hint}; this note is <b>${letter}</b> (${letter}${octave}).`,
     audio: () => audio.note(n),
   };
@@ -311,7 +313,7 @@ function octaveRewriteQuestion(rng) {
     meta: { type: "transpose" },
   }, rewriteNote);
 }
-// Written-note choices led by the note transposed the wrong way.
+// Written-note choices led by the note transposed the wrong way, if `pool` has it.
 function transposerChoices(rng, inst, concert, written, pool) {
   const answer = M.spelledName(written);
   const wrongWay = poolPitch(pool, M.transpose(concert, inst.number, inst.quality, -1));
@@ -324,10 +326,13 @@ function transposerChoices(rng, inst, concert, written, pool) {
 
 function transposeInstrumentQuestion(rng) {
   const inst = pick(rng, G5_TRANSPOSERS);
-  const concert = M.parseSpelled(pick(rng, ["C", "D", "E", "F", "G", "A", "Bb", "Eb"]), 4);
   // Written pitch is the interval ABOVE concert (sound is below written).
-  const written = M.transpose(concert, inst.number, inst.quality, +1);
-  const pool = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "F#", "Ab", "Db"];
+  const writtenFor = (note) => M.transpose(note, inst.number, inst.quality, +1);
+  const concerts = ["C", "D", "E", "F", "G", "A", "Bb", "Eb"].map((note) => M.parseSpelled(note, 4));
+  const concert = pick(rng, concerts);
+  const written = writtenFor(concert);
+  // Each wrong note is the one to write for another concert note.
+  const pool = concerts.map((note) => M.spelledName(writtenFor(note)));
   return withNotes({
     prompt: `A <b>${inst.name}</b> ${inst.blurb}. To sound concert <b>${M.spelledName(concert)}</b>, what note must be <i>written</i> for the player?`,
     ...transposerChoices(rng, inst, concert, written, pool),
