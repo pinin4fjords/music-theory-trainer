@@ -179,8 +179,8 @@ const BY_TOPIC = {
     "rhythm.upbeat.complete.g3": ["The upbeat and the last bar together make <b>one whole bar</b>. Take the upbeat's length from a full bar to find how long the last bar should be.", 0],
   },
   "g3-quality": {
-    "intervals.quality.construct.g3": ["Count letters to find the upper note. Then think of the scale on the lower note. A <b>major scale</b> gives major and perfect intervals. A <b>minor key signature</b> gives a minor 3rd, 6th and 7th; for a major 6th or 7th, go a semitone higher.", [0, 1]],
-    "intervals.quality.identify.g3": ["Number first, by counting letters. Then take the lower note as the key note, major or minor. A 3rd, 6th or 7th from the <b>minor key signature</b> is minor. One a semitone wider, or in the <b>major scale</b>, is major.", [1, 0]],
+    "intervals.quality.construct.g3": ["Count letters to find the upper note. Above any key note the 2nd is major, and the 4th, 5th and octave are perfect. A <b>minor key signature</b> gives a minor 3rd, 6th and 7th. A major one is a semitone wider.", [0, 1]],
+    "intervals.quality.identify.g3": ["Number first, by counting letters. Above any key note the 2nd is major, and the 4th, 5th and octave are perfect. A 3rd, 6th or 7th is minor if it is what the <b>minor key signature</b> gives, and major if a semitone wider.", [1, 0]],
   },
   "g3-notation": {
     "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet, and three last as long as a <b>dotted semiquaver</b>.", [0, 2]],

@@ -34,10 +34,10 @@ function canRead(grade, clef, notes) {
   const [low, high] = [all[0], all.at(-1)].map(M.diatonic);
   return notes.every((n) => M.diatonic(n) >= low && M.diatonic(n) <= high);
 }
-/** `notes` moved by octaves to sit as near the middle of the staff as the grade reads them, or null if it can't. */
+/** `notes` moved by octaves to sit as near the middle of the staff as the grade reads them, or undefined if it can't. */
 function placeOnStaff(grade, clef, notes) {
   const centred = centreOn(notes, clef);
-  return [0, -1, 1].map((octaves) => byOctaves(centred, octaves)).find((placed) => canRead(grade, clef, placed)) || null;
+  return [0, -1, 1].map((octaves) => byOctaves(centred, octaves)).find((placed) => canRead(grade, clef, placed));
 }
 /** The same in one of the grade's clefs that can hold them: { clef, notes }. */
 function placeInAClef(rng, grade, notes) {
@@ -157,6 +157,9 @@ function buildNoteQuestion(rng, grade = 1, c = pick(rng, SCOPE[grade].clefs)) {
 
 const keyLabel = ({ key, mode }) => `${keyName(key)} ${mode}`;
 
+/** A degree of a key as a subject for meta.about. */
+const degreeOf = (degree, label) => `degree ${degree} of ${label}`;
+
 const MINOR_SCALES = ["natural minor", "harmonic minor", "melodic minor"];
 /** What a scale written out in full gives away, for meta.shows, given its key's label. A minor key's forms share all but their 6th and 7th. */
 function shownByScale(label) {
@@ -263,15 +266,14 @@ function intervalAboveTonic(rng, grade) {
 // editable, spelt exactly (so E, not Fb, for a major 3rd above C).
 function buildIntervalAboveQuestion(rng, grade) {
   const { key, mode, low, high } = intervalAboveTonic(rng, grade);
-  const q = buildIntervalQ(rng, grade, low, high, { context: keyLabel({ key, mode }) });
+  const q = buildIntervalQ(rng, grade, [low, high], { context: keyLabel({ key, mode }) });
   return Object.assign(q, { meta: { ...q.meta, key, mode } });
 }
 // Grades 1-2 name intervals above the key note by number alone, so the key
 // decides the note's sharp or flat.
 function buildNumberIntervalQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
-  const clef = pick(rng, SCOPE[grade].clefs);
-  const scale = centreOn(M.keyScale(key, mode), clef);
+  const { clef, notes: scale } = placeInAClef(rng, grade, M.keyScale(key, mode));
   const number = rng.int(2, 8);
   const [low, high] = [scale[0], scale[number - 1]];
   const name = M.ordinal(number);
@@ -298,13 +300,13 @@ function buildNumberIntervalQuestion(rng, grade) {
 }
 // The lower note is left for the learner to read, in any clef of the grade.
 // `nameOf` words the interval's name.
-function buildIntervalQ(rng, grade, from, to, { context = "", nameOf = String } = {}) {
-  const { clef, notes: target } = placeInAClef(rng, grade, [from, to]);
+function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}) {
+  const { clef, notes: target } = placeInAClef(rng, grade, pair);
   const [low, high] = target;
   const iv = M.interval(low, high);
   const name = nameOf(iv.name);
   const a = aOrAn(name);
-  const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => inRange(n, coverRange(EDITOR_RANGE[clef], target)));
+  const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => canRead(grade, clef, [n]) && inRange(n, coverRange(EDITOR_RANGE[clef], target)));
   return buildQ({
     clef,
     prompt: `Write the note ${a} <b>${name}</b> above this one. The lower note is fixed; build the upper one.`,
@@ -345,7 +347,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

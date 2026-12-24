@@ -2,7 +2,7 @@
 // not read it; and what a grade names or writes comes in every clef it reads.
 import { describe, it, expect } from "vitest";
 import questionScope from "../src/core/question-scope.js";
-import { families, ownForm } from "./choice-checks.js";
+import { families, isOwnForm } from "./choice-checks.js";
 
 const { content, rng, music: M, notation: N, curriculum } = globalThis.MTT;
 const written = content.grades.flatMap((g) => families([g]).map((f) => ({ ...f, grade: g.grade })));
@@ -10,33 +10,52 @@ const draw = (f, count, r = rng.create(`read-${f.id}`)) => Array.from({ length: 
 
 const KEY_NAME = /[A-G][♯♭]? (?:(?:natural|harmonic|melodic) )?(?:major|minor)\b/g;
 const wordsOf = (q) => N.plainText(q.prompt, true).replace(KEY_NAME, "").replace(/^A (?=[a-z])|\(or the .*? keys\)/g, "").split(/[^\p{L}♯♭𝄪𝄫]+/u);
-// The notes of each stave that prints one or two notes and no more, and those given on
-// a stave to write on. A note without its clef can't be read, so it has to be named.
+// The notes of each stave that prints one or two notes and no more, and those already on
+// a stave to write on, but for one put there to be moved to the note the question names.
+// A note without its clef can't be read, so it has to be named.
 function notesToRead(q) {
-  const task = q.buildTask;
-  const given = task && task.editableCols ? (task.columns || []).filter((_, i) => !task.editableCols.includes(i)).flat() : [];
+  const { columns = [], editableCols = [], target } = q.buildTask || {};
+  const wanted = Array.isArray(target) ? target.flat().map((n) => M.spelledName(n)) : [];
+  const fixed = columns.filter((_, i) => !editableCols.includes(i)).flat();
+  const given = fixed.length ? fixed : columns.flat().filter((n) => n.letter && !wanted.includes(M.spelledName(n)));
   const printed = questionScope.stavesOf(q).filter((stave) => !stave.hideClef).map((stave) => N.voicesOf(stave).flat(2));
-  return [...printed, given].map((notes) => notes.filter((n) => n.letter)).filter((notes) => notes.length && notes.length <= 2).flat();
+  return [...printed, given].map((notes) => notes.filter((n) => n.letter)).filter((notes) => notes.length <= 2).flat();
 }
 
 describe("notes to read are not named", () => {
-  it.each(written.map((f) => [f.id, f]))("%s", (id, f) => {
+  // An extract prints whole melodies, whose questions point to a note by its place.
+  it.each(written.filter((f) => !f.id.startsWith("analysis.")).map((f) => [f.id, f]))("%s", (id, f) => {
     draw(f, 60).forEach((q) => {
       const words = wordsOf(q);
       const named = notesToRead(q).map((n) => M.spelledName(n)).filter((name) => words.includes(name));
       expect(named, N.plainText(q.prompt)).toEqual([]);
     });
   });
+
+  it.each(written.filter((f) => /^intervals\..*(number|quality|compound)/.test(f.id) && f.taskKind !== "construct").map((f) => [f.id, f]))("nor in a hint on a wrong answer: %s", (id, f) => {
+    draw(f, 60).flatMap((q) => Object.values(q.meta.choiceNotes || {}))
+      .forEach((hint) => expect(N.plainText(hint).replace(/^An? /, "")).not.toMatch(/\b[A-G](?![a-z])/));
+  });
 });
 
+// Skills whose own questions leave out a clef their grade reads, and why.
+const NOT_EVERY_CLEF = [
+  ["rhythm.", "the pitches only carry the rhythm"],
+  ["terminology.", "the sign or the instrument is what is asked, and an instrument has its own clef"],
+  ["notation.clef.alto", "it teaches that clef"],
+  ["notation.note.construct.alto", "it teaches that clef"],
+  ["notation.transpose.melody", "the transposing instruments of the grade read the treble clef"],
+  ["harmony.cadence.", "the chords under a melody are what is asked, so it keeps to the melody's clef"],
+  ["harmony.dominant-seventh.construct", "an extra that looks ahead to a later grade"],
+  ["analysis.", "an extract is in the clef its music or instrument is written in"],
+];
+
 describe("each skill comes in every clef of its grade", () => {
-  const skills = written.filter((f) => /^intervals\.|^keys\.(degree-number|scale-degree|minor-scale|scale\.chromatic)|^harmony\.tonic-triad\.construct/.test(f.id)
-    && !["intervals.tone-semitone", "intervals.inversion"].includes(f.id));
-  it("covers Grades 1 to 5", () => expect([...new Set(skills.map((f) => f.grade))]).toEqual([1, 2, 3, 4, 5]));
+  const skills = written.filter((f) => f.grade <= 5 && !NOT_EVERY_CLEF.some(([start]) => f.id.startsWith(start)));
   it.each(skills.map((f) => [f.id, f]))("%s", (id, f) => {
     const { clefs } = curriculum.WRITTEN_SCOPE[f.grade];
-    const r = rng.create(`clefs-${id}`);
-    const seen = Array.from({ length: 200 }, () => questionScope.clefsPrinted(ownForm(() => draw(f, 1, r)[0]))).filter((printed) => printed.length);
+    const seen = draw(f, 300).filter(isOwnForm).map(questionScope.clefsPrinted).filter((printed) => printed.length);
+    if (!seen.length) return;
     clefs.forEach((clef) => expect(seen.filter((printed) => printed.includes(clef)).length, clef).toBeGreaterThan(seen.length / clefs.length / 3));
   });
 });

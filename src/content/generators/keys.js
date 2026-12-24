@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 
 const { pick, choices, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, asked } = helpers;
-const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => { const sig = M.keySignature(key, mode); return sig.count ? sigCount(sig) : "no sharps or flats"; };
 
@@ -22,7 +22,7 @@ function readKeySignatureQuestion(rng, key, mode, grade) {
   const pool = SCOPE[grade][`${mode}Keys`];
   const others = othersInScope(rng, grade, `${mode}Keys`, key);
   const sig = M.keySignature(key, mode);
-  const spec = { clef: pick(rng, ["treble", "bass"]), keySignature: sig };
+  const spec = { clef: pick(rng, SCOPE[grade].clefs), keySignature: sig };
   const label = (k) => keyLabel({ key: k, mode });
   let why = sig.count === 0
     ? `No sharps or flats: <b>${label(key)}</b>.`
@@ -143,6 +143,7 @@ function degreeNumberQuestion(rng, grade) {
     answer: correct,
     explanation: `Counting ${keyName(key)} as 1 and stepping up the scale, ${M.spelledName(note)} is degree <b>${degree}</b>. The degree number and the interval number above the tonic are the same count.`,
     audio: () => audio.sequence([sc[0], note]),
+    meta: { about: [degreeOf(degree, keyLabel)] },
   }, (c) => `Degree ${c} of ${keyLabel} is <b>${M.spelledName(sc[c - 1])}</b>.`);
 }
 
@@ -262,6 +263,7 @@ function degreeNameQuestion(rng) {
     answer: correct,
     explanation: `Degree ${degree} of ${k} is <b>${noteName}</b>, the <b>${correct}</b> - ${blurbs[correct]}.`,
     audio: () => audio.note(sc[degree - 1]),
+    meta: { about: [degreeOf(degree, k)] },
   }, (c) => `The <b>${c}</b> is degree ${M.DEGREE_NAMES.indexOf(c) + 1} of the scale.`);
 }
 // Places in a harmonic chromatic scale, in semitones above its tonic.

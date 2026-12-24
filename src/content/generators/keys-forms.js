@@ -16,7 +16,7 @@ import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, centreOn, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey } = buildTasks;
+const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey, degreeOf } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -436,7 +436,7 @@ function degreeStatementQuestion(rng, grade) {
   return trueOrFalse(`This is the <b>${name(claimed)}</b> of <b>${label}</b>.`, isTrue, [{ clef, notes: [note] }], {
     explanation: `${M.spelledName(note)} is the <b>${name(degree)}</b> of ${label}, counting ${keyName(key)} as 1.`,
     audio: () => audio.sequence([notes[0], note]),
-    meta: { key, mode },
+    meta: { key, mode, about: [degreeOf(degree, label)] },
   });
 }
 

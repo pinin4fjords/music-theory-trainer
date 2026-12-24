@@ -103,19 +103,18 @@ function intervalNumberQuestion(rng, grade) {
     explanation: `Counting ${M.spelledName(sc[0])} as 1, up to ${M.spelledName(top)} is ${iv.number} letter names - ${correct === "octave" || correct === "unison" ? "an " + correct : "a " + correct}. The number counts letter names; sharps and flats change the <i>quality</i>, not the number.`,
     audio: () => audio.sequence(spec.notes),
   }, (c) => {
-    const n = M.fromDiatonic(M.diatonic(sc[0]) + M.parseOrdinal(c) - 1);
-    return `${cap(aOrAn(c))} <b>${c}</b> up from ${sc[0].letter} reaches ${n.letter}.`;
+    return `${cap(aOrAn(c))} <b>${c}</b> spans ${M.parseOrdinal(c)} letter names, counting both notes.`;
   }), key, mode, notePair(sc[0], top));
 }
 
 function intervalQuestion(rng) {
   const { key, mode, low, high } = intervalAboveTonic(rng, 3);
-  return inKey(nameIntervalQuestion(rng, 3, low, high, intervalChoices(rng, M.interval(low, high).name, SCOPE[3].intervals)), key, mode);
+  return inKey(nameIntervalQuestion(rng, 3, [low, high], intervalChoices(rng, M.interval(low, high).name, SCOPE[3].intervals)), key, mode);
 }
 // An interval to read and name, in any clef of the grade that can hold it.
-// `nameOf` words the names it offers.
-function nameIntervalQuestion(rng, grade, from, to, offered, { ask = "Name this interval, by number and type.", note = "", nameOf = String } = {}) {
-  const spec = placeInAClef(rng, grade, [from, to]);
+// `nameOf` words the names it offers, and `why` ends the explanation.
+function nameIntervalQuestion(rng, grade, pair, offered, { ask = "Name this interval, by number and type.", why = intervalContrast(M.interval(...pair)), nameOf = String } = {}) {
+  const spec = placeInAClef(rng, grade, pair);
   const [low, high] = spec.notes;
   const iv = M.interval(low, high);
   const answer = nameOf(iv.name);
@@ -123,7 +122,7 @@ function nameIntervalQuestion(rng, grade, from, to, offered, { ask = "Name this 
     ...asked(ask, spec),
     choices: offered.map(nameOf),
     answer,
-    explanation: `${M.spelledName(low)} up to ${M.spelledName(high)} spans ${iv.number} letter names and ${M.semitoneCount(iv.semitones)}, making it ${aOrAn(answer)} <b>${answer}</b>. ${note || intervalContrast(iv)}`,
+    explanation: `${M.spelledName(low)} up to ${M.spelledName(high)} spans ${iv.number} letter names and ${M.semitoneCount(iv.semitones)}, making it ${aOrAn(answer)} <b>${answer}</b>. ${why}`,
     audio: () => audio.sequence([low, high]),
     meta: { type: "interval", number: iv.number, quality: iv.quality, about: [notePair(low, high)] },
   }, widthNote);
@@ -138,7 +137,7 @@ const G4_BY_NAME = new Map(SCOPE[4].intervals.map((name) => [name, []]));
   const sc = [...M.scale(key, form), ...M.scale(key, form, 5).slice(1)];
   for (let i = 0; i < 7; i++) {
     for (let j = i + 1; j <= i + 7; j++) {
-      const [low, high] = [sc[i], sc[j]];
+      const low = sc[i], high = sc[j];
       const iv = M.interval(low, high);
       if (G4_BY_NAME.has(iv.name)) G4_BY_NAME.get(iv.name).push({ low, high, iv, context: `${keyName(key)} ${formLabel}`, key, mode });
     }
@@ -152,13 +151,13 @@ const g4DiatonicInterval = (rng) => g4Named(rng, pickInScope(rng, 4, "intervals"
 function g4IntervalQuestion(rng) {
   const pool = SCOPE[4].intervals;
   const { item, list } = newItemFromSet(rng, pool, SCOPE[4].added.intervals, String, (name) => intervalChoices(rng, name, pool));
-  const { low, high, context, key, mode } = g4Named(rng, item);
-  return inKey(nameIntervalQuestion(rng, 4, low, high, list, { note: `Both notes belong to ${context}. ${intervalContrast(M.interval(low, high))}` }), key, mode);
+  const { low, high, iv, context, key, mode } = g4Named(rng, item);
+  return inKey(nameIntervalQuestion(rng, 4, [low, high], list, { why: `Both notes belong to ${context}. ${intervalContrast(iv)}` }), key, mode);
 }
 
 function buildG4IntervalQuestion(rng) {
   const { low, high, context, key, mode } = g4DiatonicInterval(rng);
-  return inKey(buildIntervalQ(rng, 4, low, high, { context }), key, mode);
+  return inKey(buildIntervalQ(rng, 4, [low, high], { context }), key, mode);
 }
 
 // Grade 5 names any interval, simple or compound, from any note: here the
@@ -179,20 +178,18 @@ const G5_PAIRS = new Map(SCOPE[5].intervals.map((name) => {
 // major 3rd", and each question uses one of them throughout.
 const compoundWording = (rng) => pick(rng, [String, M.compoundName]);
 function buildG5IntervalQuestion(rng) {
-  const [low, high] = pick(rng, G5_PAIRS.get(pickInScope(rng, 5, "intervals")));
-  return buildIntervalQ(rng, 5, low, high, { nameOf: compoundWording(rng) });
+  return buildIntervalQ(rng, 5, pick(rng, G5_PAIRS.get(pickInScope(rng, 5, "intervals"))), { nameOf: compoundWording(rng) });
 }
 
 // Two notes of a Grade 5 interval and the four names to choose from.
 function g5IntervalFrom(rng, keep, choicesFor) {
   const { item, list } = newItemFromSet(rng, SCOPE[5].intervals.filter(keep), SCOPE[5].added.intervals, String, choicesFor);
-  const [low, high] = pick(rng, G5_PAIRS.get(item));
-  return { low, high, offered: list };
+  return { pair: pick(rng, G5_PAIRS.get(item)), offered: list };
 }
 
 function intervalQualityQuestion(rng) {
-  const { low, high, offered } = g5IntervalFrom(rng, isSimple, (name) => intervalChoices(rng, name, G5_SIMPLE));
-  return nameIntervalQuestion(rng, 5, low, high, offered);
+  const { pair, offered } = g5IntervalFrom(rng, isSimple, (name) => intervalChoices(rng, name, G5_SIMPLE));
+  return nameIntervalQuestion(rng, 5, pair, offered);
 }
 
 // Compound intervals (greater than an octave). The simple interval an octave
@@ -205,12 +202,12 @@ function compoundChoices(rng, name) {
 }
 
 function compoundIntervalQuestion(rng) {
-  const { low, high, offered } = g5IntervalFrom(rng, isCompound, (name) => compoundChoices(rng, name));
-  const { name, number, quality } = M.interval(low, high);
-  const simple = `${quality} ${M.ordinal(number - 7)}`;
-  return nameIntervalQuestion(rng, 5, low, high, offered, {
+  const { pair, offered } = g5IntervalFrom(rng, isCompound, (name) => compoundChoices(rng, name));
+  const { name } = M.interval(...pair);
+  const simple = M.simpleName(name);
+  return nameIntervalQuestion(rng, 5, pair, offered, {
     ask: "This interval is wider than an octave. Name it, by number and type.",
-    note: `Take away an octave (7 letter names) and ${aOrAn(simple)} <b>${simple}</b> is left, so it can be called either ${aOrAn(name)} <b>${name}</b> or a <b>${M.compoundName(name)}</b>.`,
+    why: `Take away an octave (7 letter names) and ${aOrAn(simple)} <b>${simple}</b> is left, so it can be called either ${aOrAn(name)} <b>${name}</b> or a <b>${M.compoundName(name)}</b>.`,
     nameOf: compoundWording(rng),
   });
 }

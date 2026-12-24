@@ -256,7 +256,6 @@ function scaleBuildQuestion(rng, grade, types) {
 
 const INVERSION_WORDS = ["root position", "first inversion", "second inversion"];
 const INVERSION_LETTER = ["a", "b", "c"];
-const TRIAD_CLEFS = ["treble", "bass"];
 
 function keySignsWhy(label, sig) {
   return sig.count ? `${label} has ${M.sigCount(sig)}: ${sigOrder(sig)}.` : `${label} has no sharps or flats.`;
@@ -270,10 +269,9 @@ function triadBuildQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const degree = pick(rng, degrees);
   const inversion = pick(rng, inversions);
-  const clef = pick(rng, TRIAD_CLEFS);
   const triad = M.triad(key, mode, degree, 0);
   const [root, third] = triad;
-  const target = centreOn(M.triad(key, mode, degree, inversion, 4), clef);
+  const { clef, notes: target } = placeInAClef(rng, grade, M.triad(key, mode, degree, inversion));
   const numeral = M.romanNumeral(key, mode, degree);
   const name = inversions.length === 1
     ? `the ${M.degreeName(degree)} triad (${numeral})`
@@ -416,11 +414,11 @@ function chromaticBuildQuestion(rng) {
 
 function enharmonicBuildQuestion(rng) {
   const e = pick(rng, ENHARM);
-  const given = M.parseSpelled(e.a, (e._oct || [4, 4])[0]);
+  const { clef, notes: [given] } = placeInAClef(rng, 4, [M.parseSpelled(e.a)]);
   const others = M.spellingsOf(M.spelledToMidi(given)).filter((n) => n.letter !== given.letter);
   return buildQ({
-    clef: "treble",
-    prompt: `Rewrite <b>${noteText(given)}</b> as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Respell it with R (or ⇄), or move it and change its accidental.`,
+    clef,
+    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Respell it with R (or ⇄), or move it and change its accidental.`,
     a11yText: `Rewrite ${M.spelledName(given, { unicode: false })}${given.octave} as an enharmonic equivalent: the same pitch with a different letter name.`,
     columns: [[given]],
     editableCols: [0],
@@ -428,7 +426,7 @@ function enharmonicBuildQuestion(rng) {
     check: { check: "enharmonic", given },
     answerText: others.map(noteText).join(" or "),
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
-      + staffBlock({ clef: "treble", notes: [given].concat(others), accidentals: "all" }),
+      + staffBlock({ clef, notes: [given].concat(others), accidentals: "all" }),
     audio: () => audio.note(given),
     meta: { about: [`enharmonics of ${M.pitchClass(e.a)}`] },
   });

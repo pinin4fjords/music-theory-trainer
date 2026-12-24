@@ -514,12 +514,14 @@ function parseIntervalName(s) {
   return { quality: m[2], number: m[1] && number <= 8 ? number + 7 : number };
 }
 
-// The other name of an interval wider than an octave, from the simple one it
-// extends: "major 10th" -> "compound major 3rd". A simple interval keeps its name.
-function compoundName(name) {
+// What is left of an interval without its octaves: "major 10th" -> "major 3rd".
+function simpleName(name) {
   const { quality, number } = parseIntervalName(name);
-  return number > 8 ? `compound ${quality} ${ordinal(simpleNumber(number))}` : name;
+  return `${quality} ${ordinal(simpleNumber(number))}`;
 }
+// The other name of an interval wider than an octave: "major 10th" -> "compound
+// major 3rd". A simple interval keeps its name.
+const compoundName = (name) => (parseIntervalName(name).number > 8 ? `compound ${simpleName(name)}` : name);
 
 const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
@@ -530,7 +532,7 @@ const api = {
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
-  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, compoundName,
+  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 
 export default api;
