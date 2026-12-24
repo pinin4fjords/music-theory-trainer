@@ -48,6 +48,11 @@ function isWeak(card) {
   return srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
 }
 
+/** Whether the skill a card stands for is secure: enough evidence, mostly right. */
+function isSecure(card) {
+  return srs.isConfirmed(card) && !isWeak(card);
+}
+
 function objectiveProgress(srsMap, objective, topicId, now) {
   const map = srsMap || {};
   const card = map[objective.id];
@@ -93,8 +98,7 @@ function skillLevels(srsMap, objectives, now = Date.now()) {
   const levels = { secure: [], learning: [], unseen: [] };
   objectives.forEach((objective) => {
     const progress = objectiveProgress(srsMap, objective, null, now);
-    const { attempted, secure, weak } = progress;
-    levels[!attempted ? "unseen" : secure && !weak ? "secure" : "learning"].push(progress);
+    levels[!progress.attempted ? "unseen" : isSecure(srsMap[objective.id]) ? "secure" : "learning"].push(progress);
   });
   return levels;
 }
@@ -312,6 +316,7 @@ const api = {
   gradeSuggestion,
   uniqueObjectives,
   objectiveCard,
+  isSecure,
   objectiveProgress,
   objectiveStatus,
   skillLevels,

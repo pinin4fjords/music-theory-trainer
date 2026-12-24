@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Progress now shows how each grade is going week by week (#276). "Week by week" has a chart of your
+  accuracy and one of how many skills were secure, over the last 12 weeks, for each theory and aural
+  grade you have practised.
+  - A line compares your last four weeks with the four before, so one poor week doesn't look like a
+    decline. It waits until you have given enough answers in both.
+  - A week with only a few answers is drawn as an outline, and a week off is left as a gap. Open
+    "Figures for each week" for the numbers.
+  - Level checks count towards skills secure but not accuracy.
+  - The record starts with your next answer, as Motif didn't keep weekly results before. It is part
+    of your backups and synced progress, and resetting your progress clears it.
 - You can now train your ear to name intervals, chords and progressions by sound alone (#277). Find
   the new lessons under Learn, Aural, "Intervals & chords by ear".
   - Intervals start at Grade 2 by number, and build up to every interval within an octave, going

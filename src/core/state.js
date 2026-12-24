@@ -9,13 +9,15 @@
  * a fake store and a fixed `now`.
  *
  * Default export: a factory; the app creates one instance.
- *   const store = state.create({ storage, now });
+ *   const store = state.create({ storage, now, gradeOf });
+ * `gradeOf` finds the grade a skill belongs to (trends.gradeFinder), for the weekly results.
  */
 import srs from "./srs.js";
 import storage from "./storage.js";
 import autoGrade from "./auto-grade.js";
 import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
+import trends from "./trends.js";
 
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
@@ -112,8 +114,10 @@ function create(opts) {
    * @param {string} objectiveId
    * `grade`, given for answers in a scheduled theory session, also feeds that
    * grade's recent-results window (core/auto-grade.js), unless the skill is enrichment.
+   * `levelCheck` keeps the answer out of the weekly accuracy: a level check records
+   * all its misses but only some of its right answers.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
-   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean, grade?: number }} result
+   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean, grade?: number, levelCheck?: boolean }} result
    */
   function recordAnswer(objectiveId, result) {
     const now = result.now != null ? result.now : clock();
@@ -122,7 +126,14 @@ function create(opts) {
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;
-    state.srs[objectiveId] = srs.update(state.srs[objectiveId], update);
+    const before = state.srs[objectiveId];
+    const after = srs.update(before, update);
+    state.srs[objectiveId] = after;
+    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
+    if (ownGrade) {
+      state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
+        { before, after, countsForAccuracy: !result.levelCheck, now });
+    }
     state.totalAnswered = (state.totalAnswered || 0) + 1;
     if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {
       state.gradeHistory = autoGrade.record(state.gradeHistory, result.grade, result.correct);

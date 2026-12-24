@@ -3,10 +3,10 @@
  * A local-only read of how the learner is doing: the grade they practise at
  * beside the level their results suggest (with the level check), overall
  * accuracy, a way to Home's list of what to practise next, which skills are
- * secure in each grade and strand (theory and aural apart), repeated
- * misconceptions, and a recent-misses list for deliberate review. Derived from
- * the SRS card map via core/analytics.js and the miss and misconception logs in
- * core/state.js - nothing is sent anywhere.
+ * secure in each grade and strand (theory and aural apart), weekly results in
+ * each grade, repeated misconceptions, and a recent-misses list for deliberate
+ * review. Derived from the SRS card map via core/analytics.js and the weekly
+ * results, misses and misconceptions in core/state.js - nothing is sent anywhere.
  *
  * Default export: the module's API object.
  */
@@ -14,6 +14,7 @@ import autoGrade from "../auto-grade.js";
 import gradeSuggestion from "../grade-suggestion.js";
 import strands from "../../core/strands.js";
 import visuals from "../progress-visuals.js";
+import trendsCard from "../trends-card.js";
 import music from "../../music.js";
 import notation from "../../notation.js";
 
@@ -113,6 +114,8 @@ function render(main, ctx) {
   if (A.skillCounts(srsMap, auralSkills, now).unseen < auralSkills.length) {
     view.appendChild(skillsCard("Aural skills", strands.AURAL, "aural", auralTopics));
   }
+
+  view.appendChild(trendsCard.card(ctx));
 
   // A bar for each grade up to the working grade and any started outside it,
   // with the same skills by strand folded beneath. Initial Grade stands apart

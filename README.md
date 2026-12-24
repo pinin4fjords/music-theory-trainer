@@ -60,7 +60,8 @@ a link to the right lesson for each mark you lost.
 
 ### See how far you've come
 
-Progress shows which skills are secure, which you are still learning and what to do next.
+Progress shows which skills are secure, which you are still learning and what to do next. Charts for
+each grade show how your accuracy and secure skills change from week to week.
 
 <img src="docs/images/progress.png" width="700" alt="The Progress page, with accuracy, a practice streak, and a bar for each grade showing how many skills are secure.">
 

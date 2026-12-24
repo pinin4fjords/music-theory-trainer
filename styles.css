@@ -1227,6 +1227,33 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .skill-unseen { border: 1px solid var(--line-mark); }
 .by-strand { padding-top: 12px; border-top: 1px solid var(--line); }
 
+/* Week by week: a column for each week, with a gap where there is nothing to show. */
+.trend-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.trend-row:first-of-type { border-top: 0; }
+.trend-row > summary span { font-weight: 400; margin-left: 6px; }
+.trend-row > p { margin: 8px 0 14px; }
+.trend-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px 32px; }
+.trend-chart { margin: 0; color: var(--ink-soft); font-size: var(--text-label); }
+.trend-chart figcaption { margin-bottom: 8px; color: var(--ink); font-size: var(--text-small); font-weight: 600; }
+.trend-plot { position: relative; padding-left: 40px; }
+.trend-top, .trend-zero { position: absolute; left: 0; width: 34px; text-align: right; line-height: 1; }
+.trend-top { top: 0; }
+.trend-zero { bottom: 0; }
+.trend-columns {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 96px;
+  border: solid var(--line-mark); border-width: 0 0 1px; box-shadow: 0 -1px 0 var(--line);
+}
+.trend-columns > span { display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.trend-column { box-sizing: border-box; width: 100%; max-width: 24px; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.trend-column.few { border: 1.5px solid var(--accent); border-bottom-width: 0; background: none; }
+.trend-dates { display: flex; justify-content: space-between; margin: 5px 0 0 40px; }
+.trend-row > .trend-key { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; }
+.trend-key .trend-column { width: 10px; height: 12px; }
+.trend-figures { margin-top: 12px; }
+.trend-figures > summary { color: var(--ink-soft); font-size: var(--text-small); }
+.trend-figures tbody th { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-size: var(--text-small); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.trend-figures tbody tr:last-child th { border-bottom: 0; }
+
 /* The last fortnight's practice days. */
 .day-grid-card p { margin: 0 0 12px; }
 .day-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 28px)); gap: 5px; }

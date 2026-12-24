@@ -149,7 +149,7 @@ function render(main, ctx) {
 
   function recordEvidence(res) {
     P.recordable(answers, res).forEach((a) => {
-      const record = { correct: a.outcome === "correct", responseMs: a.responseMs, now: a.now };
+      const record = { correct: a.outcome === "correct", responseMs: a.responseMs, now: a.now, levelCheck: true };
       if (typeof a.choices === "number") record.choices = a.choices;
       store.recordAnswer(a.objectiveId, record);
     });

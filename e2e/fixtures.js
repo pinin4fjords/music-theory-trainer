@@ -3,6 +3,7 @@ import content from "../src/content/index.js";
 import srs from "../src/core/srs.js";
 import storage from "../src/core/storage.js";
 import topics from "../src/core/topics.js";
+import trends from "../src/core/trends.js";
 import { installBoundary } from "./boundary.js";
 
 /** A saved state for a learner who has picked grade 4, with sound on. */
@@ -18,10 +19,17 @@ export function learner(overrides = {}) {
 
 const WEAK = { ...srs.defaultCard(), box: 1, seen: 6, correct: 2, lapses: 4, avgMs: 1500, lastSeen: 0, dueAt: 0, evidence: 6, earned: 2 };
 
+/** Results in Grade 4 theory for the last few weeks, the latest from only a few answers. */
+function weeklyResults() {
+  const week = (ago, answers, right) => [srs.dayKey(trends.weekStart(Date.now(), -ago)),
+    { [trends.gradeKey("written", 4)]: { answers, evidence: answers, earned: right, secureBefore: 1, secure: 2 } }];
+  return Object.fromEntries([week(5, 30, 18), week(3, 24, 20), week(0, 3, 2)]);
+}
+
 /** A learner who has practised every skill; `card(i)` overrides parts of the weak, due card each one gets. */
 export function practisedLearner({ card = () => ({}), ...overrides } = {}) {
   const objectives = topics.list(content).flatMap((t) => t.objectives || []);
-  return learner({ srs: Object.fromEntries(objectives.map((o, i) => [o.id, { ...WEAK, ...card(i) }])), totalAnswered: 600, ...overrides });
+  return learner({ srs: Object.fromEntries(objectives.map((o, i) => [o.id, { ...WEAK, ...card(i) }])), totalAnswered: 600, weeklyResults: weeklyResults(), ...overrides });
 }
 
 /**
