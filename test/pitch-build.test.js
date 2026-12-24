@@ -209,9 +209,9 @@ describe("pitch build drills", () => {
     cancel.forEach((q) => {
       const bt = q.buildTask;
       const [first, , , last] = bt.columns.map((c) => c[0]);
+      const plain = Object.assign({}, first, { accidental: 0 });
       expect(first.accidental).not.toBe(0);
-      expect(M.sameSpelling(last, first)).toBe(true);
-      expect(bt.check.target[3]).toEqual(Object.assign({}, first, { accidental: 0 }));
+      expect([[first, plain], [plain, first]]).toContainEqual([last, bt.check.target[3]]);
       expect(bt.editableCols).toEqual([3]);
       expect(SC.check(bt.check, startModel(bt)).correct).toBe(false);
       expect(SC.check(bt.check, solved(bt)).correct).toBe(true);

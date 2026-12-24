@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
+  - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
+    answer for you. Move the note yourself, then give it the accidental it needs. The note given can now be
+    either of a pair, so a plain F or a B♭ comes up as well as E♯ or A♯.
+  - Changing an accidental in Grade 1 always wanted a natural sign. Now you may have to put the sharp or
+    flat back instead.
+  - Completing a bar in Grade 1 often needed only the + button, because the note to change was half the
+    missing length. It now starts from a different wrong value each time, and one, two or three beats are
+    missing equally often. The last bar after an upbeat starts from a different value too.
+  - Filling a gap in Grade 3 nearly always wanted a demisemiquaver, and in Grade 4 a double dot. The
+    answers now vary, and so does the value you start from.
+  - For a tonic triad, you now find the key note yourself before stacking the 3rds.
 - Melodic decoration in Grade 6 now uses the names the exam does (#458).
   - A changing note, or échappée, leaves a chord note by step and then leaps the other way. The app used the
     name for a pair of notes either side of the chord note, which is a different thing.

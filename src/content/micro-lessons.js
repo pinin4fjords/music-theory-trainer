@@ -216,7 +216,7 @@ const BY_TOPIC = {
   },
   "g4-double-acc": {
     "notation.enharmonic.double-accidentals": [`A double sharp ${N.glyphBeside("double sharp")} raises a note <b>two</b> semitones and a double flat ${N.glyphBeside("double flat")} lowers it two. Work out which piano key you land on, then find its other name.`, 0],
-    "notation.enharmonic.construct": ["Keep the same piano key but move to a neighbouring <b>letter</b>, then add the sharp or flat that brings it back to the same pitch.", 0],
+    "notation.enharmonic.construct": ["Keep the same piano key but move to a neighbouring <b>letter</b>, then choose the accidental that brings it back to the same pitch.", 0],
   },
   "g4-time": {
     "rhythm.note-values.breve": ["A <b>breve</b> lasts two semibreves, so it holds twice as many of any value as a semibreve does: 4 minims or 8 crotchets.", 2],

@@ -15,7 +15,10 @@
  *                         of a note is on it, since a finger is wider than a step
  *   - Delete / Backspace  remove the selected note (resizable editors) or the
  *                         selected beat (the "insert" tool)
- *   - R                   respell the selected note (F♯ -> G♭ -> E𝄪 ...)
+ *   - R                   respell the selected note (F♯ -> G♭ -> E𝄪 ...). With
+ *                         `respell` false, for a task that asks for another
+ *                         spelling, this is off and a moved note drops its
+ *                         accidental, which would otherwise lead to one
  * Rhythm tools, each on only when listed in `tools`:
  *   - duration  2-8 set the value, as notation software numbers them:
  *               8 breve, 7 semibreve, 6 minim, 5 crotchet, 4 quaver,
@@ -68,7 +71,7 @@
  * @typedef {{ duration: string, dots?: number, rest?: boolean, tie?: boolean }} Beat
  * @typedef {{ clef?: string, keySignature?: object|null,
  *   columns: Array<Array<object>>, editableCols?: number[],
- *   range?: { minMidi: number, maxMidi: number }, allowAccidentals?: boolean,
+ *   range?: { minMidi: number, maxMidi: number }, allowAccidentals?: boolean, respell?: boolean,
  *   resizable?: boolean, onChange?: Function, label?: string,
  *   rhythm?: Beat[], timeSignature?: string, barlines?: number[],
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
@@ -244,6 +247,7 @@ function create(options) {
   const keySignature = opts.keySignature || null;
   const range = opts.range || null;
   const allowAccidentals = opts.allowAccidentals !== false;
+  const canRespell = allowAccidentals && opts.respell !== false;
   const onChange = typeof opts.onChange === "function" ? opts.onChange : null;
   const tools = new Set((opts.tools || []).filter((t) => TOOLS.includes(t)));
   const rhythmic = !!opts.rhythm || RHYTHM_TOOLS.some((t) => tools.has(t));
@@ -315,9 +319,9 @@ function create(options) {
     if (editableCount > 0) {
       parts.push(say(
         "Click a note to select it. ↑ ↓ move it by a line or space, ← → move between notes"
-          + (allowAccidentals ? ", S to sharpen, F to flatten, N for a natural, R to respell (F♯ as G♭)" : ""),
+          + (allowAccidentals ? ", S to sharpen, F to flatten, N for a natural" : "") + (canRespell ? ", R to respell (F♯ as G♭)" : ""),
         "Tap a note to select it. ▲ ▼ move it by a line or space, ◀ ▶ move between notes"
-          + (allowAccidentals ? ", ♯ ♮ ♭ set the accidental and ⇄ respells it (F♯ as G♭)" : "")));
+          + (allowAccidentals ? ", ♯ ♮ ♭ set the accidental" : "") + (canRespell ? ", ⇄ respells it (F♯ as G♭)" : "")));
     } else if (columns.length > 1) {
       parts.push(say("Use ← → to move between notes", "Tap a note to select it, or use ◀ ▶ to move between notes"));
     }
@@ -375,7 +379,7 @@ function create(options) {
         const fn = sign === "natural" ? () => naturalActive() : () => accidentalActive(sign === "sharp" ? 1 : -1);
         controls.appendChild(glyphBtn(sign, ACC_CHAR[sign], aria, fn));
       });
-      controls.appendChild(ctlBtn("⇄", "Respell: same pitch, another letter name", () => respellActive()));
+      if (canRespell) controls.appendChild(ctlBtn("⇄", "Respell: same pitch, another letter name", () => respellActive()));
     }
   }
   if (resizable) {
@@ -494,7 +498,7 @@ function create(options) {
     else if (lower === "s" && allowAccidentals) accidentalActive(1);
     else if (lower === "f" && allowAccidentals) accidentalActive(-1);
     else if (lower === "n" && allowAccidentals) naturalActive();
-    else if (lower === "r" && allowAccidentals) respellActive();
+    else if (lower === "r" && canRespell) respellActive();
     else if ((k === "Delete" || k === "Backspace") && resizable) removeActive();
     else if ((k === "Delete" || k === "Backspace") && tools.has("insert")) removeColumn();
     else if (tools.has("duration") && DURATION_KEYS[k] && durations.includes(DURATION_KEYS[k])) setDuration(DURATION_KEYS[k]);
@@ -595,7 +599,7 @@ function create(options) {
     if (!inRange(d, range)) return;
     const n = columns[active.col][active.note];
     const plain = M.noteInKey(d, keySignature);
-    const own = allowAccidentals && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
+    const own = canRespell && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
     setActiveNote(own ? Object.assign(plain, { accidental: n.accidental, signed: true }) : plain);
   }
 

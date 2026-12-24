@@ -150,7 +150,7 @@ describe("fill the gap with one note", () => {
       expect(Object.keys(marked)).toEqual([String(bt.editableCols[0])]);
     });
     const expected = grade === 3
-      ? ["demisemiquaver", "demisemiquaver rest", "dotted semiquaver"]
+      ? ["demisemiquaver", "demisemiquaver rest", "dotted semiquaver", "dotted quaver", "quaver", "semiquaver"]
       : ["double-dotted quaver", "double-dotted crotchet", "double-dotted minim", "double-dotted semibreve", "breve"];
     expect([...seen].sort()).toEqual(expected.sort());
   });
