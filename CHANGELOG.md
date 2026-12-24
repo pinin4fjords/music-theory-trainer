@@ -4,6 +4,15 @@
 
 - A new Credits page, linked at the foot of every page, says where the music, piano sound, notation and
   facts in Motif come from, and who made it. It replaces the note about the music on Home.
+- The app has a more consistent look. All text is now in one typeface, where page titles and some
+  headings used to be in another. The main button on each Learn card is black, like the main button
+  everywhere else.
+- The on-screen piano looks like a piano: the black keys lie over the white ones, and every key is
+  wider, so it is easier to hit.
+- On Learn and Explainers, labels such as "1 skill due" have a line of their own and no longer cover
+  the title.
+- Key names in the key signatures table, on the circle of fifths and in the Playground are written
+  with ♯ and ♭. Searching the Reference for "Bb" or "F#" finds them however they are written.
 - It is clearer that Motif is unofficial and may contain mistakes. The Exams page and mock paper
   results now say so, and the line at the foot of every page says that Motif is not affiliated with
   any exam board without you having to open it.

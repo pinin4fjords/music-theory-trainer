@@ -62,7 +62,7 @@ function render(main, ctx) {
 
   const opts = C.el(`<div class="pg-opts"></div>`);
   if (pg.kind !== "build") {
-    opts.appendChild(selectField("Root", PG_ROOTS.map((r) => [r, r]), pg.root, (val) => { pg.root = val; rebuild(); }));
+    opts.appendChild(selectField("Root", PG_ROOTS.map((r) => [r, M.prettyAccidentals(r)]), pg.root, (val) => { pg.root = val; rebuild(); }));
   }
   if (pg.kind === "scale") {
     opts.appendChild(selectField("Type", PG_SCALES, pg.scale, (val) => { pg.scale = val; rebuild(); }));

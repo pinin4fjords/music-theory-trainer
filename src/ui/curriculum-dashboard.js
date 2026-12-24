@@ -112,12 +112,12 @@ function render(root, options) {
     const coming = !isDrillable(topic);
     const icon = icons.iconHtml(topic.id);
     const progress = coming
-      ? `<span class="pill outline curriculum-progress">Coming next</span>`
-      : `<span class="pill curriculum-progress status-${entry.progress.status}">${entry.progress.label}</span>`;
+      ? `<span class="pill outline curriculum-progress topic-badge">Coming next</span>`
+      : `<span class="pill curriculum-progress topic-badge status-${entry.progress.status}">${entry.progress.label}</span>`;
     const skill = statusSkill(entry.progress);
     const card = C.el(
       `<article class="card topic curriculum-topic-card" data-curriculum-topic="${topic.id}">`
-      + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3>${progress}</div>`
+      + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3></div>${progress}`
       + (query ? `<p class="muted curriculum-card-grade">${components.gradeLabel(entry.grade)}</p>` : "")
       + `<div class="why">${firstSentence(topic.why || "")}</div>`
       + (skill ? `<p class="curriculum-card-skill">${skill}</p>` : "")
