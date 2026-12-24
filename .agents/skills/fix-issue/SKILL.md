@@ -197,15 +197,21 @@ most often missed:
 - Add an entry at the top of `CHANGELOG.md` under Unreleased, written for a
   learner, with the issue number. Update `README.md` if it describes what changed.
 
-**Checks.** While building, and after simplify, run only the test files you
-affect. Run `npm run check` once, just before the push. If other sessions or
-agents are working on the same machine, skip that and leave it to CI, since
-parallel suites have overloaded it before.
+**Checks.** CI runs the full suites, so don't run them locally: no
+`npm run check`, bare `npm test`, `npm run validate-content` or bare
+`npm run test:e2e`, even just before the push. `CONTRIBUTING.md` asks for them,
+but the green CI run in step 8 meets that. Locally, run only:
+
+- the test files you add or are unsure about, by path
+  (`npm test -- test/<name>.test.js`), including to see a new test fail without
+  the fix
+- `npm run lint` and `npm run typecheck`, once before the push. Leave these to CI
+  too if other sessions or agents are working on the same machine.
 
 **Browser checks.** For anything visible, look at it at 390px, 820px (iPad
 portrait) and desktop width, in light and dark. The app is used on an iPad.
 Use a port of your own, as other worktrees may be serving:
-`node scripts/serve.mjs 8391`, or `PORT=8392 npm run test:e2e`.
+`node scripts/serve.mjs 8391`, or `PORT=8392 npm run test:e2e -- e2e/<name>.spec.js`.
 Delete temporary specs and stop your servers afterwards.
 
 ## 6. Simplify, before the PR
@@ -244,7 +250,8 @@ repeat your step 3 measurement.
 
 Fetch and merge `origin/main` first if it has moved. `CHANGELOG.md` conflicts
 almost every time, because each PR adds an entry at the top: keep both entries.
-Then run the checks. Never rebase or force-push.
+Then lint and type check as in step 5, and leave the suites to CI. Never rebase
+or force-push.
 
 Before pushing, search the diff, commit messages and PR text for the exam
 board's name, em dashes and conflict markers.
@@ -271,7 +278,7 @@ A normal run takes two to four minutes. Only `GREEN <sha>` means green.
 
 | Verdict | What to do |
 |---|---|
-| `FAILED` | Read the failing log. Fix it if this branch caused it. |
+| `FAILED` | Read the failing log. Fix it if this branch caused it, rerunning only the failing test locally, then push and watch again. |
 | `CONFLICT` | GitHub runs no CI on a conflicting PR. Merge as in step 7, push, watch again. |
 | `NO_CHECKS` | CI never started: look for a skip-CI marker or a run awaiting approval. |
 | `STALLED` | See which step hangs. Cancel and rerun once; if it hangs again, investigate. |
