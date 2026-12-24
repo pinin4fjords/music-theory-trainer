@@ -23,6 +23,7 @@
  *
  * @typedef {{ prompt: string, choices?: string[], answer?: string,
  *   explanation?: string, audio?: Function, a11yText?: string,
+ *   slowReplay?: boolean,
  *   line?: { which: string, hear: (balance: string) => void },
  *   extract?: { credit?: string, parts: Array<{ prompt: string, choices: string[], answer: string,
  *     explanation?: string }> },

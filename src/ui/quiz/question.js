@@ -147,7 +147,7 @@ function playButtons(ctx, view, q, mode) {
   if (!mode.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
   view.appendChild(play);
   const buttons = [play];
-  if (mode.slowReplay) {
+  if (mode.slowReplay || q.slowReplay) {
     const slow = C.playButton("Replay slower", () => playAudio(ctx, q, true));
     if (!mode.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
     slow.style.marginLeft = "8px";

@@ -37,7 +37,8 @@
  *   hint({ q, ctx, controls, pickedBtn, point })
  *              answer-free HTML to go with another try; needed with retry.
  *              point is the skill's teaching point, if it has one.
- *   slowReplay          offer "Replay slower" next to "Hear it"
+ *   slowReplay          offer "Replay slower" next to "Hear it"; a question can
+ *                       ask for it with its own `slowReplay`
  *   audioOnRequest      optional: play the sound only when asked, as the
  *                       question can be answered without it
  *   numberKeys          keys 1-9 pick a choice button

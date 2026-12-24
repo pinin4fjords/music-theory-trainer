@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- You can now train your ear to name intervals, chords and progressions by sound alone (#277). Find
+  the new lessons under Learn, Aural, "Intervals & chords by ear".
+  - Intervals start at Grade 2 by number, and build up to every interval within an octave, going
+    down or sounding together, at Grade 5.
+  - Chords start with major and minor at Grade 3 and reach five kinds of 7th chord at Grade 7.
+    Progressions join in at Grades 5 and 6.
+  - The notes appear only once you have answered. A wrong answer tells you what your choice would
+    have sounded like, and "Replay slower" gives you more time.
+  - Each lesson plays every interval or chord it asks for, so you can compare them first.
+  - The exam doesn't ask for these, so they are marked "Extra". They also come up in aural practice.
 - There is now help with hearing one line among several (#24). In the Grade 6, 7 and 8 tests where
   two or three parts sound and you sing or play one back, open "Can't pick out the lower line?" to
   hear your line louder than the rest, or alone.

@@ -20,6 +20,7 @@ const AURAL = [
   { id: "pulse-rhythm", label: "Pulse & rhythm" },
   { id: "pitch-memory", label: "Pitch & memory" },
   { id: "sight-singing", label: "Singing from notation" },
+  { id: "ear-training", label: "Intervals & chords by ear" },
   { id: "harmony-tonality", label: "Harmony & tonality" },
   { id: "musical-features", label: "Musical features" },
 ];
@@ -34,6 +35,7 @@ const AURAL_STRAND_OF = {
 /** The id of the strand a written or aural objective belongs to. */
 function ofObjective({ id, strand }) {
   if (/\.sight-sing/.test(id)) return "sight-singing";
+  if (/^aural-.*\.(interval|chord-quality|progression)\./.test(id)) return "ear-training";
   if (/\.tonality\./.test(id)) return "harmony-tonality";
   return AURAL_STRAND_OF[strand] || strand;
 }

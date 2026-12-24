@@ -12,7 +12,7 @@ function objectivesAt(grade) {
   return new Set(group.topics.flatMap((topic) => (topic.objectives || []).map((objective) => objective.id)));
 }
 
-const { LISTENING, WRITTEN_FACTS, WRITTEN_SCOPE } = globalThis.MTT.curriculum;
+const { EAR_TRAINING, LISTENING, WRITTEN_FACTS, WRITTEN_SCOPE } = globalThis.MTT.curriculum;
 const SAMPLES = 150;
 
 const normalise = (label) => plain(label).replace(/\s*\([^)]*\)/g, "").replace(/^modulates to the /, "");
@@ -44,10 +44,11 @@ function keyOfLead(question) {
 
 describe("listening tasks match the practical specification", () => {
   it("lists every aural question family exactly once", () => {
-    const listed = LISTENING.map((task) => task.id);
+    const tasks = [...LISTENING, ...EAR_TRAINING];
+    const listed = tasks.map((task) => task.id);
     expect(new Set(listed).size).toBe(listed.length);
     content.auralGrades.forEach((group) => {
-      expect(objectivesAt(group.grade)).toEqual(new Set(LISTENING.filter((task) => task.grade === group.grade).map((task) => task.id)));
+      expect(objectivesAt(group.grade)).toEqual(new Set(tasks.filter((task) => task.grade === group.grade).map((task) => task.id)));
     });
   });
 
@@ -57,7 +58,7 @@ describe("listening tasks match the practical specification", () => {
     sightSinging.forEach((task) => expect(task.params.clefs, task.id).toEqual(["treble", "bass"]));
   });
 
-  const withParams = LISTENING.filter((task) => Object.keys(task.params).length);
+  const withParams = [...LISTENING, ...EAR_TRAINING].filter((task) => Object.keys(task.params).length);
 
   it.each(withParams.map((task) => [task.id, task]))("%s keeps to its parameters", (id, task) => {
     const { params } = task;
@@ -99,7 +100,7 @@ describe("listening tasks match the practical specification", () => {
     }
     if (params.answers) {
       const offered = new Set(questions.flatMap((q) => q.choices.map(normalise)));
-      expect(offered).toEqual(new Set(params.answers));
+      expect(offered).toEqual(new Set(params.answers.map(normalise)));
     }
     if (params.chords) {
       const allowed = new Set(params.chords.map((chord) => chord.toUpperCase()));

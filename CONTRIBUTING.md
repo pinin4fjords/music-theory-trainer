@@ -219,7 +219,8 @@ outside its grade's scope.
 For aural topics, add the objective to `LISTENING` in the same file with the
 parameters the practical specification fixes (phrase count, note count, range,
 metres, permitted answers or chords). `test/curriculum-alignment.test.js`
-samples each generator and holds it to those parameters.
+samples each generator and holds it to those parameters. A listening skill the exam
+doesn't ask for goes in `EAR_TRAINING` instead, with the answers it may offer.
 
 Non-drillable, open-ended topics (composition, harmonisation) should set
 `questions: null` and `tags: ["comingNext"]`; the UI shows a clear "coming next"

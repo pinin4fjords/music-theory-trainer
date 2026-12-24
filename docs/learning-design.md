@@ -80,6 +80,13 @@ What the app does for a learner, and why it works that way.
   help. A right answer given after help earns half credit and never moves a skill up. If
   the skill was due, it comes back by the next day to be tried without help. Progress
   shows how many answers had help.
+- **Ear training**: naming intervals (Grades 2-5), kinds of chord (Grades 3, 5, 6 and 7)
+  and progressions (Grades 5-6) from sound alone. The exam doesn't ask for these, so they
+  are marked as extras. They grow harder by adding answers, then by playing notes downwards
+  and together. Each question offers at least two answers that are easily confused, and the
+  notes are written out only after the answer. A wrong answer brings a hint on how that
+  choice would sound. "Replay slower" slows the notes, and the lesson plays every interval
+  and chord to compare.
 - **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
   timbre, following one line, circle of fifths, temperament, minor forms, modes, keyboard semitones,
   triads, clefs, note values and metre. Lessons and answer feedback link
@@ -110,6 +117,10 @@ What the app does for a learner, and why it works that way.
 
 - **Full keyboard operability** - every control is a real `<button>`/`<select>`;
   clickable cards are buttons, not divs. Quiz answers also accept number-key shortcuts.
+- **Listening questions** - "Hear it" and "Replay slower" are buttons, and answers take the
+  number keys. The task is to hear, so there is no silent version of a question: with sound
+  off it says it needs sound. Each ear-training lesson links to the theory topic that
+  practises the same names from notation, which has text alternatives.
 - **ARIA-live announcements** for answer feedback and session changes.
 - **Text alternatives for notation** - every rendered staff carries an `aria-label`
   describing it, and notation-bearing prompts set a plain-text `a11yText`.

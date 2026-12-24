@@ -15,6 +15,8 @@
  *
  * LISTENING lists the practical listening tasks with the parameters the
  * specification fixes for each, so tests can hold the generators to them.
+ * EAR_TRAINING lists the listening skills the exam doesn't ask for, with what
+ * each may ask.
  *
  * Default export: the module's API object.
  */
@@ -1574,8 +1576,29 @@ const LISTENING = Object.freeze([
   listening("aural-features.describe-multiple.g8", "8/D"),
 ]);
 
+// Naming intervals, chords and progressions by ear, a grade or so after written
+// theory names them. `answers` runs from narrow to wide, or from like to unlike, as
+// neighbours are offered together.
+const earTraining = (id, grade, answers) => Object.freeze({ id, grade, params: Object.freeze({ answers: Object.freeze(answers) }) });
+const PRIMARY_PROGRESSIONS = ["I - V - V - I", "I - IV - V - I", "I - IV - IV - I", "I - IV - I - V", "I - V - I - V", "I - I - IV - V"];
+
+const EAR_TRAINING = Object.freeze([
+  earTraining("aural-pitch.interval.identify.g2", 2, ["2nd", "3rd", "5th", "octave"]),
+  earTraining("aural-pitch.interval.identify.g3", 3, ["minor 3rd", "major 3rd", "perfect 4th", "perfect 5th", "perfect octave"]),
+  earTraining("aural-harmony.chord-quality.identify.g3", 3, ["major", "minor"]),
+  earTraining("aural-pitch.interval.identify.g4", 4, ["minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "perfect 5th",
+    "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"]),
+  earTraining("aural-pitch.interval.identify.g5", 5, ["minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "tritone", "perfect 5th",
+    "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"]),
+  earTraining("aural-harmony.chord-quality.identify.g5", 5, ["diminished", "minor", "major", "augmented"]),
+  earTraining("aural-harmony.progression.identify.g5", 5, PRIMARY_PROGRESSIONS),
+  earTraining("aural-harmony.chord-quality.identify.g6", 6, ["diminished", "minor", "major", "dominant 7th", "augmented"]),
+  earTraining("aural-harmony.progression.identify.g6", 6, ["I - IV - V - I", "I - ii - V - I", "I - vi - ii - V", "I - vi - IV - V", "I - V - vi - IV", "I - IV - V - vi"]),
+  earTraining("aural-harmony.chord-quality.identify.g7", 7, ["major 7th", "dominant 7th", "minor 7th", "half-diminished 7th", "diminished 7th"]),
+]);
+
 /** Whether a question family goes past what its grade asks for. */
-const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId);
+const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId) || EAR_TRAINING.some((task) => task.id === familyId);
 
 const api = {
   TASK_FORMS,
@@ -1590,6 +1613,7 @@ const api = {
   firstTaughtBy,
   FORM_SKILLS,
   LISTENING,
+  EAR_TRAINING,
 };
 
 export default api;
