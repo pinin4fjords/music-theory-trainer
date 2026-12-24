@@ -294,11 +294,10 @@ function wrongNotesQuestion(rng, grade) {
 }
 
 const MOST_BY_SIGN = 0.75;
-// Two gaps are never side by side.
-const gapsApart = (a, b) => b > a + 1;
+const notAdjacent = (a, b) => Math.abs(a - b) > 1;
 function missingNotesQuestion(rng, grade) {
   const s = pickScale(rng, grade);
-  const [x, y] = pick(rng, INNER.flatMap((a) => INNER.filter((b) => gapsApart(a, b)).map((b) => [a, b])));
+  const [x, y] = pick(rng, INNER.flatMap((a) => INNER.filter((b) => b > a && notAdjacent(a, b)).map((b) => [a, b])));
   const spec = { clef: s.clef, notes: s.notes.map((n, i) => (i === x || i === y ? { ...n, gap: true } : n)) };
   // A wrong note is out by a sign or by a letter. Signs are added as often as they are
   // dropped, whichever the scale has more of, so that their number is not a clue.
@@ -311,8 +310,8 @@ function missingNotesQuestion(rng, grade) {
     const to = near.length && !outBySign(i) ? pick(rng, near) : i;
     return { to, note: to === i ? misspelt(rng, s.notes[i], s.notes) : s.notes[to] };
   };
-  const { to: movedX, note: wrongX } = wrongAt(x, (k) => gapsApart(k, y));
-  const { note: wrongY } = wrongAt(y, (k) => gapsApart(x, k) && gapsApart(movedX, k));
+  const { to: movedX, note: wrongX } = wrongAt(x, (k) => notAdjacent(k, y));
+  const { note: wrongY } = wrongAt(y, (k) => notAdjacent(x, k) && notAdjacent(movedX, k));
   const words = (a, b) => `${nameWithSign(a)} then ${nameWithSign(b)}`;
   const answer = words(s.notes[x], s.notes[y]);
   const notes = {
@@ -338,7 +337,7 @@ const semitonesIn = (notes) => indicesWhere(stepsOf(notes), (step) => step === 1
 // Where they can, a step moves to one with as many sharps and flats in `notes`.
 function stepsLike(rng, right, notes) {
   const signsIn = (i) => [notes[i], notes[i + 1]].filter((n) => n.accidental).length;
-  const apart = (set) => set.every((a, i) => set.every((b, k) => i === k || Math.abs(a - b) > 1));
+  const apart = (set) => set.every((a, i) => set.every((b, k) => i === k || notAdjacent(a, b)));
   const places = [0, 1, 2, 3, 4, 5, 6].filter((i) => !right.includes(i));
   const moves = right.flatMap((from) => places.map((to) => ({ from, to })));
   const pairs = moves.flatMap((a) => moves.filter((b) => b.from > a.from && b.to !== a.to).map((b) => [a, b]));

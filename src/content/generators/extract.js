@@ -108,6 +108,8 @@ const HALF = BARS / 2;
 const ORDINAL_POSITION = ["first", "second", "third"];
 const NUMBER_WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 9: "nine", 12: "twelve" };
 const MAX_ATTEMPTS = 400;
+// At one real piece, as a few can never fill a set.
+const TRIES_AT_A_PIECE = 25;
 const REAL_SHARE = 0.5;
 // The most a part asks the candidate to count.
 const MAX_COUNT = 9;
@@ -465,8 +467,8 @@ function printable(ext) {
 }
 
 // An extract of real music, marked as its composer marked it.
-function realExtract(rng, grade, kind) {
-  const r = real.build(rng, grade, kind);
+function realExtract(rng, grade, kind, piece) {
+  const r = real.build(rng, grade, kind, piece);
   if (!r) return null;
   const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
@@ -954,12 +956,12 @@ function barKey(ext, bar, pitched) {
     .map((e) => `${e.duration}.${e.dots}.${e.rest ? "r" : "n"}${e.tuplet ? "t" : ""}${pitched && !e.rest ? M.spelledToMidi(e.note) : ""}`).join(" ");
 }
 
-// Whether two bars are tied alike, inside and over their bar lines. Bars that
-// look alike but are tied differently sound different, so they are not compared.
-function tiedAlike(ext, a, b) {
-  const ties = (bar) => indicesWhere(ext.events, (_, i) => ext.barOf[i] === bar)
-    .map((i) => `${!!ext.events[i].tieToNext}${i > 0 && !!ext.events[i - 1].tieToNext}`).join();
-  return ties(a) === ties(b);
+// Whether two bars are tied and ornamented alike, ties over their bar lines included.
+// Bars with the same notes that differ in these sound different, so they are not compared.
+function soundsAlike(ext, a, b) {
+  const extras = (bar) => indicesWhere(ext.events, (_, i) => ext.barOf[i] === bar)
+    .map((i) => `${!!ext.events[i].tieToNext}${i > 0 && !!ext.events[i - 1].tieToNext}${!!ext.events[i].grace}${ext.events[i].ornament || ""}`).join();
+  return extras(a) === extras(b);
 }
 
 // A bar and the only other one like it, { bar, match }, or null if no bar has
@@ -970,7 +972,7 @@ function echoedBar(rng, ext, pitched) {
   const keys = new Map(barNumbers(ext).map((b) => [b, barKey(ext, b, pitched)]));
   const pairs = barNumbers(ext).filter((b) => notesIn(ext, b).length).flatMap((bar) => {
     const like = barNumbers(ext).filter((b) => b !== bar && keys.get(b) === keys.get(bar));
-    return like.length === 1 && tiedAlike(ext, bar, like[0]) ? [{ bar, match: like[0] }] : [];
+    return like.length === 1 && soundsAlike(ext, bar, like[0]) ? [{ bar, match: like[0] }] : [];
   });
   const others = pairs.filter(({ bar, match }) => Math.abs(bar - match) !== HALF);
   if (others.length) return pick(rng, others);
@@ -1299,7 +1301,7 @@ const OPENINGS = [
 
 function halvesFact(rng, ext) {
   const second = HALF + 1;
-  if (barKey(ext, 1, false) === barKey(ext, second, false) && !tiedAlike(ext, 1, second)) return null;
+  if (barKey(ext, 1, false) === barKey(ext, second, false) && !soundsAlike(ext, 1, second)) return null;
   const opening = OPENINGS.find((o) => o.pitched === undefined || barKey(ext, 1, o.pitched) === barKey(ext, second, o.pitched));
   return {
     topic: "halves",
@@ -1729,15 +1731,21 @@ function chooseParts(rng, ext) {
 // Whether a set prints real music, if the grade has any for its kind.
 const isReal = (rng, grade, kind) => kind !== "passage" && real.candidates(grade, kind).length > 0 && rng.bool(REAL_SHARE);
 
-const drawExtract = (rng, grade, kind, fromReal) => drawUntil(() => (fromReal ? realExtract : buildExtract)(rng, grade, kind), Boolean);
+// `piece` names the real one to use; any will do without it.
+const drawExtract = (rng, grade, kind, fromReal, piece) => drawUntil(() => (fromReal ? realExtract : buildExtract)(rng, grade, kind, piece), Boolean);
 
 function extractQuestion(rng, grade) {
   const section = SECTION[grade];
   // Chosen once, as some kinds of extract fill a set less often than others.
   const kind = pick(rng, section.kinds);
   const fromReal = isReal(rng, grade, kind);
+  let piece;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const ext = drawExtract(rng, grade, kind, fromReal);
+    if (attempt % TRIES_AT_A_PIECE === 0) piece = undefined;
+    const ext = drawExtract(rng, grade, kind, fromReal, piece);
+    // Kept for the same reason. A grade has few real pieces of some kinds, so the
+    // easiest to fill would otherwise be met most, and its answers learnt.
+    piece = ext.excerpt;
     const chosen = chooseParts(rng, ext);
     if (!chosen) continue;
     const withMarks = chosen.find((c) => c.fact.marked);

@@ -14,7 +14,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import harmony from "./harmony.js";
 
-const { pick, choices, tieredChoices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
+const { pick, choices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
 const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
 const { INV_SUFFIX, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -45,23 +45,31 @@ function triadStatementQuestion(rng, grade) {
   });
 }
 
+// Four keys to choose from and one of them to ask for. The keys on a letter are offered
+// together, so that the lowest note alone does not name the key. Where whole letters
+// don't make four, the last places go to keys that are not asked for.
+function keysByLetter(rng, grade) {
+  const all = gradeKeys(grade);
+  const onLetter = ({ key }) => all.filter((k) => k.key[0] === key[0]);
+  let list = onLetter(pickGradeKey(rng, grade));
+  for (const k of rng.shuffle(all)) {
+    if (!list.includes(k) && list.length + onLetter(k).length <= 4) list = list.concat(onLetter(k));
+  }
+  const spare = rng.shuffle(all.filter((k) => !list.includes(k))).slice(0, 4 - list.length);
+  return { asked: list, list: list.concat(spare) };
+}
+
 function triadKeyQuestion(rng, grade) {
-  // The keys on one letter are always offered together, so each is as likely.
-  const drawn = pickGradeKey(rng, grade);
-  const { key, mode } = pick(rng, gradeKeys(grade).filter((k) => k.key[0] === drawn.key[0]));
+  const all = gradeKeys(grade);
+  const tonic = (k) => M.triad(k.key, k.mode, 1);
+  const { list, asked: askable } = keysByLetter(rng, grade);
+  const { key, mode } = pick(rng, askable);
   const label = keyLabel({ key, mode });
   const spec = triadSpec(key, mode, 1, pick(rng, SCOPE[grade].clefs));
-  const tonic = (k) => M.triad(k.key, k.mode, 1);
-  const letters = (k) => tonic(k).map((n) => n.letter);
-  const here = letters({ key, mode });
-  const others = gradeKeys(grade).filter((k) => keyLabel(k) !== label);
-  // Keys on the same letter come first, so the lowest note alone does not name the key.
-  const sameLetter = others.filter((k) => letters(k)[0] === here[0]);
-  const sharing = others.filter((k) => letters(k).filter((l) => here.includes(l)).length >= 2);
-  const byLabel = new Map(others.map((k) => [keyLabel(k), k]));
+  const byLabel = new Map(all.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this the <b>tonic triad</b> of?", spec),
-    choices: tieredChoices(rng, label, [sameLetter.map(keyLabel), sharing.map(keyLabel), others.map(keyLabel)]),
+    choices: rng.shuffle(list.map(keyLabel)),
     answer: label,
     explanation: `The lowest note of a tonic triad in root position is the key note, and the 3rd above it shows whether the key is major or minor. <b>${noteList(spec.notes[0])}</b> is the tonic triad of ${label}.`,
     audio: () => audio.chord(spec.notes[0]),

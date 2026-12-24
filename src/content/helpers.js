@@ -57,6 +57,16 @@ function pickByAnswer(rng, pool, answerOf) {
   return pick(rng, pool.filter((x) => answerOf(x) === answer));
 }
 
+// Choices, and the item to ask about, one of `items`. Choices made for one answer can
+// show which it is by the company it keeps: a number beside the slips made from it, or
+// what a grade adds beside what it does not. So they are made for `first`, then the
+// answer is drawn evenly from those that are some item's.
+function itemFromSet(rng, items, first, answerOf, choicesFor) {
+  const list = choicesFor(first);
+  const answer = pick(rng, list.filter((c) => items.some((x) => answerOf(x) === c)));
+  return { item: pick(rng, items.filter((x) => answerOf(x) === answer)), list };
+}
+
 function drawUntil(make, fits, limit = 200) {
   for (let tries = 0; tries < limit; tries++) {
     const drawn = make();
@@ -384,7 +394,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { drawUntil, itemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

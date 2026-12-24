@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, tieredChoices, crossedChoices, taggedChoices, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
+const { pick, itemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, a11y, keyName, aOrAn, cap, notePair, withNotes } = helpers;
 const { EDITOR_RANGE, buildIntervalQ, pickGradeKey, pickInScope, intervalAboveTonic, KEY_FORMS } = buildTasks;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -76,27 +76,31 @@ function toneSemitoneQuestion(rng) {
 }
 
 // Interval-number choices led by the steps-between count and the semitone count.
-function intervalNumberChoices(rng, number, semitones) {
+function intervalNumberChoices(rng, scale) {
   const pool = SCOPE[1].intervalNumbers;
-  const answer = M.ordinal(number);
-  const tagged = [[M.ordinal(number - 1), "interval-exclusive-count"], [M.ordinal(semitones), "interval-semitone-count"]]
-    .filter(([c]) => c !== answer && pool.includes(c));
-  const { choices: list, distractors } = taggedChoices(rng, answer, tagged, pool);
-  return { choices: list, answer, meta: { type: "intervalNumber", number, semitones, distractors } };
+  const numberTo = (n) => M.interval(scale[0], n).number;
+  const semitonesTo = (n) => M.spelledToMidi(n) - M.spelledToMidi(scale[0]);
+  const slips = (n) => [[M.ordinal(numberTo(n) - 1), "interval-exclusive-count"], [M.ordinal(semitonesTo(n)), "interval-semitone-count"]]
+    .filter(([c]) => c !== M.ordinal(numberTo(n)) && pool.includes(c));
+  const tops = scale.slice(1);
+  const { item: top, list } = itemFromSet(rng, tops, pick(rng, tops), (n) => M.ordinal(numberTo(n)),
+    (n) => tieredChoices(rng, M.ordinal(numberTo(n)), [slips(n).map(([c]) => c), pool]));
+  const answer = M.ordinal(numberTo(top));
+  return { top, offer: { choices: list, answer, meta: { type: "intervalNumber", number: numberTo(top), semitones: semitonesTo(top), distractors: tagsOn(list, answer, slips(top)) } } };
 }
 
 // Minor keys use the harmonic form.
 function intervalNumberQuestion(rng, grade) {
   const { key, mode } = pickGradeKey(rng, grade);
   const sc = M.keyScale(key, mode);
-  const top = pick(rng, sc.slice(1));
+  const { top, offer } = intervalNumberChoices(rng, sc);
   const iv = M.interval(sc[0], top);
   const correct = M.ordinal(iv.number);
   const spec = { clef: "treble", notes: [sc[0], top] };
   return inKey(withNotes({
     prompt: `What is the <b>interval number</b> from <b>${M.spelledName(sc[0])}</b> up to <b>${M.spelledName(top)}</b>? (count the letter names)` + staffBlock(spec),
     a11yText: a11y(`Interval number from ${M.spelledName(sc[0], { unicode: false })} up to ${M.spelledName(top, { unicode: false })}.`, spec),
-    ...intervalNumberChoices(rng, iv.number, M.spelledToMidi(top) - M.spelledToMidi(sc[0])),
+    ...offer,
     explanation: `Counting ${M.spelledName(sc[0])} as 1, up to ${M.spelledName(top)} is ${iv.number} letter names - ${correct === "octave" || correct === "unison" ? "an " + correct : "a " + correct}. The number counts letter names; sharps and flats change the <i>quality</i>, not the number.`,
     audio: () => audio.sequence([sc[0], top]),
   }, (c) => {
@@ -145,13 +149,14 @@ const G4_BY_NAME = new Map(SCOPE[4].intervals.map((name) => [name, []]));
 })));
 // The name comes first, then a key and pair of notes that give it, so the
 // intervals every scale holds many times do not crowd out the rarer ones.
-function g4DiatonicInterval(rng) {
-  return pick(rng, G4_BY_NAME.get(pickInScope(rng, 4, "intervals")));
-}
+const g4Named = (rng, name) => pick(rng, G4_BY_NAME.get(name));
+const g4DiatonicInterval = (rng) => g4Named(rng, pickInScope(rng, 4, "intervals"));
 
 function g4IntervalQuestion(rng) {
-  const { low, high, iv, context, key, mode } = g4DiatonicInterval(rng);
-  return inKey(nameIntervalQuestion(low, high, intervalChoices(rng, iv.name, SCOPE[4].intervals), ` Both notes belong to ${context}.`), key, mode);
+  const pool = SCOPE[4].intervals;
+  const { item, list } = itemFromSet(rng, pool, pickInScope(rng, 4, "intervals"), String, (name) => intervalChoices(rng, name, pool));
+  const { low, high, context, key, mode } = g4Named(rng, item);
+  return inKey(nameIntervalQuestion(low, high, list, ` Both notes belong to ${context}.`), key, mode);
 }
 
 function buildG4IntervalQuestion(rng) {
@@ -180,13 +185,11 @@ function buildG5IntervalQuestion(rng) {
   return buildIntervalQ(rng, low, high);
 }
 
-// Two notes of a Grade 5 interval and the four names to choose from. The names are
-// drawn before the one to ask for, so that each is as likely, though the grade adds
-// some qualities and not others.
+// Two notes of a Grade 5 interval and the four names to choose from.
 function g5IntervalFrom(rng, keep, choicesFor) {
-  const offered = choicesFor(pickInScope(rng, 5, "intervals", keep));
-  const [low, high] = pick(rng, G5_PAIRS.get(pick(rng, offered.filter(keep))));
-  return { low, high, offered };
+  const { item, list } = itemFromSet(rng, SCOPE[5].intervals.filter(keep), pickInScope(rng, 5, "intervals", keep), String, choicesFor);
+  const [low, high] = pick(rng, G5_PAIRS.get(item));
+  return { low, high, offered: list };
 }
 
 function intervalQualityQuestion(rng) {
@@ -236,7 +239,10 @@ const invertible = (name) => {
   return number < 8 && G5_SIMPLE.includes(M.invertInterval(number, quality).name);
 };
 function intervalInversionQuestion(rng) {
-  const { number: num, quality: qual } = M.parseIntervalName(pickInScope(rng, 5, "intervals", invertible));
+  const inversionOf = (name) => { const { number, quality } = M.parseIntervalName(name); return M.invertInterval(number, quality).name; };
+  const pool = G5_SIMPLE.filter(invertible);
+  const { item, list } = itemFromSet(rng, pool, pickInScope(rng, 5, "intervals", invertible), inversionOf, (name) => crossedIntervals(rng, inversionOf(name), pool));
+  const { number: num, quality: qual } = M.parseIntervalName(item);
   const original = qual + " " + M.ordinal(num);
   const inv = M.invertInterval(num, qual);
   // Concrete example rooted on C for the explanation staff.
@@ -250,7 +256,7 @@ function intervalInversionQuestion(rng) {
     : [`the quality flips (${qual} becomes ${inv.quality})`, "Quality flips because inverting turns a major interval's extra semitone into a deficit, and vice versa."];
   return withNotes({
     prompt: `What is the <b>inversion</b> of ${aOrAn(original)} <b>${original}</b>?`,
-    choices: crossedIntervals(rng, inv.name, G5_SIMPLE.filter(invertible)),
+    choices: list,
     answer: inv.name,
     explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`

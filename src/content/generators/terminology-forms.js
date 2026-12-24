@@ -44,12 +44,13 @@ function similarTermQuestion(rng, grade) {
   // Few terms have a match, and some are the match of many, so wrong terms are drawn as
   // answers are. One that is usually right would stand out among those that never are.
   const drawn = [...new Set(Array.from({ length: ANSWERS_DRAWN }, () => drawPair().answer))].filter((x) => fits(x) && (x.cat === t.cat || x.cat !== "qualifier"));
-  // The first is of the same kind, so that the answer is not the only one that is. It
-  // repeats a word of the term if it can, as in Con brio and Con dolore, so that a
-  // repeated word does not mark the answer either.
+  // Some are of the same kind, so that the answer is not the only one that is.
   const kin = drawn.filter((x) => x.cat === t.cat);
+  // One repeats a word of the term if it can, as in Con brio and Con dolore, so that a
+  // repeated word does not mark the answer either.
   const echo = rng.shuffle(related[1].filter((x) => like.has(x) && givesAway.sharedWords(x.term, t.term).length)).slice(0, 1);
-  const tiers = [...echo, ...kin.slice(0, 2), ...drawn].map((x) => [x.term]).concat(related.map((tier) => tier.map((x) => x.term)));
+  const closest = [...echo, ...kin.slice(0, 2), ...drawn];
+  const tiers = closest.map((x) => [x.term]).concat(related.map((tier) => tier.map((x) => x.term)));
   return withNotes({
     prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,
     choices: tieredChoices(rng, answer.term, tiers),

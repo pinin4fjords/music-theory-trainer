@@ -263,9 +263,9 @@ function markings(c, grade, flat) {
 }
 
 // The extract's lines in a key and clef of the grade, or null when no clef
-// keeps them on the stave.
-function build(rng, grade, kind) {
-  const pool = candidates(grade, kind);
+// keeps them on the stave. Of `piece` if given, or any the grade can print.
+function build(rng, grade, kind, piece) {
+  const pool = candidates(grade, kind).filter((c) => !piece || c.ex === piece);
   if (!pool.length) return null;
   const c = pick(rng, pool);
   const keys = gradeKeys(grade).filter((k) => k.mode === c.mode);

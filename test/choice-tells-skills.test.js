@@ -8,7 +8,7 @@ const { content, rng } = globalThis.MTT;
 
 testTells("skills");
 
-// Drawn often enough for a flat limit.
+// Drawn often enough to need no allowance for luck.
 describe("a bar chosen by its rhythm", () => {
   const cases = Object.entries(examForms.FORMS).flatMap(([id, forms]) => ["grouping", "value-rewrite", "simple-compound"]
     .filter((form) => forms[form]).map((form) => [form, id, forms[form]]));

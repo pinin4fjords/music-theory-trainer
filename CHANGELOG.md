@@ -4,16 +4,21 @@
 
 - More questions can no longer be answered by comparing the choices or remembering what is
   usually right (#393).
-  - Scales, semitones and tonic triads: the number of sharps and flats in a choice no longer
-    hints at the answer. Some wrong triads now have a wrong letter instead of a wrong sign.
+  - Scales and semitones: the number of sharps and flats in a choice no longer hints at the
+    answer.
   - "How many sharps or flats?" offers two numbers, each as sharps and as flats, and any of the
     four is as likely to be right.
   - Finding the notes that need an accidental: the note before the last is no longer usually one.
+  - Naming a note in any clef, counting notes, triplets and duplets, naming intervals and their
+    inversions, a bar's time signature, the key of a tonic triad and figured bass chords: which
+    four choices you are given no longer shows which is right.
   - Similar terms: every wrong choice is a term that is right in another question.
   - Double-dotted notes, notes for transposing instruments, Grade 3 ledger lines, Grade 5
     intervals and bars rewritten in other values have wrong choices that are harder to rule out.
   - Extracts: which bar has the same rhythm or notes as another is no longer often the bar you
-    would guess from its number.
+    would guess from its number, and a bar with an ornament is not called exactly the same as
+    one without. Each real piece also comes up about as often as the others, where the easiest
+    to ask about used to come up most.
 
 - Smaller fixes from a review of every page (#332).
   - With sound off, a question says it needs sound only when it does. Written questions no
