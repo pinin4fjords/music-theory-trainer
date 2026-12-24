@@ -36,14 +36,13 @@ jobs:
         run: npm run validate-content
 
   test:
-    name: Unit tests (${{ matrix.shard }}/3)
+    name: Unit tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Vitest shards by file, and test/choice-tells.test.js takes about half
-        # the suite's wall time, so a fourth shard would finish no sooner.
-        shard: [1, 2, 3]
+        # vitest.config.js shares the files between shards by how long they take.
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -57,11 +56,15 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/4
 
   browser:
-    name: Browser tests (Playwright, Chromium)
+    name: Browser tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # Headless Chromium needs no granted permissions or devices: the microphone
     # and Web MIDI are replaced at the API boundary (e2e/boundary.js), audio
     # plays to Chromium's built-in null output, and the one launch flag
@@ -87,13 +90,13 @@ jobs:
         run: npx playwright install --only-shell chromium
 
       - name: Run browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/

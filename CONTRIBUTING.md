@@ -160,7 +160,7 @@ weight the wrong ones the same way with `orderAdded` or `othersInScope`.
 In an extract the music decides the answer, so a fact lists in `wrong` everything that
 may be offered, and `extract.js` picks from it what is right on other extracts. A
 statement about an instrument draws two facts with `claimAbout`, for the same reason.
-`test/choice-tells.test.js` checks every topic for both, and lists the few
+`test/choice-tells.js` checks every topic for both, and lists the few
 exceptions with a reason for each. `meta.type` (one of
 `interval`, `keysig`, `inversion`, `chordQuality`) lets `core/diagnose.js` explain
 the *likely confusion* behind a wrong answer - add it where it applies.
