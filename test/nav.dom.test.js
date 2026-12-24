@@ -177,7 +177,7 @@ describe("nav - automatic grade marker", () => {
 
   it("shows beside the grade while automatic grading is on, and opens that setting", () => {
     expect(marker().hidden).toBe(false);
-    expect(marker().title).toMatch(/moves up or down with your practice results/);
+    expect(marker().title).toMatch(/moves up or down with your theory results/);
     marker().click();
     expect(document.getElementById("settings-menu").hidden).toBe(false);
     expect(document.activeElement).toBe(document.getElementById("auto-grade-toggle"));

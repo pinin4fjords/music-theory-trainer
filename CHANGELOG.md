@@ -12,6 +12,14 @@
   your grade goes up or down, and never take the place of a stretch question.
 - On a phone, the buttons under a lesson no longer touch or sit out of line.
 
+- What it takes to move up a grade is clearer, on Progress and at the end of a session (#401).
+  - The skills you have tried come first, with a count at every stage, and your score has a
+    line of its own. A skill counts as tried after one answer, right or wrong.
+  - It says "theory skill", as aural practice does not move your grade, and at Grades 1 and 5 it
+    says how many extra skills do not count.
+  - If your results at your own grade are what holds you back, it says so, and keeps showing
+    your score at the next grade.
+
 - Writing a chromatic scale accepts more correct spellings (#397).
   - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
     marked right as openings: the key note at the other end is on a different line or space.
