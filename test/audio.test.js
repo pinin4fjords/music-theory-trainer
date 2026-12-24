@@ -82,7 +82,7 @@ describe("one sound at a time", () => {
     freqChord: () => audio.freqChord([220, 440]),
   };
   const NOT_PROMPTS = ["key", "after", "cancel", "setEnabled", "isEnabled", "isPlaying", "ensure", "unlock", "isAvailable", "ready",
-    "onLoadingChange", "onPlayingChange", "onSound", "onEnabledChange"];
+    "onLoadingChange", "onPlayingChange", "onCut", "onSound", "onEnabledChange"];
 
   it("covers every play call", () => {
     expect(Object.keys(audio).filter((name) => !NOT_PROMPTS.includes(name)).sort()).toEqual(Object.keys(PLAYS).sort());
@@ -238,5 +238,8 @@ describe("audio waits for the sampled piano", () => {
     await expect(audio.ready()).resolves.toBe(true);
     audio.sequence([62]);
     expect(played).toEqual([]);
+    ready = true;
+    audio.sequence([64]);
+    expect(played).toEqual([[64]]);
   });
 });

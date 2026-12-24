@@ -24,7 +24,6 @@ import phraseEngine from "./phrase-engine.js";
 import performance from "./performance.js";
 import excerpts from "./excerpts.js";
 
-
 // Keys whose major and minor forms both have a signature of at most four
 // accidentals, so a major/minor question can draw both modes from the same
 // tonics and register cannot give the answer away.

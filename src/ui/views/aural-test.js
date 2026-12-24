@@ -368,6 +368,7 @@ function render(main, ctx, arg) {
       const playsEl = C.el(`<p class="aural-test-plays">${sentence(part.plays === 0 ? `This question is ${playsText(part)}` : playsText(part))}</p>`);
       view.appendChild(playsEl);
       const hearingsEl = C.el(`<p class="aural-test-hearings muted text-small" aria-live="polite"></p>`);
+      let takeOpen = false; // an answer is being taken, which music would spoil
       const playBtn = C.button("▶ Play", () => {
         const play = audioOf(part.items[0]);
         if (!play) return;
@@ -391,7 +392,7 @@ function render(main, ctx, arg) {
       function paintPlay() {
         if (ctx.audio.isPlaying()) C.setBusy(playBtn, "▶ Playing…");
         else C.setReady(playBtn, "▶ Play");
-        if (left() < each) playBtn.disabled = true;
+        if (left() < each || takeOpen) playBtn.disabled = true;
       }
       const offerPlay = part.plays > 0 && !answerPlays && !part.items.some(playsItself) && part.items.some(audioOf);
       if (offerPlay) {
@@ -483,7 +484,7 @@ function render(main, ctx, arg) {
           stopMode = modes.forQuestion(q).render(host, limited(q), C, ctx, (detected, detail, quality) => {
             respond(ii, auralTest.performed(q, detected, detail, quality));
             taken();
-          }, null, {
+          }, (locked) => { takeOpen = locked; paintPlay(); }, {
             quiet: true,
             noMic: !micOn(),
             onMicError: micFailed,
@@ -540,7 +541,7 @@ function render(main, ctx, arg) {
       stops.push(ctx.audio.onPlayingChange((playing) => {
         paintPlay();
         held.forEach((b) => { b.disabled = false; });
-        held = playing && answerPlays ? [...view.querySelectorAll(".mic-start-btn:not(:disabled)")] : [];
+        held = playing ? [...view.querySelectorAll(".take-start:not(:disabled)")] : [];
         held.forEach((b) => { b.disabled = true; });
       }));
       const nav = C.el(`<div class="button-row mock-nav"></div>`);

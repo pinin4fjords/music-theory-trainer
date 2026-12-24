@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { standIn } from "./stand-in.js";
+import { readyPiano } from "./stand-in.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { answerCurrent, buttonByText, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
 import { cardStates } from "./srs-fixtures.js";
@@ -1594,10 +1594,7 @@ describe("DOM - slower replay for singing/memory tasks (issue #54)", () => {
 describe("DOM - slower replay on the piano", () => {
   it("stretches the timing once", () => {
     const steps = [];
-    const quiet = () => {};
-    const restore = standIn(globalThis.MTT.audioPiano, { preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
-      sequence: (notes, step) => { steps.push(step); } });
-    globalThis.AudioContext = class {};
+    const undo = readyPiano({ sequence: (notes, step) => { steps.push(step); } });
     try {
       const base = instance.ctx.content.auralGrades.flatMap((ag) => ag.topics)[0];
       instance.router.navigate("quiz", { single: Object.assign({}, base, {
@@ -1614,9 +1611,7 @@ describe("DOM - slower replay on the piano", () => {
       expect(steps).toHaveLength(1);
       expect(steps[0]).toBeCloseTo(0.6);
     } finally {
-      globalThis.MTT.audio.cancel();
-      restore();
-      delete globalThis.AudioContext;
+      undo();
     }
   });
 });

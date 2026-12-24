@@ -35,7 +35,7 @@ const PIANO_POLL_MS = 100;
 // Notes are queued this far ahead, so that the first is not clipped.
 const START_LEAD_SEC = 0.04;
 let pianoFailed = false;
-let pendingSound = null; // { piano, synth, secs, phases }, waiting for the piano
+let pendingSound = null; // { piano, synth, secs, over, phases }, waiting for the piano
 let readyWaiters = [];
 let waitTimer = null;
 let waitStarted = 0;
@@ -56,6 +56,7 @@ function listenerList() {
 }
 const loadingListeners = listenerList();
 const playingListeners = listenerList();
+const cutListeners = listenerList();
 const soundListeners = listenerList();
 const enabledListeners = listenerList();
 
@@ -126,15 +127,16 @@ function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
 }
 
 function pianoEngine() {
-  if (!enabled || pianoFailed || !isAvailable()) return null;
+  if (!enabled || !isAvailable()) return null;
   const p = audioPiano;
   if (!p) return null;
   if (p.preload) p.preload();
-  return p;
+  // A piano given up on is used after all if it does load.
+  return pianoFailed && !p.isReady() ? null : p;
 }
 
 function isLoading() {
-  return waitTimer !== null && (pendingSound !== null || readyWaiters.length > 0);
+  return pendingSound !== null || readyWaiters.length > 0;
 }
 
 /**
@@ -143,7 +145,7 @@ function isLoading() {
  * no Web Audio to play it.
  */
 function isPlaying() {
-  return isAvailable() && (pendingSound !== null || endTimer !== null || scheduled.length > 0);
+  return isAvailable() && ((pendingSound !== null && !pendingSound.over) || endTimer !== null || scheduled.length > 0);
 }
 
 // Returns a function that tells `listeners` what read() gives whenever it has changed.
@@ -170,6 +172,13 @@ const onLoadingChange = loadingListeners.add;
 const onPlayingChange = playingListeners.add;
 
 /**
+ * Subscribe to a sound being stopped before its end, by cancel() or by the
+ * next sound, so a take waiting for it to finish can be called off. Returns an
+ * unsubscribe.
+ */
+const onCut = cutListeners.add;
+
+/**
  * Subscribe to every sound the app starts (prompts, on-screen keys),
  * so an open microphone can tell its take was not only the learner. Returns
  * an unsubscribe.
@@ -188,7 +197,7 @@ function finishWaiting() {
   pendingSound = null;
   const waiters = readyWaiters;
   readyWaiters = [];
-  if (sound && enabled) {
+  if (sound) {
     playNow(sound);
     sound.phases.forEach(({ fn, ms }) => after(fn, ms));
   }
@@ -214,7 +223,7 @@ function startWaiting() {
 // Extends the time the current sound is known to play for by one lasting `secs`.
 function soundsFor(secs) {
   const until = Date.now() + (START_LEAD_SEC + secs) * 1000;
-  if (!secs || until <= endsAt) return;
+  if (until <= endsAt) return;
   endsAt = until;
   globalThis.clearTimeout(endTimer);
   endTimer = globalThis.setTimeout(() => {
@@ -230,23 +239,23 @@ function clearEnd() {
 }
 
 // Never throws: one failed sound must not break a session.
-function playNow({ piano, synth, secs }) {
+function playNow({ piano, synth, secs, over }) {
   const p = piano && pianoEngine();
   const engine = p && p.isReady() ? p : ensure();
   if (!engine) return;
   notifySound();
-  soundsFor(secs);
+  if (!over) soundsFor(secs);
   try { (engine === p ? piano : synth)(engine); } catch { /* see above */ }
 }
 
 // Plays a sound lasting `secs` seconds in place of any other, on the piano when
 // its samples are ready. While they decode, it is held and played once they
-// are. Without `piano`, always plays on the synth. `over` adds it to what is
-// sounding, or waiting to.
+// are. Without `piano`, always plays on the synth. With `over`, it adds to
+// what is sounding, and is dropped if another sound is waiting for the piano.
 function dispatch(piano, synth, secs, { over = false } = {}) {
-  if (!enabled || (over && pendingSound)) return;
+  if (!enabled || (over && pendingSound && !pendingSound.over)) return;
   if (!over && !inPhase) halt();
-  const sound = { piano, synth, secs, phases: [] };
+  const sound = { piano, synth, secs, over, phases: [] };
   const p = piano && pianoEngine();
   if (p && !p.isReady()) {
     pendingSound = sound;
@@ -259,7 +268,8 @@ function dispatch(piano, synth, secs, { over = false } = {}) {
 
 /**
  * Resolves true once a sound would play immediately (the piano is ready, or
- * the synth is in use), or false if cancel() is called first. Lets timed
+ * the synth is in use), or false if cancel() is called or another sound asked
+ * for first. Lets timed
  * tasks start their response window when the sound starts, not before.
  */
 function ready() {
@@ -282,8 +292,8 @@ function freqList(notes) {
 // Seconds `count` notes `step` apart last, each sounding for `dur`.
 const evenSecs = (count, step, dur) => (count - 1) * step + dur;
 
-function note(n, dur = 0.6) {
-  dispatch((p) => p.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur);
+function note(n, dur = 0.6, options) {
+  dispatch((p) => p.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
 }
 
 // `velocities`, when given, is a per-note loudness multiplier (0-1) used for
@@ -313,7 +323,7 @@ function sequenceRhythm(notes, durations, beatSec = 0.5, velocities) {
 // A key pressed on the on-screen piano: sounds like note(), over whatever is
 // playing.
 function key(n, dur = 0.6) {
-  dispatch((p) => p.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), 0, { over: true });
+  note(n, dur, { over: true });
 }
 
 function chord(notes, dur = 1.1) {
@@ -385,10 +395,11 @@ function isEnabled() { return enabled; }
 
 // Schedules a later phase of the stimulus being played, `ms` after its start;
 // what it plays adds to the sound rather than replacing it. Unlike a bare
-// setTimeout, a phase fires only while audio is enabled, waits with its sound
+// setTimeout, a phase is ignored with sound off, waits with its sound
 // for the piano to load, and is dropped by cancel() and by the next sound, so
 // it can't leak into whatever comes next.
 function after(fn, ms) {
+  if (!enabled) return;
   if (pendingSound) {
     pendingSound.phases.push({ fn, ms });
     return;
@@ -396,7 +407,7 @@ function after(fn, ms) {
   const id = globalThis.setTimeout(() => {
     scheduled = scheduled.filter((x) => x !== id);
     inPhase = true;
-    if (enabled) { try { fn(); } catch { /* never throw out of scheduled audio */ } }
+    try { fn(); } catch { /* never throw out of scheduled audio */ }
     inPhase = false;
     notifyPlaying();
   }, ms);
@@ -407,6 +418,7 @@ function after(fn, ms) {
 // Stops what is sounding, queued on the audio clock, waiting for the piano or
 // still to come from after(), and turns away anything waiting on ready().
 function halt() {
+  const cut = isPlaying();
   scheduled.forEach((id) => globalThis.clearTimeout(id));
   scheduled = [];
   clearEnd();
@@ -420,6 +432,7 @@ function halt() {
   waiters.forEach((resolve) => resolve(false));
   const p = audioPiano;
   if (p && p.cancel) { try { p.cancel(); } catch { /* ok */ } }
+  if (cut) cutListeners.emit();
 }
 
 /** Silence everything. */
@@ -432,7 +445,7 @@ function cancel() {
 
 const api = {
   note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord,
-  after, cancel, isPlaying, onPlayingChange, setEnabled, isEnabled, ensure, unlock, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
+  after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
 };
 
 export default api;

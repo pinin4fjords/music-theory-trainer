@@ -252,7 +252,7 @@ function g6EchoTwoPartQuestion(rng, opts) {
   return partEchoQuestion(rng, { parts: 2, which: "upper", explanation: twoPartWhy("Grade 6", "upper") }, opts);
 }
 
-const SOLO_TAKE_NOTE = "The other part stops when you start singing, so the mic hears only you; in the exam it plays along.";
+const SOLO_TAKE_NOTE = "The other part plays before you sing, so the mic hears only you; in the exam it plays along.";
 
 const SIGHT_SING_BEAT_SEC = 0.6;
 
@@ -268,7 +268,8 @@ function metredSightSing(sung, other, opts) {
     prompt: `Choose treble or bass clef. Listen to the tonic of <b>${keyModeLabel(sung)}</b> and ${opts.hear}, then <strong>sing the ${opts.part}</strong> shown, in time. ${SOLO_TAKE_NOTE}`,
     audio: function () {
       audio.note(inRegister(sung.tonicMidi), tonicDurSec);
-      audio.after(function () { audio.sequenceRhythm(other.map(inRegister), sung.durations, SIGHT_SING_BEAT_SEC); }, tonicDurSec * 1000 + 100);
+      const line = other.map(inRegister);
+      audio.after(function () { audio.sequenceRhythm(line, sung.durations, SIGHT_SING_BEAT_SEC); }, tonicDurSec * 1000 + 100);
     },
     micTask: {
       type: "sequence",

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
-import { standIn } from "./stand-in.js";
+import { readyPiano } from "./stand-in.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
@@ -438,18 +438,11 @@ describe("DOM - aural test simulation", () => {
 
 describe("DOM - aural tests while music is sounding", () => {
   let restorePiano;
-  const quiet = () => {};
   beforeEach(() => {
     vi.useFakeTimers();
-    globalThis.AudioContext = class {};
-    restorePiano = standIn(globalThis.MTT.audioPiano, { preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
-      note: quiet, chord: quiet, sequence: quiet, sequenceRhythm: quiet, sequencePair: quiet, sequenceAt: quiet, events: quiet });
+    restorePiano = readyPiano();
   });
-  afterEach(() => {
-    globalThis.MTT.audio.cancel();
-    restorePiano();
-    delete globalThis.AudioContext;
-  });
+  afterEach(() => restorePiano());
 
   it("cannot spend a second hearing until the first has ended", async () => {
     boot();
@@ -483,5 +476,41 @@ describe("DOM - aural tests while music is sounding", () => {
     await vi.advanceTimersByTimeAsync(20000);
     expect(globalThis.MTT.audio.isPlaying()).toBe(false);
     expect(sing().disabled).toBe(false);
+  });
+  describe.each([4, 5, 6, 7, 8])("Grade %i sight-singing", (grade) => {
+    const sing = () => main().querySelector(".mic-start-btn");
+    beforeEach(async () => {
+      fakeMic();
+      vi.spyOn(audioInput, "startPitchDetection").mockImplementation(async () => () => {});
+      boot(withGrade(grade));
+      start();
+      await vi.advanceTimersByTimeAsync(0);
+      for (let guard = 0; guard < 20 && !/Start singing/.test(sing() ? sing().textContent : ""); guard++) skip();
+    });
+
+    it("plays its music out before the answer can start", async () => {
+      playBtn().click();
+      expect(sing().disabled).toBe(true);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(sing().disabled).toBe(false);
+    });
+
+    it("cannot play its music over an answer", async () => {
+      expect(playBtn().disabled).toBe(false);
+      sing().click();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(playBtn().disabled).toBe(true);
+    });
+  });
+
+  it("holds the piano's turn too while the music plays, without a microphone", async () => {
+    boot(withGrade(4));
+    start();
+    toTask(/^Sing or play the melody back$/);
+    const piano = button(/Hear & play it back/);
+    playBtn().click();
+    expect(piano.disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(piano.disabled).toBe(false);
   });
 });

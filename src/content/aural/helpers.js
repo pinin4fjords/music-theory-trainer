@@ -216,9 +216,17 @@ function buildClapMicTask(durations, beatSec, beatsPerBar, others) {
 
 // Play several note-against-note lines together with a shared rhythm.
 function playParts(lines, durations) {
-  const starts = durations.map((_, i) => durations.slice(0, i).reduce((sum, d) => sum + d, 0));
-  const list = lines.flatMap((line) => line.map((note, i) => ({ at: starts[i], beats: durations[i], notes: [note] })));
-  return function () { audio.events(list, MULTI_BEAT); };
+  return function () {
+    const list = lines.flatMap((line) => {
+      let at = 0;
+      return line.map((note, i) => {
+        const event = { at, beats: durations[i], notes: [note] };
+        at += durations[i];
+        return event;
+      });
+    });
+    audio.events(list, MULTI_BEAT);
+  };
 }
 
 const api = { auralGen, metredMelody, sequenceStaff, spellMelody,
