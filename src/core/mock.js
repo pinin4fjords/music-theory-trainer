@@ -246,7 +246,9 @@ function notesNamed(staves, words) {
   });
 }
 
-// What the paper keeps of a question: what it tests, what it shows, and the
+// What the paper keeps of a question: what it tests, the key whose sharps or
+// flats have to be written (meta.needs), what it shows in full or in part
+// (meta.partlyShows, which only spoils a question that needs it), and the
 // rows of notes it prints or, for a staff question, asks for. A row can be
 // written up or down, and a chord read in any inversion.
 function entryOf(q) {
@@ -261,6 +263,8 @@ function entryOf(q) {
   return {
     onStaff: !!task,
     about: subjectsOf(q),
+    needs: q.meta.needs || [],
+    partlyShows: q.meta.partlyShows || [],
     shows: [...(q.meta.shows || []), ...(signature && words.match(KEY_NAME) || []), ...notesNamed(voices.concat(given), words)],
     rows: (task ? [target, target.slice().reverse()]
       : voices.flatMap(({ notes, columns }) => [notes, ...columns.filter((col) => col.length > 1).flatMap(turnsOf)])).map(lettersOf).filter(Boolean),
@@ -271,7 +275,8 @@ const overlap = (a, b) => a.some((x) => b.includes(x));
 
 // Whether one of two questions prints what the other asks for. A candidate can
 // move between them, so the order they come in makes no difference.
-const givesAway = (a, b) => overlap(a.about, b.shows) || overlap(a.shows, b.about)
+const shownIn = (a, b) => overlap(a.about, b.shows) || overlap(a.needs, b.shows.concat(b.partlyShows));
+const givesAway = (a, b) => shownIn(a, b) || shownIn(b, a)
   || (a.onStaff !== b.onStaff && (overlap(a.about, b.about) || overlap(a.rows, b.rows)));
 
 // Keeps a paper's questions from testing one thing twice, and from giving each

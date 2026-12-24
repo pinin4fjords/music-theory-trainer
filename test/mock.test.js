@@ -47,6 +47,18 @@ function scaleShown(q) {
   return /^Which pairs|^True or false\? This is the scale of|which form is this/.test(words) ? keyIn(words) : null;
 }
 
+// The key whose sharps or flats a question leaves the learner to write, or null.
+function signsAsked(q) {
+  if (!q.buildTask) return null;
+  const [, key] = new RegExp(`^(?:In|The key is) (${KEY})[,.] (?:w|W)rite`).exec(text(q.prompt)) || [];
+  return key || notesAsked(q);
+}
+// The keys whose sharps or flats a question shows, all or most of them.
+function signsShown(q) {
+  const words = text(q.prompt);
+  return signaturesShown(q).concat(/(?:gaps|wrong) in this scale|correctly written scale|^In .* which triad is this/.test(words) ? keyIn(words) : []);
+}
+
 // The keys whose signature a question shows: named beside one, or written out in a scale.
 function signaturesShown(q) {
   const words = wordsOf(q);
@@ -179,6 +191,7 @@ describe("mock papers", () => {
     it.each([
       ["the signature of a key that another question asks about", signatureAsked, signaturesShown],
       ["the scale that another question's scale or tonic triad comes from", notesAsked, (q) => [scaleShown(q)]],
+      ["the sharps or flats that another question leaves to be written", signsAsked, signsShown],
     ])("never shows %s", (_, asks, shows) => {
       let asked = 0;
       papers.forEach((p) => p.items.forEach((item) => {

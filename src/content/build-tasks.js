@@ -206,7 +206,7 @@ function buildTonicTriadQuestion(rng, grade) {
     ignoreOctave: true,
     explanation: `The tonic triad of ${label} is <b>${target.map((n) => M.spelledName(n)).join(" - ")}</b>.` + staffBlock({ clef: "treble", notes: [target] }),
     audio: () => audio.chord(target),
-    meta: { about: [`${label} tonic triad`] },
+    meta: { about: [`${label} tonic triad`], needs: [label] },
   });
 }
 
@@ -254,7 +254,7 @@ function buildNumberIntervalQuestion(rng, grade) {
       if (steps === number - 1) return `The number is right, but <b>${M.spelledName(to)}</b> is not in the scale of ${label}.`;
       return `<b>${M.spelledName(from)}</b> up to your <b>${M.spelledName(to)}</b> is ${aOrAn(M.ordinal(steps + 1))} <b>${M.ordinal(steps + 1)}</b>.`;
     },
-    meta: { type: "intervalNumber", number, key, mode, about: [notePair(low, high)] },
+    meta: { type: "intervalNumber", number, key, mode, about: [notePair(low, high)], needs: [label] },
     explanation: `Count ${M.spelledName(low)} as 1 and go up the scale of ${label}: number ${number} is <b>${M.spelledName(high)}</b>.` + staffBlock({ clef, notes: [low, high] }),
     audio: () => audio.sequence([low, high]),
   });
