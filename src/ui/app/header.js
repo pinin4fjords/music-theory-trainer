@@ -9,6 +9,7 @@
 import audio from "../../audio.js";
 import quizResume from "../../core/quiz-resume.js";
 import content from "../../content/index.js";
+import C from "../components.js";
 
 // WebKit on iOS and iPadOS can skip the click for a tap on plain content, so
 // an open menu closes on a pointerdown anywhere outside it and its toggle.
@@ -41,10 +42,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
       // question. Confirm first so the learner isn't surprised into losing it.
       const inQuiz = router.getCurrent() === "quiz";
       if (inQuiz) {
-        const ok = typeof confirm === "function"
-          ? confirm("Changing grade now will end your current quiz session. Continue?")
-          : true;
-        if (!ok) {
+        if (!C.ask("Changing grade now will end your current quiz session. Continue?", true)) {
           gradeSelect.value = String(store.settings().grade);
           return;
         }

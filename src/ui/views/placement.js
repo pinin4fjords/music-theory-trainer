@@ -12,6 +12,7 @@
 import staffEditor from "../../staff-editor.js";
 import placement from "../../core/placement.js";
 import quizViewApi from "./quiz.js";
+import answerClock from "../quiz/answer-clock.js";
 import answerModes from "../quiz/answer-modes.js";
 import question from "../quiz/question.js";
 
@@ -44,6 +45,7 @@ function render(main, ctx) {
   const seen = new Set();
   let activeKeyHandler = null; // detaches the number-key listener
   let teardownBuild = null;
+  let clock = null;
 
   advance();
   return detach;
@@ -51,6 +53,7 @@ function render(main, ctx) {
   function detach() {
     if (activeKeyHandler) { activeKeyHandler(); activeKeyHandler = null; }
     if (teardownBuild) { teardownBuild(); teardownBuild = null; }
+    if (clock) { clock.stop(); clock = null; }
   }
 
   function generate(anchor) {
@@ -81,7 +84,7 @@ function render(main, ctx) {
     detach();
     C.clear(main);
     const anchor = step.anchor;
-    const questionStart = ctx.now();
+    clock = answerClock.start(ctx);
     const asked = P.askedCount(answers);
     const remaining = P.remainingEstimate(bands, answers);
     let answered = false;
@@ -118,9 +121,9 @@ function render(main, ctx) {
     function answer(outcome, pickedBtn) {
       if (answered) return;
       answered = true;
+      const responseMs = clock.elapsed();
       detach();
-      const now = ctx.now();
-      const extra = { objectiveId: q.meta.objectiveId, responseMs: now - questionStart, now };
+      const extra = { objectiveId: q.meta.objectiveId, responseMs, now: ctx.now() };
       if (!q.buildTask) extra.choices = q.choices.length;
       answers.push(P.answerFor(step, outcome, extra));
 

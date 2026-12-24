@@ -126,6 +126,7 @@ const SHELL = [
   "src/ui/views/home.js",
   "src/ui/views/learn.js",
   "src/ui/views/teach.js",
+  "src/ui/quiz/answer-clock.js",
   "src/ui/quiz/answer-modes.js",
   "src/ui/quiz/attempts.js",
   "src/ui/quiz/question.js",
