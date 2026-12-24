@@ -10,6 +10,8 @@
 
 Free, with no account and nothing to install. Works on phones, tablets and computers.
 
+An unofficial personal project, not affiliated with any exam board. [It may contain mistakes](#good-to-know).
+
 <img src="docs/images/home.png" width="800" alt="Motif's home page, with buttons to practise theory or aural in a session of about five minutes, and a list of skills to practise next.">
 
 </div>

@@ -480,6 +480,7 @@ function render(main, ctx, arg) {
         <h1 tabindex="-1" class="mock-review-title">Grade ${rec.grade} mock paper: ${band ? band.name : `${percent(rec)}%`}</h1>
         ${bands}
         <p class="muted mock-review-note">${timing} This result is kept apart from your practice.</p>
+        <p class="muted mock-review-note mock-unofficial">A practice result, not a prediction. Motif is unofficial and its questions and marking may contain mistakes.</p>
       </div>`));
 
     if (banded) {

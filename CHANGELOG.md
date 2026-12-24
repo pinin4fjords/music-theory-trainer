@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- It is clearer that Motif is unofficial and may contain mistakes. The Exams page and mock paper
+  results now say so, and the line at the foot of every page says that Motif is not affiliated with
+  any exam board without you having to open it.
 - The foot of every page links to Motif on GitHub, where you can see the code or report a problem.
 - Moving on from "Your data" while it is still working no longer interrupts what you do next (#367).
   - If GitHub and this device both hold progress when you connect, "Your data" now asks which to
