@@ -106,27 +106,27 @@ const LOWER_LINES = {
 const lineNames = (line) => line.map((n) => music.midiToName(n)).join(" ");
 
 // Four chords in C major for the rules lab, each [bass, tenor, alto, soprano].
-// Every version keeps the first two chords; `changed` numbers the chords that
-// differ from "rules", counted from 0.
+// Every version keeps the first two chords.
 const PASSAGES = {
-  rules: { label: "By the rules", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 C5"], changed: [],
+  rules: { label: "By the rules", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 C5"],
     headline: "Every part goes its own way, then home",
-    top: "C C B C", check: "The outer parts move in opposite directions into the third chord, and the leading note, B, rises to C.",
+    check: "The outer parts move in opposite directions into the third chord, and the leading note, B, rises to C.",
     heard: "It should sound settled at the end." },
-  parallel: { label: "Parallel 5ths", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 B3 F4 D5", "C3 C4 E4 C5"], changed: [2, 3],
+  parallel: { label: "Parallel 5ths", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 B3 F4 D5", "C3 C4 E4 C5"],
     headline: "The outer parts move in parallel 5ths",
-    top: "C C D C", check: "From the second chord to the third, the outer parts go from F and C to G and D: a perfect 5th, then another, both parts rising a tone.",
+    check: "From the second chord to the third, the outer parts go from F and C to G and D: a perfect 5th, then another, both parts rising a tone.",
     heard: "Listen for the top and bottom moving as one block." },
-  leading: { label: "Leading note left hanging", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 G4"], changed: [3],
+  leading: { label: "Leading note left hanging", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 G4"],
     headline: "The leading note falls instead of rising",
-    top: "C C B G", check: "The leading note, B, is in the top part, where it is easiest to hear. It drops a 3rd to G and never reaches C.",
+    check: "The leading note, B, is in the top part, where it is easiest to hear. It drops a 3rd to G and never reaches C.",
     heard: "Sing the C that you expected after the B." },
-  ending: { label: "A different last chord", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "A2 C4 E4 C5"], changed: [3],
+  ending: { label: "A different last chord", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "A2 C4 E4 C5"],
     headline: "The bass swerves to A at the end",
-    top: "C C B C", check: "The top part rises from B to C, but the bass steps up from G to A, so the last chord is A minor and not C major. This is an interrupted cadence.",
+    check: "The top part rises from B to C, but the bass steps up from G to A, so the last chord is A minor and not C major. This is an interrupted cadence.",
     heard: "It should sound as if the music has more to say." },
 };
-const midiOf = (name) => music.spelledToMidi(music.parseSpelled(name.slice(0, -1), Number(name.slice(-1))));
+// Each chord's parts, or only its outer ones.
+const partsOf = (version, outer) => PASSAGES[version].chords.map((chord) => chord.split(" ")).map((parts) => (outer ? [parts[0], parts[3]] : parts));
 const PASSAGE_BEATS = [1, 1, 1, 2];
 
 const definitions = [
@@ -494,29 +494,32 @@ const definitions = [
     calculate(values) {
       const passage = PASSAGES[values.version];
       const outer = values.heard === "outer";
-      const chords = passage.chords.map((chord) => chord.split(" ")).map((parts) => (outer ? [parts[0], parts[3]] : parts));
+      const chords = partsOf(values.version, outer);
+      const rules = partsOf("rules", outer);
+      const changed = chords.flatMap((parts, i) => (parts.join() === rules[i].join() ? [] : [i]));
+      const line = (part) => chords.map((parts) => parts[part][0]).join(" ");
       const at = (i) => PASSAGE_BEATS.slice(0, i).reduce((sum, beats) => sum + beats, 0);
       return {
         headline: passage.headline,
         values: [
-          ["Top part", passage.top],
-          ["Bass", passage.chords.map((chord) => chord[0]).join(" ")],
-          ["Changed", passage.changed.length ? `Chord${passage.changed.length > 1 ? "s" : ""} ${passage.changed.map((i) => i + 1).join(" and ")}` : "Nothing"],
+          ["Top part", line(chords[0].length - 1)],
+          ["Bass", line(0)],
+          ["Changed", changed.length ? `Chord${changed.length > 1 ? "s" : ""} ${changed.map((i) => i + 1).join(" and ")}` : "Nothing"],
         ],
         text: `${passage.check} ${passage.heard}`,
-        visual: { kind: "chords", chords, beats: PASSAGE_BEATS, changed: passage.changed },
-        audio: { kind: "events", beatSec: 0.9, events: chords.map((parts, i) => ({ at: at(i), beats: PASSAGE_BEATS[i], notes: parts.map(midiOf) })) },
+        visual: { kind: "chords", chords, beats: PASSAGE_BEATS, changed },
+        audio: { kind: "events", beatSec: 0.9, events: chords.map((parts, i) => ({ at: at(i), beats: PASSAGE_BEATS[i], notes: parts.map(music.noteToMidi) })) },
       };
     },
     lenses: {
-      mechanism: "Each rule protects something you can hear. Two notes a perfect 5th apart blend so well that when both move the same way by the same distance, two parts can sound like one. The leading note is a semitone below the key note and pulls towards it, so it sounds unfinished if it goes elsewhere. The key chord at the end is what makes a phrase sound complete.",
+      mechanism: "Each rule protects something you can hear. Two notes a perfect 5th apart blend so well that when both move the same way by the same distance, two parts can sound like one. The leading note is a semitone below the key note and most naturally rises to it, so a tune that drops away from it can leave you waiting. The key chord at the end is what makes a phrase sound complete.",
       history: "Around 1300, the theorist Johannes de Garlandia banned parallel 5ths, the first theorist known to do so, although singing in 5ths had been common before then. Composers from the Renaissance to the Romantic period mostly avoided them. In 1910, Claude Debussy opened his piano prelude La cathédrale engloutie (The Sunken Cathedral) with parallel 5ths.",
       practice: "Play the first version until you could sing its top part. Then take each broken version in turn, and choose top and bottom only if the change is hard to hear. Say what you noticed before you read the result.",
     },
     boundaries: {
       measured: "All four versions begin with the same two chords. The result names the chords that change and how the parts move.",
       inferred: "How strong each effect sounds depends on what you are used to. If you know a lot of rock music, whose power chords often move in parallel 5ths, they may not sound odd at all.",
-      convention: "These are the habits of one style, and exams that ask for four-part harmony expect them. Even there they bend: a leading note in a middle part may fall to the 5th of the key chord, and an interrupted cadence is a normal way to surprise the listener.",
+      convention: "These are the habits of one style, and exams that ask for four-part harmony expect them. Even there they bend: a leading note may fall to the 5th of the key chord at a cadence, most often in a middle part, and an interrupted cadence is a normal way to surprise the listener.",
     },
     sources: [SOURCES.parallels, SOURCES.leadingNote, SOURCES.cadences, SOURCES.fifthsHistory, SOURCES.cathedrale],
   },

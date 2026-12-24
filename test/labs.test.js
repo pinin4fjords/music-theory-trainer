@@ -142,6 +142,8 @@ describe("music lab models", () => {
         expect(values[1][1]).toBe(chords.map((c) => "C D EF G A B"[pc(c[0])]).join(" "));
         expect(play(value, "outer").audio.events.map((e) => e.notes)).toEqual(chords.map((c) => [c[0], c[3]]));
         expect(text.length).toBeGreaterThan(40);
+        const ends = (c) => String([c[0], c[3]]);
+        expect(play(value, "outer").visual.changed).toEqual(chords.flatMap((c, i) => (ends(c) === ends(rules[i]) ? [] : [i])));
       }
     });
   });

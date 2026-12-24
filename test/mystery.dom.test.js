@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
-import mystery from "../src/core/mystery.js";
+import auralData from "../src/content/aural/data.js";
+import mystery from "../src/content/mystery.js";
 import excerpts from "../src/content/aural/excerpts.js";
 
 const main = () => document.getElementById("main");
@@ -15,7 +16,7 @@ function open() {
   inst.router.navigate("play", "mystery-piece");
   const piece = mystery.pieceFor(`2027-01-${String(day.getDate()).padStart(2, "0")}`, excerpts.matching("period"));
   const answer = piece.facts.period.name;
-  return { inst, piece, answer, wrong: mystery.PERIODS.filter((p) => p !== answer) };
+  return { inst, piece, answer, wrong: auralData.PERIODS.filter((p) => p !== answer) };
 }
 
 describe("Mystery piece", () => {
@@ -41,7 +42,9 @@ describe("Mystery piece", () => {
       expect([...main().querySelectorAll(".mystery-clues li")].map((li) => li.textContent)).toEqual(clues.slice(0, i + 1));
     });
     expect(buttonByText(/Give me a clue/).hidden).toBe(true);
+    expect(document.activeElement.textContent).toBe(clues[clues.length - 1]);
     guess(answer).click();
+    expect(main().querySelector(".mystery-clues").hidden).toBe(true);
     expect(reveal().querySelector("h2").textContent).toContain(`found in 1 guess, with ${clues.length} clues`);
   });
 

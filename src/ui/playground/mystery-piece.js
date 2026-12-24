@@ -3,8 +3,9 @@
  *
  * Default export: the module's API object.
  */
-import mystery from "../../core/mystery.js";
 import srs from "../../core/srs.js";
+import auralData from "../../content/aural/data.js";
+import mystery from "../../content/mystery.js";
 import stimulus from "../../content/aural/stimulus.js";
 import extractView from "../quiz/extract-view.js";
 
@@ -32,23 +33,27 @@ function render(view, ctx) {
     <ul class="mystery-clues" aria-live="polite"></ul><div class="explainer-controls"></div></div>`));
   card.querySelector(".audio-row").appendChild(C.playButton("Hear it", stimulus.playable(stimulus.excerptStimulus(piece), stimulus.excerptPerf(piece))));
   const list = card.querySelector(".mystery-clues");
-  const clueButton = C.button("Give me a clue", () => { addClue(clues[work.clues++]); update(); }, { className: "ghost" });
+  const clueButton = C.button("Give me a clue", () => {
+    addClue(clues[work.clues++]);
+    update();
+    if (clueButton.hidden) C.focus(list.lastElementChild);
+  }, { className: "ghost" });
   card.querySelector(".explainer-controls").appendChild(clueButton);
 
   const guess = view.appendChild(C.el(`<div class="card"><h2 class="card-title">When was it written?</h2><div class="grid mystery-periods" style="margin-top:12px"></div><p class="mystery-status" role="status"></p></div>`));
   const status = guess.querySelector(".mystery-status");
-  const choices = mystery.PERIODS.map((period) => {
+  const choices = auralData.PERIODS.map((period) => {
     const button = C.cardButton(`<h3 class="card-title">${period}</h3><div class="why">Often has ${evidence(period)}.</div>`, () => choose(period));
     guess.querySelector(".mystery-periods").appendChild(button);
     return { period, button };
   });
 
   const reveal = view.appendChild(C.el(`<div class="card mystery-reveal" hidden><h2 class="card-title" tabindex="-1"></h2>
-    <p>${answer} music often has ${piece.facts.period.evidence}. Listen again: how much of that can you hear in this piece?</p>
+    <p>${answer} music often has ${piece.facts.period.evidence}. Listen again: can you hear any of that here?</p>
     <ul>${clues.map((clue) => `<li>${clue}</li>`).join("")}</ul><p class="muted">There is another piece tomorrow.</p></div>`));
   extractView.addCredit(C, reveal, { extract: { credit: excerpts.credit(piece) } });
 
-  function addClue(text) { list.appendChild(C.el(`<li>${text}</li>`)); }
+  function addClue(text) { list.appendChild(C.el(`<li tabindex="-1">${text}</li>`)); }
 
   function choose(period) {
     if (period !== answer) {
@@ -65,10 +70,11 @@ function render(view, ctx) {
 
   function update() {
     clueButton.hidden = work.solved || work.clues >= clues.length;
-    choices.forEach(({ period, button }) => { 
+    choices.forEach(({ period, button }) => {
       button.disabled = work.wrong.includes(period);
       if (button.disabled) button.querySelector(".why").textContent = "Not this one.";
     });
+    list.hidden = work.solved;
     guess.hidden = work.solved;
     reveal.hidden = !work.solved;
     if (work.solved) reveal.querySelector("h2").textContent = `${answer}: found in ${count(work.wrong.length + 1, "guess")}, with ${work.clues ? count(work.clues, "clue") : "no clues"}`;
