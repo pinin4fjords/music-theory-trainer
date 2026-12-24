@@ -22,7 +22,7 @@ import auralData from "../data.js";
 const { pick, drawUntil } = helpers;
 const { auralGen, auralChoices: choices } = auralHelpers;
 const S = stimulus;
-const { MULTI_PART_SPEC } = auralData;
+const { MULTI_PART_SPEC, PERIODS } = auralData;
 
 const TEMPO_BPM = { slow: 60, moderate: 92, fast: 132 };
 
@@ -477,7 +477,6 @@ const DEVICES = [
   },
 ];
 
-const PERIODS = ["Baroque", "Classical", "Romantic", "Twentieth century"];
 
 function periodExplanation(period) {
   return `<b>${period.name}</b>. Music of this period typically has ${period.evidence}.`;

@@ -1,0 +1,89 @@
+/* ui/playground/mystery-piece.js - "Mystery piece": one real passage a day,
+ * whose period the player works out by ear, with clues for the asking.
+ *
+ * Default export: the module's API object.
+ */
+import srs from "../../core/srs.js";
+import auralData from "../../content/aural/data.js";
+import mystery from "../../content/mystery.js";
+import stimulus from "../../content/aural/stimulus.js";
+import extractView from "../quiz/extract-view.js";
+
+// The day's guesses and clues, kept while the app is open.
+let work = null;
+
+const count = (n, one) => `${n} ${one}${n === 1 ? "" : one === "guess" ? "es" : "s"}`;
+
+function render(view, ctx) {
+  const { C, excerpts } = ctx;
+  const day = srs.dayKey(ctx.now());
+  const all = excerpts.matching("period");
+  const piece = mystery.pieceFor(day, all);
+  if (!piece) {
+    view.appendChild(C.tunesMissing());
+    return;
+  }
+  if (!work || work.day !== day) work = { day, clues: 0, wrong: [], solved: false };
+  const clues = mystery.clues(piece);
+  const { name: answer } = piece.facts.period;
+  const evidence = (period) => all.find((ex) => ex.facts.period.name === period).facts.period.evidence;
+
+  view.appendChild(C.el(`<p class="muted">A new piece every day, the same for everyone. Listen, then decide when it was written.</p>`));
+  const card = view.appendChild(C.el(`<div class="card"><h2 class="card-title">Today's piece</h2><div class="audio-row" style="margin-top:12px"></div>
+    <ul class="mystery-clues" aria-live="polite"></ul><div class="explainer-controls"></div></div>`));
+  card.querySelector(".audio-row").appendChild(C.playButton("Hear it", stimulus.playable(stimulus.excerptStimulus(piece), stimulus.excerptPerf(piece))));
+  const list = card.querySelector(".mystery-clues");
+  const clueButton = C.button("Give me a clue", () => {
+    addClue(clues[work.clues++]);
+    update();
+    if (clueButton.hidden) C.focus(list.lastElementChild);
+  }, { className: "ghost" });
+  card.querySelector(".explainer-controls").appendChild(clueButton);
+
+  const guess = view.appendChild(C.el(`<div class="card"><h2 class="card-title">When was it written?</h2><div class="grid mystery-periods" style="margin-top:12px"></div><p class="mystery-status" role="status"></p></div>`));
+  const status = guess.querySelector(".mystery-status");
+  const choices = auralData.PERIODS.map((period) => {
+    const button = C.cardButton(`<h3 class="card-title">${period}</h3><div class="why">Often has ${evidence(period)}.</div>`, () => choose(period));
+    guess.querySelector(".mystery-periods").appendChild(button);
+    return { period, button };
+  });
+
+  const reveal = view.appendChild(C.el(`<div class="card mystery-reveal" hidden><h2 class="card-title" tabindex="-1"></h2>
+    <p>${answer} music often has ${piece.facts.period.evidence}. Listen again: can you hear any of that here?</p>
+    <ul>${clues.map((clue) => `<li>${clue}</li>`).join("")}</ul><p class="muted">There is another piece tomorrow.</p></div>`));
+  extractView.addCredit(C, reveal, { extract: { credit: excerpts.credit(piece) } });
+
+  function addClue(text) { list.appendChild(C.el(`<li tabindex="-1">${text}</li>`)); }
+
+  function choose(period) {
+    if (period !== answer) {
+      work.wrong.push(period);
+      update();
+      status.textContent = `Not ${period}. Listen again, or ask for a clue.`;
+      C.focus(choices.find((c) => !c.button.disabled).button);
+      return;
+    }
+    work.solved = true;
+    update();
+    C.focus(reveal.querySelector("h2"));
+  }
+
+  function update() {
+    clueButton.hidden = work.solved || work.clues >= clues.length;
+    choices.forEach(({ period, button }) => {
+      button.disabled = work.wrong.includes(period);
+      if (button.disabled) button.querySelector(".why").textContent = "Not this one.";
+    });
+    list.hidden = work.solved;
+    guess.hidden = work.solved;
+    reveal.hidden = !work.solved;
+    if (work.solved) reveal.querySelector("h2").textContent = `${answer}: found in ${count(work.wrong.length + 1, "guess")}, with ${work.clues ? count(work.clues, "clue") : "no clues"}`;
+  }
+
+  clues.slice(0, work.clues).forEach(addClue);
+  update();
+}
+
+const api = { render };
+
+export default api;

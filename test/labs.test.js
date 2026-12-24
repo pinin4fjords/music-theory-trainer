@@ -5,8 +5,8 @@ import { counterpointFaults } from "./choice-checks.js";
 const { labs, content, music } = globalThis.MTT;
 
 describe("music lab models", () => {
-  it("provides six shared lab definitions with complete evidence boundaries", () => {
-    expect(labs.definitions).toHaveLength(6);
+  it("provides seven shared lab definitions with complete evidence boundaries", () => {
+    expect(labs.definitions).toHaveLength(7);
     labs.definitions.forEach((lab) => {
       expect(lab.controls.length).toBeGreaterThan(0);
       expect(lab.lenses.mechanism).toBeTruthy();
@@ -95,6 +95,57 @@ describe("music lab models", () => {
       "Help: a wide gap", "Help: a softer upper line", "Help: opposite movement",
       "No help: close, equally loud, moving together",
     ]);
+  });
+
+  describe("the rules of harmony", () => {
+    const lab = labs.byId("break-the-rules");
+    const play = (version, heard = "all") => lab.calculate({ version, heard });
+    const notesOf = (version) => play(version).audio.events.map((e) => e.notes);
+    const pc = (n) => n % 12;
+    // Every fault in a passage in C major, found from its notes alone.
+    function faults(version) {
+      const chords = notesOf(version);
+      const out = [];
+      chords.forEach((now, i) => {
+        if (now.some((n, p) => p > 0 && n < now[p - 1])) out.push("parts cross");
+        const before = chords[i - 1];
+        if (!before) return;
+        for (let low = 0; low < 4; low++) for (let high = low + 1; high < 4; high++) {
+          const [was, is] = [before, now].map((c) => (c[high] - c[low]) % 12);
+          if (was === is && [0, 7].includes(is) && now[low] !== before[low]) out.push(`parallel ${is ? "5ths" : "octaves"} ${low}-${high}`);
+        }
+        before.forEach((n, p) => {
+          if (pc(n) === 11 && now[p] !== n + 1) out.push("leading note");
+          if (pc(before[0]) === 7 && pc(n) === 5 && ![1, 2].includes(n - now[p])) out.push("7th");
+        });
+      });
+      if (chords[3].some((n) => ![0, 4, 7].includes(pc(n)))) out.push("last chord");
+      return out;
+    }
+
+    it.each([
+      ["rules", []],
+      ["parallel", ["parallel 5ths 0-3"]],
+      ["leading", ["leading note"]],
+      ["ending", ["last chord"]],
+    ])("has in the %s version only the fault it names", (version, expected) => {
+      expect(faults(version)).toEqual(expected);
+    });
+
+    it("says truly which chords changed and what the outer parts do", () => {
+      const rules = notesOf("rules");
+      for (const { value } of lab.controls[0].options) {
+        const chords = notesOf(value);
+        const { visual, values, text } = play(value);
+        expect(visual.changed).toEqual(chords.flatMap((c, i) => (String(c) === String(rules[i]) ? [] : [i])));
+        expect(values[0][1]).toBe(chords.map((c) => "C D EF G A B"[pc(c[3])]).join(" "));
+        expect(values[1][1]).toBe(chords.map((c) => "C D EF G A B"[pc(c[0])]).join(" "));
+        expect(play(value, "outer").audio.events.map((e) => e.notes)).toEqual(chords.map((c) => [c[0], c[3]]));
+        expect(text.length).toBeGreaterThan(40);
+        const ends = (c) => String([c[0], c[3]]);
+        expect(play(value, "outer").visual.changed).toEqual(chords.flatMap((c, i) => (ends(c) === ends(rules[i]) ? [] : [i])));
+      }
+    });
   });
 
   it("links curriculum topics to labs through their matching explainers", () => {

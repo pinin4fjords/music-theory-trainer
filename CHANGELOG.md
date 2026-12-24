@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
+  if you need them, and work out when it was written.
+- New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break
+  one rule at a time and hear what each was for.
 - New in the Playground: "Call and response". Hear the start of a real tune and play it back on a MIDI
   piano or the on-screen keyboard. It grows by a note each time you get it right, up to ten, then
   shows you the notes and who wrote it.
