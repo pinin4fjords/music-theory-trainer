@@ -153,10 +153,12 @@ function overall(srsMap) {
   return { seen, correct, evidence, earned, accuracy: evidence ? earned / evidence : null };
 }
 
+/** Answers and accuracy at each grade, leaving out enrichment. */
 function byGrade(srsMap, topics) {
   const map = srsMap || {};
   const out = {};
   uniqueObjectives(topics).forEach((objective) => {
+    if (curriculum.isEnrichment(objective.id)) return;
     const c = objectiveCard(map, objective);
     if (!c || !c.seen) return;
     const g = (out[objective.grade] = out[objective.grade] || {

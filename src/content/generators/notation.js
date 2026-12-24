@@ -12,7 +12,7 @@ import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 
-const { pick, choices, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes } = helpers;
+const { pick, choices, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes, drawUntil, crossedStaves, staveChoices, asExtra, ORDINALS } = helpers;
 const { READ_RANGES, LEDGER_NOTES, ALTO_NOTES, ENHARM, TENOR_NOTES } = notationData;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -359,7 +359,47 @@ function transposeIntervalQuestion(rng) {
   });
 }
 
-const api = { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
+// Which bar has its stems the right way? Two crotchets and a beamed beat, in any
+// order. Every choice turns the beamed stems, one crotchet's stem, both or
+// neither. No crotchet is on the middle line, where either way is right, and no
+// beamed group has its highest and lowest notes equally far from that line.
+function stemQuestion(rng) {
+  const clef = pick(rng, SCOPE[1].clefs);
+  const middle = N.middleLine(clef);
+  const size = pick(rng, [2, 4]);
+  const groupAt = rng.int(0, 2);
+  const inGroup = (i) => i >= groupAt && i < groupAt + size;
+  const indices = Array.from({ length: size + 2 }, (_, i) => i);
+  const singles = indices.filter((i) => !inGroup(i));
+  const places = drawUntil(() => {
+    let place = rng.int(-4, 4);
+    return indices.map(() => (place += pick(rng, [-3, -2, -1, 1, 2, 3])));
+  }, (walk) => {
+    const group = walk.filter((_, i) => inGroup(i));
+    const [low, high] = [Math.min(...group), Math.max(...group)];
+    return walk.every((p) => Math.abs(p) <= 5) && singles.every((i) => walk[i]) && low < 0 && high > 0 && low + high;
+  });
+  const notes = places.map((p, i) => ({ ...M.fromDiatonic(middle + p), duration: !inGroup(i) ? "q" : size === 2 ? "8" : "16" }));
+  const beamed = notes.filter((_, i) => inGroup(i)).sort((a, b) => M.diatonic(a) - M.diatonic(b));
+  const beamedWay = N.stemWay(beamed.map((n) => [n]), clef);
+  const right = notes.map((n, i) => (inGroup(i) ? beamedWay : N.stemWay([[n]], clef)));
+  const turn = (turned) => (ways) => ways.map((way, i) => (!turned(i) ? way : way === "up" ? "down" : "up"));
+  const single = pick(rng, singles);
+  const [furthest, side] = beamedWay === "up" ? [beamed[0], "below"] : [beamed[size - 1], "above"];
+  return asExtra(staveChoices(rng, {
+    prompt: "In which bar do <b>all the stems</b> point the right way?",
+    explanation: `In the beamed group, <b>${N.noteName(furthest)}</b> is furthest from the middle line. It is ${side} the line, so every stem in the group points <b>${beamedWay}</b>. `
+      + "Each note on its own has its stem down if it is above the middle line and up if it is below.",
+    audio: () => audio.sequence(notes),
+  }, crossedStaves(rng, [
+    [{ change: turn(inGroup), note: "Find the beamed note furthest from the middle line. Which side is it on? The whole group follows it." }],
+    [{ change: turn((i) => i === single), note: `Look at the ${ORDINALS[single]} note. Is it above or below the middle line?` }],
+  ], right, (ways) => ({
+    clef, timeSignature: "3/4", beams: [[groupAt, groupAt + size - 1]], notes: notes.map((n, i) => ({ ...n, stem: ways[i] })),
+  }))), "Extra", "Not something the exam asks, so it doesn't count towards moving up a grade.");
+}
+
+const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
   ledgerPlace, ledgerWords, ledgerExplanation, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion, fourClefQuestion, clefRewriteQuestion,
   transposeInstrumentQuestion, transposeIntervalQuestion };
 

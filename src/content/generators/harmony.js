@@ -15,7 +15,7 @@ import buildTasks from "../build-tasks.js";
 
 const { pick, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
-  withNotes } = helpers;
+  withNotes, asExtra } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
@@ -145,11 +145,7 @@ function cadenceQuestion(rng, c, pool) {
 function g5CadenceQuestion(rng) {
   return cadenceQuestion(rng, pick(rng, G5_CADENCES), G5_CADENCES);
 }
-function beyondGrade5(q, note = BEYOND_G5_EXTRA) {
-  q.prompt = `<p class="beyond-note"><span class="pill outline">Beyond Grade 5</span> <span class="muted">${note}</span></p>` + q.prompt;
-  if (q.a11yText) q.a11yText = `Beyond Grade 5. ${note} ${q.a11yText}`;
-  return q;
-}
+const beyondGrade5 = (q, note = BEYOND_G5_EXTRA) => asExtra(q, "Beyond Grade 5", note);
 // The note is the same whatever the answer: showing it only on an interrupted
 // cadence would give the answer away.
 function interruptedCadenceQuestion(rng) {

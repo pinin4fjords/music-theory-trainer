@@ -62,7 +62,7 @@ const { keySignatureBuildQuestion, rewriteMelodyQuestion, transposeMelodyQuestio
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { SIGNS } = signsData;
 const { ORNAMENT_HISTORY } = ornamentsData;
-const { readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion,
+const { stemQuestion, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion,
   fourClefQuestion, clefRewriteQuestion, transposeInstrumentQuestion,
   transposeIntervalQuestion } = notationGenerators;
 const { VALUE_PAIRS_DEMI, wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
@@ -149,6 +149,13 @@ const grades = [
           Q("rhythm.barlines.g1", "Add bar lines in simple time", "rhythm", "construct", 1, (rng) => barlinesQuestion(rng, 1)),
           Q("rhythm.beaming.g1", "Beam notes by the beat in simple time", "rhythm", "construct", 1, (rng) => beamingQuestion(rng, 1, SCOPE[1].timeSignatures)),
         ], (rng) => rng.int(0, 4)),
+      },
+      {
+        id: "g1-stems", title: "Which way stems go",
+        why: "A stem is about as long as an octave on the staff. Pointing it back towards the middle line keeps it on the staff or close to it; pointing it the other way would send it far above or below.",
+        exam: "You may be asked to group and beam notes, but not which way their stems go. This topic is an extra, and it doesn't count towards moving up a grade.",
+        what: "<p>In a single line of music, the stem depends on which side of the <b>middle line</b> the note is: <b>down</b> from a note above it, <b>up</b> from a note below it. For a note on the middle line either way is right, though down is more usual.</p><p>Notes joined by a <b>beam</b> all have their stems the same way. The note <b>furthest from the middle line</b> decides for the whole group.</p>",
+        questions: Q("notation.stem-direction.g1", "Point note stems the right way", "notation", "recognise", 1, stemQuestion),
       },
       {
         id: "g1-whole-bar-rest", title: "The whole-bar rest",

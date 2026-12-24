@@ -35,6 +35,8 @@
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
  *                             places, in writing order
  *   topLine(clef), middleLine(clef) -> the top and middle lines' diatonic steps
+ *   stemWay(columns, clef) -> "up" or "down": the way the stem of a note or chord, or
+ *                             of a group sharing a beam, goes in a single voice (pure)
  *   voicesOf(spec)         -> each voice's columns, every column an array of notes (pure)
  *   noteName(note)         -> "F#4"
  *   isDynamicLetters(text) -> true for p, mf, sfz...; false for words
@@ -46,14 +48,15 @@
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn",
  *   grace?: { note: StaffNote, slash?: boolean },
  *   articulation?: "staccato"|"staccatissimo"|"tenuto"|"accent"|"marcato"|"fermata"|"upBow"|"downBow",
- *   arpeggio?: boolean, dynamic?: string, text?: string }} StaffNote
+ *   arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
  * A column is one StaffNote or an array of them (a chord); rhythm, mark,
  * ornament and grace fields are read from the column's first note. `gap` takes
  * the time without drawing a note and marks the space with "?". `mark` puts an
  * asterisk above the column; `grace` draws a small note before it, slashed for
  * an acciaccatura; `arpeggio` puts a wavy line before it. `dynamic` is printed
- * below the column (p, sfz), `text` above it in italics (rit., pizz.). Without
- * `duration` a column is a crotchet.
+ * below the column (p, sfz), `text` above it in italics (rit., pizz.). `stem`
+ * points the stem that way, right or wrong, for a question about stems; under a
+ * beam the first note's holds for the group. Without `duration` a column is a crotchet.
  *
  * @typedef {{ clef?: "treble"|"bass"|"alto"|"tenor", keySignature?: object|null,
  *   notes?: Array, voices?: Array<Array>, accidentals?: "auto"|"all"|"bar"|"none",
@@ -173,6 +176,7 @@ function columnText(col, figures) {
   else {
     text = col.map(noteName).join(" and ");
     if (head.duration) text += " " + durationWord(head);
+    if (head.stem) text += " with its stem " + head.stem;
     if (head.grace) text = "small grace note " + noteName(head.grace.note) + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
     if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above";
     if (head.articulation) text += " with " + ARTICULATION[head.articulation].looks;
@@ -510,6 +514,14 @@ function load() {
 function topLine(clef) { return M.diatonic(TOP_LINE[clef]); }
 function middleLine(clef) { return topLine(clef || "treble") - 4; }
 
+// The note furthest from the middle line decides. Where the furthest above and
+// below are equally far, the side with more notes does, and failing that, down.
+function stemWay(columns, clef) {
+  const places = columns.filter(([head]) => !head.rest && !head.gap).flat().map((n) => M.diatonic(n) - middleLine(clef));
+  const balance = Math.max(...places) + Math.min(...places) || places.reduce((sum, p) => sum + Math.sign(p), 0);
+  return balance < 0 ? "up" : "down";
+}
+
 function vfKey(n) { return n.letter.toLowerCase() + ACC_KEY[String(n.accidental)] + "/" + n.octave; }
 
 // Where each sign of a key signature sits, in stave spaces below the top
@@ -584,14 +596,16 @@ function graceGroup(VF, grace, clef, accidentals) {
   return new VF.GraceNoteGroup([g], true);
 }
 
-// `stem` is 1 (up) or -1 (down) for a voice sharing its stave, else null.
+const STEM = { up: 1, down: -1 };
+
+// `stem` is "up" or "down" for a voice sharing its stave, else null.
 function buildNote(VF, col, clef, accidentals, stem) {
   const head = col[0];
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration });
   if (head.rest) return withDots(VF, withMark(VF, new VF.StaveNote({ keys: [REST_KEY[clef]], duration: duration + "r", clef }), head), head);
   const opts = { keys: col.map(vfKey), duration, clef };
-  if (stem) opts.stemDirection = stem; else opts.autoStem = true;
+  opts.stemDirection = STEM[head.stem || stem || stemWay([col], clef)];
   const note = new VF.StaveNote(opts);
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
@@ -639,8 +653,8 @@ function buildStave(VF, spec) {
   const sig = spec.keySignature || null;
   const mode = spec.accidentals || "auto";
   const columns = voicesOf(spec);
-  const autoStem = columns.length === 1;
-  const stemFor = (v) => (autoStem ? null : v === 0 ? 1 : -1);
+  const alone = columns.length === 1;
+  const stemFor = (v) => (alone ? null : v === 0 ? "up" : "down");
   const bars = new Set(spec.barlines || []);
   const notes = columns.map((cols, v) => {
     const accidentals = accidentalTracker(sig, mode);
@@ -655,7 +669,12 @@ function buildStave(VF, spec) {
   (spec.tuplets || []).forEach(([a, b, occupied]) => {
     extras.push(new VF.Tuplet(notes[0].slice(a, b + 1), occupied ? { notesOccupied: occupied } : undefined));
   });
-  (spec.beams || []).forEach(([a, b]) => extras.push(new VF.Beam(notes[0].slice(a, b + 1), autoStem)));
+  (spec.beams || []).forEach(([a, b]) => {
+    const group = notes[0].slice(a, b + 1);
+    const cols = columns[0].slice(a, b + 1);
+    if (alone) group.forEach((note) => note.setStemDirection(STEM[cols[0][0].stem || stemWay(cols, clef)]));
+    extras.push(new VF.Beam(group));
+  });
   columns.forEach((cols, v) => cols.forEach((col, c) => {
     if (col[0].articulation && !col[0].rest && !col[0].gap) addArticulation(VF, notes[v][c], col[0]);
   }));
@@ -1022,7 +1041,7 @@ function keyboardHTML(midiSet) {
 
 const api = {
   staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
-  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, voicesOf,
+  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf,
 };
 
 export default api;

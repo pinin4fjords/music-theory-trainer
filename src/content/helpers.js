@@ -184,6 +184,13 @@ function asked(ask, spec) {
   return { prompt: ask + staffBlock(spec), a11yText: a11y(N.plainText(ask), spec) };
 }
 
+// Marks a question as going past what its grade is examined on: `tag` in a pill, then `note`.
+function asExtra(q, tag, note) {
+  q.prompt = `<p class="beyond-note"><span class="pill outline">${tag}</span> <span class="muted">${note}</span></p>` + q.prompt;
+  if (q.a11yText) q.a11yText = `${tag}. ${note} ${q.a11yText}`;
+  return q;
+}
+
 const indicesWhere = (list, test) => list.flatMap((x, i) => (test(x, i) ? [i] : []));
 
 const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
@@ -374,7 +381,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

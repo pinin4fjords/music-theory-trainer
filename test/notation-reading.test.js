@@ -66,3 +66,31 @@ describe("accidental reading", () => {
     }
   });
 });
+
+describe("which way stems go", () => {
+  // The furthest note of each beamed group, or a note on its own, points its stem
+  // back across the middle line.
+  const isRight = (html) => {
+    const [{ clef, notes, beams: [[a, b]] }] = N.staffSpecs(html);
+    return notes.every((n, i) => {
+      const group = i >= a && i <= b ? notes.slice(a, b + 1) : [n];
+      const places = group.map((m) => M.diatonic(m) - N.middleLine(clef)).sort((x, y) => Math.abs(y) - Math.abs(x));
+      expect(places).not.toContain(-places[0]);
+      return n.stem === (places[0] > 0 ? "down" : "up");
+    });
+  };
+
+  it("has one bar with every stem right, and says it is an extra", () => {
+    const next = asker("notation.stem-direction.g1", "stems");
+    const ways = { up: 0, down: 0 };
+    for (let i = 0; i < 400; i++) {
+      const q = next();
+      expect(q.choices).toHaveLength(4);
+      expect(q.choices.filter(isRight)).toEqual([q.answer]);
+      expect(q.prompt).toContain("Extra");
+      const [{ notes, beams: [[a]] }] = N.staffSpecs(q.answer);
+      ways[notes[a].stem]++;
+    }
+    expect(Math.min(ways.up, ways.down)).toBeGreaterThan(150);
+  });
+});

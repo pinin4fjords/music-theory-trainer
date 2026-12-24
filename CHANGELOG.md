@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A new Grade 1 topic, "Which way stems go", teaches when a note's stem points up and when it
+  points down, including for notes joined by a beam (#402). It is an extra: the exam doesn't
+  ask about it, so it doesn't count towards moving up a grade.
+- Beamed notes now always have their stems on the correct side (#402). A few groups with most
+  of their notes on one side of the middle line and the furthest note on the other, such as
+  C C B G in the treble clef, were drawn upside down.
+- The two Grade 5 extras, dominant sevenths and the interrupted cadence, no longer affect when
+  your grade goes up or down.
+
 - Writing a chromatic scale accepts more correct spellings (#397).
   - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
     marked right as openings: the key note at the other end is on a different line or space.
