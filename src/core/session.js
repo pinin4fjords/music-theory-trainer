@@ -144,26 +144,39 @@ function strandOf(unit) {
   return unit.scheduledObjective && strands.ofObjective(unit.scheduledObjective);
 }
 
+// The unit of `left` to ask before `unit` can be: the one at the bottom of what
+// it builds on, or itself.
+function firstNeeded(left, unit, needs) {
+  const needed = left.find((other) => needs(cardKey(unit)).includes(cardKey(other)));
+  return needed ? firstNeeded(left, needed, needs) : unit;
+}
+
 /**
  * Equally urgent units in the order to ask them: staff answers and choices
  * alternate, staff first, and each place goes to the strand with the fewest
  * units so far, counting any in `practised`. Listing order settles the rest.
+ * When a unit's turn comes before that of one it builds on, by `needs(cardKey)`,
+ * the one it builds on takes the place.
  * The syllabus lists reading before writing, and terms, signs and extracts
  * last, so on its own it would hold those back until everything else was done.
  */
-function spread(units, practised = []) {
+function spread(units, practised = [], needs = (_key) => []) {
   const counts = new Map();
   const countOf = (unit) => counts.get(strandOf(unit)) || 0;
   const tally = (unit) => counts.set(strandOf(unit), countOf(unit) + 1);
   practised.forEach(tally);
   const left = units.slice();
   const out = [];
+  let written = 0;
   while (left.length) {
-    const wantStaff = out.length % 2 === 0;
+    const wantStaff = 2 * written <= out.length;
     const ofKind = left.filter((unit) => answersOnStaff(unit) === wantStaff);
-    const next = (ofKind.length ? ofKind : left).reduce((best, unit) => (countOf(unit) < countOf(best) ? unit : best));
+    // Having something to ask first counts as one more of its strand.
+    const cost = (unit) => countOf(unit) + (firstNeeded(left, unit, needs) === unit ? 0 : 1);
+    const next = firstNeeded(left, (ofKind.length ? ofKind : left).reduce((best, unit) => (cost(unit) < cost(best) ? unit : best)), needs);
     left.splice(left.indexOf(next), 1);
     tally(next);
+    if (answersOnStaff(next)) written++;
     out.push(next);
   }
   return out;
@@ -218,7 +231,7 @@ function orderPool(topics, srsMap, now) {
   const ranked = runs(scored, tied).flatMap((run) => {
     if (run.length === 1) return [run[0].t];
     const practised = scored.filter((x) => x.tier !== "unseen" && x.grade === run[0].grade && !tied(x, run[0]));
-    return spread(run.map((x) => x.t), practised.map((x) => x.t));
+    return spread(run.map((x) => x.t), practised.map((x) => x.t), manifest.prerequisitesOf);
   });
 
   const missed = [], unseen = [], rest = [];
@@ -345,8 +358,9 @@ function loadBalance(picks, srsMap) {
  * questions is guaranteed alongside it. The result is passed through
  * cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
- * grade above the working one; those picks carry `stretch: true` and are never
- * enrichment, which says nothing about being ready for that grade.
+ * grade above the working one, taking first the skills that build on nothing unmet
+ * at the working grade. Those picks carry `stretch: true` and are never enrichment,
+ * which says nothing about being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
  * @returns {Array<{ topic, q, stretch?: boolean }>}
  */
@@ -359,9 +373,13 @@ function build(opts) {
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
+  const atGrade = new Set(scheduleUnits(all.filter((t) => t.grade === grade)).map(cardKey));
+  const unmet = (id) => atGrade.has(id) && !srs.evidence((srsMap || {})[id]);
+  const waiting = (unit) => Number(manifest.prerequisitesOf(cardKey(unit)).some(unmet));
   const stretchTopics = stretchQuota > 0
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
-      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId)) : [];
+      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId))
+      .sort((a, b) => waiting(a) - waiting(b)) : [];
   const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
   const coreLength = length - stretchPicks.length;
 

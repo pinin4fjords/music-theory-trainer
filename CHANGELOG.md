@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Starting from nothing is easier (#435).
+  - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
+    then your first scale. At every grade, a skill that introduces something comes before those
+    that use it, and "stretch" questions from the next grade start with what you are ready for.
+  - Until you get a theory question right at your grade, Home leads with that grade's "what's new" steps.
+    You are also offered them after a hard theory session, or a level check that finds Grade 1 is new.
+  - "Read the lesson first" opens that topic's own lesson over the question, so you keep your place.
+    The explainer is at the end of it.
+  - The example beside a new skill is now in the same clef as the question wherever possible, and is
+    left out when it would show you the answer.
 - Theory questions now keep to the notes your grade reads, in every clef (#436).
   - Grade 1 goes from middle C to the G above the treble staff, and from the F below the bass staff to
     the D above it. It used to go further in some questions, and missed a few notes inside that range.

@@ -141,7 +141,9 @@ describe("session - stretch questions from the grade above", () => {
 
   it("never stretches to an extra", () => {
     const { ENRICHMENT_FAMILIES } = globalThis.MTT.curriculum;
-    const asked = session.build({ content, settings: { grade: 4 }, srsMap: {}, rng: rng.create("extras"), now: 0, length: 200, stretch: 0.4 })
+    const met = Object.fromEntries(session.scheduleUnits(session.gradeTopics(content, 4))
+      .map((u) => [u.scheduledObjectiveId, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }]));
+    const asked = session.build({ content, settings: { grade: 4 }, srsMap: met, rng: rng.create("extras"), now: 0, length: 200, stretch: 0.4 })
       .filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
     expect(asked.length).toBeGreaterThan(40);
     expect(asked.filter((id) => ENRICHMENT_FAMILIES.includes(id))).toEqual([]);
@@ -157,14 +159,14 @@ describe("session - answering on the staff", () => {
   const onStaff = (pick) => !!pick.q.buildTask;
 
   it.each([1, 2, 3, 4, 5])(
-    "a new learner's Grade %i session answers at least half its questions on the staff", (grade) => {
+    "a new learner's Grade %i session answers at least four in ten questions on the staff", (grade) => {
       for (const seed of ["a", "b", "c"]) {
         const s = session.build({ content, settings: { grade }, srsMap: {}, rng: rng.create(seed), now: 0 });
-        expect(s.filter(onStaff).length).toBeGreaterThanOrEqual(s.length / 2);
+        expect(s.filter(onStaff).length).toBeGreaterThanOrEqual(0.4 * s.length);
       }
     });
 
-  it("alternates writing and choice objectives only among equally urgent ones", () => {
+  it("asks for writing as often as choosing, and only then what is less urgent", () => {
     const now = 1700000000000;
     const pool = session.gradeTopics(content, 1);
     const due = session.scheduleUnits(pool).filter((u) => !session.answersOnStaff(u)).slice(0, 2);
@@ -172,9 +174,18 @@ describe("session - answering on the staff", () => {
 
     const ordered = session.orderPool(pool, srsMap, now);
     const unseen = ordered.filter((u) => !srsMap[u.scheduledObjectiveId]);
-    const pairs = Math.min(unseen.filter(session.answersOnStaff).length, unseen.filter((u) => !session.answersOnStaff(u)).length);
-    expect(unseen.slice(0, 2 * pairs).map(session.answersOnStaff)).toEqual(Array.from({ length: 2 * pairs }, (_, i) => i % 2 === 0));
+    const written = unseen.slice(0, 10).filter(session.answersOnStaff).length;
+    expect(Math.abs(written - 5)).toBeLessThanOrEqual(1);
     expect(ordered.slice(-2).map((u) => u.scheduledObjectiveId).sort()).toEqual(due.map((u) => u.scheduledObjectiveId).sort());
+  });
+});
+
+describe("session - spread", () => {
+  it("alternates writing and choosing when no skill builds on another", () => {
+    const units = session.scheduleUnits(session.gradeTopics(content, 1));
+    const written = units.filter(session.answersOnStaff).length;
+    const pairs = Math.min(written, units.length - written);
+    expect(session.spread(units).slice(0, 2 * pairs).map(session.answersOnStaff)).toEqual(Array.from({ length: 2 * pairs }, (_, i) => i % 2 === 0));
   });
 });
 
