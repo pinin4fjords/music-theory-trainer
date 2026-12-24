@@ -38,6 +38,7 @@ import audioInput from "../../audio-input.js";
 import modes from "../quiz/answer-modes.js";
 import takes from "../quiz/takes.js";
 import leadIn from "../quiz/lead-in.js";
+import question from "../quiz/question.js";
 import "../quiz/mic-sequence.js";
 import "../quiz/multi-echo.js";
 import "../quiz/clap.js";
@@ -261,6 +262,7 @@ function render(main, ctx, arg) {
 
   function sit(sitting, tests) {
     const screens = screensOf(tests);
+    sitting.music = ctx.excerpts.version();
     if (sitting.at > screens.length) { slot.clear(ctx.resumeStore); landing(); return; }
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {
       const r = sitting.responses[ti] && sitting.responses[ti][pi] && sitting.responses[ti][pi][ii];
@@ -611,7 +613,14 @@ function render(main, ctx, arg) {
     }
 
     const list = C.el(`<div class="card"><h2 class="card-title">Your answers</h2></div>`);
-    rec.items.forEach((it) => list.appendChild(reviewItem(it)));
+    const behind = auralTest.questionsBehind(testsFor(rec.grade, rec.seed), rec, ctx.excerpts.version());
+    if (!behind) {
+      list.appendChild(C.el(`<p class="muted">${ctx.excerpts.failed() ? "Some of the music could not be loaded" : "The questions have changed since these tests were sat"}, so only the answers are shown.</p>`));
+    }
+    if (behind && rec.music !== ctx.excerpts.version()) {
+      list.appendChild(C.el(`<p class="muted">The music may have changed since these tests were sat, so it cannot be played again.</p>`));
+    }
+    rec.items.forEach((it, i) => list.appendChild(reviewItem(it, behind && behind[i])));
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
@@ -622,18 +631,28 @@ function render(main, ctx, arg) {
     if (justFinished) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
   }
 
-  function reviewItem(it) {
+  // `behind` is the question and its music, or null if they can no longer be built.
+  function reviewItem(it, behind) {
     const right = it.credit >= 1;
     const chancesText = [it.plays ? `heard ${times(it.plays)}` : "", it.again ? "further chance used" : "", it.self ? "self-reported" : ""]
       .filter(Boolean).join(", ");
     const box = C.el(`<section class="mock-item ${right ? "ok" : "bad"}"></section>`);
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Test ${C.escapeHtml(it.test)} · ${C.escapeHtml(it.task)}</span>`
       + `<span class="breakdown-score">${Math.round(it.credit * 100)}%</span></h3>`));
-    box.appendChild(C.el(`<p class="mock-item-prompt">${C.escapeHtml(it.prompt)}</p>`));
+    if (behind) {
+      // A result kept without its clef names it in the text of its prompt.
+      questionScope.chooseClef(behind.q, it.clef || (/\bBass clef\b/.test(it.prompt) ? "bass" : "treble"));
+      box.appendChild(C.el(`<div class="mock-item-prompt">${questionScope.answered(behind.q)}</div>`));
+      const sound = question.soundRow(ctx, behind.q, behind.plays);
+      if (sound) box.appendChild(sound);
+    } else {
+      box.appendChild(C.el(`<p class="mock-item-prompt">${C.escapeHtml(it.prompt)}</p>`));
+    }
     box.appendChild(C.el(`<p class="mock-part-answer"><span aria-hidden="true">${right ? "✓" : "✗"}</span>`
       + `<span class="sr-only">${right ? "Right." : "Not right."}</span> Your answer: ${it.given == null ? "<span class=\"muted\">(none)</span>" : C.escapeHtml(it.given)}`
       + `${right ? "" : ` · Answer: <b>${C.escapeHtml(it.answer)}</b>`}</p>`));
     if (chancesText) box.appendChild(C.el(`<p class="muted aural-test-chances">${chancesText}</p>`));
+    if (behind && behind.q.explanation) box.appendChild(C.el(`<div class="why-line">${behind.q.explanation}</div>`));
     const found = ctx.topics.locate(ctx.content, it.topicId, { quizable: true });
     if (!right && found) box.appendChild(studyLinks.row(ctx, found, ctx.session.objectiveUnit(found.topic, it.objectiveId)));
     return box;

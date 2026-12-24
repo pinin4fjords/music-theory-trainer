@@ -8,12 +8,25 @@
 - In a grade's intro, the question after each lesson now always uses something that lesson taught (#446). Before, a
   lesson on new keys, clefs or time signatures could be followed by a question on ones from the grade below.
   - Nor does it ask for something taught later. The Grade 2 lesson on minor key signatures could ask about the raised
-    7th before the lesson on it.
+    7th before the lesson on it, and the first Grade 1 lessons could show a sharp or flat.
   - Some lessons have moved so that each builds on the last. Grade 3 teaches the three minor scales before asking you
     to check them, Grade 4 teaches double sharps and flats before the keys that need them, and topics beyond the exam
     come last in their chapter.
   - The lessons on key signatures, minor keys, phrases and rewriting a tune an octave lower explain more.
 - Pianos on screen keep their white keys white and black keys black in dark mode. They used to be swapped.
+- Looking back over a mock paper or an aural test now shows you more (#461).
+  - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
+    only said that you had written something. It cannot be drawn for papers finished before this update.
+  - Every question with music can be played again.
+  - Every aural question can be heard again, phrase by phrase for the ones you echo, with its explanation. This
+    works later on too, unless the questions or the music have changed since. Results from before this update
+    have the explanations but not the sound.
+- A key signature you had written came back blank if you left a mock paper's question and returned to it. It is now
+  kept.
+- A mock paper's section on terms and signs now asks about each kind in turn: terms, signs, ornaments and
+  instruments. No kind has more than three questions where the grade has several. Some Grade 4 papers used to have
+  seven questions on instruments and none on terms. In Grades 1 and 2, questions on keys are spread more evenly
+  too, and none of them asks for the same scale degree as the printed extract (#461).
 - Key signatures are now drawn when they are taught, in every clef you are asked to write them in (#439).
   - Each grade's lesson shows its new signatures with the signs named in order: treble and bass in Grades 1 to 3,
     the alto clef too in Grade 4, and the tenor clef in Grade 5.

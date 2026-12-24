@@ -215,11 +215,13 @@ function gradeOrNull(v) {
 // implausibly large is dropped rather than drawn.
 const MISS_STAVES_MAX = 3;
 const MISS_STAFF_CHARS_MAX = 8000;
+// The longest answers, a full staff of notes with their values, come to about 8,000.
+const MOCK_STAFF_CHARS_MAX = 24000;
 
-function staffSpecOrNull(spec) {
+function staffSpecOrNull(spec, most = MISS_STAFF_CHARS_MAX) {
   if (!isPlainObject(spec)) return null;
   try {
-    return JSON.stringify(spec).length <= MISS_STAFF_CHARS_MAX ? spec : null;
+    return JSON.stringify(spec).length <= most ? spec : null;
   } catch { return null; }
 }
 
@@ -234,7 +236,7 @@ function normalizeMiss(m) {
     prompt: str(m.prompt),
     yourAnswer: str(m.yourAnswer),
     correctAnswer: str(m.correctAnswer),
-    staves: Array.isArray(m.staves) ? m.staves.map(staffSpecOrNull).filter(Boolean).slice(0, MISS_STAVES_MAX) : [],
+    staves: Array.isArray(m.staves) ? m.staves.map((spec) => staffSpecOrNull(spec)).filter(Boolean).slice(0, MISS_STAVES_MAX) : [],
     attempt: staffSpecOrNull(m.attempt),
     at: Number.isFinite(m.at) ? m.at : null,
   };
@@ -273,7 +275,7 @@ function normalizeMock(m) {
     earned: Math.min(count(m.earned), count(m.marks)),
     marks: count(m.marks),
     questions: Number.isFinite(m.questions) ? m.questions : null,
-    items: m.items.slice(0, MOCK_ITEMS_MAX).filter(isPlainObject).map((it) => ({
+    items: m.items.slice(0, MOCK_ITEMS_MAX).filter(isPlainObject).map((it) => Object.assign({
       objectiveId: str(it.objectiveId),
       topicId: str(it.topicId),
       section: str(it.section),
@@ -282,7 +284,7 @@ function normalizeMock(m) {
       earned: Math.min(count(it.earned), count(it.marks)),
       picks: picks(it.picks),
       answers: texts(it.answers),
-    })),
+    }, staffSpecOrNull(it.staff, MOCK_STAFF_CHARS_MAX) && { staff: it.staff })),
   };
 }
 
@@ -305,6 +307,8 @@ function normalizeAuralTest(t) {
     finishedAt: Number.isFinite(t.finishedAt) ? t.finishedAt : null,
     mark,
     band: auralTest.bandOf(mark).name,
+    questions: Number.isFinite(t.questions) ? t.questions : null,
+    music: stringOrNull(t.music),
     tests: (Array.isArray(t.tests) ? t.tests : []).filter(isPlainObject).map((row) => {
       const outOf = capped(row.outOf, auralTest.TOTAL_MARKS);
       return { id: str(row.id), title: str(row.title), marks: capped(row.marks, outOf), outOf };
@@ -322,6 +326,7 @@ function normalizeAuralTest(t) {
       self: it.self === true,
       plays: count(it.plays),
       again: it.again === true,
+      clef: stringOrNull(it.clef),
     })),
   };
 }

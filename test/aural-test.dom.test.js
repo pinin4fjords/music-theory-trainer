@@ -317,7 +317,46 @@ describe("DOM - aural test simulation", () => {
     button(/^Aural tests$/).click();
     expect(main().textContent).toMatch(/Past results/);
     button(/^Review$/).click();
-    expect(main().querySelectorAll(".mock-item").length).toBe(s.auralTests[0].items.length);
+    const items = [...main().querySelectorAll(".mock-item")];
+    expect(items.length).toBe(s.auralTests[0].items.length);
+    // Each playing first cuts off any other.
+    const cancel = vi.spyOn(inst.ctx.audio, "cancel");
+    items.forEach((item) => {
+      expect(item.querySelector(".why-line").textContent).not.toBe("");
+      const hear = [...item.querySelectorAll(".audio-btn")];
+      expect(hear.length).toBeGreaterThan(0);
+      cancel.mockClear();
+      hear.forEach((b) => b.click());
+      expect(cancel).toHaveBeenCalledTimes(hear.length);
+    });
+  });
+
+  it("draws a line read in the bass clef as it was sung, later on too", () => {
+    boot(withGrade(4));
+    start();
+    toTask(/^Sing the notes$/);
+    main().querySelector('.clef-picker button[data-clef="bass"]').click();
+    main().querySelector(".aural-test-self .choice").click();
+    for (let guard = 0; guard < 20 && !main().querySelector(".mock-review"); guard++) skip();
+    boot(inst.ctx.store.get());
+    inst.router.navigate("aural-test", { review: 0 });
+    expect(main().textContent).not.toContain("have changed");
+    const item = [...main().querySelectorAll(".mock-item")].find((x) => /Sing the notes/.test(x.textContent));
+    expect(item.querySelector(".mock-item-prompt .staff").getAttribute("aria-label")).toMatch(/bass clef/i);
+    expect(item.querySelector(".audio-btn")).not.toBeNull();
+  });
+
+  it("shows only the answers of a past result whose questions have changed", () => {
+    boot();
+    start();
+    for (let guard = 0; guard < 20 && !main().querySelector(".mock-review"); guard++) skip();
+    const state = inst.ctx.store.get();
+    state.auralTests[0].questions += 1;
+    boot(state);
+    inst.router.navigate("aural-test", { review: 0 });
+    expect(main().textContent).toContain("The questions have changed since these tests were sat");
+    expect(main().querySelectorAll(".mock-item")).toHaveLength(state.auralTests[0].items.length);
+    expect(main().querySelectorAll(".mock-item .audio-btn, .mock-item .why-line")).toHaveLength(0);
   });
 
   it("marks a sitting saved after its last part when it is carried on", () => {

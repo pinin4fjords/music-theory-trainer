@@ -63,7 +63,7 @@ describe("staffEditor - notehead slots", () => {
   });
 });
 
-describe("staffEditor.grade / slotValidity", () => {
+describe("SE.grade / slotValidity", () => {
   it("grades exact spelling and enharmonic pitch differently", () => {
     expect(SE.grade([C4], [C4])).toBe(true);
     // B#4 sounds like C5, not C4 - wrong pitch and wrong spelling.
@@ -1095,5 +1095,24 @@ describe("staffEditor - long melodies", () => {
     const drawn = systems(ed);
     expect(drawn[0].querySelectorAll(".rhythm-marks .validity-mark").length).toBe(1);
     expect(drawn[4].querySelectorAll(".rhythm-marks .validity-mark").length).toBe(1);
+  });
+
+  describe("a saved key signature", () => {
+    const task = { clef: "bass", tools: ["keysig"], columns: [], editableCols: [] };
+    const signature = [{ letter: "B", accidental: -1, octave: 2 }, { letter: "E", accidental: -1, octave: 3 }];
+    const saved = { ...SE.create(task).snapshot(), signature };
+
+    it("is taken up again on a staff that has no notes", () => {
+      const ed = SE.create({ ...task, restore: saved });
+      expect(ed.restored).toBe(true);
+      expect(ed.getModel().signature).toEqual(signature);
+    });
+
+    it("is drawn without its question, unless its staff cannot be read", () => {
+      expect(SE.fromSnapshot(saved).getModel().signature).toEqual(signature);
+      expect(SE.fromSnapshot({ ...saved, clef: "constructor" })).toBeNull();
+      expect(SE.fromSnapshot({ ...saved, keySignature: { type: "sharp", count: 1, accidentals: ["<b>"] } })).toBeNull();
+      expect(SE.fromSnapshot(null)).toBeNull();
+    });
   });
 });
