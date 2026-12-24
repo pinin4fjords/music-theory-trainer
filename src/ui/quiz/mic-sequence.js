@@ -347,6 +347,8 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     }
     resultEl.innerHTML = html;
     resultEl.hidden = false;
+    const wrongAt = task.reading && detected ? g.perNote.findIndex((n) => n.pitch === "miss" && !n.unsung) : -1;
+    if (wrongAt >= 0) resultEl.appendChild(rightNoteButton(wrongAt));
     const actRow = retryRow();
     actRow.appendChild(C.button("Score it", function () {
       teardown();
@@ -357,6 +359,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       onResult(verdict(q, pass), scoreDetail, g.quality);
     }, { className: pass ? "" : "ghost" }));
     panel.appendChild(actRow);
+  }
+
+  // Sounds the first note sung at the wrong pitch in a line read from the page, as an
+  // examiner may play and name it.
+  function rightNoteButton(i) {
+    const { midi, pitchName } = targets[i];
+    return C.playButton(`Hear note ${i + 1}, ${pitchName}`, function () {
+      silence(ctx);
+      ctx.audio.note(midi, 1.2);
+    });
   }
 
   function retryRow() {

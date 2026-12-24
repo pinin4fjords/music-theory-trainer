@@ -1052,7 +1052,7 @@ describe("DOM - aural echo-sing feedback on a mismatched attempt", () => {
     async function singPhrase() {
       vi.useFakeTimers();
       document.querySelector(".mic-start-btn").click();
-      await vi.advanceTimersByTimeAsync(5000); // past auto-play-then-open-mic delay
+      await vi.advanceTimersByTimeAsync(15000); // past the lead-in and the phrase, to the open mic
       vi.useRealTimers();
 
       expect(capturedCallback).toBeTruthy();

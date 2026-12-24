@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Aural practice now starts the way each test does (#449).
+  - You hear the key chord, the starting note and two bars counted in before an echo, a melody to remember, a
+    phrase that changes or a line to sing at sight, wherever the exam gives them. Modulations start with the key
+    chord. **Music only** leaves them out.
+  - The lessons say how to use what you hear first.
+  - After any sight-singing question you can hear the phrase, and from Grade 6 both parts together. If you sing a
+    wrong note, you can hear the right one before you try again.
+  - From Grade 6 you can hear the key chord and starting note by themselves while you prepare, and sing along with
+    the other part without being marked.
+  - In the aural test simulation, a second attempt at Grade 6 to 8 sight-singing has its lead-in again too.
+- Every aural lesson now has something to listen to, with the music written out (#448). Many are the same tune
+  changed in one way: in two, three and four time, loud and quiet, smooth and detached, major and minor, or in
+  three textures. There are also cadences side by side in one key, modulations from one home key, and the forms
+  AB, ABA and AABA.
+- The Grade 8 chords lesson explains how to tell IV from iib, and V from V7 (#448).
+- After a "what changed?" question you see both playings written out with the change marked, and can hear each one
+  by itself (#448).
 - Looking back over a mock paper or an aural test now shows you more (#461).
   - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
     only said that you had written something. It cannot be drawn for papers finished before this update.

@@ -350,6 +350,7 @@ function render(main, ctx, arg) {
       // Every playing of the part's music goes through here, so it is
       // counted and saved before it sounds: `hearings` hearings of `play`,
       // one after another `gapMs` apart. The lead comes before the first,
+      // and before each for a line prepared from the page,
       // and { leadMs } tells a mode that listens afterwards how long to wait
       // beyond one hearing, or { silent } that no playing was left.
       function hear(play, hearings = 1, gapMs = 0) {
@@ -359,7 +360,7 @@ function render(main, ctx, arg) {
         used.plays += n * each;
         save();
         paintHearings();
-        const leadMs = first && part.lead && lead ? leadIn.play(ctx.audio, lead) : 0;
+        const leadMs = (first || part.prepare) && part.lead && lead ? leadIn.play(ctx.audio, lead) : 0;
         for (let k = 0; k < n; k++) {
           const delay = leadMs + k * gapMs;
           if (delay) ctx.audio.after(play, delay); else play();

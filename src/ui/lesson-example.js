@@ -7,9 +7,12 @@
  */
 import notation from "../notation.js";
 
+// A single line longer than this is drawn on several staves, to stay readable in half a page or on a phone.
+const MAX_COLUMNS = 14;
+
 function figure(ctx, { caption, spec, sound, beatSec }) {
   const node = ctx.C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption>`
-    + `<div class="staff-wrap">${notation.staffHTML(spec)}</div></figure>`);
+    + `<div class="staff-wrap">${notation.wrap(spec, MAX_COLUMNS).map((system) => notation.staffHTML(system.spec)).join("")}</div></figure>`);
   if (sound) {
     const play = ctx.C.playButton("Hear it", () => ctx.audio.events(sound, beatSec));
     play.setAttribute("aria-label", `Hear it: ${notation.plainText(caption)}`);

@@ -105,6 +105,7 @@ const SHELL = [
   "src/content/aural/generators/harmony.js",
   "src/content/aural/generators/features.js",
   "src/content/aural/generators/ear-training.js",
+  "src/content/aural/lesson-examples.js",
   "src/content/aural/curriculum.js",
   "src/content/aural/exam.js",
   "src/content/aural/describe.js",

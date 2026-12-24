@@ -87,6 +87,10 @@ What the app does for a learner, and why it works that way.
   entrainment, and following one line of two. Every lab distinguishes calculated results, perceptual inference
   and musical convention. One optional note per lab is saved automatically and
   never counts toward spaced-repetition mastery.
+- **Aural practice begins as the test does**, with whatever the examiner gives first: the key
+  chord, the starting note and two bars counted in. Every aural lesson has music to hear, often
+  one tune changed in a single way. What would give an answer away, such as the phrase to
+  sing at sight, can be heard once the question is answered.
 - **Help with hearing one line**, for the Grade 6-8 tests where two or three parts sound
   and you sing or play one back. Practice can play your line louder or alone. A graded
   hearing always has every line sounding evenly, and the aural test simulation offers no

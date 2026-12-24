@@ -330,7 +330,7 @@ function render(main, ctx, arg) {
       score += credit;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed, assisted, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead, assisted, now: ctx.now() };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;
@@ -381,6 +381,11 @@ function render(main, ctx, arg) {
       const dig = makeDigDeeperButton(topic);
       if (dig) revealEl.appendChild(dig);
       answers.appendChild(revealEl);
+      const again = question.answeredRow(ctx, q);
+      if (again) {
+        again.style.marginTop = "12px";
+        answers.appendChild(again);
+      }
 
       const last = idx === session.length - 1;
       const next = C.button(last ? "Finish" : "Next", () => { idx++; nextQuestion(); });

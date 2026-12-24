@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { bootApp, connectedPiano, openQuestion as openWith, buttonByText } from "./app-harness.js";
 import { standIn } from "./stand-in.js";
+import leadIn from "../src/ui/quiz/lead-in.js";
 
 const { audio } = globalThis.MTT;
 
@@ -246,14 +247,14 @@ describe("echo singing when the microphone fails", () => {
   it("still lets the learner try the microphone again", async () => {
     const working = ai.startPitchDetection;
     ai.startPitchDetection = refuse;
-    const { phrases } = (await open()).micTask;
+    const { lead, micTask: { phrases } } = await open();
     vi.useFakeTimers();
     await hearPhrase();
     await hearPhrase();
     expect(nextButtons()).toHaveLength(1);
     ai.startPitchDetection = working;
     panel().querySelector(".mic-start-btn").click();
-    await vi.advanceTimersByTimeAsync(phrases[0].autoPlayAndRespondMs + 100);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(lead).ms + phrases[0].autoPlayAndRespondMs + 100);
     expect(nextButtons()).toHaveLength(0);
     expect(panel().querySelector(".mic-sequence-panel > .mic-status").textContent).toMatch(/Sing the phrase/);
   });

@@ -6,7 +6,7 @@
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
  *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting, helped, onHelp })
  *        -> { mode, prompt, answers, answer, stop, assisted }: puts the whole question in
- *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
+ *        `view`, plays it after its lead (unless mode.audioOnRequest) and runs its tries. With
  *        sound off, a question that needs it says so. The
  *        callbacks are those of attempts.js, and onPart and onWaiting are the mode's.
  *        introduce(q), optional, returns notes to put above the prompt, and
@@ -18,8 +18,10 @@
  *        the answer, or, for a `graded` take, before the take began. `helped`
  *        says it already had been, and onHelp() runs when it first is.
  *   soundRow(ctx, q, plays)         a row of buttons to hear an answered question again,
- *        with those that single out its line, or null if it has no sound. `plays`,
- *        optional, is a list of functions that each play a phrase of it
+ *        with those that single out its line and those that would have given its
+ *        answer away (`afterwards`), or null if it has no sound. `plays`, optional, is a
+ *        list of functions that each play a phrase of it
+ *   answeredRow(ctx, q)             the same without what mount()'s own buttons still play
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
  *        its diagnosis (with its misconception ids) or else its own note
  *   reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote, note })
@@ -29,6 +31,7 @@
  */
 import audio from "../../audio.js";
 import strands from "../../core/strands.js";
+import auralTest from "../../core/aural-test.js";
 import attempts from "./attempts.js";
 import modes from "./answer-modes.js";
 import "./choice.js";
@@ -41,6 +44,7 @@ import "./extract.js";
 import "./describe.js";
 import takes from "./takes.js";
 import lineHelp from "./line-help.js";
+import leadIn from "./lead-in.js";
 
 // --- Slower replay ---------------------------------------------------------
 
@@ -125,12 +129,23 @@ function lineButtons(ctx, q) {
   return q.line ? lineHelp.buttons(ctx.C, q.line, playLine(ctx, q)) : [];
 }
 
-function soundRow(ctx, q, plays = q.audio ? [q.audio] : []) {
-  if (!plays.length) return null;
+// Whether `q` is a line to sing from the page. Its own music is only what comes
+// before the singing, so its `afterwards` have the line itself.
+const isReading = (q) => !!q.micTask && !!q.micTask.reading;
+
+function soundRow(ctx, q, music = auralTest.musicOf(q)) {
+  const plays = isReading(q) ? [] : music;
+  const { afterwards = [] } = q;
+  if (!plays.length && !afterwards.length) return null;
   const row = ctx.C.el(`<div class="button-row"></div>`);
   row.append(...plays.map((audio, i) => ctx.C.playButton(plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", () => playAudio(ctx, { audio }, false))),
-    ...lineButtons(ctx, q));
+    ...lineButtons(ctx, q),
+    ...afterwards.map(({ label, play }) => ctx.C.playButton(label, () => playAudio(ctx, { audio: play }, false))));
   return row;
+}
+
+function answeredRow(ctx, q) {
+  return soundRow(ctx, Object.assign({}, q, { line: null }), q.audio ? [] : auralTest.musicOf(q));
 }
 
 function promptEl(C, q) {
@@ -143,36 +158,54 @@ function promptEl(C, q) {
   return prompt;
 }
 
-function playback(ctx, view, q, mode) {
-  const buttons = q.audio ? playButtons(ctx, view, q, mode) : [];
+function playback(ctx, view, q, mode, extras) {
+  const buttons = q.audio ? [...playButtons(ctx, q, mode), ...extras] : [];
+  if (buttons.length) {
+    const row = ctx.C.el(`<div class="button-row"></div>`);
+    row.append(...buttons);
+    view.appendChild(row);
+  }
   if (!ctx.audio.isEnabled()) {
     if (strands.needsSound(q)) ctx.C.offerSound(view, { needed: true, onOn: () => playAudio(ctx, q, false) });
   } else if (!mode.audioOnRequest) playAudio(ctx, q, false);
   return buttons;
 }
 
-function playButtons(ctx, view, q, mode) {
+function playButtons(ctx, q, mode) {
   const C = ctx.C;
   const play = C.playButton("Hear it", () => playAudio(ctx, q, false));
   if (!mode.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
-  view.appendChild(play);
   const buttons = [play];
   if (mode.slowReplay || q.slowReplay) {
     const slow = C.playButton("Replay slower", () => playAudio(ctx, q, true));
     if (!mode.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
-    slow.style.marginLeft = "8px";
-    view.appendChild(slow);
     buttons.push(slow);
   }
   return buttons;
 }
 
-function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, helped = false, onHelp = () => {} }) {
+// Buttons for the parts of what a question with a lead plays: its music alone, or
+// for a line to sing at sight, what the singer starts from. `q` has its lead apart.
+function leadButtons(ctx, q) {
+  if (!q.lead || !q.audio) return [];
+  const { C } = ctx;
+  const reading = isReading(q);
+  if (reading && !q.singAlongWith) return [];
+  const play = reading ? () => leadIn.play(ctx.audio, { chord: q.lead.chord, note: q.lead.note }) : q.audio;
+  const button = C.playButton(reading ? "Key chord and starting note" : "Music only", () => playAudio(ctx, { audio: play }, false));
+  return [button];
+}
+
+function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, helped = false, onHelp = () => {} }) {
+  const q = leadIn.before(ctx.audio, asked);
   const mode = modes.forQuestion(q);
   view.append(...introduce(q));
   const prompt = view.appendChild(promptEl(ctx.C, q));
   const { sound, answers } = mode.arrange ? mode.arrange(ctx.C, view, prompt) : { sound: view, answers: view };
-  const replays = playback(ctx, sound, q, mode);
+  const replays = playback(ctx, sound, q, mode, leadButtons(ctx, asked));
+  if (q.singAlongWith) {
+    sound.appendChild(ctx.C.el(`<p class="muted text-small">To practise with ${q.singAlongWith}, choose <b>Hear it</b> and sing along. That is not marked.</p>`));
+  }
   const help = q.line ? lineHelper(ctx, q, helped, onHelp) : null;
   if (help) {
     sound.appendChild(help.el);
@@ -226,6 +259,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q)}</div>`);
 }
 
-const api = { promptEl, playAudio, soundRow, mount, slip, reveal };
+const api = { promptEl, playAudio, soundRow, answeredRow, mount, slip, reveal };
 
 export default api;

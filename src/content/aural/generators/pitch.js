@@ -6,6 +6,8 @@
  * core/validate.js); content/aural/curriculum.js wires it to its topics.
  */
 import audio from "../../../audio.js";
+import music from "../../../music.js";
+import notation from "../../../notation.js";
 import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
@@ -13,10 +15,9 @@ import auralHelpers from "../helpers.js";
 const { drawUntil } = helpers;
 const { auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
-  phraseMs, echoRespondMs, playParts, leadFor, metredMelody } = auralHelpers;
+  phraseMs, echoRespondMs, playParts, leadFor, metredMelody, writtenRhythm } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL } = auralData;
 
-// Test 1C: Spot where the pitch change is (beginning or end).
 // Play a phrase, then its one-note variant, each with its own rhythm.
 function playChangePair(orig, mod, beatSec) {
   return function () {
@@ -25,21 +26,42 @@ function playChangePair(orig, mod, beatSec) {
   };
 }
 
-// Spot-where-the-change-is (exam-board 1C/3C): a generated phrase is played, then
-// repeated with one note altered near the beginning or the end.
-// Two bars counted in before a phrase of `m`, after its key chord and tonic.
-const changeLead = (m) => leadFor(m, m.tonicMidi, 2 * m.beatsPerBar, 0.5);
+const CHANGE_BEAT_SEC = 0.5;
 
+// Two bars counted in before a phrase of `m`, after its key chord and tonic.
+const changeLead = (m) => leadFor(m, m.tonicMidi, 2 * m.beatsPerBar, CHANGE_BEAT_SEC);
+
+// Both playings of a changed phrase, written out with an asterisk over every note
+// that differs, and each to be heard on its own.
+function bothPlayings(m, mod) {
+  const differs = (i) => m.notes[i] !== mod.notes[i] || m.durations[i] !== mod.durations[i];
+  const written = ({ notes, durations }) => {
+    const line = Object.assign({}, m, { notes, durations, metre: `${m.beatsPerBar}/4` });
+    const marked = spellMelody(line).map((n, i) => (differs(i) ? Object.assign({}, n, { mark: true }) : n));
+    return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", keySignature: music.keySignature(m.key, m.mode), accidentals: "bar",
+      ...writtenRhythm(line, marked) })}</div>`;
+  };
+  const hear = ({ notes, durations }) => () => audio.sequenceRhythm(notes, durations, CHANGE_BEAT_SEC);
+  return {
+    html: `<p>First playing:</p>${written(m)}<p>Second playing, with an asterisk over what changed:</p>${written(mod)}`,
+    afterwards: [{ label: "Hear the first playing", play: hear(m) }, { label: "Hear the second playing", play: hear(mod) }],
+  };
+}
+
+// Test 1C: a generated phrase is played, then repeated with one note altered near
+// the beginning or the end.
 function spotChangeQuestion(rng, specKey) {
   const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey]);
   const dirWord = c.direction === "up" ? "higher" : "lower";
+  const { html, afterwards } = bothPlayings(m, c.modified);
   return {
     lead: changeLead(m),
     prompt: `Listen to this phrase played <strong>twice</strong>. One note is <strong>different</strong> the second time. Where is the change?`,
-    audio: playChangePair(m, c.modified, 0.5),
+    audio: playChangePair(m, c.modified, CHANGE_BEAT_SEC),
+    afterwards,
     choices: choices(rng, "At the " + c.position, ["At the beginning", "At the end"], 2),
     answer: "At the " + c.position,
-    explanation: `The change was <b>near the ${c.position}</b>. Compare the ${c.position === "beginning" ? "opening" : "closing"} notes of each playing — the second time one note was a step ${dirWord}.`,
+    explanation: `The change was <b>near the ${c.position}</b>. Compare the ${c.position === "beginning" ? "opening" : "closing"} notes of each playing — the second time one note was a step ${dirWord}.${html}`,
   };
 }
 function g1SpotChangeQuestion(rng) { return spotChangeQuestion(rng, "g1Change"); }
@@ -116,15 +138,17 @@ function changeTypeQuestion(rng, specKey) {
   const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey], { allowRhythm: true });
   const isPitch = c.kind === "pitch";
   const ans = CHANGES[c.direction];
+  const { html, afterwards } = bothPlayings(m, c.modified);
   return {
     lead: changeLead(m),
     prompt: `Listen to this phrase played <strong>twice</strong>. One thing is <strong>different</strong> the second time, in the <em>pitch</em> or in the <em>rhythm</em>. What changed?`,
-    audio: playChangePair(m, c.modified, 0.5),
+    audio: playChangePair(m, c.modified, CHANGE_BEAT_SEC),
+    afterwards,
     choices: choices(rng, ans, Object.values(CHANGES), 4),
     answer: ans,
-    explanation: isPitch
+    explanation: (isPitch
       ? `The change was in the <b>pitch</b>: near the ${c.position}, one note moved a step ${c.direction === "up" ? "higher" : "lower"}. The rhythm stayed the same, so tapping along with both playings would feel the same.`
-      : `The change was in the <b>rhythm</b>: in bar ${c.bar + 1}, one note became ${c.direction === "longer" ? "longer and the next one shorter" : "shorter and the next one longer"}, so the bar was still full. The notes themselves stayed the same, so the tune went up and down in the same places.`,
+      : `The change was in the <b>rhythm</b>: in bar ${c.bar + 1}, one note became ${c.direction === "longer" ? "longer and the next one shorter" : "shorter and the next one longer"}, so the bar was still full. The notes themselves stayed the same, so the tune went up and down in the same places.`) + html,
   };
 }
 function g2ChangeTypeQuestion(rng) { return changeTypeQuestion(rng, "g2Change"); }
@@ -189,25 +213,30 @@ function g4MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, 4, opt
 function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, 5, opts); }
 
 const SIGHT_SING_BEAT_SEC = 0.6;
+const STARTING_NOTE_SEC = 1.2;
 
 // A sight-singing question at any grade, for the printed line `sung`. The
 // learner reads it in either clef, and everything heard follows that choice.
-//   lead           what comes before it in the aural tests (see leadFor)
+//   lead           what comes before its music (see leadFor)
 //   hear, sing, note  what the prompt says to listen for, to sing, and last
 //   other          any part heard with it, in the same rhythm
-function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, toleranceSemitones = undefined, explanation }) {
-  const tonicDurSec = 1.2;
+//   otherName      what that part is called
+// A line sung alone has only its starting note, the key note, to hear.
+function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, otherName = undefined, toleranceSemitones = undefined, explanation }) {
   const reading = clefReadings(sung);
   const { inRegister } = reading;
+  const lines = (...parts) => parts.map((part) => part.map(inRegister));
+  const hearPhrase = { label: "Hear the phrase", play: () => audio.sequenceRhythm(lines(sung.notes)[0], sung.durations, SIGHT_SING_BEAT_SEC) };
+  const hearBoth = { label: "Hear both parts", play: () => playParts(lines(sung.notes, other), sung.durations, null, SIGHT_SING_BEAT_SEC)() };
   return {
     lead: readingLead(lead, reading),
-    prompt: `Choose treble or bass clef. Listen to the tonic of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}. ${note}`,
+    prompt: `Choose treble or bass clef. Listen to the key chord of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}. ${note}`,
     audio: function () {
-      audio.note(inRegister(sung.tonicMidi), tonicDurSec);
-      if (!other) return;
-      const line = other.map(inRegister);
-      audio.after(function () { audio.sequenceRhythm(line, sung.durations, SIGHT_SING_BEAT_SEC); }, tonicDurSec * 1000 + 100);
+      if (other) audio.sequenceRhythm(lines(other)[0], sung.durations, SIGHT_SING_BEAT_SEC);
+      else audio.note(inRegister(sung.notes[0]), STARTING_NOTE_SEC);
     },
+    singAlongWith: otherName,
+    afterwards: other ? [hearPhrase, hearBoth] : [hearPhrase],
     micTask: {
       type: "sequence",
       useFlats: melodyUsesFlats(sung),
@@ -222,14 +251,14 @@ function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, to
   };
 }
 
-// Tests 4B and 5B: a few notes in free time, after the tonic alone.
+// Tests 4B and 5B: a few notes in free time, after the key chord and the starting note.
 function freeSightSing(rng, specKey, explanation) {
   const m = auralGen().generateMelody(rng, MELODY_SPECS[specKey]);
-  return sightSingQuestion(m, { lead: leadFor(m, null), sing: "each note", note: "Take a moment to look before you start.", explanation });
+  return sightSingQuestion(m, { lead: leadFor(m, null), hear: " and the starting note", sing: "each note", note: "Take a moment to look before you start.", explanation });
 }
 
 function g4SightSingQuestion(rng) {
-  return freeSightSing(rng, "g4SightSing", `Grade 4 sight-singing: 5 notes in C, F, or G major, starting and ending on the tonic and staying within a 3rd of it. Steps and small skips only: work out each note's position relative to the tonic you heard.`);
+  return freeSightSing(rng, "g4SightSing", `Grade 4 sight-singing: 5 notes in C, F, or G major, starting and ending on the tonic and staying within a 3rd of it. Steps and small skips only: work out each note's position relative to the key note you heard.`);
 }
 
 // Grade 5 sight-singing: 6-note phrase, wider range (5th above, 4th below),
@@ -289,10 +318,11 @@ const SOLO_TAKE_NOTE = "The other part plays before you sing, so the mic hears o
 function metredSightSing(sung, other, { hear, part, toleranceSemitones = undefined, explanation }) {
   return sightSingQuestion(sung, {
     lead: leadFor(sung, sung.notes[0], 2 * sung.beatsPerBar, SIGHT_SING_BEAT_SEC),
-    hear: ` and ${hear}`,
+    hear: `, the starting note, two bars counted in and ${hear}`,
     sing: `the ${part}`,
     note: SOLO_TAKE_NOTE,
     other,
+    otherName: hear,
     toleranceSemitones,
     explanation,
   });

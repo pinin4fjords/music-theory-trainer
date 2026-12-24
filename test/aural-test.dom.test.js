@@ -505,16 +505,16 @@ describe("DOM - aural test simulation", () => {
     const bassStart = music.spelledToMidi(first);
 
     const events = [];
-    const notes = [];
     vi.spyOn(audio, "events").mockImplementation((list) => { events.push(...list); });
     vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
-    vi.spyOn(audio, "note").mockImplementation((midi) => { notes.push(midi); });
-    vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
+    const note = vi.spyOn(audio, "note").mockImplementation(() => {});
+    const part = vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
     playBtn().click();
 
     const [chord, startNote] = events;
     expect(startNote.notes).toEqual([bassStart]);
-    expect(notes).toEqual([chord.notes[0]]);
+    expect(note).not.toHaveBeenCalled();
+    expect(Math.min(...part.mock.lastCall[0])).toBeLessThan(bassStart);
     expect(chord.notes[0]).toBeLessThanOrEqual(bassStart + 7);
     expect(chord.notes[0]).toBeGreaterThan(bassStart - 12);
   });
