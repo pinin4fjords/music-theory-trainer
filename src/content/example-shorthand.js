@@ -65,7 +65,7 @@ function example(caption, spec, sound = staffSound.soundOf(spec)) {
 
 const upOctaves = (note, by) => {
   if (typeof note === "number") return note + 12 * by;
-  return note.letter ? Object.assign({}, note, { octave: note.octave + by }) : note;
+  return Object.assign({}, note, note.letter && { octave: note.octave + by });
 };
 
 /**
@@ -79,13 +79,10 @@ function inClef(shown, clef) {
   const heads = (spec.notes || []).flat().filter((n) => n.letter && !n.rest);
   const furthest = (by) => Math.max(0, ...heads.map((n) => Math.abs(M.diatonic(upOctaves(n, by)) - N.middleLine(clef))));
   const by = [0, -1, 1, -2, 2].reduce((best, k) => (furthest(k) < furthest(best) ? k : best));
-  const moved = Object.assign({}, spec, {
-    clef, notes: (spec.notes || []).map((column) => (Array.isArray(column) ? column.map((n) => upOctaves(n, by)) : upOctaves(column, by))),
-  });
-  if (spec.label) {
-    const bare = (n) => Object.assign({}, n, { text: undefined });
-    moved.label = N.describe(Object.assign({}, moved, { label: undefined, notes: moved.notes.map((c) => (Array.isArray(c) ? c.map(bare) : bare(c))) }));
-  }
+  const eachNote = (f) => (spec.notes || []).map((column) => (Array.isArray(column) ? column.map(f) : f(column)));
+  const moved = Object.assign({}, spec, { clef, notes: eachNote((n) => upOctaves(n, by)) });
+  // A label leaves out the letters printed over the notes.
+  if (spec.label) moved.label = N.describe(Object.assign({}, moved, { notes: eachNote((n) => Object.assign(upOctaves(n, by), { text: undefined })) }));
   return Object.assign({}, shown, {
     spec: moved, sound: sound && sound.map((e) => Object.assign({}, e, { notes: e.notes.map((n) => upOctaves(n, by)) })),
   });

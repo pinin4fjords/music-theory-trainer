@@ -124,31 +124,21 @@ function render(main, ctx, arg) {
     const dig = digDeeper.button(ctx, topic);
     if (dig) return dig;
     const found = findLesson(topic.id);
-    return found && lessonButton(`Dig deeper: ${found.lesson.title}`, () => ctx.router.navigate(found.view, found.lesson.id));
+    return found && digDeeper.link(`Dig deeper: ${found.lesson.title}`, () => ctx.router.navigate(found.view, found.lesson.id));
   }
 
   // A button that opens the topic's lesson over the question, with its explainer
   // as an extra at the end. A topic with no lesson offers its explainer.
   function makeReadLessonButton(topic) {
-    const label = "Read the lesson first";
     const found = findLesson(topic.id);
-    if (!found) return digDeeper.button(ctx, topic, { label });
+    if (!found) return digDeeper.button(ctx, topic);
     const { lesson } = found;
-    const btn = lessonButton(`${label}: ${lesson.title}`, () => {
+    const btn = digDeeper.link(`Read the lesson first: ${lesson.title}`, () => {
       const modal = C.openExplainerModal(btn, "Lesson");
       modal.body.append(C.el(`<h2>${lesson.title}</h2>`), ...learnView.lessonParts(ctx, lesson));
-      const dig = digDeeper.button(ctx, lesson, { before: () => { modal.close(); return btn; } });
+      const dig = digDeeper.button(ctx, lesson, { opener: btn, onOpen: modal.close });
       if (dig) modal.body.appendChild(dig);
     });
-    return btn;
-  }
-
-  function lessonButton(html, onClick) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dig-deeper";
-    btn.innerHTML = `${html} <span aria-hidden="true">→</span>`;
-    btn.addEventListener("click", onClick);
     return btn;
   }
 

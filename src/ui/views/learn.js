@@ -2,21 +2,12 @@
 import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";
 import curriculumDashboard from "../curriculum-dashboard.js";
-import labApi from "../lab.js";
 import visuals from "../progress-visuals.js";
 import lessonExample from "../lesson-example.js";
 import digDeeper from "../dig-deeper.js";
 
 function isComingNext(t) {
   return typeof t.questions !== "function" || (t.tags && t.tags.indexOf("comingNext") !== -1);
-}
-
-function openLab(ctx, topic, trigger) {
-  const lab = topic.lab && labs.byId(topic.lab);
-  if (!lab) return false;
-  const modal = ctx.C.openExplainerModal(trigger);
-  modal.body.appendChild(labApi.render(lab, ctx));
-  return true;
 }
 
 // Renders the lesson for `topicId` from `grades` and returns true, or false
@@ -55,7 +46,7 @@ function render(main, ctx, arg) {
     intro: (shown) => gradeIntro.card(ctx, shown, { heading: `<h3 class="card-title" id="grade-intro-heading">What's new</h3>` }),
     onLesson: (topic) => ctx.router.navigate("learn", topic.id),
     onPractice: (topic, grade) => ctx.router.navigate("quiz", { single: Object.assign({}, topic, { grade }) }),
-    onLab: (topic, grade, trigger) => openLab(ctx, topic, trigger),
+    onLab: (topic, grade, trigger) => digDeeper.openLab(ctx, labs.byId(topic.lab), trigger),
   });
 }
 

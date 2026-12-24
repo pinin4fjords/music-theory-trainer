@@ -603,7 +603,7 @@ describe("DOM - first-run onboarding", () => {
     expect(inst.store.settings().gradeChosen).toBeFalsy();
 
     // Accepting the suggestion sets the grade and lands on the home dashboard.
-    document.querySelector(".placement-result .start-card .btn").click();
+    buttonByText(/^Start at Grade \d$/).click();
     expect(inst.store.settings().gradeChosen).toBe(true);
     expect(document.querySelector("#main h1").textContent).toBe("Today’s practice");
   });

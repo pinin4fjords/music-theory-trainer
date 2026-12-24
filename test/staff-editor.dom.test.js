@@ -486,6 +486,19 @@ describe("staffEditor - adding and removing notes", () => {
     expect(ed.el.querySelector('.note-slot[data-col="0"]').getAttribute("aria-label")).toBe("C4");
   });
 
+  it("colours only the notes of a chord that are marked, and none for a mark on the whole chord", () => {
+    mount({ columns: [[C4, note("E", 0, 4), note("A", 0, 4)]], editableCols: [0] });
+    const red = () => [...ed.el.querySelectorAll(".note-slot")].map((s) => s.classList.contains("error"));
+    ed.setMarks({ columns: {}, notes: { 2: "should be G" }, boundaries: {} });
+    expect(red()).toEqual([false, false, true]);
+    expect(ed.el.querySelectorAll(".validity-mark").length).toBe(1);
+    expect(ed.el.querySelector('.note-slot[data-note="2"]').getAttribute("aria-label")).toBe("A4 (should be G)");
+    expect(ed.el.querySelector('.note-slot[data-note="0"]').getAttribute("aria-label")).toBe("C4");
+    ed.setMarks({ wholes: { 0: "look at the whole chord again" }, boundaries: {} });
+    expect(red()).toEqual([false, false, false]);
+    expect(ed.el.querySelector('.note-slot[data-note="0"]').getAttribute("aria-label")).toBe("C4 (look at the whole chord again)");
+  });
+
   it("freezes on destroy: notes, controls and piano input stop editing", () => {
     mount({ columns: [[C4]] });
     ed.destroy();

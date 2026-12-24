@@ -54,11 +54,11 @@ describe("rotation - every kind of question comes round", () => {
     expect(asked[`terminology.signs.g${grade}`]).toBeDefined();
   });
 
-  it("asks a skill from each strand among a grade's first dozen", () => {
+  it("asks a skill from each strand in a grade's first two sessions", () => {
     for (const grade of [1, 2, 3, 4, 5]) {
       const strands = new Set(skillsAt(grade).map((o) => o.strand));
       const order = session.orderPool(topics.filter((t) => t.grade === grade), {}, START);
-      expect(new Set(order.slice(0, 12).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
+      expect(new Set(order.slice(0, 2 * session.SESSION_LEN).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
     }
   });
 });
@@ -79,8 +79,25 @@ describe("rotation - what a skill builds on", () => {
     }));
   });
 
-  it("teaches the steps of a scale before asking for one", () => {
-    expect(needs("keys.scale.construct.major.g1")).toContain("intervals.tone-semitone");
+  it.each([
+    ["intervals.tone-semitone", "keys.scale.construct.major.g1"],
+    ["rhythm.time-signature.simple.g1", "rhythm.bar-completion.construct.g1"],
+    ["keys.signature.minor.g2", "keys.scale.construct.harmonic-minor.g2"],
+    ["rhythm.tuplet.triplet", "rhythm.tuplet.construct.triplet"],
+    ["rhythm.metre.simple-compound.g4", "rhythm.barlines.g4"],
+    ["notation.clefs.four", "notation.rewrite.clef.g5"],
+  ])("asks %s before %s", (earlier, later) => {
+    expect(needs(later)).toContain(earlier);
+  });
+
+  it("stretches only to skills whose groundwork at lower grades has been met", () => {
+    const lower = new Set(session.scheduleUnits(topics.filter((t) => t.grade <= 3)).map(session.cardKey));
+    const met = [...lower].filter((_, i) => i % 2);
+    const srsMap = Object.fromEntries(met.map((id) => [id, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }]));
+    const stretched = session.build({ content, settings: { grade: 3 }, srsMap, rng: rng.create("groundwork"), now: START, length: 20, stretch: 0.4 })
+      .filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
+    expect(stretched.length).toBeGreaterThan(0);
+    stretched.forEach((id) => expect(needs(id).filter((n) => lower.has(n) && !srsMap[n]), id).toEqual([]));
   });
 });
 

@@ -141,7 +141,9 @@ describe("session - stretch questions from the grade above", () => {
 
   it("never stretches to an extra", () => {
     const { ENRICHMENT_FAMILIES } = globalThis.MTT.curriculum;
-    const asked = session.build({ content, settings: { grade: 4 }, srsMap: {}, rng: rng.create("extras"), now: 0, length: 200, stretch: 0.4 })
+    const met = Object.fromEntries(session.scheduleUnits(session.gradeTopics(content, 4))
+      .map((u) => [u.scheduledObjectiveId, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }]));
+    const asked = session.build({ content, settings: { grade: 4 }, srsMap: met, rng: rng.create("extras"), now: 0, length: 200, stretch: 0.4 })
       .filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
     expect(asked.length).toBeGreaterThan(40);
     expect(asked.filter((id) => ENRICHMENT_FAMILIES.includes(id))).toEqual([]);

@@ -43,3 +43,25 @@ describe("inClef", () => {
     expect(shorthand.inClef({ ...scale, caption: "The middle line is B." }, "bass")).toBeNull();
   });
 });
+
+describe("an example that shows the answer", () => {
+  const ask = (id, wanted) => {
+    const unit = units.find((u) => u.scheduledObjectiveId === id);
+    const r = rng.create("shows");
+    for (let i = 0; i < 400; i++) {
+      const q = unit.questions.forObjective(id, r);
+      if (wanted(q)) return microLesson.exampleFor(unit.microLessons[id], q);
+    }
+    throw new Error("never asked");
+  };
+
+  it("is left out when its key signature is the one to write", () => {
+    const flats = (n) => (q) => q.buildTask.check.target.length === n && q.buildTask.check.target[0].letter === "B" && q.buildTask.clef === "bass";
+    expect(ask("keys.signature.construct.g3", flats(4))).toBeUndefined();
+    expect(ask("keys.signature.construct.g3", flats(3))).toBeTruthy();
+  });
+
+  it("is left out when it prints the asked note with its letter", () => {
+    expect(ask("notation.note.construct", (q) => q.buildTask.clef === "bass" && q.buildTask.target[0].letter === "D")).toBeUndefined();
+  });
+});

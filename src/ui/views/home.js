@@ -101,8 +101,7 @@ function render(main, ctx) {
 
   const exams = examsView.kinds(ctx);
   const intro = gradeIntro.homeCard(ctx);
-  // Until something has been answered correctly, being taught comes before being asked.
-  const introLeads = !!intro && !Object.values(st.srs).some((card) => card.correct > 0);
+  const introLeads = gradeIntro.comesFirst(ctx);
 
   [["written", "Practise theory", introLeads ? "ghost" : ""], ["aural", "Practise aural", "ghost"]].forEach(([curriculum, label, className]) => {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)

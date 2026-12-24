@@ -144,6 +144,13 @@ function strandOf(unit) {
   return unit.scheduledObjective && strands.ofObjective(unit.scheduledObjective);
 }
 
+// The unit of `left` to ask before `unit` can be: the one at the bottom of what
+// it builds on, or itself.
+function firstNeeded(left, unit, needs) {
+  const needed = left.find((other) => needs(cardKey(unit)).includes(cardKey(other)));
+  return needed ? firstNeeded(left, needed, needs) : unit;
+}
+
 /**
  * Equally urgent units in the order to ask them: staff answers and choices
  * alternate, staff first, and each place goes to the strand with the fewest
@@ -160,13 +167,16 @@ function spread(units, practised = [], needs = (_key) => []) {
   practised.forEach(tally);
   const left = units.slice();
   const out = [];
+  let written = 0;
   while (left.length) {
-    const wantStaff = 2 * out.filter(answersOnStaff).length <= out.length;
+    const wantStaff = 2 * written <= out.length;
     const ofKind = left.filter((unit) => answersOnStaff(unit) === wantStaff);
-    let next = (ofKind.length ? ofKind : left).reduce((best, unit) => (countOf(unit) < countOf(best) ? unit : best));
-    for (let first = next; first; first = left.find((unit) => needs(cardKey(next)).includes(cardKey(unit)))) next = first;
+    // Having something to ask first counts as one more of its strand.
+    const cost = (unit) => countOf(unit) + (firstNeeded(left, unit, needs) === unit ? 0 : 1);
+    const next = firstNeeded(left, (ofKind.length ? ofKind : left).reduce((best, unit) => (cost(unit) < cost(best) ? unit : best)), needs);
     left.splice(left.indexOf(next), 1);
     tally(next);
+    if (answersOnStaff(next)) written++;
     out.push(next);
   }
   return out;
@@ -348,8 +358,9 @@ function loadBalance(picks, srsMap) {
  * questions is guaranteed alongside it. The result is passed through
  * cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
- * grade above the working one; those picks carry `stretch: true` and are never
- * enrichment, which says nothing about being ready for that grade.
+ * grade above the working one; those picks carry `stretch: true`, build on nothing
+ * unmet at the grades below, and are never enrichment, which says nothing about
+ * being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
  * @returns {Array<{ topic, q, stretch?: boolean }>}
  */
@@ -362,9 +373,11 @@ function build(opts) {
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
+  const below = new Set(scheduleUnits(all).map(cardKey));
+  const unmetBelow = (id) => below.has(id) && !srs.evidence((srsMap || {})[id]);
   const stretchTopics = stretchQuota > 0
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
-      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId)) : [];
+      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId) && !manifest.prerequisitesOf(cardKey(unit)).some(unmetBelow)) : [];
   const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
   const coreLength = length - stretchPicks.length;
 

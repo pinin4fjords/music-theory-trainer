@@ -135,6 +135,18 @@ only fault is quavers joined over the beats of 3/4, or over the groups of 5/8 or
 No source was found that says whether joining all five quavers of 5/8 is right or
 wrong, so the app does not mark it as wrong here.
 
+"Beam these notes" (`JOINED_BEATS` in `src/rhythm-model.js`) accepts one beam over whole
+beats of plain quavers:
+
+| Claim | Source |
+|---|---|
+| In 4/4, four quavers on beats 1-2 or 3-4 can share a beam, but not four on beats 2-3. | [Beaming rules, Kent State University](https://www.personal.kent.edu/~sbirch/Common/Encyclopedia/Rudiments/beaming_rules.htm) |
+| In 3/4, several beats of quavers can share a beam. | the same page |
+
+No source checked mentions a whole bar of 2/4 under one beam by name. It is accepted as the
+same length as the half bar of 4/4. In 5/8 and 7/8 the question asks for groups of 2 and 3,
+so one beam over the bar does not answer it.
+
 ---
 
 ## Spelling a chromatic scale

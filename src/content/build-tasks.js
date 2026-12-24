@@ -213,7 +213,7 @@ function buildTonicTriadQuestion(rng, grade) {
     resizable: true,
     editableCols: [0],
     target,
-    spelling: "exact",
+    check: { check: "chord", target, anyOrder: true },
     ignoreOctave: true,
     explanation: `The tonic triad of ${label} is <b>${target.map((n) => M.spelledName(n)).join(" - ")}</b>.` + staffBlock({ clef: "treble", notes: [target] }),
     audio: () => audio.chord(target),
@@ -251,10 +251,12 @@ function buildNumberIntervalQuestion(rng, grade) {
   const number = rng.int(2, 8);
   const [low, high] = [scale[0], scale[number - 1]];
   const name = M.ordinal(number);
+  const scaleLabel = mode === "minor" ? `${keyName(key)} harmonic minor` : label;
+  const form = mode === "minor" ? " Use the harmonic form of the scale." : "";
   return buildQ({
     clef,
-    prompt: `The key is <b>${label}</b>. Write the note ${aOrAn(name)} <b>${name}</b> above the key note, with a sharp or flat if it needs one. The lower note is fixed.`,
-    a11yText: `The key is ${label}. Write the note ${aOrAn(name)} ${name} above the key note, with a sharp or flat if it needs one. The lower note is fixed; move the upper one.`,
+    prompt: `The key is <b>${label}</b>. Write the note ${aOrAn(name)} <b>${name}</b> above the key note, with a sharp or flat if it needs one.${form} The lower note is fixed.`,
+    a11yText: `The key is ${label}. Write the note ${aOrAn(name)} ${name} above the key note, with a sharp or flat if it needs one.${form} The lower note is fixed; move the upper one.`,
     columns: [[low], [seedNote(high, pick(rng, [-2, -1, 1, 2]), EDITOR_RANGE[clef])]],
     editableCols: [1],
     target: [low, high],
@@ -262,11 +264,11 @@ function buildNumberIntervalQuestion(rng, grade) {
     readBack: ([from, to]) => {
       const steps = M.diatonic(to) - M.diatonic(from);
       if (steps < 0) return `Your note is below ${M.spelledName(from)}, and it should be above.`;
-      if (steps === number - 1) return `The number is right, but <b>${M.spelledName(to)}</b> is not in the scale of ${label}.`;
+      if (steps === number - 1) return `The number is right, but <b>${M.spelledName(to)}</b> is not in the scale of ${scaleLabel}.`;
       return `<b>${M.spelledName(from)}</b> up to your <b>${M.spelledName(to)}</b> is ${aOrAn(M.ordinal(steps + 1))} <b>${M.ordinal(steps + 1)}</b>.`;
     },
     meta: { type: "intervalNumber", number, key, mode, about: [notePair(low, high)], needs: [label] },
-    explanation: `Count ${M.spelledName(low)} as 1 and go up the scale of ${label}: number ${number} is <b>${M.spelledName(high)}</b>.` + staffBlock({ clef, notes: [low, high] }),
+    explanation: `Count ${M.spelledName(low)} as 1 and go up the scale of ${scaleLabel}: number ${number} is <b>${M.spelledName(high)}</b>.` + staffBlock({ clef, notes: [low, high] }),
     audio: () => audio.sequence([low, high]),
   });
 }
@@ -307,7 +309,7 @@ function buildDominantSeventhQuestion(rng, keys) {
     editableCols: [0],
     resizable: true,
     target,
-    spelling: "exact",
+    check: { check: "chord", target, anyOrder: true },
     ignoreOctave: true,
     explanation: `The dominant 7th of ${key} major is <b>${target.map((n) => M.spelledName(n)).join(" - ")}</b>.` + staffBlock({ clef: "treble", notes: [target] }),
     audio: () => audio.chord(target),

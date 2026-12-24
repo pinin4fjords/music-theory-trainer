@@ -4,12 +4,32 @@
 
 - Starting from nothing is easier (#435).
   - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
-    then your first scale. This applies at every grade.
-  - If you haven't answered anything correctly yet, Home leads with your grade's "what's new" steps.
-    You are also offered them after a hard theory session, or a level check where everything was new.
+    then your first scale. At every grade, a skill that introduces something comes before those
+    that use it, and harder "stretch" questions wait until you have met what they build on.
+  - Until you get a theory question right at your grade, Home leads with that grade's "what's new" steps.
+    You are also offered them after a hard theory session, or a level check that finds Grade 1 is new.
   - "Read the lesson first" opens that topic's own lesson over the question, so you keep your place.
     The explainer is at the end of it.
-  - The example beside a new skill is now in the same clef as the question wherever possible.
+  - The example beside a new skill is now in the same clef as the question wherever possible, and is
+    left out when it would show you the answer.
+- Marking and hints no longer tell you that something right is wrong.
+  - Piano passages now say which hand a question means, such as "the rest in bar 8 of the right-hand
+    part" (#444). When the other hand had something different there, a right answer
+    could be marked wrong.
+  - "Beam these notes" accepts more beams that are correct: half a bar of quavers in any bar of 4/4, not
+    just the first, and quavers that fill two beats of 3/4. The explanation says when one beam may
+    cover several beats, and shows it when your notes allow it (#437). In 5/8 and 7/8 the question asks
+    for groups of 2 and 3 quavers, and no longer starts with the answer already right.
+  - When you write a chord, only the notes that are wrong turn red. If the notes are right but in the
+    wrong order, or one is missing, a cross above marks the chord as a whole (#445). Building a triad or a dominant
+    7th works the same way, and a note written twice is no longer said to be in the wrong octave.
+  - A missing or misplaced triplet sign no longer turns a note red.
+  - When you write the same note twice and only one is wrong, the hint says which.
+  - "Write the note a 7th above the key note" in a minor key now says to use the harmonic form.
+  - When a bar you complete is too short, the mark goes in the gap after your last note, not on the
+    note itself.
+  - In Grade 8 chord progressions, if the one you chose has the same bass line as the right answer, the
+    hint says you have the bass right and tells you what to listen for above it (#454).
 - Progress now shows how each grade is going week by week (#276). "Week by week" has a chart of your
   accuracy and one of how many skills were secure, over the last 12 weeks, for each theory and aural
   grade you have practised.

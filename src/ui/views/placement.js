@@ -201,15 +201,16 @@ function render(main, ctx) {
     }
 
     const accept = C.el(`<div class="card center start-card"></div>`);
-    const metNothing = !res.bands.some((b) => b.correct) && gradeIntro.progressOf(ctx, suggested).next;
-    if (metNothing) {
+    const secure = res.bands.some((b) => b.grade === suggested && b.status === "secure");
+    const teachFirst = !secure && gradeIntro.progressOf(ctx, suggested).next;
+    if (teachFirst) {
       accept.appendChild(C.el(`<p style="margin:0">Start with the Grade ${suggested} intro. It teaches everything in small steps, and nothing is scored.</p>`));
       accept.appendChild(C.button(`Teach me Grade ${suggested}`, () => {
         store.chooseGrade(suggested);
         ctx.router.navigate("teach", gradeIntro.route(suggested));
       }));
     }
-    accept.appendChild(C.button(`Start at Grade ${suggested}`, () => choose(suggested), { className: metNothing ? "ghost" : "" }));
+    accept.appendChild(C.button(`Start at Grade ${suggested}`, () => choose(suggested), { className: teachFirst ? "ghost" : "" }));
     accept.appendChild(C.el(`<p class="muted" style="margin:14px 0 6px">Or choose a different grade:</p>`));
     accept.appendChild(C.gradePicker(ctx.content.grades, { label: "Choose a different grade", selected: suggested, onPick: choose }));
     view.appendChild(accept);

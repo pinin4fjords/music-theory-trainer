@@ -2,7 +2,7 @@
 // What a learner with nothing answered yet is led to, on Home, in a session and
 // after a level check.
 import { beforeEach, describe, expect, it } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, finishSession } from "./app-harness.js";
 import teach from "../src/core/teach.js";
 
 const { srs, content } = globalThis.MTT;
@@ -16,13 +16,15 @@ describe("Home", () => {
   const start = () => main().querySelector(".start-card");
   const theory = () => buttonByText(/^Practise theory$/);
 
-  it("leads with the grade intro until something has been answered correctly", () => {
+  it("leads with the grade intro until a theory skill of the grade has been answered correctly", () => {
     bootApp({ state: state() });
     expect(before(intro(), start())).toBe(true);
     expect(theory().classList.contains("ghost")).toBe(true);
 
-    bootApp({ state: state({ srs: { "notation.note.read": card(0) } }) });
-    expect(before(intro(), start())).toBe(true);
+    for (const id of ["notation.note.read", "aural-rhythm.pulse.perform.g1", "keys.signature.major.g2"]) {
+      bootApp({ state: state({ srs: { [id]: card(id === "notation.note.read" ? 0 : 1) } }) });
+      expect(before(intro(), start()), id).toBe(true);
+    }
   });
 
   it("leads with practice after that, or once the intro is hidden", () => {
@@ -39,13 +41,9 @@ describe("Home", () => {
 describe("the end of a session", () => {
   function finish(inst) {
     inst.router.navigate("quiz");
-    for (let guard = 0; guard < 80 && !main().querySelector(".finish-card"); guard++) {
-      const next = buttonByText(/^(Next|Finish)$/);
-      if (next) { next.click(); continue; }
-      const idk = main().querySelector(".idk-btn");
-      (idk || main().querySelector(".choice")).click();
-    }
-    expect(main().querySelector(".finish-card")).toBeTruthy();
+    finishSession();
+    const { score } = /(?<score>[\d.]+)/.exec(main().querySelector(".finish-score").textContent).groups;
+    expect(Number(score)).toBeLessThan(5);
   }
 
   it("offers the intro after a poor theory session, unless it is finished", () => {

@@ -30,14 +30,17 @@ What the app does for a learner, and why it works that way.
   step, and open to any grade.
 - **Writing, not just choosing** - where two objectives are equally due, a session
   alternates one you answer by writing on the staff with one you answer by choosing,
-  so about half of a new learner's theory session at any of Grades 1-5 is
-  written answers.
+  so four to six of the ten questions in a new learner's first theory session at any
+  of Grades 1-5 are written answers.
 - **What a skill builds on comes first** - the curriculum manifest lists each skill's
-  prerequisites. New skills at a grade wait for theirs, so accidentals, then tones and
-  semitones, come before the first scale. This outranks taking the strands in turn.
-- **Teaching before asking** - until something has been answered correctly, Home leads with the
-  grade's intro. A theory session with under half right offers it too, and so does a level
-  check where nothing was known.
+  prerequisites, and `FIRST_TAUGHT` which skill introduces each idea. New skills at a
+  grade wait for the ones they build on, so accidentals, then tones and semitones, come
+  before the first scale. This outranks taking the strands in turn. A learner is taken to
+  know the grades below the one they chose, except that a stretch question waits until
+  what it builds on there has been met.
+- **Teaching before asking** - until a theory skill of the working grade has been answered
+  correctly, Home leads with the grade's intro. A theory session with under half right
+  offers it too, and so does a level check that ends without a secure grade.
 - **A fair turn for every kind of question** - new skills are taken from the strands in
   turn, so terms, signs and score reading start alongside notes and rhythm.
 - **Questions on a printed extract** for Grades 1-5 match the music-in-context
