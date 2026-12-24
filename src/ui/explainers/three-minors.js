@@ -39,7 +39,7 @@ function build(host, env) {
     tableHTML += `</tr>`;
   });
   tableHTML += `</tbody></table></div>`;
-  tableHTML += `<p class="muted text-small" style="margin:8px 0 0"><span class="sg-alt" style="padding:1px 6px;border-radius:3px">raised</span> &nbsp;<span class="sg-aug2" style="padding:1px 6px;border-radius:3px">aug 2nd gap</span></p>`;
+  tableHTML += `<p class="muted text-small" style="margin:8px 0 0"><span class="sg-alt">raised</span> &nbsp;<span class="sg-aug2">aug 2nd gap</span></p>`;
   gridCard.appendChild(C.el(tableHTML));
   host.appendChild(gridCard);
   const forms = [

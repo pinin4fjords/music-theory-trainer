@@ -99,7 +99,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   let startBtn = null;
 
   const panel = C.el(`<div class="mic-panel mic-sequence-panel"></div>`);
-  const meter = C.pitchMeter("–", { levelOnly: true });
+  const meter = C.pitchMeter();
   const statusEl = C.el(`<p class="mic-status" aria-live="polite" aria-atomic="true"></p>`);
   const resultEl = C.el(`<div class="mic-seq-result"></div>`);
   resultEl.hidden = true;
@@ -405,7 +405,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
   // once `listening` is true (i.e. after playback, when the mic is open).
   function onPitch({ midi, cents, clarity }) {
     if (take.finished) return;
-    meter.update({ midi, cents, clarity });
+    meter.update({ midi, cents });
     if (!listening) return;
     readings.push({ midi: midi == null ? null : exactMidi(midi, cents), clarity: clarity || 0 });
     const clear = midi != null;

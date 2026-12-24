@@ -55,15 +55,10 @@ function build(host, env) {
   }
 
   function refresh() {
+    keyboard.highlight([fromMidi, toMidi]);
     keyEls.forEach((k) => {
-      const m = parseInt(k.dataset.midi, 10);
-      k.classList.remove("iv-from", "iv-to", "iv-span");
-      if (m === fromMidi) { k.classList.add("iv-from"); }
-      else if (m === toMidi) { k.classList.add("iv-to"); }
-      else if (fromMidi !== null && toMidi !== null) {
-        const lo = Math.min(fromMidi, toMidi), hi = Math.max(fromMidi, toMidi);
-        if (m > lo && m < hi) k.classList.add("iv-span");
-      }
+      const m = Number(k.dataset.midi);
+      k.classList.toggle("iv-span", toMidi !== null && (m - fromMidi) * (m - toMidi) < 0);
     });
 
     C.clear(btns);

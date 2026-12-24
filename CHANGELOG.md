@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Lines, outlines and marks that tell you something are now easy to see, in light and dark (#349).
+  - Singing: the zone to keep the needle in has clear edges. The meter is labelled "Tuning", with
+    flat and sharp at its ends. It said "Level", but it shows how in tune each note is.
+  - Keyboards: every key has a clear outline and a lit key has a ring. When you pick two notes in
+    "Semitones on a keyboard", each key between them has a dot.
+  - Progress: skills you are learning are striped and secure ones solid, so the bar no longer
+    depends on telling two colours apart.
+  - Writing on the staff: the selected note has a ring round it, so you can see which one the
+    buttons will change.
+  - Also clearer: the band that shows where a note will go on the staff, the dots that count
+    questions, text boxes and menus, the light that shows a clap was heard, the note value tree, and the diagrams in the explainers and labs.
+  - "Why pianos are slightly out of tune": the line marking the comma no longer crosses out the
+    letters beside it.
 - Reading a lesson before you answer no longer counts as being slow to answer (#368). Practice uses
   your answer times to decide which skills to bring back first and which hard ones to space out.
   - Time with a lesson or lab open over a question is left out, and so is time with the app in the

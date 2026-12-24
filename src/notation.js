@@ -1025,13 +1025,16 @@ function keyboardHTML(midiSet) {
     const x = PAD + i * W;
     const fill = lit.has(midi) ? "var(--accent)" : "var(--paper)";
     parts.push(`<rect x="${x}" y="${PAD}" width="${W - 1}" height="${WH}" rx="2" `
-      + `fill="${fill}" stroke="var(--line-strong)" stroke-width="1"/>`);
+      + `fill="${fill}" stroke="var(--line-mark)" stroke-width="1"/>`);
   });
 
   BLACK.forEach(({ midi, xi }) => {
     const x = Number((PAD + xi * W - BW / 2).toFixed(2));
-    const fill = lit.has(midi) ? "var(--accent)" : "var(--ink)";
-    parts.push(`<rect x="${x}" y="${PAD}" width="${BW}" height="${BH}" rx="2" fill="${fill}"/>`);
+    parts.push(`<rect x="${x}" y="${PAD}" width="${BW}" height="${BH}" rx="2" fill="var(--ink)"/>`);
+    // The ring tells a lit black key from the others, which are as dark.
+    if (lit.has(midi)) {
+      parts.push(`<rect x="${x + 2}" y="${PAD + 2}" width="${BW - 4}" height="${BH - 4}" rx="1" fill="var(--accent)" stroke="var(--btn-fg)" stroke-width="2"/>`);
+    }
   });
 
   return `<svg class="piano-kb" viewBox="0 0 ${W_TOTAL} ${H_TOTAL}" `
