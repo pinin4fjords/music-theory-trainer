@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Echo singing without a microphone: if the microphone is refused or fails, you can now go on to hear the
+  second and third phrases before saying how it went. You can also try the microphone again (#453).
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break

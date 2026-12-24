@@ -57,26 +57,6 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
     return C.el(`<p class="mic-echo-counter muted text-small" style="margin:0 0 .4em">Phrase ${idx + 1} of ${N}</p>`);
   }
 
-  if (takes.micOff(opts)) {
-    // Without a mic the phrases can still be practised on the piano in turn;
-    // the self-report (performed.js) scores the question.
-    let stopPractice = null;
-    const practise = function (idx) {
-      if (stopPractice) stopPractice();
-      takes.silence(ctx);
-      panel.innerHTML = "";
-      panel.appendChild(phraseCounter(idx));
-      stopPractice = sequenceMode().render(panel, phraseQuestion(idx), C, ctx, function () {}, lockPlayback, { noMic: true });
-      if (idx < N - 1) {
-        const row = C.el(`<div class="seq-btn-row"></div>`);
-        row.appendChild(C.button(`Phrase ${idx + 2} of ${N} →`, function () { practise(idx + 1); }, { className: "ghost" }));
-        panel.appendChild(row);
-      }
-    };
-    practise(0);
-    return function () { if (stopPractice) stopPractice(); };
-  }
-
   let activeStop = null;
   const phraseResults = []; // { correct: bool, scoreDetail: string|null, quality: number }
 
@@ -84,12 +64,43 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (activeStop) { try { activeStop(); } catch { /* ok */ } activeStop = null; }
   }
 
-  function showPhrase(idx) {
+  function openPhrase(idx) {
     stopActive();
     takes.silence(ctx);
     panel.innerHTML = "";
-
     panel.appendChild(phraseCounter(idx));
+  }
+
+  function nextPhraseButton(idx, go, className) {
+    return C.button(`Phrase ${idx + 2} of ${N} →`, function () { go(idx + 1); }, { className });
+  }
+
+  // Leads on to the phrases after `idx` without the microphone, from inside the
+  // phrase's own panel, which clears its buttons when a new take starts.
+  function offerPractice(idx) {
+    if (idx === N - 1) return;
+    const row = C.el(`<div class="seq-btn-row"></div>`);
+    row.appendChild(nextPhraseButton(idx, practise, "ghost"));
+    panel.querySelector(".mic-sequence-panel").appendChild(row);
+  }
+
+  // Without a mic the phrases can still be practised on the piano in turn;
+  // the self-report (performed.js) scores the question.
+  function practise(idx) {
+    openPhrase(idx);
+    activeStop = sequenceMode().render(panel, phraseQuestion(idx), C, ctx, function () {}, lockPlayback, { noMic: true });
+    offerPractice(idx);
+  }
+
+  const phraseOpts = (idx) => Object.assign({}, opts, {
+    afterMicError: function () {
+      if (opts && opts.afterMicError) opts.afterMicError();
+      offerPractice(idx);
+    },
+  });
+
+  function showPhrase(idx) {
+    openPhrase(idx);
 
     activeStop = sequenceMode().render(panel, phraseQuestion(idx), C, ctx, function (phraseAnswer, scoreDetail, quality) {
       phraseResults.push({
@@ -120,9 +131,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
       const row = actRow || C.el(`<div class="seq-btn-row"></div>`);
 
       if (idx < N - 1) {
-        row.appendChild(C.button(`Phrase ${idx + 2} of ${N} →`, function () {
-          showPhrase(idx + 1);
-        }));
+        row.appendChild(nextPhraseButton(idx, showPhrase));
       } else {
         // All phrases done — show summary and final "Score it".
         const { correct, pass, quality } = SG.gradePhrases(phraseResults, { passFraction: sequenceMode().passFraction });
@@ -143,10 +152,10 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
       }
 
       if (!actRow) panel.appendChild(row);
-    }, lockPlayback, opts);
+    }, lockPlayback, phraseOpts(idx));
   }
 
-  showPhrase(0);
+  if (takes.micOff(opts)) practise(0); else showPhrase(0);
   return stopActive;
 }
 
