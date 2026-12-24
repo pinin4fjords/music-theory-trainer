@@ -26,8 +26,8 @@ const { soundOf } = terminologyGenerators;
 const { INSTRUMENTS, FAMILIES, FAMILY_EXTREMES } = instrumentsData;
 const { line, above, treble, inKey, signature, named, example } = shorthand;
 
-const LEDGER_LINES_ABOVE = example("F on the top line, then the four ledger lines above it.", named("treble", line("F5 A5 C6 E6 G6")));
-const LEDGER_LINES_BELOW = example("G on the bottom line, then the four ledger lines below it.", named("bass", line("G2 E2 C2 A1 F1")));
+const LEDGER_LINES_ABOVE = example("F on the top line, then the three ledger lines above it.", named("treble", line("F5 A5 C6 E6")));
+const LEDGER_LINES_BELOW = example("G on the bottom line, then the three ledger lines below it.", named("bass", line("G2 E2 C2 A1")));
 
 // The instruments met by `grade`, a family to an entry.
 function families(grade, describe) {
@@ -187,7 +187,7 @@ const BY_TOPIC = {
     "rhythm.note-values.construct.g3": ["Add up the other notes and rests, and take that from the whole bar. Counting in demisemiquavers, eight to a crotchet, avoids fractions.", 0],
     "notation.transpose.octave": ["Compare the first note of each version against <b>middle C</b> to see whether it moved, and by how many octaves. Then check that every letter matches.", 1],
     "notation.rewrite.octave.g3": ["Every letter name and accidental stays the same; only the octave changes. Place the first note carefully, then follow the tune's steps and leaps.", 1],
-    "notation.ledger-lines.read.g3": ["Ledger lines go up or down <b>two letters</b> at a time. Above the treble staff they are A, C, E, G; below the bass staff they are E, C, A, F.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
+    "notation.ledger-lines.read.g3": ["Ledger lines go up or down <b>two letters</b> at a time. Above the treble staff they are A, C, E; below the bass staff they are E, C, A.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
     "notation.ledger-lines.construct.g3": ["Start from the staff's outside line and count two letters for each ledger line, or one letter for each line or space.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
   },
   "g3-terms": {

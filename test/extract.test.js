@@ -183,10 +183,10 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     });
   });
 
-  it("keep generated notes beside the stave, and real ones within the ledger lines the grade reads", () => {
+  it("keep generated notes beside the stave, and real ones within two ledger lines", () => {
     all.forEach(({ q, staves }) => staves.forEach((s) => {
       const middle = { treble: 34, alto: 28, tenor: 26, bass: 22 }[s.clef];
-      const most = q.meta.excerpt ? realExtracts.reach(grade) : 5;
+      const most = q.meta.excerpt ? realExtracts.REACH : 5;
       s.notes.forEach((c) => heads(c).forEach((n) => { if (!n.rest) expect(Math.abs(M.diatonic(n) - middle), M.spelledName(n)).toBeLessThanOrEqual(most); }));
     }));
   });

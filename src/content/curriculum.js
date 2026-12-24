@@ -239,7 +239,7 @@ const grades = [
       {
         id: "g2-ledger-lines", title: "Ledger lines",
         why: "Five lines cover only about an octave and a half, so the staff is extended one short line at a time. Ledger lines keep the same line-space pattern as the staff, so the letter names keep running in order.",
-        what: "<p>A <b>ledger line</b> is a short extra line for a note above or below the staff. Read it by counting on from the nearest staff line: lines go up or down two letters at a time. Grade 2 goes up to two ledger lines either side.</p>",
+        what: "<p>A <b>ledger line</b> is a short extra line for a note above or below the staff. Read it by counting on from the nearest staff line: lines go up or down two letters at a time. Grade 2 goes up to the note just past the second ledger line on either side.</p>",
         questions: QM([
           Q("notation.ledger-lines.read.g2", "Read notes up to two ledger lines from the staff", "notation", "recognise", 2, (rng) => ledgerReadQuestion(rng, 2)),
           Q("notation.ledger-lines.construct.g2", "Write notes up to two ledger lines from the staff", "notation", "construct", 2, (rng) => ledgerBuildQuestion(rng, 2)),
@@ -248,7 +248,7 @@ const grades = [
       {
         id: "g2-same-pitch", title: "Same pitch, treble & bass",
         why: "The treble and bass staves are two views of one run of pitches, and they overlap around middle C. A note there can be written on either staff and sounds exactly the same: only the line or space that shows it changes.",
-        what: "<p>Work from <b>middle C</b>: one ledger line below the treble staff, one ledger line above the bass staff. A note keeps its distance from middle C in either clef. The letter name and any sharp or flat stay the same.</p><p>Because the staves overlap only around middle C, these rewrites stay near it: from the A on the second ledger line below the treble staff up to the E on the second ledger line above the bass.</p>",
+        what: "<p>Work from <b>middle C</b>: one ledger line below the treble staff, one ledger line above the bass staff. A note keeps its distance from middle C in either clef. The letter name and any sharp or flat stay the same.</p><p>Because the staves overlap only around middle C, these rewrites stay near it: from the G just past the second ledger line below the treble staff up to the F just past the second ledger line above the bass.</p>",
         questions: Q("notation.rewrite.same-pitch.g2", "Rewrite a melody at the same pitch in the other clef", "notation", "transcribe", 2, (rng) => rewriteMelodyQuestion(rng, 2)),
       },
       {
@@ -338,14 +338,14 @@ const grades = [
         id: "g3-notation", title: "Demisemiquavers, ledger lines & octave transposition",
         why: "Note values halve without end, so the demisemiquaver is just the next rung down. An octave line exists because notes far above or below the staff need stacks of ledger lines that are slow to read; moving the line an octave keeps every letter name and changes only the register.",
         history: "<i>Demisemiquaver</i> stacks two 'halves' onto quaver: <i>demi</i> and <i>semi</i> both mean half, so it is half of half a quaver. <i>8va</i> abbreviates Italian <i>ottava</i>, 'octave'.",
-        what: "<p>A <b>demisemiquaver</b> is half a semiquaver: two of them fill one semiquaver, 32 fill a semibreve. The halving just continues. <b>Octave transposition</b> rewrites a melody an octave higher or lower; because an octave is the 'same note' higher, every letter name and interval is kept - only the octave number changes, which is how a part hops between treble and bass clef without ledger-line pile-ups. Notes three or four <b>ledger lines</b> away are read the same way as nearer ones, counting on two letters per line from the staff.</p>",
+        what: "<p>A <b>demisemiquaver</b> is half a semiquaver: two of them fill one semiquaver, 32 fill a semibreve. The halving just continues. <b>Octave transposition</b> rewrites a melody an octave higher or lower; because an octave is the 'same note' higher, every letter name and interval is kept - only the octave number changes, which is how a part hops between treble and bass clef without ledger-line pile-ups. Notes three <b>ledger lines</b> away are read the same way as nearer ones, counting on two letters per line from the staff.</p>",
         questions: QM([
           Q("rhythm.note-values.demisemiquaver", "Relate demisemiquaver values", "rhythm", "calculate", 3, (rng) => noteValueQuestion(rng, VALUE_PAIRS_DEMI)),
           Q("rhythm.note-values.construct.g3", "Write demisemiquavers and dotted semiquavers into a bar", "rhythm", "construct", 3, (rng) => fillGapQuestion(rng, 3)),
           Q("notation.transpose.octave", "Transpose notation by an octave", "notation", "calculate", 3, octaveTransposeQuestion),
           Q("notation.rewrite.octave.g3", "Rewrite a melody an octave away in the other clef", "notation", "transcribe", 3, (rng) => rewriteMelodyQuestion(rng, 3)),
-          Q("notation.ledger-lines.read.g3", "Read notes three or four ledger lines from the staff", "notation", "recognise", 3, (rng) => ledgerReadQuestion(rng, 3)),
-          Q("notation.ledger-lines.construct.g3", "Write notes three or four ledger lines from the staff", "notation", "construct", 3, (rng) => ledgerBuildQuestion(rng, 3)),
+          Q("notation.ledger-lines.read.g3", "Read notes up to three ledger lines from the staff", "notation", "recognise", 3, (rng) => ledgerReadQuestion(rng, 3)),
+          Q("notation.ledger-lines.construct.g3", "Write notes up to three ledger lines from the staff", "notation", "construct", 3, (rng) => ledgerBuildQuestion(rng, 3)),
         ], [18, 18, 18, 16, 15, 15]),
       },
       {
@@ -400,7 +400,7 @@ const grades = [
         what: "<p>The alto clef is a <b>C clef</b>: its centre marks <b>middle C (C4)</b>. From there, read up and down in line/space steps just like any clef.</p>",
         questions: QM([
           Q("notation.clef.alto", "Read the alto clef", "notation", "recognise", 4, altoClefQuestion),
-          Q("notation.note.construct.alto", "Place notes in the alto clef", "notation", "construct", 4, (rng) => buildNoteQuestion(rng, "alto")),
+          Q("notation.note.construct.alto", "Place notes in the alto clef", "notation", "construct", 4, (rng) => buildNoteQuestion(rng, 4, "alto")),
           Q("notation.rewrite.clef.g4", "Rewrite a melody in or out of the alto clef", "notation", "transcribe", 4, (rng) => rewriteMelodyQuestion(rng, 4)),
         ], [45, 25, 30]),
       },

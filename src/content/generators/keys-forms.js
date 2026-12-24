@@ -14,9 +14,9 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
-const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
+const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, centreOn, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey } = buildTasks;
+const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, parallelKey, pickGradeKey } = buildTasks;
 const { placeWords } = notation;
 const { SCALE_NAME } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -212,7 +212,7 @@ function melodyKeyQuestion(rng, grade) {
     notes = Array.from({ length: 7 }, next);
     // The key note nearest to where the melody has got to.
     notes.push(...placeFrom([M.parseSpelled(found.key, 4)], diatonicShift(notes[6], -3)));
-  } while (!settles(pitches, notes) || isRun(notes) || !list.every((k) => sameKey(k, found) || strayFrom(k, notes))
+  } while (!settles(pitches, notes) || isRun(notes) || !canRead(grade, clef, notes) || !list.every((k) => sameKey(k, found) || strayFrom(k, notes))
     || (found.mode === "minor" && !notes.some((n) => pitches.degree(M.diatonic(n)) === 7)));
   const { key, mode: m } = found;
   const label = keyLabel(found);
@@ -230,11 +230,7 @@ function melodyKeyQuestion(rng, grade) {
 
 // --- Scales -----------------------------------------------------------------
 
-// An octave that sits on the staff of `clef`, a little below it at the lowest.
-function scaleNotes(key, form, descending, clef) {
-  const middle = N.middleLine(clef);
-  return placeFrom(M.scaleInDirection(key, form, descending), M.fromDiatonic(descending ? middle : middle - 7));
-}
+const scaleNotes = (key, form, descending, clef) => centreOn(M.scaleInDirection(key, form, descending), clef);
 
 function pickScale(rng, grade) {
   const { key, mode } = pickGradeKey(rng, grade);

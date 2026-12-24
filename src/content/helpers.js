@@ -78,11 +78,12 @@ function newItemFromSet(rng, items, added, answerOf, choicesFor) {
   const fresh = items.filter((x) => added.includes(x));
   let list = [];
   let asked = [];
-  for (let i = 0; i < TRIES_FOR_TWO_NEW && asked.length < 2; i++) {
+  const enough = () => new Set(asked.map(answerOf)).size > 1;
+  for (let i = 0; i < TRIES_FOR_TWO_NEW && !enough(); i++) {
     list = choicesFor(pickAdded(rng, items, fresh));
     asked = fresh.filter((x) => list.includes(answerOf(x)));
   }
-  return { item: askedFrom(rng, asked.length > 1 && rng.bool(NEW_LEAN) ? asked : items, list, answerOf), list };
+  return { item: askedFrom(rng, enough() && rng.bool(NEW_LEAN) ? asked : items, list, answerOf), list };
 }
 
 function drawUntil(make, fits, limit = 200) {
@@ -301,10 +302,18 @@ function harmonicChromatic(tonic) {
   ]);
 }
 
+const byOctaves = (notes, octaves) => notes.map((n) => M.spelled(n.letter, n.accidental, n.octave + octaves));
+
 // Move a chord by whole octaves so its lowest note is `floor` or up to a 7th above.
 function placeFrom(notes, floor) {
   const k = Math.ceil((M.diatonic(floor) - M.diatonic(notes[0])) / 7);
-  return notes.map((n) => M.spelled(n.letter, n.accidental, n.octave + k));
+  return byOctaves(notes, k);
+}
+
+// The notes moved by whole octaves so they sit around the middle line.
+function centreOn(notes, clef) {
+  const mean = notes.reduce((sum, n) => sum + M.diatonic(n), 0) / notes.length;
+  return byOctaves(notes, Math.round((N.middleLine(clef) - mean) / 7));
 }
 const TREBLE_CHORD_FLOOR = M.spelled("B", 0, 3);
 
@@ -413,7 +422,7 @@ function melodicMinorWhy(notes, descending) {
 }
 
 const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 

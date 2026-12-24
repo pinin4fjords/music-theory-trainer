@@ -16,12 +16,12 @@ import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
-const { pick, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
+const { pick, pickAdded, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
-const { buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
-const { ENHARM, LEDGER_NOTES, READ_RANGES } = notationData;
-const { ledgerPlace, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
+const { ENHARM } = notationData;
+const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const noteText = M.spelledNoteName;
@@ -29,13 +29,6 @@ const octaveShift = (n, octaves) => Object.assign({}, n, { octave: n.octave + oc
 
 // Where every editable note starts, so each must be placed.
 function middleNote(clef, sig) { return M.noteInKey(N.middleLine(clef), sig); }
-
-// The notes moved by whole octaves so they sit around the middle line.
-function centreOn(notes, clef) {
-  const mean = notes.reduce((sum, n) => sum + M.diatonic(n), 0) / notes.length;
-  const octaves = Math.round((N.middleLine(clef) - mean) / 7);
-  return notes.map((n) => octaveShift(n, octaves));
-}
 
 // --- Write the key signature ---------------------------------------------
 
@@ -145,9 +138,8 @@ const SHIFT_WORDS = { "-7": "an octave lower", 0: "at the same pitch", 7: "an oc
 // beyond two ledger lines in one clef or the other.
 const MAX_REWRITE_GAP = 6;
 
-// The notes both treble and bass can show within two ledger lines: A below
-// middle C (two below the treble staff) up to E above it (two above the bass).
-const SAME_PITCH_SPAN = [M.diatonic(M.spelled("A", 0, 3)), M.diatonic(M.spelled("E", 0, 4))];
+// The lowest and highest notes Grade 2 reads in both treble and bass.
+const SAME_PITCH_SPAN = [0, -1].map((i) => M.diatonic(sharedNotes(2, "treble", "bass").at(i)));
 
 // [from, to, octave shift in steps] for each rewrite a grade asks for: Grade
 // 2 the same pitch between treble and bass, Grade 3 an octave between them,
@@ -314,18 +306,19 @@ const LEDGER_RANGE = {
   bass: { minMidi: M.noteToMidi("C1"), maxMidi: M.noteToMidi("E5") },
 };
 
-// Grade 2 writes notes up to two ledger lines from the staff, Grade 3 three
-// or four. Naming the side of the staff picks out one note: the only one of
-// its letter that needs ledger lines there, within four of them.
+// Naming the side of the staff picks out one note: the only one of its letter that
+// needs ledger lines there, within as many as the prompt allows.
 function ledgerBuildQuestion(rng, grade) {
-  const clef = pick(rng, ["treble", "bass"]);
-  const [letter, octave] = pick(rng, LEDGER_NOTES[grade][clef]);
-  const target = [M.spelled(letter, 0, octave)];
+  const clef = pick(rng, SCOPE[grade].clefs);
+  const { ledger, added } = gradeNotes(grade, clef);
+  const target = [pickAdded(rng, ledger, added)];
+  const { letter } = target[0];
   const { side } = ledgerPlace(target[0], clef);
+  const most = ledgerWords(Math.max(...ledger.map((n) => ledgerPlace(n, clef).count)));
   return buildQ({
     clef,
-    prompt: `Write the note <b>${letter}</b> ${side} the <b>${clef} staff</b>, where it needs ledger lines. Move the notehead with ↑ ↓: ledger lines are added as it leaves the staff.`,
-    a11yText: `Write the note ${letter} ${side} the ${clef} staff, where it needs ledger lines, by moving the notehead with the up and down arrows.`,
+    prompt: `Write the note <b>${letter}</b> ${side} the <b>${clef} staff</b>, using up to ${most}. Move the notehead with ↑ ↓: ledger lines are added as it leaves the staff.`,
+    a11yText: `Write the note ${letter} ${side} the ${clef} staff, using up to ${most}, by moving the notehead with the up and down arrows.`,
     columns: [[middleNote(clef, null)]],
     editableCols: [0],
     range: LEDGER_RANGE[clef],
@@ -348,9 +341,10 @@ const SIGN_NAME = { 1: "sharp", "-1": "flat" };
 // still in force on the note to change.
 function accidentalBuildQuestion(rng) {
   const clef = pick(rng, SCOPE[1].clefs);
-  const pool = READ_RANGES[clef];
+  const pool = gradeNotes(1, clef).all;
   const acc = pick(rng, [1, -1]);
-  const [letter, octave] = pick(rng, pool.filter(([l]) => !BLACK_KEY_SKIPS[acc].includes(l)));
+  const plain = pick(rng, pool.filter((n) => !BLACK_KEY_SKIPS[acc].includes(n.letter)));
+  const { letter, octave } = plain;
   const marked = M.spelled(letter, acc, octave);
   const sign = SIGN_NAME[acc];
   if (rng.bool()) {
@@ -368,8 +362,7 @@ function accidentalBuildQuestion(rng) {
       meta: { about: [N.placeName(marked, clef)] },
     });
   }
-  const others = pool.filter(([l]) => l !== letter).map(([l, o]) => M.spelled(l, 0, o));
-  const plain = M.spelled(letter, 0, octave);
+  const others = pool.filter((n) => n.letter !== letter);
   const notes = [marked, pick(rng, others), pick(rng, others)];
   const target = notes.concat([plain]);
   return buildQ({

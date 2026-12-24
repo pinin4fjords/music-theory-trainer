@@ -205,15 +205,16 @@ point is cited by no objective. Keep source descriptions neutral and original;
 the manifest must not reproduce a publisher's syllabus wording.
 
 What a written topic may draw on at each grade (the major and minor keys, time
-signatures and clefs) lives in `WRITTEN_SCOPE` in the same file, and nowhere
+signatures, clefs and the notes read in each) lives in `WRITTEN_SCOPE` in the same file, and nowhere
 else. Read a grade's pool from it (import `curriculum` from
 `src/core/curriculum-manifest.js`, then `curriculum.WRITTEN_SCOPE[3].minorKeys`,
 or `.added.minorKeys` for only the keys new at that grade) rather than writing
-the list out. A topic that deliberately drills less than its grade's scope, or
+the list out. For notes, `gradeNotes(grade, clef)` in `src/content/build-tasks.js` gives the pool
+and `canRead(grade, clef, notes)` checks a drawn one. A topic that deliberately drills less than its grade's scope, or
 in a different order, keeps its own named pool next to its use. Generators draw
 by index with a seeded rng, so a list's order is part of its behaviour.
 `test/curriculum-alignment.test.js` samples every written generator and fails
-if a question's key, metre or clef (from its meta, its prompt or its staff) is
+if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
 outside its grade's scope.
 
 For aural topics, add the objective to `LISTENING` in the same file with the
