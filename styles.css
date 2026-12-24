@@ -1540,9 +1540,6 @@ nav.tabs > button {
   margin: 0 0 10px; color: var(--accent);
   line-height: 1.3;
 }
-.project-note { max-width: 510px; margin-top: 14px; color: var(--ink-soft); font-size: var(--text-small); }
-.project-note summary { width: max-content; color: var(--ink-faint); }
-.project-note p { margin: 9px 0 0; padding-left: 13px; border-left: 2px solid var(--line-strong); line-height: 1.55; }
 
 .start-card {
   align-items: stretch; gap: 15px; margin: 0; padding: clamp(24px, 4vw, 34px);

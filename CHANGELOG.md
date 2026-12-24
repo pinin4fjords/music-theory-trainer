@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A new Credits page, linked at the foot of every page, says where the music, piano sound, notation and
+  facts in Motif come from, and who made it. It replaces the note about the music on Home.
 - It is clearer that Motif is unofficial and may contain mistakes. The Exams page and mock paper
   results now say so, and the line at the foot of every page says that Motif is not affiliated with
   any exam board without you having to open it.

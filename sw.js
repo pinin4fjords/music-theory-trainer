@@ -164,6 +164,7 @@ const SHELL = [
   "src/ui/views/reference.js",
   "src/ui/views/aural.js",
   "src/ui/views/exams.js",
+  "src/ui/views/credits.js",
   "src/ui/app/header.js",
   "src/ui/app/sections.js",
   "src/ui/app/midi.js",

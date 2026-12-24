@@ -36,7 +36,7 @@
 const TPQ = 48;
 
 // Where the excerpts' notes and analyses come from, credited to learners
-// (the home page's About note and each excerpt's explanation).
+// (the Credits page and each excerpt's explanation).
 const SOURCES = [
   { name: "OpenScore Lieder", url: "https://github.com/OpenScore/Lieder", licence: "CC0 1.0", what: "songs" },
   { name: "OpenScore String Quartets", url: "https://github.com/OpenScore/StringQuartets", licence: "CC0 1.0", what: "string quartets" },

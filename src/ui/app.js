@@ -43,6 +43,7 @@ import progressView from "./views/progress.js";
 import referenceView from "./views/reference.js";
 import auralView from "./views/aural.js";
 import examsView from "./views/exams.js";
+import creditsView from "./views/credits.js";
 import headerController from "./app/header.js";
 import sectionsController from "./app/sections.js";
 import midiController from "./app/midi.js";
@@ -191,6 +192,7 @@ function boot(opts) {
   router.register("aural-test", afterExcerpts(auralTestView.render));
   router.register("exams", afterExcerpts(examsView.render));
   router.register("reference", referenceView.render);
+  router.register("credits", creditsView.render);
   function refreshPersistStatus() {
     return persist.init().then((status) => {
       ctx.persistStatus = Object.assign({}, status);
