@@ -331,7 +331,8 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   Below Pass 0-49); the review shows every answer and explanation and links
   each lost mark to its lesson. A paper is rebuilt from its seed, so a reload
   carries on with its answers, flags and place, and a past paper can be reviewed
-  or sat again. Results are kept apart from practice and never change the
+  or sat again. If an app update has changed its questions, a new paper is offered
+  instead. Results are kept apart from practice and never change the
   spaced-repetition schedule.
 - **Music labs**, tied into practice: five shared predict, manipulate/listen,
   observe and explain experiments cover frequency and cents, beating, harmonic

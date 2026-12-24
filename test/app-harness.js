@@ -103,3 +103,10 @@ export function drill(inst, topicId, objectiveId) {
   const topic = topics.find(inst.ctx.content, topicId);
   inst.router.navigate("quiz", { single: inst.ctx.session.objectiveUnit(topic, objectiveId) });
 }
+
+/** Makes a mock paper's seed build other questions, as an app update would. */
+export function updateMockQuestions() {
+  const { mock } = globalThis.MTT;
+  const build = mock.paper;
+  vi.spyOn(mock, "paper").mockImplementation((content, grade, seed) => ({ ...build(content, grade, seed + 1), seed }));
+}
