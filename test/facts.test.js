@@ -130,11 +130,11 @@ describe("facts - key signatures (Pitch & keys: 'keys')", () => {
   // Independent canonical reference: major key -> [sharps(+)/flats(-), relative minor].
   const CANON = {
     "C major": [0, "A minor"], "G major": [1, "E minor"], "D major": [2, "B minor"],
-    "A major": [3, "F# minor"], "E major": [4, "C# minor"], "B major": [5, "G# minor"],
-    "F# major": [6, "D# minor"], "C# major": [7, "A# minor"],
-    "F major": [-1, "D minor"], "Bb major": [-2, "G minor"], "Eb major": [-3, "C minor"],
-    "Ab major": [-4, "F minor"], "Db major": [-5, "Bb minor"], "Gb major": [-6, "Eb minor"],
-    "Cb major": [-7, "Ab minor"],
+    "A major": [3, "F♯ minor"], "E major": [4, "C♯ minor"], "B major": [5, "G♯ minor"],
+    "F♯ major": [6, "D♯ minor"], "C♯ major": [7, "A♯ minor"],
+    "F major": [-1, "D minor"], "B♭ major": [-2, "G minor"], "E♭ major": [-3, "C minor"],
+    "A♭ major": [-4, "F minor"], "D♭ major": [-5, "B♭ minor"], "G♭ major": [-6, "E♭ minor"],
+    "C♭ major": [-7, "A♭ minor"],
   };
   const rows = section("keys").rows; // [key, "n sharps|flats|none", glyph, relMinor]
 

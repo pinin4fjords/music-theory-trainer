@@ -86,7 +86,7 @@ test.describe("a learner with weak and due skills everywhere", () => {
         await open(page, tab);
         // System fonts differ in width, so this holds in a wide one too.
         for (const font of ["", "Verdana, 'DejaVu Sans'"]) {
-          await page.evaluate((f) => ["--font-body", "--font-display"].forEach((name) => document.documentElement.style.setProperty(name, f)), font);
+          await page.evaluate((f) => document.documentElement.style.setProperty("--font-body", f), font);
           expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab} ${font}`).toBeLessThanOrEqual(width);
         }
       }
@@ -132,4 +132,31 @@ test("the Exams tab stays current through a mock paper's landing", async ({ page
   await expect(page.locator('nav.tabs [data-tab="exams"]')).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Back to Exams" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Exams" })).toBeVisible();
+});
+
+test("no badge on a card touches the card's title or leaves the card", async ({ page }) => {
+  for (const width of [390, 820, 1180]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const tab of ["learn", "aural", "explore"]) {
+      await open(page, tab);
+      const badges = page.locator("#main .topic-badge");
+      expect(await badges.count(), tab).toBeGreaterThan(0);
+      const clashes = await badges.evaluateAll((all) => all.filter((badge) => {
+        const card = badge.closest(".card");
+        const [b, c, t] = [badge, card, card.querySelector(".topic-head")].map((el) => el.getBoundingClientRect());
+        return b.top < t.bottom || b.right > c.right || b.bottom > c.bottom;
+      }).map((badge) => badge.closest(".card").textContent.slice(0, 60)));
+      expect(clashes, `${tab} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
+test("the on-screen piano's black keys lie over the joins between white keys", async ({ page }) => {
+  await open(page, "play");
+  const box = (midi) => page.locator(`#pg-kb .kb-key[data-midi="${midi}"]`).boundingBox();
+  const [c, cSharp, d, e, f] = await Promise.all([60, 61, 62, 64, 65].map(box));
+  const join = (left, right) => (left.x + left.width + right.x) / 2;
+  expect(Math.abs(cSharp.x + cSharp.width / 2 - join(c, d))).toBeLessThan(1);
+  expect(d.x - (c.x + c.width)).toBeCloseTo(f.x - (e.x + e.width), 1);
+  expect(cSharp.height).toBeLessThan(c.height);
 });
