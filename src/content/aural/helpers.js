@@ -217,20 +217,21 @@ function buildClapMicTask(durations, beatSec, beatsPerBar, others) {
   };
 }
 
+// A line of notes as score events, one after another. Each has `fields` as well.
+function lineEvents(notes, durations, fields) {
+  let at = 0;
+  return notes.map((note, i) => {
+    const event = { at, beats: durations[i], notes: [note], ...fields };
+    at += durations[i];
+    return event;
+  });
+}
+
 // Play several note-against-note lines together with a shared rhythm. `levels`,
 // when given, is each line's loudness (0-1), and a line at 0 is left out.
 function playParts(lines, durations, levels) {
   return function () {
-    const list = lines.flatMap((line, k) => {
-      if (levels && !levels[k]) return [];
-      const loudness = levels ? { vel: levels[k] } : {};
-      let at = 0;
-      return line.map((note, i) => {
-        const event = { at, beats: durations[i], notes: [note], ...loudness };
-        at += durations[i];
-        return event;
-      });
-    });
+    const list = lines.flatMap((line, k) => (levels && !levels[k] ? [] : lineEvents(line, durations, levels && { vel: levels[k] })));
     audio.events(list, MULTI_BEAT);
   };
 }
@@ -238,6 +239,6 @@ function playParts(lines, durations, levels) {
 const api = { auralGen, metredMelody, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   patternGlyphs, patternLabel, rhythmAccents,
-  compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, playParts };
+  compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, lineEvents, playParts };
 
 export default api;
