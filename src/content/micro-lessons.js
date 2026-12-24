@@ -182,7 +182,7 @@ const BY_TOPIC = {
   },
   "g4-triads": {
     "harmony.primary-triads.function": ["Find the root, the bottom note when the triad is stacked in 3rds, and count it from the key note: <b>1</b> is tonic, <b>4</b> subdominant, <b>5</b> dominant.", 0],
-    "harmony.primary-triads.construct": ["Build a 3rd and a 5th on degree 1, 4 or 5. In a minor key, raise the 3rd of the <b>dominant</b> triad: it is the leading note.", 1],
+    "harmony.primary-triads.construct": ["Build a 3rd and a 5th on degree 1, 4 or 5, giving each note its sharp or flat in the key. In a minor key, raise the 3rd of the <b>dominant</b> triad: it is the leading note.", 1],
   },
   "g4-ornaments": {
     "terminology.ornaments.sound": ["Read the shape. A short zigzag is an <b>upper mordent</b>, and a stroke through it makes it <b>lower</b>. An S on its side is a <b>turn</b>. A small note with a slash is an <b>acciaccatura</b>, without one an <b>appoggiatura</b>.", 1],
@@ -222,7 +222,7 @@ const BY_TOPIC = {
     "harmony.cadence.choose-chords": ["Find chords that contain each melody note, then pick a pair that makes a real cadence: <b>V-I</b>, <b>IV-I</b>, or something that ends on <b>V</b>.", 1],
     "harmony.cadence.interrupted": ["An <b>interrupted</b> cadence sets off like a perfect one, on V, but lands on <b>vi</b> instead of I.",
       example("<b>Interrupted</b> cadence in C major: V to vi.", treble(above(line("G4+B4+D5:h A4+C5+E5:h"), ["V", "vi"])))],
-    "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
+    "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
     "terminology.ornaments.sign": ["Find the main note, then follow the line. Up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>.", 0],

@@ -54,6 +54,13 @@ describe("staff-check - notes, chords and enharmonics", () => {
     expect(SC.check(spec, model({ events: events([[n("B3"), n("D4"), n("F#4")]]) })).message).toBe("The chord needs B, D, G.");
   });
 
+  it("does not call a second spelling of a letter the chord already has a wrong sign", () => {
+    const spec = { check: "chord", target: M.triad("E", "major", 1) };
+    const hint = (notes) => SC.check(spec, model({ events: events([notes.map(n)]) })).hint;
+    expect(hint(["E4", "G#4", "G5"])).toBe("<b>G</b> is not the letter you need.");
+    expect(hint(["E4", "G4", "B4"])).toMatch(/right letter/);
+  });
+
   it("wants the same pitch under another letter for an enharmonic", () => {
     const spec = { check: "enharmonic", given: n("F##4") };
     expect(SC.check(spec, model({ events: events([[n("G4")]]) })).correct).toBe(true);

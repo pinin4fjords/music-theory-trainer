@@ -231,7 +231,7 @@ function pickScale(rng, grade) {
   // A minor key's forms share all but their 6th and 7th.
   const shows = mode === "minor" ? SCOPE[grade].minorScaleForms.filter((f) => f !== form).map((f) => `${keyName(key)} ${SCALE_NAME[f]} scale`) : [];
   const dir = descending ? "descending" : "ascending";
-  return { key, mode, form, descending, clef, notes, name, dir, title: `<b>${name}</b>, ${dir}`, meta: { key, mode, about: [`${name} scale`], shows } };
+  return { key, mode, form, descending, clef, notes, name, dir, title: `<b>${name}</b>, ${dir}`, meta: { key, mode, about: [`${name} scale`], shows, partlyShows: [keyLabel({ key, mode })] } };
 }
 
 // The meta of a question that prints the scale in full, and so its key's sharps or flats.

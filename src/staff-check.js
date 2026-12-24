@@ -82,7 +82,7 @@ function checkChord(model, spec) {
   if (have.length !== want.length || [...have].sort().join() !== [...want].sort().join()) {
     const strays = notes.filter((n) => !want.includes(M.spelledName(n)));
     return singleMark(`The chord needs ${want.join(", ")}.`, have.length !== want.length ? `The chord needs ${want.length} notes.`
-      : strays.length ? whyWrong(strays.map((n) => [n, spec.target.find((t) => t.letter === n.letter)])) : "One note is there twice.");
+      : strays.length ? whyWrong(strays.map((n) => [n, spec.target.find((t) => t.letter === n.letter && !have.includes(M.spelledName(t)))])) : "One note is there twice.");
   }
   if (have.join() !== want.join()) {
     return singleMark(`The notes are right, but ${want[0]} belongs at the bottom, then ${want.slice(1).join(", then ")} above it.`,
