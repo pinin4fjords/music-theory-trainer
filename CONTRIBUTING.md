@@ -11,20 +11,18 @@ on its issue first. You are also free to fork the project under its
 
 The rest of this guide is for anyone changing the code. This is a no-build
 static site with a real test suite; the bar is "musically correct, accessible,
-and covered by a test".
+and covered by a test". The [developer docs](docs/README.md) cover the architecture,
+storage format and learning design.
 
 ## Setup
 
 ```bash
 npm install
-npm run check     # lint + type check + content validation + tests (what CI runs)
+npm run check     # lint + type check + content validation + tests (CI adds the browser tests)
 ```
 
-Run the app with no build at all: `npm start` serves the folder at
-http://127.0.0.1:8000/ (any static server works too). There is no bundler and no
-transpile step - the browser loads the ES modules in `src/` directly. Opening
-`index.html` from disk does not work, because browsers refuse to load modules
-over `file://`.
+`npm start` serves the app at http://127.0.0.1:8000/. [docs/development.md](docs/development.md)
+has the other commands, and what to know about serving, browsers and offline use.
 
 ## Ground rules
 

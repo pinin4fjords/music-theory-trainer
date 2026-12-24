@@ -12,6 +12,7 @@
     "coverage": "vitest run --coverage",
     "lint": "eslint src test e2e scripts sw.js",
     "lint:fix": "eslint src test e2e scripts sw.js --fix",
+    "screenshots": "node scripts/readme-screenshots.mjs",
     "validate-content": "node scripts/validate-content.mjs",
     "check": "npm run lint && npm run typecheck && npm run validate-content && npm run test",
     "typecheck": "tsc -p ."
