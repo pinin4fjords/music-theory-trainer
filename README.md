@@ -282,9 +282,9 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
   grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
   Objectives the app has no questions for count as not yet demonstrated, so the level
-  stops at the highest grade the app can assess and shows higher grades as building
-  blocks ("Grade 6 building blocks: 3 of 4"). It's an estimate, not an assessment. A
-  short level check, there and in Settings, suggests a grade to practise at.
+  stops at the highest grade the app can assess and only names any higher grades
+  you've started. It's an estimate, not an assessment. A short level check, there and in
+  Settings, suggests a grade to practise at.
 - **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.
@@ -343,7 +343,8 @@ or hand-edited state is merged onto defaults so no key is ever missing.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
 - **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
-  skills are secure in each grade and strand.
+  skills are secure in each grade and strand. Open a grade or strand to see which they
+  are and practise any one of them.
 - **Practise next**: one list on Home of up to five single skills, theory and aural
   together, ranked by what needs work, what is due and how near it is to your grade.
 - **Learn**: lessons and practice for every topic, with Theory and Aural side by side.

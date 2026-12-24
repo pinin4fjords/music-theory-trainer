@@ -162,7 +162,7 @@ function render(main, ctx) {
       const { status, label } = ctx.analytics.objectiveStatus(store.srsMap(), skill, ctx.now());
       const item = C.el(`<li><button type="button" class="next-item">
           <span class="next-title">${skill.title}</span>
-          <span class="next-meta"><span class="pill outline">${skill.subject}</span>${skill.title.includes(C.gradeLabel(skill.grade)) ? "" : ` ${C.gradeLabel(skill.grade)}`}</span>
+          <span class="next-meta"><span class="pill outline">${skill.subject}</span>${C.gradeBeside(skill) && ` ${C.gradeBeside(skill)}`}</span>
           <span class="pill curriculum-progress status-${status}">${label}</span>
         </button></li>`);
       item.firstChild.addEventListener("click", () => ctx.router.navigate("quiz", { single: skill.unit }));

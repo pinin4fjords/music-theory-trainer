@@ -8,6 +8,13 @@ export function masteredCard() {
   return c; // box 5, 100% accuracy
 }
 
+/** One card for each state a practised skill can be in at `now`. */
+export function cardStates(now) {
+  const secure = { ...masteredCard(), lastSeen: now, dueAt: now + 5 * srs.DAY };
+  const weak = { ...secure, correct: 1, earned: 1, seen: 8, evidence: 8, streak: 0, box: 1, lapses: 5 };
+  return { secure, due: { ...secure, dueAt: now - 1 }, weak, weakAndDue: { ...weak, box: 0, dueAt: now - 1 } };
+}
+
 // An SRS map that masters every objective in `topics` up to and including grade `upto`.
 export function masterUpTo(topics, upto) {
   const map = {};

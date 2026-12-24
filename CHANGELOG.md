@@ -14,6 +14,14 @@
   keeps its lowest note. Only the notes out of range used to move, which turned it upside down.
 - In "Raise the 7th yourself", the caption is right when you move the note off G.
 
+- Open a bar on Progress to see which skills it counts (#400).
+  - It works for every grade and strand, in theory and aural. Skills are listed as learning,
+    not started and secure, and those due for review or needing work are marked.
+  - Each skill has a Practise button, which starts a session on that skill alone.
+  - Aural practice at Initial Grade has a bar of its own, once you have started it.
+  - "Your level" no longer gives a "building blocks" count for Grades 6 to 8, which could
+    disagree with the bar for the same grade.
+
 - A new Grade 1 topic, "Which way stems go", teaches when a note's stem points up and when it
   points down, including for notes joined by a beam (#402). It is an extra: the exam doesn't
   ask about it, so it doesn't count towards moving up a grade.
