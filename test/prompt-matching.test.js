@@ -8,7 +8,9 @@ import harmonyForms from "../src/content/generators/harmony-forms.js";
 import helpers from "../src/content/helpers.js";
 import givesAway from "../src/core/gives-away.js";
 import { answerable, families } from "./choice-checks.js";
-import { keyOf, valuesDrawn } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { keyOf, valuesDrawn } = questionScope;
 
 const { content, rng, notation: N } = globalThis.MTT;
 const plain = (s) => N.plainText(s, true);

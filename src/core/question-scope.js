@@ -1,10 +1,20 @@
-// What a generated question draws from the written scope table: the key,
-// metre and clefs it is set in, and every scope value its prompt, read-aloud
-// text, choices, answer or meta name, grouped by the table's facts.
-import { staffSpecsIn } from "./staff-specs.js";
-import RM from "../src/rhythm-model.js";
-
-const { music } = globalThis.MTT;
+/* core/question-scope.js - what a generated question draws from the written
+ * scope table (curriculum-manifest.js): the key, metre and clefs it is set in,
+ * and every scope value its prompt, read-aloud text, choices, answer or meta
+ * name.
+ *
+ * Default export: the module's API object.
+ *   FACTS             -> the table's facts, each with allowed(scope): the values a scope permits
+ *   namedValues(q)    -> every scope value a question names, by fact
+ *   keyOf(q), metreOf(q), clefsOf(q) -> what it is set in
+ *   stavesOf(q)       -> the staves in its prompt
+ *   stavesShown(q)    -> those and the ones in its choices
+ *   valuesDrawn(q, rests) -> the note values drawn on them, or the rests
+ *   METRE_OF_SIGN     -> the signs written in place of a metre
+ */
+import music from "../music.js";
+import notation from "../notation.js";
+import RM from "../rhythm-model.js";
 
 // The key a question is set in: from its meta where it records one, else the
 // first "<key> <mode>" the prompt sets in bold or opens with ("In C major, ..."),
@@ -12,31 +22,32 @@ const { music } = globalThis.MTT;
 // key (interval drills) record it in meta.
 const KEY_IN_PROMPT = /(?:<b>|^In )([A-G][♭♯b#]?) (?:(?:natural|harmonic|melodic) )?(major|minor)\b/;
 const asciiKey = (key) => key.replace("♭", "b").replace("♯", "#");
-export function keyOf(q) {
+function keyOf(q) {
   if (q.meta && q.meta.key && q.meta.mode) return { key: q.meta.key, mode: q.meta.mode };
   const m = KEY_IN_PROMPT.exec(q.prompt);
   return m && { key: asciiKey(m[1]), mode: m[2] };
 }
 
-const stavesIn = (html) => staffSpecsIn(html).flatMap((spec) => spec.staves || [spec]);
-export const stavesOf = (q) => stavesIn(q.prompt);
+const stavesIn = (html) => notation.staffSpecs(html).flatMap((spec) => spec.staves || [spec]);
+const stavesOf = (q) => stavesIn(q.prompt);
 // Every staff the learner reads: in the prompt and in the choices.
-export const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
+const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
 // The note values drawn on them, or the rests.
-export const valuesDrawn = (q, rests) => stavesShown(q).flatMap((staff) => staff.notes || []).flat()
+const notesShown = (q) => stavesShown(q).flatMap((staff) => staff.notes || []).flat();
+const valuesDrawn = (q, rests) => notesShown(q)
   .filter((n) => n.duration && !n.gap && !n.wholeBar && !!n.rest === rests)
   .map((n) => RM.valueName({ duration: n.duration, dots: n.dots || 0, rest: rests }));
 
 // The common-time and alla breve signs written in place of their metres.
-export const METRE_OF_SIGN = { C: "4/4", "C|": "2/2" };
+const METRE_OF_SIGN = { C: "4/4", "C|": "2/2" };
 const staffMetre = (ts) => METRE_OF_SIGN[ts] || ts;
 
-export function metreOf(q) {
+function metreOf(q) {
   if (q.buildTask && q.buildTask.timeSignature) return q.buildTask.timeSignature;
   return q.meta && (q.meta.type === "timesig" || q.meta.type === "metre") ? q.meta.sig : null;
 }
 
-export function clefsOf(q) {
+function clefsOf(q) {
   const clefs = stavesOf(q).map((staff) => staff.clef).filter(Boolean);
   if (q.buildTask) clefs.push(q.buildTask.clef);
   if (q.meta && q.meta.type === "clefRead") clefs.push(q.meta.clef);
@@ -56,7 +67,7 @@ const VALUE_RE = new RegExp(`\\b${VALUE}(?!s? rest)(?=s?\\b)`, "g");
 const REST_RE = new RegExp(`\\b${VALUE}s? rests?\\b`, "g");
 const NUMBER_RE = new RegExp(`^${NUMBER}$`);
 const INTERVAL_RE = new RegExp(`\\b(?:perfect|major|minor|augmented|diminished) ${NUMBER}(?=s?\\b)`, "g");
-export const FACTS = {
+const FACTS = {
   keys: {
     allowed: (scope) => [...scope.majorKeys.map((k) => `${k} major`), ...scope.minorKeys.map((k) => `${k} minor`)],
     text: (t) => [...t.matchAll(/\b([A-G][♭♯b#]?) (major|minor)\b/g)].map((m) => `${asciiKey(m[1])} ${m[2]}`),
@@ -91,6 +102,15 @@ export const FACTS = {
     allowed: (scope) => scope.tuplets,
     text: (t) => all(t, /\b(?:duplet|triplet|quadruplet|quintuplet|sextuplet|septuplet)(?=s?\b)/g),
   },
+  doubleAccidentals: {
+    allowed: (scope) => scope.doubleAccidentals,
+    text: (t) => [...(/𝄪|double sharp/i.test(t) ? ["double sharp"] : []), ...(/𝄫|double flat/i.test(t) ? ["double flat"] : [])],
+    question: (q) => notesShown(q).filter((n) => n.letter && Math.abs(n.accidental) === 2).map((n) => (n.accidental > 0 ? "double sharp" : "double flat")),
+  },
+  minorScaleForms: {
+    allowed: (scope) => scope.minorScaleForms,
+    text: (t) => [...t.matchAll(/\b(harmonic|melodic) (?:\((?:ascending|descending)\) )?minor\b/gi)].map((m) => `${m[1].toLowerCase()}Minor`),
+  },
   intervalNumbers: {
     allowed: (scope) => scope.intervalNumbers,
     choice: (c) => (NUMBER_RE.test(c) ? [c] : []),
@@ -103,7 +123,7 @@ export const FACTS = {
   },
   chords: {
     allowed: (scope) => scope.chords,
-    choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?(?:, (?:first|second) inversion)?$/i.exec(part))
+    choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?(?:[abc]|, (?:first|second) inversion)?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
     meta: (m) => (m.type === "chordId" ? [m.numeral.replace("°", "").toUpperCase()] : []),
   },
@@ -128,10 +148,10 @@ export const FACTS = {
 };
 
 // Question text without markup; "alla breve" is a term, not the breve.
-const readable = (html) => String(html).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").replace(/\balla breve\b/gi, "");
+const readable = (html) => notation.plainText(html, true).replace(/\balla breve\b/gi, "");
 
 // Every scope value a question names, by fact.
-export function namedValues(q) {
+function namedValues(q) {
   const parts = q.extract ? [q, ...q.extract.parts] : [q];
   const found = Object.fromEntries(Object.keys(FACTS).map((fact) => [fact, []]));
   parts.forEach((part) => {
@@ -146,3 +166,7 @@ export function namedValues(q) {
   });
   return found;
 }
+
+const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, stavesShown, valuesDrawn, METRE_OF_SIGN };
+
+export default api;

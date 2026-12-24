@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { families, plain } from "./choice-checks.js";
 import { isOwnForm } from "./choice-checks.js";
-import { clefsOf, keyOf, metreOf, stavesOf, METRE_OF_SIGN } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { clefsOf, keyOf, metreOf, stavesOf, METRE_OF_SIGN } = questionScope;
 
 const { content, rng, music } = globalThis.MTT;
 

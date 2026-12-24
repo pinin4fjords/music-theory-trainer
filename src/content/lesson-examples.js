@@ -34,6 +34,9 @@ function ornament(o) {
 
 // --- The examples --------------------------------------------------------
 
+const DOTTED_MINIM = example("The dot adds half again: a <b>dotted minim</b> lasts three crotchets.",
+  treble(line("A4:h. A4 A4 A4"), { timeSignature: "3/4", barlines: [0] }));
+
 const CONCERT_TUNE = line("G4 A4 B4 D5");
 
 const EXAMPLES = {
@@ -50,6 +53,9 @@ const EXAMPLES = {
       treble(line("A4:w A4:h A4:h A4:q A4:q A4:q A4:q"), { timeSignature: "4/4", barlines: [0, 2] })),
     example("Halving again: 1 crotchet = 2 quavers = 4 semiquavers.",
       treble(line("A4:q A4:8 A4:8 A4:16 A4:16 A4:16 A4:16"), { barlines: [0, 2], beams: [[1, 2], [3, 6]] })),
+    DOTTED_MINIM,
+    example("Notes and their matching rests: semibreve, minim, crotchet, quaver, semiquaver.",
+      treble(line("A4:w -:w A4:h -:h A4 - A4:8 -:8 A4:16 -:16")), null),
     example("C to D is a <b>tone</b>; E to F is a <b>semitone</b>.",
       treble(above(line("C4:h D4:h E4:h F4:h"), ["tone", null, "semitone", null]), { barlines: [1] })),
   ],
@@ -99,10 +105,9 @@ const EXAMPLES = {
       treble([...above(line("C4 D4 E4 F4 G4"), DEGREES), ...line("C4+G4:h")], { barlines: [4] })),
   ],
   "g2-rhythm": [
-    example("The dot adds half again: a <b>dotted minim</b> lasts three crotchets.",
-      treble(line("A4:h. A4 A4 A4"), { timeSignature: "3/4", barlines: [0] })),
-    example("Notes and their matching rests: minim, crotchet, quaver, semiquaver.",
-      treble(line("A4:h -:h A4 - A4:8 -:8 A4:16 -:16")), null),
+    DOTTED_MINIM,
+    example("Rests can be dotted too: a <b>dotted crotchet</b> and its rest, then a <b>dotted quaver</b> and its rest.",
+      treble(line("A4:q. -:q. A4:8. -:8.")), null),
   ],
   "g2-ledger-lines": [
     example("Treble: down from the bottom line, then up from the top line.",
@@ -153,6 +158,7 @@ const EXAMPLES = {
       treble(line("A4:8 A4:16 A4:16 A4:32 A4:32 A4:32 A4:32"), { beams: [[1, 2], [3, 6]], barlines: [0, 2] })),
     example("A tune, then the same tune an octave higher: every letter is kept.",
       named("treble", line("D4 F4 E4 A4 D5 F5 E5 A5"), { barlines: [3] })),
+    example("A <b>demisemiquaver</b> and its rest.", treble(line("A4:32 -:32")), null),
   ],
   "g3-melody": [
     example("6/8 counted in two dotted-crotchet beats.",

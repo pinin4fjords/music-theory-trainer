@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
 import rhythmBuild from "../src/content/generators/rhythm-build.js";
 import { families } from "./choice-checks.js";
-import { keyOf, stavesShown } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { keyOf, stavesShown } = questionScope;
 
 const { content, rng, validate, curriculum } = globalThis.MTT;
 const { WRITTEN_SCOPE } = curriculum;

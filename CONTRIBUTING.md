@@ -124,8 +124,18 @@ from the terms and instruments lists; `test/lesson-examples.test.js` checks this
 
 Every written objective also needs a point in `src/content/micro-lessons.js`,
 under its topic id: at most 45 words giving the rule or method its questions
-need, then the example that shows it, if any. A number picks one of the topic's
-own examples. The learner sees it above their first question on that objective.
+need, then the example that shows it, or a list of them, if any. A number picks one
+of the topic's own examples. The learner sees it as a step in Learn, and above their
+first practice question on that objective with only the first example. Every example a
+topic has must be in one of its steps, and every name or sign the questions ask for
+must be shown by then. A third entry lists facts to know by heart, such as which
+instruments are in each family.
+
+A step's own question asks only about what has been taught by then. When a grade's
+scope gains a key, clef, metre or anything else in `WRITTEN_SCOPE` (below), add the
+objective that first teaches it to `FIRST_TAUGHT` beside that table. An exam form that
+asks about a rule taught under another skill goes in `FORM_SKILLS`.
+`test/teach-scope.test.js` checks both rules for every step.
 
 A generator returns a **Question**:
 

@@ -106,6 +106,15 @@ Claims removed because no source supported them:
 
 ---
 
+## Harmony names in the lesson steps
+
+| Claim | Source |
+|---|---|
+| A changing note is one of a pair of non-chord notes, one a step above the chord note and one a step below it. | [Changing tones](https://en.wikipedia.org/wiki/Changing_tones) |
+| In a minor key the 7th chord on the supertonic is half-diminished, written iiø7. | [Half-diminished seventh chord](https://en.wikipedia.org/wiki/Half-diminished_seventh_chord) |
+
+---
+
 ## Beaming offered as wrong
 
 "Which bar has its notes grouped correctly?" never offers a bar as wrong when its
