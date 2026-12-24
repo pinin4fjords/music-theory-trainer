@@ -152,6 +152,24 @@ because it keeps their rule.
 
 ---
 
+## Notes read at each grade
+
+`pitches` in `WRITTEN_SCOPE` (`src/core/curriculum-manifest.js`) holds these ranges. They are
+read off the staves drawn in the pitches row of the specification's content table.
+
+| Grade | Range | Source |
+|---|---|---|
+| 1 | Treble C4 to G5; bass F2 to D4. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.16 |
+| 2 | Treble G3 to D6; bass B1 to F4: two ledger lines, and the space past the second. | The same |
+| 3 | Treble E3 to F6; bass G1 to A4: three ledger lines, and the space past the third. | The same |
+| 4 | Adds alto C3 to E5. | The same |
+| 5 | Alto up to G5; adds tenor A2 to E5. | The same |
+
+The alto range also shows B♯2, in brackets, which no question uses. From Grade 4 a melody moved by an
+octave may go up to four ledger lines (p.17); the app keeps to three.
+
+---
+
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract

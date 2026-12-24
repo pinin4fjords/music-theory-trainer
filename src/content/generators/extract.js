@@ -62,7 +62,7 @@ import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
 const { drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey } = buildTasks;
+const { canRead, pickScopeKey, gradeKeys, keyLabel, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
@@ -473,7 +473,7 @@ function realExtract(rng, grade, kind, piece) {
   const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
     player: null,
-    reach: real.reach(grade),
+    reach: real.REACH,
     lh: r.lh && lineOf(r.lh, "bass"),
     excerpt: r.excerpt,
   });
@@ -1383,9 +1383,12 @@ function barStaff(ext, { evs, clef, beams }) {
 // A part whose choices are bars on a stave, each option { evs, clef, beams }
 // with the answer first. An option with no clef that suits it is dropped, as
 // is one that sounds like an option before it, so the answer is the only
-// choice that sounds as asked. Null when fewer than three choices remain.
+// choice that sounds as asked. Null when fewer than three choices remain, or when one
+// has a note past what the grade reads in its clef: leaving that one out would be a clue.
 function notatedFact(rng, ext, { topic, group, options, ask, why }) {
   if (!options[0].clef) return null;
+  const heads = ({ evs }) => evs.filter((e) => !e.rest).map((e) => e.note);
+  if (options.some((o) => o.clef && !canRead(ext.grade, o.clef, heads(o)))) return null;
   const seen = new Set();
   const kept = options.filter(({ evs, clef }) => {
     const k = soundKey(evs);

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Theory questions now keep to the notes your grade reads, in every clef (#436).
+  - Grade 1 goes from middle C to the G above the treble staff, and from the F below the bass staff to
+    the D above it. It used to go further in some questions, and missed a few notes inside that range.
+  - Grade 3 goes up to three ledger lines from the staff, not four. Its ledger-line questions also go
+    back over the notes nearer the staff.
+  - Grade 5 tenor clef now goes from the A below the staff to the E above it, where it used to stop at
+    G, and the alto clef goes up to the G above the staff.
+  - From Grade 5 up, chords sit on or close to the staff. Some were three octaves above middle C.
 - Progress now shows how each grade is going week by week (#276). "Week by week" has a chart of your
   accuracy and one of how many skills were secure, over the last 12 weeks, for each theory and aural
   grade you have practised.

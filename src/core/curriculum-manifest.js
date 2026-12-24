@@ -8,7 +8,7 @@
  * never a publisher's syllabus wording.
  *
  * WRITTEN_SCOPE records, stage by stage, what written theory may draw on:
- * keys, time signatures, clefs, note values, rests, tuplets, double sharps and
+ * keys, time signatures, clefs, the notes read in each, note values, rests, tuplets, double sharps and
  * flats, intervals, chords, cadences and transposing instruments. The content
  * generators read their pools from it. FIRST_TAUGHT names the skill that
  * introduces each thing it adds.
@@ -1263,10 +1263,11 @@ const ENRICHMENT_FAMILIES = Object.freeze([
 // Intervals are named by number and quality; stages 1 and 2 name the number
 // only, so they draw on `intervalNumbers` and have no named intervals.
 // Chords are Roman numerals by degree, whatever the chord's quality in the
-// key, and `inversions` uses the a/b/c letters. `cadenceKeys` are the keys a
+// key, and `inversions` uses the a/b/c letters. `pitches` are the lines and
+// spaces read in each clef, as "treble C4"; a sharp or flat does not change one. `cadenceKeys` are the keys a
 // cadence question may be set in; `transposingKeys` the instrument keys a
 // transposition may be for.
-const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "clefs", "noteValues", "rests", "tuplets",
+const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "clefs", "pitches", "noteValues", "rests", "tuplets",
   "doubleAccidentals", "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
 
 function writtenScope(stages) {
@@ -1285,6 +1286,14 @@ function writtenScope(stages) {
   });
   return Object.freeze(scope);
 }
+
+// The lines and spaces of `clef` from `low` to `high`, lowest first.
+const LETTERS = "CDEFGAB";
+function pitchesFrom(clef, low, high) {
+  const [from, to] = [low, high].map((name) => Number(name[1]) * 7 + LETTERS.indexOf(name[0]));
+  return Array.from({ length: to - from + 1 }, (_, i) => `${clef} ${LETTERS[(from + i) % 7]}${Math.floor((from + i) / 7)}`);
+}
+const PITCHES_G3 = [...pitchesFrom("treble", "E3", "F6"), ...pitchesFrom("bass", "G1", "A4")];
 
 const VALUES_G1 = ["semibreve", "minim", "crotchet", "quaver", "semiquaver", "dotted minim", "dotted crotchet", "dotted quaver"];
 const VALUES_G2 = [...VALUES_G1, "dotted semibreve"];
@@ -1317,6 +1326,7 @@ const WRITTEN_SCOPE = writtenScope({
     minorScaleForms: [],
     timeSignatures: ["2/4", "3/4", "4/4"],
     clefs: ["treble", "bass"],
+    pitches: [...pitchesFrom("treble", "C4", "G5"), ...pitchesFrom("bass", "F2", "D4")],
     noteValues: VALUES_G1,
     rests: RESTS_G1,
     tuplets: [],
@@ -1334,6 +1344,8 @@ const WRITTEN_SCOPE = writtenScope({
     minorKeys: ["A", "E", "D"],
     minorScaleForms: ["harmonicMinor"],
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8"],
+    // To two ledger lines either side.
+    pitches: [...pitchesFrom("treble", "G3", "D6"), ...pitchesFrom("bass", "B1", "F4")],
     noteValues: VALUES_G2,
     rests: RESTS_G2,
     tuplets: ["triplet"],
@@ -1344,6 +1356,8 @@ const WRITTEN_SCOPE = writtenScope({
     minorKeys: ["A", "E", "B", "F#", "C#", "D", "G", "C", "F"],
     minorScaleForms: ["harmonicMinor", "melodicMinor"],
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/8", "9/8", "12/8"],
+    // To three ledger lines either side.
+    pitches: PITCHES_G3,
     noteValues: VALUES_G3,
     rests: RESTS_G3,
     intervals: INTERVALS_G3,
@@ -1355,6 +1369,7 @@ const WRITTEN_SCOPE = writtenScope({
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/8", "9/8", "12/8",
       "6/4", "9/4", "4/8", "6/16", "9/16", "12/16"],
     clefs: ["treble", "alto", "bass"],
+    pitches: [...PITCHES_G3, ...pitchesFrom("alto", "C3", "E5")],
     noteValues: VALUES_G4,
     rests: RESTS_G4,
     tuplets: ["triplet", "duplet"],
@@ -1369,6 +1384,7 @@ const WRITTEN_SCOPE = writtenScope({
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/8", "9/8", "12/8",
       "6/4", "9/4", "4/8", "6/16", "9/16", "12/16", "5/4", "7/8", "5/8", "7/4"],
     clefs: ["treble", "alto", "tenor", "bass"],
+    pitches: [...PITCHES_G3, ...pitchesFrom("alto", "C3", "G5"), ...pitchesFrom("tenor", "A2", "E5")],
     tuplets: ["triplet", "duplet", "quintuplet", "sextuplet"],
     intervals: INTERVALS_G5,
     chords: ["I", "II", "IV", "V"],
@@ -1394,19 +1410,21 @@ const WRITTEN_SCOPE = writtenScope({
 // key of seven sharps, is left to practice.
 const ALL_ADDED = "all";
 const FIRST_TAUGHT = Object.freeze({
-  "notation.note.construct": { clefs: ALL_ADDED },
+  "notation.note.construct": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "rhythm.note-values.g1": { noteValues: ALL_ADDED, rests: ALL_ADDED },
   "keys.signature.g1": { majorKeys: ALL_ADDED },
   "intervals.number.g1": { intervalNumbers: ALL_ADDED },
   "rhythm.time-signature.simple.g1": { timeSignatures: ALL_ADDED },
   "harmony.tonic-triad.construct.g1": { chords: ALL_ADDED, inversions: ALL_ADDED },
 
+  "notation.ledger-lines.read.g2": { pitches: ALL_ADDED },
   "keys.signature.major.g2": { majorKeys: ALL_ADDED },
   "keys.signature.minor.g2": { minorKeys: ALL_ADDED, minorScaleForms: ALL_ADDED },
   "rhythm.time-signature.simple.g2": { timeSignatures: ALL_ADDED },
   "rhythm.tuplet.triplet": { tuplets: ALL_ADDED },
   "rhythm.note-values.g2": { noteValues: ALL_ADDED, rests: ALL_ADDED },
 
+  "notation.ledger-lines.read.g3": { pitches: ALL_ADDED },
   "keys.signature.major.g3": { majorKeys: ALL_ADDED },
   "keys.signature.minor.g3": { minorKeys: ALL_ADDED },
   "keys.scale.check.g3": { minorScaleForms: ALL_ADDED },
@@ -1417,7 +1435,7 @@ const FIRST_TAUGHT = Object.freeze({
   "intervals.quality.construct.g4": { intervals: ALL_ADDED },
   "keys.signature.g4": { majorKeys: ALL_ADDED, minorKeys: ALL_ADDED },
   "keys.scale.check.g4": { doubleAccidentals: ["double sharp"] },
-  "notation.clef.alto": { clefs: ALL_ADDED },
+  "notation.clef.alto": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "notation.enharmonic.double-accidentals": { doubleAccidentals: ["double flat"] },
   "rhythm.note-values.breve": { noteValues: ["breve"] },
   "rhythm.note-values.double-dotted": { noteValues: VALUES_G4.filter((v) => v.startsWith("double-dotted")) },
@@ -1431,7 +1449,7 @@ const FIRST_TAUGHT = Object.freeze({
   "harmony.chord.function-inversion": { chords: ALL_ADDED, inversions: ALL_ADDED },
   "harmony.cadence.identify": { cadences: ALL_ADDED, cadenceKeys: ALL_ADDED },
   "harmony.cadence.interrupted": { cadences: ["interrupted"], chords: ["VI"] },
-  "notation.clefs.four": { clefs: ALL_ADDED },
+  "notation.clefs.four": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "notation.transpose.instrument": { transposingKeys: ALL_ADDED },
   "rhythm.metre.irregular": { timeSignatures: ALL_ADDED },
   "rhythm.tuplet.irregular": { tuplets: ALL_ADDED },

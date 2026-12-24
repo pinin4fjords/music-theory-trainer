@@ -10,26 +10,17 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import notationData from "../data/notation.js";
+import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 
 const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
-const { LEDGER_NOTES } = notationData;
-const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES } = notation;
+const { gradeNotes } = buildTasks;
+const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
-const toNote = ([letter, octave]) => M.spelled(letter, 0, octave);
-// The notes a grade reads in a clef: those it adds beyond the staff, or the
-// clef's usual range.
-function readingNotes(grade, clef) {
-  const ledger = LEDGER_NOTES[grade] && LEDGER_NOTES[grade][clef];
-  return (ledger || CLEF_NOTES[clef]).map(toNote);
-}
-
-// How far below (or above) middle C each clef of a pair is asked to read, in
-// diatonic steps, by the ledger lines the grade allows.
-const PAIR_REACH = { 2: 4, 3: 7, 4: 7, 5: 7 };
-const MIDDLE_C = M.diatonic(M.spelled("C", 0, 4));
+// The grades that ask only about notes on ledger lines, as those are what they add.
+const ADDS_LEDGER_LINES = [2, 3];
+const readingNotes = (grade, clef) => gradeNotes(grade, clef)[ADDS_LEDGER_LINES.includes(grade) ? "ledger" : "all"];
 
 function withSign(rng, n) {
   const signs = [-1, 0, 1].filter((acc) => !(BLACK_KEY_SKIPS[acc] || []).includes(n.letter));
@@ -40,10 +31,14 @@ function withSign(rng, n) {
 function pairQuestion(rng, grade) {
   const { clefs } = SCOPE[grade];
   const [one, two] = grade === 1 ? Array(2).fill(pick(rng, clefs)) : rng.shuffle(clefs.slice()).slice(0, 2);
+  const [ones, twos] = [one, two].map((clef) => gradeNotes(grade, clef).all);
+  const apart = (x, y) => Math.abs(M.diatonic(x) - M.diatonic(y));
+  const shared = ones.filter((x) => twos.some((y) => apart(x, y) === 0));
   let a, b;
   do {
-    a = withSign(rng, grade === 1 ? toNote(pick(rng, CLEF_NOTES[one])) : M.fromDiatonic(MIDDLE_C + rng.int(-PAIR_REACH[grade], PAIR_REACH[grade])));
-    b = withSign(rng, M.fromDiatonic(M.diatonic(a) + rng.int(-1, 1)));
+    const from = pick(rng, shared);
+    a = withSign(rng, from);
+    b = withSign(rng, pick(rng, twos.filter((y) => apart(from, y) <= 1)));
   } while (M.spelledToMidi(a) === M.spelledToMidi(b));
   const higher = M.spelledToMidi(b) > M.spelledToMidi(a);
   const claimHigher = rng.bool();

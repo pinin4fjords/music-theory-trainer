@@ -11,24 +11,26 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
+import buildTasks from "../build-tasks.js";
 
-const { pick, itemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
-const { READ_RANGES, LEDGER_NOTES, ALTO_NOTES, ENHARM, TENOR_NOTES } = notationData;
+const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, asExtra, indicesWhere, notesAt } = helpers;
+const { ENHARM } = notationData;
+const { gradeNotes, canRead } = buildTasks;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const CLEFS = SCOPE[5].clefs;
 const G5_TRANSPOSERS = TRANSPOSERS.filter((inst) => SCOPE[5].transposingKeys.includes(inst.key));
 
-// One of `notes` ([letter, octave]) in `clef` to name, and four letters to choose from,
-// led by what a note would be in one of `otherClefs`. Each wrong one is noted with where
-// that letter really sits.
-function clefRead(rng, clef, notes, otherClefs) {
-  const letters = [...new Set(notes.map(([l]) => l))];
-  const { item: [letter, octave], list } = itemFromSet(rng, notes, pick(rng, notes), ([l]) => l, ([l, at]) => {
-    const misread = M.letterInClef(l, at, clef, pick(rng, otherClefs));
-    return tieredChoices(rng, l, [letters.filter((x) => x === misread), letters]);
+// One of `notes` in `clef` to name, mostly one of `added`, and four letters to choose
+// from, led by what a note would be in one of `otherClefs`. Each wrong one is noted with
+// where that letter really sits.
+function clefRead(rng, clef, otherClefs, notes, added = notes) {
+  const letters = [...new Set(notes.map((x) => x.letter))];
+  const { item: n, list } = newItemFromSet(rng, notes, added, (x) => x.letter, (x) => {
+    const misread = M.letterInClef(x.letter, x.octave, clef, pick(rng, otherClefs));
+    return tieredChoices(rng, x.letter, [letters.filter((l) => l === misread), letters]);
   });
-  const n = M.spelled(letter, 0, octave);
+  const { letter, octave } = n;
   const distractors = tagsOn(list, letter, otherClefs.map((as) => [M.letterInClef(letter, octave, clef, as), "clef-anchor"]));
   return { letter, octave, n, offer: withNotes({ choices: list, answer: letter, meta: { type: "clefRead", about: [N.placeName(n, clef)], clef, letter, octave, otherClefs, distractors } },
     (picked) => placeNote(picked, n, clef)) };
@@ -49,9 +51,9 @@ function placeNote(picked, n, clef) {
     .reduce((a, b) => (Math.abs(M.diatonic(b) - at) < Math.abs(M.diatonic(a) - at) ? b : a));
   return `On the ${clef} clef, the nearest <b>${picked}</b> sits ${placeWords(near, clef)}.`;
 }
-function readNotesQuestion(rng, clef) {
-  const c = clef || pick(rng, SCOPE[1].clefs);
-  const { letter, octave, n, offer } = clefRead(rng, c, READ_RANGES[c], [c === "treble" ? "bass" : "treble"]);
+function readNotesQuestion(rng) {
+  const c = pick(rng, SCOPE[1].clefs);
+  const { letter, octave, n, offer } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], gradeNotes(1, c).all);
   const spec = { clef: c, notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
@@ -83,11 +85,11 @@ function ledgerExplanation(n, clef) {
   return `It needs ${ledgerWords(p.count)} ${p.side} the ${clef} staff. Ledger lines carry on the staff's own pattern of lines and spaces: counting ${way} from the ${p.side === "below" ? "bottom" : "top"} line (${p.edgeLetter}), the ledger lines are ${p.lines.join(", then ")}, ${rest}.`;
 }
 
-// Grade 2 reads notes up to two ledger lines from the staff; Grade 3 goes
-// further.
+// Notes on ledger lines or past one, mostly as far from the staff as the grade adds.
 function ledgerReadQuestion(rng, grade) {
-  const c = pick(rng, SCOPE[grade].clefs.filter((k) => LEDGER_NOTES[grade][k]));
-  const { letter, octave, n, offer } = clefRead(rng, c, LEDGER_NOTES[grade][c], [c === "treble" ? "bass" : "treble"]);
+  const c = pick(rng, SCOPE[grade].clefs);
+  const { ledger, added } = gradeNotes(grade, c);
+  const { letter, octave, n, offer } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], ledger, added);
   const spec = { clef: c, notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
@@ -107,13 +109,13 @@ const BLACK_KEY_SKIPS = { 1: ["E", "B"], "-1": ["C", "F"] };
 // one in the next bar.
 function accidentalReadQuestion(rng) {
   const clef = pick(rng, SCOPE[1].clefs);
-  const pool = READ_RANGES[clef];
+  const pool = gradeNotes(1, clef).all;
   const acc = pick(rng, [1, -1]);
-  const [letter, octave] = pick(rng, pool.filter(([l]) => !BLACK_KEY_SKIPS[acc].includes(l)));
+  const plain = pick(rng, pool.filter((n) => !BLACK_KEY_SKIPS[acc].includes(n.letter)));
+  const { letter, octave } = plain;
   const marked = M.spelled(letter, acc, octave);
-  const others = pool.filter(([l]) => l !== letter);
-  const other = () => { const [l, o] = pick(rng, others); return M.spelled(l, 0, o); };
-  const plain = M.spelled(letter, 0, octave);
+  const others = pool.filter((n) => n.letter !== letter);
+  const other = () => pick(rng, others);
   const situation = rng.bool() ? "carry" : pick(rng, ["cancel", "next-bar"]);
   let notes, barlines, timeSignature, asked, answer;
   if (situation === "next-bar") {
@@ -156,7 +158,7 @@ function accidentalReadQuestion(rng) {
 }
 
 function altoClefQuestion(rng) {
-  const { letter, octave, n, offer } = clefRead(rng, "alto", ALTO_NOTES, ["treble", "bass"]);
+  const { letter, octave, n, offer } = clefRead(rng, "alto", ["treble", "bass"], gradeNotes(4, "alto").all);
   const spec = { clef: "alto", notes: [n], accidentals: "none" };
   return {
     prompt: `Name this note written on the <b>alto clef</b>:` + staffBlock(spec),
@@ -215,10 +217,9 @@ function octaveTransposeQuestion(rng) {
   return octaveRewriteQuestion(rng);
 }
 // Four clefs: read a note in treble/bass/alto/tenor.
-const CLEF_NOTES = { ...READ_RANGES, alto: ALTO_NOTES, tenor: TENOR_NOTES };
 function fourClefQuestion(rng) {
   const clef = pick(rng, CLEFS);
-  const { letter, octave, n, offer } = clefRead(rng, clef, CLEF_NOTES[clef], CLEFS.filter((c) => c !== clef));
+  const { letter, octave, n, offer } = clefRead(rng, clef, CLEFS.filter((c) => c !== clef), gradeNotes(5, clef).all);
   const spec = { clef, notes: [n], accidentals: "none" };
   const hint = {
     treble: "the second line up is G", bass: "the second line down is F",
@@ -270,15 +271,17 @@ function clefRewriteQuestion(rng) {
   }, (c) => `${cap(c)}, the rewrite would start on <b>${firstNote(c)}</b>, since the original starts on ${N.noteName(original[0])}. Middle C is C4.`);
 }
 
-// A treble melody around the middle line and a bass-clef version of it: an exact
-// octave lower, at another octave, or an octave lower with one note changed.
+// A treble melody and a bass-clef version of it: an exact octave lower, at another
+// octave, or an octave lower with one note changed. The melody is one that every
+// version keeps within the grade's ledger lines, so that how high it sits is no clue.
 const OCTAVE_REWRITES = [
   ...OCTAVE_SHIFTS.filter((s) => s.steps <= 0)
     .map((s) => ({ steps: s.steps, label: `the same melody ${s.label}`, changed: false })),
   { steps: -7, changed: true, label: "not the same melody: a note has changed" },
 ];
 function octaveRewriteQuestion(rng) {
-  const positions = clefWalk(rng, "treble", 2, 2);
+  const positions = drawUntil(() => clefWalk(rng, "treble", 6, 6),
+    (walk) => OCTAVE_REWRITES.every(({ steps }) => canRead(3, "bass", walk.map((q) => M.fromDiatonic(q + steps)))));
   const r = pick(rng, OCTAVE_REWRITES);
   const shifted = positions.map((q) => q + r.steps);
   let changed = -1;
@@ -413,7 +416,7 @@ function stemQuestion(rng) {
   }))), "Extra", "Not something the exam asks, so it doesn't count towards moving up a grade.");
 }
 
-const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, CLEF_NOTES, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
+const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
   ledgerPlace, ledgerWords, ledgerExplanation, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion, fourClefQuestion, clefRewriteQuestion,
   transposeInstrumentQuestion, transposeIntervalQuestion };
 

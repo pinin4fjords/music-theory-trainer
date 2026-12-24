@@ -37,7 +37,7 @@ import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 
 const { pick } = helpers;
-const { gradeKeys } = buildTasks;
+const { canRead, gradeKeys } = buildTasks;
 const { flatten } = rhythmBuild;
 const { termsUpTo, signsUpTo, writtenForm } = terminology;
 const { melodicFaults, spellNote, pcOf } = phraseEngine;
@@ -211,16 +211,19 @@ function candidates(grade, kind) {
 
 // --- One extract -----------------------------------------------------------------
 
-// How many lines and spaces from the clef's middle line a note may sit: Grade
-// 1 reads one ledger line beyond the stave, Grade 2 on two.
-const reach = (grade) => (grade === 1 ? 6 : 8);
+// How many lines and spaces from the clef's middle line a note may sit, where the
+// grade reads that far: on two ledger lines.
+const REACH = 8;
 
 // The shifts in semitones, from the excerpt's own pitch, that put every note
-// of `line` within `most` steps of the clef's middle line in `key`, nearest
-// the original pitch first; [] when none does.
-function shiftsFor(line, key, mode, clef, from, most) {
+// of `line` where `grade` reads it in `key`, nearest the original pitch first; []
+// when none does.
+function shiftsFor(line, key, mode, clef, from, grade) {
   const base = pcOf(M.pitchClass(key) - from);
-  const fits = (s) => line.every((n) => Math.abs(M.diatonic(spellNote(n.p + s, key, mode)) - N.middleLine(clef)) <= most);
+  const fits = (s) => {
+    const notes = line.map((n) => spellNote(n.p + s, key, mode));
+    return canRead(grade, clef, notes) && notes.every((n) => Math.abs(M.diatonic(n) - N.middleLine(clef)) <= REACH);
+  };
   return [base, base - 12, base + 12, base - 24, base + 24].filter(fits).sort((a, b) => Math.abs(a) - Math.abs(b));
 }
 
@@ -273,7 +276,7 @@ function build(rng, grade, kind, piece) {
   const { key, mode } = pick(rng, own.length ? own : keys);
   const piano = kind === "piano";
   const clefs = piano ? ["treble"] : SCOPE[grade].clefs;
-  const options = clefs.flatMap((clef) => shiftsFor(c.melody, key, mode, clef, c.tonicPc, reach(grade)).map((shift) => ({ clef, shift })));
+  const options = clefs.flatMap((clef) => shiftsFor(c.melody, key, mode, clef, c.tonicPc, grade).map((shift) => ({ clef, shift })));
   if (!options.length) return null;
   const nearest = Math.min(...options.map((o) => Math.abs(o.shift)));
   const { clef, shift } = pick(rng, options.filter((o) => Math.abs(o.shift) === nearest));
@@ -285,7 +288,7 @@ function build(rng, grade, kind, piece) {
   markings(c, grade, melody);
   let lh = null;
   if (piano) {
-    const lhShift = shiftsFor(c.bass, key, mode, "bass", c.tonicPc, reach(grade)).sort((a, b) => Math.abs(a - shift) - Math.abs(b - shift))[0];
+    const lhShift = shiftsFor(c.bass, key, mode, "bass", c.tonicPc, grade).sort((a, b) => Math.abs(a - shift) - Math.abs(b - shift))[0];
     if (lhShift === undefined) return null;
     lh = flatten(spell(c.lhBars, lhShift, "bass"));
   }
@@ -295,6 +298,6 @@ function build(rng, grade, kind, piece) {
   };
 }
 
-const api = { candidates, build, reach, BARS };
+const api = { candidates, build, REACH, BARS };
 
 export default api;

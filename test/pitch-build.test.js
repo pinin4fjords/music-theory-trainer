@@ -180,7 +180,7 @@ describe("pitch build drills", () => {
 
   it("writes ledger-line notes at the reach each grade adds, on the side it names", () => {
     const N = globalThis.MTT.notation;
-    [[2, [1, 2]], [3, [3, 4]]].forEach(([grade, counts]) => {
+    [[2, [1, 2]], [3, [1, 2, 3]]].forEach(([grade, counts]) => {
       ask("notation.ledger-lines.construct.g" + grade, "ledger" + grade, 200).forEach((q) => {
         const bt = q.buildTask;
         const n = bt.check.target[0];
@@ -190,11 +190,11 @@ describe("pitch build drills", () => {
         expect(counts).toContain(lines);
         expect(q.prompt).toContain(`<b>${n.letter}</b> ${side} the <b>${bt.clef} staff</b>`);
         // Naming the side must pick out one note: any other note of that
-        // letter on that side needs no ledger lines or more than four.
+        // letter on that side needs no ledger lines or more than three.
         [-7, 7].forEach((shift) => {
           const other = M.diatonic(n) + shift;
           const otherLines = side === "below" ? (other < bottom ? Math.floor((bottom - other) / 2) : 0) : (other > top ? Math.floor((other - top) / 2) : 0);
-          expect(otherLines === 0 || otherLines > 4).toBe(true);
+          expect(otherLines === 0 || otherLines > 3).toBe(true);
         });
       });
     });
