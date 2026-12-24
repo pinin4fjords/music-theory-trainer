@@ -367,6 +367,17 @@ Grade 4. At Grade 5 it adds chromatic and compound intervals, and gives each com
 compound 3rd"). It limits none of them to one clef. The only inversions it lists are of chords, so
 inverting an interval is marked as an extra.
 
+**Break the rules.** Theorists of the Renaissance to Romantic periods thought parallel 5ths and octaves
+destroyed the independence of the parts:
+[Hutchinson, objectionable parallels](https://musictheory.pugetsound.edu/mt21c/ObjectionableParallels.html).
+Johannes de Garlandia (about 1300) as the first theorist to prohibit them, though singing in parallel
+5ths had been common, is from [Consecutive fifths](https://en.wikipedia.org/wiki/Consecutive_fifths),
+which cites Drabkin in Grove Music Online; the treatise itself was not consulted. In chorale style
+the leading note rises to the key note, and at a cadence it may fall to the 5th of the chord:
+[ChoraleGUIDE](https://choraleguide.com/vl-leadingnotes.php). Debussy's *La cathédrale engloutie* (1910)
+begins with parallel 5ths: [its article](https://en.wikipedia.org/wiki/La_cath%C3%A9drale_engloutie).
+The four chords are ours, and `test/labs.test.js` checks that each version has only the fault it names.
+
 ---
 
 ## How to verify

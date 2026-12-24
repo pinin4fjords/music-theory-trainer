@@ -64,6 +64,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
 │   ├── micro-lessons.js   one short teaching point per written objective
 │   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
+│   ├── mystery.js         the Playground's daily piece and its clues
 │   ├── phrases.js         openings of real melodies to play back by ear, for the Playground
 │   ├── tunes.js           real tunes with the ending taken off, for the Playground
 │   ├── reference.js       the Library's Reference look-up tables

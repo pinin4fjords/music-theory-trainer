@@ -124,7 +124,10 @@ const MULTI_BEAT = 0.55;
 // How loud the other lines are when one is brought out.
 const UNDER_LEVEL = 0.35;
 
-const api = { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MIDI, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,
+// Periods of music, in order of time.
+const PERIODS = ["Baroque", "Classical", "Romantic", "Twentieth century"];
+
+const api = { PERIODS, SING_TOLERANCE_ADVANCED, MELODY_SPECS, MIDI, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,
   CLAP_RHYTHM_PATTERNS_68, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL };
 
 export default api;

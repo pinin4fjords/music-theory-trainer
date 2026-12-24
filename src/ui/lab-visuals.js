@@ -6,6 +6,9 @@
  * Default export: the module's API object.
  */
 
+import music from "../music.js";
+import notation from "../notation.js";
+
 const round = (value, places) => {
   const scale = Math.pow(10, places == null ? 1 : places);
   return Math.round(value * scale) / scale;
@@ -180,7 +183,23 @@ function lines(visual) {
     <p class="lab-visual-caption">Higher notes are drawn higher.${visual.lines.some((line) => line.softer) ? " The dashed line is softer." : ""}</p>`;
 }
 
+// Chords as a piano system, from the bass up, with an asterisk over those changed.
+function chords(visual) {
+  const VALUES = { 1: "q", 2: "h" };
+  const split = visual.chords[0].length / 2;
+  const stave = (clef, from, to) => ({
+    clef,
+    notes: visual.chords.map((parts, i) => parts.slice(from, to).map((name) => ({
+      ...music.parseSpelled(name.slice(0, -1), Number(name.slice(-1))),
+      duration: VALUES[visual.beats[i]], mark: clef === "treble" && visual.changed.includes(i),
+    }))),
+  });
+  return `<div class="staff-wrap">${notation.staffHTML({ brace: true, staves: [stave("treble", split, split * 2), stave("bass", 0, split)] })}</div>
+    ${visual.changed.length ? `<p class="lab-visual-caption">* A chord that differs from the first version.</p>` : ""}`;
+}
+
 const renderers = {
+  chords,
   lines,
   "pitch-ratio": pitchRatio,
   beats: beating,
