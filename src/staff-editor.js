@@ -8,9 +8,11 @@
  *   - S / F               sharpen / flatten it by a semitone
  *   - N                   make it natural
  *   - Left / Right        move between selectable notes
- *   - click               select a note; in a resizable editor, click an empty
- *                         line or space to add one. A touch within a step of
- *                         a note selects it, since a finger is wider than a step
+ *   - click               select a note. Only a click in the column already
+ *                         selected, clear of its noteheads, changes the answer:
+ *                         it adds a note there in a resizable editor and moves
+ *                         the selected one in any other. A touch within a step
+ *                         of a note is on it, since a finger is wider than a step
  *   - Delete / Backspace  remove the selected note (resizable editors) or the
  *                         selected beat (the "insert" tool)
  *   - R                   respell the selected note (F♯ -> G♭ -> E𝄪 ...)
@@ -90,7 +92,6 @@ const MAX_SYSTEM_COLUMNS = 16;
 const MIN_SYSTEM_COLUMNS = 4;
 const COLUMN_PX = 48; // on screen, per column
 const SYSTEM_HEADER_PX = 150; // clef, key and time signatures
-const TOUCH_SNAP_STEPS = 1;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VALIDITY_LABEL = { ok: "fits the answer", error: "not in the answer" };
 const MARK_DX = 16; // clears a notehead and its stem
@@ -99,6 +100,9 @@ const MARK_ABOVE = 14; // a column or gap mark, above the top line
 const GAP_BAND_HALF = 7;
 const EDIT_BAND_HALF = 12;
 const HEAD_HALF = 6;
+// How far from a note's line or space, in steps, a press is on that note. Over
+// the notehead it stops short of 1, so the next line or space can be clicked.
+const PRESS_REACH = { touch: 1.5, head: 0.75, beside: 0.5 };
 const DURATION_KEYS = { 8: "breve", 7: "w", 6: "h", 5: "q", 4: "8", 3: "16", 2: "32" };
 const DURATION_GLYPH = RM.VALUE_NAME;
 const RHYTHM_TOOLS = ["duration", "dot", "rest", "tie", "insert", "barline", "beam", "tuplet"];
@@ -310,7 +314,7 @@ function create(options) {
     const parts = [];
     if (editableCount > 0) {
       parts.push(say(
-        "Use ↑ ↓ to move a note by a line or space, ← → to move between notes"
+        "Click a note to select it. ↑ ↓ move it by a line or space, ← → move between notes"
           + (allowAccidentals ? ", S to sharpen, F to flatten, N for a natural, R to respell (F♯ as G♭)" : ""),
         "Tap a note to select it. ▲ ▼ move it by a line or space, ◀ ▶ move between notes"
           + (allowAccidentals ? ", ♯ ♮ ♭ set the accidental and ⇄ respells it (F♯ as G♭)" : "")));
@@ -321,8 +325,8 @@ function create(options) {
       parts.push(say("Click a line or space to add a note; Delete removes the selected one",
         "Tap a line or space to add a note; ✕ removes the selected one"));
     } else if (editableCount > 0 && !rhythmic) {
-      parts.push(say("Click a line or space to move the selected note there",
-        "Tap a line or space to move the selected note there"));
+      parts.push(say("Click a line or space above or below the selected note to move it there",
+        "Tap a line or space above or below the selected note to move it there"));
     }
     const n = tupletShape.notes;
     const durationKeys = Object.keys(DURATION_KEYS).filter((k) => durations.includes(DURATION_KEYS[k]))
@@ -506,8 +510,9 @@ function create(options) {
     if (handled) e.preventDefault();
   }
 
-  // Maps a click to a staff position: the nearest selectable column, and the
-  // diatonic step under the pointer.
+  // Selects the note nearest a click. The answer changes only when that note's
+  // column was selected beforehand and the click is clear of its noteheads and
+  // of any fixed column, so a press meant to choose a note cannot edit one.
   function onClick(e) {
     if (!drawn.length || locked) return;
     const boxes = drawn.map((sys) => sys.layout.svg.getBoundingClientRect());
@@ -524,27 +529,30 @@ function create(options) {
       focusActive();
       return;
     }
-    let col = -1, best = Infinity;
-    layout.columnX.forEach((cx, k) => {
-      if (selectable(first + k) && Math.abs(cx - x) < best) { best = Math.abs(cx - x); col = first + k; }
-    });
+    const nearestColumn = (allowed) => layout.columnX.reduce((b, cx, k) => (
+      allowed(first + k) && (b === -1 || Math.abs(cx - x) < Math.abs(layout.columnX[b - first] - x)) ? first + k : b), -1);
+    const col = nearestColumn(selectable);
     if (col === -1) return;
     if (isRest(col) || rhythmic) {
       active = { col, note: 0 };
       focusActive();
       return;
     }
+    const step = layout.yForDiatonic(0) - layout.yForDiatonic(1);
+    const gaps = columns[col].map((n) => Math.abs(layout.yForDiatonic(M.diatonic(n)) - y) / step);
+    const note = gaps.indexOf(Math.min(...gaps));
+    const headX = Number(headAt(col, note).querySelector("text").getAttribute("x")) + HEAD_HALF;
+    const reach = coarsePointer ? PRESS_REACH.touch
+      : Math.abs(x - headX) <= HEAD_HALF ? PRESS_REACH.head : PRESS_REACH.beside;
+    const edits = gaps[note] >= reach && !!active && active.col === col && nearestColumn(() => true) === col;
     const d = layout.diatonicAt(y);
-    const gap = (i) => Math.abs(M.diatonic(columns[col][i]) - d);
-    const nearest = columns[col].reduce((b, _, i) => (gap(i) < gap(b) ? i : b), 0);
-    const offNote = gap(nearest) > (coarsePointer ? TOUCH_SNAP_STEPS : 0);
-    if (resizable && offNote) {
+    if (edits && resizable) {
       if (inRange(d, range)) addNote(col, M.noteInKey(d, keySignature));
       return;
     }
-    active = { col, note: nearest };
+    active = { col, note };
     focusActive();
-    if (offNote) moveNoteTo(d);
+    if (edits) moveNoteTo(d);
   }
 
   function changed() {

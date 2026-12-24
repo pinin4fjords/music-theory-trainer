@@ -318,7 +318,7 @@ describe("staffEditor - adding and removing notes", () => {
     clickPosition(M.diatonic(note("D", 0, 5)));
     expect(names()).toEqual(["D5"]);
     expect(onChange).toHaveBeenLastCalledWith(ed.getNotes());
-    expect(ed.el.querySelector(".staff-editor-help").textContent).toMatch(/Click a line or space to move the selected note there/);
+    expect(ed.el.querySelector(".staff-editor-help").textContent).toMatch(/Click a line or space above or below the selected note to move it there/);
   });
 
   const SIGN_GLYPHS = [0xe260, 0xe261, 0xe262, 0xe263, 0xe264]; // SMuFL flat, natural, sharp, double sharp, double flat
@@ -372,6 +372,66 @@ describe("staffEditor - adding and removing notes", () => {
     expect(names()).toEqual(["E4"]);
     tap("mouse");
     expect(names()).toEqual(["E4", "F4"]);
+  });
+
+  // Presses `steps` above the first note of a column, over its notehead.
+  function pressNear(col, steps, pointerType = "mouse") {
+    const slot = ed.el.querySelector(`.note-slot[data-col="${col}"]`);
+    const svg = slot.closest("svg");
+    const vb = svg.getAttribute("viewBox").split(" ").map(Number);
+    ed.el.querySelectorAll("svg").forEach((other) => {
+      other.getBoundingClientRect = () => ({ left: 0, top: other === svg ? 0 : 10000, width: vb[2], height: vb[3] });
+    });
+    const text = slot.querySelector("text");
+    const at = { clientX: Number(text.getAttribute("x")) + 6, clientY: Number(text.getAttribute("y")) - 5 * steps };
+    const stage = ed.el.querySelector(".staff-editor-stage");
+    pointerDown(stage, pointerType);
+    stage.dispatchEvent(new MouseEvent("click", { bubbles: true, ...at }));
+  }
+
+  it.each(["mouse", "touch"])("selects a note in another column wherever a %s lands, then moves it", (pointerType) => {
+    mount({ columns: [[C4], [E4], [G4]] });
+    pressNear(1, 4, pointerType);
+    expect(names()).toEqual(["C4", "E4", "G4"]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.activeElement.getAttribute("aria-label")).toBe("E4");
+    pressNear(1, 4, pointerType);
+    expect(names()).toEqual(["C4", "B4", "G4"]);
+  });
+
+  it.each(["mouse", "touch"])("leaves the answer alone when a %s lands on a fixed note", (pointerType) => {
+    mount({ columns: [[C4], [G4]], editableCols: [1], resizable: false });
+    [-3, 0, 3].forEach((steps) => pressNear(0, steps, pointerType));
+    expect(names()).toEqual(["C4", "G4"]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("takes a click on the edge of a notehead as that note, and one on the next line or space as an edit", () => {
+    mount({ columns: [[E4, G4]] });
+    [-0.7, 0.7].forEach((steps) => pressNear(0, steps));
+    expect(names()).toEqual(["E4", "G4"]);
+    pressNear(0, -1);
+    expect(names()).toEqual(["E4", "G4", "D4"]);
+  });
+
+  it("never changes the answer of a construction task by a press away from the selected column", () => {
+    const fams = families(globalThis.MTT.content.grades);
+    let pressed = 0;
+    for (const fam of fams) {
+      const q = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("press-" + fam.id));
+      if (!q || !q.buildTask || q.buildTask.columns.length < 2) continue;
+      mount(q.buildTask);
+      const before = ed.snapshot();
+      const last = q.buildTask.columns.length - 1;
+      for (const col of [last, 0]) {
+        const active = ed.el.querySelector(".note-slot.active");
+        if (active && Number(active.dataset.col) === col) continue;
+        pressNear(col, 3, "touch");
+        expect(ed.snapshot(), `${fam.id}, column ${col}`).toEqual(before);
+        pressed++;
+      }
+    }
+    expect(pressed).toBeGreaterThan(10);
   });
 
   it("makes room to click every pitch of its range, ledger lines above and below the stave", () => {

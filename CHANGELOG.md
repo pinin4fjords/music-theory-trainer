@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Selecting a note on the staff no longer moves it by accident (#284).
+  - Tapping or clicking a note that is not yet selected only selects it, even if you miss it slightly. Tap or
+    click a line or space above or below the selected note to move it there.
+  - Tapping a note the question gives you leaves your answer alone. It used to move your own note.
+  - With a mouse, clicking the edge of a notehead selects that note. It used to move it or, in a
+    chord, add another beside it.
 - Grade 4 and 5 sight-singing lets you choose treble or bass clef, as the exam does (#383).
   - In bass clef the notes sit on the bass staff, and what you hear and how you are marked
     move down an octave with them. The key signature is now printed too, as at Grades 6 to 8.
