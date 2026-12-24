@@ -25,7 +25,7 @@ const { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG
 function keySignatureRows() {
   return Object.keys(M.MAJOR_SIGNATURES).map((key) => {
     const sig = M.keySignature(key, "major");
-    return [key + " major", sigCount(sig), sig.count === 0 ? "-" : sigOrder(sig), M.relativeMinorOf(key) + " minor"];
+    return [key + " major", sigCount(sig), sig.count === 0 ? "-" : sigOrder(sig), M.relativeMinorOf(key) + " minor"].map(M.prettyAccidentals);
   });
 }
 

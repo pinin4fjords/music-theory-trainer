@@ -11,10 +11,13 @@
  */
 import notation from "../../notation.js";
 
+/** Lower case, with signs as they are typed, so "bb" and "B♭" find each other. */
+const searchable = (s) => String(s).toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b");
+
 function matches(section, q) {
   if (!q) return section;
-  const needle = q.toLowerCase();
-  const hit = (s) => String(s).toLowerCase().includes(needle);
+  const needle = searchable(q);
+  const hit = (s) => searchable(s).includes(needle);
   if (section.type === "table") {
     const rows = section.rows.filter((r) => r.some(hit) || hit(section.title));
     return rows.length ? Object.assign({}, section, { rows }) : null;
