@@ -30,6 +30,7 @@
  *
  * Default export: the module's API object.
  */
+import questionScope from "../../core/question-scope.js";
 import studyLinks from "../study-links.js";
 import auralTest from "../../core/aural-test.js";
 import fingerprint from "../../core/fingerprint.js";
@@ -255,7 +256,8 @@ function render(main, ctx, arg) {
     const responses = tests.map((t, ti) => t.parts.map((p, pi) => p.items.map((q, ii) => {
       const r = sitting.responses[ti] && sitting.responses[ti][pi] && sitting.responses[ti][pi][ii];
       if (!r || !Number.isFinite(r.credit)) return null;
-      const kept = { given: String(r.given == null ? "" : r.given), credit: r.credit, self: !!r.self };
+      questionScope.chooseClef(q, r.clef);
+      const kept = { given: String(r.given == null ? "" : r.given), credit: r.credit, self: !!r.self, clef: questionScope.clefChosen(q) };
       return r.picks && typeof r.picks === "object" ? Object.assign(kept, { picks: r.picks }) : kept;
     })));
     const chances = tests.map((t, ti) => t.parts.map((p, pi) => {
@@ -407,7 +409,7 @@ function render(main, ctx, arg) {
       });
 
       function respond(ii, r) {
-        responses[ti][pi][ii] = r;
+        responses[ti][pi][ii] = Object.assign({}, r, { clef: questionScope.clefChosen(part.items[ii]) });
         save();
       }
 

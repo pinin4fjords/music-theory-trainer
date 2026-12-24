@@ -1176,11 +1176,19 @@ describe("DOM - sight-singing clef choice", () => {
     } finally { note.mockRestore(); }
   });
 
+  it.each(["g1-aural-sing", "g4-aural-memory", "g6-aural-sing-echo-two-part"])("keeps the hidden notes of a missed phrase (%s)", (topicId) => {
+    const topic = instance.ctx.content.auralGrades.flatMap((ag) => ag.topics).find((t) => t.id === topicId);
+    const q = open(topicId, topic.questions(globalThis.MTT.rng.create("missed-phrase")));
+    buttonByText(/^I couldn't/).click();
+    const [miss] = instance.ctx.store.get().misses;
+    expect(miss.staves).toHaveLength((q.micTask.phrases || [q]).length);
+  });
+
   it.each([4, 5, 6, 7, 8])("keeps a missed Grade %i line, in the clef it was read in", (grade) => {
     const topicId = `g${grade}-aural-sight-sing`;
     const q = open(topicId, auralTopicById(topicId).questions(globalThis.MTT.rng.create("missed-line")));
     pickClef("bass");
-    [...document.querySelectorAll("button")].find((b) => /couldn't manage it/.test(b.textContent)).click();
+    buttonByText(/couldn't manage it/).click();
     const [miss] = instance.ctx.store.get().misses;
     expect(miss.staves).toHaveLength(1);
     expect(miss.staves[0]).toMatchObject({ clef: "bass", notes: q.micTask.reading.byClef.bass.notes });

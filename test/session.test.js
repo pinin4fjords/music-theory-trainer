@@ -43,7 +43,7 @@ describe("session - assembly", () => {
 
   // Objectives with fewer different questions than a session holds.
   const SMALL = new Set(["harmony.tonic-triad.construct.g1", "keys.relative.g2", "terminology.instruments.percussion"]);
-  const drills = [...session.quizableTopics(content), ...session.auralTopics(content)]
+  const drills = topics.list(content, { quizable: true })
     .flatMap((topic) => topic.objectives.map((o) => [o.id, session.objectiveUnit(topic, o.id)]));
   it.each(drills)("fills a drill on %s", (id, unit) => {
     const drill = session.buildSingle([unit], rng.create("drill-" + id));

@@ -225,7 +225,7 @@ function staffSpecs(q) {
   host.innerHTML = html;
   const specs = [...host.querySelectorAll(".staff[data-staff]")].map((el) => JSON.parse(el.getAttribute("data-staff")));
   const reading = q.micTask && q.micTask.reading;
-  if (reading) reading.written.clefs.forEach((clef) => specs.push({ clef, keySignature: reading.written.keySignature || null, notes: reading.byClef[clef].notes }));
+  if (reading) reading.written.clefs.forEach((clef) => { reading.clef = clef; specs.push(reading.staff()); });
   return specs;
 }
 

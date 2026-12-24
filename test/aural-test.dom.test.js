@@ -407,6 +407,18 @@ describe("DOM - aural test simulation", () => {
     expect(listen).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the clef a line was sung in across a reload", () => {
+    boot(withGrade(4));
+    start();
+    toTask(/^Sing the notes$/);
+    main().querySelector('.clef-picker button[data-clef="bass"]').click();
+    button(/couldn't manage it/).click();
+    reload(4);
+    for (let guard = 0; guard < 20 && !main().querySelector(".mock-review"); guard++) skip();
+    const items = inst.ctx.store.get().auralTests[0].items;
+    expect(items.find((it) => it.objectiveId === "aural-pitch.sight-sing.perform.g4").prompt).toMatch(/Bass clef\. Notes:/);
+  });
+
   it("sounds the sight-singing lead and music in the register of the clef chosen", () => {
     const { audio, music } = globalThis.MTT;
     boot(Object.assign({}, START, { settings: Object.assign({}, START.settings, { grade: 6 }) }));

@@ -5,11 +5,12 @@
 - Grade 4 and 5 sight-singing lets you choose treble or bass clef, as the exam does (#383).
   - In bass clef the notes sit on the bass staff, and what you hear and how you are marked
     move down an octave with them. The key signature is now printed too, as at Grades 6 to 8.
-  - A sight-singing phrase you missed is shown with its notes in your list of misses and in the
-    review at the end, in the clef you read it in.
+  - A phrase you missed when singing is shown with its notes in your list of misses and in the
+    review at the end, for echoes and melodies from memory as well as sight-singing.
 - Practising one skill gives a full set of ten questions wherever the skill has that many (#383).
   Echo singing and tapping the pulse used to stop after one question, listening skills after two
-  or three, and adding bar lines and beaming after three or four.
+  or three, and adding bar lines and beaming after three or four. A set no longer asks about
+  the same real piece twice.
 
 - More questions can no longer be answered by comparing the choices or remembering what is
   usually right (#393).

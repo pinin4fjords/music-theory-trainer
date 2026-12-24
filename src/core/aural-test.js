@@ -124,7 +124,7 @@ function record(sitting, tests, responses, chances) {
     const used = (chances[ti] && chances[ti][pi]) || {};
     items.push({
       test: t.id, task: p.task, category: p.category, objectiveId: q.meta.objectiveId, topicId: q.meta.topicId,
-      prompt: plain(questionScope.printed(q)), given: r ? plain(r.given) : null, answer: plain(q.answer),
+      prompt: plain(questionScope.answered(q)), given: r ? plain(r.given) : null, answer: plain(q.answer),
       credit: r ? clamp01(r.credit) : 0, self: !!(r && r.self),
       plays: used.plays || 0, again: !!used.again,
     });

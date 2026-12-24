@@ -178,15 +178,15 @@ function g5MemorySingQuestion(rng, opts) { return memorySingQuestion(rng, "Grade
 // A sight-singing question at any grade, for the printed line `sung`. The
 // learner reads it in either clef, and everything heard follows that choice.
 //   lead           what comes before it in the aural tests (see leadFor)
-//   hear, sing     what the prompt says to listen for and to sing
+//   hear, sing, note  what the prompt says to listen for, to sing, and last
 //   playAfterTonic (audio, inRegister) plays any part heard with the line
-function sightSingQuestion(sung, { lead, hear = "", sing, playAfterTonic = null, toleranceSemitones = undefined, explanation }) {
+function sightSingQuestion(sung, { lead, hear = "", sing, note, playAfterTonic = null, toleranceSemitones = undefined, explanation }) {
   const tonicDurSec = 1.2;
   const reading = clefReadings(sung);
   const { inRegister } = reading;
   return {
     lead: readingLead(lead, reading),
-    prompt: `Choose treble or bass clef. Listen to the tonic of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}.`,
+    prompt: `Choose treble or bass clef. Listen to the tonic of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}. ${note}`,
     audio: function () {
       const a = audio();
       a.note(inRegister(sung.tonicMidi), tonicDurSec);
@@ -196,6 +196,7 @@ function sightSingQuestion(sung, { lead, hear = "", sing, playAfterTonic = null,
       type: "sequence",
       useFlats: melodyUsesFlats(sung),
       targets: reading.byClef[reading.clef].targets,
+      ...(sung.metre ? { durations: sung.durations, metre: sung.metre } : {}),
       reading,
       toleranceSemitones,
     },
@@ -208,9 +209,7 @@ function sightSingQuestion(sung, { lead, hear = "", sing, playAfterTonic = null,
 // Tests 4B and 5B: a few notes in free time, after the tonic alone.
 function freeSightSing(rng, specKey, explanation) {
   const m = auralGen().generateMelody(rng, MELODY_SPECS[specKey]);
-  const q = sightSingQuestion(m, { lead: leadFor(m, null), sing: "each note", explanation });
-  q.prompt += " Take a moment to look before you start.";
-  return q;
+  return sightSingQuestion(m, { lead: leadFor(m, null), sing: "each note", note: "Take a moment to look before you start.", explanation });
 }
 
 function g4SightSingQuestion(rng) {
@@ -265,17 +264,15 @@ const SIGHT_SING_BEAT_SEC = 0.6;
 // Tests 6B, 7B and 8B: `sung` is the printed line, `other` the part played with
 // it, in the same rhythm.
 function metredSightSing(sung, other, { hear, part, toleranceSemitones = undefined, explanation }) {
-  const q = sightSingQuestion(sung, {
+  return sightSingQuestion(sung, {
     lead: leadFor(sung, sung.notes[0], 2 * sung.beatsPerBar, SIGHT_SING_BEAT_SEC),
     hear: ` and ${hear}`,
     sing: `the ${part}`,
+    note: SOLO_TAKE_NOTE,
     playAfterTonic: (a, inRegister) => a.sequenceRhythm(other.map(inRegister), sung.durations, SIGHT_SING_BEAT_SEC),
     toleranceSemitones,
     explanation,
   });
-  q.prompt += " " + SOLO_TAKE_NOTE;
-  Object.assign(q.micTask, { durations: sung.durations, metre: sung.metre });
-  return q;
 }
 
 function g6SightSingQuestion(rng) {

@@ -187,6 +187,7 @@ function render(main, ctx, arg) {
   // Each wrong answer, by question index, for the summary's review list.
   const missedQuestions = (resuming && Array.isArray(saved.missedQuestions) ? saved.missedQuestions : [])
     .filter((m) => m && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < session.length);
+  missedQuestions.forEach((m) => questionScope.chooseClef(session[m.idx].q, m.clef));
 
   // A small toast confirming the interrupted session is safe to resume -
   // shown on navigating away mid-quiz, since the resume mechanism (issue
@@ -341,8 +342,8 @@ function render(main, ctx, arg) {
         const yourAnswer = mode.yourAnswer(kind, pickedBtn, scoreDetail);
         const correctAnswerText = mode.correctAnswer(q);
         const attempt = answer.attempt ? answer.attempt() : null;
-        const staves = notation.staffSpecs(questionScope.printed(q));
-        missedQuestions.push({ idx, yourAnswer, correctAnswer: correctAnswerText, attempt, given: scoreDetail && scoreDetail.given });
+        const staves = notation.staffSpecs(questionScope.answered(q));
+        missedQuestions.push({ idx, clef: questionScope.clefChosen(q), yourAnswer, correctAnswer: correctAnswerText, attempt, given: scoreDetail && scoreDetail.given });
         missCounts = ctx.store.recordMiss({
           topicId: topic.id,
           topicTitle: topic.title,
@@ -461,7 +462,7 @@ function render(main, ctx, arg) {
       item.addEventListener("toggle", () => {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
-        body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.printed(q) })));
+        body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
         if (q.audio) {
           const sound = body.appendChild(C.el(`<div></div>`));
           sound.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));

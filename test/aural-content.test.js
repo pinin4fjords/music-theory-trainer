@@ -192,7 +192,7 @@ describe("Grade 8 minor-start modulation", () => {
 });
 
 describe("Grades 4-8 sight-singing matches the practical-test constraints", () => {
-  const MOST_SIGNS = { 4: 1, 5: 2, 6: 3, 7: 4, 8: 4 };
+  const mostSigns = (grade) => globalThis.MTT.curriculum.LISTENING.find((task) => task.grade === grade && task.params.clefs).params.maxAccidentals;
   for (const grade of [4, 5, 6, 7, 8]) {
     it(`Grade ${grade} reaches its modes and supplies treble notation and bass notation an octave lower`, () => {
       const topic = content.auralGrades
@@ -210,7 +210,7 @@ describe("Grades 4-8 sight-singing matches the practical-test constraints", () =
         modes.add(mode);
 
         expect(spec.clefs).toEqual(["treble", "bass"]);
-        expect(Math.abs(spec.keySignature.count)).toBeLessThanOrEqual(MOST_SIGNS[grade]);
+        expect(Math.abs(spec.keySignature.count)).toBeLessThanOrEqual(mostSigns(grade));
         expect(spec.notes.map(music.spelledToMidi)).toEqual(task.targets.map((target) => target.midi));
 
         const { treble, bass } = task.reading.byClef;
