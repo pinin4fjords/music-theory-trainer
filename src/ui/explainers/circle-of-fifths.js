@@ -27,7 +27,9 @@ function build(host, env) {
     btn.type = "button";
     btn.style.left = x + "px";
     btn.style.top = y + "px";
-    btn.textContent = key;
+    btn.dataset.key = key;
+    btn.textContent = M.prettyAccidentals(key);
+    btn.setAttribute("aria-label", M.spokenAccidentals(key));
     btn.addEventListener("click", () => selectCofKey(key));
     wheel.appendChild(btn);
   });
@@ -42,7 +44,7 @@ function build(host, env) {
 
   function selectCofKey(key) {
     [...wheel.querySelectorAll(".cof-key")].forEach((b) => {
-      const on = b.textContent === key;
+      const on = b.dataset.key === key;
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -51,7 +53,7 @@ function build(host, env) {
     const desc = n === 0 ? "no sharps or flats"
       : `${n} ${sig.type}${n > 1 ? "s" : ""} (${sig.accidentals.map((l) => l + (sig.type === "sharp" ? "♯" : "♭")).join(" ")})`;
     const relMinor = M.spelledName(M.scale(key, "major")[5]);
-    infoEl.innerHTML = `<h2 class="card-title" style="margin-bottom:4px">${key} major</h2>`
+    infoEl.innerHTML = `<h2 class="card-title" style="margin-bottom:4px">${M.prettyAccidentals(key)} major</h2>`
       + `<p class="muted" style="margin:0 0 10px">${desc} · relative minor: <b>${relMinor} minor</b></p>`
       + N.staffHTML({ clef: "treble", keySignature: sig, notes: M.scale(key, "major") });
     const row = controls();

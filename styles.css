@@ -6,7 +6,8 @@
  * both light and dark themes; the app sets data-theme on <html>.
  *
  * Grounded in music engraving: black ink on white, precise hairlines, and the
- * one signature flourish - the hero title set on a five-line stave.
+ * one signature flourish - the hero title set on a five-line stave. All text is
+ * in the system sans, so the notation is the only ornament.
  */
 
 :root, [data-theme="light"] {
@@ -44,13 +45,12 @@
   --shadow-lg: 0 16px 40px -16px rgba(13, 17, 23, .22);
   --maxw: 1040px;
   --header-bg: rgba(246, 247, 248, .9);
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-utility: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* The type scale: every piece of text takes one of these sizes, at weight 400,
      600 or 700. Only lettering drawn inside a diagram is sized in its own units. */
   --text-numeral: 2.6rem;                    /* a score, or a letter shown as a picture */
-  --text-display: clamp(2.2rem, 5vw, 3.2rem); /* page headings */
+  --text-display: clamp(2rem, 4.5vw, 2.7rem); /* page headings */
   --text-title: 1.6rem;                      /* section headings, step titles */
   --text-question: 1.28rem;                  /* quiz questions */
   --text-heading: 1.1rem;                    /* card titles, topic names */
@@ -106,10 +106,9 @@ body {
 }
 
 h1, h2, h3 { font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
-h1, h2 { font-family: var(--font-display); }
-h1 { font-size: var(--text-display); line-height: 1.02; letter-spacing: -0.035em; }
-h2 { font-size: var(--text-title); letter-spacing: -.03em; }
-h3, .card-title { font-family: var(--font-body); font-size: var(--text-heading); letter-spacing: -0.022em; }
+h1 { font-size: var(--text-display); line-height: 1.08; letter-spacing: -.028em; }
+h2 { font-size: var(--text-title); letter-spacing: -.024em; }
+h3, .card-title { font-size: var(--text-heading); letter-spacing: -0.022em; }
 b, strong { font-weight: 700; }
 small, .text-small { font-size: var(--text-small); }
 code { font-family: var(--font-utility); }
@@ -290,7 +289,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .topic-head { display: flex; align-items: center; gap: 10px; }
 .topic-head h3 { margin: 6px 0; }
 .topic-head .card-title { margin: 6px 0; }
-.topic-head .pill { margin-left: auto; }
+.topic-badge { margin: 2px 0 8px; }
 .as-button { color: inherit; text-align: left; width: 100%; display: block; cursor: pointer; }
 
 .topic-icon {
@@ -857,11 +856,15 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .deg-chip { background: var(--accent-soft); color: var(--ink); border-radius: var(--radius-sm); padding: 4px 11px; font-size: var(--text-small); }
 .deg-chip b { color: var(--accent); }
 
-.kb { display: flex; gap: 2px; overflow-x: auto; padding: 22px 0 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.kb-key { flex: 0 0 auto; width: 36px; height: 128px; padding: 0; background: var(--paper); color: var(--ink); border: 1px solid var(--line-mark); border-radius: 0 0 6px 6px; cursor: pointer; transition: background .1s, border-color .1s; }
-.kb-key.black { width: 24px; height: 82px; background: var(--ink); border-color: var(--ink); }
+.kb { display: flex; overflow-x: auto; padding: 22px 0 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.kb-key { flex: 0 0 auto; width: 44px; height: 144px; margin: 0 1px; padding: 0; background: var(--paper); color: var(--ink); border: 1px solid var(--line-mark); border-radius: 0 0 6px 6px; cursor: pointer; transition: background .1s, border-color .1s; }
+/* A black key takes up no width of its own: it lies over the join of its neighbours. */
+.kb-key.black { position: relative; z-index: 1; width: 28px; height: 90px; margin: 0 -14px; background: var(--ink); border-color: var(--ink); }
 /* The ring tells a lit key from an unlit black one, which is as dark. */
 .kb-key.active { background: var(--accent); box-shadow: inset 0 0 0 3px var(--btn-fg); }
+/* Inside the key, where the neighbouring keys cannot cover it. */
+.kb-key:focus-visible { outline-offset: -7px; }
+.kb-key:is(.black, .active):focus-visible { outline-color: var(--btn-fg); }
 .kb-key:active { filter: brightness(1.15); }
 
 .muted { color: var(--ink-soft); }
@@ -1358,8 +1361,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 }
 .clef-origin-row:last-child { border-bottom: 0; }
 .clef-origin-letter {
-  font-family: Georgia, "Times New Roman", serif; font-size: var(--text-numeral);
-  font-weight: 700; line-height: 1; text-align: center; color: var(--accent);
+  font-size: var(--text-numeral); font-weight: 700; line-height: 1; text-align: center; color: var(--accent);
 }
 .clef-origin-arrow { font-size: var(--text-question); color: var(--ink-soft); text-align: center; }
 .clef-origin-staff { margin: 0; }
@@ -1690,7 +1692,7 @@ nav.tabs > button {
   transition: background .14s, color .14s;
 }
 .grade-rail-button:last-child { border-right: 0; }
-.grade-rail-button span { font-family: var(--font-display); font-size: var(--text-question); font-weight: 700; }
+.grade-rail-button span { font-size: var(--text-question); font-weight: 700; }
 .grade-rail-button small { font-size: var(--text-label); font-weight: 600; line-height: 1.15; }
 @media (hover: hover) { .grade-rail-button:hover { background: var(--hover); color: var(--ink); } }
 .grade-rail-button.on { background: var(--accent-soft); color: var(--accent); }
@@ -1720,8 +1722,8 @@ nav.tabs > button {
 .curriculum-results { min-height: 260px; }
 .curriculum-grid { align-items: stretch; }
 .curriculum-topic-card.card { display: flex; flex-direction: column; margin: 0; padding: 20px; }
-.curriculum-topic-card .topic-head { flex-wrap: wrap; align-items: flex-start; }
-.curriculum-topic-card .topic-head h3 { flex: 1 1 6.5rem; min-width: 0; margin: 4px 0; }
+.curriculum-topic-card .topic-head h3 { min-width: 0; margin: 4px 0; }
+.curriculum-topic-card .topic-badge { align-self: flex-start; margin: 10px 0 0; }
 .curriculum-topic-card .why { margin-top: 10px; line-height: 1.5; }
 .curriculum-card-grade, .curriculum-card-skill { margin: 8px 0 0; font-size: var(--text-small); }
 .curriculum-progress { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }
@@ -1734,7 +1736,7 @@ nav.tabs > button {
   color: var(--ink-soft); background: transparent; font-size: var(--text-small);
 }
 @media (hover: hover) { .curriculum-card-action.btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); } }
-.curriculum-card-action.btn.primary { border-color: var(--accent); color: var(--btn-fg); background: var(--accent); }
+.curriculum-card-action.btn.primary { border-color: var(--btn-bg); color: var(--btn-fg); background: var(--btn-bg); }
 @media (hover: hover) { .curriculum-card-action.btn.primary:hover { filter: brightness(1.08); } }
 .curriculum-empty { text-align: center; padding: 36px; }
 .curriculum-empty p { margin-bottom: 0; color: var(--ink-soft); }

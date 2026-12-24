@@ -52,8 +52,8 @@ function render(main, ctx, arg) {
   ctx.content.explainers.forEach((e) => {
     const icon = icons.iconHtml(e.id);
     const hasLab = labsApi.forExplainer(e.id).length > 0;
-    const badge = hasLab ? `<span class="pill outline">Lab</span>` : "";
-    grid.appendChild(C.cardButton(`<div class="topic-head">${icon}<h2 class="card-title">${e.title}</h2>${badge}</div><div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id)));
+    const badge = hasLab ? `<span class="pill outline topic-badge">Lab</span>` : "";
+    grid.appendChild(C.cardButton(`<div class="topic-head">${icon}<h2 class="card-title">${e.title}</h2></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id)));
   });
   view.appendChild(grid);
 

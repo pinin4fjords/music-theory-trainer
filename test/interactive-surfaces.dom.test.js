@@ -101,3 +101,30 @@ describe("DOM - Playground build mode", () => {
     expect(document.getElementById("main").querySelector("#pg-kb .kb-key.active")).toBeTruthy();
   });
 });
+
+describe("DOM - key names", () => {
+  it("are written with signs on the circle of fifths, and read aloud in words", () => {
+    instance.router.navigate("explore", "circle-of-fifths");
+    const flat = /** @type {HTMLElement} */ (document.querySelector('.cof-key[data-key="Bb"]'));
+    expect(flat.textContent).toBe("B♭");
+    expect(flat.getAttribute("aria-label")).toBe("B flat");
+    flat.click();
+    expect(flat.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".cof-info h2").textContent).toBe("B♭ major");
+  });
+
+  it("are written with signs in the Playground's root menu", () => {
+    instance.router.navigate("play");
+    /** @type {HTMLElement[]} */ ([...document.querySelectorAll("#main .seg button")]).find((b) => b.textContent === "Scale").click();
+    const root = /** @type {HTMLOptionElement} */ (document.querySelector('#main option[value="F#"]'));
+    expect(root.textContent).toBe("F♯");
+  });
+
+  it.each(["bb major", "B♭ major"])("are found in the Reference by typing %s", (typed) => {
+    instance.router.navigate("reference");
+    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
+    input.value = typed;
+    input.dispatchEvent(new window.Event("input"));
+    expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.textContent)).toContain("B♭ major");
+  });
+});
