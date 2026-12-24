@@ -43,6 +43,13 @@ built-ins that Safari 15 can't run.
 always gets the deployed build. For adding a file to it, see
 [Adding a file](../CONTRIBUTING.md#adding-a-file).
 
+## Deployment
+
+A push to `main` goes live once every job in the CI workflow has passed, so a commit that
+skips CI is not deployed until a later push runs it. The site holds only the files in the
+`SHELL` list in `sw.js`, `sw.js` itself and the licences, copied by
+`scripts/package-site.mjs`.
+
 ## Deterministic generation
 
 All randomness flows through a single seeded PRNG (`src/core/rng.js`, Mulberry32). Every
