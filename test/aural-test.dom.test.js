@@ -220,7 +220,7 @@ describe("DOM - aural test simulation", () => {
     const phrase = tests[1].parts[0].items[0].micTask.phrases[0];
     vi.useFakeTimers();
     button(/Hear & respond/).click();
-    await vi.advanceTimersByTimeAsync(10000);
+    for (let waited = 0; !hear && waited < 30; waited++) await vi.advanceTimersByTimeAsync(1000);
     phrase.targets.forEach((t) => { for (let i = 0; i < 6; i++) hear({ midi: t.midi, cents: 0, clarity: 0.95 }); });
     for (let i = 0; i < 18; i++) hear({ midi: null, cents: 0, clarity: 0 });
     vi.useRealTimers();
@@ -452,7 +452,7 @@ describe("DOM - aural test simulation", () => {
     reload(4);
     for (let guard = 0; guard < 20 && !main().querySelector(".mock-review"); guard++) skip();
     const items = inst.ctx.store.get().auralTests[0].items;
-    expect(items.find((it) => it.objectiveId === "aural-pitch.sight-sing.perform.g4").prompt).toMatch(/Bass clef\. Notes:/);
+    expect(items.find((it) => it.objectiveId === "aural-pitch.sight-sing.perform.g4").prompt).toMatch(/Bass clef\b.*Notes:/);
   });
 
   it("sounds the sight-singing lead and music in the register of the clef chosen", () => {

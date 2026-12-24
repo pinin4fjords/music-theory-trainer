@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import harmony from "../src/content/aural/generators/harmony.js";
@@ -29,19 +29,42 @@ describe("real cadences keep to the exam's chords", () => {
     }
   });
 
-  it("can play a real cadence in the Grade 7 mock, naming the chords that closed it", () => {
-    const r = rng.create("g7-mock-cadence");
-    let real = 0;
-    for (let i = 0; i < 300; i++) {
-      const { cadence, chords } = harmony.g7CadenceAndChords(r);
-      if (cadence.meta.stimulus.source !== "excerpt") continue;
-      real += 1;
-      const ex = excerptOf(cadence);
-      expect(chords.meta.stimulus.excerptId).toBe(ex.id);
-      expect(ex.facts.cadence.chords.every((c) => c.inversion === 0)).toBe(true);
-      expect(chords.choices).toContain(chords.answer);
+  it("composes the mock's cadence where the chords are named too, so that any cadence can close it", () => {
+    for (const [gen, seed, types] of [[harmony.g7CadenceAndChords, "g7", 3], [harmony.g8CadenceAndChords, "g8", 4]]) {
+      const r = rng.create(`mock-cadence-${seed}`);
+      const closes = {};
+      for (let i = 0; i < 300; i++) {
+        const { cadence } = gen(r);
+        expect(cadence.meta.stimulus.source).toBe("generated");
+        const type = cadence.answer.split(" ")[0];
+        closes[type] = (closes[type] || 0) + 1;
+      }
+      expect(Object.keys(closes)).toHaveLength(types);
+      Object.values(closes).forEach((n) => expect(n).toBeGreaterThan(30));
     }
-    expect(real).toBeGreaterThan(20);
+  });
+});
+
+describe("composed cadences at Grade 8", () => {
+  it("sometimes have one of their two chords in first inversion, whichever cadence it is", () => {
+    const r = rng.create("cadence-inverted");
+    const inverted = {};
+    let total = 0;
+    const phrase = vi.spyOn(stimulus, "phrase");
+    for (let i = 0; i < 400; i++) {
+      phrase.mockClear();
+      const q = harmony.g8CadenceQuestion(r);
+      if (q.meta.stimulus.source !== "generated") continue;
+      const { plan } = phrase.mock.calls[0][1];
+      const turned = plan.filter((chord) => chord.inversion);
+      expect(turned.length).toBeLessThanOrEqual(1);
+      turned.forEach((chord) => expect([1, 2, 5]).toContain(chord.degree));
+      total += 1;
+      if (plan.slice(2).some((chord) => chord.inversion)) inverted[q.answer.split(" ")[0]] = true;
+    }
+    phrase.mockRestore();
+    expect(total).toBeGreaterThan(80);
+    expect(Object.keys(inverted).sort()).toEqual(["Imperfect", "Interrupted", "Perfect", "Plagal"]);
   });
 });
 
@@ -64,7 +87,7 @@ describe("the pulse test", () => {
 });
 
 describe("choosing an excerpt by its answer", () => {
-  it("leaves out an answer heard in fewer than three pieces, however many excerpts it has", () => {
+  it("leaves out an answer heard in only one piece, however many excerpts it has", () => {
     const ex = (answer, file) => ({ answer, provenance: { file } });
     const pool = [
       ...Array.from({ length: 6 }, () => ex("one piece", "a")),
@@ -106,9 +129,9 @@ describe("structure from real music", () => {
 describe("pairs of features from one real piece", () => {
   // Each pair a grade's features test asks, which real music should be able to carry.
   const PAIRS = [
-    [3, ["tempo", "tonality"]], [3, ["articulation", "tonality"]], [3, ["dynamics", "tonality"]],
-    [4, ["tonality", "character"]], [6, ["structure", "dynamics"]], [6, ["structure", "texture"]],
-    [6, ["structure", "tonality"]], [7, ["character", "structure"]], [7, ["style", "structure"]],
+    [2, ["dynamics", "tempo"]], [2, ["articulation", "tempo"]], [3, ["articulation", "tonality"]], [3, ["dynamics", "tonality"]],
+    [4, ["articulation", "character"]], [4, ["tempo", "character"]], [5, ["tempo", "style"]], [6, ["texture", "dynamics"]],
+    [6, ["texture", "tempo"]], [7, ["character", "structure"]], [7, ["style", "structure"]],
   ];
   it.each(PAIRS)("Grade %i: %j", (grade, pair) => {
     const r = rng.create(`pair-${grade}-${pair.join("-")}`);

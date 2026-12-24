@@ -12,7 +12,7 @@
  * Aural test topics by grade:
  *   Initial: clap the pulse, echo-clap, echo sing, one feature
  *   Grade 1: pulse & time sig, echo sing, spot change, dynamics/articulation
- *   Grade 2: 2 or 3 time, echo sing, pitch or rhythm change, dynamics/tempo/articulation
+ *   Grade 2: 2 or 3 time, echo sing, describe a pitch or rhythm change, dynamics/tempo/articulation
  *   Grade 3: 2/3/4 time, echo sing, spot change longer phrase, tonality/dynamics/tempo
  *   Grade 4: echo 4-bar, sight-sing 5 notes, character, features + time sig
  *   Grade 5: echo 4-bar, sight-sing 6 notes, features + style/texture description
@@ -163,8 +163,8 @@ const tree = [
         id: "g2-aural-change",
         title: "Aural: pitch or rhythm change?",
         why: "A melody is made of pitches and durations, so asking whether a change was to a note or to its length splits listening into those two separate questions.",
-        exam: "Test C asks not just <em>where</em> the change was, but <em>what kind</em>: pitch (which note) or rhythm (how long).",
-        what: "<p>Pitch change: a note moves higher or lower. Rhythm change: a note becomes shorter or longer. Listen twice before deciding — on the first listening just absorb the phrase; on the second, listen for <em>what specifically</em> is different.</p>",
+        exam: "Test C plays a two-bar phrase twice, with a change in the pitch or in the rhythm the second time. You say what changed by describing it, or by singing or clapping it.",
+        what: "<p><b>Pitch change:</b> a note moves higher or lower, and the rhythm stays the same. <b>Rhythm change:</b> a note is held longer or cut shorter, so the next one comes late or early, and the tune stays the same.</p><p>On the first playing, take in the whole phrase. On the second, follow it and notice what is different.</p>",
         questions: Q("aural-pitch.change-type.g2", "Distinguish pitch and rhythm changes", "aural-pitch", "recognise", 2, g2ChangeTypeQuestion),
         tags: ["aural"],
       },
@@ -231,7 +231,7 @@ const tree = [
         title: "Aural: spot the change in a longer phrase",
         why: "A longer phrase, possibly in minor, means holding more in memory before you compare, which is how memory for whole melodies rather than fragments is built.",
         exam: "Test C extends the change task to a phrase of up to four bars in a major or minor key. You identify and describe a changed pitch or rhythm.",
-        what: "<p>Hold the first playing's shape and rhythm in memory, then compare the second playing in sections. Decide whether a note moved higher or lower, or whether a note became longer or shorter. In the practical task you may describe, sing, or clap the change.</p>",
+        what: "<p>Hold the first playing's shape and rhythm in memory, then compare the second playing in sections. Decide whether a note moved higher or lower, or whether one was held longer or cut shorter, so that the next came late or early. In the practical task you may describe, sing, or clap the change.</p>",
         questions: Q("aural-pitch.change-type.g3", "Identify a change in a longer phrase", "aural-pitch", "recognise", 3, g3ChangeTypeQuestion),
         tags: ["aural"],
       },
@@ -240,7 +240,7 @@ const tree = [
         title: "Aural: musical features",
         why: "Each feature is a separate decision by the performer or composer; hearing them quickly lets you describe a piece in specific terms rather than general impressions.",
         exam: "Test D asks about dynamics (loud or quiet, or a sudden or gradual change), articulation or tempo, then about tonality.",
-        what: "<p>Focus on one element at a time as you listen. On a first hearing you might catch dynamics and articulation; a second play can confirm tonality and tempo.</p>",
+        what: "<p>In the exam you are told which two features to listen for before the piece is played, so keep just those two in mind. Notice the first one early, and judge major or minor by where the music settles, usually near the end.</p>",
         questions: QM([
           Q("aural-features.tonality.g3", "Distinguish major and minor tonality", "aural-features", "recognise", 3, tonalityQuestion(3)),
           Q("aural-features.dynamics.g3", "Identify dynamics", "aural-features", "recognise", 3, dynamicsQuestion(3)),
@@ -252,7 +252,7 @@ const tree = [
       {
         id: "g3-aural-sing",
         title: "Aural: echo singing (within octave)",
-        why: "A phrase spanning an octave, in major or minor, asks you to keep the key in your ear while the melody moves around it.",
+        why: "A phrase that can move anywhere within an octave, in major or minor, asks you to keep the key in your ear while the melody moves around it.",
         exam: "Test B: three different phrases in turn, each within one octave, in major or minor, mostly by step with the occasional leap of up to a 5th.",
         what: "<p>Before singing, hum the first note internally. Stepwise phrases are easiest to echo — start on the first note and think through each step. If you miss a note, keep going rather than stopping.</p>",
         questions: Q("aural-pitch.echo.perform.g3", "Sing back Grade 3 phrases", "aural-pitch", "perform", 3, g3EchoMelodyQuestion),
@@ -364,7 +364,7 @@ const tree = [
         why: "A style judgement rests on features you can hear: an ornamented sequence, an Alberti bass, a chromatic melody with rubato, a whole-tone scale. Those devices are the evidence for any claim about period, and a passage invented to show one cannot honestly be given a period, so only real music is.",
         history: "The Alberti bass, a broken-chord accompaniment pattern, is named after the Italian composer Domenico Alberti, who used it often in his keyboard sonatas.",
         exam: "Test C asks about style and period. Composed passages train the devices behind the judgement; excerpts of real music practise naming the period.",
-        what: "<p>At first each passage is composed to show one device, and you choose the <b>description</b> that matches what you hear. Learn the sound of these devices: the ornamentation and sequences common in <b>Baroque</b> writing, the Alberti-bass accompaniment of the <b>Classical</b> era, the chromatic rubato of the <b>Romantic</b> period, the whole-tone colour of the early <b>twentieth century</b>. Later questions play short excerpts of real music and ask which period it comes from; the explanation names the composer and piece.</p>",
+        what: "<p>Some passages are composed to show one device, and you choose the <b>description</b> that matches what you hear. Learn the sound of these devices: the ornamentation and sequences common in <b>Baroque</b> writing, the Alberti-bass accompaniment of the <b>Classical</b> era, the chromatic rubato of the <b>Romantic</b> period, the whole-tone colour of the early <b>twentieth century</b>. Others are short excerpts of real music, and you say which period it comes from; the explanation names the composer and piece.</p>",
         questions: Q("aural-features.style-devices.g5", "Describe style-related musical devices", "aural-features", "describe", 5, styleQuestion(5)),
         tags: ["aural"],
       },
@@ -397,7 +397,7 @@ const tree = [
         title: "Aural: sing or play from memory",
         why: "Remembering a melody as patterns (scale steps, arpeggios, repeated rhythms) rather than note by note is what makes longer melodies possible to reproduce.",
         exam: "Test A repeats the Grade 4 memory task: a melody up to an octave (major or minor, up to 3 sharps or flats) played twice, then sung or played back from memory.",
-        what: "<p>Same skill as Grade 4, and worth drilling until it is automatic - fix the tonic and shape in your head during the gap between the two hearings, then sing or play it straight back.</p>",
+        what: "<p>Same skill as Grade 4, practised here on longer melodies that cover a wider range - fix the tonic and shape in your head during the gap between the two hearings, then sing or play it straight back.</p>",
         mayPlay: true,
         questions: Q("aural-pitch.memory.perform.g5", "Sing or play a Grade 5 melody from memory", "aural-pitch", "perform", 5, g5MemorySingQuestion),
         tags: ["aural"],

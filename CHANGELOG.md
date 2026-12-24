@@ -7,6 +7,29 @@
   In the aural test simulation, a microphone that failed after the first phrase ended the question there and
   marked the rest as not sung. Now you carry on from the phrase you had reached, or report how it went.
   Reloading the page part-way does the same.
+- The music the app composes for aural practice now has in it what each question says.
+  - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. It can come
+    in any bar. At Grades 2 and 3 you say what changed: a note higher or lower, or held longer or cut
+    shorter (#451).
+  - Phrases to echo have more notes, some quavers, and two, three or four beats in a bar. None stays on one
+    note or comes twice in a set, and from Initial Grade to Grade 2 they all start on the key note. Most
+    Grade 2 phrases reach the 5th (#450).
+  - Melodies from memory are four bars long, with quavers, dotted rhythms and wider ranges, and Grade 5 is
+    longer and wider than Grade 4 (#450). The two- and three-part phrases at Grades 6 to 8 are more varied too.
+  - Sight-singing tunes at Grades 6 to 8 always include the key note and end on a note of the key chord (#450).
+  - The composed style clips are different each time, and each has what its description says: a tune over
+    the Alberti bass, a tempo that really bends, and a turn in every figure of the sequence (#455).
+- Hearing that a passage is real music no longer helps you rule out an answer (#455).
+  - Real passages now include ones that keep a steady tempo, and ones that move to the subdominant.
+  - In the aural tests, two questions on one piece use real music only where it can give
+    every answer to both. Style and period still always uses it, and so do some questions on character.
+  - Naming the chords of a cadence at Grades 7 and 8 uses composed phrases only, as the real ones
+    have only some of the answers. Naming the cadence itself still uses real music.
+- Other clues to an answer are gone from aural practice and the aural tests.
+  - How long a passage lasts no longer tells you its time, and says much less about its texture, structure
+    or character.
+  - The aural tests at Grades 4 to 7 no longer print the time of the tune just before asking you for it.
+  - At Grade 8, a composed cadence may now have one of its own two chords in inversion, as the lesson says.
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break
