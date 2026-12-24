@@ -217,6 +217,11 @@ by index with a seeded rng, so a list's order is part of its behaviour.
 if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
 outside its grade's scope.
 
+A skill taught again at a higher grade keeps its id apart from the trailing `.g<grade>`.
+Where the name has to change, link it to the lower grade's skill in `CARRIES_ON`, which
+"Across grades" and the grade intros' recaps follow. If it is new at its grade, add it to the
+list in `test/session.test.js`, which fails until you do one or the other.
+
 For aural topics, add the objective to `LISTENING` in the same file with the
 parameters the practical specification fixes (phrase count, note count, range,
 metres, permitted answers or chords). `test/curriculum-alignment.test.js`

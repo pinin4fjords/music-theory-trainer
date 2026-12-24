@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 
-const { content, session, rng, srs, topics } = globalThis.MTT;
+const { content, session, rng, srs, topics, curriculum: manifest } = globalThis.MTT;
 
 afterEach(() => session.setWarn(() => {})); // reset the warn sink between tests
 
@@ -450,6 +450,55 @@ describe("session - drilling one skill", () => {
       .find((t) => t.grade === 3 && (t.objectives || []).some((o) => o.id === "aural-rhythm.pulse.perform.g3"));
     const grades = session.gradeLadder(content, session.objectiveUnit(pulse, "aural-rhythm.pulse.perform.g3"), 8).map((u) => u.grade);
     expect(grades).toEqual([1, 2, 3]);
+  });
+
+  it("gradeLadder follows a skill whose name changes from grade to grade", () => {
+    const ladder = (topicId, id, maxGrade) => session.gradeLadder(content, session.objectiveUnit(topicById(topicId), id), maxGrade)
+      .map((u) => u.scheduledObjectiveId);
+    const topicOf = (id) => topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id)).id;
+    const signatures = ["keys.signature.g1", "keys.signature.major.g2", "keys.signature.minor.g2",
+      "keys.signature.major.g3", "keys.signature.minor.g3", "keys.signature.g4", "keys.identify.g5"];
+    expect(ladder(topicOf("keys.identify.g5"), "keys.identify.g5", 5)).toEqual(signatures);
+    expect(ladder(topicOf("keys.identify.g5"), "keys.identify.g5", 1)).toEqual(["keys.signature.g1", "keys.identify.g5"]);
+    expect(ladder(topicOf("keys.signature.major.g3"), "keys.signature.major.g3", 5))
+      .toEqual(["keys.signature.g1", "keys.signature.major.g2", "keys.signature.major.g3"]);
+  });
+
+  it("every skill carries on from a lower grade or is new at its own", () => {
+    const NEW_AT_THEIR_GRADE = [
+      "keys.signature.minor.g2", "keys.relative.g2", "rhythm.tuplet.triplet", "rhythm.tuplet.construct.triplet",
+      "notation.rewrite.same-pitch.g2",
+      "keys.signature.construct.g3", "keys.minor-scale.melodic-descending", "keys.minor-scale.forms",
+      "rhythm.note-values.construct.g3", "notation.transpose.octave",
+      "notation.clef.alto", "notation.note.construct.alto", "notation.enharmonic.double-accidentals", "notation.enharmonic.construct",
+      "terminology.ornaments.sound", "keys.scale.chromatic", "keys.scale.chromatic.construct",
+      "terminology.instruments.passage", "terminology.instruments.percussion",
+      "intervals.inversion", "harmony.dominant-seventh.construct", "harmony.cadence.identify", "harmony.cadence.choose-chords",
+      "harmony.cadence.interrupted", "notation.transpose.instrument", "notation.transpose.interval", "notation.transpose.melody",
+      "harmony.figured-bass.positions", "harmony.dominant-seventh.positions", "harmony.dominant-seventh.identify",
+      "harmony.supertonic-seventh.identify", "harmony.non-chord-notes", "harmony.modulation.principles",
+      "harmony.chromatic-chords.g7", "harmony.figured-bass.suspensions",
+      "harmony.augmented-sixths", "harmony.secondary-dominants",
+      "aural-pitch.change-type.g2", "aural-features.tempo.g2", "aural-pitch.interval.identify.g2",
+      "aural-features.tonality.g3", "aural-harmony.chord-quality.identify.g3",
+      "aural-rhythm.clap-metre.perform.g4", "aural-features.character.g4", "aural-pitch.sight-sing.perform.g4",
+      "aural-features.style-devices.g5", "aural-harmony.progression.identify.g5",
+      "aural-harmony.cadence.identify.g6", "aural-features.texture.g6", "aural-features.structure.g6", "aural-pitch.echo-upper.perform.g6",
+      "aural-harmony.cadence-chords.g7", "aural-harmony.modulation.g7",
+      "aural-features.describe-multiple.g8",
+    ];
+    const units = session.scheduleUnits(topics.list(content, { quizable: true })).filter((u) => u.grade > 1);
+    const alone = units.filter((u) => session.gradeLadder(content, u, 8).length === 1).map((u) => u.scheduledObjectiveId);
+    expect([...new Set(alone)].sort()).toEqual(NEW_AT_THEIR_GRADE.sort());
+  });
+
+  it("a skill only carries on from a skill in its strand at a lower grade", () => {
+    const byId = new Map(session.scheduleUnits(topics.list(content, { quizable: true })).map((u) => [u.scheduledObjectiveId, u]));
+    Object.entries(manifest.CARRIES_ON).forEach(([id, lower]) => lower.forEach((below) => {
+      expect(byId.has(id) && byId.has(below), `${id} from ${below}`).toBe(true);
+      expect(byId.get(below).grade, `${id} from ${below}`).toBeLessThan(byId.get(id).grade);
+      expect(byId.get(below).scheduledObjective.strand, `${id} from ${below}`).toBe(byId.get(id).scheduledObjective.strand);
+    }));
   });
 
   it("a ladder session draws every grade's objective and is labelled with its span", () => {

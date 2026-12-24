@@ -102,18 +102,32 @@ function scheduleUnits(topics) {
 /**
  * `unit` preceded by the units for the same skill at lower grades, up to
  * `maxGrade`, lowest grade first. Initial Grade is left out, as it is from
- * every scheduled session.
+ * every scheduled session. A skill is the same at another grade if its id differs
+ * only in the grade, or the manifest's CARRIES_ON says so.
  */
 function gradeLadder(content, unit, maxGrade) {
-  const stem = objectivesApi.stem(unit.scheduledObjectiveId);
-  const byId = new Map();
-  topicsApi.list(content, { quizable: true })
-    .filter((t) => t.grade > 0 && t.grade < unit.grade && t.grade <= maxGrade)
-    .forEach((t) => (t.objectives || []).forEach((o) => {
-      // Some objectives are shared by two topics; drill each once.
-      if (objectivesApi.stem(o.id) === stem && !byId.has(o.id)) byId.set(o.id, unitOf(t, o));
-    }));
-  return [...byId.values(), unit];
+  const lower = topicsApi.list(content, { quizable: true })
+    .filter((t) => t.grade > 0 && t.grade < unit.grade)
+    .flatMap((t) => (t.objectives || []).map((o) => unitOf(t, o)));
+  const ids = new Set();
+  const stems = new Set();
+  const linked = new Set();
+  const follow = (id) => {
+    ids.add(id);
+    stems.add(objectivesApi.stem(id));
+    (manifest.CARRIES_ON[id] || []).forEach((below) => linked.add(below));
+  };
+  follow(unit.scheduledObjectiveId);
+  // Links only lead down, so from the highest grade one pass finds them all, including
+  // those reached through a grade above `maxGrade`.
+  lower.slice().sort((a, b) => b.grade - a.grade).forEach(({ scheduledObjectiveId: id }) => {
+    if (linked.has(id) || stems.has(objectivesApi.stem(id))) follow(id);
+  });
+  // Some objectives are shared by two topics; drill each once.
+  const rungs = new Map();
+  lower.filter((u) => u.grade <= maxGrade && ids.has(u.scheduledObjectiveId))
+    .forEach((u) => { if (!rungs.has(u.scheduledObjectiveId)) rungs.set(u.scheduledObjectiveId, u); });
+  return [...rungs.values(), unit];
 }
 
 /** A session heading for drilling `units`: the skill, and its grade span when there are several. */

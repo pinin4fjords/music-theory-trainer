@@ -52,6 +52,12 @@ describe("a grade's intro", () => {
     expect(steps[0].recap()).toMatchObject({ grade: 3, title: "Construct intervals by quality" });
     expect(teach.chapter(content, "g4-alto-clef").steps[0].recap()).toBeNull();
   });
+
+  it("recaps the nearest grade when the skill has another name there", () => {
+    const recapOf = (id) => teach.chapters(content, 4).flatMap((c) => c.steps).find((s) => s.objectiveId === id).recap();
+    expect(recapOf("keys.signature.g4")).toMatchObject({ grade: 3 });
+    expect(recapOf("keys.scale-degree.names")).toMatchObject({ grade: 3, title: "Number the degrees of Grade 3 scales" });
+  });
 });
 
 describe("progress through an intro", () => {
