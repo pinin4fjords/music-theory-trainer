@@ -115,13 +115,15 @@ const FORMS = Object.freeze({
   "terminology.instruments-voices": { "instrument-statement": at(terminology.instrumentStatementQuestion, 5) },
 });
 
-// Picks a form evenly and records which in the question's meta.
+// Picks a form evenly and records it in the question's meta, with the skill it rests on
+// if that is another one.
 function anyOf(forms) {
   const entries = Object.entries(forms);
   return (rng) => {
     const [form, generator] = helpers.pick(rng, entries);
     const q = generator(rng);
-    return Object.assign(q, { meta: { ...q.meta, examForm: form } });
+    const restsOn = curriculum.FORM_SKILLS[form];
+    return Object.assign(q, { meta: { ...(restsOn && { restsOn }), ...q.meta, examForm: form } });
   };
 }
 

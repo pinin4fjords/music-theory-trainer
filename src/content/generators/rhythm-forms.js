@@ -180,7 +180,8 @@ function restQuestion(rng, grade) {
     answer: REST_VERDICTS[fault],
     explanation: why + (fault === "right" ? "" : " Corrected:" + staffBlock(staffOf(sig, right))),
     audio: rhythmAudio(right),
-    meta: { sig },
+    // Its rules come with writing rests, at Grade 1, and a beat is hidden only in metres met there.
+    meta: { sig, ...(grade > 1 && { revises: true }) },
   }, (c) => {
     if (c === REST_VERDICTS.hidden) return "Add up the bar first, then ask whether you can see where each beat starts.";
     if (c === REST_VERDICTS.right && fault === "hidden") return "The bar adds up, but look at which beats this one rest covers.";

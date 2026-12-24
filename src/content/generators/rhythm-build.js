@@ -540,6 +540,7 @@ function fillGapQuestion(rng, grade) {
       : `A bar of ${sig} holds ${crotchetsText(bar)}. Everything else fills ${crotchetsText(bar - length)}, leaving ${crotchetsText(length)}: exactly one <b>${name}</b>. ${fact}`)
       + staffBlock(staffOf(sig, full)),
     audio: rhythmAudio(full),
+    meta: { gapValue: name },
   });
 }
 

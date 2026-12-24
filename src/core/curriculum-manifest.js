@@ -457,7 +457,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise and construct minor-scale forms",
     requiredTaskForms: ["recognise", "construct"],
-    prerequisiteIds: ["keys.minor-scale.g2", "keys.written-scales.g3"],
+    prerequisiteIds: ["keys.minor-scale.g2"],
     implementations: [
       family("keys.minor-scale.forms", "recognise"),
       family("keys.minor-scale.melodic-descending", "recognise"),
@@ -498,7 +498,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise, correct and complete written scales in the stage's keys",
     requiredTaskForms: ["recognise"],
-    prerequisiteIds: ["keys.written-scales.g2", "keys.signatures.g3"],
+    prerequisiteIds: ["keys.written-scales.g2", "keys.signatures.g3", "keys.minor-scale-forms.g3"],
     implementations: [family("keys.scale.check.g3", "recognise")],
     status: "implemented",
   }),
@@ -672,7 +672,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise, correct and complete written scales in the stage's keys",
     requiredTaskForms: ["recognise"],
-    prerequisiteIds: ["keys.written-scales.g3", "keys.signatures.g4"],
+    prerequisiteIds: ["keys.written-scales.g3", "keys.signatures.g4", "notation.enharmonics.g4"],
     implementations: [family("keys.scale.check.g4", "recognise")],
     status: "implemented",
   }),
@@ -1251,8 +1251,8 @@ const OPEN_ENDED_ALLOWLIST = Object.freeze([
 const ENRICHMENT_FAMILIES = Object.freeze([
   "notation.stem-direction.g1",
   "intervals.inversion",
-  "harmony.dominant-seventh.construct",
   "harmony.cadence.interrupted",
+  "harmony.dominant-seventh.construct",
 ]);
 
 // What written theory may draw on at each stage. Each list is cumulative (it
@@ -1272,12 +1272,14 @@ const ENRICHMENT_FAMILIES = Object.freeze([
 // spaces read in each clef, as "treble C4"; a sharp or flat does not change one. `cadenceKeys` are the keys a
 // cadence question may be set in; `transposingKeys` the instrument keys a
 // transposition may be for.
-const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "clefs", "pitches", "noteValues", "rests", "tuplets",
+const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "metreTypes", "clefs", "pitches", "noteValues", "rests", "tuplets",
   "doubleAccidentals", "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
+
+const emptyScope = () => /** @type {Record<string, any[]>} */ (Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []])));
 
 function writtenScope(stages) {
   const scope = {};
-  let previous = Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []]));
+  let previous = emptyScope();
   Object.keys(stages).map(Number).sort((a, b) => a - b).forEach((stage) => {
     /** @type {Record<string, any[]>} */
     const facts = {};
@@ -1328,6 +1330,7 @@ const WRITTEN_SCOPE = writtenScope({
     majorKeys: ["C", "G", "D", "F"],
     minorKeys: [],
     minorScaleForms: [],
+    metreTypes: [],
     timeSignatures: ["2/4", "3/4", "4/4"],
     clefs: ["treble", "bass"],
     pitches: [...pitchesFrom("treble", "C4", "G5"), ...pitchesFrom("bass", "F2", "D4")],
@@ -1359,6 +1362,7 @@ const WRITTEN_SCOPE = writtenScope({
     majorKeys: ["C", "G", "D", "A", "E", "F", "Bb", "Eb", "Ab"],
     minorKeys: ["A", "E", "B", "F#", "C#", "D", "G", "C", "F"],
     minorScaleForms: ["harmonicMinor", "melodicMinor"],
+    metreTypes: ["simple", "compound"].flatMap((kind) => ["duple", "triple", "quadruple"].map((beats) => `${kind} ${beats}`)),
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/8", "9/8", "12/8"],
     // To three ledger lines either side.
     pitches: PITCHES_G3,
@@ -1414,6 +1418,8 @@ const WRITTEN_SCOPE = writtenScope({
 // key of seven sharps, is left to practice.
 const ALL_ADDED = "all";
 const FIRST_TAUGHT = Object.freeze({
+  // The opening chapter can be passed over, so the first step after it introduces these too.
+  "notation.opening.stave": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "notation.note.construct": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "rhythm.note-values.g1": { noteValues: ALL_ADDED, rests: ALL_ADDED },
   "keys.signature.g1": { majorKeys: ALL_ADDED },
@@ -1423,24 +1429,24 @@ const FIRST_TAUGHT = Object.freeze({
 
   "notation.ledger-lines.read.g2": { pitches: ALL_ADDED },
   "keys.signature.major.g2": { majorKeys: ALL_ADDED },
-  "keys.signature.minor.g2": { minorKeys: ALL_ADDED, minorScaleForms: ALL_ADDED },
+  "keys.signature.minor.g2": { minorKeys: ALL_ADDED },
+  "keys.scale.construct.harmonic-minor.g2": { minorScaleForms: ALL_ADDED },
   "rhythm.time-signature.simple.g2": { timeSignatures: ALL_ADDED },
   "rhythm.tuplet.triplet": { tuplets: ALL_ADDED },
   "rhythm.note-values.g2": { noteValues: ALL_ADDED, rests: ALL_ADDED },
 
+  "keys.scale.construct.minor.g3": { minorScaleForms: ALL_ADDED },
   "notation.ledger-lines.read.g3": { pitches: ALL_ADDED },
   "keys.signature.major.g3": { majorKeys: ALL_ADDED },
   "keys.signature.minor.g3": { minorKeys: ALL_ADDED },
-  "keys.scale.check.g3": { minorScaleForms: ALL_ADDED },
-  "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED },
+  "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED, metreTypes: ALL_ADDED },
   "intervals.quality.construct.g3": { intervals: ALL_ADDED },
   "rhythm.note-values.demisemiquaver": { noteValues: ALL_ADDED, rests: ALL_ADDED },
 
   "intervals.quality.construct.g4": { intervals: ALL_ADDED },
   "keys.signature.g4": { majorKeys: ALL_ADDED, minorKeys: ALL_ADDED },
-  "keys.scale.check.g4": { doubleAccidentals: ["double sharp"] },
   "notation.clef.alto": { clefs: ALL_ADDED, pitches: ALL_ADDED },
-  "notation.enharmonic.double-accidentals": { doubleAccidentals: ["double flat"] },
+  "notation.enharmonic.double-accidentals": { doubleAccidentals: ALL_ADDED },
   "rhythm.note-values.breve": { noteValues: ["breve"] },
   "rhythm.note-values.double-dotted": { noteValues: VALUES_G4.filter((v) => v.startsWith("double-dotted")) },
   "rhythm.tuplet.duplet": { tuplets: ALL_ADDED },
@@ -1466,6 +1472,41 @@ const FORM_SKILLS = Object.freeze({
   rests: "rhythm.bar-completion.construct",
   "relative-key": "keys.relative",
 });
+
+// Which of the things its grade adds a skill is about, where that is neither what it
+// is the first to teach nor, for a skill also taught at a lower grade, all of them.
+const ABOUT_ADDED = Object.freeze({
+  "keys.relative.g2": ["minorKeys"],
+  "keys.signature.construct.g3": ["majorKeys", "minorKeys"],
+  "rhythm.note-values.construct.g3": ["noteValues", "rests"],
+  // No lower grade respells a note, with a double accidental or without.
+  "notation.enharmonic.double-accidentals": [],
+  // Asks for chords by the names of their degrees, so any of them is new.
+  "harmony.primary-triads.function": [],
+  "harmony.primary-triads.construct": ["chords"],
+  "intervals.construct.g5": ["intervals"],
+  "harmony.chord.construct-inversion": ["chords", "inversions"],
+  "notation.clefs.octave-rewrite": ["clefs"],
+  // Read by ledger line, whatever else is new.
+  "notation.ledger-lines.construct.g2": ["pitches"],
+  "notation.ledger-lines.construct.g3": ["pitches"],
+  // The dotted values, and the shorter ones a rewritten bar uses.
+  "rhythm.note-values.g2": ["noteValues", "rests", "timeSignatures"],
+});
+
+/**
+ * The new things a skill's own teaching question must use, one of them at least:
+ * { fact: values }, or {} where every question on the skill is new. `isNew` says
+ * whether no lower grade teaches the skill.
+ */
+function practisedBy(familyId, stage, isNew) {
+  const { added } = WRITTEN_SCOPE[stage];
+  const only = (facts) => Object.fromEntries(facts.map((fact) => [fact, added[fact]]));
+  if (ABOUT_ADDED[familyId]) return only(ABOUT_ADDED[familyId]);
+  if (FIRST_TAUGHT[familyId]) return firstTaughtBy(familyId, stage);
+  // A note further from the staff is new only to a question on ledger lines.
+  return isNew ? {} : only(WRITTEN_FACTS.filter((fact) => fact !== "pitches"));
+}
 
 // The lower-grade skills that a skill carries on from under another name: the same
 // thing to do, with more to do it on. Skills whose ids differ only in a trailing
@@ -1716,6 +1757,8 @@ const api = {
   WRITTEN_SCOPE,
   FIRST_TAUGHT,
   firstTaughtBy,
+  practisedBy,
+  emptyScope,
   prerequisitesOf,
   FORM_SKILLS,
   CARRIES_ON,

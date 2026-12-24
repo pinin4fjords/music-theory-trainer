@@ -265,8 +265,8 @@ function staffBlock(spec) {
   return `<div class="staff-wrap">${N.staffHTML(spec)}</div>`;
 }
 
-function kbBlock(midiSet) {
-  return `<div class="kb-wrap">${N.keyboardHTML(midiSet)}</div>`;
+function kbBlock(midiSet, opts) {
+  return `<div class="kb-wrap">${N.keyboardHTML(midiSet, opts)}</div>`;
 }
 
 // Plain-text alternative for a staff-bearing prompt.

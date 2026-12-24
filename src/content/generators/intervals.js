@@ -95,6 +95,8 @@ function intervalNumberQuestion(rng, grade) {
   const sc = M.keyScale(key, mode);
   const { top, offer } = intervalNumberChoices(rng, sc);
   const iv = M.interval(sc[0], top);
+  // From Grade 2 the point is to count letters whatever their signs.
+  if (grade > 1 && ![sc[0], top].some((n) => n.accidental)) offer.meta.revises = true;
   const correct = M.ordinal(iv.number);
   const spec = placeInAClef(rng, grade, [sc[0], top]);
   return inKey(withNotes({

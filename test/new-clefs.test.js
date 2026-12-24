@@ -38,6 +38,10 @@ describe("clefs new to a learner", () => {
     expect(clefs(5, (_topic, id) => id !== "notation.clefs.four")).toEqual(["alto"]);
   });
 
+  it("leave out those met in Grade 1's opening chapter", () => {
+    expect(clefs(1, (_topic, id) => id !== "notation.opening.stave")).toEqual(["alto", "tenor"]);
+  });
+
   it.each(written.flatMap((t) => t.objectives.map((o) => [o.id, t])))("are never named or placed for the learner by %s's note", (id, topic) => {
     const inst = bootApp({ state: state() });
     const r = rng.create(`clefs-${id}`);

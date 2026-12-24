@@ -145,7 +145,7 @@ const MISCONCEPTIONS = {
   },
   "relative-parallel": {
     label: "Relative and parallel minor keys",
-    rule: "A minor key shares its key signature with its relative major, a minor 3rd above (A minor and C major), not with the major key on the same note.",
+    rule: "A minor key shares its key signature with its relative major, which starts on its 3rd note (A minor and C major), not with the major key on the same note.",
     check(meta, picked, answer) {
       if (meta.mode !== "minor" || !meta.key) return null;
       const relMajor = M.relativeMajorOf(meta.key);
@@ -154,7 +154,7 @@ const MISCONCEPTIONS = {
         try { parallel = M.keySignature(meta.key, "major"); } catch { return null; }
         if (picked !== M.sigCount(parallel)) return null;
         return `You may have given the signature of ${name(M.parseSpelled(meta.key))} <i>major</i>, the major key on the same note (its parallel major). `
-          + `A minor key shares its signature with its <b>relative</b> major, a minor 3rd above: ${name(M.parseSpelled(relMajor))} major, with ${answer}.`;
+          + `A minor key shares its signature with its <b>relative</b> major, which starts on its 3rd note: ${name(M.parseSpelled(relMajor))} major, with ${answer}.`;
       }
       const p = parseKeyLabel(picked);
       if (!p || p.mode !== "minor" || !sameSpelling(p.tonic, M.parseSpelled(relMajor))) return null;
