@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent, buttonByText, finishSession, openQuestion } from "./app-harness.js";
+import { answerCurrent, buttonByText, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
+import { cardStates } from "./srs-fixtures.js";
 
 const { app } = globalThis.MTT;
 
@@ -714,15 +715,9 @@ describe("DOM - progress view", () => {
   });
 
   describe("opening a bar", () => {
-    const { content, session, srs, topics } = globalThis.MTT;
-    const base = { ...srs.defaultCard(), lastSeen: 0 };
-    const KINDS = [
-      { ...base, box: 5, seen: 6, correct: 6, streak: 6, evidence: 6, earned: 6, dueAt: NOW + 1e9 }, // secure
-      { ...base, box: 5, seen: 6, correct: 6, streak: 6, evidence: 6, earned: 6, dueAt: 0 }, // secure, due
-      { ...base, box: 1, seen: 6, correct: 2, evidence: 6, earned: 2, dueAt: NOW + 1e9 }, // weak
-      { ...base, box: 1, seen: 6, correct: 2, evidence: 6, earned: 2, dueAt: 0 }, // weak, due
-      null,
-    ];
+    const { content, session, topics } = globalThis.MTT;
+    const { secure, due, weak, weakAndDue } = cardStates(NOW);
+    const KINDS = [secure, due, weak, weakAndDue, null];
     const everyObjective = topics.list(content, { quizable: true }).flatMap((t) => t.objectives);
     const mixed = Object.fromEntries(everyObjective.map((o, i) => [o.id, KINDS[i % KINDS.length]]).filter(([, c]) => c));
 
@@ -735,10 +730,6 @@ describe("DOM - progress view", () => {
     }
     const rows = () => [...document.querySelectorAll(".grade-row")];
     const nameOf = (row) => row.querySelector(".grade-row-name").textContent;
-    async function openAll() {
-      rows().forEach((row) => { row.open = true; });
-      await vi.waitFor(() => rows().forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
-    }
 
     it("lists the skills each bar counts, for every grade and strand in theory and aural", async () => {
       bootProgress();
@@ -746,7 +737,7 @@ describe("DOM - progress view", () => {
       ["Theory skills, Grade 1", "Theory skills, Intervals", "Aural skills, Initial Grade", "Aural skills, Grade 8", "Aural skills, Pitch & memory"]
         .forEach((name) => expect(names).toContain(name));
       expect(document.querySelector(".skill-list")).toBeNull();
-      await openAll();
+      await openProgressBars();
       rows().forEach((row) => {
         const levels = [...row.querySelectorAll(".skill-level")].map((h) => {
           const [, level, count] = h.textContent.match(/^(.+) \((\d+)\)$/);
@@ -762,7 +753,7 @@ describe("DOM - progress view", () => {
 
     it("lists a skill once in a row, with due ones first and a button that names it", async () => {
       bootProgress();
-      await openAll();
+      await openProgressBars();
       rows().forEach((row) => {
         const labels = [...row.querySelectorAll(".skill-list button")].map((b) => b.getAttribute("aria-label"));
         expect(new Set(labels).size, nameOf(row)).toBe(labels.length);
@@ -775,7 +766,7 @@ describe("DOM - progress view", () => {
 
     it("does not list the skills again when a bar is closed and reopened", async () => {
       bootProgress();
-      await openAll();
+      await openProgressBars();
       const [row] = rows();
       const count = row.querySelectorAll("li").length;
       for (const open of [false, true]) {
@@ -788,7 +779,7 @@ describe("DOM - progress view", () => {
 
     it("practises the skill pressed", async () => {
       const inst = bootProgress();
-      await openAll();
+      await openProgressBars();
       const go = vi.spyOn(inst.router, "navigate");
       const item = rows().find((row) => nameOf(row) === "Aural skills, Grade 3").querySelector("li");
       const title = item.querySelector(".skill-title").textContent;
@@ -808,10 +799,10 @@ describe("DOM - progress view", () => {
 
     it("shows a bar for Initial Grade only once it has been practised", () => {
       const initial = content.auralGrades.find((g) => g.grade === 0).topics.flatMap((t) => t.objectives || [])[0];
-      bootProgress({ [initial.id]: KINDS[0] });
+      bootProgress({ [initial.id]: secure });
       expect(rows().map(nameOf)).toContain("Aural skills, Initial Grade");
       const later = content.auralGrades.find((g) => g.grade === 1).topics.flatMap((t) => t.objectives || [])[0];
-      bootProgress({ [later.id]: KINDS[0] });
+      bootProgress({ [later.id]: secure });
       expect(rows().map(nameOf)).toContain("Aural skills, Grade 1");
       expect(rows().map(nameOf)).not.toContain("Aural skills, Initial Grade");
     });

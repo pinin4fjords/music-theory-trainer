@@ -282,9 +282,9 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
   grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
   Objectives the app has no questions for count as not yet demonstrated, so the level
-  stops at the highest grade the app can assess and shows higher grades as building
-  blocks ("Grade 6 building blocks: 3 of 4"). It's an estimate, not an assessment. A
-  short level check, there and in Settings, suggests a grade to practise at.
+  stops at the highest grade the app can assess and only names any higher grades
+  you've started. It's an estimate, not an assessment. A short level check, there and in
+  Settings, suggests a grade to practise at.
 - **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.
@@ -307,7 +307,8 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Only theory results move
   your grade automatically, and it moves up only once you have tried every theory
-  skill the grade asks for.
+  skill the grade asks for. Extras the exam doesn't ask about are marked, and never
+  affect your grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
   like the online exam instead. Each grade's
   paper follows the exam's blueprint: seven sections in the exam's order and with

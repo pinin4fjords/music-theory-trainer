@@ -16,12 +16,12 @@ const LEVEL_NAMES = { secure: "secure", learning: "learning", unseen: "not start
 function skillBar(counts) {
   const parts = Object.keys(LEVEL_NAMES).filter((level) => counts[level] > 0)
     .map((level) => ({ level, text: `${counts[level]} ${LEVEL_NAMES[level]}` }));
-  return C.el(`<div class="skill-bar">
-      <div class="skill-bar-track" aria-hidden="true">${
-    parts.map((p) => `<span class="skill-${p.level}" style="flex-grow:${counts[p.level]}"></span>`).join("")}</div>
-      <div class="skill-key">${
-    parts.map((p) => `<span><i class="skill-${p.level}"></i>${p.text}</span>`).join("")}</div>
-    </div>`);
+  return C.el(`<span class="skill-bar">
+      <span class="skill-bar-track" aria-hidden="true">${
+    parts.map((p) => `<span class="skill-${p.level}" style="flex-grow:${counts[p.level]}"></span>`).join("")}</span>
+      <span class="skill-key">${
+    parts.map((p) => `<span><i class="skill-${p.level}"></i>${p.text}</span>`).join("")}</span>
+    </span>`);
 }
 
 /** A list item for one skill: its title, its status from analytics.objectiveStatus if given, and `buttons`. */

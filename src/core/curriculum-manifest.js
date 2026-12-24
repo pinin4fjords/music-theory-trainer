@@ -1239,8 +1239,10 @@ const OPEN_ENDED_ALLOWLIST = Object.freeze([
 ]);
 
 // Question families drilled beyond their stage's scope. They map to no
-// objective, so they never count toward the level estimate.
+// objective, and answers to them never move the working grade or the level
+// estimate.
 const ENRICHMENT_FAMILIES = Object.freeze([
+  "notation.stem-direction.g1",
   "harmony.dominant-seventh.construct",
   "harmony.cadence.interrupted",
 ]);

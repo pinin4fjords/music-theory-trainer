@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import axe from "axe-core";
-import { fakeStore, finishSession } from "./app-harness.js";
+import { fakeStore, finishSession, openProgressBars } from "./app-harness.js";
 import { sampleQuestions } from "./question-samples.js";
 
 const { app, midiInput, quizResume, content, diagnose } = globalThis.MTT;
@@ -90,9 +90,7 @@ describe("axe rule sweep - returning learner", () => {
 
   it("progress with every bar open", async () => {
     inst.router.navigate("progress");
-    const rows = [...document.querySelectorAll(".grade-row")];
-    rows.forEach((row) => { row.open = true; });
-    await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
+    await openProgressBars();
     expect(await violations()).toEqual([]);
   });
 

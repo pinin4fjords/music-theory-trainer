@@ -129,6 +129,14 @@ describe("session - stretch questions from the grade above", () => {
     expect(s.some((x) => x.topic.grade <= 3)).toBe(true);
   });
 
+  it("never stretches to an extra", () => {
+    const { ENRICHMENT_FAMILIES } = globalThis.MTT.curriculum;
+    const asked = session.build({ content, settings: { grade: 4 }, srsMap: {}, rng: rng.create("extras"), now: 0, length: 200, stretch: 0.4 })
+      .filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
+    expect(asked.length).toBeGreaterThan(40);
+    expect(asked.filter((id) => ENRICHMENT_FAMILIES.includes(id))).toEqual([]);
+  });
+
   it("has nothing to stretch to at the top grade", () => {
     const top = Math.max(...session.quizableTopics(content).map((t) => t.grade));
     expect(build(0.4, top).every((x) => x.topic.grade <= top)).toBe(true);

@@ -1182,14 +1182,16 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .grade-row > summary { font-weight: 400; list-style: none; }
 .grade-row > summary::-webkit-details-marker { display: none; }
 .grade-row-name::before {
-  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 2px;
+  content: ""; position: absolute; top: .5em; left: 2px; width: 7px; height: 7px;
   border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(-45deg);
 }
 .grade-row[open] > summary .grade-row-name::before { transform: rotate(45deg); }
 @media (hover: hover) { .grade-row > summary:hover .grade-row-name { text-decoration: underline; } }
 .skill-level { margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
 .grade-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
-.grade-row-name { font-weight: 600; }
+.grade-row-name { position: relative; padding-left: 20px; font-weight: 600; }
+.grade-row-name + span { text-align: right; }
+.skill-bar { display: block; }
 .skill-bar-track { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
 .skill-bar-track span { flex: 0 1 0; min-width: 4px; }
 .skill-key { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; color: var(--ink-soft); font-size: var(--text-label); }

@@ -1,6 +1,7 @@
 // Shared jsdom scaffolding for tests that boot the whole app.
 import fs from "node:fs";
 import path from "node:path";
+import { expect, vi } from "vitest";
 
 const { app, midiInput } = globalThis.MTT;
 
@@ -54,6 +55,13 @@ export function openQuestion(inst, topicId, pick) {
   const q = pick(topic);
   inst.router.navigate("quiz", { single: Object.assign({}, topic, { questions: () => q }) });
   return q;
+}
+
+/** Opens every bar on Progress and waits for the skills in each. */
+export async function openProgressBars() {
+  const rows = [...document.querySelectorAll(".grade-row")];
+  rows.forEach((row) => { row.open = true; });
+  await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
 }
 
 export const buttonByText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent));

@@ -1,14 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { masteredCard } from "./srs-fixtures.js";
+import { cardStates } from "./srs-fixtures.js";
 
 const { practiseNext, analytics, content, session, topics, srs } = globalThis.MTT;
 
 const NOW = 1700000000000;
 const DAY = srs.DAY;
-const secure = { ...masteredCard(), lastSeen: NOW, dueAt: NOW + 5 * DAY };
-const due = { ...secure, dueAt: NOW - 1 };
-const weak = { ...secure, correct: 1, earned: 1, seen: 8, evidence: 8, streak: 0, box: 1, lapses: 5 };
-const weakAndDue = { ...weak, box: 0, dueAt: NOW - 1 };
+const { secure, due, weak, weakAndDue } = cardStates(NOW);
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const units = session.scheduleUnits(topics.list(content, { quizable: true }));

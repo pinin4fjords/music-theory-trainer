@@ -135,9 +135,8 @@ function render(main, ctx) {
     return card;
   }
 
-  function titleWithGrade({ title, grade }) {
-    const label = C.gradeLabel(grade);
-    return title.includes(label) ? title : `${title}, ${label}`;
+  function titleWithGrade(skill) {
+    return [skill.title, C.gradeBeside(skill)].filter(Boolean).join(", ");
   }
 
   // Opens to list its skills, which are built then: there can be hundreds.
@@ -146,10 +145,10 @@ function render(main, ctx) {
     const row = C.el(`
         <details class="grade-row">
           <summary>
-            <div class="grade-row-head">
+            <span class="grade-row-head">
               <span class="grade-row-name"><span class="sr-only">${title}, </span>${name}</span>
               <span class="muted text-small">${counts.secure} of ${counts.total} secure${review}</span>
-            </div>
+            </span>
           </summary>
         </details>`);
     row.querySelector("summary").appendChild(visuals.skillBar(counts));
@@ -162,12 +161,14 @@ function render(main, ctx) {
     return LISTED.filter((level) => levels[level].length).flatMap((level) => {
       const heading = C.el(`<h3 class="skill-level">${music.capitalise(visuals.LEVEL_NAMES[level])} (${levels[level].length})</h3>`);
       const list = C.el(`<ul class="skill-list"></ul>`);
-      const dueFirst = levels[level].slice().sort((a, b) => Number(b.due) - Number(a.due));
+      const dueFirst = levels[level].sort((a, b) => Number(b.due) - Number(a.due));
       list.append(...dueFirst.map(({ objective, due, weak }) => {
         const name = titleOf(objective);
-        const unit = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
         return visuals.skillItem(name, (due || weak) && A.objectiveStatus(srsMap, objective, now), [
-          C.button("Practise", () => ctx.router.navigate("quiz", { single: unit }), { className: "ghost", ariaLabel: `Practise ${name}` }),
+          C.button("Practise", () => {
+            const single = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
+            ctx.router.navigate("quiz", { single });
+          }, { className: "ghost", ariaLabel: `Practise ${name}` }),
         ]);
       }));
       return [heading, list];

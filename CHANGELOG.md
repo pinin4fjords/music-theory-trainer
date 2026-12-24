@@ -7,12 +7,24 @@
     not started and secure, and those due for review or needing work are marked.
   - Each skill has a Practise button, which starts a session on that skill alone.
   - Aural practice at Initial Grade has a bar of its own, once you have started it.
+  - "Your level" no longer gives a "building blocks" count for Grades 6 to 8, which could
+    disagree with the bar for the same grade.
+
+- A new Grade 1 topic, "Which way stems go", teaches when a note's stem points up and when it
+  points down, including for notes joined by a beam (#402). It is an extra: the exam doesn't
+  ask about it, so it doesn't count towards moving up a grade.
+- Beamed notes now always have their stems on the correct side (#402). A few groups with most
+  of their notes on one side of the middle line and the furthest note on the other, such as
+  C C B G in the treble clef, were drawn upside down.
+- The two Grade 5 extras, dominant sevenths and the interrupted cadence, no longer affect when
+  your grade goes up or down, and never take the place of a stretch question.
+- On a phone, the buttons under a lesson no longer touch or sit out of line.
 
 - What it takes to move up a grade is clearer, on Progress and at the end of a session (#401).
   - The skills you have tried come first, with a count at every stage, and your score has a
     line of its own. A skill counts as tried after one answer, right or wrong.
-  - It says "theory skill", as aural practice does not move your grade, and at Grade 5 it says
-    that two extra skills do not count.
+  - It says "theory skill", as aural practice does not move your grade, and at Grades 1 and 5 it
+    says how many extra skills do not count.
   - If your results at your own grade are what holds you back, it says so, and keeps showing
     your score at the next grade.
 

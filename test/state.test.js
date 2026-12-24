@@ -27,6 +27,13 @@ describe("state - store", () => {
     expect(store.get().gradeHistory).toEqual({ 2: [1, 0] });
   });
 
+  it.each(globalThis.MTT.curriculum.ENRICHMENT_FAMILIES)("records %s without feeding its grade's recent results", (id) => {
+    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    store.recordAnswer(id, { correct: true, now: 0, grade: 2 });
+    expect(store.cardFor(id).seen).toBe(1);
+    expect(store.get().gradeHistory).toEqual({});
+  });
+
   it("applies a grade change and undoes it by wiping the evidence behind it", () => {
     const store = state.create({ storage: fakeStore(), now: () => 0 });
     store.restore({ gradeHistory: { 2: [1], 3: [1] }, settings: { grade: 2, gradeChosen: false } });

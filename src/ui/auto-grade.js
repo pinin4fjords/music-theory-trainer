@@ -39,7 +39,7 @@ function skillsLine({ grade, skills }) {
   const line = autoGrade.covered(skills)
     ? `You've tried all ${total} Grade ${grade} theory skills.`
     : `To move up, try every Grade ${grade} theory skill once, right or wrong: ${met} of ${total} tried so far.`;
-  return extra ? `${line} The ${extra} extra skills beyond Grade ${grade} don't count.` : line;
+  return extra ? `${line} This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : line;
 }
 
 function target(share, min, grade, { answers, correct }) {

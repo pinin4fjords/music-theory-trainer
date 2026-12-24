@@ -14,6 +14,7 @@
 import srs from "./srs.js";
 import storage from "./storage.js";
 import autoGrade from "./auto-grade.js";
+import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
 
 // Answers needed in a day before the streak is credited, whether or not a
@@ -109,7 +110,7 @@ function create(opts) {
    * Record one answer. now defaults to the injected clock.
    * @param {string} objectiveId
    * `grade`, given for answers in a scheduled theory session, also feeds that
-   * grade's recent-results window (core/auto-grade.js).
+   * grade's recent-results window (core/auto-grade.js), unless the skill is enrichment.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
    *   quality?: number, choices?: number, confidence?: number, grade?: number }} result
    */
@@ -122,7 +123,7 @@ function create(opts) {
     if (typeof result.confidence === "number") update.confidence = result.confidence;
     state.srs[objectiveId] = srs.update(state.srs[objectiveId], update);
     state.totalAnswered = (state.totalAnswered || 0) + 1;
-    if (Number.isInteger(result.grade) && result.grade >= 1) {
+    if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {
       state.gradeHistory = autoGrade.record(state.gradeHistory, result.grade, result.correct);
     }
 
