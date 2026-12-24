@@ -6,7 +6,7 @@
   - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
     marked right as openings: the key note at the other end is on a different line or space.
   - A scale that misses out a line or space, or turns back on the staff, is marked wrong,
-    and the note to change is marked.
+    and only the notes to change are marked.
   - The lesson, the tips and the "is this written correctly?" question teach the same rule,
     and that question now shows scales that open both ways.
 

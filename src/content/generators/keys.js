@@ -245,9 +245,9 @@ const CHROMATIC_NOTES = {
   [CHROMATIC_VERDICTS.correct]: "There is a fault here. Check that every step is a semitone, then count the notes on each line and space.",
   [CHROMATIC_VERDICTS.missing]: "A missing semitone would leave a step of a whole tone, and no step here is that wide.",
   [CHROMATIC_VERDICTS.repeated]: "A pitch written twice would put two notes that sound the same side by side, and no two here do.",
-  [CHROMATIC_VERDICTS.crowded]: "Count the notes on each line and space, with or without a sharp or flat: none has three here.",
+  [CHROMATIC_VERDICTS.crowded]: "Count the notes on each line and space, with or without a sharp or flat: none has three here. The two key notes are an octave apart, so they are on different ones.",
 };
-const CHROMATIC_RULE = "A chromatic scale moves only by semitones, sounds each of the twelve pitches once before the octave, and puts one or two notes on every line and space.";
+const CHROMATIC_RULE = "A chromatic scale moves only by semitones, sounds each of the twelve pitches once before the octave, and puts one or two notes on every line and space in turn.";
 
 // A chromatic scale on the staff that is either correct or has one fault.
 function chromaticStaffQuestion(rng) {
@@ -271,10 +271,10 @@ function chromaticStaffQuestion(rng) {
     const i = raisedStart ? FLAT_SEVENTH : pick(rng, [FLAT_THIRD, FLAT_SEVENTH]);
     const respelt = M.transpose(notes[i], 2, "diminished", -1);
     notes[i] = respelt;
-    const three = M.andList(notes.filter((n) => M.diatonic(n) === M.diatonic(respelt)).map((n) => M.spelledName(n)));
+    const three = andList(notes.filter((n) => M.diatonic(n) === M.diatonic(respelt)).map((n) => M.spelledName(n)));
     why = `Every step is a semitone, but ${three} share one line or space. Write ${M.spelledName(correct[i])} instead of ${M.spelledName(respelt)}.`;
   } else {
-    why = "Every step is a semitone, each pitch appears once, and every line and space has one or two notes.";
+    why = "It passes every check.";
   }
   const descending = rng.bool();
   const dir = descending ? "descending" : "ascending";

@@ -57,7 +57,7 @@ describe("Grade 4 chromatic scale on the staff", () => {
     if (steps.includes(2)) return "No - a semitone is missing";
     if (steps.includes(0)) return "No - the same pitch is written twice";
     const counts = {};
-    notes.forEach((n) => { counts[n.letter + n.octave] = (counts[n.letter + n.octave] || 0) + 1; });
+    notes.map(M.diatonic).forEach((place) => { counts[place] = (counts[place] || 0) + 1; });
     if (Object.values(counts).some((c) => c > 2)) return "No - three notes share a line or space";
     expect(notes.length).toBe(13);
     expect(Object.keys(counts)).toHaveLength(8);

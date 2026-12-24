@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import SC from "../src/staff-check.js";
+import H from "../src/content/helpers.js";
 
 const { music: M, notation: N } = globalThis.MTT;
 const n = (text) => M.parseSpelled(text.slice(0, -1), Number(text.slice(-1)));
@@ -82,7 +83,7 @@ describe("staff-check - chromatic scales", () => {
 
   it("marks a step that is not a semitone", () => {
     const r = check(scale("C4 Db4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5 C5"));
-    expect(r.marks.columns[2]).toBe("should be a semitone above D♭4");
+    expect(r.marks.columns[2]).toBe("should be a semitone above the note before");
   });
 
   it("lets each key note share its line or space with one more note", () => {
@@ -92,26 +93,46 @@ describe("staff-check - chromatic scales", () => {
     expect(check(scale("Bb5 A5 Ab5 G5 Gb5 F5 E5 Eb5 D5 Db5 C5 B4 Bb4"), from("Bb5", true)).correct).toBe(true);
   });
 
-  const THIRD = "a third note on the same line or space: spell it with another letter";
+  const RESPELL = "right pitch, wrong line or space: spell it with another letter";
 
-  it("marks a third note on one line or space, never on the fixed ends", () => {
-    expect(check(scale("C4 Db4 D4 D#4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5")).marks.columns).toEqual({ 3: THIRD });
-    expect(check(scale("C4 C#4 C##4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5")).marks.columns[2]).toBe(THIRD);
-    const top = check(scale("E4 F4 F#4 G4 G#4 A4 A#4 B4 C5 C#5 Ebb5 Eb5 E5"), { ...spec, tonic: n("E4") });
-    expect(top.marks.columns[10]).toBe(THIRD);
-    expect(top.marks.columns[12]).toBeUndefined();
-  });
-
-  it("marks a line or space missed out, on an inner note", () => {
-    const missed = "a line or space is missed out here: spell this note with another letter";
-    expect(check(scale("C4 C#4 D4 D#4 E4 F4 F#4 Abb4 Ab4 Bbb4 Bb4 Cb5 C5")).marks.columns).toEqual({ 7: missed });
-    expect(check(scale("C4 Db4 D4 Eb4 E4 F4 F#4 G4 G#4 A4 A#4 A##4 C5")).marks.columns).toEqual({ 11: THIRD });
-    expect(check(scale("C4 C#4 D4 D#4 E4 E#4 F#4 F##4 G#4 G##4 A#4 A##4 C5")).marks.columns).toEqual({ 11: missed });
+  it.each([
+    ["a third note on a line, where the slip is", "C4 C#4 D4 D#4 E4 F4 Gb4 G4 G#4 A4 A#4 B4 C5", 6],
+    ["a third note beside the top key note", "E4 F4 F#4 G4 G#4 A4 A#4 B4 C5 C#5 Ebb5 Eb5 E5", 10],
+    ["a line or space missed out", "C4 C#4 D4 D#4 E4 F4 F#4 Abb4 Ab4 Bbb4 Bb4 Cb5 C5", 6],
+    ["one flat among sharps", "C4 C#4 D4 D#4 Fb4 F4 F#4 G4 G#4 A4 A#4 B4 C5", 4],
+  ])("marks only the note to respell: %s", (_, text, at) => {
+    const notes = scale(text);
+    expect(check(notes, { ...spec, tonic: notes[0] }).marks.columns).toEqual({ [at]: RESPELL });
   });
 
   it("marks notes that turn back on the staff", () => {
     const r = check(scale("C4 Db4 D4 Eb4 Fb4 E#4 F#4 G4 Ab4 A4 Bb4 B4 C5"));
-    expect(r.marks.columns).toEqual({ 5: "the notes turn back down the staff here: spell this note with another letter" });
+    expect(r.marks.columns).toEqual({ 5: RESPELL, 6: RESPELL });
+  });
+
+  it("marks one wrong pitch without marking the right notes after it", () => {
+    const r = check(scale("C4 D4 D4 D#4 E4 F4 F#4 G4 G#4 A4 A#4 B4 C5"));
+    expect(Object.keys(r.marks.columns)).toEqual(["1"]);
+  });
+
+  it("marks notes whose respelling alone puts right any one-note slip", () => {
+    const TONICS = ["C4", "Eb4", "A4", "Bb4"];
+    const spellings = (x) => M.spellingsOf(M.spelledToMidi(x)).filter((s) => Math.abs(s.accidental) <= 1);
+    for (const text of TONICS) {
+      for (const descending of [false, true]) {
+        const up = H.harmonicChromatic(n(text));
+        const right = descending ? up.reverse() : up;
+        const s = { check: "chromatic", tonic: right[0], descending };
+        right.slice(1, -1).forEach((note, k) => spellings(note).forEach((other) => {
+          const wrong = right.map((x, j) => (j === k + 1 ? other : x));
+          const marked = Object.keys(check(wrong, s).marks.columns);
+          if (!marked.length) return;
+          expect(marked).toHaveLength(1);
+          const i = Number(marked[0]);
+          expect(spellings(wrong[i]).some((fix) => check(wrong.map((x, j) => (j === i ? fix : x)), s).correct)).toBe(true);
+        }));
+      }
+    }
   });
 
   it("wants the top note spelled like the first", () => {

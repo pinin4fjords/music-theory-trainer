@@ -416,7 +416,7 @@ function chromaticBuildQuestion(rng) {
     target: example,
     check: { check: "chromatic", tonic, descending },
     answerText: `for example ${example.map(M.spelledName).join(" ")}`,
-    explanation: `More than one spelling is right. Each note must be a semitone from the one before, every line and space must have one or two notes, and the top and bottom notes share one spelling. One way that works:`
+    explanation: `More than one spelling is right. Each note must be a semitone from the one before, every line and space in turn must have one or two notes, and the top and bottom notes share one spelling. One way that works:`
       + staffBlock({ clef, notes: example, accidentals: "bar" }),
     audio: () => audio.sequence(example, 0.3, 0.34),
     meta: { about: [`chromatic scale from ${M.spelledName(tonic)}`] },
