@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Practice sessions now end with an encore: a short passage of real music with something you have
+  just practised, such as a song in 6/8 or a quartet movement in D minor. It says what to listen for
+  and who wrote it, and plays only when you press the button.
 - Marking and hints no longer tell you that something right is wrong.
   - Piano passages now say which hand a question means, such as "the rest in bar 8 of the right-hand
     part" (#444). When the other hand had something different there, a right answer

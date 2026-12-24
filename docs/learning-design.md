@@ -6,6 +6,10 @@ What the app does for a learner, and why it works that way.
 
 ## Practice, lessons and exams
 
+- **Encore** - a session ends with a passage of real music that has something just
+  practised, chosen from the excerpts' checked facts and printed markings
+  (`core/encore.js`). Skills answered correctly come first, a piece the session used is
+  passed over, and with no true match there is no card.
 - **Diagnostic feedback**: a wrong answer explains the *likely confusion* (e.g. "right
   number, wrong quality: a major 6th vs a minor 6th differ by a semitone"), not just
   "wrong".

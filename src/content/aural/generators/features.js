@@ -109,21 +109,6 @@ function dynamicChange(rng, level, to, up, sudden) {
     : { level, change: up ? "cresc" : "dim", to, from: rng.pick([0, 0.25]) };
 }
 
-// The loudness a change starting at `level` rises (`up`) or falls to.
-function changeTarget(level, up) {
-  if (up) return level === "f" ? "ff" : "f";
-  return level === "p" ? "pp" : "p";
-}
-
-// How to play an excerpt's dynamics fact: a sudden change jumps to its
-// marked level, a gradual one moves a step past where it started.
-function excerptDynamics(d) {
-  if (!d) return { level: "mf" };
-  if (!d.change) return { level: d.level };
-  const to = d.change === "sudden" ? d.to : changeTarget(d.level, d.change === "cresc");
-  return { level: d.level, change: d.change, to, from: d.from || 0 };
-}
-
 function levelQuestion(rng, grade) {
   const excerpts = S.excerpts.matching("dynamics", (ex) => ["p", "f"].indexOf(ex.facts.dynamics.level) !== -1 && !ex.facts.dynamics.change);
   const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
@@ -177,7 +162,7 @@ function changeQuestion(rng, grade) {
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.dynamics.change);
     stim = S.excerptStimulus(ex);
-    d = excerptDynamics(ex.facts.dynamics);
+    d = S.excerptDynamics(ex.facts.dynamics);
     tempo = S.excerptTempo(ex);
   } else {
     stim = S.phrase(rng, {});
@@ -207,7 +192,7 @@ function mannerQuestion(rng, grade) {
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, (e) => mannerValue(e.facts.dynamics));
     stim = S.excerptStimulus(ex);
-    d = excerptDynamics(ex.facts.dynamics);
+    d = S.excerptDynamics(ex.facts.dynamics);
     tempo = S.excerptTempo(ex);
   } else {
     stim = S.phrase(rng, {});
@@ -657,7 +642,7 @@ function structureQuestion(grade) {
       stim = S.excerptStimulus(ex);
       form = formNamed(ex.facts.structure.form);
       sectionBars = ex.facts.structure.bars;
-      perf = { tempo: S.excerptTempo(ex), articulation: ex.facts.articulation || "legato", dynamics: excerptDynamics(ex.facts.dynamics) };
+      perf = { tempo: S.excerptTempo(ex), articulation: ex.facts.articulation || "legato", dynamics: S.excerptDynamics(ex.facts.dynamics) };
     } else {
       form = pick(rng, FORMS);
       stim = formStimulus(rng, form, pick(rng, ["2/4", "3/4", "4/4"]), "major");
@@ -720,14 +705,11 @@ function excerptsFor(features, metres, grade) {
 function excerptPiece(rng, ex) {
   const f = ex.facts;
   const dyn = f.dynamics || null;
-  const dynamics = excerptDynamics(dyn);
-  const tempo = Object.assign({}, S.excerptTempo(ex));
-  if (f.tempoChange) Object.assign(tempo, { change: f.tempoChange.change, from: f.tempoChange.from || 0, amount: 0.4 });
   const character = f.character ? CHARACTERS.find((c) => c.name === f.character.word) : null;
   const key = f.tonality ? excerptKey(ex) : null;
   return {
     stim: S.excerptStimulus(ex),
-    perf: { tempo, articulation: f.articulation || freeArticulation(rng), dynamics },
+    perf: S.excerptPerf(ex, () => freeArticulation(rng)),
     facts: {
       metre: f.metre,
       key: key && key.key,
@@ -784,7 +766,7 @@ function generatedPiece(rng, grade, features, metres) {
     if (asksChange(grade) && (ch || rng.bool())) {
       const up = rng.bool();
       const level = ch ? ch.level : (up ? "p" : "f");
-      dynamics = dynamicChange(rng, level, changeTarget(level, up), up, rng.bool());
+      dynamics = dynamicChange(rng, level, S.changeTarget(level, up), up, rng.bool());
       dynFact = { level, change: dynamics.change, to: dynamics.to };
     } else {
       const level = pick(rng, ["p", "f"]);
