@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { families, isOwnForm } from "./choice-checks.js";
-import { FACTS, keyOf, metreOf, namedValues } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { FACTS, keyOf, metreOf, namedValues } = questionScope;
 
 const { content, rng, curriculum } = globalThis.MTT;
 const { WRITTEN_SCOPE, ENRICHMENT_FAMILIES } = curriculum;

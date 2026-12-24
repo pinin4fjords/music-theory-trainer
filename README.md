@@ -100,6 +100,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions
 ├── src/core/persist.js               durable: persist()+IndexedDB+linked file
 ├── src/core/gives-away.js            whether a worked example would answer a question
+├── src/core/question-scope.js        the keys, clefs, metres and so on a question uses
 ├── src/core/gist.js                  optional private GitHub Gist sync
 ├── src/labs.js                       deterministic music-lab models + evidence
 ├── src/content/                      written and aural curricula, split by kind

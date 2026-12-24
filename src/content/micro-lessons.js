@@ -1,39 +1,79 @@
 /* content/micro-lessons.js - one short teaching point per written skill.
  *
- * LESSONS maps a topic id to { objective id: { point, example } }: `point`
- * (HTML, kept short by core/validate.js) is the rule or method that answers
- * the objective's questions, and `example` a lesson example
- * (content/lesson-examples.js) that shows it, or null where a stave would add
- * nothing.
+ * LESSONS maps a topic id to { objective id: { point, examples, facts } }:
+ * `point` (HTML, kept short by core/validate.js) is the rule or method that
+ * answers the objective's questions, `examples` the lesson examples
+ * (content/lesson-examples.js) that show it, and `facts` what has to be known
+ * by heart, as [{ name, meaning, note }], or null. A name or sign the questions
+ * ask for appears in one of the three.
  *
  * Default export: the module's API object.
  *   LESSONS
  */
 import N from "../notation.js";
+import M from "../music.js";
+import helpers from "./helpers.js";
+import instrumentsData from "./data/instruments.js";
 import shorthand from "./example-shorthand.js";
 import lessonExamples from "./lesson-examples.js";
 
 const { EXAMPLES } = lessonExamples;
-const { line, above, treble, inKey, named, example } = shorthand;
+const { cap } = helpers;
+const { INSTRUMENTS, FAMILIES, FAMILY_EXTREMES, FAMILY_SOUND } = instrumentsData;
+const { line, above, treble, inKey, signature, named, example } = shorthand;
 
 const LEDGER_LINES_ABOVE = example("F on the top line, then the four ledger lines above it.", named("treble", line("F5 A5 C6 E6 G6")));
+const LEDGER_LINES_BELOW = example("G on the bottom line, then the four ledger lines below it.", named("bass", line("G2 E2 C2 A1 F1")));
 
-// topic id -> objective id -> [point, example]: an index into the topic's own
-// examples, an example written here, or nothing.
+// The instruments met by `grade`, a family to an entry.
+function families(grade, describe) {
+  const known = INSTRUMENTS.filter((i) => i.lvl <= grade);
+  return [...new Set([...FAMILIES, ...known.map((i) => i.family)])]
+    .map((family) => ({ name: cap(family), ...describe(family, known.filter((i) => i.family === family)) }));
+}
+
+// "treble clef: flute, oboe; bass clef: bassoon" for keyOf(instrument) giving the clef.
+function grouped(list, keyOf) {
+  const groups = new Map();
+  list.filter(keyOf).forEach((i) => groups.set(keyOf(i), [...(groups.get(keyOf(i)) || []), i.name]));
+  return [...groups].map(([key, names]) => `${key}: ${names.join(", ")}`).join("; ");
+}
+
+const PASSAGE_INSTRUMENTS = families(4, (family, list) => {
+  const { highest, lowest } = FAMILY_EXTREMES[family] || {};
+  return { meaning: M.andList(list.map((i) => i.name)), note: highest ? `Highest: ${highest}. Lowest: ${lowest}.` : "" };
+});
+
+const ALL_INSTRUMENTS = families(5, (family, list) => ({
+  meaning: family === "percussion"
+    ? `Struck or shaken. ${cap(grouped(list, (i) => `${i.pitch} pitch`))}`
+    : cap(grouped(list, (i) => i.sound || FAMILY_SOUND[family])),
+  note: [
+    grouped(list, (i) => (i.staves ? "two staves" : i.clef && `${i.clef} clef`)),
+    grouped(list, (i) => i.upper && `${i.upper} clef for high notes`),
+    grouped(list, (i) => i.transposes && "transposing"),
+  ].filter(Boolean).map((t) => `${cap(t)}.`).join(" "),
+}));
+
+const sign = (name) => `${N.glyphBeside(name)} <b>${name}</b>`;
+
+// topic id -> objective id -> [point, examples, facts]. Examples are one or a
+// list, each an index into the topic's own or one written here. The first is the
+// one shown beside a practice question.
 const BY_TOPIC = {
   "g1-notes": {
-    "notation.note.construct": ["Start from a line you know: the treble clef curls round <b>G</b>, and the bass clef's dots sit either side of <b>F</b>. Then move one letter for each line or space.", 0],
-    "notation.note.read": ["Find the clef's own note first: <b>G</b> on the treble clef's second line up, <b>F</b> on the bass clef's fourth. Count from it, one letter for each line or space.", 0],
+    "notation.note.construct": ["Start from a line you know: the treble clef curls round <b>G</b>, and the bass clef's dots sit either side of <b>F</b>. Then move one letter for each line or space.", [0, 1]],
+    "notation.note.read": ["Find the clef's own note first: <b>G</b> on the treble clef's second line up, <b>F</b> on the bass clef's fourth. Count from it, one letter for each line or space.", [0, 1]],
     "notation.accidentals.read": ["A sharp, flat or natural lasts until the next bar line, for every later note on that same line or space. The bar line cancels it.", 2],
     "notation.accidentals.construct": ["The sign goes just before the notehead, on the same line or space. A <b>sharp</b> raises the note a semitone, a <b>flat</b> lowers it, and a <b>natural</b> cancels either one.", 2],
   },
   "g1-rhythm": {
-    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down one step doubles how many fit; going down two steps multiplies by four.", 0],
-    "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 2],
+    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down one step doubles how many fit; going down two steps multiplies by four. A dot adds half the value again.", [0, 1, 2, 3]],
+    "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 4],
   },
   "g1-keys": {
     "keys.signature.g1": ["Learn four: <b>C major</b> has none, <b>G major</b> has F♯, <b>D major</b> has F♯ and C♯, and <b>F major</b> has B♭.", 1],
-    "intervals.number.g1": ["Count the letter names, with the lower note as <b>1</b>. D up to G is D-E-F-G, so it is a 4th.", EXAMPLES["g2-intervals"][0]],
+    "intervals.number.g1": ["Count the letter names, with the lower note as <b>1</b>. D up to G is D-E-F-G, so it is a 4th. An 8th is called an <b>octave</b>.", EXAMPLES["g2-intervals"][0]],
     "keys.degree-number.g1": ["Call the key note <b>1</b> and count up the scale, one number for each letter, until you reach the note.", 0],
     "keys.scale.construct.major.g1": ["Going up, a major scale steps <b>tone, tone, semitone, tone, tone, tone, semitone</b>. The semitones fall between degrees 3-4 and 7-8. Coming down has the same notes in reverse.", 2],
     "intervals.number.construct.g1": ["Count the key note as <b>1</b> and go up one letter at a time to the number asked for. Then give that note its sharp or flat from the key.", EXAMPLES["g2-intervals"][0]],
@@ -49,7 +89,7 @@ const BY_TOPIC = {
         treble(above(line("G4:8 A4:8 B4:16 A4:16 G4:8 B4:q"), [1, null, 2, null, null, 3]), { timeSignature: "3/4", beams: [[0, 1], [2, 4]] }))],
   },
   "g1-stems": {
-    "notation.stem-direction.g1": ["Stems go <b>down</b> from notes above the middle line and <b>up</b> from notes below it. Under a beam, find the note <b>furthest</b> from the middle line: every stem in the group goes the way that note's would.", 2],
+    "notation.stem-direction.g1": ["Stems go <b>down</b> from notes above the middle line and <b>up</b> from notes below it. Under a beam, find the note <b>furthest</b> from the middle line: every stem in the group goes the way that note's would.", [2, 0, 1]],
   },
   "g1-whole-bar-rest": {
     "rhythm.whole-bar-rest.g1": ["A <b>semibreve rest</b> alone in a bar means the whole bar is silent, however many beats the bar has.", 0],
@@ -86,11 +126,11 @@ const BY_TOPIC = {
     "intervals.number.construct.g2": ["Count up from the key note to the number asked for, then use the key's own sharp or flat. In a minor key the 7th is raised.", 0],
   },
   "g2-rhythm": {
-    "rhythm.note-values.g2": ["A dot adds half the value again, so a dotted note or rest holds <b>three</b> of the next value down.", 0],
+    "rhythm.note-values.g2": ["A dot adds half the value again, so a dotted note or rest holds <b>three</b> of the next value down.", [0, 1]],
   },
   "g2-ledger-lines": {
-    "notation.ledger-lines.read.g2": ["Carry on from the edge of the staff, one letter for each line or space. The ledger lines below the treble staff are <b>C, A</b>; above it <b>A, C</b>. Above the bass staff they are <b>C, E</b>; below it <b>E, C</b>.", 0],
-    "notation.ledger-lines.construct.g2": ["Step away from the staff one letter at a time, counting both the ledger lines and the spaces between them.", 1],
+    "notation.ledger-lines.read.g2": ["Carry on from the edge of the staff, one letter for each line or space. The ledger lines below the treble staff are <b>C, A</b>; above it <b>A, C</b>. Above the bass staff they are <b>C, E</b>; below it <b>E, C</b>.", [0, 1]],
+    "notation.ledger-lines.construct.g2": ["Step away from the staff one letter at a time, counting both the ledger lines and the spaces between them.", [0, 1]],
   },
   "g2-same-pitch": {
     "notation.rewrite.same-pitch.g2": ["Use <b>middle C</b> as the hinge: one ledger line below the treble staff, one above the bass staff. Place each note the same distance from it in the new clef.", 0],
@@ -108,9 +148,9 @@ const BY_TOPIC = {
   },
 
   "g3-melodic": {
-    "keys.scale.construct.minor.g3": ["<b>Harmonic</b>: raise the 7th, up and down. <b>Melodic</b>: raise the 6th and 7th going up, then go back to the key signature coming down.", 2],
-    "keys.minor-scale.melodic-descending": ["Check only the 6th and 7th. Going up, both are raised a semitone. Coming down, neither is: the notes match the key signature.", 3],
-    "keys.minor-scale.forms": ["Look at the 6th and 7th. Neither raised is <b>natural</b>, only the 7th raised is <b>harmonic</b>, and both raised is <b>melodic</b> going up.", 1],
+    "keys.scale.construct.minor.g3": ["<b>Harmonic</b>: raise the 7th, up and down. <b>Melodic</b>: raise the 6th and 7th going up, then go back to the key signature coming down.", [1, 2, 3]],
+    "keys.minor-scale.melodic-descending": ["Check only the 6th and 7th. Going up, both are raised a semitone. Coming down, neither is: the notes match the key signature.", [2, 3]],
+    "keys.minor-scale.forms": ["Look at the 6th and 7th. Neither raised is <b>natural</b>, only the 7th raised is <b>harmonic</b>, and both raised is <b>melodic</b> (ascending).", [0, 1, 2]],
   },
   "g3-keys": {
     "keys.signature.major.g3": ["With sharps, the key note is a semitone above the last sharp. With two or more flats, it is the second-to-last flat.", 0],
@@ -123,7 +163,7 @@ const BY_TOPIC = {
     "keys.scale.check.g3": ["Start from the key signature. Harmonic minor raises the 7th both ways. Melodic minor raises the 6th and 7th going up, and coming down keeps the key signature's own notes.", 0],
   },
   "g3-compound": {
-    "rhythm.metre.simple-compound": ["If the top number is <b>6, 9 or 12</b>, the time is <b>compound</b>: divide it by 3 to get the beats. Two beats are duple, three triple, four quadruple.", 1],
+    "rhythm.metre.simple-compound": ["If the top number is <b>6, 9 or 12</b>, the time is <b>compound</b>: divide it by 3 to get the beats. Two beats are duple, three triple, four quadruple.", [1, 0]],
     "rhythm.barlines.g3": ["Count in <b>dotted crotchets</b>, each worth three quavers. 6/8 has two in a bar, 9/8 three and 12/8 four.", 1],
     "rhythm.beaming.g3": ["Beam in groups worth <b>three quavers</b>, one group for each dotted-crotchet beat. Never beam across from one beat into the next.", 1],
   },
@@ -136,12 +176,12 @@ const BY_TOPIC = {
     "intervals.quality.identify.g3": ["Number first, by counting letters. Then ask whether the upper note is in the <b>major scale</b> of the lower one: if so it is major or perfect. A 3rd, 6th or 7th a semitone smaller is minor.", 0],
   },
   "g3-notation": {
-    "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet.", 0],
+    "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet.", [0, 2]],
     "rhythm.note-values.construct.g3": ["Add up the other notes and rests, and take that from the whole bar. Counting in demisemiquavers, eight to a crotchet, avoids fractions.", 0],
     "notation.transpose.octave": ["Compare the first note of each version against <b>middle C</b> to see whether it moved, and by how many octaves. Then check that every letter matches.", 1],
     "notation.rewrite.octave.g3": ["Every letter name and accidental stays the same; only the octave changes. Place the first note carefully, then follow the tune's steps and leaps.", 1],
-    "notation.ledger-lines.read.g3": ["Ledger lines go up or down <b>two letters</b> at a time. Above the treble staff they are A, C, E, G; below the bass staff they are E, C, A, F.", LEDGER_LINES_ABOVE],
-    "notation.ledger-lines.construct.g3": ["Start from the staff's outside line and count two letters for each ledger line, or one letter for each line or space.", LEDGER_LINES_ABOVE],
+    "notation.ledger-lines.read.g3": ["Ledger lines go up or down <b>two letters</b> at a time. Above the treble staff they are A, C, E, G; below the bass staff they are E, C, A, F.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
+    "notation.ledger-lines.construct.g3": ["Start from the staff's outside line and count two letters for each ledger line, or one letter for each line or space.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
   },
   "g3-terms": {
     "terminology.terms.g3": ["Most new words describe <b>character</b>, and many look like English: <i>energico</i>, <i>animato</i>, <i>tranquillo</i>. Watch the ones that don't: <i>pesante</i> is heavy, <i>leggiero</i> light and <i>subito</i> sudden."],
@@ -151,16 +191,16 @@ const BY_TOPIC = {
   },
 
   "g4-degree-names": {
-    "keys.scale-degree.names": ["From 1 to 7: <b>tonic, supertonic, mediant, subdominant, dominant, submediant, leading note</b>. Find the degree's number first, then its name.", 0],
+    "keys.scale-degree.names": ["From 1 to 7: <b>tonic, supertonic, mediant, subdominant, dominant, submediant, leading note</b>. Find the degree's number first, then its name.", [0, 1]],
   },
   "g4-intervals": {
     "intervals.quality.construct.g4": ["Find the letter by counting, then adjust it. <b>Augmented</b> is a semitone larger than major or perfect; <b>diminished</b> is a semitone smaller than minor or perfect.", 0],
-    "intervals.quality.identify.g4": ["Count letters for the number, then semitones for the quality. A semitone wider than major or perfect is <b>augmented</b>; a semitone narrower than minor or perfect is <b>diminished</b>.", 2],
+    "intervals.quality.identify.g4": ["Count letters for the number, then semitones for the quality. A semitone wider than major or perfect is <b>augmented</b>; a semitone narrower than minor or perfect is <b>diminished</b>.", [2, 1]],
   },
   "g4-key-signatures": {
     "keys.signature.g4": ["New here are five sharps, <b>B major and G♯ minor</b>, and five flats, <b>D♭ major and B♭ minor</b>. The minor key note is always a minor 3rd below the major one.", 0],
     "keys.signature.construct.g4": ["For a minor key, go up a minor 3rd to its relative major first. Then write the signs in order: sharps <b>F C G D A</b>, flats <b>B E A D G</b>.", 1],
-    "keys.scale.check.g4": ["Start from the key signature, then raise what the minor form asks for. Raising a note that is already sharp gives a double sharp; raising a flat gives a natural.", 0],
+    "keys.scale.check.g4": [`Start from the key signature, then raise what the minor form asks for. Raising a note that is already sharp gives a double sharp ${N.glyphBeside("double sharp")}; raising a flat gives a natural.`, 0],
   },
   "g4-alto-clef": {
     "notation.clef.alto": ["The middle of the alto clef points to <b>middle C</b>, on the middle line. Count up or down from there, one letter for each line or space.", 0],
@@ -188,7 +228,7 @@ const BY_TOPIC = {
     "harmony.primary-triads.construct": ["Build a 3rd and a 5th on degree 1, 4 or 5, giving each note its sharp or flat in the key. In a minor key, raise the 3rd of the <b>dominant</b> triad: it is the leading note.", 1],
   },
   "g4-ornaments": {
-    "terminology.ornaments.sound": ["Read the shape. A short zigzag is an <b>upper mordent</b>, and a stroke through it makes it <b>lower</b>. An S on its side is a <b>turn</b>. A small note with a slash is an <b>acciaccatura</b>, without one an <b>appoggiatura</b>.", 1],
+    "terminology.ornaments.sound": [`${sign("trill")}: rapid alternation with the note above. ${sign("upper mordent")}: a single alternation with it. ${sign("lower mordent")}: with the note below. ${sign("turn")}: above, main note, below, main note. ${sign("acciaccatura")}: crushed in quickly. ${sign("appoggiatura")}: leaning, taking some of the main note's time.`, 1],
   },
   "g4-chromatic": {
     "keys.scale.chromatic": ["Check three things: every step is a <b>semitone</b>, every line and space in turn has <b>one or two</b> notes, and no pitch is written twice in a row under two names.", 0],
@@ -199,7 +239,7 @@ const BY_TOPIC = {
     "terminology.signs.g4": ["Two bowing signs are new: a <b>V</b> is an up bow and a square bracket open at the bottom is a down bow. For a curve, compare pitches: the same is a <b>tie</b>, different a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
   },
   "g4-instruments": {
-    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower."],
+    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower.", [], PASSAGE_INSTRUMENTS],
     "terminology.instruments.percussion": ["Ask whether you could play a tune on it. <b>Timpani</b> are tuned to notes, so their pitch is definite. A side drum, bass drum or cymbals cannot be, so theirs is indefinite."],
   },
   "g4-passage": {
@@ -208,7 +248,8 @@ const BY_TOPIC = {
 
   "g5-key-id": {
     "keys.identify.g5": ["Six sharps is <b>F♯ major or D♯ minor</b>; six flats is <b>G♭ major or E♭ minor</b>. For any minor key, use the major key a minor 3rd above.", 0],
-    "keys.signature.construct.g5": ["Work out the number of signs, going through the relative major for a minor key. Then write them in order: <b>F C G D A E</b> or <b>B E A D G C</b>.", 0],
+    "keys.signature.construct.g5": ["Work out the number of signs, going through the relative major for a minor key. Then write them in order: <b>F C G D A E</b> or <b>B E A D G C</b>.",
+      example("Six sharps in both clefs: <b>F♯ major</b> or <b>D♯ minor</b>.", signature("F#"), null)],
     "keys.scale.check.g5": ["With no clef given, try each one. Work out the first three notes: in a minor scale they rise by a tone and then a semitone. Then check the 6th and 7th.", 0],
   },
   "g5-intervals": {
@@ -222,7 +263,7 @@ const BY_TOPIC = {
       example("V7 of G major: D-F♯-A-C.", treble(line("D4+F#4+A4+C5:h")))],
     "harmony.chord.function-inversion": ["Rearrange the notes in 3rds to find the <b>root</b>, and number it from the key note. Then read the lowest note: root, 3rd (first inversion) or 5th (second inversion).", 3],
     "harmony.cadence.identify": ["Look at the last chord. If it is V, the cadence is <b>imperfect</b>. If it is I, look one back: V makes it <b>perfect</b>, IV <b>plagal</b>.", 0],
-    "harmony.cadence.choose-chords": ["Find chords that contain each melody note, then pick a pair that makes a real cadence: <b>V-I</b>, <b>IV-I</b>, or something that ends on <b>V</b>.", 1],
+    "harmony.cadence.choose-chords": ["Find chords that contain each melody note, then pick a pair that makes a real cadence: <b>V-I</b>, <b>IV-I</b>, or something that ends on <b>V</b>.", [1, 2]],
     "harmony.cadence.interrupted": ["An <b>interrupted</b> cadence sets off like a perfect one, on V, but lands on <b>vi</b> instead of I.",
       example("<b>Interrupted</b> cadence in C major: V to vi.", treble(above(line("G4+B4+D5:h A4+C5+E5:h"), ["V", "vi"])))],
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
@@ -231,7 +272,7 @@ const BY_TOPIC = {
     "terminology.ornaments.sign": ["Find the main note, then follow the line. Up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>.", 0],
   },
   "g5-clefs": {
-    "notation.clefs.four": ["Both C clefs centre on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", 2],
+    "notation.clefs.four": ["Both C clefs centre on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [0, 1, 2, 3]],
     "notation.clefs.octave-rewrite": ["Take one note from each version and find its distance from <b>middle C</b>. Equal distances mean the same pitch; otherwise count the octaves between them.", 2],
     "notation.rewrite.clef.g5": ["Find <b>middle C</b> in both clefs: in the tenor clef it is the fourth line up. Place the first note from there, then follow the tune's steps and leaps.", 2],
   },
@@ -246,7 +287,7 @@ const BY_TOPIC = {
     "terminology.signs.g5": ["Two piano signs are new. A wavy line beside a chord <b>spreads</b> it from the bottom note up, and a bracket under the staff shows how long to hold the <b>sustaining pedal</b>."],
   },
   "g5-instruments": {
-    "terminology.instruments-voices": ["Ask what vibrates: a string, a reed or air across a hole (<b>woodwind</b>), the player's lips (<b>brass</b>), or something struck or shaken (<b>percussion</b>). Voices from the top: soprano, mezzo-soprano, alto, tenor, baritone, bass."],
+    "terminology.instruments-voices": ["Ask what vibrates: a string, a reed or air across a hole (<b>woodwind</b>), the player's lips (<b>brass</b>), or something struck or shaken (<b>percussion</b>). Voices from the top: soprano, mezzo-soprano, alto, tenor, baritone, bass.", [], ALL_INSTRUMENTS],
   },
   "g5-irregular": {
     "rhythm.metre.irregular": ["A top number of <b>5 or 7</b> won't divide into equal twos or threes, so the bar falls into unequal groups. The bottom number still names the note you count.", 0],
@@ -260,31 +301,31 @@ const BY_TOPIC = {
   },
 
   "g6-figured-bass": {
-    "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for each inversion in turn.", 0],
-    "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> root in the bass, <b>6/5</b> the 3rd, <b>4/3</b> the 5th, <b>4/2</b> the 7th.", 1],
+    "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for first, second and third inversion.", [0, 1]],
+    "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d).", 1],
   },
   "g6-chords": {
-    "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", EXAMPLES["g6-figured-bass"][1]],
-    "harmony.supertonic-seventh.identify": ["Stack 3rds on degree <b>2</b>. The root in the bass is figured <b>7</b>; the 3rd in the bass is <b>6/5</b>, the first inversion.", 1],
+    "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", [EXAMPLES["g6-figured-bass"][1], 0]],
+    "harmony.supertonic-seventh.identify": ["Stack 3rds on degree <b>2</b>. The root in the bass is figured <b>7</b>; the 3rd in the bass is <b>6/5</b>, the first inversion (ii7b). In a minor key the chord is half-diminished, written <b>iiø7</b>.", 1],
   },
   "g6-non-chord": {
-    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on in the same direction: <b>passing</b>. Step and return: <b>auxiliary</b>. Held, then down: <b>suspension</b>. Leap, then step: <b>appoggiatura</b>. Early arrival: <b>anticipation</b>.", 0],
+    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on in the same direction: <b>passing</b>. Step and return: <b>auxiliary</b>. Held, then down: <b>suspension</b>. Leap, then step: <b>appoggiatura</b>. Early arrival: <b>anticipation</b>. One of a pair, a step above and a step below: <b>changing note</b>.", [0, 1, 2]],
   },
   "g6-modulation": {
-    "harmony.modulation.principles": ["Let the new accidental guide you. A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>.", 0],
+    "harmony.modulation.principles": ["Let the new accidental guide you. A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>. A <b>pivot chord</b> belongs to both keys, so count its root again from the new key note.", 0],
   },
   "g6-terms": {
     "terminology.terms.g6": ["Learn the little words in pairs: with and without are <i>avec, sans</i> in French and <i>mit, ohne</i> in German; very is <i>très</i> and <i>sehr</i>. Then read phrases word by word."],
   },
 
   "g7-chromatic": {
-    "harmony.chromatic-chords.g7": ["All minor 3rds makes a <b>diminished 7th</b>. A major triad on the flattened 2nd degree, with its 3rd in the bass, is the <b>Neapolitan 6th</b>.", 1],
+    "harmony.chromatic-chords.g7": ["All minor 3rds makes a <b>diminished 7th</b>. A major triad on the flattened 2nd degree, with its 3rd in the bass, is the <b>Neapolitan 6th</b>.", [0, 1]],
   },
   "g7-secondary-sevenths": {
     "harmony.secondary-sevenths": ["Find the root's degree, then the quality. In a major key, <b>I and IV</b> are major 7ths, <b>ii, iii and vi</b> minor 7ths, and <b>vii</b> half-diminished.", 0],
   },
   "g7-figured-bass": {
-    "harmony.figured-bass.suspensions": ["The first figure is the held note, counted up from the bass; the second is where it falls to, one step lower. So <b>4-3</b> is a 4th falling to a 3rd.", 0],
+    "harmony.figured-bass.suspensions": ["The first figure is the held note, counted up from the bass; the second is where it falls to, one step lower. So <b>4-3</b> is a 4th falling to a 3rd.", [0, 1, 2]],
     "harmony.figured-bass.g7": ["The bass note is not always the root. Count up from it by the figures, using the key signature, then stack those notes in 3rds to find the chord.", EXAMPLES["g6-figured-bass"][0]],
   },
   "g7-terms": {
@@ -292,7 +333,7 @@ const BY_TOPIC = {
   },
 
   "g8-aug-sixth": {
-    "harmony.augmented-sixths": ["All have a major 3rd and an augmented 6th above the bass. Nothing more is <b>Italian</b>; add an augmented 4th for <b>French</b>, or a perfect 5th for <b>German</b>.", 0],
+    "harmony.augmented-sixths": ["All have a major 3rd and an augmented 6th above the bass. Nothing more is <b>Italian</b>; add an augmented 4th for <b>French</b>, or a perfect 5th for <b>German</b>.", [0, 1, 2]],
   },
   "g8-secondary-dominant": {
     "harmony.secondary-dominants": ["Find the chord it leads to: a <b>perfect 5th below</b> its root. If that chord is ii, the label is V/ii, or V7/ii when it has a 7th.", 0],
@@ -303,8 +344,8 @@ const BY_TOPIC = {
 };
 
 const LESSONS = Object.fromEntries(Object.entries(BY_TOPIC).map(([topicId, lessons]) =>
-  [topicId, Object.fromEntries(Object.entries(lessons).map(([objectiveId, [point, shown = null]]) =>
-    [objectiveId, { point, example: typeof shown === "number" ? EXAMPLES[topicId][shown] : shown }]))]));
+  [topicId, Object.fromEntries(Object.entries(lessons).map(([objectiveId, [point, shown = [], facts = null]]) =>
+    [objectiveId, { point, examples: [].concat(shown).map((x) => (typeof x === "number" ? EXAMPLES[topicId][x] : x)), facts }]))]));
 
 const api = { LESSONS };
 

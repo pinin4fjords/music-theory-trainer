@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import harmony from "../src/content/aural/generators/harmony.js";
 import { pcOf } from "./choice-checks.js";
-import { keyOf } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { keyOf } = questionScope;
 
 const { content, rng, music: M, curriculum } = globalThis.MTT;
 const VOCABULARY = curriculum.LISTENING.find((t) => t.id === "aural-harmony.cadential-progression.g8").params.chords;

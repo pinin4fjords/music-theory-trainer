@@ -7,9 +7,9 @@ const units = session.scheduleUnits(session.quizableTopics(content));
 const lessonOf = (unit) => (unit.microLessons || {})[unit.scheduledObjectiveId];
 
 describe("micro-lessons", () => {
-  it.each(units.map((u) => [u.scheduledObjectiveId, lessonOf(u)]))("teach %s, with any stave described", (_id, lesson) => {
+  it.each(units.map((u) => [u.scheduledObjectiveId, lessonOf(u)]))("teach %s, with every stave described", (_id, lesson) => {
     expect(N.plainText(lesson.point)).toBeTruthy();
-    if (lesson.example) expect(lesson.example.spec.label || N.describe(lesson.example.spec)).toBeTruthy();
+    lesson.examples.forEach(({ spec }) => expect(spec.label || N.describe(spec)).toBeTruthy());
   });
 
   it("are checked against their topic's skills and for length", () => {
@@ -20,7 +20,7 @@ describe("micro-lessons", () => {
     expect(errorsWith({ [id]: undefined })).toMatch(/no lesson for/);
     expect(errorsWith({ "keys.other": lesson })).toMatch(/not one of the topic's objectives/);
     expect(errorsWith({ [id]: { ...lesson, point: "word ".repeat(80) } })).toMatch(/not 80/);
-    expect(errorsWith({ [id]: { ...lesson, example: { caption: "" } } })).toMatch(/needs a caption/);
+    expect(errorsWith({ [id]: { ...lesson, examples: [{ caption: "" }] } })).toMatch(/needs a caption/);
   });
 });
 
@@ -34,7 +34,7 @@ describe("a stave that gives the answer away", () => {
     }
     throw new Error("no such question");
   };
-  const example = (objectiveId) => lessonOf(units.find((u) => u.scheduledObjectiveId === objectiveId)).example;
+  const example = (objectiveId) => lessonOf(units.find((u) => u.scheduledObjectiveId === objectiveId)).examples[0];
 
   it("is the triad to be built, whatever its octave", () => {
     const id = "harmony.tonic-triad.construct.g1";

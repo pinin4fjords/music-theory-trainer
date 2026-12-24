@@ -76,7 +76,8 @@ function lessonBody(ctx, step) {
   if (step.lesson && step.lesson.html) body.appendChild(C.el(`<div>${step.lesson.html}</div>`));
   else if (step.lesson) body.appendChild(C.el(`<p class="teach-point">${step.lesson.point}</p>`));
   if (step.words) body.appendChild(wordList(C, step.words));
-  if (step.lesson && step.lesson.example) body.appendChild(lessonExample.figure(ctx, step.lesson.example));
+  if (step.lesson && step.lesson.facts) body.appendChild(wordList(C, step.lesson.facts));
+  if (step.lesson && step.lesson.examples && step.lesson.examples.length) body.appendChild(lessonExample.list(ctx, step.lesson.examples));
   return body;
 }
 
