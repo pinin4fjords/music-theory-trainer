@@ -91,7 +91,7 @@ const BY_TOPIC = {
     "rhythm.bar-completion.g1": ["Add up what is written, in crotchet beats, and take it from the top number. What is left is the length of the missing note or rest.", 0],
     "rhythm.bar-completion.construct.g1": ["Work out how many beats are still empty, then fill them with any values that add up to exactly that. Finish one beat before starting the next, so that no rest hides where a beat starts.", 0],
     "rhythm.barlines.g1": ["Count the notes in beats. Each time you reach the top number, draw a bar line and start again from 1.", 0],
-    "rhythm.beaming.g1": ["A beam shows the beat. Join the quavers and semiquavers that share one crotchet beat, and start a new beam when the next beat starts.",
+    "rhythm.beaming.g1": ["A beam shows the beat. Join quavers and semiquavers that share a crotchet beat, then start a new beam. Quavers alone may also share one beam across two beats, or all of 3/4, but never across the middle of 4/4.",
       example("Each crotchet beat has its own beam.",
         treble(above(line("G4:8 A4:8 B4:16 A4:16 G4:8 B4:q"), [1, null, 2, null, null, 3]), { timeSignature: "3/4", beams: [[0, 1], [2, 4]] }))],
   },

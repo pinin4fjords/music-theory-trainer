@@ -50,7 +50,7 @@
  * octave}); `getNotes()` reads them back. `getModel()` reads the whole answer,
  * rhythm included, as a rhythm-model.js model. `setValidity` styles
  * individual notes (e.g. flag a wrong interval red, marked ✗ and labelled)
- * and `setMarks` marks whole events and the gaps between them, until the next
+ * and `setMarks` marks events, single notes, whole groups and the gaps between, until the next
  * edit. `destroy()` freezes the editor once the question is answered,
  * leaving the staff visible. `snapshot()` reads the answer as plain data and
  * the `restore` option starts an editor from it, so work can outlive a screen.
@@ -264,7 +264,7 @@ function create(options) {
 
   let active = null;
   let validity = null; // last flat "ok"/"error" array, re-applied after re-render
-  let marks = null; // last { columns, boundaries }, re-applied after re-render
+  let marks = null; // the last setMarks(), re-applied after re-render
   let drawn = []; // one { first, last, layout } per system, columns first..last
   let wrapAt = 0;
   let focusWhenDrawn = false;
@@ -937,6 +937,7 @@ function create(options) {
   }
 
   function systemOf(ci) { return drawn.find((sys) => ci <= sys.last); }
+  const flatIndex = (ci, ni) => flatSlots().findIndex((s) => s.col === ci && s.note === ni);
   function headAt(ci, ni) {
     const sys = systemOf(ci);
     const col = sys && sys.layout.heads[ci - sys.first];
@@ -1008,8 +1009,13 @@ function create(options) {
     const extra = [];
     if (!selectable(ci)) extra.push("fixed");
     if (VALIDITY_LABEL[mark]) extra.push(VALIDITY_LABEL[mark]);
+    if (marks) {
+      const reason = marks.notes[flatIndex(ci, ni)];
+      if (reason) extra.push(reason);
+    }
     if (marks && ni === 0) {
       if (marks.columns[ci]) extra.push(marks.columns[ci]);
+      if (marks.wholes[ci]) extra.push(marks.wholes[ci]);
       if (marks.boundaries[ci]) extra.push("after it, " + marks.boundaries[ci]);
     }
     const name = slotName(ci, ni);
@@ -1097,6 +1103,12 @@ function create(options) {
     });
   }
 
+  function markNote(groups, s) {
+    const sys = systemOf(s.col);
+    const y = isRest(s.col) ? sys.layout.topY + 2 * MARK_DY : sys.layout.yForDiatonic(M.diatonic(columns[s.col][s.note])) + MARK_DY;
+    groups.get(sys).appendChild(markText(xOf(s.col) + MARK_DX, y, "validity-mark"));
+  }
+
   // Colour alone can't carry right/wrong: a wrong note is also marked ✗
   // beside its head and named in its label.
   function applyValidity(arr) {
@@ -1108,10 +1120,7 @@ function create(options) {
       node.classList.remove("error", "ok");
       if (arr[i] === "error" || arr[i] === "ok") node.classList.add(arr[i]);
       node.setAttribute("aria-label", slotLabel(s.col, s.note, arr[i]));
-      if (arr[i] !== "error") return;
-      const sys = systemOf(s.col);
-      const y = isRest(s.col) ? sys.layout.topY + 2 * MARK_DY : sys.layout.yForDiatonic(M.diatonic(columns[s.col][s.note])) + MARK_DY;
-      groups.get(sys).appendChild(markText(xOf(s.col) + MARK_DX, y, "validity-mark"));
+      if (arr[i] === "error") markNote(groups, s);
     });
   }
 
@@ -1128,8 +1137,9 @@ function create(options) {
     }));
   }
 
-  // Marks whole events (a ✗ above the column) and the gaps between them (a ✗
-  // above the gap), each also named in the neighbouring slot's label.
+  // Marks events (a ✗ above the column), single notes (a ✗ beside the head), chords
+  // or groups as a whole (a ✗ above, no note coloured, as any may be right) and the
+  // gaps between events (a ✗ above the gap), each also named in a slot's label.
   function applyMarks() {
     if (!drawn.length) return;
     const groups = markGroups("rhythm-marks");
@@ -1140,6 +1150,7 @@ function create(options) {
       if (node) node.classList.add("error");
       markAt(systemOf(i), xOf(i) + 2, "validity-mark");
     });
+    Object.keys(marks.wholes).forEach((i) => markAt(systemOf(+i), xOf(+i) + 2, "validity-mark"));
     const signs = drawn[0].layout;
     Object.keys(marks.signs || {}).forEach((i) => {
       const node = signs.signHeads[i];
@@ -1153,9 +1164,11 @@ function create(options) {
       groups.get(sys).appendChild(band(sys.layout, x + 5, GAP_BAND_HALF, "gap-band"));
       markAt(sys, x, "validity-mark gap-mark");
     });
-    flatSlots().forEach((s) => {
+    flatSlots().forEach((s, i) => {
       const node = headAt(s.col, s.note);
-      if (node) node.setAttribute("aria-label", slotLabel(s.col, s.note));
+      if (!node) return;
+      if (marks.notes[i]) { node.classList.add("error"); markNote(groups, s); }
+      node.setAttribute("aria-label", slotLabel(s.col, s.note));
     });
   }
 
@@ -1163,7 +1176,7 @@ function create(options) {
   // colour shows.
   function announceActive(arr) {
     if (!active) return;
-    const i = flatSlots().findIndex((s) => s.col === active.col && s.note === active.note);
+    const i = flatIndex(active.col, active.note);
     if (i === -1 || !VALIDITY_LABEL[arr[i]]) return;
     status.textContent = noteName(columns[active.col][active.note]) + ", " + VALIDITY_LABEL[arr[i]];
   }
@@ -1222,11 +1235,13 @@ function create(options) {
       applyValidity(validity || []);
       if (validity) announceActive(validity);
     },
-    // Accepts { columns, boundaries, signs }, each {i: reason}, and an
+    // Accepts { columns, notes, wholes, boundaries, signs }, each {i: reason}, and an
     // optional message to announce, or null to clear.
     setMarks(next, message) {
       marks = next ? {
         columns: Object.assign({}, next.columns),
+        notes: Object.assign({}, next.notes),
+        wholes: Object.assign({}, next.wholes),
         boundaries: Object.assign({}, next.boundaries),
         signs: Object.assign({}, next.signs),
       } : null;

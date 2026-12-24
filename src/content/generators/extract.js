@@ -1006,7 +1006,7 @@ function valueFact(rng, ext) {
   const answer = RM.valueName(e);
   if (e.rest && !rests.includes(i)) return null;
   if (!(e.rest ? restNames : noteValues).includes(answer)) return null;
-  const where = e.rest ? `the rest in bar ${ext.barOf[i]}` : `the last note of the ${ext.line}`;
+  const where = e.rest ? `the rest in bar ${ext.barOf[i]} of the ${ext.line}` : `the last note of the ${ext.line}`;
   const beats = RM.valueTicks(e.duration, e.dots) / RM.TICKS_PER_CROTCHET;
   return {
     topic: "value",
@@ -1306,7 +1306,7 @@ function halvesFact(rng, ext) {
   return {
     topic: "halves",
     group: "repeat",
-    ask: `How does bar ${second} compare with bar 1?`,
+    ask: `How does bar ${second} of the ${ext.line} compare with bar 1?`,
     sentence: `Bars 1 and ${second} of the ${ext.line} have {}.`,
     answer: opening.answer,
     wrong: OPENINGS.map((o) => o.answer),
@@ -1488,7 +1488,7 @@ const valueChange = (from, to) => `${aOrAn(RM.valueName(from))} ${RM.valueName(f
 function scaledRhythmFact(rng, ext) {
   if (ext.grade < 4) return null;
   const m = RM.metre(ext.timeSignature);
-  if (m.den === 8 && (m.num === 5 || m.num === 7)) return null;
+  if (m.irregular) return null;
   const scaling = pick(rng, SCALINGS);
   const other = SCALINGS.find((s) => s !== scaling);
   const { noteValues, rests } = SCOPE[ext.grade];
