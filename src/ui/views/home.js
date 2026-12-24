@@ -3,8 +3,7 @@
  * The daily-practice front door: a start button each for theory
  * and aural practice, the grade's intro, a "Practise next" list of single skills
  * (core/practise-next.js), recent practice days, prompts for Mock papers and
- * Aural tests with their latest results, a concise save-status line, and where
- * the music comes from.
+ * Aural tests with their latest results, and a concise save-status line.
  *
  * Default export: the module's API object.
  */
@@ -14,13 +13,7 @@ import gradeIntro from "../grade-intro.js";
 import dataView from "./data.js";
 import quizView from "./quiz.js";
 import examsView from "./exams.js";
-import excerpts from "../../content/aural/excerpts.js";
 import practiseNext from "../../core/practise-next.js";
-
-function musicSources() {
-  return excerpts.SOURCES.map((s) => `${excerpts.link(s.url, s.name)}${s.by ? ` (${s.by})` : ""}, ${s.what}, ${s.licence}`)
-    .join("; ");
-}
 
 function render(main, ctx) {
   const C = ctx.C;
@@ -101,10 +94,6 @@ function render(main, ctx) {
           <span class="home-data-copy"><b id="home-data-title"></b><small id="home-data-detail"></small></span>
           <button class="linkish" id="manage-data" type="button">Your data</button>
         </section>
-        <details class="project-note">
-          <summary>Where the music comes from</summary>
-          <p>The real music in listening questions comes from openly licensed editions and analyses made by volunteers: ${musicSources()}. Each excerpt names its source after you answer. Full details are in the project&rsquo;s ${excerpts.link("https://github.com/pinin4fjords/music-theory-trainer/blob/main/THIRD_PARTY_NOTICES.md", "third-party notices")}.</p>
-        </details>
       </div>`);
   main.appendChild(view);
   const days = st.totalAnswered > 0 && visuals.dayGrid(st.practiceDays, ctx.now());

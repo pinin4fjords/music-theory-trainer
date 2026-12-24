@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import excerpts from "../src/content/aural/excerpts.js";
 import { bootApp, buttonByText, fakeStore, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
@@ -42,6 +43,7 @@ describe("nav - top-level destinations", () => {
       ["aural", ["learn", "aural"]],
       ["teach", ["learn", "learn"]],
       ["data", []],
+      ["credits", []],
     ];
     cases.forEach(([view, want]) => {
       inst.router.navigate(view);
@@ -81,6 +83,16 @@ describe("nav - top-level destinations", () => {
     links[0].click();
     expect(inst.router.getCurrent()).toBe("placement");
     expect(document.getElementById("settings-menu").hidden).toBe(true);
+  });
+});
+
+describe("nav - credits", () => {
+  it("the footer links to a page naming every music source", async () => {
+    document.querySelector('footer a[href="#credits"]').click();
+    await vi.waitFor(() => expect(heading()).toBe("Credits"));
+    excerpts.SOURCES.forEach((s) => {
+      expect(main().querySelector(`a[href="${s.url}"]`)?.textContent).toBe(s.name);
+    });
   });
 });
 

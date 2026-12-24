@@ -15,6 +15,8 @@
 - When you may play a phrase back on the piano, its key is written with a proper flat or sharp sign. It
   used to say "Bb major".
 - With sound off, opening a lab or explainer no longer loads the piano sounds.
+- A new Credits page, linked at the foot of every page, says where the music, piano sound, notation and
+  facts in Motif come from, and who made it. It replaces the note about the music on Home.
 - The app has a more consistent look. All text is now in one typeface, where page titles and some
   headings used to be in another. The main button on each Learn card is black, like the main button
   everywhere else.
