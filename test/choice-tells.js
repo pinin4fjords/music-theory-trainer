@@ -4,13 +4,11 @@
 // or never right.
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import helpers from "../src/content/helpers.js";
-import examForms from "../src/content/exam-forms.js";
 import RM from "../src/rhythm-model.js";
 import { answerable, entryFor, families } from "./choice-checks.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
-const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
+export const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");
 
 // A choice as a list of parts: its words, or what its stave shows in order.
 function partsOf(choice) {
@@ -48,12 +46,12 @@ const signs = (parts, list) => list.map((c) => (N.isStaffHTML(c)
 const onStaves = (count) => (parts, list) => list.map((c) => (!N.isStaffHTML(c) ? 0
   : N.staffSpecs(c).reduce((sum, { notes = [], beams = [] }) => sum + count(notes, beams), 0)));
 // How many notes with flags a choice leaves unbeamed.
-const flagged = onStaves((notes, beams) => {
+export const flagged = onStaves((notes, beams) => {
   const joins = RM.joinSet(beams);
   return notes.filter((n, i) => n.duration && RM.beamable(n) && !joins.has(i) && !joins.has(i - 1)).length;
 });
-const joined = onStaves((notes, beams) => RM.joinSet(beams).size);
-const beamed = onStaves((notes, beams) => beams.length);
+export const joined = onStaves((notes, beams) => RM.joinSet(beams).size);
+export const beamed = onStaves((notes, beams) => beams.length);
 
 // Whether a choice is a bar that fills its own time signature.
 const fills = (parts, list) => list.map((c) => {
@@ -64,7 +62,7 @@ const fills = (parts, list) => list.map((c) => {
   return Math.abs(ticks.reduce((a, b) => a + b, 0) - RM.metre(spec.timeSignature).bar) < 1e-6 ? 1 : 0;
 });
 
-const BEAM_TELLS = {
+export const BEAM_TELLS = {
   "fewest flags": fewest(flagged),
   "most flags": flagged,
   "fewest notes joined": fewest(joined),
@@ -104,7 +102,7 @@ const wording = (q, p) => (q.meta?.examForm || plain(p.prompt.replace(/<staff-|<
 const partName = (q, p) => `${p.kind}${p.choices.every((c) => /^\d+$/.test(c)) ? " number" : ""}${q.meta.excerpt ? ", real music" : ""}`;
 
 // What picking the choice that scores highest earns, guessing among equals.
-function earned(scores, choices, answer) {
+export function earned(scores, choices, answer) {
   const best = choices.filter((_, k) => scores[k] === Math.max(...scores));
   return best.includes(answer) ? 1 / best.length : 0;
 }
@@ -169,9 +167,17 @@ const FEW_ANSWERS = [
 ];
 const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
 
-describe("a choice that gives itself away", async () => {
+// Extracts take most of the time, so they are tested in files of their own, which
+// run side by side.
+function groupOf(id) {
+  if (!isExtract(id)) return "skills";
+  return Number(id.match(/\.g(\d)/)[1]) <= 3 ? "extracts to Grade 3" : "extracts from Grade 4";
+}
+
+// Defines a test for each objective in one group.
+export const testTells = (name) => describe("a choice that gives itself away", async () => {
   await excerpts.load();
-  const cases = families(content.grades.concat(content.auralGrades));
+  const cases = families(content.grades.concat(content.auralGrades)).filter((f) => groupOf(f.id) === name);
   it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
     const groups = {};
@@ -200,69 +206,5 @@ describe("a choice that gives itself away", async () => {
       return found.map(([tell, n]) => `${tell}: ${name}: ${percent(n)} of ${asked.length}, by chance ${percent(chance)}: ${example}`);
     });
     expect(shortcuts).toEqual([]);
-  });
-});
-
-// Asked often enough here to need no margin for luck.
-describe("a bar chosen by its rhythm", () => {
-  const cases = Object.entries(examForms.FORMS).flatMap(([id, forms]) => ["grouping", "value-rewrite", "simple-compound"]
-    .filter((form) => forms[form]).map((form) => [form, id, forms[form]]));
-  it.each(cases)("is not given away by how much of it is beamed: %s in %s", (form, id, draw) => {
-    const r = rng.create(id);
-    const won = {};
-    let chance = 0;
-    for (let i = 0; i < 1000; i++) {
-      const { choices, answer } = draw(r);
-      chance += 1 / choices.length;
-      for (const [tell, score] of Object.entries(BEAM_TELLS)) {
-        won[tell] = (won[tell] || 0) + earned(score(null, choices), choices, answer);
-      }
-    }
-    expect(Object.entries(won).filter(([, n]) => n > 1.6 * chance)).toEqual([]);
-  });
-});
-
-describe("a bar rewritten in other values", () => {
-  const cases = Object.entries(examForms.FORMS).flatMap(([id, forms]) => (forms["value-rewrite"] ? [[id, forms["value-rewrite"]]] : []));
-  it.each(cases)("is beamed as much as every other choice: %s", (id, draw) => {
-    const r = rng.create(id);
-    for (let i = 0; i < 300; i++) {
-      const { choices, prompt } = draw(r);
-      [flagged, joined, beamed].forEach((count) => expect(new Set(count(null, choices)).size, prompt).toBe(1));
-    }
-  });
-});
-
-describe("a clap-back rhythm chosen from its notation", () => {
-  const LENGTH = { minim: 2, "dotted crotchet": 1.5, crotchet: 1, quaver: 0.5 };
-  const barsOf = (choice) => plain(choice).replace(/^\S+:/, "").split("|")
-    .map((bar) => bar.match(/dotted crotchet|minim|crotchet|quaver/g).map((name) => LENGTH[name]));
-
-  it.each([4, 5, 6, 7])("Grade %i offers three different rhythms that fill their bars", (grade) => {
-    const id = `aural-rhythm.clap-metre.perform.g${grade}`;
-    const { topic } = families(content.auralGrades).find((f) => f.id === id);
-    const r = rng.create(id);
-    for (let i = 0; i < 300; i++) {
-      const q = topic.questions.forObjective(id, r);
-      const bars = q.choices.map(barsOf);
-      expect(new Set(bars.map(String)).size).toBe(3);
-      const beats = q.micTask.metre === "6/8" ? 3 : Number(q.micTask.metre[0]);
-      bars.flat().forEach((bar) => expect(bar.reduce((a, b) => a + b), q.choices.join(" ")).toBe(beats));
-    }
-  });
-});
-
-describe("choices built from two changes", () => {
-  it("gives every choice the same likeness to the rest", () => {
-    const r = rng.create("crossed");
-    const pool = ["a", "b", "c"].flatMap((x) => [1, 2, 3].map((y) => [x, y]));
-    for (let i = 0; i < 50; i++) {
-      const list = helpers.crossedPairs(r, ["b", 2], pool);
-      expect(list[0]).toEqual(["b", 2]);
-      expect(new Set(list.map(String)).size).toBe(4);
-      const likeness = list.map(([x, y]) => list.filter(([p, q]) => p === x || q === y).length);
-      expect(likeness).toEqual([3, 3, 3, 3]);
-    }
-    expect(helpers.crossedPairs(r, ["b", 2], [["b", 1], ["b", 2], ["a", 2]])).toBeNull();
   });
 });
