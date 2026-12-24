@@ -26,6 +26,9 @@ After one visit it also works offline, and "Add to Home Screen" installs it as a
 always gets the deployed build; a new file under `src/` must be added to its `SHELL` list
 (a test fails until it is).
 
+A push to `main` goes live once every job in the CI workflow has passed. The site holds only
+the files in `SHELL`, `sw.js` and the licences, copied by `scripts/package-site.mjs`.
+
 Locally, serve the folder: `npm start` runs a small dependency-free server
 (`scripts/serve.mjs`, Node built-ins only) at http://127.0.0.1:8000/ (pass another port as
 `npm start -- 8080`). Any static server works too. Opening `index.html` straight from disk
