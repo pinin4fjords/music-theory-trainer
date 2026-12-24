@@ -261,9 +261,11 @@ function scaleChoiceQuestion(rng, grade) {
   const forms = s.mode === "major" ? [] : ["naturalMinor", "harmonicMinor", "melodicMinor"]
     .map((form) => ({ change: () => scaleNotes(s.key, form, s.descending, s.clef) }));
   // Slips both add signs and drop them, so that the number of signs is not a clue. More
-  // are dropped, as in a scale with none they can only be added.
+  // are dropped, as in a scale with none they can only be added, and one always is where
+  // there is only one to drop.
   const [signed, natural] = [true, false].map((has) => rng.shuffle(INNER.filter((i) => !!s.notes[i].accidental === has)));
-  const places = [0, 1].map(() => (rng.bool(0.65) ? signed.pop() ?? natural.pop() : natural.pop() ?? signed.pop()));
+  const onlyOne = signed.length === 1;
+  const places = [0, 1].map((slip) => ((onlyOne && slip === 0) || rng.bool(0.65) ? signed.pop() ?? natural.pop() : natural.pop() ?? signed.pop()));
   const slips = places.map((at) => {
     const wrong = misspelt(rng, s.notes[at], s.notes);
     return [{ change: (notes) => notes.map((n, i) => (i === at ? wrong : n)) }];
