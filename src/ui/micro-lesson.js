@@ -2,23 +2,27 @@
  * on a written skill (content/micro-lessons.js).
  *
  * Default export: the module's API object.
- *   card(ctx, { lesson, title, question, open })
- *     -> a disclosure holding the point and the lesson's first example, which
- *        is left out when it would answer `question`. The others are for the
+ *   card(ctx, { lesson, title, question, open, clefs })
+ *     -> a disclosure holding the point and one example: the lesson's first in
+ *        one of `clefs`, or else its first. It is left out when it would answer
+ *        `question`. The others are for the
  *        lesson's step (ui/views/teach.js), as here they would push the
  *        question off the screen.
+ *   clefNote(ctx, clef, question) -> a line introducing a clef, or null when it would
+ *        name the answer
  */
+import microLessons from "../content/micro-lessons.js";
 import givesAway from "../core/gives-away.js";
 import lessonExample from "./lesson-example.js";
 
-function card(ctx, { lesson, title, question, open }) {
+function card(ctx, { lesson, title, question, open, clefs = [] }) {
   const node = ctx.C.el(`
       <details class="why-box new-topic-banner micro-lesson">
         <summary><strong>New skill</strong> - ${title}</summary>
         <p class="micro-point">${lesson.point}</p>
       </details>`);
   node.open = open;
-  const [example] = lesson.examples;
+  const example = lesson.examples.find((x) => clefs.includes(x.spec.clef)) || lesson.examples[0];
   if (example && !givesAway.givesAway(example, question)) {
     // Drawn on first opening, so a folded card draws no stave.
     const fill = () => {
@@ -30,6 +34,12 @@ function card(ctx, { lesson, title, question, open }) {
   return node;
 }
 
-const api = { card };
+function clefNote(ctx, clef, question) {
+  const text = microLessons.CLEFS[clef];
+  if (givesAway.namesAnswer(text, question)) return null;
+  return ctx.C.el(`<p class="new-clef"><strong>New clef</strong> - ${text}</p>`);
+}
+
+const api = { card, clefNote };
 
 export default api;

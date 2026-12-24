@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Practice introduces a clef the first time it shows you one you have not been taught (#283).
+  - The tenor clef is the same sign as the alto clef, one line higher, so it could look like an alto
+    clef drawn in the wrong place. A note above the question now says which clef it is and where
+    middle C is, in keys, scales, chords and extracts as well as in reading clefs.
+  - The short lesson on reading all four clefs shows the tenor clef first. It used to show the
+    treble clef, even above a question in the tenor clef.
 - Selecting a note on the staff no longer moves it by accident (#284).
   - Tapping or clicking a note that is not yet selected only selects it, even if you miss it slightly. Tap or
     click a line or space above or below the selected note to move it there.

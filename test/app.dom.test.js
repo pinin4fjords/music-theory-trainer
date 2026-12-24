@@ -393,6 +393,28 @@ describe("DOM - first meetings", () => {
     expect(card().querySelector(".dig-deeper").textContent).toMatch(/Read the lesson first: The tonic triad/);
   });
 
+  const TENOR = /New clef - The tenor clef is the same sign as the alto clef, one line higher/;
+  const clefNotes = () => [...document.querySelectorAll("#main .new-clef")].map((p) => p.textContent);
+
+  it("introduces a clef not taught yet, once, whatever skill it comes up in", () => {
+    drill("g5-key-id", "keys.signature.construct.g5");
+    let met = 0;
+    finishSession(() => { met += clefNotes().filter((t) => TENOR.test(t)).length; });
+    expect(met).toBe(1);
+  });
+
+  it("does not introduce a clef once its skill has been practised", () => {
+    ["notation.clefs.four", "notation.clef.alto", "notation.note.construct"].forEach((id) => instance.store.recordAnswer(id, { correct: true }));
+    drill("g5-key-id", "keys.signature.construct.g5");
+    finishSession(() => expect(clefNotes()).toEqual([]));
+  });
+
+  it("shows the new clef, not a familiar one, with the skill that teaches it", () => {
+    drill("g5-clefs", "notation.clefs.four");
+    expect(JSON.parse(card().querySelector(".lesson-example .staff").dataset.staff).clef).toBe("tenor");
+    expect(clefNotes().some((t) => TENOR.test(t))).toBe(false);
+  });
+
   it("does not teach a skill that already has recorded attempts", () => {
     instance.store.recordAnswer("intervals.number.g1", { correct: true });
     drill("g1-keys", "intervals.number.g1");

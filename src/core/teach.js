@@ -17,6 +17,9 @@
  *   nextStep(chapter, taught) -> index of the first step left, 0 if none is
  *   isTaught(content, topic, objectiveId, taught) -> whether every step on the
  *        skill was taken
+ *   newClefs(content, question, grade, isNew) -> [{ clef, objectiveId }]: the
+ *        clefs a question prints that `grade` or a later one adds, where
+ *        isNew(topic, objectiveId) holds for the skill that first teaches each
  *
  * A step is { objectiveId, covers, title, lesson, words, recap, check }:
  *   covers  ids of what it teaches, as kept in `taught`
@@ -146,6 +149,14 @@ function isTaught(content, topic, objectiveId, taught) {
   return steps.length > 0 && steps.every((s) => isDone(s, taught));
 }
 
-const api = { chapter, chapters, progress, nextChapter, nextStep, isTaught };
+function newClefs(content, question, grade, isNew) {
+  const printed = questionScope.clefsPrinted(question);
+  return topicsApi.list(content, { curriculum: "written" }).filter((topic) => topic.grade >= grade)
+    .flatMap((topic) => (topic.objectives || []).flatMap(({ id }) => (curriculum.firstTaughtBy(id, topic.grade).clefs || [])
+      .filter((clef) => printed.includes(clef) && isNew(topic, id))
+      .map((clef) => ({ clef, objectiveId: id }))));
+}
+
+const api = { chapter, chapters, progress, nextChapter, nextStep, isTaught, newClefs };
 
 export default api;

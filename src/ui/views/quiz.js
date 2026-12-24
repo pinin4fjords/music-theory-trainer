@@ -184,6 +184,7 @@ function render(main, ctx, arg) {
   // never fires for a completed session's summary screen.
   let sessionLive = true;
   const tally = (resuming && saved.tally && typeof saved.tally === "object") ? Object.assign({}, saved.tally) : {};
+  const clefsIntroduced = new Set();
   // Each wrong answer, by question index, for the summary's review list.
   const missedQuestions = (resuming && Array.isArray(saved.missedQuestions) ? saved.missedQuestions : [])
     .filter((m) => m && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < session.length);
@@ -273,18 +274,30 @@ function render(main, ctx, arg) {
     // anything else with its topic's reason. Later meetings leave it out, so
     // recall is still tested.
     const lesson = (topic.microLessons || {})[q.meta.objectiveId];
+    // A clef can come up under any skill, so one not taught yet is introduced
+    // wherever it is first printed. Aural practice teaches no reading.
+    const clefs = lesson ? teach.newClefs(ctx.content, q, single ? Math.min(topic.grade, settings.grade) : settings.grade, newSkill) : [];
+    const clefNotes = clefs.flatMap(({ clef, objectiveId }) => {
+      if (objectiveId === q.meta.objectiveId || clefsIntroduced.has(clef)) return [];
+      const note = microLesson.clefNote(ctx, clef, q);
+      if (note) clefsIntroduced.add(clef);
+      return note || [];
+    });
     if (lesson ? newSkill(topic, q.meta.objectiveId) : topicUnseen(topic, q)) {
       intro = lesson
-        ? microLesson.card(ctx, { lesson, title: objectiveTitle(topic, q), question: q, open: !!single || topic.grade >= settings.grade })
+        ? microLesson.card(ctx, { lesson, title: objectiveTitle(topic, q), question: q, open: !!single || topic.grade >= settings.grade, clefs: clefs.map(({ clef }) => clef) })
         : C.el(`<div class="why-box new-topic-banner" role="note"><p class="new-topic-why"><strong>New topic</strong>${topic.why ? " - " + topic.why : ""}</p></div>`);
       const actions = C.el(`<div class="new-topic-actions"></div>`);
       const lessonBtn = makeDigDeeperButton(topic, "Read the lesson first");
       if (lessonBtn) actions.appendChild(lessonBtn);
       if (lesson) actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", topic.id), { className: "ghost" }));
       actions.appendChild(C.button("Dismiss", dropIntro, { className: "ghost" }));
-      intro.appendChild(actions);
-      view.appendChild(intro);
+      intro.append(...clefNotes, actions);
+    } else if (clefNotes.length) {
+      intro = C.el(`<div class="why-box new-topic-banner" role="note"></div>`);
+      intro.append(...clefNotes);
     }
+    if (intro) view.appendChild(intro);
 
     let slip = null; // what the first answer got wrong
     let missCounts = {}; // how often this miss's misconceptions have come up lately
