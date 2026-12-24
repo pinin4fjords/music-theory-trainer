@@ -316,7 +316,7 @@ const BY_TOPIC = {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on in the same direction: <b>passing</b>. Step and return: <b>auxiliary</b>. Held, then down: <b>suspension</b>. Leap, then step: <b>appoggiatura</b>. Early arrival: <b>anticipation</b>. One of a pair, a step above and a step below: <b>changing note</b>.", [0, 1, 2]],
   },
   "g6-modulation": {
-    "harmony.modulation.principles": ["Let the new accidental guide you. A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>. A <b>pivot chord</b> belongs to both keys, so count its root again from the new key note: moving to the relative minor, I becomes III.", 0],
+    "harmony.modulation.principles": ["A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>. A <b>pivot chord</b> is in both keys: C is I in C major but III in A minor.", 0],
   },
   "g6-terms": {
     "terminology.terms.g6": ["Learn the little words in pairs: with and without are <i>avec, sans</i> in French and <i>mit, ohne</i> in German; very is <i>très</i> and <i>sehr</i>. Then read phrases word by word."],
