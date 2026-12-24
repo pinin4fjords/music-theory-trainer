@@ -41,7 +41,8 @@ questions on what you see.
 ### Find out why
 
 Interactive explainers let you play with the ideas behind the rules: the circle of fifths,
-why minor has three forms, why pianos are slightly out of tune, and more.
+why minor has three forms, why pianos are slightly out of tune, and more. In the Playground you
+can finish a real tune yourself and compare your ending with the composer's.
 
 <img src="docs/images/circle-of-fifths.png" width="700" alt="The circle of fifths with D selected, showing D major's two sharps, its relative minor and its scale on a staff.">
 

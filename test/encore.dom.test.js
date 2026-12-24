@@ -24,6 +24,12 @@ describe("the encore at the end of a session", () => {
     expect(events.mock.calls.length).toBe(before + 1);
   });
 
+  it("leads to finishing a tune in the Playground", () => {
+    finish();
+    card().querySelector(".dig-deeper").click();
+    expect(window.location.hash).toBe("#play/finish-tune");
+  });
+
   it("offers to turn sound on when it is off", () => {
     const events = vi.spyOn(audio, "events").mockImplementation(() => {});
     finish({ sound: false });

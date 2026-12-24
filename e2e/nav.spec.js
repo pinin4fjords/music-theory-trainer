@@ -152,7 +152,7 @@ test("no badge on a card touches the card's title or leaves the card", async ({ 
 });
 
 test("the on-screen piano's black keys lie over the joins between white keys", async ({ page }) => {
-  await open(page, "play");
+  await open(page, "play/scales-chords");
   const box = (midi) => page.locator(`#pg-kb .kb-key[data-midi="${midi}"]`).boundingBox();
   const [c, cSharp, d, e, f] = await Promise.all([60, 61, 62, 64, 65].map(box));
   const join = (left, right) => (left.x + left.width + right.x) / 2;
