@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, fakeStore } from "./app-harness.js";
+import { bootApp, buttonByText, fakeStore, updateMockQuestions } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
 
 const { app, midiInput, mock, notation, staffEditor } = globalThis.MTT;
@@ -523,16 +523,11 @@ describe("DOM - mock papers", () => {
     function bootWithPast() {
       boot(undefined, SAT);
       startPaper(/^Untimed$/);
-      sat = { prompt: prompt(), seed: paper().seed };
+      sat = { prompt: prompt(), seed: savedSeed() };
       button(/^Overview$/).click();
       handIn();
       boot(inst.store.get());
       inst.router.navigate("mock");
-    }
-    // Builds other questions from the same seed, as an app update would.
-    function update() {
-      const build = mock.paper;
-      vi.spyOn(mock, "paper").mockImplementation((c, grade, seed) => ({ ...build(c, grade, `${seed} updated`), seed }));
     }
     const savedSeed = () => JSON.parse(localStorage.getItem(RESUME_KEY)).seed;
     const FROM = [["the list", () => {}, /^Sit again$/], ["the review", () => button(/^Review$/).click(), /^Sit this paper again$/]];
@@ -548,7 +543,7 @@ describe("DOM - mock papers", () => {
 
     it("says from the list that the questions have changed, and offers a new paper", () => {
       bootWithPast();
-      update();
+      updateMockQuestions();
       button(/^Sit again$/).click();
       expect(main().querySelector(".mock-sitting")).toBeNull();
       expect(localStorage.getItem(RESUME_KEY)).toBeNull();
@@ -558,7 +553,7 @@ describe("DOM - mock papers", () => {
 
     it("offers a new paper in the review when the questions have changed", () => {
       bootWithPast();
-      update();
+      updateMockQuestions();
       button(/^Review$/).click();
       expect(main().textContent).toContain("The questions have changed since this paper was sat");
       expect(buttonByText(/^Sit this paper again$/)).toBeUndefined();
@@ -566,7 +561,7 @@ describe("DOM - mock papers", () => {
 
     it.each(FROM)("starts the new paper from a new seed with the old timing, from %s", (name, open) => {
       bootWithPast();
-      update();
+      updateMockQuestions();
       open();
       if (name === "the list") button(/^Sit again$/).click();
       button(/^Sit a new Grade 1 paper$/).click();
@@ -577,7 +572,7 @@ describe("DOM - mock papers", () => {
 
     it("puts it down to the music when that has not loaded", () => {
       bootWithPast();
-      update();
+      updateMockQuestions();
       vi.spyOn(inst.ctx.excerpts, "failed").mockReturnValue(true);
       button(/^Sit again$/).click();
       expect(main().querySelector(".resume-box").textContent).toContain("music could not be loaded");

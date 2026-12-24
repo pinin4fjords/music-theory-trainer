@@ -216,7 +216,7 @@ function render(main, ctx, arg) {
   }
 
   // A button's label and action, for a new paper like `rec`.
-  function newPaper(rec) {
+  function newPaperAction(rec) {
     return [`Sit a new Grade ${rec.grade} paper`, () => start(rec.grade, ctx.seed, wasTimed(rec))];
   }
 
@@ -226,10 +226,9 @@ function render(main, ctx, arg) {
     const p = mock.paper(ctx.content, rec.grade, rec.seed);
     if (mock.matches(p, rec)) { begin(p, wasTimed(rec)); return; }
     const heading = `Your Grade ${rec.grade} paper can't be sat again`;
-    const why = `${whyDifferent()}. ${ctx.excerpts.failed()
-      ? "Check your connection, then reload the page to try again, or sit a new paper."
-      : "You can still review your answers, or sit a new paper."}`;
-    landing(C.actionNote(heading, why, [newPaper(rec)]));
+    const advice = ctx.excerpts.failed() ? "Check your connection, then reload the page to try again" : "You can still review your answers";
+    const why = `${whyDifferent()}. ${advice}, or sit a new paper.`;
+    landing(C.actionNote(heading, why, [newPaperAction(rec)]));
     C.announce(`${heading}. ${why}`);
   }
 
@@ -498,7 +497,7 @@ function render(main, ctx, arg) {
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(full ? C.button("Sit this paper again", () => begin(p, wasTimed(rec))) : C.button(...newPaper(rec)));
+    row.appendChild(full ? C.button("Sit this paper again", () => begin(p, wasTimed(rec))) : C.button(...newPaperAction(rec)));
     row.appendChild(C.button("Mock papers", () => landing(), { className: "ghost" }));
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);

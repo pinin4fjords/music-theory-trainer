@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { answerCurrent, bootApp, buttonByText } from "./app-harness.js";
+import { answerCurrent, bootApp, buttonByText, updateMockQuestions } from "./app-harness.js";
 import excerpts from "../src/content/aural/excerpts.js";
 
 const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
@@ -33,10 +33,7 @@ const KINDS = [
     },
     carryOn: () => inst.router.navigate("mock", { resume: true }),
     sitting: ".mock-sitting",
-    update() {
-      const build = mock.paper;
-      vi.spyOn(mock, "paper").mockImplementation((c, grade, seed) => ({ ...build(c, grade, seed + 1), seed }));
-    },
+    update: updateMockQuestions,
   },
   {
     name: "an aural test",
