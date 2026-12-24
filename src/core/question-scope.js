@@ -8,6 +8,7 @@
  *   namedValues(q)    -> every scope value a question names, by fact
  *   keyOf(q), metreOf(q), clefsOf(q) -> what it is set in
  *   stavesOf(q)       -> the staves in its prompt
+ *   printed(q)        -> its prompt's HTML, with the line it gives to sight-sing
  *   stavesShown(q)    -> those and the ones in its choices
  *   valuesDrawn(q, rests) -> the note values drawn on them, or the rests
  *   METRE_OF_SIGN     -> the signs written in place of a metre
@@ -30,6 +31,9 @@ function keyOf(q) {
 
 const stavesIn = (html) => notation.staffSpecs(html).flatMap((spec) => spec.staves || [spec]);
 const stavesOf = (q) => stavesIn(q.prompt);
+// A sight-singing line is drawn beside the prompt, in the clef the learner chose.
+const readingOf = (q) => q.micTask && q.micTask.reading;
+const printed = (q) => q.prompt + (readingOf(q) ? notation.staffHTML(readingOf(q).staff()) : "");
 // Every staff the learner reads: in the prompt and in the choices.
 const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
 // The note values drawn on them, or the rests.
@@ -167,6 +171,6 @@ function namedValues(q) {
   return found;
 }
 
-const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, stavesShown, valuesDrawn, METRE_OF_SIGN };
+const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, printed, stavesShown, valuesDrawn, METRE_OF_SIGN };
 
 export default api;

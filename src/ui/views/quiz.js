@@ -21,6 +21,7 @@
  */
 import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
+import questionScope from "../../core/question-scope.js";
 import srs from "../../core/srs.js";
 import fingerprint from "../../core/fingerprint.js";
 import teach from "../../core/teach.js";
@@ -340,7 +341,7 @@ function render(main, ctx, arg) {
         const yourAnswer = mode.yourAnswer(kind, pickedBtn, scoreDetail);
         const correctAnswerText = mode.correctAnswer(q);
         const attempt = answer.attempt ? answer.attempt() : null;
-        const staves = notation.staffSpecs(q.prompt);
+        const staves = notation.staffSpecs(questionScope.printed(q));
         missedQuestions.push({ idx, yourAnswer, correctAnswer: correctAnswerText, attempt, given: scoreDetail && scoreDetail.given });
         missCounts = ctx.store.recordMiss({
           topicId: topic.id,
@@ -460,7 +461,7 @@ function render(main, ctx, arg) {
       item.addEventListener("toggle", () => {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
-        body.appendChild(question.promptEl(C, q));
+        body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.printed(q) })));
         if (q.audio) {
           const sound = body.appendChild(C.el(`<div></div>`));
           sound.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));

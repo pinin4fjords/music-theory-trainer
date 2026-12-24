@@ -306,7 +306,7 @@ function paper(content, grade, seed) {
   if (!extractUnit) return null;
   const rng = rngApi.create(seed);
   const seen = new Set();
-  const [extract] = session.assemble([extractUnit], 1, rng, seen);
+  const [extract] = session.assemble([extractUnit], 1, rng, seen, session.wording);
   if (!extract) return null;
   const paperLedger = ledger();
   paperLedger.add(entryOf(extract.q));
@@ -339,7 +339,7 @@ function paper(content, grade, seed) {
       const least = leastFault.get(unit) || 0;
       let found = null;
       for (let n = 0; n < QUESTION_DRAWS && !(found && found.fault <= least); n++) {
-        const [pick] = session.assemble([unit], 1, rng, new Set(seen));
+        const [pick] = session.assemble([unit], 1, rng, new Set(seen), session.wording);
         if (!pick) break;
         const entry = entryOf(pick.q);
         const fault = paperLedger.fault(entry);
@@ -351,7 +351,7 @@ function paper(content, grade, seed) {
       if (!best.fault) break;
     }
     if (best) {
-      seen.add(session.qSig(best.pick.q));
+      seen.add(session.wording(best.pick.q));
       paperLedger.add(best.entry);
     }
     return best;

@@ -229,15 +229,29 @@ function orderPool(topics, srsMap, now) {
   return alternate(missed, unseen).concat(rest);
 }
 
-// A stable signature so a session never shows the same question twice.
+// A question's wording and answer.
+const wording = (q) => q.answer + "¦" + q.prompt;
+
+// A stable signature so a session never shows the same question twice: its
+// wording, with the notes it sets to write, sing or tap and the piece it plays.
 function qSig(q) {
-  return q.answer + "¦" + q.prompt;
+  const { excerptId } = (q.meta && q.meta.stimulus) || {};
+  return [wording(q), ...[q.buildTask, q.micTask, excerptId].map((x) => JSON.stringify(x) || "")].join("¦");
+}
+
+// Whether a question plays a phrase composed for it, which its signature cannot
+// show. A scaffolded stimulus is one of a fixed few, and a line or rhythm to
+// perform is in the signature, but the music for a tapped pulse is not.
+function playsNewMusic(q) {
+  const stimulus = q.meta && q.meta.stimulus;
+  return !!stimulus && stimulus.source === "generated" && stimulus.class !== "scaffolded" && (!q.micTask || q.micTask.type === "pulse");
 }
 
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
-// the same question across pools (used when interleaving grades).
-function assemble(pool, n, rng, seen) {
+// the same question across pools (used when interleaving grades). With `sigOf`,
+// that decides alone which questions are the same.
+function assemble(pool, n, rng, seen, sigOf) {
   if (!pool.length) return [];
   seen = seen || new Set();
   const out = [];
@@ -262,8 +276,8 @@ function assemble(pool, n, rng, seen) {
         warn({ topicId: topic.id, reason: result.errors.join("; ") });
         continue; // try regenerating
       }
-      const sig = qSig(q);
-      if (!seen.has(sig)) {
+      const sig = (sigOf || qSig)(q);
+      if (!seen.has(sig) || (!sigOf && playsNewMusic(q))) {
         seen.add(sig);
         out.push({ topic, q });
         break;
@@ -386,7 +400,7 @@ const api = {
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
-  buildSingle, qSig, setWarn, isHighEffort, loadBalance,
+  buildSingle, qSig, wording, setWarn, isHighEffort, loadBalance,
 };
 
 export default api;

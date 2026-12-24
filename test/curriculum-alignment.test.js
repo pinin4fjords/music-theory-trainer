@@ -51,6 +51,12 @@ describe("listening tasks match the practical specification", () => {
     });
   });
 
+  it("lets the singer choose the clef in every sight-singing task", () => {
+    const sightSinging = LISTENING.filter((task) => task.id.includes(".sight-sing"));
+    expect(sightSinging.map((task) => task.grade)).toEqual([4, 5, 6, 7, 8]);
+    sightSinging.forEach((task) => expect(task.params.clefs, task.id).toEqual(["treble", "bass"]));
+  });
+
   const withParams = LISTENING.filter((task) => Object.keys(task.params).length);
 
   it.each(withParams.map((task) => [task.id, task]))("%s keeps to its parameters", (id, task) => {
@@ -62,6 +68,13 @@ describe("listening tasks match the practical specification", () => {
       questions.forEach((q) => sungLines(q).forEach((line) =>
         expect(Math.max(...line) - Math.min(...line), line.join(" ")).toBeLessThanOrEqual(params.maxRange)));
     }
+    if (params.clefs) questions.forEach(({ micTask: { reading } }) => {
+      expect(reading.written.clefs).toEqual(params.clefs);
+      params.clefs.forEach((clef) => {
+        reading.clef = clef;
+        expect(reading.staff()).toMatchObject({ clef, notes: reading.byClef[clef].notes });
+      });
+    });
     if (params.modes) {
       expect(new Set(questions.map((q) => keyOfLead(q).mode))).toEqual(new Set(params.modes));
     }

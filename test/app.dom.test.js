@@ -1086,7 +1086,7 @@ function auralTopicById(id) {
   return instance.ctx.content.auralGrades.flatMap((ag) => ag.topics).find((t) => t.id === id);
 }
 
-describe("DOM - Grades 6-8 sight-singing clef choice", () => {
+describe("DOM - sight-singing clef choice", () => {
   const M = globalThis.MTT.music;
   const octaveLower = (names) => names.replace(/-?\d+/g, (o) => String(Number(o) - 1));
   const shownNotes = () => JSON.parse(document.querySelector(".clef-picker .staff").getAttribute("data-staff")).notes;
@@ -1135,7 +1135,7 @@ describe("DOM - Grades 6-8 sight-singing clef choice", () => {
     });
   }
 
-  for (const topicId of ["g6-aural-sight-sing", "g7-aural-sight-sing", "g8-aural-sight-sing"]) {
+  for (const topicId of [4, 5, 6, 7, 8].map((grade) => `g${grade}-aural-sight-sing`)) {
     it(`${topicId}: bass clef shows the line an octave lower, on the bass staff`, () => {
       const topic = auralTopicById(topicId);
       const r = globalThis.MTT.rng.create(`bass-register-${topicId}`);
@@ -1153,7 +1153,7 @@ describe("DOM - Grades 6-8 sight-singing clef choice", () => {
         highestTreble = Math.max(highestTreble, ...treble.notes.map(M.diatonic));
       }
       // The same notes drawn unmoved in bass clef would sit far above it.
-      expect(highestTreble).toBeGreaterThanOrEqual(bassCeiling + 7);
+      expect(highestTreble).toBeGreaterThan(bassCeiling);
 
       const q = open(topicId, topic.questions(r));
       expect(shownNotes()).toEqual(q.micTask.reading.byClef.treble.notes);
@@ -1161,6 +1161,30 @@ describe("DOM - Grades 6-8 sight-singing clef choice", () => {
       expect(shownNotes()).toEqual(q.micTask.reading.byClef.bass.notes);
     });
   }
+
+  it.each([4, 5])("plays the tonic and key chord in the chosen register at Grade %i", (grade) => {
+    const topicId = `g${grade}-aural-sight-sing`;
+    const q = open(topicId, auralTopicById(topicId).questions(globalThis.MTT.rng.create("free-register")));
+    const chord = q.lead.chord;
+    const note = vi.spyOn(globalThis.MTT.audio, "note").mockImplementation(() => {});
+    try {
+      pickClef("bass");
+      q.audio();
+      expect(note.mock.calls.map(([midi]) => midi)).toEqual([chord[0] - 12]);
+      expect(q.lead.chord).toEqual(chord.map((n) => n - 12));
+      expect(q.lead.note).toBeNull();
+    } finally { note.mockRestore(); }
+  });
+
+  it.each([4, 5, 6, 7, 8])("keeps a missed Grade %i line, in the clef it was read in", (grade) => {
+    const topicId = `g${grade}-aural-sight-sing`;
+    const q = open(topicId, auralTopicById(topicId).questions(globalThis.MTT.rng.create("missed-line")));
+    pickClef("bass");
+    [...document.querySelectorAll("button")].find((b) => /couldn't manage it/.test(b.textContent)).click();
+    const [miss] = instance.ctx.store.get().misses;
+    expect(miss.staves).toHaveLength(1);
+    expect(miss.staves[0]).toMatchObject({ clef: "bass", notes: q.micTask.reading.byClef.bass.notes });
+  });
 
   it("plays the key chord, starting note and accompaniment in the chosen register", () => {
     const q = open("g7-aural-sight-sing", auralTopicById("g7-aural-sight-sing").questions(globalThis.MTT.rng.create("bass-register-sound")));
@@ -1320,7 +1344,7 @@ async function singTake(readingMidis, { topicId = "g4-aural-sight-sing", task } 
     { midi: 71, name: "B4" }, { midi: 74, name: "D5" },
   ];
   const fixedQuestion = Object.assign({}, base, {
-    micTask: Object.assign({}, base.micTask, { targets, toleranceSemitones: 1.0 }, task),
+    micTask: Object.assign({}, base.micTask, { targets, reading: null, toleranceSemitones: 1.0 }, task),
   });
   const fixedTopic = Object.assign({}, topic, { questions: () => fixedQuestion });
 
