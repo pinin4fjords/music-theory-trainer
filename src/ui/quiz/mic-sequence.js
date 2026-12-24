@@ -124,19 +124,16 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     const picker = C.el(`<fieldset class="clef-picker"><legend>Read this phrase in</legend></fieldset>`);
     const controls = C.el(`<div class="seg" role="group" aria-label="Choose notation clef"></div>`);
     const staff = C.el(`<div class="staff-wrap sight-sing-staff"></div>`);
-    const written = task.reading.written;
-    const clefs = written.clefs;
+    const clefs = task.reading.written.clefs;
 
     function selectClef(clef) {
       task.reading.clef = clef;
       const reading = task.reading.byClef[clef];
-      const shown = Object.assign({}, written, { clef: clef, keySignature: written.keySignature || null, notes: reading.notes });
-      delete shown.clefs;
       if (reading.targets !== targets) {
         targets = reading.targets;
         piano.reset();
       }
-      staff.innerHTML = notation.staffHTML(shown);
+      staff.innerHTML = notation.staffHTML(task.reading.staff());
       clefButtons.forEach(function (button) {
         const selected = button.dataset.clef === clef;
         button.classList.toggle("on", selected);
@@ -156,7 +153,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     picker.appendChild(controls);
     picker.appendChild(staff);
     panel.appendChild(picker);
-    selectClef(clefs[0]);
+    selectClef(task.reading.clef);
   }
 
   function lockClefChoice(locked) {

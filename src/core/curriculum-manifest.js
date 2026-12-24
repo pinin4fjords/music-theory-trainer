@@ -1455,6 +1455,7 @@ function firstTaughtBy(familyId, stage) {
 //   notes     number of notes in a sung sequence
 //   maxRange  widest span, in semitones, of any sung line
 //   metres    the clap-back or sight-singing metres, all of which must occur
+//   clefs     the clefs the singer may choose between
 //   modes     the key modes, all of which must occur
 //   maxAccidentals  most sharps or flats in the key
 //   startsOnTonic / endsOnTonic  the first sung line begins / ends on the tonic
@@ -1472,6 +1473,7 @@ const TONALITY = ["major", "minor"];
 const TWO_THREE = ["2", "3"];
 const TWO_THREE_FOUR = ["2", "3", "4"];
 const SIMPLE_CLAP = ["2/4", "3/4", "4/4"];
+const EITHER_CLEF = ["treble", "bass"];
 const OCTAVE = 12;
 const MAJOR = ["major"];
 const MAJOR_FROM_TONIC = { modes: MAJOR, startsOnTonic: true };
@@ -1512,7 +1514,7 @@ const LISTENING = Object.freeze([
   listening("aural-features.tonality.g3", "3/D", { answers: TONALITY }),
 
   listening("aural-pitch.memory.perform.g4", "4/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
-  listening("aural-pitch.sight-sing.perform.g4", "4/B", { notes: 5, maxRange: 7, ...MAJOR_FROM_TONIC, maxAccidentals: 1,
+  listening("aural-pitch.sight-sing.perform.g4", "4/B", { clefs: EITHER_CLEF, notes: 5, maxRange: 7, ...MAJOR_FROM_TONIC, maxAccidentals: 1,
     endsOnTonic: true, maxInterval: THIRD }),
   listening("aural-features.dynamics.g4", "4/C", { answers: DYNAMICS }),
   listening("aural-features.articulation.g4", "4/C", { answers: ARTICULATION }),
@@ -1523,7 +1525,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.metre.identify.g4", "4/C", { answers: TWO_THREE_FOUR }),
 
   listening("aural-pitch.memory.perform.g5", "5/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
-  listening("aural-pitch.sight-sing.perform.g5", "5/B", { notes: 6, maxRange: OCTAVE, ...MAJOR_FROM_TONIC, maxAccidentals: 2,
+  listening("aural-pitch.sight-sing.perform.g5", "5/B", { clefs: EITHER_CLEF, notes: 6, maxRange: OCTAVE, ...MAJOR_FROM_TONIC, maxAccidentals: 2,
     endsOnTonic: true, maxInterval: THIRD, risingFourthToTonic: true }),
   listening("aural-features.dynamics.g5", "5/C", { answers: DYNAMICS }),
   listening("aural-features.articulation.g5", "5/C", { answers: ARTICULATION }),
@@ -1535,7 +1537,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.metre.identify.g5", "5/C", { answers: TWO_THREE_FOUR }),
 
   listening("aural-pitch.echo-upper.perform.g6", "6/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
-  listening("aural-pitch.sight-sing.perform.g6", "6/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3, metres: SIMPLE_CLAP }),
+  listening("aural-pitch.sight-sing.perform.g6", "6/B", { clefs: EITHER_CLEF, maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3, metres: SIMPLE_CLAP }),
   listening("aural-harmony.cadence.identify.g6", "6/C", { answers: ["perfect cadence", "imperfect cadence"] }),
   listening("aural-features.texture.g6", "6/D"),
   listening("aural-features.structure.g6", "6/D"),
@@ -1549,7 +1551,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.metre.identify.g6", "6/D", { answers: TWO_THREE_FOUR }),
 
   listening("aural-pitch.echo-lower.perform.g7", "7/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
-  listening("aural-pitch.sight-sing-upper.perform.g7", "7/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),
+  listening("aural-pitch.sight-sing-upper.perform.g7", "7/B", { clefs: EITHER_CLEF, maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),
   listening("aural-harmony.cadence.identify.g7", "7/C", { answers: ["perfect cadence", "imperfect cadence", "interrupted cadence"] }),
   listening("aural-harmony.cadence-chords.g7", "7/C", { chords: ["I", "IV", "V", "V7", "VI"] }),
   listening("aural-harmony.modulation.g7", "7/C", { answers: ["dominant", "subdominant", "relative minor"] }),
@@ -1567,7 +1569,7 @@ const LISTENING = Object.freeze([
   listening("aural-pitch.echo-lowest.perform.g8", "8/A", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 3 }),
   listening("aural-harmony.cadence.identify.g8", "8/A", { answers: ["perfect cadence", "imperfect cadence", "interrupted cadence", "plagal cadence"] }),
   listening("aural-harmony.cadential-progression.g8", "8/A", { chords: ["Ia", "Ib", "Ic", "IIa", "IIb", "IVa", "Va", "Vb", "Vc", "V7a", "VIa"] }),
-  listening("aural-pitch.sight-sing-lower.perform.g8", "8/B", { maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),
+  listening("aural-pitch.sight-sing-lower.perform.g8", "8/B", { clefs: EITHER_CLEF, maxRange: OCTAVE, modes: TONALITY, maxAccidentals: 4, metres: SIMPLE_CLAP }),
   listening("aural-harmony.modulation.g8", "8/C", { answers: ["dominant", "subdominant", "relative minor", "relative major"] }),
   listening("aural-features.describe-multiple.g8", "8/D"),
 ]);

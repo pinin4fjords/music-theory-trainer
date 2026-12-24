@@ -191,9 +191,10 @@ describe("Grade 8 minor-start modulation", () => {
   });
 });
 
-describe("Grades 6-8 sight-singing matches the practical-test constraints", () => {
-  for (const grade of [6, 7, 8]) {
-    it(`Grade ${grade} reaches both modes and supplies treble notation and bass notation an octave lower`, () => {
+describe("Grades 4-8 sight-singing matches the practical-test constraints", () => {
+  const mostSigns = (grade) => globalThis.MTT.curriculum.LISTENING.find((task) => task.grade === grade && task.params.clefs).params.maxAccidentals;
+  for (const grade of [4, 5, 6, 7, 8]) {
+    it(`Grade ${grade} reaches its modes and supplies treble notation and bass notation an octave lower`, () => {
       const topic = content.auralGrades
         .find((ag) => ag.grade === grade).topics.find((t) => t.id === `g${grade}-aural-sight-sing`);
       const r = rng.create(`upper-sight-content-${grade}`);
@@ -209,7 +210,7 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
         modes.add(mode);
 
         expect(spec.clefs).toEqual(["treble", "bass"]);
-        expect(Math.abs(spec.keySignature.count)).toBeLessThanOrEqual(grade === 6 ? 3 : 4);
+        expect(Math.abs(spec.keySignature.count)).toBeLessThanOrEqual(mostSigns(grade));
         expect(spec.notes.map(music.spelledToMidi)).toEqual(task.targets.map((target) => target.midi));
 
         const { treble, bass } = task.reading.byClef;
@@ -241,8 +242,9 @@ describe("Grades 6-8 sight-singing matches the practical-test constraints", () =
         }
       }
 
-      expect(modes).toEqual(new Set(["major", "minor"]));
-      expect(sawFlatSpelling).toBe(true);
+      expect(modes).toEqual(new Set(grade < 6 ? ["major"] : ["major", "minor"]));
+      // F major within a 3rd of its tonic has no B flat to spell.
+      expect(sawFlatSpelling).toBe(grade > 4);
       expect(sawSharpSpelling).toBe(true);
     });
   }

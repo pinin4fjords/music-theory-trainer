@@ -288,6 +288,11 @@ Grade 4 and 5 melody played twice, then, if necessary, played again for a second
 attempt: one more playing, as at Grades 6 to 8. In the Grade 1 to 3 test of a
 changed note or rhythm, the further hearing is of both versions.
 
+**Which clef to sight-sing from (#383).** The same specification lets the candidate sing
+from treble or bass clef in every sight-singing test, Grades 4 to 8. At Grades 4 and 5 the
+notes are in free time and begin and end on the tonic. It does not mention octaves: placing
+the bass-clef line an octave below the treble one is our choice, to suit a lower voice.
+
 **Which way stems go (#402).** Stems go down from notes above the middle line, on the
 left of the notehead, and up from notes below it, on the right:
 [Open Music Theory, notation of notes](https://viva.pressbooks.pub/openmusictheory/?p=29).

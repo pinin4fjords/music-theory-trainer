@@ -41,6 +41,16 @@ describe("session - assembly", () => {
     expect(new Set(sigs).size).toBe(sigs.length); // all distinct
   });
 
+  // Objectives with fewer different questions than a session holds.
+  const SMALL = new Set(["harmony.tonic-triad.construct.g1", "keys.relative.g2", "terminology.instruments.percussion"]);
+  const drills = topics.list(content, { quizable: true })
+    .flatMap((topic) => topic.objectives.map((o) => [o.id, session.objectiveUnit(topic, o.id)]));
+  it.each(drills)("fills a drill on %s", (id, unit) => {
+    const drill = session.buildSingle([unit], rng.create("drill-" + id));
+    if (SMALL.has(id)) expect(drill.length).toBeLessThan(session.SESSION_LEN);
+    else expect(drill).toHaveLength(session.SESSION_LEN);
+  });
+
   it("honors a custom session length", () => {
     const s = session.build({
       content, settings: { grade: 5 }, srsMap: {}, rng: rng.create("sess-len"), now: 0, length: 20,

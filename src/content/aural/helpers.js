@@ -73,8 +73,8 @@ const OCTAVES_BELOW_TREBLE = { treble: 0, bass: 1 };
 
 // A sight-singing line in each clef it may be read in, with that reading's
 // written notes and sung targets. ui/quiz/mic-sequence.js sets `clef` when the
-// learner chooses; inRegister() moves the music played around the line into
-// the singer's register.
+// learner chooses; staff() is the line as printed in that clef, and inRegister()
+// moves the music played around it into the singer's register.
 function clefReadings(melody) {
   const written = sightSingNotation(melody);
   const byClef = {};
@@ -89,6 +89,9 @@ function clefReadings(melody) {
     written,
     byClef,
     clef: written.clefs[0],
+    staff: function () {
+      return Object.assign({}, written, { clefs: undefined, clef: reading.clef, notes: byClef[reading.clef].notes });
+    },
     inRegister: (midi) => midi - 12 * OCTAVES_BELOW_TREBLE[reading.clef],
   };
   return reading;
@@ -100,7 +103,7 @@ function readingLead(lead, reading) {
     beats: lead.beats,
     beatSec: lead.beatSec,
     get chord() { return lead.chord.map(reading.inRegister); },
-    get note() { return reading.inRegister(lead.note); },
+    get note() { return lead.note == null ? null : reading.inRegister(lead.note); },
   };
 }
 
