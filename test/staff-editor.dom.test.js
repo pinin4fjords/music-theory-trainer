@@ -99,14 +99,55 @@ describe("staffEditor - interactive editing", () => {
     expect(ed.getNotes()[0]).toMatchObject({ letter: "C", accidental: 0, octave: 4 });
   });
 
-  it("adds sharps and flats with Shift+Up/Down, clamped to a double accidental", () => {
+  const press = (...keys) => keys.map((k) => {
+    key(ed.el.querySelector(".note-slot"), k);
+    return M.spelledName(ed.getNotes()[0], { unicode: false }) + ed.getNotes()[0].octave;
+  });
+  const clickOn = (n) => {
+    const svg = ed.el.querySelector("svg");
+    const [, , width, height] = svg.getAttribute("viewBox").split(" ").map(Number);
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width, height });
+    const topY = Math.floor(Number(/^M[\d.]+ ([\d.]+)/.exec(ed.el.querySelector(".vf-stave path").getAttribute("d"))[1]));
+    const clientY = topY + 5 * (N.topLine("treble") - M.diatonic(n));
+    ed.el.querySelector(".staff-editor-stage").dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY }));
+    return M.spelledName(ed.getNotes()[0], { unicode: false }) + ed.getNotes()[0].octave;
+  };
+
+  it("sharpens with S, flattens with F and makes natural with N, up to a double accidental", () => {
     mount({ columns: [[note("F", 0, 4)]], editableCols: [0] });
-    const slot = () => ed.el.querySelector(".note-slot");
-    key(slot(), "ArrowUp", { shiftKey: true });
-    expect(ed.getNotes()[0]).toMatchObject({ letter: "F", accidental: 1, octave: 4 });
-    key(slot(), "ArrowUp", { shiftKey: true }); // double sharp
-    key(slot(), "ArrowUp", { shiftKey: true }); // clamped, still +2
-    expect(ed.getNotes()[0].accidental).toBe(2);
+    expect(press("s", "S", "s", "n", "f", "F", "f")).toEqual(["F#4", "F##4", "F##4", "F4", "Fb4", "Fbb4", "Fbb4"]);
+  });
+
+  it("sets no accidental where the task has none", () => {
+    mount({ columns: [[note("F", 0, 4)]], editableCols: [0], allowAccidentals: false });
+    expect(press("s", "f", "n")).toEqual(["F4", "F4", "F4"]);
+    expect(ed.el.querySelector(".staff-editor-help").textContent).not.toMatch(/sharpen/);
+  });
+
+  it("keeps the note's accidental when the arrows or a click move it", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0], resizable: false });
+    expect(press("f", "ArrowUp", "ArrowDown", "ArrowDown")).toEqual(["Eb4", "Fb4", "Eb4", "Db4"]);
+    expect(clickOn(note("A", 0, 4))).toBe("Ab4");
+    expect(press("n", "ArrowUp")).toEqual(["A4", "B4"]);
+  });
+
+  it("moves by a line or space with Shift held too", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0] });
+    key(ed.el.querySelector(".note-slot"), "ArrowUp", { shiftKey: true });
+    expect(ed.getNotes()).toEqual([note("F", 0, 4)]);
+  });
+
+  it("follows the key signature until the note has an accidental of its own", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0], keySignature: M.keySignature("D", "major") });
+    expect(press("ArrowUp", "ArrowUp")).toEqual(["F#4", "G4"]);
+    expect(press("s", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp")).toEqual(["G#4", "F#4", "E#4", "F#4", "G#4"]);
+    expect(press("n", "ArrowDown")).toEqual(["G4", "F#4"]);
+    expect(press("n", "ArrowUp", "ArrowDown")).toEqual(["F4", "G4", "F4"]);
+  });
+
+  it("limits the lines and spaces a note may reach, whatever its accidental", () => {
+    mount({ columns: [[note("D", -1, 4)]], editableCols: [0] });
+    expect(press("ArrowDown", "ArrowDown", "n", "f")).toEqual(["Cb4", "Cb4", "C4", "Cb4"]);
   });
 
   it("refuses a nudge outside the allowed range", () => {
@@ -263,7 +304,7 @@ describe("staffEditor - adding and removing notes", () => {
   });
 
   it("moves a single note to the line or space clicked, in the key", () => {
-    mount({ columns: [[C4]], resizable: false, keySignature: M.keySignature("D", "major") });
+    mount({ columns: [[note("E", 0, 4)]], resizable: false, keySignature: M.keySignature("D", "major") });
     clickPosition(M.diatonic(note("F", 0, 5)));
     expect(names()).toEqual(["F#5"]);
     clickPosition(M.diatonic(note("D", 0, 5)));

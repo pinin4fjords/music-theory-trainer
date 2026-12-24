@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- When you write notes on a staff, moving a note now changes only its line or space (#399).
+  - A sharp, flat or natural you have added stays with the note, whether you use ↑ ↓, ▲ ▼ or a
+    click: E♭ moved up a step is F♭. Notes you haven't changed follow the key signature.
+  - Only the ♯ ♮ ♭ buttons change it, or their new keys: S sharpens, F flattens and N makes a
+    natural. Shift+↑ ↓ no longer does.
+  - Writing a chromatic scale from E♭ or B♭ starts the other notes without a flat.
+  - The highest and lowest lines and spaces can be reached whatever accidental a note has. A few
+    Grade 5 interval answers, such as D𝄫, sat just past where the arrows would go.
+
 - A new Grade 1 topic, "Which way stems go", teaches when a note's stem points up and when it
   points down, including for notes joined by a beam (#402). It is an extra: the exam doesn't
   ask about it, so it doesn't count towards moving up a grade.

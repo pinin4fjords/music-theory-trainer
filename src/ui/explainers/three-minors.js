@@ -61,7 +61,7 @@ function build(host, env) {
   // Do it yourself: raise the 7th of A natural minor to reach harmonic minor.
   const diyCard = C.el(`<div class="card"></div>`);
   diyCard.appendChild(C.el(`<h2 class="card-title">Raise the 7th yourself</h2>`));
-  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>Shift+↑</b> to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
+  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>♯</b> (or the S key) to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
   const diyCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const gSharp = M.scale("A", "harmonicMinor")[6];
   const diyEditor = SE.create({
@@ -77,7 +77,7 @@ function build(host, env) {
     if (M.spelledName(seventh) === M.spelledName(gSharp)) {
       diyCaption.innerHTML = `<b>${M.spelledName(seventh)}</b> is now a semitone below A - the <b>leading note</b> of A harmonic minor. But look at the gap to F: an <b>augmented 2nd</b>.`;
     } else {
-      diyCaption.innerHTML = `The 7th is <b>${M.spelledName(seventh)}</b>, a whole tone below A - no pull home yet. Sharpen it with Shift+↑.`;
+      diyCaption.innerHTML = `The 7th is <b>${M.spelledName(seventh)}</b>, a whole tone below A - no pull home yet. Sharpen it with ♯ (or the S key).`;
     }
   }
   diyCard.appendChild(diyEditor.el);

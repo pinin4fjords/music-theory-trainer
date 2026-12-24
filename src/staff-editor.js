@@ -3,9 +3,10 @@
  * Draws through notation.js's render (VexFlow) and turns every selectable
  * notehead (or rest) into a focusable `.note-slot` so a learner can CONSTRUCT
  * an answer on the staff rather than pick from a list:
- *   - Up / Down           shift the focused note by one staff step (pitch),
- *                         passing over steps other notes of its chord hold
- *   - Shift + Up / Down   raise / lower its accidental (sharps & flats)
+ *   - Up / Down           move the focused note by one line or space, passing
+ *                         over steps other notes of its chord hold
+ *   - S / F               sharpen / flatten it by a semitone
+ *   - N                   make it natural
  *   - Left / Right        move between selectable notes
  *   - click               select a note; in a resizable editor, click an empty
  *                         line or space to add one. A touch within a step of
@@ -40,7 +41,9 @@
  *
  * With a `keySignature`, a note added or moved takes the key's version of the
  * letter, as a notehead written on that line or space would read, and a sign is
- * printed only where a note departs from the key.
+ * printed only where a note departs from the key. A note that departs from it
+ * keeps its accidental wherever it moves: only the accidental controls,
+ * respelling and the piano change one.
  * Notes are plain `music.js` spelled-note objects ({letter, accidental,
  * octave}); `getNotes()` reads them back. `getModel()` reads the whole answer,
  * rhythm included, as a rhythm-model.js model. `setValidity` styles
@@ -74,6 +77,8 @@
  * it defaults to true when exactly one column is editable, i.e. a chord.
  * `rhythm` gives each column a value; without it every column is a crotchet.
  * `keySignature` is a fixed key signature; the keysig tool writes one.
+ * `range` limits the lines and spaces a note may move to, by their plain notes,
+ * and the octave a played pitch is written in.
  */
 import M from "./music.js";
 import N from "./notation.js";
@@ -106,9 +111,10 @@ function withAccidental(n, acc) {
   return { letter: n.letter, accidental: Math.max(-2, Math.min(2, acc)), octave: n.octave };
 }
 
-function inRange(n, range) {
+// Whether the staff position `d` is one a note may be written on.
+function inRange(d, range) {
   if (!range) return true;
-  const midi = M.spelledToMidi(n);
+  const midi = M.spelledToMidi(M.fromDiatonic(d));
   return midi >= range.minMidi && midi <= range.maxMidi;
 }
 
@@ -299,9 +305,9 @@ function create(options) {
     const parts = [];
     if (editableCount > 0) {
       parts.push(say(
-        "Use ↑ ↓ to change pitch, ← → to move between notes"
-          + (allowAccidentals ? ", Shift+↑ ↓ for sharps & flats, R to respell (F♯ as G♭)" : ""),
-        "Tap a note to select it. ▲ ▼ change its pitch, ◀ ▶ move between notes"
+        "Use ↑ ↓ to move a note by a line or space, ← → to move between notes"
+          + (allowAccidentals ? ", S to sharpen, F to flatten, N for a natural, R to respell (F♯ as G♭)" : ""),
+        "Tap a note to select it. ▲ ▼ move it by a line or space, ◀ ▶ move between notes"
           + (allowAccidentals ? ", ♯ ♮ ♭ set the accidental and ⇄ respells it (F♯ as G♭)" : "")));
     } else if (columns.length > 1) {
       parts.push(say("Use ← → to move between notes", "Tap a note to select it, or use ◀ ▶ to move between notes"));
@@ -472,12 +478,14 @@ function create(options) {
     if (isSign(active) && (k === "Delete" || k === "Backspace")) removeSign();
     else if (isSign(active) && !k.startsWith("Arrow")) handled = false;
     else if (k === "ArrowUp" || k === "ArrowDown") {
-      const dir = k === "ArrowUp" ? 1 : -1;
-      if (e.shiftKey && noteActive()) accidentalActive(dir); else nudgeActive(dir);
+      nudgeActive(k === "ArrowUp" ? 1 : -1);
     } else if (k === "ArrowLeft" || k === "ArrowRight") {
       const dir = k === "ArrowLeft" ? -1 : 1;
       if (e.shiftKey && isSign(active)) shiftSign(dir); else moveActive(dir);
     }
+    else if (lower === "s" && allowAccidentals) accidentalActive(1);
+    else if (lower === "f" && allowAccidentals) accidentalActive(-1);
+    else if (lower === "n" && allowAccidentals) naturalActive();
     else if (lower === "r" && allowAccidentals) respellActive();
     else if ((k === "Delete" || k === "Backspace") && resizable) removeActive();
     else if ((k === "Delete" || k === "Backspace") && tools.has("insert")) removeColumn();
@@ -526,12 +534,12 @@ function create(options) {
     const nearest = columns[col].reduce((b, _, i) => (gap(i) < gap(b) ? i : b), 0);
     const offNote = gap(nearest) > (coarsePointer ? TOUCH_SNAP_STEPS : 0);
     if (resizable && offNote) {
-      addNote(col, M.noteInKey(d, keySignature));
+      if (inRange(d, range)) addNote(col, M.noteInKey(d, keySignature));
       return;
     }
     active = { col, note: nearest };
     focusActive();
-    if (offNote) setActiveNote(M.noteInKey(d, keySignature));
+    if (offNote) moveNoteTo(d);
   }
 
   function changed() {
@@ -560,7 +568,7 @@ function create(options) {
 
   function setActiveNote(next) {
     if (!editableActive() || next == null || isRest(active.col)) return;
-    if (sameNote(next, columns[active.col][active.note]) || !inRange(next, range)) return;
+    if (sameNote(next, columns[active.col][active.note])) return;
     if (occupied(active.col, M.diatonic(next), active.note)) return;
     columns[active.col][active.note] = next;
     changed();
@@ -569,10 +577,19 @@ function create(options) {
   function nudgeActive(dir) {
     if (!active) { moveActive(0); if (!active) return; }
     if (isSign(active)) { moveSign(dir); return; }
-    let next = columns[active.col][active.note];
-    do next = M.stepInKey(next, dir, keySignature);
-    while (occupied(active.col, M.diatonic(next), active.note));
-    setActiveNote(next);
+    let d = M.diatonic(columns[active.col][active.note]);
+    do d += dir; while (occupied(active.col, d, active.note));
+    moveNoteTo(d);
+  }
+
+  // `signed` marks an accidental the note brought with it, so that crossing a
+  // letter the key gives the same accidental does not lose it.
+  function moveNoteTo(d) {
+    if (!inRange(d, range)) return;
+    const n = columns[active.col][active.note];
+    const plain = M.noteInKey(d, keySignature);
+    const own = allowAccidentals && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
+    setActiveNote(own ? Object.assign(withAccidental(plain, n.accidental), { signed: true }) : plain);
   }
 
   function noteActive() { return allowAccidentals && !!active && !isSign(active); }
@@ -848,7 +865,7 @@ function create(options) {
 
   function addNote(col, n) {
     if (!resizable || !editable[col] || columns[col].length >= MAX_PER_COLUMN) return;
-    if (!inRange(n, range) || occupied(col, M.diatonic(n), -1)) return;
+    if (occupied(col, M.diatonic(n), -1)) return;
     columns[col].push(n);
     active = { col, note: columns[col].length - 1 };
     changed();
@@ -860,9 +877,8 @@ function create(options) {
     const col = active ? active.col : editable.indexOf(true);
     if (col === -1 || !columns[col]) return;
     const steps = columns[col].map(M.diatonic);
-    const up = M.noteInKey(Math.max(...steps) + 2, keySignature);
-    const down = M.noteInKey(Math.min(...steps) - 2, keySignature);
-    addNote(col, inRange(up, range) ? up : down);
+    const d = [Math.max(...steps) + 2, Math.min(...steps) - 2].find((step) => inRange(step, range));
+    if (d !== undefined) addNote(col, M.noteInKey(d, keySignature));
   }
 
   function removeActive() {

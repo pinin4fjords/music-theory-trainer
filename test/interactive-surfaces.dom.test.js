@@ -62,10 +62,10 @@ describe("DOM - interactive editors in explainers", () => {
     const top = () => [...main.querySelectorAll(".staff-editor")].pop().querySelectorAll(".note-slot")[1];
     const caption = () => [...main.querySelectorAll(".iv-display")].pop().textContent;
     expect(caption()).toMatch(/^C up to E:/);
-    const key = (k, shiftKey = false) => top().dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true }));
+    const key = (k) => top().dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
     key("ArrowDown");
-    key("ArrowDown", true);
-    key("ArrowDown", true);
+    key("f");
+    key("f");
     expect(caption()).toMatch(/diminished 2nd \(0 semitones\)/);
     expect(caption()).not.toMatch(/unison/);
   });
