@@ -13,21 +13,26 @@ import notation from "../notation.js";
 
 const spelling = (notes) => [...new Set(notes.filter((n) => n.letter).map((n) => n.letter + n.accidental))].sort().join(" ");
 
-// What a stave could give away: its key signature when it holds no notes,
-// otherwise its notes together and each chord in it.
-function contents(stave) {
-  const columns = notation.voicesOf(stave).flat();
-  if (!columns.length) return stave.keySignature ? [spelling(notation.keySignatureNotes(stave.keySignature, stave.clef))] : [];
-  return [columns.flat(), ...columns.filter((c) => c.length > 1)].map(spelling);
+const columnsOf = (stave) => notation.voicesOf(stave).flat();
+
+// The music of a stave: its key signature when it holds no notes, otherwise its
+// notes together.
+function musicOf(stave) {
+  const columns = columnsOf(stave);
+  if (columns.length) return [spelling(columns.flat())];
+  return stave.keySignature ? [spelling(notation.keySignatureNotes(stave.keySignature, stave.clef))] : [];
 }
 
-const contentsOf = (spec) => (spec.staves || [spec]).flatMap(contents);
+const stavesOf = (spec) => spec.staves || [spec];
+// Each chord shown could be the whole of what a question asks about, though a
+// question on a progression is not answered by one chord of it.
+const chordsOf = (stave) => columnsOf(stave).filter((c) => c.length > 1).map(spelling);
 
 function givesAway(example, question) {
   const task = question.buildTask;
   const target = task && (task.target || (task.check && task.check.target));
-  const asked = notation.staffSpecs(question.prompt).flatMap(contentsOf).concat(target ? spelling(target.flat()) : []);
-  const shown = new Set(contentsOf(example.spec));
+  const asked = notation.staffSpecs(question.prompt).flatMap(stavesOf).flatMap(musicOf).concat(target ? spelling(target.flat()) : []);
+  const shown = new Set(stavesOf(example.spec).flatMap((stave) => [...musicOf(stave), ...chordsOf(stave)]));
   return asked.some((music) => shown.has(music));
 }
 

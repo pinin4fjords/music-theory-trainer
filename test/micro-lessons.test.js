@@ -50,7 +50,7 @@ describe("a stave that gives the answer away", () => {
 
   it("is the key signature asked about, on any clef", () => {
     const id = "keys.signature.construct.g4";
-    expect(givesAway(example(id), ask(id, (q) => /D♭ major/.test(q.prompt)))).toBe(true);
+    expect(givesAway(example(id), ask(id, (q) => /E major/.test(q.prompt)))).toBe(true);
     expect(givesAway(example(id), ask(id, (q) => /B major/.test(q.prompt)))).toBe(false);
   });
 });

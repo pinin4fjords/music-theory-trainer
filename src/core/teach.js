@@ -31,6 +31,7 @@ import topicsApi from "./topics.js";
 import session from "./session.js";
 import givesAway from "./gives-away.js";
 import curriculum from "./curriculum-manifest.js";
+import objectives from "./objectives.js";
 import questionScope from "./question-scope.js";
 
 const MAX_DRAWS = 200;
@@ -61,16 +62,24 @@ function untaught(q, grade, taught) {
     });
 }
 
+// The objectives of a grade whose steps come after the one on `objectiveId`.
+function laterSkills(content, grade, objectiveId) {
+  const ids = topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade).flatMap((t) => (t.objectives || []).map((o) => o.id));
+  return ids.slice(ids.indexOf(objectiveId) + 1).map(objectives.stem);
+}
+
 // A question that needs nothing from a later step and that this step's own
 // staves do not answer.
 function drawCheck(content, topic, objective, examples) {
-  let taught = null;
+  let taught, later;
   return (rng) => {
     taught = taught || taughtScope(content, objective.id);
+    later = later || laterSkills(content, topic.grade, objective.id);
     let q;
     for (let i = 0; i < MAX_DRAWS; i++) {
       q = topic.questions.forObjective(objective.id, rng);
-      if (!examples.some((x) => givesAway.givesAway(x, q)) && !untaught(q, topic.grade, taught).length) break;
+      if (!examples.some((x) => givesAway.givesAway(x, q)) && !later.includes(curriculum.FORM_SKILLS[q.meta.examForm])
+        && !untaught(q, topic.grade, taught).length) break;
     }
     return q;
   };

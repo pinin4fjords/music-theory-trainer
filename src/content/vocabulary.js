@@ -5,7 +5,8 @@
  *   listed(grade) -> HTML naming everything new at the grade, for its lesson
  *   steps(grade, { terms, signs }) -> [{ objectiveId, title, words, check }]
  *        covering those words once each, given the objective for each kind.
- *        check(rng) asks about one of the group's words. A word's `id` holds
+ *        check(rng) asks about one of the group's words, with wrong choices
+ *        from those taught by then. A word's `id` holds
  *        whatever grade or group it is in.
  */
 import N from "../notation.js";
@@ -63,18 +64,23 @@ function termBatches(grade) {
   return batches;
 }
 
+// The groups, each with the words that can be offered beside its own: those of
+// earlier grades, and of the groups up to and including it.
+const withKnown = (groups, before) => groups.map((group, i) => ({ group, known: [...before, ...groups.slice(0, i + 1).flat()] }));
+
 const titleOf = (labels) => andList(labels.map((label, i) => (i && !Object.values(LANG_NAME).includes(label) ? label.toLowerCase() : label)));
 
 function steps(grade, objectives) {
   const step = (objective, title, words, ask) => ({
     objectiveId: objective.id, title, words, check: objectivesApi.wrap(objective, ask),
   });
-  const terms = termBatches(grade).map(({ labels, list }) => step(objectives.terms, titleOf(labels),
+  const batches = termBatches(grade);
+  const terms = withKnown(batches.map((b) => b.list), termsUpTo(grade - 1)).map(({ group: list, known }, i) => step(objectives.terms, titleOf(batches[i].labels),
     list.map((t) => ({ id: `term:${t.term}`, name: t.term, language: LANG_NAME[t.lang], meaning: t.meaning, note: t.note, spec: null })),
-    (r) => aboutTerm(r, pick(r, list), termsUpTo(grade), r.next())));
-  const signs = split(signsAt(grade), MAX_SIGNS).map((list) => step(objectives.signs, `Signs: ${andList(list.map((s) => s.name))}`,
+    (r) => aboutTerm(r, pick(r, list), known, r.next())));
+  const signs = withKnown(split(signsAt(grade), MAX_SIGNS), signsUpTo(grade - 1)).map(({ group: list, known }) => step(objectives.signs, `Signs: ${andList(list.map((s) => s.name))}`,
     list.map((s) => ({ id: `sign:${s.id}`, name: cap(s.name), language: null, meaning: s.meaning, note: s.note, spec: s.spec(rng.create(s.id)) })),
-    (r) => aboutSign(r, pick(r, list), signsUpTo(grade), r.next())));
+    (r) => aboutSign(r, pick(r, list), known, r.next())));
   return terms.concat(signs);
 }
 

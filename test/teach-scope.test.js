@@ -32,7 +32,7 @@ for (const s of steps) {
 // Values no lesson teaches, so no step may ask about them.
 const LEFT_TO_PRACTICE = {
   4: { rests: ["breve rest", "dotted minim rest"] },
-  6: { majorKeys: ["C#", "Cb"], minorKeys: ["A#", "Ab"], chords: ["III", "VI", "VII"], cadenceKeys: WRITTEN_SCOPE[6].added.cadenceKeys },
+  6: { majorKeys: ["C#", "Cb"], minorKeys: ["A#", "Ab"], chords: ["III", "VII"], cadenceKeys: WRITTEN_SCOPE[6].added.cadenceKeys },
 };
 
 describe("what each skill is the first to teach", () => {
@@ -53,14 +53,43 @@ describe("what each skill is the first to teach", () => {
 });
 
 describe("a step's own question", () => {
+  it("is read for every kind of thing a grade adds", () => {
+    const all = WRITTEN_SCOPE[6];
+    const read = (scope) => JSON.stringify(Object.values(FACTS).map(({ allowed }) => allowed(scope)));
+    expect(WRITTEN_FACTS.filter((fact) => read({ ...all, [fact]: [] }) === read(all))).toEqual([]);
+  });
+
+  it.each(asking.filter((s) => s.words).map(id))("on %s offers only words met by then", (_id, s) => {
+    const met = steps.slice(0, steps.indexOf(s) + 1).flatMap((x) => x.words || []).flatMap((w) => [w.name, w.meaning]).map((t) => N.plainText(t).toLowerCase());
+    for (const q of checks.get(s)) for (const c of q.choices) expect(met, q.prompt).toContain(N.plainText(c).toLowerCase());
+  });
+
+  it("asks about grouping and rests only once their rules are taught", () => {
+    const forms = (family) => new Set(checks.get(steps.find((s) => s.objectiveId === family)).map((q) => q.meta.examForm));
+    for (const family of ["rhythm.time-signature.simple.g1", "rhythm.metre.simple-compound", "rhythm.metre.irregular"]) expect(forms(family), family).not.toContain("grouping");
+    expect(forms("rhythm.time-signature.simple.g1")).not.toContain("rests");
+    expect([...forms("rhythm.time-signature.simple.g2")]).toEqual(expect.arrayContaining(["grouping", "rests"]));
+  });
+
+  it("asks for each new key signature in the steps on writing them", () => {
+    for (const grade of [4, 5]) {
+      const s = steps.find((x) => x.objectiveId === `keys.signature.construct.g${grade}`);
+      const { majorKeys, minorKeys } = WRITTEN_SCOPE[grade].added;
+      expect(new Set(checks.get(s).map((q) => q.meta.about[0])).size).toBe(majorKeys.length + minorKeys.length);
+    }
+  });
+
   it.each(asking.map(id))("on %s needs nothing taught later", (_id, s) => {
+    const later = Object.fromEntries(Object.entries(FACTS).map(([fact, { allowed }]) => {
+      const known = allowed(taughtBy.get(s));
+      return [fact, allowed(WRITTEN_SCOPE[s.grade]).filter((value) => !known.includes(value))];
+    }));
     for (const q of checks.get(s)) {
       const named = namedValues(q);
-      for (const [fact, { allowed }] of Object.entries(FACTS)) {
+      for (const fact of Object.keys(FACTS)) {
         // Outside rhythm a time signature is only printed: it answers nothing.
         if (fact === "timeSignatures" && q.meta.strand !== "rhythm") continue;
-        const later = allowed(WRITTEN_SCOPE[s.grade]).filter((value) => !allowed(taughtBy.get(s)).includes(value));
-        expect(named[fact].filter((value) => later.includes(value)), `${fact}: ${N.plainText(q.prompt)}`).toEqual([]);
+        expect(named[fact].filter((value) => later[fact].includes(value)), `${fact}: ${N.plainText(q.prompt)}`).toEqual([]);
       }
     }
   });
@@ -71,10 +100,9 @@ describe("a step's own question", () => {
   it.each(skills.filter((s) => newSettings(s).length).map(id))("on %s mostly practises what the step teaches", (_id, s) => {
     const nothing = Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []]));
     const fresh = { ...nothing, ...firstTaughtBy(s.objectiveId, s.grade) };
-    const readable = newSettings(s).map((fact) => [fact, FACTS[fact]]);
     const onIt = checks.get(s).filter((q) => {
       const named = namedValues(q);
-      return readable.some(([fact, { allowed }]) => named[fact].some((value) => allowed(fresh).includes(value)));
+      return newSettings(s).some((fact) => named[fact].some((value) => FACTS[fact].allowed(fresh).includes(value)));
     });
     expect(onIt.length / DRAWS).toBeGreaterThan(0.4);
   });
@@ -86,8 +114,16 @@ describe("a step's own question", () => {
     const inPractice = answers(draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r), 120));
     const kinds = [...new Set(inPractice)];
     if (kinds.length > 8) return;
-    const inLesson = answers(checks.get(s).concat(draw(s, s.check, 120)));
-    expect(kinds.filter((a) => inPractice.filter((x) => x === a).length > 6 && !inLesson.includes(a))).toEqual([]);
+    const missingFrom = (questions) => kinds.filter((a) => inPractice.filter((x) => x === a).length > 6 && !answers(questions).includes(a));
+    if (missingFrom(checks.get(s)).length) expect(missingFrom(draw(s, s.check, 300))).toEqual([]);
+  });
+});
+
+describe("the Grade 7 figured-bass step", () => {
+  it("can have chord vi as its answer, in any position", () => {
+    const s = steps.find((x) => x.objectiveId === "harmony.figured-bass.g7");
+    const answers = new Set(draw(s, s.check, 1000).map((q) => N.plainText(q.answer).toLowerCase()));
+    expect([...answers]).toEqual(expect.arrayContaining(["vi", "vib", "vic"]));
   });
 });
 
@@ -105,8 +141,8 @@ describe("what a step shows", () => {
 
   it("includes every word its answers use, unless an earlier step had it", () => {
     // Verdicts on what is written, in plain English.
-    const PLAIN = ["true", "false", "correct", "correctly", "should", "changed", "short", "long", "right", "length", "hide"];
-    const wordsOf = (html) => N.plainText(html).toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.replace(/s$/, ""));
+    const PLAIN = ["true", "false", "correct", "correctly", "should", "changed", "short", "long", "right", "length"];
+    const wordsOf = (html) => N.plainText(html).toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3 || /^[iv]+$/.test(w)).map((w) => w.replace(/s$/, ""));
     const met = new Set(PLAIN);
     for (const s of steps) {
       const lesson = s.lesson || {};

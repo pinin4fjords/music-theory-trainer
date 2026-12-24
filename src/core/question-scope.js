@@ -33,7 +33,8 @@ const stavesOf = (q) => stavesIn(q.prompt);
 // Every staff the learner reads: in the prompt and in the choices.
 const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
 // The note values drawn on them, or the rests.
-const valuesDrawn = (q, rests) => stavesShown(q).flatMap((staff) => staff.notes || []).flat()
+const notesShown = (q) => stavesShown(q).flatMap((staff) => staff.notes || []).flat();
+const valuesDrawn = (q, rests) => notesShown(q)
   .filter((n) => n.duration && !n.gap && !n.wholeBar && !!n.rest === rests)
   .map((n) => RM.valueName({ duration: n.duration, dots: n.dots || 0, rest: rests }));
 
@@ -104,8 +105,11 @@ const FACTS = {
   doubleAccidentals: {
     allowed: (scope) => scope.doubleAccidentals,
     text: (t) => [...(/𝄪|double sharp/i.test(t) ? ["double sharp"] : []), ...(/𝄫|double flat/i.test(t) ? ["double flat"] : [])],
-    question: (q) => stavesShown(q).flatMap((staff) => staff.notes || []).flat()
-      .filter((n) => n.letter && Math.abs(n.accidental) === 2).map((n) => (n.accidental > 0 ? "double sharp" : "double flat")),
+    question: (q) => notesShown(q).filter((n) => n.letter && Math.abs(n.accidental) === 2).map((n) => (n.accidental > 0 ? "double sharp" : "double flat")),
+  },
+  minorScaleForms: {
+    allowed: (scope) => scope.minorScaleForms,
+    text: (t) => [...t.matchAll(/\b(harmonic|melodic) (?:\((?:ascending|descending)\) )?minor\b/gi)].map((m) => `${m[1].toLowerCase()}Minor`),
   },
   intervalNumbers: {
     allowed: (scope) => scope.intervalNumbers,
@@ -119,7 +123,7 @@ const FACTS = {
   },
   chords: {
     allowed: (scope) => scope.chords,
-    choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?(?:, (?:first|second) inversion)?$/i.exec(part))
+    choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?(?:[abc]|, (?:first|second) inversion)?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
     meta: (m) => (m.type === "chordId" ? [m.numeral.replace("°", "").toUpperCase()] : []),
   },
@@ -144,7 +148,7 @@ const FACTS = {
 };
 
 // Question text without markup; "alla breve" is a term, not the breve.
-const readable = (html) => String(html).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").replace(/\balla breve\b/gi, "");
+const readable = (html) => notation.plainText(html, true).replace(/\balla breve\b/gi, "");
 
 // Every scope value a question names, by fact.
 function namedValues(q) {

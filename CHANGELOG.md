@@ -8,6 +8,9 @@
     comes a chapter later. Practice and mock papers still use everything in the grade.
   - Writing key signatures at Grades 4 and 5 now practises the new keys. Before, a third
     of the Grade 4 questions and nearly all the Grade 5 ones were on earlier keys in a new clef.
+  - Grade 3 teaches its new keys before the three minor scales that use them.
+  - Questions on grouping notes and on choosing rests wait until their rules have been taught.
+  - In the lessons on terms and signs, the wrong choices are words you have already met.
 - Lessons show every sign and name their question can ask for (#318).
   - The ornament lesson prints each of the six signs beside its name, and now includes the trill.
   - The scale-degree lesson shows all seven degrees, and other lessons gain staves they left out:

@@ -133,7 +133,8 @@ instruments are in each family.
 
 A step's own question asks only about what has been taught by then. When a grade's
 scope gains a key, clef, metre or anything else in `WRITTEN_SCOPE` (below), add the
-objective that first teaches it to `FIRST_TAUGHT` beside that table.
+objective that first teaches it to `FIRST_TAUGHT` beside that table. An exam form that
+asks about a rule taught under another skill goes in `FORM_SKILLS`.
 `test/teach-scope.test.js` checks both rules for every step.
 
 A generator returns a **Question**:

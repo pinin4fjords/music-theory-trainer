@@ -73,11 +73,12 @@ function wordList(C, words) {
 function lessonBody(ctx, step) {
   const C = ctx.C;
   const body = C.el(`<div class="teach-lesson"></div>`);
-  if (step.lesson && step.lesson.html) body.appendChild(C.el(`<div>${step.lesson.html}</div>`));
-  else if (step.lesson) body.appendChild(C.el(`<p class="teach-point">${step.lesson.point}</p>`));
+  const { html, point, facts, examples = [] } = step.lesson || {};
+  if (html) body.appendChild(C.el(`<div>${html}</div>`));
+  if (point) body.appendChild(C.el(`<p class="teach-point">${point}</p>`));
   if (step.words) body.appendChild(wordList(C, step.words));
-  if (step.lesson && step.lesson.facts) body.appendChild(wordList(C, step.lesson.facts));
-  if (step.lesson && step.lesson.examples && step.lesson.examples.length) body.appendChild(lessonExample.list(ctx, step.lesson.examples));
+  if (facts) body.appendChild(wordList(C, facts));
+  if (examples.length) body.appendChild(lessonExample.list(ctx, examples));
   return body;
 }
 

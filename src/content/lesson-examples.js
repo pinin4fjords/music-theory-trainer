@@ -158,7 +158,7 @@ const EXAMPLES = {
       treble(line("A4:8 A4:16 A4:16 A4:32 A4:32 A4:32 A4:32"), { beams: [[1, 2], [3, 6]], barlines: [0, 2] })),
     example("A tune, then the same tune an octave higher: every letter is kept.",
       named("treble", line("D4 F4 E4 A4 D5 F5 E5 A5"), { barlines: [3] })),
-    example("A demisemiquaver has three tails, and its rest has three hooks.", treble(line("A4:32 -:32")), null),
+    example("A <b>demisemiquaver</b> and its rest.", treble(line("A4:32 -:32")), null),
   ],
   "g3-melody": [
     example("6/8 counted in two dotted-crotchet beats.",

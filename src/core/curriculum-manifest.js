@@ -1405,9 +1405,9 @@ const FIRST_TAUGHT = Object.freeze({
   "rhythm.tuplet.triplet": { tuplets: ALL_ADDED },
   "rhythm.note-values.g2": { noteValues: ALL_ADDED, rests: ALL_ADDED },
 
-  "keys.scale.construct.minor.g3": { minorScaleForms: ALL_ADDED },
   "keys.signature.major.g3": { majorKeys: ALL_ADDED },
   "keys.signature.minor.g3": { minorKeys: ALL_ADDED },
+  "keys.scale.check.g3": { minorScaleForms: ALL_ADDED },
   "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED },
   "intervals.quality.construct.g3": { intervals: ALL_ADDED },
   "rhythm.note-values.demisemiquaver": { noteValues: ALL_ADDED, rests: ALL_ADDED },
@@ -1428,11 +1428,18 @@ const FIRST_TAUGHT = Object.freeze({
   "intervals.compound": { intervals: SIMPLE_G5.map(compound) },
   "harmony.chord.function-inversion": { chords: ALL_ADDED, inversions: ALL_ADDED },
   "harmony.cadence.identify": { cadences: ALL_ADDED, cadenceKeys: ALL_ADDED },
-  "harmony.cadence.interrupted": { cadences: ["interrupted"] },
+  "harmony.cadence.interrupted": { cadences: ["interrupted"], chords: ["VI"] },
   "notation.clefs.four": { clefs: ALL_ADDED },
   "notation.transpose.instrument": { transposingKeys: ALL_ADDED },
   "rhythm.metre.irregular": { timeSignatures: ALL_ADDED },
   "rhythm.tuplet.irregular": { tuplets: ALL_ADDED },
+});
+
+// The skill, whatever its grade, whose rule an exam form (content/exam-forms.js)
+// asks about, where the form comes up under a different skill.
+const FORM_SKILLS = Object.freeze({
+  grouping: "rhythm.beaming",
+  rests: "rhythm.bar-completion.construct",
 });
 
 /** What a skill at `stage` is the first to teach: { fact: values }. */
@@ -1579,6 +1586,7 @@ const api = {
   WRITTEN_SCOPE,
   FIRST_TAUGHT,
   firstTaughtBy,
+  FORM_SKILLS,
   LISTENING,
 };
 
