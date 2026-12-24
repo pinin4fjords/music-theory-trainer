@@ -6,6 +6,7 @@
  * core/validate.js); content/aural/curriculum.js wires it to its topics.
  */
 import M from "../../../music.js";
+import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import chordsData from "../../data/chords.js";
 import auralHelpers from "../helpers.js";
@@ -14,7 +15,7 @@ import performance from "../performance.js";
 import curriculum from "../../../core/curriculum-manifest.js";
 
 const { pick, placeFrom } = helpers;
-const { auralAudio: audio, auralChoices: choices } = auralHelpers;
+const { auralChoices: choices } = auralHelpers;
 const { CADENCES } = chordsData;
 const S = stimulus;
 
@@ -26,7 +27,7 @@ function withKeyChord(tonicChord, stim, perf) {
   const rendered = performance.render(stim.score, perf);
   const lead = [{ at: 0, beats: 1.1, notes: tonicChord, vel: 0.6, sound: 1 }];
   const all = lead.concat(rendered.map((e) => Object.assign({}, e, { at: e.at + 1.8 })));
-  return function () { audio().events(all, 1); };
+  return function () { audio.events(all, 1); };
 }
 
 const PHRASE_PERF = { tempo: { bpm: 88 }, articulation: "legato", dynamics: { level: "mf" } };
@@ -208,7 +209,7 @@ function chordsAfterKeyChord(tonicChord, chords, singly) {
   let at = 2;
   chords.forEach((c) => { list.push(ev(at, c)); at += 1.3; });
   if (singly) chords.forEach((c) => { at += 2.5; list.push(ev(at, c)); });
-  return function () { audio().events(list, 1); };
+  return function () { audio.events(list, 1); };
 }
 
 // The practice form of 7C(ii): the key chord, then a phrase whose closing two

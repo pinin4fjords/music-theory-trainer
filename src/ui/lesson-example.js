@@ -11,7 +11,7 @@ function figure(ctx, { caption, spec, sound, beatSec }) {
   const node = ctx.C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption>`
     + `<div class="staff-wrap">${notation.staffHTML(spec)}</div></figure>`);
   if (sound) {
-    const play = ctx.C.playButton("Hear it", () => { ctx.audio.cancel(); ctx.audio.events(sound, beatSec); });
+    const play = ctx.C.playButton("Hear it", () => ctx.audio.events(sound, beatSec));
     play.setAttribute("aria-label", `Hear it: ${notation.plainText(caption)}`);
     node.appendChild(play);
   }

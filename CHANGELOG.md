@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Pressing a play button stops the sound before it, so two scales or chords no longer play over
+  each other (#369). This covers the explainers, labs, playground and lessons as well as
+  practice. Music in two or three parts still sounds together.
+  - Aural tests: a hearing cannot be used up while another is playing or while you are
+    answering, and starting to sing, clap or play cannot cut the music short.
+  - Practice: if the music is stopped before you answer, for example by opening a lesson, you
+    can start again. The microphone used to open anyway. The music also cannot be replayed
+    over your answer on the piano.
+  - "Replay slower" plays at two thirds of the speed. Some questions played at less than half.
+  - Music asked for while the piano sound is loading plays in full once it has loaded. It could
+    lose its first phrase, or all but one of its parts.
+
 - More questions can no longer be answered by comparing the choices or remembering what is
   usually right (#393).
   - Scales and semitones: the number of sharps and flats in a choice no longer hints at the

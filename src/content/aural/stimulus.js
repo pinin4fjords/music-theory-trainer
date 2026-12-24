@@ -19,12 +19,10 @@
  * Default export: the module's API object.
  */
 import R from "../../core/rng.js";
+import audio from "../../audio.js";
 import phraseEngine from "./phrase-engine.js";
 import performance from "./performance.js";
 import excerpts from "./excerpts.js";
-import auralHelpers from "./helpers.js";
-
-const { auralAudio: audio } = auralHelpers;
 
 // Keys whose major and minor forms both have a signature of at most four
 // accidentals, so a major/minor question can draw both modes from the same
@@ -133,7 +131,7 @@ function excerptStimulus(ex) {
 
 function playable(stimulus, perf) {
   const rendered = performance.render(stimulus.score, perf);
-  return function () { audio().events(rendered, 1); };
+  return function () { audio.events(rendered, 1); };
 }
 
 // Two performances one after the other with a short silence between.
@@ -146,7 +144,7 @@ function playableSequence(parts, gapSec) {
     rendered.forEach((e) => all.push(Object.assign({}, e, { at: e.at + offset })));
     offset += performance.end(rendered) + gap;
   });
-  return function () { audio().events(all, 1); };
+  return function () { audio.events(all, 1); };
 }
 
 // The excerpt's credit, in explanations only, never a prompt, where a

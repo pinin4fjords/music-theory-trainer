@@ -12,12 +12,17 @@ const { pcOf } = globalThis.MTT.auralGen;
 // how many times it plays them.
 function linesOf(q) {
   const playings = [[]];
-  const line = vi.spyOn(audio, "sequenceRhythm").mockImplementation((notes) => { playings.at(-1).push(notes); });
+  const events = vi.spyOn(audio, "events").mockImplementation((list) => {
+    list.forEach((e) => {
+      if (e.at === 0) playings.at(-1).push([]);
+      playings.at(-1).at(-1).push(...e.notes);
+    });
+  });
   const after = vi.spyOn(audio, "after").mockImplementation((fn) => { playings.push([]); fn(); return 0; });
-  const others = ["note", "chord", "events", "sequence", "sequencePair"].filter((name) => audio[name])
+  const others = ["note", "chord", "sequenceRhythm", "sequence", "sequencePair"].filter((name) => audio[name])
     .map((name) => vi.spyOn(audio, name).mockImplementation(() => {}));
   q.audio();
-  [line, after, ...others].forEach((spy) => spy.mockRestore());
+  [events, after, ...others].forEach((spy) => spy.mockRestore());
   return { lines: playings[0], playings };
 }
 

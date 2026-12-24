@@ -183,3 +183,35 @@ describe("clap-back takes", () => {
     expect(mic.stopped).toBe(0);
   });
 });
+
+describe("music stopped before a take has heard it", () => {
+  const CUT = /music was stopped before the end/;
+
+  it.each([
+    ["g4-aural-memory", undefined, ".mic-sequence-panel", /Hear & (play it back|practise it on the piano)/],
+    ["g4-aural-time", "aural-rhythm.clap-metre.perform.g4", ".mic-clap-panel", /tap it on the piano/],
+  ])("calls the take off, by voice, clap or piano (%s)", async (topicId, objectiveId, panel, pianoLabel) => {
+    const inst = await boot();
+    openQuestion(inst, topicId, objectiveId);
+    vi.useFakeTimers();
+    const start = document.querySelector(`${panel} .mic-start-btn`);
+    start.click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(start.disabled).toBe(true);
+    audio.cancel();
+    expect(start.disabled).toBe(false);
+    expect(document.querySelector(panel).textContent).toMatch(CUT);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(mic.onPitch || mic.onFrame).toBe(null);
+
+    const piano = buttonByText(pianoLabel);
+    piano.click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(replayButtons().every((b) => b.disabled)).toBe(true);
+    audio.cancel();
+    expect(piano.disabled).toBe(false);
+    expect(replayButtons().every((b) => !b.disabled)).toBe(true);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(document.querySelector(`${panel} .take-done:not([hidden])`)).toBe(null);
+  });
+});
