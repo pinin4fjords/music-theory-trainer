@@ -55,6 +55,8 @@ const TYPES = [
   { type: "name the notes that need accidentals", form: "accidentals-needed", at: SIGNATURES, reaches: ["keys"], except: "signature" },
   { type: "name the note that needs no accidental", form: "accidentals-spare", at: SIGNATURES.filter(([g, id]) => g >= 2 && !id.includes("major")) },
   { type: "name the key of a melody", form: "melody-key", at: SIGNATURES, reaches: ["keys", "clefs"] },
+  { type: "tell a melody's key from its relative", form: "relative-key",
+    at: by([2, "keys.signature.minor.g2"], [2, "keys.relative.g2"], ...from(3, SIGNATURES).filter(([, id]) => !id.includes("major"))), reaches: ["clefs"] },
   { type: "judge a statement about a degree", form: "degree-statement", at: by([1, "keys.degree-number.g1"], [2, "keys.degree-number.g2"], [3, "keys.degree-number.g3"], [4, "keys.scale-degree.names"], [5, "keys.identify.g5"]), reaches: ["keys", "clefs"] },
   { type: "choose the correct scale", form: "scale-choice", at: SCALES, reaches: ["keys", "clefs"] },
   { type: "find the wrong notes in a scale", form: "wrong-notes", at: SCALES, reaches: ["keys", "clefs"] },

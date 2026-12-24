@@ -17,7 +17,7 @@ import chordsData from "./data/chords.js";
 import ornamentsData from "./data/ornaments.js";
 
 const { cap } = helpers;
-const { line, above, treble, bass, inKey, grand, signature, keyScale, lettered, named, DEGREES, example } = shorthand;
+const { line, above, treble, bass, inKey, grand, signature, scaleInBothClefs, lettered, named, DEGREES, example } = shorthand;
 const { realise, withSign } = terminologyGenerators;
 const { CADENCES, DIATONIC_SEVENTHS } = chordsData;
 const { ORNAMENTS } = ornamentsData;
@@ -63,10 +63,9 @@ const EXAMPLES = {
       treble(above(line("C4:h D4:h E4:h F4:h"), ["tone", null, "semitone", null]), { barlines: [1] })),
   ],
   "g1-keys": [
-    example("<b>G major</b>: one sharp, F♯. The degrees count up from the tonic.",
-      keyScale("G", "major", DEGREES)),
-    example("<b>D major</b>: two sharps, F♯ and C♯.", keyScale("D", "major", DEGREES)),
-    example("<b>F major</b>: one flat, B♭.", keyScale("F", "major", DEGREES)),
+    scaleInBothClefs("<b>G major</b>: one sharp, F♯. The degrees count up from the tonic.", "G", "major"),
+    scaleInBothClefs("<b>D major</b>: two sharps, F♯ and C♯.", "D", "major"),
+    scaleInBothClefs("<b>F major</b>: one flat, B♭.", "F", "major"),
   ],
   "g1-time": [
     example("<b>3/4</b>: three crotchet beats, then a bar line.",
@@ -93,9 +92,11 @@ const EXAMPLES = {
       treble(line("G4 B4:h~ B4:h A4 G4:h."), { timeSignature: "3/4", barlines: [1, 3], slurs: [[3, 4]] })),
   ],
   "g2-keys": [
-    example("<b>G major</b>, one sharp.", keyScale("G", "major")),
-    example("<b>E minor</b>, its relative minor: the same signature, with the 7th raised to D♯ (the harmonic form).",
-      keyScale("E", "harmonicMinor")),
+    scaleInBothClefs("<b>A major</b>: three sharps, F♯ C♯ G♯.", "A", "major"),
+    scaleInBothClefs("<b>B♭ major</b>: two flats, B♭ E♭.", "Bb", "major"),
+    scaleInBothClefs("<b>E♭ major</b>: three flats, B♭ E♭ A♭.", "Eb", "major"),
+    scaleInBothClefs("<b>E minor</b>: one sharp, F♯. The 7th is raised to D♯ (the harmonic form).", "E", "harmonicMinor"),
+    scaleInBothClefs("<b>D minor</b>: one flat, B♭. The 7th is raised to C♯.", "D", "harmonicMinor"),
   ],
   "g2-time": [
     example("<b>3/8</b>: three quaver beats in a bar.",
@@ -138,8 +139,8 @@ const EXAMPLES = {
     example("<b>A melodic minor</b>, coming down: the same notes as the natural minor.", named("treble", M.scaleInDirection("A", "melodicMinor", true))),
   ],
   "g3-keys": [
-    example("<b>E major</b>: four sharps, F♯ C♯ G♯ D♯.", keyScale("E", "major", DEGREES)),
-    example("<b>A♭ major</b>: four flats, B♭ E♭ A♭ D♭.", keyScale("Ab", "major", DEGREES)),
+    scaleInBothClefs("<b>E major</b>: four sharps, F♯ C♯ G♯ D♯.", "E", "major"),
+    scaleInBothClefs("<b>A♭ major</b>: four flats, B♭ E♭ A♭ D♭.", "Ab", "major"),
   ],
   "g3-compound": [
     example("<b>Simple</b>: 2/4 has two crotchet beats, each dividing in two.",
@@ -185,10 +186,10 @@ const EXAMPLES = {
       treble(line("G#4 F5 G#4+F5:h"), { barlines: [1], accidentals: "bar" })),
   ],
   "g4-key-signatures": [
-    example("Five sharps in both clefs: <b>B major</b> or <b>G♯ minor</b>.",
-      signature("B"), null),
-    example("Five flats in both clefs: <b>D♭ major</b> or <b>B♭ minor</b>.",
-      signature("Db"), null),
+    example("<b>B major</b> or <b>G♯ minor</b>: five sharps, F♯ C♯ G♯ D♯ A♯, in the treble, alto and bass clefs.",
+      signature("B", ["treble", "alto", "bass"]), null),
+    example("<b>D♭ major</b> or <b>B♭ minor</b>: five flats, B♭ E♭ A♭ D♭ G♭, in the same three clefs.",
+      signature("Db", ["treble", "alto", "bass"]), null),
   ],
   "g4-alto-clef": [
     example("The clef is centred on <b>middle C</b>, the middle line. Lines are <b>F A C E G</b>, spaces <b>G B D F</b>.",
@@ -222,8 +223,10 @@ const EXAMPLES = {
         notes: line("G3 C4 D4 E4:h C4").map((n, i) => (i === 3 ? Object.assign(n, { ornament: "trill" }) : n)) }),
   ],
   "g5-key-id": [
-    example("Six sharps: <b>F♯ major</b> or <b>D♯ minor</b>. Six flats: <b>G♭ major</b> or <b>E♭ minor</b>.",
-      { staves: [treble([], inKey("F#", "major")), treble([], inKey("Gb", "major"))] }, null),
+    example("<b>F♯ major</b> or <b>D♯ minor</b>: six sharps, F♯ C♯ G♯ D♯ A♯ E♯, in the treble, alto, tenor and bass clefs.",
+      signature("F#", ["treble", "alto", "tenor", "bass"]), null),
+    example("<b>G♭ major</b> or <b>E♭ minor</b>: six flats, B♭ E♭ A♭ D♭ G♭ C♭, in the same four clefs.",
+      signature("Gb", ["treble", "alto", "tenor", "bass"]), null),
   ],
   "g5-intervals": [
     example("C up to E: a major 3rd. Move E up an octave and it is a <b>compound major 3rd</b>, or major 10th.",
@@ -276,6 +279,10 @@ const EXAMPLES = {
       treble([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), { figures: [["5", "3"], ["6"], ["6", "4"]] })),
     example("G7 in its four positions.",
       treble([0, 1, 2, 3].map((inv) => M.seventh("C", "major", 5, inv)), { figures: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] })),
+    example("New keys here have seven sharps, F♯ C♯ G♯ D♯ A♯ E♯ B♯: <b>C♯ major</b> and <b>A♯ minor</b>.",
+      signature("C#", ["treble", "alto", "tenor", "bass"]), null),
+    example("The others have seven flats, B♭ E♭ A♭ D♭ G♭ C♭ F♭: <b>C♭ major</b> and <b>A♭ minor</b>.",
+      signature("Cb", ["treble", "alto", "tenor", "bass"]), null),
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",

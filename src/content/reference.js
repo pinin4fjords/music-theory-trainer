@@ -5,6 +5,7 @@
  */
 import M from "../music.js";
 import helpers from "./helpers.js";
+import shorthand from "./example-shorthand.js";
 import notationData from "./data/notation.js";
 import timeSignaturesData from "./data/time-signatures.js";
 import ornamentsData from "./data/ornaments.js";
@@ -102,6 +103,11 @@ const ORDER_REF = [
   { term: "Order of flats", def: "B♭ E♭ A♭ D♭ G♭ C♭ F♭ - the order of sharps reversed" },
 ];
 
+// Every sign of each kind, in its place in every clef.
+const SIGNATURE_PLACES = [["C#", "The sharps in the treble, alto, tenor and bass clefs. The tenor clef has its own pattern, which starts low so that every sharp stays on the staff."],
+  ["Cb", "The flats in the same four clefs. They make one zigzag in all of them."]]
+  .map(([key, caption]) => ({ caption, spec: shorthand.signature(key, ["treble", "alto", "tenor", "bass"]) }));
+
 const glossary = (list, key = "term") => list.map((t) => ({ term: t[key], def: cap(t.meaning) + ". " + t.note, glyph: t.glyph }));
 const termsBy = (cat) => glossary(TERMS.filter((t) => t.cat === cat && (t.lang === "It." || t.lang === "Lat.")));
 const termsIn = (lang) => glossary(TERMS.filter((t) => t.lang === lang));
@@ -155,7 +161,7 @@ const reference = [
     glyphs: { "Treble (G)": "treble clef", "Bass (F)": "bass clef", "Alto (C)": "C clef", "Tenor (C)": "C clef" } },
   { id: "order", group: "Pitch & keys", title: "Order of sharps & flats", type: "glossary",
     note: "The order is not arbitrary: each new sharp sits a perfect 5th above the last (F♯→C♯→G♯→D♯…), the very interval that generates the keys around the circle of fifths. The flats run in the exact reverse.",
-    items: ORDER_REF },
+    items: ORDER_REF, examples: SIGNATURE_PLACES },
   { id: "intervals", group: "Pitch & keys", title: "Intervals", type: "table",
     note: "Intervals are counted <i>inclusively</i> by letter name (C up to G counts C-D-E-F-G = a 5th), a habit inherited from medieval theorists who numbered the notes themselves, not the gaps. Unison, 4th, 5th and octave are <b>perfect</b> because their simple ratios (1:1, 4:3, 3:2, 2:1) were the consonances early music resolved its cadences onto. 3rds and 6ths were <b>imperfect</b> consonances, and 2nds and 7ths dissonances.",
     columns: ["Interval", "Semitones", "Example"], rows: INTERVAL_REF },
