@@ -9,11 +9,13 @@
  */
 import afterExcerpts from "../after-excerpts.js";
 import icons from "../icons.js";
+import callResponse from "../playground/call-response.js";
 import finishTune from "../playground/finish-tune.js";
 import scalesChords from "../playground/scales-chords.js";
 
 const ACTIVITIES = [
   { id: "finish-tune", title: "Finish the tune", blurb: "Hear six bars of a real melody, write two more to end it, then hear what the composer did.", render: afterExcerpts(finishTune.render) },
+  { id: "call-response", title: "Call and response", blurb: "Play back a real tune by ear. It grows by a note each time you get it right.", render: afterExcerpts(callResponse.render) },
   { id: "scales-chords", title: "Scales and chords", blurb: "Build a scale, interval or triad. See it, hear it and find it on the keyboard.", render: scalesChords.render },
 ];
 

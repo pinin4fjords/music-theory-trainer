@@ -62,7 +62,7 @@ const OVERRIDES = {
 /** @type {[RegExp, string][]} */
 const RULES = [
   [/aural.*sing|sight-sing/, "voice"],
-  [/aural|streaming/, "ear"],
+  [/aural|streaming|call-response/, "ear"],
   [/interval|quality/, "interval"],
   [/composition|harmony-write|finish-tune/, "compose"],
   [/triad|chord|figured|non-chord|aug-sixth|secondary-dominant/, "chord"],

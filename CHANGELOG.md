@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New in the Playground: "Call and response". Hear the start of a real tune and play it back on a MIDI
+  piano or the on-screen keyboard. It grows by a note each time you get it right, up to ten, then
+  shows you the notes and who wrote it.
 - Interval questions now have to be read from the staff, in every clef your grade uses (#440).
   - Questions no longer name the notes they print. "Name the interval from A up to D♭" could be answered
     without looking at the music. Questions on the degrees of a scale did the same, and at Grade 4 the
