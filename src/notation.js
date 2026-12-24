@@ -1030,7 +1030,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
     parts.push(`<rect x="${x}" y="${PAD}" width="${W - 1}" height="${WH}" rx="2" `
       + `fill="${fill}" stroke="var(--line-mark)" stroke-width="1"/>`);
     if (labels[midi]) {
-      parts.push(`<text x="${x + (W - 1) / 2}" y="${PAD + WH - 8}" text-anchor="middle" font-size="12" font-weight="700" `
+      parts.push(`<text x="${x + (W - 1) / 2}" y="${PAD + WH - 8}" text-anchor="middle" `
         + `fill="${lit.has(midi) ? "var(--btn-fg)" : "var(--ink)"}">${labels[midi]}</text>`);
     }
   });
