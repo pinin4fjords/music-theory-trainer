@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import legacyTopics from "../src/core/legacy-topic-objectives.js";
 import { answerCurrent, buttonByText, finishSession } from "./app-harness.js";
 
 const { app, session, content } = globalThis.MTT;
@@ -41,9 +42,10 @@ function fakeStore(seedState) {
 
 const NOW = 1700000000000;
 
-// The syllabus-last grade-4 aural topic, seeded overdue - so any "due-first"
-// reordering has to visibly move it, and it isn't already first by declaration.
-const g4Aural = session.auralTopics(content).filter((t) => t.grade === 4);
+// The last grade-4 aural topic that progress saved by topic can hold, seeded
+// overdue - so any "due-first" reordering has to visibly move it, and it isn't
+// already first by declaration.
+const g4Aural = session.auralTopics(content).filter((t) => t.grade === 4 && legacyTopics[t.id]);
 const dueTopicId = g4Aural[g4Aural.length - 1].id;
 
 function seededState() {
