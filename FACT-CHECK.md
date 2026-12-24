@@ -149,8 +149,22 @@ beats of plain quavers:
 | In 3/4, several beats of quavers can share a beam. | the same page |
 
 No source checked mentions a whole bar of 2/4 under one beam by name. It is accepted as the
-same length as the half bar of 4/4. In 5/8 and 7/8 the question asks for groups of 2 and 3,
+same length as the half bar of 4/4, and [OpenLearn, 3.6](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-3.6)
+allows it for a complete bar of quavers. In 5/8 and 7/8 the question asks for groups of 2 and 3,
 so one beam over the bar does not answer it.
+
+Beams in the other metres (`beamUnit` and `unitLayouts` in `src/rhythm-model.js`, #438):
+
+| Claim | Source |
+|---|---|
+| Notes that belong to one beat share a beam. | [OpenLearn, 3.6](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-3.6) |
+| In 2/2, a beam may cover the first or second half of the bar but not cross the middle. | [Farmer, *Rhythmic Notation*](https://benfarmer.co.uk/wp-content/uploads/2014/08/Rhythmic-Notation.pdf) |
+| By default LilyPond beams by the beat in 2/2, 3/2, 4/2, 6/4 and 9/4, across the whole bar in 3/8, and in two halves in 4/8. | [LilyPond's time signature settings](https://github.com/lilypond/lilypond/blob/master/scm/time-signature-settings.scm) |
+
+Splitting the quavers of a minim or dotted-minim beat at any crotchet shows the beat, as does one
+beam over the four quavers of 4/8, a bar as long as 2/4: both are marked right. Beams in 3/8 and 4/8
+that each cover whole quaver beats show it too, so they are never offered as wrong. No source checked settles which beats quavers may be joined over in 5/4 and 7/4, so no
+question asks about beams there.
 
 ---
 
@@ -313,6 +327,27 @@ interactive temperament explainer (which avoids the WTC error fixed above).
 rest: [OpenLearn, *An introduction to music theory*, 4.2](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-4.2).
 Writers differ on a minim rest that opens a bar of 3/4, so the drills never ask
 about one.
+
+**Grouping of rests in the other metres (#438).** `restFault` in `src/rhythm-model.js`
+marks a rest only for hiding a beat in one of these ways:
+
+| Claim | Source |
+|---|---|
+| A beat that has begun is finished with its own rest before the next beat's: after a crotchet and a quaver in 3/4 come a quaver rest and a crotchet rest, not a dotted crotchet rest. | [OpenLearn, 4.2](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-4.2) |
+| The same goes for compound time, where a silent beat is a dotted crotchet rest, or a crotchet rest and then a quaver rest. In 12/8 a dotted minim rest may cover the first or last two beats. | [OpenLearn, 4.3](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-4.3) |
+| In 3/8 and 3/2, as in 3/4, beats 2 and 3 have a rest each. In 4/2, as in 4/4, beat 3 must be easy to see. A silent beat takes one rest rather than several. | [My Music Theory, *Adding Rests*](https://mymusictheory.com/rhythm/adding-rests/) |
+| The beat should always be visible, so a note that would hide it is split and tied. | [Birch, *Beaming Rules*](https://www.personal.kent.edu/~sbirch/Common/Encyclopedia/Rudiments/beaming_rules.htm) |
+
+`noteFault` applies the last of these in compound time only, to a note that runs on into another
+beat without filling whole beats, such as a minim in 6/8. Simple time has many ordinary
+syncopations, so no note there is marked. A dotted rest that starts on beat 1, or on beat 3
+of four, and ends partway through a later beat is not marked either: [Farmer](https://benfarmer.co.uk/wp-content/uploads/2014/08/Rhythmic-Notation.pdf)
+allows one at the start of a bar of 4/4, and writers differ on others. The questions that ask for
+rests alone do mark it, because they ask for each beat to be shown.
+
+Writers differ on whether the last two quavers of a compound beat take two quaver rests or
+one crotchet rest, so both are marked right, and the app writes two quaver rests. The groups
+of 5/8 and 7/8 vary, so no rest there is marked for hiding one.
 
 **Where a binary form ends (#344).** The first part may close in the home key or
 in another, most often the dominant or, in a minor key, the relative major. The

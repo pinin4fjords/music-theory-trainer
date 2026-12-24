@@ -256,6 +256,7 @@ function create(options) {
   const maxDots = opts.maxDots === undefined ? 1 : opts.maxDots;
   const tupletShape = opts.tuplet || { notes: 3, occupied: 2 };
   const timeSignature = opts.timeSignature || null;
+  const beamsAdded = !!timeSignature && tools.has("insert") && !tools.has("beam");
 
   const seedColumns = (opts.columns || []).map((col) => col.map(copyNote));
   const seedEditable = opts.editableCols ? new Set(opts.editableCols) : null;
@@ -910,9 +911,14 @@ function create(options) {
 
   // A beam never crosses a bar line, so a bar line placed inside a beamed
   // group is drawn with the beam broken there. Where the learner writes the
-  // beams, they are drawn as written, mistakes included.
-  function beamsWithinBars() {
-    return tools.has("beam") ? RM.beamsFromJoins(joins) : RM.beamsFromJoins([...joins].filter((i) => !barlines.has(i)));
+  // beams, they are drawn as written, mistakes included; where they add notes
+  // without that tool, the added notes are beamed for them.
+  function drawnJoins() {
+    if (tools.has("beam")) return joins;
+    if (!beamsAdded) return new Set([...joins].filter((i) => !barlines.has(i)));
+    const isAdded = (i) => editable[i] || editable[i + 1];
+    const usual = RM.joinSet(RM.barBeams({ timeSignature, events: rhythm, barlines: [...barlines] }));
+    return new Set([...joins].filter((i) => !isAdded(i) && !barlines.has(i)).concat([...usual].filter(isAdded)));
   }
 
   function staffSpec() {
@@ -926,7 +932,7 @@ function create(options) {
     });
     if (timeSignature) spec.timeSignature = timeSignature;
     spec.barlines = [...barlines].sort((a, b) => a - b);
-    spec.beams = beamsWithinBars();
+    spec.beams = RM.beamsFromJoins(drawnJoins());
     spec.tuplets = tuplets.map((t) => t.slice());
     if (opts.endBar) spec.endBar = opts.endBar;
     return spec;
@@ -1003,7 +1009,7 @@ function create(options) {
     if (ni === 0) {
       parts.push(RM.valueName(r));
       if (r.tie) parts.push("tied to the next");
-      if (joins.has(ci)) parts.push("beamed to the next");
+      if (drawnJoins().has(ci)) parts.push("beamed to the next");
       if (tuplets.some(([a, b]) => ci >= a && ci <= b)) parts.push("in a " + tupletName());
       if (barlines.has(ci)) parts.push("then a bar line");
     }
@@ -1216,7 +1222,7 @@ function create(options) {
       timeSignature,
       events: columns.map((col, i) => Object.assign({ notes: col.map(copyNote) }, rhythm ? copyBeat(rhythm[i]) : copyBeat({}))),
       barlines: [...barlines].sort((a, b) => a - b),
-      beams: RM.beamsFromJoins(joins),
+      beams: RM.beamsFromJoins(beamsAdded ? drawnJoins() : joins),
       tuplets: tuplets.map((t) => t.slice()),
       signature: signature.map(copyNote),
     };

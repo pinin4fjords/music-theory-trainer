@@ -69,6 +69,9 @@ describe("a step's own question", () => {
     const forms = (family) => new Set(checks.get(steps.find((s) => s.objectiveId === family)).map((q) => q.meta.examForm));
     for (const family of ["rhythm.time-signature.simple.g1", "rhythm.metre.simple-compound", "rhythm.metre.irregular"]) expect(forms(family), family).not.toContain("grouping");
     expect(forms("rhythm.time-signature.simple.g1")).not.toContain("rests");
+    // Grades 2 and 3 have rules of their own on both, in later steps.
+    for (const family of ["rhythm.time-signature.simple.g2", "rhythm.metre.simple-compound"]) for (const form of ["grouping", "rests"]) expect(forms(family), family).not.toContain(form);
+    expect(forms("rhythm.metre.simple-compound.g4")).toContain("rests");
   });
 
   it("asks for each new key signature in the steps on writing them", () => {
@@ -101,12 +104,13 @@ describe("a step's own question", () => {
     // A signature named by its size may be an earlier key's too.
     return Object.entries(FACTS).filter(([fact]) => fact !== "keySignatures").map(([fact, { allowed }]) => [fact, allowed(scope)]).filter(([, values]) => values.length);
   };
+  const usesOneOf = (fresh, q) => {
+    const used = valuesUsed(q);
+    return fresh.some(([fact, values]) => (fact !== "timeSignatures" || q.meta.strand === "rhythm") && used[fact].some((v) => values.includes(v)));
+  };
   it.each(practised.filter((s) => about(s).length).map(id))("on %s always uses something the step teaches", (_id, s) => {
     const fresh = about(s);
-    for (const q of checks.get(s)) {
-      const used = valuesUsed(q);
-      expect(fresh.some(([fact, values]) => (fact !== "timeSignatures" || q.meta.strand === "rhythm") && used[fact].some((v) => values.includes(v))), N.plainText(q.prompt)).toBe(true);
-    }
+    for (const q of checks.get(s)) expect(usesOneOf(fresh, q), N.plainText(q.prompt)).toBe(true);
   });
 
   it("covers every skill a lower grade also has, and every one that is the first to teach something", () => {
@@ -156,8 +160,9 @@ describe("a step's own question", () => {
   // Where a question has one of a few answers, passing over those the step's
   // stave would give away must not rule one of them out.
   it.each(practised.map(id))("on %s can have any answer practice gives it", (_id, s) => {
+    const fresh = about(s);
     const answers = (list) => list.filter((q) => q.choices && !N.isStaffHTML(q.answer)).map((q) => N.plainText(q.answer));
-    const inPractice = answers(draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r), 120));
+    const inPractice = answers(draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r), 120).filter((q) => !fresh.length || usesOneOf(fresh, q)));
     const kinds = [...new Set(inPractice)];
     if (kinds.length > 8) return;
     const missingFrom = (questions) => kinds.filter((a) => inPractice.filter((x) => x === a).length > 6 && !answers(questions).includes(a));

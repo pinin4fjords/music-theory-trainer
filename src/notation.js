@@ -605,7 +605,7 @@ function buildNote(VF, col, clef, accidentals, stem) {
   const head = col[0];
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration });
-  if (head.rest) return withDots(VF, withMark(VF, new VF.StaveNote({ keys: [REST_KEY[clef]], duration: duration + "r", clef }), head), head);
+  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [REST_KEY[clef]], duration: duration + "r", clef }), head), head), head);
   const note = new VF.StaveNote({ keys: col.map(vfKey), duration, clef, stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
@@ -614,16 +614,23 @@ function buildNote(VF, col, clef, accidentals, stem) {
   });
   if (head.ornament) note.addModifier(new VF.Ornament(ORNAMENT[head.ornament].code), 0);
   if (head.arpeggio) note.addStroke(0, new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS));
-  if (head.text) {
-    note.addModifier(new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic")
-      .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
-  }
+  withText(VF, note, head);
   if (head.dynamic) {
     const letters = isDynamicLetters(head.dynamic);
     note.addModifier(new VF.Annotation(head.dynamic).setFont("Academico", letters ? 16 : 14, letters ? "bold" : "normal", "italic")
       .setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
   }
   return withDots(VF, withMark(VF, note, head), head);
+}
+
+// VexFlow sets text higher over a rest than over a note's stem, by this much.
+const REST_TEXT_DROP = 25;
+
+function withText(VF, note, head) {
+  if (!head.text) return note;
+  const text = new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic").setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+  if (head.rest) text.setYShift(REST_TEXT_DROP);
+  return note.addModifier(text, 0);
 }
 
 function withMark(VF, note, head) {

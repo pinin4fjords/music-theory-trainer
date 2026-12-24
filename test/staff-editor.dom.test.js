@@ -1116,3 +1116,25 @@ describe("staffEditor - long melodies", () => {
     });
   });
 });
+
+describe("staffEditor - beams of notes a learner adds", () => {
+  const create = (timeSignature, tools, values) => SE.create({
+    clef: "treble", timeSignature, tools,
+    columns: values.map(() => [C4]), rhythm: values.map((duration) => ({ duration })), editableCols: [values.length - 1],
+  });
+
+  it("beams added quavers by the beat, and breaks the beam at the next beat", () => {
+    const ed = create("3/4", ["duration", "insert"], ["q", "8"]);
+    const beams = () => ed.getStaffSpec().beams;
+    expect(beams()).toEqual([]);
+    for (const expected of [[[1, 2]], [[1, 2]], [[1, 2], [3, 4]]]) {
+      key(ed.el.querySelector(".vf-notehead-slot.active, .active") || ed.el.querySelector(".staff"), "i");
+      expect(beams()).toEqual(expected);
+    }
+    expect(SE.fromSnapshot(ed.snapshot()).getStaffSpec().beams).toEqual(beams());
+  });
+
+  it("leaves the beams alone where writing them is the task", () => {
+    expect(create("3/4", ["beam"], ["8", "8", "h"]).getStaffSpec().beams).toEqual([]);
+  });
+});

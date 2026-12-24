@@ -113,7 +113,8 @@ function whole(m, at, len, rest) {
   if (at % beat !== 0 || (m.compound && len % beat !== 0)) return false;
   const crossesHalf = !m.compound && bar / beat === 4 && at < bar / 2 && at + len > bar / 2 && at !== 0;
   if (crossesHalf) return false;
-  return !rest || (len % beat === 0 && (len <= 2 * beat || (len === bar && !valueOf(len).dots)));
+  return !rest || (len % beat === 0 && (len <= 2 * beat || (len === bar && !valueOf(len).dots))
+    && !RM.restFault(`${m.num}/${m.den}`, at * TICK, (at + len) * TICK));
 }
 
 // One piece within a bar as written values, split at the first point of the
@@ -162,6 +163,9 @@ function notate(line, m) {
   return bars;
 }
 
+// A silent bar takes a semibreve rest, which here has to last the bar as well.
+const silentBarHeld = (bars) => bars.every((groups) => groups.flat().some((e) => !e.rest) || (groups.length === 1 && groups[0][0].duration === "w"));
+
 // --- The index ------------------------------------------------------------------
 
 let prepared = null;
@@ -188,8 +192,12 @@ function prepare() {
     const known = ex.facts.key;
     if (known && (M.pitchClass(known.key) !== tonicPc || known.mode !== mode)) return [];
     const bass = lineOf(ex, "bass", end, false);
+    const bars = notate(melody, m);
+    if (!silentBarHeld(bars)) return [];
     const bassFits = bass && inKey(bass, tonicPc, mode) && pcOf(bass[bass.length - 1].p) === tonicPc;
-    return [{ ex, mode, tonicPc, melody, bass: bassFits ? bass : null, bars: notate(melody, m), lhBars: bassFits ? notate(bass, m) : null }];
+    const lhBars = bassFits ? notate(bass, m) : null;
+    const lh = lhBars && silentBarHeld(lhBars);
+    return [{ ex, mode, tonicPc, melody, bass: lh ? bass : null, bars, lhBars: lh ? lhBars : null }];
   });
   return prepared;
 }
@@ -282,13 +290,13 @@ function build(rng, grade, kind, piece) {
   const spell = (bars, s, onClef) => bars.map((groups) => groups.map((g) => g.map((e) => ({
     note: e.rest ? M.fromDiatonic(N.middleLine(onClef)) : spellNote(e.src.p + s, key, mode), duration: e.duration, dots: e.dots, rest: e.rest, tieToNext: e.tieToNext, src: e.src,
   }))));
-  const melody = flatten(spell(c.bars, shift, clef));
+  const melody = flatten(spell(c.bars, shift, clef), c.ex.metre);
   markings(c, grade, melody);
   let lh = null;
   if (piano) {
     const lhShift = shiftsFor(c.bass, key, mode, "bass", c.tonicPc, grade).sort((a, b) => Math.abs(a - shift) - Math.abs(b - shift))[0];
     if (lhShift === undefined) return null;
-    lh = flatten(spell(c.lhBars, lhShift, "bass"));
+    lh = flatten(spell(c.lhBars, lhShift, "bass"), c.ex.metre);
   }
   return {
     excerpt: c.ex, key, mode, clef, timeSignature: c.ex.metre, melody, lh,

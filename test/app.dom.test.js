@@ -1348,10 +1348,9 @@ describe("DOM - clap-back falls back to match-the-notation without a mic", () =>
     expect(panel.textContent).toMatch(/Microphone not available/);
 
     // The notation choices render as HTML (glyphs), not literal tags.
-    const answerText = (() => { const d = document.createElement("div"); d.innerHTML = fixed.answer; return d.textContent; })();
     const buttons = [...document.querySelectorAll(".mic-self-report button")];
     expect(buttons.length).toBeGreaterThanOrEqual(2);
-    const correct = buttons.find((b) => b.textContent === answerText);
+    const correct = buttons.find((b) => b._choice === fixed.answer);
     expect(correct).toBeTruthy();
     expect(correct.textContent).not.toMatch(/<b>/); // markup rendered, not shown literally
 

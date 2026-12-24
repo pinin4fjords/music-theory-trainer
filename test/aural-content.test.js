@@ -145,7 +145,7 @@ describe("Grades 4-6 drill clap-back and the metre as separate tasks", () => {
         expect(q.micTask.targetIOIs.length).toBeGreaterThan(0);
         expect(["2/4", "3/4", "4/4"]).toContain(q.micTask.metre);
         expect(q.choices).toContain(q.answer);
-        q.choices.forEach((c) => expect(c.startsWith(`<b>${q.micTask.metre}</b>`)).toBe(true));
+        q.choices.forEach((c) => expect(c.includes(`aria-label="${q.micTask.metre}: `)).toBe(true));
       }
     });
 
