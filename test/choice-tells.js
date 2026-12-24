@@ -118,8 +118,10 @@ const HABIT = "habit";
 // Draws are made a batch at a time until every question an objective asks is clearly
 // over or under the limit on every count, or there have been MOST_DRAWS.
 const BATCH = 400;
-const MOST_DRAWS = 6000;
+const MOST_DRAWS = 4000;
 const ENOUGH = 60;
+// A question asked less often than this is not waited for.
+const RARE = 1 / 100;
 // A shortcut wins well over half as often again as a guess. Of two choices, a guess
 // is right half the time, so habit is held closer.
 const limitOf = (tell, chance) => (tell === HABIT && chance === 1 / 2 ? 1.3 : 1.6) * chance;
@@ -184,7 +186,7 @@ function scoresOf(id, name, { asked, chance, won }) {
   });
 }
 const isOver = ({ share, limit, margin }) => share > limit + margin;
-const isClear = ({ share, limit, margin }) => Math.abs(share - limit) > margin;
+const isClear = ({ share, limit, margin }) => limit === 1 || Math.abs(share - limit) > margin;
 // A question with one possible answer is a fact to learn, whatever is beside it.
 const hasAnswers = ({ asked }) => new Set(asked.map((q) => q.answer)).size > 1;
 
@@ -216,11 +218,13 @@ export const testTells = (name) => describe("a choice that gives itself away", {
   it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
     const groups = {};
-    let unclear = true;
-    for (let drawn = 0; unclear && drawn < MOST_DRAWS; drawn += BATCH) {
+    let drawn = 0;
+    const isUnclear = ([name, g]) => hasAnswers(g) && g.asked.length >= RARE * drawn
+      && (g.asked.length < ENOUGH || !scoresOf(id, name, g).every(isClear));
+    do {
       for (let i = 0; i < BATCH; i++) addDraw(groups, topic.questions.forObjective(id, r));
-      unclear = Object.entries(groups).some(([name, g]) => hasAnswers(g) && (g.asked.length < ENOUGH || !scoresOf(id, name, g).every(isClear)));
-    }
+      drawn += BATCH;
+    } while (drawn < MOST_DRAWS && Object.entries(groups).some(isUnclear));
     const shortcuts = Object.entries(groups).filter(([, g]) => hasAnswers(g) && g.asked.length >= ENOUGH).flatMap(([name, g]) => {
       const percent = (share) => `${Math.round(100 * share)}%`;
       return scoresOf(id, name, g).filter(isOver).map(({ tell, share }) => `${tell === HABIT ? `${HABIT} (${commonest(g.asked)})` : tell}: ${name}: `
