@@ -6,10 +6,10 @@
   - Questions no longer name the notes they print. "Name the interval from A up to D♭" could be answered
     without looking at the music. Questions on the degrees of a scale did the same, and at Grade 4 the
     question on technical names even gave the degree's number. When you write a note above a given one, or
-    a chromatic scale from one, or rewrite one as its enharmonic equivalent, you now have to read that note too. The explanation names the notes
-    once you have answered.
-  - They used to be in the treble clef only. Now they also come in the bass, in the alto from Grade 4 and in
-    the tenor at Grade 5, both to name and to write.
+    a chromatic scale from one, or rewrite one as its enharmonic equivalent, you now have to read that
+    note too. The explanation names the notes once you have answered.
+  - Intervals to name were only in the treble clef, and so were those to write from Grade 3. Now both also
+    come in the bass, in the alto from Grade 4 and in the tenor at Grade 5.
   - So do degrees of the scale, triads to name or write, the forms of the minor scale, chromatic scales and
     key signatures, wherever a question left out a clef your grade reads.
   - Hints on counting an interval no longer tell you the lower note.
