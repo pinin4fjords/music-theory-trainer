@@ -53,6 +53,15 @@ const isValidSitting = (s, exam) => !!(s && Number.isFinite(s.seed) && Number.is
   && Number.isFinite(s.startedAt) && Number.isInteger(s.at) && s.at >= 0
   && Array.isArray(s.responses) && Array.isArray(s.chances));
 
+// The results of the phrases sung so far in a saved response to a set of echoes
+// that was left part-way, or null for a finished answer.
+function sungSoFar(r, q) {
+  const phrases = q.micTask && q.micTask.phrases;
+  const usable = phrases && Array.isArray(r.sung) && r.sung.length > 0 && r.sung.length < phrases.length
+    && r.sung.every((x) => x && Number.isFinite(x.quality));
+  return usable ? r.sung.map((x) => ({ correct: !!x.correct, scoreDetail: x.scoreDetail == null ? null : String(x.scoreDetail), quality: x.quality })) : null;
+}
+
 function screensOf(tests) {
   const out = [];
   tests.forEach((t, ti) => t.parts.forEach((p, pi) => out.push({ ti, pi, test: t, part: p })));
@@ -258,7 +267,9 @@ function render(main, ctx, arg) {
       if (!r || !Number.isFinite(r.credit)) return null;
       questionScope.chooseClef(q, r.clef);
       const kept = { given: String(r.given == null ? "" : r.given), credit: r.credit, self: !!r.self, clef: questionScope.clefChosen(q) };
-      return r.picks && typeof r.picks === "object" ? Object.assign(kept, { picks: r.picks }) : kept;
+      if (r.picks && typeof r.picks === "object") kept.picks = r.picks;
+      const sung = sungSoFar(r, q);
+      return sung ? Object.assign(kept, { sung }) : kept;
     })));
     const chances = tests.map((t, ti) => t.parts.map((p, pi) => {
       const c = sitting.chances[ti] && sitting.chances[ti][pi];
@@ -490,7 +501,8 @@ function render(main, ctx, arg) {
             quiet: true,
             noMic: !micOn(),
             onMicError: micFailed,
-            onProgress: (detected, detail, quality) => respond(ii, auralTest.performed(q, detected, detail, quality)),
+            sung: responses[ti][pi][ii] && responses[ti][pi][ii].sung,
+            onProgress: (detected, detail, quality, sung) => respond(ii, Object.assign(auralTest.performed(q, detected, detail, quality), { sung })),
           });
         }
         function taken() {
@@ -510,7 +522,7 @@ function render(main, ctx, arg) {
             status.appendChild(ask);
           }
         }
-        if (responses[ti][pi][ii]) {
+        if (responses[ti][pi][ii] && !responses[ti][pi][ii].sung) {
           host.appendChild(C.el(`<p class="muted">Your answer here is recorded.</p>`));
           taken();
         } else mount();

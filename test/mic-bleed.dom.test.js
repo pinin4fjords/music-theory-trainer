@@ -215,3 +215,46 @@ describe("music stopped before a take has heard it", () => {
     expect(document.querySelector(`${panel} .take-done:not([hidden])`)).toBe(null);
   });
 });
+
+describe("echo singing when the microphone fails", () => {
+  const panel = () => document.querySelector(".mic-multi-echo-panel");
+  const hearPhrase = async () => {
+    panel().querySelector(".mic-start-btn").click();
+    await vi.advanceTimersByTimeAsync(20000);
+  };
+  const refuse = async () => { throw new DOMException("No", "NotAllowedError"); };
+  const nextButtons = () => [...panel().querySelectorAll("button")].filter((b) => /^Phrase \d of/.test(b.textContent));
+  const open = async () => openQuestion(await boot(), "g1-aural-sing", "aural-pitch.echo.perform.g1");
+
+  it("leads on through every phrase, and takes the learner's own report", async () => {
+    ai.startPitchDetection = refuse;
+    const { phrases } = (await open()).micTask;
+    vi.useFakeTimers();
+    await hearPhrase();
+    expect(panel().textContent).toMatch(/Microphone blocked/);
+    for (let i = 1; i < phrases.length; i++) {
+      expect(nextButtons()).toHaveLength(1);
+      nextButtons()[0].click();
+      expect(panel().textContent).toContain(`Phrase ${i + 1} of ${phrases.length}`);
+      expect(buttonByText(/Hear & practise/).disabled).toBe(false);
+    }
+    expect(nextButtons()).toHaveLength(0);
+    buttonByText(/I sang all three phrases/).click();
+    expect(document.querySelector(".reveal").textContent).toMatch(/Correct/);
+  });
+
+  it("still lets the learner try the microphone again", async () => {
+    const working = ai.startPitchDetection;
+    ai.startPitchDetection = refuse;
+    const { phrases } = (await open()).micTask;
+    vi.useFakeTimers();
+    await hearPhrase();
+    await hearPhrase();
+    expect(nextButtons()).toHaveLength(1);
+    ai.startPitchDetection = working;
+    panel().querySelector(".mic-start-btn").click();
+    await vi.advanceTimersByTimeAsync(phrases[0].autoPlayAndRespondMs + 100);
+    expect(nextButtons()).toHaveLength(0);
+    expect(panel().querySelector(".mic-sequence-panel > .mic-status").textContent).toMatch(/Sing the phrase/);
+  });
+});

@@ -16,6 +16,11 @@
   - Grade 8 explanations and playback resolve a secondary dominant by step, and take the German 6th to V by
     a route without parallel 5ths. In questions on augmented 6ths, the dominant 7th was the one chord played
     without a resolution, which gave it away. Now every chord resolves.
+- Echo singing without a microphone: if the microphone is refused or fails, you can now go on to hear the
+  second and third phrases before saying how it went. You can also try the microphone again (#453).
+  In the aural test simulation, a microphone that failed after the first phrase ended the question there and
+  marked the rest as not sung. Now you carry on from the phrase you had reached, or report how it went.
+  Reloading the page part-way does the same.
 - The music the app composes for aural practice now has in it what each question says.
   - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. It can come
     in any bar. At Grades 2 and 3 you say what changed: a note higher or lower, or held longer or cut
