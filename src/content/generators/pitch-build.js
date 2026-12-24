@@ -17,7 +17,7 @@ import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
 const { pick, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
-  melodicMinorWhy } = helpers;
+  melodicMinorWhy, harmonicChromatic } = helpers;
 const { buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM, LEDGER_NOTES, READ_RANGES } = notationData;
@@ -400,11 +400,6 @@ function accidentalBuildQuestion(rng) {
 
 // --- Chromatic scale -------------------------------------------------------
 
-// One spelling that keeps the rules: each letter twice except the 5th.
-const CHROMATIC_STEPS = [
-  [1, "perfect"], [2, "minor"], [2, "major"], [3, "minor"], [3, "major"], [4, "perfect"], [4, "augmented"],
-  [5, "perfect"], [6, "minor"], [6, "major"], [7, "minor"], [7, "major"], [8, "perfect"],
-];
 const CHROMATIC_TONICS = ["C", "D", "Eb", "E", "F", "G", "A", "Bb"];
 
 // Grade 4: a chromatic scale written from a given note, graded by its rules
@@ -413,7 +408,7 @@ const CHROMATIC_TONICS = ["C", "D", "Eb", "E", "F", "G", "A", "Bb"];
 function chromaticBuildQuestion(rng) {
   const clef = pick(rng, ["treble", "bass"]);
   const base = M.parseSpelled(pick(rng, CHROMATIC_TONICS), 4);
-  const up = centreOn(CHROMATIC_STEPS.map(([num, qual]) => M.transpose(base, num, qual)), clef);
+  const up = centreOn(harmonicChromatic(base), clef);
   const descending = rng.bool();
   const example = descending ? up.slice().reverse() : up;
   const tonic = example[0];
@@ -428,7 +423,7 @@ function chromaticBuildQuestion(rng) {
     target: example,
     check: { check: "chromatic", tonic, descending },
     answerText: `for example ${example.map(M.spelledName).join(" ")}`,
-    explanation: `More than one spelling is right. Each note must be a semitone from the one before, no letter name may appear more than twice, and the top and bottom notes share one spelling. One way that works:`
+    explanation: `More than one spelling is right. Each note must be a semitone from the one before, every line and space in turn must have one or two notes, and the top and bottom notes share one spelling. One way that works:`
       + staffBlock({ clef, notes: example, accidentals: "bar" }),
     audio: () => audio.sequence(example, 0.3, 0.34),
     meta: { about: [`chromatic scale from ${M.spelledName(tonic)}`] },

@@ -188,8 +188,8 @@ const BY_TOPIC = {
     "terminology.ornaments.sound": ["Read the shape. A short zigzag is an <b>upper mordent</b>, and a stroke through it makes it <b>lower</b>. An S on its side is a <b>turn</b>. A small note with a slash is an <b>acciaccatura</b>, without one an <b>appoggiatura</b>.", 1],
   },
   "g4-chromatic": {
-    "keys.scale.chromatic": ["Check three things: every step is a <b>semitone</b>, no letter is used more than <b>twice</b>, and no pitch is written twice in a row under two names.", 0],
-    "keys.scale.chromatic.construct": ["Move by a semitone each time and use no letter more than twice. Finish on the same spelling you started with.", 0],
+    "keys.scale.chromatic": ["Check three things: every step is a <b>semitone</b>, every line and space in turn has <b>one or two</b> notes, and no pitch is written twice in a row under two names.", 0],
+    "keys.scale.chromatic.construct": ["Move by a semitone each time. Put one or two notes on every line and space in turn, missing none out. Finish on the same spelling you started with.", 0],
   },
   "g4-terms": {
     "terminology.terms.g4": ["Strings bring new pairs: <i>pizzicato</i> is plucked and <i>arco</i> bowed; <i>con sordino</i> is with the mute and <i>senza</i> without. French appears too: <i>vite</i> is quick, <i>lent</i> slow."],

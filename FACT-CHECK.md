@@ -122,6 +122,21 @@ wrong, so the app does not mark it as wrong here.
 
 ---
 
+## Spelling a chromatic scale
+
+`checkChromatic` in `src/staff-check.js` counts notes by line or space, not by letter
+name, so the two key notes, an octave apart, are counted separately.
+
+| Claim | Source |
+|---|---|
+| Every line and space has at least one note and at most two, with none missed out. | [Clements Theory](https://www.clementstheory.com/study/the-chromatic-scale/), [Hello Music Theory](https://hellomusictheory.com/?p=2506435) |
+| The harmonic chromatic scale writes the tonic and dominant once and the other notes in pairs. | [Clements Theory](https://www.clementstheory.com/study/the-chromatic-scale/) |
+
+Neither source discusses a second note beside the key note, as in B♭ B♮ C. It is accepted
+because it keeps their rule.
+
+---
+
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract

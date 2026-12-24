@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Writing a chromatic scale accepts more correct spellings (#397).
+  - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
+    marked right as openings: the key note at the other end is on a different line or space.
+  - A scale that misses out a line or space, or turns back on the staff, is marked wrong,
+    and only the notes to change are marked.
+  - The lesson, the tips and the "is this written correctly?" question teach the same rule,
+    and that question now shows scales that open both ways.
+
 - Writing a triad now asks you for its sharps and flats (#398). "Write primary triads" at
   Grade 4 and "Write chords in root position and inversion" at Grade 5 used to print the key
   signature, which supplied them for you. The answer now lists the key's sharps or flats, and

@@ -17,8 +17,9 @@
  *                                   its standard line or space
  *   "chromatic"  { tonic, descending } a chromatic scale over an octave in
  *                                   any spelling that keeps the rules: every
- *                                   step a semitone, no letter name more than
- *                                   twice, and the same spelling at each end
+ *                                   step a semitone, one or two notes on each
+ *                                   line and space in turn, and the same
+ *                                   spelling at each end
  *
  * whyWrong(pairs) says what is wrong with some of the learner's notes, given as
  * [note, the note wanted there or null], naming only notes they wrote.
@@ -121,31 +122,45 @@ function checkSignature(model, spec) {
   return result(marks, answer, { hint, missing: { signs: [have.length] } });
 }
 
+// Every way to place a chromatic scale's 13 notes on the 8 lines and spaces of
+// an octave, one or two to each in turn, as steps from the first note's place.
+const CHROMATIC_PLACINGS = (function placings(place, left) {
+  if (place > 7) return left === 0 ? [[]] : [];
+  return [1, 2].flatMap((n) => (n > left ? [] : placings(place + 1, left - n).map((rest) => [...Array(n).fill(place), ...rest])));
+})(0, 13);
+
+// Which notes to respell for the fewest changes that make the scale right,
+// needing no double sharp or flat. A note at the wrong pitch counts as unplaced.
+function misplaced(notes, pitches, dir) {
+  const start = M.diatonic(notes[0]);
+  let best = null;
+  CHROMATIC_PLACINGS.forEach((steps) => {
+    const places = steps.map((step) => start + dir * step);
+    const moved = places.flatMap((place, i) => (M.spelledToMidi(notes[i]) === pitches[i] && M.diatonic(notes[i]) !== place ? [i] : []));
+    const writable = moved.every((i) => Math.abs(pitches[i] - M.spelledToMidi(M.fromDiatonic(places[i]))) <= 1);
+    if (writable && (!best || moved.length < best.length)) best = moved;
+  });
+  return best || [];
+}
+
 function checkChromatic(model, spec) {
   const marks = marksOf();
   const notes = model.events.map((e) => e.notes[0]);
   const dir = spec.descending ? -1 : 1;
-  notes.forEach((n, i) => {
-    if (i === 0) return;
-    const prev = notes[i - 1];
-    if (M.spelledToMidi(n) - M.spelledToMidi(prev) !== dir) {
-      marks.columns[i] = `should be a semitone ${dir > 0 ? "above" : "below"} ${name(prev)}`;
-    }
+  const midis = notes.map(M.spelledToMidi);
+  const pitches = notes.map((_, i) => M.spelledToMidi(spec.tonic) + dir * i);
+  // After a missed semitone the later notes are all a step out, so only the
+  // note that breaks the run of semitones is marked.
+  midis.forEach((midi, i) => {
+    if (i > 0 && midi !== pitches[i] && midi - midis[i - 1] !== dir) marks.columns[i] = `should be a semitone ${dir > 0 ? "above" : "below"} the note before`;
   });
   const last = notes.length - 1;
-  const top = Object.assign({}, spec.tonic, { octave: spec.tonic.octave + dir });
-  if (!marks.columns[last] && !M.sameSpelling(notes[last], top)) marks.columns[last] = `should be spelled ${name(top)}, like the first note`;
-  // The end notes' spelling is fixed, so a letter used too often is marked
-  // on the inner notes that take it past two.
-  M.LETTERS.forEach((letter) => {
-    const at = notes.map((n, i) => (n.letter === letter ? i : -1)).filter((i) => i >= 0);
-    const inner = at.filter((i) => i !== 0 && i !== last);
-    inner.slice(Math.max(0, 2 - (at.length - inner.length))).forEach((i) => {
-      if (!marks.columns[i]) marks.columns[i] = `${letter} is already used twice: spell this note with another letter`;
-    });
+  const end = Object.assign({}, spec.tonic, { octave: spec.tonic.octave + dir });
+  misplaced(notes, pitches, dir).forEach((i) => {
+    marks.columns[i] = i === last ? `should be spelled ${name(end)}, like the first note` : "right pitch, wrong line or space: spell it with another letter";
   });
-  const wrong = Object.keys(marks.columns).length;
-  const message = `${wrong} note${wrong === 1 ? " needs" : "s need"} changing. Every step must be a semitone, no letter name may be used more than twice, and the scale must end on the same spelling it starts on.`;
+  const many = Object.keys(marks.columns).length > 1;
+  const message = `Look again at the marked note${many ? "s" : ""}. Every step must be a semitone, every line and space in turn needs one or two notes, and the scale must end on the same spelling it starts on.`;
   return result(marks, message, { hint: message });
 }
 
