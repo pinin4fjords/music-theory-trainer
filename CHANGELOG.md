@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Looking back over a mock paper or an aural test now shows you more (#461).
+  - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
+    only said that you had written something. It cannot be drawn for papers finished before this update.
+  - Every question with music can be played again.
+  - Every aural question can be heard again, phrase by phrase for the ones you echo, with its explanation. This
+    works later on too, unless the questions or the music have changed since. Results from before this update
+    have the explanations but not the sound.
+- A key signature you had written came back blank if you left a mock paper's question and returned to it. It is now
+  kept.
+- A mock paper's section on terms and signs now asks about each kind in turn: terms, signs, ornaments and
+  instruments. No kind has more than three questions where the grade has several. Some Grade 4 papers used to have
+  seven questions on instruments and none on terms. In Grades 1 and 2, questions on keys are spread more evenly
+  too, and none of them asks for the same scale degree as the printed extract (#461).
 - Key signatures are now drawn when they are taught, in every clef you are asked to write them in (#439).
   - Each grade's lesson shows its new signatures with the signs named in order: treble and bass in Grades 1 to 3,
     the alto clef too in Grade 4, and the tenor clef in Grade 5.

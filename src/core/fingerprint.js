@@ -30,6 +30,12 @@ function of(questions) {
   return rng.fromString(JSON.stringify(questions.map(essence)));
 }
 
-const api = { of };
+/**
+ * Whether `questions` are the ones a stored attempt was made with: `stored` is their
+ * fingerprint, or null for an attempt kept without one, which `alike()` compares.
+ */
+const agrees = (questions, stored, alike) => (stored != null ? stored === of(questions) : alike());
+
+const api = { of, agrees };
 
 export default api;

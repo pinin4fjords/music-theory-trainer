@@ -472,10 +472,8 @@ function render(main, ctx, arg) {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
         body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
-        if (q.audio) {
-          const sound = body.appendChild(C.el(`<div class="button-row"></div>`));
-          sound.append(C.playButton("Hear it", () => question.playAudio(ctx, q)), ...question.lineButtons(ctx, q));
-        }
+        const sound = question.soundRow(ctx, q);
+        if (sound) body.appendChild(sound);
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {
             ask: `<b>${k + 1}.</b> ${part.prompt}`,

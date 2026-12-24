@@ -308,7 +308,65 @@ describe("DOM - mock papers", () => {
     const item = inst.store.get().mocks[0].items[i];
     expect(item.picks).toEqual(["(written on the staff)"]);
     expect(item.earned).toBe(right ? 1 : 0);
-    expect(item).not.toHaveProperty("staff");
+    // The review draws the answer with whatever is wrong marked, and so does a later look back.
+    const written = () => main().querySelectorAll(".mock-item")[i].querySelector(".staff-editor");
+    const slots = () => [...written().querySelectorAll(".note-slot")].map((n) => n.getAttribute("aria-label").replace(/, (correct|incorrect).*$/, ""));
+    const seen = slots();
+    expect(written().classList.contains("locked")).toBe(true);
+    expect(!!written().querySelector(".error, .validity-mark")).toBe(!right);
+    boot(inst.store.get());
+    inst.router.navigate("mock");
+    button(/^Review$/).click();
+    expect(slots()).toEqual(seen);
+  });
+
+  it("describes a staff answer in words when the staff kept with it cannot be read", () => {
+    boot();
+    startPaper();
+    while (!main().querySelector(".build-panel")) button(/^Next →$/).click();
+    editStaff();
+    button(/^Overview$/).click();
+    handIn();
+    const state = inst.store.get();
+    const item = state.mocks[0].items.find((x) => x.staff);
+    const good = item.staff;
+    const beat = { ...good.events[0] };
+    [{ events: [{ notes: [{ letter: "<b>", accidental: 0, octave: 4 }] }] }, { ...good, events: [{ ...beat, duration: "constructor" }] }, { ...good, events: "x" }].forEach((staff) => {
+      item.staff = staff;
+      boot(state);
+      inst.router.navigate("mock");
+      button(/^Review$/).click();
+      expect(main().querySelector(".mock-review .staff-editor")).toBeNull();
+      expect(main().querySelectorAll(".mock-item").length).toBe(state.mocks[0].items.length);
+    });
+  });
+
+  it("draws a staff answer without its question once the questions have changed", () => {
+    boot();
+    startPaper();
+    while (!main().querySelector(".build-panel")) button(/^Next →$/).click();
+    editStaff();
+    const slots = () => [...main().querySelectorAll(".staff-editor .note-slot")].map((n) => n.getAttribute("aria-label").split(",")[0]);
+    const written = slots();
+    button(/^Overview$/).click();
+    handIn();
+    const state = inst.store.get();
+    state.mocks[0].questions += 1;
+    boot(state);
+    inst.router.navigate("mock");
+    button(/^Review$/).click();
+    expect(main().textContent).toContain("The questions have changed");
+    expect(slots()).toEqual(written);
+  });
+
+  it("offers each question with sound again in the review", () => {
+    boot();
+    startPaper();
+    const sounding = paper().items.filter((it) => it.q.audio).length;
+    expect(sounding).toBeGreaterThan(0);
+    button(/^Overview$/).click();
+    handIn();
+    expect([...main().querySelectorAll(".mock-item .audio-btn")].filter((b) => /Hear it/.test(b.textContent))).toHaveLength(sounding);
   });
 
   it("marks the whole paper out of 75 at the end and keeps it out of practice", () => {
