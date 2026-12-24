@@ -307,7 +307,7 @@ or hand-edited state is merged onto defaults so no key is ever missing.
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Only theory results move
   your grade automatically, and it moves up only once every skill in the grade has
-  come up.
+  come up. Extras the exam doesn't ask about are marked, and never affect your grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
   like the online exam instead. Each grade's
   paper follows the exam's blueprint: seven sections in the exam's order and with

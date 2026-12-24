@@ -22,6 +22,7 @@ import validate from "./validate.js";
 import srs from "./srs.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
+import manifest from "./curriculum-manifest.js";
 
 const SESSION_LEN = 10;
 
@@ -325,7 +326,8 @@ function loadBalance(picks, srsMap) {
  * questions is guaranteed alongside it. The result is passed through
  * cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
- * grade above the working one; those picks carry `stretch: true`.
+ * grade above the working one; those picks carry `stretch: true` and are never
+ * enrichment, which says nothing about being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
  * @returns {Array<{ topic, q, stretch?: boolean }>}
  */
@@ -339,7 +341,8 @@ function build(opts) {
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
   const stretchTopics = stretchQuota > 0
-    ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now) : [];
+    ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
+      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId)) : [];
   const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
   const coreLength = length - stretchPicks.length;
 

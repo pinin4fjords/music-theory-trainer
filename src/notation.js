@@ -55,7 +55,7 @@
  * asterisk above the column; `grace` draws a small note before it, slashed for
  * an acciaccatura; `arpeggio` puts a wavy line before it. `dynamic` is printed
  * below the column (p, sfz), `text` above it in italics (rit., pizz.). `stem`
- * points the stem that way, right or wrong, for a question about stems; under a
+ * points a single voice's stem that way, right or wrong, to ask about; under a
  * beam the first note's holds for the group. Without `duration` a column is a crotchet.
  *
  * @typedef {{ clef?: "treble"|"bass"|"alto"|"tenor", keySignature?: object|null,
@@ -597,6 +597,7 @@ function graceGroup(VF, grace, clef, accidentals) {
 }
 
 const STEM = { up: 1, down: -1 };
+const stemSign = (columns, clef) => STEM[columns[0][0].stem || stemWay(columns, clef)];
 
 // `stem` is "up" or "down" for a voice sharing its stave, else null.
 function buildNote(VF, col, clef, accidentals, stem) {
@@ -604,9 +605,7 @@ function buildNote(VF, col, clef, accidentals, stem) {
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration });
   if (head.rest) return withDots(VF, withMark(VF, new VF.StaveNote({ keys: [REST_KEY[clef]], duration: duration + "r", clef }), head), head);
-  const opts = { keys: col.map(vfKey), duration, clef };
-  opts.stemDirection = STEM[head.stem || stem || stemWay([col], clef)];
-  const note = new VF.StaveNote(opts);
+  const note = new VF.StaveNote({ keys: col.map(vfKey), duration, clef, stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
     const acc = accidentals.of(n);
@@ -671,8 +670,10 @@ function buildStave(VF, spec) {
   });
   (spec.beams || []).forEach(([a, b]) => {
     const group = notes[0].slice(a, b + 1);
-    const cols = columns[0].slice(a, b + 1);
-    if (alone) group.forEach((note) => note.setStemDirection(STEM[cols[0][0].stem || stemWay(cols, clef)]));
+    if (alone) {
+      const way = stemSign(columns[0].slice(a, b + 1), clef);
+      group.forEach((note) => note.setStemDirection(way));
+    }
     extras.push(new VF.Beam(group));
   });
   columns.forEach((cols, v) => cols.forEach((col, c) => {

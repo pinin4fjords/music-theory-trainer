@@ -155,6 +155,7 @@ describe("notation - drawing", () => {
     ["C5 C5 C5 G4", "treble", "up"], // more notes above, the furthest below
     ["A4 A4 A4 D5", "treble", "down"],
     ["F2 F3 A3", "bass", "up"],
+    ["C5 B4 A4 G4", "treble", "up"],
     ["A4 C5 C5", "treble", "down"], // equally far, more above
     ["A4 A4 C5", "treble", "up"],
     ["A4 C5", "treble", "down"],
@@ -172,15 +173,6 @@ describe("notation - drawing", () => {
     const spec = { clef: "treble", beams: [[1, 2]], notes };
     expect(stemsOf(draw(spec).host)).toEqual([1, -1, -1]);
     expect(N.describe(spec)).toContain("E4 crotchet with its stem down, F5 quaver with its stem up");
-  });
-
-  it("points every stem of a beamed group the same way when the group straddles the middle line", () => {
-    const semi = (letter, octave) => timed(letter, 0, octave, { duration: "16" });
-    const { host } = draw({
-      clef: "treble", timeSignature: "2/4", beams: [[0, 3]],
-      notes: [semi("C", 5), semi("B", 4), semi("A", 4), semi("G", 4)],
-    });
-    expect(stemsOf(host)).toEqual([-1, -1, -1, -1]);
   });
 
   it("keeps a staccato on the notehead side of a stem the beam has turned", () => {

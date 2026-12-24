@@ -99,14 +99,15 @@ function renderTopic(main, ctx, t, home) {
   v.appendChild(lesson);
   if (t.history) v.appendChild(C.el(`<p class="muted text-small why-history"><strong>History:</strong> ${t.history}</p>`));
   if (t.exam) v.appendChild(C.el(`<p class="muted text-small exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));
+  const actions = C.el(`<div class="button-row"></div>`);
   if (!isComingNext(t)) {
-    v.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
+    actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
   } else {
     v.appendChild(C.el(`<p class="muted">This is an open-ended writing topic - guided practice for it is coming next. The related drillable topics in this grade build the underlying skills.</p>`));
   }
-  const stepwise = C.button("Teach me step by step", () => ctx.router.navigate("teach", t.id), { className: "ghost" });
-  stepwise.style.marginLeft = "12px";
-  if (home === "learn" && !isComingNext(t)) v.appendChild(stepwise);
+  if (home === "learn" && !isComingNext(t)) {
+    actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", t.id), { className: "ghost" }));
+  }
   // Thread into the science behind the topic.
   if (t.explainer) {
     const ex = (ctx.content.explainers || []).find((e) => e.id === t.explainer);
@@ -115,7 +116,6 @@ function renderTopic(main, ctx, t, home) {
       const dig = document.createElement("button");
       dig.type = "button";
       dig.className = "dig-deeper";
-      dig.style.marginLeft = "12px";
       dig.innerHTML = `${lab ? "Try lab: " + lab.title : "Dig deeper: " + ex.title} <span aria-hidden="true">→</span>`;
       dig.addEventListener("click", () => {
         if (lab && openLab(ctx, t, dig)) return;
@@ -130,9 +130,10 @@ function renderTopic(main, ctx, t, home) {
         });
         explainerView.render(m.body, modalCtx, t.explainer);
       });
-      v.appendChild(dig);
+      actions.appendChild(dig);
     }
   }
+  if (actions.childElementCount) v.appendChild(actions);
   if (!isComingNext(t) && (t.objectives || []).length) v.appendChild(skillsCard(ctx, t));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));

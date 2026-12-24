@@ -9,7 +9,8 @@
   of their notes on one side of the middle line and the furthest note on the other, such as
   C C B G in the treble clef, were drawn upside down.
 - The two Grade 5 extras, dominant sevenths and the interrupted cadence, no longer affect when
-  your grade goes up or down.
+  your grade goes up or down, and never take the place of a stretch question.
+- On a phone, the buttons under a lesson no longer touch or sit out of line.
 
 - Writing a chromatic scale accepts more correct spellings (#397).
   - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
