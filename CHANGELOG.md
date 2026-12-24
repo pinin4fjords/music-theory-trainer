@@ -17,6 +17,18 @@
   - Picking a rhythm instead of clapping it is marked as an answer, and the right rhythm is shown.
   - The progress squares above a question line up with the counter beside them.
 
+- When you write notes on a staff, moving a note now changes only its line or space (#399).
+  - A sharp, flat or natural you have added stays with the note, whether you use ↑ ↓, ▲ ▼ or a
+    click: E♭ moved up a step is F♭. Notes you haven't changed follow the key signature.
+  - Only the ♯ ♮ ♭ buttons change it, or their new keys: S sharpens, F flattens and N makes a
+    natural. Shift+↑ ↓ no longer does.
+  - Writing a chromatic scale from E♭ or B♭ starts the other notes without a flat.
+  - The highest and lowest lines and spaces can be reached whatever accidental a note has. A few
+    Grade 5 interval answers, such as D𝄫, sat just past where the arrows would go.
+- A chord played on a piano that reaches past the staff's range moves by a whole octave, so it
+  keeps its lowest note. Only the notes out of range used to move, which turned it upside down.
+- In "Raise the 7th yourself", the caption is right when you move the note off G.
+
 - Open a bar on Progress to see which skills it counts (#400).
   - It works for every grade and strand, in theory and aural. Skills are listed as learning,
     not started and secure, and those due for review or needing work are marked.

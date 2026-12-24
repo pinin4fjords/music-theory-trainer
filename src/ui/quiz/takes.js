@@ -24,7 +24,7 @@ function micErrorKind(err) {
 // A recovery-oriented message for a getUserMedia failure, so the user is told
 // what to actually do.
 const MIC_ERROR_TEXT = {
-  blocked: "Microphone blocked — allow mic access for this site in your browser settings and try again, or answer below.",
+  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again, or answer below.",
   missing: "No microphone found. Connect one, or answer below.",
   other: "Could not access the microphone. Try again, or answer below.",
 };

@@ -66,6 +66,16 @@ function playModel(model) {
   rhythmAudio(model, { tuplets: model.tuplets, notes: model.events.map((e) => (e.rest ? null : e.notes[0])) })();
 }
 
+// How to set an accidental on the staff editor, for a question's a11yText.
+const WITH_SIGN_CONTROLS = "with the sharp and flat buttons, or the S and F keys";
+
+// `range` stretched to hold every note of `target`, both the line or space it
+// is written on and its sound, which an accidental can put past the other.
+function coverRange(range, target) {
+  const midis = target.flatMap((n) => [n, diatonicShift(n, 0)]).map(M.spelledToMidi);
+  return { minMidi: Math.min(range.minMidi, ...midis), maxMidi: Math.max(range.maxMidi, ...midis) };
+}
+
 // The question around a build task. Everything in `spec` but the question's
 // own fields goes to the task, and so on to the staff editor. A task with a
 // `check` spec is graded by src/staff-check.js when submitted; one without
@@ -74,6 +84,7 @@ function playModel(model) {
 function buildQ(spec) {
   const { prompt, a11yText, explanation, audio: sound, meta, ...task } = spec;
   const clef = task.clef || "treble";
+  const range = task.range || EDITOR_RANGE[clef];
   return {
     prompt,
     a11yText,
@@ -89,7 +100,7 @@ function buildQ(spec) {
       keySignature: null,
       answerText: task.target && task.target.map(M.spelledNoteName).join(" "),
       label: a11yText || prompt,
-    }, task, { clef, range: task.range || EDITOR_RANGE[clef] || EDITOR_RANGE.treble }),
+    }, task, { clef, range: task.target && !task.ignoreOctave ? coverRange(range, task.target) : range }),
   };
 }
 
@@ -197,7 +208,7 @@ function buildTonicTriadQuestion(rng, grade) {
   const target = M.triad(key, mode, 1);
   return buildQ({
     prompt: `Build the <b>tonic triad</b> of <b>${label}</b> - the key note with a 3rd and a 5th stacked above it. The key note's letter is given: press <b>+</b> to stack each 3rd, then add any sharps or flats.`,
-    a11yText: `Build the tonic triad of ${label}. The key note's letter is given without an accidental; press plus to stack each third above it, then add any sharps or flats with Shift and the arrows.`,
+    a11yText: `Build the tonic triad of ${label}. The key note's letter is given without an accidental; press plus to stack each third above it, then add any sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: [[diatonicShift(target[0], 0)]],
     resizable: true,
     editableCols: [0],
@@ -291,7 +302,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   const target = [dom[0], dom[1], dom[2], seventh];
   return buildQ({
     prompt: `Build the <b>dominant seventh (V7)</b> of <b>${key} major</b> - the triad on the 5th degree with a minor 7th added on top. Move the note to the root, press <b>+</b> to stack each 3rd, then add any sharps or flats.`,
-    a11yText: `Build the dominant seventh chord of ${key} major. Move the given note to the root, press plus to stack each third above it, then add any sharps or flats with Shift and the arrows.`,
+    a11yText: `Build the dominant seventh chord of ${key} major. Move the given note to the root, press plus to stack each third above it, then add any sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: [[M.spelled("C", 0, 4)]],
     editableCols: [0],
     resizable: true,
@@ -303,7 +314,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { EDITOR_RANGE, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 
