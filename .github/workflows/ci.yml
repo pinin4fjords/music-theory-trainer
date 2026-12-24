@@ -111,43 +111,10 @@ jobs:
             test-results/
           retention-days: 7
 
-  webkit:
-    name: Contrast tests in WebKit
-    # On macOS, WebKit needs no system libraries installed.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install WebKit
-        timeout-minutes: 5
-        run: npx playwright install webkit
-
-      - name: Run contrast tests
-        run: npm run test:e2e -- --project=webkit --workers=3
-
-      - name: Upload report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report-webkit
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
-
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name == 'push'
-    needs: [check, test, browser, webkit]
+    needs: [check, test, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write

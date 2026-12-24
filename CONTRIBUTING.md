@@ -286,13 +286,18 @@ steps to rebuild the data.
 The Vitest suite runs in Node and jsdom, which have no Web Audio, microphone,
 layout or service worker. `e2e/` holds Playwright tests that run the served app
 in headless Chromium, so the real sampled piano, audio scheduling,
-microphone worklet, VexFlow layout and offline cache are exercised. The contrast
-tests also run in WebKit, the engine of every iPad browser, which picks its own
-colours for some controls. CI has a job for each browser.
+microphone worklet, VexFlow layout and offline cache are exercised. CI runs them
+in their own job.
+
+The contrast tests also run in WebKit, the engine of every iPad browser, which
+picks its own colours for some controls. CI leaves this out, as WebKit is slow on
+Linux and macOS runners can be hard to get. After changing colours or
+the look of a control, run it yourself: it takes under a minute on a Mac.
 
 ```bash
 npx playwright install chromium webkit   # once
 npm run test:e2e                  # PORT=4190 npm run test:e2e if 4173 is taken
+npm run test:e2e -- --project=webkit   # only the contrast tests, in WebKit
 ```
 
 Audio is real and only recorded: `window.__e2e.audio` reports how many sources
