@@ -179,8 +179,8 @@ const BY_TOPIC = {
     "rhythm.upbeat.complete.g3": ["The upbeat and the last bar together make <b>one whole bar</b>. Take the upbeat's length from a full bar to find how long the last bar should be.", 0],
   },
   "g3-quality": {
-    "intervals.quality.construct.g3": ["Count letters to find the upper note's name. Then think of the lower note as the key note: its <b>major scale</b> gives the major and perfect intervals, and minor ones are a semitone smaller.", 0],
-    "intervals.quality.identify.g3": ["Number first, by counting letters. Then ask whether the upper note is in the <b>major scale</b> of the lower one: if so it is major or perfect. A 3rd, 6th or 7th a semitone smaller is minor.", 0],
+    "intervals.quality.construct.g3": ["Count letters to find the upper note. Above any key note the 2nd is major, and the 4th, 5th and octave are perfect. A <b>minor key signature</b> gives a minor 3rd, 6th and 7th. A major one is a semitone wider.", [0, 1]],
+    "intervals.quality.identify.g3": ["Number first, by counting letters. Above any key note the 2nd is major, and the 4th, 5th and octave are perfect. A 3rd, 6th or 7th is minor if it is what the <b>minor key signature</b> gives, and major if a semitone wider.", [1, 0]],
   },
   "g3-notation": {
     "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet, and three last as long as a <b>dotted semiquaver</b>.", [0, 2]],
@@ -259,9 +259,9 @@ const BY_TOPIC = {
     "keys.scale.check.g5": ["With no clef given, try each one. Work out the first three notes: in a minor scale they rise by a tone and then a semitone. Then check the 6th and 7th.", 0],
   },
   "g5-intervals": {
-    "intervals.quality.g5": ["Ignore the accidentals and count letters for the number. Then compare the upper note with the lower note's <b>major scale</b>, adjusting a semitone at a time.", 0],
+    "intervals.quality.g5": ["Count letters for the number, ignoring accidentals. Then compare the upper note with the lower note's <b>major scale</b>, a semitone at a time. Above C♯, D♯ or G♯, lower both notes a semitone first: the interval stays the same.", 0],
     "intervals.inversion": ["The two numbers add up to <b>9</b>. Major swaps with minor and augmented with diminished, while perfect stays perfect.", 1],
-    "intervals.compound": ["Bring the upper note down an octave and name that interval. Then add <b>7</b> to its number and keep its quality: a major 3rd becomes a major 10th.", 0],
+    "intervals.compound": ["Bring the upper note down an octave and name that interval. Then put <b>compound</b> in front, or add <b>7</b> to its number: a compound major 3rd is a major 10th.", 0],
     "intervals.construct.g5": ["For an interval above an octave, take 7 from the number and find the smaller interval. Move that note up an octave, keeping its accidental.", 0],
   },
   "g5-chords": {

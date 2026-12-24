@@ -152,6 +152,8 @@ const EXAMPLES = {
     example("From C to E, E♭, G and G♯.",
       treble(above(line("C4+E4:h C4+Eb4:h C4+G4:h C4+G#4:h"), ["major 3rd", "minor 3rd", "perfect 5th", "aug. 5th"]),
         { accidentals: "bar", barlines: [0, 1, 2] })),
+    example("Above the key note of <b>F♯ minor</b>. The key signature leaves A and D natural; E♯ is the raised 7th.",
+      bass(above(line("F#2+A2:h F#2+D3:h F#2+E#3:h"), ["minor 3rd", "minor 6th", "major 7th"]), { barlines: [0, 1] })),
   ],
   "g3-notation": [
     example("One quaver = 2 semiquavers = 4 demisemiquavers.",

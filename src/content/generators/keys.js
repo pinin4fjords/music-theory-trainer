@@ -12,8 +12,8 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, choices, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
-  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic } = helpers;
-const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor } = buildTasks;
+  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, asked } = helpers;
+const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => { const sig = M.keySignature(key, mode); return sig.count ? sigCount(sig) : "no sharps or flats"; };
 
@@ -22,7 +22,7 @@ function readKeySignatureQuestion(rng, key, mode, grade) {
   const pool = SCOPE[grade][`${mode}Keys`];
   const others = othersInScope(rng, grade, `${mode}Keys`, key);
   const sig = M.keySignature(key, mode);
-  const spec = { clef: pick(rng, ["treble", "bass"]), keySignature: sig };
+  const spec = { clef: pick(rng, SCOPE[grade].clefs), keySignature: sig };
   const label = (k) => keyLabel({ key: k, mode });
   let why = sig.count === 0
     ? `No sharps or flats: <b>${label(key)}</b>.`
@@ -132,18 +132,18 @@ function keySignatureQuestion(rng, grade, mode = rng.bool() ? "major" : "minor")
 // Minor keys use the harmonic form, whose degrees the specification numbers.
 function degreeNumberQuestion(rng, grade) {
   const { key, mode, label: keyLabel } = pickGradeKey(rng, grade);
-  const sc = M.keyScale(key, mode);
+  const { clef, notes: sc } = placeInAClef(rng, grade, M.keyScale(key, mode));
   const degree = rng.int(2, 7);
   const note = sc[degree - 1];
-  const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [note] };
+  const spec = { clef, keySignature: M.keySignature(key, mode), notes: [note] };
   const correct = String(degree);
   return withNotes({
-    prompt: `In <b>${keyLabel}</b>, which degree of the scale is <b>${M.spelledName(note)}</b>? (the tonic is 1)` + staffBlock(spec),
-    a11yText: a11y(`In ${keyLabel}, which degree of the scale is ${M.spelledName(note, { unicode: false })}? The tonic is 1.`, spec),
+    ...asked(`In <b>${keyLabel}</b>, which degree of the scale is this note? (the tonic is 1)`, spec),
     choices: choices(rng, correct, ["2", "3", "4", "5", "6", "7"]),
     answer: correct,
     explanation: `Counting ${keyName(key)} as 1 and stepping up the scale, ${M.spelledName(note)} is degree <b>${degree}</b>. The degree number and the interval number above the tonic are the same count.`,
     audio: () => audio.sequence([sc[0], note]),
+    meta: { about: [degreeOf(degree, keyLabel)] },
   }, (c) => `Degree ${c} of ${keyLabel} is <b>${M.spelledName(sc[c - 1])}</b>.`);
 }
 
@@ -181,8 +181,8 @@ function melodicMinorQuestion(rng) {
   const root = keyName(pickGradeMinor(rng, 3));
   const up = rng.bool();
   const dir = up ? "ascending" : "descending";
-  const correct = M.scaleInDirection(root, "melodicMinor", !up);
-  const otherWay = M.scaleInDirection(root, "melodicMinor", up).reverse();
+  const { clef, notes: correct } = placeInAClef(rng, 3, M.scaleInDirection(root, "melodicMinor", !up));
+  const otherWay = placeOnStaff(3, clef, M.scaleInDirection(root, "melodicMinor", up).reverse());
   const variable = up ? [5, 6] : [1, 2];
   const faults = [[], [variable[0]], [variable[1]], variable];
   const fault = pick(rng, faults);
@@ -202,13 +202,13 @@ function melodicMinorQuestion(rng) {
     if (spoiled.length) return `${andList(spoiled)} ${spoiled.length > 1 ? "are" : "is"} right as written, so changing ${spoiled.length > 1 ? "them" : "it"} would spoil the scale.`;
     return "That note does need changing, but it is not the only one.";
   };
-  const spec = { clef: "treble", notes };
+  const spec = { clef, notes };
   return withNotes({
     prompt: `Is this a correctly written <b>${root} melodic minor</b> scale, <b>${dir}</b>?` + staffBlock(spec),
     a11yText: a11y(`Is this a correctly written ${root} melodic minor scale, ${dir}?`, spec),
     choices: choices(rng, answer, faults.map(verdict)),
     answer,
-    explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef: "treble", notes: correct }),
+    explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef, notes: correct }),
     audio: () => audio.sequence(notes),
     meta: { about: [`${root} melodic minor scale`], shows: shownByScale(`${root} minor`) },
   }, verdictNote);
@@ -221,14 +221,14 @@ const MINOR_FORM_NOTES = {
 function minorFormQuestion(rng) {
   const root = keyName(pickGradeMinor(rng, 3));
   const [type, label] = pick(rng, MINOR_FORMS);
-  const notes = M.scale(root, type);
+  const spec = placeInAClef(rng, 3, M.scale(root, type));
+  const { notes } = spec;
   const [sixth, seventh] = [notes[5], notes[6]].map((n) => M.spelledName(n));
   const why = {
     naturalMinor: `<b>${sixth}</b> and <b>${seventh}</b> are the notes the key signature gives, and ${seventh} is a whole tone below the tonic, so there is no leading note.`,
     harmonicMinor: `<b>${seventh}</b> is the leading note, a semitone below the tonic, and it makes chord V major. ${sixth} stays as the key signature gives it, which leaves an augmented 2nd between ${sixth} and ${seventh}.`,
     melodicMinorAsc: `<b>${seventh}</b> is the leading note, a semitone below the tonic, and <b>${sixth}</b> before it avoids the augmented 2nd of the harmonic form. Coming down, both go back to the notes of the key signature.`,
   }[type];
-  const spec = { clef: "treble", notes };
   return withNotes({
     prompt: `<b>${root} minor</b> - which form is this?` + staffBlock(spec),
     a11yText: a11y(`Which form of ${root} minor is this scale?`, spec),
@@ -244,7 +244,7 @@ function minorFormQuestion(rng) {
 function degreeNameQuestion(rng) {
   const { key, mode, label: k } = pickGradeKey(rng, 4);
   const degree = rng.int(1, 7);
-  const sc = M.keyScale(key, mode);
+  const { clef, notes: sc } = placeInAClef(rng, 4, M.keyScale(key, mode));
   const noteName = M.spelledName(sc[degree - 1]);
   const correct = M.degreeName(degree);
   const blurbs = {
@@ -256,14 +256,14 @@ function degreeNameQuestion(rng) {
     submediant: "midpoint between the tonic and the subdominant below it, just as the mediant is the midpoint between the tonic and the dominant above it (Latin <i>sub</i> = below)",
     "leading note": "a semitone below the tonic, leaning up into it - the 'leader' toward home. This name only applies in major and harmonic/melodic (ascending) minor, where the 7th is raised; in natural minor the 7th sits a whole tone below the tonic and is called the <i>subtonic</i> instead.",
   };
-  const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [sc[degree - 1]] };
+  const spec = { clef, keySignature: M.keySignature(key, mode), notes: [sc[degree - 1]] };
   return withNotes({
-    prompt: `In ${k}, what is the technical name of this note (degree ${degree}, <b>${noteName}</b>)?` + staffBlock(spec),
-    a11yText: a11y(`In ${k}, the technical name of degree ${degree}, ${noteName}.`, spec),
+    ...asked(`In <b>${k}</b>, what is the technical name of this note?`, spec),
     choices: choices(rng, correct, M.DEGREE_NAMES),
     answer: correct,
     explanation: `Degree ${degree} of ${k} is <b>${noteName}</b>, the <b>${correct}</b> - ${blurbs[correct]}.`,
     audio: () => audio.note(sc[degree - 1]),
+    meta: { about: [degreeOf(degree, k)] },
   }, (c) => `The <b>${c}</b> is degree ${M.DEGREE_NAMES.indexOf(c) + 1} of the scale.`);
 }
 // Places in a harmonic chromatic scale, in semitones above its tonic.
@@ -287,8 +287,8 @@ const CHROMATIC_RULE = "A chromatic scale moves only by semitones, sounds each o
 
 // A chromatic scale on the staff that is either correct or has one fault.
 function chromaticStaffQuestion(rng) {
-  const tonic = M.parseSpelled(pick(rng, ["C", "D", "F", "G", "A", "Bb"]), 4);
-  const correct = harmonicChromatic(tonic);
+  const { clef, notes: correct } = placeInAClef(rng, 4, harmonicChromatic(M.parseSpelled(pick(rng, ["C", "D", "F", "G", "A", "Bb"]), 4)));
+  const [tonic] = correct;
   const raisedStart = rng.bool();
   if (raisedStart) correct[FLAT_SECOND] = M.transpose(tonic, 1, "augmented");
   const notes = correct.slice();
@@ -315,14 +315,14 @@ function chromaticStaffQuestion(rng) {
   const descending = rng.bool();
   const dir = descending ? "descending" : "ascending";
   if (descending) { notes.reverse(); correct.reverse(); }
-  const spec = { clef: "treble", notes, accidentals: "bar" };
+  const spec = { clef, notes, accidentals: "bar" };
   const answer = CHROMATIC_VERDICTS[fault];
   return withNotes({
     prompt: `Is this a correctly written <b>chromatic scale</b>, ${dir} from <b>${M.spelledName(tonic)}</b>?` + staffBlock(spec),
     a11yText: a11y(`Is this a correctly written chromatic scale, ${dir} from ${M.spelledName(tonic, { unicode: false })}?`, spec),
     choices: choices(rng, answer, Object.values(CHROMATIC_VERDICTS)),
     answer,
-    explanation: `<b>${answer}.</b> ${why} ${CHROMATIC_RULE} One correct spelling:` + staffBlock({ clef: "treble", notes: correct, accidentals: "bar" }),
+    explanation: `<b>${answer}.</b> ${why} ${CHROMATIC_RULE} One correct spelling:` + staffBlock({ clef, notes: correct, accidentals: "bar" }),
     audio: () => audio.sequence(notes, 0.3, 0.34),
     meta: { about: [`chromatic scale from ${M.spelledName(tonic)}`] },
   }, (c) => CHROMATIC_NOTES[c]);

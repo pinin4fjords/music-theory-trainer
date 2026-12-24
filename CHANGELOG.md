@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Interval questions now have to be read from the staff, in every clef your grade uses (#440).
+  - Questions no longer name the notes they print. "Name the interval from A up to D♭" could be answered
+    without looking at the music. Questions on the degrees of a scale did the same, and at Grade 4 the
+    question on technical names even gave the degree's number. When you write a note above a given one, or
+    a chromatic scale from one, or rewrite one as its enharmonic equivalent, you now have to read that
+    note too. The explanation names the notes once you have answered.
+  - Intervals to name were only in the treble clef, and so were those to write from Grade 3. Now both also
+    come in the bass, in the alto from Grade 4 and in the tenor at Grade 5.
+  - So do degrees of the scale, triads to name or write, the forms of the minor scale, chromatic scales and
+    key signatures, wherever a question left out a clef your grade reads.
+  - Hints on counting an interval no longer tell you the lower note.
+  - Grade 5 uses both names for an interval wider than an octave: a major 10th is also a compound major 3rd.
+  - Inverting an interval is now marked "Extra", as the exam doesn't ask for it. It no longer comes up in
+    mock papers, where it could take the place of every question on naming an interval.
+  - Mock papers avoid asking about the same degree of the same scale twice.
+  - The Grade 3 lesson now has a method that works in every key of the grade. It used to rely on major
+    scales that you don't meet until later, such as C♯ major. The Grade 5 lesson has a way round them too.
 - The Playground has a new activity, "Finish the tune". Hear six bars of a real melody, write the next
   two yourself, and compare your ending with the composer's. There is no single right answer: the
   comments say what works and what you could try. The Playground now opens on a list of its
