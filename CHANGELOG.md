@@ -9,8 +9,10 @@
     "Semitones on a keyboard", each key between them has a dot.
   - Progress: skills you are learning are striped and secure ones solid, so the bar no longer
     depends on telling two colours apart.
+  - Writing on the staff: the selected note has a ring round it, so you can see which one the
+    buttons will change.
   - Also clearer: the band that shows where a note will go on the staff, the dots that count
-    questions, text boxes, the note value tree, and the diagrams in the explainers and labs.
+    questions, text boxes and menus, the light that shows a clap was heard, the note value tree, and the diagrams in the explainers and labs.
   - "Why pianos are slightly out of tune": the line marking the comma no longer crosses out the
     letters beside it.
 - A clef you have not met yet is introduced when it first comes up (#283).

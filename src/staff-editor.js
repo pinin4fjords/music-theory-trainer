@@ -467,8 +467,7 @@ function create(options) {
     const slot = slotOf(e.target);
     if (!slot || sameSlot(slot, active)) return;
     active = slot;
-    surface.querySelectorAll(".note-slot.active").forEach((n) => n.classList.remove("active"));
-    e.target.closest(".note-slot").classList.add("active");
+    showActive();
   }
 
   function onKeydown(e) {
@@ -973,7 +972,6 @@ function create(options) {
         head.setAttribute("tabindex", "-1");
       }
       head.setAttribute("aria-label", slotLabel(ci, ni));
-      if (active && active.col === ci && active.note === ni) head.classList.add("active");
     });
     signs.signHeads.forEach((g, i) => {
       g.classList.add("note-slot", "key-sign-slot");
@@ -981,11 +979,11 @@ function create(options) {
       g.setAttribute("tabindex", locked ? "-1" : "0");
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", signLabel(i));
-      if (sameSlot(active, { sign: i })) g.classList.add("active");
     });
     if (!locked && editable.includes(true) && editable.includes(false)) markEditable();
     if (validity) applyValidity(validity);
     if (marks) applyMarks();
+    showActive();
     if (focusWhenDrawn) { focusWhenDrawn = false; focusActive(); }
   }
 
@@ -1033,12 +1031,30 @@ function create(options) {
   function focusActive() {
     if (!active) return;
     if (!drawn.length) { focusWhenDrawn = true; return; }
-    surface.querySelectorAll(".note-slot.active").forEach((n) => n.classList.remove("active"));
+    showActive();
     const node = slotEl(active);
     if (node) {
-      node.classList.add("active");
       try { node.focus(); } catch { /* detached */ }
     }
+  }
+
+  // Colours the selected note, rest or sign and rings it with any accidental:
+  // the colour alone is too close to that of the other notes.
+  function showActive() {
+    surface.querySelectorAll(".note-slot.active").forEach((n) => n.classList.remove("active"));
+    const groups = markGroups("selection");
+    const node = active && /** @type {SVGGElement | null} */ (/** @type {unknown} */ (slotEl(active)));
+    if (!node) return;
+    node.classList.add("active");
+    if (!node.getBBox) return; // jsdom does no layout
+    // The box of a glyph is as tall as its font, centred on the glyph.
+    const box = node.getBBox();
+    const half = isSign(active) || isRest(active.col) ? 17 : 9;
+    const ring = document.createElementNS(SVG_NS, "rect");
+    Object.entries({
+      class: "slot-ring", rx: 5, x: box.x - 4, y: box.y + box.height / 2 - half, width: box.width + 8, height: 2 * half,
+    }).forEach(([name, value]) => ring.setAttribute(name, String(value)));
+    groups.get(isSign(active) ? drawn[0] : systemOf(active.col)).appendChild(ring);
   }
 
   function markText(x, y, cls) {

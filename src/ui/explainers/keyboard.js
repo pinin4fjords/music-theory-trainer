@@ -56,10 +56,9 @@ function build(host, env) {
 
   function refresh() {
     keyboard.highlight([fromMidi, toMidi]);
-    const chosen = fromMidi !== null && toMidi !== null;
     keyEls.forEach((k) => {
       const m = Number(k.dataset.midi);
-      k.classList.toggle("iv-span", chosen && m > Math.min(fromMidi, toMidi) && m < Math.max(fromMidi, toMidi));
+      k.classList.toggle("iv-span", toMidi !== null && (m - fromMidi) * (m - toMidi) < 0);
     });
 
     C.clear(btns);

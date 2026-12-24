@@ -288,7 +288,7 @@ function pitchMeter() {
   const wrap = /** @type {PitchMeter} */ (document.createElement("div"));
   wrap.className = "pitch-meter";
   wrap.innerHTML =
-    `<div class="pitch-meter-labels"><span>♭ flat</span><span class="pitch-target-label">Tuning</span><span>sharp ♯</span></div>`
+    `<div class="pitch-meter-labels"><span>♭ flat</span><span class="pitch-meter-title">Tuning</span><span>sharp ♯</span></div>`
     + `<div class="pitch-bar" role="meter" aria-label="Tuning, in cents from the nearest note" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0">`
     + `  <div class="pitch-zone"></div>`
     + `  <div class="pitch-needle" aria-hidden="true"></div>`

@@ -52,37 +52,31 @@ function commaSpiral() {
   const CX = 150, CY = 148, R = 112;
   // Note names in cycle-of-5ths order
   const KEYS = ["C", "G", "D", "A", "E", "B", "F♯", "D♭", "A♭", "E♭", "B♭", "F"];
-  // Nodes at exactly 30° intervals (equal-temperament positions - readable)
-  const toRad = (d) => d * Math.PI / 180;
-  const nodes = KEYS.map((key, k) => {
-    const a = toRad(k * 30 - 90);
-    return { key, x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) };
-  });
-
-  // Arrival point: 20° clockwise past C (exaggerated comma)
-  const GAP_DEG = 20;
-  const arrivalA = toRad(-90 + 360 + GAP_DEG);
-  const ax = CX + R * Math.cos(arrivalA), ay = CY + R * Math.sin(arrivalA);
-
-  // Round to 2 dp
   const r2 = (n) => Math.round(n * 100) / 100;
+  /** The point `deg` clockwise from the top, as [x, y]. */
+  const at = (radius, deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [r2(CX + radius * Math.cos(a)), r2(CY + radius * Math.sin(a))];
+  };
+  const GAP_DEG = 20; // the comma, exaggerated
 
   // Build node circles + labels
   let nodesSVG = "";
-  nodes.forEach(({ key, x, y }, k) => {
+  KEYS.forEach((key, k) => {
+    const [x, y] = at(R, k * 30);
     const isC = k === 0;
-    nodesSVG += `<circle cx="${r2(x)}" cy="${r2(y)}" r="19" class="${isC ? "csp-node csp-c" : "csp-node"}"/>`;
-    nodesSVG += `<text x="${r2(x)}" y="${r2(y + 4.5)}" text-anchor="middle" class="csp-label">${key}</text>`;
+    nodesSVG += `<circle cx="${x}" cy="${y}" r="19" class="${isC ? "csp-node csp-c" : "csp-node"}"/>`;
+    nodesSVG += `<text x="${x}" y="${r2(y + 4.5)}" text-anchor="middle" class="csp-label">${key}</text>`;
   });
 
   // Arrival node (B♯ = C, but sharper)
-  nodesSVG += `<circle cx="${r2(ax)}" cy="${r2(ay)}" r="16" class="csp-arrival"/>`;
-  nodesSVG += `<text x="${r2(ax)}" y="${r2(ay + 3.8)}" text-anchor="middle" class="csp-arrival-label">B♯</text>`;
+  const [ax, ay] = at(R, GAP_DEG);
+  nodesSVG += `<circle cx="${ax}" cy="${ay}" r="16" class="csp-arrival"/>`;
+  nodesSVG += `<text x="${ax}" y="${r2(ay + 3.8)}" text-anchor="middle" class="csp-arrival-label">B♯</text>`;
 
   // The gap, bracketed just inside the ring, clear of both letters.
-  const at = (radius, deg) => `${r2(CX + radius * Math.cos(toRad(deg - 90)))} ${r2(CY + radius * Math.sin(toRad(deg - 90)))}`;
-  const gapArc = `M ${at(R - 25, 0)} A ${R - 25} ${R - 25} 0 0 1 ${at(R - 25, GAP_DEG)}`;
-  const [gx, gy] = at(R - 41, GAP_DEG / 2).split(" ");
+  const gapArc = `M ${at(R - 25, 0).join(" ")} A ${R - 25} ${R - 25} 0 0 1 ${at(R - 25, GAP_DEG).join(" ")}`;
+  const [gx, gy] = at(R - 41, GAP_DEG / 2);
 
   return `<div style="display:flex;justify-content:center">
 <svg viewBox="0 0 300 310" class="comma-spiral-svg" role="img"

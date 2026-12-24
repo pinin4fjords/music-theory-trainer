@@ -1030,11 +1030,10 @@ function keyboardHTML(midiSet) {
 
   BLACK.forEach(({ midi, xi }) => {
     const x = Number((PAD + xi * W - BW / 2).toFixed(2));
-    const fill = lit.has(midi) ? "var(--accent)" : "var(--ink)";
-    parts.push(`<rect x="${x}" y="${PAD}" width="${BW}" height="${BH}" rx="2" fill="${fill}"/>`);
+    parts.push(`<rect x="${x}" y="${PAD}" width="${BW}" height="${BH}" rx="2" fill="var(--ink)"/>`);
     // The ring tells a lit black key from the others, which are as dark.
     if (lit.has(midi)) {
-      parts.push(`<rect x="${x + 1.5}" y="${PAD + 1.5}" width="${BW - 3}" height="${BH - 3}" rx="1" fill="none" stroke="var(--btn-fg)" stroke-width="2"/>`);
+      parts.push(`<rect x="${x + 2}" y="${PAD + 2}" width="${BW - 4}" height="${BH - 4}" rx="1" fill="var(--accent)" stroke="var(--btn-fg)" stroke-width="2"/>`);
     }
   });
 

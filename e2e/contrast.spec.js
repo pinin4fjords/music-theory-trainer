@@ -9,56 +9,51 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/
 // that cannot be used at the moment are left out, as WCAG 1.4.3 allows.
 const INACTIVE_ACTIONS = `.btn:not(.describe-value, [aria-busy="true"]), .idk-btn, .audio-btn, .staff-editor-btn`;
 
-// Marks drawn with CSS that say something by being seen, and the property that draws each.
-const MARKS = {
-  ".pitch-zone": "borderLeftColor",
-  ".pitch-bar": "borderTopColor",
-  ".pitch-needle": "backgroundColor",
-  ".kb-key": "borderBottomColor",
-  ".skill-secure": "backgroundColor",
-  ".skill-learning, .skill-unseen": "borderTopColor",
-  ".progress-dots span": "borderTopColor",
-  ".day i": "borderTopColor",
-  ".nt-bar, .nt-dotted-bar": "borderTopColor",
-  ".data-status-pulse, .home-data-dot": "backgroundColor",
-  "input:not([type=checkbox], [type=range], [type=file]), textarea": "borderTopColor",
-};
+// Marks drawn with CSS that say something by being seen: by their outline, or by their fill.
+const OUTLINED = [
+  ".pitch-zone", ".pitch-bar", ".clap-pulse", ".kb-key", ".skill-learning", ".skill-unseen", ".progress-dots span", ".day i",
+  ".nt-bar", ".nt-dotted-bar", ".grade-select", ".pg-field select", ".lab-control select",
+  "input:not([type=checkbox], [type=range], [type=file])", "textarea",
+];
+const FILLED = [".pitch-needle", ".skill-secure", ".data-status-pulse", ".home-data-dot"];
 // Parts of a drawing that would say as much if they were missing.
 const DECORATION = ".lab-string-box, .lab-string-wave-echo, .csp-center";
 
-/** Checks that the marks and drawn shapes now on the page stand out at 3:1 from what is behind them. */
+/** Checks that the marks and drawn shapes now on the page stand out at 3:1 from the page behind them. */
 async function expectMarksSeen(page, where) {
-  const faint = await page.evaluate(([marks, decoration]) => {
+  const faint = () => page.evaluate(([outlined, filled, decoration]) => {
     const { Color, flattenColors, getContrast } = /** @type {any} */ (window).axe.commons.color;
     const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
     const paperUnder = (el) => {
       const c = parse(getComputedStyle(el).backgroundColor);
       return c.alpha === 1 || !el.parentElement ? c : flattenColors(c, paperUnder(el.parentElement));
     };
-    const ratio = (el, css, opacity = 1) => {
-      const paper = paperUnder(el.parentElement);
-      const ink = parse(css);
-      ink.alpha *= opacity;
-      return getContrast(paper, flattenColors(ink, paper));
-    };
-    const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible";
     const seen = [];
-    for (const [selector, property] of Object.entries(marks)) {
-      for (const el of document.querySelectorAll(selector)) if (shown(el)) seen.push([el, ratio(el, getComputedStyle(el)[property])]);
+    const judge = (el, paints, opacity = 1) => {
+      const paper = paperUnder(el.parentElement);
+      const inks = paints.map(([css, alpha]) => { const ink = parse(css); ink.alpha *= alpha * opacity; return ink; }).filter((ink) => ink.alpha > 0);
+      if (inks.length) seen.push([el, Math.max(...inks.map((ink) => getContrast(paper, flattenColors(ink, paper))))]);
+    };
+    const shown = (selector) => [...document.querySelectorAll(selector)]
+      .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === "visible");
+
+    for (const el of shown(outlined)) judge(el, [[getComputedStyle(el).borderLeftColor, 1]]);
+    for (const el of shown(filled)) judge(el, [[getComputedStyle(el).backgroundColor, 1]]);
+    for (const el of shown(".staff .fixed-note")) {
+      judge(el, [[getComputedStyle(el.querySelector(".note-slot") || el).color, Number(getComputedStyle(el).opacity)]]);
     }
-    for (const el of document.querySelectorAll("#main svg :is(path, line, rect, circle, ellipse, polygon, polyline)")) {
-      if (!shown(el) || el.matches(decoration)) continue;
+    for (const el of shown("svg :is(path, line, rect, circle, ellipse, polygon, polyline)")) {
+      if (el.matches(decoration)) continue;
       let opacity = 1;
       for (let up = el; up.tagName !== "svg"; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
       const { fill, fillOpacity, stroke, strokeOpacity } = getComputedStyle(el);
-      const paints = [[fill, fillOpacity], [stroke, strokeOpacity]]
-        .filter(([paint, alpha]) => paint !== "none" && Number(alpha) && parse(paint).alpha > 0);
-      if (paints.length && opacity) seen.push([el, Math.max(...paints.map(([paint, alpha]) => ratio(el, paint, alpha * opacity)))]);
+      judge(el, [[fill, Number(fillOpacity)], [stroke, Number(strokeOpacity)]].filter(([paint]) => paint !== "none"), opacity);
     }
     return [...new Set(seen.filter(([, r]) => r < 3)
       .map(([el, r]) => `${r.toFixed(2)}:1, ${el.tagName.toLowerCase()} ${el.getAttribute("class") || el.outerHTML.slice(0, 90)}`))];
-  }, /** @type {[Record<string, string>, string]} */ ([MARKS, DECORATION]));
-  expect(faint, `marks too faint to see: ${where}`).toEqual([]);
+  }, [OUTLINED.join(), FILLED.join(), DECORATION]);
+  // Asked again if need be, as a new stave is black until its colours are worked out.
+  await expect.poll(faint, `marks too faint to see: ${where}`).toEqual([]);
 }
 
 /** Checks that no two of these elements, found by selector, look the same once their colours are taken away. */
@@ -82,9 +77,9 @@ async function expectToldApart(page, selectors) {
 async function expectReadable(page, where) {
   await expectOnScale(page, where);
   if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   await expectMarksSeen(page, where);
   const failures = await page.evaluate(async (inactive) => {
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
     const settled = [...document.querySelectorAll(":disabled")].filter((el) => !el.matches(inactive));
     // Enabled again so that axe looks, in the colours they had while disabled.
     const frozen = settled.flatMap((el) => [el, ...el.querySelectorAll("*")]).map((el) => {
@@ -106,23 +101,10 @@ async function expectReadable(page, where) {
     frozen.forEach(({ el, style }) => el.setAttribute("style", style ?? ""));
     if (!passes.length) return ["axe judged no text on this page"];
 
-    const { Color, flattenColors, getContrast } = axe.commons.color;
-    const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
-    const paperUnder = (el) => {
-      const c = parse(getComputedStyle(el).backgroundColor);
-      return c.alpha === 1 || !el.parentElement ? c : paperUnder(el.parentElement);
-    };
-    const faintNotes = [...document.querySelectorAll(".staff .fixed-note")].flatMap((note) => {
-      const ink = parse(getComputedStyle(note.querySelector(".note-slot") || note).color);
-      ink.alpha *= Number(getComputedStyle(note).opacity);
-      const paper = paperUnder(note);
-      const ratio = getContrast(paper, flattenColors(ink, paper));
-      return ratio < 3 ? [`${ratio.toFixed(2)}:1, a given note on the staff`] : [];
-    });
-    return faintNotes.concat(violations.flatMap((v) => v.nodes).map((n) => {
+    return violations.flatMap((v) => v.nodes).map((n) => {
       const { contrastRatio, fgColor, bgColor } = n.any[0].data;
       return `${contrastRatio}:1, ${fgColor} on ${bgColor}: ${n.html.slice(0, 120)}`;
-    }));
+    });
   }, INACTIVE_ACTIONS);
   expect(failures, where).toEqual([]);
 }
@@ -144,6 +126,12 @@ const secure = { box: 5, correct: 6, streak: 6, lapses: 0, dueAt: 4e12, earned: 
 const someSecure = (i) => (i % 3 ? {} : secure);
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+test("every mark checked by name is still in the stylesheet", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const classes = [...OUTLINED, ...FILLED, ...DECORATION.split(", ")].flatMap((s) => s.match(/\.[a-z][\w-]*/g) || []);
+  expect(classes.filter((c) => !css.includes(c))).toEqual([]);
+});
 
 for (const theme of THEMES) {
   test.describe(`text contrast in the ${theme} theme`, () => {
@@ -171,6 +159,8 @@ for (const theme of THEMES) {
         await expectToldApart(page, [".skill-key .skill-secure", ".skill-key .skill-learning"]);
         await visit(page, "explore/three-minors");
         await expectToldApart(page, [".sg-alt", ".sg-aug2"]);
+        await visit(page, "reference");
+        await expectToldApart(page, [".ref-menu-item.active", ".ref-menu-item:not(.active)"]);
         await visit(page, "explore/keyboard");
         const key = (midi) => `#main .kb-key[data-midi="${midi}"]`;
         // C sharp up to F, so that each kind of key is a chosen, a between and a plain one.
@@ -179,6 +169,15 @@ for (const theme of THEMES) {
         await expectToldApart(page, [65, 62, 72].map(key));
         await expectToldApart(page, [61, 63, 70].map(key));
         await expectReadable(page, "keyboard, an interval chosen");
+        // The staff below has a note selected from the start.
+        await expect(page.locator("#main .slot-ring")).toHaveCount(1);
+        await page.evaluate(async () => {
+          const { default: notation } = await import(/** @type {any} */ ("/src/notation.js"));
+          document.getElementById("main").innerHTML = notation.keyboardHTML([61, 64])
+            + '<span class="seq-note match">C4</span><span class="seq-note close">C4</span><span class="seq-note miss">C4</span>';
+        });
+        await expectReadable(page, "a printed keyboard, and a take's notes");
+        await expectToldApart(page, [".seq-note.match", ".seq-note.close", ".seq-note.miss"]);
         await practise(page, "learn", "g1-notes");
         await page.locator("#main .idk-btn").click();
         await page.locator("#main .btn").last().click();
