@@ -199,7 +199,7 @@ function restFault(sig, start, end) {
   if (!runsOn(beat, start, end)) return null;
   if (!onBeat(start)) return "a rest that starts partway through a beat should not run on into the next";
   const beats = bar / beat;
-  if (beats === 4 && start > 0 && start < bar / 2 && end > bar / 2) return `in ${sig} a rest should not run across the middle of the bar`;
+  if (beats === 4 && start < bar / 2 && end > bar / 2) return `in ${sig} a rest should not run across the middle of the bar`;
   if (beats === 3 && start === beat) return `in ${sig} a rest that starts on beat 2 should not run on over beat 3`;
   return compound && !onBeat(end) ? ENDS_PARTWAY : null;
 }

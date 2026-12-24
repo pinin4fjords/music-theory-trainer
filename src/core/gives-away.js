@@ -32,22 +32,35 @@ const stavesOf = (spec) => spec.staves || [spec];
 // question on a progression is not answered by one chord of it.
 const chordsOf = (stave) => columnsOf(stave).filter((c) => c.length > 1).map(spelling);
 
-// Each bar's values, with its time signature.
-function rhythmsOf(stave) {
-  if (!stave.timeSignature) return [];
-  const heads = columnsOf(stave).map((column) => column[0]);
-  const cuts = [...(stave.barlines || []), heads.length - 1];
-  return cuts.map((last, k) => [stave.timeSignature, ...heads.slice(k ? cuts[k - 1] + 1 : 0, last + 1).map((n) => `${n.duration || "q"}${n.dots || 0}${n.rest ? "r" : ""}`)].join(" "));
+const valueKey = (n) => `${n.duration || "q"}${n.dots || 0}${n.rest ? "r" : ""}`;
+
+// Each bar's values, as lists of keys.
+function barsOf(values, barlines) {
+  const cuts = [...(barlines || []), values.length - 1];
+  return cuts.map((last, k) => values.slice(k ? cuts[k - 1] + 1 : 0, last + 1).map(valueKey));
+}
+const rhythmsOf = (stave) => (stave.timeSignature ? barsOf(columnsOf(stave).map((column) => column[0]), stave.barlines) : []);
+const closingRests = (bar) => bar.slice(bar.length - [...bar].reverse().findIndex((v) => !v.endsWith("r")));
+const sameList = (a, b) => a.join() === b.join();
+
+// Whether a bar of `stave` is one that `question` wants beamed or finished: it has the
+// answer's rhythm, or it goes on from the notes already written, or it closes with the
+// rests that the question asks for.
+function showsBar(stave, question) {
+  const { timeSignature, rhythm = [], barlines, check } = question.buildTask;
+  if (stave.timeSignature !== timeSignature) return false;
+  const answers = notation.staffSpecs(question.explanation).flatMap(rhythmsOf);
+  const written = check.check === "bar-total" ? barsOf(rhythm, barlines).pop().slice(0, -1) : [];
+  return rhythmsOf(stave).some((bar) => answers.some((answer) => sameList(answer, bar))
+    || (written.length > 0 && sameList(written, bar.slice(0, written.length)))
+    || (check.whole && sameList(closingRests(bar), closingRests(answers[0]))));
 }
 
 const GROUPING_CHECKS = ["beams", "bar-total"];
 
 function givesAway(example, question) {
   const task = question.buildTask;
-  if (task && task.check && GROUPING_CHECKS.includes(task.check.check)) {
-    const answer = new Set(notation.staffSpecs(question.explanation).flatMap(rhythmsOf));
-    if (stavesOf(example.spec).flatMap(rhythmsOf).some((bar) => answer.has(bar))) return true;
-  }
+  if (task && task.check && GROUPING_CHECKS.includes(task.check.check) && stavesOf(example.spec).some((stave) => showsBar(stave, question))) return true;
   const target = task && (task.target || (task.check && task.check.target));
   const asked = notation.staffSpecs(question.prompt).flatMap(stavesOf).flatMap(musicOf).concat(target ? spelling(target.flat()) : []);
   const shown = new Set(stavesOf(example.spec).flatMap((stave) => [...musicOf(stave), ...chordsOf(stave)]));

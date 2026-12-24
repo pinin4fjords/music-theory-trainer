@@ -208,7 +208,7 @@ function excerptClap(rng, ex, stage, opts) {
     crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
-const staffBlock = (signature, bars) => `<div class="staff-wrap">${rhythmStaff(signature, bars)}</div>`;
+const staffBlock = (signature, bars, namesTime = true) => `<div class="staff-wrap">${rhythmStaff(signature, bars, namesTime)}</div>`;
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches. `namesTime` is false where the next
@@ -222,9 +222,9 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
     prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
     audio: function () { audio.sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
-    choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs))),
-    answer: rhythmStaff(signature, bars),
-    explanation: `That was this rhythm in <b>${signature}</b>:${staffBlock(signature, bars)}Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
+    choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs, namesTime))),
+    answer: rhythmStaff(signature, bars, namesTime),
+    explanation: `That was this rhythm${namesTime ? ` in <b>${signature}</b>` : ""}:${staffBlock(signature, bars, namesTime)}Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
     meta: { ...meta(stage, stim, "atomic"), practised: { metre: signature } },
   };
 }

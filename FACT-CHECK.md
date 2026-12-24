@@ -340,8 +340,9 @@ marks a rest only for hiding a beat in one of these ways:
 
 `noteFault` applies the last of these in compound time only, to a note that runs on into another
 beat without filling whole beats, such as a minim in 6/8. Simple time has many ordinary
-syncopations, so no note there is marked. A dotted rest that opens a bar of simple time and ends
-partway through a beat is not marked either, as writers differ on it. The questions that ask for
+syncopations, so no note there is marked. A dotted rest that starts on beat 1, or on beat 3
+of four, and ends partway through a later beat is not marked either: [Farmer](https://benfarmer.co.uk/wp-content/uploads/2014/08/Rhythmic-Notation.pdf)
+allows one at the start of a bar of 4/4, and writers differ on others. The questions that ask for
 rests alone do mark it, because they ask for each beat to be shown.
 
 Writers differ on whether the last two quavers of a compound beat take two quaver rests or

@@ -147,12 +147,13 @@ function melodyUsesFlats(melody) {
 
 const ON_ONE_LINE = { letter: "B", accidental: 0, octave: 4 };
 
-// Bars of note lengths, in crotchets, as a staff of one repeated note.
-function rhythmStaff(timeSignature, bars) {
+// Bars of note lengths, in crotchets, as a staff of one repeated note. `namesTime` is
+// false where the time signature would answer a question.
+function rhythmStaff(timeSignature, bars, namesTime = true) {
   const durations = bars.flat();
   const written = writtenRhythm({ metre: timeSignature, durations }, durations.map(() => ON_ONE_LINE));
-  const label = `${timeSignature}: ${bars.map((bar) => bar.map((d) => BEAT_NAMES[d]).join(", ")).join(", bar line, ")}`;
-  return notation.staffHTML({ ...written, clef: "treble", hideClef: true, label });
+  const label = `${namesTime ? `${timeSignature}: ` : ""}${bars.map((bar) => bar.map((d) => BEAT_NAMES[d]).join(", ")).join(", bar line, ")}`;
+  return notation.staffHTML({ ...written, timeSignature: namesTime ? timeSignature : undefined, clef: "treble", hideClef: true, label });
 }
 
 // Per-note loudness for a clapped rhythm so the bar-lines are audible: the

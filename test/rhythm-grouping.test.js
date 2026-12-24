@@ -7,6 +7,7 @@ import examForms from "../src/content/exam-forms.js";
 import { families } from "./choice-checks.js";
 import { staffSpecsIn } from "./staff-specs.js";
 import { model } from "./rhythm-shorthand.js";
+import auralHelpers from "../src/content/aural/helpers.js";
 import teach from "../src/core/teach.js";
 import givesAway from "../src/core/gives-away.js";
 import rhythmBuild from "../src/content/generators/rhythm-build.js";
@@ -26,7 +27,7 @@ describe("rests that show the beats", () => {
     ["6/8", "8 hr 8", "8 8r 8r qr 8"], ["6/8", "q qr q", "q 8r 8r q"], ["9/8", "q. h.r", "q. q.r q.r"], ["12/8", "q. h.r q.", "q. q.r q.r q."],
     ["2/4", "8 qr 8", "8 8r 8r 8"], ["3/4", "q hr", "q qr qr"], ["4/4", "q hr q", "q qr qr q"], ["5/4", "8 qr 8 h.", "8 8r 8r 8 h."],
     ["3/2", "h h.r qr", "h hr hr"], ["4/2", "h h.r qr h", "h hr hr h"], ["3/8", "8 8.r 16r", "8 8r 8r"], ["4/4", "q q.r 8r q", "q qr qr q"],
-    ["6/8", "h q", "q. 8 q"], ["6/8", "8 h 8", "8 q q 8"], ["9/8", "q h q.", "q 8 q. q."],
+    ["4/4", "h.r q", "hr qr q"], ["4/2", "w.r h", "wr hr h"], ["6/8", "h q", "q. 8 q"], ["6/8", "8 h 8", "8 q q 8"], ["9/8", "q h q.", "q 8 q. q."],
   ])("in %s marks %s and accepts %s", (sig, hidden, clear) => {
     expect(RM.checkBarTotals(model(sig, hidden)).correct).toBe(true);
     expect(rests(sig, hidden)).toBe(false);
@@ -175,12 +176,20 @@ describe("grouping in the questions", () => {
     const [spec] = staffSpecsIn(q.explanation);
     expect(givesAway.givesAway({ spec }, q)).toBe(true);
     expect(givesAway.givesAway({ spec: { ...spec, timeSignature: "2/2" } }, q)).toBe(false);
+    const otherNotes = spec.notes.map((n) => (n.rest ? n : { ...n, duration: "32" }));
+    expect(givesAway.givesAway({ spec: { ...spec, notes: otherNotes } }, q), "the same rests").toBe(true);
   });
 
   it("gives the same hint for calling a rest correct, whatever is wrong with it", () => {
     const r = rng.create("hints");
     const wrong = Array.from({ length: 80 }, () => rhythmForms.restQuestion(r, 3)).filter((q) => q.answer !== "it is correct");
     expect(new Set(wrong.map((q) => q.meta.choiceNotes["it is correct"])).size).toBe(1);
+  });
+
+  it("leaves the time off a clapped rhythm that is followed by a question on it", () => {
+    const html = auralHelpers.rhythmStaff("3/4", [[1, 0.5, 0.5, 1], [2, 1]], false);
+    expect(html).not.toContain("3/4");
+    expect(staffSpecsIn(html)[0].beams).toEqual([[1, 2]]);
   });
 
   it("prints no badly grouped note, rest or beam in any written question", () => {
