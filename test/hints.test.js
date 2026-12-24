@@ -46,6 +46,33 @@ describe("what a wrong choice really is", () => {
     });
   });
 
+  it("tells the wrong choice from the right answer when it describes what is heard", () => {
+    content.auralGrades.flatMap((g) => g.topics).filter((t) => t.questions).forEach((topic) => topic.objectives.forEach(({ id }) => {
+      const r = rng.create("apart-" + id);
+      const qs = Array.from({ length: 80 }, () => topic.questions.forObjective(id, r)).filter((q) => q.meta.choiceNotes);
+      const general = new Map(qs.flatMap((q) => Object.entries(q.meta.choiceNotes)).filter(([, note]) => !/^You have/.test(note)));
+      qs.forEach((q) => Object.entries(q.meta.choiceNotes).forEach(([choice, note]) => {
+        expect(note, `${id}: ${choice} for ${q.answer}`).not.toBe(general.get(q.answer));
+      }));
+    }));
+  });
+
+  it("says what lies above a bass line the wrong progression shares with the right one", () => {
+    const topic = content.auralGrades.find((g) => g.grade === 8).topics.find((t) => t.id === "g8-aural-chords");
+    const r = rng.create("same-bass");
+    const symbols = (choice) => choice.split(" - ").map((c) => c.split(" ")[0]).join(" ").replace("°", "").toLowerCase();
+    const notes = new Map();
+    for (let i = 0; i < 600; i++) {
+      const q = topic.questions(r);
+      Object.entries(q.meta.choiceNotes).forEach(([c, note]) => notes.set(`${symbols(c)} for ${symbols(q.answer)}`, note));
+    }
+    const right = "You have the bass right: degrees 4, 5 and 6 of the scale. Listen above it. In that progression ";
+    expect(notes.get("iib va via for iva va via")).toBe(right + "the 1st chord would have the 2nd degree in it.");
+    expect(notes.get("iva v7a via for iva va via")).toBe(right + "the 2nd chord would have a fourth note, its 7th.");
+    expect(notes.get("iva va via for iva v7a via")).toBe(right + "the 2nd chord would have only three different notes.");
+    expect(notes.get("iib va via for iva v7a via")).toBe(right + "the 1st chord would have the 2nd degree in it and the 2nd chord would have only three different notes.");
+  });
+
   it("may not name the answer, or belong to anything but a wrong choice", () => {
     const errors = (choiceNotes) => validate.validateQuestion({ prompt: "Which is fastest?", choices: ["Allegro", "Lento"], answer: "Allegro", meta: { objectiveId: "terminology.terms.g1", taskKind: "recognise", strand: "terminology", difficulty: 1, choiceNotes } }).errors.join();
     expect(errors({ Lento: "<b>Lento</b> means slow." })).toBe("");

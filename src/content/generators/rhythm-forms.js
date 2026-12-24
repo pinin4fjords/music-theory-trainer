@@ -12,7 +12,7 @@ import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
-const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING } = rhythmBuild;
+const { composeBar, flatten, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING, BEAMED_WIDER } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const barTicks = (sig) => RM.metre(sig).bar;
@@ -107,7 +107,7 @@ function groupingQuestion(rng, grade) {
   return staveChoices(rng, {
     prompt: `Which bar of <b>${sig}</b> has its notes grouped correctly?`,
     explanation: (isIrregular(sig) ? `A bar of ${sig} divides into groups of two and three quavers. Notes in the same group are beamed together, and the beams let you see where each group starts.`
-      : `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.`)
+      : `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.${BEAMED_WIDER[sig] ? ` ${BEAMED_WIDER[sig]}` : ""}`)
       + staffBlock(staffOf(sig, flat)),
     audio: rhythmAudio(flat),
     meta: { sig },

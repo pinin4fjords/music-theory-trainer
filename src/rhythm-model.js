@@ -11,9 +11,10 @@
  * Durations are counted in ticks, TICKS_PER_CROTCHET to the crotchet, a number
  * that divides evenly by 3, 5 and 7 so tuplets and double dots stay whole.
  *
- * Each check returns { correct, marks, message, hint, hintMarks }: `marks.columns[i]` and
- * `marks.boundaries[i]` (the gap after event i) name what is wrong there, for
- * the editor's setMarks().
+ * Each check returns { correct, marks, message, hint, hintMarks }: `marks.columns[i]`,
+ * `marks.wholes[i]` (the group that starts at event i, whose notes may each be
+ * right) and `marks.boundaries[i]` (the gap after event i) name what is wrong
+ * there, for the editor's setMarks().
  *
  * Default export: the module's API object.
  */
@@ -58,7 +59,7 @@ function metre(sig) {
   const [num, den] = sig.split("/").map(Number);
   const unit = (4 / den) * TICKS_PER_CROTCHET;
   const compound = num > 3 && num % 3 === 0;
-  return { num, den, unit, bar: num * unit, beat: compound ? 3 * unit : unit, compound };
+  return { num, den, unit, bar: num * unit, beat: compound ? 3 * unit : unit, compound, irregular: den === 8 && (num === 5 || num === 7) };
 }
 
 function totalTicks(model) {
@@ -96,7 +97,7 @@ function result(marks, message, { hint = "Something is not right yet.", missing 
   const correct = groups.every((g) => !Object.keys(marks[g]).length);
   const hintMarks = Object.fromEntries(groups.map((g) => [g, Object.fromEntries(Object.keys(marks[g])
     .filter((i) => !(missing[g] || []).includes(Number(i)))
-    .map((i) => [i, "look at this again"]))]));
+    .map((i) => [i, g === "wholes" ? "look at the whole chord or group again" : "look at this again"]))]));
   return { correct, marks, message: correct ? "" : message, hint: correct ? "" : hint, hintMarks };
 }
 
@@ -133,7 +134,8 @@ function checkBarlines(model, upbeat = 0) {
 // Every bar, split at the model's own bar lines, holds exactly one bar of the
 // time signature. With an upbeat of `upbeat` ticks the first bar holds just
 // the upbeat and the last bar the rest of a bar, so the two make one whole
-// bar between them. Over-long bars mark the events that spill past the end.
+// bar between them. Over-long bars mark the events that spill past the end, and
+// short ones the gap after their last event, which may itself be right.
 function checkBarTotals(model, upbeat = 0) {
   const { bar } = metre(model.timeSignature);
   const s = spans(model);
@@ -158,7 +160,7 @@ function checkBarTotals(model, upbeat = 0) {
       notes.push(`${which} is ${describeTicks(total - want)} too long`);
       hints.add(`${which} is too long`);
     } else if (total < want) {
-      marks.columns[last] = `the bar is ${describeTicks(want - total)} short`;
+      marks.boundaries[last] = `the bar is ${describeTicks(want - total)} short`;
       notes.push(`${which} is ${describeTicks(want - total)} short`);
       hints.add(`${which} is too short`);
     }
@@ -192,28 +194,40 @@ function checkWholeBarRest(model, col) {
 
 // --- Beaming ---------------------------------------------------------------
 
-// The ways each bar may be divided into beam units, each a list of unit
-// lengths in ticks. The beat is always a unit. A bar made only of quavers may
-// also be beamed whole in 2/4 and 3/4, and by half bar in 4/4 (never across
-// the middle). An irregular bar of quavers falls into any mix of 2s and 3s.
+// The runs of beats, [first, how many], that one beam may cover when they are all
+// plain quavers (FACT-CHECK.md). In 4/4 none crosses the middle of the bar.
+const JOINED_BEATS = { "2/4": [[0, 2]], "3/4": [[0, 2], [1, 2], [0, 3]], "4/4": [[0, 2], [2, 2]] };
+
+// Whether every note keeps inside one unit of a layout, or fills whole ones.
+function fitsLayout(layout, barEvents) {
+  const edges = [0];
+  layout.forEach((unit) => edges.push(edges[edges.length - 1] + unit));
+  return barEvents.every(({ start, end }) => !edges.some((x) => start < x && x < end) || (edges.includes(start) && edges.includes(end)));
+}
+
+// The ways a bar may be divided into beam units, each a list of unit lengths in
+// ticks. The first is by the beat; the others join the runs in JOINED_BEATS. An
+// irregular bar falls into any mix of 2s and 3s that its notes fit.
+// `barEvents` start from the bar line.
 function unitLayouts(sig, barEvents) {
   const m = metre(sig);
-  const beats = Array.from({ length: m.bar / m.beat }, () => m.beat);
-  const plainQuavers = (evs) => evs.length > 0 && evs.every((e) => !e.ev.rest && e.ev.duration === "8" && !e.ev.dots);
-  if (m.den === 8 && (m.num === 5 || m.num === 7)) return compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
-  const layouts = [beats];
-  if (m.den !== 4) return layouts;
-  if ((m.num === 2 || m.num === 3) && plainQuavers(barEvents)) layouts.push([m.bar]);
-  if (m.num === 4) {
-    const half = m.bar / 2;
-    const firstHalf = barEvents.filter((e) => e.start < half);
-    const secondHalf = barEvents.filter((e) => e.start >= half);
-    const a = plainQuavers(firstHalf), b = plainQuavers(secondHalf);
-    if (a) layouts.push([half, m.beat, m.beat]);
-    if (b) layouts.push([m.beat, m.beat, half]);
-    if (a && b) layouts.push([half, half]);
+  if (m.irregular) {
+    const all = compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
+    const fitting = all.filter((layout) => fitsLayout(layout, barEvents));
+    return fitting.length ? fitting : all;
   }
-  return layouts;
+  const quaver = valueTicks("8", 0);
+  const allQuavers = ([first, count]) => {
+    const from = first * m.beat;
+    const inside = barEvents.filter((e) => e.start >= from && e.start < from + count * m.beat);
+    return inside.length === count * m.beat / quaver && inside.every((e) => !e.ev.rest && e.ev.duration === "8" && !e.ev.dots);
+  };
+  const joined = (JOINED_BEATS[sig] || []).filter(allQuavers);
+  const beats = m.bar / m.beat;
+  const from = (beat) => (beat === beats ? [[]]
+    : [1, ...joined.filter(([first]) => first === beat).map(([, count]) => count)]
+      .flatMap((count) => from(beat + count).map((rest) => [count * m.beat, ...rest])));
+  return from(0);
 }
 
 // Ordered splits of n quavers into groups of 2 and 3.
@@ -226,9 +240,9 @@ function compositions(n) {
 
 // The joins (event i beamed to i + 1) a unit layout asks for: neighbouring
 // beamable events that start and end inside the same unit.
-function joinsFor(layout, barEvents, barStart) {
+function joinsFor(layout, barEvents) {
   const unitOf = (tick) => {
-    let at = barStart;
+    let at = 0;
     for (let u = 0; u < layout.length; u++) {
       if (tick < at + layout[u]) return u;
       at += layout[u];
@@ -319,41 +333,66 @@ function evenSwaps(evs, timeSignature) {
   return out;
 }
 
+// For each bar, the joins of every way its notes may be beamed, by the beat first.
+function beamOptions(model) {
+  const { bar } = metre(model.timeSignature);
+  const bars = [];
+  spans(model).forEach(([start, end], i) => {
+    const k = Math.floor(start / bar);
+    (bars[k] = bars[k] || []).push({ ev: model.events[i], i, start: start - k * bar, end: end - k * bar });
+  });
+  return bars.filter(Boolean).map((barEvents) => ({
+    ids: barEvents.map((e) => e.i),
+    options: unitLayouts(model.timeSignature, barEvents).map((layout) => joinsFor(layout, barEvents)),
+  }));
+}
+
+// The beams that join the most notes in each bar, as [first, last] events.
+function widestBeams(model) {
+  return beamOptions(model).flatMap(({ options }) => beamsFromJoins(options.reduce((a, b) => (b.size > a.size ? b : a))));
+}
+
 function checkBeams(model) {
   const m = metre(model.timeSignature);
   const s = spans(model);
   const have = joinSet(model.beams);
   const marks = { columns: {}, boundaries: {} };
-  const unit = m.den === 8 && (m.num === 5 || m.num === 7) ? "group" : "beat";
+  const unit = m.irregular ? "group" : "beat";
   const missing = [];
-  let crossing = 0;
-  for (let barStart = 0; barStart < (s.length ? s[s.length - 1][1] : 0); barStart += m.bar) {
-    const barEvents = model.events
-      .map((ev, i) => ({ ev, i, start: s[i][0], end: s[i][1] }))
-      .filter((e) => e.start >= barStart && e.start < barStart + m.bar);
-    if (!barEvents.length) continue;
-    const ids = barEvents.map((e) => e.i);
+  const crossing = [];
+  const overMiddle = [];
+  const isMiddle = (i) => model.timeSignature === "4/4" && s[i][1] % m.bar === m.bar / 2;
+  beamOptions(model).forEach(({ ids, options }) => {
     const inBar = (i) => ids.includes(i) && ids.includes(i + 1);
     const mine = new Set([...have].filter(inBar));
-    const options = unitLayouts(model.timeSignature, barEvents).map((l) => joinsFor(l, barEvents, barStart));
     const diff = (want) => [...mine].filter((i) => !want.has(i)).length + [...want].filter((i) => !mine.has(i)).length;
     const best = options.reduce((a, b) => (diff(b) < diff(a) ? b : a));
     mine.forEach((i) => {
-      if (!best.has(i)) { marks.boundaries[i] = `this beam joins notes from different ${unit}s`; crossing++; }
+      if (best.has(i)) return;
+      marks.boundaries[i] = isMiddle(i) ? "this beam crosses the middle of the bar" : `this beam joins notes from different ${unit}s`;
+      (isMiddle(i) ? overMiddle : crossing).push(i);
     });
     best.forEach((i) => {
       if (!mine.has(i)) { marks.boundaries[i] = `these notes share a ${unit}, so beam them together`; missing.push(i); }
     });
-  }
+  });
   have.forEach((i) => {
     if (marks.boundaries[i]) return;
     const sameBar = Math.floor(s[i][0] / m.bar) === Math.floor(s[i + 1][0] / m.bar);
-    if (!sameBar) { marks.boundaries[i] = "a beam never crosses a bar line"; crossing++; }
+    if (!sameBar) { marks.boundaries[i] = "a beam never crosses a bar line"; crossing.push(i); }
   });
   const parts = [];
-  if (crossing) parts.push(`${crossing} beam${crossing === 1 ? " joins" : "s join"} notes that belong to different ${unit}s`);
+  const beamsAt = (joins) => (model.beams || []).filter(([a, b]) => joins.some((i) => i >= a && i < b)).length;
+  if (crossing.length) {
+    const n = beamsAt(crossing);
+    parts.push(`${n} beam${n === 1 ? " joins" : "s join"} notes that belong to different ${unit}s${JOINED_BEATS[model.timeSignature] ? ", which only quavers that fill whole beats may do" : ""}`);
+  }
+  if (overMiddle.length) {
+    const n = beamsAt(overMiddle);
+    parts.push(`${n} beam${n === 1 ? " crosses" : "s cross"} the middle of the bar`);
+  }
   if (missing.length) parts.push(`${missing.length} pair${missing.length === 1 ? "" : "s"} of notes in the same ${unit} ${missing.length === 1 ? "is" : "are"} left unbeamed`);
-  const message = cap(parts.join(", and ")) + ".";
+  const message = parts.map((part) => `${cap(part)}.`).join(" ");
   return result(marks, message, { hint: message, missing: { boundaries: missing } });
 }
 
@@ -363,16 +402,16 @@ function checkTuplets(model, target) {
   const key = (t) => t[0] + "-" + t[1];
   const want = new Map(target.map((t) => [key(t), t]));
   const have = new Map((model.tuplets || []).map((t) => [key(t), t]));
-  const marks = { columns: {}, boundaries: {} };
+  const marks = { wholes: {}, boundaries: {} };
   const missing = [];
-  have.forEach((t, k) => { if (!want.has(k)) marks.columns[t[0]] = "this group does not need a tuplet sign"; });
+  have.forEach((t, k) => { if (!want.has(k)) marks.wholes[t[0]] = "this group does not need a tuplet sign"; });
   want.forEach((t, k) => {
     if (have.has(k)) return;
-    marks.columns[t[0]] = "this group needs a tuplet sign";
+    marks.wholes[t[0]] = "this group needs a tuplet sign";
     missing.push(t[0]);
   });
   const message = "Some notes are grouped wrongly: check which beat holds too many or too few notes.";
-  return result(marks, message, { hint: message, missing: { columns: missing } });
+  return result(marks, message, { hint: message, missing: { wholes: missing } });
 }
 
 // Dispatches a build task's `rhythm` spec ({ check, ... }) against a model.
@@ -388,7 +427,7 @@ function check(spec, model) {
 
 const api = {
   TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, unitLayouts, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
+  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;
