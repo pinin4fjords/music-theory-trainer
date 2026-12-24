@@ -3,21 +3,22 @@ import teach from "../src/core/teach.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 
-const { content, notation: N, rng, validate, state, storage } = globalThis.MTT;
+const { content, notation: N, rng, session, validate, state, storage } = globalThis.MTT;
 const grades = content.grades.map((g) => g.grade);
 const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 describe("a grade's intro", () => {
   it.each(grades)("covers every topic, skill, term and sign new at Grade %i once", (grade) => {
     const chapters = teach.chapters(content, grade);
-    const topics = content.grades.find((g) => g.grade === grade).topics;
-    expect(chapters.map((c) => c.topic.id)).toEqual(topics.map((t) => t.id));
+    const { opening, topics } = content.grades.find((g) => g.grade === grade);
+    expect(chapters.map((c) => c.topic.id)).toEqual([opening, ...topics].filter(Boolean).map((t) => t.id));
 
     const steps = chapters.flatMap((c) => c.steps);
     const covered = steps.flatMap((s) => s.covers);
     expect(new Set(covered).size).toBe(covered.length);
     const skills = new Set(steps.map((s) => s.objectiveId || s.covers[0]));
-    expect([...skills].sort()).toEqual(topics.flatMap((t) => (t.questions ? t.objectives.map((o) => o.id) : [t.id])).sort());
+    const opened = opening ? opening.steps.map((s) => s.objectiveId) : [];
+    expect([...skills].sort()).toEqual(opened.concat(topics.flatMap((t) => (t.questions ? t.objectives.map((o) => o.id) : [t.id]))).sort());
 
     const words = steps.flatMap((s) => (s.words || []).map((w) => w.name.toLowerCase())).sort();
     const introduced = termsData.TERMS.filter((t) => t.lvl === grade).map((t) => t.term)
@@ -30,7 +31,7 @@ describe("a grade's intro", () => {
     teach.chapters(content, grade).forEach((c) => c.steps.forEach((s) => {
       expect(s.lesson || s.words, s.title).toBeTruthy();
       expect((s.words || []).length, s.title).toBeLessThanOrEqual(6);
-      if (!c.topic.questions) return expect(s.check).toBeNull();
+      if (!c.topic.questions && !c.topic.steps) return expect(s.check).toBeNull();
       const q = s.check(r);
       expect(validate.validateQuestion(q).errors, s.title).toEqual([]);
       expect(q.meta.objectiveId).toBe(s.objectiveId);
@@ -57,6 +58,28 @@ describe("a grade's intro", () => {
     const recapOf = (id) => teach.chapters(content, 4).flatMap((c) => c.steps).find((s) => s.objectiveId === id).recap();
     expect(recapOf("keys.signature.g4")).toMatchObject({ grade: 3 });
     expect(recapOf("keys.scale-degree.names")).toMatchObject({ grade: 3, title: "Number the degrees of Grade 3 scales" });
+  });
+});
+
+describe("the chapter that opens Grade 1", () => {
+  const { steps } = teach.chapter(content, "g1-first-steps");
+  const draws = (step) => { const r = rng.create(step.objectiveId); return Array.from({ length: 200 }, () => step.check(r)); };
+
+  it("comes before anything else, and leaves practice alone", () => {
+    expect(teach.chapters(content, 1)[0].topic.id).toBe("g1-first-steps");
+    const practised = session.quizableTopics(content).flatMap((t) => t.objectives.map((o) => o.id));
+    expect(steps.filter((s) => practised.includes(s.objectiveId))).toEqual([]);
+  });
+
+  it.each(steps.map((s) => [s.title, s]))("%s: a short point, something to hear and a fair question", (_title, step) => {
+    expect(N.plainText(step.lesson.point).split(/\s+/).length).toBeLessThanOrEqual(45);
+    expect(step.lesson.examples.some((x) => x.sound)).toBe(true);
+    const questions = draws(step);
+    questions.forEach((q) => expect(validate.validateQuestion(q)).toMatchObject({ errors: [], warnings: [] }));
+    // No choice can be ruled out by habit.
+    const written = questions.filter((q) => !N.isStaffHTML(q.answer));
+    const offered = new Set(written.flatMap((q) => q.choices));
+    expect([...offered].filter((c) => !written.some((q) => q.answer === c))).toEqual([]);
   });
 });
 

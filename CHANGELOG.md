@@ -9,11 +9,29 @@
   - "Is this rest right?" can now show a rest that hides a beat in any regular time signature. It used to do so only
     in 3/4 and 4/4.
   - "Which bar has its notes grouped correctly?" now includes 2/2, 3/2 and 4/2, and in Grade 4 also 4/8, 6/4 and 9/4.
-  - When you finish a bar yourself, a rest that hides where a beat starts is now marked and explained. It used to get
-    full marks if the bar added up. In the playground, an ending you write gets a suggestion instead.
-- Quavers in 3/8 and 4/8 are now printed beamed together. They used to be printed one by one.
-- Some extracts from real pieces printed one rest over two beats that should each have their own. They now follow
-  the same rules as the lessons.
+  - When you finish a bar yourself, a rest that hides where a beat starts is now marked and explained, and so is a
+    note that does so in compound time. Both used to get full marks if the bar added up. In the playground, an ending
+    you write gets a suggestion instead.
+  - "Is this rest right?" is harder to guess: any rest sign can now be right or wrong, and the hint no longer gives
+    the answer away.
+- Quavers in 3/8 and 4/8 are now printed beamed together, as are the left hand's in 5/8 and 7/8 extracts. They used to
+  be printed one by one. The quavers you add to a bar are beamed for you as well.
+- When you clap a rhythm back, the rhythms to choose from are now written on a staff, with quavers beamed by the beat.
+- Some extracts from real pieces printed one rest over two beats that should each have their own, or a minim rest for a
+  silent bar of 2/4. They now follow the same rules as the lessons.
+- The beat numbers in lesson pictures now appear above rests as well as notes.
+- New to music? The Grade 1 intro now opens with a chapter on the first ideas, each with something to hear and an
+  easy question: high and low, letter names, the staff, clefs and middle C, the beat, bars, and the key note (#434).
+  If you can read music already, go straight to the next chapter.
+- In a grade's intro, the question after each lesson now always uses something that lesson taught (#446). Before, a
+  lesson on new keys, clefs or time signatures could be followed by a question on ones from the grade below.
+  - Nor does it ask for something taught later. The Grade 2 lesson on minor key signatures could ask about the raised
+    7th before the lesson on it, and the first Grade 1 lessons could show a sharp or flat.
+  - Some lessons have moved so that each builds on the last. Grade 3 teaches the three minor scales before asking you
+    to check them, Grade 4 teaches double sharps and flats before the keys that need them, and topics beyond the exam
+    come last in their chapter.
+  - The lessons on key signatures, minor keys, phrases and rewriting a tune an octave lower explain more.
+- Pianos on screen keep their white keys white and black keys black in dark mode. They used to be swapped.
 - "Across grades" on a skill now takes in every lower grade that has it. Grade 4 key signatures used to go straight
   back to Grade 1, and many skills, such as Grade 5 keys, intervals and irregular time signatures, had no such button
   at all. In the grade introductions, "Builds on" now names the nearest lower grade too (#476).

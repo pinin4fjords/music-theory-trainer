@@ -11,7 +11,7 @@ const { WRITTEN_SCOPE } = curriculum;
 
 const countsIn = (grade) => new Set(buildTasks.gradeKeys(grade).map((k) => M.keySignature(k.key, k.mode).count));
 const lessonStaves = (grade) => teach.chapters(content, grade)
-  .flatMap((c) => c.steps).flatMap((s) => (s.lesson && s.lesson.examples) || []).flatMap(({ caption, spec }) => (spec.staves || [spec]).map((stave) => ({ caption, stave })));
+  .flatMap((c) => c.steps).flatMap((s) => (s.lesson && s.lesson.examples) || []).filter(({ spec }) => spec).flatMap(({ caption, spec }) => (spec.staves || [spec]).map((stave) => ({ caption, stave })));
 
 describe("each grade's lessons on keys", () => {
   it.each([1, 2, 3, 4, 5, 6])("draw Grade %i's new signatures in every clef it reads", (grade) => {

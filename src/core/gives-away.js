@@ -3,7 +3,8 @@
  * Default export: the module's API object.
  *   givesAway(example, question) -> true if the example's music is the
  *        question's music, or the answer the learner has to write. Octaves and
- *        note order are ignored.
+ *        note order are ignored. Where notes are to be beamed or a bar finished, it
+ *        is the rhythm of one bar that counts.
  *   showsAnswer(example, question) -> true if givesAway, or if one part of the
  *        example can be copied: the key signature asked for or about, or the
  *        asked note with its letter, on the same clef.
@@ -31,8 +32,22 @@ const stavesOf = (spec) => spec.staves || [spec];
 // question on a progression is not answered by one chord of it.
 const chordsOf = (stave) => columnsOf(stave).filter((c) => c.length > 1).map(spelling);
 
+// Each bar's values, with its time signature.
+function rhythmsOf(stave) {
+  if (!stave.timeSignature) return [];
+  const heads = columnsOf(stave).map((column) => column[0]);
+  const cuts = [...(stave.barlines || []), heads.length - 1];
+  return cuts.map((last, k) => [stave.timeSignature, ...heads.slice(k ? cuts[k - 1] + 1 : 0, last + 1).map((n) => `${n.duration || "q"}${n.dots || 0}${n.rest ? "r" : ""}`)].join(" "));
+}
+
+const GROUPING_CHECKS = ["beams", "bar-total"];
+
 function givesAway(example, question) {
   const task = question.buildTask;
+  if (task && task.check && GROUPING_CHECKS.includes(task.check.check)) {
+    const answer = new Set(notation.staffSpecs(question.explanation).flatMap(rhythmsOf));
+    if (stavesOf(example.spec).flatMap(rhythmsOf).some((bar) => answer.has(bar))) return true;
+  }
   const target = task && (task.target || (task.check && task.check.target));
   const asked = notation.staffSpecs(question.prompt).flatMap(stavesOf).flatMap(musicOf).concat(target ? spelling(target.flat()) : []);
   const shown = new Set(stavesOf(example.spec).flatMap((stave) => [...musicOf(stave), ...chordsOf(stave)]));

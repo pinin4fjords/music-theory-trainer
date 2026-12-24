@@ -1,5 +1,6 @@
 /* ui/lesson-example.js - a lesson example (content/lesson-examples.js) on the
- * page: its stave under its caption, with a button to hear it.
+ * page: its stave, its keyboard ({ lit, labels }) or both under its caption, with
+ * a button to hear it.
  *
  * Default export: the module's API object.
  *   figure(ctx, example) -> one example
@@ -7,9 +8,10 @@
  */
 import notation from "../notation.js";
 
-function figure(ctx, { caption, spec, sound, beatSec }) {
+function figure(ctx, { caption, spec, keys, sound, beatSec }) {
   const node = ctx.C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption>`
-    + `<div class="staff-wrap">${notation.staffHTML(spec)}</div></figure>`);
+    + (spec ? `<div class="staff-wrap">${notation.staffHTML(spec)}</div>` : "")
+    + (keys ? `<div class="kb-wrap">${notation.keyboardHTML(keys.lit, keys)}</div>` : "") + "</figure>");
   if (sound) {
     const play = ctx.C.playButton("Hear it", () => ctx.audio.events(sound, beatSec));
     play.setAttribute("aria-label", `Hear it: ${notation.plainText(caption)}`);

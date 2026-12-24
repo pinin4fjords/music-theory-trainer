@@ -161,9 +161,9 @@ Beams in the other metres (`beamUnit` and `unitLayouts` in `src/rhythm-model.js`
 | In 2/2, a beam may cover the first or second half of the bar but not cross the middle. | [Farmer, *Rhythmic Notation*](https://benfarmer.co.uk/wp-content/uploads/2014/08/Rhythmic-Notation.pdf) |
 | By default LilyPond beams by the beat in 2/2, 3/2, 4/2, 6/4 and 9/4, across the whole bar in 3/8, and in two halves in 4/8. | [LilyPond's time signature settings](https://github.com/lilypond/lilypond/blob/master/scm/time-signature-settings.scm) |
 
-Splitting the quavers of a minim beat into twos, and beams in 3/8 and 4/8 that each cover whole
-quaver beats, still show the beat. The first is marked right, and the second is never offered as
-wrong. No source checked settles which beats quavers may be joined over in 5/4 and 7/4, so no
+Splitting the quavers of a minim or dotted-minim beat at any crotchet shows the beat, as does one
+beam over the four quavers of 4/8, a bar as long as 2/4: both are marked right. Beams in 3/8 and 4/8
+that each cover whole quaver beats show it too, so they are never offered as wrong. No source checked settles which beats quavers may be joined over in 5/4 and 7/4, so no
 question asks about beams there.
 
 ---
@@ -336,6 +336,13 @@ marks a rest only for hiding a beat in one of these ways:
 | A beat that has begun is finished with its own rest before the next beat's: after a crotchet and a quaver in 3/4 come a quaver rest and a crotchet rest, not a dotted crotchet rest. | [OpenLearn, 4.2](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-4.2) |
 | The same goes for compound time, where a silent beat is a dotted crotchet rest, or a crotchet rest and then a quaver rest. In 12/8 a dotted minim rest may cover the first or last two beats. | [OpenLearn, 4.3](https://www.open.edu/openlearn/history-the-arts/music/an-introduction-music-theory/content-section-4.3) |
 | In 3/8 and 3/2, as in 3/4, beats 2 and 3 have a rest each. In 4/2, as in 4/4, beat 3 must be easy to see. A silent beat takes one rest rather than several. | [My Music Theory, *Adding Rests*](https://mymusictheory.com/rhythm/adding-rests/) |
+| The beat should always be visible, so a note that would hide it is split and tied. | [Birch, *Beaming Rules*](https://www.personal.kent.edu/~sbirch/Common/Encyclopedia/Rudiments/beaming_rules.htm) |
+
+`noteFault` applies the last of these in compound time only, to a note that runs on into another
+beat without filling whole beats, such as a minim in 6/8. Simple time has many ordinary
+syncopations, so no note there is marked. A dotted rest that opens a bar of simple time and ends
+partway through a beat is not marked either, as writers differ on it. The questions that ask for
+rests alone do mark it, because they ask for each beat to be shown.
 
 Writers differ on whether the last two quavers of a compound beat take two quaver rests or
 one crotchet rest, so both are marked right, and the app writes two quaver rests. The groups

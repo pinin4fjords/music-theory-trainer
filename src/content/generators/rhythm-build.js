@@ -93,7 +93,7 @@ function composeBar(rng, sig, pitch, opts = {}) {
   const allowRests = opts.rests !== false;
   const usable = (p, first) => (allowRests && !first) || !p.some((n) => n[2]);
   if (inQuaverGroups(sig)) {
-    const units = pick(rng, compositionsOf(m.num));
+    const units = pick(rng, RM.splits(m.num, [2, 3]));
     return units.map((size, k) => {
       const pool = size === 2 ? [[["8"], ["8"]], [["q"]]] : [[["8"], ["8"], ["8"]], [["q"], ["8"]], [["q", 1]]];
       return toBeats(pick(rng, opts.quaversOnly ? [pool[0]] : pool.filter((p) => usable(p, k === 0))), pitch);
@@ -115,13 +115,6 @@ function composeBar(rng, sig, pitch, opts = {}) {
     b += 1;
   }
   return groups;
-}
-
-function compositionsOf(n) {
-  if (n === 0) return [[]];
-  const out = [];
-  [2, 3].forEach((p) => { if (p <= n) compositionsOf(n - p).forEach((r) => out.push([p].concat(r))); });
-  return out;
 }
 
 // Flattens bars of groups in `sig` into editor columns, with the bar lines and the
@@ -209,14 +202,15 @@ const ALSO_BEAMED = {
   "2/4": "In 2/4, a whole bar of plain quavers may also share one beam.",
   "3/4": "In 3/4, plain quavers that fill two or three whole beats may also share one beam.",
   "4/4": "In 4/4, plain quavers that fill the first or second half of the bar may also share one beam, but a beam never crosses the middle of the bar.",
+  "4/8": "In 4/8, a whole bar of plain quavers may also share one beam.",
   "2/2": IN_TWOS, "3/2": IN_TWOS, "4/2": IN_TWOS, "6/4": IN_TWOS, "9/4": IN_TWOS,
 };
 
 // What the beams of a regular metre show.
 function beamRule(sig) {
   if (sig === "3/8") return "In 3/8 the bar is so short that its quavers and semiquavers usually share one beam.";
-  if (sig === "4/8") return "In 4/8 a beam usually joins the notes of two quaver beats, so the beams show the two halves of the bar.";
-  return `Notes that share a ${beatName(sig)} beat are beamed together, and the beams let you see where each beat starts.${ALSO_BEAMED[sig] ? ` ${ALSO_BEAMED[sig]}` : " A beam never joins two beats."}`;
+  if (sig === "4/8") return "In 4/8 a beam usually joins the notes of two quaver beats, so the beams show the two halves of the bar. " + ALSO_BEAMED[sig];
+  return `Notes that share a ${beatName(sig)} beat are beamed together, and the beams let you see where each beat starts. ${ALSO_BEAMED[sig] || "A beam never joins two beats."}`;
 }
 
 // Why the notes of `flat` are beamed as they are, on a staff, and any wider beams
@@ -241,7 +235,7 @@ function beamingQuestion(rng, grade, sigs) {
   const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3), patterns: GROUPED_PATTERNS[beatName(sig)] }));
   const flat = flatten(bars, sig);
   if (!flat.beams.length || flat.events.length > MOST_BEAMED || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
-  const unit = { "3/8": "bar", "4/8": "half bar" }[sig] || (inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat");
+  const unit = RM.beamedPart(sig) || (inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat");
   const inGroups = inQuaverGroups(sig) ? ", in groups of 2 and 3 quavers" : "";
   return rhythmBuildQ({
     prompt: `Beam these notes correctly for <b>${sig}</b>${inGroups}. Select a note to beam it to the next one, or to split them.`,
@@ -277,7 +271,7 @@ const ticksOf = (groups) => RM.totalTicks({ events: groups.flat() });
 // The task of finishing the last bar of `bars` after its first `keep`
 // groups: the written notes and one note of the wrong value to start from.
 // `spec` adds the question's words and its check, and `rest` starts it from a rest. Any filling that adds up
-// is right, so playback sounds the learner's bar rather than passing one
+// and shows the beats is right, so playback sounds the learner's bar rather than passing one
 // composed filling off as the answer.
 function completeTask(rng, sig, bars, keep, pitch, spec, { rest = false } = {}) {
   const last = bars[bars.length - 1];
@@ -342,8 +336,6 @@ function listRests(rests) {
   return runs.map(({ name, count }) => (count === 1 ? `a ${name}` : `${["", "", "two", "three"][count] || count} ${name}s`)).join(", then ");
 }
 
-const SILENT_BEAT = { true: "one dotted rest, or a rest for two thirds of the beat and then one for the last third", false: "one rest" };
-
 // A bar whose notes stop partway, to finish with rests alone, in a metre the grade adds.
 function completeRestsQuestion(rng, grade) {
   const sig = pick(rng, SCOPE[grade].added.timeSignatures);
@@ -365,7 +357,7 @@ function completeRestsQuestion(rng, grade) {
     answerText: listRests(answer),
     explanation: `A bar of <b>${sig}</b> has ${beatWords(sig)}. `
       + (from > onBeat ? "Finish the beat the notes stop in first. Then give " : "Give ")
-      + `each silent beat ${SILENT_BEAT[m.compound]}.${!m.compound && m.bar / m.beat === 4 && from <= m.bar / 2 ? " One rest may cover beats 3 and 4, as they make half the bar." : ""} Here that is ${listRests(answer)}.`,
+      + `each silent beat ${m.compound ? "one dotted rest, or a rest for two thirds of the beat and then one for the last third" : "one rest"}.${!m.compound && m.bar / m.beat === 4 && from <= m.bar / 2 ? " One rest may cover beats 3 and 4, as they make half the bar." : ""} Here that is ${listRests(answer)}.`,
   }, { rest: true });
 }
 
@@ -384,7 +376,7 @@ function composeUpbeat(rng, sig, pitch) {
   const m = RM.metre(sig);
   if (m.compound && rng.bool()) return [toBeats([["8"]], pitch)];
   const count = rng.int(1, m.bar / m.beat - 1);
-  return Array.from({ length: count }, () => toBeats(pick(rng, sounded(beatName(sig))), pitch));
+  return Array.from({ length: count }, () => soundedBeat(rng, sig, pitch));
 }
 
 // The closing bar: what the upbeat leaves of a bar, so that the two make one
@@ -395,10 +387,10 @@ function composeEnding(rng, sig, pitch, upbeat) {
   const left = m.bar - upbeat;
   const beats = Math.floor(left / m.beat);
   const part = left - beats * m.beat;
-  const groups = Array.from({ length: beats - 1 }, () => toBeats(pick(rng, sounded(unit)), pitch));
+  const groups = Array.from({ length: beats - 1 }, () => soundedBeat(rng, sig, pitch));
   if (!part) return groups.concat([toBeats(BEAT_PATTERNS[unit][0], pitch)]);
   const held = valueOf(part);
-  return groups.concat([toBeats(pick(rng, sounded(unit)), pitch), toBeats([[held.duration, held.dots]], pitch)]);
+  return groups.concat([soundedBeat(rng, sig, pitch), toBeats([[held.duration, held.dots]], pitch)]);
 }
 
 // An upbeat, `fullBars` complete bars and the closing bar, in a metre of
@@ -570,7 +562,7 @@ function fillGapQuestion(rng, grade) {
   const { feature, at } = pickByAnswer(rng, GAPS[grade], (g) => g.value);
   const span = spanBeats(feature);
   const sig = pick(rng, GAP_SIGS[feature.unit].filter((s) => beatsIn(s) >= span));
-  const start = rng.int(0, beatsIn(sig) - span);
+  const start = span > 1 ? pick(rng, longStarts(beatsIn(sig), span)) : rng.int(0, beatsIn(sig) - 1);
   const pitch = pitchWalk(rng);
   const groups = composeBar(rng, sig, pitch, { noLong: true });
   groups.splice(start, span, toBeats(feature.notes, pitch));
@@ -605,6 +597,7 @@ function fillGapQuestion(rng, grade) {
       : `A bar of ${sig} holds ${crotchetsText(bar)}. Everything else fills ${crotchetsText(bar - length)}, leaving ${crotchetsText(length)}: exactly one <b>${name}</b>. ${fact}`)
       + staffBlock(staffOf(sig, full)),
     audio: rhythmAudio(full),
+    meta: { gapValue: name },
   });
 }
 

@@ -16,9 +16,9 @@ const name = (n) => M.prettyAccidentals(M.spelledName(n));
 const same = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
 const soundsLike = (a, b) => (M.spelledToMidi(a) - M.spelledToMidi(b)) % 12 === 0;
 
-function rests(model) {
-  const { correct } = RM.checkRests(model);
-  return correct ? null : { kind: "idea", text: "A rest hides where a beat starts. Split it at the beat, so that the rhythm is easier to read." };
+function grouping(model) {
+  const { correct } = RM.checkGrouping(model);
+  return correct ? null : { kind: "idea", text: "A note or rest hides where a beat starts. Split it at the beat, so that the rhythm is easier to read." };
 }
 
 function barLengths(model, bars) {
@@ -76,7 +76,7 @@ function notesOn({ model, bars, lead, key, mode }) {
   const steps = line.slice(1).map((note, i) => [line[i], note]).filter(([a, b]) => a && b);
   const lengths = barLengths(model, bars);
   return [
-    lengths || rests(model),
+    lengths || grouping(model),
     ...(sounding.length
       ? [lastNote(sounding[sounding.length - 1], tonic, M.chordTriad(tonic, mode)), leadingNote(steps, tonic), awkwardLeap(steps)]
       : [{ kind: "idea", text: "Your ending is all rests. Add a note or two for the tune to land on." }]),

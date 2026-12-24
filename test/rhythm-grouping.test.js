@@ -6,18 +6,18 @@ import endingNotes from "../src/core/ending-notes.js";
 import examForms from "../src/content/exam-forms.js";
 import { families } from "./choice-checks.js";
 import { staffSpecsIn } from "./staff-specs.js";
+import { model } from "./rhythm-shorthand.js";
+import teach from "../src/core/teach.js";
+import givesAway from "../src/core/gives-away.js";
+import rhythmBuild from "../src/content/generators/rhythm-build.js";
+import rhythmForms from "../src/content/generators/rhythm-forms.js";
 
 const { rng, content, curriculum } = globalThis.MTT;
+const { SETTLED_BEAMING } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const GRADES = [1, 2, 3, 4, 5];
 
-// "q 8r 8 q." as a model's events; a rest ends in "r".
-const events = (text) => text.split(" ").map((token) => {
-  const [, duration, dots, rest] = /^(breve|\d+|[whq])(\.*)(r?)$/.exec(token);
-  return { notes: [], duration, dots: dots.length, rest: !!rest, tie: false };
-});
-const model = (timeSignature, text, extra) => ({ timeSignature, events: events(text), barlines: [], beams: [], tuplets: [], ...extra });
-const rests = (sig, text, opts) => RM.checkRests(model(sig, text), opts).correct;
+const rests = (sig, text, opts) => RM.checkGrouping(model(sig, text), opts).correct;
 const beams = (sig, text, joined) => RM.checkBeams(model(sig, text, { beams: joined })).correct;
 
 describe("rests that show the beats", () => {
@@ -25,6 +25,8 @@ describe("rests that show the beats", () => {
     ["2/2", "q hr q", "q qr qr q"], ["3/2", "h wr", "h hr hr"], ["4/2", "h wr h", "h hr hr h"], ["3/8", "8 qr", "8 8r 8r"],
     ["6/8", "8 hr 8", "8 8r 8r qr 8"], ["6/8", "q qr q", "q 8r 8r q"], ["9/8", "q. h.r", "q. q.r q.r"], ["12/8", "q. h.r q.", "q. q.r q.r q."],
     ["2/4", "8 qr 8", "8 8r 8r 8"], ["3/4", "q hr", "q qr qr"], ["4/4", "q hr q", "q qr qr q"], ["5/4", "8 qr 8 h.", "8 8r 8r 8 h."],
+    ["3/2", "h h.r qr", "h hr hr"], ["4/2", "h h.r qr h", "h hr hr h"], ["3/8", "8 8.r 16r", "8 8r 8r"], ["4/4", "q q.r 8r q", "q qr qr q"],
+    ["6/8", "h q", "q. 8 q"], ["6/8", "8 h 8", "8 q q 8"], ["9/8", "q h q.", "q 8 q. q."],
   ])("in %s marks %s and accepts %s", (sig, hidden, clear) => {
     expect(RM.checkBarTotals(model(sig, hidden)).correct).toBe(true);
     expect(rests(sig, hidden)).toBe(false);
@@ -33,7 +35,8 @@ describe("rests that show the beats", () => {
   });
 
   it("allows half a bar of four beats, a whole-bar rest, and what writers differ on", () => {
-    [["4/4", "h hr"], ["4/2", "w wr"], ["12/8", "h.r h."], ["3/4", "hr q"], ["3/4", "wr"], ["6/8", "8 qr q."], ["5/8", "q qr 8"]]
+    [["4/4", "h hr"], ["4/2", "w wr"], ["12/8", "h.r h."], ["3/4", "hr q"], ["3/4", "wr"], ["6/8", "8 qr q."], ["5/8", "q qr 8"], ["3/4", "q.r 8 q"],
+      ["3/4", "8 q q 8"], ["4/4", "q h q"], ["9/8", "h. q."]]
       .forEach(([sig, text]) => expect(rests(sig, text), `${sig} ${text}`).toBe(true));
   });
 
@@ -43,6 +46,11 @@ describe("rests that show the beats", () => {
     expect(rests("6/8", "q. 8r 8r 8r", { whole: true })).toBe(false);
     expect(rests("6/8", "q. 8r qr", { whole: true })).toBe(false);
     expect(rests("6/8", "q. qr 8r", { whole: true })).toBe(true);
+    for (const [sig, text] of [["3/2", "q 16r 16r 16r 16r hr hr"], ["2/2", "q 8r 8r hr"], ["6/8", "q 16r 16r q.r"], ["6/8", "8 8.r 16r q.r"], ["4/2", "w h.r qr"]]) {
+      expect(rests(sig, text)).toBe(true);
+      expect(rests(sig, text, { whole: true }), `${sig} ${text}`).toBe(false);
+    }
+    expect(rests("6/8", "8 qr q.r", { whole: true })).toBe(true);
   });
 
   it("counts each bar from its own bar line, and an upbeat back from the first", () => {
@@ -79,7 +87,18 @@ describe("beams that show the beats", () => {
     expect(beams("3/8", "16 16 16 16 16 16", [[0, 1], [2, 3], [4, 5]])).toBe(true);
     expect(beams("3/8", "16 16 16 16 16 16", [[0, 2], [3, 5]])).toBe(false);
     expect(beams("4/8", "8 8 8 8", [[0, 1], [2, 3]])).toBe(true);
-    expect(beams("4/8", "8 8 8 8", [[0, 3]])).toBe(false);
+    expect(beams("4/8", "8 8 8 8", [[0, 3]])).toBe(true);
+    expect(beams("4/8", "16 16 8 8 8", [[0, 4]])).toBe(false);
+  });
+
+  it("accepts the quavers of a dotted-minim beat split at any crotchet", () => {
+    expect(beams("6/4", "8 8 8 8 8 8 h.", [[0, 1], [2, 5]])).toBe(true);
+    expect(beams("6/4", "8 8 8 8 8 8 h.", [[0, 2], [3, 5]])).toBe(false);
+  });
+
+  it("says which beam crosses a bar line", () => {
+    const { message } = RM.checkBeams(model("3/8", "8 8 8 8 8 8", { barlines: [2], beams: [[0, 5]] }));
+    expect(message).toBe("1 beam crosses a bar line.");
   });
 });
 
@@ -89,23 +108,33 @@ describe("grouping in the questions", () => {
   it.each(GRADES)("Grade %i asks about a rest that hides a beat in every time signature it can", (grade) => {
     const r = rng.create(`rests-${grade}`);
     const seen = new Set();
-    const answers = { long: 0, side: 0 };
+    const answers = { side: 0 };
+    const verdicts = {};
     for (let i = 0; i < 1500; i++) {
       const q = examForms.FORMS[METRES[grade]].rests(r);
       const [spec] = staffSpecsIn(q.prompt);
       const shown = { timeSignature: spec.timeSignature, events: spec.notes, barlines: [] };
       const fills = RM.checkBarTotals(shown).correct;
-      const clear = RM.checkRests(shown).correct;
+      const clear = RM.checkGrouping(shown).correct;
       expect(q.answer).toMatch(!fills ? /too (long|short)/ : clear ? /it is correct/ : /hides a beat/);
+      const marked = spec.notes.find((n) => n.mark);
+      (verdicts[`${q.meta.sig} ${RM.valueName(marked)}`] ||= []).push(q.answer);
       if (/hides/.test(q.answer)) {
+        if (spec.notes.filter((n) => n.rest).length > 1) answers.hiddenWithOthers = true;
         seen.add(q.meta.sig);
         const corrected = staffSpecsIn(q.explanation).pop();
         const right = { timeSignature: corrected.timeSignature, events: corrected.notes, barlines: [] };
-        expect(RM.checkBarTotals(right).correct && RM.checkRests(right).correct).toBe(true);
+        expect(RM.checkBarTotals(right).correct && RM.checkGrouping(right).correct).toBe(true);
       }
       if (/correct/.test(q.answer) && spec.notes.some((n, k) => n.rest && spec.notes[k + 1]?.rest)) answers.side++;
     }
+    expect(answers.hiddenWithOthers).toBe(true);
     expect([...seen].sort()).toEqual(SCOPE[grade].timeSignatures.filter((sig) => !RM.metre(sig).quaverGroups).sort());
+    // Which verdicts each sign has met, in metres where it has met several bars.
+    Object.values(verdicts).filter((v) => v.length > 40).forEach((v) => {
+      const most = Math.max(...v.map((a) => v.filter((b) => b === a).length));
+      expect(most / v.length).toBeLessThan(0.75);
+    });
     expect(answers.side, "rests side by side do not mark a fault").toBeGreaterThan(20);
   });
 
@@ -130,25 +159,54 @@ describe("grouping in the questions", () => {
     expect([...seen].sort()).toEqual([...SCOPE[grade].added.timeSignatures].sort());
   });
 
-  it("prints no badly grouped rest and no quavers of 3/8 or 4/8 left apart, in any written question", () => {
+  it.each(["rhythm.beaming.g2", "rhythm.bar-completion.construct.g2", "rhythm.beaming.g3", "rhythm.bar-completion.construct.g3", "rhythm.beaming.g4"])("does not ask for the bar that the lesson of %s shows", (id) => {
+    const step = content.grades.flatMap(({ grade }) => teach.chapters(content, grade)).flatMap((c) => c.steps).find((s) => s.objectiveId === id);
+    const r = rng.create(`step-${id}`);
+    for (let i = 0; i < 150; i++) {
+      const q = step.check(r);
+      step.lesson.examples.forEach((x) => expect(givesAway.givesAway(x, q)).toBe(false));
+    }
+  });
+
+  it("knows a finished bar by its rhythm", () => {
+    const r = rng.create("known-bar");
+    const id = "rhythm.bar-completion.construct.g3";
+    const q = families(content.grades).find((f) => f.id === id).topic.questions.forObjective(id, r);
+    const [spec] = staffSpecsIn(q.explanation);
+    expect(givesAway.givesAway({ spec }, q)).toBe(true);
+    expect(givesAway.givesAway({ spec: { ...spec, timeSignature: "2/2" } }, q)).toBe(false);
+  });
+
+  it("gives the same hint for calling a rest correct, whatever is wrong with it", () => {
+    const r = rng.create("hints");
+    const wrong = Array.from({ length: 80 }, () => rhythmForms.restQuestion(r, 3)).filter((q) => q.answer !== "it is correct");
+    expect(new Set(wrong.map((q) => q.meta.choiceNotes["it is correct"])).size).toBe(1);
+  });
+
+  it("prints no badly grouped note, rest or beam in any written question", () => {
+    const written = families(content.grades);
+    expect(written.length).toBeGreaterThan(100);
+    let staves = 0;
     const faults = [];
-    families(content.grades).filter((f) => f.grade <= 5 && !f.id.startsWith("aural")).forEach((f) => {
+    written.forEach((f) => {
       const r = rng.create(`printed-${f.id}`);
       for (let i = 0; i < 25; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
         // A choice or a marked rest may be wrong on purpose; the explanation never is.
         const asked = q.meta.examForm === "rests" || q.buildTask ? [] : staffSpecsIn(q.prompt);
         [...asked, ...staffSpecsIn(q.explanation || "")].flatMap((s) => s.staves || [s])
-          .filter((s) => s.timeSignature && !(s.tuplets || []).length).forEach((s) => {
+          .filter((s) => s.timeSignature && s.notes && !s.notes.flat().some((n) => n.gap) && !(s.tuplets || []).length).forEach((s) => {
             const heads = s.notes.map((n) => [].concat(n)[0]).map((n) => ({ ...n, duration: n.duration || "q" }));
             const m = { timeSignature: s.timeSignature, events: heads, barlines: s.barlines || [], beams: s.beams || [] };
             if (!RM.checkBarTotals(m).correct) return;
-            if (!RM.checkRests(m).correct) faults.push(`${f.id}: rests in ${s.timeSignature}`);
-            const { beamUnit, beat } = RM.metre(s.timeSignature);
-            if (beamUnit > beat && !heads.some((e) => e.rest && e.duration === "w") && !RM.checkBeams(m).correct) faults.push(`${f.id}: beams in ${s.timeSignature}`);
+            if (!RM.checkGrouping(m).correct) faults.push(`${f.id}: values in ${s.timeSignature}: ${heads.map((e) => e.duration + ".".repeat(e.dots || 0) + (e.rest ? "r" : ""))}`);
+            const wholeBarRest = heads.some((e) => e.rest && e.duration === "w");
+            if (SETTLED_BEAMING.includes(s.timeSignature) && !wholeBarRest && !RM.checkBeams(m).correct) faults.push(`${f.id}: beams in ${s.timeSignature}`);
+            staves++;
           });
       }
     });
+    expect(staves).toBeGreaterThan(500);
     expect([...new Set(faults)]).toEqual([]);
   });
 });

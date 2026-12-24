@@ -300,7 +300,7 @@ function triadBuildQuestion(rng, grade) {
       + (mode === "minor" && degree === 5 ? ` The 3rd of the dominant is the raised 7th of the harmonic minor, so it is <b>${M.spelledName(third)}</b>, not ${M.spelledName(M.transpose(root, 3, "minor"))}.` : "")
       + staffBlock({ clef, notes: [target] }),
     audio: () => audio.chord(target),
-    meta: { about: [`${label} ${M.degreeName(degree)} triad`], needs: [label] },
+    meta: { type: "chordBuild", numeral, inversion: INVERSION_LETTER[inversion] || "a", about: [`${label} ${M.degreeName(degree)} triad`], needs: [label] },
   });
 }
 

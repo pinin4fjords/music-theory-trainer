@@ -91,14 +91,15 @@ describe("rhythm build drills", () => {
         const sig = start.timeSignature;
         const beats = RM.metre(sig).beat;
         const starts = RM.spans(start).map(([at]) => Math.floor(at / beats));
-        const oneBeam = RM.metre(sig).beamUnit > beats;
-        const joinsBeats = !RM.metre(sig).quaverGroups && !oneBeam && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
+        const { beamUnit } = RM.metre(sig);
+        const joinsUnits = beamUnit > beats ? ([a, b]) => Math.floor(starts[a] * beats / beamUnit) !== Math.floor(starts[b] * beats / beamUnit) : ([a, b]) => starts[a] !== starts[b];
+        const joinsBeats = !RM.metre(sig).quaverGroups && RM.widestBeams(start).some(joinsUnits);
         if (joinsBeats) wider.add(sig);
         expect(shown.length).toBe(joinsBeats ? 2 : 1);
         if (joinsBeats) expect(q.explanation).not.toMatch(/never joins two beats/);
       }
     });
-    expect([...wider].sort()).toEqual(["2/4", "3/4", "4/4"]);
+    expect([...wider].sort()).toEqual(["2/4", "3/4", "4/4", "4/8"]);
   });
 
   it("beams only in metres whose grouping rules are settled", () => {

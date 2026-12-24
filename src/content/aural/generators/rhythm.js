@@ -20,7 +20,7 @@ import stimulus from "../stimulus.js";
 
 const { QM, pick, crossed } = helpers;
 const { Q } = listeningNotes;
-const { auralGen, auralChoices: choices, patternGlyphs, rhythmAccents,
+const { auralGen, auralChoices: choices, rhythmStaff, rhythmAccents,
   compoundRhythmAccents, buildClapMicTask } = auralHelpers;
 const { CLAP_RHYTHM_PATTERNS, CLAP_RHYTHM_PATTERNS_68, BEAT_NAMES } = auralData;
 const S = stimulus;
@@ -208,7 +208,7 @@ function excerptClap(rng, ex, stage, opts) {
     crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
-const barsLabel = (signature, bars) => `<b>${signature}</b>: ${bars.map((b) => patternGlyphs(b)).join(" \u00a0|\u00a0 ")}`;
+const staffBlock = (signature, bars) => `<div class="staff-wrap">${rhythmStaff(signature, bars)}</div>`;
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches. `namesTime` is false where the next
@@ -222,9 +222,9 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
     prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
     audio: function () { audio.sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
-    choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
-    answer: barsLabel(signature, bars),
-    explanation: `That was ${barsLabel(signature, bars)}. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
+    choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs))),
+    answer: rhythmStaff(signature, bars),
+    explanation: `That was this rhythm in <b>${signature}</b>:${staffBlock(signature, bars)}Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
     meta: { ...meta(stage, stim, "atomic"), practised: { metre: signature } },
   };
 }
@@ -288,7 +288,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
   const secondBar = pick(rng, patterns);
   const durations = firstBar.concat(secondBar);
   const notes = tuneFor(rng, durations);
-  const twoBarLabel = (one, two) => barsLabel(`${beatsPerBar}/4`, [one, two]);
+  const twoBarLabel = (one, two) => rhythmStaff(`${beatsPerBar}/4`, [one, two]);
   const ans = twoBarLabel(firstBar, secondBar);
   const distractors = patterns.flatMap((one) => patterns.map((two) => twoBarLabel(one, two)));
   return {
@@ -297,7 +297,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
     micTask: buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(`${beatsPerBar}/4`, [firstBar, secondBar])),
     choices: choices(rng, ans, distractors, 3),
     answer: ans,
-    explanation: `That rhythm was ${patternGlyphs(firstBar)} | ${patternGlyphs(secondBar)} in ${beatsPerBar}/4. Clap the long and short notes exactly as you heard them, feeling the start of each bar.`,
+    explanation: `That was this rhythm in <b>${beatsPerBar}/4</b>:${staffBlock(`${beatsPerBar}/4`, [firstBar, secondBar])}Clap the long and short notes exactly as you heard them, feeling the start of each bar.`,
     lead: { chord: null, note: null, beats: 2 * beatsPerBar, beatSec },
     meta: meta("generalise", null, "atomic"),
   };

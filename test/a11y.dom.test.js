@@ -91,9 +91,8 @@ describe("notation - inline music glyphs", () => {
     const topic = content.auralGrades.find((ag) => ag.grade === 4).topics.find((t) => t.id === "g4-aural-time");
     const q = topic.questions.forObjective("aural-rhythm.clap-metre.perform.g4", rng.create("glyph-labels"));
     for (const choice of q.choices) {
-      const labels = [...holder(`<span>${choice}</span>`).querySelectorAll(".music-glyph")].map((g) => g.getAttribute("aria-label"));
-      expect(labels.length).toBeGreaterThan(0);
-      labels.forEach((l) => expect(l).toMatch(/^(dotted )?(quaver|crotchet|minim)$/));
+      const label = holder(choice).getAttribute("aria-label");
+      expect(label).toMatch(/^\d\/\d: ((dotted )?(quaver|crotchet|minim)|bar line)(, ((dotted )?(quaver|crotchet|minim)|bar line))+$/);
     }
   });
 

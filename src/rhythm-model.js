@@ -159,34 +159,27 @@ function eventsByBar(model) {
 // short ones the gap after their last event, which may itself be right.
 function checkBarTotals(model, upbeat = 0) {
   const { bar } = metre(model.timeSignature);
-  const s = spans(model);
-  const cuts = [...(model.barlines || [])].sort((a, b) => a - b).concat([s.length - 1]);
   const marks = { columns: {}, boundaries: {} };
   const notes = [];
   const hints = new Set();
-  let first = 0;
-  cuts.forEach((last, k) => {
-    if (last < first) return;
-    const start = s[first][0];
-    const { rest, duration, dots } = model.events[first];
-    const total = first === last && isWholeBarRest({ rest, duration, dots }) ? bar : s[last][1] - start;
-    const lastBar = k === cuts.length - 1;
+  const bars = eventsByBar(model).filter((events) => events.length);
+  bars.forEach((events, k) => {
+    const last = events[events.length - 1];
+    const total = events.length === 1 && isWholeBarRest(last.ev) ? bar : last.end;
+    const lastBar = k === bars.length - 1;
     let want = bar;
     if (upbeat && k === 0) want = upbeat;
     else if (upbeat && lastBar) want = bar - upbeat;
     const which = upbeat && lastBar ? "the last bar" : "a bar";
     if (total > want) {
-      for (let i = first; i <= last; i++) {
-        if (s[i][1] - start > want) marks.columns[i] = "this goes past the end of the bar";
-      }
+      events.forEach(({ i, end }) => { if (end > want) marks.columns[i] = "this goes past the end of the bar"; });
       notes.push(`${which} is ${describeTicks(total - want)} too long`);
       hints.add(`${which} is too long`);
     } else if (total < want) {
-      marks.boundaries[last] = `the bar is ${describeTicks(want - total)} short`;
+      marks.boundaries[last.i] = `the bar is ${describeTicks(want - total)} short`;
       notes.push(`${which} is ${describeTicks(want - total)} short`);
       hints.add(`${which} is too short`);
     }
-    first = last + 1;
   });
   if (upbeat && notes.length) notes.push("the upbeat and the last bar together make one whole bar");
   return result(marks, notes.length ? cap(notes.join("; ")) + "." : "", { hint: cap([...hints].join("; ")) + "." });
@@ -194,7 +187,7 @@ function checkBarTotals(model, upbeat = 0) {
 
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-// --- Rests -----------------------------------------------------------------
+// --- Notes and rests that show the beats -----------------------------------------------------------------
 
 // What a rest from `start` to `end`, in ticks from the bar line, hides, as a rule
 // about `sig`; null if it shows the beats, or if writers differ (FACT-CHECK.md). The
@@ -203,53 +196,61 @@ function restFault(sig, start, end) {
   const { bar, beat, compound, quaverGroups } = metre(sig);
   if (quaverGroups || (start === 0 && end === bar)) return null;
   const onBeat = (at) => at % beat === 0;
-  if (Math.floor(start / beat) === Math.floor((end - 1) / beat)) return null;
+  if (!runsOn(beat, start, end)) return null;
   if (!onBeat(start)) return "a rest that starts partway through a beat should not run on into the next";
-  if (!onBeat(end)) return compound ? "a rest should not end partway through a later beat" : null;
   const beats = bar / beat;
   if (beats === 4 && start > 0 && start < bar / 2 && end > bar / 2) return `in ${sig} a rest should not run across the middle of the bar`;
   if (beats === 3 && start === beat) return `in ${sig} a rest that starts on beat 2 should not run on over beat 3`;
-  return null;
+  return compound && !onBeat(end) ? ENDS_PARTWAY : null;
 }
 
-// Rests that fill a beat between them where one would do. In compound time a beat
-// may also be a rest of two thirds and then one of a third.
+const runsOn = (beat, start, end) => Math.floor(start / beat) !== Math.floor((end - 1) / beat);
+const ENDS_PARTWAY = "a rest should not end partway through a later beat";
+
+// The same for a note. Simple time has many syncopations, so only compound time has a rule.
+function noteFault(sig, start, end) {
+  const { beat, compound } = metre(sig);
+  return compound && runsOn(beat, start, end) && (start % beat || end % beat)
+    ? "a note that runs on into another beat should fill whole beats" : null;
+}
+
+// The ways to write the silent end of a compound beat, in thirds of the beat.
+const COMPOUND_SILENCES = ["3", "2,1", "2", "1,1", "1"];
+
+// Rests that fill a beat, or the end of one, between them where fewer would do.
 function splitBeats(sig, silent) {
   const { bar, beat, unit, compound } = metre(sig);
-  const out = [];
-  for (let at = 0; at < bar; at += beat) {
-    const inside = silent.filter(({ start, end }) => start >= at && end <= at + beat);
-    if (inside.length < 2 || inside.reduce((t, { start, end }) => t + end - start, 0) < beat) continue;
-    if (compound && inside.length === 2 && inside[0].end - inside[0].start === 2 * unit) continue;
-    out.push(inside.map(({ i }) => i));
-  }
-  return out;
+  return Array.from({ length: bar / beat }, (_, k) => silent.filter(({ start, end }) => start >= k * beat && end <= (k + 1) * beat))
+    .filter((inside) => inside.length && !(compound
+      ? COMPOUND_SILENCES.includes(inside.map(({ start, end }) => (end - start) / unit).join())
+      : inside.length === 1));
 }
 
-// Every rest shows where the beats start. `whole` also asks for a silent beat to be
-// written as one rest.
-function checkRests(model, { whole = false, upbeat = 0 } = {}) {
+// Every note and rest shows where the beats start. `whole` is for a bar to finish with
+// rests alone, and also asks for no more of them than each beat needs.
+function checkGrouping(model, { whole = false, upbeat = 0 } = {}) {
   const sig = model.timeSignature;
-  const { bar } = metre(sig);
+  const { bar, beat } = metre(sig);
   const marks = { columns: {}, boundaries: {} };
   const faults = new Set();
-  eventsByBar(model).forEach((events, k) => {
+  eventsByBar(model).forEach((barEvents, k) => {
     const from = upbeat && k === 0 ? bar - upbeat : 0;
-    const silent = events.filter(({ ev }) => ev.rest).map((e) => ({ ...e, start: e.start + from, end: e.end + from }));
+    const events = barEvents.map((e) => ({ ...e, start: e.start + from, end: e.end + from }));
     if (events.length === 1 && isWholeBarRest(events[0].ev)) return;
-    silent.forEach(({ i, start, end }) => {
-      const fault = restFault(sig, start, end);
+    events.forEach(({ ev, i, start, end }) => {
+      const fault = (ev.rest ? restFault : noteFault)(sig, start, end)
+        || (whole && ev.rest && runsOn(beat, start, end) && end % beat ? ENDS_PARTWAY : null);
       if (!fault) return;
-      marks.columns[i] = "this rest hides where a beat starts";
+      marks.columns[i] = `this ${ev.rest ? "rest" : "note"} hides where a beat starts`;
       faults.add(fault);
     });
-    if (whole) splitBeats(sig, silent).forEach((ids) => {
-      ids.forEach((i) => { marks.columns[i] = "one rest can fill this beat"; });
-      faults.add("a silent beat takes one rest, not several shorter ones");
+    if (whole) splitBeats(sig, events.filter(({ ev }) => ev.rest)).forEach((inside) => {
+      inside.forEach(({ i }) => { marks.columns[i] = "fewer rests can fill this beat"; });
+      faults.add("the silence in one beat should take as few rests as it can");
     });
   });
   return result(marks, `The bar adds up, but ${[...faults].join("; ")}.`,
-    { hint: "The bar adds up, but the rests do not show each beat clearly." });
+    { hint: "The bar adds up, but it does not show each beat clearly." });
 }
 
 // What a beat divides into: halves, or thirds in compound time.
@@ -296,7 +297,7 @@ function checkWholeBarRest(model, col) {
 
 // The runs of beats, [first, how many], that one beam may cover when they are all
 // plain quavers (FACT-CHECK.md). In 4/4 none crosses the middle of the bar.
-const JOINED_BEATS = { "2/4": [[0, 2]], "3/4": [[0, 2], [1, 2], [0, 3]], "4/4": [[0, 2], [2, 2]] };
+const JOINED_BEATS = { "2/4": [[0, 2]], "4/8": [[0, 4]], "3/4": [[0, 2], [1, 2], [0, 3]], "4/4": [[0, 2], [2, 2]] };
 
 // Whether every note keeps inside one unit of a layout, or fills whole ones.
 function fitsLayout(layout, barEvents) {
@@ -314,7 +315,7 @@ function fitsLayout(layout, barEvents) {
 function unitLayouts(sig, barEvents) {
   const m = metre(sig);
   if (m.quaverGroups) {
-    const all = compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
+    const all = splits(m.num, [2, 3]).map((parts) => parts.map((p) => p * m.unit));
     const fitting = all.filter((layout) => fitsLayout(layout, barEvents));
     return fitting.length ? fitting : all;
   }
@@ -325,11 +326,14 @@ function unitLayouts(sig, barEvents) {
     return inside.length === count * m.beat / quaver && inside.every((e) => !e.ev.rest && e.ev.duration === "8" && !e.ev.dots);
   };
   const crotchet = valueTicks("q", 0);
-  const evenly = (length, part) => Array.from({ length: length / part }, () => part);
-  const perUnit = (ways) => evenly(m.bar, m.beamUnit).reduce((lists) => lists.flatMap((list) => ways.map((way) => [...list, ...way])), [[]]);
-  if (m.beat > crotchet && m.beat % crotchet === 0) return perUnit([[m.beat], evenly(m.beat, crotchet)]);
-  if (m.beamUnit > m.beat) return perUnit(orderedSums(m.beamUnit / m.beat).map((parts) => parts.map((p) => p * m.beat)));
   const joined = (JOINED_BEATS[sig] || []).filter(allQuavers);
+  const part = m.beat % crotchet ? m.beat : crotchet;
+  if (m.beamUnit > part) {
+    const most = m.beamUnit / part;
+    const ways = splits(most, Array.from({ length: most }, (_, k) => most - k)).map((parts) => parts.map((p) => p * part));
+    const units = Array.from({ length: m.bar / m.beamUnit });
+    return [...units.reduce((lists) => lists.flatMap((list) => ways.map((way) => [...list, ...way])), [[]]), ...joined.map(() => [m.bar])];
+  }
   const beats = m.bar / m.beat;
   const from = (beat) => (beat === beats ? [[]]
     : [1, ...joined.filter(([first]) => first === beat).map(([, count]) => count)]
@@ -337,18 +341,10 @@ function unitLayouts(sig, barEvents) {
   return from(0);
 }
 
-// Every way to write n as a sum of whole numbers, order counting, n itself first.
-function orderedSums(n) {
+// Every way to write n as a sum of `parts`, order counting.
+function splits(n, parts) {
   if (n === 0) return [[]];
-  return Array.from({ length: n }, (_, k) => n - k).flatMap((p) => orderedSums(n - p).map((rest) => [p, ...rest]));
-}
-
-// Ordered splits of n quavers into groups of 2 and 3.
-function compositions(n) {
-  if (n === 0) return [[]];
-  const out = [];
-  [2, 3].forEach((p) => { if (p <= n) compositions(n - p).forEach((rest) => out.push([p].concat(rest))); });
-  return out;
+  return parts.filter((p) => p <= n).flatMap((p) => splits(n - p, parts).map((rest) => [p, ...rest]));
 }
 
 // The joins (event i beamed to i + 1) a unit layout asks for: neighbouring
@@ -392,6 +388,12 @@ function beamsIn(evs, timeSignature) {
   return beams;
 }
 
+// The usual beams of a model, bar by bar.
+function barBeams({ timeSignature, events, barlines }) {
+  return eventsByBar({ timeSignature, events, barlines }).flatMap((bar) => beamsIn(bar.map(({ ev }) => ev), timeSignature)
+    .map(([a, b]) => [bar[a].i, bar[b].i]));
+}
+
 function joinSet(beams) {
   const out = new Set();
   (beams || []).forEach(([a, b]) => { for (let i = a; i < b; i++) out.add(i); });
@@ -411,9 +413,10 @@ function beamsFromJoins(joins) {
 
 // What can be counted in a bar without working out its beats: notes left on their
 // own that could be beamed, notes joined to the next, and beams.
+const isLoose = (joins) => ({ ev, i }) => beamable(ev) && !joins.has(i) && !joins.has(i - 1);
 function beamCounts(events, beams) {
   const joins = joinSet(beams);
-  const loose = events.filter((e, i) => beamable(e) && !joins.has(i) && !joins.has(i - 1)).length;
+  const loose = events.map((ev, i) => ({ ev, i })).filter(isLoose(joins)).length;
   return { loose, joined: joins.size, beams: beams.length };
 }
 const sameBeamCounts = (a, b) => a.loose === b.loose && a.joined === b.joined && a.beams === b.beams;
@@ -447,9 +450,9 @@ function evenSwaps(evs, timeSignature) {
 }
 
 // For each bar, the joins of every way its notes may be beamed, by `beamUnit` first.
-// None leaves more notes on their own than that does.
+// In a regular metre none leaves more notes on their own than that does.
 function beamOptions(model) {
-  const { bar } = metre(model.timeSignature);
+  const { bar, quaverGroups } = metre(model.timeSignature);
   const bars = [];
   spans(model).forEach(([start, end], i) => {
     const k = Math.floor(start / bar);
@@ -457,8 +460,9 @@ function beamOptions(model) {
   });
   return bars.filter(Boolean).map((barEvents) => {
     const options = unitLayouts(model.timeSignature, barEvents).map((layout) => joinsFor(layout, barEvents));
-    const loose = (joins) => barEvents.filter(({ ev, i }) => beamable(ev) && !joins.has(i) && !joins.has(i - 1)).length;
-    return { ids: barEvents.map((e) => e.i), options: metre(model.timeSignature).quaverGroups ? options : options.filter((joins) => loose(joins) <= loose(options[0])) };
+    const loose = (joins) => barEvents.filter(isLoose(joins)).length;
+    const fewest = loose(options[0]);
+    return { ids: barEvents.map((e) => e.i), options: quaverGroups ? options : options.filter((joins) => loose(joins) <= fewest) };
   });
 }
 
@@ -467,18 +471,27 @@ function widestBeams(model) {
   return beamOptions(model).flatMap(({ options }) => beamsFromJoins(options.reduce((a, b) => (b.size > a.size ? b : a))));
 }
 
-function checkBeams(model) {
+// What one beam usually covers in a metre whose beat is a quaver, or null.
+function beamedPart(sig) {
+  const { bar, beat, beamUnit } = metre(sig);
+  if (beamUnit === beat) return null;
+  return beamUnit === bar ? "bar" : "half bar";
+}
+
+// `allowed` is beamOptions(model), for a caller that checks many beamings of the same notes.
+function checkBeams(model, allowed = beamOptions(model)) {
   const m = metre(model.timeSignature);
   const s = spans(model);
   const have = joinSet(model.beams);
   const marks = { columns: {}, boundaries: {} };
   const unit = m.quaverGroups ? "group" : "beat";
-  const shared = { "3/8": "bar", "4/8": "half-bar" }[model.timeSignature] || unit;
+  const shared = beamedPart(model.timeSignature) || unit;
   const missing = [];
   const crossing = [];
   const overMiddle = [];
-  const isMiddle = (i) => ["4/4", "4/8"].includes(model.timeSignature) && s[i][1] % m.bar === m.bar / 2;
-  beamOptions(model).forEach(({ ids, options }) => {
+  const overBar = [];
+  const isMiddle = (i) => !m.compound && m.bar === 4 * m.beat && s[i][1] % m.bar === m.bar / 2;
+  allowed.forEach(({ ids, options }) => {
     const inBar = (i) => ids.includes(i) && ids.includes(i + 1);
     const mine = new Set([...have].filter(inBar));
     const diff = (want) => [...mine].filter((i) => !want.has(i)).length + [...want].filter((i) => !mine.has(i)).length;
@@ -495,7 +508,7 @@ function checkBeams(model) {
   have.forEach((i) => {
     if (marks.boundaries[i]) return;
     const sameBar = Math.floor(s[i][0] / m.bar) === Math.floor(s[i + 1][0] / m.bar);
-    if (!sameBar) { marks.boundaries[i] = "a beam never crosses a bar line"; crossing.push(i); }
+    if (!sameBar) { marks.boundaries[i] = "a beam never crosses a bar line"; overBar.push(i); }
   });
   const parts = [];
   const beamsAt = (joins) => (model.beams || []).filter(([a, b]) => joins.some((i) => i >= a && i < b)).length;
@@ -506,6 +519,10 @@ function checkBeams(model) {
   if (overMiddle.length) {
     const n = beamsAt(overMiddle);
     parts.push(`${n} beam${n === 1 ? " crosses" : "s cross"} the middle of the bar`);
+  }
+  if (overBar.length) {
+    const n = beamsAt(overBar);
+    parts.push(`${n} beam${n === 1 ? " crosses" : "s cross"} a bar line`);
   }
   if (missing.length) parts.push(`${missing.length} pair${missing.length === 1 ? "" : "s"} of notes in the same ${shared} ${missing.length === 1 ? "is" : "are"} left unbeamed`);
   const message = parts.map((part) => `${cap(part)}.`).join(" ");
@@ -535,7 +552,7 @@ function check(spec, model) {
   if (spec.check === "barlines") return checkBarlines(model, spec.upbeat);
   if (spec.check === "bar-total") {
     const totals = checkBarTotals(model, spec.upbeat);
-    return totals.correct ? checkRests(model, spec) : totals;
+    return totals.correct ? checkGrouping(model, spec) : totals;
   }
   if (spec.check === "whole-bar-rest") return checkWholeBarRest(model, spec.col);
   if (spec.check === "gap") return checkGap(model, spec.col);
@@ -546,7 +563,7 @@ function check(spec, model) {
 
 const api = {
   TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkRests, clearRests, partOfBeat, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
+  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;

@@ -910,9 +910,13 @@ function create(options) {
 
   // A beam never crosses a bar line, so a bar line placed inside a beamed
   // group is drawn with the beam broken there. Where the learner writes the
-  // beams, they are drawn as written, mistakes included.
-  function beamsWithinBars() {
-    return tools.has("beam") ? RM.beamsFromJoins(joins) : RM.beamsFromJoins([...joins].filter((i) => !barlines.has(i)));
+  // beams, they are drawn as written, mistakes included; where they add notes
+  // without that tool, the added notes are beamed for them.
+  function drawnJoins() {
+    if (tools.has("beam")) return joins;
+    const added = tools.has("insert") && timeSignature
+      ? [...RM.joinSet(RM.barBeams({ timeSignature, events: rhythm, barlines: [...barlines] }))].filter((i) => editable[i] || editable[i + 1]) : [];
+    return new Set([...joins, ...added].filter((i) => !barlines.has(i)));
   }
 
   function staffSpec() {
@@ -926,7 +930,7 @@ function create(options) {
     });
     if (timeSignature) spec.timeSignature = timeSignature;
     spec.barlines = [...barlines].sort((a, b) => a - b);
-    spec.beams = beamsWithinBars();
+    spec.beams = RM.beamsFromJoins(drawnJoins());
     spec.tuplets = tuplets.map((t) => t.slice());
     if (opts.endBar) spec.endBar = opts.endBar;
     return spec;
@@ -1003,7 +1007,7 @@ function create(options) {
     if (ni === 0) {
       parts.push(RM.valueName(r));
       if (r.tie) parts.push("tied to the next");
-      if (joins.has(ci)) parts.push("beamed to the next");
+      if (drawnJoins().has(ci)) parts.push("beamed to the next");
       if (tuplets.some(([a, b]) => ci >= a && ci <= b)) parts.push("in a " + tupletName());
       if (barlines.has(ci)) parts.push("then a bar line");
     }

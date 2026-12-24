@@ -163,6 +163,9 @@ function notate(line, m) {
   return bars;
 }
 
+// A silent bar takes a semibreve rest, which here has to last the bar as well.
+const silentBarHeld = (bars) => bars.every((groups) => groups.flat().some((e) => !e.rest) || (groups.length === 1 && groups[0][0].duration === "w"));
+
 // --- The index ------------------------------------------------------------------
 
 let prepared = null;
@@ -189,8 +192,12 @@ function prepare() {
     const known = ex.facts.key;
     if (known && (M.pitchClass(known.key) !== tonicPc || known.mode !== mode)) return [];
     const bass = lineOf(ex, "bass", end, false);
+    const bars = notate(melody, m);
+    if (!silentBarHeld(bars)) return [];
     const bassFits = bass && inKey(bass, tonicPc, mode) && pcOf(bass[bass.length - 1].p) === tonicPc;
-    return [{ ex, mode, tonicPc, melody, bass: bassFits ? bass : null, bars: notate(melody, m), lhBars: bassFits ? notate(bass, m) : null }];
+    const lhBars = bassFits ? notate(bass, m) : null;
+    const lh = lhBars && silentBarHeld(lhBars);
+    return [{ ex, mode, tonicPc, melody, bass: lh ? bass : null, bars, lhBars: lh ? lhBars : null }];
   });
   return prepared;
 }
