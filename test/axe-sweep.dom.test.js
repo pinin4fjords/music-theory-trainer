@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import axe from "axe-core";
-import { fakeStore, finishSession } from "./app-harness.js";
+import { fakeStore, finishSession, openProgressBars } from "./app-harness.js";
 import { sampleQuestions } from "./question-samples.js";
 
 const { app, midiInput, quizResume, content, diagnose } = globalThis.MTT;
@@ -87,6 +87,12 @@ describe("axe rule sweep - returning learner", () => {
   beforeAll(() => { boot(); giveHistory(); });
 
   it.each(routeCases(["home", "learn", "aural", "progress", "data"].map((name) => [name])))("%s", sweepRoute);
+
+  it("progress with every bar open", async () => {
+    inst.router.navigate("progress");
+    await openProgressBars();
+    expect(await violations()).toEqual([]);
+  });
 
   it("a taught step's question, its feedback and the end of the chapter", async () => {
     const press = (re) => [...document.querySelectorAll("#main button")].find((b) => re.test(b.textContent)).click();

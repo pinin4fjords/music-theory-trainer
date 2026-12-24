@@ -370,6 +370,12 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
-const api = { el, escapeHtml, gradeLabel, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
+/** The grade to show beside a skill's title, or "" when the title says it. */
+function gradeBeside({ title, grade }) {
+  const label = gradeLabel(grade);
+  return title.includes(label) ? "" : label;
+}
+
+const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;

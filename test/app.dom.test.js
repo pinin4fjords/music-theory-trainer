@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent, buttonByText, finishSession, openQuestion } from "./app-harness.js";
+import { answerCurrent, buttonByText, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
+import { cardStates } from "./srs-fixtures.js";
 
 const { app } = globalThis.MTT;
 
@@ -706,17 +707,105 @@ describe("DOM - progress view", () => {
     expect(text).toMatch(/Theory skills/);
     expect(text).toMatch(/Grade 1/);
     expect(document.querySelectorAll(".grade-row").length).toBeGreaterThanOrEqual(4); // grades 1-4
-    const bars = [...document.querySelectorAll(".skill-bar")];
-    expect(bars.length).toBe(document.querySelectorAll(".grade-row").length);
-    bars.forEach((bar) => {
-      const label = bar.querySelector("[role=img]").getAttribute("aria-label");
-      const key = [...bar.querySelectorAll(".skill-key > span")].map((part) => part.textContent);
-      expect(label).toContain(`skills: ${key.join(", ")}`);
-    });
+    document.querySelectorAll(".grade-row").forEach((row) => expect(row.querySelectorAll("summary .skill-bar")).toHaveLength(1));
     expect(text).toMatch(/By strand/);
     [...document.querySelectorAll("#main button")].find((b) => b.textContent === "See what to practise next").click();
     expect(inst.router.getCurrent()).toBe("home");
     expect(document.activeElement.textContent).toBe("Practise next");
+  });
+
+  describe("opening a bar", () => {
+    const { content, session, topics } = globalThis.MTT;
+    const { secure, due, weak, weakAndDue } = cardStates(NOW);
+    const KINDS = [secure, due, weak, weakAndDue, null];
+    const everyObjective = topics.list(content, { quizable: true }).flatMap((t) => t.objectives);
+    const mixed = Object.fromEntries(everyObjective.map((o, i) => [o.id, KINDS[i % KINDS.length]]).filter(([, c]) => c));
+
+    function bootProgress(srsMap = mixed) {
+      scaffold();
+      const state = { stateVersion: 3, totalAnswered: 30, settings: { grade: 8, gradeChosen: true, sound: false }, srs: srsMap };
+      const inst = app.boot({ document, storage: fakeStore(state), now: () => NOW, seed: "open" });
+      inst.router.navigate("progress");
+      return inst;
+    }
+    const rows = () => [...document.querySelectorAll(".grade-row")];
+    const nameOf = (row) => row.querySelector(".grade-row-name").textContent;
+
+    it("lists the skills each bar counts, for every grade and strand in theory and aural", async () => {
+      bootProgress();
+      const names = rows().map(nameOf);
+      ["Theory skills, Grade 1", "Theory skills, Intervals", "Aural skills, Initial Grade", "Aural skills, Grade 8", "Aural skills, Pitch & memory"]
+        .forEach((name) => expect(names).toContain(name));
+      expect(document.querySelector(".skill-list")).toBeNull();
+      await openProgressBars();
+      rows().forEach((row) => {
+        const levels = [...row.querySelectorAll(".skill-level")].map((h) => {
+          const [, level, count] = h.textContent.match(/^(.+) \((\d+)\)$/);
+          expect(h.nextElementSibling.children, nameOf(row)).toHaveLength(Number(count));
+          return `${count} ${level.toLowerCase()}`;
+        });
+        const key = [...row.querySelectorAll(".skill-key > span")].map((part) => part.textContent);
+        expect(levels.sort(), nameOf(row)).toEqual(key.sort());
+        const due = Number((row.querySelector("summary").textContent.match(/(\d+) to review/) || [0, 0])[1]);
+        expect(row.querySelectorAll(".skill-list .status-due"), nameOf(row)).toHaveLength(due);
+      });
+    });
+
+    it("lists a skill once in a row, with due ones first and a button that names it", async () => {
+      bootProgress();
+      await openProgressBars();
+      rows().forEach((row) => {
+        const labels = [...row.querySelectorAll(".skill-list button")].map((b) => b.getAttribute("aria-label"));
+        expect(new Set(labels).size, nameOf(row)).toBe(labels.length);
+        row.querySelectorAll(".skill-list").forEach((list) => {
+          const due = [...list.children].map((item) => !!item.querySelector(".status-due"));
+          expect(due, nameOf(row)).toEqual(due.slice().sort((a, b) => b - a));
+        });
+      });
+    });
+
+    it("does not list the skills again when a bar is closed and reopened", async () => {
+      bootProgress();
+      await openProgressBars();
+      const [row] = rows();
+      const count = row.querySelectorAll("li").length;
+      for (const open of [false, true]) {
+        const toggled = new Promise((resolve) => { row.addEventListener("toggle", resolve, { once: true }); });
+        row.open = open;
+        await toggled;
+      }
+      expect(row.querySelectorAll("li")).toHaveLength(count);
+    });
+
+    it("practises the skill pressed", async () => {
+      const inst = bootProgress();
+      await openProgressBars();
+      const go = vi.spyOn(inst.router, "navigate");
+      const item = rows().find((row) => nameOf(row) === "Aural skills, Grade 3").querySelector("li");
+      const title = item.querySelector(".skill-title").textContent;
+      item.querySelector("button").click();
+      const [view, { single }] = go.mock.calls[0];
+      expect(view).toBe("quiz");
+      expect(single.scheduledObjective.title).toBe(title);
+      expect(single.grade).toBe(3);
+      expect(inst.router.getCurrent()).toBe("quiz");
+    });
+
+    it("has a drill for every skill it can list", () => {
+      topics.list(content, { quizable: true }).forEach((t) => t.objectives.forEach((o) => {
+        expect(session.unitFor(content, { topicId: t.id, objectiveId: o.id }).scheduledObjectiveId, o.id).toBe(o.id);
+      }));
+    });
+
+    it("shows a bar for Initial Grade only once it has been practised", () => {
+      const initial = content.auralGrades.find((g) => g.grade === 0).topics.flatMap((t) => t.objectives || [])[0];
+      bootProgress({ [initial.id]: secure });
+      expect(rows().map(nameOf)).toContain("Aural skills, Initial Grade");
+      const later = content.auralGrades.find((g) => g.grade === 1).topics.flatMap((t) => t.objectives || [])[0];
+      bootProgress({ [later.id]: secure });
+      expect(rows().map(nameOf)).toContain("Aural skills, Grade 1");
+      expect(rows().map(nameOf)).not.toContain("Aural skills, Initial Grade");
+    });
   });
 
   it("Home shows the recent practice days on record", () => {

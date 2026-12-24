@@ -94,6 +94,11 @@ for (const theme of THEMES) {
           await visit(page, route);
           await expectReadable(page, route);
         }
+        await visit(page, "progress");
+        const bars = page.locator(".skills-card > .grade-row > summary");
+        for (const bar of await bars.all()) await bar.click();
+        await expect(page.locator(".skill-list")).not.toHaveCount(0);
+        await expectReadable(page, "progress, with its bars open");
       });
     });
 

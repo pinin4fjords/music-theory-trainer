@@ -104,7 +104,6 @@ describe("analytics - grade coverage threshold", () => {
 });
 
 describe("analytics - level capped by curriculum coverage", () => {
-  const { MANIFEST } = globalThis.MTT.curriculum;
   const grade1 = [{ id: "t-a", title: "a", grade: 1 }, { id: "t-b", title: "b", grade: 1 }];
 
   it("caps the badge at the highest grade the app can assess", () => {
@@ -116,13 +115,17 @@ describe("analytics - level capped by curriculum coverage", () => {
     expect(est.detail).toContain("the highest level this app can currently assess");
   });
 
-  it("reports progress above the cap as building blocks, not a grade", () => {
+  it("reports progress above the cap without a count or a level", () => {
     const est = analytics.estimatedLevel(masterUpTo(Infinity), topics);
-    const g6 = MANIFEST.filter((entry) => entry.stage === 6 && entry.implementations.length).length;
-    expect(est.beyond.map((g) => g.grade)).toEqual([6, 7, 8]);
-    expect(est.beyond[0]).toEqual({ grade: 6, secure: g6, assessable: g6 });
-    expect(est.detail).toContain(`Grade 6 building blocks: ${g6} of ${g6}.`);
-    expect(est.detail).not.toMatch(/started Grade [6-8]/);
+    expect(est.detail).toContain("You've started Grades 6, 7 and 8.");
+    expect(est.detail).not.toMatch(/\d of \d/);
+  });
+
+  it("names every grade started above the level", () => {
+    const { detail } = analytics.estimatedLevel(Object.fromEntries(
+      analytics.uniqueObjectives(topics).map((o) => [o.id, { ...srs.defaultCard(), box: 1, seen: 1, evidence: 1 }]),
+    ), topics);
+    expect(detail).toContain("You've started Grades 1, 2, 3, 4, 5, 6, 7 and 8.");
   });
 
   it("counts objectives with no questions against a grade's coverage", () => {
@@ -135,7 +138,7 @@ describe("analytics - level capped by curriculum coverage", () => {
     const est = analytics.estimatedLevel(map, grade1, manifest);
     expect(est.cap).toBe(0);
     expect(est.level).toBe(0);
-    expect(est.detail).toContain("Grade 1 building blocks: 2 of 2.");
+    expect(est.detail).toContain("You've started Grade 1.");
   });
 
   it("needs every family of a multi-family objective before it is secure", () => {

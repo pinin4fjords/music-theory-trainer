@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import music from "../music.js";
 import srs from "./srs.js";
 import curriculum from "./curriculum-manifest.js";
 
@@ -83,18 +84,27 @@ function objectiveStatus(srsMap, objective, now = Date.now()) {
 }
 
 /**
- * How many of `objectives` are secure, still being learned or unseen, which
- * add up to `total`. `due` counts across the first two: a skill stays secure
- * when its next review comes round.
+ * The progress of each of `objectives`, split into those that are secure, still
+ * being learned and unseen. A skill stays secure when its next review comes round.
  */
-function skillCounts(srsMap, objectives, now = Date.now()) {
-  const counts = { secure: 0, learning: 0, unseen: 0, due: 0, total: objectives.length };
+function skillLevels(srsMap, objectives, now = Date.now()) {
+  const levels = { secure: [], learning: [], unseen: [] };
   objectives.forEach((objective) => {
-    const { attempted, secure, weak, due } = objectiveProgress(srsMap, objective, null, now);
-    counts[!attempted ? "unseen" : secure && !weak ? "secure" : "learning"]++;
-    if (due) counts.due++;
+    const progress = objectiveProgress(srsMap, objective, null, now);
+    const { attempted, secure, weak } = progress;
+    levels[!attempted ? "unseen" : secure && !weak ? "secure" : "learning"].push(progress);
   });
-  return counts;
+  return levels;
+}
+
+/** How many skills skillLevels puts in each level, which add up to `total`, and how many of them are `due`. */
+function skillCounts(srsMap, objectives, now = Date.now()) {
+  const { secure, learning, unseen } = skillLevels(srsMap, objectives, now);
+  return {
+    secure: secure.length, learning: learning.length, unseen: unseen.length,
+    due: [...secure, ...learning].filter((skill) => skill.due).length,
+    total: objectives.length,
+  };
 }
 
 /**
@@ -223,11 +233,11 @@ function manifestGrades(srsMap, topics, manifest) {
  * "demonstrated" (enough curriculum objectives secure, high enough mastery) - a
  * competence floor, not a single lucky topic. It never exceeds `cap`, the highest
  * grade (with every grade below it) whose assessable objectives reach the
- * coverage bar; above the cap, progress is reported as building blocks rather
- * than a grade. This is an estimate from practice here, not an assessment.
+ * coverage bar; grades started above the cap are only named. This is an
+ * estimate from practice here, not an assessment.
  * @param {object} [manifest] curriculum objectives; defaults to curriculum-manifest.js's `MANIFEST`
  * @returns {{ level: number|null, cap: number, label: string, detail: string,
- *   grades: object, beyond: Array<{ grade, secure, assessable }> }}
+ *   grades: object }}
  */
 function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   const gm = manifestGrades(srsMap, topics, manifest);
@@ -237,17 +247,14 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
     if (g.assessable / g.total >= DEMO_COVERAGE) cap = g.grade;
     else break;
   }
-  const beyond = grades.filter((g) => g.grade > cap && g.attempted > 0)
-    .map((g) => ({ grade: g.grade, secure: g.secure, assessable: g.assessable }));
   if (!grades.some((g) => g.attempted > 0)) {
-    return { level: null, cap, label: "No theory answers yet", detail: "Answer a few theory questions to see this.", grades: gm, beyond };
+    return { level: null, cap, label: "No theory answers yet", detail: "Answer a few theory questions to see this.", grades: gm };
   }
   let level = 0;
   for (const g of grades) {
     if (g.secure / g.total >= DEMO_COVERAGE && g.mastery >= DEMO_MASTERY) level = g.grade;
     else break;
   }
-  const working = grades.find((g) => g.grade > level && g.grade <= cap && g.attempted > 0);
   const label = level ? `Solid through Grade ${level}` : "No grade solid yet";
   const parts = [];
   if (level && level === cap) parts.push("That is the highest level this app can currently assess.");
@@ -256,9 +263,10 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   if (partial) {
     parts.push(`${partial} of the objectives counted have no writing drill yet.`);
   }
-  if (working) parts.push(`You've started Grade ${working.grade}.`);
-  beyond.forEach((g) => parts.push(`Grade ${g.grade} building blocks: ${g.secure} of ${g.assessable}.`));
-  return { level, cap, label, detail: parts.join(" "), grades: gm, beyond };
+  // Named without a count: these objectives are not the skills Progress counts in its bars.
+  const started = grades.filter((g) => g.grade > level && g.attempted > 0).map((g) => String(g.grade));
+  if (started.length) parts.push(`You've started Grade${started.length > 1 ? "s" : ""} ${music.andList(started)}.`);
+  return { level, cap, label, detail: parts.join(" "), grades: gm };
 }
 
 // A step down needs this much evidence at the working grade, at this
@@ -304,6 +312,7 @@ const api = {
   objectiveCard,
   objectiveProgress,
   objectiveStatus,
+  skillLevels,
   skillCounts,
   topicProgress,
   overall,

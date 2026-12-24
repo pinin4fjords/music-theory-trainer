@@ -44,13 +44,16 @@ function ofTopic(topic) {
   return objectives.length ? [...new Set(objectives.map(ofObjective))] : ["harmony"];
 }
 
-/** Skill counts for all of `topics`' practisable skills, and for each of `strands` with any. */
+/** Skill counts for all of `topics`' practisable skills, and the skills and counts of each of `strands` with any. */
 function progress(strands, srsMap, topics, now) {
   const skills = analytics.uniqueObjectives(topics.filter((topic) => typeof topic.questions === "function"));
   return {
     all: analytics.skillCounts(srsMap, skills, now),
     strands: strands
-      .map((strand) => ({ ...strand, counts: analytics.skillCounts(srsMap, skills.filter((skill) => ofObjective(skill) === strand.id), now) }))
+      .map((strand) => {
+        const own = skills.filter((skill) => ofObjective(skill) === strand.id);
+        return { ...strand, skills: own, counts: analytics.skillCounts(srsMap, own, now) };
+      })
       .filter((strand) => strand.counts.total > 0),
   };
 }
