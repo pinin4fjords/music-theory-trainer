@@ -124,6 +124,7 @@ const SHELL = [
   "src/ui/grade-suggestion.js",
   "src/ui/lab-visuals.js",
   "src/ui/lab.js",
+  "src/ui/dig-deeper.js",
   "src/ui/lesson-example.js",
   "src/ui/micro-lesson.js",
   "src/ui/grade-intro.js",

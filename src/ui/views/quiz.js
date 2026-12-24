@@ -25,10 +25,10 @@ import questionScope from "../../core/question-scope.js";
 import srs from "../../core/srs.js";
 import fingerprint from "../../core/fingerprint.js";
 import teach from "../../core/teach.js";
-import labs from "../../labs.js";
 import autoGrade from "../auto-grade.js";
 import gradeSuggestion from "../grade-suggestion.js";
-import labApi from "../lab.js";
+import gradeIntro from "../grade-intro.js";
+import digDeeper from "../dig-deeper.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
 import answerClock from "../quiz/answer-clock.js";
@@ -36,7 +36,7 @@ import encoreCard from "../encore-card.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
-import explainerView from "./explainer.js";
+import learnView from "./learn.js";
 
 // --- Resume support ---------------------------------------------------
 
@@ -119,47 +119,28 @@ function render(main, ctx, arg) {
     return found ? { view: studyLinks.LESSON_VIEW[found.curriculum], lesson: found.topic } : null;
   }
 
-  // A button that opens the topic's "Why" explainer in a modal, falling back
-  // to its lesson page. Returns null if the topic has neither.
-  function makeDigDeeperButton(topic, label) {
-    if (topic.explainer) {
-      const ex = (ctx.content.explainers || []).find((e) => e.id === topic.explainer);
-      if (ex) {
-        const lab = topic.lab && labs.byId(topic.lab);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "dig-deeper";
-        btn.innerHTML = `${lab ? "Try lab: " + lab.title : label + ": " + ex.title} <span aria-hidden="true">→</span>`;
-        btn.addEventListener("click", () => {
-          const m = ctx.C.openExplainerModal(btn);
-          if (lab) {
-            m.body.appendChild(labApi.render(lab, ctx));
-            return;
-          }
-          const modalCtx = Object.assign({}, ctx, {
-            router: Object.assign({}, ctx.router, {
-              navigate: function (view, arg) {
-                m.close();
-                if (view !== "explore" || arg) ctx.router.navigate(view, arg);
-              },
-            }),
-          });
-          explainerView.render(m.body, modalCtx, topic.explainer);
-        });
-        return btn;
-      }
-    }
+  // A button that opens the topic's explainer in a modal, falling back to its
+  // lesson page. Returns null if the topic has neither.
+  function makeDigDeeperButton(topic) {
+    const dig = digDeeper.button(ctx, topic);
+    if (dig) return dig;
     const found = findLesson(topic.id);
-    if (found) {
-      const { view, lesson } = found;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "dig-deeper";
-      btn.innerHTML = `${label}: ${lesson.title} <span aria-hidden="true">→</span>`;
-      btn.addEventListener("click", () => ctx.router.navigate(view, lesson.id));
-      return btn;
-    }
-    return null;
+    return found && digDeeper.link(`Dig deeper: ${found.lesson.title}`, () => ctx.router.navigate(found.view, found.lesson.id));
+  }
+
+  // A button that opens the topic's lesson over the question, with its explainer
+  // as an extra at the end. A topic with no lesson offers its explainer.
+  function makeReadLessonButton(topic) {
+    const found = findLesson(topic.id);
+    if (!found) return digDeeper.button(ctx, topic);
+    const { lesson } = found;
+    const btn = digDeeper.link(`Read the lesson first: ${lesson.title}`, () => {
+      const modal = C.openExplainerModal(btn, "Lesson");
+      modal.body.append(C.el(`<h2>${lesson.title}</h2>`), ...learnView.lessonParts(ctx, lesson));
+      const dig = digDeeper.button(ctx, lesson, { opener: btn, onOpen: modal.close });
+      if (dig) modal.body.appendChild(dig);
+    });
+    return btn;
   }
 
   if (!session.length) {
@@ -285,7 +266,7 @@ function render(main, ctx, arg) {
         ? microLesson.card(ctx, { lesson, title: objectiveTitle(topic, q), question: q, open: !!single || topic.grade >= settings.grade })
         : C.el(`<div class="why-box new-topic-banner" role="note"><p class="new-topic-why"><strong>New topic</strong>${topic.why ? " - " + topic.why : ""}</p></div>`);
       const actions = C.el(`<div class="new-topic-actions"></div>`);
-      const lessonBtn = makeDigDeeperButton(topic, "Read the lesson first");
+      const lessonBtn = makeReadLessonButton(topic);
       if (lessonBtn) actions.appendChild(lessonBtn);
       if (lesson) actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", topic.id), { className: "ghost" }));
       actions.appendChild(C.button("Dismiss", dropIntro, { className: "ghost" }));
@@ -397,7 +378,7 @@ function render(main, ctx, arg) {
         note: assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
       // the topic's Learn page when this is a drillable theory topic.
-      const dig = makeDigDeeperButton(topic, "Dig deeper");
+      const dig = makeDigDeeperButton(topic);
       if (dig) revealEl.appendChild(dig);
       answers.appendChild(revealEl);
 
@@ -460,6 +441,8 @@ function render(main, ctx, arg) {
         ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length)
         : gradeSuggestion.card(ctx, { respectDismissal: true });
       if (gradeCard) view.appendChild(gradeCard);
+      const intro = score < session.length / 2 && gradeIntro.unfinishedCard(ctx);
+      if (intro) finishCard.after(intro);
     }
 
     const row = C.el(`<div style="display:flex;gap:10px;flex-wrap:wrap"></div>`);

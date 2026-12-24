@@ -231,14 +231,14 @@ function makeBackgroundInert(overlay) {
 // Returns { body, close } where `body` is the container to render into and
 // `close()` tears down the overlay, stops any sound and returns focus to the
 // opener.
-function openExplainerModal(trigger) {
+function openExplainerModal(trigger, label = "Explainer") {
   const opener = trigger || document.activeElement;
   audio.cancel();
   const overlay = document.createElement("div");
   overlay.className = "explainer-modal-overlay";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "Explainer");
+  overlay.setAttribute("aria-label", label);
 
   const panel = document.createElement("div");
   panel.className = "explainer-modal-panel";
@@ -246,7 +246,7 @@ function openExplainerModal(trigger) {
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "explainer-modal-close btn ghost";
-  closeBtn.setAttribute("aria-label", "Close explainer");
+  closeBtn.setAttribute("aria-label", `Close ${label.toLowerCase()}`);
   closeBtn.textContent = "✕";
 
   const body = document.createElement("div");

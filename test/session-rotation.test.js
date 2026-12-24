@@ -54,12 +54,55 @@ describe("rotation - every kind of question comes round", () => {
     expect(asked[`terminology.signs.g${grade}`]).toBeDefined();
   });
 
-  it("starts a grade with a skill from each strand", () => {
+  it("asks a skill from each strand in a grade's first two sessions", () => {
     for (const grade of [1, 2, 3, 4, 5]) {
       const strands = new Set(skillsAt(grade).map((o) => o.strand));
       const order = session.orderPool(topics.filter((t) => t.grade === grade), {}, START);
-      expect(new Set(order.slice(0, strands.size).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
+      expect(new Set(order.slice(0, 2 * session.SESSION_LEN).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
     }
+  });
+});
+
+describe("rotation - what a skill builds on", () => {
+  const needs = curriculum.prerequisitesOf;
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("Grade %i orders every new skill after those it builds on", (grade) => {
+    const order = session.orderPool(topics.filter((t) => t.grade === grade), {}, START).map(session.cardKey);
+    order.forEach((id, i) => expect(order.slice(i + 1).filter((later) => needs(id).includes(later)), id).toEqual([]));
+  });
+
+  it.each([5, 10, 20])("never asks a new Grade 1 skill first, over sessions of %i", (length) => {
+    const { asked } = practise({ grade: 1, days: 30, length, accuracy: 0.5 });
+    const order = Object.keys(asked);
+    order.forEach((id, i) => needs(id).forEach((earlier) => {
+      expect(order.slice(0, i), `${id} needs ${earlier}`).toContain(earlier);
+    }));
+  });
+
+  it.each([
+    ["intervals.tone-semitone", "keys.scale.construct.major.g1"],
+    ["rhythm.time-signature.simple.g1", "rhythm.bar-completion.construct.g1"],
+    ["keys.signature.minor.g2", "keys.scale.construct.harmonic-minor.g2"],
+    ["rhythm.tuplet.triplet", "rhythm.tuplet.construct.triplet"],
+    ["rhythm.metre.simple-compound.g4", "rhythm.barlines.g4"],
+    ["notation.clefs.four", "notation.rewrite.clef.g5"],
+  ])("asks %s before %s", (earlier, later) => {
+    expect(needs(later)).toContain(earlier);
+  });
+
+  const stretched = (grade, met) => session.build({
+    content, settings: { grade }, rng: rng.create("groundwork"), now: START, length: 20, stretch: 0.4,
+    srsMap: Object.fromEntries(met.map((id) => [id, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }])),
+  }).filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
+
+  it("stretches first to skills whose groundwork at the working grade has been met", () => {
+    const working = session.scheduleUnits(topics.filter((t) => t.grade === 3)).map(session.cardKey);
+    const met = working.filter((_, i) => i % 2);
+    stretched(3, met).forEach((id) => expect(needs(id).filter((n) => working.includes(n) && !met.includes(n)), id).toEqual([]));
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7])("gives a Grade %i learner their full share of stretch questions, whatever they have met", (grade) => {
+    expect(stretched(grade, [])).toHaveLength(8);
   });
 });
 

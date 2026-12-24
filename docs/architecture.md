@@ -94,6 +94,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/encore-card.js             the "Encore" card (quiz end)
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
+├── src/ui/dig-deeper.js             from a topic to its explainer or lab, in a modal
 ├── src/ui/lab.js                     shared four-stage lab + optional note
 ├── src/ui/lesson-example.js          a lesson's stave, caption and Hear it button
 ├── src/ui/micro-lesson.js            short lesson above the first question on a skill

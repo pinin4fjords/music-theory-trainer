@@ -111,12 +111,9 @@ const MANIFEST = Object.freeze([
     stage: 1,
     sourceReferences: ["1.1/note-values", "1.1/rests", "1.1/ties", "1.1/single-dots"],
     strand: "rhythm",
-    objective: "Relate and complete basic note and rest values, ties, and single dots",
-    requiredTaskForms: ["calculate", "construct"],
-    implementations: [
-      family("rhythm.note-values.g1", "calculate"),
-      family("rhythm.bar-completion.construct.g1", "construct"),
-    ],
+    objective: "Relate basic note and rest values, ties, and single dots",
+    requiredTaskForms: ["calculate"],
+    implementations: [family("rhythm.note-values.g1", "calculate")],
     status: "implemented",
   }),
   objective({
@@ -140,6 +137,7 @@ const MANIFEST = Object.freeze([
     strand: "intervals",
     objective: "Distinguish tones and semitones",
     requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["notation.accidentals.g1"],
     implementations: [family("intervals.tone-semitone", "recognise")],
     status: "implemented",
   }),
@@ -150,6 +148,7 @@ const MANIFEST = Object.freeze([
     strand: "notation",
     objective: "Apply and cancel single accidentals",
     requiredTaskForms: ["recognise", "construct"],
+    prerequisiteIds: ["notation.staff-pitch.g1"],
     implementations: [
       family("notation.accidentals.read", "recognise"),
       family("notation.accidentals.construct", "construct"),
@@ -163,6 +162,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Construct a major scale from its step pattern",
     requiredTaskForms: ["construct"],
+    prerequisiteIds: ["intervals.tone-semitone.g1"],
     implementations: [
       family("keys.scale.construct.major.g1", "construct"),
     ],
@@ -175,6 +175,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise introductory major key signatures",
     requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["notation.accidentals.g1"],
     implementations: [family("keys.signature.g1", "recognise")],
     status: "implemented",
   }),
@@ -185,7 +186,7 @@ const MANIFEST = Object.freeze([
     strand: "intervals",
     objective: "Count interval numbers above a tonic",
     requiredTaskForms: ["calculate", "construct"],
-    prerequisiteIds: ["notation.staff-pitch.g1"],
+    prerequisiteIds: ["notation.staff-pitch.g1", "keys.signatures.g1"],
     implementations: [
       family("intervals.number.g1", "calculate"),
       family("intervals.number.construct.g1", "construct"),
@@ -221,9 +222,11 @@ const MANIFEST = Object.freeze([
     strand: "rhythm",
     objective: "Interpret and complete bars in introductory simple metres",
     requiredTaskForms: ["calculate", "construct"],
+    prerequisiteIds: ["rhythm.note-values.g1"],
     implementations: [
       family("rhythm.time-signature.simple.g1", "calculate"),
       family("rhythm.bar-completion.g1", "calculate"),
+      family("rhythm.bar-completion.construct.g1", "construct"),
       family("rhythm.barlines.g1", "construct"),
       family("rhythm.beaming.g1", "construct"),
     ],
@@ -289,7 +292,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Construct the harmonic minor scale",
     requiredTaskForms: ["construct"],
-    prerequisiteIds: ["keys.major-scale-pattern.g1", "keys.signatures.g1"],
+    prerequisiteIds: ["keys.major-scale-pattern.g1", "keys.signatures.g2"],
     implementations: [
       family("keys.scale.construct.harmonic-minor.g2", "construct"),
     ],
@@ -453,7 +456,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise and construct minor-scale forms",
     requiredTaskForms: ["recognise", "construct"],
-    prerequisiteIds: ["keys.minor-scale.g2"],
+    prerequisiteIds: ["keys.minor-scale.g2", "keys.written-scales.g3"],
     implementations: [
       family("keys.minor-scale.forms", "recognise"),
       family("keys.minor-scale.melodic-descending", "recognise"),
@@ -494,7 +497,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise, correct and complete written scales in the stage's keys",
     requiredTaskForms: ["recognise"],
-    prerequisiteIds: ["keys.written-scales.g2", "keys.minor-scale-forms.g3"],
+    prerequisiteIds: ["keys.written-scales.g2", "keys.signatures.g3"],
     implementations: [family("keys.scale.check.g3", "recognise")],
     status: "implemented",
   }),
@@ -1624,6 +1627,21 @@ const isEarTraining = (objectiveId) => EAR_TRAINING_IDS.has(objectiveId);
 /** Whether a question family goes past what its grade asks for. */
 const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId) || isEarTraining(familyId);
 
+const familiesOf = (entry) => entry.implementations.map((x) => x.objectiveId);
+const ENTRY_OF = new Map(MANIFEST.map((entry) => [entry.id, entry]));
+// A family builds on all of its entry's prerequisites and, unless it introduces
+// something itself, on the families of its own entry that do.
+const PREREQUISITES = new Map(MANIFEST.flatMap((entry) => {
+  const needed = entry.prerequisiteIds.flatMap((id) => familiesOf(ENTRY_OF.get(id)));
+  const introducing = familiesOf(entry).filter((id) => FIRST_TAUGHT[id]);
+  return familiesOf(entry).map((id) => [id, FIRST_TAUGHT[id] ? needed : needed.concat(introducing)]);
+}));
+
+/** The ids of the question families that `familyId` builds on directly. */
+function prerequisitesOf(familyId) {
+  return PREREQUISITES.get(familyId) || [];
+}
+
 const api = {
   TASK_FORMS,
   SPECIFICATION,
@@ -1636,6 +1654,7 @@ const api = {
   WRITTEN_SCOPE,
   FIRST_TAUGHT,
   firstTaughtBy,
+  prerequisitesOf,
   FORM_SKILLS,
   LISTENING,
   EAR_TRAINING,

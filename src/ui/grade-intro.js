@@ -7,8 +7,12 @@
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
  *   card(ctx, grade, { progress, heading }) what the intro covers, how far the
  *        learner is, and a button to start or go on
- *   homeCard(ctx)      the same for the working grade, with a way to put it
- *        away; null once it is finished or put away
+ *   unfinishedCard(ctx) the same for the working grade; null once it is
+ *        finished or put away
+ *   comesFirst(ctx)    whether to teach the working grade before practising it:
+ *        that card is due, and no theory skill of the grade has been answered
+ *        correctly
+ *   homeCard(ctx)      that card with a way to put it away
  *   picker(ctx, grade) buttons to every grade's intro, `grade` marked
  *   offer(ctx, parent, grade) adds a button to the intro, unless it is finished
  */
@@ -47,12 +51,24 @@ function card(ctx, grade, {
   return el;
 }
 
-function homeCard(ctx) {
+function unfinishedCard(ctx) {
   const { grade } = ctx.store.settings();
   if (ctx.store.get().introsHidden.includes(grade)) return null;
   const progress = progressOf(ctx, grade);
-  if (!progress.next) return null;
-  const el = card(ctx, grade, { progress });
+  return progress.next ? card(ctx, grade, { progress }) : null;
+}
+
+function comesFirst(ctx) {
+  const { grade } = ctx.store.settings();
+  const answered = (o) => ctx.store.cardFor(o.id).correct > 0;
+  return !!unfinishedCard(ctx) && !ctx.session.quizableTopics(ctx.content)
+    .some((t) => t.grade === grade && (t.objectives || []).some(answered));
+}
+
+function homeCard(ctx) {
+  const { grade } = ctx.store.settings();
+  const el = unfinishedCard(ctx);
+  if (!el) return null;
   el.querySelector(".button-row").appendChild(ctx.C.button("Hide", () => {
     ctx.store.hideIntro(grade);
     el.remove();
@@ -69,6 +85,6 @@ function picker(ctx, grade) {
   return el;
 }
 
-const api = { route, gradeOf, progressOf, card, homeCard, picker, offer };
+const api = { route, gradeOf, progressOf, card, unfinishedCard, comesFirst, homeCard, picker, offer };
 
 export default api;

@@ -63,6 +63,31 @@ function example(caption, spec, sound = staffSound.soundOf(spec)) {
   return { caption, spec, sound, beatSec: paceFor(total, Math.min(...sound.map((e) => e.beats))) };
 }
 
-const api = { line, above, treble, bass, inKey, grand, signature, keyScale, lettered, named, DEGREES, example };
+const upOctaves = (note, by) => {
+  if (typeof note === "number") return note + 12 * by;
+  return Object.assign({}, note, note.letter && { octave: note.octave + by });
+};
+
+/**
+ * `shown`, an example, written in `clef`: moved by whole octaves to where it sits
+ * nearest the middle of the stave. Null for a grand stave, or a caption that is
+ * about the clef or the lines and spaces it gives.
+ */
+function inClef(shown, clef) {
+  const { caption, spec, sound } = shown;
+  if (spec.staves || spec.voices || /clef|line|space|staff|stave/i.test(caption)) return null;
+  const heads = (spec.notes || []).flat().filter((n) => n.letter && !n.rest);
+  const furthest = (by) => Math.max(0, ...heads.map((n) => Math.abs(M.diatonic(upOctaves(n, by)) - N.middleLine(clef))));
+  const by = [0, -1, 1, -2, 2].reduce((best, k) => (furthest(k) < furthest(best) ? k : best));
+  const eachNote = (f) => (spec.notes || []).map((column) => (Array.isArray(column) ? column.map(f) : f(column)));
+  const moved = Object.assign({}, spec, { clef, notes: eachNote((n) => upOctaves(n, by)) });
+  // A label leaves out the letters printed over the notes.
+  if (spec.label) moved.label = N.describe(Object.assign({}, moved, { notes: eachNote((n) => Object.assign(upOctaves(n, by), { text: undefined })) }));
+  return Object.assign({}, shown, {
+    spec: moved, sound: sound && sound.map((e) => Object.assign({}, e, { notes: e.notes.map((n) => upOctaves(n, by)) })),
+  });
+}
+
+const api = { line, above, treble, bass, inKey, grand, signature, keyScale, lettered, named, DEGREES, example, inClef };
 
 export default api;
