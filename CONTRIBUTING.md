@@ -46,7 +46,8 @@ has the other commands, and what to know about serving, browsers and offline use
   Colour text with the tokens at the top of `styles.css`: `--good` and `--bad` read
   on their `-soft` tints, and `--btn-fg` on a solid fill. An answer that is
   disabled once marked needs its own text colour, or the browser greys it out,
-  and a button whose label says what is happening uses `C.setBusy`;
+  and a button whose label says what is happening, or has finished, uses `C.setBusy`
+  or `C.setDone`;
   `e2e/contrast.spec.js` fails on text too faint to read, including a field's
   placeholder and anything under the pointer.
   Draw a line that has to be seen, such as a key's outline or an axis, with
@@ -285,8 +286,9 @@ steps to rebuild the data.
 The Vitest suite runs in Node and jsdom, which have no Web Audio, microphone,
 layout or service worker. `e2e/` holds Playwright tests that run the served app
 in headless Chromium, so the real sampled piano, audio scheduling,
-microphone worklet, VexFlow layout and offline cache are exercised. CI runs them
-in their own job.
+microphone worklet, VexFlow layout and offline cache are exercised. The contrast
+tests also run in WebKit, the engine of every iPad browser, which picks its own
+colours for some controls. CI has a job for each browser.
 
 ```bash
 npx playwright install chromium webkit   # once

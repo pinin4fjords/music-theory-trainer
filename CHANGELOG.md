@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- After you sing a phrase, "Done" is now easy to read (#348). It was faded, and in the light theme it
+  was one of the faintest things on the screen. If your device is set to reduce motion, switching
+  between light and dark no longer shows a flash of the old colours in Safari and on iPads.
 - Moving on from "Your data" while it is still working no longer interrupts what you do next (#367).
   - If GitHub and this device both hold progress when you connect, "Your data" now asks which to
     keep on the page itself, with a button for each. It used to be a browser pop-up, which could

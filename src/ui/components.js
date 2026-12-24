@@ -143,9 +143,19 @@ function setBusy(b, label) {
   b.textContent = label;
 }
 
+// A button that says what has finished, and cannot be pressed until it is reset.
+// Its label is there to be read too.
+function setDone(b, label) {
+  b.disabled = true;
+  b.removeAttribute("aria-busy");
+  b.classList.add("btn-done");
+  b.textContent = label;
+}
+
 function setReady(b, label) {
   b.disabled = false;
   b.removeAttribute("aria-busy");
+  b.classList.remove("btn-done");
   b.textContent = label;
 }
 
@@ -413,6 +423,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, isCovered, onCoverChange, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;
