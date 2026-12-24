@@ -40,7 +40,7 @@ describe("a bar rewritten in other values", () => {
 
 describe("a clap-back rhythm chosen from its notation", () => {
   const LENGTH = { minim: 2, "dotted crotchet": 1.5, crotchet: 1, quaver: 0.5 };
-  const barsOf = (choice) => plain(choice).replace(/^\S+:/, "").split("|")
+  const barsOf = (choice) => /aria-label="([^"]*)"/.exec(choice)[1].split("bar line")
     .map((bar) => bar.match(/dotted crotchet|minim|crotchet|quaver/g).map((name) => LENGTH[name]));
 
   it.each([4, 5, 6, 7])("Grade %i offers three different rhythms that fill their bars", (grade) => {

@@ -429,6 +429,14 @@ describe("notation - wrapping onto systems", () => {
   });
 });
 
+describe("notation - text over rests", () => {
+  it("is level with text over a note whose stem is as high", () => {
+    const { host } = draw({ clef: "treble", notes: [timed("A", 0, 4, { duration: "q", text: "1" }), { rest: true, duration: "q", text: "2" }] });
+    const height = (text) => Number([...host.querySelectorAll("text")].find((t) => t.textContent === text).getAttribute("y"));
+    expect(height("2")).toBe(height("1"));
+  });
+});
+
 describe("notation - whole-bar rests", () => {
   const crotchets = (count) => Array.from({ length: count }, (_, i) => timed("CDEFGAB"[i], 0, 4, { duration: "q" }));
   const restWidth = () => new globalThis.VexFlow.StaveNote({ keys: ["b/4"], duration: "wr" }).getGlyphWidth();

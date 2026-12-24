@@ -623,12 +623,14 @@ function buildNote(VF, col, clef, accidentals, stem) {
   return withDots(VF, withMark(VF, note, head), head);
 }
 
+// VexFlow sets text higher over a rest than over a note's stem, by this much.
+const REST_TEXT_DROP = 25;
+
 function withText(VF, note, head) {
-  if (head.text) {
-    note.addModifier(new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic")
-      .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
-  }
-  return note;
+  if (!head.text) return note;
+  const text = new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic").setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+  if (head.rest) text.setYShift(REST_TEXT_DROP);
+  return note.addModifier(text, 0);
 }
 
 function withMark(VF, note, head) {
