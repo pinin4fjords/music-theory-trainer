@@ -292,27 +292,20 @@ function closeModals() {
   for (const close of [...openModals].reverse()) close();
 }
 
-/** @typedef {HTMLDivElement & { update: (frame: { midi: number|null, cents: number, clarity: number }) => void,
- *   setTarget: (name?: string) => void }} PitchMeter */
+/** @typedef {HTMLDivElement & { update: (frame: { midi: number|null, cents: number }) => void }} PitchMeter */
 
-// A pitch meter for aural singing tasks. Shows target note, a needle that
-// tracks detected pitch, and colour feedback (on/off pitch).
-// Call meter.update({ midi, cents, clarity }) on each detector frame.
-// Call meter.setTarget(noteName) to label what the user should sing.
-// Pass options.levelOnly=true for sequence mode where no single target exists:
-// the ♭/♯ labels are hidden and the meter acts as a plain recording-level bar.
-function pitchMeter(targetName, options) {
-  const levelOnly = options && options.levelOnly;
+/**
+ * A meter of how well a sung note is in tune: a needle that shows how far it is
+ * from the nearest note, and a zone the needle should stay in. Call
+ * meter.update() with each detector frame.
+ */
+function pitchMeter() {
   const wrap = /** @type {PitchMeter} */ (document.createElement("div"));
-  wrap.className = "pitch-meter" + (levelOnly ? " pitch-meter-level" : "");
-  wrap.setAttribute("aria-label", levelOnly ? "Recording level" : "Pitch meter");
-  const lowLabel  = levelOnly ? "" : "♭ too low";
-  const highLabel = levelOnly ? "" : "too high ♯";
-  const centerLabel = levelOnly ? "Level" : (targetName || "?");
+  wrap.className = "pitch-meter";
   wrap.innerHTML =
-    `<div class="pitch-meter-labels"><span class="pitch-low">${lowLabel}</span><span class="pitch-target-label">${centerLabel}</span><span class="pitch-high">${highLabel}</span></div>`
-    + `<div class="pitch-bar" role="meter" aria-label="${levelOnly ? "Recording level" : "Pitch accuracy in cents"}" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0">`
-    + `  <div class="pitch-zone good"></div>`
+    `<div class="pitch-meter-labels"><span>♭ flat</span><span class="pitch-meter-title">Tuning</span><span>sharp ♯</span></div>`
+    + `<div class="pitch-bar" role="meter" aria-label="Tuning, in cents from the nearest note" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0">`
+    + `  <div class="pitch-zone"></div>`
     + `  <div class="pitch-needle" aria-hidden="true"></div>`
     + `</div>`
     + `<div class="pitch-reading">–</div>`;
@@ -337,10 +330,6 @@ function pitchMeter(targetName, options) {
     const midiName = music.midiToName(midi);
     reading.textContent = midiName + (cents >= 0 ? "+" : "") + cents + "¢";
     bar.setAttribute("aria-valuenow", String(clamped));
-  };
-
-  wrap.setTarget = function (name) {
-    wrap.querySelector(".pitch-target-label").textContent = name || "?";
   };
 
   return wrap;
