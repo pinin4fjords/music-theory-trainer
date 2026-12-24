@@ -45,22 +45,39 @@ function readKeySignatureQuestion(rng, key, mode, grade) {
   }, (c) => `<b>${c}</b> has ${signs(pool.find((k) => label(k) === c), mode)}.`);
 }
 
-// "How many sharps or flats" choices, led by the parallel major's signature
-// for a minor key.
-function keysigChoices(rng, key, mode, grade) {
+const countOf = (key, mode) => M.keySignature(key, mode).count;
+
+// Four signatures to choose from and a key that has one of them. Two sizes are
+// drawn, each as sharps and as flats, then the answer evenly from the four, so that
+// neither the grade's new keys nor a sign in the key's name points to it. Null if
+// the grade has too few keys in the mode.
+const NO_SIGNS_SHARE = 0.3;
+function keyFromFour(rng, mode, grade) {
+  const keys = SCOPE[grade][`${mode}Keys`];
+  const counts = keys.map((k) => countOf(k, mode));
+  const paired = [...new Set(counts.map(Math.abs))].filter((n) => n && counts.includes(n) && counts.includes(-n));
+  if (paired.length < 2) return null;
+  const added = SCOPE[grade].added[`${mode}Keys`].filter((k) => paired.includes(Math.abs(countOf(k, mode))));
+  const drawn = pick(rng, added.length ? added : keys.filter((k) => paired.includes(Math.abs(countOf(k, mode)))));
+  const first = Math.abs(countOf(drawn, mode));
+  const parallel = mode === "minor" && drawn in M.MAJOR_SIGNATURES ? Math.abs(countOf(drawn, "major")) : 0;
+  const others = paired.filter((n) => n !== first);
+  const second = others.includes(parallel) && rng.bool() ? parallel : pick(rng, others);
+  const four = [first, -first, second, -second];
+  if (counts.includes(0) && rng.bool(NO_SIGNS_SHARE)) four[rng.int(0, 3)] = 0;
+  const answer = pick(rng, four);
+  return { key: keys[counts.indexOf(answer)], list: rng.shuffle(four.map((count) => sigCount({ count, type: count > 0 ? "sharp" : "flat" }))) };
+}
+
+function keysigChoices(rng, mode, grade) {
+  const four = keyFromFour(rng, mode, grade);
+  const key = four ? four.key : pickInScope(rng, grade, `${mode}Keys`);
+  const answer = sigCount(M.keySignature(key, mode));
+  const parallel = mode === "minor" && key in M.MAJOR_SIGNATURES ? sigCount(M.keySignature(key, "major")) : null;
   const pool = signatureCounts(grade);
   const own = othersInScope(rng, grade, `${mode}Keys`, key).map((k) => sigCount(M.keySignature(k, mode)));
-  const sig = M.keySignature(key, mode);
-  const answer = sigCount(sig);
-  const tagged = [];
-  if (mode === "minor" && key in M.MAJOR_SIGNATURES) tagged.push([sigCount(M.keySignature(key, "major")), "relative-parallel"]);
-  const known = tagged.filter(([c]) => pool.includes(c));
-  // The sign in a name such as G♭ major must not pick out the only choice with flats.
-  const sameSign = sig.count ? own.filter((c) => c !== answer && c.includes(sig.type)) : [];
-  // An empty signature must not be offered mostly when it is right.
-  const none = sig.count && rng.bool() ? own.filter((c) => c === sigCount({ count: 0 })) : [];
-  const list = tieredChoices(rng, answer, [known.map(([c]) => c), sameSign.slice(0, 1), none, ...own.map((c) => [c]), pool]);
-  return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors: tagsOn(list, answer, known) } };
+  const list = four ? four.list : tieredChoices(rng, answer, [own, pool.filter((c) => c === parallel), pool]);
+  return { choices: list, answer, meta: { type: "keysig", key, mode, about: [keyLabel({ key, mode })], distractors: tagsOn(list, answer, [[parallel, "relative-parallel"]]) } };
 }
 
 // The signatures a grade's keys use, as "how many" answers.
@@ -73,9 +90,9 @@ function signatureCounts(grade) {
 // weighted toward the keys the grade adds. Without a mode, major and minor are
 // equally likely.
 function keySignatureQuestion(rng, grade, mode = rng.bool() ? "major" : "minor") {
-  const keys = `${mode}Keys`;
-  const key = pickInScope(rng, grade, keys);
-  if (rng.bool()) return readKeySignatureQuestion(rng, key, mode, grade);
+  if (rng.bool()) return readKeySignatureQuestion(rng, pickInScope(rng, grade, `${mode}Keys`), mode, grade);
+  const asked = keysigChoices(rng, mode, grade);
+  const { key } = asked.meta;
   const sig = M.keySignature(key, mode);
   const label = keyLabel({ key, mode });
   let explanation = sig.count === 0
@@ -84,7 +101,7 @@ function keySignatureQuestion(rng, grade, mode = rng.bool() ? "major" : "minor")
   if (mode === "minor") explanation += ` A minor key borrows the signature of its relative major, ${keyName(M.relativeMajorOf(key))} major.`;
   return withNotes({
     prompt: `How many sharps or flats are in the key signature of <b>${label}</b>?`,
-    ...keysigChoices(rng, key, mode, grade),
+    ...asked,
     explanation: explanation + staffBlock({ clef: "treble", keySignature: sig }),
   }, (c) => {
     const owners = gradeKeys(grade).filter((k) => sigCount(M.keySignature(k.key, k.mode)) === c);

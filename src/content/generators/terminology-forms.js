@@ -19,33 +19,37 @@ const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.le
 const sameStem = (a, b) => stems(a).some((stem) => stems(b).includes(stem));
 const alike = (t, pool) => pool.filter((x) => x !== t && x.cat === t.cat && synonyms(x, t) && !sameStem(x, t));
 
-// The terms up to a grade that have another like them, and those it adds.
+// The terms up to a grade that have others like them, those it adds, and what each is like.
 const MATCHED = new Map();
 function matchedTerms(grade) {
   if (!MATCHED.has(grade)) {
-    const all = termsUpTo(grade).filter((t) => alike(t, termsUpTo(grade)).length);
-    MATCHED.set(grade, { all, added: all.filter((t) => termsAt(grade).includes(t)) });
+    const pool = termsUpTo(grade);
+    const like = new Map(pool.map((t) => /** @type {const} */ ([t, alike(t, pool)])).filter(([, terms]) => terms.length));
+    const all = [...like.keys()];
+    MATCHED.set(grade, { like, all, added: all.filter((t) => termsAt(grade).includes(t)) });
   }
   return MATCHED.get(grade);
 }
 
+// Enough to have three wrong terms, of the same kind if there are any.
+const ANSWERS_DRAWN = 40;
+
 function similarTermQuestion(rng, grade) {
   const pool = termsUpTo(grade);
-  const { all, added } = matchedTerms(grade);
-  const t = pickAdded(rng, all, added);
-  const answer = pick(rng, alike(t, pool));
-  const related = relatedTerms(t, pool.filter((x) => !overlaps(x, t) && !synonyms(x, answer)));
-  const tiers = related.map((tier) => tier.map((x) => x.term));
-  // Few terms have a match, so two wrong choices are terms that do, of the same
-  // kind if possible. Otherwise the only one ever asked for would stand out.
-  const matched = related.map((tier) => rng.shuffle(tier.filter((x) => all.includes(x) && (x.cat === t.cat || x.cat !== "qualifier"))));
-  tiers.unshift([...new Set(matched.flat().map((x) => x.term))].slice(0, 2));
-  // The other is of the same kind, so that the answer is not the only one that
-  // is. It repeats a word of the term if it can, as in Con brio and Con dolore,
-  // so that a repeated word does not mark the answer either.
-  const kin = related[1];
-  const echoes = kin.filter((x) => givesAway.sharedWords(x.term, t.term).length);
-  tiers.unshift([pick(rng, echoes.length ? echoes : kin).term]);
+  const { like, all, added } = matchedTerms(grade);
+  const drawPair = () => { const t = pickAdded(rng, all, added); return { t, answer: pick(rng, like.get(t)) }; };
+  const { t, answer } = drawPair();
+  const fits = (x) => !overlaps(x, t) && !synonyms(x, answer);
+  const related = relatedTerms(t, pool.filter(fits));
+  // Few terms have a match, and some are the match of many, so wrong terms are drawn as
+  // answers are. One that is usually right would stand out among those that never are.
+  const drawn = [...new Set(Array.from({ length: ANSWERS_DRAWN }, () => drawPair().answer))].filter((x) => fits(x) && (x.cat === t.cat || x.cat !== "qualifier"));
+  // The first is of the same kind, so that the answer is not the only one that is. It
+  // repeats a word of the term if it can, as in Con brio and Con dolore, so that a
+  // repeated word does not mark the answer either.
+  const kin = drawn.filter((x) => x.cat === t.cat);
+  const echo = rng.shuffle(related[1].filter((x) => like.has(x) && givesAway.sharedWords(x.term, t.term).length)).slice(0, 1);
+  const tiers = [...echo, ...kin.slice(0, 2), ...drawn].map((x) => [x.term]).concat(related.map((tier) => tier.map((x) => x.term)));
   return withNotes({
     prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,
     choices: tieredChoices(rng, answer.term, tiers),

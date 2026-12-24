@@ -51,10 +51,11 @@ function withOtherThird(triad) {
 
 // Grades 1-3: the tonic triad - the chord built on the key note. Asked from
 // the key name alone (no staff), so it tests construction, not note-reading.
-// Every choice starts on the key note, so its letter alone is not enough, and
-// has the notes of a major or minor triad, so none looks wrong by itself. The
-// wrong ones come from the key of the other mode, have the notes of an
-// inversion, or both.
+// Every choice starts on the key note, so its letter alone is not enough. Half the
+// time all have the notes of a major or minor triad, so none looks wrong by itself:
+// the wrong ones come from the key of the other mode, have the notes of an
+// inversion, or both. The other mode mostly has more sharps or flats, which would
+// rule those out, so in the rest the 3rd, the 5th or both are a letter out.
 function tonicTriadQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const t = M.triad(key, mode, 1, 0);
@@ -63,15 +64,20 @@ function tonicTriadQuestion(rng, grade) {
 
   const scale = M.keyScale(key, mode, 4);
   const otherMode = M.keyScale(key, mode === "major" ? "minor" : "major", 4);
-  // Each inversion has a 4th, above the degree `below`.
-  const { degrees, below } = pick(rng, [{ degrees: [1, 4, 6], below: 1 }, { degrees: [1, 3, 6], below: 3 }]);
-  const version = (otherKey, inverted) => (inverted ? degrees : [1, 3, 5]).map((d) => (otherKey ? otherMode : scale)[d - 1]);
+  const degrees = pick(rng, [[1, 4, 6], [1, 3, 6]]);
+  const otherLetters = pick(rng, [[4, 6], [2, 6], [2, 4]]);
+  const inKey = (list, from = scale) => list.map((d) => from[d - 1]);
+  const version = rng.bool() ? (otherKey, inverted) => inKey(inverted ? degrees : [1, 3, 5], otherKey ? otherMode : scale)
+    : (wrong3rd, wrong5th) => inKey([1, wrong3rd ? otherLetters[0] : 3, wrong5th ? otherLetters[1] : 5]);
   const name = M.spelledName;
   const outside = [3, 6].map((d) => name(otherMode[d - 1]));
   const hint = (list) => {
     const stray = list.find((n) => outside.includes(n));
+    const places = list.map((n) => scale.findIndex((x) => name(x) === n));
+    const at = places.slice(1).findIndex((place, i) => place - places[i] !== 2);
+    const size = M.ordinal(places[at + 1] - places[at] + 1);
     return stray ? `<b>${stray}</b> is not in the scale of ${label}. Check each note against the key signature.`
-      : `From ${name(scale[below - 1])} up to ${name(scale[below + 2])} is a 4th. Stack one 3rd on another instead.`;
+      : `From ${list[at]} up to ${list[at + 1]} is a ${size}. Stack one 3rd on another instead.`;
   };
   const spec = { clef: "treble", notes: [t] };
   return withNotes({

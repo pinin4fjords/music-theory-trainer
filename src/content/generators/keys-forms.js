@@ -114,13 +114,29 @@ function melodyIn(rng, { key, mode }, clef, keep) {
   return notes;
 }
 
+// A melody and which of its notes pass `test`. A place that passes is drawn first,
+// since the raised 7th mostly comes just before the key note, and that place would
+// otherwise nearly always be right. Not every key can fill every place, so another
+// is drawn after a while.
+const TRIES_AT_A_PLACE = 40;
+function melodyToMark(rng, found, clef, test, keep = (_notes) => true) {
+  let tries = 0;
+  let at;
+  const notes = melodyIn(rng, found, clef, (ns) => {
+    if (tries++ % TRIES_AT_A_PLACE === 0) at = pick(rng, PICKABLE);
+    return test(ns[at]) && keep(ns) && someToPick(ns, test);
+  });
+  // A melody starts on a note of the tonic triad, so its first note may never pass.
+  const places = M.triad(found.key, found.mode, 1).some(test) ? PICKABLE : PICKABLE.slice(1);
+  return { notes, right: indicesWhere(notes, test), places };
+}
+
 // With no key signature, which notes need a sharp or flat?
 function accidentalsNeededQuestion(rng, grade, mode) {
   const found = pickGradeKey(rng, grade, (k) => inMode(mode)(k) && M.keyScale(k.key, k.mode).some((n) => n.accidental));
   const { key, mode: m, label } = found;
   const clef = pick(rng, SCOPE[grade].clefs);
-  const notes = melodyIn(rng, found, clef, (ns) => someToPick(ns, (n) => n.accidental !== 0));
-  const right = indicesWhere(notes, (n) => n.accidental !== 0);
+  const { notes, right, places } = melodyToMark(rng, found, clef, (n) => n.accidental !== 0);
   const spec = { clef, ...TWO_BARS, notes: notes.map((n) => M.spelled(n.letter, 0, n.octave)) };
   const ask = `This melody should be in <b>${label}</b>, but its sharps or flats are missing. Which notes need one?`;
   return pickNotes(rng, {
@@ -128,7 +144,7 @@ function accidentalsNeededQuestion(rng, grade, mode) {
     explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label] },
-  }, right, PICKABLE, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
+  }, right, places, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
 }
 
 // With the key signature there, which printed accidentals only repeat it? Set
@@ -139,8 +155,7 @@ function accidentalsSpareQuestion(rng, grade) {
   const sig = M.keySignature(key, mode);
   const clef = pick(rng, SCOPE[grade].clefs);
   const spare = (n) => n.accidental !== 0 && inKeySignature(sig, n);
-  const notes = melodyIn(rng, found, clef, (ns) => ns.some((n) => !inKeySignature(sig, n)) && someToPick(ns, spare));
-  const right = indicesWhere(notes, spare);
+  const { notes, right, places } = melodyToMark(rng, found, clef, spare, (ns) => ns.some((n) => !inKeySignature(sig, n)));
   const spec = { clef, keySignature: sig, ...TWO_BARS, notes, accidentals: "all" };
   const ask = `This melody is in <b>${label}</b>. Which notes have an accidental they do <b>not</b> need?`;
   return pickNotes(rng, {
@@ -148,7 +163,7 @@ function accidentalsSpareQuestion(rng, grade) {
     explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
     meta: { key, mode, about: [label] },
-  }, right, PICKABLE, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
+  }, right, places, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
     ? `Compare ${notesAt([i])}, ${nameWithSign(notes[i])}, with the key signature.`
     : `${cap(notesAt([i]))} has no accidental at all.`));
 }
@@ -245,9 +260,10 @@ function scaleChoiceQuestion(rng, grade) {
   const s = pickScale(rng, grade);
   const forms = s.mode === "major" ? [] : ["naturalMinor", "harmonicMinor", "melodicMinor"]
     .map((form) => ({ change: () => scaleNotes(s.key, form, s.descending, s.clef) }));
-  // One slip drops a sign where there is one, so that the fewest signs are not a clue.
-  const signed = rng.shuffle(INNER.filter((i) => s.notes[i].accidental));
-  const places = [...new Set([...signed.slice(0, 1), ...rng.shuffle(INNER)])].slice(0, 2);
+  // Slips both add signs and drop them, so that the number of signs is not a clue. More
+  // are dropped, as in a scale with none they can only be added.
+  const [signed, natural] = [true, false].map((has) => rng.shuffle(INNER.filter((i) => !!s.notes[i].accidental === has)));
+  const places = [0, 1].map(() => (rng.bool(0.65) ? signed.pop() ?? natural.pop() : natural.pop() ?? signed.pop()));
   const slips = places.map((at) => {
     const wrong = misspelt(rng, s.notes[at], s.notes);
     return [{ change: (notes) => notes.map((n, i) => (i === at ? wrong : n)) }];
@@ -277,13 +293,26 @@ function wrongNotesQuestion(rng, grade) {
   }, right, INNER, (i) => (right.includes(i) ? `Look again at ${notesAt([i])}, ${nameWithSign(notes[i])}.` : `The scale does have ${nameWithSign(notes[i])}.`));
 }
 
+const MOST_BY_SIGN = 0.75;
+// Two gaps are never side by side.
+const gapsApart = (a, b) => b > a + 1;
 function missingNotesQuestion(rng, grade) {
   const s = pickScale(rng, grade);
-  const [x, y] = pick(rng, INNER.flatMap((a) => INNER.filter((b) => b > a + 1).map((b) => [a, b])));
+  const [x, y] = pick(rng, INNER.flatMap((a) => INNER.filter((b) => gapsApart(a, b)).map((b) => [a, b])));
   const spec = { clef: s.clef, notes: s.notes.map((n, i) => (i === x || i === y ? { ...n, gap: true } : n)) };
-  // A natural is sometimes a letter out instead, so that a sign seldom shows a choice is wrong.
-  const wrongAt = (i) => (!s.notes[i].accidental && rng.bool(0.75) ? s.notes[i + pick(rng, [-1, 1])] : misspelt(rng, s.notes[i], s.notes));
-  const [wrongX, wrongY] = [wrongAt(x), wrongAt(y)];
+  // A wrong note is out by a sign or by a letter. Signs are added as often as they are
+  // dropped, whichever the scale has more of, so that their number is not a clue.
+  const signed = INNER.filter((i) => s.notes[i].accidental).length;
+  const natural = INNER.length - signed;
+  const outBySign = (i) => rng.bool(MOST_BY_SIGN * Math.min(1, s.notes[i].accidental ? natural / signed : signed / natural));
+  // A letter out, to a note that could itself be missing beside the other gap.
+  const wrongAt = (i, fits) => {
+    const near = [i - 1, i + 1].filter((k) => INNER.includes(k) && fits(k));
+    const to = near.length && !outBySign(i) ? pick(rng, near) : i;
+    return { to, note: to === i ? misspelt(rng, s.notes[i], s.notes) : s.notes[to] };
+  };
+  const { to: movedX, note: wrongX } = wrongAt(x, (k) => gapsApart(k, y));
+  const { note: wrongY } = wrongAt(y, (k) => gapsApart(x, k) && gapsApart(movedX, k));
   const words = (a, b) => `${nameWithSign(a)} then ${nameWithSign(b)}`;
   const answer = words(s.notes[x], s.notes[y]);
   const notes = {
@@ -306,12 +335,16 @@ const stepsOf = (notes) => notes.slice(1).map((n, i) => Math.abs(midi(n) - midi(
 const semitonesIn = (notes) => indicesWhere(stepsOf(notes), (step) => step === 1);
 // The steps of a scale that are semitones, then three wrong sets: two of the
 // steps moved, singly and together. No two steps in a set touch, as no two semitones do.
-function stepsLike(rng, right) {
+// Where they can, a step moves to one with as many sharps and flats in `notes`.
+function stepsLike(rng, right, notes) {
+  const signsIn = (i) => [notes[i], notes[i + 1]].filter((n) => n.accidental).length;
   const apart = (set) => set.every((a, i) => set.every((b, k) => i === k || Math.abs(a - b) > 1));
   const places = [0, 1, 2, 3, 4, 5, 6].filter((i) => !right.includes(i));
   const moves = right.flatMap((from) => places.map((to) => ({ from, to })));
   const pairs = moves.flatMap((a) => moves.filter((b) => b.from > a.from && b.to !== a.to).map((b) => [a, b]));
-  const [a, b] = pick(rng, pairs.filter(([a, b]) => [[a], [b], [a, b]].every((list) => apart(swapped(right, list)))));
+  const possible = pairs.filter(([a, b]) => [[a], [b], [a, b]].every((list) => apart(swapped(right, list))));
+  const alike = possible.filter((moved) => moved.every(({ from, to }) => signsIn(from) === signsIn(to)));
+  const [a, b] = pick(rng, alike.length ? alike : possible);
   return crossedChanges(rng, a, b, (list) => swapped(right, list));
 }
 const pairName = (notes, i) => `${M.spelledName(notes[i])}-${M.spelledName(notes[i + 1])}`;
@@ -320,7 +353,7 @@ function semitonePairsQuestion(rng, grade) {
   const s = pickScale(rng, grade);
   const right = semitonesIn(s.notes);
   const words = (steps) => andList(steps.map((i) => pairName(s.notes, i)));
-  const byWords = new Map(stepsLike(rng, right).map((steps) => [words(steps), steps]));
+  const byWords = new Map(stepsLike(rng, right, s.notes).map((steps) => [words(steps), steps]));
   const spec = { clef: s.clef, notes: s.notes };
   const ask = `Which pairs of neighbouring notes in this scale of ${s.title}, are a <b>semitone</b> apart?`;
   return withNotes({

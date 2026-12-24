@@ -187,24 +187,30 @@ function dottedPairQuestion(rng) {
 const DOUBLE_DOTTED = SCOPE[4].noteValues.filter((v) => v.startsWith("double-dotted ")).map((v) => v.split(" ")[1]);
 const DOUBLE_DOT_UNITS = DOUBLE_DOTTED.flatMap((name) => Object.keys(LENGTH)
   .filter((unit) => [4, 8].includes(LENGTH[name] / LENGTH[unit])).map((unit) => [name, unit]));
+// Only a semibreve is four or eight crotchets, so a count of crotchets could only be 6 or 7.
+const COUNTED_UNITS = DOUBLE_DOT_UNITS.filter(([, unit]) => unit !== "crotchet");
 function dottedValueQuestion(rng) {
-  const [name, unit] = pick(rng, DOUBLE_DOT_UNITS);
+  const asksName = rng.bool();
+  const [name, unit] = asksName ? pickByAnswer(rng, DOUBLE_DOT_UNITS, ([value]) => value) : pick(rng, COUNTED_UNITS);
   const base = LENGTH[name] / LENGTH[unit];
   const oneDot = base + base / 2;
   const dd = oneDot + base / 4;
   const explanation = `A ${name} is ${base} ${unit}s. The first dot adds half (${base / 2}), the second dot adds half again (${base / 4}): ${base} + ${base / 2} + ${base / 4} = <b>${dd}</b>.`;
-  if (rng.bool()) {
-    const answer = `double-dotted ${name}`;
-    const list = dottedChoices(rng, "double-dotted ", pick(rng, ["", "dotted "]), name, DOUBLE_DOTTED);
+  // Fewer dots are sometimes right, or they would show that a choice is wrong.
+  const single = rng.bool(asksName ? 0.25 : 0.5);
+  const singleWhy = `A ${name} is ${base} ${unit}s, and one dot adds half (${base / 2}): ${base} + ${base / 2} = <b>${oneDot}</b>. A second dot would add ${base / 4} more.`;
+  if (asksName) {
+    const [dots, others] = single ? ["dotted ", ["double-dotted "]] : ["double-dotted ", ["", "dotted "]];
+    const answer = dots + name;
+    const list = dottedChoices(rng, dots, pick(rng, others), name, DOUBLE_DOTTED);
     return withNotes({
-      prompt: `Which note lasts as long as <b>${dd} ${N.signValues(unit + "s")}</b>?`,
+      prompt: `Which note lasts as long as <b>${single ? oneDot : dd} ${N.signValues(unit + "s")}</b>?`,
       choices: list,
       answer,
-      meta: { type: "doubleDotted", ask: "name", plain: name, distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
-      explanation,
+      meta: { ...(single ? { type: "dotted", base: name, plain: base } : { type: "doubleDotted", plain: name }), ask: "name", distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
+      explanation: single ? singleWhy : explanation,
     }, (c) => valueNote(c, unit));
   }
-  const single = rng.bool();
   const whole = `${single ? "" : "double-"}dotted ${name}`;
   const answer = String(single ? oneDot : dd);
   const slips = [[String(oneDot), "double-dot-one-dot"], [String(base * 2), "double-dot-halves"]];
@@ -217,7 +223,7 @@ function dottedValueQuestion(rng) {
     answer,
     meta: single ? { type: "dotted", ask: "count", plain: base }
       : { type: "doubleDotted", plain: base, distractors: tagsOn(list, answer, slips) },
-    explanation: single ? `A ${name} is ${base} ${unit}s, and one dot adds half (${base / 2}): ${base} + ${base / 2} = <b>${oneDot}</b>. A second dot would add ${base / 4} more.` : explanation,
+    explanation: single ? singleWhy : explanation,
   }, (c) => countNote(Number(c), unit, whole));
 }
 const TUPLETS = {

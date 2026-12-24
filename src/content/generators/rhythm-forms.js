@@ -216,6 +216,8 @@ const scaledValue = (ev, factor) => { const v = RM.valueOfTicks(ticksOf(ev) * fa
 // stay readable with.
 const REWRITE_CROTCHETS = 6;
 const REWRITE_NOTES = 9;
+// A bar as short as 3/8 has no room for two swaps, however often one is drawn.
+const TRIES_FOR_TWO_SWAPS = 100;
 
 // A bar rewritten in notes of half or twice the value.
 function valueRewriteQuestion(rng, grade) {
@@ -232,7 +234,8 @@ function valueRewriteQuestion(rng, grade) {
   // The new values set the beams of every choice, so that only the time signature is out of place.
   const rebarred = ({ evs, ts }) => staffOf(ts, { events: evs, barlines: [], beams: RM.beamsIn(evs, target) });
   // A bar that does not fill its time signature rules itself out, so most sets have none.
-  const everyBarFills = rng.bool(0.7);
+  const everyBarFills = rng.bool(0.8);
+  let tries = 0;
   // Two swaps that each leave the beams alone can still change them together.
   const alike = (made) => {
     const [right, ...wrong] = made.map(({ spec }) => RM.beamCounts(spec.notes, spec.beams));
@@ -248,6 +251,7 @@ function valueRewriteQuestion(rng, grade) {
     if (!swaps.length) continue;
     const [first] = swaps;
     const second = swaps.find(([from, , to]) => to <= first[0] || from >= first[2]);
+    if (everyBarFills && !second && tries++ < TRIES_FOR_TWO_SWAPS) continue;
     options = crossedStaves(rng, [swapping(first), ...(second ? [swapping(second)] : []), ...(everyBarFills && second ? [] : [oldMetre])], { evs: events, ts: target }, rebarred);
   }
   const word = factor === 2 ? "twice" : "half";

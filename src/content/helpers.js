@@ -197,11 +197,14 @@ const altered = (n, by) => M.spelled(n.letter, n.accidental + by, n.octave);
 
 // `n` a semitone out, by the sign most likely to be mistaken for it: dropped
 // where it has one; where it has not, added to match the signs of the notes
-// `among` which it stands, but never as an E♯, B♯, C♭ or F♭.
+// `among` which it stands. An E♯, B♯, C♭ or F♭ is written only where most of those
+// have signs, as a sign of the other kind would look wrong there.
 function misspelt(rng, n, among) {
   if (n.accidental) return altered(n, -Math.sign(n.accidental));
-  if ("EBCF".includes(n.letter)) return altered(n, "EB".includes(n.letter) ? -1 : 1);
-  return altered(n, Math.sign(among.reduce((sum, m) => sum + m.accidental, 0)) || pick(rng, [-1, 1]));
+  const matching = Math.sign(among.reduce((sum, m) => sum + m.accidental, 0));
+  const mostSigned = among.filter((m) => m.accidental).length > among.length / 2;
+  if ("EBCF".includes(n.letter) && !mostSigned) return altered(n, "EB".includes(n.letter) ? -1 : 1);
+  return altered(n, matching || pick(rng, [-1, 1]));
 }
 
 // A note's name, with a natural sign where it has no other.

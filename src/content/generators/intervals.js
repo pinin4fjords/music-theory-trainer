@@ -175,24 +175,28 @@ const G5_PAIRS = new Map(SCOPE[5].intervals.map((name) => {
   if (!pairs.length) throw new Error("No Grade 5 root gives a " + name);
   return [name, pairs];
 }));
-function g5Interval(rng, keep) {
-  const [low, high] = pick(rng, G5_PAIRS.get(pickInScope(rng, 5, "intervals", keep)));
-  return { low, high };
-}
-
 function buildG5IntervalQuestion(rng) {
-  const { low, high } = g5Interval(rng);
+  const [low, high] = pick(rng, G5_PAIRS.get(pickInScope(rng, 5, "intervals")));
   return buildIntervalQ(rng, low, high);
 }
 
+// Two notes of a Grade 5 interval and the four names to choose from. The names are
+// drawn before the one to ask for, so that each is as likely, though the grade adds
+// some qualities and not others.
+function g5IntervalFrom(rng, keep, choicesFor) {
+  const offered = choicesFor(pickInScope(rng, 5, "intervals", keep));
+  const [low, high] = pick(rng, G5_PAIRS.get(pick(rng, offered.filter(keep))));
+  return { low, high, offered };
+}
+
 function intervalQualityQuestion(rng) {
-  const { low: root, high: top } = g5Interval(rng, isSimple);
+  const { low: root, high: top, offered } = g5IntervalFrom(rng, isSimple, (name) => intervalChoices(rng, name, G5_SIMPLE));
   const iv = M.interval(root, top);
   const spec = { clef: "treble", notes: [root, top] };
   return withNotes({
     prompt: `Name this interval (number <i>and</i> quality) from <b>${M.spelledName(root)}</b> up to <b>${M.spelledName(top)}</b>.` + staffBlock(spec),
     a11yText: a11y(`Name the interval from ${M.spelledName(root, { unicode: false })} up to ${M.spelledName(top, { unicode: false })}.`, spec),
-    choices: intervalChoices(rng, iv.name, G5_SIMPLE),
+    choices: offered,
     answer: iv.name,
     explanation: `${M.spelledName(root)} up to ${M.spelledName(top)} is ${iv.number} letter names and ${M.semitoneCount(iv.semitones)} - ${aOrAn(iv.name)} <b>${iv.name}</b>. ${intervalContrast(iv)}`,
     audio: () => audio.sequence([root, top]),
@@ -201,22 +205,23 @@ function intervalQualityQuestion(rng) {
 }
 
 // Compound intervals (greater than an octave). The simple interval an octave
-// smaller is the likeliest slip, so half the questions offer it.
+// smaller is the likeliest slip, so a third of the questions offer it: it is never
+// right, so more would make it a clue.
 function compoundChoices(rng, name) {
   const octaveLower = G5_SIMPLE.filter((n) => numberOf(n) === numberOf(name) - 7).concat(sameNumber(name, G5_COMPOUND));
-  const [first, second] = rng.shuffle([octaveLower, G5_COMPOUND]);
+  const [first, second] = rng.bool(1 / 3) ? [octaveLower, G5_COMPOUND] : [G5_COMPOUND, octaveLower];
   return crossedIntervals(rng, name, first, () => crossedIntervals(rng, name, second, () => intervalChoices(rng, name, G5_COMPOUND)));
 }
 
 function compoundIntervalQuestion(rng) {
-  const { low: root, high: top } = g5Interval(rng, isCompound);
+  const { low: root, high: top, offered } = g5IntervalFrom(rng, isCompound, (name) => compoundChoices(rng, name));
   const iv = M.interval(root, top);
   const simple = M.interval(root, octaveDown(top));
   const spec = { clef: "treble", notes: [root, top] };
   return withNotes({
     prompt: `This interval is larger than an octave. Name it (as a compound interval) from <b>${M.spelledName(root)}</b> up to <b>${M.spelledName(top)}</b>.` + staffBlock(spec),
     a11yText: a11y(`Name this compound interval from ${M.spelledName(root, { unicode: false })} up to ${M.spelledName(top, { unicode: false })}.`, spec),
-    choices: compoundChoices(rng, iv.name),
+    choices: offered,
     answer: iv.name,
     explanation: `It spans ${iv.number} letter names - ${aOrAn(iv.name)} <b>${iv.name}</b>. Reduce it by an octave (7 letter names) and you get its simple form, ${aOrAn(simple.name)} <b>${simple.name}</b>.`,
     audio: () => audio.sequence([root, top]),

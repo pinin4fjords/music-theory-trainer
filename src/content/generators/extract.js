@@ -715,10 +715,12 @@ function signFacts(rng, ext, feature, topic) {
   const inBar = Object.assign(barFact(topic, feature.bar, barNumbers(ext)), { about, why: `The ${sign.name} is in <b>bar ${feature.bar}</b>. ${what}` });
   if (topic === "hairpin") {
     const change = sign.id === "cresc" ? "louder" : "quieter";
-    return [
+    // One is drawn here because the bar can't always be asked. Real pieces that get
+    // louder would then be asked the meaning more often than those that get quieter.
+    return [pick(rng, [
       Object.assign({ ask: `What does the sign under bar ${feature.bar} mean?`, sentence: `The sign under bar ${feature.bar} means {}.` }, meaning),
       Object.assign({ ask: `In which bar does the music gradually get ${change}?`, sentence: `The music gradually gets ${change} in bar {}.` }, inBar),
-    ];
+    ])];
   }
   const every = feature.notes.length > 1;
   const out = [
@@ -1560,9 +1562,10 @@ function fill(sentence, value) {
 
 // A statement without the terms, notes, keys and bars that would match it to too few
 // others. The bars a curve joins, a cadence closes or a hand plays in are kept, as
-// they can settle the answer.
+// they can settle the answer, and so is the bar another is like: the bars most often
+// like bar 7 are not those most often like bar 2.
 const template = (sentence) => sentence.replace(/<i>.*?<\/i>/g, "").replace(/(first|second|third|last) note of bar \d+/gi, "note")
-  .replace(/ (in|under|as) bar \d+/g, "").replace(/\b[A-G][♯♭♮𝄪𝄫]?(?=[ ,])( (major|minor))?/gu, "");
+  .replace(/ (in|under) bar \d+/g, "").replace(/\b[A-G][♯♭♮𝄪𝄫]?(?=[ ,])( (major|minor))?/gu, "");
 
 // --- Wrong answers --------------------------------------------------------------
 
