@@ -15,6 +15,8 @@ import helpers from "../helpers.js";
 // against each other. `note` is the word itself: what it literally means and
 // how it differs from its neighbours. A meaning never uses its own term, which
 // would give the answer away: a phrase the term appears in goes in the note.
+// `effect` is what a listener hears in a passage that carries the term, as the
+// excerpts' facts name it (content/aural/excerpts.js).
 // `written` is how a score shows a term whose name is not the form a player
 // meets.
 const TERMS = [
@@ -58,11 +60,11 @@ const TERMS = [
   { term: "Volante", lang: "It.", meaning: "flying: fast and light", cat: "tempo", same: "fast",
     note: "From <i>volare</i>, to fly: rapid notes that skim past with no weight on them." },
   // Changing the tempo.
-  { term: "Accelerando (accel.)", lang: "It.", meaning: "gradually getting faster", cat: "tempochange", same: "faster",
+  { term: "Accelerando (accel.)", effect: { tempoChange: "accel" }, lang: "It.", meaning: "gradually getting faster", cat: "tempochange", same: "faster",
     note: "From Latin <i>celer</i>, 'swift', the root of 'accelerate'. It is gradual; <i>più mosso</i> is faster at once." },
-  { term: "Ritardando (ritard., rit.)", lang: "It.", meaning: "gradually getting slower", cat: "tempochange", same: "slower",
+  { term: "Ritardando (ritard., rit.)", effect: { tempoChange: "rit" }, lang: "It.", meaning: "gradually getting slower", cat: "tempochange", same: "slower",
     note: "'Delaying', the root of 'retard'. It is gradual: <i>ritenuto</i>, which also shortens to <i>rit.</i>, slows at once." },
-  { term: "Rallentando (rall.)", lang: "It.", meaning: "gradually slowing down", cat: "tempochange", same: "slower",
+  { term: "Rallentando (rall.)", effect: { tempoChange: "rit" }, lang: "It.", meaning: "gradually slowing down", cat: "tempochange", same: "slower",
     note: "'Slackening', as a rope goes slack. In practice the same instruction as <i>ritardando</i>." },
   { term: "Ritenuto (riten.)", lang: "It.", meaning: "held back, immediately slower", cat: "tempochange", same: "slower-now", near: "slower",
     note: "'Held back', from <i>ritenere</i>, to hold back. The slowing is immediate, not gradual: that is the difference from <i>ritardando</i>." },
@@ -107,21 +109,21 @@ const TERMS = [
   // Dynamics.
   { term: "pp (pianissimo)", glyph: "pianissimo", lang: "It.", meaning: "very quiet", cat: "dynamics", same: "quietest", near: "quiet", loud: 1,
     note: "<i>Piano</i> with the superlative '-issimo': 'most quiet'." },
-  { term: "p (piano)", glyph: "piano", lang: "It.", meaning: "quiet", cat: "dynamics", same: "quiet", loud: 2,
+  { term: "p (piano)", effect: { dynamics: "p" }, glyph: "piano", lang: "It.", meaning: "quiet", cat: "dynamics", same: "quiet", loud: 2,
     note: "'Soft' or 'level'. The instrument's full name, <i>pianoforte</i> ('soft-loud'), boasted that unlike the harpsichord it could play both." },
   { term: "mp (mezzo-piano)", glyph: "mezzo-piano", lang: "It.", meaning: "moderately quiet", cat: "dynamics", near: "quiet", loud: 3,
     note: "<i>Mezzo</i> means 'half': half-quiet, a shade louder than <i>p</i>." },
   { term: "mf (mezzo-forte)", glyph: "mezzo-forte", lang: "It.", meaning: "moderately loud", cat: "dynamics", loud: 4,
     note: "'Half-loud': a shade quieter than <i>f</i>, and the everyday middle dynamic." },
-  { term: "f (forte)", glyph: "forte", lang: "It.", meaning: "loud", cat: "dynamics", loud: 5,
+  { term: "f (forte)", effect: { dynamics: "f" }, glyph: "forte", lang: "It.", meaning: "loud", cat: "dynamics", loud: 5,
     note: "Literally 'strong', as in 'fortress' and 'fortify'." },
   { term: "ff (fortissimo)", glyph: "fortissimo", lang: "It.", meaning: "very loud", cat: "dynamics", loud: 6,
     note: "<i>Forte</i> with the superlative '-issimo': 'most loud'." },
-  { term: "Crescendo (cresc.)", glyph: "crescendo hairpin", lang: "It.", meaning: "gradually getting louder", cat: "dynamics",
+  { term: "Crescendo (cresc.)", effect: { dynamics: "cresc" }, glyph: "crescendo hairpin", lang: "It.", meaning: "gradually getting louder", cat: "dynamics",
     note: "'Growing', the root of 'crescent', the growing moon. In music it is the growing, not the climax it leads to. An opening hairpin (&lt;) says the same." },
-  { term: "Diminuendo (dim.)", glyph: "diminuendo hairpin", lang: "It.", meaning: "gradually getting quieter", cat: "dynamics", same: "quieter",
+  { term: "Diminuendo (dim.)", effect: { dynamics: "dim" }, glyph: "diminuendo hairpin", lang: "It.", meaning: "gradually getting quieter", cat: "dynamics", same: "quieter",
     note: "'Diminishing'. <i>Decrescendo</i> means the same, and a closing hairpin (&gt;) shows it as a sign." },
-  { term: "Decrescendo (decresc.)", glyph: "diminuendo hairpin", lang: "It.", meaning: "gradually getting quieter", cat: "dynamics", same: "quieter",
+  { term: "Decrescendo (decresc.)", effect: { dynamics: "dim" }, glyph: "diminuendo hairpin", lang: "It.", meaning: "gradually getting quieter", cat: "dynamics", same: "quieter",
     note: "'Decreasing', the opposite of <i>crescendo</i>. It asks for the same as <i>diminuendo</i>, and the closing hairpin (&gt;) can stand for either word." },
   { term: "sfz (sforzando)", glyph: "sforzando", lang: "It.", meaning: "a sudden strong accent", cat: "dynamics", same: "accent",
     note: "'Forcing': one note or chord is forced out, then the music returns to its surrounding level." },
@@ -148,11 +150,11 @@ const TERMS = [
   { term: "Estinto", lang: "It.", meaning: "as quiet as possible, barely audible", cat: "dynamics", same: "quietest", near: ["quiet", "quieter"],
     note: "'Extinguished', the past participle of <i>estinguere</i>: the sound is all but put out, with almost no life left in the tone." },
   // Articulation & touch.
-  { term: "Legato", lang: "It.", meaning: "smoothly, notes connected", cat: "articulation", same: "smooth",
+  { term: "Legato", effect: { articulation: "legato" }, lang: "It.", meaning: "smoothly, notes connected", cat: "articulation", same: "smooth",
     note: "'Bound' or 'tied together' (<i>legare</i>, to bind, as in 'ligament'): each note joins the next with no gap." },
   { term: "Legatissimo", lang: "It.", meaning: "as smoothly as possible", cat: "articulation", same: "smooth",
     note: "<i>Legato</i> with the superlative '-issimo': the notes are joined as closely as the instrument allows." },
-  { term: "Staccato (stacc.)", glyph: "staccato", lang: "It.", meaning: "short and detached", cat: "articulation",
+  { term: "Staccato (stacc.)", effect: { articulation: "staccato" }, glyph: "staccato", lang: "It.", meaning: "short and detached", cat: "articulation",
     note: "'Detached' (<i>staccare</i>, to detach): the opposite of legato. Written as a dot above or below the note." },
   { term: "Staccatissimo", glyph: "staccatissimo", lang: "It.", meaning: "very short and detached", cat: "articulation",
     note: "<i>Staccato</i> with the superlative '-issimo': shorter still, written as a small wedge." },
