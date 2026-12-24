@@ -345,7 +345,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .choice.correct .choice-key { background: var(--good); color: var(--btn-fg); }
 .choice.wrong .choice-key { background: var(--bad); color: var(--btn-fg); }
 
-.progress-dots { display: flex; gap: 6px; margin-bottom: 16px; }
+.progress-dots { display: flex; gap: 6px; }
 .progress-dots span { width: 9px; height: 9px; border-radius: 2px; background: var(--line-strong); }
 .progress-dots span.done { background: var(--ink); }
 .progress-dots span.now { background: var(--accent); }
@@ -418,8 +418,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 .mic-self-report {
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
 }
+.mic-self-report p { margin: 8px 0 10px; }
 .mic-self-report .btn { font-size: var(--text-small); }
 
 /* Sequence mic panel — listen-then-score mode. */
@@ -969,7 +969,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .aural-test-item { margin: 18px 0; }
 .aural-test-taken { margin: 8px 0 0; }
 .aural-test-self { margin-top: 10px; }
-.aural-test-self summary { color: var(--ink-soft); }
+.mic-self-report summary, .aural-test-self summary { color: var(--ink-soft); }
 .aural-test-chances { font-size: var(--text-small); margin: 4px 0 0; }
 .describe-panel { margin-top: 16px; display: grid; gap: 12px; }
 .describe-count { margin: 0; }
@@ -1110,8 +1110,11 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .empty-icon { font-size: var(--text-numeral); line-height: 1.2; }
 .finish-note { margin: 4px 0 6px; color: var(--ink-soft); }
 .finish-review-link { margin-top: 14px; }
-.miss-review-item { border-top: 1px solid var(--line); padding: 10px 0; }
-.miss-review-item:first-of-type { border-top: 0; }
+.miss-review > p { margin: 0 0 8px; }
+.miss-review-row { position: relative; }
+.sound-off-note { flex-basis: 100%; margin-top: 10px; }
+.miss-review-item > summary { min-height: 36px; padding-right: 124px; }
+.miss-review-row > .btn { position: absolute; top: 10px; right: 0; padding: 7px 12px; font-size: var(--text-small); }
 .miss-review-body { padding-top: 8px; }
 .miss-review-body .miss-answers { margin: 10px 0 4px; }
 .new-topic-why { margin: 0 0 8px; }
@@ -1122,7 +1125,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .intro-picker .grade-picker { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 460px; margin-top: 8px; }
 .intro-picker .grade-pick { height: 44px; }
 .teach-view > .topic-label { margin: 16px 0 10px; }
-.teach-view .progress-dots { margin-bottom: 0; }
 .teach-lesson .lesson-example { border-top: 0; }
 .teach-title { margin: 10px 0 14px; font-size: var(--text-title); }
 .teach-progress { margin: 16px 0 8px; }
@@ -1446,7 +1448,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   /* Mic panel: full-width on mobile */
   .mic-panel { margin-top: 12px; }
   .pitch-bar { height: 28px; }
-  .mic-self-report .btn { width: 100%; margin-top: 6px; box-sizing: border-box; }
+  .mic-self-report .btn { width: 100%; box-sizing: border-box; }
 }
 
 /* --- Motif shell -------------------------------------------------------- */

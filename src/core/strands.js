@@ -38,6 +38,11 @@ function ofObjective({ id, strand }) {
   return AURAL_STRAND_OF[strand] || strand;
 }
 
+/** Whether `q` is a listening question, which cannot be answered without sound. */
+function needsSound(q) {
+  return !!q.meta && q.meta.strand in AURAL_STRAND_OF;
+}
+
 // The topics without objectives are the open-ended writing ones.
 function ofTopic(topic) {
   const objectives = topic.objectives || [];
@@ -58,6 +63,6 @@ function progress(strands, srsMap, topics, now) {
   };
 }
 
-const api = { THEORY, AURAL, ofObjective, ofTopic, progress };
+const api = { THEORY, AURAL, ofObjective, ofTopic, needsSound, progress };
 
 export default api;

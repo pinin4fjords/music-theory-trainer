@@ -7,6 +7,7 @@
  * Default export: the module's API object.
  */
 import audioInput from "../../audio-input.js";
+import C from "../components.js";
 import pianoCapture from "./piano-capture.js";
 
 const { connectedPiano } = pianoCapture;
@@ -23,9 +24,9 @@ function micErrorKind(err) {
 // A recovery-oriented message for a getUserMedia failure, so the user is told
 // what to actually do.
 const MIC_ERROR_TEXT = {
-  blocked: "Microphone blocked — allow mic access for this site in your browser settings, then try again. You can also self-report below.",
-  missing: "No microphone found — connect one, or use self-report below.",
-  other: "Could not access the microphone — use self-report below.",
+  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again, or answer below.",
+  missing: "No microphone found. Connect one, or answer below.",
+  other: "Could not access the microphone. Try again, or answer below.",
 };
 function micErrorMessage(err) {
   return MIC_ERROR_TEXT[micErrorKind(err)];
@@ -112,13 +113,18 @@ function micTake(lockPlayback, onStop) {
   };
 
   // Resolves true, with other sound silenced, when a take may go on to play
-  // its music: the piano has loaded, the microphone works, and neither
+  // its music: sound is on, the piano has loaded, the microphone works, and neither
   // another start nor a teardown came first. Where the take itself cannot go
   // on, reset() puts its controls back. A caller that counts playings takes
   // opts.onMicError, and for it the microphone is opened first, so a failure
   // costs no playing.
   take.ready = async function (ctx, statusEl, reset, opts) {
     const turn = ++take.turn;
+    if (!ctx.audio.isEnabled()) {
+      reset();
+      C.offerSound(statusEl.parentElement, { needed: true });
+      return false;
+    }
     const loaded = await soundReady(ctx, statusEl);
     if (take.turn !== turn) return false;
     const probing = loaded && opts && opts.onMicError;
@@ -179,9 +185,10 @@ function clearResult(panel, resultEl) {
 }
 
 // Ends what an answered question's take panel offers: its music, its buttons
-// and any message about a take under way. Results stay.
+// and any message about a take under way or its sound. Results stay.
 function closePanel(ctx, panel) {
   silence(ctx);
+  panel.querySelectorAll(".sound-off-note").forEach(function (note) { note.remove(); });
   panel.querySelectorAll(".mic-start-btn").forEach(function (b) { b.remove(); });
   panel.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
   panel.querySelectorAll(".mic-status").forEach(function (el) { el.textContent = ""; });
@@ -194,10 +201,15 @@ function micOff(opts) {
 }
 
 // Reports a microphone failure to opts.onMicError(err) where the caller
-// takes it, otherwise as a message in statusEl.
+// takes it, otherwise as a message in statusEl, followed by
+// opts.afterMicError().
 function reportMicError(opts, statusEl, err) {
-  if (opts && opts.onMicError) opts.onMicError(err);
-  else statusEl.textContent = micErrorMessage(err);
+  const { onMicError, afterMicError } = opts || {};
+  if (onMicError) onMicError(err);
+  else {
+    statusEl.textContent = micErrorMessage(err);
+    if (afterMicError) afterMicError();
+  }
 }
 
 // Plays q.audio, whose music lasts `musicMs`, and returns how long a take must

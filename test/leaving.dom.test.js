@@ -205,7 +205,7 @@ describe("a take waiting for the piano to load", () => {
     ["singing", /Hear & respond/, "sequence"],
     ["tapping", /Play pulse & tap along/, "pulse"],
     ["tapping a rhythm on the piano", /tap it on the piano/, "clap"],
-    ["playing a phrase on the piano", /Hear & (play it back|find it on the piano)/, "sequence"],
+    ["playing a phrase on the piano", /Hear & (play it back|practise it on the piano)/, "sequence"],
   ];
   it("can be started again when the wait is cut short", async () => {
     const inst = bootApp({ seed: "leaving", sound: true });

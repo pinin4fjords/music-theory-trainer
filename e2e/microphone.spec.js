@@ -5,10 +5,13 @@ const closedContexts = (page) => page.evaluate(() => window.__e2e.audio.contexts
 test.describe("microphone failures", () => {
   test("explains a blocked microphone and keeps self-report open", async ({ page }) => {
     const sight = await openSightSinging(page, "denied");
+    await expect(page.locator("#main .mic-self-report button").first()).toBeHidden();
     await sight.start();
     await expect(sight.status).toContainText("Microphone blocked");
     await expect(sight.panel.getByRole("button", { name: /Start singing/ })).toBeEnabled();
-    await expect(page.locator("#main .mic-self-report button").first()).toBeEnabled();
+    const selfReport = page.locator("#main .mic-self-report button").first();
+    await expect(selfReport).toBeVisible();
+    await expect(selfReport).toBeEnabled();
     expect((await mic(page)).liveTracks).toBe(0);
   });
 

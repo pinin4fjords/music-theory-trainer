@@ -4,7 +4,7 @@ import { bootApp, buttonByText } from "./app-harness.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
-const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true } };
 
 const main = () => document.getElementById("main");
 const heading = () => main().querySelector("h1").textContent;
@@ -381,7 +381,7 @@ describe("DOM - aural test simulation", () => {
     vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
     for (let phrase = 1; phrase <= 3; phrase++) {
       for (let k = 0; k < 2; k++) {
-        button(/Hear & find it on the piano|Hear & play it back/).click();
+        button(/Hear & practise it on the piano|Hear & play it back/).click();
         await vi.advanceTimersByTimeAsync(40000);
       }
       expect(sounded).toHaveBeenCalledTimes(phrase);

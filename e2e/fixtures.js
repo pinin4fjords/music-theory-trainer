@@ -194,6 +194,8 @@ export async function finishSession(page) {
   const answer = main.locator(".choice:not(:disabled), .idk-btn:not(:disabled), .mic-self-report button:not(:disabled)").first();
   for (let answered = 0; answered < 60; answered++) {
     if (await main.locator(".finish-card").count()) return answered;
+    const folded = main.locator(".mic-self-report:not([open]) > summary");
+    if (await folded.count()) await folded.click();
     await answer.click();
     const giveUp = main.locator(".idk-btn:not(:disabled)", { hasText: "Show me the answer" });
     if (await giveUp.count()) await giveUp.click();

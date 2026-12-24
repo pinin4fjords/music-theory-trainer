@@ -155,7 +155,7 @@ describe("DOM - extract sets", () => {
     button(/Replay slower/).click();
     expect(sound).not.toHaveBeenCalled();
     expect(main().querySelectorAll(".sound-off-note")).toHaveLength(1);
-    expect(main().querySelector(".sound-off-note").textContent).not.toContain("listening task");
+    expect(main().querySelector(".sound-off-note").textContent).not.toContain("you need it");
     button(/Turn sound on/).click();
     expect(sound).toHaveBeenCalledTimes(1);
     instance.router.navigate("quiz", { single: extractTopic() });

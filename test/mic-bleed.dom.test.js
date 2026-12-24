@@ -59,7 +59,7 @@ describe("sight-singing takes only score the singer", () => {
 
     expect(piano.cancelled).toBeGreaterThan(0);
     expect(replayButtons().every((b) => b.disabled)).toBe(true);
-    expect(buttonByText(/Play it on the piano/).disabled).toBe(true);
+    expect(buttonByText(/Practise it on the piano/).disabled).toBe(true);
   });
 
   it("voids a take during which the app played a sound", async () => {
@@ -98,7 +98,7 @@ describe("sight-singing takes only score the singer", () => {
 
     expect(buttonByText(/Score it/)).toBeTruthy();
     expect(replayButtons().every((b) => !b.disabled)).toBe(true);
-    expect(buttonByText(/Play it on the piano/).disabled).toBe(false);
+    expect(buttonByText(/Practise it on the piano/).disabled).toBe(false);
   });
 
   const singNote = (t) => { for (let i = 0; i < 6; i++) mic.onPitch({ midi: t.midi, cents: 0, clarity: 0.95 }); };
