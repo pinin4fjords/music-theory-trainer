@@ -406,9 +406,11 @@ function modulationQuestion(rng) {
     ];
     const r = pick(rng, rels);
     const pool = [`${dom} major`, `${sub} major`, `${rel} minor`, `${home} major`, `${keyName(M.relativeMinorOf(domKey))} minor`];
+    const offer = relatedKeyChoices(rng, r.key, `${dom} major`, `${sub} major`, pool);
     return withNotes({
       prompt: `Which key is the <b>${r.q}</b> of <b>${home} major</b>?`,
-      ...relatedKeyChoices(rng, r.key, `${dom} major`, `${sub} major`, pool),
+      ...offer,
+      meta: { ...offer.meta, revises: true },
       explanation: `The ${r.q} of ${home} major is <b>${r.key}</b>. The dominant lies a 5th above the tonic, the subdominant a 4th above, and the relative minor a minor 3rd below - three of the five most closely related keys (the other two are the relative minors of the dominant and subdominant).`,
     }, (c) => {
       const other = rels.find((x) => x.key === c);
@@ -517,6 +519,7 @@ function secondarySeventhQuestion(rng) {
     choices: choices(rng, figures[inv], figures),
     answer: figures[inv],
     explanation: `Any 7th chord in ${invNames[inv]} is figured <b>${figures[inv]}</b>; the figures count intervals above the bass, whatever degree the 7th is built on.`,
+    meta: { revises: true },
   }, (c) => `<b>${c}</b> means ${invNames[figures.indexOf(c)]}.`);
 }
 const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
@@ -554,7 +557,8 @@ const soundResolution = ({ upper, lower }) => audio.events(resolving(...upper.ma
 // A chord drawn in a key, asked both ways: name it, or pick its spelling.
 // Each chord is { name, called, notes, nearMisses? }; `nearMisses` are likely
 // misspellings of it.
-// `nameOnly` keeps a chord out of the spelling form.
+// `nameOnly` keeps a chord out of the spelling form, and `known` marks one from a
+// lower grade, whose spelling is revision.
 /** @param {*} rng
  * @param {{ k: string, sig: any, chords: any[], c: any, ask: string, why: string, shown?: object, play: () => void }} spec */
 function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
@@ -580,6 +584,7 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
     answer,
     explanation,
     audio: play,
+    ...(c.known && { meta: { revises: true } }),
   }, (list) => {
     const other = chords.find((x) => noteList(x.notes) === list);
     if (other) return `Those notes form ${other.called || `a ${other.name}`}.`;
@@ -605,9 +610,9 @@ function chromaticChordsIn(key, mode) {
     chord("Neapolitan 6th", "♭IIb", stack(n6bass, [[3, "minor"], [6, "minor"]]),
       `a major triad on the flattened supertonic, ${name(flat2)}, in first inversion with its 3rd, ${name(n6bass)}, in the bass`,
       { nearMisses: [M.chordTriad(flat2, "major"), stack(n6bass, [[3, mode === "major" ? "major" : "minor"], [6, "major"]])] }),
-    chord("dominant 7th", "V7", dom, `a major triad on the dominant, ${name(dom[0])}, with a minor 7th added`),
+    chord("dominant 7th", "V7", dom, `a major triad on the dominant, ${name(dom[0])}, with a minor 7th added`, { known: true }),
     chord("supertonic 7th", mode === "minor" ? "iiø7" : "ii7", sup,
-      `the diatonic 7th chord on the supertonic, ${name(sup[0])}${mode === "minor" ? " (half-diminished in a minor key)" : ""}`),
+      `the diatonic 7th chord on the supertonic, ${name(sup[0])}${mode === "minor" ? " (half-diminished in a minor key)" : ""}`, { known: true }),
   ];
 }
 

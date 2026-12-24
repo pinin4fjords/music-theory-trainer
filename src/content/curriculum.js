@@ -387,7 +387,7 @@ const grades = [
       },
       {
         id: "g4-double-acc", title: "Double sharps/flats & enharmonics",
-        why: "Double accidentals keep spelling consistent inside a key - the leading note of G# minor is F𝄪, not G, because every scale needs one of each letter name.",
+        why: "Every scale uses each letter name once, so sometimes a note that is already sharp has to be raised again. A scale with G♯ in it that needs the note just below writes F𝄪, not G, because G is taken.",
         what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p>`,
         questions: QM([
           Q("notation.enharmonic.double-accidentals", "Resolve double accidentals and enharmonics", "notation", "calculate", 4, enharmonicQuestion),

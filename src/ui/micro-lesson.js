@@ -59,11 +59,11 @@ function answers({ point, letter }, question) {
 
 function clefIntroducer(ctx, grade) {
   const given = new Set();
-  const unmet = (topic, objectiveId) => topic.objectives.every((o) => !srs.evidence(ctx.store.cardFor(o.id)))
+  const unmet = (topic, objectiveId) => (topic.objectives || []).every((o) => !srs.evidence(ctx.store.cardFor(o.id)))
     && !teach.isTaught(ctx.content, topic, objectiveId, ctx.store.get().taught);
   return (question, objectiveId) => {
     const fresh = teach.newClefs(ctx.content, question, grade, unmet)
-      .filter((c) => c.objectiveId !== objectiveId && !given.has(c.clef) && !answers(microLessons.CLEFS[c.clef], question));
+      .filter((c) => !c.objectiveIds.includes(objectiveId) && !given.has(c.clef) && !answers(microLessons.CLEFS[c.clef], question));
     return fresh.map(({ clef }) => {
       given.add(clef);
       return ctx.C.el(`<p class="why-box new-clef" role="note"><strong>New clef</strong> - ${microLessons.CLEFS[clef].point}</p>`);

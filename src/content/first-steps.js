@@ -20,9 +20,10 @@ const { line, above, treble, bass, grand, named, example } = shorthand;
 const { placeWords } = notation;
 
 const WHITE_KEYS = line("C4 D4 E4 F4 G4 A4 B4 C5");
+const LOW_HIGH = line("C4 A4");
+const MIDDLE_C = line("C4");
 const midi = M.spelledToMidi;
 const labelled = (pairs) => ({ labels: Object.fromEntries(pairs.map(([note, text]) => [midi(note), text])) });
-const LETTERED_KEYS = labelled(WHITE_KEYS.map((n) => [n, n.letter]));
 
 // An example shown on the keyboard, alone or under the staff of `spec`.
 const onKeys = (caption, keys, notes, spec = null) => ({
@@ -32,9 +33,9 @@ const onKeys = (caption, keys, notes, spec = null) => ({
 const NO_CLEF = { clef: "treble", hideClef: true };
 const place = (n) => placeWords(n, "treble");
 
-function step(id, title, taskKind, lesson, ask) {
+function step(id, title, lesson, ask) {
   const strand = id.split(".")[0];
-  const spec = objectives.define(id, title, strand, taskKind, 1);
+  const spec = objectives.define(id, title, strand, "recognise", 1);
   return { objectiveId: id, title, lesson: { facts: null, ...lesson }, check: objectives.wrap(spec, ask) };
 }
 
@@ -179,40 +180,40 @@ const opening = {
   id: "g1-first-steps", title: "First ideas: notes, staff and beat",
   why: "Everything later builds on a few ideas: how notes are named, how they are placed on the page, and how time is counted. If you can already read music, go back to the list of chapters and start from the next one.",
   steps: [
-    step("notation.opening.pitch", "High and low", "recognise", {
+    step("notation.opening.pitch", "High and low", {
       point: "Every note sounds higher or lower than another. How high or low it sounds is its <b>pitch</b>. On a piano, keys further to the <b>right</b> sound higher and keys further to the <b>left</b> sound lower.",
       examples: [onKeys("Key 1, then key 2. The second is further right, so it sounds higher.",
-        { lit: [60, 69], ...labelled([[line("C4")[0], "1"], [line("A4")[0], "2"]]) }, line("C4 A4"))],
+        { lit: LOW_HIGH.map(midi), ...labelled(LOW_HIGH.map((n, i) => [n, i + 1])) }, LOW_HIGH)],
     }, pitchQuestion),
-    step("notation.opening.letters", "Letter names", "recognise", {
+    step("notation.opening.letters", "Letter names", {
       point: "Notes are named with seven letters: <b>A B C D E F G</b>. After G they start again at A. The white keys take the letters in order, and <b>C</b> is the one just to the left of two black keys.",
-      examples: [onKeys("From one C up to the next.", { lit: [], ...LETTERED_KEYS }, WHITE_KEYS)],
+      examples: [onKeys("From one C up to the next.", { lit: [], ...labelled(WHITE_KEYS.map((n) => [n, n.letter])) }, WHITE_KEYS)],
     }, letterQuestion),
-    step("notation.opening.stave", "The staff", "recognise", {
+    step("notation.opening.stave", "The staff", {
       point: "Notes are written on a <b>staff</b>, or stave: five lines with four spaces between them. Each note sits on a line or in a space. The <b>higher</b> it sits, the higher it sounds. From a line to the next space is one letter.",
       examples: [example("Up one step at a time, from the bottom line to the top line.",
         { ...NO_CLEF, notes: ON_STAFF, label: "Staff with nine notes going up, on each line and in each space in turn." })],
     }, staffQuestion),
-    step("notation.opening.clefs", "Clefs, middle C and ledger lines", "recognise", {
+    step("notation.opening.clefs", "Clefs, middle C and ledger lines", {
       point: "A <b>clef</b> at the start fixes which line is which note. The <b>treble clef</b> is mostly for higher notes, the <b>bass clef</b> for lower ones. <b>Middle C</b> lies between them, on a short extra line of its own, called a <b>ledger line</b>.",
       examples: [
         onKeys("<b>Middle C</b>, near the middle of a piano. It is one ledger line below the treble staff and one above the bass staff: the same note, written two ways.",
-          { lit: [60], ...labelled([[line("C4")[0], "C"]]) }, line("C4"), grand(treble(line("C4:w")), bass(line("C4:w")))),
+          { lit: MIDDLE_C.map(midi), ...labelled([[MIDDLE_C[0], "C"]]) }, MIDDLE_C, grand(treble(line("C4:w")), bass(line("C4:w")))),
         example("Up from middle C in the treble clef.", named("treble", NEAR_MIDDLE_C.treble)),
         example("Down from middle C in the bass clef.", named("bass", NEAR_MIDDLE_C.bass)),
       ],
     }, middleCQuestion),
-    step("rhythm.opening.beat", "The beat", "recognise", {
+    step("rhythm.opening.beat", "The beat", {
       point: "Most music has a steady <b>beat</b>, the pulse you tap your foot to. The length of a note is counted in beats: some last one beat, some longer and some shorter. The shape of the note shows which.",
       examples: [example("Four notes of one beat each, then one that lasts four. Tap and count as you listen.",
         treble(above(line("G4 A4 B4 A4 G4:w"), [1, 2, 3, 4, "1 2 3 4"])))],
     }, beatQuestion),
-    step("rhythm.opening.bar", "Bars and bar lines", "recognise", {
+    step("rhythm.opening.bar", "Bars and bar lines", {
       point: "Beats come in groups, and the first beat of each group is usually felt as the strongest. One group is a <b>bar</b>. A <b>bar line</b>, drawn down through the staff, divides one bar from the next. A double bar line ends the piece.",
       examples: [example("Three bars, with three beats in each.",
         treble(above(line("G4 B4 A4 B4 D5 C5 A4 B4 G4"), [1, 2, 3, 1, 2, 3, 1, 2, 3]), { barlines: [2, 5], endBar: "final" }))],
     }, barQuestion),
-    step("keys.opening.key-note", "The key and its home note", "recognise", {
+    step("keys.opening.key-note", "The key and its home note", {
       point: "Most tunes are made from one set of seven notes, one for each letter. One feels like home: the <b>key note</b>. The <b>key</b> is named after it, so a tune in the key of C feels finished when it comes to rest on C.",
       examples: [
         example("In the key of C, but it stops on D. It sounds unfinished.", named("treble", line("E4 G4 F4 E4 F4 E4 D4:h"))),

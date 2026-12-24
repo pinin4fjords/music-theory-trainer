@@ -380,7 +380,7 @@ function transposingQuestion(rng) {
 }
 
 const FAMILY_MEMBERS = INSTRUMENTS.filter(inFamily);
-// Marks a question that only goes over what Grade 4 asks of an instrument it has.
+// Marks a Grade 5 question on an instrument Grade 4 already covers.
 const revision = (grade, inst) => (grade > 4 && inst.lvl <= 4 ? { revises: true } : {});
 function instrumentFamilyQuestion(rng) {
   const inst = pickByAnswer(rng, FAMILY_MEMBERS, (i) => i.family);

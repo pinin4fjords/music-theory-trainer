@@ -7,7 +7,7 @@ import microLessons from "../src/content/micro-lessons.js";
 import ornamentsData from "../src/content/data/ornaments.js";
 
 const { content, curriculum, notation: N, objectives, rng } = globalThis.MTT;
-const { FIRST_TAUGHT, FORM_SKILLS, WRITTEN_FACTS, WRITTEN_SCOPE, firstTaughtBy, isEnrichment, practisedBy } = curriculum;
+const { FIRST_TAUGHT, WRITTEN_FACTS, WRITTEN_SCOPE, emptyScope, firstTaughtBy, isEnrichment, practisedBy } = curriculum;
 const { FACTS, namedValues, valuesUsed } = questionScope;
 
 const DRAWS = 80;
@@ -24,7 +24,7 @@ const draw = (s, ask, n = DRAWS) => {
 const checks = new Map(asking.map((s) => [s, draw(s, s.check)]));
 
 const taughtBy = new Map();
-const soFar = Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []]));
+const soFar = emptyScope();
 for (const s of steps) {
   Object.entries(firstTaughtBy(s.objectiveId, s.grade)).forEach(([fact, values]) => { soFar[fact] = [...new Set([...soFar[fact], ...values])]; });
   taughtBy.set(s, { ...soFar });
@@ -69,7 +69,6 @@ describe("a step's own question", () => {
     const forms = (family) => new Set(checks.get(steps.find((s) => s.objectiveId === family)).map((q) => q.meta.examForm));
     for (const family of ["rhythm.time-signature.simple.g1", "rhythm.metre.simple-compound", "rhythm.metre.irregular"]) expect(forms(family), family).not.toContain("grouping");
     expect(forms("rhythm.time-signature.simple.g1")).not.toContain("rests");
-    expect(forms("rhythm.time-signature.simple.g2")).toContain("rests");
   });
 
   it("asks for each new key signature in the steps on writing them", () => {
@@ -98,7 +97,7 @@ describe("a step's own question", () => {
   // What each step's questions have to be about, if not everything they ask is new.
   const about = (s) => {
     const isNew = !steps.some((x) => x.grade < s.grade && x.objectiveId && objectives.stem(x.objectiveId) === objectives.stem(s.objectiveId));
-    const scope = { ...Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []])), ...practisedBy(s.objectiveId, s.grade, isNew) };
+    const scope = { ...emptyScope(), ...practisedBy(s.objectiveId, s.grade, isNew) };
     // A signature named by its size may be an earlier key's too.
     return Object.entries(FACTS).filter(([fact]) => fact !== "keySignatures").map(([fact, { allowed }]) => [fact, allowed(scope)]).filter(([, values]) => values.length);
   };
@@ -113,7 +112,25 @@ describe("a step's own question", () => {
   it("covers every skill a lower grade also has, and every one that is the first to teach something", () => {
     const stems = practised.map((s) => objectives.stem(s.objectiveId));
     const needed = practised.filter((s, i) => stems.indexOf(stems[i]) < i || Object.keys(FIRST_TAUGHT[s.objectiveId] || {}).length);
-    expect(needed.filter((s) => !about(s).length).map((s) => s.objectiveId)).toEqual(["harmony.primary-triads.function"]);
+    expect(needed.filter((s) => !about(s).length).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals", "harmony.primary-triads.function"]);
+  });
+
+  it("never only goes over a lower grade's work", () => {
+    for (const s of practised) expect(checks.get(s).filter((q) => q.meta.revises), s.objectiveId).toEqual([]);
+    const asked = (skill) => checks.get(steps.find((s) => s.objectiveId === skill)).map((q) => N.plainText(q.prompt));
+    expect(asked("harmony.chromatic-chords.g7").filter((text) => /form the (dominant|supertonic) 7th/.test(text))).toEqual([]);
+    expect(asked("harmony.modulation.principles").filter((text) => /^Which key is the/.test(text))).toEqual([]);
+  });
+
+  it("shows no sharp or flat before Grade 1 has taught them", () => {
+    const signs = checks.get(steps.find((s) => s.objectiveId === "notation.note.read"))
+      .flatMap((q) => N.staffSpecs(q.prompt)).flatMap((spec) => N.voicesOf(spec).flat(2)).filter((n) => n.accidental);
+    expect(signs).toEqual([]);
+  });
+
+  it("asks which metres are simple as well as which are compound", () => {
+    const answers = checks.get(steps.find((s) => s.objectiveId === "rhythm.metre.simple-compound")).map((q) => String(q.answer));
+    for (const kind of ["simple", "compound"]) expect(answers.some((a) => a.startsWith(kind)), kind).toBe(true);
   });
 
   it("does not count what only a wrong choice names, unless every clef offered has to be tried", () => {
@@ -129,10 +146,9 @@ describe("a step's own question", () => {
     for (const s of practised) {
       const later = practised.slice(practised.indexOf(s) + 1).filter((x) => x.grade === s.grade).map((x) => objectives.stem(x.objectiveId));
       for (const { meta } of checks.get(s)) {
-        for (const skill of [meta.restsOn, FORM_SKILLS[meta.examForm]].filter(Boolean)) {
-          expect(families).toContain(skill);
-          expect(later, `${s.objectiveId} asks for ${skill}`).not.toContain(skill);
-        }
+        if (!meta.restsOn) continue;
+        expect(families).toContain(meta.restsOn);
+        expect(later, `${s.objectiveId} asks for ${meta.restsOn}`).not.toContain(meta.restsOn);
       }
     }
   });

@@ -91,8 +91,7 @@ function renderChapter(main, ctx, chapter) {
   const number = chapters.findIndex((c) => c.topic.id === topic.id) + 1;
   const rng = ctx.rng.create(ctx.seed != null ? ctx.seed : undefined);
   // Chapters can be taken in any order, so a step may print a clef from one not taken yet.
-  // The opening chapter teaches the first two itself.
-  const introduceClefs = topic.steps ? () => [] : microLesson.clefIntroducer(ctx, grade);
+  const introduceClefs = microLesson.clefIntroducer(ctx, grade);
   let stopQuestion = () => {};
 
   showStep(teach.nextStep(chapter, ctx.store.get().taught));

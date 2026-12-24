@@ -73,7 +73,7 @@ function triadKeyQuestion(rng, grade) {
     answer: label,
     explanation: `The lowest note of a tonic triad in root position is the key note, and the 3rd above it shows whether the key is major or minor. <b>${noteList(spec.notes[0])}</b> is the tonic triad of ${label}.`,
     audio: () => audio.chord(spec.notes[0]),
-    meta: { key, mode },
+    meta: { key, mode, ...(grade > 3 && { revises: true }) },
   }, (c) => `The tonic triad of <b>${c}</b> is ${noteList(tonic(byLabel.get(c)))}.`);
 }
 

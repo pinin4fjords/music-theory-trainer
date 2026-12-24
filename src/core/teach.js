@@ -19,9 +19,9 @@
  *   nextStep(chapter, taught) -> index of the first step left, 0 if none is
  *   isTaught(content, topic, objectiveId, taught) -> whether every step on the
  *        skill was taken
- *   newClefs(content, question, grade, isNew) -> [{ clef, objectiveId }]: the
+ *   newClefs(content, question, grade, isNew) -> [{ clef, objectiveIds }]: the
  *        clefs a question, or a part of a set, prints where isNew(topic,
- *        objectiveId) holds for the skill that first teaches each. Above Grade 1
+ *        objectiveId) holds for every skill that introduces each. Above Grade 1
  *        a learner is taken to read treble and bass.
  *
  * A step is { objectiveId, covers, title, lesson, words, recap, check }:
@@ -42,16 +42,20 @@ import questionScope from "./question-scope.js";
 
 const MAX_DRAWS = 200;
 
-// Every written skill in syllabus order, with the facts it is the first to teach.
+// The chapters that open a grade, as topics.
+const openings = (content) => content.grades.filter((g) => g.opening).map((g) => ({ ...g.opening, grade: g.grade }));
+
+// Every written skill in the order it is taught, with the facts it introduces.
 function firstTeachings(content) {
-  return topicsApi.list(content, { curriculum: "written" })
-    .flatMap((topic) => (topic.objectives || []).map(({ id }) => ({ topic, id, facts: curriculum.firstTaughtBy(id, topic.grade) })));
+  const idsOf = (topic) => (topic.steps ? topic.steps.map((s) => s.objectiveId) : (topic.objectives || []).map((o) => o.id));
+  return [...openings(content), ...topicsApi.list(content, { curriculum: "written" })]
+    .flatMap((topic) => idsOf(topic).map((id) => ({ topic, id, facts: curriculum.firstTaughtBy(id, topic.grade) })));
 }
 
 // What written theory may draw on once every step up to and including the one on
 // `objectiveId` has been taken, in the form of a WRITTEN_SCOPE entry.
 function taughtScope(content, objectiveId) {
-  const scope = Object.fromEntries(curriculum.WRITTEN_FACTS.map((fact) => [fact, []]));
+  const scope = curriculum.emptyScope();
   for (const { id, facts } of firstTeachings(content)) {
     Object.entries(facts).forEach(([fact, values]) => scope[fact].push(...values));
     if (id === objectiveId) return scope;
@@ -74,35 +78,26 @@ function untaught(q, grade, taught) {
     });
 }
 
-// The objectives of a grade whose steps come after the one on `objectiveId`.
+// The skills of a grade whose steps come after the one on `objectiveId`.
 function laterSkills(content, grade, objectiveId) {
-  const ids = topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade).flatMap((t) => (t.objectives || []).map((o) => o.id));
+  const ids = firstTeachings(content).filter(({ topic }) => topic.grade === grade).map(({ id }) => id);
   return ids.slice(ids.indexOf(objectiveId) + 1).map(objectives.stem);
 }
 
-// Whether no lower grade teaches the skill.
-function isNewSkill(content, objective, grade) {
-  return !topicsApi.list(content, { curriculum: "written" })
-    .some((t) => t.grade < grade && (t.objectives || []).some((o) => objectives.stem(o.id) === objectives.stem(objective.id)));
-}
-
-// Whether a question needs one of the values in `practised`, given as FACTS reads
-// them, or, where that is null, is not marked as going over a lower grade's work.
-function uses(q, practised) {
-  if (q.meta.revises) return false;
-  if (!practised) return true;
-  const used = questionScope.valuesUsed(q);
-  return Object.entries(practised).some(([fact, values]) => counts(fact, q) && used[fact].some((value) => values.includes(value)));
-}
-
-// The values in `scope` as FACTS reads them, or null if it adds none.
-function readable(scope) {
-  if (!scope) return null;
-  const full = { ...Object.fromEntries(curriculum.WRITTEN_FACTS.map((fact) => [fact, []])), ...scope };
-  const values = Object.entries(questionScope.FACTS).map(([fact, { allowed }]) => /** @type {const} */ ([fact, allowed(full)]))
+// What a step's question must use one of, as [fact, values] in the form FACTS reads
+// them. Empty where anything asked about the skill is new.
+function practisedIn(content, topic, objective) {
+  const isNew = session.gradeLadder(content, session.objectiveUnit(topic, objective.id), topic.grade).length === 1;
+  const scope = { ...curriculum.emptyScope(), ...curriculum.practisedBy(objective.id, topic.grade, isNew) };
+  return Object.entries(questionScope.FACTS).map(([fact, { allowed }]) => /** @type {const} */ ([fact, allowed(scope)]))
     // A new minor key can share its signature with a major key already known.
-    .filter(([fact, list]) => list.length && fact !== "keySignatures");
-  return values.length ? Object.fromEntries(values) : null;
+    .filter(([fact, values]) => values.length && fact !== "keySignatures");
+}
+
+function uses(q, practised) {
+  if (!practised.length) return true;
+  const used = questionScope.valuesUsed(q);
+  return practised.some(([fact, values]) => counts(fact, q) && used[fact].some((value) => values.includes(value)));
 }
 
 // A question that uses what this step teaches, needs nothing from a later step and
@@ -113,13 +108,13 @@ function drawCheck(content, topic, objective, examples) {
     if (!taught) {
       taught = taughtScope(content, objective.id);
       later = laterSkills(content, topic.grade, objective.id);
-      practised = readable(curriculum.practisedBy(objective.id, topic.grade, isNewSkill(content, objective, topic.grade)));
+      practised = practisedIn(content, topic, objective);
     }
-    const needsLater = (q) => [curriculum.FORM_SKILLS[q.meta.examForm], q.meta.restsOn].some((id) => later.includes(id));
     let q;
     for (let i = 0; i < MAX_DRAWS; i++) {
       q = topic.questions.forObjective(objective.id, rng);
-      if (!needsLater(q) && !untaught(q, topic.grade, taught).length && uses(q, practised) && !examples.some((x) => givesAway.givesAway(x, q))) break;
+      if (!q.meta.revises && !later.includes(q.meta.restsOn) && !untaught(q, topic.grade, taught).length
+        && uses(q, practised) && !examples.some((x) => givesAway.givesAway(x, q))) break;
     }
     return q;
   };
@@ -159,9 +154,6 @@ function chapterOf(content, topic) {
   return { topic, steps };
 }
 
-// The chapters that open a grade, as topics.
-const openings = (content) => content.grades.filter((g) => g.opening).map((g) => ({ ...g.opening, grade: g.grade }));
-
 function chapter(content, topicId) {
   const topic = openings(content).find((t) => t.id === topicId) || topicsApi.find(content, topicId, { curriculum: "written" });
   return topic ? chapterOf(content, topic) : null;
@@ -197,10 +189,11 @@ function isTaught(content, topic, objectiveId, taught) {
 function newClefs(content, question, grade, isNew) {
   const printed = questionScope.clefsPrinted(question);
   if (!printed.length) return [];
-  return firstTeachings(content).filter(({ topic }) => topic.grade > 1 || grade <= 1)
-    .flatMap(({ topic, id, facts }) => (facts.clefs || [])
-      .filter((clef) => printed.includes(clef) && isNew(topic, id))
-      .map((clef) => ({ clef, objectiveId: id })));
+  const teachings = firstTeachings(content).filter(({ topic }) => topic.grade > 1 || grade <= 1);
+  return curriculum.WRITTEN_SCOPE[5].clefs.filter((clef) => printed.includes(clef)).flatMap((clef) => {
+    const skills = teachings.filter(({ facts }) => (facts.clefs || []).includes(clef));
+    return skills.length && skills.every(({ topic, id }) => isNew(topic, id)) ? [{ clef, objectiveIds: skills.map(({ id }) => id) }] : [];
+  });
 }
 
 const api = { chapter, chapters, progress, nextChapter, nextStep, isTaught, newClefs };

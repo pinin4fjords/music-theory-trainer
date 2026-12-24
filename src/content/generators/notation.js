@@ -188,7 +188,7 @@ function enharmonicQuestion(rng) {
   return withNotes({
     prompt: `Which note is the same pitch (the <b>enharmonic equivalent</b>) as <b>${e.a}</b>?`,
     ...enharmonicChoices(rng, e),
-    explanation: `<b>${e.a}</b> and <b>${e.b}</b> are enharmonic - the same key on the piano spelled differently: ${e.why}. The spelling you choose depends on the key: every scale must use one of each letter name, which sometimes forces double accidentals (e.g. the leading note of G# minor is F𝄪, not G).` + staffBlock(spec) + kbBlock([M.spelledToMidi(noteA), M.spelledToMidi(noteB)]),
+    explanation: `<b>${e.a}</b> and <b>${e.b}</b> are enharmonic - the same key on the piano spelled differently: ${e.why}. The spelling you choose depends on the key: every scale must use one of each letter name, which sometimes forces a double accidental: a scale with G♯ and A♯ in it that needs the note just below G♯ writes F𝄪, not G.` + staffBlock(spec) + kbBlock([M.spelledToMidi(noteA), M.spelledToMidi(noteB)]),
     audio: () => audio.note(M.noteToMidi(e.play)),
   }, (c) => {
     const gap = ((M.noteToMidi(c + 4) - M.spelledToMidi(noteA)) % 12 + 18) % 12 - 6;

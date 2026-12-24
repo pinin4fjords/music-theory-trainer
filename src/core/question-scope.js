@@ -111,6 +111,10 @@ const FACTS = {
     text: (t) => all(t, /\b\d{1,2}\/\d{1,2}\b/g),
     question: (q) => [metreOf(q), ...stavesShown(q).map((staff) => staff.timeSignature && staffMetre(staff.timeSignature))].filter(Boolean),
   },
+  metreTypes: {
+    allowed: (scope) => scope.metreTypes,
+    text: (t) => all(t, /\b(?:simple|compound) (?:duple|triple|quadruple)\b/g),
+  },
   clefs: {
     allowed: (scope) => scope.clefs,
     text: (t) => [...t.matchAll(/\b(treble|bass|alto|tenor) (?:clef|staff|stave)\b/g)].map((m) => m[1]),

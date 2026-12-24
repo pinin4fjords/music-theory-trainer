@@ -144,7 +144,7 @@ question that rests on one names it in `meta.restsOn`.
 
 It also always uses something the step introduces: what `FIRST_TAUGHT` lists for the
 skill or, for a skill a lower grade has too, anything its own grade adds. Where neither
-is right, list the skill in `ABOUT_ADDED`. If a generator's question doesn't show in its
+is right, list the skill in `ABOUT_ADDED`, with `[]` if anything asked about it is new. If a generator's question doesn't show in its
 text or staves what it is about, record that in `meta`, so the check can see it. Put
 `meta.revises` on a question that only goes over a lower grade's work.
 `test/teach-scope.test.js` checks these rules for every step.

@@ -1250,8 +1250,8 @@ const OPEN_ENDED_ALLOWLIST = Object.freeze([
 const ENRICHMENT_FAMILIES = Object.freeze([
   "notation.stem-direction.g1",
   "intervals.inversion",
-  "harmony.dominant-seventh.construct",
   "harmony.cadence.interrupted",
+  "harmony.dominant-seventh.construct",
 ]);
 
 // What written theory may draw on at each stage. Each list is cumulative (it
@@ -1271,12 +1271,14 @@ const ENRICHMENT_FAMILIES = Object.freeze([
 // spaces read in each clef, as "treble C4"; a sharp or flat does not change one. `cadenceKeys` are the keys a
 // cadence question may be set in; `transposingKeys` the instrument keys a
 // transposition may be for.
-const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "clefs", "pitches", "noteValues", "rests", "tuplets",
+const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "metreTypes", "clefs", "pitches", "noteValues", "rests", "tuplets",
   "doubleAccidentals", "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
+
+const emptyScope = () => /** @type {Record<string, any[]>} */ (Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []])));
 
 function writtenScope(stages) {
   const scope = {};
-  let previous = Object.fromEntries(WRITTEN_FACTS.map((fact) => [fact, []]));
+  let previous = emptyScope();
   Object.keys(stages).map(Number).sort((a, b) => a - b).forEach((stage) => {
     /** @type {Record<string, any[]>} */
     const facts = {};
@@ -1327,6 +1329,7 @@ const WRITTEN_SCOPE = writtenScope({
     majorKeys: ["C", "G", "D", "F"],
     minorKeys: [],
     minorScaleForms: [],
+    metreTypes: [],
     timeSignatures: ["2/4", "3/4", "4/4"],
     clefs: ["treble", "bass"],
     pitches: [...pitchesFrom("treble", "C4", "G5"), ...pitchesFrom("bass", "F2", "D4")],
@@ -1358,6 +1361,7 @@ const WRITTEN_SCOPE = writtenScope({
     majorKeys: ["C", "G", "D", "A", "E", "F", "Bb", "Eb", "Ab"],
     minorKeys: ["A", "E", "B", "F#", "C#", "D", "G", "C", "F"],
     minorScaleForms: ["harmonicMinor", "melodicMinor"],
+    metreTypes: ["simple", "compound"].flatMap((kind) => ["duple", "triple", "quadruple"].map((beats) => `${kind} ${beats}`)),
     timeSignatures: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/8", "9/8", "12/8"],
     // To three ledger lines either side.
     pitches: PITCHES_G3,
@@ -1413,7 +1417,7 @@ const WRITTEN_SCOPE = writtenScope({
 // key of seven sharps, is left to practice.
 const ALL_ADDED = "all";
 const FIRST_TAUGHT = Object.freeze({
-  // Taught in the opening chapter, which practice leaves out, so there the next skill introduces them.
+  // The opening chapter can be passed over, so the first step after it introduces these too.
   "notation.opening.stave": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "notation.note.construct": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "rhythm.note-values.g1": { noteValues: ALL_ADDED, rests: ALL_ADDED },
@@ -1434,7 +1438,7 @@ const FIRST_TAUGHT = Object.freeze({
   "notation.ledger-lines.read.g3": { pitches: ALL_ADDED },
   "keys.signature.major.g3": { majorKeys: ALL_ADDED },
   "keys.signature.minor.g3": { minorKeys: ALL_ADDED },
-  "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED },
+  "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED, metreTypes: ALL_ADDED },
   "intervals.quality.construct.g3": { intervals: ALL_ADDED },
   "rhythm.note-values.demisemiquaver": { noteValues: ALL_ADDED, rests: ALL_ADDED },
 
@@ -1474,6 +1478,8 @@ const ABOUT_ADDED = Object.freeze({
   "keys.relative.g2": ["minorKeys"],
   "keys.signature.construct.g3": ["majorKeys", "minorKeys"],
   "rhythm.note-values.construct.g3": ["noteValues", "rests"],
+  // No lower grade respells a note, with a double accidental or without.
+  "notation.enharmonic.double-accidentals": [],
   // Asks for chords by the names of their degrees, so any of them is new.
   "harmony.primary-triads.function": [],
   "harmony.primary-triads.construct": ["chords"],
@@ -1489,7 +1495,7 @@ const ABOUT_ADDED = Object.freeze({
 
 /**
  * The new things a skill's own teaching question must use, one of them at least:
- * { fact: values }, or null where every question on the skill is new. `isNew` says
+ * { fact: values }, or {} where every question on the skill is new. `isNew` says
  * whether no lower grade teaches the skill.
  */
 function practisedBy(familyId, stage, isNew) {
@@ -1498,7 +1504,7 @@ function practisedBy(familyId, stage, isNew) {
   if (ABOUT_ADDED[familyId]) return only(ABOUT_ADDED[familyId]);
   if (FIRST_TAUGHT[familyId]) return firstTaughtBy(familyId, stage);
   // A note further from the staff is new only to a question on ledger lines.
-  return isNew ? null : only(WRITTEN_FACTS.filter((fact) => fact !== "pitches"));
+  return isNew ? {} : only(WRITTEN_FACTS.filter((fact) => fact !== "pitches"));
 }
 
 /** What a skill at `stage` is the first to teach: { fact: values }. */
@@ -1693,6 +1699,7 @@ const api = {
   FIRST_TAUGHT,
   firstTaughtBy,
   practisedBy,
+  emptyScope,
   prerequisitesOf,
   FORM_SKILLS,
   LISTENING,
