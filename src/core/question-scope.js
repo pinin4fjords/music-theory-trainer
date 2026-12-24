@@ -6,6 +6,8 @@
  * Default export: the module's API object.
  *   FACTS             -> the table's facts, each with allowed(scope): the values a scope permits
  *   namedValues(q)    -> every scope value a question names, by fact
+ *   valuesUsed(q)     -> those it can't be answered without: not the ones only its
+ *                        wrong choices name
  *   keyOf(q), metreOf(q), clefsOf(q) -> what it is set in
  *   stavesOf(q)       -> the staves in its prompt
  *   hiddenNotes(q)    -> HTML of the notes a sung question hides until it is answered
@@ -122,11 +124,13 @@ const FACTS = {
     allowed: (scope) => scope.noteValues,
     text: (t) => all(t, VALUE_RE),
     question: (q) => valuesDrawn(q, false),
+    meta: (m) => [m.gapValue].filter((v) => v && !v.endsWith(" rest")),
   },
   rests: {
     allowed: (scope) => scope.rests,
     text: (t) => all(t, REST_RE).map((r) => `${singular(r.replace(/ rests?$/, ""))} rest`),
     question: (q) => valuesDrawn(q, true),
+    meta: (m) => [m.gapValue].filter((v) => v && v.endsWith(" rest")),
   },
   tuplets: {
     allowed: (scope) => scope.tuplets,
@@ -155,12 +159,13 @@ const FACTS = {
     allowed: (scope) => scope.chords,
     choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?(?:[abc]|, (?:first|second) inversion)?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
-    meta: (m) => (m.type === "chordId" ? [m.numeral.replace("°", "").toUpperCase()] : []),
+    meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace("°", "").toUpperCase()] : []),
   },
   inversions: {
     allowed: (scope) => scope.inversions,
     choice: (c) => c.split(" - ").map((part) => /^[iv]+°?(?:, (first|second) inversion)?$/i.exec(part))
       .filter(Boolean).map((m) => INVERSION_LETTER[m[1]] || "a"),
+    meta: (m) => (m.type === "chordBuild" ? [m.inversion] : []),
   },
   cadences: {
     allowed: (scope) => scope.cadences,
@@ -197,6 +202,14 @@ function namedValues(q) {
   return found;
 }
 
-const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, pitchesUsed, METRE_OF_SIGN };
+// With no clef drawn, each clef offered has to be tried.
+const isClefHidden = (q) => stavesOf(q).some((staff) => staff.hideClef);
+
+function valuesUsed(q) {
+  const without = (part) => (part.choices && !isClefHidden(part) ? { ...part, choices: [part.answer] } : part);
+  return namedValues(q.extract ? { ...q, extract: { ...q.extract, parts: q.extract.parts.map(without) } } : without(q));
+}
+
+const api = { FACTS, namedValues, valuesUsed, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, pitchesUsed, METRE_OF_SIGN };
 
 export default api;

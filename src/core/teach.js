@@ -2,7 +2,9 @@
  *
  * A chapter is one written topic and a step one thing to learn in it: a
  * learning objective with its short lesson, a small group of terms or signs
- * (topic.vocabulary), or the whole lesson of a topic that has no questions.
+ * (topic.vocabulary), or the whole lesson of a topic that has no questions. A
+ * grade may open with a chapter of its own (`opening` on the grade), whose steps
+ * carry their own questions and which appears nowhere else.
  * What the learner has been taught (core/state.js `taught`) is kept by skill and
  * by word, not by step, so regrouping words cannot mark one that was never
  * shown. It is apart from the SRS: being shown something is not knowing it.
@@ -29,7 +31,7 @@
  *   recap   () => { grade, title, point } of the same skill at the nearest lower
  *           grade that has it, or null
  *   check   (rng) => question on just this step, or null. It asks about nothing
- *           that a later step teaches.
+ *           that a later step teaches, and always uses something this one does.
  */
 import topicsApi from "./topics.js";
 import session from "./session.js";
@@ -57,12 +59,14 @@ function taughtScope(content, objectiveId) {
   return scope;
 }
 
-// The values of its grade's scope that a question uses before they are taught.
 // A time signature matters only where rhythm is asked about: elsewhere it is
 // printed at the start of the staff and answers nothing.
+const counts = (fact, q) => fact !== "timeSignatures" || q.meta.strand === "rhythm";
+
+// The values of its grade's scope that a question uses before they are taught.
 function untaught(q, grade, taught) {
   const named = questionScope.namedValues(q);
-  return Object.entries(questionScope.FACTS).filter(([fact]) => fact !== "timeSignatures" || q.meta.strand === "rhythm")
+  return Object.entries(questionScope.FACTS).filter(([fact]) => counts(fact, q))
     .flatMap(([fact, { allowed }]) => {
       const known = allowed(taught);
       const inGrade = allowed(curriculum.WRITTEN_SCOPE[grade]);
@@ -76,18 +80,46 @@ function laterSkills(content, grade, objectiveId) {
   return ids.slice(ids.indexOf(objectiveId) + 1).map(objectives.stem);
 }
 
-// A question that needs nothing from a later step and that this step's own
-// staves do not answer.
+// Whether no lower grade teaches the skill.
+function isNewSkill(content, objective, grade) {
+  return !topicsApi.list(content, { curriculum: "written" })
+    .some((t) => t.grade < grade && (t.objectives || []).some((o) => objectives.stem(o.id) === objectives.stem(objective.id)));
+}
+
+// Whether a question needs one of the values in `practised`, given as FACTS reads
+// them, or, where that is null, is not marked as going over a lower grade's work.
+function uses(q, practised) {
+  if (q.meta.revises) return false;
+  if (!practised) return true;
+  const used = questionScope.valuesUsed(q);
+  return Object.entries(practised).some(([fact, values]) => counts(fact, q) && used[fact].some((value) => values.includes(value)));
+}
+
+// The values in `scope` as FACTS reads them, or null if it adds none.
+function readable(scope) {
+  if (!scope) return null;
+  const full = { ...Object.fromEntries(curriculum.WRITTEN_FACTS.map((fact) => [fact, []])), ...scope };
+  const values = Object.entries(questionScope.FACTS).map(([fact, { allowed }]) => /** @type {const} */ ([fact, allowed(full)]))
+    // A new minor key can share its signature with a major key already known.
+    .filter(([fact, list]) => list.length && fact !== "keySignatures");
+  return values.length ? Object.fromEntries(values) : null;
+}
+
+// A question that uses what this step teaches, needs nothing from a later step and
+// is not answered by this step's own staves.
 function drawCheck(content, topic, objective, examples) {
-  let taught, later;
+  let taught, later, practised;
   return (rng) => {
-    taught = taught || taughtScope(content, objective.id);
-    later = later || laterSkills(content, topic.grade, objective.id);
+    if (!taught) {
+      taught = taughtScope(content, objective.id);
+      later = laterSkills(content, topic.grade, objective.id);
+      practised = readable(curriculum.practisedBy(objective.id, topic.grade, isNewSkill(content, objective, topic.grade)));
+    }
+    const needsLater = (q) => [curriculum.FORM_SKILLS[q.meta.examForm], q.meta.restsOn].some((id) => later.includes(id));
     let q;
     for (let i = 0; i < MAX_DRAWS; i++) {
       q = topic.questions.forObjective(objective.id, rng);
-      if (!examples.some((x) => givesAway.givesAway(x, q)) && !later.includes(curriculum.FORM_SKILLS[q.meta.examForm])
-        && !untaught(q, topic.grade, taught).length) break;
+      if (!needsLater(q) && !untaught(q, topic.grade, taught).length && uses(q, practised) && !examples.some((x) => givesAway.givesAway(x, q))) break;
     }
     return q;
   };
@@ -115,20 +147,28 @@ function objectiveSteps(content, topic, objective) {
   }];
 }
 
+const openingSteps = (topic) => topic.steps.map((step) => ({
+  ...step, covers: [step.objectiveId], words: null, recap: () => null,
+}));
+
 function chapterOf(content, topic) {
+  if (topic.steps) return { topic, steps: openingSteps(topic) };
   const steps = typeof topic.questions === "function"
     ? topic.objectives.flatMap((o) => objectiveSteps(content, topic, o))
     : [{ objectiveId: null, covers: [topic.id], title: topic.title, lesson: { html: topic.what }, words: null, recap: () => null, check: null }];
   return { topic, steps };
 }
 
+// The chapters that open a grade, as topics.
+const openings = (content) => content.grades.filter((g) => g.opening).map((g) => ({ ...g.opening, grade: g.grade }));
+
 function chapter(content, topicId) {
-  const topic = topicsApi.find(content, topicId, { curriculum: "written" });
+  const topic = openings(content).find((t) => t.id === topicId) || topicsApi.find(content, topicId, { curriculum: "written" });
   return topic ? chapterOf(content, topic) : null;
 }
 
 function chapters(content, grade) {
-  return topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade).map((t) => chapterOf(content, t));
+  return [...openings(content), ...topicsApi.list(content, { curriculum: "written" })].filter((t) => t.grade === grade).map((t) => chapterOf(content, t));
 }
 
 const isDone = (step, taught) => step.covers.every((id) => taught[id]);

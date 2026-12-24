@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- New to music? The Grade 1 intro now opens with a chapter on the first ideas, each with something to hear and an
+  easy question: high and low, letter names, the staff, clefs and middle C, the beat, bars, and the key note (#434).
+  If you can read music already, go straight to the next chapter.
+- In a grade's intro, the question after each lesson now always uses something that lesson taught (#446). Before, a
+  lesson on new keys, clefs or time signatures could be followed by a question on ones from the grade below.
+  - Nor does it ask for something taught later. The Grade 2 lesson on minor key signatures could ask about the raised
+    7th before the lesson on it.
+  - Some lessons have moved so that each builds on the last. Grade 3 teaches the three minor scales before asking you
+    to check them, Grade 4 teaches double sharps and flats before the keys that need them, and topics beyond the exam
+    come last in their chapter.
+  - The lessons on key signatures, minor keys, phrases and rewriting a tune an octave lower explain more.
+- Pianos on screen keep their white keys white and black keys black in dark mode. They used to be swapped.
 - Key signatures are now drawn when they are taught, in every clef you are asked to write them in (#439).
   - Each grade's lesson shows its new signatures with the signs named in order: treble and bass in Grades 1 to 3,
     the alto clef too in Grade 4, and the tenor clef in Grade 5.

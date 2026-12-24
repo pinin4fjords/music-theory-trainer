@@ -139,8 +139,15 @@ instruments are in each family.
 A step's own question asks only about what has been taught by then. When a grade's
 scope gains a key, clef, metre or anything else in `WRITTEN_SCOPE` (below), add the
 objective that first teaches it to `FIRST_TAUGHT` beside that table. An exam form that
-asks about a rule taught under another skill goes in `FORM_SKILLS`.
-`test/teach-scope.test.js` checks both rules for every step.
+asks about a rule taught under another skill goes in `FORM_SKILLS`, and a single
+question that rests on one names it in `meta.restsOn`.
+
+It also always uses something the step introduces: what `FIRST_TAUGHT` lists for the
+skill or, for a skill a lower grade has too, anything its own grade adds. Where neither
+is right, list the skill in `ABOUT_ADDED`. If a generator's question doesn't show in its
+text or staves what it is about, record that in `meta`, so the check can see it. Put
+`meta.revises` on a question that only goes over a lower grade's work.
+`test/teach-scope.test.js` checks these rules for every step.
 
 A generator returns a **Question**:
 

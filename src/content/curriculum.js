@@ -46,6 +46,7 @@ import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
 import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
+import firstSteps from "./first-steps.js";
 import lessonExamples from "./lesson-examples.js";
 import microLessons from "./micro-lessons.js";
 
@@ -100,7 +101,7 @@ const MELODY_WHY = "A melody is where keys, rhythms and signs meet. Reading them
 
 const grades = [
   {
-    grade: 1, title: "Grade 1", role: "practice",
+    grade: 1, title: "Grade 1", role: "practice", opening: firstSteps.opening,
     topics: [
       {
         id: "g1-notes", title: "Reading notes & accidentals",
@@ -128,7 +129,7 @@ const grades = [
         id: "g1-keys", title: "C, G, D & F major",
         why: "C major uses only the white keys; start the same pattern of tones and semitones on any other note and some notes must be raised or lowered to fit it. From G you need F♯, from F you need B♭. G and F lie a 5th either side of C, and each needs just one accidental, which is where the circle of fifths begins.",
         history: "The flat, natural and sharp signs all began as the letter b. Medieval singers wrote a round b for the 'soft' B (our B♭) and a square b for the 'hard' B (our B♮). The round b became ♭; the square b became both ♮ and ♯.",
-        what: "<p>C major has no sharps or flats; G, D and F major each need the signature shown below. Each note of a scale is numbered as a <b>degree</b>, counting the tonic as 1, and an interval up from the tonic takes the same number.</p>",
+        what: "<p>A <b>key signature</b> is the group of sharps or flats at the start of every line of music. Each one changes <b>every</b> note of that letter, high or low, so they need not be written each time. C major has none; G, D and F major each need the signature shown below. A melody usually ends on its key note, which helps to tell its key.</p><p>Each note of a scale is numbered as a <b>degree</b>, counting the tonic as 1, and an interval up from the tonic takes the same number.</p>",
         questions: QM([
           Q("keys.signature.g1", "Recognise Grade 1 key signatures", "keys", "recognise", 1, (rng) => keySignatureQuestion(rng, 1, "major")),
           Q("intervals.number.g1", "Count intervals by number", "intervals", "calculate", 1, (rng) => intervalNumberQuestion(rng, 1)),
@@ -188,7 +189,7 @@ const grades = [
         id: "g1-melody", title: "Questions on a melody",
         why: "Each drill so far isolates one skill, but music never arrives that way: the same few bars carry a key, a metre, note names, intervals and performance directions all at once. Reading a melody means taking them in together, and noticing how they connect, such as a key signature that changes how every F is played.",
         exam: "The last section of the paper prints one short melody and asks five one-mark questions on it, drawing on everything in the grade: a true-or-false statement, a question with one answer to choose, and sentences to complete.",
-        what: READ_AN_EXTRACT + "<p>To name the key, read the key signature, then look at the last note: a melody usually ends on its key note. A <b>tie</b> joins two notes of the same pitch; a <b>slur</b> joins different pitches.</p>",
+        what: READ_AN_EXTRACT + "<p>To name the key, read the key signature, then look at the last note: a melody usually ends on its key note. A <b>tie</b> joins two notes of the same pitch; a <b>slur</b> joins different pitches.</p><p>A <b>phrase</b> is a few bars that belong together, like a line of a song. The melodies here fall into two, and the first often ends on a longer note about halfway through.</p>",
         questions: Q("analysis.extract.g1", "Answer questions on a melody", "notation", "analyse", 1, (rng) => extractQuestion(rng, 1)),
       },
     ],
@@ -199,7 +200,7 @@ const grades = [
       {
         id: "g2-keys", title: "More keys, major & minor",
         why: "A major key a 5th higher keeps all but one note of the old key, and the one that changes is raised to become its new leading note. So each step round the circle of fifths adds exactly one sharp (or, going the other way, one flat). A relative minor shares its major's signature because it uses the same seven notes, starting from the major's 6th.",
-        what: "<p>Major keys out to A, B♭ and E♭, plus the minor keys <b>A, E and D minor</b> - the relative minors of C, G and F major. The minor's signature comes from its <i>relative major</i>.</p>",
+        what: "<p>Major keys out to A, B♭ and E♭, plus the minor keys <b>A, E and D minor</b> - the relative minors of C, G and F major.</p><p>A <b>minor key</b> has its 3rd note a semitone lower than the major key on the same key note. It takes its key signature from its <b>relative major</b>, the major key that starts on that 3rd note: A minor's 3rd note is C, so it has C major's signature.</p>",
         questions: QM([
           Q("keys.signature.major.g2", "Recognise Grade 2 major key signatures", "keys", "recognise", 2, (rng) => keySignatureQuestion(rng, 2, "major")),
           Q("keys.signature.minor.g2", "Recognise Grade 2 minor key signatures", "keys", "recognise", 2, (rng) => keySignatureQuestion(rng, 2, "minor")),
@@ -282,6 +283,16 @@ const grades = [
     grade: 3, title: "Grade 3", role: "practice",
     topics: [
       {
+        id: "g3-melodic", title: "The three minor scales",
+        why: "Natural minor has no leading note: its 7th sits a whole tone below the tonic, so it lacks the semitone pull into the tonic that makes a cadence sound final. Harmonic minor raises the 7th to get that pull back, which gives the dominant chord its leading note (hence 'harmonic'), but leaves an awkward augmented 2nd between the 6th and 7th. Melodic minor smooths that gap for a tune (hence 'melodic') by raising the 6th too on the way up, then falls back to the natural form on the way down, where no leading note is needed.",
+        what: "<p>All three share a key signature; what differs is the <b>6th</b> and <b>7th</b>.</p>",
+        questions: QM([
+          Q("keys.scale.construct.minor.g3", "Write harmonic and melodic minor scales", "keys", "construct", 3, (rng) => scaleBuildQuestion(rng, 3, SCOPE[3].minorScaleForms)),
+          Q("keys.minor-scale.melodic-descending", "Check a written melodic minor scale in each direction", "keys", "recognise", 3, melodicMinorQuestion),
+          Q("keys.minor-scale.forms", "Distinguish the three minor-scale forms", "keys", "recognise", 3, minorFormQuestion),
+        ], [35, 20, 45]),
+      },
+      {
         id: "g3-keys", title: "Keys up to 4 sharps and flats",
         why: "Each step further round the circle adds one more accidental, and the new one is always in the same place in the scale: a new sharp is the new key's leading note, and a new flat is the new key's 4th. A relative minor starts on its major's 6th, a minor 3rd below the major's tonic, and borrows its signature.",
         what: "<p>All major and minor keys up to <b>four sharps or flats</b>: the majors C, G, D, A, E and F, B♭, E♭, A♭, and the minors A, E, B, F♯, C♯ and D, G, C, F. A minor key takes the key signature of its relative major, a minor 3rd above it.</p><p>Each new key brings its tonic triad and its scale degrees, numbered from the tonic as 1.</p>",
@@ -294,16 +305,6 @@ const grades = [
           Q("keys.signature.construct.g3", "Write Grade 3 key signatures", "keys", "construct", 3, (rng) => keySignatureBuildQuestion(rng, 3)),
           Q("keys.scale.check.g3", "Check and complete written major and minor scales", "keys", "recognise", 3),
         ], [20, 20, 12, 10, 8, 14, 16]),
-      },
-      {
-        id: "g3-melodic", title: "The three minor scales",
-        why: "Natural minor has no leading note: its 7th sits a whole tone below the tonic, so it lacks the semitone pull into the tonic that makes a cadence sound final. Harmonic minor raises the 7th to get that pull back, which gives the dominant chord its leading note (hence 'harmonic'), but leaves an awkward augmented 2nd between the 6th and 7th. Melodic minor smooths that gap for a tune (hence 'melodic') by raising the 6th too on the way up, then falls back to the natural form on the way down, where no leading note is needed.",
-        what: "<p>All three share a key signature; what differs is the <b>6th</b> and <b>7th</b>.</p>",
-        questions: QM([
-          Q("keys.scale.construct.minor.g3", "Write harmonic and melodic minor scales", "keys", "construct", 3, (rng) => scaleBuildQuestion(rng, 3, SCOPE[3].minorScaleForms)),
-          Q("keys.minor-scale.melodic-descending", "Check a written melodic minor scale in each direction", "keys", "recognise", 3, melodicMinorQuestion),
-          Q("keys.minor-scale.forms", "Distinguish the three minor-scale forms", "keys", "recognise", 3, minorFormQuestion),
-        ], [35, 20, 45]),
       },
       {
         id: "g3-compound", title: "Simple & compound time",
@@ -385,6 +386,15 @@ const grades = [
         ], (rng) => rng.bool(0.3) ? 0 : 1),
       },
       {
+        id: "g4-double-acc", title: "Double sharps/flats & enharmonics",
+        why: "Double accidentals keep spelling consistent inside a key - the leading note of G# minor is F𝄪, not G, because every scale needs one of each letter name.",
+        what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p>`,
+        questions: QM([
+          Q("notation.enharmonic.double-accidentals", "Resolve double accidentals and enharmonics", "notation", "calculate", 4, enharmonicQuestion),
+          Q("notation.enharmonic.construct", "Respell notes enharmonically", "notation", "construct", 4, enharmonicBuildQuestion),
+        ], (rng) => rng.bool(0.6) ? 0 : 1),
+      },
+      {
         id: "g4-key-signatures", title: "Keys up to 5 sharps and flats",
         why: "Key signatures aren't arbitrary - they fall straight out of the circle of fifths. Each step clockwise adds one sharp, each step anticlockwise adds one flat, always in a fixed order (FCGDAEB / BEADGCF). That order isn't arbitrary either: each new sharp is a 5th above the previous one (F♯→C♯→G♯→...), and each new flat a 5th below (B♭→E♭→A♭→...). The same interval that generates the keys generates their accidentals.",
         what: "<p>This level covers all major and minor keys up to five sharps and five flats, in the treble, alto and bass clefs, plus harmonic and melodic minor forms.</p>",
@@ -406,15 +416,6 @@ const grades = [
         ], [45, 25, 30]),
       },
       {
-        id: "g4-double-acc", title: "Double sharps/flats & enharmonics",
-        why: "Double accidentals keep spelling consistent inside a key - the leading note of G# minor is F𝄪, not G, because every scale needs one of each letter name.",
-        what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p>`,
-        questions: QM([
-          Q("notation.enharmonic.double-accidentals", "Resolve double accidentals and enharmonics", "notation", "calculate", 4, enharmonicQuestion),
-          Q("notation.enharmonic.construct", "Respell notes enharmonically", "notation", "construct", 4, enharmonicBuildQuestion),
-        ], (rng) => rng.bool(0.6) ? 0 : 1),
-      },
-      {
         id: "g4-time", title: "Time, duplets, double dots & the breve",
         why: "Whether a beat splits in two or in three is what gives a march its stride and a jig its lilt - it's the difference between simple and compound time.",
         history: "The breve's name is Latin <i>brevis</i>, 'short'. In medieval notation it was shorter than the long (<i>longa</i>) and the maxima; as music came to be written in ever shorter values, the breve ended up the longest note still in common use.",
@@ -423,8 +424,8 @@ const grades = [
           Q("rhythm.note-values.breve", "Relate the breve to shorter values", "rhythm", "calculate", 4, breveValueQuestion),
           Q("rhythm.note-values.double-dotted", "Calculate double-dotted note values", "rhythm", "calculate", 4, dottedValueQuestion),
           Q("rhythm.tuplet.duplet", "Recognise duplets", "rhythm", "recognise", 4, (rng) => tupletQuestion(rng, "duplet")),
-          Q("rhythm.metre.simple-compound.g4", "Classify stage-four metres", "rhythm", "recognise", 4, (rng) => timeClassifyQuestion(rng, 4)),
-          Q("rhythm.barlines.g4", "Add bar lines in stage-four metres", "rhythm", "construct", 4, (rng) => barlinesQuestion(rng, 4, SCOPE[4].added.timeSignatures)),
+          Q("rhythm.metre.simple-compound.g4", "Tell simple from compound in Grade 4 time signatures", "rhythm", "recognise", 4, (rng) => timeClassifyQuestion(rng, 4)),
+          Q("rhythm.barlines.g4", "Add bar lines in Grade 4 time signatures", "rhythm", "construct", 4, (rng) => barlinesQuestion(rng, 4, SCOPE[4].added.timeSignatures)),
           Q("rhythm.beaming.g4", "Beam notes in dotted-quaver beats", "rhythm", "construct", 4, (rng) => beamingQuestion(rng, 4, ["6/16", "9/16", "12/16"])),
           Q("rhythm.tuplet.construct.duplet", "Mark duplets", "rhythm", "construct", 4, (rng) => tupletBuildQuestion(rng, "duplet")),
           Q("rhythm.note-values.construct.g4", "Write breves and double-dotted notes into a bar", "rhythm", "construct", 4, (rng) => fillGapQuestion(rng, 4)),
@@ -501,9 +502,9 @@ const grades = [
         what: "<p>Name any interval from any note by number and quality, including chromatic intervals such as the <b>augmented 3rd</b>, <b>diminished 6th</b>, <b>augmented 7th</b> and <b>diminished octave</b>. A <b>compound</b> interval is larger than an octave (a 9th, 10th... up to a 15th, two octaves) and takes the quality of the simple interval an octave smaller. It has two names: a major 10th is also a <b>compound major 3rd</b>.</p><p>To <b>invert</b> an interval, move its lower note up an octave: the numbers add to 9 and the quality flips (major↔minor, augmented↔diminished, perfect stays perfect).</p><p>Writing an interval means finding the right letter first (count up the number), then the accidental that gives the quality.</p>",
         questions: QM([
           Q("intervals.quality.g5", "Name all interval qualities", "intervals", "calculate", 5, intervalQualityQuestion),
-          Q("intervals.inversion", "Invert intervals", "intervals", "calculate", 5, intervalInversionQuestion),
           Q("intervals.compound", "Name compound intervals", "intervals", "calculate", 5, compoundIntervalQuestion),
           Q("intervals.construct.g5", "Write simple and compound intervals above any note", "intervals", "construct", 5, buildG5IntervalQuestion),
+          Q("intervals.inversion", "Invert intervals", "intervals", "calculate", 5, intervalInversionQuestion),
         ], [40, 20, 20, 20]),
       },
       {
@@ -512,13 +513,13 @@ const grades = [
         history: "Roman numerals for chord roots appear in Vogler's writing in 1778 and were popularised by Gottfried Weber in 1817-21, who used capitals for major chords and small letters for minor ones. <i>Cadence</i> comes from Latin <i>cadere</i>, 'to fall'. <i>Plagal</i> is from Greek <i>plagios</i>, 'oblique'; it was the 'Amen' cadence of church music.",
         what: "<p>Identify the triads on <b>I, ii, IV and V</b> in root position and first/second inversion. In a minor key, using the harmonic minor, they are <b>i, ii°, iv and V</b>. Recognise three cadences in C, G, D and F major: <b>perfect</b> (V-I), <b>plagal</b> (IV-I) and <b>imperfect</b> (ending on V). The <b>interrupted</b> cadence (V-vi) and building the <b>dominant seventh</b> (V7) appear now and then as extras, marked <i>Beyond Grade 5</i>; they do not count toward your Grade 5 level.</p><p>In a perfect cadence both chords stand in root position: with either one inverted, the close does not count as perfect.</p>",
         questions: QM([
-          Q("harmony.dominant-seventh.construct", "Construct dominant seventh chords (beyond Grade 5)", "harmony", "construct", 5, (rng) => beyondGrade5(buildDominantSeventhQuestion(rng, SCOPE[5].majorKeys))),
           Q("harmony.chord.function-inversion", "Identify chord function and inversion", "harmony", "calculate", 5, chordIdQuestion),
+          Q("harmony.chord.construct-inversion", "Write chords in root position and inversion", "harmony", "construct", 5, (rng) => triadBuildQuestion(rng, 5)),
           Q("harmony.cadence.identify", "Identify cadence types", "harmony", "recognise", 5, g5CadenceQuestion),
           Q("harmony.cadence.choose-chords", "Choose chords at cadence points", "harmony", "calculate", 5, cadenceHarmonyQuestion),
           Q("harmony.cadence.interrupted", "Recognise the interrupted cadence (beyond Grade 5)", "harmony", "recognise", 5, interruptedCadenceQuestion),
-          Q("harmony.chord.construct-inversion", "Write chords in root position and inversion", "harmony", "construct", 5, (rng) => triadBuildQuestion(rng, 5)),
-        ], [18, 22, 20, 16, 8, 16]),
+          Q("harmony.dominant-seventh.construct", "Construct dominant seventh chords (beyond Grade 5)", "harmony", "construct", 5, (rng) => beyondGrade5(buildDominantSeventhQuestion(rng, SCOPE[5].majorKeys))),
+        ], [22, 16, 20, 16, 8, 18]),
       },
       {
         id: "g5-ornaments", title: "Ornament signs", domain: "History",
