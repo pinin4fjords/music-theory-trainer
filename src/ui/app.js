@@ -170,8 +170,12 @@ function boot(opts) {
     refreshPersistStatus,
     syncGist: sync.syncGist,
     subscribeSync: sync.subscribeSync,
+    syncUndecided: sync.isUndecided,
+    copyToChoose: sync.copyToChoose,
+    chooseCopy: sync.chooseCopy,
   };
   router.setContext(ctx);
+  sync.subscribeSync(() => { if (router.getCurrent() === "home") homeView.paintSaveStatus(main, ctx); });
 
   router.register("data", dataView.render);
   router.register("home", homeView.render);

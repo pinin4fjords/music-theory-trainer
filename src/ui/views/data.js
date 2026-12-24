@@ -70,6 +70,13 @@ function summary(ctx, storageOK) {
         tone: "warning",
       };
     }
+    if (ctx.copyToChoose()) {
+      return {
+        title: "GitHub sync is waiting for you",
+        detail: "GitHub and this device both hold progress. Open Your data to choose which to keep. Until then, progress is saved in this browser only.",
+        tone: "warning",
+      };
+    }
     return {
       title: "GitHub sync is on",
       detail: "Progress is saved in this browser and syncs automatically to a private GitHub Gist. " + gistStatusLine(gistStatus, ctx.now()),
@@ -153,6 +160,13 @@ function render(main, ctx) {
       </div>`);
   main.appendChild(view);
 
+  // Work started here can finish after the learner has moved on. From then on
+  // it must not ask, announce, navigate or replace progress.
+  let left = false;
+  function say(message, assertive) {
+    if (!left) C.announce(message, assertive);
+  }
+
   function renderSummary() {
     const current = summary(ctx, store.storageOK);
     const panel = view.querySelector(".data-status-card");
@@ -175,7 +189,7 @@ function render(main, ctx) {
       area.appendChild(C.button("Stop auto-saving", async () => {
         await ctx.persist.unlinkFile();
         await refreshPersistence();
-        C.announce("File auto-save stopped.");
+        say("File auto-save stopped.");
       }, { className: "ghost" }));
       return;
     }
@@ -185,9 +199,9 @@ function render(main, ctx) {
         try {
           await ctx.persist.reconnectFile();
           await refreshPersistence();
-          C.announce("Save file reconnected.");
+          say("Save file reconnected.");
         } catch {
-          C.announce("Couldn't reconnect the save file.", true);
+          say("Couldn't reconnect the save file.", true);
         }
       }));
       return;
@@ -204,14 +218,16 @@ function render(main, ctx) {
     try {
       const r = await ctx.persist.linkFile(store.get(), { existing });
       if (r.existing) {
+        if (left) return;
         if (chooseOtherCopy(C, "This file", r.existing, store.get(), "overwrite the file")) adopt(r.existing);
-        else await ctx.persist.mirror(store.get());
+        await r.keep();
+        await ctx.persist.mirror(store.get());
       }
       await refreshPersistence();
-      C.announce("Save file linked. Progress now auto-saves to it.");
+      say("Save file linked. Progress now auto-saves to it.");
     } catch (error) {
       if (error && error.name === "AbortError") return;
-      C.announce("Couldn't link a save file." + (error && error.message ? " " + error.message : ""), true);
+      say("Couldn't link a save file." + (error && error.message ? " " + error.message : ""), true);
     }
   }
 
@@ -231,12 +247,22 @@ function render(main, ctx) {
     renderGithubSync();
   }
 
+  let shownConnected = false;
   let shownAuthError = false;
-  function renderGithubSyncIfAuthChanged() {
-    if (ctx.gist && ctx.gist.getStatus().authError !== shownAuthError) renderGithubSync();
+  function renderGithubSyncIfChanged() {
+    const gist = ctx.gist;
+    if (gist && (gist.isConnected() !== shownConnected || gist.getStatus().authError !== shownAuthError)) renderGithubSync();
+  }
+
+  function onSync() {
+    const other = ctx.copyToChoose();
+    if (other) ctx.chooseCopy(chooseOtherCopy(C, "GitHub", other, store.get(), "replace the copy on GitHub"));
+    renderSummary();
+    renderGithubSyncIfChanged();
   }
 
   function renderGithubSync() {
+    shownConnected = !!(ctx.gist && ctx.gist.isConnected());
     shownAuthError = !!(ctx.gist && ctx.gist.getStatus().authError);
     const area = view.querySelector("#github-sync-area");
     C.clear(area);
@@ -259,9 +285,9 @@ function render(main, ctx) {
         C.setBusy(syncBtn, "Syncing…");
         try {
           await ctx.syncGist();
-          C.announce("Synced with GitHub.");
+          say("Synced with GitHub.");
         } catch (error) {
-          C.announce("Sync failed: " + error.message, true);
+          say("Sync failed: " + error.message, true);
         } finally {
           C.setReady(syncBtn, "Sync now");
         }
@@ -327,29 +353,14 @@ function render(main, ctx) {
       setError("");
       try {
         const info = await gist.connect(token);
-        let remote = null;
-        try { remote = await gist.pull(); } catch { /* sync below reports it */ }
-        await reconcileOnConnect(remote);
+        try { await ctx.syncGist(); } catch { /* shown in the sync status */ }
         renderSummary();
         renderGithubSync();
-        C.announce("Connected to GitHub" + (info.username ? " as " + info.username : "") + ".");
+        say("Connected to GitHub" + (info.username ? " as " + info.username : "") + ".");
       } catch (error) {
         setConnecting(false);
         setError(error.message);
       }
-    }
-
-    // When both this device and the Gist hold real progress, the learner
-    // chooses which to keep; otherwise the usual sync rules apply.
-    async function reconcileOnConnect(remote) {
-      const S = ctx.storage;
-      const local = store.get();
-      if (remote && S.holdsProgress(remote) && S.holdsProgress(local) && remote.savedAt !== local.savedAt) {
-        if (chooseOtherCopy(C, "GitHub", remote, local, "replace the copy on GitHub")) adopt(remote);
-        try { await gist.push(store.get()); } catch { /* shown in the sync status */ }
-        return;
-      }
-      try { await ctx.syncGist(); } catch { /* shown in the sync status */ }
     }
 
     connectBtn.addEventListener("click", connect);
@@ -390,6 +401,7 @@ function render(main, ctx) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      if (left) return;
       const result = ctx.storage.importJSON(reader.result);
       if (!result.ok) {
         C.announce(result.error, true);
@@ -400,7 +412,7 @@ function render(main, ctx) {
       ctx.router.navigate("data", undefined, { force: true });
       C.announce("Progress restored.");
     };
-    reader.onerror = () => alert("That file couldn't be read.");
+    reader.onerror = () => { if (!left) alert("That file couldn't be read."); };
     reader.readAsText(file);
   }
 
@@ -408,8 +420,9 @@ function render(main, ctx) {
   renderFileSave();
   renderGithubSync();
 
-  const unsubscribe = ctx.subscribeSync ? ctx.subscribeSync(() => { renderSummary(); renderGithubSyncIfAuthChanged(); }) : null;
-  return () => { if (unsubscribe) unsubscribe(); };
+  const unsubscribe = ctx.subscribeSync(onSync);
+  if (ctx.syncUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
+  return () => { left = true; unsubscribe(); };
 }
 
 const api = { render, summary };

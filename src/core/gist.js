@@ -103,15 +103,25 @@ function create(opts) {
       existing = gists.find((gist) => gist.description === GIST_DESC) || null;
       if (gists.length < 100) break;
     }
+    // Marked before the token is kept, so no tab can sync over either copy
+    // until the learner has had the chance to choose between them.
+    if (existing) {
+      if (!write(store, SYNC_KEY, JSON.stringify({ undecided: true }))) {
+        throw new Error("This browser could not save the GitHub connection.");
+      }
+    } else {
+      remove(store, SYNC_KEY);
+    }
     if (!write(store, TOKEN_KEY, token)) {
+      remove(store, SYNC_KEY);
       throw new Error("This browser could not save the GitHub connection.");
     }
     if (existing && existing.id && !write(store, GIST_ID_KEY, existing.id)) {
       remove(store, TOKEN_KEY);
+      remove(store, SYNC_KEY);
       throw new Error("This browser could not save the GitHub connection.");
     }
     if (!existing) remove(store, GIST_ID_KEY);
-    remove(store, SYNC_KEY);
 
     return { username: user && user.login, gistId: existing ? existing.id : null };
   }
@@ -123,8 +133,9 @@ function create(opts) {
   }
 
   // Bookkeeping for the Data page and for skipping redundant pushes:
-  // lastSuccess (ms), syncedSavedAt (the savedAt the Gist is known to hold)
-  // and the last error, if the most recent attempt failed.
+  // lastSuccess (ms), syncedSavedAt (the savedAt the Gist is known to hold),
+  // the last error, if the most recent attempt failed, and `undecided` from
+  // connecting to an existing Gist until it is settled which copy to keep.
   function syncRecord() {
     try {
       const r = JSON.parse(read(store, SYNC_KEY));
@@ -146,6 +157,9 @@ function create(opts) {
       throw error;
     }
   }
+
+  function isUndecided() { return isConnected() && syncRecord().undecided === true; }
+  function settle() { updateSyncRecord({ undecided: false }); }
 
   function needsPush(state) {
     return !!state && state.savedAt !== syncRecord().syncedSavedAt;
@@ -211,7 +225,7 @@ function create(opts) {
     };
   }
 
-  return { isConnected, getStatus, connect, disconnect, pull, push, needsPush };
+  return { isConnected, getStatus, connect, disconnect, pull, push, needsPush, isUndecided, settle };
 }
 
 const api = create();

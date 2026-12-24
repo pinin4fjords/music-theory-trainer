@@ -36,6 +36,7 @@ describe("GitHub Gist sync credentials", () => {
     expect(storage.snapshot()).toEqual({
       "mtt.gh.token": "ghp_example_secret",
       "mtt.gh.gistId": "gist-7",
+      "mtt.gh.sync": JSON.stringify({ undecided: true }),
     });
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer ghp_example_secret");
   });

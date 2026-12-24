@@ -74,6 +74,32 @@ test.describe("connecting", () => {
       expect((await saved(page)).totalAnswered).toBe(40);
       expect(gh.remote.totalAnswered).toBe(40);
     });
+
+    test("waits for Your data to be opened again if the learner has moved on", async ({ page }) => {
+      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
+      let answerGitHub;
+      const held = new Promise((resolve) => { answerGitHub = resolve; });
+      await page.route("https://api.github.com/user", async (route) => { await held; await route.fallback(); });
+      const asked = [];
+      page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+
+      await open(page, "data");
+      await page.getByLabel("GitHub token").fill(TOKEN);
+      await page.getByRole("button", { name: "Connect", exact: true }).click();
+      await page.evaluate(() => { location.hash = "#home"; });
+      await expect(page.locator("#home-data-title")).toBeVisible();
+      answerGitHub();
+      await expect(page.locator("#home-data-title")).toHaveText("GitHub sync is waiting for you");
+      await page.reload();
+      await expect(page.locator("#home-data-title")).toHaveText("GitHub sync is waiting for you");
+      expect(asked).toEqual([]);
+      expect(gh.writes()).toEqual([]);
+      expect((await saved(page)).totalAnswered).toBe(5);
+
+      await page.evaluate(() => { location.hash = "#data"; });
+      await expect.poll(async () => (await saved(page)).totalAnswered).toBe(40);
+      expect(asked).toHaveLength(1);
+    });
   });
 
   test("a rejected token is reported and not kept", async ({ page }) => {

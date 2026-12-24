@@ -17,6 +17,9 @@ function create({ doc, win, store, gist, router }) {
   let reconciled = false;
   let syncing = null;
   let syncAgain = false;
+  // The Gist's copy, when it and this device both hold progress and the
+  // learner has yet to choose. Neither is replaced until they do.
+  let otherCopy = null;
   const syncListeners = [];
   function subscribeSync(fn) {
     syncListeners.push(fn);
@@ -34,9 +37,18 @@ function create({ doc, win, store, gist, router }) {
     if (syncing) { syncAgain = true; return syncing; }
     syncing = (async () => {
       try {
+        otherCopy = null;
         const remote = await gist.pull();
         if (remote && storage.isFromNewerVersion(remote)) {
           throw new Error(storage.NEWER_VERSION_MESSAGE);
+        }
+        if (isUndecided()) {
+          const local = store.get();
+          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && remote.savedAt !== local.savedAt) {
+            otherCopy = remote;
+            return false;
+          }
+          gist.settle();
         }
         if (remote && store.hydrate(remote)) afterAdopt();
         if (gist.needsPush(store.get())) await gist.push(store.get());
@@ -49,7 +61,21 @@ function create({ doc, win, store, gist, router }) {
     })();
     return syncing;
   }
-  const syncQuietly = () => { syncGist().catch(() => {}); };
+  const syncQuietly = () => { if (!copyToChoose()) syncGist().catch(() => {}); };
+
+  function isUndecided() { return !!gist && gist.isUndecided(); }
+  // Another tab may have settled it, so the saved record has the last word.
+  function copyToChoose() { return isUndecided() ? otherCopy : null; }
+
+  // Restoring stamps the chosen copy as the newest, so every later sync, on
+  // this device or another, keeps it.
+  function chooseCopy(useOther) {
+    const chosen = useOther ? storage.migrate(otherCopy) : store.get();
+    otherCopy = null;
+    gist.settle();
+    store.restore(chosen);
+    syncQuietly();
+  }
 
   if (gist) {
     let pushTimer = null;
@@ -88,7 +114,7 @@ function create({ doc, win, store, gist, router }) {
 
   const markReconciled = () => { reconciled = true; };
 
-  return { subscribeSync, notifySync, syncGist, syncQuietly, afterAdopt, markReconciled };
+  return { subscribeSync, notifySync, syncGist, syncQuietly, isUndecided, copyToChoose, chooseCopy, afterAdopt, markReconciled };
 }
 
 const api = { create };

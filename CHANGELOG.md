@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Leaving "Your data" while it is still working no longer interrupts what you do next (#367).
+  - If you connect to GitHub and move on, the question about which progress to keep waits until you
+    next open "Your data", even if you close the app first. Neither copy changes until you answer,
+    and Home says that sync is waiting for you.
+  - If GitHub's copy can't be read when you connect, you are asked once it can be. Sync used to
+    keep whichever copy was newer.
+  - Leaving while a save file is being read links nothing, and leaving while a backup is being
+    read restores nothing. Either could replace your progress in the middle of a session.
 - Lines, outlines and marks that tell you something are now easy to see, in light and dark (#349).
   - Singing: the zone to keep the needle in has clear edges. The meter is labelled "Tuning", with
     flat and sharp at its ends. It said "Level", but it shows how in tune each note is.
