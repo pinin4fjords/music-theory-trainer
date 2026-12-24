@@ -16,9 +16,9 @@ import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
-const { pick, staffBlock, keyName, aOrAn, cap, keyPitches, melodic, keyWalk, settles, diatonicShift,
+const { pick, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy } = helpers;
-const { buildQ, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
+const { buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM, LEDGER_NOTES, READ_RANGES } = notationData;
 const { ledgerPlace, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -265,7 +265,7 @@ function scaleBuildQuestion(rng, grade, types) {
     check: { check: "notes", target },
     explanation: scaleExplanation(type, descending, target) + staffBlock({ clef, notes: target, accidentals: "all" }),
     audio: () => audio.sequence(target),
-    meta: { about: [`${label} scale`] },
+    meta: { about: [`${label} scale`], needs: [keyLabel({ key, mode: type === "major" ? "major" : "minor" })] },
   });
 }
 
@@ -275,12 +275,8 @@ const INVERSION_WORDS = ["root position", "first inversion", "second inversion"]
 const INVERSION_LETTER = ["a", "b", "c"];
 const TRIAD_CLEFS = ["treble", "bass"];
 
-// Where a key's sharps or flats come from, for a chord written without them
-// in a signature.
 function keySignsWhy(label, sig) {
-  if (!sig.count) return `${label} has no sharps or flats.`;
-  const sign = sig.type === "sharp" ? 1 : -1;
-  return `${label} has ${M.sigCount(sig)}: ${M.andList(sig.accidentals.map((l) => M.spelledName(M.spelled(l, sign, 4))))}.`;
+  return sig.count ? `${label} has ${M.sigCount(sig)}: ${sigOrder(sig)}.` : `${label} has no sharps or flats.`;
 }
 
 // A triad on a degree of a key, in a given position, written with accidentals
@@ -292,7 +288,8 @@ function triadBuildQuestion(rng, grade) {
   const degree = pick(rng, degrees);
   const inversion = pick(rng, inversions);
   const clef = pick(rng, TRIAD_CLEFS);
-  const root = M.triad(key, mode, degree, 0);
+  const triad = M.triad(key, mode, degree, 0);
+  const [root, third] = triad;
   const target = centreOn(M.triad(key, mode, degree, inversion, 4), clef);
   const numeral = M.romanNumeral(key, mode, degree);
   const name = inversions.length === 1
@@ -308,15 +305,13 @@ function triadBuildQuestion(rng, grade) {
     target,
     check: { check: "chord", target },
     answerText: target.map(M.spelledName).join(", ") + " from the bottom up",
-    explanation: `${numeral} in ${label} is <b>${root.map((n) => M.spelledName(n)).join(" - ")}</b>`
+    explanation: `${numeral} in ${label} is <b>${triad.map((n) => M.spelledName(n)).join(" - ")}</b>`
       + (inversion ? `; in ${INVERSION_WORDS[inversion]} its ${inversion === 1 ? "3rd" : "5th"}, <b>${M.spelledName(target[0])}</b>, is the lowest note.` : ", with the root at the bottom.")
       + ` ${keySignsWhy(label, M.keySignature(key, mode))}`
-      + (mode === "minor" && degree === 5 ? ` The 3rd of the dominant is the raised 7th of the harmonic minor, so it is <b>${M.spelledName(root[1])}</b>, not ${M.spelledName(M.transpose(root[0], 3, "minor"))}.` : "")
+      + (mode === "minor" && degree === 5 ? ` The 3rd of the dominant is the raised 7th of the harmonic minor, so it is <b>${M.spelledName(third)}</b>, not ${M.spelledName(M.transpose(root, 3, "minor"))}.` : "")
       + staffBlock({ clef, notes: [target] }),
     audio: () => audio.chord(target),
-    // The key's own sharps or flats are part of what is tested, so its
-    // signature or scale printed elsewhere would give some of the answer.
-    meta: { about: [label, `${label} ${M.degreeName(degree)} triad`] },
+    meta: { about: [`${label} ${M.degreeName(degree)} triad`], needs: [label] },
   });
 }
 

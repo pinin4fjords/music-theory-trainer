@@ -146,7 +146,7 @@ describe("pitch build drills", () => {
   });
 
   it("leaves the sharps and flats of every chord to the learner, with no signature to supply them", () => {
-    const chords = ALL.filter((f) => f.id.includes(".construct")).flatMap((f) => ask(f.id, "chord-" + f.id, 20).filter((q) => q.buildTask?.resizable && q.buildTask.target?.length > 1));
+    const chords = ALL.filter((f) => f.id.startsWith("harmony.")).flatMap((f) => ask(f.id, "chord-" + f.id, 20).filter((q) => q.buildTask));
     expect(new Set(chords.map((q) => q.meta.objectiveId)).size).toBeGreaterThanOrEqual(6);
     chords.forEach((q) => {
       const bt = q.buildTask;

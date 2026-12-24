@@ -41,7 +41,7 @@ function triadStatementQuestion(rng, grade) {
   return trueOrFalse(`This is the <b>${name} triad</b> of <b>${label}</b>.`, isTrue, [spec], {
     explanation: `The ${name} triad of ${label} is <b>${noteList(right.notes[0])}</b>${isTrue ? "" : `, and this one is ${noteList(spec.notes[0])}`}.`,
     audio: () => audio.chord(spec.notes[0]),
-    meta: { key, mode, about: [`${label} ${name} triad`] },
+    meta: { key, mode, about: [`${label} ${name} triad`], partlyShows: [label] },
   });
 }
 

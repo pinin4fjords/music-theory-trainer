@@ -39,6 +39,7 @@ function triadFunctionQuestion(rng) {
     explanation: `This is <b>${names}</b> on degree ${degree} - the <b>${correct}</b> triad (chord ${roman(degree)}). The primary triads of ${k} are ${all}.`
       + (mode === "minor" ? " The dominant takes the raised 7th of the harmonic minor, which makes it a major chord." : ""),
     audio: () => audio.chord(notes),
+    meta: { about: [`${k} ${correct} triad`], partlyShows: [k] },
   }, (c) => `The <b>${c}</b> triad of ${k} is ${noteList(M.triad(key, mode, M.DEGREE_NAMES.indexOf(c) + 1, 0))}.`);
 }
 

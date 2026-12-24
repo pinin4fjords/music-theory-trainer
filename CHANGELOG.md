@@ -6,6 +6,10 @@
   Grade 4 and "Write chords in root position and inversion" at Grade 5 used to print the key
   signature, which supplied them for you. The answer now lists the key's sharps or flats, and
   says which note a minor key's dominant raises.
+- A mock paper no longer prints a key's sharps or flats in one question when another asks you
+  to supply them, in a scale, a triad or an interval (#398).
+- When a chord has one letter twice, such as G and G♯, the hint no longer tells you to check
+  the sharp or flat of the extra note.
 
 - Text that does the same job now looks the same on every page (#331).
   - There are eight text sizes in place of more than 60, and three weights in place of ten.

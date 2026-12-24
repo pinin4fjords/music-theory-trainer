@@ -302,29 +302,12 @@ describe("staffEditor - adding and removing notes", () => {
     expect(names()).toEqual(triad);
   });
 
-  it("prints a sign only on the notes outside a printed signature", () => {
-    [["A", "minor", 5, 1], ["C", "minor", 5, 1], ["B", "major", 1, 0], ["Db", "major", 4, 0]].forEach(([key, mode, degree, signs]) => {
-      mount({ keySignature: M.keySignature(key, mode), columns: [M.triad(key, mode, degree)] });
-      expect(signsOnNotes(), `${key} ${mode} ${degree}`).toBe(signs);
-    });
-  });
-
-  it("prints every sharp and flat of a triad to write on its notes", () => {
-    const fams = families(globalThis.MTT.content.grades)
-      .filter((f) => /^harmony\.(primary-triads\.construct|chord\.construct-inversion)\b/.test(f.id));
-    expect(fams).toHaveLength(2);
-    let signs = 0;
-    for (const fam of fams) {
-      for (let seed = 0; seed < 20; seed++) {
-        const { buildTask } = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("triad-" + seed));
-        const { target } = buildTask;
-        const altered = target.filter((n) => n.accidental).length;
-        mount(Object.assign({}, buildTask, { columns: [target] }));
-        expect(signsOnNotes()).toBe(altered);
-        signs += altered;
-      }
-    }
-    expect(signs).toBeGreaterThan(0);
+  it.each([
+    ["A", "minor", 5, true, 1], ["C", "minor", 5, true, 1], ["B", "major", 1, true, 0], ["Db", "major", 4, true, 0],
+    ["A", "minor", 5, false, 1], ["C", "minor", 5, false, 0], ["B", "major", 1, false, 2], ["Db", "major", 4, false, 3],
+  ])("prints only the signs a signature leaves out: %s %s, degree %i, signature %s", (key, mode, degree, signature, signs) => {
+    mount({ keySignature: signature ? M.keySignature(key, mode) : null, columns: [M.triad(key, mode, degree)] });
+    expect(signsOnNotes()).toBe(signs);
   });
 
   it("selects the nearest note on a touch a step off, where a mouse click adds one", () => {
