@@ -195,7 +195,7 @@ describe("Your level card on Progress", () => {
     if (next.length) expect(scores.join(" ")).toMatch(new RegExp(`${next.filter(Boolean).length} (?:of your last|right out of) ${next.length}\\b`));
   });
 
-  it.each([[1, "1 extra skill the"], [5, "2 extra skills the"]])("says how many extras Grade %i leaves out", (grade, words) => {
+  it.each([[1, "1 extra skill the"], [5, "3 extra skills the"]])("says how many extras Grade %i leaves out", (grade, words) => {
     bootAuto({ grade }, {}).router.navigate("progress");
     expect(lines()[0][2]).toContain(`This leaves out ${words} exam doesn't ask about.`);
   });
