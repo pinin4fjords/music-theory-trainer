@@ -99,7 +99,7 @@ jobs:
         run: npx playwright install --only-shell chromium
 
       - name: Run browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npm run test:e2e -- --project=chromium --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload report
         if: failure()

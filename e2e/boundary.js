@@ -6,8 +6,8 @@
  * piano are the browser's own. The script only records them, under
  * `window.__e2e.audio`, so a test can ask what is still scheduled to sound.
  *
- * The microphone and Web MIDI are replaced at the API boundary, as headless
- * Chromium has neither a usable capture device nor MIDI ports:
+ * The microphone and Web MIDI are replaced at the API boundary, as a headless
+ * browser has neither a usable capture device nor MIDI ports:
  * - getUserMedia returns a stream rendered by an oscillator the test drives
  *   (`__e2e.mic.sing(hz)`, `__e2e.mic.silence()`), or rejects as a browser
  *   does when permission is denied or no device exists (`__e2e.mic.mode`).
@@ -85,7 +85,8 @@ export function installBoundary() {
     liveTracks: () => streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length,
   };
   if (navigator.mediaDevices) {
-    navigator.mediaDevices.getUserMedia = async () => {
+    // On the prototype, as WebKit forgets a method set on navigator.mediaDevices itself.
+    MediaDevices.prototype.getUserMedia = async () => {
       mic.requests++;
       if (mic.mode === "denied") throw new DOMException("Permission denied", "NotAllowedError");
       if (mic.mode === "missing") throw new DOMException("Requested device not found", "NotFoundError");

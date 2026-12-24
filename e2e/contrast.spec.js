@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import content from "../src/content/index.js";
 import { test, expect, expectOnScale, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush, ROUTES, visit } from "./fixtures.js";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 // axe passes over every disabled control, but a settled answer is disabled and
-// is there to be read, as is a button saying what is happening. Only buttons
+// is there to be read, as is a button saying what is happening or has finished. Only buttons
 // that cannot be used at the moment are left out, as WCAG 1.4.3 allows.
-const INACTIVE_ACTIONS = `.btn:not(.describe-value, [aria-busy="true"]), .idk-btn, .audio-btn, .staff-editor-btn`;
+const INACTIVE_ACTIONS = `.btn:not(.describe-value, .btn-done, [aria-busy="true"]), .idk-btn, .audio-btn, .staff-editor-btn`;
 
 // Marks drawn with CSS that say something by being seen: by their outline, or by their fill.
 const OUTLINED = [
@@ -22,20 +23,12 @@ const DECORATION = ".lab-string-box, .lab-string-wave-echo, .csp-center";
 /** Checks that the marks and drawn shapes now on the page stand out at 3:1 from the page behind them. */
 async function expectMarksSeen(page, where) {
   const faint = () => page.evaluate(([outlined, filled, decoration]) => {
-    const { Color, flattenColors, getContrast } = /** @type {any} */ (window).axe.commons.color;
-    const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
-    const paperUnder = (el) => {
-      const c = parse(getComputedStyle(el).backgroundColor);
-      return c.alpha === 1 || !el.parentElement ? c : flattenColors(c, paperUnder(el.parentElement));
-    };
+    const { shown, contrastOn } = /** @type {any} */ (window).look;
     const seen = [];
     const judge = (el, paints, opacity = 1) => {
-      const paper = paperUnder(el.parentElement);
-      const inks = paints.map(([css, alpha]) => { const ink = parse(css); ink.alpha *= alpha * opacity; return ink; }).filter((ink) => ink.alpha > 0);
-      if (inks.length) seen.push([el, Math.max(...inks.map((ink) => getContrast(paper, flattenColors(ink, paper))))]);
+      const ratios = paints.map(([css, alpha]) => contrastOn(el.parentElement, css, alpha * opacity)).filter(Boolean);
+      if (ratios.length) seen.push([el, Math.max(...ratios)]);
     };
-    const shown = (selector) => [...document.querySelectorAll(selector)]
-      .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === "visible");
 
     for (const el of shown(outlined)) judge(el, [[getComputedStyle(el).borderLeftColor, 1]]);
     for (const el of shown(filled)) judge(el, [[getComputedStyle(el).backgroundColor, 1]]);
@@ -56,6 +49,70 @@ async function expectMarksSeen(page, where) {
   await expect.poll(faint, `marks too faint to see: ${where}`).toEqual([]);
 }
 
+/** Checks that the hint in each field now on the page reads at 4.5:1, as axe does not look at them. */
+async function expectPlaceholdersSeen(page, where) {
+  const faint = await page.evaluate(() => {
+    const { shown, contrastOn } = /** @type {any} */ (window).look;
+    return shown("[placeholder]").map((el) => {
+      const { color, opacity } = getComputedStyle(el, "::placeholder");
+      return [el, contrastOn(el, color, Number(opacity))];
+    }).filter(([, r]) => r < 4.5).map(([el, r]) => `${r.toFixed(2)}:1, ${el.outerHTML.slice(0, 100)}`);
+  });
+  expect(faint, `placeholders too faint to read: ${where}`).toEqual([]);
+}
+
+/**
+ * Puts what the checks need into the page: axe, `look` for measuring colours, and a copy of
+ * each :hover rule, in place, for the class that whilePointedAt gives to everything.
+ */
+async function equip(page) {
+  if (await page.evaluate(() => "look" in window)) return;
+  await page.evaluate(axeSource);
+  const hoverRules = await page.evaluate(() => {
+    const { Color, flattenColors, getContrast } = /** @type {any} */ (window).axe.commons.color;
+    const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
+    const paperOf = (el) => {
+      const c = parse(getComputedStyle(el).backgroundColor);
+      return c.alpha === 1 || !el.parentElement ? c : flattenColors(c, paperOf(el.parentElement));
+    };
+    /** @type {any} */ (window).look = {
+      shown: (selector) => [...document.querySelectorAll(selector)]
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === "visible"),
+      // The contrast of a colour drawn on `el`, or 0 if it is transparent.
+      contrastOn: (el, css, alpha) => {
+        const ink = parse(css), paper = paperOf(el);
+        ink.alpha *= alpha;
+        return ink.alpha && getContrast(paper, flattenColors(ink, paper));
+      },
+      brighter: (css, by) => {
+        const { red, green, blue, alpha } = parse(css);
+        return `rgba(${[red, green, blue].map((c) => Math.min(255, c * by)).join()}, ${alpha})`;
+      },
+    };
+
+    let copied = 0;
+    const copy = (parent) => {
+      for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(":hover")) {
+          parent.insertRule(rule.cssText.replaceAll(":hover", ".pointed-at"), i + 1);
+          copied++;
+        } else if (rule instanceof CSSMediaRule && matchMedia(rule.conditionText).matches) copy(rule);
+      }
+    };
+    [...document.styleSheets].forEach(copy);
+    return copied;
+  });
+  expect(hoverRules, "hover rules in force").toBeGreaterThan(0);
+}
+
+/** Runs `check` with everything on the page looking as it does with the pointer over it. */
+async function whilePointedAt(page, check) {
+  await page.evaluate(() => document.body.querySelectorAll("*").forEach((el) => el.classList.add("pointed-at")));
+  await check();
+  await page.evaluate(() => document.querySelectorAll(".pointed-at").forEach((el) => el.classList.remove("pointed-at")));
+}
+
 /** Checks that no two of these elements, found by selector, look the same once their colours are taken away. */
 async function expectToldApart(page, selectors) {
   const looks = await page.evaluate((all) => all.map((selector) => {
@@ -70,22 +127,36 @@ async function expectToldApart(page, selectors) {
 
 /**
  * Checks the size and contrast of all the text now on the page, of the marks on it, and
- * of notes faded because they are given, `where` naming it in a failure. axe cannot judge
- * text over a gradient, a picture or another drawn shape, or a music-font
- * glyph; those are not reported.
+ * of notes faded because they are given, with the pointer elsewhere and over each thing.
+ * `where` names the page in a failure.
  */
 async function expectReadable(page, where) {
   await expectOnScale(page, where);
-  if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
+  await equip(page);
+  await expectPlaceholdersSeen(page, where);
+  await expectContrast(page, where);
+  await whilePointedAt(page, () => expectContrast(page, `${where}, pointed at`));
+}
+
+/**
+ * Checks contrast as the page now looks. axe cannot judge text over a gradient, a picture or
+ * another drawn shape, or a music-font glyph; those are not reported.
+ */
+async function expectContrast(page, where) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   await expectMarksSeen(page, where);
   const failures = await page.evaluate(async (inactive) => {
     const settled = [...document.querySelectorAll(":disabled")].filter((el) => !el.matches(inactive));
-    // Enabled again so that axe looks, in the colours they had while disabled.
-    const frozen = settled.flatMap((el) => [el, ...el.querySelectorAll("*")]).map((el) => {
+    const paint = (root, by) => [root, ...root.querySelectorAll("*")].map((el) => {
       const { color, backgroundColor, opacity } = getComputedStyle(el);
-      return { el, style: el.getAttribute("style"), painted: { color, backgroundColor, opacity, transition: "none" } };
+      const { brighter } = /** @type {any} */ (window).look;
+      return { el, style: el.getAttribute("style"), painted: { color: brighter(color, by), backgroundColor: brighter(backgroundColor, by), opacity } };
     });
+    const brightness = (el) => Number(getComputedStyle(el).filter.match(/^brightness\(([\d.]+)\)$/)?.[1] || 1);
+    const brightened = [...document.querySelectorAll("*")].filter((el) => brightness(el) !== 1 && !settled.includes(el));
+    // Settled answers are enabled again so that axe looks, in the colours they had while disabled.
+    // axe takes no account of a filter, so a brightened button is given the colours it has on screen.
+    const frozen = [...settled, ...brightened].flatMap((el) => paint(el, brightness(el)));
     frozen.forEach(({ el, painted }) => Object.assign(/** @type {HTMLElement} */ (el).style, painted));
     settled.forEach((el) => { el.disabled = false; });
 
@@ -115,8 +186,6 @@ const THEMES = ["light", "dark"];
 async function expectReadableInBoth(page, where) {
   for (const theme of THEMES) {
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-    // WebKit goes on reporting the old theme's text colours for a moment.
-    await page.waitForTimeout(250);
     await expectReadable(page, `${where}, ${theme}`);
   }
 }
@@ -152,6 +221,16 @@ for (const theme of THEMES) {
         for (const bar of await bars.all()) await bar.click();
         await expect(page.locator(".skill-list")).not.toHaveCount(0);
         await expectReadable(page, "progress, with its bars open");
+        await page.getByRole("button", { name: "Settings", exact: true }).click();
+        await expect(page.locator("#settings-menu")).toBeVisible();
+        await expectReadable(page, "the settings menu");
+        await page.keyboard.press("Escape");
+
+        const { id } = content.grades.flatMap((g) => g.topics).find((t) => t.explainer);
+        await visit(page, `learn/${id}`);
+        await page.locator("#main .dig-deeper").first().click();
+        await expect(page.locator(".explainer-modal-panel")).toBeVisible();
+        await expectReadable(page, "an explainer in a dialog");
       });
 
       test("marks that mean different things differ in more than colour", async ({ page }) => {
@@ -183,6 +262,12 @@ for (const theme of THEMES) {
         await page.locator("#main .btn").last().click();
         await expectToldApart(page, [".done", ".now", "span:not([class*=o])"].map((dot) => `.progress-dots ${dot}`));
       });
+    });
+
+    test("on a phone", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page);
+      await expectReadable(page, "home on a phone");
     });
 
     test("every way of answering, before and after", async ({ page }) => {
@@ -239,6 +324,15 @@ for (const theme of THEMES) {
     });
   });
 }
+
+test.describe("on a first visit", () => {
+  test.use({ savedState: null });
+
+  test("the welcome page", async ({ page }) => {
+    await open(page);
+    await expectReadableInBoth(page, "welcome");
+  });
+});
 
 test.describe("text contrast in both themes", () => {
   test.use({ savedState: learner({ settings: { sound: false } }) });

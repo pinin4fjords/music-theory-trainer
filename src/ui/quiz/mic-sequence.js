@@ -162,8 +162,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   function endCue() {
     startBtn.classList.remove("mic-singing");
-    startBtn.removeAttribute("aria-busy");
-    startBtn.textContent = "🎤 Done";
+    C.setDone(startBtn, "🎤 Done");
   }
 
   // End the take and score whatever was captured. Called on trailing silence,

@@ -26,6 +26,12 @@ export default defineConfig({
         },
       },
     },
+    {
+      // Every iPad and iPhone browser is WebKit, which picks its own colours for some controls.
+      name: "webkit",
+      testMatch: "contrast.spec.js",
+      use: { ...devices["Desktop Safari"] },
+    },
   ],
   webServer: {
     command: `node scripts/serve.mjs ${PORT}`,
