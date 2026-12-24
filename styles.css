@@ -90,6 +90,12 @@
   --header-bg: rgba(11, 13, 16, .85);
   color-scheme: dark;
 }
+/* A piano's white keys are white and its black keys black in either theme, so
+   keyboards keep the light theme's colours. */
+[data-theme="dark"] :is(.kb-key, .piano-kb) {
+  --paper: #ffffff; --ink: #0e1116; --line-mark: #828894;
+  --accent: #4f46e5; --accent-soft: #eef0fe; --btn-fg: #ffffff;
+}
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding: calc(var(--header-h) + 15px) 0 calc(var(--tabbar-h) + 12px); }
