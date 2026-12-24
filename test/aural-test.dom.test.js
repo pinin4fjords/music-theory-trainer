@@ -494,6 +494,18 @@ describe("DOM - aural test simulation", () => {
     expect(items.find((it) => it.objectiveId === "aural-pitch.sight-sing.perform.g4").prompt).toMatch(/Bass clef\b.*Notes:/);
   });
 
+  it("gives the key chord and starting note to prepare with, without using up a playing", () => {
+    const { audio } = globalThis.MTT;
+    boot(Object.assign({}, START, { settings: Object.assign({}, START.settings, { grade: 6 }) }));
+    start();
+    toTask(/^Sing the melody$/);
+    const left = main().querySelector(".aural-test-hearings").textContent;
+    const events = vi.spyOn(audio, "events").mockImplementation(() => {});
+    button(/Key chord and starting note/).click();
+    expect(events.mock.lastCall[0].map((e) => e.notes.length)).toEqual([3, 1]);
+    expect(main().querySelector(".aural-test-hearings").textContent).toBe(left);
+  });
+
   it("sounds the sight-singing lead and music in the register of the clef chosen", () => {
     const { audio, music } = globalThis.MTT;
     boot(Object.assign({}, START, { settings: Object.assign({}, START.settings, { grade: 6 }) }));

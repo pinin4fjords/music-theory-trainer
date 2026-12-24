@@ -6,6 +6,9 @@
  *   schedule(lead)   -> { list, ms }: its audio.events entries, timed in seconds,
  *                       and when the music after it should start
  *   play(audio, lead) -> how long until the music after it should start
+ *   opening(lead)    -> the lead without its count-in
+ *   settled(music)   -> what music() would play if it began now, to be played later.
+ *                       A question's audio whose sound can change has settle() for this
  *   before(audio, q) -> the question with its lead sounding before its music, or
  *                       before the first phrase of a set
  */
@@ -19,12 +22,16 @@ function play(audio, lead) {
   return ms;
 }
 
+const opening = ({ chord, note }) => ({ chord, note });
+const settled = (music) => (music.settle ? music.settle() : music);
+
 function before(audio, q) {
   if (!q.lead) return q;
   // { leadMs } tells an answer mode that listens afterwards how much longer to wait.
   const led = (music) => () => {
+    const next = settled(music);
     const leadMs = play(audio, q.lead);
-    audio.after(music, leadMs);
+    audio.after(next, leadMs);
     return { leadMs };
   };
   if (q.audio) return Object.assign({}, q, { audio: led(q.audio) });
@@ -32,6 +39,6 @@ function before(audio, q) {
   return Object.assign({}, q, { micTask: Object.assign({}, q.micTask, { phrases }) });
 }
 
-const api = { schedule, play, before };
+const api = { schedule, play, opening, settled, before };
 
 export default api;

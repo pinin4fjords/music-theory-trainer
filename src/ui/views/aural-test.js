@@ -350,8 +350,8 @@ function render(main, ctx, arg) {
       // Every playing of the part's music goes through here, so it is
       // counted and saved before it sounds: `hearings` hearings of `play`,
       // one after another `gapMs` apart. The lead comes before the first,
-      // and before each for a line prepared from the page,
-      // and { leadMs } tells a mode that listens afterwards how long to wait
+      // and before each for a line prepared from the page.
+      // { leadMs } tells a mode that listens afterwards how long to wait
       // beyond one hearing, or { silent } that no playing was left.
       function hear(play, hearings = 1, gapMs = 0) {
         const n = Math.min(hearings, Math.floor(left() / each));
@@ -360,10 +360,11 @@ function render(main, ctx, arg) {
         used.plays += n * each;
         save();
         paintHearings();
+        const music = leadIn.settled(play);
         const leadMs = (first || part.prepare) && part.lead && lead ? leadIn.play(ctx.audio, lead) : 0;
         for (let k = 0; k < n; k++) {
           const delay = leadMs + k * gapMs;
-          if (delay) ctx.audio.after(play, delay); else play();
+          if (delay) ctx.audio.after(music, delay); else music();
         }
         return { leadMs: leadMs + (n - 1) * gapMs };
       }
@@ -388,7 +389,7 @@ function render(main, ctx, arg) {
       const playBtn = C.button("▶ Play", () => {
         const play = audioOf(part.items[0]);
         if (!play) return;
-        const start = () => { if (view.isConnected && !ctx.audio.isPlaying()) hear(() => play()); };
+        const start = () => { if (view.isConnected && !ctx.audio.isPlaying()) hear(play); };
         if (ctx.audio.isEnabled()) start();
         else C.offerSound(view.querySelector(".aural-test-play"), { needed: true, onOn: start });
       });
@@ -409,6 +410,13 @@ function render(main, ctx, arg) {
         if (ctx.audio.isPlaying()) C.setBusy(playBtn, "▶ Playing…");
         else C.setReady(playBtn, "▶ Play");
         if (left() < each || takeOpen) playBtn.disabled = true;
+      }
+      if (part.prepare && lead) {
+        const row = C.el(`<div class="button-row"></div>`);
+        row.appendChild(C.playButton("Key chord and starting note", () => {
+          if (!takeOpen && !ctx.audio.isPlaying()) leadIn.play(ctx.audio, leadIn.opening(lead));
+        }));
+        view.appendChild(row);
       }
       const offerPlay = part.plays > 0 && !answerPlays && !part.items.some(playsItself) && part.items.some(audioOf);
       if (offerPlay) {
@@ -540,8 +548,8 @@ function render(main, ctx, arg) {
         const out = Object.assign({}, q);
         if (q.audio) {
           out.audio = listensAfter(q)
-            ? () => hear(() => q.audio(), Infinity, q.micTask.autoPlayAndRespondMs + REPEAT_GAP_MS)
-            : () => hear(() => q.audio());
+            ? () => hear(q.audio, Infinity, q.micTask.autoPlayAndRespondMs + REPEAT_GAP_MS)
+            : () => hear(q.audio);
         }
         if (q.micTask && q.micTask.phrases) {
           out.micTask = Object.assign({}, q.micTask, {

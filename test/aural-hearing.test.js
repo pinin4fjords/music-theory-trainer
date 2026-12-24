@@ -32,12 +32,10 @@ describe("aural lesson examples", () => {
 
   it.each(all.filter(([, x]) => stavesOf(x.spec)[0].timeSignature))("%s fills its bars", (_id, { spec }) => {
     const totals = stavesOf(spec).flatMap((stave) => voicesOf(stave).map((voice) => {
-      const { bar } = RM.metre(stave.timeSignature);
-      const heads = voice.map((c) => [].concat(c)[0]);
-      const spans = RM.spans({ events: heads.map((n) => ({ duration: n.duration || "q", dots: n.dots || 0 })) });
-      const ends = [...stave.barlines, heads.length - 1];
-      ends.forEach((end, i) => expect(spans[end][1] - spans[i ? ends[i - 1] + 1 : 0][0], `bar ${i + 1}`).toBe(bar));
-      return spans[heads.length - 1][1];
+      const { timeSignature, barlines } = stave;
+      const events = voice.map((c) => ({ duration: "q", ...[].concat(c)[0] }));
+      expect(RM.checkBarTotals({ timeSignature, barlines, events }).message).toBe("");
+      return RM.totalTicks({ events });
     }));
     expect(new Set(totals).size).toBe(1);
   });
@@ -62,12 +60,10 @@ describe("sounds for after an answer", () => {
     const heard = vi.spyOn(audio, "sequenceRhythm").mockImplementation(() => {});
     draws(topic, id, 8).forEach((q) => {
       ["bass", "treble"].forEach((clef) => {
-        q.micTask.reading.choose?.(clef);
+        q.micTask.reading.clef = clef;
         q.afterwards[0].play();
-        const targets = q.micTask.targets.map((t) => t.midi);
-        const notes = heard.mock.lastCall[0];
-        expect(notes.map((n) => n - notes[0])).toEqual(targets.map((n) => n - targets[0]));
-        expect(notes[0] % 12).toBe(targets[0] % 12);
+        const targets = q.micTask.reading.byClef[clef].targets.map((t) => t.midi);
+        expect(heard.mock.lastCall[0]).toEqual(targets);
       });
     });
   });
@@ -87,7 +83,7 @@ describe("sounds for after an answer", () => {
     draws(topic, id).forEach((q) => {
       const [first, second] = q.afterwards.map(({ play }) => { play(); return heard.mock.lastCall.slice(0, 2); });
       const differ = first[0].map((n, i) => n !== second[0][i] || first[1][i] !== second[1][i]);
-      const specs = [...q.explanation.matchAll(/data-staff="([^"]*)"/g)].map((m) => JSON.parse(m[1].replace(/&quot;/g, "\"").replace(/&amp;/g, "&")));
+      const specs = N.staffSpecs(q.explanation);
       expect(specs).toHaveLength(2);
       const marks = specs.map((s) => s.notes.map((n) => !!n.mark));
       expect(marks).toEqual([differ, differ]);

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText, drill, giveUp, openQuestion } from "./app-harness.js";
 import { readyPiano } from "./stand-in.js";
 import leadIn from "../src/ui/quiz/lead-in.js";
+import question from "../src/ui/quiz/question.js";
 
 const { audio, content, rng } = globalThis.MTT;
 
@@ -63,7 +64,29 @@ describe("the lead-in in practice", () => {
   });
 });
 
+describe("the clef changed while the lead-in sounds", () => {
+  it.each(reading)("%s: leaves the music in the octave of the lead-in", (id, topic) => {
+    const q = draw(topic, id);
+    vi.spyOn(audio, "after").mockImplementation((fn) => { q.micTask.reading.clef = "bass"; fn(); });
+    const sounded = () => [...audio.note.mock.calls.map(([n]) => n), ...audio.sequenceRhythm.mock.calls.flatMap(([n]) => n)];
+    q.audio();
+    const wanted = sounded();
+    audio.note.mockClear();
+    audio.sequenceRhythm.mockClear();
+    leadIn.before(audio, q).audio();
+    expect(sounded()).toEqual(wanted);
+  });
+});
+
 describe("after an answer", () => {
+  it("a modulation is looked back at from its key chord", async () => {
+    const q = draw(topics.find((t) => t.id === "g7-aural-modulation"), "aural-harmony.modulation.g7");
+    const row = question.soundRow(inst.ctx, q);
+    row.querySelector("button").click();
+    await settled();
+    expect(events.mock.calls[0][0].map((e) => e.notes)).toEqual([q.lead.chord]);
+  });
+
   it.each(reading)("%s: the phrase can be heard, and not before", async (id, topic) => {
     drill(inst, topic.id, id);
     expect(buttonByText(/Hear the phrase/)).toBeUndefined();

@@ -133,20 +133,28 @@ function lineButtons(ctx, q) {
 // before the singing, so its `afterwards` have the line itself.
 const isReading = (q) => !!q.micTask && !!q.micTask.reading;
 
-function soundRow(ctx, q, music = auralTest.musicOf(q)) {
-  const plays = isReading(q) ? [] : music;
-  const { afterwards = [] } = q;
-  if (!plays.length && !afterwards.length) return null;
+// A row of buttons for the functions in `plays`, `extras` and what `q` keeps for after
+// its answer. The first of `plays` follows the question's key chord and starting note.
+function rowOf(ctx, q, plays, extras) {
+  const button = (label, audio) => ctx.C.playButton(label, () => playAudio(ctx, { audio }, false));
+  const led = (audio) => (q.lead && q.lead.chord ? leadIn.before(ctx.audio, { audio, lead: leadIn.opening(q.lead) }).audio : audio);
+  const buttons = [
+    ...plays.map((play, i) => button(plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", i ? play : led(play))),
+    ...extras,
+    ...(q.afterwards || []).map(({ label, play }) => button(label, play)),
+  ];
+  if (!buttons.length) return null;
   const row = ctx.C.el(`<div class="button-row"></div>`);
-  row.append(...plays.map((audio, i) => ctx.C.playButton(plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", () => playAudio(ctx, { audio }, false))),
-    ...lineButtons(ctx, q),
-    ...afterwards.map(({ label, play }) => ctx.C.playButton(label, () => playAudio(ctx, { audio: play }, false))));
+  row.append(...buttons);
   return row;
 }
 
-function answeredRow(ctx, q) {
-  return soundRow(ctx, Object.assign({}, q, { line: null }), q.audio ? [] : auralTest.musicOf(q));
+function soundRow(ctx, q, music = auralTest.musicOf(q)) {
+  const plays = isReading(q) ? [] : music;
+  return rowOf(ctx, q, plays, plays.length ? lineButtons(ctx, q) : []);
 }
+
+const answeredRow = (ctx, q) => rowOf(ctx, q, q.audio ? [] : auralTest.musicOf(q), []);
 
 function promptEl(C, q) {
   const prompt = C.el(`<div class="quiz-prompt"></div>`);
@@ -191,7 +199,7 @@ function leadButtons(ctx, q) {
   const { C } = ctx;
   const reading = isReading(q);
   if (reading && !q.singAlongWith) return [];
-  const play = reading ? () => leadIn.play(ctx.audio, { chord: q.lead.chord, note: q.lead.note }) : q.audio;
+  const play = reading ? () => leadIn.play(ctx.audio, leadIn.opening(q.lead)) : q.audio;
   const button = C.playButton(reading ? "Key chord and starting note" : "Music only", () => playAudio(ctx, { audio: play }, false));
   return [button];
 }

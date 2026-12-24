@@ -5,13 +5,14 @@
 - Aural practice now starts the way each test does (#449).
   - You hear the key chord, the starting note and two bars counted in before an echo, a melody to remember, a
     phrase that changes or a line to sing at sight, wherever the exam gives them. Modulations start with the key
-    chord. **Music only** leaves them out.
+    chord. For a modulation, a changed phrase or a single melody, **Music only** leaves them out.
   - The lessons say how to use what you hear first.
   - After any sight-singing question you can hear the phrase, and from Grade 6 both parts together. If you sing a
     wrong note, you can hear the right one before you try again.
   - From Grade 6 you can hear the key chord and starting note by themselves while you prepare, and sing along with
     the other part without being marked.
-  - In the aural test simulation, a second attempt at Grade 6 to 8 sight-singing has its lead-in again too.
+  - In the aural test simulation, you can hear the key chord and starting note while you prepare Grade 6 to 8
+    sight-singing, and a second attempt has its lead-in again.
 - Every aural lesson now has something to listen to, with the music written out (#448). Many are the same tune
   changed in one way: in two, three and four time, loud and quiet, smooth and detached, major and minor, or in
   three textures. There are also cadences side by side in one key, modulations from one home key, and the forms

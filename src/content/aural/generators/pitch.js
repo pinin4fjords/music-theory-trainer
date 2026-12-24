@@ -7,44 +7,48 @@
  */
 import audio from "../../../audio.js";
 import music from "../../../music.js";
-import notation from "../../../notation.js";
 import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
 
-const { drawUntil } = helpers;
+const { drawUntil, staffBlock } = helpers;
 const { auralGen, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   phraseMs, echoRespondMs, playParts, leadFor, metredMelody, writtenRhythm } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL } = auralData;
-
-// Play a phrase, then its one-note variant, each with its own rhythm.
-function playChangePair(orig, mod, beatSec) {
-  return function () {
-    audio.sequenceRhythm(orig.notes, orig.durations, beatSec);
-    audio.after(function () { audio.sequenceRhythm(mod.notes, mod.durations, beatSec); }, phraseMs(orig.durations, beatSec) + 700);
-  };
-}
 
 const CHANGE_BEAT_SEC = 0.5;
 
 // Two bars counted in before a phrase of `m`, after its key chord and tonic.
 const changeLead = (m) => leadFor(m, m.tonicMidi, 2 * m.beatsPerBar, CHANGE_BEAT_SEC);
 
-// Both playings of a changed phrase, written out with an asterisk over every note
-// that differs, and each to be heard on its own.
+const BETWEEN_PLAYINGS_MS = 700;
+
+// A phrase and its changed version: the audio of one after the other, and for after
+// the answer, each written out with an asterisk over what differs and to be heard on
+// its own.
 function bothPlayings(m, mod) {
   const differs = (i) => m.notes[i] !== mod.notes[i] || m.durations[i] !== mod.durations[i];
   const written = ({ notes, durations }) => {
     const line = Object.assign({}, m, { notes, durations, metre: `${m.beatsPerBar}/4` });
-    const marked = spellMelody(line).map((n, i) => (differs(i) ? Object.assign({}, n, { mark: true }) : n));
-    return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", keySignature: music.keySignature(m.key, m.mode), accidentals: "bar",
-      ...writtenRhythm(line, marked) })}</div>`;
+    const spelled = spellMelody(line);
+    const names = (list) => list.map((n) => music.spelledName(n)).join(", ");
+    return staffBlock({
+      clef: "treble", keySignature: music.keySignature(m.key, m.mode), accidentals: "bar",
+      ...writtenRhythm(line, spelled.map((n, i) => (differs(i) ? Object.assign({}, n, { mark: true }) : n))),
+      // Both staves are read out with the explanation, so each says only its notes.
+      label: `${names(spelled)}. Marked: ${names(spelled.filter((_, i) => differs(i)))}.`,
+    });
   };
   const hear = ({ notes, durations }) => () => audio.sequenceRhythm(notes, durations, CHANGE_BEAT_SEC);
+  const [first, second] = [hear(m), hear(mod)];
   return {
-    html: `<p>First playing:</p>${written(m)}<p>Second playing, with an asterisk over what changed:</p>${written(mod)}`,
-    afterwards: [{ label: "Hear the first playing", play: hear(m) }, { label: "Hear the second playing", play: hear(mod) }],
+    audio: () => {
+      first();
+      audio.after(second, phraseMs(m.durations, CHANGE_BEAT_SEC) + BETWEEN_PLAYINGS_MS);
+    },
+    html: `<p>Here are both playings, with an asterisk over what changed. The first:</p>${written(m)}<p>The second:</p>${written(mod)}`,
+    afterwards: [{ label: "Hear the first playing", play: first }, { label: "Hear the second playing", play: second }],
   };
 }
 
@@ -53,12 +57,11 @@ function bothPlayings(m, mod) {
 function spotChangeQuestion(rng, specKey) {
   const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey]);
   const dirWord = c.direction === "up" ? "higher" : "lower";
-  const { html, afterwards } = bothPlayings(m, c.modified);
+  const { html, ...playings } = bothPlayings(m, c.modified);
   return {
     lead: changeLead(m),
     prompt: `Listen to this phrase played <strong>twice</strong>. One note is <strong>different</strong> the second time. Where is the change?`,
-    audio: playChangePair(m, c.modified, CHANGE_BEAT_SEC),
-    afterwards,
+    ...playings,
     choices: choices(rng, "At the " + c.position, ["At the beginning", "At the end"], 2),
     answer: "At the " + c.position,
     explanation: `The change was <b>near the ${c.position}</b>. Compare the ${c.position === "beginning" ? "opening" : "closing"} notes of each playing — the second time one note was a step ${dirWord}.${html}`,
@@ -138,12 +141,11 @@ function changeTypeQuestion(rng, specKey) {
   const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey], { allowRhythm: true });
   const isPitch = c.kind === "pitch";
   const ans = CHANGES[c.direction];
-  const { html, afterwards } = bothPlayings(m, c.modified);
+  const { html, ...playings } = bothPlayings(m, c.modified);
   return {
     lead: changeLead(m),
     prompt: `Listen to this phrase played <strong>twice</strong>. One thing is <strong>different</strong> the second time, in the <em>pitch</em> or in the <em>rhythm</em>. What changed?`,
-    audio: playChangePair(m, c.modified, CHANGE_BEAT_SEC),
-    afterwards,
+    ...playings,
     choices: choices(rng, ans, Object.values(CHANGES), 4),
     answer: ans,
     explanation: (isPitch
@@ -225,16 +227,18 @@ const STARTING_NOTE_SEC = 1.2;
 function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, otherName = undefined, toleranceSemitones = undefined, explanation }) {
   const reading = clefReadings(sung);
   const { inRegister } = reading;
-  const lines = (...parts) => parts.map((part) => part.map(inRegister));
-  const hearPhrase = { label: "Hear the phrase", play: () => audio.sequenceRhythm(lines(sung.notes)[0], sung.durations, SIGHT_SING_BEAT_SEC) };
-  const hearBoth = { label: "Hear both parts", play: () => playParts(lines(sung.notes, other), sung.durations, null, SIGHT_SING_BEAT_SEC)() };
+  const inClef = (notes) => notes.map(inRegister);
+  const hearPhrase = { label: "Hear the phrase", play: () => audio.sequenceRhythm(inClef(sung.notes), sung.durations, SIGHT_SING_BEAT_SEC) };
+  const hearBoth = { label: "Hear both parts", play: () => playParts([sung.notes, other].map(inClef), sung.durations, null, SIGHT_SING_BEAT_SEC)() };
+  // The clef can be changed while the lead sounds, so the music's octave is settled with the lead's.
+  const settle = () => {
+    const notes = inClef(other || sung.notes.slice(0, 1));
+    return other ? () => audio.sequenceRhythm(notes, sung.durations, SIGHT_SING_BEAT_SEC) : () => audio.note(notes[0], STARTING_NOTE_SEC);
+  };
   return {
     lead: readingLead(lead, reading),
     prompt: `Choose treble or bass clef. Listen to the key chord of <b>${keyModeLabel(sung)}</b>${hear}, then <strong>sing ${sing}</strong> shown, ${sung.metre ? "in time" : "in order"}. ${note}`,
-    audio: function () {
-      if (other) audio.sequenceRhythm(lines(other)[0], sung.durations, SIGHT_SING_BEAT_SEC);
-      else audio.note(inRegister(sung.notes[0]), STARTING_NOTE_SEC);
-    },
+    audio: Object.assign(() => settle()(), { settle }),
     singAlongWith: otherName,
     afterwards: other ? [hearPhrase, hearBoth] : [hearPhrase],
     micTask: {
