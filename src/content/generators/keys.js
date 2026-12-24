@@ -40,7 +40,7 @@ function readKeySignatureQuestion(rng, mode, grade) {
     : `${cap(sigCount(sig))} (${sigOrder(sig)}) is the signature of <b>${label(key)}</b>.`;
   if (mode === "major" && sig.count > 0) why += " With sharps, the key note is a semitone above the last sharp.";
   if (mode === "major" && sig.count < -1) why += " With flats, the key note is the second-to-last flat.";
-  if (mode === "minor") why += ` A minor key shares its relative major's signature (${keyName(M.relativeMajorOf(key))} major), a minor 3rd above.`;
+  if (mode === "minor") why += ` A minor key shares its relative major's signature (${keyName(M.relativeMajorOf(key))} major), which starts on the 3rd note of the minor scale.`;
   return withNotes({
     prompt: `Which <b>${mode}</b> key has this key signature?` + staffBlock(spec),
     a11yText: a11y(`Which ${mode} key has this key signature?`, spec),
@@ -176,7 +176,7 @@ function relativeKeyQuestion(rng, grade) {
     choices: tieredChoices(rng, correct, [parallelSet ? [parallel] : [], others]),
     answer: correct,
     meta: { about: [`relative of ${keyName(major)} major`] },
-    explanation: `${keyName(major)} major and ${keyName(minor)} minor share a key signature, so each is the other's relative. The relative minor's tonic is the 6th degree of the major scale, a minor 3rd below its tonic. ${parallel} has the same tonic as ${from}, which makes it the <i>parallel</i> key, not the relative.` + staffBlock({ clef: "treble", keySignature: M.keySignature(major, "major") }),
+    explanation: `${keyName(major)} major and ${keyName(minor)} minor share a key signature, so each is the other's relative. The relative minor's tonic is the 6th degree of the major scale. ${parallel} has the same tonic as ${from}, which makes it the <i>parallel</i> key, not the relative.` + staffBlock({ clef: "treble", keySignature: M.keySignature(major, "major") }),
   }, (c) => `<b>${c}</b> has ${signature(c)}, but ${from} has ${signature(from)}. Relative keys share one signature.`);
 }
 

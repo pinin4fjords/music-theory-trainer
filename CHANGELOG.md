@@ -20,6 +20,18 @@
 - The Grade 8 chords lesson explains how to tell IV from iib, and V from V7 (#448).
 - After a "what changed?" question you see both playings written out with the change marked, and can hear each one
   by itself (#448).
+- New to music? The Grade 1 intro now opens with a chapter on the first ideas, each with something to hear and an
+  easy question: high and low, letter names, the staff, clefs and middle C, the beat, bars, and the key note (#434).
+  If you can read music already, go straight to the next chapter.
+- In a grade's intro, the question after each lesson now always uses something that lesson taught (#446). Before, a
+  lesson on new keys, clefs or time signatures could be followed by a question on ones from the grade below.
+  - Nor does it ask for something taught later. The Grade 2 lesson on minor key signatures could ask about the raised
+    7th before the lesson on it, and the first Grade 1 lessons could show a sharp or flat.
+  - Some lessons have moved so that each builds on the last. Grade 3 teaches the three minor scales before asking you
+    to check them, Grade 4 teaches double sharps and flats before the keys that need them, and topics beyond the exam
+    come last in their chapter.
+  - The lessons on key signatures, minor keys, phrases and rewriting a tune an octave lower explain more.
+- Pianos on screen keep their white keys white and black keys black in dark mode. They used to be swapped.
 - "Across grades" on a skill now takes in every lower grade that has it. Grade 4 key signatures used to go straight
   back to Grade 1, and many skills, such as Grade 5 keys, intervals and irregular time signatures, had no such button
   at all. In the grade introductions, "Builds on" now names the nearest lower grade too (#476).

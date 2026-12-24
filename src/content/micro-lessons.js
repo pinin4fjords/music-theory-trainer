@@ -18,16 +18,20 @@ import helpers from "./helpers.js";
 import instrumentsData from "./data/instruments.js";
 import terminologyGenerators from "./generators/terminology.js";
 import shorthand from "./example-shorthand.js";
+import staffSound from "../staff-sound.js";
 import lessonExamples from "./lesson-examples.js";
 
 const { EXAMPLES } = lessonExamples;
 const { cap } = helpers;
 const { soundOf } = terminologyGenerators;
 const { INSTRUMENTS, FAMILIES, FAMILY_EXTREMES } = instrumentsData;
-const { line, above, treble, inKey, signature, named, example } = shorthand;
+const { line, above, treble, bass, inKey, signature, lettered, named, example } = shorthand;
 
 const LEDGER_LINES_ABOVE = example("F on the top line, then the three ledger lines above it.", named("treble", line("F5 A5 C6 E6")));
 const LEDGER_LINES_BELOW = example("G on the bottom line, then the three ledger lines below it.", named("bass", line("G2 E2 C2 A1")));
+
+const OCTAVE_LOWER_IN_BASS = example("A tune in the treble clef, then written an octave lower in the bass clef: every letter is kept.",
+  lettered({ staves: [treble(line("D4 F4 E4 A4")), bass(line("D3 F3 E3 A3"))] }), staffSound.soundOf(treble(line("D4 F4 E4 A4 D3 F3 E3 A3"))));
 
 // The instruments met by `grade`, a family to an entry.
 function families(grade, describe) {
@@ -69,7 +73,7 @@ const sign = (name) => `${N.glyphBeside(name)} <b>${name}</b>`;
 // one shown beside a practice question.
 const BY_TOPIC = {
   "g1-notes": {
-    "notation.note.construct": ["Start from a line you know: the treble clef curls round <b>G</b>, and the bass clef's dots sit either side of <b>F</b>. Then move one letter for each line or space.", [0, 1]],
+    "notation.note.construct": ["Start from the line the clef marks: the treble clef curls round <b>G</b>, and the bass clef's dots sit either side of <b>F</b>. Then move one letter for each line or space.", [0, 1]],
     "notation.note.read": ["Find the clef's own note first: <b>G</b> on the treble clef's second line up, <b>F</b> on the bass clef's fourth. Count from it, one letter for each line or space.", [0, 1]],
     "notation.accidentals.read": ["A sharp, flat or natural lasts until the next bar line, for every later note on that same line or space. The bar line cancels it.", 2],
     "notation.accidentals.construct": ["The sign goes just before the notehead, on the same line or space. A <b>sharp</b> raises the note a semitone, a <b>flat</b> lowers it, and a <b>natural</b> cancels either one.", 2],
@@ -79,7 +83,7 @@ const BY_TOPIC = {
     "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 4],
   },
   "g1-keys": {
-    "keys.signature.g1": ["Learn four: <b>C major</b> has none, <b>G major</b> has F♯, <b>D major</b> has F♯ and C♯, and <b>F major</b> has B♭.", [1, 0, 2]],
+    "keys.signature.g1": ["A <b>key signature</b> at the start of the staff changes every note of its letters, high or low. Learn four: <b>C major</b> has none, <b>G major</b> F♯, <b>D major</b> F♯ and C♯, <b>F major</b> B♭. A tune usually ends on its key note.", [1, 0, 2]],
     "intervals.number.g1": ["Count the letter names, with the lower note as <b>1</b>. D up to G is D-E-F-G, so it is a 4th. An 8th is called an <b>octave</b>.", EXAMPLES["g2-intervals"][0]],
     "keys.degree-number.g1": ["Call the key note <b>1</b> and count up the scale, one number for each letter, until you reach the note.", [0, 1, 2]],
     "keys.scale.construct.major.g1": ["Going up, a major scale steps <b>tone, tone, semitone, tone, tone, tone, semitone</b>. The semitones fall between degrees 3-4 and 7-8. Coming down has the same notes in reverse.", 2],
@@ -111,12 +115,12 @@ const BY_TOPIC = {
     "terminology.signs.g1": ["Look at where the sign sits. A dot above or below a note is <b>staccato</b>; a wedge > is an <b>accent</b>. A curve between two notes of the same pitch is a <b>tie</b>; over different pitches it is a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
   },
   "g1-melody": {
-    "analysis.extract.g1": ["Before answering, check the <b>clef</b>, the <b>key signature</b> and the <b>time signature</b>. For a question about one bar, count bars from the start.", 0],
+    "analysis.extract.g1": ["First check the <b>clef</b>, the <b>key signature</b> and the <b>time signature</b>. Count bars from the start. A <b>phrase</b> is a few bars that belong together, like a line of a song. Eight bars often make two phrases of four.", 0],
   },
 
   "g2-keys": {
     "keys.signature.major.g2": ["Three new major keys: <b>A</b> has F♯ C♯ G♯, <b>B♭</b> has B♭ E♭, and <b>E♭</b> has B♭ E♭ A♭. With two or more flats, the second-to-last flat names the key.", [0, 1, 2]],
-    "keys.signature.minor.g2": ["A minor key borrows the signature of the major key a <b>minor 3rd above</b>: A minor has none like C, E minor one sharp like G, D minor one flat like F.", [3, 4]],
+    "keys.signature.minor.g2": ["In a <b>minor key</b> the 3rd note is a semitone lower than in the major key on the same key note. It shares a signature with the major starting on that 3rd note: A minor with C, E minor with G, D minor with F.", [3, 4]],
     "keys.relative.g2": ["Relative keys share a key signature. From the major, go to the <b>6th</b> note of its scale; from the minor, to the <b>3rd</b>. A tune in the minor raises its 7th and ends on the minor key note.", [3, 4]],
     "keys.degree-number.g2": ["Count up from the key note as <b>1</b>, in minor keys as well as major. A raised 7th is still the 7th. The clef and octave make no difference.", [0, 1, 2, 3, 4]],
     "keys.scale.construct.harmonic-minor.g2": ["Start with the notes of the key signature, then <b>raise the 7th</b> by a semitone. It stays raised going up and coming down.", 3],
@@ -188,7 +192,7 @@ const BY_TOPIC = {
     "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet, and three last as long as a <b>dotted semiquaver</b>.", [0, 2]],
     "rhythm.note-values.construct.g3": ["Add up the other notes and rests, and take that from the whole bar. Counting in demisemiquavers, eight to a crotchet, avoids fractions.", 0],
     "notation.transpose.octave": ["Compare the first note of each version against <b>middle C</b> to see whether it moved, and by how many octaves. Then check that every letter matches.", 1],
-    "notation.rewrite.octave.g3": ["Every letter name and accidental stays the same; only the octave changes. Place the first note carefully, then follow the tune's steps and leaps.", 1],
+    "notation.rewrite.octave.g3": ["Every letter name and accidental stays the same; only the octave changes. Find <b>middle C</b> in both clefs to place the first note, then follow the tune's steps and leaps.", OCTAVE_LOWER_IN_BASS],
     "notation.ledger-lines.read.g3": ["Ledger lines go up or down <b>two letters</b> at a time. Above the treble staff they are A, C, E; below the bass staff they are E, C, A.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
     "notation.ledger-lines.construct.g3": ["Start from the staff's outside line and count two letters for each ledger line, or one letter for each line or space.", [LEDGER_LINES_ABOVE, LEDGER_LINES_BELOW]],
   },

@@ -354,7 +354,7 @@ function percussionPitchQuestion(rng, maxLvl) {
       choices: ["definite pitch", "indefinite pitch"],
       answer: `${inst.pitch} pitch`,
       explanation: why,
-      meta: { about: [inst.name] },
+      meta: { about: [inst.name], ...revision(maxLvl, inst) },
     };
   }
   return withNotes({
@@ -362,7 +362,7 @@ function percussionPitchQuestion(rng, maxLvl) {
     choices: choices(rng, inst.name, pool.filter((i) => i.pitch !== inst.pitch).map((i) => i.name)),
     answer: inst.name,
     explanation: `${why} The other choices are of ${inst.pitch === "definite" ? "indefinite" : "definite"} pitch.`,
-    meta: { about: [inst.name] },
+    meta: { about: [inst.name], ...revision(maxLvl, inst) },
   }, (c) => `The <b>${c}</b> is of ${named(pool, c).pitch} pitch.`);
 }
 
@@ -380,6 +380,8 @@ function transposingQuestion(rng) {
 }
 
 const FAMILY_MEMBERS = INSTRUMENTS.filter(inFamily);
+// Marks a Grade 5 question on an instrument Grade 4 already covers.
+const revision = (grade, inst) => (grade > 4 && inst.lvl <= 4 ? { revises: true } : {});
 function instrumentFamilyQuestion(rng) {
   const inst = pickByAnswer(rng, FAMILY_MEMBERS, (i) => i.family);
   return withNotes({
@@ -387,7 +389,7 @@ function instrumentFamilyQuestion(rng) {
     choices: choices(rng, inst.family, FAMILIES),
     answer: inst.family,
     explanation: `The ${inst.name} is ${aOrAn(FAMILY_ADJECTIVE[inst.family])} <b>${FAMILY_ADJECTIVE[inst.family]}</b> instrument: ${FAMILY_WHY[inst.family]}. ${FAMILY_RULE}.${aside(inst)}`,
-    meta: { about: [inst.name] },
+    meta: { about: [inst.name], ...revision(5, inst) },
   }, familyIs);
 }
 
@@ -491,7 +493,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

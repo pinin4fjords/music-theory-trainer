@@ -40,7 +40,8 @@
  *   voicesOf(spec)         -> each voice's columns, every column an array of notes (pure)
  *   noteName(note)         -> "F#4"
  *   isDynamicLetters(text) -> true for p, mf, sfz...; false for words
- *   keyboardHTML(midiSet)  -> read-only one-octave keyboard SVG
+ *   keyboardHTML(midiSet, { labels }) -> read-only one-octave keyboard SVG, with
+ *        `labels` ({ midi: text }) on its white keys
  *
  * @typedef {{ letter: string, accidental: number, octave: number,
  *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"breve", dots?: number, rest?: boolean,
@@ -1004,7 +1005,7 @@ function staff(spec) {
 // Read-only one-octave piano keyboard (C4–C5) with specified MIDI keys lit.
 // Uses the same CSS colour variables as the rest of the UI so it adapts to
 // light/dark themes automatically.
-function keyboardHTML(midiSet) {
+function keyboardHTML(midiSet, { labels = {} } = {}) {
   const lit = new Set(midiSet);
   const W = 22, WH = 66, BW = 14, BH = 40, PAD = 3;
   // Eight white keys: C4 D4 E4 F4 G4 A4 B4 C5
@@ -1019,6 +1020,8 @@ function keyboardHTML(midiSet) {
   ];
   const W_TOTAL = 8 * W + 2 * PAD;
   const H_TOTAL = WH + 2 * PAD;
+  // Large enough to read the lettering.
+  const scale = Object.keys(labels).length ? 1.5 : 1;
   const parts = [];
 
   WHITE.forEach((midi, i) => {
@@ -1026,6 +1029,10 @@ function keyboardHTML(midiSet) {
     const fill = lit.has(midi) ? "var(--accent)" : "var(--paper)";
     parts.push(`<rect x="${x}" y="${PAD}" width="${W - 1}" height="${WH}" rx="2" `
       + `fill="${fill}" stroke="var(--line-mark)" stroke-width="1"/>`);
+    if (labels[midi]) {
+      parts.push(`<text x="${x + (W - 1) / 2}" y="${PAD + WH - 8}" text-anchor="middle" `
+        + `fill="${lit.has(midi) ? "var(--btn-fg)" : "var(--ink)"}">${labels[midi]}</text>`);
+    }
   });
 
   BLACK.forEach(({ midi, xi }) => {
@@ -1038,7 +1045,7 @@ function keyboardHTML(midiSet) {
   });
 
   return `<svg class="piano-kb" viewBox="0 0 ${W_TOTAL} ${H_TOTAL}" `
-    + `width="${W_TOTAL}" height="${H_TOTAL}" style="max-width:100%;display:block" `
+    + `width="${W_TOTAL * scale}" height="${H_TOTAL * scale}" style="max-width:100%;height:auto;display:block" `
     + `role="img" aria-hidden="true">`
     + parts.join("") + `</svg>`;
 }

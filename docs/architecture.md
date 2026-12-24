@@ -62,6 +62,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── exam-forms.js      which skills also ask which exam question forms
 │   ├── curriculum.js      the written topic tree (prose + Q wiring), explainer index + links
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
+│   ├── first-steps.js     the chapter that opens the Grade 1 intro, for a complete beginner
 │   ├── micro-lessons.js   one short teaching point per written objective
 │   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
 │   ├── mystery.js         the Playground's daily piece and its clues

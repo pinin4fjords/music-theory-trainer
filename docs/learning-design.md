@@ -30,8 +30,10 @@ What the app does for a learner, and why it works that way.
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.
 - **Grade intros** (Grades 1-8) - everything new at a grade as short chapters: a
-  lesson on one skill, then a question to try, with hints. Unscored, saved step by
-  step, and open to any grade.
+  lesson on one skill, then a question to try, with hints. The question always uses
+  something the step taught, and nothing a later step teaches. Unscored, saved step by
+  step, and open to any grade. Grade 1 opens with a chapter for someone who has never
+  read music: pitch, letter names, the staff, clefs, beat, bar and key note.
 - **Writing, not just choosing** - where two objectives are equally due, a session
   alternates one you answer by writing on the staff with one you answer by choosing,
   so four to six of the ten questions in a new learner's first theory session at any

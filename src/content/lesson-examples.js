@@ -63,7 +63,7 @@ const EXAMPLES = {
       treble(above(line("C4:h D4:h E4:h F4:h"), ["tone", null, "semitone", null]), { barlines: [1] })),
   ],
   "g1-keys": [
-    scaleInBothClefs("<b>G major</b>: one sharp, F♯. The degrees count up from the tonic.", "G", "major"),
+    scaleInBothClefs("<b>G major</b>: one sharp, F♯. The numbers count up from the key note.", "G", "major"),
     scaleInBothClefs("<b>D major</b>: two sharps, F♯ and C♯.", "D", "major"),
     scaleInBothClefs("<b>F major</b>: one flat, B♭.", "F", "major"),
   ],
@@ -95,7 +95,7 @@ const EXAMPLES = {
     scaleInBothClefs("<b>A major</b>: three sharps, F♯ C♯ G♯.", "A", "major"),
     scaleInBothClefs("<b>B♭ major</b>: two flats, B♭ E♭.", "Bb", "major"),
     scaleInBothClefs("<b>E♭ major</b>: three flats, B♭ E♭ A♭.", "Eb", "major"),
-    scaleInBothClefs("<b>E minor</b>: one sharp, F♯. The 7th is raised to D♯ (the harmonic form).", "E", "harmonicMinor"),
+    scaleInBothClefs("<b>E minor</b>: one sharp, F♯. The 7th is raised to D♯.", "E", "harmonicMinor"),
     scaleInBothClefs("<b>D minor</b>: one flat, B♭. The 7th is raised to C♯.", "D", "harmonicMinor"),
   ],
   "g2-time": [

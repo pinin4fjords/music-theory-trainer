@@ -46,6 +46,7 @@ function pairQuestion(rng, grade) {
   return trueOrFalse(`The second note sounds <b>${claimHigher ? "higher" : "lower"}</b> than the first.`, claimHigher === higher, specs, {
     explanation: `The first note is <b>${M.spelledNoteName(a)}</b> and the second is <b>${M.spelledNoteName(b)}</b>, which is ${M.semitoneCount(gap)} ${higher ? "higher" : "lower"}. Middle C is C4.`,
     audio: () => audio.sequence([a, b]),
+    ...((a.accidental || b.accidental) && { meta: { restsOn: "notation.accidentals.read" } }),
   });
 }
 

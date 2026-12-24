@@ -22,6 +22,8 @@ const { SCALE_NAME, signPattern } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const inMode = (mode) => ({ mode: m }) => !mode || m === mode;
+// A minor melody has the raised 7th in it.
+const raisedSeventh = (mode) => (mode === "minor" ? { restsOn: "keys.scale.construct.harmonic-minor" } : {});
 const midi = M.spelledToMidi;
 
 // --- Key signatures -------------------------------------------------------
@@ -143,7 +145,7 @@ function accidentalsNeededQuestion(rng, grade, mode) {
     ...asked(ask, spec),
     explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
-    meta: { key, mode: m, about: [label] },
+    meta: { key, mode: m, about: [label], ...raisedSeventh(m) },
   }, right, places, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
 }
 
@@ -162,7 +164,7 @@ function accidentalsSpareQuestion(rng, grade) {
     ...asked(ask, spec),
     explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
-    meta: { key, mode, about: [label] },
+    meta: { key, mode, about: [label], ...raisedSeventh(mode) },
   }, right, places, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
     ? `Compare ${notesAt([i])}, ${nameWithSign(notes[i])}, with the key signature.`
     : `${cap(notesAt([i]))} has no accidental at all.`));
@@ -224,7 +226,7 @@ function melodyKeyQuestion(rng, grade) {
     answer: label,
     explanation: `Every note belongs to the scale of <b>${label}</b>${m === "minor" ? `, whose raised 7th is ${nameWithSign(M.keyScale(key, m)[6])}` : ""}, and the melody ends on its key note.`,
     audio: () => audio.sequence(notes),
-    meta: { key, mode: m, about: [label] },
+    meta: { key, mode: m, about: [label], ...raisedSeventh(m) },
   }, (c) => `<b>${c}</b> has no ${nameWithSign(strayFrom(byLabel.get(c), notes))}, and this melody does.`);
 }
 
