@@ -6,8 +6,8 @@
   - A question no longer needs a key, clef, time signature or note value from a later step. For
     example, writing a key signature with five sharps no longer asks for the alto clef, which
     comes a chapter later. Practice and mock papers still use everything in the grade.
-  - Writing key signatures at Grades 4 and 5 now practises the new keys. Before, most or all of
-    these questions were on earlier keys in a new clef.
+  - Writing key signatures at Grades 4 and 5 now practises the new keys. Before, a third
+    of the Grade 4 questions and nearly all the Grade 5 ones were on earlier keys in a new clef.
 - Lessons show every sign and name their question can ask for (#318).
   - The ornament lesson prints each of the six signs beside its name, and now includes the trill.
   - The scale-degree lesson shows all seven degrees, and other lessons gain staves they left out:
