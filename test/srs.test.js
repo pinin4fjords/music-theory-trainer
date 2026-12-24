@@ -56,6 +56,12 @@ describe("srs - guess guard on brand-new cards (issue #50)", () => {
     expect(c.streak).toBe(1);
   });
 
+  it("an untimed answer stays out of the average, but a sub-second one is still held", () => {
+    const c = srs.update(srs.defaultCard(), { correct: true, responseMs: 300, untimed: true, now: 0 });
+    expect(c.box).toBe(0);
+    expect(c.avgMs).toBe(null);
+  });
+
   it("two consecutive corrects leave box 0 even when both are fast", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, responseMs: 300, now: 0 });
     c = srs.update(c, { correct: true, responseMs: 300, now: 1 });

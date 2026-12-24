@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readyPiano } from "./stand-in.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent, buttonByText, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
+import { answerCurrent, buttonByText, drill as drillSkill, finishSession, openProgressBars, openQuestion } from "./app-harness.js";
 import { cardStates } from "./srs-fixtures.js";
 
 const { app } = globalThis.MTT;
@@ -358,8 +358,7 @@ describe("DOM - grade change mid-quiz (issue #46)", () => {
 describe("DOM - first meetings", () => {
   const card = () => document.querySelector("#main .micro-lesson");
   const topicById = (id) => instance.ctx.topics.find(instance.ctx.content, id);
-  const drill = (topicId, objectiveId) => instance.router.navigate("quiz",
-    { single: instance.ctx.session.objectiveUnit(topicById(topicId), objectiveId) });
+  const drill = (...skill) => drillSkill(instance, ...skill);
 
   it("teaches the skill being asked, with a stave, a lesson link and a way to dismiss it", () => {
     drill("g1-keys", "intervals.number.g1");

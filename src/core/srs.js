@@ -125,9 +125,13 @@ function dueFrom(now, box) {
  * `choices` (optional) is the number of options the answer was picked from; a
  * small count feeds the guess guard on brand-new cards.
  *
+ * `untimed` (optional) marks an answer whose time says nothing of hesitation,
+ * such as one given while reading a lesson. It stays out of the average, but
+ * the guess guard still applies.
+ *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
- *   quality?: number, choices?: number, confidence?: number }} result
+ *   quality?: number, choices?: number, confidence?: number, untimed?: boolean }} result
  * @returns {Card}
  */
 function update(card, result) {
@@ -173,7 +177,7 @@ function update(card, result) {
     if (confidence >= 1) c.box = c.box <= 1 ? 0 : clampBox(c.box - 1);
   }
 
-  if (responseMs != null) {
+  if (responseMs != null && !result.untimed) {
     c.avgMs = c.avgMs == null ? responseMs : Math.round(c.avgMs * 0.7 + responseMs * 0.3);
   }
 

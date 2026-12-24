@@ -18,6 +18,9 @@
  */
 import music from "./music.js";
 import audioPiano from "./audio-piano.js";
+import listeners from "./core/listeners.js";
+
+const { listenerList } = listeners;
 
 let ctx = null;
 let master = null;
@@ -39,21 +42,6 @@ let pendingSound = null; // { piano, synth, secs, over, phases }, waiting for th
 let readyWaiters = [];
 let waitTimer = null;
 let waitStarted = 0;
-// A set of subscribers; add() returns an unsubscribe. emit() iterates a copy
-// because a listener may unsubscribe while being notified.
-function listenerList() {
-  const fns = [];
-  return {
-    add(fn) {
-      fns.push(fn);
-      return () => {
-        const i = fns.indexOf(fn);
-        if (i >= 0) fns.splice(i, 1);
-      };
-    },
-    emit(arg) { fns.slice().forEach((fn) => { try { fn(arg); } catch { /* ok */ } }); },
-  };
-}
 const loadingListeners = listenerList();
 const playingListeners = listenerList();
 const cutListeners = listenerList();

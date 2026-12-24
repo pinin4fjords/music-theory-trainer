@@ -82,12 +82,24 @@ export function answerCurrent() {
   giveUp();
 }
 
-// Answers and moves on until the session summary shows, calling onQuestion
-// before each answer.
-export function finishSession(onQuestion = () => {}) {
-  for (let guard = 0; guard < 150 && !document.querySelector("#main .finish-card"); guard++) {
+// Answers and moves on until `selector` is on the page, calling onQuestion
+// before each answer. Returns what it found, or null if the session ran out.
+export function answerUntil(selector, onQuestion = () => {}) {
+  const find = () => document.querySelector(selector);
+  for (let guard = 0; guard < 150 && !find() && !document.querySelector("#main .finish-card"); guard++) {
     onQuestion();
     answerCurrent();
     [...document.querySelectorAll("#main .btn")].pop().click();
   }
+  return find();
+}
+
+export function finishSession(onQuestion) {
+  answerUntil("#main .finish-card", onQuestion);
+}
+
+/** Practises one skill of a topic. */
+export function drill(inst, topicId, objectiveId) {
+  const topic = topics.find(inst.ctx.content, topicId);
+  inst.router.navigate("quiz", { single: inst.ctx.session.objectiveUnit(topic, objectiveId) });
 }

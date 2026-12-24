@@ -15,12 +15,13 @@
  *              returns { sound, answers }, the elements that take its sound
  *              buttons and its answer controls with their feedback. Without
  *              it both go in view.
- *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart, introduce })
+ *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce })
  *              renders the answer controls into view. They report through
  *              reveal(kind, pickedBtn, scoreDetail, quality), kind being
  *              "correct", "wrong" or "idk". lockPlayback(locked) disables the
  *              question's replay buttons. onPart(i, total), optional, is told
- *              which part of a set is showing. Returns { stop, choiceButtons,
+ *              which part of a set is showing, and onWaiting(waiting), optional,
+ *              whether that part has yet to be answered. Returns { stop, choiceButtons,
  *              idkBtn }: stop tears the controls down (or is null);
  *              choiceButtons are picked by number keys and marked on reveal;
  *              idkBtn (or null) is disabled on reveal.
@@ -43,6 +44,8 @@
  *   countsChoices       record the number of choices with the answer
  *   unscoredConfidence  confidence recorded when an answer carries no
  *                       quality, or null
+ *   untimed             optional: the time an answer takes is set by its music
+ *                       and equipment, so it is no sign of hesitation
  *   yourAnswer(kind, pickedBtn, scoreDetail), correctAnswer(q)
  *              plain text logged with a miss
  *              A scoreDetail's `heard` is spoken before the verdict, and its
