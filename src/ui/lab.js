@@ -5,17 +5,14 @@
  *
  * Default export: the module's API object.
  */
-import audioPiano from "../audio-piano.js";
+import audio from "../audio.js";
 import labs from "../labs.js";
 import labVisuals from "./lab-visuals.js";
 
 function render(labOrId, ctx) {
   const lab = typeof labOrId === "string" ? labs.byId(labOrId) : labOrId;
   if (!lab) return null;
-  if (lab.id === "metric-entrainment") {
-    const piano = audioPiano;
-    if (piano && piano.preload) piano.preload();
-  }
+  if (lab.usesPiano) audio.preload();
 
   const root = document.createElement("section");
   root.className = "card music-lab";
@@ -126,12 +123,12 @@ function render(labOrId, ctx) {
   if (lab.presets && lab.presets.length) {
     const label = document.createElement("p");
     label.className = "lab-presets-label";
-    label.textContent = "Pluck & divide the string";
+    label.textContent = lab.presetsLabel;
     presetsHost.appendChild(label);
     const buttons = document.createElement("div");
     buttons.className = "lab-preset-buttons";
     buttons.setAttribute("role", "group");
-    buttons.setAttribute("aria-label", "Common vibrating lengths");
+    buttons.setAttribute("aria-label", lab.presetsLabel);
     lab.presets.forEach((preset) => {
       buttons.appendChild(ctx.C.button(preset.label, () => {
         Object.keys(preset.values).forEach((id) => {
@@ -260,17 +257,19 @@ function renderResult(host, result) {
   host.appendChild(alternative);
 }
 
-function renderAudio(host, audio, ctx) {
+function renderAudio(host, sound, ctx) {
   host.innerHTML = "";
-  if (!audio || !ctx.audio) return;
+  if (!sound || !ctx.audio) return;
   host.appendChild(ctx.C.playButton("Listen to this setting", () => {
     try {
-      if (audio.kind === "note-sequence") {
-        ctx.audio.sequence(audio.notes, audio.gap == null ? 0.55 : audio.gap, audio.duration == null ? 0.5 : audio.duration, audio.velocities);
-      } else if (audio.kind === "sequence") {
-        ctx.audio.freqSequence(audio.frequencies, audio.gap == null ? 0.55 : audio.gap, audio.duration == null ? 0.5 : audio.duration);
+      if (sound.kind === "note-sequence") {
+        ctx.audio.sequence(sound.notes, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration, sound.velocities);
+      } else if (sound.kind === "events") {
+        ctx.audio.events(sound.events, sound.beatSec);
+      } else if (sound.kind === "sequence") {
+        ctx.audio.freqSequence(sound.frequencies, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration);
       } else {
-        ctx.audio.freqChord(audio.frequencies, audio.duration == null ? 2.2 : audio.duration);
+        ctx.audio.freqChord(sound.frequencies, sound.duration == null ? 2.2 : sound.duration);
       }
     } catch { /* audio is optional; the calculated text remains available */ }
   }));

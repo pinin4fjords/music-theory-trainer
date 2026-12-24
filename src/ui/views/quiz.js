@@ -177,7 +177,7 @@ function render(main, ctx, arg) {
   const sessionLabel = single ? ctx.session.drillLabel(single) : `Grade ${settings.grade} ${PRACTICE_LABEL[curriculum]}`;
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
-  let score = resuming ? Math.max(0, saved.score | 0) : 0;
+  let score = resuming ? Math.max(0, Number(saved.score) || 0) : 0;
   let stopQuestion = () => {}; // lets go of the current question's keys, mic and clock
   // True while there's a live, resumable session to protect - cleared once
   // finish() runs (it clears the resume snapshot itself), so the leaving cue
@@ -212,11 +212,11 @@ function render(main, ctx, arg) {
   // Saved at the start of each question and again as soon as an answer is
   // recorded, pointing past it, so a reload during the reveal can't ask and
   // record the same question twice.
-  let savedIdx = -1;
+  let savedAs = "";
   const fingerprintNow = fingerprint.of(questions);
-  function persistProgress(atIdx) {
-    if (atIdx === savedIdx) return;
-    savedIdx = atIdx;
+  function persistProgress(atIdx, helped = false) {
+    if (savedAs === `${atIdx} ${helped}`) return;
+    savedAs = `${atIdx} ${helped}`;
     ctx.quizResume.save({
       v: 1,
       savedAt: ctx.now(),
@@ -229,6 +229,7 @@ function render(main, ctx, arg) {
       stretch,
       now,
       idx: atIdx,
+      helped, // with the question at idx, before it was answered
       score,
       tally,
       missedQuestions,
@@ -257,7 +258,8 @@ function render(main, ctx, arg) {
 
   function nextQuestion() {
     if (idx >= session.length) return finish();
-    persistProgress(idx);
+    const helped = resuming && idx === saved.idx && !!saved.helped;
+    persistProgress(idx, helped);
     clearScreen();
     const { topic, q, stretch: isStretch } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
@@ -295,6 +297,8 @@ function render(main, ctx, arg) {
     let slip = null; // what the first answer got wrong
     let missCounts = {}; // how often this miss's misconceptions have come up lately
     let asked;
+    let answered = false;
+    let assisted = false; // whether the first answer was given with help
     try {
       asked = question.mount(ctx, view, q, {
         point: lesson && lesson.point,
@@ -303,6 +307,8 @@ function render(main, ctx, arg) {
           if (notes.length) withLesson = true;
           return notes;
         },
+        helped,
+        onHelp: () => { if (!answered) persistProgress(idx, true); },
         onFirst: record,
         onHint: (hintEl) => {
           dropIntro();
@@ -336,10 +342,13 @@ function render(main, ctx, arg) {
     // Runs on the first answer only: getting there on a later try is still a miss.
     function record(kind, pickedBtn, scoreDetail, quality) {
       const correct = kind === "correct";
-      if (correct) score++;
+      answered = true;
+      assisted = asked.assisted(typeof quality === "number");
+      const credit = correct ? (assisted ? 0.5 : 1) : 0;
+      score += credit;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed, assisted, now: ctx.now() };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;
@@ -373,7 +382,7 @@ function render(main, ctx, arg) {
 
       const t = tally[topic.id] || (tally[topic.id] = { title: topic.title, grade: topic.grade, correct: 0, total: 0 });
       t.total++;
-      if (correct) t.correct++;
+      t.correct += credit;
       persistProgress(idx + 1);
     }
 
@@ -383,7 +392,8 @@ function render(main, ctx, arg) {
       const repeated = slip.ids.map((id) => ctx.diagnose.repeatNote(id, missCounts[id] || 0)).filter(Boolean);
       if (repeated.length) slipHtml += `<p class="diag-repeat">${repeated.join(" ")}</p>`;
 
-      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: "This still counts as a miss, so it will come back." });
+      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: "This still counts as a miss, so it will come back.",
+        note: assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic, "Dig deeper");
@@ -475,8 +485,8 @@ function render(main, ctx, arg) {
         const body = C.el(`<div class="miss-review-body"></div>`);
         body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
         if (q.audio) {
-          const sound = body.appendChild(C.el(`<div></div>`));
-          sound.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));
+          const sound = body.appendChild(C.el(`<div class="button-row"></div>`));
+          sound.append(C.playButton("Hear it", () => question.playAudio(ctx, q)), ...question.lineButtons(ctx, q));
         }
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {

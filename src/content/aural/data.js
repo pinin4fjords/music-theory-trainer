@@ -81,8 +81,10 @@ const CLAP_RHYTHM_PATTERNS_68 = [
 // four short bars give at least as many notes as that melody has.
 const MULTI_PART_SPEC = { ...MELODY_SPECS.memory, bars: 4, beatsPerBar: 2, rhythmPalette: [[1, 1], [2]], maxLeap: 2 };
 const MULTI_BEAT = 0.55;
+// How loud the other lines are when one is brought out.
+const UNDER_LEVEL = 0.35;
 
 const api = { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MIDI, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,
-  CLAP_RHYTHM_PATTERNS_68, MULTI_PART_SPEC, MULTI_BEAT };
+  CLAP_RHYTHM_PATTERNS_68, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL };
 
 export default api;

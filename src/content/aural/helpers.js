@@ -217,13 +217,16 @@ function buildClapMicTask(durations, beatSec, beatsPerBar, others) {
   };
 }
 
-// Play several note-against-note lines together with a shared rhythm.
-function playParts(lines, durations) {
+// Play several note-against-note lines together with a shared rhythm. `levels`,
+// when given, is each line's loudness (0-1), and a line at 0 is left out.
+function playParts(lines, durations, levels) {
   return function () {
-    const list = lines.flatMap((line) => {
+    const list = lines.flatMap((line, k) => {
+      if (levels && !levels[k]) return [];
+      const loudness = levels ? { vel: levels[k] } : {};
       let at = 0;
       return line.map((note, i) => {
-        const event = { at, beats: durations[i], notes: [note] };
+        const event = { at, beats: durations[i], notes: [note], ...loudness };
         at += durations[i];
         return event;
       });

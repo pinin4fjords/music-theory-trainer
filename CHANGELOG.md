@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- There is now help with hearing one line among several (#24). In the Grade 6, 7 and 8 tests where
+  two or three parts sound and you sing or play one back, open "Can't pick out the lower line?" to
+  hear your line louder than the rest, or alone.
+  - "Hear & respond" always plays every line evenly, as in the exam, and the aural test has no help.
+  - A right answer after using the help earns half credit, and the skill comes back for you to try
+    without it. Progress shows how many of your answers had help.
+  - Once you have answered, you can compare the lines freely, there and in the list of questions
+    you missed.
+  - A new lab, "Follow one line of two", takes you from lines that are far apart, through a softer
+    second line and lines moving in opposite directions, to two close lines with no help.
+- When you may play a phrase back on the piano, its key is written with a proper flat or sharp sign. It
+  used to say "Bb major".
+- With sound off, opening a lab or explainer no longer loads the piano sounds.
 - A new Credits page, linked at the foot of every page, says where the music, piano sound, notation and
   facts in Motif come from, and who made it. It replaces the note about the music on Home.
 - The app has a more consistent look. All text is now in one typeface, where page titles and some

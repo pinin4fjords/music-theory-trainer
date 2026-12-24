@@ -81,7 +81,7 @@ describe("one sound at a time", () => {
     freqSequence: () => audio.freqSequence([220, 440]),
     freqChord: () => audio.freqChord([220, 440]),
   };
-  const NOT_PROMPTS = ["key", "after", "cancel", "setEnabled", "isEnabled", "isPlaying", "ensure", "unlock", "isAvailable", "ready",
+  const NOT_PROMPTS = ["key", "after", "cancel", "setEnabled", "isEnabled", "isPlaying", "ensure", "unlock", "preload", "isAvailable", "ready",
     "onLoadingChange", "onPlayingChange", "onCut", "onSound", "onEnabledChange"];
 
   it("covers every play call", () => {

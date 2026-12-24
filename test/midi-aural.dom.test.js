@@ -84,7 +84,7 @@ describe("playing test A back on the piano from Grade 4", () => {
     expect(q.micTask.mayPlay).toBe(true);
     const box = document.querySelector(".piano-practice");
     expect(box.textContent).toMatch(/instead of singing/);
-    expect(box.textContent).toContain(`It is in ${q.micTask.key}`);
+    expect(box.textContent).toContain(`It is in ${globalThis.MTT.music.prettyAccidentals(q.micTask.key)}`);
 
     await playBack(q, press, q.micTask.targets.map((t) => t.midi + 12));
     const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");

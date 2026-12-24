@@ -22,7 +22,7 @@
  * @typedef {{ box: number, seen: number, correct: number, streak: number,
  *   lapses: number, avgMs: number|null, lastSeen: number|null,
  *   dueAt: number|null, evidence: number, earned: number,
- *   promotionCredit: number }} Card
+ *   promotionCredit: number, assisted: number }} Card
  */
 
 const MAX_BOX = 5;
@@ -61,6 +61,7 @@ function defaultCard() {
     box: 0, seen: 0, correct: 0, streak: 0, lapses: 0,
     avgMs: null, lastSeen: null, dueAt: null,
     evidence: 0, earned: 0, promotionCredit: 0,
+    assisted: 0, // how many of `seen` were answered with help
   };
 }
 
@@ -129,9 +130,13 @@ function dueFrom(now, box) {
  * such as one given while reading a lesson. It stays out of the average, but
  * the guess guard still applies.
  *
+ * `assisted` (optional) marks an answer given with practice help. It earns half
+ * credit at most, which holds the card in its box, and a due card comes back by the
+ * next day, whatever its box, for the skill to be shown unaided.
+ *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
- *   quality?: number, choices?: number, confidence?: number, untimed?: boolean }} result
+ *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean }} result
  * @returns {Card}
  */
 function update(card, result) {
@@ -141,18 +146,18 @@ function update(card, result) {
   const confidence = typeof result.confidence === "number" && isFinite(result.confidence)
     ? clamp01(result.confidence) : 1;
 
-  const hasQuality = typeof result.quality === "number" && isFinite(result.quality);
-  const quality = hasQuality ? clamp01(result.quality) : null;
-  const outcome = hasQuality
-    ? (quality >= QUALITY_PASS ? "pass" : quality >= QUALITY_HOLD ? "hold" : "miss")
-    : (result.correct ? "pass" : "miss");
+  const graded = typeof result.quality === "number" && isFinite(result.quality);
+  const full = graded ? clamp01(result.quality) : result.correct ? 1 : 0;
+  const quality = result.assisted ? Math.min(full, QUALITY_HOLD) : full;
+  const outcome = quality >= QUALITY_PASS ? "pass" : quality >= QUALITY_HOLD ? "hold" : "miss";
 
   const responseMs = (typeof result.responseMs === "number" && result.responseMs >= 0)
     ? Math.min(result.responseMs, MAX_RESPONSE_MS) : null;
 
   c.seen += 1;
   c.evidence += confidence;
-  c.earned += confidence * (hasQuality ? quality : result.correct ? 1 : 0);
+  c.earned += confidence * quality;
+  if (result.assisted) c.assisted += 1;
 
   if (outcome === "pass") {
     c.correct += 1;
@@ -182,7 +187,7 @@ function update(card, result) {
   }
 
   c.lastSeen = now;
-  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, c.box);
+  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, result.assisted ? Math.min(c.box, 1) : c.box);
   return c;
 }
 

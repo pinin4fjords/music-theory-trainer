@@ -713,6 +713,7 @@ const explainers = [
   { id: "consonance", title: "Why some intervals sound sweet", blurb: "Beating, critical bands and the roughness curve." },
   { id: "cents", title: "Pitch is logarithmic", blurb: "Why we hear ratios, and what a cent is." },
   { id: "timbre", title: "Timbre & the missing fundamental", blurb: "Tone colour as a recipe of harmonics." },
+  { id: "streaming", title: "One line among several", blurb: "What helps your ear pick one tune out of two." },
   { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },
   { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Equal temperament vs just intonation." },
   { id: "three-minors", title: "Why minor has three forms", blurb: "Natural, harmonic, melodic - and the awkward gap." },

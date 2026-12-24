@@ -32,6 +32,7 @@ metrical categories or emotional meaning.
 | Harmonic spectrum | Harmonic components occur at integer multiples in the ideal periodic model; a missing-fundamental pitch can remain when F0 energy is absent. | Spectral and temporal pitch cues both matter. Timbre also depends on onset, decay and other time-varying structure. |
 | Stretched string | For an ideal flexible string, `f1 = sqrt(T/mu)/(2L)`. | Real strings have stiffness, end effects and body coupling. Note names require a tuning convention. |
 | Metre and entrainment | Acoustic accents can cue pulse grouping, and EEG responses can track beat and an imagined binary or ternary metre. | Neural entrainment is evidence about processing, not a complete definition of metre. Unequal groupings predate their twentieth-century adoption by Western concert composers. |
+| Following one line (issue 24) | Notes close in pitch tend to join into one stream; interleaved tunes were recognised better as their ranges moved apart, most of all once the overlap was gone (Dowling 1973). A loudness difference alone lets a listener focus on either stream. Positively correlated pitch motion encourages concurrent tones to fuse. | The loudness and interleaving results used notes heard in turn, so the lab calls them a guide to simultaneous lines, not a full account. |
 | Monochord history | Ancient Greek harmonic science used the monochord; Mersenne experimentally connected string vibration to length and tension in the seventeenth century. | The familiar Pythagoras discovery story is later tradition, not a contemporary eyewitness report. |
 
 ### Sources used for issue 75
@@ -45,6 +46,11 @@ metrical categories or emotional meaning.
   [OpenStax University Physics, "Beats"](https://openstax.org/books/university-physics-volume-1/pages/17-6-beats).
 - Ideal-string modes and wave equation:
   [OpenStax University Physics, "Standing Waves and Resonance"](https://openstax.org/books/university-physics-volume-1/pages/16-6-standing-waves-and-resonance).
+- Following one line: McAdams and Bregman,
+  ["Hearing Musical Streams" (1979)](https://www.mcgill.ca/mpcl/files/mpcl/mcadams_1979_compmusj.pdf),
+  for Dowling's tunes and for loudness; Huron,
+  ["Tone and Voice" (2001)](https://doi.org/10.1525/mp.2001.19.1.1), principles 5 and 6, for
+  pitch proximity, movement and the origin of part-writing rules.
 - Monochord provenance:
   [Whipple Museum of the History of Science](https://www.whipplemuseum.cam.ac.uk/explore-whipple-collections/acoustics/monochord).
 - Mersenne's experiments:

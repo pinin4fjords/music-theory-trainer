@@ -98,6 +98,26 @@ test.describe("silencing", () => {
     });
   }
 
+  test("every line of a three-part phrase starts together, and all of them stop together", async ({ page }) => {
+    await practise(page, "aural", "g8-aural-sing-echo-three-part");
+    await page.getByText("Can't pick out the lowest line?").click();
+    const from = (await audioState(page)).starts;
+    await playButton(page, "All lines, evenly").click();
+    await expect.poll(async () => (await audioState(page)).starts).toBeGreaterThan(from);
+    const starts = (await page.evaluate(() => window.__e2e.audio.startTimes())).slice(from);
+    expect(starts.length % 3).toBe(0);
+    const chords = new Map();
+    starts.forEach((t) => chords.set(t.toFixed(3), (chords.get(t.toFixed(3)) || 0) + 1));
+    expect([...chords.values()].every((n) => n === 3), JSON.stringify([...chords])).toBe(true);
+
+    const before = (await audioState(page)).starts;
+    await playButton(page, "Lowest line alone").click();
+    await expect.poll(async () => (await audioState(page)).starts).toBe(before + starts.length / 3);
+    expect(await page.evaluate((n) => window.__e2e.audio.pending(0, n), before), "sources left from the full texture").toBe(0);
+    await goHome(page);
+    await expectSilence(page);
+  });
+
   test("leaving a view mid-phrase silences it and its later phases", async ({ page }) => {
     await practise(page, "aural", "g4-aural-memory");
     await page.getByRole("button", { name: /Hear & respond/ }).click();

@@ -92,6 +92,11 @@ function unlock() {
   if (piano && piano.unlock) piano.unlock();
 }
 
+// Fetches and decodes the piano ahead of its first sound, unless sound is off.
+function preload() {
+  if (enabled && audioPiano.preload) audioPiano.preload();
+}
+
 function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
   if (!ctx || !master || !Number.isFinite(freq)) return;
   try {
@@ -433,7 +438,7 @@ function cancel() {
 
 const api = {
   note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord,
-  after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
+  after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
 };
 
 export default api;

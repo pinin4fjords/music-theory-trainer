@@ -159,7 +159,29 @@ function string(visual) {
     <p class="lab-visual-caption">${visual.label}</p>`;
 }
 
+// Each line's notes against time, with round notes for the upper and square for the lower.
+function lines(visual) {
+  const x0 = 78, step = 64, top = 18, semitone = 4.6, highest = 80;
+  const y = (midi) => round(top + (highest - midi) * semitone);
+  const drawn = visual.lines.map(({ name, notes, softer }) => {
+    const size = softer ? 4 : 6.5;
+    const marks = notes.map((n, i) => {
+      const x = x0 + i * step;
+      return name === "upper"
+        ? `<circle class="lab-lines-note-upper" cx="${x}" cy="${y(n)}" r="${size}"/>`
+        : `<rect class="lab-lines-note-lower" x="${x - size}" y="${round(y(n) - size)}" width="${size * 2}" height="${size * 2}"/>`;
+    }).join("");
+    return `<polyline class="lab-lines-${name}${softer ? " is-softer" : ""}" points="${notes.map((n, i) => `${x0 + i * step},${y(n)}`).join(" ")}"/>
+        ${marks}
+        <text class="lab-visual-value" x="4" y="${y(notes[0]) + 4}">${name}</text>`;
+  }).join("");
+  const label = `Pitch against time for ${visual.lines.map(({ name, softer }) => `the ${name} line${softer ? ", played softer" : ""}`).join(" and ")}.`;
+  return `<svg class="lab-diagram lab-lines" viewBox="0 0 560 150" role="img" aria-label="${label}">${drawn}</svg>
+    <p class="lab-visual-caption">Higher notes are drawn higher.${visual.lines.some((line) => line.softer) ? " The dashed line is softer." : ""}</p>`;
+}
+
 const renderers = {
+  lines,
   "pitch-ratio": pitchRatio,
   beats: beating,
   spectrum,

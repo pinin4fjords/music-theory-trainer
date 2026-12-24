@@ -5,6 +5,36 @@ const DAY = srs.DAY;
 // Far enough apart that every box's interval has elapsed between answers.
 const GAP = 30 * DAY;
 
+describe("answers given with help", () => {
+  const answer = (over) => Object.assign({ correct: true, quality: 1, assisted: true, now: 0 }, over);
+
+  it("earn half credit, are counted, and leave the skill where it was", () => {
+    const c = srs.update(srs.defaultCard(), answer());
+    expect(c).toMatchObject({ box: 0, seen: 1, assisted: 1, streak: 0, lapses: 0 });
+    expect(srs.accuracy(c)).toBe(0.5);
+    expect(srs.update(srs.defaultCard(), answer({ quality: undefined, confidence: 0.5 }))).toMatchObject({ box: 0, lapses: 0, earned: 0.25 });
+  });
+
+  it("never make a skill good on their own", () => {
+    let c = srs.defaultCard();
+    for (let day = 0; day < 20; day++) c = srs.update(c, answer({ now: day * srs.DAY }));
+    expect(c.box).toBe(0);
+    expect(srs.accuracy(c)).toBe(0.5);
+  });
+
+  it("bring a due skill back by the next day, however well it was known", () => {
+    const known = Object.assign(srs.defaultCard(), { box: 5, seen: 8, correct: 8, evidence: 8, earned: 8, lastSeen: 0, dueAt: 0 });
+    const now = 20 * srs.DAY;
+    expect(srs.update(known, answer({ now }))).toMatchObject({ box: 5, dueAt: srs.dueFrom(now, 1) });
+    const later = Object.assign({}, known, { dueAt: now + srs.DAY * 5 });
+    expect(srs.update(later, answer({ now })).dueAt).toBe(later.dueAt);
+  });
+
+  it("still count a miss as one", () => {
+    expect(srs.update(srs.defaultCard(), answer({ correct: false, quality: undefined }))).toMatchObject({ lapses: 1, earned: 0 });
+  });
+});
+
 describe("srs - Leitner promotion/demotion", () => {
   it("a correct answer promotes one box and schedules further out", () => {
     const c0 = srs.defaultCard();

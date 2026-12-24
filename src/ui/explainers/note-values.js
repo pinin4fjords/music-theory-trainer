@@ -7,13 +7,11 @@
  * The registry is ui/explainers/registry.js; ui/views/explainer.js imports
  * this file so the registration runs.
  */
-import audioPiano from "../../audio-piano.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
   const { C, A, playBtn, controls, lessonCard } = env;
-  const piano = audioPiano;
-  if (piano && piano.preload) piano.preload();
+  A.preload();
   host.appendChild(lessonCard(`
         <p><b>Duration as proportion.</b> Note values are a hierarchy: each level is exactly half the one above. A <b>semibreve</b> lasts as long as <b>two minims</b>, four crotchets, eight quavers, or sixteen semiquavers. The diagram below shows this as proportional bars - each row is the same total length. Click any bar to hear a rhythm at that subdivision.</p>`));
 

@@ -44,8 +44,8 @@ beforeEach(() => {
 });
 
 describe("DOM - shared music labs", () => {
-  it("renders all five labs through the same four-stage component", () => {
-    const explainers = ["cents", "consonance", "timbre", "monochord", "metre"];
+  it("renders all six labs through the same four-stage component", () => {
+    const explainers = ["cents", "consonance", "timbre", "monochord", "metre", "streaming"];
     explainers.forEach((explainer) => {
       instance.router.navigate("explore", explainer);
       const lab = document.querySelector(".music-lab");

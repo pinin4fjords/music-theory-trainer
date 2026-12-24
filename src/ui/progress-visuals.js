@@ -24,11 +24,13 @@ function skillBar(counts) {
     </span>`);
 }
 
-/** A list item for one skill: its title, its status from analytics.objectiveStatus if given, and `buttons`. */
-function skillItem(title, status, buttons) {
+/** A list item for one skill: its title, its status from analytics.objectiveStatus if given, `buttons`, and a plain-text `note` under the title if any. */
+function skillItem(title, status, buttons, note = "") {
   const item = /** @type {HTMLElement} */ (C.el(`<li class="miss-row skill-row"><span class="skill-title"></span>${
     status ? `<span class="pill curriculum-progress status-${status.status}">${status.label}</span>` : ""}<span class="skill-actions"></span></li>`));
-  item.querySelector(".skill-title").textContent = title;
+  const titleEl = item.querySelector(".skill-title");
+  titleEl.textContent = title;
+  if (note) titleEl.appendChild(C.el(`<span class="skill-note muted text-small"></span>`)).textContent = note;
   item.querySelector(".skill-actions").append(...buttons);
   return item;
 }
