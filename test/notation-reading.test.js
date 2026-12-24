@@ -3,7 +3,7 @@ import NG from "../src/content/generators/notation.js";
 import { staffSpecsIn } from "./staff-specs.js";
 import { families, ownForm } from "./choice-checks.js";
 
-const { rng, validate, content, music: M, notation: N } = globalThis.MTT;
+const { rng, validate, content, curriculum, music: M, notation: N } = globalThis.MTT;
 const ALL = families(content.grades);
 const asker = (id, seed) => {
   const r = rng.create(seed);
@@ -12,7 +12,9 @@ const asker = (id, seed) => {
 };
 
 describe("ledger-line reading", () => {
-  it.each([[2, [1, 2]], [3, [3, 4]]])("Grade %i asks notes %j ledger lines from the staff", (grade, counts) => {
+  it.each([[2, [1, 2]], [3, [1, 2, 3]]])("Grade %i asks notes %j ledger lines from the staff, mostly the ones it adds", (grade, counts) => {
+    const { added } = curriculum.WRITTEN_SCOPE[grade];
+    let fresh = 0;
     const next = asker("notation.ledger-lines.read.g" + grade, "ledger-read" + grade);
     for (let i = 0; i < 150; i++) {
       const q = next();
@@ -21,7 +23,9 @@ describe("ledger-line reading", () => {
       const n = spec.notes[0];
       expect(q.answer).toBe(n.letter);
       expect(counts).toContain(NG.ledgerPlace(n, spec.clef).count);
+      fresh += added.pitches.includes(`${spec.clef} ${n.letter}${n.octave}`) ? 1 : 0;
     }
+    expect(fresh / 150).toBeGreaterThan(0.5);
   });
 
   it("counts out the ledger lines from the staff", () => {

@@ -42,7 +42,7 @@ test("staff notation is laid out with the music font", async ({ page }) => {
   expect(noteheads).toBe(8);
 });
 
-test("a ledger-line build task takes a click four ledger lines above or below the stave", async ({ page }) => {
+test("a ledger-line build task takes a click past the third ledger line above or below the stave", async ({ page }) => {
   await open(page, "play");
   for (const side of ["above", "below"]) {
     const point = await page.evaluate(async (side) => {
@@ -55,12 +55,12 @@ test("a ledger-line build task takes a click four ledger lines above or below th
 
       const id = "notation.ledger-lines.construct.g3";
       const topic = content.grades.flatMap((g) => g.topics).find((t) => (t.objectives || []).some((o) => o.id === id));
-      const fourth = (task) => {
+      const furthest = (task) => {
         const steps = M.diatonic(task.target[0]) - N.topLine(task.clef);
-        return side === "above" ? steps === 8 : steps === -16;
+        return side === "above" ? steps === 7 : steps === -15;
       };
       let task;
-      for (let seed = 0; !task || !fourth(task); seed++) task = topic.questions.forObjective(id, rng.create("ledger-e2e-" + seed)).buildTask;
+      for (let seed = 0; !task || !furthest(task); seed++) task = topic.questions.forObjective(id, rng.create("ledger-e2e-" + seed)).buildTask;
 
       document.querySelector("#main .staff-editor")?.remove();
       const editor = SE.create(task);

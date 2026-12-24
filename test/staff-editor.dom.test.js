@@ -457,7 +457,7 @@ describe("staffEditor - adding and removing notes", () => {
     expect(fams).toHaveLength(2);
     const placed = new Set();
     for (const fam of fams) {
-      for (let seed = 0; seed < 60; seed++) {
+      for (let seed = 0; seed < 150; seed++) {
         const q = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("ledger-click-" + seed));
         const [target] = q.buildTask.target;
         mount(q.buildTask);

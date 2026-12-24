@@ -15,6 +15,8 @@
  *   stavesShown(q)    -> those and the ones in its choices
  *   clefsPrinted(q)   -> each clef drawn on them or on the staff to write on
  *   valuesDrawn(q, rests) -> the note values drawn on them, or the rests
+ *   pitchesUsed(q)    -> each line or space, as "treble C4", with a note drawn on
+ *                        those or on the staff to write on, to start with or in the answer
  *   METRE_OF_SIGN     -> the signs written in place of a metre
  */
 import music from "../music.js";
@@ -54,6 +56,13 @@ const notesShown = (q) => stavesShown(q).flatMap((staff) => staff.notes || []).f
 const valuesDrawn = (q, rests) => notesShown(q)
   .filter((n) => n.duration && !n.gap && !n.wholeBar && !!n.rest === rests)
   .map((n) => RM.valueName({ duration: n.duration, dots: n.dots || 0, rest: rests }));
+
+const pitchesUsed = (q) => {
+  const task = q.buildTask;
+  const written = task ? [{ clef: task.clef, notes: [...(task.columns || []), ...(task.target || [])] }] : [];
+  return stavesShown(q).concat(written).flatMap(({ clef = "treble", notes = [] }) => notes.flat()
+    .filter((n) => n && n.letter && !n.rest).map((n) => `${clef} ${n.letter}${n.octave}`));
+};
 
 // The common-time and alla breve signs written in place of their metres.
 const METRE_OF_SIGN = { C: "4/4", "C|": "2/2" };
@@ -104,6 +113,10 @@ const FACTS = {
     allowed: (scope) => scope.clefs,
     text: (t) => [...t.matchAll(/\b(treble|bass|alto|tenor) (?:clef|staff|stave)\b/g)].map((m) => m[1]),
     question: (q) => [...clefsOf(q), ...stavesShown(q).map((staff) => staff.clef).filter(Boolean)],
+  },
+  pitches: {
+    allowed: (scope) => scope.pitches,
+    question: pitchesUsed,
   },
   noteValues: {
     allowed: (scope) => scope.noteValues,
@@ -184,6 +197,6 @@ function namedValues(q) {
   return found;
 }
 
-const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, METRE_OF_SIGN };
+const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, pitchesUsed, METRE_OF_SIGN };
 
 export default api;
