@@ -5,6 +5,7 @@
  *   Q(...) -> content/helpers.js Q, its questions carrying those notes
  */
 import M from "../../music.js";
+import objectives from "../../core/objectives.js";
 import helpers from "../helpers.js";
 
 const { triadDegrees, andList, withNotes, ORDINALS } = helpers;
@@ -113,7 +114,7 @@ function progressionNote(choice, answer) {
 }
 
 function listenFor(objectiveId, choice, answer) {
-  const stem = objectiveId.replace(/\.g\d$/, "");
+  const stem = objectives.stem(objectiveId);
   if (stem === "aural-harmony.cadential-progression") return progressionNote(choice, answer);
   const hit = (NOTES[stem] || []).find(([pattern]) => pattern.test(choice));
   return hit && hit[1];

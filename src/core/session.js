@@ -102,18 +102,30 @@ function scheduleUnits(topics) {
 /**
  * `unit` preceded by the units for the same skill at lower grades, up to
  * `maxGrade`, lowest grade first. Initial Grade is left out, as it is from
- * every scheduled session.
+ * every scheduled session. A skill is the same at another grade if its id differs
+ * only in the grade, or the manifest's CARRIES_ON says so.
  */
 function gradeLadder(content, unit, maxGrade) {
-  const stem = objectivesApi.stem(unit.scheduledObjectiveId);
-  const byId = new Map();
-  topicsApi.list(content, { quizable: true })
-    .filter((t) => t.grade > 0 && t.grade < unit.grade && t.grade <= maxGrade)
-    .forEach((t) => (t.objectives || []).forEach((o) => {
-      // Some objectives are shared by two topics; drill each once.
-      if (objectivesApi.stem(o.id) === stem && !byId.has(o.id)) byId.set(o.id, unitOf(t, o));
-    }));
-  return [...byId.values(), unit];
+  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade > 0 && t.grade < unit.grade));
+  const stems = new Set();
+  const linked = new Set();
+  const follow = (id) => {
+    stems.add(objectivesApi.stem(id));
+    (manifest.CARRIES_ON[id] || []).forEach((below) => linked.add(below));
+  };
+  follow(unit.scheduledObjectiveId);
+  // Links only lead down, so from the highest grade one pass finds them all, including
+  // those reached through a grade above `maxGrade`.
+  const rungs = new Map();
+  lower.sort((a, b) => b.grade - a.grade).forEach((u) => {
+    const id = u.scheduledObjectiveId;
+    // Some objectives are shared by two topics; drill each once.
+    if (rungs.has(id) || !(linked.has(id) || stems.has(objectivesApi.stem(id)))) return;
+    follow(id);
+    rungs.set(id, u);
+  });
+  const within = [...rungs.values()].filter((u) => u.grade <= maxGrade);
+  return [...within.sort((a, b) => a.grade - b.grade), unit];
 }
 
 /** A session heading for drilling `units`: the skill, and its grade span when there are several. */
