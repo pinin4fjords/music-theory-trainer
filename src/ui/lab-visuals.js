@@ -71,9 +71,11 @@ function beating(visual) {
   }
   const label = `${round(visual.first, 1)} and ${round(visual.second, 1)} hertz produce ${round(visual.beats, 1)} amplitude beats per second.`;
   return `<svg class="lab-diagram lab-beat-diagram" viewBox="0 0 560 148" role="img" aria-label="${label}">
-      <text class="lab-visual-value" x="28" y="22">f1 ${round(visual.first, 1)} Hz</text>
+      <line class="lab-beat-source lab-beat-source-a" x1="28" y1="18" x2="50" y2="18"/>
+      <text class="lab-visual-value" x="57" y="22">f1 ${round(visual.first, 1)} Hz</text>
       <path class="lab-beat-source lab-beat-source-a" d="${wavePath(7, 39, 8)}"/>
-      <text class="lab-visual-value" x="310" y="22">f2 ${round(visual.second, 1)} Hz</text>
+      <line class="lab-beat-source lab-beat-source-b" x1="310" y1="18" x2="332" y2="18"/>
+      <text class="lab-visual-value" x="339" y="22">f2 ${round(visual.second, 1)} Hz</text>
       <path class="lab-beat-source lab-beat-source-b" d="${wavePath(7 + visual.beats / 4, 39, 8, Math.PI / 6)}"/>
       <line class="lab-beat-axis" x1="28" y1="99" x2="532" y2="99"/>
       <path class="lab-beat-envelope" d="${top.join(" ")}"/>

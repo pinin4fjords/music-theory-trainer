@@ -64,9 +64,6 @@ function commaSpiral() {
   const arrivalA = toRad(-90 + 360 + GAP_DEG);
   const ax = CX + R * Math.cos(arrivalA), ay = CY + R * Math.sin(arrivalA);
 
-  // C position (node 0)
-  const { x: cx0, y: cy0 } = nodes[0];
-
   // Round to 2 dp
   const r2 = (n) => Math.round(n * 100) / 100;
 
@@ -82,14 +79,10 @@ function commaSpiral() {
   nodesSVG += `<circle cx="${r2(ax)}" cy="${r2(ay)}" r="16" class="csp-arrival"/>`;
   nodesSVG += `<text x="${r2(ax)}" y="${r2(ay + 3.8)}" text-anchor="middle" class="csp-arrival-label">B♯</text>`;
 
-  // Gap arc: from arrival (at -90+360+20°) back to C (at -90°), the short 20° counterclockwise arc
-  // In SVG sweep-flag=0 = counterclockwise
-  const gapArc = `M ${r2(ax)} ${r2(ay)} A ${R} ${R} 0 0 0 ${r2(cx0)} ${r2(cy0)}`;
-
-  // Midpoint of the gap arc (for label placement)
-  const midGapA = toRad(-90 + 360 + GAP_DEG / 2);
-  const gx = r2(CX + (R + 18) * Math.cos(midGapA));
-  const gy = r2(CY + (R + 18) * Math.sin(midGapA));
+  // The gap, bracketed just inside the ring, clear of both letters.
+  const at = (radius, deg) => `${r2(CX + radius * Math.cos(toRad(deg - 90)))} ${r2(CY + radius * Math.sin(toRad(deg - 90)))}`;
+  const gapArc = `M ${at(R - 25, 0)} A ${R - 25} ${R - 25} 0 0 1 ${at(R - 25, GAP_DEG)}`;
+  const [gx, gy] = at(R - 41, GAP_DEG / 2).split(" ");
 
   return `<div style="display:flex;justify-content:center">
 <svg viewBox="0 0 300 310" class="comma-spiral-svg" role="img"

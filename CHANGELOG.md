@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Lines, outlines and marks that tell you something are now easy to see, in light and dark (#349).
+  - Singing: the zone to keep the needle in has clear edges. The meter is labelled "Tuning", with
+    flat and sharp at its ends. It said "Level", but it shows how in tune each note is.
+  - Keyboards: every key has a clear outline and a lit key has a ring. When you pick two notes in
+    "Semitones on a keyboard", each key between them has a dot.
+  - Progress: skills you are learning are striped and secure ones solid, so the bar no longer
+    depends on telling two colours apart.
+  - Also clearer: the band that shows where a note will go on the staff, the dots that count
+    questions, text boxes, the note value tree, and the diagrams in the explainers and labs.
+  - "Why pianos are slightly out of tune": the line marking the comma no longer crosses out the
+    letters beside it.
 - A clef you have not met yet is introduced when it first comes up (#283).
   - The tenor clef is the same sign as the alto clef, one line higher, so it could look like an alto
     clef drawn in the wrong place. A note beside the question now says which clef it is and where

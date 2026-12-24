@@ -9,15 +9,80 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/
 // that cannot be used at the moment are left out, as WCAG 1.4.3 allows.
 const INACTIVE_ACTIONS = `.btn:not(.describe-value, [aria-busy="true"]), .idk-btn, .audio-btn, .staff-editor-btn`;
 
+// Marks drawn with CSS that say something by being seen, and the property that draws each.
+const MARKS = {
+  ".pitch-zone": "borderLeftColor",
+  ".pitch-bar": "borderTopColor",
+  ".pitch-needle": "backgroundColor",
+  ".kb-key": "borderBottomColor",
+  ".skill-secure": "backgroundColor",
+  ".skill-learning, .skill-unseen": "borderTopColor",
+  ".progress-dots span": "borderTopColor",
+  ".day i": "borderTopColor",
+  ".nt-bar, .nt-dotted-bar": "borderTopColor",
+  ".data-status-pulse, .home-data-dot": "backgroundColor",
+  "input:not([type=checkbox], [type=range], [type=file]), textarea": "borderTopColor",
+};
+// Parts of a drawing that would say as much if they were missing.
+const DECORATION = ".lab-string-box, .lab-string-wave-echo, .csp-center";
+
+/** Checks that the marks and drawn shapes now on the page stand out at 3:1 from what is behind them. */
+async function expectMarksSeen(page, where) {
+  const faint = await page.evaluate(([marks, decoration]) => {
+    const { Color, flattenColors, getContrast } = /** @type {any} */ (window).axe.commons.color;
+    const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
+    const paperUnder = (el) => {
+      const c = parse(getComputedStyle(el).backgroundColor);
+      return c.alpha === 1 || !el.parentElement ? c : flattenColors(c, paperUnder(el.parentElement));
+    };
+    const ratio = (el, css, opacity = 1) => {
+      const paper = paperUnder(el.parentElement);
+      const ink = parse(css);
+      ink.alpha *= opacity;
+      return getContrast(paper, flattenColors(ink, paper));
+    };
+    const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible";
+    const seen = [];
+    for (const [selector, property] of Object.entries(marks)) {
+      for (const el of document.querySelectorAll(selector)) if (shown(el)) seen.push([el, ratio(el, getComputedStyle(el)[property])]);
+    }
+    for (const el of document.querySelectorAll("#main svg :is(path, line, rect, circle, ellipse, polygon, polyline)")) {
+      if (!shown(el) || el.matches(decoration)) continue;
+      let opacity = 1;
+      for (let up = el; up.tagName !== "svg"; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+      const { fill, fillOpacity, stroke, strokeOpacity } = getComputedStyle(el);
+      const paints = [[fill, fillOpacity], [stroke, strokeOpacity]]
+        .filter(([paint, alpha]) => paint !== "none" && Number(alpha) && parse(paint).alpha > 0);
+      if (paints.length && opacity) seen.push([el, Math.max(...paints.map(([paint, alpha]) => ratio(el, paint, alpha * opacity)))]);
+    }
+    return [...new Set(seen.filter(([, r]) => r < 3)
+      .map(([el, r]) => `${r.toFixed(2)}:1, ${el.tagName.toLowerCase()} ${el.getAttribute("class") || el.outerHTML.slice(0, 90)}`))];
+  }, /** @type {[Record<string, string>, string]} */ ([MARKS, DECORATION]));
+  expect(faint, `marks too faint to see: ${where}`).toEqual([]);
+}
+
+/** Checks that no two of these elements, found by selector, look the same once their colours are taken away. */
+async function expectToldApart(page, selectors) {
+  const looks = await page.evaluate((all) => all.map((selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return `${selector} is not on the page`;
+    const css = getComputedStyle(el);
+    return ["backgroundImage", "boxShadow", "borderStyle", "borderWidth", "textDecorationLine", "width", "height"]
+      .map((p) => css[p].replace(/(rgba?|color|oklab)\([^)]*\)/g, "")).concat(String(css.backgroundColor === "rgba(0, 0, 0, 0)")).join("|");
+  }), selectors);
+  expect(new Set(looks).size, `${selectors.join(" / ")}\n${looks.join("\n")}`).toBe(selectors.length);
+}
+
 /**
- * Checks the size and contrast of all the text now on the page, and of notes faded
- * because they are given, `where` naming it in a failure. axe cannot judge
+ * Checks the size and contrast of all the text now on the page, of the marks on it, and
+ * of notes faded because they are given, `where` naming it in a failure. axe cannot judge
  * text over a gradient, a picture or another drawn shape, or a music-font
  * glyph; those are not reported.
  */
 async function expectReadable(page, where) {
   await expectOnScale(page, where);
   if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
+  await expectMarksSeen(page, where);
   const failures = await page.evaluate(async (inactive) => {
     await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
     const settled = [...document.querySelectorAll(":disabled")].filter((el) => !el.matches(inactive));
@@ -99,6 +164,25 @@ for (const theme of THEMES) {
         for (const bar of await bars.all()) await bar.click();
         await expect(page.locator(".skill-list")).not.toHaveCount(0);
         await expectReadable(page, "progress, with its bars open");
+      });
+
+      test("marks that mean different things differ in more than colour", async ({ page }) => {
+        await open(page, "progress");
+        await expectToldApart(page, [".skill-key .skill-secure", ".skill-key .skill-learning"]);
+        await visit(page, "explore/three-minors");
+        await expectToldApart(page, [".sg-alt", ".sg-aug2"]);
+        await visit(page, "explore/keyboard");
+        const key = (midi) => `#main .kb-key[data-midi="${midi}"]`;
+        // C sharp up to F, so that each kind of key is a chosen, a between and a plain one.
+        await page.locator(key(61)).click();
+        await page.locator(key(65)).click();
+        await expectToldApart(page, [65, 62, 72].map(key));
+        await expectToldApart(page, [61, 63, 70].map(key));
+        await expectReadable(page, "keyboard, an interval chosen");
+        await practise(page, "learn", "g1-notes");
+        await page.locator("#main .idk-btn").click();
+        await page.locator("#main .btn").last().click();
+        await expectToldApart(page, [".done", ".now", "span:not([class*=o])"].map((dot) => `.progress-dots ${dot}`));
       });
     });
 

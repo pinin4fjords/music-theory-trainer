@@ -50,6 +50,10 @@ over `file://`.
   disabled once marked needs its own text colour, or the browser greys it out,
   and a button whose label says what is happening uses `C.setBusy`;
   `e2e/contrast.spec.js` fails on text too faint to read.
+  Draw a line that has to be seen, such as a key's outline or an axis, with
+  `--line-mark`; `--line` and `--line-strong` only divide or decorate. States that
+  mean different things differ in shape, pattern or outline as well as colour. The
+  same test checks every drawn shape, and the marks in its `MARKS` list, at 3:1.
 - **Use the type scale.** Text takes its size from a `--text-*` token at the top of
   `styles.css`, chosen by the job it does, and a weight of 400, 600 or 700. In
   JavaScript use a class (`text-small` for hints), never an inline size. Only
