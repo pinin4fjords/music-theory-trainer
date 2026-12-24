@@ -11,7 +11,8 @@ on its issue first. You are also free to fork the project under its
 
 The rest of this guide is for anyone changing the code. This is a no-build
 static site with a real test suite; the bar is "musically correct, accessible,
-and covered by a test".
+and covered by a test". The [developer docs](docs/README.md) cover the architecture,
+storage format and learning design.
 
 ## Setup
 
