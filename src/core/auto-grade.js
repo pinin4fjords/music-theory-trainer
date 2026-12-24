@@ -81,13 +81,14 @@ function recent(history, grade) {
 
 /**
  * How many of the grade's skills have been practised at least once. Enrichment
- * goes past what the grade asks for, so it is not counted.
- * @returns {{ met: number, total: number }}
+ * goes past what the grade asks for, so it is counted apart, as `extra`.
+ * @returns {{ met: number, total: number, extra: number }}
  */
 function coverage(srsMap, topics, grade) {
-  const skills = analytics.uniqueObjectives(topics.filter((t) => t.grade === grade)).filter((o) => !manifest.isEnrichment(o.id));
+  const all = analytics.uniqueObjectives(topics.filter((t) => t.grade === grade));
+  const skills = all.filter((o) => !manifest.isEnrichment(o.id));
   const { total, unseen } = analytics.skillCounts(srsMap, skills);
-  return { met: total - unseen, total };
+  return { met: total - unseen, total, extra: all.length - total };
 }
 
 const covered = ({ met, total }) => met >= total;
@@ -106,6 +107,9 @@ function stretchShare(history, grade, topGrade, skills) {
   return STRETCH_MIN + t * (STRETCH_MAX - STRETCH_MIN);
 }
 
+/** Whether `recent` results at the grade above are enough, and good enough, to move up. */
+const readyToMoveUp = ({ answers, accuracy }) => answers >= PROMOTE_MIN_ANSWERS && accuracy >= PROMOTE_ACCURACY;
+
 const pct = (x) => Math.round(x * 100) + "%";
 
 /**
@@ -115,11 +119,11 @@ const pct = (x) => Math.round(x * 100) + "%";
 function decide(history, grade, topGrade, skills) {
   const here = recent(history, grade);
   const next = recent(history, grade + 1);
-  if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && next.answers >= PROMOTE_MIN_ANSWERS && next.accuracy >= PROMOTE_ACCURACY) {
+  if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && readyToMoveUp(next)) {
     return {
       direction: "up", from: grade, to: grade + 1,
-      reason: `You got ${next.correct} of your last ${next.answers} Grade ${grade + 1} questions right `
-        + `(${pct(next.accuracy)}) while keeping Grade ${grade} at ${pct(here.accuracy)}.`,
+      reason: `You've tried every Grade ${grade} theory skill, and got ${next.correct} of your last ${next.answers} `
+        + `Grade ${grade + 1} questions right (${pct(next.accuracy)}) while keeping Grade ${grade} at ${pct(here.accuracy)}.`,
     };
   }
   if (grade > 1 && here.answers >= DEMOTE_MIN_ANSWERS && here.accuracy < DEMOTE_ACCURACY) {
@@ -133,7 +137,7 @@ function decide(history, grade, topGrade, skills) {
 
 const api = {
   WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
-  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, decide, pct,
+  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, readyToMoveUp, decide, pct,
 };
 
 export default api;

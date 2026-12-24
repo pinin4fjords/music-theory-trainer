@@ -34,21 +34,42 @@ function stretch(ctx) {
   return s ? s.stretch : 0;
 }
 
-function soFar({ correct, answers }) {
-  return answers ? ` (${correct} of your last ${answers} so far)` : "";
+function skillsLine({ grade, skills }) {
+  const { met, total, extra } = skills;
+  const line = autoGrade.covered(skills)
+    ? `You've tried all ${total} Grade ${grade} theory skills.`
+    : `To move up, try every Grade ${grade} theory skill once, right or wrong: ${met} of ${total} tried so far.`;
+  return extra ? `${line} The ${extra} extra skills beyond Grade ${grade} don't count.` : line;
 }
 
-function moveUpRule(s) {
-  const skills = autoGrade.covered(s.skills) ? ""
-    : ` and try every Grade ${s.grade} skill (${s.skills.met} of ${s.skills.total} so far)`;
-  return `${pct(autoGrade.PROMOTE_ACCURACY)} of at least ${autoGrade.PROMOTE_MIN_ANSWERS} right`
-    + `${soFar(autoGrade.recent(s.history, s.grade + 1))}${skills} to move up.`;
+function target(share, min, grade, { answers, correct }) {
+  return `score ${pct(share)} over your last ${autoGrade.WINDOW} Grade ${grade} questions in theory sessions, or as few as ${min}`
+    + `${answers ? ` (${correct} right out of ${answers} so far)` : ""}.`;
 }
 
-function textCard(C, className, title, body) {
-  const el = C.el(`<div class="card ${className}"><h2 class="card-title"></h2><p class="muted"></p></div>`);
+function scoreLines({ history, grade, skills, stretch }) {
+  const covered = autoGrade.covered(skills);
+  const lead = covered ? "To move up," : "Also";
+  const next = autoGrade.recent(history, grade + 1);
+  const ready = autoGrade.readyToMoveUp(next);
+  const nextTarget = target(autoGrade.PROMOTE_ACCURACY, autoGrade.PROMOTE_MIN_ANSWERS, grade + 1, next);
+  const done = `You're getting enough Grade ${grade + 1} questions right: ${next.correct} of your last ${next.answers}.`;
+  if (stretch) {
+    if (!ready) return [`${lead} ${nextTarget} They now come up among your Grade ${grade} ones.`];
+    return [covered ? `${done} Keep it up in your next theory session to move up.` : done];
+  }
+  const here = target(autoGrade.STRETCH_FROM, autoGrade.STRETCH_MIN_ANSWERS, grade, autoGrade.recent(history, grade));
+  const then = !next.answers ? `Grade ${grade + 1} questions then join in: score ${pct(autoGrade.PROMOTE_ACCURACY)} on those too.` : `Then ${nextTarget}`;
+  return [`${lead} ${here}`, ready ? done : then];
+}
+
+// What moving up takes, a line for each condition with how far along it is.
+const moveUpLines = (s) => [skillsLine(s), ...scoreLines(s)];
+
+function textCard(C, className, title, lines) {
+  const el = C.el(`<div class="card ${className}"><h2 class="card-title"></h2></div>`);
   el.querySelector("h2").textContent = title;
-  el.querySelector("p").textContent = body;
+  lines.forEach((line) => { el.appendChild(C.el(`<p class="muted"></p>`)).textContent = line; });
   return el;
 }
 
@@ -66,7 +87,7 @@ function afterSession(ctx, stretchAsked) {
   if (!change) {
     return stretchAsked
       ? textCard(C, "grade-change", `Grade ${s.grade + 1} stretch`,
-        `${stretchAsked} of these questions came from Grade ${s.grade + 1}. Get ${moveUpRule(s)}`)
+        [...moveUpLines(s), `${stretchAsked} of these questions came from Grade ${s.grade + 1}.`])
       : null;
   }
 
@@ -91,7 +112,7 @@ function afterSession(ctx, stretchAsked) {
 
   ctx.store.applyGradeChange(change);
   C.announce(copy.announce, true);
-  const el = textCard(C, copy.className, copy.title, `${change.reason} ${copy.body}`);
+  const el = textCard(C, copy.className, copy.title, [`${change.reason} ${copy.body}`]);
   const actions = el.appendChild(C.el(`<div class="grade-suggestion-actions"></div>`));
   if (change.direction === "up") gradeIntro.offer(ctx, actions, to);
   actions.appendChild(C.button(copy.undo, () => {
@@ -103,16 +124,15 @@ function afterSession(ctx, stretchAsked) {
   return el;
 }
 
-/** One sentence on what it takes to move up, or at the top grade down, for the Progress view. */
+/**
+ * What it takes to move up, or at the top grade down, for the Progress view.
+ * @returns {string[]} plain-text lines
+ */
 function rule(ctx) {
   const s = standing(ctx);
-  if (!s) return "Your grade changes only when you change it.";
-  if (s.grade >= s.top) return `There is no higher grade, but getting under ${pct(autoGrade.DEMOTE_ACCURACY)} of at least ${autoGrade.DEMOTE_MIN_ANSWERS} questions right in theory sessions moves you down.`;
-  if (s.stretch > 0) {
-    return `About ${pct(s.stretch)} of each theory session is now Grade ${s.grade + 1} questions: get ${moveUpRule(s)}`;
-  }
-  return `Get ${pct(autoGrade.STRETCH_FROM)} of at least ${autoGrade.STRETCH_MIN_ANSWERS} Grade ${s.grade} questions right in theory sessions`
-    + `${soFar(autoGrade.recent(s.history, s.grade))} and Grade ${s.grade + 1} questions join in: do well on those${autoGrade.covered(s.skills) ? "" : ` and try every Grade ${s.grade} skill`} to move up.`;
+  if (!s) return ["Your grade changes only when you change it."];
+  if (s.grade >= s.top) return [`There is no higher grade, but getting under ${pct(autoGrade.DEMOTE_ACCURACY)} of at least ${autoGrade.DEMOTE_MIN_ANSWERS} questions right in theory sessions moves you down.`];
+  return moveUpLines(s);
 }
 
 const api = { on, stretch, afterSession, rule };

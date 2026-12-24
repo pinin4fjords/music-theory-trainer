@@ -40,9 +40,9 @@ describe("auto-grade - coverage", () => {
     const enrichment = skills.filter((id) => curriculum.ENRICHMENT_FAMILIES.includes(id));
     expect(enrichment.length).toBeGreaterThan(0);
     const total = skills.length - enrichment.length;
-    expect(A.coverage({}, topics, 5)).toEqual({ met: 0, total });
-    expect(A.coverage(seen(enrichment), topics, 5)).toEqual({ met: 0, total });
-    expect(A.coverage(seen(skills), topics, 5)).toEqual({ met: total, total });
+    expect(A.coverage({}, topics, 5)).toEqual({ met: 0, total, extra: enrichment.length });
+    expect(A.coverage(seen(enrichment), topics, 5)).toEqual({ met: 0, total, extra: enrichment.length });
+    expect(A.coverage(seen(skills), topics, 5)).toEqual({ met: total, total, extra: enrichment.length });
     expect(A.coverage(seen(skills), topics, 4).met).toBe(0);
   });
 });
