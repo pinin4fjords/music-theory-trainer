@@ -47,7 +47,8 @@ has the other commands, and what to know about serving, browsers and offline use
   on their `-soft` tints, and `--btn-fg` on a solid fill. An answer that is
   disabled once marked needs its own text colour, or the browser greys it out,
   and a button whose label says what is happening uses `C.setBusy`;
-  `e2e/contrast.spec.js` fails on text too faint to read.
+  `e2e/contrast.spec.js` fails on text too faint to read, including a field's
+  placeholder and anything under the pointer.
   Draw a line that has to be seen, such as a key's outline or an axis, with
   `--line-mark`; `--line` and `--line-strong` only divide or decorate. States that
   mean different things differ in shape, pattern or outline as well as colour. The
@@ -288,7 +289,7 @@ microphone worklet, VexFlow layout and offline cache are exercised. CI runs them
 in their own job.
 
 ```bash
-npx playwright install chromium   # once
+npx playwright install chromium webkit   # once
 npm run test:e2e                  # PORT=4190 npm run test:e2e if 4173 is taken
 ```
 

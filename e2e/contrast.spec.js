@@ -56,6 +56,48 @@ async function expectMarksSeen(page, where) {
   await expect.poll(faint, `marks too faint to see: ${where}`).toEqual([]);
 }
 
+/**
+ * Checks that the hint in each empty field now on the page reads at 4.5:1. axe does not look at them.
+ */
+async function expectPlaceholdersSeen(page, where) {
+  const faint = await page.evaluate(() => {
+    const { Color, flattenColors, getContrast } = /** @type {any} */ (window).axe.commons.color;
+    const parse = (css) => { const c = new Color(); c.parseString(css); return c; };
+    return [...document.querySelectorAll("[placeholder]")].filter((el) => el.getClientRects().length).flatMap((el) => {
+      const hint = getComputedStyle(el, "::placeholder");
+      const paper = parse(getComputedStyle(el).backgroundColor);
+      const ink = parse(hint.color);
+      ink.alpha *= Number(hint.opacity);
+      const ratio = paper.alpha === 1 ? getContrast(paper, flattenColors(ink, paper)) : 0;
+      return ratio < 4.5 ? [`${ratio.toFixed(2)}:1, ${hint.color} on ${getComputedStyle(el).backgroundColor}: ${el.outerHTML.slice(0, 100)}`] : [];
+    });
+  });
+  expect(faint, `placeholders too faint to read: ${where}`).toEqual([]);
+}
+
+/**
+ * Runs `check` with everything on the page looking as it does with the pointer over it.
+ * Each :hover rule is copied, in place, to one for a class that every element is then given.
+ */
+async function whilePointedAt(page, check) {
+  await page.evaluate(() => {
+    const copy = (parent) => {
+      for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(":hover")) {
+          parent.insertRule(rule.cssText.replaceAll(":hover", ".pointed-at"), i + 1);
+        } else if (rule instanceof CSSMediaRule) copy(rule);
+      }
+    };
+    const { documentElement: root } = document;
+    if (!root.hasAttribute("data-hover-copied")) [...document.styleSheets].forEach(copy);
+    root.setAttribute("data-hover-copied", "");
+    document.body.querySelectorAll("*").forEach((el) => el.classList.add("pointed-at"));
+  });
+  await check();
+  await page.evaluate(() => document.querySelectorAll(".pointed-at").forEach((el) => el.classList.remove("pointed-at")));
+}
+
 /** Checks that no two of these elements, found by selector, look the same once their colours are taken away. */
 async function expectToldApart(page, selectors) {
   const looks = await page.evaluate((all) => all.map((selector) => {
@@ -70,13 +112,20 @@ async function expectToldApart(page, selectors) {
 
 /**
  * Checks the size and contrast of all the text now on the page, of the marks on it, and
- * of notes faded because they are given, `where` naming it in a failure. axe cannot judge
+ * of notes faded because they are given, with the pointer elsewhere and over each thing,
+ * `where` naming the page in a failure. axe cannot judge
  * text over a gradient, a picture or another drawn shape, or a music-font
  * glyph; those are not reported.
  */
 async function expectReadable(page, where) {
   await expectOnScale(page, where);
   if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
+  await expectPlaceholdersSeen(page, where);
+  await expectContrast(page, where);
+  await whilePointedAt(page, () => expectContrast(page, `${where}, pointed at`));
+}
+
+async function expectContrast(page, where) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   await expectMarksSeen(page, where);
   const failures = await page.evaluate(async (inactive) => {
@@ -86,6 +135,16 @@ async function expectReadable(page, where) {
       const { color, backgroundColor, opacity } = getComputedStyle(el);
       return { el, style: el.getAttribute("style"), painted: { color, backgroundColor, opacity, transition: "none" } };
     });
+    // axe takes no account of a filter, so a brightened button is given the colours it has on screen.
+    const brightened = [...document.querySelectorAll("*")].flatMap((el) => {
+      const by = getComputedStyle(el).filter.match(/^brightness\(([\d.]+)\)$/);
+      return by && !settled.includes(el) ? [el, ...el.querySelectorAll("*")].map((part) => ({ el: part, by: Number(by[1]) })) : [];
+    });
+    const brighter = (css, by) => css.replace(/\d+, \d+, \d+/, (rgb) => rgb.split(", ").map((c) => Math.min(255, Number(c) * by)).join(", "));
+    for (const { el, by } of brightened) {
+      const { color, backgroundColor } = getComputedStyle(el);
+      frozen.push({ el, style: el.getAttribute("style"), painted: { color: brighter(color, by), backgroundColor: brighter(backgroundColor, by), transition: "none" } });
+    }
     frozen.forEach(({ el, painted }) => Object.assign(/** @type {HTMLElement} */ (el).style, painted));
     settled.forEach((el) => { el.disabled = false; });
 
@@ -115,8 +174,6 @@ const THEMES = ["light", "dark"];
 async function expectReadableInBoth(page, where) {
   for (const theme of THEMES) {
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-    // WebKit goes on reporting the old theme's text colours for a moment.
-    await page.waitForTimeout(250);
     await expectReadable(page, `${where}, ${theme}`);
   }
 }
@@ -152,6 +209,9 @@ for (const theme of THEMES) {
         for (const bar of await bars.all()) await bar.click();
         await expect(page.locator(".skill-list")).not.toHaveCount(0);
         await expectReadable(page, "progress, with its bars open");
+        await page.getByRole("button", { name: "Settings", exact: true }).click();
+        await expect(page.locator("#settings-menu")).toBeVisible();
+        await expectReadable(page, "the settings menu");
       });
 
       test("marks that mean different things differ in more than colour", async ({ page }) => {
