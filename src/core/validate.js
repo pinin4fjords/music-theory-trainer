@@ -31,6 +31,7 @@
  *     difficulty: number, choiceNotes?: Object<string, string>,
  *     about?: string[], shows?: string[] } }} Question
  */
+import notation from "../notation.js";
 import givesAway from "./gives-away.js";
 import topics from "./topics.js";
 import objectives from "./objectives.js";
@@ -201,9 +202,10 @@ function checkMicroLessons(t, errors) {
   Object.entries(t.microLessons).filter(([, lesson]) => lesson).forEach(([id, lesson]) => {
     const where = `topic.microLessons["${id}"]`;
     if (!ids.includes(id)) errors.push(where + " is not one of the topic's objectives");
-    const words = String(lesson.point || "").replace(/<[^>]*>/g, "").trim().split(/\s+/).filter(Boolean).length;
+    const words = notation.plainText(lesson.point || "").split(/\s+/).filter(Boolean).length;
     if (!words || words > MAX_POINT_WORDS) errors.push(`${where} needs a point of 1 to ${MAX_POINT_WORDS} words, not ${words}`);
-    if (lesson.example !== null) checkExample(lesson.example || {}, errors, where + ".example");
+    if (!Array.isArray(lesson.examples)) errors.push(where + ".examples must be an array");
+    else lesson.examples.forEach((x, i) => checkExample(x || {}, errors, `${where}.examples[${i}]`));
   });
 }
 

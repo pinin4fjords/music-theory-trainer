@@ -17,6 +17,7 @@ const SECONDS = {
   "corpus-quality": 26,
   "app.dom": 22,
   "notation.dom": 17,
+  "teach-scope": 20,
   "grade-scope": 14,
   "mock": 13,
   "diagnose": 12,

@@ -8,9 +8,10 @@
  * never a publisher's syllabus wording.
  *
  * WRITTEN_SCOPE records, stage by stage, what written theory may draw on:
- * keys, time signatures, clefs, note values, rests, tuplets, intervals,
- * chords, cadences and transposing instruments. The content generators read
- * their pools from it.
+ * keys, time signatures, clefs, note values, rests, tuplets, double sharps and
+ * flats, intervals, chords, cadences and transposing instruments. The content
+ * generators read their pools from it. FIRST_TAUGHT names the skill that
+ * introduces each thing it adds.
  *
  * LISTENING lists the practical listening tasks with the parameters the
  * specification fixes for each, so tests can hold the generators to them.
@@ -1264,7 +1265,7 @@ const ENRICHMENT_FAMILIES = Object.freeze([
 // cadence question may be set in; `transposingKeys` the instrument keys a
 // transposition may be for.
 const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "clefs", "noteValues", "rests", "tuplets",
-  "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
+  "doubleAccidentals", "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
 
 function writtenScope(stages) {
   const scope = {};
@@ -1317,6 +1318,7 @@ const WRITTEN_SCOPE = writtenScope({
     noteValues: VALUES_G1,
     rests: RESTS_G1,
     tuplets: [],
+    doubleAccidentals: [],
     intervalNumbers: ["2nd", "3rd", "4th", "5th", "6th", "7th", "octave"],
     intervals: [],
     chords: ["I"],
@@ -1354,6 +1356,7 @@ const WRITTEN_SCOPE = writtenScope({
     noteValues: VALUES_G4,
     rests: RESTS_G4,
     tuplets: ["triplet", "duplet"],
+    doubleAccidentals: ["double sharp", "double flat"],
     intervals: INTERVALS_G4,
     chords: ["I", "IV", "V"],
   },
@@ -1382,6 +1385,68 @@ const WRITTEN_SCOPE = writtenScope({
   7: {},
   8: {},
 });
+
+// The skill that first teaches each thing WRITTEN_SCOPE adds: every value of a
+// fact its stage adds, or the ones listed. Guided teaching (core/teach.js) asks
+// only about what has been taught by then, so a value listed nowhere, such as a
+// key of seven sharps, is left to practice.
+const ALL_ADDED = "all";
+const FIRST_TAUGHT = Object.freeze({
+  "notation.note.construct": { clefs: ALL_ADDED },
+  "rhythm.note-values.g1": { noteValues: ALL_ADDED, rests: ALL_ADDED },
+  "keys.signature.g1": { majorKeys: ALL_ADDED },
+  "intervals.number.g1": { intervalNumbers: ALL_ADDED },
+  "rhythm.time-signature.simple.g1": { timeSignatures: ALL_ADDED },
+  "harmony.tonic-triad.construct.g1": { chords: ALL_ADDED, inversions: ALL_ADDED },
+
+  "keys.signature.major.g2": { majorKeys: ALL_ADDED },
+  "keys.signature.minor.g2": { minorKeys: ALL_ADDED, minorScaleForms: ALL_ADDED },
+  "rhythm.time-signature.simple.g2": { timeSignatures: ALL_ADDED },
+  "rhythm.tuplet.triplet": { tuplets: ALL_ADDED },
+  "rhythm.note-values.g2": { noteValues: ALL_ADDED, rests: ALL_ADDED },
+
+  "keys.signature.major.g3": { majorKeys: ALL_ADDED },
+  "keys.signature.minor.g3": { minorKeys: ALL_ADDED },
+  "keys.scale.check.g3": { minorScaleForms: ALL_ADDED },
+  "rhythm.metre.simple-compound": { timeSignatures: ALL_ADDED },
+  "intervals.quality.construct.g3": { intervals: ALL_ADDED },
+  "rhythm.note-values.demisemiquaver": { noteValues: ALL_ADDED, rests: ALL_ADDED },
+
+  "intervals.quality.construct.g4": { intervals: ALL_ADDED },
+  "keys.signature.g4": { majorKeys: ALL_ADDED, minorKeys: ALL_ADDED },
+  "keys.scale.check.g4": { doubleAccidentals: ["double sharp"] },
+  "notation.clef.alto": { clefs: ALL_ADDED },
+  "notation.enharmonic.double-accidentals": { doubleAccidentals: ["double flat"] },
+  "rhythm.note-values.breve": { noteValues: ["breve"] },
+  "rhythm.note-values.double-dotted": { noteValues: VALUES_G4.filter((v) => v.startsWith("double-dotted")) },
+  "rhythm.tuplet.duplet": { tuplets: ALL_ADDED },
+  "rhythm.metre.simple-compound.g4": { timeSignatures: ALL_ADDED },
+  "harmony.primary-triads.function": { chords: ALL_ADDED },
+
+  "keys.identify.g5": { majorKeys: ALL_ADDED, minorKeys: ALL_ADDED },
+  "intervals.quality.g5": { intervals: SIMPLE_G5.filter((name) => !INTERVALS_G4.includes(name)) },
+  "intervals.compound": { intervals: SIMPLE_G5.map(compound) },
+  "harmony.chord.function-inversion": { chords: ALL_ADDED, inversions: ALL_ADDED },
+  "harmony.cadence.identify": { cadences: ALL_ADDED, cadenceKeys: ALL_ADDED },
+  "harmony.cadence.interrupted": { cadences: ["interrupted"], chords: ["VI"] },
+  "notation.clefs.four": { clefs: ALL_ADDED },
+  "notation.transpose.instrument": { transposingKeys: ALL_ADDED },
+  "rhythm.metre.irregular": { timeSignatures: ALL_ADDED },
+  "rhythm.tuplet.irregular": { tuplets: ALL_ADDED },
+});
+
+// The skill, whatever its grade, whose rule an exam form (content/exam-forms.js)
+// asks about, where the form comes up under a different skill.
+const FORM_SKILLS = Object.freeze({
+  grouping: "rhythm.beaming",
+  rests: "rhythm.bar-completion.construct",
+});
+
+/** What a skill at `stage` is the first to teach: { fact: values }. */
+function firstTaughtBy(familyId, stage) {
+  return Object.fromEntries(Object.entries(FIRST_TAUGHT[familyId] || {})
+    .map(([fact, values]) => [fact, values === ALL_ADDED ? WRITTEN_SCOPE[stage].added[fact] : values]));
+}
 
 // Practical listening tasks, from the aural-test requirements shared by every
 // instrument's practical syllabus, 2027-2028 edition. `test` is
@@ -1519,6 +1584,9 @@ const api = {
   isEnrichment,
   WRITTEN_FACTS,
   WRITTEN_SCOPE,
+  FIRST_TAUGHT,
+  firstTaughtBy,
+  FORM_SKILLS,
   LISTENING,
 };
 

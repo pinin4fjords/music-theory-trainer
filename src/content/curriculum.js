@@ -281,16 +281,6 @@ const grades = [
     grade: 3, title: "Grade 3", role: "practice",
     topics: [
       {
-        id: "g3-melodic", title: "The three minor scales",
-        why: "Natural minor has no leading note: its 7th sits a whole tone below the tonic, so it lacks the semitone pull into the tonic that makes a cadence sound final. Harmonic minor raises the 7th to get that pull back, which gives the dominant chord its leading note (hence 'harmonic'), but leaves an awkward augmented 2nd between the 6th and 7th. Melodic minor smooths that gap for a tune (hence 'melodic') by raising the 6th too on the way up, then falls back to the natural form on the way down, where no leading note is needed.",
-        what: "<p>All three share a key signature; what differs is the <b>6th</b> and <b>7th</b>.</p>",
-        questions: QM([
-          Q("keys.scale.construct.minor.g3", "Write harmonic and melodic minor scales", "keys", "construct", 3, (rng) => scaleBuildQuestion(rng, 3, SCOPE[3].minorScaleForms)),
-          Q("keys.minor-scale.melodic-descending", "Check a written melodic minor scale in each direction", "keys", "recognise", 3, melodicMinorQuestion),
-          Q("keys.minor-scale.forms", "Distinguish the three minor-scale forms", "keys", "recognise", 3, minorFormQuestion),
-        ], [35, 20, 45]),
-      },
-      {
         id: "g3-keys", title: "Keys up to 4 sharps and flats",
         why: "Each step further round the circle adds one more accidental, and the new one is always in the same place in the scale: a new sharp is the new key's leading note, and a new flat is the new key's 4th. A relative minor starts on its major's 6th, a minor 3rd below the major's tonic, and borrows its signature.",
         what: "<p>All major and minor keys up to <b>four sharps or flats</b>: the majors C, G, D, A, E and F, B♭, E♭, A♭, and the minors A, E, B, F♯, C♯ and D, G, C, F. A minor key takes the key signature of its relative major, a minor 3rd above it.</p><p>Each new key brings its tonic triad and its scale degrees, numbered from the tonic as 1.</p>",
@@ -303,6 +293,16 @@ const grades = [
           Q("keys.signature.construct.g3", "Write Grade 3 key signatures", "keys", "construct", 3, (rng) => keySignatureBuildQuestion(rng, 3)),
           Q("keys.scale.check.g3", "Check and complete written major and minor scales", "keys", "recognise", 3),
         ], [20, 20, 12, 10, 8, 14, 16]),
+      },
+      {
+        id: "g3-melodic", title: "The three minor scales",
+        why: "Natural minor has no leading note: its 7th sits a whole tone below the tonic, so it lacks the semitone pull into the tonic that makes a cadence sound final. Harmonic minor raises the 7th to get that pull back, which gives the dominant chord its leading note (hence 'harmonic'), but leaves an awkward augmented 2nd between the 6th and 7th. Melodic minor smooths that gap for a tune (hence 'melodic') by raising the 6th too on the way up, then falls back to the natural form on the way down, where no leading note is needed.",
+        what: "<p>All three share a key signature; what differs is the <b>6th</b> and <b>7th</b>.</p>",
+        questions: QM([
+          Q("keys.scale.construct.minor.g3", "Write harmonic and melodic minor scales", "keys", "construct", 3, (rng) => scaleBuildQuestion(rng, 3, SCOPE[3].minorScaleForms)),
+          Q("keys.minor-scale.melodic-descending", "Check a written melodic minor scale in each direction", "keys", "recognise", 3, melodicMinorQuestion),
+          Q("keys.minor-scale.forms", "Distinguish the three minor-scale forms", "keys", "recognise", 3, minorFormQuestion),
+        ], [35, 20, 45]),
       },
       {
         id: "g3-compound", title: "Simple & compound time",

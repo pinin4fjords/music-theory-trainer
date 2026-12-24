@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- In Learn, "Try a question" asks only about what you have been taught so far (#319).
+  - A question no longer needs a key, clef, time signature or note value from a later step. For
+    example, writing a key signature with five sharps no longer asks for the alto clef, which
+    comes a chapter later. Practice and mock papers still use everything in the grade.
+  - Writing key signatures at Grades 4 and 5 now practises the new keys. Before, a third
+    of the Grade 4 questions and nearly all the Grade 5 ones were on earlier keys in a new clef.
+  - Grade 3 teaches its new keys before the three minor scales that use them.
+  - Questions on grouping notes and on choosing rests wait until their rules have been taught.
+  - In the lessons on terms and signs, the wrong choices are words you have already met.
+- Lessons show every sign and name their question can ask for (#318).
+  - The ornament lesson prints each of the six signs beside its name, and now includes the trill.
+  - The scale-degree lesson shows all seven degrees, and other lessons gain staves they left out:
+    Grade 1 rests and dotted notes, the bass clef, all four clefs, the auxiliary note and
+    suspension, and the French and German 6ths.
+  - The instrument lessons at Grades 4 and 5 list the instruments in each family.
+
 - Smaller fixes from a review of every page (#332).
   - With sound off, a question says it needs sound only when it does. Written questions no
     longer say so, and the echo and tap-the-pulse questions at the early grades now do.

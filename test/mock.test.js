@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import extractGen from "../src/content/generators/extract.js";
-import { stavesOf } from "./scope-checks.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { stavesOf } = questionScope;
 
 const { mock, content, notation, session, storage, state, quizResume, rng } = globalThis.MTT;
 const ENRICHMENT = globalThis.MTT.curriculum.ENRICHMENT_FAMILIES;

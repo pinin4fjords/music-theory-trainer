@@ -89,7 +89,7 @@ describe("a wrong choice", () => {
 
 describe("the hint", () => {
   const interval = { choices: ["a 2nd", "a 3rd", "a 4th", "a 5th"] };
-  const lessons = { microLessons: { [OBJECTIVE]: { point: "Count the letters.", example: null } }, objectives: [{ id: OBJECTIVE, title: "Intervals" }] };
+  const lessons = { microLessons: { [OBJECTIVE]: { point: "Count the letters.", examples: [] } }, objectives: [{ id: OBJECTIVE, title: "Intervals" }] };
 
   it("says what was picked, then the rule behind the slip", () => {
     ask(choiceQ({ choices: ["2nd", "3rd", "4th", "5th"], answer: "4th", meta: { ...meta, type: "intervalNumber", number: 4, semitones: 5, distractors: {}, choiceNotes: { "3rd": "a note" } } }), lessons);
@@ -108,7 +108,7 @@ describe("the hint", () => {
 
   it("leaves out a point that would name the answer", () => {
     ask(choiceQ({ choices: ["2nd", "3rd", "4th", "5th"], answer: "4th", meta: { ...meta, choiceNotes: { "3rd": "Three letters." } } }),
-      { ...lessons, microLessons: { [OBJECTIVE]: { point: "D up to G is a 4th.", example: null } } });
+      { ...lessons, microLessons: { [OBJECTIVE]: { point: "D up to G is a 4th.", examples: [] } } });
     choice("3rd").click();
     expect(hint().textContent).toMatch(/Three letters/);
     expect(hint().textContent).not.toMatch(/4th/);
