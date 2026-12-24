@@ -107,7 +107,7 @@ const grades = [
         history: "Both clefs are stylised letters that medieval scribes wrote on a line to fix its pitch: the treble clef is an ornate G, the bass clef an F.",
         what: "<p>Each clef points at the note it is named after, and the other notes are counted from there. Middle C sits one ledger line below the treble staff and one above the bass.</p><p>A <b>sharp</b> (♯) raises a note a semitone and a <b>flat</b> (♭) lowers it. Either one holds for the rest of the bar on its own line or space, and a <b>natural</b> (♮) cancels it. The bar line clears them all.</p>",
         questions: QM([
-          Q("notation.note.construct", "Construct notes on the staff", "notation", "construct", 1, (rng) => buildNoteQuestion(rng, 1)),
+          Q("notation.note.construct", "Construct notes on the staff", "notation", "construct", 1, buildNoteQuestion),
           Q("notation.note.read", "Read notes in treble and bass clef", "notation", "recognise", 1, readNotesQuestion),
           Q("notation.accidentals.read", "Read sharps, flats and naturals through a bar", "notation", "recognise", 1, accidentalReadQuestion),
           Q("notation.accidentals.construct", "Write and cancel sharps and flats", "notation", "construct", 1, accidentalBuildQuestion),
@@ -248,7 +248,7 @@ const grades = [
       {
         id: "g2-same-pitch", title: "Same pitch, treble & bass",
         why: "The treble and bass staves are two views of one run of pitches, and they overlap around middle C. A note there can be written on either staff and sounds exactly the same: only the line or space that shows it changes.",
-        what: "<p>Work from <b>middle C</b>: one ledger line below the treble staff, one ledger line above the bass staff. A note keeps its distance from middle C in either clef. The letter name and any sharp or flat stay the same.</p><p>Because the staves overlap only around middle C, these rewrites stay near it: from the A on the second ledger line below the treble staff up to the E on the second ledger line above the bass.</p>",
+        what: "<p>Work from <b>middle C</b>: one ledger line below the treble staff, one ledger line above the bass staff. A note keeps its distance from middle C in either clef. The letter name and any sharp or flat stay the same.</p><p>Because the staves overlap only around middle C, these rewrites stay near it: from the G just past the second ledger line below the treble staff up to the F just past the second ledger line above the bass.</p>",
         questions: Q("notation.rewrite.same-pitch.g2", "Rewrite a melody at the same pitch in the other clef", "notation", "transcribe", 2, (rng) => rewriteMelodyQuestion(rng, 2)),
       },
       {

@@ -302,17 +302,18 @@ function harmonicChromatic(tonic) {
   ]);
 }
 
+const byOctaves = (notes, octaves) => notes.map((n) => M.spelled(n.letter, n.accidental, n.octave + octaves));
+
 // Move a chord by whole octaves so its lowest note is `floor` or up to a 7th above.
 function placeFrom(notes, floor) {
   const k = Math.ceil((M.diatonic(floor) - M.diatonic(notes[0])) / 7);
-  return notes.map((n) => M.spelled(n.letter, n.accidental, n.octave + k));
+  return byOctaves(notes, k);
 }
 
 // The notes moved by whole octaves so they sit around the middle line.
 function centreOn(notes, clef) {
   const mean = notes.reduce((sum, n) => sum + M.diatonic(n), 0) / notes.length;
-  const octaves = Math.round((N.middleLine(clef) - mean) / 7);
-  return notes.map((n) => M.spelled(n.letter, n.accidental, n.octave + octaves));
+  return byOctaves(notes, Math.round((N.middleLine(clef) - mean) / 7));
 }
 const TREBLE_CHORD_FLOOR = M.spelled("B", 0, 3);
 

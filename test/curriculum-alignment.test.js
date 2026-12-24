@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { families, plain } from "./choice-checks.js";
 import { isOwnForm } from "./choice-checks.js";
+import teach from "../src/core/teach.js";
 import questionScope from "../src/core/question-scope.js";
 
 const { clefsOf, keyOf, metreOf, pitchesUsed, stavesOf, METRE_OF_SIGN } = questionScope;
 
-const { content, rng, music } = globalThis.MTT;
+const { content, rng, music, notation } = globalThis.MTT;
 
 function objectivesAt(grade) {
   const group = content.auralGrades.find((candidate) => candidate.grade === grade);
@@ -247,7 +248,8 @@ describe("written generators keep to their grade's scope", () => {
       const metre = metreOf(q);
       if (metre) expect(scope.timeSignatures).toContain(metre);
       clefsOf(q).forEach((clef) => expect(scope.clefs).toContain(clef));
-      (q.extract ? [q, ...q.extract.parts] : [q]).flatMap(pitchesUsed).forEach((pitch) => { if (!scope.pitches.includes(pitch)) expect.fail(`${pitch} is outside Grade ${family.grade}`); });
+      (q.extract ? [q, ...q.extract.parts] : [q]).flatMap((part) => [...pitchesUsed(part), ...pitchesUsed({ prompt: part.explanation || "" })])
+        .forEach((pitch) => { if (!scope.pitches.includes(pitch)) expect.fail(`${pitch} is outside Grade ${family.grade}`); });
       stavesOf(q).forEach((staff) => {
         if (staff.timeSignature) expect(scope.timeSignatures).toContain(METRE_OF_SIGN[staff.timeSignature] || staff.timeSignature);
         if (staff.keySignature) expect(signatures.has(staff.keySignature.count), `signature ${staff.keySignature.count}`).toBe(true);
@@ -352,6 +354,26 @@ describe("whole-scope drills draw all of their grade's scope", () => {
   });
 });
 
+describe("lessons keep to the notes their grade reads", () => {
+  it.each(content.grades.map(({ grade }) => grade))("Grade %i", (grade) => {
+    const examples = teach.chapters(content, grade).flatMap(({ steps }) => steps).flatMap(({ lesson, words }) => [...((lesson && lesson.examples) || []), ...(words || [])]);
+    const drawn = examples.filter(({ spec }) => spec).flatMap(({ spec }) => pitchesUsed({ prompt: notation.staffHTML(spec) }));
+    expect(drawn.filter((pitch) => !WRITTEN_SCOPE[grade].pitches.includes(pitch))).toEqual([]);
+  });
+});
+
+describe("the staff editor", () => {
+  const building = writtenFamilies.filter((family) => family.taskKind === "construct" || family.taskKind === "transcribe");
+  it.each(building.map((family) => [family.id, family]))("can move back to every note %s starts with", (id, family) => {
+    writtenSamples(family).filter((q) => q.buildTask && q.buildTask.range).forEach(({ buildTask: { range, columns } }) => {
+      columns.flat().filter((n) => n.letter).map((n) => music.spelledToMidi({ ...n, accidental: 0 })).forEach((midi) => {
+        expect(midi).toBeGreaterThanOrEqual(range.minMidi);
+        expect(midi).toBeLessThanOrEqual(range.maxMidi);
+      });
+    });
+  });
+});
+
 // Note reading covers every line and space its grade adds.
 const NOTE_DRILLS = ["notation.note.read", "notation.note.construct", "notation.ledger-lines.read.g2", "notation.ledger-lines.construct.g2",
   "notation.ledger-lines.read.g3", "notation.ledger-lines.construct.g3", "notation.clef.alto", "notation.clefs.four"];
@@ -362,7 +384,7 @@ describe("note-reading drills ask for every note their grade adds", () => {
     const { topic, grade } = writtenFamilies.find((family) => family.id === id);
     const r = rng.create(`notes-${id}`);
     const seen = new Set(Array.from({ length: NOTE_DRAWS }, () => topic.questions.forObjective(id, r)).filter(isOwnForm)
-      .flatMap((q) => (q.buildTask ? pitchesUsed({ prompt: "", buildTask: { ...q.buildTask, columns: [] } }) : pitchesUsed(q))));
+      .flatMap((q) => pitchesUsed(q.buildTask ? { prompt: "", buildTask: { ...q.buildTask, columns: [] } } : q)));
     expect(WRITTEN_SCOPE[grade].added.pitches.filter((pitch) => !seen.has(pitch))).toEqual([]);
   });
 });

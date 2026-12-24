@@ -19,11 +19,11 @@ const SCOPE = curriculum.WRITTEN_SCOPE;
 // of them, and which of those it `added` and which are on `ledger` lines or past one.
 const JUST_OFF_STAFF = 5;
 const GRADE_NOTES = Object.fromEntries(Object.entries(SCOPE).map(([grade, { clefs, pitches, added }]) => [grade, Object.fromEntries(clefs.map((clef) => {
-  const pitchOf = (n) => `${clef} ${n.letter}${n.octave}`;
-  const all = pitches.filter((p) => p.startsWith(`${clef} `)).map((p) => M.spelled(p.at(-2), 0, Number(p.at(-1))));
+  const names = pitches.filter((p) => p.startsWith(`${clef} `));
+  const all = names.map((p) => M.spelled(p.at(-2), 0, Number(p.at(-1))));
   return [clef, {
     all,
-    added: all.filter((n) => added.pitches.includes(pitchOf(n))),
+    added: all.filter((_, i) => added.pitches.includes(names[i])),
     ledger: all.filter((n) => Math.abs(M.diatonic(n) - N.middleLine(clef)) > JUST_OFF_STAFF),
   }];
 }))]));
@@ -34,14 +34,15 @@ function canRead(grade, clef, notes) {
   const [low, high] = [all[0], all.at(-1)].map(M.diatonic);
   return notes.every((n) => M.diatonic(n) >= low && M.diatonic(n) <= high);
 }
+/** The notes a grade reads in both of two clefs, lowest first. */
+const sharedNotes = (grade, one, two) => gradeNotes(grade, one).all.filter((n) => canRead(grade, two, [n]));
 
-// Comfortable editable compass per clef (a little past the staff each way).
-const EDITOR_RANGE = {
-  treble: { minMidi: M.noteToMidi("A3"), maxMidi: M.noteToMidi("C6") },
-  bass: { minMidi: M.noteToMidi("C2"), maxMidi: M.noteToMidi("E4") },
-  alto: { minMidi: M.noteToMidi("B2"), maxMidi: M.noteToMidi("D5") },
-  tenor: { minMidi: M.noteToMidi("G2"), maxMidi: M.noteToMidi("B4") },
-};
+// The compass the editor allows in each clef unless a task sets its own: what the first
+// grade to read past the staff there reads.
+const EDITOR_RANGE = Object.fromEntries(Object.entries({ treble: 2, bass: 2, alto: 4, tenor: 5 }).map(([clef, grade]) => {
+  const { all } = gradeNotes(grade, clef);
+  return [clef, { minMidi: M.spelledToMidi(all[0]), maxMidi: M.spelledToMidi(all.at(-1)) }];
+}));
 
 // A start note `steps` away from `target`, or as far the other way if that does not fit.
 function seedNote(target, steps, fits) {
@@ -327,7 +328,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { gradeNotes, canRead, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { gradeNotes, canRead, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

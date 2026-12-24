@@ -22,8 +22,8 @@
  * candidates(grade, kind) is the grade's index, built once per loaded corpus:
  * the excerpts whose metre, mode, written values and rests the grade knows.
  * build() then picks a key of the grade (the excerpt's own when it is one),
- * transposes, and chooses a clef and octave that keep every note within the
- * ledger lines the grade reads (reach()); null when none does.
+ * transposes, and chooses a clef and octave that keep every note among
+ * the notes the grade reads, on no more than two ledger lines; null when none does.
  */
 import M from "../../music.js";
 import N from "../../notation.js";
@@ -220,10 +220,8 @@ const REACH = 8;
 // when none does.
 function shiftsFor(line, key, mode, clef, from, grade) {
   const base = pcOf(M.pitchClass(key) - from);
-  const fits = (s) => {
-    const notes = line.map((n) => spellNote(n.p + s, key, mode));
-    return canRead(grade, clef, notes) && notes.every((n) => Math.abs(M.diatonic(n) - N.middleLine(clef)) <= REACH);
-  };
+  const reads = (note) => canRead(grade, clef, [note]) && Math.abs(M.diatonic(note) - N.middleLine(clef)) <= REACH;
+  const fits = (s) => line.every((n) => reads(spellNote(n.p + s, key, mode)));
   return [base, base - 12, base + 12, base - 24, base + 24].filter(fits).sort((a, b) => Math.abs(a) - Math.abs(b));
 }
 

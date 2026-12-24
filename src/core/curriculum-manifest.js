@@ -20,6 +20,7 @@
  *
  * Default export: the module's API object.
  */
+import M from "../music.js";
 import objectives from "./objectives.js";
 
 const REVIEW_DATE = "2026-12-19";
@@ -1288,10 +1289,9 @@ function writtenScope(stages) {
 }
 
 // The lines and spaces of `clef` from `low` to `high`, lowest first.
-const LETTERS = "CDEFGAB";
 function pitchesFrom(clef, low, high) {
-  const [from, to] = [low, high].map((name) => Number(name[1]) * 7 + LETTERS.indexOf(name[0]));
-  return Array.from({ length: to - from + 1 }, (_, i) => `${clef} ${LETTERS[(from + i) % 7]}${Math.floor((from + i) / 7)}`);
+  const [from, to] = [low, high].map((name) => M.diatonic(M.spelled(name[0], 0, Number(name[1]))));
+  return Array.from({ length: to - from + 1 }, (_, i) => `${clef} ${M.spelledNoteName(M.fromDiatonic(from + i))}`);
 }
 const PITCHES_G3 = [...pitchesFrom("treble", "E3", "F6"), ...pitchesFrom("bass", "G1", "A4")];
 

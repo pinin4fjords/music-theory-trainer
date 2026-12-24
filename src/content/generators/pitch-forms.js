@@ -14,7 +14,7 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 
 const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
-const { gradeNotes } = buildTasks;
+const { gradeNotes, sharedNotes } = buildTasks;
 const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -31,14 +31,12 @@ function withSign(rng, n) {
 function pairQuestion(rng, grade) {
   const { clefs } = SCOPE[grade];
   const [one, two] = grade === 1 ? Array(2).fill(pick(rng, clefs)) : rng.shuffle(clefs.slice()).slice(0, 2);
-  const [ones, twos] = [one, two].map((clef) => gradeNotes(grade, clef).all);
-  const apart = (x, y) => Math.abs(M.diatonic(x) - M.diatonic(y));
-  const shared = ones.filter((x) => twos.some((y) => apart(x, y) === 0));
+  const shared = sharedNotes(grade, one, two);
   let a, b;
   do {
-    const from = pick(rng, shared);
-    a = withSign(rng, from);
-    b = withSign(rng, pick(rng, twos.filter((y) => apart(from, y) <= 1)));
+    // The first is never the outermost note, as the second could then lie on one side only.
+    const at = rng.int(1, shared.length - 2);
+    [a, b] = [shared[at], shared[at + rng.int(-1, 1)]].map((n) => withSign(rng, n));
   } while (M.spelledToMidi(a) === M.spelledToMidi(b));
   const higher = M.spelledToMidi(b) > M.spelledToMidi(a);
   const claimHigher = rng.bool();

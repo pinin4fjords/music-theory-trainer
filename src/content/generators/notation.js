@@ -76,7 +76,7 @@ function ledgerPlace(n, clef) {
   return { side: below ? "below" : "above", count, lines, edgeLetter: M.fromDiatonic(edge).letter, onLine: (d - edge) % 2 === 0 };
 }
 
-function ledgerWords(count) { return count === 1 ? "one ledger line" : `${["", "", "two", "three", "four"][count]} ledger lines`; }
+function ledgerWords(count) { return count === 1 ? "one ledger line" : `${["", "", "two", "three"][count]} ledger lines`; }
 
 function ledgerExplanation(n, clef) {
   const p = ledgerPlace(n, clef);
