@@ -5,12 +5,16 @@
 - Smaller fixes from a review of every page (#332).
   - With sound off, a question says it needs sound only when it does. Written questions no
     longer say so, and the echo and tap-the-pulse questions at the early grades now do.
+  - Every play button in lessons, labs, explainers and the playground now offers to turn sound on
+    when it is off. Tapping and echo questions wait for it, and the aural tests no longer use
+    up a playing in silence.
   - The hint after a wrong answer to a written question no longer tells you to listen again.
   - The session summary lists each missed question once, with a "Drill again" button beside it.
     "By topic" shows only when it adds something: several topics, with at least one asked
     more than once.
   - Singing and clapping questions have less text around the controls. Reporting how it went
     yourself is under "Microphone not working?", which opens if the microphone can't be used.
+  - Picking a rhythm instead of clapping it is marked as an answer, and the right rhythm is shown.
   - The progress squares above a question line up with the counter beside them.
 
 - Open a bar on Progress to see which skills it counts (#400).

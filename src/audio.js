@@ -50,6 +50,7 @@ function listenerList() {
 }
 const loadingListeners = listenerList();
 const soundListeners = listenerList();
+const enabledListeners = listenerList();
 
 function AudioCtor() {
   return globalThis.AudioContext || globalThis.webkitAudioContext || null;
@@ -142,6 +143,9 @@ const onLoadingChange = loadingListeners.add;
  * an unsubscribe.
  */
 const onSound = soundListeners.add;
+
+// onEnabledChange(fn) calls fn whenever sound is turned on or off. Returns an unsubscribe.
+const onEnabledChange = enabledListeners.add;
 
 function notifySound() { soundListeners.emit(); }
 
@@ -340,6 +344,7 @@ function setEnabled(on) {
   const was = enabled;
   enabled = !!on;
   if (was && !enabled) cancel();
+  if (was !== enabled) enabledListeners.emit();
 }
 function isEnabled() { return enabled; }
 
@@ -378,7 +383,7 @@ function cancel() {
 
 const api = {
   note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord, replay,
-  after, cancel, setEnabled, isEnabled, ensure, unlock, isAvailable, ready, onLoadingChange, onSound,
+  after, cancel, setEnabled, isEnabled, ensure, unlock, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
 };
 
 export default api;

@@ -7,7 +7,8 @@
  * needed, the question's choices become self-report buttons, the fallback for
  * when the microphone or tapping isn't working. performedMode(def) completes a
  * mode definition ({ id, rank, claims, render }) with this shared behaviour; a
- * mode that never listens sets usesMic to false.
+ * mode that never listens sets usesMic to false, and fallbackText introduces
+ * the buttons.
  *
  * Default export: the `performedMode(def)` function.
  */
@@ -16,10 +17,10 @@ import takes from "./takes.js";
 
 function performedMode(def) {
   return Object.assign({
-    mount: /** @this {{ render: Function, usesMic: boolean }} */ function (view, q, C, ctx, reveal, lockPlayback) {
+    mount: /** @this {{ render: Function, usesMic: boolean, fallbackText: string }} */ function (view, q, C, ctx, reveal, lockPlayback) {
       const selfReport = /** @type {HTMLDetailsElement} */ (C.el(`<details class="mic-self-report">`
         + `<summary>${this.usesMic ? "Microphone" : "Tapping"} not working?</summary>`
-        + `<p class="muted text-small">Answer here instead. This decides which skills come back, so be honest.</p></details>`));
+        + `<p class="muted text-small">${this.fallbackText}</p></details>`));
       selfReport.open = this.usesMic && takes.micOff();
       const stopTake = this.render(view, q, C, ctx, function (detected, scoreDetail, quality) {
         reveal(detected === q.answer ? "correct" : "wrong", null, scoreDetail, quality);
@@ -28,12 +29,13 @@ function performedMode(def) {
       q.choices.forEach((choice) => {
         // innerHTML (not textContent) so choices carrying notation markup (the
         // clap task's rhythm patterns) render as glyphs, not literal tags.
-        const sb = document.createElement("button");
+        const sb = /** @type {import("./answer-modes.js").ChoiceButton} */ (document.createElement("button"));
         sb.type = "button";
         sb.className = "btn ghost";
         sb.innerHTML = choice;
+        sb._choice = choice;
         sb.addEventListener("click", () => {
-          reveal(choice === q.answer ? "correct" : "wrong", null);
+          reveal(choice === q.answer ? "correct" : "wrong", sb);
         });
         options.appendChild(sb);
       });
@@ -45,6 +47,7 @@ function performedMode(def) {
       return { stop, choiceButtons: [], idkBtn: null };
     },
     usesMic: true,
+    fallbackText: "Say how it went instead. This decides which skills come back, so be honest.",
     // Singing/memory tasks (micTask) are where a slower repeat is most
     // requested - the learner is trying to capture exact pitches/rhythm,
     // not just recognise a sound.

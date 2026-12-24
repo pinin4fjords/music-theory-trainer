@@ -4,8 +4,6 @@
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
- *   playOrOffer(ctx, view, q, slower)  the same, but with sound off it adds a
- *                                   button to `view` that turns it on and plays
  *   mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart })
  *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
  *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
@@ -112,45 +110,25 @@ function promptEl(C, q) {
 function playback(ctx, view, q, mode) {
   const buttons = q.audio ? playButtons(ctx, view, q, mode) : [];
   if (!ctx.audio.isEnabled()) {
-    if (strands.needsSound(q)) offerSound(ctx, view, q, false, "Sound is off, and you need it for this question.");
+    if (strands.needsSound(q)) ctx.C.offerSound(view, { needed: true, onOn: () => playAudio(ctx, q, false) });
   } else if (!mode.audioOnRequest) playAudio(ctx, q, false);
   return buttons;
 }
 
 function playButtons(ctx, view, q, mode) {
   const C = ctx.C;
-  const play = C.playButton("Hear it", () => playOrOffer(ctx, view, q, false));
+  const play = C.playButton("Hear it", () => playAudio(ctx, q, false));
   if (!mode.audioOnRequest) play.setAttribute("aria-label", "Replay the sound for this question");
   view.appendChild(play);
   const buttons = [play];
   if (mode.slowReplay) {
-    const slow = C.playButton("Replay slower", () => playOrOffer(ctx, view, q, true));
+    const slow = C.playButton("Replay slower", () => playAudio(ctx, q, true));
     if (!mode.audioOnRequest) slow.setAttribute("aria-label", "Replay the sound more slowly");
     slow.style.marginLeft = "8px";
     view.appendChild(slow);
     buttons.push(slow);
   }
   return buttons;
-}
-
-function playOrOffer(ctx, view, q, slower) {
-  if (ctx.audio.isEnabled()) playAudio(ctx, q, slower);
-  else offerSound(ctx, view, q, slower, "Sound is off.");
-}
-
-function offerSound(ctx, view, q, slower, why) {
-  const C = ctx.C;
-  if (view.querySelector(".sound-off-note")) return;
-  const notice = C.el(`<div class="sound-off-note text-small" role="status" style="margin-top:10px"></div>`);
-  notice.appendChild(C.el(`<span class="muted">🔇 ${why} </span>`));
-  notice.appendChild(C.button("Turn sound on", () => {
-    ctx.audio.setEnabled(true);
-    ctx.store.setSetting("sound", true);
-    ctx.audio.unlock();
-    notice.remove();
-    playAudio(ctx, q, slower);
-  }, { className: "ghost" }));
-  view.appendChild(notice);
 }
 
 function mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart = undefined }) {
@@ -201,6 +179,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${slipLine}${why}${mode.revealHtml(q)}</div>`);
 }
 
-const api = { promptEl, playAudio, playOrOffer, mount, slip, reveal };
+const api = { promptEl, playAudio, mount, slip, reveal };
 
 export default api;

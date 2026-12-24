@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
 // With sound off, a question says so only when it cannot be answered without it.
-import { describe, it, expect } from "vitest";
-import { bootApp } from "./app-harness.js";
+import { describe, it, expect, vi } from "vitest";
+import { bootApp, buttonByText, openQuestion } from "./app-harness.js";
 
-const { content, rng, topics } = globalThis.MTT;
+const { audio, content, rng, topics } = globalThis.MTT;
 
 const note = () => document.querySelector("#main .sound-off-note");
 const drillable = topics.list(content, { quizable: true });
 
 function ask(inst, objectiveId) {
   const topic = drillable.find((t) => t.objectives.some((o) => o.id === objectiveId));
-  const q = topic.questions.forObjective(objectiveId, rng.create("sound-off"));
-  inst.router.navigate("quiz", { single: { ...topic, questions: () => q } });
-  return q;
+  return openQuestion(inst, topic.id, (t) => t.questions.forObjective(objectiveId, rng.create("sound-off")));
 }
 
 const WRITTEN = ["harmony.tonic-triad.construct.g2", "notation.note.read", "analysis.extract.g3"];
@@ -34,6 +32,48 @@ describe("with sound off", () => {
     note().querySelector("button").click();
     expect(note()).toBeNull();
     expect(inst.store.settings().sound).toBe(true);
+  });
+
+  it("drops the note when sound is turned on elsewhere", () => {
+    const inst = bootApp({ sound: false });
+    ask(inst, LISTENING[0]);
+    inst.store.setSetting("sound", true);
+    expect(note()).toBeNull();
+  });
+
+  it.each([["aural-rhythm.pulse.perform.g1", /Play pulse/], ["aural-rhythm.clap-metre.perform.g4", /tap it on the piano/]])(
+    "%s does not start a take in silence", async (id, start) => {
+      ask(bootApp({ sound: false }), id);
+      buttonByText(start).click();
+      await Promise.resolve();
+      expect(buttonByText(start).disabled).toBe(false);
+      expect(document.querySelector("#main .mic-panel .sound-off-note")).toBeTruthy();
+      expect(document.querySelectorAll(".sound-off-note")).toHaveLength(1);
+    });
+
+  it("a lesson's example offers to turn sound on, then plays", () => {
+    const inst = bootApp({ sound: false });
+    inst.router.navigate("learn", "g3-compound");
+    const played = vi.spyOn(audio, "events").mockImplementation(() => {});
+    document.querySelector("#main .lesson-example .audio-btn").click();
+    expect(played).not.toHaveBeenCalled();
+    note().querySelector("button").click();
+    expect(played).toHaveBeenCalledTimes(1);
+    played.mockRestore();
+  });
+
+  it("an aural test keeps its playings", () => {
+    bootApp({ sound: false, seed: "sound-off" }).router.navigate("aural-test");
+    buttonByText(/^Start the tests$/).click();
+    for (let i = 0; i < 20 && !buttonByText(/^▶ Play$/); i++) {
+      buttonByText(/^Next →$/).click();
+      buttonByText(/^Yes, move on$/)?.click();
+    }
+    const left = () => document.querySelector(".aural-test-hearings").textContent;
+    const before = left();
+    buttonByText(/^▶ Play$/).click();
+    expect(left()).toBe(before);
+    expect(note()).toBeTruthy();
   });
 
   it.each(SELF_PLAYED)("%s has no replay button of its own", (id) => {

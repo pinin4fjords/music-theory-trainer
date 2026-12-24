@@ -4,7 +4,7 @@ import { bootApp, buttonByText } from "./app-harness.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
-const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true } };
 
 const main = () => document.getElementById("main");
 const heading = () => main().querySelector("h1").textContent;

@@ -127,6 +127,9 @@ function boot(opts) {
 
   // Keep the header's grade and streak current whenever state changes.
   store.subscribe(header.syncHeader);
+  audio.onEnabledChange(() => {
+    if (store.settings().sound !== audio.isEnabled()) store.setSetting("sound", audio.isEnabled());
+  });
   store.subscribe(() => {
     audio.setEnabled(store.settings().sound);
     theme.applyTheme();

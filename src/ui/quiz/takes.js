@@ -7,6 +7,7 @@
  * Default export: the module's API object.
  */
 import audioInput from "../../audio-input.js";
+import C from "../components.js";
 import pianoCapture from "./piano-capture.js";
 
 const { connectedPiano } = pianoCapture;
@@ -112,13 +113,18 @@ function micTake(lockPlayback, onStop) {
   };
 
   // Resolves true, with other sound silenced, when a take may go on to play
-  // its music: the piano has loaded, the microphone works, and neither
+  // its music: sound is on, the piano has loaded, the microphone works, and neither
   // another start nor a teardown came first. Where the take itself cannot go
   // on, reset() puts its controls back. A caller that counts playings takes
   // opts.onMicError, and for it the microphone is opened first, so a failure
   // costs no playing.
   take.ready = async function (ctx, statusEl, reset, opts) {
     const turn = ++take.turn;
+    if (!ctx.audio.isEnabled()) {
+      reset();
+      C.offerSound(statusEl.parentElement, { needed: true });
+      return false;
+    }
     const loaded = await soundReady(ctx, statusEl);
     if (take.turn !== turn) return false;
     const probing = loaded && opts && opts.onMicError;
@@ -197,12 +203,12 @@ function micOff(opts) {
 // takes it, otherwise as a message in statusEl, followed by
 // opts.afterMicError().
 function reportMicError(opts, statusEl, err) {
-  if (opts && opts.onMicError) {
-    opts.onMicError(err);
-    return;
+  const { onMicError, afterMicError } = opts || {};
+  if (onMicError) onMicError(err);
+  else {
+    statusEl.textContent = micErrorMessage(err);
+    if (afterMicError) afterMicError();
   }
-  statusEl.textContent = micErrorMessage(err);
-  if (opts && opts.afterMicError) opts.afterMicError();
 }
 
 // Plays q.audio, whose music lasts `musicMs`, and returns how long a take must

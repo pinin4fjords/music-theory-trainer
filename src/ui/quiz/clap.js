@@ -29,7 +29,8 @@ const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, cl
 // rhythm plays via the question's top-level q.audio. opts.quiet (exam
 // conditions) records the first take without showing it; opts.noMic does
 // without the microphone; opts.onMicError takes a microphone failure
-// (micTake.ready in takes.js).
+// (micTake.ready in takes.js), and opts.afterMicError runs once a failure has
+// been explained here.
 function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const quiet = !!(opts && opts.quiet);
   const task = q.micTask;
@@ -262,6 +263,10 @@ const mode = answerModes.register(performedMode({
   rank: 20,
   claims: function (q) { return !!q.micTask && q.micTask.type === "clap"; },
   render: renderClap,
+  // The choices are rhythms, one of them right.
+  fallbackText: "Pick the rhythm you heard instead.",
+  yourAnswer: function (kind, pickedBtn, scoreDetail) { return pickedBtn ? answerModes.stripTags(pickedBtn._choice) : scoreDetail; },
+  correctAnswer: function (q) { return answerModes.stripTags(q.answer); },
 }));
 
 export default mode;

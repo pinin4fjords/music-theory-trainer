@@ -448,11 +448,13 @@ function render(main, ctx, arg) {
     const card = C.el(`<section class="card miss-review" aria-labelledby="miss-review-heading">`
       + `<h2 class="card-title" id="miss-review-heading" tabindex="-1">Questions you missed</h2>`
       + `<p class="muted text-small">These skills will come back sooner in your next sessions.</p></section>`);
+    // A session on one skill is drilled again by its own button.
+    const oneSkill = new Set(questions.map((q) => q.meta.objectiveId)).size === 1;
     missedQuestions.forEach((m) => {
       const { topic, q } = session[m.idx];
       const grade = C.gradeLabel(topic.grade);
       const title = objectiveTitle(topic, q);
-      const row = card.appendChild(C.el(`<div class="miss-review-row"></div>`));
+      const row = card.appendChild(C.el(`<div class="miss-row miss-review-row"></div>`));
       const item = row.appendChild(C.el(`<details class="miss-review-item"><summary>Question ${m.idx + 1} · ${grade} · ${title}</summary></details>`));
       // Filled on first opening, so closed items draw no staves.
       item.addEventListener("toggle", () => {
@@ -461,7 +463,7 @@ function render(main, ctx, arg) {
         body.appendChild(question.promptEl(C, q));
         if (q.audio) {
           const sound = body.appendChild(C.el(`<div></div>`));
-          sound.appendChild(C.playButton("Hear it", () => question.playOrOffer(ctx, sound, q)));
+          sound.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));
         }
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {
@@ -481,7 +483,7 @@ function render(main, ctx, arg) {
         item.appendChild(body);
       });
       const unit = ctx.session.unitFor(ctx.content, { topicId: topic.id, objectiveId: q.meta.objectiveId });
-      if (unit) {
+      if (unit && !oneSkill) {
         row.appendChild(C.button("Drill again", () => ctx.router.navigate("quiz", { single: unit }),
           { className: "ghost", ariaLabel: `Drill again: ${title}` }));
       }
