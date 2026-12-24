@@ -16,6 +16,12 @@ const NOTES = {
     [/slower/, "If it were getting slower, taps kept steady from the start would run ahead of the music."],
     [/same/, "If the speed stayed the same, taps kept steady from the start would still fit at the end."],
   ],
+  "aural-pitch.change-type": [
+    [/higher/, "If a note were higher, the rhythm would match both times and one note would sit above where it was."],
+    [/lower/, "If a note were lower, the rhythm would match both times and one note would sit below where it was."],
+    [/longer/, "If a note were held longer, the tune would match both times and the note after it would arrive late."],
+    [/shorter/, "If a note were cut shorter, the tune would match both times and the note after it would arrive early."],
+  ],
   "aural-rhythm.metre.identify": [
     [/2/, "In two, every other beat is strong, like marching: <b>ONE</b> two, <b>ONE</b> two."],
     [/3/, "In three, two lighter beats follow each strong one, like a waltz: <b>ONE</b> two three."],

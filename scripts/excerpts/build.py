@@ -742,37 +742,12 @@ def analysed_excerpts(piece, rns, ends):
             "romans": [a["figure"], b["figure"]],
             "chords": chords,
         }
-        approach = approach_chord(piece, rns, i, start, ex["n"], chords[0])
-        if approach:
-            ex["facts"]["cadence"]["approach"] = approach
         if kind == "perfect":
             ex["facts"]["tonality"] = b["mode"]
             ex["facts"]["key"] = {"key": b["key"], "mode": b["mode"], "chords": chords}
         out.append(ex)
     out += modulation_excerpts(piece, rns, bar_len, ends)
     return out
-
-
-def approach_chord(piece, rns, i, start, cut, first):
-    """The chord before the cadence ending at rns[i], for naming all three
-    chords of a cadential progression: in the cadence's key, not borrowed
-    from another key, sounding as analysed and leading straight into the
-    cadence's first chord. None when it is not."""
-    if i < 2:
-        return None
-    r, a = rns[i - 2], rns[i - 1]
-    if (r["key"], r["mode"]) != (a["key"], a["mode"]) or r["secondary"]:
-        return None
-    if r["bar"] not in piece.spans:
-        return None
-    span = chord_span(piece, r, start)
-    if (
-        span["at"] < 0
-        or span["at"] + span["length"] != first["at"]
-        or not chord_sounds(notes_of(cut), span)
-    ):
-        return None
-    return {"roman": r["figure"], **span}
 
 
 def tonic_triad(key, mode):

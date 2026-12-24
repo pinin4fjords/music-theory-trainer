@@ -1493,6 +1493,8 @@ const DYNAMICS = ["loud", "quiet", "getting louder", "getting quieter", "sudden"
 const ARTICULATION = ["smooth", "detached"];
 const TEMPO = ["getting faster", "getting slower", "staying the same"];
 const TONALITY = ["major", "minor"];
+const CHANGES = ["pitch: a note was higher", "pitch: a note was lower",
+  "rhythm: a note was held longer, so the next came late", "rhythm: a note was cut shorter, so the next came early"];
 const TWO_THREE = ["2", "3"];
 const TWO_THREE_FOUR = ["2", "3", "4"];
 const SIMPLE_CLAP = ["2/4", "3/4", "4/4"];
@@ -1522,7 +1524,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.pulse.perform.g2", "2/A"),
   listening("aural-rhythm.metre.identify.g2", "2/A", { answers: TWO_THREE }),
   listening("aural-pitch.echo.perform.g2", "2/B", { phrases: 3, maxRange: 7, ...MAJOR_FROM_TONIC }),
-  listening("aural-pitch.change-type.g2", "2/C", { answers: ["a pitch change", "a rhythm change"] }),
+  listening("aural-pitch.change-type.g2", "2/C", { answers: CHANGES }),
   listening("aural-features.dynamics.g2", "2/D", { answers: DYNAMICS_G1_3 }),
   listening("aural-features.articulation.g2", "2/D", { answers: ARTICULATION }),
   listening("aural-features.tempo.g2", "2/D", { answers: TEMPO }),
@@ -1530,7 +1532,7 @@ const LISTENING = Object.freeze([
   listening("aural-rhythm.pulse.perform.g3", "3/A"),
   listening("aural-rhythm.metre.identify.g3", "3/A", { answers: TWO_THREE_FOUR }),
   listening("aural-pitch.echo.perform.g3", "3/B", { phrases: 3, maxRange: OCTAVE, modes: TONALITY }),
-  listening("aural-pitch.change-type.g3", "3/C", { answers: ["a pitch change", "a rhythm change"] }),
+  listening("aural-pitch.change-type.g3", "3/C", { answers: CHANGES }),
   listening("aural-features.dynamics.g3", "3/D", { answers: DYNAMICS_G1_3 }),
   listening("aural-features.articulation.g3", "3/D", { answers: ARTICULATION }),
   listening("aural-features.tempo.g3", "3/D", { answers: TEMPO }),
