@@ -195,7 +195,8 @@ most often missed:
   objective, grade or screen it applies to, so that new content is held to it
   too, rather than only the example in the issue.
 - Add an entry at the top of `CHANGELOG.md` under Unreleased, written for a
-  learner, with the issue number. Update `README.md` if it describes what changed.
+  learner, with the issue number. Update `README.md` and
+  `docs/` where they describe what changed.
 
 **Checks.** CI runs the full suites, so don't run them locally: no
 `npm run check`, bare `npm test`, `npm run validate-content` or bare

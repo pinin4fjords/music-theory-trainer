@@ -1,0 +1,42 @@
+# Progress storage and migration
+
+[Developer docs](README.md)
+
+Progress, settings and optional per-lab notes are stored locally,
+**per-browser and per-device**. There is no server, by design - so every visitor gets their
+own private progress.
+
+Durability without a backend (`src/core/persist.js`):
+
+- **`navigator.storage.persist()`** is requested on load, asking the browser not to evict
+  the data under storage pressure.
+- An **IndexedDB mirror** (sturdier and larger than `localStorage`) is written on every
+  change, so a cleared `localStorage` can recover.
+- An optional **linked save-file** (File System Access API): pick a file once and every
+  change auto-saves to it. Point it at a Drive/Dropbox folder and progress follows you
+  across devices - no accounts, no server. Chromium-only; other browsers fall back to the
+  manual **Back up / Restore** file (still available everywhere).
+- Optional **GitHub Gist sync**: connect once with a token carrying the `gist` scope and
+  every change syncs to one private progress Gist. The token stays in this browser's
+  `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
+  account, and any script on the app's origin can read local storage, so the Data page
+  explains the trade-off before connection. See [SECURITY.md](../SECURITY.md).
+  When the Gist and this device both hold progress on connecting, nothing syncs until the
+  learner has chosen, on the Data page, which copy to keep.
+
+On load, the **newest** copy across `localStorage` / IndexedDB / the linked file / GitHub
+Gist wins (each save stamps `savedAt`), reconciled after first paint so the UI stays
+instant.
+
+State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
+migration pipeline to the current shape, so a returning learner never loses progress:
+
+| Version | Shape | Migration |
+| --- | --- | --- |
+| v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
+| v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
+| **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
+
+Resilience: corrupt or unreadable stored data falls back to clean defaults; imported
+backups are parsed, validated (clear error messages on a bad file) and migrated; partial
+or hand-edited state is merged onto defaults so no key is ever missing.

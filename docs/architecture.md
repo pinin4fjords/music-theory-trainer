@@ -1,0 +1,140 @@
+# Architecture
+
+[Developer docs](README.md)
+
+Motif is a **no-build, no-server static site**, split into small native ES modules under `src/`, which the browser loads
+directly: `index.html` has a single module script, `src/main.js`, and every other module
+arrives through `import` statements with explicit relative paths
+(`import M from "../music.js";`). There is no bundler and no transpile step, and the
+test suite and Node scripts import the exact same files.
+
+Each module default-exports one API object; callers import it and call through it
+(`M.scale(...)`), so the dependency graph is written down in each file's imports rather
+than in a hand-kept script order. Modules that exist to register themselves are imported
+by their owner: `ui/views/quiz.js` imports every answer mode in `ui/quiz/`, and
+`ui/views/explainer.js` imports every explainer page in `ui/explainers/`.
+
+Three things stay outside the import graph: `src/theme-boot.js`, a classic script in
+`<head>` that stamps the saved theme before first paint; `src/audio-capture-worklet.js`,
+loaded by `audioWorklet.addModule`; and the vendored libraries in `src/vendor/`, injected
+with a script tag the first time they are needed. `test/modules.test.js` checks that every
+other file under `src/` is reachable from `main.js` and that the `sw.js` precache lists
+every file the page can load.
+
+```
+index.html ── <script src="src/theme-boot.js">          theme before first paint (classic)
+│             <script type="module" src="src/main.js">  the one module entry
+│
+├── src/main.js                       browser entry: boots the app, registers sw.js
+├── src/core/rng.js                   seeded PRNG (deterministic randomness)
+├── src/music.js                      theory model: notes, intervals, scales,
+│                                     key sigs, triads, transposition, inversion
+├── src/core/topics.js                topic list + lookup across both curricula
+├── src/core/objectives.js            learning-objective metadata for questions
+├── src/core/validate.js              Topic + Question schema contracts
+├── src/core/diagnose.js              diagnostic feedback (likely-confusion hints)
+├── src/notation.js                   staff placeholders + text description;
+│                                     draws them with VexFlow (lazy-loaded)
+├── src/staff-editor.js               interactive, keyboard-first music staff
+├── src/audio.js                      Web Audio synth (autoplay-safe lifecycle)
+├── src/audio-piano.js                sampled piano audio (lazy-loaded)
+├── src/audio-input.js                microphone pitch and onset detection
+├── src/audio-capture-worklet.js      AudioWorklet that frames mic audio (addModule)
+├── src/midi-input.js                 MIDI keyboard input via Web MIDI
+├── src/rhythm-grade.js               pure timing analysis for pulse and clap tasks
+├── src/sing-grade.js                 pure analysis of a sung phrase
+├── src/core/srs.js                   Leitner spaced repetition + response signals
+├── src/core/curriculum-manifest.js   written and listening objectives by stage
+├── src/core/analytics.js             local-only analytics: skill progress, level estimate
+├── src/core/storage.js               versioned persistence + migration + backup
+├── src/core/quiz-resume.js           snapshot for resuming an interrupted quiz
+├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions
+├── src/core/persist.js               durable: persist()+IndexedDB+linked file
+├── src/core/gives-away.js            whether a worked example would answer a question
+├── src/core/question-scope.js        the keys, clefs, metres and so on a question uses
+├── src/core/gist.js                  optional private GitHub Gist sync
+├── src/labs.js                       deterministic music-lab models + evidence
+├── src/content/                      written and aural curricula, split by kind
+│   ├── helpers.js         Q/QM objective wiring; rng-threaded choice, staff, a11y helpers
+│   ├── data/*.js          pure data tables (clef ranges, metres, terms, signs, instruments, chords)
+│   ├── build-tasks.js     constructed-answer (interactive staff) task authoring
+│   ├── generators/*.js    question generators, one file per strand; *-forms.js ask in exam forms
+│   ├── exam-forms.js      which skills also ask which exam question forms
+│   ├── curriculum.js      the written topic tree (prose + Q wiring), explainer index + links
+│   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves
+│   ├── micro-lessons.js   one short teaching point per written objective
+│   ├── vocabulary.js      each grade's new terms and signs, in small groups to learn
+│   ├── reference.js       the Library's Reference look-up tables
+│   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
+│   │   ├── melody-engine.js  seeded, spec-constrained melody generator
+│   │   ├── data.js        melody specs, sung-pitch tolerance, clap-back rhythms
+│   │   ├── helpers.js     playback routing, mic-task targets, click tracks, choices
+│   │   ├── generators/*.js  question generators, one file per aural strand
+│   │   ├── listening-notes.js  what each wrong pick would sound like
+│   │   └── curriculum.js  the aural topic tree
+│   └── index.js           assembles the content tree the rest of the app reads
+├── src/core/session.js               session assembly (filter, order, validate)
+├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
+├── src/core/placement.js             the adaptive level check
+├── src/core/teach.js                 grade intros: chapters, steps and progress
+├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
+├── src/core/practice-days.js         the last fortnight of credited practice days
+├── src/core/strands.js               the strands skills are grouped by, and progress in each
+├── src/core/state.js                 central state store (DOM-free)
+├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
+├── src/ui/icons.js                   category glyphs for topic tiles
+├── src/ui/components.js              reusable, accessible DOM primitives
+├── src/ui/keyboard.js                on-screen piano keyboard
+├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn
+├── src/ui/study-links.js             from something missed to its lesson or a drill
+├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
+├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
+├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
+├── src/ui/lab.js                     shared four-stage lab + optional note
+├── src/ui/lesson-example.js          a lesson's stave, caption and Hear it button
+├── src/ui/micro-lesson.js            short lesson above the first question on a skill
+├── src/ui/router.js                  view routing + focus/announce on change
+├── src/ui/app/sections.js            Learn's and Library's own tabs, and the page last used
+├── src/ui/views/*.js                 home, learn, teach, aural, quiz, placement, mock,
+│                                     explainer, playground, progress, reference, data
+├── src/ui/quiz/answer-modes.js       answer-mode registry
+├── src/ui/quiz/attempts.js           hints and further tries after a wrong answer
+├── src/ui/quiz/question.js           a question's prompt, sound and feedback
+├── src/ui/quiz/*.js                  answer modes, one per file: choice, build,
+│                                     sung phrase, multi-echo, pulse tap, clap;
+│                                     plus shared piano capture and mic takes
+├── src/ui/explainers/registry.js     explainer page registry
+├── src/ui/explainers/*.js            one page per explainer id
+├── src/ui/app/*.js                   header, MIDI, theme, sync, save-warning, environment
+├── src/ui/app.js                     orchestrator: wires store + router + header
+├── src/theme-boot.js                 stamps the saved theme before first paint (classic)
+└── src/vendor/                       VexFlow, WebAudioFont player, piano soundfont
+                                      (unmodified; injected on first use)
+```
+
+**Responsibilities are kept separate:** theory maths lives only in `music.js`, notation
+rendering only in `notation.js`, the audio engine only in `audio.js`, and the curriculum
+only in `src/content/`. The quiz engine is content-agnostic - growing `src/content/` grows
+the app with no changes elsewhere. The content files import what they need from each other directly: each
+default-exports the names it contributes (a data table, a strand's generators, a topic
+tree), and only `content/index.js` assembles the content tree the rest of the app reads.
+That tree carries the written and aural topic trees as `grades` and `auralGrades`; code
+that lists topics or finds one by id uses `core/topics.js` (`list`, `find`, `locate`),
+which walks both and gives each topic its grade and session domain.
+
+The practice loop (`ui/views/quiz.js`) is likewise
+agnostic about how a question is answered: it asks the answer-mode registry
+(`ui/quiz/answer-modes.js`) which mode handles the question, and that mode renders the
+answer controls and supplies the mode-specific feedback wording.
+
+Critical data shapes (`SpelledNote`, `Interval`, `KeySig`, `Question`, `Card`) are
+documented as JSDoc typedefs in their modules.
+
+### Why native modules and no build?
+
+Every browser the app supports (Safari 15 included) loads ES modules natively, so the
+dependency graph can live in each file's `import` lines with nothing to build: what the
+browser runs is what the tests import, with no bundle or second copy. The price is that
+browsers refuse to load modules from `file://`, so the app has to be opened from the
+hosted site or a local server (`npm start`); `index.html` carries a short note in
+`<main>` that says so, which boot replaces.
