@@ -46,8 +46,10 @@ has the other commands, and what to know about serving, browsers and offline use
   Colour text with the tokens at the top of `styles.css`: `--good` and `--bad` read
   on their `-soft` tints, and `--btn-fg` on a solid fill. An answer that is
   disabled once marked needs its own text colour, or the browser greys it out,
-  and a button whose label says what is happening uses `C.setBusy`;
-  `e2e/contrast.spec.js` fails on text too faint to read.
+  and a button whose label says what is happening, or has finished, uses `C.setBusy`
+  or `C.setDone`;
+  `e2e/contrast.spec.js` fails on text too faint to read, including a field's
+  placeholder and anything under the pointer.
   Draw a line that has to be seen, such as a key's outline or an axis, with
   `--line-mark`; `--line` and `--line-strong` only divide or decorate. States that
   mean different things differ in shape, pattern or outline as well as colour. The
@@ -287,9 +289,15 @@ in headless Chromium, so the real sampled piano, audio scheduling,
 microphone worklet, VexFlow layout and offline cache are exercised. CI runs them
 in their own job.
 
+The contrast tests also run in WebKit, the engine of every iPad browser, which
+picks its own colours for some controls. CI leaves this out, as WebKit is slow on
+Linux and macOS runners can be hard to get. After changing colours or
+the look of a control, run it yourself: it takes under a minute on a Mac.
+
 ```bash
-npx playwright install chromium   # once
+npx playwright install chromium webkit   # once
 npm run test:e2e                  # PORT=4190 npm run test:e2e if 4173 is taken
+npm run test:e2e -- --project=webkit   # only the contrast tests, in WebKit
 ```
 
 Audio is real and only recorded: `window.__e2e.audio` reports how many sources
