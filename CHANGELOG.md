@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Melodic decoration in Grade 6 now uses the names the exam does (#458).
+  - A changing note, or échappée, leaves a chord note by step and then leaps the other way. The app used the
+    name for a pair of notes either side of the chord note, which is a different thing.
+  - Accented and unaccented passing notes are now told apart, and so are diatonic and chromatic auxiliary notes.
+  - The music is new each time, in major and minor keys. The rhythm no longer gives the answer away: a tie
+    used to mean a suspension, and a dotted note an anticipation, every time.
+  - The lesson shows an example of every kind.
+- Examples of chords moving in Grades 6 to 8 now move as they should in real part-writing (#459). Suspensions
+  are prepared in the chord before, the 7th of ii7 falls, and the flattened 2nd of the Neapolitan 6th falls to
+  the leading note. V7 to I and V7/V have been put right too.
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break

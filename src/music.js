@@ -456,6 +456,21 @@ function byPitch(notes) {
   return notes.slice().sort((a, b) => (spelledToMidi(a) - spelledToMidi(b)) || (diatonic(a) - diatonic(b)));
 }
 
+// The parts, counted from the lowest, that move from one perfect 5th to another, or
+// from one octave or unison to another, between two chords. Each chord lists one note
+// a part; where one has more notes than the other, only the outer parts are compared.
+function consecutives(from, to) {
+  const outer = (notes) => [notes[0], notes[notes.length - 1]];
+  const [a, b] = (from.length === to.length ? [from, to] : [outer(from), outer(to)]).map((notes) => notes.map(spelledToMidi));
+  const found = [];
+  a.forEach((low, i) => a.slice(i + 1).forEach((high, k) => {
+    const j = i + 1 + k;
+    const [was, is] = [Math.abs(high - low) % 12, Math.abs(b[j] - b[i]) % 12];
+    if (was === is && (was === 0 || was === 7) && low !== b[i] && high !== b[j]) found.push([i, j]);
+  }));
+  return found;
+}
+
 // Derive a triad's quality (major/minor/diminished/augmented) from its root
 // position notes, by measuring the 3rd and 5th above the lowest-by-letter root.
 function triadQuality(notes) {
@@ -531,7 +546,7 @@ const api = {
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
-  simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
+  simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 

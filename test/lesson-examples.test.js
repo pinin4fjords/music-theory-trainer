@@ -3,7 +3,7 @@ import lessonExamples from "../src/content/lesson-examples.js";
 import staffSound from "../src/staff-sound.js";
 import RM from "../src/rhythm-model.js";
 
-const { content, notation: N } = globalThis.MTT;
+const { content, notation: N, music: M } = globalThis.MTT;
 const { EXAMPLES } = lessonExamples;
 const { soundOf } = staffSound;
 
@@ -41,6 +41,33 @@ describe("lesson examples", () => {
       if (bars[0] < bar) bars.splice(0, 1, bars[0] + bars.pop());
       bars.forEach((length) => expect(length).toBeCloseTo(bar));
     }
+  });
+});
+
+describe("chords that move, from Grade 6", () => {
+  // A table of chords, each on its own.
+  const LISTS = ["g7-secondary-sevenths"];
+  const upper = content.grades.filter((g) => g.grade >= 6).flatMap((g) => g.topics.map((t) => t.id)).filter((id) => EXAMPLES[id] && !LISTS.includes(id));
+  const shown = upper.flatMap((id) => EXAMPLES[id].map((x, i) => [`${id} #${i + 1}`, x.spec]));
+
+  it.each(shown)("%s has no consecutive 5ths or octaves", (_id, spec) => {
+    const sound = soundOf(spec);
+    const times = [...new Set(sound.map((e) => e.at))].sort((a, b) => a - b);
+    const chords = times.map((t) => M.byPitch(sound.filter((e) => e.at <= t && e.at + e.beats > t + 1e-6).flatMap((e) => e.notes)));
+    chords.slice(1).forEach((chord, i) => {
+      if (chords[i].length > 1 && chord.length > 1) expect(M.consecutives(chords[i], chord)).toEqual([]);
+    });
+  });
+
+  it("prepare every suspension in the chord before", () => {
+    const suspensions = upper.flatMap((id) => EXAMPLES[id]).filter((x) => /suspension|\d-\d<\/b>/.test(x.caption));
+    expect(suspensions).toHaveLength(4);
+    suspensions.forEach(({ spec: { staves: [{ notes }] } }) => {
+      const at = notes.findIndex((n) => n.mark);
+      expect(notes[at - 1].tieToNext).toBe(true);
+      expect(M.sameSpelling(notes[at - 1], notes[at])).toBe(true);
+      expect(M.diatonic(notes[at + 1])).toBe(M.diatonic(notes[at]) - 1);
+    });
   });
 });
 

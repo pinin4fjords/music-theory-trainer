@@ -315,7 +315,7 @@ const BY_TOPIC = {
     "harmony.supertonic-seventh.identify": ["Stack 3rds on degree <b>2</b>. The root in the bass is figured <b>7</b>; the 3rd in the bass is <b>6/5</b>, the first inversion (ii7b). In a minor key the chord is half-diminished, written <b>iiø7</b>.", 1],
   },
   "g6-non-chord": {
-    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on in the same direction: <b>passing</b>. Step and return: <b>auxiliary</b>. Held, then down: <b>suspension</b>. Leap, then step: <b>appoggiatura</b>. Early arrival: <b>anticipation</b>. One of a pair, a step above and a step below: <b>changing note</b>.", [0, 1, 2]],
+    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Held, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },
   "g6-modulation": {
     "harmony.modulation.principles": ["A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>. A <b>pivot chord</b> is in both keys: C is I in C major but III in A minor.", 0],

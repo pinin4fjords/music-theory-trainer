@@ -1,13 +1,12 @@
 /* content/generators/harmony.js - question generators for the harmony strand:
- * triads, chords and inversions, cadences, figured bass, sevenths, melodic
- * decoration, modulation and chromatic chords.
+ * triads, chords and inversions, cadences, figured bass, sevenths, modulation
+ * and chromatic chords.
  *
  * A generator takes the seeded rng and returns a fresh Question (see
  * core/validate.js); content/curriculum.js wires it to its topics.
  */
 import M from "../../music.js";
 import audio from "../../audio.js";
-import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
@@ -435,84 +434,6 @@ function modulationQuestion(rng) {
   });
 }
 
-// Non-chord (melodic decoration) notes.
-const NON_CHORD = [
-  { name: "passing note", desc: "fills the gap between two different chord notes by step", why: "it bridges a leap smoothly, so the line walks rather than jumps - and being unaccented, the ear hears it as melodic motion, not a clash" },
-  { name: "auxiliary note", desc: "steps away from a chord note and back to the same note", why: "it decorates a static note by leaning briefly onto a neighbour, adding shape without changing the harmony" },
-  { name: "suspension", desc: "a note held over from the previous chord, clashing, then resolving down by step", why: "the held note is consonant in the old chord but dissonant in the new one; the ear wants that tension released, which is what the step-down resolution delivers - the core expressive device of Baroque part-writing" },
-  { name: "appoggiatura", desc: "a leaning accented non-chord note approached by leap and resolved by step", why: "it falls on the beat and delays the real chord note, so the dissonance is exposed and expressive (Italian <i>appoggiare</i>, to lean)" },
-  { name: "anticipation", desc: "a note of the next chord sounded early, before the chord arrives", why: "it pre-echoes where the harmony is heading, so the arrival feels prepared rather than abrupt" },
-  { name: "changing note", desc: "a pair of notes stepping above and below a chord note before resolving", why: "the two neighbours circle the chord note from both sides, decorating it more elaborately than a single auxiliary" },
-];
-// Two-bar fragments in 2/4: a chord per bar under a melody. Melody tokens are
-// "degree:duration" with degree 0 the tonic (7 its octave), "." dotting the
-// duration, "*" marking the decoration and "~" tying into the next bar.
-const DECORATIONS = [
-  { name: "passing note", chords: [1, 5], melody: ["2:q 3:q*", "4:h"] },
-  { name: "passing note", chords: [5, 1], melody: ["4:q 3:q*", "2:h"] },
-  { name: "auxiliary note", chords: [1, 5], melody: ["4:q 5:q*", "4:h"] },
-  { name: "auxiliary note", chords: [1, 6], melody: ["2:q 1:q*", "2:h"] },
-  { name: "suspension", chords: [1, 5], melody: ["7:h~", "7:q* 6:q"] },
-  { name: "suspension", chords: [4, 1], melody: ["3:h~", "3:q* 2:q"] },
-  { name: "appoggiatura", chords: [1, 5], melody: ["4:h", "7:q* 6:q"] },
-  { name: "appoggiatura", chords: [5, 1], melody: ["1:h", "3:q* 2:q"] },
-  { name: "anticipation", chords: [5, 1], melody: ["6:q. 7:8*", "7:h"] },
-  { name: "anticipation", chords: [5, 1], melody: ["1:q. 0:8*", "0:h"] },
-  { name: "changing note", chords: [1, 6], melody: ["2:q 3:8* 1:8", "2:h"] },
-  { name: "changing note", chords: [1, 4], melody: ["7:q 8:8* 6:8", "7:h"] },
-];
-const BASS_CHORD_FLOOR = M.spelled("F", 0, 2);
-
-function parseBar(bar, scaleNote) {
-  return bar.split(" ").map((tok) => {
-    const m = /^(\d):(h|q|8)(\.?)([*~]*)$/.exec(tok);
-    if (!m) throw new Error("Bad melody token: " + tok);
-    const [, deg, dur, dot, flags] = m;
-    return Object.assign(scaleNote(Number(deg)), {
-      duration: dur, dots: dot ? 1 : 0, mark: flags.includes("*"), tieToNext: flags.includes("~"),
-    });
-  });
-}
-
-function nonChordToneQuestion(rng) {
-  const d = pick(rng, DECORATIONS);
-  // Major keys only: the fragments' degrees are spelled from the key
-  // signature, which in a minor key would leave the leading note unraised.
-  const key = pick(rng, SCOPE[6].majorKeys);
-  const sig = M.keySignature(key, "major");
-  const tonic = M.parseSpelled(key, 4);
-  const scaleNote = (deg) => M.stepInKey(tonic, deg, sig);
-  const bars = d.melody.map((bar) => parseBar(bar, scaleNote));
-  // Root-position chords in the bass, leaving out any upper chord note the
-  // melody already sounds in that bar so the four parts never double it.
-  const chords = d.chords.map((deg, i) => {
-    const triad = placeFrom(M.triad(key, "major", deg), BASS_CHORD_FLOOR);
-    const sung = new Set(bars[i].map((n) => n.letter));
-    return [triad[0], ...triad.slice(1).filter((n) => !sung.has(n.letter))]
-      .map((n) => Object.assign(n, { duration: "h" }));
-  });
-  const melody = bars[0].concat(bars[1]);
-  const marked = melody.find((n) => n.mark);
-  const quavers = melody.map((n, i) => (n.duration === "8" && !n.dots ? i : -1)).filter((i) => i >= 0);
-  const beams = quavers.length === 2 && quavers[1] === quavers[0] + 1 ? [quavers] : [];
-  const spec = { brace: true, staves: [
-    { clef: "treble", keySignature: sig, timeSignature: "2/4", barlines: [bars[0].length - 1], beams, notes: melody },
-    { clef: "bass", keySignature: sig, timeSignature: "2/4", barlines: [0], notes: chords },
-  ] };
-  const info = NON_CHORD.find((x) => x.name === d.name);
-  const barOf = bars[0].includes(marked) ? 0 : 1;
-  const roman = majorNumeral(d.chords[barOf]);
-  const k = `${keyName(key)} major`;
-  const pair = d.name === "changing note" ? " (with the note after it)" : "";
-  return withNotes({
-    prompt: `In <b>${k}</b>, the note marked <b>*</b> is not part of the chord beneath it. What kind of melodic decoration is it?` + staffBlock(spec),
-    a11yText: a11y(`In ${k}, the note marked with an asterisk is not part of the chord beneath it. What kind of melodic decoration is it?`, spec),
-    choices: choices(rng, d.name, NON_CHORD.map((x) => x.name)),
-    answer: d.name,
-    explanation: `The marked ${M.spelledName(marked)}${pair} sits over chord <b>${roman}</b> (${noteList(M.triad(key, "major", d.chords[barOf]))}), so it is ${aOrAn(d.name)} <b>${d.name}</b>: ${info.desc}. ${cap(info.why)}.`,
-    audio: () => audio.events(staffSound.soundOf(spec)),
-  }, (c) => { const { desc } = about(NON_CHORD, c); return `${cap(aOrAn(c))} <b>${c}</b> ${/^an? /.test(desc) ? "is " : ""}${desc}.`; });
-}
 const NOT_SUSPENSION_FIGURES = {
   "5-4": "A 5th above the bass is already a consonance, so it has no need to resolve.",
   "8-7": "8-7 moves from a consonance to a dissonance, the opposite of a resolution.",
@@ -744,7 +665,7 @@ function secondaryDominantQuestion(rng) {
 const api = { INV_SUFFIX, withOtherThird, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
   beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, figuredBassQuestion,
   dominant7thQuestion, supertonic7thQuestion, dominant7thNotationQuestion,
-  figuredBassInKeyQuestion, modulationQuestion, nonChordToneQuestion, suspensionQuestion,
+  figuredBassInKeyQuestion, modulationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion };
 

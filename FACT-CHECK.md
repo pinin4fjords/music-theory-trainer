@@ -116,7 +116,11 @@ Claims removed because no source supported them:
 
 | Claim | Source |
 |---|---|
-| A changing note is one of a pair of non-chord notes, one a step above the chord note and one a step below it. | [Changing tones](https://en.wikipedia.org/wiki/Changing_tones) |
+| At Grade 6 the notes of melodic decoration to recognise are unaccented and accented passing notes, diatonic and chromatic auxiliary notes, the appoggiatura, the note of anticipation, the changing note (échappée) and grace notes. | [The specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), "Notes of melodic decoration identification and recognition" |
+| An échappée is reached by step from a chord note and left by a leap the other way to a chord note. | [Nonchord tone](https://en.wikipedia.org/wiki/Nonchord_tone) |
+| "Changing notes" can also mean a pair of non-chord notes either side of a chord note. | [Changing tones](https://en.wikipedia.org/wiki/Changing_tones) |
+| A suspension may be tied from the chord before or sounded again, and resolves down by step. | [Nonchord tone](https://en.wikipedia.org/wiki/Nonchord_tone) |
+| When the Neapolitan 6th moves to V, its flattened 2nd falls to the leading note; its bass is the note usually doubled. | [Neapolitan chord](https://en.wikipedia.org/wiki/Neapolitan_chord) |
 | In a minor key the 7th chord on the supertonic is half-diminished, written iiø7. | [Half-diminished seventh chord](https://en.wikipedia.org/wiki/Half-diminished_seventh_chord) |
 
 ---

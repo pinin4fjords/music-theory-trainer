@@ -72,6 +72,7 @@ const SHELL = [
   "src/content/generators/intervals.js",
   "src/content/generators/terminology.js",
   "src/content/generators/harmony.js",
+  "src/content/generators/decoration.js",
   "src/content/generators/extract.js",
   "src/content/generators/rhythm-forms.js",
   "src/content/generators/pitch-forms.js",

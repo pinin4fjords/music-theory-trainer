@@ -37,6 +37,9 @@ function ornament(o) {
 const DOTTED_MINIM = example("The dot adds half again: a <b>dotted minim</b> lasts three crotchets.",
   treble(line("A4:h. A4 A4 A4"), { timeSignature: "3/4", barlines: [0] }));
 
+// A melody over chords that change once, at the bar line after column `end`.
+const twoBars = (upper, end, lower, extra) => grand(treble(line(upper), { barlines: [end] }), bass(line(lower), { barlines: [0], ...extra }));
+
 const CONCERT_TUNE = line("G4 A4 B4 D5");
 
 const EXAMPLES = {
@@ -276,17 +279,25 @@ const EXAMPLES = {
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",
-      grand(treble(above(line("B4+F5:h C5+E5:h"), ["V7", "I"])), bass(line("G3+D4:h C3+G3:h")))),
-    example("<b>ii7 to V</b> in C major.",
-      treble(above([M.seventh("C", "major", 2), M.triad("C", "major", 5)], ["ii7", "V"]))),
+      grand(treble(above(line("F4+B4:h E4+C5:h"), ["V7", "I"])), bass(line("G2+G3:h C3+G3:h")))),
+    example("<b>ii7 to V</b> in C major: C, the 7th, falls to B.",
+      grand(treble(above(line("A4+C5:h G4+B4:h"), ["ii7", "V"])), bass(line("D3+F3:h G2+D3:h")))),
   ],
   "g6-non-chord": [
-    example("A <b>passing note</b> (*) steps between two chord notes.",
-      grand(treble(line("E4 F4* G4:h")), bass(line("C3+G3:h C3+G3:h")))),
-    example("An <b>auxiliary note</b> (*) steps away and back.",
-      grand(treble(line("G4 A4* G4:h")), bass(line("C3+E3:h C3+E3:h")))),
+    example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",
+      twoBars("E4 F4* G4:h", 1, "C3+G3:h C3+G3:h")),
+    example("An <b>accented passing note</b> (*) does the same on the strong beat, as the chord changes.",
+      twoBars("G4:h F4* E4", 0, "B2+D3:h C3+G3:h")),
+    example("<b>Auxiliary notes</b> (*) step away and back. A is in the key, so it is a <b>diatonic auxiliary note</b>. F♯ is not: a <b>chromatic auxiliary note</b>.",
+      grand(treble(line("G4 A4* G4:h G4 F#4* G4:h"), { barlines: [1, 2, 4] }), bass(line("C3+E3:h C3+E3:h C3+E3:h C3+E3:h"), { barlines: [0, 1, 2] }))),
     example("A <b>suspension</b> (*): C is held over chord V, then falls to B.",
-      grand(treble(line("C5:h~ C5* B4"), { barlines: [0] }), bass(line("C3+G3:h G2+D3:h"), { barlines: [0] }))),
+      twoBars("C5:h~ C5* B4", 0, "C3+E3:h G2+D3:h")),
+    example("An <b>appoggiatura</b> (*): a leap up to C, which is not in chord V, then a step down to B.",
+      twoBars("G4:h C5* B4", 0, "C3+E3:h G2+D3:h")),
+    example("An <b>anticipation</b> (*): C belongs to chord I, but sounds before it.",
+      twoBars("B4:q. C5:8* C5:h", 1, "G2+D3:h C3+E3:h")),
+    example("A <b>changing note (échappée)</b> (*): a step up from E, then a leap down to D.",
+      twoBars("E4 F4* D4:h", 1, "C3+G3:h B2+G3:h")),
   ],
   "g6-modulation": [
     example("From C major to its dominant: <b>F♯</b> is the raised 4th, the leading note of G.",
@@ -295,19 +306,19 @@ const EXAMPLES = {
   "g7-chromatic": [
     example("A <b>diminished 7th</b> on the leading note of C minor, resolving to i.",
       treble(above(line("B3+D4+F4+Ab4:h C4+Eb4+G4:h"), ["vii°7", "i"]), inKey("C", "minor"))),
-    example("The <b>Neapolitan 6th</b> in C minor: D♭ major with F in the bass, moving to V.",
-      treble(above(line("F4+Ab4+Db5:h G4+B4+D5:h"), ["♭IIb", "V"]), inKey("C", "minor"))),
+    example("The <b>Neapolitan 6th</b> in C minor: D♭ major with F in the bass. Moving to V, D♭ falls to the leading note, B♮.",
+      grand(treble(above(line("F4+Ab4+Db5:h D4+G4+B4:h"), ["♭IIb", "V"]), inKey("C", "minor")), bass(line("F3:h G3:h"), inKey("C", "minor")))),
   ],
   "g7-secondary-sevenths": [
     example("The diatonic 7ths of <b>C major</b>. All but V7 are secondary 7ths.",
       treble(above(DIATONIC_SEVENTHS.map((s) => M.seventh("C", "major", s.degree)), DIATONIC_SEVENTHS.map((s) => s.label)))),
   ],
   "g7-figured-bass": [
-    { figures: "4-3", upper: "C5* B4", lower: "G3~ G3" },
-    { figures: "7-6", upper: "C5* B4", lower: "D3~ D3" },
-    { figures: "9-8", upper: "D5* C5", lower: "C3~ C3" },
-  ].map(({ figures, upper, lower }) => example(`<b>${figures}</b>: the held note (*) falls by step.`,
-    grand(treble(line(upper)), bass(line(lower), { figures: figures.split("-").map((f) => [f]) })))),
+    { figures: "4-3", held: "C", upper: "C5:h~ C5* B4", lower: "C3+E3:h G2+D3~ G2+D3" },
+    { figures: "7-6", held: "C", upper: "C5:h~ C5* B4", lower: "E3+G3:h D3+F3~ D3+F3" },
+    { figures: "9-8", held: "D", upper: "D5:h~ D5* C5", lower: "G2+F3:h C3+E3~ C3+E3" },
+  ].map(({ figures, held, upper, lower }) => example(`<b>${figures}</b>: ${held} is a note of the first chord. It is held over the next one (*), then falls by step.`,
+    twoBars(upper, 0, lower, { figures: [null, ...figures.split("-").map((f) => [f])] }))),
   "g8-aug-sixth": [
     ["Italian", "Ab3+C4+F#4:h", "A♭ up to F♯ is the augmented 6th, with C a major 3rd above the A♭"],
     ["French", "Ab3+C4+D4+F#4:h", "the Italian plus D, an augmented 4th above the A♭"],
@@ -315,7 +326,7 @@ const EXAMPLES = {
   ].map(([name, notes, makes]) => example(`<b>${name} 6th</b> in C: ${makes}.`, treble(line(notes)))),
   "g8-secondary-dominant": [
     example("In C major, <b>V7/V</b> is D7. Its 3rd, F♯, leads up to the G of V.",
-      treble(above(line("D4+F#4+A4+C5:h G4+B4+D5:h C4+E4+G4+C5:h"), ["V7/V", "V", "I"]))),
+      grand(treble(above(line("F#4+C5:h G4+B4:h G4+C5:h"), ["V7/V", "V", "I"])), bass(line("D3+D4:h G3+D4:h C3+E4:h")))),
   ],
 };
 
