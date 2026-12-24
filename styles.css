@@ -1179,6 +1179,15 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 /* --- Progress view ------------------------------------------------------ */
 .grade-row { padding: 10px 0; border-top: 1px solid var(--line); }
 .grade-row:first-of-type { border-top: 0; }
+.grade-row > summary { font-weight: 400; list-style: none; }
+.grade-row > summary::-webkit-details-marker { display: none; }
+.grade-row-name::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 2px;
+  border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.grade-row[open] > summary .grade-row-name::before { transform: rotate(45deg); }
+@media (hover: hover) { .grade-row > summary:hover .grade-row-name { text-decoration: underline; } }
+.skill-level { margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
 .grade-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
 .grade-row-name { font-weight: 600; }
 .skill-bar-track { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
@@ -1189,7 +1198,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .skill-secure { background: var(--good); }
 .skill-learning { background: var(--accent); }
 .skill-unseen { border: 1px solid var(--line-strong); }
-.skills-card details { padding-top: 12px; border-top: 1px solid var(--line); }
+.by-strand { padding-top: 12px; border-top: 1px solid var(--line); }
 
 /* The last fortnight's practice days. */
 .day-grid-card p { margin: 0 0 12px; }

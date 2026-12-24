@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Open a bar on Progress to see which skills it counts (#400).
+  - It works for every grade and strand, in theory and aural. Skills are listed as learning,
+    not started and secure, and those due for review or needing work are marked.
+  - Each skill has a Practise button, which starts a session on that skill alone.
+  - Aural practice at Initial Grade has a bar of its own, once you have started it.
+
 - What it takes to move up a grade is clearer, on Progress and at the end of a session (#401).
   - The skills you have tried come first, with a count at every stage, and your score has a
     line of its own. A skill counts as tried after one answer, right or wrong.

@@ -2,8 +2,8 @@
  *
  * A local-only read of how the learner is doing: the grade they practise at
  * beside the level their results suggest (with the level check), overall
- * accuracy, a way to Home's list of what to practise next, how many
- * skills are secure in each grade and strand (theory and aural apart), repeated
+ * accuracy, a way to Home's list of what to practise next, which skills are
+ * secure in each grade and strand (theory and aural apart), repeated
  * misconceptions, and a recent-misses list for deliberate review. Derived from
  * the SRS card map via core/analytics.js and the miss and misconception logs in
  * core/state.js - nothing is sent anywhere.
@@ -14,6 +14,7 @@ import autoGrade from "../auto-grade.js";
 import gradeSuggestion from "../grade-suggestion.js";
 import strands from "../../core/strands.js";
 import visuals from "../progress-visuals.js";
+import music from "../../music.js";
 import notation from "../../notation.js";
 
 function pct(x) { return Math.round((x || 0) * 100); }
@@ -29,6 +30,9 @@ function addMissStaves(C, row, m) {
   });
   if (m.attempt) row.appendChild(C.attemptStaff(m.attempt, m.yourAnswer));
 }
+
+// The order an opened row lists its skills in: those to work on come first.
+const LISTED = ["learning", "unseen", "secure"];
 
 function render(main, ctx) {
   const C = ctx.C;
@@ -110,34 +114,64 @@ function render(main, ctx) {
     view.appendChild(skillsCard("Aural skills", strands.AURAL, "aural", auralTopics));
   }
 
-  // A bar for each grade up to the working grade and any started above it,
-  // with the same skills by strand folded beneath.
+  // A bar for each grade up to the working grade and any started outside it,
+  // with the same skills by strand folded beneath. Initial Grade stands apart
+  // from the others, so it is in no strand's count.
   function skillsCard(title, strandList, curriculum, list) {
     const working = st.settings.grade;
     const card = C.el(`<div class="card skills-card"><h2 class="card-title">${title}</h2>
-        <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round.</p>
-        <details><summary>By strand, ${working > 1 ? `Grades 1 to ${working}` : "Grade 1"}</summary></details></div>`);
+        <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round. Open a bar to see its skills.</p>
+        <details class="by-strand"><summary>By strand, ${working > 1 ? `Grades 1 to ${working}` : "Grade 1"}</summary></details></div>`);
     const byStrand = card.querySelector("details");
-    for (let g = 1; g <= 8; g++) {
-      const counts = A.skillCounts(srsMap, A.uniqueObjectives(list.filter((topic) => topic.grade === g)), now);
-      if (counts.total && (g <= working || counts.unseen < counts.total)) byStrand.before(skillRow(title, `Grade ${g}`, counts));
+    for (let g = 0; g <= 8; g++) {
+      const skills = A.uniqueObjectives(list.filter((topic) => topic.grade === g));
+      const counts = A.skillCounts(srsMap, skills, now);
+      if (counts.total && ((g > 0 && g <= working) || counts.unseen < counts.total)) {
+        byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
+      }
     }
     strands.progress(strandList, srsMap, ctx.session.gradeTopics(ctx.content, working, curriculum), now).strands
-      .forEach(({ label, counts }) => byStrand.appendChild(skillRow(title, label, counts)));
+      .forEach(({ label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade)));
     return card;
   }
 
-  function skillRow(title, name, counts) {
+  function titleWithGrade({ title, grade }) {
+    const label = C.gradeLabel(grade);
+    return title.includes(label) ? title : `${title}, ${label}`;
+  }
+
+  // Opens to list its skills, which are built then: there can be hundreds.
+  function skillRow(title, name, skills, counts, titleOf) {
     const review = counts.due ? ` · ${counts.due} to review` : "";
     const row = C.el(`
-        <div class="grade-row">
-          <div class="grade-row-head">
-            <span class="grade-row-name">${name}</span>
-            <span class="muted text-small">${counts.secure} of ${counts.total} secure${review}</span>
-          </div>
-        </div>`);
-    row.appendChild(visuals.skillBar(`${title}, ${name}`, counts));
+        <details class="grade-row">
+          <summary>
+            <div class="grade-row-head">
+              <span class="grade-row-name"><span class="sr-only">${title}, </span>${name}</span>
+              <span class="muted text-small">${counts.secure} of ${counts.total} secure${review}</span>
+            </div>
+          </summary>
+        </details>`);
+    row.querySelector("summary").appendChild(visuals.skillBar(counts));
+    row.addEventListener("toggle", () => row.append(...skillLists(skills, titleOf)), { once: true });
     return row;
+  }
+
+  function skillLists(skills, titleOf) {
+    const levels = A.skillLevels(srsMap, skills, now);
+    return LISTED.filter((level) => levels[level].length).flatMap((level) => {
+      const heading = C.el(`<h3 class="skill-level">${music.capitalise(visuals.LEVEL_NAMES[level])} (${levels[level].length})</h3>`);
+      const list = C.el(`<ul class="skill-list"></ul>`);
+      const dueFirst = levels[level].slice().sort((a, b) => Number(b.due) - Number(a.due));
+      list.append(...dueFirst.map(({ objective, due, weak }) => {
+        const name = titleOf(objective);
+        const unit = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
+        return visuals.skillItem(name, (due || weak) && A.objectiveStatus(srsMap, objective, now), [
+          C.button("Practise", () => ctx.router.navigate("quiz", { single: unit }), { className: "ghost", ariaLabel: `Practise ${name}` }),
+        ]);
+      }));
+      return [heading, list];
+    });
   }
 
   const patterns = ctx.diagnose.patterns(st.misconceptionLog);

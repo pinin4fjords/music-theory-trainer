@@ -3,6 +3,7 @@ import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";
 import curriculumDashboard from "../curriculum-dashboard.js";
 import labApi from "../lab.js";
+import visuals from "../progress-visuals.js";
 import lessonExample from "../lesson-example.js";
 import explainerView from "./explainer.js";
 
@@ -70,19 +71,14 @@ function skillsCard(ctx, t) {
   ctx.session.scheduleUnits([t]).forEach((unit) => {
     const objective = unit.scheduledObjective;
     const status = ctx.analytics.objectiveStatus(srsMap, objective, now);
-    const row = C.el(`<li class="miss-row skill-row"><span class="skill-title"></span>`
-      + `<span class="pill curriculum-progress status-${status.status}">${status.label}</span>`
-      + `<span class="skill-actions"></span></li>`);
-    row.querySelector(".skill-title").textContent = objective.title;
-    const actions = row.querySelector(".skill-actions");
-    actions.appendChild(C.button("Drill", () => ctx.router.navigate("quiz", { single: unit }),
-      { className: "ghost", ariaLabel: `Drill ${objective.title}` }));
+    const buttons = [C.button("Drill", () => ctx.router.navigate("quiz", { single: unit }),
+      { className: "ghost", ariaLabel: `Drill ${objective.title}` })];
     const ladder = ctx.session.gradeLadder(ctx.content, unit, grade);
     if (ladder.length > 1) {
-      actions.appendChild(C.button("Across grades", () => ctx.router.navigate("quiz", { single: ladder }),
+      buttons.push(C.button("Across grades", () => ctx.router.navigate("quiz", { single: ladder }),
         { className: "ghost", ariaLabel: `${ctx.session.drillLabel(ladder)}: drill across grades` }));
     }
-    list.appendChild(row);
+    list.appendChild(visuals.skillItem(objective.title, status, buttons));
   });
   return card;
 }

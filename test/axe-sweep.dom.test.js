@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import axe from "axe-core";
@@ -87,6 +87,14 @@ describe("axe rule sweep - returning learner", () => {
   beforeAll(() => { boot(); giveHistory(); });
 
   it.each(routeCases(["home", "learn", "aural", "progress", "data"].map((name) => [name])))("%s", sweepRoute);
+
+  it("progress with every bar open", async () => {
+    inst.router.navigate("progress");
+    const rows = [...document.querySelectorAll(".grade-row")];
+    rows.forEach((row) => { row.open = true; });
+    await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
+    expect(await violations()).toEqual([]);
+  });
 
   it("a taught step's question, its feedback and the end of the chapter", async () => {
     const press = (re) => [...document.querySelectorAll("#main button")].find((b) => re.test(b.textContent)).click();

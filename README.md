@@ -342,7 +342,8 @@ or hand-edited state is merged onto defaults so no key is ever missing.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
 - **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
-  skills are secure in each grade and strand.
+  skills are secure in each grade and strand. Open a grade or strand to see which they
+  are and practise any one of them.
 - **Practise next**: one list on Home of up to five single skills, theory and aural
   together, ranked by what needs work, what is due and how near it is to your grade.
 - **Learn**: lessons and practice for every topic, with Theory and Aural side by side.

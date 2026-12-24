@@ -1,26 +1,36 @@
 /* ui/progress-visuals.js - small progress graphics shared by the views.
  *
  * Each one says in text what it shows, so none relies on colour: a bar of
- * skills by how well they are known, with its key, a ring for the share that is secure,
- * and a grid of recent practice days.
+ * skills by how well they are known, with its key, a row for one skill, a ring
+ * for the share that is secure, and a grid of recent practice days.
  *
  * Default export: the module's API object.
  */
 import C from "./components.js";
 import practiceDays from "../core/practice-days.js";
 
-// Drawn and listed in this order, from the counts analytics.skillCounts gives.
-const LEVELS = ["secure", "learning", "unseen"];
+// What the levels of analytics.skillLevels are called on screen.
+const LEVEL_NAMES = { secure: "secure", learning: "learning", unseen: "not started" };
 
 /** A bar split by how well skills are known, with each part's count listed beneath it. */
-function skillBar(name, counts) {
-  const parts = LEVELS.filter((level) => counts[level] > 0).map((level) => ({ level, text: `${counts[level]} ${level}` }));
+function skillBar(counts) {
+  const parts = Object.keys(LEVEL_NAMES).filter((level) => counts[level] > 0)
+    .map((level) => ({ level, text: `${counts[level]} ${LEVEL_NAMES[level]}` }));
   return C.el(`<div class="skill-bar">
-      <div class="skill-bar-track" role="img" aria-label="${C.escapeHtml(name)} skills: ${parts.map((p) => p.text).join(", ")}">${
+      <div class="skill-bar-track" aria-hidden="true">${
     parts.map((p) => `<span class="skill-${p.level}" style="flex-grow:${counts[p.level]}"></span>`).join("")}</div>
-      <div class="skill-key" aria-hidden="true">${
+      <div class="skill-key">${
     parts.map((p) => `<span><i class="skill-${p.level}"></i>${p.text}</span>`).join("")}</div>
     </div>`);
+}
+
+/** A list item for one skill: its title, its status from analytics.objectiveStatus if given, and `buttons`. */
+function skillItem(title, status, buttons) {
+  const item = /** @type {HTMLElement} */ (C.el(`<li class="miss-row skill-row"><span class="skill-title"></span>${
+    status ? `<span class="pill curriculum-progress status-${status.status}">${status.label}</span>` : ""}<span class="skill-actions"></span></li>`));
+  item.querySelector(".skill-title").textContent = title;
+  item.querySelector(".skill-actions").append(...buttons);
+  return item;
 }
 
 /** Inline HTML for a ring and "3/8", read out as "3 of 8 skills secure". */
@@ -46,6 +56,6 @@ function dayGrid(days, now) {
     </div>`);
 }
 
-const api = { skillBar, secureRing, dayGrid };
+const api = { LEVEL_NAMES, skillBar, skillItem, secureRing, dayGrid };
 
 export default api;

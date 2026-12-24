@@ -83,18 +83,27 @@ function objectiveStatus(srsMap, objective, now = Date.now()) {
 }
 
 /**
- * How many of `objectives` are secure, still being learned or unseen, which
- * add up to `total`. `due` counts across the first two: a skill stays secure
- * when its next review comes round.
+ * The progress of each of `objectives`, split into those that are secure, still
+ * being learned and unseen. A skill stays secure when its next review comes round.
  */
-function skillCounts(srsMap, objectives, now = Date.now()) {
-  const counts = { secure: 0, learning: 0, unseen: 0, due: 0, total: objectives.length };
+function skillLevels(srsMap, objectives, now = Date.now()) {
+  const levels = { secure: [], learning: [], unseen: [] };
   objectives.forEach((objective) => {
-    const { attempted, secure, weak, due } = objectiveProgress(srsMap, objective, null, now);
-    counts[!attempted ? "unseen" : secure && !weak ? "secure" : "learning"]++;
-    if (due) counts.due++;
+    const progress = objectiveProgress(srsMap, objective, objective.topicId, now);
+    const { attempted, secure, weak } = progress;
+    levels[!attempted ? "unseen" : secure && !weak ? "secure" : "learning"].push(progress);
   });
-  return counts;
+  return levels;
+}
+
+/** How many skills skillLevels puts in each level, which add up to `total`, and how many of them are `due`. */
+function skillCounts(srsMap, objectives, now = Date.now()) {
+  const { secure, learning, unseen } = skillLevels(srsMap, objectives, now);
+  return {
+    secure: secure.length, learning: learning.length, unseen: unseen.length,
+    due: [...secure, ...learning].filter((skill) => skill.due).length,
+    total: objectives.length,
+  };
 }
 
 /**
@@ -302,6 +311,7 @@ const api = {
   objectiveCard,
   objectiveProgress,
   objectiveStatus,
+  skillLevels,
   skillCounts,
   topicProgress,
   overall,
