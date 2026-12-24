@@ -137,12 +137,6 @@ function cadencesIn(key, mode) {
 const G8_PARAMS = /** @type {{ chords: string[] }} */ (curriculum.LISTENING.find((t) => t.id === "aural-harmony.cadential-progression.g8").params);
 const G8_CHORDS = new Set(G8_PARAMS.chords);
 const DEGREE_NUMERAL = ["I", "II", "III", "IV", "V", "VI", "VII"];
-// A real cadence from `pool`, each type equally likely.
-function realCadence(rng, pool) {
-  const ex = S.pickByAnswer(rng, pool, (e) => e.facts.cadence.type);
-  return { stim: S.excerptStimulus(ex), cadence: ex.facts.cadence };
-}
-
 function cadenceInSyllabus(cadence, grade) {
   return cadence.chords.every((c, i) => {
     if (grade < 8) return c.inversion === 0;
@@ -151,11 +145,14 @@ function cadenceInSyllabus(cadence, grade) {
   });
 }
 
+// The degrees whose chords Grade 8 hears in first inversion.
+const INVERTIBLE = [1, 2, 5];
+
 // Shared cadence-ID generator: pick from the first `count` cadence types
 // (perfect/imperfect at Grade 6, +interrupted at 7, +plagal at 8), in a
-// major or minor key, as a phrase that ends on the cadence. At Grade 8 the
-// chord before the cadence may stand in inversion, so recognising the
-// cadence has to survive a moving bass. From the transfer stage the phrase is
+// major or minor key, as a phrase that ends on the cadence. At Grade 8 a
+// chord of the cadence, or the one before it, may stand in first inversion, so
+// recognising the cadence has to survive a moving bass. From the transfer stage the phrase is
 // a real excerpt whose cadence a human analysis labels.
 function auralCadenceQuestion(rng, count, grade) {
   const types = AURAL_CADENCES.slice(0, count).map((c) => c.type);
@@ -163,8 +160,9 @@ function auralCadenceQuestion(rng, count, grade) {
     (ex) => types.includes(ex.facts.cadence.type) && cadenceInSyllabus(ex.facts.cadence, grade));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
   if (stage === "transfer") {
-    const { stim, cadence } = realCadence(rng, excerpts);
-    return cadenceAsked(rng, stim, cadence.key, cadence.mode, cadence.type, count);
+    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.cadence.type);
+    const { cadence } = ex.facts;
+    return cadenceAsked(rng, S.excerptStimulus(ex), cadence.key, cadence.mode, cadence.type, count);
   }
   const mode = rng.bool() ? "minor" : "major";
   const key = pick(rng, mode === "minor" ? MINOR_KEYS : MAJOR_KEYS);
@@ -173,7 +171,10 @@ function auralCadenceQuestion(rng, count, grade) {
   const approach = degrees[0] == null ? pick(rng, [1, 4, 2]) : degrees[0];
   const romans = [approach, degrees[1]].map((d) => (mode === "minor" && d === 2 ? 4 : d)).map((d) => (d === 5 ? "V" : M.romanNumeral(key, mode, d)));
   const plan = planEnding(rng, romans);
-  if (count === 4 && rng.bool(0.5)) plan[1] = Object.assign({}, plan[1], { inversion: 1 });
+  if (grade === 8 && rng.bool()) {
+    const at = pick(rng, [1, 2, 3].filter((bar) => INVERTIBLE.includes(plan[bar].degree)));
+    if (at) plan[at] = Object.assign({}, plan[at], { inversion: 1 });
+  }
   const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block" });
   return cadenceAsked(rng, stim, key, mode, type, count);
 }
@@ -324,16 +325,17 @@ function modulationsForKey(key) {
 // `to` key and `pivot` for a generated passage; its second argument is the
 // mode of the key a real passage moves to, since a minor key's dominant may
 // be major or minor.
+const FEWEST_MODULATING = 2;
 function modulationStimulus(rng, grade, mode, homeKeys, movesFor) {
   const excerpts = S.excerpts.matching("modulation", (ex) => ex.facts.modulation.from.mode === mode);
   const relationOf = (ex) => ex.facts.modulation.relation;
   const relations = movesFor(homeKeys[0]).map((move) => move.relation);
-  // Few pieces make some of the moves, so half the questions are always composed:
-  // the same passages would otherwise come round too often.
-  const real = S.coversAnswers(excerpts, relationOf, relations) && rng.bool();
+  // Only two pieces move to the subdominant from a major key, so half the questions
+  // are always composed: the same passages would otherwise come round too often.
+  const real = S.coversAnswers(excerpts, relationOf, relations, FEWEST_MODULATING) && rng.bool();
   const stage = S.chooseStage(rng, grade, real ? S.withTransfer(["generalise"], excerpts) : ["generalise"]);
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, relationOf);
+    const ex = S.pickByAnswer(rng, excerpts, relationOf, FEWEST_MODULATING);
     const mod = ex.facts.modulation;
     const realMoves = movesFor(mod.from.key, mod.to.mode);
     const stim = S.excerptStimulus(ex);

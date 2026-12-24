@@ -240,7 +240,7 @@ const tree = [
         title: "Aural: musical features",
         why: "Each feature is a separate decision by the performer or composer; hearing them quickly lets you describe a piece in specific terms rather than general impressions.",
         exam: "Test D asks about dynamics (loud or quiet, or a sudden or gradual change), articulation or tempo, then about tonality.",
-        what: "<p>In the exam you are told which two features to listen for before the piece is played, so keep just those two in mind. Notice the first one early, and judge major or minor by the end, where the music settles on its home chord.</p>",
+        what: "<p>In the exam you are told which two features to listen for before the piece is played, so keep just those two in mind. Notice the first one early, and judge major or minor by where the music settles, usually near the end.</p>",
         questions: QM([
           Q("aural-features.tonality.g3", "Distinguish major and minor tonality", "aural-features", "recognise", 3, tonalityQuestion(3)),
           Q("aural-features.dynamics.g3", "Identify dynamics", "aural-features", "recognise", 3, dynamicsQuestion(3)),
@@ -252,7 +252,7 @@ const tree = [
       {
         id: "g3-aural-sing",
         title: "Aural: echo singing (within octave)",
-        why: "A phrase spanning an octave, in major or minor, asks you to keep the key in your ear while the melody moves around it.",
+        why: "A phrase that can move anywhere within an octave, in major or minor, asks you to keep the key in your ear while the melody moves around it.",
         exam: "Test B: three different phrases in turn, each within one octave, in major or minor, mostly by step with the occasional leap of up to a 5th.",
         what: "<p>Before singing, hum the first note internally. Stepwise phrases are easiest to echo — start on the first note and think through each step. If you miss a note, keep going rather than stopping.</p>",
         questions: Q("aural-pitch.echo.perform.g3", "Sing back Grade 3 phrases", "aural-pitch", "perform", 3, g3EchoMelodyQuestion),

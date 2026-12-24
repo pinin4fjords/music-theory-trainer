@@ -73,6 +73,9 @@ function joinScores(scores) {
   return { beatsPerBar: scores[0].beatsPerBar, beatUnit: scores[0].beatUnit, events };
 }
 
+// The tune of a score: its melody events in order.
+const melodyOf = (score) => score.events.filter((e) => e.voice === "melody");
+
 // The stimulus fields of a question's meta.
 function meta(stage, stim, cls) {
   const source = stim ? stim.source : { kind: "generated" };
@@ -106,24 +109,46 @@ function withTransfer(stages, pool) {
 // interrupted ones, say). An answer heard in fewer than MIN_PER_ANSWER
 // pieces is left out while any answer has enough, so it cannot be learnt by
 // recognising the music: overlapping excerpts of one piece count once.
-const MIN_PER_ANSWER = 2;
+const MIN_PER_ANSWER = 3;
 const pieces = (pool) => new Set(pool.map((ex) => ex.provenance.file)).size;
-function pickByAnswer(rng, pool, answerOf) {
-  return rng.pick(withOneAnswer(rng, pool, answerOf));
-}
-// Every excerpt in `pool` that has one answer, chosen the same way.
-function withOneAnswer(rng, pool, answerOf) {
+function pickByAnswer(rng, pool, answerOf, fewest = MIN_PER_ANSWER) {
   const all = [...byAnswer(pool, answerOf).values()];
-  const deep = all.filter(isDeep);
-  return rng.pick(deep.length ? deep : all);
+  const deep = all.filter((list) => pieces(list) >= fewest);
+  return rng.pick(rng.pick(deep.length ? deep : all));
 }
-const isDeep = (list) => pieces(list) >= MIN_PER_ANSWER;
-/** Whether every one of `answers` is heard in enough pieces. Where one is not, real
- * music would rule it out, so a question offering it has to be composed. */
-function coversAnswers(pool, answerOf, answers) {
-  const heard = byAnswer(pool, answerOf);
-  return answers.every((answer) => heard.has(answer) && isDeep(heard.get(answer)));
+// The answers heard in at least `fewest` pieces.
+function answersHeard(pool, answerOf, fewest = MIN_PER_ANSWER) {
+  return [...byAnswer(pool, answerOf)].filter(([, list]) => pieces(list) >= fewest).map(([answer]) => answer);
 }
+// Whether every one of `answers` is heard in enough pieces. Where one is not, real
+// music would rule it out, so a question offering it has to be composed.
+function coversAnswers(pool, answerOf, answers, fewest) {
+  const heard = answersHeard(pool, answerOf, fewest);
+  return answers.every((answer) => heard.includes(answer));
+}
+// An excerpt for a question about several things at once: `answerOfs` has a function
+// for each, giving null for an excerpt that does not answer it. The excerpts are
+// weighted until the answers to each are as near equally likely as the pool allows,
+// leaving out those heard in too few pieces while others remain.
+function pickBalanced(rng, pool, answerOfs) {
+  const heard = answerOfs.map((answerOf) => answersHeard(pool, answerOf));
+  const deep = pool.filter((ex) => answerOfs.every((answerOf, i) => answerOf(ex) == null || heard[i].includes(answerOf(ex))));
+  const offered = deep.length ? deep : pool;
+  const weights = new Map(offered.map((ex) => [ex, 1]));
+  const weigh = (list) => list.reduce((sum, ex) => sum + weights.get(ex), 0);
+  const groups = answerOfs.map((answerOf) => [...byAnswer(offered.filter((ex) => answerOf(ex) != null), answerOf).values()]);
+  for (let pass = 0; pass < BALANCING_PASSES; pass++) {
+    for (const lists of groups) {
+      const even = weigh(lists.flat()) / lists.length;
+      for (const list of lists) {
+        const scale = even / weigh(list);
+        list.forEach((ex) => weights.set(ex, weights.get(ex) * scale));
+      }
+    }
+  }
+  return rng.pickWeighted(offered, (ex) => weights.get(ex));
+}
+const BALANCING_PASSES = 20;
 function byAnswer(pool, answerOf) {
   const heard = new Map();
   for (const ex of pool) {
@@ -163,6 +188,6 @@ function credit(stimulus) {
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, twins,
-  excerptStimulus, withTransfer, pickByAnswer, withOneAnswer, coversAnswers, excerpts, playable, playableSequence, credit };
+  excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, melodyOf, excerpts, playable, playableSequence, credit };
 
 export default api;

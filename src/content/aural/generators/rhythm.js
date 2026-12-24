@@ -34,6 +34,10 @@ const METRE_EVIDENCE = {
 
 const { meta } = S;
 
+// How many bars a phrase in each metre may have, so that one in any metre lasts
+// about as long as one in another.
+const METRE_BARS = { "2/4": [6, 8], "3/4": [4, 6], "4/4": [4], "6/8": [4, 6] };
+
 // A phrase or excerpt in one of `metres`, for a question about its metre.
 function metreStimulus(rng, grade, metres) {
   const excerpts = S.excerpts.matching("metre", (ex) => metres.indexOf(ex.facts.metre) !== -1);
@@ -43,7 +47,8 @@ function metreStimulus(rng, grade, metres) {
     return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: ex.tempo.bpm, bars: S.excerpts.bars(ex) };
   }
   const metre = pick(rng, metres);
-  return { stage, stim: S.phrase(rng, { metre, bars: 4 }), metre, bpm: metre === "6/8" ? rng.int(56, 72) : rng.int(88, 112), bars: 4 };
+  const bars = pick(rng, METRE_BARS[metre]);
+  return { stage, stim: S.phrase(rng, { metre, bars }), metre, bpm: metre === "6/8" ? rng.int(56, 72) : rng.int(88, 112), bars };
 }
 
 // Name the metre of a passage as 2, 3 or 4 beats in a bar.
@@ -198,22 +203,23 @@ function clapBackQuestion(rng, grade, allowCompound) {
     notes: tuneFor(rng, bars[0].concat(bars[1])), crotchetSec: 0.5, stage, stim: null });
 }
 
-function excerptClap(rng, ex, stage) {
+function excerptClap(rng, ex, stage, opts) {
   return clapQuestion(rng, { signature: ex.facts.clap.metre, bars: ex.facts.clap.bars, notes: ex.facts.clap.notes,
-    crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex) });
+    crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
 const barsLabel = (signature, bars) => `<b>${signature}</b>: ${bars.map((b) => patternGlyphs(b)).join(" \u00a0|\u00a0 ")}`;
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
-// bar by bar, and `notes` its pitches.
-function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim }) {
+// bar by bar, and `notes` its pitches. `namesTime` is false where the next
+// question asks for the time.
+function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, namesTime = true }) {
   const compound = signature === "6/8";
   const beatsPerBar = compound ? 3 : Number(signature.split("/")[0]);
   const durations = [].concat(...bars);
   const beatSec = Math.min(0.6, crotchetSec);
   return {
-    prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back.`,
+    prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
     audio: function () { audio.sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
@@ -234,7 +240,7 @@ function clappable(bars) {
 function melodyBars(score) {
   const barLen = score.beatsPerBar * (score.beatUnit || 1);
   const bars = [];
-  score.events.filter((e) => e.voice === "melody").forEach(function (e) {
+  S.melodyOf(score).forEach(function (e) {
     const b = Math.floor(e.at / barLen + 1e-9);
     (bars[b] = bars[b] || { durations: [], notes: [] });
     bars[b].durations.push(e.beats);
@@ -246,9 +252,9 @@ function melodyBars(score) {
 // The exam's clap-back for a piece: two bars of its tune, unharmonised.
 // From a generated piece the first two clappable bars of its tune; from an
 // excerpt the clap-back extract of `clapEx`, which comes from the same
-// piece. Null if the tune has no two clappable bars in a row.
+// piece. It leaves out the time, which the exam asks for next. Null if the tune has no two clappable bars in a row.
 function pieceClapQuestion(rng, p, clapEx) {
-  if (clapEx) return excerptClap(rng, clapEx, "transfer");
+  if (clapEx) return excerptClap(rng, clapEx, "transfer", { namesTime: false });
   const score = p.stim.score;
   const bars = melodyBars(score);
   for (let b = 0; b + 1 < bars.length; b++) {
@@ -257,7 +263,7 @@ function pieceClapQuestion(rng, p, clapEx) {
     const shift = p.perf.transpose || 0;
     return clapQuestion(rng, { signature: p.facts.metre, bars: pair.map((x) => x.durations),
       notes: pair.flatMap((x) => x.notes).map((n) => n + shift),
-      crotchetSec: 60 / p.perf.tempo.bpm / (score.beatUnit || 1), stage: "generalise", stim: p.stim });
+      crotchetSec: 60 / p.perf.tempo.bpm / (score.beatUnit || 1), stage: "generalise", stim: p.stim, namesTime: false });
   }
   return null;
 }

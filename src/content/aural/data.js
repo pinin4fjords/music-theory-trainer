@@ -40,27 +40,42 @@ const DOTTED_BARS = {
   3: [...PLAIN_BARS[3], [1.5, 0.5, 1], [1, 0.5, 0.5, 1]],
   4: [...PLAIN_BARS[4], [1.5, 0.5, 1, 1], [1.5, 0.5, 2], [1, 0.5, 0.5, 2]],
 };
-// Bars whose rhythm can change in either direction as often: the plain and the
-// uneven ones balance.
+// Bars for a phrase whose rhythm may change. In most of them a note can only be
+// lengthened or only be shortened, so a phrase needs one of each kind.
 const CHANGE_BARS = {
   2: [[1, 1], [1.5, 0.5], [0.5, 0.5, 1], [2]],
   3: [[1, 1, 1], [2, 1], [1.5, 0.5, 1], [1, 2]],
-  4: [[1, 1, 1, 1], [2, 1, 1], [1.5, 0.5, 2], [1, 1, 2]],
+  4: [[1, 1, 1, 1], [2, 1, 1], [1.5, 0.5, 2], [1, 1, 2], [1.5, 0.5, 1, 1]],
 };
 
 // The octave around the tonic, and the one above it.
 const OCTAVE_RANGES = [{ above: 4, below: 3 }, { above: 7, below: 0 }];
 
+const MAJOR = { keys: MAJOR_KEYS_3, mode: "major" };
+const EITHER_MODE = { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either" };
+const FROM_TONIC = { startsOn: "tonic", endsOn: "free" };
+const TO_TONIC = { startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true };
+const FROM_MEMORY = { ...EITHER_MODE, ...TO_TONIC, ranges: OCTAVE_RANGES, bars: 4, maxLeap: 4 };
+
 const MELODY_SPECS = {
-  initEcho: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 2, below: 0 }, bars: 1, beatsPerBar: 4, rhythmPalette: [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2]], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
-  g1Echo: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 2, below: 0 }, bars: 2, rhythmsByMetre: PLAIN_BARS, noteCount: [4, 6], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
-  g2Echo: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 4, below: 0 }, bars: 2, rhythmsByMetre: PLAIN_BARS, noteCount: [5, 7], maxLeap: 2, startsOn: "tonic", endsOn: "free", reaches: { degree: 4, chance: 0.75 } },
-  g3Echo: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 2, rhythmsByMetre: DOTTED_BARS, noteCount: [5, 8], maxLeap: 4, startsOn: "tonic", endsOn: "free", spans: { degrees: 4, chance: 0.5 } },
+  initEcho: { ...MAJOR, ...FROM_TONIC, range: { above: 2, below: 0 }, bars: 1, maxLeap: 2,
+    rhythmsByMetre: { 4: [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2]] } },
+  g1Echo: { ...MAJOR, ...FROM_TONIC, range: { above: 2, below: 0 }, bars: 2, maxLeap: 2,
+    rhythmsByMetre: PLAIN_BARS, noteCount: [4, 6] },
+  g2Echo: { ...MAJOR, ...FROM_TONIC, range: { above: 4, below: 0 }, bars: 2, maxLeap: 2,
+    rhythmsByMetre: PLAIN_BARS, noteCount: [5, 7], reaches: { degree: 4, chance: 0.75 } },
+  g3Echo: { ...EITHER_MODE, ...FROM_TONIC, range: { above: 4, below: 3 }, bars: 2, maxLeap: 4,
+    rhythmsByMetre: DOTTED_BARS, noteCount: [5, 8], spans: { degrees: 4, chance: 0.5 } },
   // Melodies from memory: a step up at Grade 5 in length, time and compass.
-  g4Memory: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", ranges: OCTAVE_RANGES, bars: 4, rhythmsByMetre: { 2: DOTTED_BARS[2], 3: DOTTED_BARS[3] }, noteCount: [7, 9], maxLeap: 4, startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true, spans: { degrees: 5, chance: 0.5 } },
-  g5Memory: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", ranges: OCTAVE_RANGES, bars: 4, rhythmsByMetre: DOTTED_BARS, noteCount: [9, 12], maxLeap: 4, startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true, spans: { degrees: 5, chance: 0.8 } },
-  g1Change: { keys: MAJOR_KEYS_3, mode: "major", range: { above: 4, below: 0 }, bars: 2, rhythmsByMetre: CHANGE_BARS, noteCount: [4, 7], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
-  g3Change: { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 4, rhythmsByMetre: { 2: CHANGE_BARS[2], 3: CHANGE_BARS[3] }, noteCount: [7, 11], maxLeap: 2, startsOn: "tonic", endsOn: "free" },
+  g4Memory: { ...FROM_MEMORY, rhythmsByMetre: { 2: DOTTED_BARS[2], 3: DOTTED_BARS[3] }, noteCount: [7, 9], spans: { degrees: 5, chance: 0.5 } },
+  g5Memory: { ...FROM_MEMORY, rhythmsByMetre: DOTTED_BARS, noteCount: [9, 12], spans: { degrees: 5, chance: 0.8 } },
+  g1Change: { ...MAJOR, ...FROM_TONIC, range: { above: 4, below: 0 }, bars: 2, maxLeap: 2,
+    rhythmsByMetre: PLAIN_BARS, noteCount: [4, 7] },
+  // Two bars of two time have too few rhythms that can change either way.
+  g2Change: { ...MAJOR, ...FROM_TONIC, range: { above: 4, below: 0 }, bars: 2, maxLeap: 2,
+    rhythmsByMetre: { 3: CHANGE_BARS[3], 4: CHANGE_BARS[4] }, noteCount: [5, 8] },
+  g3Change: { ...EITHER_MODE, ...FROM_TONIC, range: { above: 4, below: 3 }, bars: 4, maxLeap: 2,
+    rhythmsByMetre: { 2: CHANGE_BARS[2], 3: CHANGE_BARS[3] }, noteCount: [7, 11] },
   // Grade 4 and 5 sight-singing is in free time, so one even bar stands for
   // the notes; the leap is Grade 5's single exception to its 3rd limit.
   g4SightSing: { keys: ["C", "F", "G"], mode: "major", range: { above: 2, below: 2 }, bars: 1, beatsPerBar: 5, rhythmPalette: [[1, 1, 1, 1, 1]], maxLeap: 2, startsOn: "tonic", endsOn: "tonic" },
@@ -103,9 +118,8 @@ const CLAP_RHYTHM_PATTERNS_68 = [
 // The top line of a phrase in two or three parts (the Grade 6-8 echoes and the
 // texture question), which generateParts adds the lines below to. It has the
 // keys of the melody from memory. The specification sets no length.
-const MULTI_PART_SPEC = { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either", range: { above: 4, below: 3 }, bars: 4, beatsPerBar: 2,
-  rhythmPalette: DOTTED_BARS[2], noteCount: [6, 8], maxLeap: 2, startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true,
-  spans: { degrees: 5, chance: 0.5 } };
+const MULTI_PART_SPEC = { ...EITHER_MODE, ...TO_TONIC, range: { above: 4, below: 3 }, bars: 4, maxLeap: 2,
+  rhythmsByMetre: { 2: DOTTED_BARS[2] }, noteCount: [6, 8], spans: { degrees: 5, chance: 0.5 } };
 const MULTI_BEAT = 0.55;
 // How loud the other lines are when one is brought out.
 const UNDER_LEVEL = 0.35;

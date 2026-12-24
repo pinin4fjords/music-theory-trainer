@@ -199,21 +199,17 @@ function walkDegrees(rng, n, spec, mode) {
     }
     let next = clamp(prev + move, min, max);
     if (next === prev) next = clamp(prev + (rng.bool() ? 1 : -1), min, max);
+    const bound = endTonic ? ((n - 1) - i) * maxLeap : Infinity;
     // Reachability: with R steps left to reach the tonic, the note must stay
     // within R*maxLeap of it, or the closing step would have to be a bigger
     // leap than allowed. Pull it back toward the tonic when it strays too far
     // - unless it has landed exactly on the leap exception's departure
     // point, which is allowed to sit outside that bound since the named
     // leap (not a stepwise close) can cover the remaining distance.
-    if (endTonic && !(leap && next === leap.from)) {
-      const bound = ((n - 1) - i) * maxLeap;
-      if (next > bound) next = bound;
-      else if (next < -bound) next = -bound;
-    }
+    if (!(leap && next === leap.from)) next = clamp(next, -bound, bound);
     // Swap a tritone for the shortest move toward the tonic that keeps it
     // reachable: a step, or a 3rd from the edge of a wide range.
     if (isTritone(prev, next, mode)) {
-      const bound = endTonic ? ((n - 1) - i) * maxLeap : Infinity;
       next = prev - Math.sign(prev);
       if (Math.abs(next) > bound) next -= Math.sign(prev);
     }
@@ -257,15 +253,10 @@ function settleSpec(rng, spec) {
   if (spec.rhythmsByMetre) {
     out.beatsPerBar = Number(rng.pick(Object.keys(spec.rhythmsByMetre)));
     out.rhythmPalette = spec.rhythmsByMetre[out.beatsPerBar];
-    delete out.rhythmsByMetre;
   }
-  if (spec.ranges) {
-    out.range = rng.pick(spec.ranges);
-    delete out.ranges;
-  }
+  if (spec.ranges) out.range = rng.pick(spec.ranges);
   for (const demand of ["reaches", "spans"]) {
     if (spec[demand] && !rng.bool(spec[demand].chance)) delete out[demand];
-    else if (spec[demand]) out[demand] = Object.assign({}, spec[demand], { chance: 1 });
   }
   return out;
 }
@@ -285,8 +276,11 @@ function meetsDemands(degrees, spec) {
 
 const MELODY_TRIES = 2000;
 
-function generateMelody(rng, wanted) {
-  const spec = settleSpec(rng, wanted);
+function generateMelody(rng, spec) {
+  return drawMelody(rng, settleSpec(rng, spec));
+}
+
+function drawMelody(rng, spec) {
   const mode = spec.mode === "either" ? (rng.bool() ? "major" : "minor") : (spec.mode || "major");
   const keyList = (mode === "minor" && spec.minorKeys) ? spec.minorKeys : spec.keys;
   const key = rng.pick(keyList);
@@ -317,25 +311,23 @@ function onTheBeat(durations) {
 
 const NOTE_LENGTHS = [0.5, 1, 1.5, 2, 3];
 
-// The ways to change the rhythm of a melody's first or last bar and keep the
-// bar full: one of two neighbouring notes takes some of the other's time.
-// Each is { index, longer, durations }, `index` being the first of the two and
-// `longer` whether it is the one that grows.
-function rhythmChanges(melody, position) {
-  const { durations, beatsPerBar } = melody;
-  const total = durations.reduce((sum, d) => sum + d, 0);
-  const barStart = position === "beginning" ? 0 : total - beatsPerBar;
+// The ways to change a melody's rhythm and keep every bar full: one of two
+// neighbouring notes in a bar takes some of the other's time. Each is
+// { index, bar, direction, durations }, `index` being the first of the two and
+// `direction` "longer" or "shorter" for what happens to it.
+function rhythmChanges({ durations, beatsPerBar }) {
   const out = [];
   let at = 0;
   for (let i = 0; i < durations.length - 1; i++) {
     const both = durations[i] + durations[i + 1];
-    if (at >= barStart && at + both <= barStart + beatsPerBar) {
+    const bar = Math.floor(at / beatsPerBar);
+    if (at + both <= (bar + 1) * beatsPerBar) {
       for (const first of NOTE_LENGTHS) {
         if (first === durations[i] || !NOTE_LENGTHS.includes(both - first)) continue;
         const changed = durations.slice();
         changed[i] = first;
         changed[i + 1] = both - first;
-        if (onTheBeat(changed)) out.push({ index: i, longer: first > durations[i], durations: changed });
+        if (onTheBeat(changed)) out.push({ index: i, bar, direction: first > durations[i] ? "longer" : "shorter", durations: changed });
       }
     }
     at += durations[i];
@@ -343,28 +335,15 @@ function rhythmChanges(melody, position) {
   return out;
 }
 
-// A changed copy of `melody` for the spot-the-change tasks, near its beginning
-// or its end: { kind, position, index, original, modified }. A "pitch" change
-// moves one of the first or last two notes by a step, `direction` "up" or
-// "down". A "rhythm" change, made only with `allowRhythm`, moves the join
-// between two notes of the first or last bar, `longer` saying whether the first
-// of them grew; the phrase is as long as before. `kind`, `position` and `longer`
-// may be fixed in `opts`. A phrase too short for the two places to be apart, or
-// with no rhythm to change where one is asked for, throws.
-function generateChange(rng, melody, opts) {
-  const { allowRhythm = false, kind = allowRhythm && rng.bool() ? "rhythm" : "pitch",
-    position = rng.bool() ? "beginning" : "end", longer } = opts || {};
+function changeRhythm(rng, melody, direction) {
+  const { durations, ...way } = rng.pick(rhythmChanges(melody).filter((w) => w.direction === direction));
+  return { kind: "rhythm", ...way, modified: { notes: melody.notes.slice(), durations } };
+}
+
+// Moves one of the first or last two notes by a step. A phrase too short for the
+// two places to be apart throws.
+function changePitch(rng, melody, position) {
   const { notes, durations, mode } = melody;
-  const change = (fields, modified) => Object.assign({ kind, position }, fields,
-    { original: { notes: notes.slice(), durations: durations.slice() }, modified });
-
-  if (kind === "rhythm") {
-    const ways = rhythmChanges(melody, position).filter((w) => longer == null || w.longer === longer);
-    if (!ways.length) throw new Error("No rhythm to change");
-    const way = rng.pick(ways);
-    return change({ index: way.index, longer: way.longer }, { notes: notes.slice(), durations: way.durations });
-  }
-
   const tonicPc = M.pitchClass(melody.key);
   // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
   const wellFormed = ({ modified, index }) => Math.abs(modified.notes[index] - notes[index]) <= 2
@@ -378,20 +357,23 @@ function generateChange(rng, melody, opts) {
     const raisedBy = pcOf(notes[index] - melody.tonicMidi - degreeSemitone(degree, mode));
     const moved = notes.slice();
     moved[index] += degreeSemitone(degree + dir, mode) - degreeSemitone(degree, mode) - raisedBy;
-    return change({ index, direction: dir > 0 ? "up" : "down" }, { notes: moved, durations: durations.slice() });
+    return { kind: "pitch", position, index, direction: dir > 0 ? "up" : "down", modified: { notes: moved, durations: durations.slice() } };
   }, wellFormed);
 }
 
-// A melody for `spec` and its changed copy, as { melody, change }. What changes,
-// and where, is settled before the melody is drawn, and every melody could have
-// had its rhythm changed at either end, so the first playing gives nothing away.
+// A melody for `spec` and what changes when it is played again, as
+// { melody, change }: a "pitch" change near its `position`, "beginning" or "end",
+// or with `allowRhythm` as often a "rhythm" change in one `bar`. What changes is
+// settled before the melody is drawn, and with `allowRhythm` every melody has both
+// a note that could be lengthened and one that could be shortened, so the first
+// playing gives nothing away.
 function generateChangedPhrase(rng, spec, { allowRhythm = false } = {}) {
   const kind = allowRhythm && rng.bool() ? "rhythm" : "pitch";
+  const direction = rng.bool() ? "longer" : "shorter";
   const position = rng.bool() ? "beginning" : "end";
-  const longer = kind === "rhythm" ? rng.bool() : undefined;
-  const melody = drawUntil(() => generateMelody(rng, spec), (m) => ["beginning", "end"].every((place) =>
-    rhythmChanges(m, place).some((w) => place !== position || longer == null || w.longer === longer)));
-  return { melody, change: generateChange(rng, melody, { kind, position, longer }) };
+  const melody = drawUntil(() => generateMelody(rng, spec),
+    (m) => !allowRhythm || new Set(rhythmChanges(m).map((w) => w.direction)).size === 2);
+  return { melody, change: kind === "rhythm" ? changeRhythm(rng, melody, direction) : changePitch(rng, melody, position) };
 }
 
 // Consonant harmonic intervals, in semitones (ignoring octave doublings):
@@ -453,7 +435,7 @@ function generateParts(rng, wanted, count) {
   const spec = settleSpec(rng, wanted);
   const endings = count === 3 ? ["mediant", "tonic"] : ["tonic"];
   return drawUntil(() => {
-    const melody = generateMelody(rng, spec);
+    const melody = drawMelody(rng, spec);
     const lines = [melody.notes];
     if (!movesHome(melody.notes)) return null;
     for (const ending of endings) {
@@ -523,7 +505,6 @@ function drawCompanion(rng, melody, opts) {
 
 const api = {
   generateMelody: generateMelody,
-  generateChange: generateChange,
   generateChangedPhrase,
   generateCompanion: generateCompanion,
   generateParts: generateParts,
