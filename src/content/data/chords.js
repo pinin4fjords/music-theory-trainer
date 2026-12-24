@@ -2,10 +2,12 @@
  * and the seventh, chromatic and augmented-sixth chords.
  */
 
+// `prog` is the two chords, as degrees of the scale. `approaches` lists every
+// degree that may come first, where there is more than one.
 const CADENCES = [
   { name: "perfect", prog: [5, 1], why: "V to I - the strongest, most final close", nameNote: "Called 'perfect' because it ends on the tonic (I) approached from the dominant (V) - the most conclusive close available. Both chords stand in root position: put either one in inversion and the close sounds less final, and it does not count as a perfect cadence." },
   { name: "plagal", prog: [4, 1], why: "IV to I - the gentle 'Amen' close", nameNote: "Called 'plagal' from Greek <i>plagios</i> (oblique) - it was the standard 'Amen' cadence in church music, approaching the tonic from the subdominant below rather than the dominant above, so it feels quieter and less forceful." },
-  { name: "imperfect", prog: [1, 5], why: "ends ON chord V - it sounds unfinished, expecting more", nameNote: "Called 'imperfect' because ending on V is the opposite of landing on the tonic - it leaves the music hanging, waiting for a reply." },
+  { name: "imperfect", prog: [1, 5], approaches: [1, 2, 4], why: "ends ON chord V - it sounds unfinished, expecting more", nameNote: "Called 'imperfect' because ending on V is the opposite of landing on the tonic - it leaves the music hanging, waiting for a reply." },
   { name: "interrupted", prog: [5, 6], why: "V leads not to I but to vi - the expected resolution is 'interrupted'", nameNote: "Called 'interrupted' because the ear expects V to resolve to I, but instead it goes to vi - the expected cadence is cut short." },
 ];
 const FIGURED = [
@@ -52,6 +54,10 @@ const AUG_SIXTHS = [
   { name: "German 6th", desc: "augmented 6th + major 3rd + perfect 5th above the bass (enharmonically a dominant 7th)", why: "the added perfect 5th makes it sound exactly like a dominant 7th, so it needs careful voice-leading to dodge the parallel 5ths that would otherwise appear as it resolves" },
 ];
 
-const api = { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS };
+// Every pair of chords that makes a cadence, as { name, chords }.
+const CADENCE_PAIRS = CADENCES.flatMap(({ name, prog, approaches = [prog[0]] }) =>
+  approaches.map((first) => ({ name, chords: [first, prog[1]] })));
+
+const api = { CADENCES, CADENCE_PAIRS, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS };
 
 export default api;

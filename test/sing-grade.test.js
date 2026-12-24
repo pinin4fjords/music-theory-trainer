@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { sing } from "./sung-takes.js";
 
-const SG = globalThis.MTT.singGrade;
+const { singGrade: SG, srs } = globalThis.MTT;
 const HOP = SG.DEFAULTS.hopMs;
 
 function take(notes, target, singOpts) {
@@ -130,12 +130,21 @@ describe("singGrade.grade", () => {
     const target = { midis: [60, 64, 67, 71, 74] };
     const oneWrong = take([[60, 1], [64, 1], [69, 1], [71, 1], [74, 1]], target).g;
     expect(oneWrong.pass).toBe(true);
-    expect(oneWrong.combined).toBeLessThan(SG.DEFAULTS.passFraction);
-    expect(oneWrong.quality).toBeGreaterThanOrEqual(SG.DEFAULTS.passFraction);
+    expect(oneWrong.combined).toBeLessThan(srs.QUALITY_PASS);
+    expect(oneWrong.quality).toBeGreaterThanOrEqual(srs.QUALITY_PASS);
 
     const even = take(CORRECT.map(([m]) => [m, 1]), { ...TARGET, durations: [2, 1, 1, 2, 2] }).g;
     expect(even.pass).toBe(false);
-    expect(even.quality).toBeLessThan(SG.DEFAULTS.passFraction);
+    expect(even.quality).toBeLessThan(srs.QUALITY_PASS);
+  });
+
+  it("schedules a pass as a pass and a fail as less, whatever the score", () => {
+    const due = { ...srs.defaultCard(), box: 1, seen: 1, correct: 1, streak: 1, dueAt: 0 };
+    const boxAfter = (pass, score) => srs.update(due, { correct: pass, quality: SG.qualityFor(pass, score), now: 1 }).box;
+    [0, 0.5, 0.79, 0.8, 1].forEach((score) => {
+      expect(boxAfter(true, score), `pass at ${score}`).toBe(2);
+      expect(boxAfter(false, score), `fail at ${score}`).toBeLessThan(2);
+    });
   });
 
   it("requires the final note to land", () => {

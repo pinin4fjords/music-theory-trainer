@@ -1493,7 +1493,7 @@ const valueChange = (from, to) => `${aOrAn(RM.valueName(from))} ${RM.valueName(f
 function scaledRhythmFact(rng, ext) {
   if (ext.grade < 4) return null;
   const m = RM.metre(ext.timeSignature);
-  if (m.irregular) return null;
+  if (m.quaverGroups) return null;
   const scaling = pick(rng, SCALINGS);
   const other = SCALINGS.find((s) => s !== scaling);
   const { noteValues, rests } = SCOPE[ext.grade];

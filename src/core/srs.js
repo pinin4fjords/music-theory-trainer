@@ -261,7 +261,7 @@ function weakness(card) {
 }
 
 const api = {
-  MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE,
+  MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
   defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, evidence, isConfirmed,
   isDue, tier, priority, weakness, clampBox,
 };

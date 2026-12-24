@@ -16,14 +16,17 @@
  */
 
 import music from "./music.js";
+import audioInput from "./audio-input.js";
+import srs from "./core/srs.js";
 
 const DEFAULTS = Object.freeze({
-  hopMs: 80,
-  minClarity: 0.78,
+  hopMs: audioInput.PITCH_HOP_MS,
   // A clarity this high with no usable pitch still means "something was
   // sung"; below it the take is treated as silence.
   voicedClarity: 0.5,
   rhythmTolerance: 0.25,
+  // The share of a phrase's notes that must match, so that one slip in a longer
+  // phrase still passes.
   passFraction: 0.8,
   rhythmPassFraction: 0.75,
 });
@@ -293,13 +296,12 @@ function cutWithoutStrays(clear, target, hopMs) {
 // stands apart, such as a cough, is left out if the rest has every note.
 function segment(frames, target, opts) {
   const hopMs = opt(opts, "hopMs");
-  const minClarity = opt(opts, "minClarity");
   const voiced = opt(opts, "voicedClarity");
 
   const all = frames || [];
   const clear = [];
   all.forEach(function (f, i) {
-    if (f && f.midi != null && (f.clarity || 0) >= minClarity) clear.push({ i: i, midi: f.midi });
+    if (f && f.midi != null) clear.push({ i: i, midi: f.midi });
   });
   const none = function (reason) { return { notes: null, reason: reason, complete: false, strays: 0 }; };
   if (!clear.length) {
@@ -529,10 +531,10 @@ function straysFeedback(count, sound, whole) {
   return count === 1 ? ` A ${sound} apart from the ${whole} was ignored.` : ` ${count} ${sound}s apart from the ${whole} were ignored.`;
 }
 
-// The scheduler promotes at quality >= DEFAULTS.passFraction, so the quality it is
-// given must sit on the same side of that line as the verdict shown.
+// The quality the scheduler is given must sit on the same side of its pass line as
+// the verdict shown.
 function qualityFor(pass, score) {
-  return pass ? Math.max(score, DEFAULTS.passFraction) : Math.min(score, DEFAULTS.passFraction - 0.01);
+  return pass ? Math.max(score, srs.QUALITY_PASS) : Math.min(score, srs.QUALITY_PASS - 0.01);
 }
 
 // Grade a take against a target phrase.
