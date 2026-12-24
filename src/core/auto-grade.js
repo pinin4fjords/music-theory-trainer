@@ -107,11 +107,8 @@ function stretchShare(history, grade, topGrade, skills) {
   return STRETCH_MIN + t * (STRETCH_MAX - STRETCH_MIN);
 }
 
-/** Whether recent answers at the grade above are enough, and good enough, to move up. */
-function nextGradeReady(history, grade) {
-  const next = recent(history, grade + 1);
-  return next.answers >= PROMOTE_MIN_ANSWERS && next.accuracy >= PROMOTE_ACCURACY;
-}
+/** Whether `recent` results at the grade above are enough, and good enough, to move up. */
+const readyToMoveUp = ({ answers, accuracy }) => answers >= PROMOTE_MIN_ANSWERS && accuracy >= PROMOTE_ACCURACY;
 
 const pct = (x) => Math.round(x * 100) + "%";
 
@@ -122,7 +119,7 @@ const pct = (x) => Math.round(x * 100) + "%";
 function decide(history, grade, topGrade, skills) {
   const here = recent(history, grade);
   const next = recent(history, grade + 1);
-  if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && nextGradeReady(history, grade)) {
+  if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && readyToMoveUp(next)) {
     return {
       direction: "up", from: grade, to: grade + 1,
       reason: `You've tried every Grade ${grade} theory skill, and got ${next.correct} of your last ${next.answers} `
@@ -140,7 +137,7 @@ function decide(history, grade, topGrade, skills) {
 
 const api = {
   WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
-  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, nextGradeReady, decide, pct,
+  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, readyToMoveUp, decide, pct,
 };
 
 export default api;

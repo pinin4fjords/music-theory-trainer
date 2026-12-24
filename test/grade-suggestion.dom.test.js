@@ -127,7 +127,7 @@ describe("automatic grading", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(20) }, mastered(1));
     playSession(app);
     expect(app.store.settings().grade).toBe(2);
-    expect(document.querySelector(".grade-change").textContent).toMatch(/try every Grade 2 theory skill at least once, right or wrong: \d+ of \d+ tried so far\./);
+    expect(document.querySelector(".grade-change").textContent).toMatch(/try every Grade 2 theory skill once, right or wrong: \d+ of \d+ tried so far\./);
     expect(document.querySelector(".grade-change").textContent).toMatch(/enough Grade 3 questions right: \d+ of your last 20\./);
   });
 
@@ -187,29 +187,33 @@ describe("Your level card on Progress", () => {
     ["results that have slipped", 4, { 4: Array(20).fill(0), 5: ones(20) }],
   ])("puts the skills tried first and the score apart, with %s", (_, grade, history) => {
     bootAuto({ grade }, history).router.navigate("progress");
-    const [skills, score, ...rest] = lines()[0].slice(2);
-    expect(skills).toBe("To move up, try every Grade 4 theory skill at least once, right or wrong: 0 of 29 tried so far.");
-    expect(score).toMatch(/^[A-Z][^.]*\.$/);
-    expect(score).toMatch(/Grade 5 (questions|ones)/);
-    expect(score).not.toMatch(/last 0|skill/);
-    expect(score.length).toBeLessThan(130);
-    expect(rest).toEqual([]);
+    const [skills, ...scores] = lines()[0].slice(2);
+    expect(skills).toBe("To move up, try every Grade 4 theory skill once, right or wrong: 0 of 29 tried so far.");
+    expect(scores.join(" ")).toMatch(/Grade 5 questions/);
+    scores.forEach((score) => expect(score).not.toMatch(/last 0|0 of 0|skill/));
+    const next = history[5] || [];
+    if (next.length) expect(scores.join(" ")).toMatch(new RegExp(`${next.filter(Boolean).length} of (your last )?${next.length}\\b`));
   });
 
   it("matches the bar's count for every grade, once skills that go past the grade are allowed for", () => {
     for (let grade = 1; grade < 8; grade++) {
       bootAuto({ grade }, {}, mastered(1)).router.navigate("progress");
-      const [, total] = lines()[0][2].match(/of (\d+)/);
-      const [, extra] = lines()[0][2].match(/The (\d+) that go past/) || [0, 0];
+      const [, total] = lines()[0][2].match(/(?:of|all) (\d+)/);
+      const [, extra] = lines()[0][2].match(/The (\d+) extra/) || [0, 0];
       const row = [...document.querySelectorAll(".grade-row")].find((r) => r.textContent.includes(`Grade ${grade}`));
       expect(row.textContent).toContain(`of ${Number(total) + Number(extra)} secure`);
     }
   });
 
-  it("says when working-grade results are what holds the move up", () => {
-    bootAuto({ grade: 2 }, { 2: Array(20).fill(0), 3: ones(20) }, mastered(2)).router.navigate("progress");
-    expect(lines()[0][3]).toBe("To move up, score 75% on 10 or more Grade 2 questions in theory sessions "
-      + "(0 right of your last 20 so far), then do well on Grade 3 ones.");
+  it.each([
+    ["ready", ones(20), "You're getting enough Grade 3 questions right: 20 of your last 20."],
+    ["part way", [1, 0, 1], "Then score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12: 2 of 3 so far."],
+    ["not started", [], "Grade 3 questions then join in: score 80% on those too."],
+  ])("says when working-grade results hold the move up, with the next grade %s", (_, next, line) => {
+    bootAuto({ grade: 2 }, { 2: Array(20).fill(0), 3: next }, mastered(2)).router.navigate("progress");
+    expect(lines()[0].slice(3)).toEqual([
+      "To move up, score 75% over your last 20 Grade 2 questions in theory sessions, or as few as 10: 0 of 20 so far.", line,
+    ]);
   });
 
   it("says a move is one session away when everything is in place", () => {
@@ -235,8 +239,8 @@ describe("Your level card on Progress", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: [1, 0] }, mastered(2));
     app.router.navigate("progress");
     expect(lines()[0].slice(2)).toEqual([
-      "You've tried every Grade 2 theory skill: 21 of 21.",
-      "To move up, score 80% on 12 or more Grade 3 questions in theory sessions (1 right of your last 2 so far).",
+      "You've tried all 21 Grade 2 theory skills.",
+      "To move up, score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12: 1 of 2 so far. They now come up among your Grade 2 ones.",
     ]);
   });
 

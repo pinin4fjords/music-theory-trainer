@@ -34,36 +34,37 @@ function stretch(ctx) {
   return s ? s.stretch : 0;
 }
 
-function soFar({ correct, answers }) {
-  return answers ? ` (${correct} right of your last ${answers} so far)` : "";
-}
-
 function skillsLine({ grade, skills }) {
   const { met, total, extra } = skills;
   const line = autoGrade.covered(skills)
-    ? `You've tried every Grade ${grade} theory skill: ${met} of ${total}.`
-    : `To move up, try every Grade ${grade} theory skill at least once, right or wrong: ${met} of ${total} tried so far.`;
-  return extra ? `${line} The ${extra} that go past what Grade ${grade} asks for don't count.` : line;
+    ? `You've tried all ${total} Grade ${grade} theory skills.`
+    : `To move up, try every Grade ${grade} theory skill once, right or wrong: ${met} of ${total} tried so far.`;
+  return extra ? `${line} The ${extra} extra skills beyond Grade ${grade} don't count.` : line;
 }
 
-function accuracyLine({ history, grade, skills, stretch }) {
+function target(share, min, grade, { answers, correct }) {
+  return `score ${pct(share)} over your last ${autoGrade.WINDOW} Grade ${grade} questions in theory sessions, or as few as ${min}`
+    + `${answers ? `: ${correct} of ${answers} so far` : ""}.`;
+}
+
+function scoreLines({ history, grade, skills, stretch }) {
   const covered = autoGrade.covered(skills);
-  const score = covered ? "To move up, score" : "Also score";
-  const here = autoGrade.recent(history, grade);
+  const lead = covered ? "To move up," : "Also";
   const next = autoGrade.recent(history, grade + 1);
-  if (!stretch) {
-    return `${score} ${pct(autoGrade.STRETCH_FROM)} on ${autoGrade.STRETCH_MIN_ANSWERS} or more Grade ${grade} questions in theory sessions`
-      + `${soFar(here)}, then do well on Grade ${grade + 1} ones.`;
+  const ready = autoGrade.readyToMoveUp(next);
+  const nextTarget = target(autoGrade.PROMOTE_ACCURACY, autoGrade.PROMOTE_MIN_ANSWERS, grade + 1, next);
+  const done = `You're getting enough Grade ${grade + 1} questions right: ${next.correct} of your last ${next.answers}.`;
+  if (stretch) {
+    if (!ready) return [`${lead} ${nextTarget} They now come up among your Grade ${grade} ones.`];
+    return [covered ? `${done} Keep it up in your next theory session to move up.` : done];
   }
-  if (!autoGrade.nextGradeReady(history, grade)) {
-    return `${score} ${pct(autoGrade.PROMOTE_ACCURACY)} on ${autoGrade.PROMOTE_MIN_ANSWERS} or more Grade ${grade + 1} questions in theory sessions${soFar(next)}.`;
-  }
-  return `You're getting enough Grade ${grade + 1} questions right: ${next.correct} of your last ${next.answers}.`
-    + (covered ? " Keep it up in your next theory session to move up." : "");
+  const here = target(autoGrade.STRETCH_FROM, autoGrade.STRETCH_MIN_ANSWERS, grade, autoGrade.recent(history, grade));
+  const then = !next.answers ? `Grade ${grade + 1} questions then join in: score ${pct(autoGrade.PROMOTE_ACCURACY)} on those too.` : `Then ${nextTarget}`;
+  return [`${lead} ${here}`, ready ? done : then];
 }
 
 // What moving up takes, a line for each condition with how far along it is.
-const moveUpLines = (s) => [skillsLine(s), accuracyLine(s)];
+const moveUpLines = (s) => [skillsLine(s), ...scoreLines(s)];
 
 function textCard(C, className, title, lines) {
   const el = C.el(`<div class="card ${className}"><h2 class="card-title"></h2></div>`);
