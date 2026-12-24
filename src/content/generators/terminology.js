@@ -129,6 +129,9 @@ function relatedTerms(t, pool) {
 // (fermata)"), and two terms can share a meaning.
 const nameKeys = (name) => name.toLowerCase().replace(" hairpin", "").split(/[(),]/).map((x) => x.trim()).filter(Boolean);
 const termSubjects = (t) => [...nameKeys(t.term), t.meaning];
+// What a question on a term practised, for core/encore.js: the word, and the
+// effect a listener would hear if it has one.
+const practisedTerm = (t) => ({ term: { names: nameKeys(t.term), meaning: t.meaning, cat: t.cat }, ...t.effect });
 const signSubjects = (x) => [...nameKeys(x.name), x.meaning];
 
 // How a term appears on a score: the abbreviation or dynamic letters where
@@ -156,7 +159,7 @@ function termMeaningQuestion(rng, t, pool) {
     choices: tieredChoices(rng, t.meaning, relatedTerms(t, pool).map((tier) => tier.map((x) => x.meaning))),
     answer: t.meaning,
     explanation: termExplain(t),
-    meta: { about: termSubjects(t) },
+    meta: { about: termSubjects(t), practised: practisedTerm(t) },
   }, (c) => `That is what <b>${pool.find((x) => x.meaning === c).term}</b> means.`);
 }
 
@@ -166,7 +169,7 @@ function meaningTermQuestion(rng, t, pool) {
     choices: tieredChoices(rng, t.term, relatedTerms(t, pool).map((tier) => tier.map((x) => x.term))),
     answer: t.term,
     explanation: termExplain(t),
-    meta: { about: termSubjects(t) },
+    meta: { about: termSubjects(t), practised: practisedTerm(t) },
   }, termNote(pool));
 }
 
@@ -207,7 +210,7 @@ function extremeQuestion(rng, pool, key) {
     choices: rng.shuffle(options.map((x) => x.term)),
     answer: answer.term,
     explanation: `${order} ${answer.note}`,
-    meta: { about: termSubjects(answer) },
+    meta: { about: termSubjects(answer), practised: practisedTerm(answer) },
   }, termNote(pool));
 }
 
@@ -488,7 +491,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

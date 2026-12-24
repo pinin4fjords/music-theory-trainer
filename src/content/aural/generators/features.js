@@ -128,7 +128,7 @@ function levelQuestion(rng, grade) {
       choices: choices(rng, ans, [LOUD, QUIET], 2),
       answer: ans,
       explanation: `The second playing was <b>${loud ? "forte" : "piano"}</b>, ${loud ? "loud" : "quiet"}${loud === refLoud ? ", the same as the first" : ", the opposite of the first"}. Nothing else changed: same notes, same speed, same touch. Loudness on its own is the feature called <em>dynamics</em>.`,
-      meta: meta(stage, a),
+      meta: { ...meta(stage, a), practised: { dynamics: loud ? "f" : "p" } },
     };
   }
   const loud = rng.bool();
@@ -150,7 +150,7 @@ function levelQuestion(rng, grade) {
     answer: ans,
     explanation: levelExplanation(isLoud)
       + (stage === "transfer" ? ` The composer marked this passage <em>${level}</em>.` : "") + creditLine(stim),
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { dynamics: isLoud ? "f" : "p" } },
   };
 }
 
@@ -179,7 +179,7 @@ function changeQuestion(rng, grade) {
     choices: choices(rng, ans, [CRESC, DIM], 2),
     answer: ans,
     explanation: changeExplanation(grow) + creditLine(stim),
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { dynamics: grow ? "cresc" : "dim" } },
   };
 }
 
@@ -209,7 +209,7 @@ function mannerQuestion(rng, grade) {
     choices: choices(rng, ans, [SUDDEN, GRADUAL], 2),
     answer: ans,
     explanation: mannerExplanation(d) + creditLine(stim),
-    meta: meta(stage, stim),
+    meta: { ...meta(stage, stim), practised: { dynamics: d.change } },
   };
 }
 
@@ -253,7 +253,7 @@ function articulationQuestion(grade) {
         choices: choices(rng, ans, [LEGATO, STACCATO], 2),
         answer: ans,
         explanation: `The second playing was <b>${legato ? "legato" : "staccato"}</b>${legato === refLegato ? ", the same as the first" : ", the opposite of the first"}: ${legato ? "each note joined to the next" : "each note clipped short, with silence after it"}. Same notes, same speed: only the <em>articulation</em> can differ.`,
-        meta: meta(stage, a),
+        meta: { ...meta(stage, a), practised: { articulation: legato ? "legato" : "staccato" } },
       };
     }
     let stim, articulation;
@@ -274,7 +274,7 @@ function articulationQuestion(grade) {
       answer: ans,
       explanation: articulationExplanation(legato)
         + (stage === "transfer" ? ` The composer's markings in this passage ask for ${legato ? "slurred, legato" : "staccato"} playing.` : "") + creditLine(stim),
-      meta: meta(stage, stim),
+      meta: { ...meta(stage, stim), practised: { articulation } },
     };
   };
 }
@@ -315,7 +315,7 @@ function tempoQuestion(grade) {
       choices: choices(rng, ans, Object.values(TEMPO_LABEL), 3),
       answer: ans,
       explanation: TEMPO_EXPLANATION[change] + (stage === "transfer" ? tempoMarked(stim.facts.tempoChange.marking) : "") + creditLine(stim),
-      meta: meta(stage, stim),
+      meta: { ...meta(stage, stim), practised: { tempoChange: change } },
     };
   };
 }
@@ -367,7 +367,7 @@ function tonalityQuestion(grade) {
         choices: choices(rng, ans, ["Major", "Minor"], 2),
         answer: ans,
         explanation: `The second version was in ${key} ${ans.toLowerCase()}${minor === refMinor ? ", like the first" : ", unlike the first"}. Both centre on ${key}; what changes is the 3rd above it: ${majorThird} in major, a semitone lower (${minorThird}) in minor. That 3rd colours every chord built on the home note.`,
-        meta: meta(stage, a),
+        meta: { ...meta(stage, a), practised: { tonality: minor ? "minor" : "major" } },
       };
     }
     let stim;
@@ -385,7 +385,7 @@ function tonalityQuestion(grade) {
       choices: choices(rng, ans, ["Major", "Minor"], 2),
       answer: ans,
       explanation: `That was <b>${ans.toLowerCase()}</b>. ${tonalityEvidence(facts)}${creditLine(stim)}`,
-      meta: meta(stage, stim),
+      meta: { ...meta(stage, stim), practised: { tonality: facts.mode } },
     };
   };
 }
@@ -497,7 +497,7 @@ function styleQuestion(grade) {
         choices: rng.shuffle(PERIODS.slice()),
         answer: period.name,
         explanation: periodExplanation(period) + creditLine(stim),
-        meta: meta(stage, stim),
+        meta: { ...meta(stage, stim), practised: { period: period.name } },
       };
     }
     const d = pick(rng, DEVICES);
@@ -570,7 +570,7 @@ function textureQuestion(grade) {
       choices: choices(rng, ans, Object.values(TEXTURES), 3),
       answer: ans,
       explanation: TEXTURE_EXPLANATION[type] + creditLine(stim),
-      meta: meta(stage, stim),
+      meta: { ...meta(stage, stim), practised: { texture: type } },
     };
   };
 }
