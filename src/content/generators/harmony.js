@@ -7,6 +7,7 @@
  */
 import M from "../../music.js";
 import audio from "../../audio.js";
+import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
@@ -439,20 +440,33 @@ const NOT_SUSPENSION_FIGURES = {
   "8-7": "8-7 moves from a consonance to a dissonance, the opposite of a resolution.",
   "6-5": "A 6th and a 5th above the bass are both consonances, so nothing resolves.",
 };
+// How many steps above the bass a 3rd, 5th, 6th and 10th lie.
+const CONSONANT = [2, 4, 5, 9];
 // Read from the stave, because any wording of a suspension names its figures.
 function suspensionQuestion(rng) {
   const s = pick(rng, SUSPENSIONS);
   const key = pick(rng, SCOPE[7].majorKeys);
   const sig = M.keySignature(key, "major");
   const bass = M.keyScale(key, "major", 4)[pick(rng, s.bassDegrees) - 1];
-  const pairs = (fig) => fig.split("-").map((n) => placeFrom([bass, M.stepInKey(bass, n - 1, sig)], TREBLE_CHORD_FLOOR));
-  const specOf = (fig) => ({ clef: "treble", keySignature: sig, notes: pairs(fig).map((pair) => pair.map((n) => ({ ...n, duration: "h" }))) });
+  // The note that becomes the suspension is first heard as a consonance, a 3rd, 5th or
+  // 6th over another bass note close by; `near` settles which.
+  const near = rng.int(0, 1);
+  const specOf = (fig) => {
+    const pair = fig.split("-").map((n) => placeFrom([bass, M.stepInKey(bass, n - 1, sig)], TREBLE_CHORD_FLOOR));
+    const [low, kept] = pair[0];
+    const before = [1, 2, 3, 4, -1, -2].map((step) => M.stepInKey(low, step, sig))
+      .filter((n) => M.diatonic(n) >= M.diatonic(TREBLE_CHORD_FLOOR) && CONSONANT.includes(M.diatonic(kept) - M.diatonic(n))
+        && /^(perfect|major|minor)$/.test(M.interval(n, kept).quality));
+    const heads = (notes, duration) => notes.map((n) => ({ ...n, duration }));
+    return { clef: "treble", keySignature: sig, timeSignature: "2/4", barlines: [0],
+      notes: [heads([before[near % before.length], kept], "h"), ...pair.map((notes) => heads(notes, "q"))] };
+  };
   // The other suspensions first: the figures that are never one rule themselves out.
   const list = tieredChoices(rng, s.fig, [SUSPENSIONS.map((x) => x.fig), Object.keys(NOT_SUSPENSION_FIGURES)]);
   const noteOf = (fig) => NOT_SUSPENSION_FIGURES[fig] || `<b>${fig}</b> is ${SUSPENSIONS.find((x) => x.fig === fig).desc}.`;
   const rest = {
-    explanation: `This is a <b>${s.fig}</b> suspension: ${s.desc}. A suspension has three stages: preparation (the note is consonant), suspension (it is held as the harmony changes beneath it, turning dissonant) and resolution (it falls a step to a consonance). The two figures give the held interval above the bass and its resolution.`,
-    audio: () => audio.events(resolving(...pairs(s.fig))),
+    explanation: `This is a <b>${s.fig}</b> suspension: ${s.desc}. A suspension has three stages: preparation (the note is consonant), suspension (it is kept, tied or struck again, as the harmony changes beneath it, turning dissonant) and resolution (it falls a step to a consonance). The two figures give the kept note's interval above the bass and its resolution.`,
+    audio: () => audio.events(staffSound.soundOf(specOf(s.fig))),
     meta: { key, mode: "major" },
   };
   if (rng.bool()) {
@@ -460,7 +474,7 @@ function suspensionQuestion(rng) {
       [s.fig, ...list.filter((fig) => fig !== s.fig)].map((fig) => ({ spec: specOf(fig), note: `Count both intervals above the bass: this is ${fig}. ${NOT_SUSPENSION_FIGURES[fig] || ""}`.trim() })));
   }
   return withNotes({
-    ...asked("The upper note is held over from the chord before, then resolves. Which suspension is this?", specOf(s.fig)),
+    ...asked("In bar 2 the upper note is kept from the chord before, then resolves. Which suspension is this?", specOf(s.fig)),
     choices: list,
     answer: s.fig,
     ...rest,
@@ -524,16 +538,29 @@ function chordsLike(rng, notes, pool) {
   return crossed(rng, (swap, bend) => { const list = swap ? other : notes; return bend ? bent(list) : list; });
 }
 
+// The root position dominant 7th `notes` and the triad it resolves to, `goal`, in four
+// parts: the 3rd rises to the root, the 5th falls to it and the 7th falls to the 3rd.
+function resolveDominant(notes, goal) {
+  const [root, third, , seventh] = notes;
+  const at = (n, d) => ({ ...n, octave: M.fromDiatonic(d).octave });
+  const arrival = at(goal[0], M.diatonic(third) + 1);
+  return {
+    upper: [notes.slice(1), [arrival, at(goal[1], M.diatonic(seventh) - 1)]],
+    lower: [[{ ...root, octave: root.octave - 1 }], [{ ...arrival, octave: arrival.octave - 2 }]],
+  };
+}
+const soundResolution = ({ upper, lower }) => audio.events(resolving(...upper.map((notes, i) => [...lower[i], ...notes])));
+
 // A chord drawn in a key, asked both ways: name it, or pick its spelling.
 // Each chord is { name, called, notes, nearMisses? }; `nearMisses` are likely
 // misspellings of it.
 // `nameOnly` keeps a chord out of the spelling form.
 /** @param {*} rng
- * @param {{ k: string, sig: any, chords: any[], c: any, ask: string, why: string, shown?: any[], play: () => void }} spec */
+ * @param {{ k: string, sig: any, chords: any[], c: any, ask: string, why: string, shown?: object, play: () => void }} spec */
 function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
   const notes = placeFrom(c.notes, TREBLE_CHORD_FLOOR);
   const spec = { clef: "treble", keySignature: sig, notes: [notes] };
-  const explanation = why + staffBlock({ clef: "treble", keySignature: sig, notes: shown || [notes] });
+  const explanation = why + staffBlock(shown || spec);
   if (c.nameOnly || rng.bool(0.6)) {
     return withNotes({
       prompt: `In <b>${k}</b>, ${ask}` + staffBlock(spec),
@@ -620,12 +647,15 @@ function augmentedSixthQuestion(rng) {
   const bass = M.spelledName(notes[0]);
   let why, play;
   if (c.nameOnly) {
-    why = `${noteList(notes)} is a <b>dominant 7th</b>. Its top note, ${M.spelledName(notes[3])}, is a <b>minor 7th</b> above ${bass}, not an augmented 6th: it sounds exactly like a German 6th but is spelled as the dominant 7th of ${bass}, so it resolves to a chord on ${M.spelledName(M.transpose(notes[0], 4, "perfect"))}, not to V.`;
-    play = () => audio.chord(notes);
+    const goal = M.transpose(notes[0], 4, "perfect");
+    why = `${noteList(notes)} is a <b>dominant 7th</b>. Its top note, ${M.spelledName(notes[3])}, is a <b>minor 7th</b> above ${bass}, not an augmented 6th: it sounds exactly like a German 6th but is spelled as the dominant 7th of ${bass}, so it resolves to a chord on ${M.spelledName(goal)}, not to V.`;
+    play = () => soundResolution(resolveDominant(notes, M.chordTriad(goal, "major")));
   } else {
-    const dominant = stack(M.transpose(notes[0], 2, "minor", -1), [[3, "major"], [5, "perfect"], [8, "perfect"]]);
-    why = `${noteList(notes)} is the <b>${c.name}</b>. Above the flattened submediant, ${bass}, it has ${c.desc}: ${c.why}. ${AUG6_RESOLVE}`;
-    play = () => audio.events(resolving(notes, dominant));
+    // From a German 6th, straight to V would make consecutive 5ths.
+    const german = c.name === "German 6th";
+    const next = stack(M.transpose(notes[0], 2, "minor", -1), german ? [[4, "perfect"], [6, mode], [8, "perfect"]] : [[3, "major"], [5, "perfect"], [8, "perfect"]]);
+    why = `${noteList(notes)} is the <b>${c.name}</b>. Above the flattened submediant, ${bass}, it has ${c.desc}: ${c.why}. ${AUG6_RESOLVE}${german ? " Here it moves to a 6/4 chord over the dominant first, which avoids those 5ths." : ""}`;
+    play = () => audio.events(resolving(notes, next));
   }
   return chordInKeyQuestion(rng, {
     k: label, sig: M.keySignature(key, mode), chords, c, ask: "which chord is this?", why, play,
@@ -650,15 +680,15 @@ function secondaryDominantQuestion(rng) {
   const k = `${keyName(key)} major`;
   const sig = M.keySignature(key, "major");
   const notes = placeFrom(c.notes, TREBLE_CHORD_FLOOR);
-  const resolution = placeFrom(M.triad(key, "major", c.degree), TREBLE_CHORD_FLOOR);
+  const resolution = resolveDominant(notes, M.triad(key, "major", c.degree));
   const outside = c.notes.filter((n) => n.accidental !== M.keyAccidental(sig, n.letter));
   const chromatic = outside.length ? ` Its ${outside.map((n) => M.spelledName(n)).join(" and ")} ${outside.length > 1 ? "are" : "is"} not in ${k}.` : "";
   const target = M.spelledName(c.target);
   return chordInKeyQuestion(rng, {
     k, sig, chords, c, ask: "this is a secondary dominant 7th. Label it.",
     why: `${noteList(c.notes)} is the dominant 7th of ${target}, so it is <b>${c.name}</b>: its root, ${M.spelledName(c.notes[0])}, is a perfect 5th above ${target}, and it resolves to chord ${c.targetLabel}.${chromatic}`,
-    shown: [notes, resolution],
-    play: () => audio.events(resolving(notes, resolution)),
+    shown: { brace: true, staves: [{ clef: "treble", keySignature: sig, notes: resolution.upper }, { clef: "bass", keySignature: sig, notes: resolution.lower }] },
+    play: () => soundResolution(resolution),
   });
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import decoration from "../src/content/generators/decoration.js";
+import RM from "../src/rhythm-model.js";
 import { staffSpecsIn } from "./staff-specs.js";
 
 const { rng, music: M } = globalThis.MTT;
@@ -50,9 +51,22 @@ describe("melodic decoration", () => {
     for (const d of drawn) {
       expect(kindOf(d), d.q.a11yText).toBe(d.q.answer);
       d.notes.forEach((_, i) => expect(d.fits(i), d.q.a11yText).toBe(i !== d.at));
-      const beats = d.notes.map((n) => ({ h: 2, q: 1, 8: 0.5 }[n.duration] * (n.dots ? 1.5 : 1)));
-      expect(beats.slice(0, d.end + 1).reduce((a, b) => a + b)).toBe(2);
-      expect(beats.slice(d.end + 1).reduce((a, b) => a + b)).toBe(2);
+      const { bar } = RM.metre("2/4");
+      for (const events of [d.notes.slice(0, d.end + 1), d.notes.slice(d.end + 1)]) expect(RM.totalTicks({ events })).toBe(bar);
+    }
+  });
+
+  it("puts an unaccented note no more strongly than the note it leads to", () => {
+    const strength = (at) => [RM.metre("2/4").bar, RM.TICKS_PER_CROTCHET].filter((unit) => at % unit === 0).length;
+    for (const { q, notes, at } of drawn.filter((d) => d.at !== d.end + 1)) {
+      const start = (i) => RM.totalTicks({ events: notes.slice(0, i) });
+      expect(strength(start(at + 1)), q.a11yText).toBeGreaterThan(strength(start(at)));
+    }
+  });
+
+  it("puts a note on the strong beat only where it clashes with the chord", () => {
+    for (const { q, notes, triads, at } of drawn.filter((d) => d.at === d.end + 1)) {
+      expect((M.diatonic(notes[at]) - M.diatonic(triads[1][0]) + 70) % 7, q.a11yText).not.toBe(5);
     }
   });
 
@@ -61,7 +75,9 @@ describe("melodic decoration", () => {
     expect(kindsBy(drawn.filter((d) => d.notes.some((n) => n.tieToNext)), () => "tied").get("tied").size).toBe(2);
     expect(drawn.some((d) => d.q.answer === "suspension" && !d.notes.some((n) => n.tieToNext))).toBe(true);
     const signed = drawn.filter((d) => d.notes[d.at].accidental !== M.keyAccidental(d.keySignature, d.notes[d.at].letter));
-    expect(kindsBy(signed, () => "signed").get("signed").size).toBe(3);
+    expect([...kindsBy(signed, () => "signed").get("signed")].sort()).toEqual(["chromatic auxiliary note", "unaccented passing note"]);
+    const share = signed.filter((d) => d.q.answer === "chromatic auxiliary note").length / signed.length;
+    expect(share).toBeLessThan(0.75);
   });
 
   it("offers others that fall on the same beat", () => {
@@ -69,13 +85,15 @@ describe("melodic decoration", () => {
     for (const { q } of drawn) expect(q.choices.filter((c) => strong(c) === strong(q.answer)).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("sets whole chords in root position, with no consecutive 5ths or octaves", () => {
+  it("sets whole chords in root position, two notes or more to a hand, with no consecutive 5ths or octaves", () => {
     for (const { q, notes, chords, triads, end } of drawn) {
       const bars = [notes.slice(0, end + 1), notes.slice(end + 1)];
       triads.forEach((triad, i) => {
         const sounding = [...chords[i], ...bars[i]].map((n) => n.letter);
         expect(triad.every((n) => sounding.includes(n.letter)), q.a11yText).toBe(true);
       });
+      chords.forEach((chord) => expect(chord.length, q.a11yText).toBeGreaterThan(1));
+      expect(M.consecutives(...chords), q.a11yText).toEqual([]);
       expect(M.consecutives([...chords[0], bars[0].at(-1)], [...chords[1], bars[1][0]]), q.a11yText).toEqual([]);
     }
   });

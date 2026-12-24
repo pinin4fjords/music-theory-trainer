@@ -12,6 +12,10 @@
 - Examples of chords moving in Grades 6 to 8 now move as they should in real part-writing (#459). Suspensions
   are prepared in the chord before, the 7th of ii7 falls, and the flattened 2nd of the Neapolitan 6th falls to
   the leading note. V7 to I and V7/V have been put right too.
+  - Grade 7 questions on suspensions now show the chord before, where the kept note is first heard.
+  - Grade 8 explanations and playback resolve a secondary dominant by step, and take the German 6th to V by
+    a route without parallel 5ths. In questions on augmented 6ths, the dominant 7th was the one chord played
+    without a resolution, which gave it away. Now every chord resolves.
 - New in the Playground: "Mystery piece". One real piece a day, the same for everyone. Listen, ask for clues
   if you need them, and work out when it was written.
 - New explainer and lab: "Break the rules". Hear four chords that follow the rules of harmony, then break

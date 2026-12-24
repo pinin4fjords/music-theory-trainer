@@ -279,7 +279,7 @@ const EXAMPLES = {
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",
-      grand(treble(above(line("F4+B4:h E4+C5:h"), ["V7", "I"])), bass(line("G2+G3:h C3+G3:h")))),
+      grand(treble(above(line("B4+F5:h C5+E5:h"), ["V7", "I"])), bass(line("G2+G3:h C3+G3:h")))),
     example("<b>ii7 to V</b> in C major: C, the 7th, falls to B.",
       grand(treble(above(line("A4+C5:h G4+B4:h"), ["ii7", "V"])), bass(line("D3+F3:h G2+D3:h")))),
   ],
@@ -314,10 +314,10 @@ const EXAMPLES = {
       treble(above(DIATONIC_SEVENTHS.map((s) => M.seventh("C", "major", s.degree)), DIATONIC_SEVENTHS.map((s) => s.label)))),
   ],
   "g7-figured-bass": [
-    { figures: "4-3", held: "C", upper: "C5:h~ C5* B4", lower: "C3+E3:h G2+D3~ G2+D3" },
-    { figures: "7-6", held: "C", upper: "C5:h~ C5* B4", lower: "E3+G3:h D3+F3~ D3+F3" },
-    { figures: "9-8", held: "D", upper: "D5:h~ D5* C5", lower: "G2+F3:h C3+E3~ C3+E3" },
-  ].map(({ figures, held, upper, lower }) => example(`<b>${figures}</b>: ${held} is a note of the first chord. It is held over the next one (*), then falls by step.`,
+    { figures: "4-3", upper: "C5:h~ C5* B4", lower: "C3+E3:h G2+D3~ G2+D3" },
+    { figures: "7-6", upper: "C5:h~ C5* B4", lower: "E3+G3:h D3+F3~ D3+F3" },
+    { figures: "9-8", upper: "D5:h~ D5* C5", lower: "G2+F3:h C3+E3~ C3+E3" },
+  ].map(({ figures, upper, lower }) => example(`<b>${figures}</b>: ${upper[0]} is a note of the first chord. It is held over the next one (*), then falls by step.`,
     twoBars(upper, 0, lower, { figures: [null, ...figures.split("-").map((f) => [f])] }))),
   "g8-aug-sixth": [
     ["Italian", "Ab3+C4+F#4:h", "A♭ up to F♯ is the augmented 6th, with C a major 3rd above the A♭"],

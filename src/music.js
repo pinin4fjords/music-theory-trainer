@@ -458,17 +458,17 @@ function byPitch(notes) {
 
 // The parts, counted from the lowest, that move from one perfect 5th to another, or
 // from one octave or unison to another, between two chords. Each chord lists one note
-// a part; where one has more notes than the other, only the outer parts are compared.
+// a part; where they differ in size, a part may be counted from either end.
 function consecutives(from, to) {
-  const outer = (notes) => [notes[0], notes[notes.length - 1]];
-  const [a, b] = (from.length === to.length ? [from, to] : [outer(from), outer(to)]).map((notes) => notes.map(spelledToMidi));
-  const found = [];
-  a.forEach((low, i) => a.slice(i + 1).forEach((high, k) => {
-    const j = i + 1 + k;
-    const [was, is] = [Math.abs(high - low) % 12, Math.abs(b[j] - b[i]) % 12];
-    if (was === is && (was === 0 || was === 7) && low !== b[i] && high !== b[j]) found.push([i, j]);
-  }));
-  return found;
+  const [a, b] = [from, to].map((notes) => notes.map(spelledToMidi));
+  const extra = b.length - a.length;
+  const follows = (i, j, p, q) => {
+    if (!(p >= 0 && p < q && q < b.length)) return false;
+    const [was, is] = [Math.abs(a[j] - a[i]) % 12, Math.abs(b[q] - b[p]) % 12];
+    return was === is && (was === 0 || was === 7) && a[i] !== b[p] && a[j] !== b[q];
+  };
+  return a.flatMap((_, i) => a.map((_n, j) => [i, j])).filter(([i, j]) => i < j
+    && (follows(i, j, i, j) || follows(i, j, i + extra, j + extra) || follows(i, j, i, j + extra)));
 }
 
 // Derive a triad's quality (major/minor/diminished/augmented) from its root
