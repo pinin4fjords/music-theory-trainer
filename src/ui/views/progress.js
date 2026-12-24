@@ -162,14 +162,14 @@ function render(main, ctx) {
       const heading = C.el(`<h3 class="skill-level">${music.capitalise(visuals.LEVEL_NAMES[level])} (${levels[level].length})</h3>`);
       const list = C.el(`<ul class="skill-list"></ul>`);
       const dueFirst = levels[level].sort((a, b) => Number(b.due) - Number(a.due));
-      list.append(...dueFirst.map(({ objective, due, weak }) => {
+      list.append(...dueFirst.map(({ objective, due, weak, seen, assisted }) => {
         const name = titleOf(objective);
         return visuals.skillItem(name, (due || weak) && A.objectiveStatus(srsMap, objective, now), [
           C.button("Practise", () => {
             const single = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
             ctx.router.navigate("quiz", { single });
           }, { className: "ghost", ariaLabel: `Practise ${name}` }),
-        ]);
+        ], assisted ? `Help used in ${assisted} of ${seen} ${seen === 1 ? "answer" : "answers"}` : "");
       }));
       return [heading, list];
     });

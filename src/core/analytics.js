@@ -62,6 +62,8 @@ function objectiveProgress(srsMap, objective, topicId, now) {
     due: card.dueAt != null && card.dueAt <= now,
     weak: isWeak(card),
     weakness,
+    seen: card.seen,
+    assisted: card.assisted || 0,
     topicId,
   };
 }

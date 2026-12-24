@@ -113,12 +113,12 @@ function create(opts) {
    * `grade`, given for answers in a scheduled theory session, also feeds that
    * grade's recent-results window (core/auto-grade.js), unless the skill is enrichment.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
-   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, grade?: number }} result
+   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean, grade?: number }} result
    */
   function recordAnswer(objectiveId, result) {
     const now = result.now != null ? result.now : clock();
-    /** @type {{ correct: boolean, responseMs?: number, now: number, quality?: number, choices?: number, confidence?: number, untimed?: boolean }} */
-    const update = { correct: result.correct, responseMs: result.responseMs, untimed: result.untimed, now };
+    /** @type {{ correct: boolean, responseMs?: number, now: number, quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean }} */
+    const update = { correct: result.correct, responseMs: result.responseMs, untimed: result.untimed, assisted: result.assisted, now };
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;

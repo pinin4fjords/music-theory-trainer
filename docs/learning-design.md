@@ -68,14 +68,19 @@ What the app does for a learner, and why it works that way.
   or sat again. If an app update has changed its questions, a new paper is offered
   instead. Results are kept apart from practice and never change the
   spaced-repetition schedule.
-- **Music labs**, tied into practice: five shared predict, manipulate/listen,
+- **Music labs**, tied into practice: six shared predict, manipulate/listen,
   observe and explain experiments cover frequency and cents, beating, harmonic
-  spectra and missing-fundamental pitch, stretched strings, and metric
-  entrainment. Every lab distinguishes calculated results, perceptual inference
+  spectra and missing-fundamental pitch, stretched strings, metric
+  entrainment, and following one line of two. Every lab distinguishes calculated results, perceptual inference
   and musical convention. One optional note per lab is saved automatically and
   never counts toward spaced-repetition mastery.
+- **Help with hearing one line**, for the Grade 6-8 tests where two or three parts sound
+  and you sing or play one back. Practice can play your line louder or alone. A graded
+  hearing always has every line sounding evenly, and the aural test simulation offers no
+  help. A right answer given after help earns half credit and never moves a skill up, and
+  Progress shows how many answers had help.
 - **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
-  timbre, circle of fifths, temperament, minor forms, modes, keyboard semitones,
+  timbre, following one line, circle of fifths, temperament, minor forms, modes, keyboard semitones,
   triads, clefs, note values and metre. Lessons and answer feedback link
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen

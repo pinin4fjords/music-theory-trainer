@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { bootApp, buttonByText, drill, finishSession, openProgressBars } from "./app-harness.js";
+import { readyPiano } from "./stand-in.js";
+
+const { audio, content, topics } = globalThis.MTT;
+
+const LINES = [
+  ["g6-aural-sing-echo-two-part", "aural-pitch.echo-upper.perform.g6", "upper"],
+  ["g7-aural-sing-echo-two-part", "aural-pitch.echo-lower.perform.g7", "lower"],
+  ["g8-aural-sing-echo-three-part", "aural-pitch.echo-lowest.perform.g8", "lowest"],
+];
+const state = (grade) => ({ stateVersion: 3, srs: {}, settings: { grade, gradeChosen: true, sound: true, sessionLength: 5 } });
+const help = () => document.querySelector(".line-help");
+const selfReport = (n) => document.querySelectorAll(".mic-self-report button")[n].click();
+
+let restore;
+beforeEach(() => { restore = readyPiano(); });
+afterEach(() => { audio.cancel(); restore(); vi.restoreAllMocks(); });
+
+describe("help with hearing one line", () => {
+  it.each(LINES)("%s: singles out the line in practice, and says so in the record", (topicId, objectiveId, which) => {
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    drill(inst, topicId, objectiveId);
+    expect(help().querySelector("summary").textContent).toContain(`the ${which} line`);
+    expect(help().open).toBe(false);
+
+    const events = vi.spyOn(audio, "events");
+    buttonByText(/line alone$/).click();
+    expect(new Set(events.mock.lastCall[0].map((e) => e.at)).size).toBe(events.mock.lastCall[0].length);
+
+    selfReport(0);
+    expect(inst.store.cardFor(objectiveId)).toMatchObject({ seen: 1, assisted: 1, box: 0, streak: 0 });
+    expect(document.querySelector(".reveal").textContent).toMatch(/half credit/);
+    expect(help().textContent).not.toMatch(/half credit/);
+    expect(buttonByText(/line alone$/).disabled).toBe(false);
+  });
+
+  it("names the key of a phrase to play back with a proper sign", () => {
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    const seen = new Set();
+    for (let i = 0; i < 12; i++) {
+      drill(inst, ...LINES[1]);
+      seen.add(document.querySelector(".piano-practice-note").textContent.match(/in (\S+) (?:major|minor)/)[1]);
+      inst.ctx.seed = `key-${i}`;
+    }
+    expect([...seen].some((key) => key.length > 1)).toBe(true);
+    seen.forEach((key) => expect(key).toMatch(/^[A-G][♯♭]?$/));
+  });
+
+  it("does not count hearing every line evenly, or help after the answer", () => {
+    const [topicId, objectiveId] = LINES[1];
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    drill(inst, topicId, objectiveId);
+    buttonByText(/All lines, evenly/).click();
+    selfReport(0);
+    buttonByText(/line alone$/).click();
+    expect(inst.store.cardFor(objectiveId)).toMatchObject({ seen: 1, assisted: 0, streak: 1 });
+    expect(document.querySelector(".reveal").textContent).not.toMatch(/half credit/);
+  });
+
+  it("is listed on Progress", async () => {
+    const [topicId, objectiveId] = LINES[1];
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    drill(inst, topicId, objectiveId);
+    buttonByText(/line louder$/).click();
+    selfReport(0);
+    inst.router.navigate("progress");
+    await openProgressBars();
+    expect(document.querySelector(".skill-note").textContent).toBe("Help used in 1 of 1 answer");
+  });
+
+  it("is there to compare lines when reviewing a miss", () => {
+    const [topicId, objectiveId] = LINES[2];
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    drill(inst, topicId, objectiveId);
+    finishSession(() => { selfReport(1); });
+    const item = document.querySelector(".miss-review-item");
+    item.open = true;
+    item.dispatchEvent(new Event("toggle"));
+    expect(item.textContent).toMatch(/Lowest line alone/);
+  });
+
+  it("is only on questions that ask for one line", () => {
+    const inst = bootApp({ seed: "line-help", state: state(8) });
+    const topic = topics.find(content, "g7-aural-sight-sing");
+    drill(inst, topic.id, topic.objectives[0].id);
+    expect(help()).toBeNull();
+  });
+
+  it.each([6, 7, 8])("is never offered in the Grade %i aural test", (grade) => {
+    const inst = bootApp({ seed: "line-help", state: state(grade) });
+    inst.router.navigate("aural-test");
+    buttonByText(/^Start the tests$/).click();
+    expect(document.querySelector("#main").textContent).toMatch(/(upper|lower|lowest) (line|part)/i);
+    expect(document.querySelector(".aural-test-item")).toBeTruthy();
+    expect(help()).toBeNull();
+    expect(buttonByText(/line (alone|louder)$/)).toBeUndefined();
+  });
+});

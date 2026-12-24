@@ -295,6 +295,7 @@ function render(main, ctx, arg) {
     let slip = null; // what the first answer got wrong
     let missCounts = {}; // how often this miss's misconceptions have come up lately
     let asked;
+    let assisted = false; // whether help was used before the first answer
     try {
       asked = question.mount(ctx, view, q, {
         point: lesson && lesson.point,
@@ -343,6 +344,8 @@ function render(main, ctx, arg) {
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;
+      assisted = asked.assisted();
+      if (assisted) answerRecord.assisted = true;
       if (movesGrade) answerRecord.grade = topic.grade;
       ctx.store.recordAnswer(q.meta.objectiveId, answerRecord);
 
@@ -383,7 +386,8 @@ function render(main, ctx, arg) {
       const repeated = slip.ids.map((id) => ctx.diagnose.repeatNote(id, missCounts[id] || 0)).filter(Boolean);
       if (repeated.length) slipHtml += `<p class="diag-repeat">${repeated.join(" ")}</p>`;
 
-      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: "This still counts as a miss, so it will come back." });
+      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: "This still counts as a miss, so it will come back.",
+        note: assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic, "Dig deeper");
@@ -476,7 +480,8 @@ function render(main, ctx, arg) {
         body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
         if (q.audio) {
           const sound = body.appendChild(C.el(`<div></div>`));
-          sound.appendChild(C.playButton("Hear it", () => question.playAudio(ctx, q)));
+          sound.className = "button-row";
+          sound.append(C.playButton("Hear it", () => question.playAudio(ctx, q)), ...question.lineButtons(ctx, q));
         }
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {

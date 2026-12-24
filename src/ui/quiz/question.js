@@ -5,7 +5,7 @@
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
  *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting })
- *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
+ *        -> { mode, prompt, answers, answer, stop, assisted }: puts the whole question in
  *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
  *        sound off, a question that needs it says so. The
  *        callbacks are those of attempts.js, and onPart and onWaiting are the mode's.
@@ -14,12 +14,14 @@
  *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
  *        number keys and any microphone, and has run by the time onDone does.
+ *        assisted() says whether the line to follow has been singled out.
+ *   lineButtons(ctx, q)             buttons that single out its line, if it has one
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
  *        its diagnosis (with its misconception ids) or else its own note
- *   reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote })
+ *   reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote, note })
  *        locks the answer controls and returns the feedback element.
  *        `slipHtml` explains the first answer, and `lateNote` follows "Got it
- *        on try 2."
+ *        on try 2." `note`, optional, is plain text to follow the verdict.
  */
 import audio from "../../audio.js";
 import strands from "../../core/strands.js";
@@ -34,6 +36,7 @@ import "./clap.js";
 import "./extract.js";
 import "./describe.js";
 import takes from "./takes.js";
+import lineHelp from "./line-help.js";
 
 // --- Slower replay ---------------------------------------------------------
 
@@ -88,6 +91,15 @@ function playAudio(ctx, q, slower) {
   else safe(q.audio);
 }
 
+const playLine = (ctx, q) => (balance) => {
+  takes.silence(ctx);
+  safe(() => q.line.hear(balance));
+};
+
+function lineButtons(ctx, q) {
+  return q.line ? lineHelp.buttons(ctx.C, q.line, playLine(ctx, q)) : [];
+}
+
 function promptEl(C, q) {
   const prompt = C.el(`<div class="quiz-prompt"></div>`);
   prompt.innerHTML = q.prompt;
@@ -128,6 +140,11 @@ function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, o
   const prompt = view.appendChild(promptEl(ctx.C, q));
   const { sound, answers } = mode.arrange ? mode.arrange(ctx.C, view, prompt) : { sound: view, answers: view };
   const replays = playback(ctx, sound, q, mode);
+  const help = q.line ? lineHelp.panel(ctx.C, q.line, playLine(ctx, q)) : null;
+  if (help) {
+    sound.appendChild(help.el);
+    replays.push(...help.buttons);
+  }
   let detachKeys = null;
   const stop = () => {
     if (detachKeys) detachKeys();
@@ -137,11 +154,11 @@ function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, o
   const reveal = attempts.start({
     q, mode, ctx, view: answers, point, onFirst, onHint,
     controls: () => answer,
-    onDone: (...result) => { stop(); onDone(...result); },
+    onDone: (...result) => { stop(); if (help) help.settle(); onDone(...result); },
   });
   const answer = mode.mount(answers, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }), { onPart, onWaiting, introduce });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
-  return { mode, prompt, answers, answer, stop };
+  return { mode, prompt, answers, answer, stop, assisted: () => !!help && help.used() };
 }
 
 function slip(ctx, q, picked) {
@@ -150,7 +167,7 @@ function slip(ctx, q, picked) {
   return diag || { ids: [], html: (q.meta.choiceNotes || {})[picked] || "" };
 }
 
-function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote = "" }) {
+function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote = "", note = "" }) {
   answer.choiceButtons.forEach((c) => {
     c.disabled = true;
     if (c._choice === q.answer) c.classList.add("correct");
@@ -166,11 +183,12 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   const cls = correct ? "good" : kind === "wrong" ? "bad" : "idk";
   C.announce((scoreDetail && scoreDetail.heard ? scoreDetail.heard + " " : "")
     + (correct ? (lateText || `${praise}.`) + " " : mode.missAnnouncement(q, scoreDetail))
+    + (note ? note + " " : "")
     + (q.explanation ? modes.stripTags(q.explanation) : ""));
   // Not a live region: the announcement speaks the verdict once.
-  return C.el(`<div class="reveal feedback ${cls}">${verdict}${slipLine}${why}${mode.revealHtml(q)}</div>`);
+  return C.el(`<div class="reveal feedback ${cls}">${verdict}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q)}</div>`);
 }
 
-const api = { promptEl, playAudio, mount, slip, reveal };
+const api = { promptEl, playAudio, lineButtons, mount, slip, reveal };
 
 export default api;

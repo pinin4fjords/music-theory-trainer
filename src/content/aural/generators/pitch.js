@@ -226,15 +226,25 @@ function g5SightSingQuestion(rng) {
   return freeSightSing(rng, "g5SightSing", `Grade 5 sight-singing: 6 notes in C, F, G, D, or B♭ major, starting and ending on the tonic, range up to a 5th above and a 4th below it. It moves by steps and 3rds; the one larger leap allowed is the rising 4th from the dominant below up to the tonic.`);
 }
 
+// How loud the other lines are while one is singled out, by the balance that
+// ui/quiz/line-help.js asks for.
+const OTHER_LINES = { louder: 0.35, alone: 0 };
+
 // Tests 6A, 7A and 8A: sing or play back one line of a phrase in two or three
 // parts, `which` being "upper", "lower" or "lowest".
 function partEchoQuestion(rng, { parts, which, toleranceSemitones = undefined, explanation }, opts) {
   const { melody, lines } = auralGen().generateParts(rng, MULTI_PART_SPEC, parts);
   const { durations } = melody;
-  const target = lines[which === "upper" ? 0 : parts - 1];
+  const at = which === "upper" ? 0 : parts - 1;
+  const target = lines[at];
   const spelled = spellMelody(melody, target);
   const heard = toRemember(playParts(lines, durations), durations, MULTI_BEAT, opts);
   return {
+    line: {
+      which,
+      hear: (balance) => playParts(lines, durations,
+        balance === "even" ? undefined : lines.map((_, k) => (k === at ? 1 : OTHER_LINES[balance])))(),
+    },
     lead: leadFor(melody, target[0], 2 * melody.beatsPerBar, MULTI_BEAT),
     prompt: `Listen to this ${parts === 3 ? "three" : "two"}-part phrase, played <strong>twice</strong>. Then sing or play back <strong>just the ${which} line</strong>. Your line stays hidden until afterwards - isolate it by ear.`,
     audio: heard.play,

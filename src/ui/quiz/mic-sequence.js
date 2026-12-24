@@ -213,7 +213,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   // Where the exam lets the phrase be played back, the examiner names the key
   // and the first note.
-  const PLAY_BACK_NOTE = `You may play it back on the piano instead of singing, as the exam allows.${task.key ? ` It is in ${task.key} and starts on ${targets[0].pitchName}.` : ""}`;
+  const PLAY_BACK_NOTE = `You may play it back on the piano instead of singing, as the exam allows.${task.key ? ` It is in ${music.prettyAccidentals(task.key)} and starts on ${targets[0].pitchName}.` : ""}`;
   const PIANO_TEXT = mayPlay ? {
     hear: "🎹 Hear & play it back",
     play: "🎹 Play it back",

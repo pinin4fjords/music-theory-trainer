@@ -428,6 +428,10 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
 }
 .mic-self-report p { margin: 8px 0 10px; }
+.line-help { margin-top: 10px; }
+.line-help p { margin: 8px 0; }
+.line-help summary { color: var(--ink-soft); }
+.skill-note { display: block; }
 .mic-self-report .btn { font-size: var(--text-small); }
 
 /* Sequence mic panel — listen-then-score mode. */
@@ -775,6 +779,12 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-metre-stem.is-accent { stroke: var(--accent); stroke-width: 3; }
 .lab-metre-pulse { fill: var(--ink-faint); }
 .lab-metre-pulse.is-accent { fill: var(--accent); }
+
+.lab-lines-upper { stroke: var(--accent); fill: none; stroke-width: 2; }
+.lab-lines-lower { stroke: var(--ink); fill: none; stroke-width: 2; }
+.lab-lines-upper.is-softer { stroke-width: 1.2; stroke-dasharray: 5 3; }
+.lab-lines-note-upper { fill: var(--accent); }
+.lab-lines-note-lower { fill: var(--ink); }
 
 .lab-string-box { fill: var(--paper); stroke: var(--line-strong); stroke-width: 1.5; }
 .lab-string-wave { fill: none; stroke: var(--accent); stroke-width: 2.5; }

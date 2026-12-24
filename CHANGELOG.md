@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- There is now help with hearing one line among several (#24). In the Grade 6, 7 and 8 tests where
+  two or three parts sound and you sing or play one back, open "Can't pick out the lower line?" to
+  hear your line louder than the rest, or alone.
+  - "Hear & respond" always plays every line evenly, as in the exam, and the aural test has no help.
+  - A right answer after using the help earns half credit, and the skill comes back for you to try
+    without it. Progress shows how many of your answers had help.
+  - Once you have answered, you can compare the lines freely, there and in the list of questions
+    you missed.
+  - A new lab, "Follow one line of two", takes you from lines that are far apart, through a softer
+    upper line and lines moving in opposite directions, to two close lines with no help.
+- When you may play a phrase back on the piano, its key is written with a proper flat or sharp sign. It
+  used to say "Bb major".
 - After you sing a phrase, "Done" is now easy to read (#348). It was faded, and in the light theme it
   was one of the faintest things on the screen. If your device is set to reduce motion, switching
   between light and dark no longer shows a flash of the old colours in Safari and on iPads.

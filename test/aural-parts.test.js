@@ -11,6 +11,10 @@ const { pcOf } = globalThis.MTT.auralGen;
 // The lines a question sounds together at its first playing, top first, and
 // how many times it plays them.
 function linesOf(q) {
+  return linesIn(q.audio);
+}
+
+function linesIn(play) {
   const playings = [[]];
   const events = vi.spyOn(audio, "events").mockImplementation((list) => {
     list.forEach((e) => {
@@ -21,7 +25,7 @@ function linesOf(q) {
   const after = vi.spyOn(audio, "after").mockImplementation((fn) => { playings.push([]); fn(); return 0; });
   const others = ["note", "chord", "sequenceRhythm", "sequence", "sequencePair"].filter((name) => audio[name])
     .map((name) => vi.spyOn(audio, name).mockImplementation(() => {}));
-  q.audio();
+  play();
   [events, after, ...others].forEach((spy) => spy.mockRestore());
   return { lines: playings[0], playings };
 }
@@ -70,6 +74,9 @@ describe("music in two or three parts settles in its key, with lines that fit to
         expect(lines, shown).toContainEqual(sung);
         expect(pcOf(sung.at(-1)), shown).toBe(M.pitchClass(key));
         expect(playings, shown).toEqual([lines, lines]);
+        expect(linesIn(() => q.line.hear("even")).playings, shown).toEqual([lines]);
+        expect(linesIn(() => q.line.hear("louder")).playings, shown).toEqual([lines]);
+        expect(linesIn(() => q.line.hear("alone")).playings, shown).toEqual([[sung]]);
         lengths.add(sung.length);
         keys.add(q.micTask.key);
       }

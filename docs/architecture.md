@@ -100,6 +100,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/quiz/answer-modes.js       answer-mode registry
 ├── src/ui/quiz/attempts.js           hints and further tries after a wrong answer
 ├── src/ui/quiz/question.js           a question's prompt, sound and feedback
+├── src/ui/quiz/line-help.js          practice help for hearing one line of several
 ├── src/ui/quiz/*.js                  answer modes, one per file: choice, build,
 │                                     sung phrase, multi-echo, pulse tap, clap;
 │                                     plus shared piano capture and mic takes

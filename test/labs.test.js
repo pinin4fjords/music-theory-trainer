@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
 
-const { labs, content } = globalThis.MTT;
+import { counterpointFaults } from "./choice-checks.js";
+
+const { labs, content, music } = globalThis.MTT;
 
 describe("music lab models", () => {
-  it("provides five shared lab definitions with complete evidence boundaries", () => {
-    expect(labs.definitions).toHaveLength(5);
+  it("provides six shared lab definitions with complete evidence boundaries", () => {
+    expect(labs.definitions).toHaveLength(6);
     labs.definitions.forEach((lab) => {
       expect(lab.controls.length).toBeGreaterThan(0);
       expect(lab.lenses.mechanism).toBeTruthy();
@@ -60,10 +62,34 @@ describe("music lab models", () => {
     expect(result.visual).toEqual({ kind: "metre", metre: "7/8", groups: [2, 2, 3], pulseMs: 300 });
   });
 
+  it("plays two well-made lines in every streaming setting, and only the lines asked for", () => {
+    const lab = labs.byId("auditory-streaming");
+    const optionsOf = (id) => lab.controls.find((c) => c.id === id).options.map((o) => o.value);
+    const cMajor = music.scale("C", "major").map((n) => music.spelledToMidi(n) % 12);
+    for (const gap of optionsOf("gap")) for (const movement of optionsOf("movement")) for (const upper of optionsOf("upper")) {
+      const play = (heard) => lab.calculate({ gap, movement, upper, heard });
+      const both = play("both");
+      const [high, low] = both.visual.lines.map((l) => l.notes);
+      expect(counterpointFaults(high, low), `${gap} ${movement}`).toEqual([]);
+      expect([...high, ...low].every((n) => cMajor.includes(n % 12))).toBe(true);
+      expect(both.audio.events.filter((e) => e.at === 0)).toHaveLength(2);
+      expect(play("lower").audio.events.map((e) => e.notes[0])).toEqual(low);
+      expect(play("upper").audio.events.map((e) => e.notes[0])).toEqual(high);
+    }
+  });
+
+  it("gives each streaming step one kind of help, and the last none", () => {
+    const lab = labs.byId("auditory-streaming");
+    expect(lab.presets.map((p) => lab.calculate(p.values).headline)).toEqual([
+      "Help: a wide gap", "Help: a softer upper line", "Help: opposite movement",
+      "No help: close, equally loud, moving together",
+    ]);
+  });
+
   it("links curriculum topics to labs through their matching explainers", () => {
-    const topics = content.grades.flatMap((grade) => grade.topics);
+    const topics = [...content.grades, ...content.auralGrades].flatMap((grade) => grade.topics);
     const linked = topics.filter((topic) => topic.lab);
-    expect(linked.length).toBeGreaterThanOrEqual(9);
+    expect(linked.length).toBeGreaterThanOrEqual(12);
     linked.forEach((topic) => {
       const lab = labs.byId(topic.lab);
       expect(lab).toBeTruthy();

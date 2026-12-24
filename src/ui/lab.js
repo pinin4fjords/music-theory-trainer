@@ -12,7 +12,7 @@ import labVisuals from "./lab-visuals.js";
 function render(labOrId, ctx) {
   const lab = typeof labOrId === "string" ? labs.byId(labOrId) : labOrId;
   if (!lab) return null;
-  if (lab.id === "metric-entrainment") {
+  if (lab.usesPiano) {
     const piano = audioPiano;
     if (piano && piano.preload) piano.preload();
   }
@@ -126,12 +126,12 @@ function render(labOrId, ctx) {
   if (lab.presets && lab.presets.length) {
     const label = document.createElement("p");
     label.className = "lab-presets-label";
-    label.textContent = "Pluck & divide the string";
+    label.textContent = lab.presetsLabel;
     presetsHost.appendChild(label);
     const buttons = document.createElement("div");
     buttons.className = "lab-preset-buttons";
     buttons.setAttribute("role", "group");
-    buttons.setAttribute("aria-label", "Common vibrating lengths");
+    buttons.setAttribute("aria-label", lab.presetsLabel);
     lab.presets.forEach((preset) => {
       buttons.appendChild(ctx.C.button(preset.label, () => {
         Object.keys(preset.values).forEach((id) => {
@@ -267,6 +267,8 @@ function renderAudio(host, audio, ctx) {
     try {
       if (audio.kind === "note-sequence") {
         ctx.audio.sequence(audio.notes, audio.gap == null ? 0.55 : audio.gap, audio.duration == null ? 0.5 : audio.duration, audio.velocities);
+      } else if (audio.kind === "events") {
+        ctx.audio.events(audio.events, audio.beatSec);
       } else if (audio.kind === "sequence") {
         ctx.audio.freqSequence(audio.frequencies, audio.gap == null ? 0.55 : audio.gap, audio.duration == null ? 0.5 : audio.duration);
       } else {
