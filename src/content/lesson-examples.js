@@ -95,8 +95,8 @@ const EXAMPLES = {
     scaleInBothClefs("<b>A major</b>: three sharps, F♯ C♯ G♯.", "A", "major"),
     scaleInBothClefs("<b>B♭ major</b>: two flats, B♭ E♭.", "Bb", "major"),
     scaleInBothClefs("<b>E♭ major</b>: three flats, B♭ E♭ A♭.", "Eb", "major"),
-    scaleInBothClefs("<b>E minor</b>: one sharp, F♯, like G major. The 7th is raised to D♯ (the harmonic form).", "E", "harmonicMinor"),
-    scaleInBothClefs("<b>D minor</b>: one flat, B♭, like F major. The 7th is raised to C♯.", "D", "harmonicMinor"),
+    scaleInBothClefs("<b>E minor</b>: one sharp, F♯. The 7th is raised to D♯ (the harmonic form).", "E", "harmonicMinor"),
+    scaleInBothClefs("<b>D minor</b>: one flat, B♭. The 7th is raised to C♯.", "D", "harmonicMinor"),
   ],
   "g2-time": [
     example("<b>3/8</b>: three quaver beats in a bar.",
@@ -279,6 +279,10 @@ const EXAMPLES = {
       treble([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), { figures: [["5", "3"], ["6"], ["6", "4"]] })),
     example("G7 in its four positions.",
       treble([0, 1, 2, 3].map((inv) => M.seventh("C", "major", 5, inv)), { figures: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] })),
+    example("New keys here have seven sharps, F♯ C♯ G♯ D♯ A♯ E♯ B♯: <b>C♯ major</b> and <b>A♯ minor</b>.",
+      signature("C#", ["treble", "alto", "tenor", "bass"]), null),
+    example("The others have seven flats, B♭ E♭ A♭ D♭ G♭ C♭ F♭: <b>C♭ major</b> and <b>A♭ minor</b>.",
+      signature("Cb", ["treble", "alto", "tenor", "bass"]), null),
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",

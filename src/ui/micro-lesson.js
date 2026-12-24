@@ -22,16 +22,14 @@ import teach from "../core/teach.js";
 import lessonExample from "./lesson-example.js";
 
 // The lesson's example to show beside `question`: the first in a clef it prints,
-// or else the first of all, moved into that clef if it can be. Undefined when
-// that would show the answer.
+// or else the first of all, moved into that clef if it can be. One that would show
+// the answer is passed over, and undefined means that they all would.
 function exampleFor(lesson, question) {
   const clefs = questionScope.clefsPrinted(question);
   const fits = ({ spec }) => (spec.staves || [spec]).some((stave) => clefs.includes(stave.clef));
-  const fitting = lesson.examples.find(fits);
-  const example = fitting || lesson.examples[0];
-  if (!example) return undefined;
-  const shown = (!fitting && clefs.length && shorthand.inClef(example, clefs[0])) || example;
-  return givesAway.showsAnswer(shown, question) ? undefined : shown;
+  const moved = (example) => (clefs.length && shorthand.inClef(example, clefs[0])) || example;
+  const fitting = lesson.examples.filter(fits);
+  return (fitting.length ? fitting : lesson.examples.map(moved)).find((example) => !givesAway.showsAnswer(example, question));
 }
 
 function card(ctx, { lesson, title, question, open }) {

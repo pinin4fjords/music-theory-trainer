@@ -28,7 +28,7 @@ describe("examples in the question's clef", () => {
 });
 
 describe("inClef", () => {
-  const scale = shorthand.example("<b>F major</b>", shorthand.keyScale("F", "major"));
+  const scale = shorthand.example("<b>F major</b>", shorthand.keyScale("F", "major", [], "treble"));
 
   it.each(["bass", "alto", "tenor"])("moves the notes and their sound by the same octaves into the %s clef", (clef) => {
     const moved = shorthand.inClef(scale, clef);
@@ -56,10 +56,10 @@ describe("an example that shows the answer", () => {
     throw new Error("never asked");
   };
 
-  it("is left out when its key signature is the one to write", () => {
+  it("gives way to the next when its key signature is the one to write", () => {
     const sharps = (n) => (q) => q.buildTask.check.target.length === n && q.buildTask.check.target[0].letter === "F" && q.buildTask.clef === "bass";
-    expect(ask("keys.signature.construct.g3", sharps(3))).toBeUndefined();
-    expect(ask("keys.signature.construct.g3", sharps(4))).toBeTruthy();
+    expect(ask("keys.signature.construct.g3", sharps(3)).caption).toContain("Three flats");
+    expect(ask("keys.signature.construct.g3", sharps(4)).caption).toContain("Three sharps");
   });
 
   it("is left out when moving it into the question's clef would show the answer", () => {

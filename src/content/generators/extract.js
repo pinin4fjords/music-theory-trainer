@@ -609,7 +609,7 @@ function keyFact(rng, ext) {
   const relative = keyLabel(relativeKey(ext));
   const known = gradeKeys(grade);
   const tonic = keyName(key);
-  const sigText = sig.count === 0 ? "no sharps or flats" : M.sigCount(sig);
+  const sigText = helpers.signsText(sig);
   let why;
   if (grade === 1) {
     why = `A key signature of ${sigText} belongs to ${label}, and the ${noun} ends on its key note, ${tonic}.`;

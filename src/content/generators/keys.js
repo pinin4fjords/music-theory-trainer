@@ -11,11 +11,11 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, choices, newItemFromSet, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
+const { pick, choices, newItemFromSet, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, asked } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
-const signs = (key, mode) => { const sig = M.keySignature(key, mode); return sig.count ? sigCount(sig) : "no sharps or flats"; };
+const signs = (key, mode) => signsText(M.keySignature(key, mode));
 
 // The reverse of naming a key's signature: read the drawn signature.
 function readKeySignatureQuestion(rng, mode, grade) {

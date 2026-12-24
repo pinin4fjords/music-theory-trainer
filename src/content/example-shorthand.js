@@ -48,7 +48,7 @@ const inKey = (key, mode, extra) => Object.assign({ keySignature: M.keySignature
 const grand = (upper, lower) => ({ brace: true, staves: [upper, lower] });
 // A major key's signature on a stave for each of `clefs`.
 const signature = (key, clefs) => ({ staves: clefs.map((clef) => ({ clef, notes: [], ...inKey(key, "major") })) });
-const keyScale = (key, type, texts = [], clef = "treble") => {
+const keyScale = (key, type, texts, clef) => {
   const notes = M.scale(key, type);
   return { clef, notes: above(clef === "treble" ? notes : centreOn(notes, clef), texts), ...inKey(key, type === "major" ? "major" : "minor") };
 };

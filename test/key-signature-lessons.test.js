@@ -2,25 +2,27 @@
 // the staff, and telling a key from its relative.
 import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
+import buildTasks from "../src/content/build-tasks.js";
+import helpers from "../src/content/helpers.js";
 import teach from "../src/core/teach.js";
 
 const { content, curriculum, music: M, notation: N, rng } = globalThis.MTT;
 const { WRITTEN_SCOPE } = curriculum;
 
-const countsIn = ({ majorKeys, minorKeys }) => new Set([...majorKeys.map((k) => M.keySignature(k, "major").count), ...minorKeys.map((k) => M.keySignature(k, "minor").count)]);
-const lessonStaves = (grade) => teach.chapters(content, grade).filter((c) => c.topic.id.includes("key"))
-  .flatMap((c) => c.steps).flatMap((s) => s.lesson.examples).flatMap(({ caption, spec }) => (spec.staves || [spec]).map((stave) => ({ caption, stave })));
+const countsIn = (grade) => new Set(buildTasks.gradeKeys(grade).map((k) => M.keySignature(k.key, k.mode).count));
+const lessonStaves = (grade) => teach.chapters(content, grade)
+  .flatMap((c) => c.steps).flatMap((s) => (s.lesson && s.lesson.examples) || []).flatMap(({ caption, spec }) => (spec.staves || [spec]).map((stave) => ({ caption, stave })));
 
 describe("each grade's lessons on keys", () => {
-  it.each([1, 2, 3, 4, 5])("draw Grade %i's new signatures in every clef it reads", (grade) => {
-    const known = grade > 1 ? countsIn(WRITTEN_SCOPE[grade - 1]) : new Set([0]);
-    const fresh = [...countsIn(WRITTEN_SCOPE[grade])].filter((count) => !known.has(count));
+  it.each([1, 2, 3, 4, 5, 6])("draw Grade %i's new signatures in every clef it reads", (grade) => {
+    const known = grade > 1 ? countsIn(grade - 1) : new Set([0]);
+    const fresh = [...countsIn(grade)].filter((count) => !known.has(count));
     const drawn = lessonStaves(grade).filter(({ stave }) => stave.keySignature);
     for (const count of fresh) {
       const here = drawn.filter(({ stave }) => stave.keySignature.count === count);
       expect(new Set(here.map(({ stave }) => stave.clef)), `${count} signs`).toEqual(new Set(WRITTEN_SCOPE[grade].clefs));
-      const signs = N.keySignatureNotes(here[0].stave.keySignature, "treble").map((n) => M.spelledName(n));
-      expect(here.some(({ caption }) => N.plainText(caption).replace(" and", "").includes(signs.join(" "))), signs.join(" ")).toBe(true);
+      const signs = helpers.sigOrder(here[0].stave.keySignature);
+      expect(here.some(({ caption }) => N.plainText(caption).replace(" and", "").includes(signs)), signs).toBe(true);
     }
   });
 });
@@ -45,6 +47,7 @@ describe("how the signs of a signature lie on the staff", () => {
       const q = topic.questions.forObjective("keys.signature.construct.g5", r);
       const { clef, check } = q.buildTask;
       const type = check.target[0].accidental > 0 ? "sharp" : "flat";
+      if (check.target.length === 1) { expect(check.pattern).toBe(""); continue; }
       seen.add(`${clef} ${type}`);
       expect(q.explanation).toContain(check.pattern);
       expect(/start low/.test(check.pattern), `${clef} ${type}`).toBe(clef === "tenor" && type === "sharp");
@@ -61,13 +64,14 @@ describe("a melody's key or its relative", () => {
   it.each(cases)("offers both, and only the notes tell them apart: %s", (id, draw) => {
     const r = rng.create(id);
     const DRAWS = 400;
-    let major = 0;
+    let major = 0, shareKeyNote = 0;
     for (let i = 0; i < DRAWS; i++) {
       const q = draw(r);
       const [{ keySignature, notes }] = N.staffSpecs(q.prompt);
       const fitting = q.choices.map(parse).filter(({ key, mode }) => M.keySignature(key, mode).count === keySignature.count);
       expect(fitting.map((k) => k.mode).sort()).toEqual(["major", "minor"]);
       const answer = parse(q.answer);
+      if (new Set(q.choices.map((c) => c.split(" ")[0])).size < 4) shareKeyNote++;
       const minor = fitting.find((k) => k.mode === "minor");
       const raised = M.keyScale(minor.key, "minor")[6];
       const sevenths = notes.filter((n) => n.letter === raised.letter);
@@ -78,5 +82,7 @@ describe("a melody's key or its relative", () => {
     }
     expect(major / DRAWS).toBeGreaterThan(0.4);
     expect(major / DRAWS).toBeLessThan(0.6);
+    // Grade 2 has no two pairs of relatives with a key note in common.
+    expect(shareKeyNote / DRAWS).toBeGreaterThanOrEqual(id.endsWith(".g2") ? 0 : 0.9);
   });
 });

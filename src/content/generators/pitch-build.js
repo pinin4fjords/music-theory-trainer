@@ -32,10 +32,11 @@ function middleNote(clef, sig) { return M.noteInKey(N.middleLine(clef), sig); }
 
 // --- Write the key signature ---------------------------------------------
 
-// How the signs lie on the staff, for a kind of sign and a clef.
-function signPattern(type, clef) {
+// How the signs of a signature lie on the staff in a clef, or "" for a single sign.
+function signPattern({ type, count }, clef) {
+  if (Math.abs(count) < 2) return "";
   if (type === "flat") return "Flats make the same zigzag in every clef: up a 4th, then down a 5th.";
-  if (clef === "tenor") return "In the tenor clef sharps start low, with F♯ on the second line up, then go up a 5th and down a 4th by turns.";
+  if (clef === "tenor") return "In the tenor clef sharps start low, then go up a 5th and down a 4th by turns.";
   return "In the treble, alto and bass clefs sharps make the same zigzag: down a 4th, then up a 5th, with a second 4th down from D♯ to A♯.";
 }
 
@@ -61,9 +62,9 @@ function keySignatureBuildQuestion(rng, grade) {
     tools: ["keysig"],
     piano: false,
     answerText: `${M.sigCount(sig)}: ${target.map(M.spelledName).join(", ")}`,
-    check: { check: "signature", target, label, pattern: signPattern(sig.type, clef) },
+    check: { check: "signature", target, label, pattern: signPattern(sig, clef) },
     meta: { about: [label] },
-    explanation: `${label} has <b>${M.sigCount(sig)}</b>. ${cap(sig.type)}s are always written in the same order (${order}). ${signPattern(sig.type, clef)}`
+    explanation: `${label} has <b>${M.sigCount(sig)}</b>. ${cap(sig.type)}s are always written in the same order (${order}). ${signPattern(sig, clef)}`
       + staffBlock({ clef, keySignature: sig }),
   });
 }
@@ -455,7 +456,7 @@ function enharmonicBuildQuestion(rng) {
   });
 }
 
-const api = { SCALE_NAME, 
+const api = { signPattern, SCALE_NAME,
   keySignatureBuildQuestion, rewriteMelodyQuestion, transposeMelodyQuestion, scaleBuildQuestion,
   triadBuildQuestion, enharmonicBuildQuestion, ledgerBuildQuestion, accidentalBuildQuestion, chromaticBuildQuestion,
   rewritePairs,

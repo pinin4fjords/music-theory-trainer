@@ -281,6 +281,8 @@ const aOrAn = M.aOrAn;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 const sigCount = M.sigCount;
+// A key signature's size in words, for a sentence that may be about any key.
+const signsText = (sig) => (sig.count ? sigCount(sig) : "no sharps or flats");
 
 // "F♯ C♯ G♯"
 function sigOrder(sig) { return sig.accidentals.map((l) => l + (sig.type === "sharp" ? "♯" : "♭")).join(" "); }
@@ -425,7 +427,7 @@ function melodicMinorWhy(notes, descending) {
 }
 
 const api = { drawUntil, itemFromSet, newItemFromSet, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom, byOctaves, centreOn,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, signsText, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 

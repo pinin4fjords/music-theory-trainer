@@ -142,7 +142,7 @@ function checkSignature(model, spec) {
   if (missing > 0) marks.signs[have.length] = `${missing} sign${missing === 1 ? " is" : "s are"} missing`;
   const hint = missing > 0 ? "There are too few signs." : missing < 0 ? "There are too many signs."
     : have.some((n, i) => n.accidental !== want[i].accidental) ? "Check whether this key takes sharps or flats."
-      : `The number of signs is right. Check their order, and the line or space each one sits on. ${spec.pattern}`;
+      : ["The number of signs is right. Check their order, and the line or space each one sits on.", spec.pattern].filter(Boolean).join(" ");
   return result(marks, answer, { hint, missing: { signs: [have.length] } });
 }
 
