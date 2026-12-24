@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New in the Playground: "Call and response". Hear the start of a real tune and play it back on a MIDI
+  piano or the on-screen keyboard. It grows by a note each time you get it right, up to ten, then
+  shows you the notes and who wrote it.
 - The Playground has a new activity, "Finish the tune". Hear six bars of a real melody, write the next
   two yourself, and compare your ending with the composer's. There is no single right answer: the
   comments say what works and what you could try. The Playground now opens on a list of its

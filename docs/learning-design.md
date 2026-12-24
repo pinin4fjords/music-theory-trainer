@@ -118,7 +118,8 @@ What the app does for a learner, and why it works that way.
 - **Playground**: music to play with. Nothing there is marked, and no activity writes to the
   review schedule, results or streak. "Finish the tune" gives six bars of a real melody to end
   and compares the result with the composer's. Its comments say what works and what to try;
-  only a bar of the wrong length is called a mistake.
+  only a bar of the wrong length is called a mistake. "Call and response" plays the opening of a
+  real melody to play back by ear, a note longer each round, then shows the notes and the composer.
 - **Reference**: every fact in look-up form (key signatures, clefs, intervals,
   scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
   large tempo/dynamics/articulation/expression glossary incl. French & German,

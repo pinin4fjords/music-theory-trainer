@@ -15,12 +15,13 @@ function connectedPiano(ctx) {
 // The piano a task listens to: the connected MIDI keyboard, or else an
 // on-screen keyboard that pops up in `host` the first time source() is
 // called. Place `host` where the keyboard should appear. `range` may be a
-// function, read each time the on-screen keyboard is built; reset() takes the
+// function, read each time the on-screen keyboard is built; point(midi) marks
+// a key on it and scrolls there; reset() takes the
 // keyboard down so the next source() builds it afresh.
 function pianoInput(ctx, C, range) {
   const midi = connectedPiano(ctx);
   const host = C.el(`<div class="piano-kb-host"></div>`);
-  if (midi) return { host, onScreen: false, source: () => midi, reset() {} };
+  if (midi) return { host, onScreen: false, source: () => midi, point() {}, reset() {} };
   let keyboard = null;
   return {
     host,
@@ -32,6 +33,12 @@ function pianoInput(ctx, C, range) {
         host.appendChild(keyboard.el);
       }
       return keyboard.source();
+    },
+    point(midi) {
+      if (!keyboard) return;
+      keyboard.highlight([midi]);
+      const key = keyboard.keys().find((k) => +k.dataset.midi === midi);
+      if (key) keyboard.el.scrollLeft = key.offsetLeft - (keyboard.el.clientWidth - key.offsetWidth) / 2;
     },
     reset() {
       if (keyboard) keyboard.el.remove();
