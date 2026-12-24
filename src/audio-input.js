@@ -20,8 +20,8 @@
 const MIN_CLARITY = 0.8;
 // FFT / analysis buffer size (samples). 2048 @ 44100 Hz ≈ 46 ms per frame.
 const BUFFER_SIZE = 2048;
-// Polling interval (ms). We re-read the analyser at this rate.
-const POLL_MS = 80;
+// Time from one pitch reading to the next (ms).
+const PITCH_HOP_MS = 80;
 // A4 = 440 Hz (MIDI 69).
 const A4_HZ = 440;
 const A4_MIDI = 69;
@@ -269,7 +269,7 @@ async function openTake(windowSize, hopMs, mode, onFrame) {
 // Starts pitch detection. Calls `onPitch({ midi, cents, clarity, hz })` on
 // each frame. Resolves to a stop function. Rejects if permission is denied.
 function startPitchDetection(onPitch) {
-  return openTake(BUFFER_SIZE, POLL_MS, "samples", ({ buf }, sampleRate) => {
+  return openTake(BUFFER_SIZE, PITCH_HOP_MS, "samples", ({ buf }, sampleRate) => {
     const { hz, clarity } = detectPitch(buf, sampleRate);
     if (clarity < MIN_CLARITY || hz <= 0) {
       onPitch({ midi: null, cents: 0, clarity, hz: 0 });
@@ -303,6 +303,7 @@ const api = {
   startOnsetDetection,
   stop,
   ONSET_HOP_MS,
+  PITCH_HOP_MS,
   hzToMidi,
   midiAndCents,
   detectPitch,

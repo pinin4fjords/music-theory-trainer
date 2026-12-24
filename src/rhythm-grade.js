@@ -11,6 +11,7 @@
  */
 
 import music from "./music.js";
+import audioInput from "./audio-input.js";
 import singGrade from "./sing-grade.js";
 
 const { extrasFeedback, median, notesWere, qualityFor, straysFeedback } = singGrade;
@@ -38,7 +39,7 @@ function toIOIs(times) {
 // ripple can't register twice. Returns onset times in milliseconds.
 function detectOnsets(frames, opts) {
   opts = opts || {};
-  const hopMs = opts.hopMs != null ? opts.hopMs : 16;
+  const hopMs = opts.hopMs != null ? opts.hopMs : audioInput.ONSET_HOP_MS;
   const refractoryMs = opts.refractoryMs != null ? opts.refractoryMs : 90;
   const ratio = opts.ratio != null ? opts.ratio : 1.8;
   const windowFrames = opts.windowFrames != null ? opts.windowFrames : 8;

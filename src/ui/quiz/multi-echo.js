@@ -112,7 +112,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
       if (quiet) {
         const missed = phrases.slice(phraseResults.length).map(function () { return { correct: false, scoreDetail: "not sung", quality: 0 }; });
         const all = phraseResults.concat(missed);
-        const { pass, quality } = SG.gradePhrases(all, { passFraction: sequenceMode().passFraction });
+        const { pass, quality } = SG.gradePhrases(all);
         const details = all.map(function (r, i) { return "Phrase " + (i + 1) + ": " + (r.scoreDetail || "matched"); }).join("; ");
         if (idx < N - 1) {
           if (opts.onProgress) opts.onProgress(takes.verdict(q, pass), details, quality, phraseResults.slice());
@@ -133,7 +133,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
         row.appendChild(nextPhraseButton(idx, showPhrase));
       } else {
         // All phrases done — show summary and final "Score it".
-        const { correct, pass, quality } = SG.gradePhrases(phraseResults, { passFraction: sequenceMode().passFraction });
+        const { correct, pass, quality } = SG.gradePhrases(phraseResults);
         const allGood = correct === N;
         panel.appendChild(C.el(
           `<p class="seq-score ${allGood ? "ok" : correct > 0 ? "part" : "bad"}">${correct} of ${N} phrases correct</p>`

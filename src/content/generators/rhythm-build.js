@@ -55,7 +55,7 @@ function beatWords(sig, count) {
   return `${n} ${beatName(sig)} beat${n === 1 ? "" : "s"}`;
 }
 
-const isIrregular = (sig) => RM.metre(sig).irregular;
+const inQuaverGroups = (sig) => RM.metre(sig).quaverGroups;
 
 // Strong beats where a long value may start: the first beat, and the middle
 // of a four-beat bar.
@@ -85,7 +85,7 @@ function composeBar(rng, sig, pitch, opts = {}) {
   const unit = beatName(sig);
   const allowRests = opts.rests !== false;
   const usable = (p, first) => (allowRests && !first) || !p.some((n) => n[2]);
-  if (isIrregular(sig)) {
+  if (inQuaverGroups(sig)) {
     const units = pick(rng, compositionsOf(m.num));
     return units.map((size, k) => {
       const pool = size === 2 ? [[["8"], ["8"]], [["q"]]] : [[["8"], ["8"], ["8"]], [["q"], ["8"]], [["q", 1]]];
@@ -202,7 +202,7 @@ const BEAMED_WIDER = {
 // that are just as right.
 function beamingWhy(sig, flat) {
   const shown = staffBlock(staffOf(sig, flat));
-  if (isIrregular(sig)) {
+  if (inQuaverGroups(sig)) {
     return `In ${sig} the bar falls into unequal groups of 2 and 3 quavers, and the beams show which: notes in the same group are beamed together, and a beam never joins two groups. `
       + `Where the notes could be grouped in another order of 2s and 3s, that is right too.${shown}`;
   }
@@ -219,8 +219,8 @@ function beamingQuestion(rng, grade, sigs) {
   const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3) }));
   const flat = flatten(bars);
   if (!flat.beams.length || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
-  const unit = isIrregular(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat";
-  const inGroups = isIrregular(sig) ? ", in groups of 2 and 3 quavers" : "";
+  const unit = inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat";
+  const inGroups = inQuaverGroups(sig) ? ", in groups of 2 and 3 quavers" : "";
   return rhythmBuildQ({
     prompt: `Beam these notes correctly for <b>${sig}</b>${inGroups}. Select a note to beam it to the next one, or to split them.`,
     a11yText: `Beam these notes correctly for ${sig}${inGroups}. Select a note to beam it to the next one, or to split them.`,
@@ -600,7 +600,7 @@ function tupletBuildQuestion(rng, kindName) {
 const api = {
   BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, BEAMED_WIDER, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
   completeBarQuestion, tupletBuildQuestion, fillGapQuestion, upbeatBarlinesQuestion, upbeatCompleteQuestion,
-  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING,
+  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, inQuaverGroups, SETTLED_BEAMING,
 };
 
 export default api;
