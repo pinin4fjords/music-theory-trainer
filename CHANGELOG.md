@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Mock papers no longer offer to repeat a paper whose questions have changed (#365). After an app
+  update, "Sit again" and "Sit this paper again" could give you a different paper, so the two marks
+  could not be compared. You are now told when the questions have changed, and offered a new paper at
+  that grade with the same timing.
 - Lines, outlines and marks that tell you something are now easy to see, in light and dark (#349).
   - Singing: the zone to keep the needle in has clear edges. The meter is labelled "Tuning", with
     flat and sharp at its ends. It said "Level", but it shows how in tune each note is.
