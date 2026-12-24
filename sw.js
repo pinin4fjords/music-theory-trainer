@@ -20,6 +20,7 @@ const SHELL = [
   "icons/icon-512.png",
   "src/theme-boot.js",
   "src/core/rng.js",
+  "src/core/listeners.js",
   "src/music.js",
   "src/core/topics.js",
   "src/core/objectives.js",

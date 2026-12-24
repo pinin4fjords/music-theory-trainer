@@ -9,6 +9,7 @@
 import audio from "../audio.js";
 import music from "../music.js";
 import notationApi from "../notation.js";
+import listeners from "../core/listeners.js";
 import quizResume from "../core/quiz-resume.js";
 
 // For any value interpolated into el(): progress is restored from files and
@@ -150,16 +151,13 @@ function setReady(b, label) {
 
 // How many dialogs cover the page, and who is told when one opens or closes.
 let covers = 0;
-const coverListeners = new Set();
+const coverListeners = listeners.listenerList();
 function cover(change) {
   covers += change;
-  coverListeners.forEach((fn) => fn());
+  coverListeners.emit();
 }
 const isCovered = () => covers > 0;
-function onCoverChange(fn) {
-  coverListeners.add(fn);
-  return () => { coverListeners.delete(fn); };
-}
+const onCoverChange = coverListeners.add;
 
 // Asks in a browser dialog; `fallback` answers where there is none.
 function ask(message, fallback) {

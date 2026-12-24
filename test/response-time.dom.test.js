@@ -2,7 +2,7 @@
 // An answer's response time covers only the time its question was there to be
 // worked on, so that the schedule does not take anything else for hesitation.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent, bootApp, buttonByText } from "./app-harness.js";
+import { answerCurrent, answerUntil, bootApp, buttonByText, drill } from "./app-harness.js";
 
 const { srs, storage } = globalThis.MTT;
 
@@ -101,55 +101,89 @@ describe("the time recorded for an answer in practice", () => {
   });
 });
 
-describe("an answer given with teaching printed above it", () => {
-  const drill = (inst, topicId, objectiveId) => inst.router.navigate("quiz",
-    { single: inst.ctx.session.objectiveUnit(inst.ctx.topics.find(inst.ctx.content, topicId), objectiveId) });
+describe("the time recorded for a set on one extract", () => {
+  it("leaves out reading each part's marking and looking back", () => {
+    const inst = boot({ [ID]: MET });
+    const part = { prompt: "Pick one.", choices: ["one", "two"], answer: "one", explanation: "Because." };
+    ask(inst, { questions: () => Object.assign(question(), { choices: undefined, answer: undefined, extract: { parts: [part, part, part] } }) });
+    pass(2 * SECOND);
+    answerCurrent();
+    pass(MINUTE);
+    document.querySelector("#main .extract-next").click();
+    pass(SECOND);
+    const tabs = document.querySelectorAll("#main .extract-tab");
+    tabs[0].click();
+    pass(MINUTE);
+    tabs[1].click();
+    pass(SECOND);
+    answerCurrent();
+    pass(MINUTE);
+    document.querySelector("#main .extract-next:not(:disabled)").click();
+    pass(3 * SECOND);
+    answerCurrent();
+    expect(recorded(inst)).toBe(7 * SECOND);
+    expect(inst.store.cardFor(ID).avgMs).toBe(7 * SECOND);
+  });
+});
+
+describe("an answer whose time is no sign of hesitation", () => {
+  const SKILL = ["g1-keys", "intervals.number.g1"];
   const answerSlowly = () => { pass(40 * SECOND); answerCurrent(); };
+  const lastCard = (inst) => inst.store.cardFor(inst.store.recordAnswer.mock.calls.at(-1)[0]);
 
   it("does not count towards the average after a short lesson, even one dismissed", () => {
     const inst = boot();
-    const id = "intervals.number.g1";
-    drill(inst, "g1-keys", id);
+    drill(inst, ...SKILL);
     pass(40 * SECOND);
     buttonByText(/^Dismiss$/).click();
     answerSlowly();
-    expect(inst.store.cardFor(id).seen).toBe(1);
-    expect(inst.store.cardFor(id).avgMs).toBe(null);
+    expect(lastCard(inst).seen).toBe(1);
+    expect(lastCard(inst).avgMs).toBe(null);
+  });
+
+  it("counts after a lesson left folded, but not after one unfolded", async () => {
+    const FOLDED = "#main .micro-lesson:not([open])";
+    const inst = boot();
+    inst.router.navigate("quiz");
+    expect(answerUntil(FOLDED)).toBeTruthy();
+    answerSlowly();
+    expect(lastCard(inst).avgMs).toBe(40 * SECOND);
+
+    const again = boot();
+    again.router.navigate("quiz");
+    const lesson = answerUntil(FOLDED);
+    const toggled = new Promise((r) => { lesson.addEventListener("toggle", r); });
+    lesson.open = true;
+    await toggled;
+    answerSlowly();
+    expect(lastCard(again).avgMs).toBe(null);
   });
 
   it("does not count towards the average after a note on a new topic", () => {
     const inst = boot();
     ask(inst, { why: "Because." });
     answerSlowly();
-    expect(inst.store.cardFor(ID).avgMs).toBe(null);
+    expect(lastCard(inst).avgMs).toBe(null);
   });
 
   it("does not count towards the average after a note on a new clef", () => {
     const id = "keys.signature.construct.g5";
     const inst = boot({ [id]: MET });
     drill(inst, "g5-key-id", id);
-    for (let n = 0; n < 10 && !document.querySelector("#main .new-clef"); n++) {
-      answerCurrent();
-      [...document.querySelectorAll("#main .btn")].pop().click();
-    }
-    expect(document.querySelector("#main .new-clef")).toBeTruthy();
+    expect(answerUntil("#main .new-clef")).toBeTruthy();
     const before = inst.store.cardFor(id).avgMs;
     answerSlowly();
     expect(inst.store.cardFor(id).avgMs).toBe(before);
   });
 
-  it("counts when the lesson was left folded", () => {
-    const inst = boot();
-    inst.router.navigate("quiz");
-    const folded = () => document.querySelector("#main .micro-lesson:not([open])");
-    for (let n = 0; n < 9 && !folded(); n++) {
-      answerCurrent();
-      [...document.querySelectorAll("#main .btn")].pop().click();
-    }
-    expect(folded()).toBeTruthy();
+  it("does not count towards the average when it is sung, clapped or tapped", () => {
+    const id = "aural-rhythm.pulse.perform.g1";
+    const inst = boot({ [id]: MET });
+    drill(inst, "g1-aural-time", id);
+    expect(document.querySelector("#main .mic-self-report")).toBeTruthy();
     answerSlowly();
-    expect(inst.store.recordAnswer.mock.calls.at(-1)[1].withLesson).toBe(false);
-    expect(inst.store.cardFor(inst.store.recordAnswer.mock.calls.at(-1)[0]).avgMs).toBe(40 * SECOND);
+    expect(lastCard(inst).seen).toBe(2);
+    expect(lastCard(inst).avgMs).toBe(null);
   });
 });
 

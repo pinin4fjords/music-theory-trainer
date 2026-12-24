@@ -309,6 +309,7 @@ function render(main, ctx, arg) {
           C.scrollToShow(hintEl, hintEl, answer.keep || prompt);
         },
         onDone: showAnswer,
+        onWaiting: (waiting) => clock.hold(!waiting),
         onPart: (...part) => {
           if (part[0] > 0) dropIntro();
           const row = C.progressRow("Question", idx, session.length, part);
@@ -338,7 +339,7 @@ function render(main, ctx, arg) {
       if (correct) score++;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs: clock.elapsed(), withLesson, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed, now: ctx.now() };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;

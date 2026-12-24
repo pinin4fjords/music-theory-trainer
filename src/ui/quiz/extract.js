@@ -32,7 +32,7 @@ const numbered = (list) => list.map((text, i) => `${i + 1}. ${text}`).join(" · 
 
 let sets = 0;
 
-function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, introduce = (_part) => [] } = {}) {
+function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaiting = (_waiting) => {}, introduce = (_part) => [] } = {}) {
   const parts = q.extract.parts;
   const picked = [];
   const boxes = [];
@@ -71,6 +71,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, introduc
       tab.tabIndex = k === i ? 0 : -1;
     });
     if (onPart) onPart(i, parts.length);
+    onWaiting(!(i in picked));
   }
 
   // Moves on to a part from the one before it.
@@ -91,6 +92,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, introduc
     function answer(choice, btn) {
       detachKeys();
       picked[i] = choice;
+      onWaiting(false);
       let kind = "wrong";
       if (choice === part.answer) kind = "correct";
       else if (choice == null) kind = "idk";

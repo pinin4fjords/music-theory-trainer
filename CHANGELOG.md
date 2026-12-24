@@ -7,7 +7,9 @@
   - Time with a lesson or lab open over a question is left out, and so is time with the app in the
     background or the iPad locked. This covers the level check too.
   - An answer given with a short lesson or a note on a new topic or clef above it does not affect
-    your usual time for that skill.
+    your usual time for that skill, and nor does one you sing, clap or tap, whose length is set by
+    the music.
+  - In a set of questions on one extract, reading the marking of each part is left out.
 - A clef you have not met yet is introduced when it first comes up (#283).
   - The tenor clef is the same sign as the alto clef, one line higher, so it could look like an alto
     clef drawn in the wrong place. A note beside the question now says which clef it is and where
