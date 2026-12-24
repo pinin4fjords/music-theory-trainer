@@ -32,6 +32,7 @@ import digDeeper from "../dig-deeper.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
 import answerClock from "../quiz/answer-clock.js";
+import encoreCard from "../encore-card.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
@@ -430,6 +431,10 @@ function render(main, ctx, arg) {
     }
 
     if (review) view.appendChild(review);
+
+    const missed = new Set(missedQuestions.map((m) => m.idx));
+    const encore = encoreCard.card(ctx, session.map(({ q }, i) => ({ q, correct: !missed.has(i) })), ctx.rng.create(`encore-${rng.seed}`));
+    if (encore) view.appendChild(encore);
 
     if (movesGrade) {
       const gradeCard = autoGrade.on(ctx)

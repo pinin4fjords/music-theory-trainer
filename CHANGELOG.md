@@ -6,6 +6,9 @@
   two yourself, and compare your ending with the composer's. There is no single right answer: the
   comments say what works and what you could try. The Playground now opens on a list of its
   activities, and the scale and chord builder is there as "Scales and chords".
+- Practice sessions now end with an encore: a short passage of real music with something you have
+  just practised, such as a song in 6/8 or a quartet movement in D minor. It says what to listen for
+  and who wrote it, and plays only when you press the button.
 - Starting from nothing is easier (#435).
   - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
     then your first scale. At every grade, a skill that introduces something comes before those
