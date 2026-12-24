@@ -50,6 +50,7 @@ function render(main, ctx) {
         <header class="page-heading">
           <h1 tabindex="-1">Exams</h1>
           <p>Practice marks each answer as you go. These sit a whole grade the way the exam does and mark it at the end, kept apart from your practice.</p>
+          <p class="text-small">Unofficial practice, not affiliated with any exam board. Check the official syllabus too.</p>
         </header>
         <div class="grid exams-grid"></div>
       </div>`);

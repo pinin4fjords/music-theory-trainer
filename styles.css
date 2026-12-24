@@ -1677,7 +1677,7 @@ nav.tabs > button {
 
 /* --- Learn -------------------------------------------------------------- */
 .page-heading { max-width: 650px; padding: 24px 0 28px; }
-.page-heading > p:last-child { margin: 16px 0 0; color: var(--ink-soft); }
+.page-heading > h1 ~ p { margin: 16px 0 0; color: var(--ink-soft); }
 .grade-rail {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 0;
   margin-bottom: 17px; overflow: hidden;
