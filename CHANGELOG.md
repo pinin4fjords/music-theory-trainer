@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Mock papers no longer offer to repeat a paper whose questions have changed (#365). After an app
+  update, "Sit again" and "Sit this paper again" could give you a different paper, so the two marks
+  could not be compared. You are now told when the questions have changed, and offered a new paper at
+  that grade with the same timing.
 - Reading a lesson before you answer no longer counts as being slow to answer (#368). Practice uses
   your answer times to decide which skills to bring back first and which hard ones to space out.
   - Time with a lesson or lab open over a question is left out, and so is time with the app in the

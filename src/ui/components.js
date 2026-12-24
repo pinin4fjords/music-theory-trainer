@@ -383,14 +383,19 @@ function resumeNote(heading, line) {
     </div>`);
 }
 
-// A note offering to pick up an interrupted session. `actions` are
+// A note with what can be done about it: `actions` are
 // [label, onClick, className?] triples, laid out in one row.
-function resumeBox(heading, line, actions) {
-  const panel = resumeNote(`▶ ${heading}`, line);
+function actionNote(heading, line, actions) {
+  const panel = resumeNote(heading, line);
   const row = el(`<div class="button-row" style="margin-top:10px"></div>`);
   actions.forEach(([label, onClick, className]) => row.appendChild(button(label, onClick, { className: className || "" })));
   panel.appendChild(row);
   return panel;
+}
+
+// A note offering to pick up an interrupted session.
+function resumeBox(heading, line, actions) {
+  return actionNote(`▶ ${heading}`, line, actions);
 }
 
 // Why the saved `what` cannot be carried on, given `fit` (core/quiz-resume.js)
@@ -419,6 +424,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, isCovered, onCoverChange, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, isCovered, onCoverChange, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;

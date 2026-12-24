@@ -509,7 +509,78 @@ describe("DOM - mock papers", () => {
     expect(main().textContent).toContain("without result bands");
     expect(main().textContent).not.toContain("By section");
     expect(main().querySelectorAll(".mock-item")).toHaveLength(1);
-    button(/^Sit this paper again$/).click();
+    expect(buttonByText(/^Sit this paper again$/)).toBeUndefined();
+    button(/^Sit a new Grade 2 paper$/).click();
     expect(main().querySelector(".mock-timer").textContent).toBe("1:30:00 left");
+  });
+
+  describe("sitting a past paper again", () => {
+    const SAT = "sat-before";
+    const prompt = () => main().querySelector(".quiz-prompt").innerHTML;
+    let sat;
+
+    // Boots with one finished paper, sat untimed from a seed that is not the app's.
+    function bootWithPast() {
+      boot(undefined, SAT);
+      startPaper(/^Untimed$/);
+      sat = { prompt: prompt(), seed: paper().seed };
+      button(/^Overview$/).click();
+      handIn();
+      boot(inst.store.get());
+      inst.router.navigate("mock");
+    }
+    // Builds other questions from the same seed, as an app update would.
+    function update() {
+      const build = mock.paper;
+      vi.spyOn(mock, "paper").mockImplementation((c, grade, seed) => ({ ...build(c, grade, `${seed} updated`), seed }));
+    }
+    const savedSeed = () => JSON.parse(localStorage.getItem(RESUME_KEY)).seed;
+    const FROM = [["the list", () => {}, /^Sit again$/], ["the review", () => button(/^Review$/).click(), /^Sit this paper again$/]];
+
+    it.each(FROM)("gives the same questions and timing from %s", (_, open, again) => {
+      bootWithPast();
+      open();
+      button(again).click();
+      expect(prompt()).toBe(sat.prompt);
+      expect(savedSeed()).toBe(sat.seed);
+      expect(main().querySelector(".mock-timer").textContent).toBe("No time limit");
+    });
+
+    it("says from the list that the questions have changed, and offers a new paper", () => {
+      bootWithPast();
+      update();
+      button(/^Sit again$/).click();
+      expect(main().querySelector(".mock-sitting")).toBeNull();
+      expect(localStorage.getItem(RESUME_KEY)).toBeNull();
+      expect(main().querySelector(".resume-box").textContent).toMatch(/can't be sat again.*questions have changed/s);
+      expect(buttonByText(/^Review$/)).toBeTruthy();
+    });
+
+    it("offers a new paper in the review when the questions have changed", () => {
+      bootWithPast();
+      update();
+      button(/^Review$/).click();
+      expect(main().textContent).toContain("The questions have changed since this paper was sat");
+      expect(buttonByText(/^Sit this paper again$/)).toBeUndefined();
+    });
+
+    it.each(FROM)("starts the new paper from a new seed with the old timing, from %s", (name, open) => {
+      bootWithPast();
+      update();
+      open();
+      if (name === "the list") button(/^Sit again$/).click();
+      button(/^Sit a new Grade 1 paper$/).click();
+      expect(main().querySelector(".mock-sitting")).not.toBeNull();
+      expect(savedSeed()).not.toBe(sat.seed);
+      expect(main().querySelector(".mock-timer").textContent).toBe("No time limit");
+    });
+
+    it("puts it down to the music when that has not loaded", () => {
+      bootWithPast();
+      update();
+      vi.spyOn(inst.ctx.excerpts, "failed").mockReturnValue(true);
+      button(/^Sit again$/).click();
+      expect(main().querySelector(".resume-box").textContent).toContain("music could not be loaded");
+    });
   });
 });

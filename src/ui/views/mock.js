@@ -15,7 +15,9 @@
  *
  * The sitting is saved after every change under its own resume key, with the
  * answers, the flags and the screen, so a reload carries on where it was. If
- * its seed no longer builds the same questions, the landing page says so.
+ * its seed no longer builds the same questions, the landing page says so. A
+ * past paper is sat again only on the same check, and a new one is offered
+ * in its place.
  *
  * Routed as `#mock`; `{ resume: true }` carries on the saved sitting and
  * `{ review: i }` opens past attempt i (newest first).
@@ -59,6 +61,7 @@ function durationText(minutes) {
   return [h ? `${h} hour${h === 1 ? "" : "s"}` : "", m ? `${m} minutes` : ""].filter(Boolean).join(" ");
 }
 
+const wasTimed = (rec) => rec.limitMin > 0;
 const tenths = (x) => Math.round(x * 10) / 10;
 const marksText = (x) => `${tenths(x)} mark${tenths(x) === 1 ? "" : "s"}`;
 // "Question 14, part 3", or out of `count` questions "Question 14 of 14,
@@ -183,7 +186,7 @@ function render(main, ctx, arg) {
           + `<span class="breakdown-score">${rec.earned}/${rec.marks}</span></div>`);
         const actions = C.el(`<span class="mock-past-actions"></span>`);
         actions.appendChild(C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review Grade ${rec.grade} paper ${i + 1}` }));
-        actions.appendChild(C.button("Sit again", () => start(rec.grade, rec.seed, rec.limitMin > 0), { className: "ghost", ariaLabel: `Sit Grade ${rec.grade} paper ${i + 1} again` }));
+        actions.appendChild(C.button("Sit again", () => sitAgain(rec), { className: "ghost", ariaLabel: `Sit Grade ${rec.grade} paper ${i + 1} again` }));
         row.appendChild(actions);
         list.appendChild(row);
       });
@@ -196,11 +199,38 @@ function render(main, ctx, arg) {
 
   function start(grade, seed, timed) {
     const p = mock.paper(ctx.content, grade, seed);
-    if (!p) { landing(); return; }
+    if (p) begin(p, timed);
+    else landing();
+  }
+
+  function begin(p, timed) {
     sit({
-      questions: fingerprint.of(mock.questionsOf(p)), seed: p.seed, grade, limitMin: timed ? mock.planOf(grade).minutes : 0, startedAt: ctx.now(),
+      questions: fingerprint.of(mock.questionsOf(p)), seed: p.seed, grade: p.grade, limitMin: timed ? mock.planOf(p.grade).minutes : 0, startedAt: ctx.now(),
       total: p.items.length, at: 0, responses: [], flags: [],
     }, p);
+  }
+
+  // Why a finished paper's seed does not build the questions it was sat with.
+  function whyDifferent() {
+    return ctx.excerpts.failed() ? "Some of this paper's music could not be loaded" : "The questions have changed since this paper was sat";
+  }
+
+  // A button's label and action, for a new paper like `rec`.
+  function newPaper(rec) {
+    return [`Sit a new Grade ${rec.grade} paper`, () => start(rec.grade, ctx.seed, wasTimed(rec))];
+  }
+
+  // Sits a finished paper again, or offers a new one if its questions are gone.
+  // Checked when asked for, as building every past paper would slow the list.
+  function sitAgain(rec) {
+    const p = mock.paper(ctx.content, rec.grade, rec.seed);
+    if (mock.matches(p, rec)) { begin(p, wasTimed(rec)); return; }
+    const heading = `Your Grade ${rec.grade} paper can't be sat again`;
+    const why = `${whyDifferent()}. ${ctx.excerpts.failed()
+      ? "Check your connection, then reload the page to try again, or sit a new paper."
+      : "You can still review your answers, or sit a new paper."}`;
+    landing(C.actionNote(heading, why, [newPaper(rec)]));
+    C.announce(`${heading}. ${why}`);
   }
 
   // Carries on a stored sitting, if its seed still builds the paper it was on.
@@ -462,14 +492,13 @@ function render(main, ctx, arg) {
 
     const list = C.el(`<div class="card"><h2 class="card-title">Your answers</h2></div>`);
     if (!full) {
-      const why = ctx.excerpts.failed() ? "Some of this paper's music could not be loaded" : "The questions have changed since this paper was sat";
-      list.appendChild(C.el(`<p class="muted">${why}, so only the answers are shown.</p>`));
+      list.appendChild(C.el(`<p class="muted">${whyDifferent()}, so only the answers are shown.</p>`));
     }
     rec.items.forEach((stored, i) => list.appendChild(reviewItem(i, stored, full ? p.items[i].q : null, banded)));
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
-    row.appendChild(C.button("Sit this paper again", () => start(rec.grade, rec.seed, rec.limitMin > 0)));
+    row.appendChild(full ? C.button("Sit this paper again", () => begin(p, wasTimed(rec))) : C.button(...newPaper(rec)));
     row.appendChild(C.button("Mock papers", () => landing(), { className: "ghost" }));
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
