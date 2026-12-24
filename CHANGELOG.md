@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Melodic decoration in Grade 6 now uses the names the exam does (#458).
+  - A changing note, or échappée, leaves a chord note by step and then leaps the other way. The app used the
+    name for a pair of notes either side of the chord note, which is a different thing.
+  - Accented and unaccented passing notes are now told apart, and so are diatonic and chromatic auxiliary notes.
+  - The music is new each time, in major and minor keys. The rhythm no longer gives the answer away: a tie
+    used to mean a suspension, and a dotted note an anticipation, every time.
+  - The lesson shows an example of every kind.
+- Examples of chords moving in Grades 6 to 8 now move as they should in real part-writing (#459). Suspensions
+  are prepared in the chord before, the 7th of ii7 falls, and the flattened 2nd of the Neapolitan 6th falls to
+  the leading note. V7 to I and V7/V have been put right too.
+  - Grade 7 questions on suspensions now show the chord before, where the kept note is first heard.
+  - Grade 8 explanations and playback resolve a secondary dominant by step, and take the German 6th to V by
+    a route without parallel 5ths. In questions on augmented 6ths, the dominant 7th was the one chord played
+    without a resolution, which gave it away. Now every chord resolves.
 - Echo singing without a microphone: if the microphone is refused or fails, you can now go on to hear the
   second and third phrases before saying how it went. You can also try the microphone again (#453).
   In the aural test simulation, a microphone that failed after the first phrase ended the question there and

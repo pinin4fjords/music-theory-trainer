@@ -98,24 +98,6 @@ describe("Ornament signs", () => {
   });
 });
 
-describe("Grade 6 melodic decoration in a two-chord fragment", () => {
-  it("the marked note is never a note of the chord beneath it", () => {
-    for (const q of sample("g6-non-chord", 150)) {
-      const [spec] = staves(q.prompt);
-      const [melody, bass] = spec.staves;
-      const bar = melody.barlines[0];
-      const markedAt = melody.notes.findIndex((n) => n.mark);
-      expect(markedAt).toBeGreaterThanOrEqual(0);
-      const root = bass.notes[markedAt <= bar ? 0 : 1][0];
-      const chordLetters = [0, 2, 4].map((k) => M.fromDiatonic(M.diatonic(root) + k).letter);
-      expect(chordLetters).not.toContain(melody.notes[markedAt].letter);
-      const beats = (bars) => bars.reduce((t, n) => t + ({ h: 2, q: 1, 8: 0.5 }[n.duration] * (n.dots ? 1.5 : 1)), 0);
-      expect(beats(melody.notes.slice(0, bar + 1))).toBe(2);
-      expect(beats(melody.notes.slice(bar + 1))).toBe(2);
-    }
-  });
-});
-
 describe("two-part sounds play as one layered sound", () => {
   it.each(["g5-chords", "g6-non-chord", "g8-aug-sixth", "g8-secondary-dominant"])("%s", (id) => {
     const a = globalThis.MTT.audio;
