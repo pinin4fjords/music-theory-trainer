@@ -206,7 +206,8 @@ describe("DOM - aural test simulation", () => {
     expect(rows.reduce((n, [, o]) => n + o, 0)).toBe(18);
   });
 
-  it("keeps the credit for the phrases sung when a set of echoes is left part-way", async () => {
+  // Sits the grade 1 tests as far as the echoes, and sings the first of the three phrases.
+  async function singFirstPhrase() {
     fakeMic(null);
     let hear = null;
     vi.spyOn(audioInput, "startPitchDetection").mockImplementation(async (cb) => { hear = cb; return () => {}; });
@@ -224,12 +225,44 @@ describe("DOM - aural test simulation", () => {
     for (let i = 0; i < 18; i++) hear({ midi: null, cents: 0, clarity: 0 });
     vi.useRealTimers();
     expect(main().textContent).toMatch(/Phrase 2 of 3/);
+  }
+
+  it("keeps the credit for the phrases sung when a set of echoes is left part-way", async () => {
+    await singFirstPhrase();
     const r = saved().responses[1][0][0];
     expect(r.credit).toBeGreaterThan(0);
     expect(r.credit).toBeLessThanOrEqual(1 / 3 + 1e-9);
     expect(r.given).toMatch(/Phrase 2: not sung; Phrase 3: not sung/);
     next();
     expect(heading()).not.toBe("Sing back three phrases");
+  });
+
+  it("goes on through a set of echoes, and takes a self-report, when the microphone fails part-way", async () => {
+    await singFirstPhrase();
+    audioInput.probe.mockImplementation(async () => new DOMException("No", "NotAllowedError"));
+    button(/Hear & respond/).click();
+    await settle();
+    await settle();
+    const self = main().querySelector(".aural-test-self");
+    expect(main().textContent).not.toMatch(/Your answer here is recorded/);
+    expect(main().textContent).toMatch(/Phrase 2 of 3/);
+    expect(self.open && !self.hidden).toBe(true);
+    button(/^Phrase 3 of 3/).click();
+    expect(button(/Hear & practise/).disabled).toBe(false);
+    self.querySelector(".choice").click();
+    expect(saved().responses[1][0][0]).toMatchObject({ self: true });
+    expect(saved().responses[1][0][0].sung).toBeUndefined();
+    expect(main().textContent).toMatch(/Answer recorded/);
+  });
+
+  it("takes a set of echoes up at the next phrase after a reload", async () => {
+    await singFirstPhrase();
+    const { credit } = saved().responses[1][0][0];
+    reload(1);
+    await settle();
+    expect(heading()).toBe("Sing back three phrases");
+    expect(main().textContent).toMatch(/Phrase 2 of 3/);
+    expect(saved().responses[1][0][0].credit).toBe(credit);
   });
 
   it("says nothing about an answer until the end", () => {

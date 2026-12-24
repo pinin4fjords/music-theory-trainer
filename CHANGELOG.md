@@ -14,6 +14,11 @@
   - Filling a gap in Grade 3 nearly always wanted a demisemiquaver, and in Grade 4 a double dot. The
     answers now vary, and so does the value you start from.
   - For a tonic triad, you now find the key note yourself before stacking the 3rds.
+- Echo singing without a microphone: if the microphone is refused or fails, you can now go on to hear the
+  second and third phrases before saying how it went. You can also try the microphone again (#453).
+  In the aural test simulation, a microphone that failed after the first phrase ended the question there and
+  marked the rest as not sung. Now you carry on from the phrase you had reached, or report how it went.
+  Reloading the page part-way does the same.
 - The music the app composes for aural practice now has in it what each question says.
   - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. It can come
     in any bar. At Grades 2 and 3 you say what changed: a note higher or lower, or held longer or cut
