@@ -9,7 +9,8 @@
  *
  * Default export: the module's API object.
  *   LESSONS
- *   CLEFS -> clef: how to know it and find a first note on it (HTML)
+ *   CLEFS -> clef: { point, letter }: how to know it and find a first note on
+ *            it (HTML), and that note's letter
  */
 import N from "../notation.js";
 import M from "../music.js";
@@ -353,10 +354,10 @@ const LESSONS = Object.fromEntries(Object.entries(BY_TOPIC).map(([topicId, lesso
     [objectiveId, { point, examples: [].concat(shown).map((x) => (typeof x === "number" ? EXAMPLES[topicId][x] : x)), facts }]))]));
 
 const CLEFS = {
-  treble: "The <b>treble clef</b> curls round the line for <b>G</b>, the second line up.",
-  bass: "The <b>bass clef</b> has two dots either side of the line for <b>F</b>, the fourth line up.",
-  alto: "The <b>alto clef</b> is centred on <b>middle C</b>, the middle line.",
-  tenor: "The <b>tenor clef</b> is the same sign as the alto clef, one line higher. It is centred on <b>middle C</b>, the fourth line up.",
+  treble: { letter: "G", point: "The <b>treble clef</b> curls round the line for <b>G</b>, the second line up." },
+  bass: { letter: "F", point: "The <b>bass clef</b> has two dots either side of the line for <b>F</b>, the fourth line up." },
+  alto: { letter: "C", point: "The <b>alto clef</b> is centred on <b>middle C</b>, the middle line." },
+  tenor: { letter: "C", point: "The <b>tenor clef</b> is centred on <b>middle C</b>, the fourth line up. It is the same sign as the alto clef, one line higher." },
 };
 
 const api = { LESSONS, CLEFS };

@@ -1118,8 +1118,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .miss-review-body { padding-top: 8px; }
 .miss-review-body .miss-answers { margin: 10px 0 4px; }
 .new-topic-why { margin: 0 0 8px; }
-.new-clef { margin: 0; }
-.new-clef:not(:last-child) { margin-bottom: 12px; }
 .micro-lesson > summary { min-height: 28px; }
 .micro-lesson .micro-point { margin: 8px 0 12px; }
 .micro-lesson .lesson-example { border-top: 0; padding-top: 0; margin-bottom: 12px; }

@@ -4,11 +4,13 @@
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
- *   mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart })
+ *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart })
  *        -> { mode, prompt, answers, answer, stop }: puts the whole question in
  *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
  *        sound off, a question that needs it says so. The
  *        callbacks are those of attempts.js, and onPart is the mode's.
+ *        introduce(q), optional, returns notes to put above the prompt, and
+ *        above each part of a set.
  *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
  *        number keys and any microphone, and has run by the time onDone does.
@@ -120,8 +122,9 @@ function playButtons(ctx, view, q, mode) {
   return buttons;
 }
 
-function mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart = undefined }) {
+function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined }) {
   const mode = modes.forQuestion(q);
+  view.append(...introduce(q));
   const prompt = view.appendChild(promptEl(ctx.C, q));
   const { sound, answers } = mode.arrange ? mode.arrange(ctx.C, view, prompt) : { sound: view, answers: view };
   const replays = playback(ctx, sound, q, mode);
@@ -136,7 +139,7 @@ function mount(ctx, view, q, { point, onFirst, onHint, onDone, onPart = undefine
     controls: () => answer,
     onDone: (...result) => { stop(); onDone(...result); },
   });
-  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }), { onPart });
+  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }), { onPart, introduce });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
   return { mode, prompt, answers, answer, stop };
 }

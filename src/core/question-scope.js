@@ -45,7 +45,10 @@ function chooseClef(q, clef) {
 }
 // Every staff the learner reads: in the prompt and in the choices.
 const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
-const clefsPrinted = (q) => [...new Set([...stavesShown(q), q.buildTask].filter((staff) => staff && staff.clef && !staff.hideClef).map((staff) => staff.clef))];
+const clefsPrinted = (q) => {
+  const staves = stavesShown(q).concat(q.buildTask || []);
+  return [...new Set(staves.filter((staff) => staff.clef && !staff.hideClef).map((staff) => staff.clef))];
+};
 // The note values drawn on them, or the rests.
 const notesShown = (q) => stavesShown(q).flatMap((staff) => staff.notes || []).flat();
 const valuesDrawn = (q, rests) => notesShown(q)

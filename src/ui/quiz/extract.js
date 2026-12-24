@@ -32,7 +32,7 @@ const numbered = (list) => list.map((text, i) => `${i + 1}. ${text}`).join(" · 
 
 let sets = 0;
 
-function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
+function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, introduce = (_part) => [] } = {}) {
   const parts = q.extract.parts;
   const picked = [];
   const boxes = [];
@@ -83,6 +83,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null } = {}) {
   function build(i) {
     const part = parts[i];
     const { box, ask } = extractView.partBox(C, part);
+    box.prepend(...introduce(part));
     const { buttons, idkBtn } = choiceControls(box, C, part.choices, answer, { namesOnly: true });
     if (part.choices.every((c) => stripTags(c).length <= BRIEF)) box.classList.add("brief");
     detachKeys = numberKeys(buttons, (b) => b.click());

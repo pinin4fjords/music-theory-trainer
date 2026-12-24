@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- Practice introduces a clef the first time it shows you one you have not been taught (#283).
+- A clef you have not met yet is introduced when it first comes up (#283).
   - The tenor clef is the same sign as the alto clef, one line higher, so it could look like an alto
-    clef drawn in the wrong place. A note above the question now says which clef it is and where
-    middle C is, in keys, scales, chords and extracts as well as in reading clefs.
+    clef drawn in the wrong place. A note beside the question now says which clef it is and where
+    middle C is. This covers keys, scales, chords and every part of a set on one extract, in
+    practice and in Learn. Mock papers do not label clefs, as in the exam.
   - The short lesson on reading all four clefs shows the tenor clef first. It used to show the
     treble clef, even above a question in the tenor clef.
 - Selecting a note on the staff no longer moves it by accident (#284).

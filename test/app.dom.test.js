@@ -393,7 +393,7 @@ describe("DOM - first meetings", () => {
     expect(card().querySelector(".dig-deeper").textContent).toMatch(/Read the lesson first: The tonic triad/);
   });
 
-  const TENOR = /New clef - The tenor clef is the same sign as the alto clef, one line higher/;
+  const TENOR = /New clef - The tenor clef is centred on middle C, the fourth line up/;
   const clefNotes = () => [...document.querySelectorAll("#main .new-clef")].map((p) => p.textContent);
 
   it("introduces a clef not taught yet, once, whatever skill it comes up in", () => {
@@ -403,8 +403,8 @@ describe("DOM - first meetings", () => {
     expect(met).toBe(1);
   });
 
-  it("does not introduce a clef once its skill has been practised", () => {
-    ["notation.clefs.four", "notation.clef.alto", "notation.note.construct"].forEach((id) => instance.store.recordAnswer(id, { correct: true }));
+  it("does not introduce a clef once any skill in its topic has been practised", () => {
+    ["notation.clefs.octave-rewrite", "notation.note.construct.alto"].forEach((id) => instance.store.recordAnswer(id, { correct: true }));
     drill("g5-key-id", "keys.signature.construct.g5");
     finishSession(() => expect(clefNotes()).toEqual([]));
   });
