@@ -470,7 +470,7 @@ describe("session - drilling one skill", () => {
       "notation.rewrite.same-pitch.g2",
       "keys.signature.construct.g3", "keys.minor-scale.melodic-descending", "keys.minor-scale.forms",
       "rhythm.note-values.construct.g3", "notation.transpose.octave",
-      "notation.clef.alto", "notation.note.construct.alto", "notation.enharmonic.double-accidentals", "notation.enharmonic.construct",
+      "notation.clef.alto", "notation.enharmonic.double-accidentals", "notation.enharmonic.construct",
       "terminology.ornaments.sound", "keys.scale.chromatic", "keys.scale.chromatic.construct",
       "terminology.instruments.passage", "terminology.instruments.percussion",
       "intervals.inversion", "harmony.dominant-seventh.construct", "harmony.cadence.identify", "harmony.cadence.choose-chords",

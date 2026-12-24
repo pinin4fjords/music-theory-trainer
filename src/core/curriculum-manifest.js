@@ -1481,6 +1481,7 @@ const CARRIES_ON = Object.freeze({
 
   "notation.ledger-lines.read.g2": ["notation.note.read"],
   "notation.ledger-lines.construct.g2": ["notation.note.construct"],
+  "notation.note.construct.alto": ["notation.ledger-lines.construct.g3"],
   "notation.clefs.four": ["notation.ledger-lines.read.g3", "notation.clef.alto"],
   "notation.rewrite.octave.g3": ["notation.rewrite.same-pitch.g2"],
   "notation.rewrite.clef.g4": ["notation.rewrite.octave.g3"],
