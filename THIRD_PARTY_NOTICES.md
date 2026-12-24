@@ -115,6 +115,17 @@ from the npm package:
 
 The fonts are used unmodified, as embedded in the upstream build.
 
+## Octicons GitHub mark
+
+- Local use: the logo in the footer of `index.html`
+- Upstream project: [Octicons](https://github.com/primer/octicons)
+- Upstream revision: `29e4a4b83fd280f6bb05ac903e5ea36aa80001b7`
+- Upstream file: `icons/mark-github-16.svg`
+- Licence: MIT, `src/vendor/licenses/octicons/LICENSE.txt`
+
+The path is unmodified. The mark is a GitHub trademark, used here only to link to
+this project on GitHub.
+
 ## Music excerpts
 
 `src/content/aural/excerpts-data.js` and `src/content/aural/excerpts-analysed.js`
