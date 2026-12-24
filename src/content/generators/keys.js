@@ -12,7 +12,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, choices, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount,
-  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign } = helpers;
+  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => { const sig = M.keySignature(key, mode); return sig.count ? sigCount(sig) : "no sharps or flats"; };
@@ -230,52 +230,51 @@ function degreeNameQuestion(rng) {
     audio: () => audio.note(sc[degree - 1]),
   }, (c) => `The <b>${c}</b> is degree ${M.DEGREE_NAMES.indexOf(c) + 1} of the scale.`);
 }
-// The harmonic chromatic scale: every letter but the dominant's used twice,
-// the same spelling up and down.
-const CHROMATIC_STEPS = [
-  [1, "perfect"], [2, "minor"], [2, "major"], [3, "minor"], [3, "major"], [4, "perfect"], [4, "augmented"],
-  [5, "perfect"], [6, "minor"], [6, "major"], [7, "minor"], [7, "major"], [8, "perfect"],
-];
-const stepAt = (num, qual) => CHROMATIC_STEPS.findIndex(([n, q]) => n === num && q === qual);
-const SHARP_FOURTH = stepAt(4, "augmented");
-const FLAT_THIRD_OR_SEVENTH = [stepAt(3, "minor"), stepAt(7, "minor")];
+// Places in a harmonic chromatic scale, in semitones above its tonic.
+const FLAT_SECOND = 1;
+const FLAT_THIRD = 3;
+const SHARP_FOURTH = 6;
+const FLAT_SEVENTH = 10;
 const CHROMATIC_VERDICTS = {
   correct: "Yes - it is written correctly",
   missing: "No - a semitone is missing",
   repeated: "No - the same pitch is written twice",
-  letter: "No - a letter name is used three times",
+  crowded: "No - three notes share a line or space",
 };
 const CHROMATIC_NOTES = {
-  [CHROMATIC_VERDICTS.correct]: "There is a fault here. Check that every step is a semitone, then count how often each letter is used.",
+  [CHROMATIC_VERDICTS.correct]: "There is a fault here. Check that every step is a semitone, then count the notes on each line and space.",
   [CHROMATIC_VERDICTS.missing]: "A missing semitone would leave a step of a whole tone, and no step here is that wide.",
   [CHROMATIC_VERDICTS.repeated]: "A pitch written twice would put two notes that sound the same side by side, and no two here do.",
-  [CHROMATIC_VERDICTS.letter]: "Count each letter name, with or without its sharp or flat: none is used three times here.",
+  [CHROMATIC_VERDICTS.crowded]: "Count the notes on each line and space, with or without a sharp or flat: none has three here.",
 };
-const CHROMATIC_RULE = "A chromatic scale moves only by semitones, sounds each of the twelve pitches once before the octave, and uses no letter name more than twice.";
+const CHROMATIC_RULE = "A chromatic scale moves only by semitones, sounds each of the twelve pitches once before the octave, and puts one or two notes on every line and space.";
 
 // A chromatic scale on the staff that is either correct or has one fault.
 function chromaticStaffQuestion(rng) {
   const tonic = M.parseSpelled(pick(rng, ["C", "D", "F", "G", "A", "Bb"]), 4);
-  const correct = CHROMATIC_STEPS.map(([num, qual]) => M.transpose(tonic, num, qual));
+  const correct = harmonicChromatic(tonic);
+  const raisedStart = rng.bool();
+  if (raisedStart) correct[FLAT_SECOND] = M.transpose(tonic, 1, "augmented");
   const notes = correct.slice();
   const fault = pick(rng, Object.keys(CHROMATIC_VERDICTS));
   let why;
   if (fault === "missing") {
-    const i = rng.int(1, CHROMATIC_STEPS.length - 2);
+    const i = rng.int(1, correct.length - 2);
     const [gone] = notes.splice(i, 1);
-    why = `${M.spelledName(notes[i - 1])} to ${M.spelledName(notes[i])} is a tone: ${M.spelledName(gone)} is missing between them.`;
+    why = `${M.spelledName(notes[i - 1])} to ${M.spelledName(notes[i])} is two semitones: ${M.spelledName(gone)} is missing between them.`;
   } else if (fault === "repeated") {
     const twin = M.transpose(notes[SHARP_FOURTH], 2, "diminished");
     notes.splice(SHARP_FOURTH + 1, 0, twin);
     why = `${M.spelledName(notes[SHARP_FOURTH])} and ${M.spelledName(twin)} are the same pitch, so the scale stands still for a step.`;
-  } else if (fault === "letter") {
-    const i = pick(rng, FLAT_THIRD_OR_SEVENTH);
+  } else if (fault === "crowded") {
+    // After a raised first step the 2nd degree's line has room for two notes.
+    const i = raisedStart ? FLAT_SEVENTH : pick(rng, [FLAT_THIRD, FLAT_SEVENTH]);
     const respelt = M.transpose(notes[i], 2, "diminished", -1);
     notes[i] = respelt;
-    const three = notes.filter((n) => n.letter === respelt.letter).map((n) => M.spelledName(n)).join(", ");
-    why = `Every step is a semitone, but ${respelt.letter} is used three times (${three}). Write ${M.spelledName(correct[i])} instead of ${M.spelledName(respelt)}.`;
+    const three = M.andList(notes.filter((n) => M.diatonic(n) === M.diatonic(respelt)).map((n) => M.spelledName(n)));
+    why = `Every step is a semitone, but ${three} share one line or space. Write ${M.spelledName(correct[i])} instead of ${M.spelledName(respelt)}.`;
   } else {
-    why = "Every step is a semitone, each pitch appears once, and no letter is used more than twice.";
+    why = "Every step is a semitone, each pitch appears once, and every line and space has one or two notes.";
   }
   const descending = rng.bool();
   const dir = descending ? "descending" : "ascending";

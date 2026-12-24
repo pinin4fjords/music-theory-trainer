@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Writing a chromatic scale accepts more correct spellings (#397).
+  - The rule is one or two notes on every line and space. B♭ B♮ C and C C♯ D are now
+    marked right as openings: the key note at the other end is on a different line or space.
+  - A scale that misses out a line or space, or turns back on the staff, is marked wrong,
+    and the note to change is marked.
+  - The lesson, the tips and the "is this written correctly?" question teach the same rule,
+    and that question now shows scales that open both ways.
+
 - Text that does the same job now looks the same on every page (#331).
   - There are eight text sizes in place of more than 60, and three weights in place of ten.
     The smallest labels, such as the tab names and a skill's status, are bigger.

@@ -194,7 +194,7 @@ const EXAMPLES = {
   ],
   "g4-ornaments": ORNAMENTS.map(ornament),
   "g4-chromatic": [
-    example("The harmonic chromatic scale on C: C and G once each, every other letter twice.",
+    example("The harmonic chromatic scale on C: one note on each C and on G, two on every other line and space.",
       named("treble", line("C4 Db4 D4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5"), { accidentals: "all" })),
   ],
   "g4-passage": [

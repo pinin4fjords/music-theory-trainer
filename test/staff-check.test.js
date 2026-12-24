@@ -85,13 +85,37 @@ describe("staff-check - chromatic scales", () => {
     expect(r.marks.columns[2]).toBe("should be a semitone above D♭4");
   });
 
-  it("marks a letter used a third time on an inner note, never on the fixed ends", () => {
-    const r = check(scale("C4 C#4 D4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5"));
-    expect(r.marks.columns).toEqual({ 1: "C is already used twice: spell this note with another letter" });
+  it("lets each key note share its line or space with one more note", () => {
+    const from = (tonic, descending = false) => ({ check: "chromatic", tonic: n(tonic), descending });
+    expect(check(scale("Bb4 B4 C5 Db5 D5 Eb5 E5 F5 F#5 G5 Ab5 A5 Bb5"), from("Bb4")).correct).toBe(true);
+    expect(check(scale("C4 C#4 D4 D#4 E4 F4 F#4 G4 G#4 A4 A#4 B4 C5")).correct).toBe(true);
+    expect(check(scale("Bb5 A5 Ab5 G5 Gb5 F5 E5 Eb5 D5 Db5 C5 B4 Bb4"), from("Bb5", true)).correct).toBe(true);
+  });
+
+  const THIRD = "a third note on the same line or space: spell it with another letter";
+
+  it("marks a third note on one line or space, never on the fixed ends", () => {
+    expect(check(scale("C4 Db4 D4 D#4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5")).marks.columns).toEqual({ 3: THIRD });
+    expect(check(scale("C4 C#4 C##4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5")).marks.columns[2]).toBe(THIRD);
+    const top = check(scale("E4 F4 F#4 G4 G#4 A4 A#4 B4 C5 C#5 Ebb5 Eb5 E5"), { ...spec, tonic: n("E4") });
+    expect(top.marks.columns[10]).toBe(THIRD);
+    expect(top.marks.columns[12]).toBeUndefined();
+  });
+
+  it("marks a line or space missed out, on an inner note", () => {
+    const missed = "a line or space is missed out here: spell this note with another letter";
+    expect(check(scale("C4 C#4 D4 D#4 E4 F4 F#4 Abb4 Ab4 Bbb4 Bb4 Cb5 C5")).marks.columns).toEqual({ 7: missed });
+    expect(check(scale("C4 Db4 D4 Eb4 E4 F4 F#4 G4 G#4 A4 A#4 A##4 C5")).marks.columns).toEqual({ 11: THIRD });
+    expect(check(scale("C4 C#4 D4 D#4 E4 E#4 F#4 F##4 G#4 G##4 A#4 A##4 C5")).marks.columns).toEqual({ 11: missed });
+  });
+
+  it("marks notes that turn back on the staff", () => {
+    const r = check(scale("C4 Db4 D4 Eb4 Fb4 E#4 F#4 G4 Ab4 A4 Bb4 B4 C5"));
+    expect(r.marks.columns).toEqual({ 5: "the notes turn back down the staff here: spell this note with another letter" });
   });
 
   it("wants the top note spelled like the first", () => {
     const r = check(scale("C4 Db4 D4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 B#4"));
-    expect(r.marks.columns[12]).toBe("should be spelled C5, like the first note");
+    expect(r.marks.columns).toEqual({ 12: "should be spelled C5, like the first note" });
   });
 });

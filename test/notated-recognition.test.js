@@ -57,9 +57,10 @@ describe("Grade 4 chromatic scale on the staff", () => {
     if (steps.includes(2)) return "No - a semitone is missing";
     if (steps.includes(0)) return "No - the same pitch is written twice";
     const counts = {};
-    notes.slice(0, -1).forEach((n) => { counts[n.letter] = (counts[n.letter] || 0) + 1; });
-    if (Object.values(counts).some((c) => c > 2)) return "No - a letter name is used three times";
+    notes.forEach((n) => { counts[n.letter + n.octave] = (counts[n.letter + n.octave] || 0) + 1; });
+    if (Object.values(counts).some((c) => c > 2)) return "No - three notes share a line or space";
     expect(notes.length).toBe(13);
+    expect(Object.keys(counts)).toHaveLength(8);
     return "Yes - it is written correctly";
   }
 
@@ -70,9 +71,10 @@ describe("Grade 4 chromatic scale on the staff", () => {
       const [spec] = staves(q.prompt);
       expect(spec.accidentals).toBe("bar");
       expect(q.answer).toBe(verdict(spec.notes));
-      seen.add(q.answer);
+      const [low, next] = spec.notes[0].octave <= spec.notes.at(-1).octave ? spec.notes : spec.notes.slice().reverse();
+      seen.add(q.answer + (low.letter === next.letter ? ", key note's line shared" : ""));
     }
-    expect(seen.size).toBe(4);
+    expect(seen.size, "each verdict, with and without a second note beside the key note").toBe(8);
   });
 });
 

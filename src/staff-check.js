@@ -17,8 +17,9 @@
  *                                   its standard line or space
  *   "chromatic"  { tonic, descending } a chromatic scale over an octave in
  *                                   any spelling that keeps the rules: every
- *                                   step a semitone, no letter name more than
- *                                   twice, and the same spelling at each end
+ *                                   step a semitone, one or two notes on each
+ *                                   line and space in turn, and the same
+ *                                   spelling at each end
  *
  * whyWrong(pairs) says what is wrong with some of the learner's notes, given as
  * [note, the note wanted there or null], naming only notes they wrote.
@@ -135,17 +136,25 @@ function checkChromatic(model, spec) {
   const last = notes.length - 1;
   const top = Object.assign({}, spec.tonic, { octave: spec.tonic.octave + dir });
   if (!marks.columns[last] && !M.sameSpelling(notes[last], top)) marks.columns[last] = `should be spelled ${name(top)}, like the first note`;
-  // The end notes' spelling is fixed, so a letter used too often is marked
-  // on the inner notes that take it past two.
-  M.LETTERS.forEach((letter) => {
-    const at = notes.map((n, i) => (n.letter === letter ? i : -1)).filter((i) => i >= 0);
-    const inner = at.filter((i) => i !== 0 && i !== last);
-    inner.slice(Math.max(0, 2 - (at.length - inner.length))).forEach((i) => {
-      if (!marks.columns[i]) marks.columns[i] = `${letter} is already used twice: spell this note with another letter`;
-    });
+  // The end notes are fixed, so a fault in how the notes are placed is always
+  // marked on an inner note.
+  const mark = (i, text) => { if (!marks.columns[i]) marks.columns[i] = text; };
+  const written = notes.slice(0, last).concat(top);
+  const places = written.map(M.diatonic);
+  places.forEach((place, i) => {
+    const at = places.flatMap((p, j) => (p === place ? [j] : []));
+    const extra = place === places[last] ? at.slice(0, -2) : at.slice(2);
+    if (extra.includes(i)) mark(i, "a third note on the same line or space: spell it with another letter");
+  });
+  places.forEach((place, i) => {
+    if (i === 0 || M.spelledToMidi(written[i]) - M.spelledToMidi(written[i - 1]) !== dir) return;
+    const move = (place - places[i - 1]) * dir;
+    const at = i === last ? i - 1 : i;
+    if (move > 1) mark(at, "a line or space is missed out here: spell this note with another letter");
+    else if (move < 0) mark(at, `the notes turn back ${dir > 0 ? "down" : "up"} the staff here: spell this note with another letter`);
   });
   const wrong = Object.keys(marks.columns).length;
-  const message = `${wrong} note${wrong === 1 ? " needs" : "s need"} changing. Every step must be a semitone, no letter name may be used more than twice, and the scale must end on the same spelling it starts on.`;
+  const message = `${wrong} note${wrong === 1 ? " needs" : "s need"} changing. Every step must be a semitone, every line and space needs one or two notes, and the scale must end on the same spelling it starts on.`;
   return result(marks, message, { hint: message });
 }
 

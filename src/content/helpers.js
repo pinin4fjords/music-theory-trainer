@@ -253,6 +253,16 @@ function stack(bass, intervals) {
   return [bass, ...intervals.map(([num, qual]) => M.transpose(bass, num, qual))];
 }
 
+// The harmonic chromatic scale over an octave: one note each for the tonics and
+// the dominant, two on every other line and space, the same way up and down.
+// A note's index is its number of semitones above the tonic.
+function harmonicChromatic(tonic) {
+  return stack(tonic, [
+    [2, "minor"], [2, "major"], [3, "minor"], [3, "major"], [4, "perfect"], [4, "augmented"],
+    [5, "perfect"], [6, "minor"], [6, "major"], [7, "minor"], [7, "major"], [8, "perfect"],
+  ]);
+}
+
 // Move a chord by whole octaves so its lowest note is `floor` or up to a 7th above.
 function placeFrom(notes, floor) {
   const k = Math.ceil((M.diatonic(floor) - M.diatonic(notes[0])) / 7);
@@ -365,7 +375,7 @@ function melodicMinorWhy(notes, descending) {
 }
 
 const api = { drawUntil, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, placeFrom,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, sigOrder, noteList, notePair, stack, harmonicChromatic, placeFrom,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 
