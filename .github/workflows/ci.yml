@@ -36,7 +36,7 @@ jobs:
         run: npm run validate-content
 
   test:
-    name: Unit tests (${{ matrix.shard }}/4)
+    name: Unit tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -56,10 +56,10 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test -- --shard=${{ matrix.shard }}/4
+        run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   browser:
-    name: Browser tests (${{ matrix.shard }}/3)
+    name: Browser tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -90,7 +90,7 @@ jobs:
         run: npx playwright install --only-shell chromium
 
       - name: Run browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload report
         if: failure()

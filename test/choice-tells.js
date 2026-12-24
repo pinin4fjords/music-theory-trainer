@@ -2,7 +2,7 @@
 // with each other (the one the wrong answers were altered from, the plainest, or
 // the one that repeats itself), or from habit, by the choices that are usually
 // or never right.
-import { it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import RM from "../src/rhythm-model.js";
 import { answerable, entryFor, families } from "./choice-checks.js";
@@ -169,15 +169,15 @@ const allowed = (id, name) => (entryFor(FEW_ANSWERS, id, name) || [])[2];
 
 // Extracts take most of the time, so they are tested in files of their own, which
 // run side by side.
-function partOf(id) {
+function groupOf(id) {
   if (!isExtract(id)) return "skills";
   return Number(id.match(/\.g(\d)/)[1]) <= 3 ? "extracts to Grade 3" : "extracts from Grade 4";
 }
 
-// Defines a test for each objective in one part, inside the caller's `describe`.
-export async function testTells(part) {
+// Defines a test for each objective in one group.
+export const testTells = (name) => describe("a choice that gives itself away", async () => {
   await excerpts.load();
-  const cases = families(content.grades.concat(content.auralGrades)).filter((f) => partOf(f.id) === part);
+  const cases = families(content.grades.concat(content.auralGrades)).filter((f) => groupOf(f.id) === name);
   it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {
     const r = rng.create("choice-tells");
     const groups = {};
@@ -207,4 +207,4 @@ export async function testTells(part) {
     });
     expect(shortcuts).toEqual([]);
   });
-}
+});

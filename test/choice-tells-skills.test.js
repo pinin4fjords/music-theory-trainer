@@ -6,7 +6,7 @@ import { BEAM_TELLS, beamed, earned, flagged, joined, plain, testTells } from ".
 
 const { content, rng } = globalThis.MTT;
 
-describe("a choice that gives itself away", () => testTells("skills"));
+testTells("skills");
 
 // Asked often enough here to need no margin for luck.
 describe("a bar chosen by its rhythm", () => {
