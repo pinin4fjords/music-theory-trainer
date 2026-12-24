@@ -58,6 +58,7 @@ function performedMode(def) {
     // so their choice count would misfire the guard - omit it there.
     countsChoices: false,
     unscoredConfidence: 0.5,
+    untimed: true,
     // Mic tasks are graded by pitch/rhythm rather than a literal answer choice
     // (see the verdict text below), so "your answer"/"correct answer" fall
     // back to the note/interval score detail rather than the self-report

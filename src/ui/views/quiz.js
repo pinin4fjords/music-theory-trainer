@@ -2,7 +2,7 @@
  *
  * Assembles a session (core/session.js), then walks the learner through it. Each
  * answer:
- *   - is timed (response time feeds the SRS),
+ *   - is timed (ui/quiz/answer-clock.js; response time feeds the SRS),
  *   - is recorded against the question's learning-objective SRS card,
  *   - reveals the correct choice plus an explanation, and - on a wrong answer -
  *     a DIAGNOSTIC hint about the likely confusion (core/diagnose.js),
@@ -31,6 +31,7 @@ import gradeSuggestion from "../grade-suggestion.js";
 import labApi from "../lab.js";
 import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
+import answerClock from "../quiz/answer-clock.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
@@ -177,8 +178,7 @@ function render(main, ctx, arg) {
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
   let score = resuming ? Math.max(0, saved.score | 0) : 0;
-  let questionStart = ctx.now();
-  let stopQuestion = () => {}; // lets go of the current question's keys and mic
+  let stopQuestion = () => {}; // lets go of the current question's keys, mic and clock
   // True while there's a live, resumable session to protect - cleared once
   // finish() runs (it clears the resume snapshot itself), so the leaving cue
   // never fires for a completed session's summary screen.
@@ -261,7 +261,9 @@ function render(main, ctx, arg) {
     clearScreen();
     const { topic, q, stretch: isStretch } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
-    questionStart = ctx.now();
+    let withLesson = false; // whether any teaching has been on show with the question
+    const clock = answerClock.start(ctx);
+    stopQuestion = clock.stop;
     const dropIntro = () => { if (intro) intro.remove(); intro = null; };
 
     const view = C.el(`<div class="view"></div>`);
@@ -286,6 +288,8 @@ function render(main, ctx, arg) {
       actions.appendChild(C.button("Dismiss", dropIntro, { className: "ghost" }));
       intro.appendChild(actions);
       view.appendChild(intro);
+      withLesson = intro.open !== false;
+      intro.addEventListener("toggle", () => { withLesson = true; });
     }
 
     let slip = null; // what the first answer got wrong
@@ -294,13 +298,18 @@ function render(main, ctx, arg) {
     try {
       asked = question.mount(ctx, view, q, {
         point: lesson && lesson.point,
-        introduce: (part) => (lesson ? introduceClefs(part, q.meta.objectiveId) : []),
+        introduce: (part) => {
+          const notes = lesson ? introduceClefs(part, q.meta.objectiveId) : [];
+          if (notes.length) withLesson = true;
+          return notes;
+        },
         onFirst: record,
         onHint: (hintEl) => {
           dropIntro();
           C.scrollToShow(hintEl, hintEl, answer.keep || prompt);
         },
         onDone: showAnswer,
+        onWaiting: (waiting) => clock.hold(!waiting),
         onPart: (...part) => {
           if (part[0] > 0) dropIntro();
           const row = C.progressRow("Question", idx, session.length, part);
@@ -314,7 +323,7 @@ function render(main, ctx, arg) {
       return nextQuestion();
     }
     const { mode, prompt, answers, answer } = asked;
-    stopQuestion = asked.stop;
+    stopQuestion = () => { clock.stop(); asked.stop(); };
 
     main.appendChild(view);
 
@@ -328,10 +337,9 @@ function render(main, ctx, arg) {
     function record(kind, pickedBtn, scoreDetail, quality) {
       const correct = kind === "correct";
       if (correct) score++;
-      const responseMs = ctx.now() - questionStart;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed, now: ctx.now() };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;

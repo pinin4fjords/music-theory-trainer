@@ -9,6 +9,7 @@
 import audio from "../audio.js";
 import music from "../music.js";
 import notationApi from "../notation.js";
+import listeners from "../core/listeners.js";
 import quizResume from "../core/quiz-resume.js";
 
 // For any value interpolated into el(): progress is restored from files and
@@ -148,9 +149,21 @@ function setReady(b, label) {
   b.textContent = label;
 }
 
+// How many dialogs cover the page, and who is told when one opens or closes.
+let covers = 0;
+const coverListeners = listeners.listenerList();
+function cover(change) {
+  covers += change;
+  coverListeners.emit();
+}
+const isCovered = () => covers > 0;
+const onCoverChange = coverListeners.add;
+
 // Asks in a browser dialog; `fallback` answers where there is none.
 function ask(message, fallback) {
-  return typeof confirm === "function" ? !!confirm(message) : !!fallback;
+  if (typeof confirm !== "function") return !!fallback;
+  cover(1);
+  try { return !!confirm(message); } finally { cover(-1); }
 }
 
 // The one offer on the page to turn sound on, if any; removes it.
@@ -240,6 +253,7 @@ function openExplainerModal(trigger) {
 
   function close() {
     if (!openModals.delete(close)) return;
+    cover(-1);
     if (drawing) drawing.disconnect();
     audio.cancel();
     document.removeEventListener("keydown", onKeydown);
@@ -267,6 +281,7 @@ function openExplainerModal(trigger) {
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
   document.addEventListener("keydown", onKeydown);
   openModals.add(close);
+  cover(1);
 
   closeBtn.focus();
 
@@ -393,6 +408,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, isCovered, onCoverChange, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;
