@@ -44,6 +44,7 @@ import keysGenerators from "./generators/keys.js";
 import intervalsGenerators from "./generators/intervals.js";
 import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
+import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
 import lessonExamples from "./lesson-examples.js";
 import microLessons from "./micro-lessons.js";
@@ -78,7 +79,7 @@ const { ornamentQuestion, ornamentSignQuestion, termQuestion, signQuestion,
 const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
   beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, figuredBassQuestion,
   dominant7thQuestion, supertonic7thQuestion, dominant7thNotationQuestion,
-  figuredBassInKeyQuestion, modulationQuestion, nonChordToneQuestion, suspensionQuestion,
+  figuredBassInKeyQuestion, modulationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion } = harmonyGenerators;
 const { extractQuestion } = extractGenerators;
@@ -609,8 +610,8 @@ const grades = [
         id: "g6-non-chord", title: "Melodic decoration",
         why: "Melodies move by step far more than chords change, so notes between or around the chord notes are unavoidable. Naming them by how they are approached and left tells you whether a clash is a passing colour or a deliberate tension that resolves.",
         history: "Several names describe the gesture: <i>appoggiatura</i> is from Italian <i>appoggiare</i>, 'to lean', and a suspension is a note held over (suspended) from the previous chord.",
-        what: "<p>The non-chord notes: <b>passing</b> and <b>auxiliary</b> notes (stepwise), the <b>suspension</b> (held over and resolved down), the <b>appoggiatura</b> (leant on, by leap then step), the <b>anticipation</b> and the <b>changing note</b>.</p>",
-        questions: Q("harmony.non-chord-notes", "Identify melodic decoration", "harmony", "recognise", 6, nonChordToneQuestion),
+        what: "<p><b>Passing notes</b> step on from one chord note to another. They are <b>accented</b> on a strong beat, <b>unaccented</b> elsewhere. <b>Auxiliary notes</b> step away and back: <b>diatonic</b> if they are in the key, <b>chromatic</b> if not.</p><p>A <b>suspension</b> is kept from the last chord, tied or struck again, then falls by step. An <b>appoggiatura</b> is reached by leap and left by step, on the beat. An <b>anticipation</b> sounds a note of the next chord early. A <b>changing note</b>, or <b>échappée</b>, leaves by step, then leaps the other way.</p><p>Some books call a pair of notes, one either side of the chord note, <i>changing notes</i> too. A <b>grace note</b> is easier to spot: it is printed small, as you met with ornaments.</p>",
+        questions: Q("harmony.non-chord-notes", "Identify melodic decoration", "harmony", "recognise", 6, decorationGenerators.decorationQuestion),
       },
       {
         id: "g6-modulation", title: "Principles of modulation",

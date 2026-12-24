@@ -322,6 +322,7 @@ const WHOLE_SCOPE_DRILLS = [
   ["harmony.supertonic-seventh.identify", "majorKeys"],
   ["harmony.supertonic-seventh.identify", "minorKeys"],
   ["harmony.non-chord-notes", "majorKeys"],
+  ["harmony.non-chord-notes", "minorKeys"],
   ["harmony.figured-bass.g7", "majorKeys"],
   ["harmony.figured-bass.g7", "minorKeys"],
   ["harmony.chromatic-chords.g7", "majorKeys"],
