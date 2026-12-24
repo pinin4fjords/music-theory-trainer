@@ -3,8 +3,9 @@
  *
  * Default export: the module's API object.
  *   card(ctx, { lesson, title, question, open })
- *     -> a disclosure holding the point and the lesson's first example, which
- *        is left out when it would answer `question`. The others are for the
+ *     -> a disclosure holding the point and one example, in a clef `question`
+ *        prints where the lesson allows it. It is left out when it would answer
+ *        `question`. The other examples are for the
  *        lesson's step (ui/views/teach.js), as here they would push the
  *        question off the screen.
  *   clefIntroducer(ctx, grade) -> (question, objectiveId) => notes, each naming
@@ -13,10 +14,22 @@
  *        answer the question.
  */
 import microLessons from "../content/micro-lessons.js";
+import shorthand from "../content/example-shorthand.js";
 import givesAway from "../core/gives-away.js";
+import questionScope from "../core/question-scope.js";
 import srs from "../core/srs.js";
 import teach from "../core/teach.js";
 import lessonExample from "./lesson-example.js";
+
+// The lesson's example to show beside `question`, or undefined.
+function exampleFor(lesson, question) {
+  const usable = lesson.examples.filter((x) => !givesAway.givesAway(x, question));
+  const clefs = questionScope.clefsPrinted(question);
+  const fits = ({ spec }) => (spec.staves || [spec]).some((stave) => clefs.includes(stave.clef));
+  const [first] = lesson.examples;
+  if (!clefs.length || !first || fits(first)) return usable.includes(first) ? first : undefined;
+  return usable.find(fits) || (usable.includes(first) ? shorthand.inClef(first, clefs[0]) || first : undefined);
+}
 
 function card(ctx, { lesson, title, question, open }) {
   const node = ctx.C.el(`
@@ -25,8 +38,8 @@ function card(ctx, { lesson, title, question, open }) {
         <p class="micro-point">${lesson.point}</p>
       </details>`);
   node.open = open;
-  const [example] = lesson.examples;
-  if (example && !givesAway.givesAway(example, question)) {
+  const example = exampleFor(lesson, question);
+  if (example) {
     // Drawn on first opening, so a folded card draws no stave.
     const fill = () => {
       if (node.open && !node.querySelector(".lesson-example")) node.querySelector(".micro-point").after(lessonExample.figure(ctx, example));
@@ -57,6 +70,6 @@ function clefIntroducer(ctx, grade) {
   };
 }
 
-const api = { card, clefIntroducer };
+const api = { card, exampleFor, clefIntroducer };
 
 export default api;

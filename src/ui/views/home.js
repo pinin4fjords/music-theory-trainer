@@ -100,14 +100,18 @@ function render(main, ctx) {
   if (days) view.querySelector("#practise-next").after(days);
 
   const exams = examsView.kinds(ctx);
+  const intro = gradeIntro.homeCard(ctx);
+  // Until something has been answered correctly, being taught comes before being asked.
+  const introLeads = !!intro && !Object.values(st.srs).some((card) => card.correct > 0);
 
-  [["written", "Practise theory", ""], ["aural", "Practise aural", "ghost"]].forEach(([curriculum, label, className]) => {
+  [["written", "Practise theory", introLeads ? "ghost" : ""], ["aural", "Practise aural", "ghost"]].forEach(([curriculum, label, className]) => {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)
       .prepend(C.button(label, () => ctx.router.navigate("quiz", { curriculum }), { className }));
   });
 
-  const intro = gradeIntro.homeCard(ctx);
-  if (intro) view.querySelector("#intro-area").appendChild(intro);
+  const introArea = view.querySelector("#intro-area");
+  if (intro) introArea.appendChild(intro);
+  if (introLeads) view.querySelector(".start-card").before(introArea);
 
   // Resume banner: an interrupted quiz session's stored snapshot - a
   // refresh or back-navigation would otherwise silently discard it.

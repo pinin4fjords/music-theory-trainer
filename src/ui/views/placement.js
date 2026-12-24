@@ -15,6 +15,7 @@ import quizViewApi from "./quiz.js";
 import answerClock from "../quiz/answer-clock.js";
 import answerModes from "../quiz/answer-modes.js";
 import question from "../quiz/question.js";
+import gradeIntro from "../grade-intro.js";
 
 const STATUS_UI = {
   secure: { text: "Secure", cls: "ok", mark: "✓" },
@@ -200,7 +201,15 @@ function render(main, ctx) {
     }
 
     const accept = C.el(`<div class="card center start-card"></div>`);
-    accept.appendChild(C.button(`Start at Grade ${suggested}`, () => choose(suggested)));
+    const metNothing = !res.bands.some((b) => b.correct) && gradeIntro.progressOf(ctx, suggested).next;
+    if (metNothing) {
+      accept.appendChild(C.el(`<p style="margin:0">Start with the Grade ${suggested} intro. It teaches everything in small steps, and nothing is scored.</p>`));
+      accept.appendChild(C.button(`Teach me Grade ${suggested}`, () => {
+        store.chooseGrade(suggested);
+        ctx.router.navigate("teach", gradeIntro.route(suggested));
+      }));
+    }
+    accept.appendChild(C.button(`Start at Grade ${suggested}`, () => choose(suggested), { className: metNothing ? "ghost" : "" }));
     accept.appendChild(C.el(`<p class="muted" style="margin:14px 0 6px">Or choose a different grade:</p>`));
     accept.appendChild(C.gradePicker(ctx.content.grades, { label: "Choose a different grade", selected: suggested, onPick: choose }));
     view.appendChild(accept);

@@ -54,12 +54,33 @@ describe("rotation - every kind of question comes round", () => {
     expect(asked[`terminology.signs.g${grade}`]).toBeDefined();
   });
 
-  it("starts a grade with a skill from each strand", () => {
+  it("asks a skill from each strand among a grade's first dozen", () => {
     for (const grade of [1, 2, 3, 4, 5]) {
       const strands = new Set(skillsAt(grade).map((o) => o.strand));
       const order = session.orderPool(topics.filter((t) => t.grade === grade), {}, START);
-      expect(new Set(order.slice(0, strands.size).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
+      expect(new Set(order.slice(0, 12).map((u) => u.scheduledObjective.strand)).size).toBe(strands.size);
     }
+  });
+});
+
+describe("rotation - what a skill builds on", () => {
+  const needs = curriculum.prerequisitesOf;
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("Grade %i orders every new skill after those it builds on", (grade) => {
+    const order = session.orderPool(topics.filter((t) => t.grade === grade), {}, START).map(session.cardKey);
+    order.forEach((id, i) => expect(order.slice(i + 1).filter((later) => needs(id).includes(later)), id).toEqual([]));
+  });
+
+  it.each([5, 10, 20])("never asks a new Grade 1 skill first, over sessions of %i", (length) => {
+    const { asked } = practise({ grade: 1, days: 30, length, accuracy: 0.5 });
+    const order = Object.keys(asked);
+    order.forEach((id, i) => needs(id).forEach((earlier) => {
+      expect(order.slice(0, i), `${id} needs ${earlier}`).toContain(earlier);
+    }));
+  });
+
+  it("teaches the steps of a scale before asking for one", () => {
+    expect(needs("keys.scale.construct.major.g1")).toContain("intervals.tone-semitone");
   });
 });
 

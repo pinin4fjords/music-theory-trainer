@@ -148,10 +148,12 @@ function strandOf(unit) {
  * Equally urgent units in the order to ask them: staff answers and choices
  * alternate, staff first, and each place goes to the strand with the fewest
  * units so far, counting any in `practised`. Listing order settles the rest.
+ * When a unit's turn comes before that of one it builds on, by `needs(cardKey)`,
+ * the one it builds on takes the place.
  * The syllabus lists reading before writing, and terms, signs and extracts
  * last, so on its own it would hold those back until everything else was done.
  */
-function spread(units, practised = []) {
+function spread(units, practised = [], needs = (_key) => []) {
   const counts = new Map();
   const countOf = (unit) => counts.get(strandOf(unit)) || 0;
   const tally = (unit) => counts.set(strandOf(unit), countOf(unit) + 1);
@@ -159,9 +161,10 @@ function spread(units, practised = []) {
   const left = units.slice();
   const out = [];
   while (left.length) {
-    const wantStaff = out.length % 2 === 0;
+    const wantStaff = 2 * out.filter(answersOnStaff).length <= out.length;
     const ofKind = left.filter((unit) => answersOnStaff(unit) === wantStaff);
-    const next = (ofKind.length ? ofKind : left).reduce((best, unit) => (countOf(unit) < countOf(best) ? unit : best));
+    let next = (ofKind.length ? ofKind : left).reduce((best, unit) => (countOf(unit) < countOf(best) ? unit : best));
+    for (let first = next; first; first = left.find((unit) => needs(cardKey(next)).includes(cardKey(unit)))) next = first;
     left.splice(left.indexOf(next), 1);
     tally(next);
     out.push(next);
@@ -218,7 +221,7 @@ function orderPool(topics, srsMap, now) {
   const ranked = runs(scored, tied).flatMap((run) => {
     if (run.length === 1) return [run[0].t];
     const practised = scored.filter((x) => x.tier !== "unseen" && x.grade === run[0].grade && !tied(x, run[0]));
-    return spread(run.map((x) => x.t), practised.map((x) => x.t));
+    return spread(run.map((x) => x.t), practised.map((x) => x.t), manifest.prerequisitesOf);
   });
 
   const missed = [], unseen = [], rest = [];

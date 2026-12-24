@@ -1,0 +1,45 @@
+// The example beside a question is in a clef the question prints, wherever the
+// example can be written in another clef.
+import { describe, expect, it } from "vitest";
+import microLesson from "../src/ui/micro-lesson.js";
+import shorthand from "../src/content/example-shorthand.js";
+import questionScope from "../src/core/question-scope.js";
+
+const { content, music: M, notation: N, session, rng } = globalThis.MTT;
+const units = session.scheduleUnits(session.quizableTopics(content))
+  .filter((u) => (u.microLessons || {})[u.scheduledObjectiveId]);
+const clefsOf = ({ spec }) => (spec.staves || [spec]).map((s) => s.clef);
+const pitches = ({ spec }) => (spec.notes || []).flat().filter((n) => n.letter && !n.rest);
+
+describe("examples in the question's clef", () => {
+  it.each(units.map((u) => [u.scheduledObjectiveId, u]))("%s", (id, unit) => {
+    const lesson = unit.microLessons[id];
+    const r = rng.create(`clef-${id}`);
+    for (let i = 0; i < 12; i++) {
+      const q = unit.questions.forObjective(id, r);
+      const clefs = questionScope.clefsPrinted(q);
+      const shown = microLesson.exampleFor(lesson, q);
+      if (!shown || !clefs.length || clefsOf(shown).some((c) => clefs.includes(c))) continue;
+      expect(lesson.examples, "only an example that cannot move keeps its clef").toContain(shown);
+      expect(shorthand.inClef(shown, clefs[0])).toBeNull();
+    }
+  });
+});
+
+describe("inClef", () => {
+  const scale = shorthand.example("<b>F major</b>", shorthand.keyScale("F", "major"));
+
+  it.each(["bass", "alto", "tenor"])("moves the notes and their sound by the same octaves into the %s clef", (clef) => {
+    const moved = shorthand.inClef(scale, clef);
+    expect(moved.spec.clef).toBe(clef);
+    const shifts = pitches(moved).map((n, i) => M.spelledToMidi(n) - M.spelledToMidi(pitches(scale)[i]));
+    expect(new Set(shifts).size).toBe(1);
+    expect(Number.isInteger(shifts[0] / 12)).toBe(true);
+    moved.sound.forEach((e, i) => expect(M.spelledToMidi(e.notes[0]) - M.spelledToMidi(scale.sound[i].notes[0])).toBe(shifts[0]));
+    pitches(moved).forEach((n) => expect(Math.abs(M.diatonic(n) - N.middleLine(clef))).toBeLessThanOrEqual(8));
+  });
+
+  it("leaves a caption about the clef or its lines alone", () => {
+    expect(shorthand.inClef({ ...scale, caption: "The middle line is B." }, "bass")).toBeNull();
+  });
+});

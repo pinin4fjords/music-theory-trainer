@@ -139,6 +139,7 @@ const MANIFEST = Object.freeze([
     strand: "intervals",
     objective: "Distinguish tones and semitones",
     requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["notation.accidentals.g1"],
     implementations: [family("intervals.tone-semitone", "recognise")],
     status: "implemented",
   }),
@@ -149,6 +150,7 @@ const MANIFEST = Object.freeze([
     strand: "notation",
     objective: "Apply and cancel single accidentals",
     requiredTaskForms: ["recognise", "construct"],
+    prerequisiteIds: ["notation.staff-pitch.g1"],
     implementations: [
       family("notation.accidentals.read", "recognise"),
       family("notation.accidentals.construct", "construct"),
@@ -162,6 +164,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Construct a major scale from its step pattern",
     requiredTaskForms: ["construct"],
+    prerequisiteIds: ["intervals.tone-semitone.g1"],
     implementations: [
       family("keys.scale.construct.major.g1", "construct"),
     ],
@@ -174,6 +177,7 @@ const MANIFEST = Object.freeze([
     strand: "keys",
     objective: "Recognise introductory major key signatures",
     requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["notation.accidentals.g1"],
     implementations: [family("keys.signature.g1", "recognise")],
     status: "implemented",
   }),
@@ -184,7 +188,7 @@ const MANIFEST = Object.freeze([
     strand: "intervals",
     objective: "Count interval numbers above a tonic",
     requiredTaskForms: ["calculate", "construct"],
-    prerequisiteIds: ["notation.staff-pitch.g1"],
+    prerequisiteIds: ["notation.staff-pitch.g1", "keys.signatures.g1"],
     implementations: [
       family("intervals.number.g1", "calculate"),
       family("intervals.number.construct.g1", "construct"),
@@ -220,6 +224,7 @@ const MANIFEST = Object.freeze([
     strand: "rhythm",
     objective: "Interpret and complete bars in introductory simple metres",
     requiredTaskForms: ["calculate", "construct"],
+    prerequisiteIds: ["rhythm.note-values.g1"],
     implementations: [
       family("rhythm.time-signature.simple.g1", "calculate"),
       family("rhythm.bar-completion.g1", "calculate"),
@@ -1606,6 +1611,19 @@ const isEarTraining = (objectiveId) => EAR_TRAINING_IDS.has(objectiveId);
 /** Whether a question family goes past what its grade asks for. */
 const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId) || isEarTraining(familyId);
 
+const familiesOf = (entry) => entry.implementations.map((x) => x.objectiveId);
+const ENTRY_OF = new Map(MANIFEST.map((entry) => [entry.id, entry]));
+const PREREQUISITES = new Map();
+MANIFEST.forEach((entry) => familiesOf(entry).forEach((id) => {
+  const needed = entry.prerequisiteIds.flatMap((other) => familiesOf(ENTRY_OF.get(other)));
+  PREREQUISITES.set(id, [...new Set([...(PREREQUISITES.get(id) || []), ...needed])].filter((other) => other !== id));
+}));
+
+/** The ids of the question families that `familyId` builds on directly. */
+function prerequisitesOf(familyId) {
+  return PREREQUISITES.get(familyId) || [];
+}
+
 const api = {
   TASK_FORMS,
   SPECIFICATION,
@@ -1618,6 +1636,7 @@ const api = {
   WRITTEN_SCOPE,
   FIRST_TAUGHT,
   firstTaughtBy,
+  prerequisitesOf,
   FORM_SKILLS,
   LISTENING,
   EAR_TRAINING,

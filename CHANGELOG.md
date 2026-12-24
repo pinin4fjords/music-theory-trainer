@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Starting from nothing is easier (#435).
+  - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
+    then your first scale. This applies at every grade.
+  - If you haven't answered anything correctly yet, Home leads with your grade's "what's new" steps.
+    You are also offered them after a hard theory session, or a level check where everything was new.
+  - "Read the lesson first" opens that topic's own lesson over the question, so you keep your place.
+    The explainer is at the end of it.
+  - The example beside a new skill is now in the same clef as the question wherever possible.
 - Progress now shows how each grade is going week by week (#276). "Week by week" has a chart of your
   accuracy and one of how many skills were secure, over the last 12 weeks, for each theory and aural
   grade you have practised.

@@ -5,7 +5,7 @@ import curriculumDashboard from "../curriculum-dashboard.js";
 import labApi from "../lab.js";
 import visuals from "../progress-visuals.js";
 import lessonExample from "../lesson-example.js";
-import explainerView from "./explainer.js";
+import digDeeper from "../dig-deeper.js";
 
 function isComingNext(t) {
   return typeof t.questions !== "function" || (t.tags && t.tags.indexOf("comingNext") !== -1);
@@ -83,18 +83,27 @@ function skillsCard(ctx, t) {
   return card;
 }
 
+// What a topic's lesson says: its reason, the lesson with its examples, and notes
+// on its history and the exam.
+function lessonParts(ctx, t) {
+  const C = ctx.C;
+  const parts = [];
+  if (t.why) parts.push(C.el(`<div class="why-box"><p class="why-reason"><strong>Why:</strong> ${t.why}</p></div>`));
+  const lesson = C.el(`<div class="card">${t.what || ""}</div>`);
+  if (t.examples) lesson.appendChild(lessonExample.list(ctx, t.examples));
+  parts.push(lesson);
+  if (t.history) parts.push(C.el(`<p class="muted text-small why-history"><strong>History:</strong> ${t.history}</p>`));
+  if (t.exam) parts.push(C.el(`<p class="muted text-small exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));
+  return parts;
+}
+
 function renderTopic(main, ctx, t, home) {
   const C = ctx.C;
   C.clear(main);
   const v = C.el(`<div class="view"></div>`);
   v.appendChild(C.button("← Back", () => ctx.router.navigate(home), { className: "ghost" }));
   v.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${t.title}</h1>`));
-  if (t.why) v.appendChild(C.el(`<div class="why-box"><p class="why-reason"><strong>Why:</strong> ${t.why}</p></div>`));
-  const lesson = C.el(`<div class="card">${t.what || ""}</div>`);
-  if (t.examples) lesson.appendChild(lessonExample.list(ctx, t.examples));
-  v.appendChild(lesson);
-  if (t.history) v.appendChild(C.el(`<p class="muted text-small why-history"><strong>History:</strong> ${t.history}</p>`));
-  if (t.exam) v.appendChild(C.el(`<p class="muted text-small exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));
+  v.append(...lessonParts(ctx, t));
   const actions = C.el(`<div class="button-row"></div>`);
   if (!isComingNext(t)) {
     actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
@@ -105,36 +114,14 @@ function renderTopic(main, ctx, t, home) {
     actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", t.id), { className: "ghost" }));
   }
   // Thread into the science behind the topic.
-  if (t.explainer) {
-    const ex = (ctx.content.explainers || []).find((e) => e.id === t.explainer);
-    if (ex) {
-      const lab = t.lab && labs.byId(t.lab);
-      const dig = document.createElement("button");
-      dig.type = "button";
-      dig.className = "dig-deeper";
-      dig.innerHTML = `${lab ? "Try lab: " + lab.title : "Dig deeper: " + ex.title} <span aria-hidden="true">→</span>`;
-      dig.addEventListener("click", () => {
-        if (lab && openLab(ctx, t, dig)) return;
-        const m = ctx.C.openExplainerModal(dig);
-        const modalCtx = Object.assign({}, ctx, {
-          router: Object.assign({}, ctx.router, {
-            navigate: function (view, arg) {
-              m.close();
-              if (view !== "explore" || arg) ctx.router.navigate(view, arg);
-            },
-          }),
-        });
-        explainerView.render(m.body, modalCtx, t.explainer);
-      });
-      actions.appendChild(dig);
-    }
-  }
+  const dig = digDeeper.button(ctx, t);
+  if (dig) actions.appendChild(dig);
   if (actions.childElementCount) v.appendChild(actions);
   if (!isComingNext(t) && (t.objectives || []).length) v.appendChild(skillsCard(ctx, t));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));
 }
 
-const api = { render, renderLesson };
+const api = { render, renderLesson, lessonParts };
 
 export default api;
