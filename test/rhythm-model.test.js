@@ -94,7 +94,19 @@ describe("rhythm-model - beaming", () => {
   it("refuses a beam across the middle of a 4/4 bar", () => {
     const r = beams("4/4", "q 8 8 8 8 q", [[1, 4]]);
     expect(r.correct).toBe(false);
-    expect(r.marks.boundaries[2]).toBe("this beam joins notes from different beats");
+    expect(r.marks.boundaries).toEqual({ 2: "this beam crosses the middle of the bar" });
+    expect(beams("4/4", "8 8 8 8 8 8 8 8", [[0, 7]]).message).toBe("1 beam crosses the middle of the bar.");
+  });
+
+  it("counts the beams that are wrong, not the joins in them", () => {
+    expect(beams("6/8", "16 16 16 16 16 16 16 16 16 16 16 16", [[0, 11]]).message).toBe("1 beam joins notes that belong to different beats.");
+    expect(beams("3/4", "16 16 16 16 16 16 16 16 16 16 16 16", [[0, 11]]).message)
+      .toBe("1 beam joins notes that belong to different beats, which only quavers that fill whole beats may do.");
+  });
+
+  it("groups an irregular bar only as its notes allow", () => {
+    expect(beams("7/8", "q. 8 8 q", []).correct).toBe(false);
+    expect(beams("7/8", "q. 8 8 q", [[1, 2]]).correct).toBe(true);
   });
 
   it("allows half-bar beams of plain quavers in 4/4", () => {
@@ -116,7 +128,6 @@ describe("rhythm-model - beaming", () => {
     expect(beams("3/4", "8 8 8 8 8 8", [[0, 3], [4, 5]]).correct).toBe(true);
     expect(beams("3/4", "8 8 8 8 8 8", [[0, 1], [2, 5]]).correct).toBe(true);
     expect(beams("3/4", "8 8 8 8 8 8", [[0, 2], [3, 5]]).correct).toBe(false);
-    expect(beams("3/4", "q. 8 8 8", [[1, 3]]).correct).toBe(false);
     expect(beams("3/4", "8 8 16 16 8 q", [[0, 4]]).correct).toBe(false);
     expect(beams("2/4", "8 8 8 8", [[0, 3]]).correct).toBe(true);
     expect(beams("3/4", "8 8 8 8 q", [[0, 3]]).correct).toBe(true);
@@ -153,7 +164,7 @@ describe("rhythm-model - tuplets", () => {
     expect(RM.checkTuplets(m, [[0, 2, 2]]).correct).toBe(true);
     const wrong = RM.checkTuplets(Object.assign({}, m, { tuplets: [[1, 3, 2]] }), [[0, 2, 2]]);
     expect(wrong.correct).toBe(false);
-    expect(wrong.marks.columns).toEqual({ 0: "this group needs a tuplet sign", 1: "this group does not need a tuplet sign" });
+    expect(wrong.marks.wholes).toEqual({ 0: "this group needs a tuplet sign", 1: "this group does not need a tuplet sign" });
   });
 
   it("dispatches by check name and rejects an unknown one", () => {

@@ -50,7 +50,7 @@
  * octave}); `getNotes()` reads them back. `getModel()` reads the whole answer,
  * rhythm included, as a rhythm-model.js model. `setValidity` styles
  * individual notes (e.g. flag a wrong interval red, marked ✗ and labelled)
- * and `setMarks` marks whole events, single notes and the gaps between them, until the next
+ * and `setMarks` marks events, single notes, whole groups and the gaps between, until the next
  * edit. `destroy()` freezes the editor once the question is answered,
  * leaving the staff visible. `snapshot()` reads the answer as plain data and
  * the `restore` option starts an editor from it, so work can outlive a screen.
@@ -423,7 +423,6 @@ function create(options) {
     help.textContent = helpText();
   }
 
-  function isChord(ci) { return !isRest(ci) && columns[ci].length > 1; }
   function isRest(ci) { return !!(rhythm && rhythm[ci].rest); }
   function selectable(ci) { return editable[ci] || shapes; }
 
@@ -1015,7 +1014,8 @@ function create(options) {
       if (reason) extra.push(reason);
     }
     if (marks && ni === 0) {
-      if (marks.columns[ci]) extra.push((isChord(ci) ? "the whole chord: " : "") + marks.columns[ci]);
+      if (marks.columns[ci]) extra.push(marks.columns[ci]);
+      if (marks.wholes[ci]) extra.push(marks.wholes[ci]);
       if (marks.boundaries[ci]) extra.push("after it, " + marks.boundaries[ci]);
     }
     const name = slotName(ci, ni);
@@ -1137,9 +1137,9 @@ function create(options) {
     }));
   }
 
-  // Marks whole events (a ✗ above the column), single notes (a ✗ beside the head)
-  // and the gaps between events (a ✗ above the gap), each also named in a slot's
-  // label. A mark on a whole chord colours none of its notes, as any may be right.
+  // Marks events (a ✗ above the column), single notes (a ✗ beside the head), chords
+  // or groups as a whole (a ✗ above, no note coloured, as any may be right) and the
+  // gaps between events (a ✗ above the gap), each also named in a slot's label.
   function applyMarks() {
     if (!drawn.length) return;
     const groups = markGroups("rhythm-marks");
@@ -1147,9 +1147,10 @@ function create(options) {
     Object.keys(marks.columns).forEach((k) => {
       const i = +k;
       const node = headAt(i, 0);
-      if (node && !isChord(i)) node.classList.add("error");
+      if (node) node.classList.add("error");
       markAt(systemOf(i), xOf(i) + 2, "validity-mark");
     });
+    Object.keys(marks.wholes).forEach((i) => markAt(systemOf(+i), xOf(+i) + 2, "validity-mark"));
     const signs = drawn[0].layout;
     Object.keys(marks.signs || {}).forEach((i) => {
       const node = signs.signHeads[i];
@@ -1175,7 +1176,7 @@ function create(options) {
   // colour shows.
   function announceActive(arr) {
     if (!active) return;
-    const i = flatSlots().findIndex((s) => s.col === active.col && s.note === active.note);
+    const i = flatIndex(active.col, active.note);
     if (i === -1 || !VALIDITY_LABEL[arr[i]]) return;
     status.textContent = noteName(columns[active.col][active.note]) + ", " + VALIDITY_LABEL[arr[i]];
   }
@@ -1234,12 +1235,13 @@ function create(options) {
       applyValidity(validity || []);
       if (validity) announceActive(validity);
     },
-    // Accepts { columns, notes, boundaries, signs }, each {i: reason}, and an
+    // Accepts { columns, notes, wholes, boundaries, signs }, each {i: reason}, and an
     // optional message to announce, or null to clear.
     setMarks(next, message) {
       marks = next ? {
         columns: Object.assign({}, next.columns),
         notes: Object.assign({}, next.notes),
+        wholes: Object.assign({}, next.wholes),
         boundaries: Object.assign({}, next.boundaries),
         signs: Object.assign({}, next.signs),
       } : null;

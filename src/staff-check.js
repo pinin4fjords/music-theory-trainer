@@ -2,16 +2,17 @@
  *
  * check(spec, model) takes a build task's `check` spec and the editor's
  * getModel() and returns { correct, marks, message, hint, hintMarks }: `marks.columns[i]`,
- * `marks.notes[i]`, `marks.boundaries[i]` and `marks.signs[i]` say what is wrong at that
- * event, note (counted through every chord), gap or key-signature sign, for the
- * editor's setMarks(). `hint` and
+ * `marks.notes[i]`, `marks.wholes[i]`, `marks.boundaries[i]` and `marks.signs[i]` say
+ * what is wrong at that event, note (counted through every chord), chord or group
+ * as a whole, gap or key-signature sign, for the editor's setMarks(). `hint` and
  * `hintMarks` are their answer-free counterparts, for a learner trying again.
  *
  * Rhythm checks ("barlines", "bar-total", "gap", "whole-bar-rest", "beams",
  * "tuplets") live in rhythm-model.js. The pitch checks here:
  *   "notes"      { target }        each event's note, in order, exactly
- *   "chord"      { target }        one chord: the target's notes from the
- *                                   bottom up, in any octave
+ *   "chord"      { target, anyOrder } one chord: the target's notes from the
+ *                                   bottom up, in any octave, or with `anyOrder`
+ *                                   whichever is at the bottom
  *   "enharmonic" { given }         one note at the same pitch as `given`,
  *                                   spelt with another letter
  *   "signature"  { target, label } a key signature's signs, in order, each on
@@ -22,8 +23,9 @@
  *                                   line and space in turn, and the same
  *                                   spelling at each end
  *
- * whyWrong(pairs) says what is wrong with some of the learner's notes, given as
- * [note, the note wanted there or null], naming only notes they wrote.
+ * whyWrong(pairs, right) says what is wrong with some of the learner's notes, given
+ * as [note, the note wanted there or null, its index], naming only notes they wrote.
+ * One spelled like any of `right`, the notes that are not wrong, is told apart by place.
  *
  * Default export: the module's API object.
  */
@@ -34,7 +36,7 @@ const SIGN = M.ACCIDENTAL_WORD;
 const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
 const name = M.spelledNoteName;
 
-function marksOf() { return { columns: {}, notes: {}, boundaries: {}, signs: {} }; }
+function marksOf() { return { columns: {}, notes: {}, wholes: {}, boundaries: {}, signs: {} }; }
 
 const { result } = RM;
 
@@ -55,14 +57,20 @@ const SLIPS = [
 ];
 const MAX_NAMED = 3;
 
-function whyWrong(pairs) {
+const place = (i) => (i === 0 ? "1st" : i === 7 ? "8th" : M.ordinal(i + 1));
+
+function whyWrong(pairs, right = []) {
   const groups = SLIPS.map(() => []);
-  pairs.forEach(([n, want]) => groups[SLIPS.findIndex(([is]) => is(n, want))].push(M.spelledName(n)));
+  const known = right.map((n) => M.spelledName(n));
+  pairs.forEach(([n, want, i]) => {
+    const written = `<b>${M.spelledName(n)}</b>`;
+    groups[SLIPS.findIndex(([is]) => is(n, want))].push(known.includes(M.spelledName(n)) ? `the ${place(i)} note, ${written},` : written);
+  });
   return groups.map((names, i) => {
     const each = [...new Set(names)];
     if (!each.length) return "";
-    const who = each.length > MAX_NAMED ? `${names.length} notes` : M.andList(each.map((x) => `<b>${x}</b>`));
-    return `${who} ${SLIPS[i][each.length > 1 ? 2 : 1]}.`;
+    const who = each.length > MAX_NAMED ? `${names.length} notes` : M.andList(each);
+    return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${SLIPS[i][each.length > 1 ? 2 : 1]}.`;
   }).filter(Boolean).join(" ");
 }
 
@@ -74,7 +82,7 @@ function checkNotes(model, spec) {
     if (!want || !M.sameSpelling(n, want)) marks.columns[i] = want ? `should be ${name(want)}` : "not needed";
   });
   const wrong = Object.keys(marks.columns).map(Number);
-  return result(marks, wrongNotes(wrong.length), { hint: whyWrong(wrong.map((i) => [notes[i], spec.target[i]])) });
+  return result(marks, wrongNotes(wrong.length), { hint: whyWrong(wrong.map((i) => [notes[i], spec.target[i], i]), notes.filter((_, i) => !(i in marks.columns))) });
 }
 
 function checkChord(model, spec) {
@@ -83,20 +91,29 @@ function checkChord(model, spec) {
   const have = M.byPitch(written).map(M.spelledName);
   const needs = `The chord needs ${want.join(", ")}.`;
   const marks = marksOf();
-  const strays = written.flatMap((n, i) => (want.includes(M.spelledName(n)) ? []
-    : [{ n, i, meant: spec.target.find((t) => t.letter === n.letter && !have.includes(M.spelledName(t))) }]));
-  strays.forEach(({ i, meant }) => { marks.notes[i] = meant ? `should be ${M.spelledName(meant)}` : "not in this chord"; });
-  if (have.length !== want.length) {
-    marks.columns[0] = needs;
-    return result(marks, needs, { hint: `The chord needs ${want.length} notes.` });
-  }
-  if (strays.length) return result(marks, needs, { hint: whyWrong(strays.map(({ n, meant }) => [n, meant])) });
-  if ([...have].sort().join() !== [...want].sort().join()) return singleMark(needs, "One note is there twice.");
-  if (have.join() !== want.join()) {
-    return singleMark(`The notes are right, but ${want[0]} belongs at the bottom, then ${want.slice(1).join(", then ")} above it.`,
+  const whole = (message, hint) => { marks.wholes[0] = message; return result(marks, message, { hint }); };
+
+  // Each stray stands in for one missing note of its letter; a second is one too many.
+  const missing = spec.target.filter((t) => !have.includes(M.spelledName(t)));
+  const pairs = [];
+  const extra = [];
+  written.forEach((n, i) => {
+    if (want.includes(M.spelledName(n))) return;
+    const at = missing.findIndex((t) => t.letter === n.letter);
+    const [meant] = at < 0 ? [] : missing.splice(at, 1);
+    const spare = !meant && spec.target.some((t) => t.letter === n.letter);
+    if (spare) extra.push(n.letter); else pairs.push([n, meant]);
+    marks.notes[i] = meant ? `should be ${M.spelledName(meant)}` : spare ? `one ${n.letter} too many` : "not in this chord";
+  });
+  const strayed = pairs.length + extra.length > 0;
+  if (have.length !== want.length) return whole(needs, `The chord needs ${want.length} notes${strayed || have.length < want.length ? "" : ", each written once"}.`);
+  if (strayed) return result(marks, needs, { hint: [whyWrong(pairs), ...[...new Set(extra)].map((letter) => `There is one <b>${letter}</b> too many.`)].filter(Boolean).join(" ") });
+  if ([...have].sort().join() !== [...want].sort().join()) return whole(needs, "One note is there twice.");
+  if (!spec.anyOrder && have.join() !== want.join()) {
+    return whole(`The notes are right, but ${want[0]} belongs at the bottom, then ${want.slice(1).join(", then ")} above it.`,
       "The notes are right, but they are stacked in the wrong order.");
   }
-  return singleMark("");
+  return result(marks, "");
 }
 
 function checkEnharmonic(model, spec) {

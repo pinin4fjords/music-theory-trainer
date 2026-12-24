@@ -55,7 +55,7 @@ function beatWords(sig, count) {
   return `${n} ${beatName(sig)} beat${n === 1 ? "" : "s"}`;
 }
 
-const isIrregular = (sig) => /^(5|7)\/8$/.test(sig);
+const isIrregular = (sig) => RM.metre(sig).irregular;
 
 // Strong beats where a long value may start: the first beat, and the middle
 // of a four-beat bar.
@@ -184,6 +184,14 @@ function barlinesQuestion(rng, grade, sigs) {
 
 // --- Beam the notes -------------------------------------------------------
 
+// Engravers differ on whether quavers that set off from the middle of a beat of 3/4
+// run on under one beam, so such a bar is not asked about.
+function beamingDisputed(sig, { events }) {
+  const plain = (e) => e && e.duration === "8" && !e.dots && !e.rest;
+  return sig === "3/4" && RM.spans({ events }).some(([start], i) => start % RM.metre(sig).beat !== 0
+    && plain(events[i]) && plain(events[i + 1]) && !RM.beamable(events[i - 1]));
+}
+
 const BEAMED_WIDER = {
   "2/4": "In 2/4, a whole bar of plain quavers may also share one beam.",
   "3/4": "In 3/4, plain quavers that fill two or three whole beats may also share one beam.",
@@ -210,7 +218,7 @@ function beamingQuestion(rng, grade, sigs) {
   const pitch = pitchWalk(rng);
   const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3) }));
   const flat = flatten(bars);
-  if (!flat.beams.length) return beamingQuestion(rng, grade, sigs);
+  if (!flat.beams.length || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
   const unit = isIrregular(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat";
   const inGroups = isIrregular(sig) ? ", in groups of 2 and 3 quavers" : "";
   return rhythmBuildQ({
@@ -569,7 +577,7 @@ function tupletBuildQuestion(rng, kindName) {
 }
 
 const api = {
-  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
+  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, BEAMED_WIDER, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
   completeBarQuestion, tupletBuildQuestion, fillGapQuestion, upbeatBarlinesQuestion, upbeatCompleteQuestion,
   wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, isIrregular, SETTLED_BEAMING,
 };

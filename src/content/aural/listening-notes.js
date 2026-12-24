@@ -87,20 +87,23 @@ function chordsIn(progression) {
   });
 }
 
+// What the upper notes of `chosen` have that those of `right`, on the same bass, do
+// not, or "" if they are the same chord.
+function heardAbove(chosen, right) {
+  const extra = chosen.degrees.filter((d) => !right.degrees.includes(d));
+  if (chosen.degrees.length > right.degrees.length) return "a fourth note, its 7th";
+  if (extra.length) return `the ${andList(extra.map((d) => (d === 1 ? "key note" : `${ORDINALS[d - 1]} degree`)))} in it`;
+  return chosen.degrees.length < right.degrees.length ? "only three different notes" : "";
+}
+
 // The bass line of a wrong progression, or, where the right one has the same bass,
-// what the chords above it would have that the right ones do not.
+// how the chords above it differ.
 function progressionNote(choice, answer) {
   const [chosen, right] = [choice, answer].map(chordsIn);
   const line = andList(chosen.map((c) => c.bass));
   if (chosen.some((c, i) => c.bass !== right[i].bass)) return `In that progression the bass would play degrees ${line} of the scale.`;
-  const above = chosen.flatMap(({ degrees }, i) => {
-    const extra = degrees.filter((d) => !right[i].degrees.includes(d));
-    if (degrees.length === right[i].degrees.length && !extra.length) return [];
-    const which = `the ${ORDINALS[i]} chord would have`;
-    if (degrees.length > 3) return [`${which} a fourth note, its 7th`];
-    return [extra.length ? `${which} the ${andList(extra.map((d) => (d === 1 ? "key note" : `${M.ordinal(d)} degree`)))} in it` : `${which} only three different notes`];
-  });
-  return `You have the bass right: degrees ${line} of the scale. Listen above it. In that progression ${andList(above)}.`;
+  const above = chosen.map((c, i) => [ORDINALS[i], heardAbove(c, right[i])]).filter(([, heard]) => heard);
+  return `You have the bass right: degrees ${line} of the scale. Listen above it. In that progression ${andList(above.map(([nth, heard]) => `the ${nth} chord would have ${heard}`))}.`;
 }
 
 function listenFor(objectiveId, choice, answer) {

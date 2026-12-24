@@ -60,16 +60,31 @@ describe("staff-check - notes, chords and enharmonics", () => {
     const marks = (...notes) => SC.check(spec, model({ events: events([notes.map(n)]) })).marks;
     expect(marks("F#4", "B4", "D5")).toMatchObject({ columns: {}, notes: { 2: "should be D♯" } });
     expect(marks("F4", "B4", "E5")).toMatchObject({ columns: {}, notes: { 0: "should be F♯", 2: "not in this chord" } });
-    expect(marks("B3", "D#4", "F#4")).toMatchObject({ columns: { 0: expect.any(String) }, notes: {} });
-    expect(marks("F#4", "B4", "B5")).toMatchObject({ columns: { 0: expect.any(String) }, notes: {} });
-    expect(marks("F#4", "A4")).toMatchObject({ columns: { 0: expect.any(String) }, notes: { 1: "not in this chord" } });
+    expect(marks("B3", "D#4", "F#4")).toMatchObject({ wholes: { 0: expect.any(String) }, notes: {} });
+    expect(marks("F#4", "B4", "B5")).toMatchObject({ wholes: { 0: expect.any(String) }, notes: {} });
+    expect(marks("B3")).toMatchObject({ columns: {}, wholes: { 0: expect.any(String) }, notes: {} });
+    expect(marks("D4", "D5", "F#4")).toMatchObject({ notes: { 0: "should be D♯", 1: "one D too many" } });
+    expect(marks("F#4", "A4")).toMatchObject({ wholes: { 0: expect.any(String) }, notes: { 1: "not in this chord" } });
   });
 
   it("does not call a second spelling of a letter the chord already has a wrong sign", () => {
     const spec = { check: "chord", target: M.triad("E", "major", 1) };
     const hint = (notes) => SC.check(spec, model({ events: events([notes.map(n)]) })).hint;
-    expect(hint(["E4", "G#4", "G5"])).toBe("<b>G</b> is not the letter you need.");
+    expect(hint(["E4", "G#4", "G5"])).toBe("There is one <b>G</b> too many.");
     expect(hint(["E4", "G4", "B4"])).toMatch(/right letter/);
+  });
+
+  it("lets a chord in any order double nothing, without calling a needed note wrong", () => {
+    const spec = { check: "chord", target: M.triad("C", "major", 1), anyOrder: true };
+    const of = (...notes) => SC.check(spec, model({ events: events([notes.map(n)]) }));
+    expect(of("E4", "G4", "C5").correct).toBe(true);
+    expect(of("C4", "E4", "G4", "C5")).toMatchObject({ hint: "The chord needs 3 notes, each written once.", marks: { notes: {} } });
+    expect(of("C4", "E4", "C5")).toMatchObject({ hint: "One note is there twice.", marks: { notes: {} } });
+  });
+
+  it("says which of two notes alike is wrong", () => {
+    const r = SC.check({ check: "notes", target: ["C5", "D5", "E5"].map(n) }, model({ events: events([[n("C5")], [n("C5")], [n("E5")]]) }));
+    expect(r.hint).toBe("The 2nd note, <b>C</b>, is not the letter you need.");
   });
 
   it("wants the same pitch under another letter for an enharmonic", () => {

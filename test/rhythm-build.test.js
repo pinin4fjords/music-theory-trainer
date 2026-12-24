@@ -85,12 +85,13 @@ describe("rhythm build drills", () => {
       for (let i = 0; i < 250; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
         const start = startModel(q.buildTask);
+        expect(RM.checkBeams(start).correct, "not right before it is answered").toBe(false);
         const shown = staffSpecsIn(q.explanation);
         shown.forEach((spec) => expect(RM.checkBeams({ ...start, beams: spec.beams }).correct, "every staff shown is right").toBe(true));
         const sig = start.timeSignature;
         const beats = RM.metre(sig).beat;
         const starts = RM.spans(start).map(([at]) => Math.floor(at / beats));
-        const joinsBeats = !/^[57]\//.test(sig) && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
+        const joinsBeats = !RM.metre(sig).irregular && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
         if (joinsBeats) wider.add(sig);
         expect(shown.length).toBe(joinsBeats ? 2 : 1);
         if (joinsBeats) expect(q.explanation).not.toMatch(/never joins two beats/);

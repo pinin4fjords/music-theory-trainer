@@ -494,9 +494,9 @@ describe("staffEditor - adding and removing notes", () => {
     expect(ed.el.querySelectorAll(".validity-mark").length).toBe(1);
     expect(ed.el.querySelector('.note-slot[data-note="2"]').getAttribute("aria-label")).toBe("A4 (should be G)");
     expect(ed.el.querySelector('.note-slot[data-note="0"]').getAttribute("aria-label")).toBe("C4");
-    ed.setMarks({ columns: { 0: "look at this again" }, boundaries: {} });
+    ed.setMarks({ wholes: { 0: "look at the whole chord again" }, boundaries: {} });
     expect(red()).toEqual([false, false, false]);
-    expect(ed.el.querySelector('.note-slot[data-note="0"]').getAttribute("aria-label")).toBe("C4 (the whole chord: look at this again)");
+    expect(ed.el.querySelector('.note-slot[data-note="0"]').getAttribute("aria-label")).toBe("C4 (look at the whole chord again)");
   });
 
   it("freezes on destroy: notes, controls and piano input stop editing", () => {
