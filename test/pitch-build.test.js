@@ -223,3 +223,30 @@ describe("pitch build drills", () => {
     });
   });
 });
+
+describe("every staff-writing question", () => {
+  const TASKS = ALL.flatMap((f) => {
+    if (!f.topic.questions.forObjective(f.id, rng.create("probe-" + f.id))?.buildTask) return [];
+    return ask(f.id, "staff-" + f.id, 60).map((q) => ({ id: f.id, q, bt: q.buildTask }));
+  });
+
+  it("puts each answer on lines and spaces the arrows can reach", () => {
+    TASKS.filter(({ bt }) => bt.target && !bt.ignoreOctave).forEach(({ id, bt }) => bt.target.forEach((n) => {
+      const plain = M.spelledToMidi(M.fromDiatonic(M.diatonic(n)));
+      expect(plain, id).toBeGreaterThanOrEqual(bt.range.minMidi);
+      expect(plain, id).toBeLessThanOrEqual(bt.range.maxMidi);
+    }));
+  });
+
+  it("starts the notes to place without accidentals of their own", () => {
+    TASKS.filter(({ bt }) => bt.allowAccidentals && bt.editableCols.length > 1).forEach(({ id, bt }) => {
+      bt.editableCols.flatMap((c) => bt.columns[c]).forEach((n) => {
+        expect(n.accidental, id).toBe(M.keyAccidental(bt.keySignature, n.letter));
+      });
+    });
+  });
+
+  it("never tells the learner to set an accidental with the arrows", () => {
+    TASKS.forEach(({ id, q }) => expect(`${q.prompt} ${q.a11yText}`, id).not.toMatch(/Shift/));
+  });
+});

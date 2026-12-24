@@ -18,7 +18,7 @@ import notationGen from "./notation.js";
 
 const { pick, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
-const { buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, EDITOR_RANGE } = buildTasks;
+const { buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM, LEDGER_NOTES, READ_RANGES } = notationData;
 const { ledgerPlace, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -121,19 +121,10 @@ function melodySpec(clef, sig, melody, notes) {
   });
 }
 
-// The clef's editor range, stretched to reach any note of `notes` (a flat
-// on the lowest letter can fall a semitone below it).
-function coverRange(clef, notes) {
-  const midis = notes.map(M.spelledToMidi);
-  const base = EDITOR_RANGE[clef];
-  return { minMidi: Math.min(base.minMidi, ...midis), maxMidi: Math.max(base.maxMidi, ...midis) };
-}
-
 // The editor for writing `target` under the melody's rhythm.
 function melodyTask(clef, sig, melody, target) {
   const start = middleNote(clef, sig);
   return Object.assign(melodyFrame(clef, sig, melody), {
-    range: coverRange(clef, target),
     rhythm: melody.flat.events.map((e) => ({ duration: e.duration, dots: e.dots })),
     columns: target.map(() => [start]),
     editableCols: target.map((_, i) => i),
@@ -258,7 +249,7 @@ function scaleBuildQuestion(rng, grade, types) {
   return buildQ({
     clef,
     prompt: `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given and the others are on their letters; add the sharps or flats.`,
-    a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given and the others are placed without accidentals; add sharps or flats with Shift and the arrows.`,
+    a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given and the others are placed without accidentals; add sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: target.map((n, i) => [i ? diatonicShift(n, 0) : n]),
     editableCols: target.map((_, i) => i).slice(1),
     target,
@@ -298,7 +289,7 @@ function triadBuildQuestion(rng, grade) {
   return buildQ({
     clef,
     prompt: `In <b>${label}</b>, write <b>${name}</b> in the ${clef} clef. Use accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats.`,
-    a11yText: `In ${label}, write ${name} in the ${clef} clef, using accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats with Shift and the arrows.`,
+    a11yText: `In ${label}, write ${name} in the ${clef} clef, using accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: [[middleNote(clef, null)]],
     editableCols: [0],
     resizable: true,
@@ -365,7 +356,7 @@ function accidentalBuildQuestion(rng) {
   if (rng.bool()) {
     return buildQ({
       clef,
-      prompt: `Write <b>${M.spelledName(marked)}</b> on the <b>${clef} staff</b>, in any octave. Move the notehead with ↑ ↓ and add the ${sign} with its button (or Shift+${acc > 0 ? "↑" : "↓"}).`,
+      prompt: `Write <b>${M.spelledName(marked)}</b> on the <b>${clef} staff</b>, in any octave. Move the notehead with ↑ ↓ and add the ${sign} with its button (or the ${acc > 0 ? "S" : "F"} key).`,
       a11yText: `Write ${letter} ${sign} on the ${clef} staff, in any octave.`,
       columns: [[middleNote(clef, null)]],
       editableCols: [0],
@@ -386,7 +377,7 @@ function accidentalBuildQuestion(rng) {
     timeSignature: "4/4",
     rhythm: target.map(() => ({ duration: "q" })),
     endBar: "final",
-    prompt: `Make the last note a plain <b>${letter}</b>, not ${M.spelledName(marked)}. Select it and use the ♮ button (or Shift+${acc > 0 ? "↓" : "↑"}).`,
+    prompt: `Make the last note a plain <b>${letter}</b>, not ${M.spelledName(marked)}. Select it and use the ♮ button (or the N key).`,
     a11yText: `In this bar the first note is ${letter} ${sign}. Make the last note a plain ${letter}, not ${letter} ${sign}.`,
     columns: notes.concat([marked]).map((n) => [n]),
     editableCols: [3],
@@ -416,9 +407,9 @@ function chromaticBuildQuestion(rng) {
   return buildQ({
     clef,
     rhythm: example.map(() => ({ duration: "q" })),
-    prompt: `Write a <b>chromatic scale</b> ${way} from <b>${M.spelledName(tonic)}</b>, one octave, in the ${clef} clef. The first note is given; set each of the others with ↑ ↓ and the accidental buttons (or Shift+↑ ↓).`,
+    prompt: `Write a <b>chromatic scale</b> ${way} from <b>${M.spelledName(tonic)}</b>, one octave, in the ${clef} clef. The first note is given; set each of the others with ↑ ↓ and the accidental buttons (or the S, F and N keys).`,
     a11yText: `Write a chromatic scale ${way} from ${M.spelledName(tonic, { unicode: false })}, one octave, in the ${clef} clef. The first note is given.`,
-    columns: example.map(() => [tonic]),
+    columns: example.map((_, i) => [i ? diatonicShift(tonic, 0) : tonic]),
     editableCols: example.map((_, i) => i).slice(1),
     target: example,
     check: { check: "chromatic", tonic, descending },

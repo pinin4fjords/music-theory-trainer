@@ -15,7 +15,7 @@ function build(host, env) {
         <p><b>A triad is three notes stacked in 3rds.</b> Take a root, add the note a 3rd above, then the note a 3rd above that (a 5th above the root). The <i>quality</i> - major, minor, diminished, augmented - depends only on the size of those two 3rds. Build one below and hear the colour change as you move the notes.</p>`));
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Stack the thirds</h2>`));
-  card.appendChild(C.el(`<p class="muted text-small">Three noteheads are stacked in one column. Use ← → to pick one, ↑ ↓ to move it, and Shift+↑ ↓ for sharps and flats. Try turning a major triad minor by lowering the middle note a semitone.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">Three noteheads are stacked in one column. Use ← → to pick one, ↑ ↓ to move it by a line or space, and the ♯ ♮ ♭ buttons (or the S, N and F keys) to change its accidental. Try turning a major triad minor by lowering the middle note a semitone.</p>`));
   const caption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const editor = SE.create({
     clef: "treble",

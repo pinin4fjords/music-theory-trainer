@@ -18,6 +18,21 @@ function pointerDown(el, pointerType) {
   el.dispatchEvent(down);
 }
 
+// Maps client coordinates 1:1 onto the SVG's viewBox and finds the top
+// staff line, which is the stave's first path.
+function stageOf(ed) {
+  const svg = ed.el.querySelector("svg");
+  const vb = svg.getAttribute("viewBox").split(" ").map(Number);
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: vb[2], height: vb[3] });
+  const topY = Math.floor(Number(/^M[\d.]+ ([\d.]+)/.exec(ed.el.querySelector(".vf-stave path").getAttribute("d"))[1]));
+  return { stage: ed.el.querySelector(".staff-editor-stage"), svg, vb, topY };
+}
+function clickAt(ed, d) {
+  const { stage, topY } = stageOf(ed);
+  stage.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: topY + 5 * (N.topLine("treble") - d) }));
+}
+const namesIn = (ed) => ed.getNotes().map(N.noteName);
+
 describe("staffEditor - notehead slots", () => {
   it("tags each editable notehead with a focusable, labelled slot", () => {
     const ed = SE.create({ clef: "treble", columns: [[C4]] });
@@ -99,14 +114,60 @@ describe("staffEditor - interactive editing", () => {
     expect(ed.getNotes()[0]).toMatchObject({ letter: "C", accidental: 0, octave: 4 });
   });
 
-  it("adds sharps and flats with Shift+Up/Down, clamped to a double accidental", () => {
+  const press = (...keys) => keys.map((k) => {
+    key(ed.el.querySelector(".note-slot"), k);
+    return namesIn(ed)[0];
+  });
+
+  it("sharpens with S, flattens with F and makes natural with N, up to a double accidental", () => {
     mount({ columns: [[note("F", 0, 4)]], editableCols: [0] });
-    const slot = () => ed.el.querySelector(".note-slot");
-    key(slot(), "ArrowUp", { shiftKey: true });
-    expect(ed.getNotes()[0]).toMatchObject({ letter: "F", accidental: 1, octave: 4 });
-    key(slot(), "ArrowUp", { shiftKey: true }); // double sharp
-    key(slot(), "ArrowUp", { shiftKey: true }); // clamped, still +2
-    expect(ed.getNotes()[0].accidental).toBe(2);
+    expect(press("s", "S", "s", "n", "f", "F", "f")).toEqual(["F#4", "F##4", "F##4", "F4", "Fb4", "Fbb4", "Fbb4"]);
+  });
+
+  it("sets no accidental where the task has none", () => {
+    mount({ columns: [[note("F", 0, 4)]], editableCols: [0], allowAccidentals: false });
+    expect(press("s", "f", "n")).toEqual(["F4", "F4", "F4"]);
+    expect(ed.el.querySelector(".staff-editor-help").textContent).not.toMatch(/sharpen/);
+  });
+
+  it("keeps the note's accidental when the arrows or a click move it", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0], resizable: false });
+    expect(press("f", "ArrowUp", "ArrowDown", "ArrowDown")).toEqual(["Eb4", "Fb4", "Eb4", "Db4"]);
+    clickAt(ed, M.diatonic(note("A", 0, 4)));
+    expect(namesIn(ed)).toEqual(["Ab4"]);
+    expect(press("n", "ArrowUp")).toEqual(["A4", "B4"]);
+  });
+
+  it("moves by a line or space with Shift held too", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0] });
+    key(ed.el.querySelector(".note-slot"), "ArrowUp", { shiftKey: true });
+    expect(ed.getNotes()).toEqual([note("F", 0, 4)]);
+  });
+
+  it("follows the key signature until the note has an accidental of its own", () => {
+    mount({ columns: [[note("E", 0, 4)]], editableCols: [0], keySignature: M.keySignature("D", "major") });
+    expect(press("ArrowUp", "ArrowUp")).toEqual(["F#4", "G4"]);
+    expect(press("s", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp")).toEqual(["G#4", "F#4", "E#4", "F#4", "G#4"]);
+    expect(press("n", "ArrowDown")).toEqual(["G4", "F#4"]);
+    expect(press("n", "ArrowUp", "ArrowDown")).toEqual(["F4", "G4", "F4"]);
+  });
+
+  it("limits the lines and spaces a note may reach, whatever its accidental", () => {
+    mount({ columns: [[note("D", -1, 4)]], editableCols: [0] });
+    expect(press("ArrowDown", "ArrowDown", "n", "f")).toEqual(["Cb4", "Cb4", "C4", "Cb4"]);
+  });
+
+  it("respells only onto lines and spaces in range", () => {
+    mount({ columns: [[C4]], editableCols: [0] });
+    expect(press("f", "r", "f", "r", "ArrowUp")).toEqual(["Cb4", "Cb4", "Cbb4", "Cbb4", "Dbb4"]);
+  });
+
+  it("remembers a kept accidental through a saved answer", () => {
+    const task = { columns: [[note("G", 1, 4)]], editableCols: [0], keySignature: M.keySignature("D", "major") };
+    mount(task);
+    expect(press("ArrowDown")).toEqual(["F#4"]);
+    mount(Object.assign({ restore: JSON.parse(JSON.stringify(ed.snapshot())) }, task));
+    expect(press("ArrowDown")).toEqual(["E#4"]);
   });
 
   it("refuses a nudge outside the allowed range", () => {
@@ -181,22 +242,10 @@ describe("staffEditor - adding and removing notes", () => {
     document.body.appendChild(ed.el);
     return ed;
   }
-  // Maps client coordinates 1:1 onto the SVG's viewBox and finds the top
-  // staff line, which is the stave's first path.
-  function stageAt() {
-    const svg = ed.el.querySelector("svg");
-    const vb = svg.getAttribute("viewBox").split(" ").map(Number);
-    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: vb[2], height: vb[3] });
-    const topY = Math.floor(Number(/^M[\d.]+ ([\d.]+)/.exec(ed.el.querySelector(".vf-stave path").getAttribute("d"))[1]));
-    return { stage: ed.el.querySelector(".staff-editor-stage"), svg, vb, topY };
-  }
-  const clickPosition = (d) => {
-    const { stage, topY } = stageAt();
-    const y = topY + 5 * (N.topLine("treble") - d);
-    stage.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: y }));
-  };
+  const stageAt = () => stageOf(ed);
+  const clickPosition = (d) => clickAt(ed, d);
   const button = (label) => ed.el.querySelector(`button[aria-label="${label}"]`);
-  const names = () => ed.getNotes().map((n) => M.spelledName(n, { unicode: false }) + n.octave);
+  const names = () => namesIn(ed);
 
   it("is resizable by default only when one column is editable", () => {
     mount({ columns: [[C4, E4]] });
@@ -263,7 +312,7 @@ describe("staffEditor - adding and removing notes", () => {
   });
 
   it("moves a single note to the line or space clicked, in the key", () => {
-    mount({ columns: [[C4]], resizable: false, keySignature: M.keySignature("D", "major") });
+    mount({ columns: [[note("E", 0, 4)]], resizable: false, keySignature: M.keySignature("D", "major") });
     clickPosition(M.diatonic(note("F", 0, 5)));
     expect(names()).toEqual(["F#5"]);
     clickPosition(M.diatonic(note("D", 0, 5)));
@@ -432,6 +481,20 @@ describe("staffEditor - piano entry and respelling", () => {
     const ed = SE.create({ clef: "treble", columns: [[C4]], editableCols: [0], resizable: false, range: trebleRange });
     ed.play([40]);
     expect(names(ed)).toEqual(["E4"]);
+  });
+
+  it("moves a played chord into range whole, keeping its position", () => {
+    const ed = SE.create({ clef: "treble", columns: [[C4]], range: trebleRange });
+    ed.play([56, 60, 63]);
+    expect(ed.getNotes().map(M.spelledToMidi)).toEqual([68, 72, 75]);
+    ed.play([84, 88, 91]);
+    expect(ed.getNotes().map(M.spelledToMidi)).toEqual([72, 76, 79]);
+  });
+
+  it("toggles off a note whose accidental takes it past the range", () => {
+    const ed = SE.create({ clef: "treble", columns: [[note("C", -1, 4), note("E", 0, 4)]], range: trebleRange });
+    ed.toggle(59);
+    expect(ed.getNotes()).toEqual([note("E", 0, 4)]);
   });
 
   it("toggles single pitches in and out of a chord", () => {
