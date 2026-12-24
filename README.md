@@ -6,7 +6,7 @@
 
 **A few minutes of music theory a day, from Grade 1 to Grade 8.**
 
-### [Open Motif](https://pinin4fjords.github.io/music-theory-trainer/)
+### [Open Motif](https://motiftheory.app/)
 
 Free, with no account and nothing to install. Works on phones, tablets and computers.
 
@@ -61,7 +61,7 @@ Progress shows which skills are secure, which you are still learning and what to
 
 ## Getting started
 
-1. [Open Motif](https://pinin4fjords.github.io/music-theory-trainer/) and choose your grade.
+1. [Open Motif](https://motiftheory.app/) and choose your grade.
    If you're not sure, the short level check in Settings suggests one.
 2. New to a grade? Start with **what's new** on the home page, which teaches it in small steps.
 3. Come back for a few minutes each day.
