@@ -12,6 +12,8 @@ import time
 from datetime import datetime, timezone
 
 POLL = 15
+# GitHub can go on reporting the old commit for a while after a push.
+SETTLE = 45
 NO_CHECKS_AFTER = 120
 STALLED_AFTER = 600
 GIVE_UP_AFTER = 1800
@@ -73,12 +75,17 @@ while time.monotonic() - start < GIVE_UP_AFTER:
     if pr is None:
         time.sleep(POLL)
         continue
-    head = head or pr["headRefOid"]
+    settling = time.monotonic() - start < SETTLE
+    if head is None or settling:
+        head = pr["headRefOid"]
     checks = pr["statusCheckRollup"] or []
     if pr["state"] != "OPEN":
         finish(f"NOT_OPEN {pr['state']}")
     if pr["headRefOid"] != head:
         finish(f"SUPERSEDED {head} by {pr['headRefOid']}")
+    if settling:
+        time.sleep(POLL)
+        continue
     if pr["mergeable"] == "CONFLICTING":
         finish(f"CONFLICT {head}")
     failed = [c for c in checks if outcome(c) and outcome(c) not in PASSED]
