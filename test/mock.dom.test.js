@@ -330,6 +330,7 @@ describe("DOM - mock papers", () => {
     expect(review.querySelector(".finish-score").textContent).toContain(`${rec.earned}`);
     expect(review.querySelector("h1").textContent).toBe(`Grade 1 mock paper: ${band}`);
     expect(review.querySelector(".mock-bands b").textContent).toContain(band);
+    expect(review.querySelector(".mock-unofficial").textContent).toMatch(/not a prediction.*unofficial/);
     const rows = [...review.querySelectorAll(".breakdown-row")];
     expect(rows.map((r) => r.querySelector(".breakdown-title").textContent)).toEqual(mock.BLUEPRINT[1].sections.map((s) => s.title));
     expect(rows.map((r) => r.querySelector(".breakdown-score").textContent.split("/")[1])).toEqual(["15", "15", "15", "10", "10", "5", "5"]);

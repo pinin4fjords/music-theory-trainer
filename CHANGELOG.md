@@ -15,6 +15,9 @@
 - When you may play a phrase back on the piano, its key is written with a proper flat or sharp sign. It
   used to say "Bb major".
 - With sound off, opening a lab or explainer no longer loads the piano sounds.
+- It is clearer that Motif is unofficial and may contain mistakes. The Exams page and mock paper
+  results now say so, and the line at the foot of every page says that Motif is not affiliated with
+  any exam board without you having to open it.
 - After you sing a phrase, "Done" is now easy to read (#348). It was faded, and in the light theme it
   was one of the faintest things on the screen. If your device is set to reduce motion, switching
   between light and dark no longer shows a flash of the old colours in Safari and on iPads.
