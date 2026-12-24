@@ -88,7 +88,7 @@ function render(main, ctx) {
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
-            <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="muted">${autoGrade.rule(ctx)}</dd></div>
+            <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
             <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}</dd></div>
           </dl>
           <p class="muted">A few questions will suggest which grade to practise at.</p>
