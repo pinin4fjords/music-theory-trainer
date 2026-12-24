@@ -1592,13 +1592,19 @@ const EAR_TRAINING = Object.freeze([
     "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"]),
   earTraining("aural-harmony.chord-quality.identify.g5", 5, ["diminished", "minor", "major", "augmented"]),
   earTraining("aural-harmony.progression.identify.g5", 5, PRIMARY_PROGRESSIONS),
-  earTraining("aural-harmony.chord-quality.identify.g6", 6, ["diminished", "minor", "major", "dominant 7th", "augmented"]),
-  earTraining("aural-harmony.progression.identify.g6", 6, ["I - IV - V - I", "I - ii - V - I", "I - vi - ii - V", "I - vi - IV - V", "I - V - vi - IV", "I - IV - V - vi"]),
+  earTraining("aural-harmony.chord-quality.identify.g6", 6, ["diminished", "minor", "minor 7th", "dominant 7th", "major", "augmented"]),
+  earTraining("aural-harmony.progression.identify.g6", 6, ["I - IV - V - I", "I - ii - V - I", "I - vi - ii - V", "I - vi - IV - V",
+    "I - V - vi - IV", "I - V - I - IV", "I - IV - V - vi", "I - ii - V - vi"]),
   earTraining("aural-harmony.chord-quality.identify.g7", 7, ["major 7th", "dominant 7th", "minor 7th", "half-diminished 7th", "diminished 7th"]),
 ]);
 
+const EAR_TRAINING_IDS = new Set(EAR_TRAINING.map((task) => task.id));
+
+/** Whether an objective is one of EAR_TRAINING. */
+const isEarTraining = (objectiveId) => EAR_TRAINING_IDS.has(objectiveId);
+
 /** Whether a question family goes past what its grade asks for. */
-const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId) || EAR_TRAINING.some((task) => task.id === familyId);
+const isEnrichment = (familyId) => ENRICHMENT_FAMILIES.includes(familyId) || isEarTraining(familyId);
 
 const api = {
   TASK_FORMS,
@@ -1607,6 +1613,7 @@ const api = {
   OPEN_ENDED_ALLOWLIST,
   ENRICHMENT_FAMILIES,
   isEnrichment,
+  isEarTraining,
   WRITTEN_FACTS,
   WRITTEN_SCOPE,
   FIRST_TAUGHT,

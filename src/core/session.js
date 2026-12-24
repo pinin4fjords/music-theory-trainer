@@ -203,17 +203,17 @@ function uniqueUnits(units) {
 // Order the candidate pool by urgency: unseen, then due, then not-yet-due
 // objectives, weakest first within each (see srs.priority). Ties, such as a
 // run of unseen objectives, go to the higher grade, nearest the one being
-// studied, and within a grade are spread over the strands, those least
-// practised at that grade first. Due misses are lifted to alternate with the
+// studied, and within a grade to what the exam asks for, then are spread over the
+// strands, those least practised at that grade first. Due misses are lifted to alternate with the
 // unseen objectives: a grade can hold weeks of unseen ones, and a missed skill
 // should come back within days without halting progress.
 function orderPool(topics, srsMap, now) {
   const scored = uniqueUnits(scheduleUnits(topics)).map((t) => {
     const card = unitCard(srsMap, t);
-    return { t, p: srs.priority(card, now), tier: srs.tier(card, now), grade: t.grade || 0 };
+    return { t, p: srs.priority(card, now), tier: srs.tier(card, now), grade: t.grade || 0, extra: Number(manifest.isEnrichment(cardKey(t))) };
   });
-  scored.sort((a, b) => b.p - a.p || b.grade - a.grade);
-  const tied = (a, b) => a.p === b.p && a.grade === b.grade;
+  scored.sort((a, b) => b.p - a.p || b.grade - a.grade || a.extra - b.extra);
+  const tied = (a, b) => a.p === b.p && a.grade === b.grade && a.extra === b.extra;
   const tierOf = new Map(scored.map((x) => [x.t, x.tier]));
   const ranked = runs(scored, tied).flatMap((run) => {
     if (run.length === 1) return [run[0].t];
@@ -233,19 +233,19 @@ function orderPool(topics, srsMap, now) {
 const wording = (q) => q.answer + "¦" + q.prompt;
 
 // A stable signature so a session never shows the same question twice: its
-// wording, with the notes it sets to write, sing or tap. A real excerpt is its
+// wording, with the notes it sets to write, sing, tap or name by ear. A real excerpt is its
 // own signature, as one question on it can give away the answer to another.
 function qSig(q) {
-  const { excerptId } = (q.meta && q.meta.stimulus) || {};
-  return excerptId || [wording(q), ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
+  const { excerptId, heard = "" } = (q.meta && q.meta.stimulus) || {};
+  return excerptId || [wording(q), heard, ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
 }
 
-// Whether a question plays a phrase composed for it, which its signature cannot
+// Whether a question plays a phrase composed for it that its signature does not
 // show. A scaffolded stimulus is one of a fixed few, and a line or rhythm to
 // perform is in the signature, but the music for a tapped pulse is not.
 function playsNewMusic(q) {
   const stimulus = q.meta && q.meta.stimulus;
-  return !!stimulus && stimulus.source === "generated" && stimulus.class !== "scaffolded" && (!q.micTask || q.micTask.type === "pulse");
+  return !!stimulus && stimulus.source === "generated" && !stimulus.heard && stimulus.class !== "scaffolded" && (!q.micTask || q.micTask.type === "pulse");
 }
 
 // How many times to go round a pool without finding a new question before

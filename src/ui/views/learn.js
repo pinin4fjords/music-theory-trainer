@@ -78,7 +78,7 @@ function skillsCard(ctx, t) {
       buttons.push(C.button("Across grades", () => ctx.router.navigate("quiz", { single: ladder }),
         { className: "ghost", ariaLabel: `${ctx.session.drillLabel(ladder)}: drill across grades` }));
     }
-    list.appendChild(visuals.skillItem(objective.title, status, buttons));
+    list.appendChild(visuals.skillItem(objective, objective.title, status, buttons));
   });
   return card;
 }

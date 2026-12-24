@@ -6,6 +6,7 @@
  * Default export: the module's API object.
  */
 import analytics from "./analytics.js";
+import manifest from "./curriculum-manifest.js";
 
 const THEORY = [
   { id: "notation", label: "Notation & clefs" },
@@ -35,7 +36,7 @@ const AURAL_STRAND_OF = {
 /** The id of the strand a written or aural objective belongs to. */
 function ofObjective({ id, strand }) {
   if (/\.sight-sing/.test(id)) return "sight-singing";
-  if (/^aural-.*\.(interval|chord-quality|progression)\./.test(id)) return "ear-training";
+  if (manifest.isEarTraining(id)) return "ear-training";
   if (/\.tonality\./.test(id)) return "harmony-tonality";
   return AURAL_STRAND_OF[strand] || strand;
 }

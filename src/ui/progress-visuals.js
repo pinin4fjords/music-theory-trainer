@@ -8,6 +8,7 @@
  */
 import C from "./components.js";
 import practiceDays from "../core/practice-days.js";
+import manifest from "../core/curriculum-manifest.js";
 
 // What the levels of analytics.skillLevels are called on screen.
 const LEVEL_NAMES = { secure: "secure", learning: "learning", unseen: "not started" };
@@ -24,9 +25,14 @@ function skillBar(counts) {
     </span>`);
 }
 
-/** A list item for one skill: its title, its status from analytics.objectiveStatus if given, `buttons`, and a plain-text `note` under the title if any. */
-function skillItem(title, status, buttons, note = "") {
-  const item = /** @type {HTMLElement} */ (C.el(`<li class="miss-row skill-row"><span class="skill-title"></span>${
+/** The pill marking objectives that all go past the exam, or "". */
+function extraPill(objectives) {
+  return objectives.length && objectives.every((o) => manifest.isEnrichment(o.id)) ? `<span class="pill outline extra-pill">Extra</span>` : "";
+}
+
+/** A list item for one skill, an objective: its `title`, its status from analytics.objectiveStatus if given, `buttons`, and a plain-text `note` under the title if any. */
+function skillItem(objective, title, status, buttons, note = "") {
+  const item = /** @type {HTMLElement} */ (C.el(`<li class="miss-row skill-row"><span class="skill-title"></span>${extraPill([objective])}${
     status ? `<span class="pill curriculum-progress status-${status.status}">${status.label}</span>` : ""}<span class="skill-actions"></span></li>`));
   const titleEl = item.querySelector(".skill-title");
   titleEl.textContent = title;
@@ -58,6 +64,6 @@ function dayGrid(days, now) {
     </div>`);
 }
 
-const api = { LEVEL_NAMES, skillBar, skillItem, secureRing, dayGrid };
+const api = { extraPill, LEVEL_NAMES, skillBar, skillItem, secureRing, dayGrid };
 
 export default api;

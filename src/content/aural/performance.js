@@ -14,6 +14,7 @@
  *   dynamics:     { level, change: "steady" | "cresc" | "dim" | "sudden", to, from }
  *   articulation: "legato" | "detached" | "staccato"
  *   transpose:    semitones
+ *   voices:       loudness weights by voice, to bring one out
  *
  * Loudness levels run 0-1. A change starts at fraction `from` of the score
  * (default 0) and runs to its end; a sudden change jumps to `to` at the bar
@@ -108,11 +109,12 @@ function render(score, performance) {
   const loudness = dynamicCurve(score, perf.dynamics);
   const sound = ARTICULATION_SOUND[perf.articulation || "legato"];
   const shift = perf.transpose || 0;
+  const voices = Object.assign({}, VOICE_WEIGHT, perf.voices);
   return score.events.map(function (e) {
     const start = seconds(e.at);
     const end = seconds(e.at + e.beats);
     const melodic = (e.voice || "melody") === "melody";
-    const vel = Math.max(0.05, Math.min(1, loudness(e.at) * metricWeight(e.at, score) * VOICE_WEIGHT[e.voice || "melody"]));
+    const vel = Math.max(0.05, Math.min(1, loudness(e.at) * metricWeight(e.at, score) * voices[e.voice || "melody"]));
     return {
       at: start,
       beats: end - start,
