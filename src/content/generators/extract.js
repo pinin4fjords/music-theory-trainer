@@ -220,7 +220,7 @@ function tupletsOf(events) {
 // The engine's period fitted to the rhythm, its tune spelled in the key; null
 // when the notes heard, rests left out, make a melodic fault.
 function composeTune(rng, ext, bars) {
-  const flat = withBars(flatten(bars));
+  const flat = withBars(flatten(bars, ext.timeSignature));
   flat.tuplets = tupletsOf(flat.events);
   const rhythms = range(1, BARS).map(() => []);
   RM.spans(flat).forEach(([a, b], i) => rhythms[flat.barOf[i] - 1].push((b - a) / T));
@@ -277,7 +277,7 @@ function composeLeftHand(ext) {
     });
     return groups.map((g) => g.events);
   });
-  return Object.assign(withBars(flatten(bars)), { clef: "bass", slurs: [], hairpins: [], tuplets: [] });
+  return Object.assign(withBars(flatten(bars, ext.timeSignature)), { clef: "bass", slurs: [], hairpins: [], tuplets: [] });
 }
 
 // The patterns that suit the metre: bass and chord in turn on the beats, a

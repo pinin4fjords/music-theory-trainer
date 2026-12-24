@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Grouping notes and rests is now taught, practised and marked in every time signature a grade adds. Before, it was
+  mostly asked about in Grade 1 time signatures (#438).
+  - Grade 2 has new steps, with pictures, on beaming in 2/2, 3/2, 4/2 and 3/8 and on filling a bar with rests. Grade 3
+    has one on rests in 6/8, 9/8 and 12/8. Each has practice of its own.
+  - "Is this rest right?" can now show a rest that hides a beat in any regular time signature. It used to do so only
+    in 3/4 and 4/4.
+  - "Which bar has its notes grouped correctly?" now includes 2/2, 3/2 and 4/2, and in Grade 4 also 4/8, 6/4 and 9/4.
+  - When you finish a bar yourself, a rest that hides where a beat starts is now marked and explained. It used to get
+    full marks if the bar added up. In the playground, an ending you write gets a suggestion instead.
+- Quavers in 3/8 and 4/8 are now printed beamed together. They used to be printed one by one.
+- Some extracts from real pieces printed one rest over two beats that should each have their own. They now follow
+  the same rules as the lessons.
 - "Across grades" on a skill now takes in every lower grade that has it. Grade 4 key signatures used to go straight
   back to Grade 1, and many skills, such as Grade 5 keys, intervals and irregular time signatures, had no such button
   at all. In the grade introductions, "Builds on" now names the nearest lower grade too (#476).

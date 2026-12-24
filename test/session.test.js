@@ -495,18 +495,14 @@ describe("session - drilling one skill", () => {
   it("no skill skips a grade that teaches it", () => {
     // Skill -> the grades between its own and its lowest that add nothing to it.
     const NOTHING_NEW = {
-      "rhythm.beaming.g3": [2],
-      "rhythm.upbeat.complete.g3": [2],
       "rhythm.note-values.breve": [3],
       "rhythm.note-values.double-dotted": [3],
       "rhythm.tuplet.duplet": [3],
-      "rhythm.beaming.g4": [2],
       "rhythm.tuplet.construct.duplet": [3],
       "terminology.signs.g4": [3],
       "notation.clefs.octave-rewrite": [4],
       "terminology.signs.g5": [3],
       "rhythm.tuplet.irregular": [3],
-      "rhythm.beaming.g5": [2],
       "rhythm.tuplet.construct.irregular": [3],
       "aural-harmony.chord-quality.identify.g5": [4],
       "aural-harmony.chord-quality.identify.g6": [4],

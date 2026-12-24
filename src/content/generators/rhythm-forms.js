@@ -12,15 +12,15 @@ import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
-const { composeBar, flatten, staffOf, pitchWalk, beatWords, inQuaverGroups, SETTLED_BEAMING, BEAMED_WIDER } = rhythmBuild;
+const { composeBar, flatten, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, SETTLED_BEAMING, GROUPED_PATTERNS, beamRule, soundedBeat, partNotes, listRests } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const barTicks = (sig) => RM.metre(sig).bar;
-const composed = (rng, sig, opts) => flatten([composeBar(rng, sig, pitchWalk(rng), opts)]);
+const composed = (rng, sig, opts) => flatten([composeBar(rng, sig, pitchWalk(rng), opts)], sig);
 
 // Whether one bar can show which of two metres it is in: by its length, or by its beams,
 // as 3/4 and 6/8 differ only in how the notes group.
-const beamsDiffer = (a, b) => [a, b].every((s) => SETTLED_BEAMING.includes(s)) && RM.metre(a).compound !== RM.metre(b).compound;
+const beamsDiffer = (a, b) => [a, b].every((s) => ["3/4", "6/8", "12/16"].includes(s)) && RM.metre(a).compound !== RM.metre(b).compound;
 const tellApart = (a, b) => barTicks(a) !== barTicks(b) || beamsDiffer(a, b);
 const beamsRuleOut = (other, flat) => !RM.checkBeams({ timeSignature: other, events: flat.events, beams: flat.beams }).correct;
 
@@ -68,9 +68,16 @@ const inOne = (a, b) => [...a.filter((x) => !b.includes(x)), ...b.filter((x) => 
 // over the groups of an irregular metre, so a bar with no other fault is not offered
 // as wrong (FACT-CHECK.md). Notes left unbeamed are marked but, as they give the
 // answer, not hinted at.
-const isDisputed = (sig, events, { marks, hintMarks }) => (sig === "3/4" || inQuaverGroups(sig))
+const isDisputed = (sig, events, beams, { marks, hintMarks }) => ((sig === "3/4" || inQuaverGroups(sig))
   && Object.keys(marks.boundaries).length === Object.keys(hintMarks.boundaries).length
-  && events.every((e) => !RM.beamable(e) || e.duration === "8");
+  && events.every((e) => !RM.beamable(e) || e.duration === "8"))
+  || keepsQuaverBeats(sig, events, beams);
+// Beams in 3/8 and 4/8 that each cover whole beats show them, whatever is usual.
+function keepsQuaverBeats(sig, events, beams) {
+  const { beat, beamUnit } = RM.metre(sig);
+  const spans = RM.spans({ events });
+  return beamUnit > beat && beams.every(([a, b]) => spans[a][0] % beat === 0 && spans[b][1] % beat === 0);
+}
 
 const MOST_MOVED = 3;
 
@@ -86,7 +93,7 @@ function beamings(rng, sig, flat) {
   const wrong = rng.shuffle(placeSets(places, MOST_MOVED)).flatMap((moved) => {
     const beams = RM.beamsFromJoins(inOne(right, moved));
     const verdict = RM.checkBeams({ timeSignature: sig, events, beams });
-    return verdict.correct || isDisputed(sig, events, verdict) ? [] : [{ moved, beams, counts: RM.beamCounts(events, beams), note: verdict.message }];
+    return verdict.correct || isDisputed(sig, events, beams, verdict) ? [] : [{ moved, beams, counts: RM.beamCounts(events, beams), note: verdict.message }];
   });
   const twins = wrong.filter((w) => RM.sameBeamCounts(w.counts, counts));
   const partners = rng.bool() ? wrong.filter((w) => w.counts.loose <= counts.loose) : wrong;
@@ -97,17 +104,23 @@ function beamings(rng, sig, flat) {
   return [];
 }
 
+// The most notes that three choices of bar stay readable with.
+const MOST_GROUPED = 14;
+
+// A bar of 3/8 takes one beam, so the bar with the fewest beams would always be right.
+const CHOOSABLE_BEAMING = SETTLED_BEAMING.filter((sig) => sig !== "3/8");
+
 function groupingQuestion(rng, grade) {
-  let sig, flat, options;
+  const sig = pickInScope(rng, grade, "timeSignatures", (s) => CHOOSABLE_BEAMING.includes(s));
+  let flat, options;
   do {
-    sig = pickInScope(rng, grade, "timeSignatures", (s) => SETTLED_BEAMING.includes(s));
-    flat = composed(rng, sig, { longChance: 0.1 });
+    flat = composed(rng, sig, { longChance: 0.1, patterns: GROUPED_PATTERNS[beatName(sig)] });
     options = flat.beams.length ? beamings(rng, sig, flat) : [];
-  } while (!options.length);
+  } while (!options.length || flat.events.length > MOST_GROUPED);
   return staveChoices(rng, {
     prompt: `Which bar of <b>${sig}</b> has its notes grouped correctly?`,
     explanation: (inQuaverGroups(sig) ? `A bar of ${sig} divides into groups of two and three quavers. Notes in the same group are beamed together, and the beams let you see where each group starts.`
-      : `A bar of ${sig} has ${beatWords(sig)}. Notes that share a beat are beamed together, and the beams let you see where each beat starts.${BEAMED_WIDER[sig] ? ` ${BEAMED_WIDER[sig]}` : ""}`)
+      : `A bar of ${sig} has ${beatWords(sig)}. ${beamRule(sig)}`)
       + staffBlock(staffOf(sig, flat)),
     audio: rhythmAudio(flat),
     meta: { sig },
@@ -129,9 +142,44 @@ function neighbours(ev) {
     short: { duration: ev.dots ? ev.duration : BY_LENGTH[at + 1], dots: 0 },
   };
 }
-// Metres in which one minim rest should not cover beats 2 and 3. Writers
-// differ on a minim rest that opens a bar of 3/4, so none is asked about.
-const HIDDEN_BEATS = { "3/4": "in 3/4 a rest that starts on beat 2 should not run on over beat 3", "4/4": "in 4/4 a rest should not run across the middle of the bar" };
+
+// The silences of a bar that one rest of the grade's could cover but should not:
+// { from, to, one, rests }, where `rests` shows the beats that `one` hides.
+function hiddenSilences(grade, sig) {
+  const m = RM.metre(sig);
+  const part = RM.partOfBeat(m);
+  const known = (v) => v && SCOPE[grade].rests.includes(RM.valueName({ ...v, rest: true }));
+  const out = [];
+  for (let from = part; from < m.bar; from += part) {
+    for (let to = from + part; to <= m.bar; to += part) {
+      const one = RM.valueOfTicks(to - from);
+      if (!known(one) || !RM.restFault(sig, from, to)) continue;
+      const rests = RM.clearRests(sig, from, to);
+      if (rests.every(known)) out.push({ from, to, one, rests });
+    }
+  }
+  return out;
+}
+
+// Half a bar of four beats, which one rest may cover.
+function halfBarSilences(grade, sig) {
+  const { bar, beat } = RM.metre(sig);
+  const one = RM.valueOfTicks(bar / 2);
+  if (bar / beat !== 4 || !SCOPE[grade].rests.includes(RM.valueName({ ...one, rest: true }))) return [];
+  return [0, bar / 2].map((from) => ({ from, to: from + bar / 2, rests: [one] }));
+}
+
+// A bar of notes but for the silence from `from` to `to`, written as `rests`.
+function barAround(rng, sig, { from, to }) {
+  const { bar, beat } = RM.metre(sig);
+  const pitch = pitchWalk(rng);
+  const beats = (a, b) => Array.from({ length: (b - a) / beat }, () => soundedBeat(rng, sig, pitch));
+  const down = from - (from % beat);
+  const up = Math.ceil(to / beat) * beat;
+  const before = [...beats(0, down), partNotes(sig, down, from, pitch)];
+  const after = [partNotes(sig, to, up, pitch), ...beats(up, bar)];
+  return (rests) => flatten([[...before, ...rests.map((r) => [{ note: pitch(), ...r, rest: true }]), ...after]], sig);
+}
 
 // A bar that may have rests, silencing one whole beat (or group of quavers in
 // an irregular metre) after the first where its patterns gave it none.
@@ -142,24 +190,30 @@ function barWithRest(rng, sig, rests) {
   const able = indicesWhere(groups, (g, i) => i > 0 && g.length === 1 && ticksOf(g[0]) <= longest
     && rests.includes(RM.valueName(silent(g))));
   if (able.length && !groups.flat().some((e) => e.rest)) { const i = pick(rng, able); groups[i] = [silent(groups[i])]; }
-  return flatten([groups]);
+  return flatten([groups], sig);
 }
 
 function restQuestion(rng, grade) {
   const fault = pick(rng, Object.keys(REST_VERDICTS));
-  let sig, right, at, shown;
+  let sig, right, at, shown, silence;
   if (fault === "hidden") {
-    sig = pick(rng, Object.keys(HIDDEN_BEATS));
-    const groups = composeBar(rng, sig, pitchWalk(rng), { rests: false, noLong: true });
-    const rest = { ...groups[1][0], duration: "q", dots: 0, rest: true };
-    const bar = (rests) => flatten([[groups[0], ...rests, ...groups.slice(3)]]);
-    right = bar([[rest], [rest]]);
-    shown = bar([[{ ...rest, duration: "h" }]]);
+    sig = pickInScope(rng, grade, "timeSignatures", (s) => hiddenSilences(grade, s).length > 0);
+    silence = pick(rng, hiddenSilences(grade, sig));
+    const bar = barAround(rng, sig, silence);
+    right = bar(silence.rests);
+    shown = bar([silence.one]);
     at = shown.events.findIndex((e) => e.rest);
   } else {
     sig = pickInScope(rng, grade, "timeSignatures");
-    do right = barWithRest(rng, sig, SCOPE[grade].rests); while (!right.events.some((e) => e.rest));
-    at = pick(rng, indicesWhere(right.events, (e) => e.rest));
+    // Rests side by side, or one over two beats, so that neither marks a hidden beat.
+    const clear = [hiddenSilences(grade, sig), halfBarSilences(grade, sig)].filter((list) => list.length);
+    const sideBySide = clear.length > 0 && rng.bool();
+    const usable = (e) => e.rest && (fault === "right" || SCOPE[grade].rests.includes(RM.valueName({ ...e, ...neighbours(e)[fault] })));
+    do {
+      silence = sideBySide && pick(rng, pick(rng, clear));
+      right = silence ? barAround(rng, sig, silence)(silence.rests) : barWithRest(rng, sig, SCOPE[grade].rests);
+    } while (!right.events.some(usable));
+    at = pick(rng, indicesWhere(right.events, usable));
     const events = right.events.map((e, i) => (i === at && fault !== "right" ? { ...e, ...neighbours(e)[fault] } : e));
     shown = { ...right, events };
   }
@@ -170,7 +224,7 @@ function restQuestion(rng, grade) {
     right: `The bar adds up to ${beatWords(sig)}, and the rest leaves every beat clear.`,
     long: `With ${aOrAn(value)} ${value} the bar would be longer than ${beatWords(sig)}.`,
     short: `With ${aOrAn(value)} ${value} the bar would be shorter than ${beatWords(sig)}.`,
-    hidden: `The bar adds up, but ${HIDDEN_BEATS[sig]}, so write two crotchet rests.`,
+    hidden: fault === "hidden" && `The bar adds up, but ${RM.restFault(sig, silence.from, silence.to)}. Write ${listRests(silence.rests.map((r) => ({ ...r, rest: true })))}.`,
   }[fault];
   const ask = `Look at the rest marked * in this bar of <b>${sig}</b>. Is it right?`;
   return withNotes({
@@ -341,6 +395,6 @@ function simpleCompoundQuestion(rng, grade) {
   ], { kinds, slips: [], ts: target }, (bar) => draw(writeBeats(target, bar.kinds, pitches, bar.slips), bar.ts)));
 }
 
-const api = { barTimeSignatureQuestion, groupingQuestion, restQuestion, valueOrderQuestion, valueRewriteQuestion, simpleCompoundQuestion };
+const api = { barTimeSignatureQuestion, CHOOSABLE_BEAMING, groupingQuestion, restQuestion, valueOrderQuestion, valueRewriteQuestion, simpleCompoundQuestion };
 
 export default api;

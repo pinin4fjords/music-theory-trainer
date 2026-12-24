@@ -321,6 +321,8 @@ const MANIFEST = Object.freeze([
     implementations: [
       family("rhythm.time-signature.simple.g2", "calculate"),
       family("rhythm.barlines.g2", "construct"),
+      family("rhythm.beaming.g2", "construct"),
+      family("rhythm.bar-completion.construct.g2", "construct"),
     ],
     status: "implemented",
   }),
@@ -402,7 +404,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "rhythm.note-values.g2",
     stage: 2,
-    sourceReferences: ["2.1/grouping"],
+    sourceReferences: ["2.1/simple-time-signatures"],
     strand: "rhythm",
     objective: "Relate stage-two note and rest values",
     requiredTaskForms: ["calculate"],
@@ -528,6 +530,7 @@ const MANIFEST = Object.freeze([
       family("rhythm.metre.simple-compound", "recognise"),
       family("rhythm.barlines.g3", "construct"),
       family("rhythm.beaming.g3", "construct"),
+      family("rhythm.bar-completion.construct.g3", "construct"),
     ],
     status: "implemented",
   }),
@@ -1497,7 +1500,7 @@ const CARRIES_ON = Object.freeze({
   "rhythm.tuplet.construct.duplet": ["rhythm.tuplet.construct.triplet"],
   "rhythm.tuplet.construct.irregular": ["rhythm.tuplet.construct.duplet"],
   "rhythm.upbeat.barlines.g3": ["rhythm.barlines.g2"],
-  "rhythm.upbeat.complete.g3": ["rhythm.bar-completion.construct.g1"],
+  "rhythm.upbeat.complete.g3": ["rhythm.bar-completion.construct.g2"],
 
   "intervals.quality.identify.g3": ["intervals.number.g2"],
   "intervals.quality.construct.g3": ["intervals.number.construct.g2"],

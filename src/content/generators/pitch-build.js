@@ -102,7 +102,7 @@ function keyMelody(rng, key, mode, centre, span) {
   do {
     const pitch = span ? spanWalk(rng, pitches, span) : keyWalk(rng, pitches, centre, MELODY_REACH);
     const groups = Array.from({ length: bars }, () => composeBar(rng, timeSignature, pitch, { rests: false, patterns: MELODY_PATTERNS, noLong: true }));
-    flat = flatten(groups);
+    flat = flatten(groups, timeSignature);
     notes = flat.events.map((e) => e.note);
   } while (!span && !settles(pitches, notes));
   return { sig, timeSignature, flat, notes };

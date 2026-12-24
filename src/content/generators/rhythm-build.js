@@ -31,6 +31,13 @@ const BEAT_PATTERNS = {
   "dotted minim": [[["h", 1]], [["h"], ["q"]], [["q"], ["q"], ["q"]]],
 };
 
+// Beats of longer notes that also have quavers to group, for questions on beaming.
+const GROUPED_PATTERNS = {
+  minim: [...BEAT_PATTERNS.minim, [["8"], ["8"], ["8"], ["8"]]],
+  "dotted minim": [[["h", 1]], [["q"], ["q"], ["8"], ["8"]], [["8"], ["8"], ["q"], ["q"]], [["h"], ["8"], ["8"]],
+    [["8"], ["8"], ["8"], ["8"], ["q"]], [["8"], ["8"], ["8"], ["8"], ["8"], ["8"]], [["h", 1, true]]],
+};
+
 const LONG_PATTERNS = {
   crotchet: [
     { beats: 2, notes: [["h"]] }, { beats: 2, notes: [["q", 1], ["8"]] },
@@ -117,22 +124,27 @@ function compositionsOf(n) {
   return out;
 }
 
-// Flattens bars of groups into editor columns, with the bar lines and the
-// beams (each group's runs of beamable notes) that a correct copy shows.
-function flatten(bars) {
+// Flattens bars of groups in `sig` into editor columns, with the bar lines and the
+// beams that a correct copy shows: each group's runs of beamable notes, carried on
+// into the next group where one beam covers several beats (`beamUnit`).
+function flatten(bars, sig) {
+  const { beat, beamUnit } = RM.metre(sig);
   const events = [];
   const barlines = [];
   const beams = [];
   bars.forEach((groups, bi) => {
+    let run = [];
+    let at = 0;
+    const close = () => { if (run.length > 1) beams.push([run[0], run[run.length - 1]]); run = []; };
     groups.forEach((group) => {
-      let run = [];
-      const close = () => { if (run.length > 1) beams.push([run[0], run[run.length - 1]]); run = []; };
+      if (beamUnit === beat || at % beamUnit === 0) close();
       group.forEach((ev) => {
         if (RM.beamable(ev)) run.push(events.length); else close();
         events.push(ev);
       });
-      close();
+      at += ticksOf([group]);
     });
+    close();
     if (bi < bars.length - 1) barlines.push(events.length - 1);
   });
   return { events, barlines, beams };
@@ -173,7 +185,7 @@ function barlinesQuestion(rng, grade, sigs) {
   const pitch = pitchWalk(rng);
   const barCount = grade <= 2 ? 3 : 4;
   const bars = Array.from({ length: barCount }, () => composeBar(rng, sig, pitch));
-  return barlinesTask(sig, flatten(bars), {
+  return barlinesTask(sig, flatten(bars, sig), {
     prompt: `Add the <b>bar lines</b> to this melody in <b>${sig}</b>. Select a note and add a bar line after it.`,
     a11yText: `Add the bar lines to this melody in ${sig}. Select a note and add a bar line after it.`,
     check: { check: "barlines" },
@@ -192,11 +204,20 @@ function beamingDisputed(sig, { events }) {
     && plain(events[i]) && plain(events[i + 1]) && !RM.beamable(events[i - 1]));
 }
 
-const BEAMED_WIDER = {
+const IN_TWOS = "The quavers of one beat may also be beamed in twos.";
+const ALSO_BEAMED = {
   "2/4": "In 2/4, a whole bar of plain quavers may also share one beam.",
   "3/4": "In 3/4, plain quavers that fill two or three whole beats may also share one beam.",
   "4/4": "In 4/4, plain quavers that fill the first or second half of the bar may also share one beam, but a beam never crosses the middle of the bar.",
+  "2/2": IN_TWOS, "3/2": IN_TWOS, "4/2": IN_TWOS, "6/4": IN_TWOS, "9/4": IN_TWOS,
 };
+
+// What the beams of a regular metre show.
+function beamRule(sig) {
+  if (sig === "3/8") return "In 3/8 the bar is so short that its quavers and semiquavers usually share one beam.";
+  if (sig === "4/8") return "In 4/8 a beam usually joins the notes of two quaver beats, so the beams show the two halves of the bar.";
+  return `Notes that share a ${beatName(sig)} beat are beamed together, and the beams let you see where each beat starts.${ALSO_BEAMED[sig] ? ` ${ALSO_BEAMED[sig]}` : " A beam never joins two beats."}`;
+}
 
 // Why the notes of `flat` are beamed as they are, on a staff, and any wider beams
 // that are just as right.
@@ -206,20 +227,21 @@ function beamingWhy(sig, flat) {
     return `In ${sig} the bar falls into unequal groups of 2 and 3 quavers, and the beams show which: notes in the same group are beamed together, and a beam never joins two groups. `
       + `Where the notes could be grouped in another order of 2s and 3s, that is right too.${shown}`;
   }
-  const byBeat = `Beams show the beat: notes that share a ${beatName(sig)} beat are beamed together`;
-  if (!BEAMED_WIDER[sig]) return `${byBeat}, and a beam never joins two beats.${shown}`;
   const beams = RM.widestBeams({ timeSignature: sig, events: flat.events });
   const wider = beams.length < flat.beams.length ? `This is right too:${staffBlock(staffOf(sig, flat, { beams }))}` : "";
-  return `${byBeat}. ${BEAMED_WIDER[sig]}${shown}${wider}`;
+  return `${beamRule(sig)}${shown}${wider}`;
 }
+
+// The most notes that two bars stay easy to select from with.
+const MOST_BEAMED = 24;
 
 function beamingQuestion(rng, grade, sigs) {
   const sig = pick(rng, sigs);
   const pitch = pitchWalk(rng);
-  const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3) }));
-  const flat = flatten(bars);
-  if (!flat.beams.length || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
-  const unit = inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat";
+  const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3), patterns: GROUPED_PATTERNS[beatName(sig)] }));
+  const flat = flatten(bars, sig);
+  if (!flat.beams.length || flat.events.length > MOST_BEAMED || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
+  const unit = { "3/8": "bar", "4/8": "half bar" }[sig] || (inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat");
   const inGroups = inQuaverGroups(sig) ? ", in groups of 2 and 3 quavers" : "";
   return rhythmBuildQ({
     prompt: `Beam these notes correctly for <b>${sig}</b>${inGroups}. Select a note to beam it to the next one, or to split them.`,
@@ -237,9 +259,8 @@ function beamingQuestion(rng, grade, sigs) {
   });
 }
 
-// Metres whose beaming conventions are settled: crotchet, dotted-crotchet and
-// dotted-quaver beats, and the 2+3 groupings of 5/8 and 7/8.
-const SETTLED_BEAMING = ["2/4", "3/4", "4/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"];
+// Metres whose beaming conventions are settled (FACT-CHECK.md): all but 5/4 and 7/4.
+const SETTLED_BEAMING = ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "4/8", "6/4", "9/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"];
 // A grade's settled metres, weighted toward those it adds.
 function gradeBeamingQuestion(rng, grade) {
   const sig = pickInScope(rng, grade, "timeSignatures", (s) => SETTLED_BEAMING.includes(s));
@@ -255,16 +276,16 @@ const ticksOf = (groups) => RM.totalTicks({ events: groups.flat() });
 
 // The task of finishing the last bar of `bars` after its first `keep`
 // groups: the written notes and one note of the wrong value to start from.
-// `spec` adds the question's words and its check. Any filling that adds up
+// `spec` adds the question's words and its check, and `rest` starts it from a rest. Any filling that adds up
 // is right, so playback sounds the learner's bar rather than passing one
 // composed filling off as the answer.
-function completeTask(rng, sig, bars, keep, pitch, spec) {
+function completeTask(rng, sig, bars, keep, pitch, spec, { rest = false } = {}) {
   const last = bars[bars.length - 1];
-  const shown = flatten(bars.slice(0, -1).concat([last.slice(0, keep)]));
+  const shown = flatten(bars.slice(0, -1).concat([last.slice(0, keep)]), sig);
   const gapTicks = ticksOf(last.slice(keep));
   const wrong = START_DURATIONS.filter((d) => RM.valueTicks(d, 0) !== gapTicks);
-  const start = shown.events.concat([{ note: pitch(), duration: pick(rng, wrong), dots: 0, rest: false }]);
-  const full = flatten(bars);
+  const start = shown.events.concat([{ note: pitch(), duration: pick(rng, wrong), dots: 0, rest }]);
+  const full = flatten(bars, sig);
   return rhythmBuildQ(Object.assign({
     timeSignature: sig,
     ...editorFields(start),
@@ -302,9 +323,53 @@ function completeBarQuestion(rng) {
   });
 }
 
-// --- Upbeats ---------------------------------------------------------------
-
 const sounded = (unit) => BEAT_PATTERNS[unit].filter((p) => !p.some((n) => n[2]));
+/** Notes that fill one beat of `sig`. */
+const soundedBeat = (rng, sig, pitch) => toBeats(pick(rng, sounded(beatName(sig))), pitch);
+
+/** Notes of one part of a beat each, from tick `from` to `to` of a bar. */
+function partNotes(sig, from, to, pitch) {
+  const part = RM.partOfBeat(RM.metre(sig));
+  return Array.from({ length: (to - from) / part }, () => ({ note: pitch(), ...valueOf(part), rest: false }));
+}
+
+// "a quaver rest, then two crotchet rests"
+function listRests(rests) {
+  const runs = [];
+  rests.map((r) => RM.valueName(r)).forEach((name) => {
+    if (runs.length && runs[runs.length - 1].name === name) runs[runs.length - 1].count++; else runs.push({ name, count: 1 });
+  });
+  return runs.map(({ name, count }) => (count === 1 ? `a ${name}` : `${["", "", "two", "three"][count] || count} ${name}s`)).join(", then ");
+}
+
+const SILENT_BEAT = { true: "one dotted rest, or a rest for two thirds of the beat and then one for the last third", false: "one rest" };
+
+// A bar whose notes stop partway, to finish with rests alone, in a metre the grade adds.
+function completeRestsQuestion(rng, grade) {
+  const sig = pick(rng, SCOPE[grade].added.timeSignatures);
+  const m = RM.metre(sig);
+  const part = RM.partOfBeat(m);
+  const from = part * rng.int(1, m.bar / part - 1);
+  const pitch = pitchWalk(rng);
+  const onBeat = from - (from % m.beat);
+  const notes = Array.from({ length: onBeat / m.beat }, () => soundedBeat(rng, sig, pitch));
+  if (from > onBeat) notes.push(partNotes(sig, onBeat, from, pitch));
+  const answer = RM.clearRests(sig, from).map((value) => ({ ...value, rest: true }));
+  const bar = [...notes, ...answer.map((r) => [{ note: pitch(), ...r }])];
+  const ask = (metre) => `The music in this bar of ${metre} stops before the end. Fill the rest of the bar with rests that show where each beat starts. Change the value of the last rest, and add more rests if you need them.`;
+  return completeTask(rng, sig, [bar], notes.length, pitch, {
+    prompt: ask(`<b>${sig}</b>`),
+    a11yText: ask(sig),
+    tools: ["duration", "dot", "insert"],
+    check: { check: "bar-total", whole: true },
+    answerText: listRests(answer),
+    explanation: `A bar of <b>${sig}</b> has ${beatWords(sig)}. `
+      + (from > onBeat ? "Finish the beat the notes stop in first. Then give " : "Give ")
+      + `each silent beat ${SILENT_BEAT[m.compound]}.${!m.compound && m.bar / m.beat === 4 && from <= m.bar / 2 ? " One rest may cover beats 3 and 4, as they make half the bar." : ""} Here that is ${listRests(answer)}.`,
+  }, { rest: true });
+}
+
+// --- Upbeats ---------------------------------------------------------------
 
 // The single value lasting `ticks`.
 function valueOf(ticks) {
@@ -356,7 +421,7 @@ const UPBEAT_WHY = "Bar lines mark the strong beats, not where the music happens
 
 function upbeatBarlinesQuestion(rng) {
   const { sig, ticks, bars } = upbeatMelody(rng, 3);
-  const flat = flatten(bars);
+  const flat = flatten(bars, sig);
   return barlinesTask(sig, flat, {
     prompt: `This melody in <b>${sig}</b> begins with an <b>upbeat</b>, and its first bar line is given. Add the other <b>bar lines</b>. Select a note and add a bar line after it.`,
     a11yText: `This melody in ${sig} begins with an upbeat, and its first bar line is given. Add the other bar lines. Select a note and add a bar line after it.`,
@@ -402,7 +467,7 @@ function wholeBarRestMelody(rng, sig, barCount) {
   const bars = Array.from({ length: barCount }, (_, i) => (i === silent
     ? [[{ note: pitch(), duration: "w", dots: 0, rest: true, wholeBar: true }]]
     : composeBar(rng, sig, pitch, { rests: false })));
-  const flat = flatten(bars);
+  const flat = flatten(bars, sig);
   return { flat, silent, col: flat.events.findIndex((e) => e.wholeBar), audio: rhythmAudio(barSounding(flat, sig)) };
 }
 
@@ -510,7 +575,7 @@ function fillGapQuestion(rng, grade) {
   const groups = composeBar(rng, sig, pitch, { noLong: true });
   groups.splice(start, span, toBeats(feature.notes, pitch));
   const gap = groups.slice(0, start).flat().length + at;
-  const full = flatten([groups]);
+  const full = flatten([groups], sig);
   const answer = full.events[gap];
   const durations = GAP_DURATIONS[grade];
   const startEvents = full.events.map((e, i) => (i === gap ? Object.assign({}, e, startValue(rng, answer, durations)) : e));
@@ -571,7 +636,7 @@ function tupletBuildQuestion(rng, kindName) {
       note: pitch(), duration: kind.value, dots: 0, rest: withRest && i === 1, tupletId: id + 1,
     }));
   });
-  const flat = flatten(bars);
+  const flat = flatten(bars, sig);
   const target = [];
   flat.events.forEach((e, i) => {
     if (e.tupletId && (i === 0 || flat.events[i - 1].tupletId !== e.tupletId)) target.push([i, i + kind.notes - 1, kind.occupied]);
@@ -598,9 +663,9 @@ function tupletBuildQuestion(rng, kindName) {
 }
 
 const api = {
-  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, BEAMED_WIDER, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
+  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, beamRule, GROUPED_PATTERNS, soundedBeat, partNotes, listRests, completeRestsQuestion, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
   completeBarQuestion, tupletBuildQuestion, fillGapQuestion, upbeatBarlinesQuestion, upbeatCompleteQuestion,
-  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, inQuaverGroups, SETTLED_BEAMING,
+  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, SETTLED_BEAMING,
 };
 
 export default api;

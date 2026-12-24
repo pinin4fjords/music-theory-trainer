@@ -57,7 +57,7 @@ const Q = (id, title, strand, taskKind, difficulty, generator = undefined) => he
 const { buildNoteQuestion, buildTonicTriadQuestion, buildIntervalAboveQuestion, buildNumberIntervalQuestion,
   buildDominantSeventhQuestion } = buildTasks;
 const { barlinesQuestion, beamingQuestion, gradeBeamingQuestion, completeBarQuestion, tupletBuildQuestion, fillGapQuestion,
-  upbeatBarlinesQuestion, upbeatCompleteQuestion, wholeBarRestBuildQuestion } = rhythmBuild;
+  completeRestsQuestion, upbeatBarlinesQuestion, upbeatCompleteQuestion, wholeBarRestBuildQuestion } = rhythmBuild;
 const { keySignatureBuildQuestion, rewriteMelodyQuestion, transposeMelodyQuestion, scaleBuildQuestion,
   triadBuildQuestion, enharmonicBuildQuestion, ledgerBuildQuestion, accidentalBuildQuestion, chromaticBuildQuestion } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -212,13 +212,15 @@ const grades = [
       {
         id: "g2-time", title: "Minim-beat & quaver-beat metres, and triplets",
         why: "The beat isn't always a crotchet: the bottom number tells you when it is a minim (2/2, 3/2, 4/2) or a quaver (3/8). And a triplet lets three notes share the space of two, borrowing a moment of the compound feel inside simple time.",
-        what: "<p>The <b>bottom</b> number still names the beat by how many fill a semibreve: 2 = minim, 4 = crotchet, 8 = quaver. So <b>3/2</b> is three minim beats, and <b>3/8</b> three quaver beats. A <b>triplet</b> fits three equal notes into the time of two, marked with a small <b>3</b>.</p>",
+        what: "<p>The <b>bottom</b> number still names the beat by how many fill a semibreve: 2 = minim, 4 = crotchet, 8 = quaver. So <b>3/2</b> is three minim beats, and <b>3/8</b> three quaver beats. A <b>triplet</b> fits three equal notes into the time of two, marked with a small <b>3</b>.</p><p>Beams and rests are grouped to show these beats, so that a reader can see where each one starts.</p>",
         questions: QM([
           Q("rhythm.time-signature.simple.g2", "Interpret Grade 2 time signatures", "rhythm", "calculate", 2, (rng) => simpleTimeQuestion(rng, 2)),
           Q("rhythm.tuplet.triplet", "Recognise triplets", "rhythm", "recognise", 2, (rng) => tupletQuestion(rng, "triplet")),
           Q("rhythm.barlines.g2", "Add bar lines in minim-beat and quaver-beat metres", "rhythm", "construct", 2, (rng) => barlinesQuestion(rng, 2, SCOPE[2].added.timeSignatures)),
+          Q("rhythm.beaming.g2", "Beam notes in minim-beat and quaver-beat metres", "rhythm", "construct", 2, (rng) => beamingQuestion(rng, 2, SCOPE[2].added.timeSignatures)),
+          Q("rhythm.bar-completion.construct.g2", "Fill a bar with rests that show each beat", "rhythm", "construct", 2, (rng) => completeRestsQuestion(rng, 2)),
           Q("rhythm.tuplet.construct.triplet", "Mark triplets", "rhythm", "construct", 2, (rng) => tupletBuildQuestion(rng, "triplet")),
-        ], [40, 20, 20, 20]),
+        ], [30, 14, 14, 14, 14, 14]),
       },
       {
         id: "g2-intervals", title: "Intervals by number",
@@ -309,12 +311,13 @@ const grades = [
         id: "g3-compound", title: "Simple & compound time",
         why: "Whether each beat divides into three or two is what separates 6/8 from 2/4: both have two beats in a bar, but in 6/8 each beat splits into three quavers. How a written metre actually sounds, lilting or marching, still depends on tempo, accent and performance style.",
         history: "Medieval mensural notation called triple division <i>perfect</i> and duple <i>imperfect</i>, and marked them with a full circle and a broken one. That broken circle survives as the C sign for 4/4: it was never a C for 'common time'.",
-        what: "<p>In compound time (6/8, 9/8, 12/8) the beat is a dotted note dividing into three; divide the top number by three for the number of beats.</p>",
+        what: "<p>In compound time (6/8, 9/8, 12/8) the beat is a dotted note dividing into three; divide the top number by three for the number of beats. Beams and rests are grouped to show those dotted beats.</p>",
         questions: QM([
           Q("rhythm.metre.simple-compound", "Classify simple and compound metre", "rhythm", "recognise", 3, timeClassifyQuestion),
           Q("rhythm.barlines.g3", "Add bar lines in compound time", "rhythm", "construct", 3, (rng) => barlinesQuestion(rng, 3, SCOPE[3].added.timeSignatures)),
           Q("rhythm.beaming.g3", "Beam notes by the beat in compound time", "rhythm", "construct", 3, (rng) => beamingQuestion(rng, 3, SCOPE[3].added.timeSignatures)),
-        ], (rng) => rng.int(0, 2)),
+          Q("rhythm.bar-completion.construct.g3", "Fill a bar of compound time with rests that show each beat", "rhythm", "construct", 3, (rng) => completeRestsQuestion(rng, 3)),
+        ], (rng) => rng.int(0, 3)),
       },
       {
         id: "g3-upbeat", title: "Music that starts with an upbeat",
@@ -425,7 +428,7 @@ const grades = [
           Q("rhythm.tuplet.duplet", "Recognise duplets", "rhythm", "recognise", 4, (rng) => tupletQuestion(rng, "duplet")),
           Q("rhythm.metre.simple-compound.g4", "Classify stage-four metres", "rhythm", "recognise", 4, (rng) => timeClassifyQuestion(rng, 4)),
           Q("rhythm.barlines.g4", "Add bar lines in stage-four metres", "rhythm", "construct", 4, (rng) => barlinesQuestion(rng, 4, SCOPE[4].added.timeSignatures)),
-          Q("rhythm.beaming.g4", "Beam notes in dotted-quaver beats", "rhythm", "construct", 4, (rng) => beamingQuestion(rng, 4, ["6/16", "9/16", "12/16"])),
+          Q("rhythm.beaming.g4", "Beam notes in Grade 4 time signatures", "rhythm", "construct", 4, (rng) => beamingQuestion(rng, 4, SCOPE[4].added.timeSignatures)),
           Q("rhythm.tuplet.construct.duplet", "Mark duplets", "rhythm", "construct", 4, (rng) => tupletBuildQuestion(rng, "duplet")),
           Q("rhythm.note-values.construct.g4", "Write breves and double-dotted notes into a bar", "rhythm", "construct", 4, (rng) => fillGapQuestion(rng, 4)),
         ], (rng) => rng.int(0, 7)),

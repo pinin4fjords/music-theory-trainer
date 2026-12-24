@@ -70,7 +70,9 @@ describe("a step's own question", () => {
     const forms = (family) => new Set(checks.get(steps.find((s) => s.objectiveId === family)).map((q) => q.meta.examForm));
     for (const family of ["rhythm.time-signature.simple.g1", "rhythm.metre.simple-compound", "rhythm.metre.irregular"]) expect(forms(family), family).not.toContain("grouping");
     expect(forms("rhythm.time-signature.simple.g1")).not.toContain("rests");
-    expect([...forms("rhythm.time-signature.simple.g2")]).toEqual(expect.arrayContaining(["grouping", "rests"]));
+    // Grades 2 and 3 have rules of their own on both, in later steps.
+    for (const family of ["rhythm.time-signature.simple.g2", "rhythm.metre.simple-compound"]) for (const form of ["grouping", "rests"]) expect(forms(family), family).not.toContain(form);
+    expect(forms("rhythm.metre.simple-compound.g4")).toContain("rests");
   });
 
   it("asks for each new key signature in the steps on writing them", () => {
