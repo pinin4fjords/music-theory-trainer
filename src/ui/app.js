@@ -89,7 +89,7 @@ function boot(opts) {
   const store = state.create({
     storage: opts.storage || null,
     now: opts.now,
-    gradeKeyOf: trends.gradeKeys(content),
+    gradeOf: trends.gradeFinder(content),
     onPersist: (s) => {
       Promise.resolve(persist.mirror(s)).then((r) => {
         const fileResult = r && r.file;

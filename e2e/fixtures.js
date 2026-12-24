@@ -22,7 +22,7 @@ const WEAK = { ...srs.defaultCard(), box: 1, seen: 6, correct: 2, lapses: 4, avg
 /** Results in Grade 4 theory for the last few weeks, the latest from only a few answers. */
 function weeklyResults() {
   const week = (ago, answers, right) => [srs.dayKey(trends.weekStart(Date.now(), -ago)),
-    { [trends.gradeKey("written", 4)]: { answers, evidence: answers, earned: right, secured: 1 } }];
+    { [trends.gradeKey("written", 4)]: { answers, evidence: answers, earned: right, secureBefore: 1, secure: 2 } }];
   return Object.fromEntries([week(5, 30, 18), week(3, 24, 20), week(0, 3, 2)]);
 }
 

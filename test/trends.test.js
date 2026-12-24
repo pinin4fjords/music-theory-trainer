@@ -7,14 +7,14 @@ const NOW = at(2026, 3, 18); // a Wednesday
 const WEEK = "2026-03-16";
 const weeksAgo = (n) => trends.weekStart(NOW, -n) + 3600000;
 const KEY = "written-3";
-const tally = (answers, earned, secured = 0) => ({ answers, evidence: answers, earned, secured });
+const tally = (answers, earned, secureBefore = 0, secure = secureBefore) => ({ answers, evidence: answers, earned, secureBefore, secure });
 const weeksOf = (byAge) => Object.fromEntries(Object.entries(byAge)
   .map(([ago, t]) => [globalThis.MTT.srs.dayKey(trends.weekStart(NOW, -ago)), { [KEY]: t }]));
 
-const gradeKeyOf = trends.gradeKeys(content);
+const gradeOf = trends.gradeFinder(content);
 const allObjectives = topics.CURRICULA.flatMap(({ id }) => topics.list(content, { curriculum: id, quizable: true })
   .flatMap((t) => t.objectives.map((o) => ({ id: o.id, key: trends.gradeKey(id, t.grade) }))));
-const create = (opts) => state.create({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, now: () => NOW, gradeKeyOf, ...opts });
+const create = (opts) => state.create({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, now: () => NOW, gradeOf, ...opts });
 
 /** The grade's skill counts, as Progress shows them. */
 function countsOf(store, key) {
@@ -67,9 +67,29 @@ describe("weekly results - recording", () => {
       then.push(countsOf(store, key).secure);
     });
     expect(new Set(then).size).toBeGreaterThan(2);
-    const series = trends.series(store.get().weeklyResults, key, countsOf(store, key), NOW);
+    const series = trends.series(store.get().weeklyResults, key, NOW);
     expect(series.slice(-7).map((week) => week.secure)).toEqual(then);
+    expect(series[5].secureBefore).toBe(0);
     expect(series.slice(0, -7).every((week) => week.secure === null && week.accuracy === null)).toBe(true);
+  });
+
+  it("counts a level check's skills but not its accuracy, which leaves out some right answers", () => {
+    const store = create();
+    const { id, key } = allObjectives[0];
+    for (let n = 0; n < 2; n++) store.recordAnswer(id, { correct: true, levelCheck: true });
+    expect(store.get().weeklyResults[WEEK][key]).toEqual({ ...tally(0, 0, 0, 1) });
+    expect(trends.series(store.get().weeklyResults, key, NOW).at(-1)).toMatchObject({ recorded: true, accuracy: null, secure: 1 });
+  });
+
+  it("recovers from a clock that ran far ahead", () => {
+    let now = weeksAgo(1);
+    const store = create({ now: () => now });
+    const { id } = allObjectives[0];
+    store.recordAnswer(id, { correct: true });
+    for (let n = 30; n < 30 + trends.WEEKS; n++) { now = weeksAgo(-n); store.recordAnswer(id, { correct: true }); }
+    now = NOW;
+    store.recordAnswer(id, { correct: true });
+    expect(Object.keys(store.get().weeklyResults)).toEqual([WEEK]);
   });
 
   it("keeps a bounded number of weeks", () => {
@@ -94,30 +114,23 @@ describe("weekly results - recording", () => {
   it("drops anything unusable from a file", () => {
     const good = tally(2, 1);
     expect(trends.normalize({
-      [WEEK]: { "written-3": good, "written-9": good, "<b>-1": good, "aural-0": { ...good, answers: "3" }, "aural-1": { ...good, earned: 9, secured: "x" } },
+      [WEEK]: { "written-3": good, "written-9": good, "<b>-1": good, "aural-0": { ...good, answers: "3" }, "aural-1": { ...good, earned: 9 }, "aural-2": { ...good, secure: "x" } },
       "<img>": { "written-3": good }, "2026-03-09": null, "2026-03-02": {},
-    })).toEqual({ [WEEK]: { "written-3": good, "aural-1": { ...good, earned: 2, secured: 0 } } });
+    })).toEqual({ [WEEK]: { "written-3": good, "aural-1": { ...good, earned: 2 } } });
     [null, [], "x", 3].forEach((bad) => expect(trends.normalize(bad)).toEqual({}));
   });
 });
 
 describe("weekly results - series and comparison", () => {
-  const counts = { secure: 4, total: 10 };
-
   it("is null without answers in the window, and leaves gaps in weeks off", () => {
-    expect(trends.series({}, KEY, counts, NOW)).toBeNull();
-    expect(trends.series(weeksOf({ 12: tally(5, 5) }), KEY, counts, NOW)).toBeNull();
-    const list = trends.series(weeksOf({ 2: tally(4, 1, 1), 0: tally(2, 2, 2) }), KEY, counts, NOW);
+    expect(trends.series({}, KEY, NOW)).toBeNull();
+    expect(trends.series(weeksOf({ 12: tally(5, 5) }), KEY, NOW)).toBeNull();
+    const list = trends.series(weeksOf({ 2: tally(4, 1, 1, 2), 0: tally(2, 2, 2, 4) }), KEY, NOW);
     expect(list).toHaveLength(trends.WEEKS);
     expect(list.slice(-3).map((w) => [w.accuracy, w.secure])).toEqual([[0.25, 2], [null, 2], [1, 4]]);
   });
 
-  it("never counts fewer than no skills, or more than there are", () => {
-    const list = trends.series(weeksOf({ 2: tally(1, 1), 1: tally(1, 1, 9), 0: tally(1, 0, -20) }), KEY, counts, NOW);
-    expect(list.slice(-3).map((w) => w.secure)).toEqual([10, 10, 4]);
-  });
-
-  const directionOf = (byAge) => trends.compare(trends.series(weeksOf(byAge), KEY, counts, NOW)).direction;
+  const directionOf = (byAge) => trends.compare(trends.series(weeksOf(byAge), KEY, NOW)).direction;
 
   it("does not call one poor week a decline", () => {
     expect(directionOf({ 5: tally(40, 32), 3: tally(20, 17), 2: tally(20, 17), 1: tally(20, 17), 0: tally(10, 4) })).toBe("same");

@@ -38,7 +38,8 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
-grade practised, the number of answers, the credit earned and the net change in secure skills.
+grade practised, the number of answers, the credit earned, and how many skills were
+secure before and after. A level check changes only the secure skills.
 It starts empty for progress saved without it, as a skill's card holds only running totals.
 
 Resilience: corrupt or unreadable stored data falls back to clean defaults; imported

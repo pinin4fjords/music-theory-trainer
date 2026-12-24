@@ -10,13 +10,15 @@
 import C from "./components.js";
 import trends from "../core/trends.js";
 import analytics from "../core/analytics.js";
+import autoGrade from "../core/auto-grade.js";
 
 // An accuracy from fewer answers than this is drawn as an outline.
 const FEW = 5;
 
-const pct = (x) => Math.round(x * 100) + "%";
+const { pct } = autoGrade;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const dateOf = (week) => new Date(week.at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const DATE = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+const dateOf = (week) => DATE.format(week.at);
 
 /** A column for each week; `valueOf` gives its height as a share of `top`, or null for a gap. */
 function chart(title, list, top, valueOf, labelOf, isFaint = (_week) => false) {
@@ -35,59 +37,65 @@ function chart(title, list, top, valueOf, labelOf, isFaint = (_week) => false) {
 
 function comparison(list) {
   const { now, before, direction } = trends.compare(list);
-  const recent = now.accuracy == null ? `Nothing answered in the last ${trends.SPAN} weeks.`
-    : `<b>${pct(now.accuracy)}</b> accuracy over the last ${trends.SPAN} weeks (${plural(now.answers, "answer")})`;
-  if (now.accuracy == null) return recent;
-  if (!direction) return `${recent}. A comparison with the ${trends.SPAN} weeks before needs at least ${trends.MIN_ANSWERS} answers in each.`;
+  const span = `this week and the ${trends.SPAN - 1} before it`;
+  if (now.accuracy == null) return `No practice in ${span}.`;
+  const recent = `<b>${pct(now.accuracy)}</b> accuracy over ${span} (${plural(now.answers, "answer")})`;
+  if (!direction) return `${recent}. A comparison with the ${trends.SPAN} weeks before that needs at least ${trends.MIN_ANSWERS} answers in each.`;
   const change = { up: "up from", down: "down from", same: "about the same as" }[direction];
-  return `${recent}, ${change} ${pct(before.accuracy)} in the ${trends.SPAN} weeks before (${plural(before.answers, "answer")}).`;
+  return `${recent}, ${change} ${pct(before.accuracy)} in the ${trends.SPAN} weeks before that (${plural(before.answers, "answer")}).`;
 }
 
 function table(name, list, total) {
-  const rows = list.filter((week) => week.answers).reverse().map((week) => `<tr><th scope="row">${C.escapeHtml(dateOf(week))}</th>`
-    + `<td>${week.answers}</td><td>${week.accuracy == null ? "-" : pct(week.accuracy)}</td><td>${week.secure} of ${total}</td></tr>`).join("");
+  const rows = list.filter((week) => week.recorded).reverse().map((week) => `<tr><th scope="row">${C.escapeHtml(dateOf(week))}</th>`
+    + `<td>${week.answers}</td><td>${week.accuracy == null ? "-" : pct(week.accuracy)}</td><td>${Math.min(week.secure, total)} of ${total}</td></tr>`).join("");
   return `<details class="trend-figures"><summary>Figures for each week</summary>
       <div class="ref-table-wrap"><table class="ref-table" aria-label="${name}, week by week">
         <thead><tr><th scope="col">Week of</th><th scope="col">Answers</th><th scope="col">Accuracy</th><th scope="col">Skills secure</th></tr></thead>
         <tbody>${rows}</tbody></table></div></details>`;
 }
 
-function gradeRow({ name, counts, list, open }) {
-  const last = list[list.length - 1];
-  const first = list.find((week) => week.secure != null);
-  const weeks = list.length - list.indexOf(first);
-  const change = first.secure === last.secure ? `${last.secure} secure` : `${first.secure} → ${last.secure} secure in ${plural(weeks, "week")}`;
+function gradeRow({ name, total, list }, open) {
+  const { secure } = list[list.length - 1];
+  const start = list.findIndex((week) => week.recorded);
+  const { secureBefore } = list[start];
+  const change = secureBefore === secure ? `${secure} secure` : `${secureBefore} → ${secure} secure in ${plural(list.length - start, "week")}`;
+  const row = /** @type {HTMLElement} */ (C.el(`<details class="trend-row"${open ? " open" : ""}><summary>${name} <span class="muted text-small">${change}</span></summary></details>`));
+  if (open) row.append(...details(name, total, list));
+  else row.addEventListener("toggle", () => row.append(...details(name, total, list)), { once: true });
+  return row;
+}
+
+function details(name, total, list) {
+  // Skills can leave a grade when the curriculum changes.
+  const secureOf = (week) => Math.min(week.secure, total);
   const few = list.some((week) => week.accuracy != null && week.answers < FEW);
-  return C.el(`<details class="trend-row"${open ? " open" : ""}>
-      <summary>${name} <span class="muted text-small">${change}</span></summary>
+  return /** @type {HTMLElement} */ (C.el(`<div>
       <p>${comparison(list)}</p>
       <div class="trend-charts">
         ${chart("Accuracy each week", list, "100%", (week) => week.accuracy, (week) => `${pct(week.accuracy)}, ${plural(week.answers, "answer")}`, (week) => week.answers < FEW)}
-        ${chart("Skills secure at the end of each week", list, counts.total, (week) => (week.secure == null ? null : week.secure / counts.total), (week) => `${week.secure} of ${counts.total} secure`)}
+        ${chart("Skills secure at the end of each week", list, total, (week) => (week.secure == null ? null : secureOf(week) / total), (week) => `${secureOf(week)} of ${total} secure`)}
       </div>
       ${few ? `<p class="trend-key muted text-small"><i class="trend-column few" aria-hidden="true"></i> Outlined: fewer than ${FEW} answers that week</p>` : ""}
-      ${table(name, list, counts.total)}
-    </details>`);
+      ${table(name, list, total)}
+    </div>`)).children;
 }
 
-/**
- * The card for every grade with results in the last few weeks.
- * @param {object} store
- * @param {Array<{ id: string, label: string, topics: object[] }>} curricula
- */
-function card(store, curricula, now) {
-  const { weeklyResults, settings } = store.get();
-  const srsMap = store.srsMap();
-  const rows = curricula.flatMap(({ id, label, topics }) => [...new Set(topics.map((t) => t.grade))].flatMap((grade) => {
-    const counts = analytics.skillCounts(srsMap, analytics.uniqueObjectives(topics.filter((t) => t.grade === grade)), now);
-    const list = trends.series(weeklyResults, trends.gradeKey(id, grade), counts, now);
-    return list ? [{ name: `${label}, ${C.gradeLabel(grade)}`, counts, list, working: grade === settings.grade }] : [];
-  }));
+/** The card for every grade with results in the last few weeks. */
+function card(ctx) {
+  const { weeklyResults, settings } = ctx.store.get();
+  const rows = ctx.topics.CURRICULA.flatMap(({ id, domain }) => {
+    const skills = analytics.uniqueObjectives(ctx.session.quizableTopics(ctx.content, id));
+    return [...new Set(skills.map((skill) => skill.grade))].flatMap((grade) => {
+      const list = trends.series(weeklyResults, trends.gradeKey(id, grade), ctx.now());
+      const total = skills.filter((skill) => skill.grade === grade).length;
+      return list ? [{ name: `${domain}, ${C.gradeLabel(grade)}`, grade, total, list }] : [];
+    });
+  });
   const view = /** @type {HTMLElement} */ (C.el(`<div class="card trends-card"><h2 class="card-title">Week by week</h2><p class="muted" style="margin-top:0">${rows.length
-    ? `Your practice and level checks over the last ${trends.WEEKS} weeks, by grade. Weeks start on Monday. These are not exam marks.`
+    ? `Your practice over the last ${trends.WEEKS} weeks, by grade. Weeks start on Monday. Level checks count towards skills secure but not accuracy. These are not exam marks.`
     : `No weekly results from the last ${trends.WEEKS} weeks. They build up here, grade by grade, from your next answer.`}</p></div>`));
-  const shown = rows.find((row) => row.working) || rows[0];
-  view.append(...rows.map((row) => gradeRow({ ...row, open: row === shown })));
+  const shown = rows.find((row) => row.grade === settings.grade) || rows[0];
+  view.append(...rows.map((row) => gradeRow(row, row === shown)));
   return view;
 }
 

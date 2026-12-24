@@ -1240,7 +1240,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .trend-top { top: 0; }
 .trend-zero { bottom: 0; }
 .trend-columns {
-  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; height: 96px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 96px;
   border: solid var(--line-mark); border-width: 0 0 1px; box-shadow: 0 -1px 0 var(--line);
 }
 .trend-columns > span { display: flex; align-items: flex-end; justify-content: center; min-width: 0; }

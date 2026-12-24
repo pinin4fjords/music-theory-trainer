@@ -9,6 +9,7 @@
     decline. It waits until you have given enough answers in both.
   - A week with only a few answers is drawn as an outline, and a week off is left as a gap. Open
     "Figures for each week" for the numbers.
+  - Level checks count towards skills secure but not accuracy.
   - The record starts with your next answer, as Motif didn't keep weekly results before. It is part
     of your backups and synced progress, and resetting your progress clears it.
 - You can now train your ear to name intervals, chords and progressions by sound alone (#277). Find

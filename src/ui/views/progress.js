@@ -115,10 +115,7 @@ function render(main, ctx) {
     view.appendChild(skillsCard("Aural skills", strands.AURAL, "aural", auralTopics));
   }
 
-  view.appendChild(trendsCard.card(store, [
-    { id: "written", label: "Theory", topics },
-    { id: "aural", label: "Aural", topics: auralTopics },
-  ], now));
+  view.appendChild(trendsCard.card(ctx));
 
   // A bar for each grade up to the working grade and any started outside it,
   // with the same skills by strand folded beneath. Initial Grade stands apart
