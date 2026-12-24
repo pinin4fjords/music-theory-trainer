@@ -7,12 +7,13 @@
  *
  * Default export: the module's API object.
  */
+import afterExcerpts from "../after-excerpts.js";
 import icons from "../icons.js";
 import finishTune from "../playground/finish-tune.js";
 import scalesChords from "../playground/scales-chords.js";
 
 const ACTIVITIES = [
-  { id: "finish-tune", title: "Finish the tune", blurb: "Hear six bars of a real melody, write two more to end it, then hear what the composer did.", render: finishTune.render },
+  { id: "finish-tune", title: "Finish the tune", blurb: "Hear six bars of a real melody, write two more to end it, then hear what the composer did.", render: afterExcerpts(finishTune.render) },
   { id: "scales-chords", title: "Scales and chords", blurb: "Build a scale, interval or triad. See it, hear it and find it on the keyboard.", render: scalesChords.render },
 ];
 

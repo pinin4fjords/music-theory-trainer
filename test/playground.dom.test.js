@@ -77,6 +77,22 @@ describe("Finish the tune", () => {
     expect(credit()).not.toBe(tune);
   });
 
+  it("treats Start again as nothing written, and keeps each grade's tune", () => {
+    const inst = openTune();
+    const { grade } = inst.store.settings();
+    const credit = () => main().querySelector(".about-music").textContent;
+    const tune = credit();
+    key("ArrowUp");
+    buttonByText(/Start again/).click();
+    buttonByText(/Compare with the composer/).click();
+    expect(main().querySelector(".ending-notes").textContent).toContain("You haven't written anything yet");
+    inst.store.chooseGrade(grade === 5 ? 1 : grade + 1);
+    inst.router.refresh();
+    inst.store.chooseGrade(grade);
+    inst.router.refresh();
+    expect(credit()).toBe(tune);
+  });
+
   it("leaves the learner's record alone", () => {
     const inst = openTune();
     const before = record(inst.store.get());
@@ -89,7 +105,9 @@ describe("Finish the tune", () => {
   it("says so when the music could not load", () => {
     vi.spyOn(excerpts, "matching").mockReturnValue([]);
     vi.spyOn(excerpts, "version").mockReturnValue("failed");
-    openTune();
+    const inst = bootApp();
+    inst.store.chooseGrade(6);
+    inst.router.navigate("play", "finish-tune");
     expect(main().textContent).toContain("could not be loaded");
   });
 });

@@ -26,6 +26,7 @@ import persistApi from "../core/persist.js";
 import gistApi from "../core/gist.js";
 import content from "../content/index.js";
 import excerpts from "../content/aural/excerpts.js";
+import afterExcerpts from "./after-excerpts.js";
 import session from "../core/session.js";
 import state from "../core/state.js";
 import componentsApi from "./components.js";
@@ -52,26 +53,6 @@ import themeController from "./app/theme.js";
 import syncController from "./app/sync.js";
 import saveWarningController from "./app/save-warning.js";
 import environmentController from "./app/environment.js";
-
-// Sessions are built synchronously from a seed, so a view that builds one
-// waits for the excerpt data to settle (load or fail) before rendering.
-function afterExcerpts(render) {
-  return (main, ctx, arg) => {
-    if (excerpts.settled()) return render(main, ctx, arg);
-    main.innerHTML = '<h2 tabindex="-1">Loading…</h2>';
-    let left = false;
-    let cleanup = null;
-    excerpts.load().then(() => {
-      if (left) return;
-      ctx.C.clear(main);
-      const c = render(main, ctx, arg);
-      cleanup = typeof c === "function" ? c : null;
-      const heading = main.querySelector("h1, h2");
-      if (heading) ctx.C.focus(heading);
-    });
-    return () => { left = true; if (cleanup) cleanup(); };
-  };
-}
 
 function boot(opts) {
   opts = opts || {};
@@ -186,7 +167,7 @@ function boot(opts) {
   router.register("teach", afterExcerpts(teachView.render));
   router.register("aural", auralView.render);
   router.register("explore", explainerView.render);
-  router.register("play", afterExcerpts(playgroundView.render));
+  router.register("play", playgroundView.render);
   router.register("quiz", afterExcerpts(quizView.render));
   router.register("progress", progressView.render);
   router.register("placement", afterExcerpts(placementView.render));

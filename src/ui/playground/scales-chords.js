@@ -27,7 +27,7 @@ const PG_RANGES = {
   treble: ["A3", "C6"], bass: ["C2", "E4"], alto: ["D3", "F5"], tenor: ["C3", "E5"],
 };
 
-// Persisted across navigations (module scope), like the original. `buildNotes`
+// Persisted across navigations (module scope). `buildNotes`
 // is the free-compose staff's state (columns of spelled notes).
 const pg = {
   kind: "scale", root: "C", scale: "major", interval: 7, quality: "major",

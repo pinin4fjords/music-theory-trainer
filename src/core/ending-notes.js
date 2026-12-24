@@ -1,8 +1,9 @@
 /* core/ending-notes.js - what to say about an ending a learner has written.
  *
- * notesOn({ model, lead, key, mode }) -> [{ kind, text }], where `model` is the
- * staff editor's, `lead` the note before the ending. `kind` is
- *   "fix"   a bar of the wrong length, the one thing that is an error
+ * notesOn({ model, bars, lead, key, mode }) -> [{ kind, text }], where `model`
+ * is the staff editor's, `bars` how many it should have and `lead` the note
+ * before it. `kind` is
+ *   "fix"   a missing bar or one of the wrong length, the only errors
  *   "good"  something that works, and why
  *   "idea"  something to try: a matter of taste, worded as one
  *
@@ -11,62 +12,68 @@
 import M from "../music.js";
 import RM from "../rhythm-model.js";
 
-const pc = (n) => ((M.spelledToMidi(n) % 12) + 12) % 12;
 const name = (n) => M.prettyAccidentals(M.spelledName(n));
+const same = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
+const soundsLike = (a, b) => (M.spelledToMidi(a) - M.spelledToMidi(b)) % 12 === 0;
+
+function barLengths(model, bars) {
+  const have = model.barlines.length + 1;
+  if (have !== bars) {
+    return { kind: "fix", text: `Your ending has ${have === 1 ? "1 bar" : `${have} bars`} and needs ${bars}. Select the last note of a bar to add or remove the bar line after it.` };
+  }
+  const { correct, message } = RM.checkBarTotals(model);
+  return correct ? null : { kind: "fix", text: message };
+}
 
 function lastNote(note, tonic, triad) {
-  if (pc(note) === pc(tonic)) return { kind: "good", text: `It ends on ${name(note)}, the key note, so it sounds finished.` };
-  const chordNote = triad.findIndex((n) => pc(n) === pc(note));
+  if (same(note, tonic)) return { kind: "good", text: `It ends on ${name(note)}, the key note, so it sounds finished.` };
+  if (soundsLike(note, tonic)) return { kind: "idea", text: `It ends on ${name(note)}, which sounds like the key note. In this key that note is written ${name(tonic)}.` };
+  const chordNote = triad.findIndex((n) => same(n, note));
   return { kind: "idea", text: chordNote > 0
     ? `It ends on ${name(note)}, the ${["", "3rd", "5th"][chordNote]} of the key chord: a gentler close. Try ${name(tonic)}, the key note, for a firmer one.`
     : `It ends on ${name(note)}, which leaves the tune hanging. For a finished sound, try ending on ${name(tonic)}, the key note.` };
 }
 
-// The note a semitone below the key note pulls up to it.
-function leadingNote(notes, tonic) {
-  const at = notes.findLastIndex((n, i) => i < notes.length - 1 && pc(n) === (pc(tonic) + 11) % 12);
-  if (at < 0) return null;
-  const [note, next] = [notes[at], notes[at + 1]];
-  if (pc(next) === pc(tonic)) {
-    return M.spelledToMidi(next) - M.spelledToMidi(note) === 1
-      ? { kind: "good", text: `${name(note)}, the leading note, rises to ${name(tonic)}. That pull makes an ending feel sure.` } : null;
+// What the last leading note, a semitone below the key note, does with its pull
+// upwards. It is praised only where it closes the tune.
+function leadingNote(steps, tonic) {
+  const leading = M.transpose(tonic, 7, "major");
+  const step = steps.filter(([from]) => same(from, leading)).pop();
+  if (!step) return null;
+  const [from, to] = step;
+  const up = M.spelledToMidi(to) - M.spelledToMidi(from);
+  if (same(to, tonic)) {
+    return up === 1 && step === steps[steps.length - 1]
+      ? { kind: "good", text: `${name(from)}, the leading note, rises to ${name(tonic)}. That pull makes an ending feel sure.` } : null;
   }
-  const { number } = M.interval(...M.byPitch([note, next]));
-  return number > 2 ? { kind: "idea", text: `${name(note)} is the leading note, which wants to rise to ${name(tonic)}. Here it leaps away to ${name(next)}.` } : null;
+  return Math.abs(up) > 2
+    ? { kind: "idea", text: `${name(from)} is the leading note, which wants to rise to ${name(tonic)}. Here it leaps away to ${name(to)}.` } : null;
 }
 
-function leap(notes) {
-  for (let i = 1; i < notes.length; i++) {
-    const [low, high] = M.byPitch([notes[i - 1], notes[i]]);
-    const interval = M.interval(low, high);
-    const wide = M.spelledToMidi(high) - M.spelledToMidi(low) > 12;
-    if (wide || interval.number === 7 || interval.quality === "augmented" || interval.quality === "diminished") {
-      const size = wide ? "more than an octave" : `${M.aOrAn(interval.name)} ${interval.name}`;
-      return { kind: "idea", text: `${name(notes[i - 1])} to ${name(notes[i])} is a leap of ${size}, which is hard to sing. Try a smaller one, or a note in between.` };
+function awkwardLeap(steps) {
+  for (const [from, to] of steps) {
+    const semitones = Math.abs(M.spelledToMidi(to) - M.spelledToMidi(from));
+    if (semitones <= 2) continue;
+    const interval = M.interval(...M.byPitch([from, to]));
+    if (semitones > 12 || interval.number === 7 || !/^(perfect|major|minor)$/.test(interval.quality)) {
+      const size = semitones > 12 ? "more than an octave" : `${M.aOrAn(interval.name)} ${interval.name}`;
+      return { kind: "idea", text: `${name(from)} to ${name(to)} is a leap of ${size}, which is hard to sing. Try a smaller one, or a note in between.` };
     }
   }
   return null;
 }
 
-function close(model) {
-  const last = model.events.at(-1);
-  const { beat } = RM.metre(model.timeSignature);
-  return RM.valueTicks(last.duration, last.dots) <= beat / 2
-    ? { kind: "idea", text: "The last note is very short. A longer one gives the tune time to settle." } : null;
-}
-
-function notesOn({ model, lead, key, mode }) {
-  const notes = model.events.filter((e) => !e.rest).map((e) => e.notes[0]);
-  if (!notes.length) return [{ kind: "idea", text: "Your ending is all rests. Add a note or two for the tune to land on." }];
+function notesOn({ model, bars, lead, key, mode }) {
+  const line = [lead, ...model.events.map((e) => (e.rest ? null : e.notes[0]))];
+  const sounding = line.slice(1).filter(Boolean);
   const tonic = M.parseSpelled(key, 4);
-  const triad = M.chordTriad(tonic, mode);
-  const bars = RM.checkBarTotals(model);
+  // Each pair of notes with no rest between them.
+  const steps = line.slice(1).map((note, i) => [line[i], note]).filter(([a, b]) => a && b);
   return [
-    bars.correct ? null : { kind: "fix", text: bars.message },
-    lastNote(notes.at(-1), tonic, triad),
-    leadingNote(notes, tonic),
-    leap([lead, ...notes]),
-    model.events.at(-1).rest ? null : close(model),
+    barLengths(model, bars),
+    ...(sounding.length
+      ? [lastNote(sounding[sounding.length - 1], tonic, M.chordTriad(tonic, mode)), leadingNote(steps, tonic), awkwardLeap(steps)]
+      : [{ kind: "idea", text: "Your ending is all rests. Add a note or two for the tune to land on." }]),
   ].filter(Boolean);
 }
 

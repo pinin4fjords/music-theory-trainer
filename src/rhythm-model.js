@@ -147,7 +147,9 @@ function checkBarTotals(model, upbeat = 0) {
   cuts.forEach((last, k) => {
     if (last < first) return;
     const start = s[first][0];
-    const total = s[last][1] - start;
+    const { rest, duration, dots } = model.events[first];
+    // A semibreve rest alone in a bar lasts the bar, whatever the metre.
+    const total = first === last && rest && duration === "w" && !dots ? bar : s[last][1] - start;
     const lastBar = k === cuts.length - 1;
     let want = bar;
     if (upbeat && k === 0) want = upbeat;

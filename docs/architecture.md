@@ -75,11 +75,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   │   └── curriculum.js  the aural topic tree
 │   └── index.js           assembles the content tree the rest of the app reads
 ├── src/core/session.js               session assembly (filter, order, validate)
-<<<<<<< HEAD
 ├── src/core/ending-notes.js          comments on an ending written in the Playground
-=======
 ├── src/core/encore.js                the real piece a finished session ends on
->>>>>>> origin/main
 ├── src/core/practise-next.js         the ranking behind Home's "Practise next" list
 ├── src/core/placement.js             the adaptive level check
 ├── src/core/teach.js                 grade intros: chapters, steps and progress
@@ -96,6 +93,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/study-links.js             from something missed to its lesson or a drill
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
 ├── src/ui/trends-card.js             "Week by week" charts on Progress
+├── src/ui/after-excerpts.js          holds a view back until the real music has loaded
 ├── src/ui/encore-card.js             the "Encore" card (quiz end)
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results
