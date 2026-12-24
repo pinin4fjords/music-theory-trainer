@@ -41,9 +41,10 @@ function create(opts) {
 
   // Stamp each change so the persistence layer can reconcile copies across
   // localStorage / IndexedDB / a linked file / the Gist. `onPersist` mirrors
-  // to the sturdy sinks (set up by the app).
+  // to the sturdy sinks (set up by the app). Each stamp is later than the last, even when that came from a device whose
+  // clock is ahead, or the next sync would undo the change.
   function persist() {
-    state.savedAt = clock();
+    state.savedAt = Math.max(clock(), (state.savedAt || 0) + 1);
     writeThrough();
   }
 

@@ -1,8 +1,9 @@
 import gist from "../src/core/gist.js";
-import { test, expect, open, learner, seedStorage, savedProgress as saved } from "./fixtures.js";
+import { test, expect, open, visit, learner, seedStorage, savedProgress as saved } from "./fixtures.js";
 
 const TOKEN = "ghp_e2eFakeToken0123456789";
 const GIST_ID = "e2e-gist";
+const USE_GITHUB = "Use GitHub's progress on this device";
 
 /**
  * Answers the GitHub API calls Gist sync makes, from an in-memory Gist, and
@@ -63,16 +64,36 @@ test.describe("connecting", () => {
     test("asks which to keep, and adopts the Gist's copy when chosen", async ({ page }) => {
       const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
       await open(page, "data");
-      const asked = [];
-      page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
       await page.getByLabel("GitHub token").fill(TOKEN);
       await page.getByRole("button", { name: "Connect", exact: true }).click();
+      await expect(page.locator(".copy-choice")).toContainText("GitHub: 40 questions answered");
+      await page.getByRole("button", { name: USE_GITHUB }).click();
       await expect(page.locator("#github-sync-area")).toContainText("Syncing automatically");
 
-      expect(asked).toHaveLength(1);
-      expect(asked[0]).toContain("40 questions answered");
       expect((await saved(page)).totalAnswered).toBe(40);
       expect(gh.remote.totalAnswered).toBe(40);
+    });
+
+    test("waits for Your data to be opened again if the learner has moved on", async ({ page }) => {
+      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
+      let answerGitHub;
+      const held = new Promise((resolve) => { answerGitHub = resolve; });
+      await page.route("https://api.github.com/user", async (route) => { await held; await route.fallback(); });
+
+      await open(page, "data");
+      await page.getByLabel("GitHub token").fill(TOKEN);
+      await page.getByRole("button", { name: "Connect", exact: true }).click();
+      await visit(page, "home");
+      answerGitHub();
+      await expect(page.locator("#home-data-title")).toHaveText("GitHub sync is waiting for you");
+      await page.reload();
+      await expect(page.locator("#home-data-title")).toHaveText("GitHub sync is waiting for you");
+      expect(gh.writes()).toEqual([]);
+      expect((await saved(page)).totalAnswered).toBe(5);
+
+      await visit(page, "data");
+      await page.getByRole("button", { name: USE_GITHUB }).click();
+      await expect.poll(async () => (await saved(page)).totalAnswered).toBe(40);
     });
   });
 

@@ -76,8 +76,17 @@ function create(opts) {
     return data;
   }
 
+  // An answer that arrives after the learner disconnects, or connects another
+  // account, belongs to neither this device nor the new connection.
+  async function whileConnected(fn) {
+    const token = getToken();
+    const result = await fn(token);
+    if (getToken() !== token) throw new Error("The GitHub connection changed.");
+    return result;
+  }
+
   function ghApi(path, requestOpts) {
-    return ghApiWithToken(path, getToken(), requestOpts);
+    return whileConnected((token) => ghApiWithToken(path, token, requestOpts));
   }
 
   // The account and Gist lookup must both succeed before a credential is
@@ -103,17 +112,19 @@ function create(opts) {
       existing = gists.find((gist) => gist.description === GIST_DESC) || null;
       if (gists.length < 100) break;
     }
-    if (!write(store, TOKEN_KEY, token)) {
+    const connection = { username: user && user.login, gistId: existing ? existing.id : null };
+    // The same token sent twice: what the first settled stands.
+    if (getToken() === token) return connection;
+    disconnect();
+    // `undecided` is written before the token, so no tab can sync over either
+    // copy until the learner has had the chance to choose between them.
+    const kept = (!existing || (write(store, SYNC_KEY, JSON.stringify({ undecided: true })) && write(store, GIST_ID_KEY, existing.id)))
+      && write(store, TOKEN_KEY, token);
+    if (!kept) {
+      disconnect();
       throw new Error("This browser could not save the GitHub connection.");
     }
-    if (existing && existing.id && !write(store, GIST_ID_KEY, existing.id)) {
-      remove(store, TOKEN_KEY);
-      throw new Error("This browser could not save the GitHub connection.");
-    }
-    if (!existing) remove(store, GIST_ID_KEY);
-    remove(store, SYNC_KEY);
-
-    return { username: user && user.login, gistId: existing ? existing.id : null };
+    return connection;
   }
 
   function disconnect() {
@@ -123,8 +134,9 @@ function create(opts) {
   }
 
   // Bookkeeping for the Data page and for skipping redundant pushes:
-  // lastSuccess (ms), syncedSavedAt (the savedAt the Gist is known to hold)
-  // and the last error, if the most recent attempt failed.
+  // lastSuccess (ms), syncedSavedAt (the savedAt the Gist is known to hold),
+  // the last error, if the most recent attempt failed, and `undecided` from
+  // connecting to an existing Gist until it is settled which copy to keep.
   function syncRecord() {
     try {
       const r = JSON.parse(read(store, SYNC_KEY));
@@ -137,15 +149,19 @@ function create(opts) {
   }
 
   async function tracked(fn, onSuccess) {
+    const token = getToken();
     try {
-      const result = await fn();
+      const result = await whileConnected(fn);
       updateSyncRecord(Object.assign({ lastSuccess: clock(), error: null, authError: false }, onSuccess(result)));
       return result;
     } catch (error) {
-      updateSyncRecord({ error: error.message, authError: !!error.auth });
+      if (getToken() === token) updateSyncRecord({ error: error.message, authError: !!error.auth });
       throw error;
     }
   }
+
+  function isUndecided() { return isConnected() && syncRecord().undecided === true; }
+  function settle() { updateSyncRecord({ undecided: false }); }
 
   function needsPush(state) {
     return !!state && state.savedAt !== syncRecord().syncedSavedAt;
@@ -211,7 +227,7 @@ function create(opts) {
     };
   }
 
-  return { isConnected, getStatus, connect, disconnect, pull, push, needsPush };
+  return { isConnected, getStatus, connect, disconnect, pull, push, needsPush, isUndecided, settle };
 }
 
 const api = create();

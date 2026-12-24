@@ -20,7 +20,8 @@ function fakeFile(onDisk) {
     supported: () => true,
     setPerm: (p) => { perm = p; },
     getHandle: () => Promise.resolve(linked ? { name } : null),
-    link: async () => { linked = true; name = "progress.json"; return { name, content: content ? JSON.parse(content) : null }; },
+    link: async () => ({ name: "progress.json", content: content ? JSON.parse(content) : null, keep: async () => { linked = true; name = "progress.json"; } }),
+    onDisk: () => (content ? JSON.parse(content) : null),
     preload: (text) => { linked = true; name = "progress.json"; content = text; },
     unlink: async () => { linked = false; content = null; name = null; },
     read: async (request) => {
@@ -150,15 +151,18 @@ describe("persist - linking a file that already holds progress", () => {
     expect((await file.read(false)).state.who).toBe("device");
   });
 
-  it("returns the file's progress untouched instead of overwriting it", async () => {
+  it("links a file that holds progress, and saves to it, only once the caller keeps it", async () => {
     const file = fakeFile(saved(40, { totalAnswered: 43, who: "file" }));
     const p = make({ idb: fakeIdb(), file });
     const r = await p.linkFile({ savedAt: 90, totalAnswered: 0, srs: {}, settings: {} });
     expect(r.existing.totalAnswered).toBe(43);
-    expect((await file.read(false)).state.who).toBe("file");
+    await p.mirror(saved(91, { who: "device" }));
+    expect(file.onDisk().who).toBe("file");
+    await r.keep(saved(92, { who: "device" }));
+    expect(file.onDisk().who).toBe("device");
   });
 
-  it("refuses a file written by a newer version and unlinks it", async () => {
+  it("refuses a file written by a newer version and does not link it", async () => {
     const file = fakeFile(saved(40, { stateVersion: 99 }));
     const p = make({ idb: fakeIdb(), file });
     await expect(p.linkFile(saved(7))).rejects.toThrow("newer version");

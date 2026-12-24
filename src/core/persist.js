@@ -123,9 +123,9 @@ function makeFileBackend(idbBackend) {
     async getHandle() {
       return idbBackend.available() ? idbBackend.get(HANDLE_KEY) : null;
     },
-    // Pick a file (an existing one with `existing`, else a new one) and
-    // remember it. Nothing is written here: the caller decides what to do
-    // with any progress the file already holds.
+    // Pick a file (an existing one with `existing`, else a new one). Saves
+    // go to it only once the caller has called `keep`, having decided what to
+    // do with any progress the file already holds.
     async link(existing) {
       let handle;
       if (existing) {
@@ -136,8 +136,7 @@ function makeFileBackend(idbBackend) {
       }
       let content = null;
       try { content = await readHandle(handle); } catch { /* empty or not JSON */ }
-      await idbBackend.set(HANDLE_KEY, handle);
-      return { name: handle.name, content };
+      return { name: handle.name, content, keep: () => idbBackend.set(HANDLE_KEY, handle) };
     },
     async unlink() {
       await idbBackend.del(HANDLE_KEY);
@@ -223,19 +222,20 @@ function create(opts) {
   }
 
   // Link a save file. When the chosen file already holds progress with
-  // history, it is returned as `existing` and left untouched so the caller
-  // can ask which copy to keep; otherwise `state` is written to it at once.
+  // history, it is returned as `existing` and is not linked until the caller
+  // has asked which copy to keep and calls `keep` with it; otherwise the file is linked
+  // and `state` is written to it at once.
   async function linkFile(state, opts) {
     const r = await file.link(!!(opts && opts.existing));
     const content = r.content;
+    const keep = async (chosen) => { await r.keep(); await mirror(chosen); };
     if (storage.isFromNewerVersion(content)) {
-      await file.unlink();
       throw new Error(storage.NEWER_VERSION_MESSAGE);
     }
     if (content && storage.holdsProgress(content)) {
-      return { name: r.name, existing: content };
+      return { name: r.name, existing: content, keep };
     }
-    await mirror(state);
+    await keep(state);
     return { name: r.name };
   }
 

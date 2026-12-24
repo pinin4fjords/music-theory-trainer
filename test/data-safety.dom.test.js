@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent } from "./app-harness.js";
+import { answerCurrent, buttonByText } from "./app-harness.js";
 
-const { app, storage, quizResume } = globalThis.MTT;
+const { app, storage, quizResume, gist: gistModule } = globalThis.MTT;
 
 const NOW = 1700000000000;
 
@@ -48,6 +48,8 @@ function fakeGist(remote) {
     pull: vi.fn(async () => { synced = held ? held.savedAt : null; return held; }),
     push: vi.fn(async function (s) { this.pushes.push(s); held = JSON.parse(JSON.stringify(s)); synced = s.savedAt; }),
     needsPush: (s) => s.savedAt !== synced,
+    isUndecided: () => false,
+    settle: () => {},
   };
 }
 
@@ -137,32 +139,276 @@ describe("data safety - other tabs and devices", () => {
     inst.store.setSetting("sound", false);
     expect(inst.store.get().totalAnswered).toBe(23);
   });
+});
 
-  it("asks before replacing either copy when connecting a second device", async () => {
-    const remote = { savedAt: 50, totalAnswered: 40, srs: {}, settings: { grade: 6 } };
-    const gist = fakeGist(remote);
-    let connected = false;
-    gist.isConnected = () => connected;
-    gist.connect = async () => { connected = true; return { username: "learner" }; };
-    const persist = fakePersist();
-    const inst = boot({ storage: fakeStore(RETURNING), persist, gist });
+describe("data safety - choosing which progress to keep", () => {
+  const REMOTE = { stateVersion: 3, savedAt: 50, totalAnswered: 40, srs: {}, settings: { grade: 6, gradeChosen: true } };
+  const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
+
+  // The real sync client against an in-memory GitHub that answers only while
+  // `online` and, once `hold()` is called, only after `release()`.
+  function github(remote = REMOTE) {
+    const gh = { remote, writes: 0, online: true };
+    let gate = Promise.resolve();
+    gh.hold = () => { gate = new Promise((resolve) => { gh.release = resolve; }); };
+    gh.fetch = async (url, init = {}) => {
+      await gate;
+      if (!gh.online) throw new Error("offline");
+      const reply = (body) => ({ ok: true, status: 200, json: async () => body });
+      const path = new URL(url).pathname;
+      if (path === "/user") return reply({ login: "learner" });
+      if (init.method) {
+        gh.writes++;
+        gh.remote = JSON.parse(JSON.parse(init.body).files[gistModule.GIST_FILE].content);
+        return reply({ id: "g" });
+      }
+      if (path === "/gists") return reply(gh.remote ? [{ id: "g", description: gistModule.GIST_DESC }] : []);
+      return reply({ files: { [gistModule.GIST_FILE]: { content: JSON.stringify(gh.remote) } } });
+    };
+    return gh;
+  }
+
+  const question = () => document.querySelector(".copy-choice");
+  const choose = (which) => [...question().querySelectorAll("button")][which === "other" ? 0 : 1].click();
+  const homeStatus = () => document.querySelector("#home-data-title").textContent;
+
+  async function start(gh, { local = RETURNING, saved = fakeStore(local), tokens = fakeStore(), persist = fakePersist() } = {}) {
+    const inst = boot({ storage: saved, persist, gist: gistModule.create({ storage: tokens, fetch: gh.fetch }) });
     persist.release();
-    await flush();
+    await settle();
+    return Object.assign(inst, { saved, tokens, reload: () => start(gh, { saved, tokens }) });
+  }
 
+  function connect(inst) {
     inst.router.navigate("data");
-    inst.ctx.gist = gist;
-    inst.router.navigate("data", undefined, { force: true });
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     const input = document.querySelector("#pat-input");
     input.value = "ghp_0123456789";
     input.dispatchEvent(new Event("input"));
     document.querySelector("#pat-connect").click();
-    await flush(); await flush(); await flush();
+  }
 
-    expect(confirmSpy).toHaveBeenCalledOnce();
-    expect(confirmSpy.mock.calls[0][0]).toMatch(/40 questions answered/);
+  it.each([["GitHub's", "other", 40, 50], ["this device's", "ours", 3, NOW + 120000]])("asks on connecting, and keeps %s copy in both places", async (_, which, total, savedAt) => {
+    // The copy turned down is the newer, here by a clock running ahead.
+    const gh = github(Object.assign({}, REMOTE, { savedAt }));
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+
+    expect(question().textContent).toMatch(/GitHub: 40 questions answered/);
+    expect(question().contains(document.activeElement)).toBe(true);
+    expect([gh.writes, inst.store.get().totalAnswered]).toEqual([0, 3]);
+    choose(which);
+    await settle();
+    expect(question()).toBeNull();
+    expect(inst.store.get().totalAnswered).toBe(total);
+    expect(gh.remote.totalAnswered).toBe(total);
+    expect(document.querySelector("#data-status-title").textContent).toBe("GitHub sync is on");
+    expect(document.querySelector("#pat-input")).toBeNull();
+  });
+
+  it("waits when the page is left, changing neither copy until Your data is next open", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    gh.hold();
+    connect(inst);
+    inst.router.navigate("quiz");
+    gh.release();
+    await settle();
+    answerCurrent();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+
+    expect(question()).toBeNull();
+    expect(gh.writes).toBe(0);
+    expect(inst.store.get().totalAnswered).toBe(4);
+
+    inst.router.navigate("home");
+    expect(homeStatus()).toBe("GitHub sync is waiting for you");
+
+    inst.router.navigate("data");
+    await settle();
+    expect(question().textContent).toMatch(/This device: 4 questions answered/);
+    choose("other");
+    await settle();
     expect(inst.store.get().totalAnswered).toBe(40);
-    confirmSpy.mockRestore();
+  });
+
+  it("still waits after a reload", async () => {
+    const gh = github();
+    const first = await start(gh);
+    gh.hold();
+    connect(first);
+    first.router.navigate("home");
+    gh.release();
+    await settle();
+
+    const inst = await first.reload();
+    expect(gh.writes).toBe(0);
+    expect(inst.store.get().totalAnswered).toBe(3);
+    expect(homeStatus()).toBe("GitHub sync is waiting for you");
+    inst.router.navigate("data");
+    expect(question()).toBeTruthy();
+  });
+
+  it("doesn't let a later sync decide when GitHub's copy couldn't be read on connecting", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    connect(inst);
+    inst.router.navigate("home");
+    await vi.waitFor(() => expect(inst.ctx.gist.isConnected()).toBe(true));
+    gh.online = false;
+    await settle();
+    gh.online = true;
+    window.dispatchEvent(new Event("online"));
+    await settle();
+    expect(homeStatus()).toBe("GitHub sync is waiting for you");
+    expect(gh.writes).toBe(0);
+  });
+
+  it("asks again, changing nothing, if either copy has changed since it was shown", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+    gh.remote = Object.assign({}, REMOTE, { savedAt: 60, totalAnswered: 45 });
+    choose("ours");
+    await settle();
+    expect(gh.writes).toBe(0);
+    expect(question().textContent).toMatch(/GitHub: 45 questions answered/);
+
+    const other = Object.assign({}, RETURNING, { savedAt: 200, totalAnswered: 7 });
+    window.dispatchEvent(new StorageEvent("storage", { key: storage.KEY, newValue: JSON.stringify(other) }));
+    expect(question().textContent).toMatch(/This device: 7 questions answered/);
+    choose("ours");
+    await settle();
+    expect(gh.remote.totalAnswered).toBe(7);
+  });
+
+  it("changes nothing when GitHub can't be reached to carry out the answer", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+    gh.online = false;
+    choose("other");
+    await settle();
+    expect(inst.store.get().totalAnswered).toBe(3);
+    expect([...question().querySelectorAll("button")].every((b) => !b.disabled)).toBe(true);
+  });
+
+  it("drops GitHub's copy if the learner disconnects while it is being read", async () => {
+    const gh = github(Object.assign({}, REMOTE, { savedAt: 500 }));
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+    gh.hold();
+    document.dispatchEvent(new Event("visibilitychange"));
+    inst.router.navigate("home");
+    inst.router.navigate("data");
+    buttonByText(/^Disconnect this device$/).click();
+    gh.release();
+    await settle();
+    expect(inst.store.get().totalAnswered).toBe(3);
+    expect(inst.tokens.getItem("mtt.gh.sync")).toBeNull();
+    expect(document.querySelector("#pat-input")).toBeTruthy();
+  });
+
+  it("needs no answer when only one side holds progress", async () => {
+    const gh = github();
+    const inst = await start(gh, { local: { stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true } } });
+    gh.hold();
+    connect(inst);
+    inst.router.navigate("home");
+    gh.release();
+    await settle();
+    expect(homeStatus()).toBe("GitHub sync is on");
+    expect(inst.store.get().totalAnswered).toBe(40);
+  });
+
+  it("shows the connection on a Your data page opened again meanwhile", async () => {
+    const gh = github(null);
+    const inst = await start(gh);
+    gh.hold();
+    connect(inst);
+    inst.router.navigate("home");
+    inst.router.navigate("data");
+    gh.release();
+    await settle();
+    expect(document.querySelector("#pat-input")).toBeNull();
+    expect(gh.remote.totalAnswered).toBe(3);
+  });
+
+  it("leaves a save file and this device alone when the page is left while the file is read", async () => {
+    let picked;
+    const keep = vi.fn(async () => {});
+    const persist = Object.assign(fakePersist(), {
+      init: async () => ({ fileSupported: true, fileOpenSupported: true }),
+      linkFile: () => new Promise((resolve) => { picked = () => resolve({ name: "p.json", existing: REMOTE, keep }); }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    const open = () => buttonByText(/^Use an existing save file$/).click();
+    open();
+    inst.router.navigate("quiz");
+    picked();
+    await settle();
+    expect(question()).toBeNull();
+    expect(inst.store.get().totalAnswered).toBe(3);
+
+    inst.router.navigate("data");
+    open();
+    picked();
+    await settle();
+    expect(question()).toBeTruthy();
+    expect(keep).not.toHaveBeenCalled();
+    choose("other");
+    await settle();
+    expect(keep).toHaveBeenCalledOnce();
+    expect(keep.mock.lastCall[0].totalAnswered).toBe(40);
+    expect(inst.store.get().totalAnswered).toBe(40);
+  });
+
+  it("takes newer progress from a save file when it is reconnected", async () => {
+    const persist = Object.assign(fakePersist(), {
+      init: async () => ({ fileSupported: true, fileLinked: true, needsPermission: true }),
+      reconnectFile: async () => ({ linked: true, state: Object.assign({}, REMOTE, { savedAt: 500 }) }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    buttonByText(/^Reconnect save file$/).click();
+    await settle();
+    expect(inst.store.get().totalAnswered).toBe(40);
+  });
+
+  it("leaves an open dialog and focus alone when progress arrives in the background", async () => {
+    const inst = await start(github());
+    inst.ctx.C.openExplainerModal();
+    const focused = document.activeElement;
+    window.dispatchEvent(new StorageEvent("storage", { key: storage.KEY, newValue: JSON.stringify(Object.assign({}, RETURNING, { savedAt: 200, totalAnswered: 7 })) }));
+    expect(focused.isConnected && document.activeElement === focused).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+    inst.router.navigate("progress");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it.each([["a backup", JSON.stringify(REMOTE)], ["a file that isn't one", "nonsense"]])("drops a restore from %s when the page is left while it is read", async (_, text) => {
+    const alerted = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const readers = [];
+    vi.stubGlobal("FileReader", class { readAsText() { this.result = text; readers.push(this); } });
+    const inst = await start(github());
+    inst.router.navigate("data");
+    const input = document.querySelector("#restore-file");
+    Object.defineProperty(input, "files", { value: [new Blob([text])] });
+    input.dispatchEvent(new Event("change"));
+    inst.router.navigate("quiz");
+    readers[0].onload();
+    readers[0].onerror();
+    vi.unstubAllGlobals();
+
+    expect(alerted).not.toHaveBeenCalled();
+    expect(inst.router.getCurrent()).toBe("quiz");
+    expect(inst.store.get().totalAnswered).toBe(3);
+    alerted.mockRestore();
   });
 });
 

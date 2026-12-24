@@ -21,6 +21,8 @@ Durability without a backend (`src/core/persist.js`):
   `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
   account, and any script on the app's origin can read local storage, so the Data page
   explains the trade-off before connection. See [SECURITY.md](../SECURITY.md).
+  When the Gist and this device both hold progress on connecting, nothing syncs until the
+  learner has chosen, on the Data page, which copy to keep.
 
 On load, the **newest** copy across `localStorage` / IndexedDB / the linked file / GitHub
 Gist wins (each save stamps `savedAt`), reconciled after first paint so the UI stays

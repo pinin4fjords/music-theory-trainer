@@ -303,6 +303,14 @@ describe("state - reconciling copies", () => {
     expect(store.hydrate(Object.assign(withHistory(5, 3), { stateVersion: 99 }))).toBe(false);
   });
 
+  it("stamps a change after adopting a copy from a device whose clock is ahead", () => {
+    const store = state.create({ storage: fakeStore(), now: () => 10 });
+    store.hydrate(withHistory(500, 3));
+    store.setSetting("sound", false);
+    expect(store.get().savedAt).toBeGreaterThan(500);
+    expect(store.hydrate(withHistory(500, 3))).toBe(false);
+  });
+
   it("only restamps savedAt when something changed", () => {
     let t = 10;
     const store = state.create({ storage: fakeStore(), now: () => t });
