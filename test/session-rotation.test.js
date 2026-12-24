@@ -90,14 +90,19 @@ describe("rotation - what a skill builds on", () => {
     expect(needs(later)).toContain(earlier);
   });
 
-  it("stretches only to skills whose groundwork at lower grades has been met", () => {
-    const lower = new Set(session.scheduleUnits(topics.filter((t) => t.grade <= 3)).map(session.cardKey));
-    const met = [...lower].filter((_, i) => i % 2);
-    const srsMap = Object.fromEntries(met.map((id) => [id, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }]));
-    const stretched = session.build({ content, settings: { grade: 3 }, srsMap, rng: rng.create("groundwork"), now: START, length: 20, stretch: 0.4 })
-      .filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
-    expect(stretched.length).toBeGreaterThan(0);
-    stretched.forEach((id) => expect(needs(id).filter((n) => lower.has(n) && !srsMap[n]), id).toEqual([]));
+  const stretched = (grade, met) => session.build({
+    content, settings: { grade }, rng: rng.create("groundwork"), now: START, length: 20, stretch: 0.4,
+    srsMap: Object.fromEntries(met.map((id) => [id, { ...srs.defaultCard(), seen: 3, evidence: 3, correct: 3 }])),
+  }).filter((x) => x.stretch).map((x) => x.q.meta.objectiveId);
+
+  it("stretches first to skills whose groundwork at the working grade has been met", () => {
+    const working = session.scheduleUnits(topics.filter((t) => t.grade === 3)).map(session.cardKey);
+    const met = working.filter((_, i) => i % 2);
+    stretched(3, met).forEach((id) => expect(needs(id).filter((n) => working.includes(n) && !met.includes(n)), id).toEqual([]));
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7])("gives a Grade %i learner their full share of stretch questions, whatever they have met", (grade) => {
+    expect(stretched(grade, [])).toHaveLength(8);
   });
 });
 

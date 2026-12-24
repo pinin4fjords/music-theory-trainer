@@ -36,8 +36,8 @@ What the app does for a learner, and why it works that way.
   prerequisites, and `FIRST_TAUGHT` which skill introduces each idea. New skills at a
   grade wait for the ones they build on, so accidentals, then tones and semitones, come
   before the first scale. This outranks taking the strands in turn. A learner is taken to
-  know the grades below the one they chose, except that a stretch question waits until
-  what it builds on there has been met.
+  know the grades below the one they chose, and stretch
+  questions come first from skills whose groundwork at the working grade has been met.
 - **Teaching before asking** - until a theory skill of the working grade has been answered
   correctly, Home leads with the grade's intro. A theory session with under half right
   offers it too, and so does a level check that ends without a secure grade.

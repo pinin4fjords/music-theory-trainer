@@ -358,9 +358,9 @@ function loadBalance(picks, srsMap) {
  * questions is guaranteed alongside it. The result is passed through
  * cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
- * grade above the working one; those picks carry `stretch: true`, build on nothing
- * unmet at the grades below, and are never enrichment, which says nothing about
- * being ready for that grade.
+ * grade above the working one, taking first the skills that build on nothing unmet
+ * at the working grade. Those picks carry `stretch: true` and are never enrichment,
+ * which says nothing about being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
  * @returns {Array<{ topic, q, stretch?: boolean }>}
  */
@@ -373,11 +373,13 @@ function build(opts) {
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
-  const below = new Set(scheduleUnits(all).map(cardKey));
-  const unmetBelow = (id) => below.has(id) && !srs.evidence((srsMap || {})[id]);
+  const atGrade = new Set(scheduleUnits(all.filter((t) => t.grade === grade)).map(cardKey));
+  const unmet = (id) => atGrade.has(id) && !srs.evidence((srsMap || {})[id]);
+  const waiting = (unit) => Number(manifest.prerequisitesOf(cardKey(unit)).some(unmet));
   const stretchTopics = stretchQuota > 0
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
-      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId) && !manifest.prerequisitesOf(cardKey(unit)).some(unmetBelow)) : [];
+      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId))
+      .sort((a, b) => waiting(a) - waiting(b)) : [];
   const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
   const coreLength = length - stretchPicks.length;
 

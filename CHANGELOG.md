@@ -5,7 +5,7 @@
 - Starting from nothing is easier (#435).
   - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
     then your first scale. At every grade, a skill that introduces something comes before those
-    that use it, and harder "stretch" questions wait until you have met what they build on.
+    that use it, and "stretch" questions from the next grade start with what you are ready for.
   - Until you get a theory question right at your grade, Home leads with that grade's "what's new" steps.
     You are also offered them after a hard theory session, or a level check that finds Grade 1 is new.
   - "Read the lesson first" opens that topic's own lesson over the question, so you keep your place.
