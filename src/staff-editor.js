@@ -100,9 +100,9 @@ const MARK_ABOVE = 14; // a column or gap mark, above the top line
 const GAP_BAND_HALF = 7;
 const EDIT_BAND_HALF = 12;
 const HEAD_HALF = 6;
-// How far from a note's line or space, in steps, a press is on that note. Over
-// the notehead it stops short of 1, so the next line or space can be clicked.
-const PRESS_REACH = { touch: 1.5, head: 0.75, beside: 0.5 };
+// How far from a note's line or space, in steps, a press is on that note: most
+// of the notehead, short of the next line or space so that one can be clicked.
+const PRESS_REACH = { touch: 1.5, mouse: 0.75 };
 const DURATION_KEYS = { 8: "breve", 7: "w", 6: "h", 5: "q", 4: "8", 3: "16", 2: "32" };
 const DURATION_GLYPH = RM.VALUE_NAME;
 const RHYTHM_TOOLS = ["duration", "dot", "rest", "tie", "insert", "barline", "beam", "tuplet"];
@@ -510,9 +510,8 @@ function create(options) {
     if (handled) e.preventDefault();
   }
 
-  // Selects the note nearest a click. The answer changes only when that note's
-  // column was selected beforehand and the click is clear of its noteheads and
-  // of any fixed column, so a press meant to choose a note cannot edit one.
+  // A click nearer a fixed column than the selected one never edits, so a press
+  // on a given note cannot change the answer.
   function onClick(e) {
     if (!drawn.length || locked) return;
     const boxes = drawn.map((sys) => sys.layout.svg.getBoundingClientRect());
@@ -529,10 +528,10 @@ function create(options) {
       focusActive();
       return;
     }
-    const nearestColumn = (allowed) => layout.columnX.reduce((b, cx, k) => (
-      allowed(first + k) && (b === -1 || Math.abs(cx - x) < Math.abs(layout.columnX[b - first] - x)) ? first + k : b), -1);
-    const col = nearestColumn(selectable);
-    if (col === -1) return;
+    const distance = (ci) => Math.abs(layout.columnX[ci - first] - x);
+    const byDistance = layout.columnX.map((_, k) => first + k).sort((a, b) => distance(a) - distance(b));
+    const col = byDistance.find(selectable);
+    if (col === undefined) return;
     if (isRest(col) || rhythmic) {
       active = { col, note: 0 };
       focusActive();
@@ -541,10 +540,8 @@ function create(options) {
     const step = layout.yForDiatonic(0) - layout.yForDiatonic(1);
     const gaps = columns[col].map((n) => Math.abs(layout.yForDiatonic(M.diatonic(n)) - y) / step);
     const note = gaps.indexOf(Math.min(...gaps));
-    const headX = Number(headAt(col, note).querySelector("text").getAttribute("x")) + HEAD_HALF;
-    const reach = coarsePointer ? PRESS_REACH.touch
-      : Math.abs(x - headX) <= HEAD_HALF ? PRESS_REACH.head : PRESS_REACH.beside;
-    const edits = gaps[note] >= reach && !!active && active.col === col && nearestColumn(() => true) === col;
+    const reach = coarsePointer ? PRESS_REACH.touch : PRESS_REACH.mouse;
+    const edits = gaps[note] >= reach && active && active.col === col && byDistance[0] === col;
     const d = layout.diatonicAt(y);
     if (edits && resizable) {
       if (inRange(d, range)) addNote(col, M.noteInKey(d, keySignature));

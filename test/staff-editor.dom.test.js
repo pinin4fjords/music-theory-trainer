@@ -18,12 +18,14 @@ function pointerDown(el, pointerType) {
   el.dispatchEvent(down);
 }
 
-// Maps client coordinates 1:1 onto the SVG's viewBox and finds the top
-// staff line, which is the stave's first path.
-function stageOf(ed) {
-  const svg = ed.el.querySelector("svg");
+// Maps client coordinates 1:1 onto the viewBox of one system's SVG, with any
+// others far below, and finds the top staff line of the first system, which is
+// its stave's first path.
+function stageOf(ed, svg = ed.el.querySelector("svg")) {
   const vb = svg.getAttribute("viewBox").split(" ").map(Number);
-  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: vb[2], height: vb[3] });
+  ed.el.querySelectorAll("svg").forEach((other) => {
+    other.getBoundingClientRect = () => ({ left: 0, top: other === svg ? 0 : 10000, width: vb[2], height: vb[3] });
+  });
   const topY = Math.floor(Number(/^M[\d.]+ ([\d.]+)/.exec(ed.el.querySelector(".vf-stave path").getAttribute("d"))[1]));
   return { stage: ed.el.querySelector(".staff-editor-stage"), svg, vb, topY };
 }
@@ -377,14 +379,9 @@ describe("staffEditor - adding and removing notes", () => {
   // Presses `steps` above the first note of a column, over its notehead.
   function pressNear(col, steps, pointerType = "mouse") {
     const slot = ed.el.querySelector(`.note-slot[data-col="${col}"]`);
-    const svg = slot.closest("svg");
-    const vb = svg.getAttribute("viewBox").split(" ").map(Number);
-    ed.el.querySelectorAll("svg").forEach((other) => {
-      other.getBoundingClientRect = () => ({ left: 0, top: other === svg ? 0 : 10000, width: vb[2], height: vb[3] });
-    });
+    const { stage } = stageOf(ed, slot.closest("svg"));
     const text = slot.querySelector("text");
     const at = { clientX: Number(text.getAttribute("x")) + 6, clientY: Number(text.getAttribute("y")) - 5 * steps };
-    const stage = ed.el.querySelector(".staff-editor-stage");
     pointerDown(stage, pointerType);
     stage.dispatchEvent(new MouseEvent("click", { bubbles: true, ...at }));
   }
