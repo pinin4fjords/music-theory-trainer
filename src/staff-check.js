@@ -2,8 +2,9 @@
  *
  * check(spec, model) takes a build task's `check` spec and the editor's
  * getModel() and returns { correct, marks, message, hint, hintMarks }: `marks.columns[i]`,
- * `marks.boundaries[i]` and `marks.signs[i]` say what is wrong at that event,
- * gap or key-signature sign, for the editor's setMarks(). `hint` and
+ * `marks.notes[i]`, `marks.boundaries[i]` and `marks.signs[i]` say what is wrong at that
+ * event, note (counted through every chord), gap or key-signature sign, for the
+ * editor's setMarks(). `hint` and
  * `hintMarks` are their answer-free counterparts, for a learner trying again.
  *
  * Rhythm checks ("barlines", "bar-total", "gap", "whole-bar-rest", "beams",
@@ -33,7 +34,7 @@ const SIGN = M.ACCIDENTAL_WORD;
 const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
 const name = M.spelledNoteName;
 
-function marksOf() { return { columns: {}, boundaries: {}, signs: {} }; }
+function marksOf() { return { columns: {}, notes: {}, boundaries: {}, signs: {} }; }
 
 const { result } = RM;
 
@@ -78,13 +79,19 @@ function checkNotes(model, spec) {
 
 function checkChord(model, spec) {
   const want = spec.target.map(M.spelledName);
-  const notes = M.byPitch(model.events[0].notes);
-  const have = notes.map(M.spelledName);
-  if (have.length !== want.length || [...have].sort().join() !== [...want].sort().join()) {
-    const strays = notes.filter((n) => !want.includes(M.spelledName(n)));
-    return singleMark(`The chord needs ${want.join(", ")}.`, have.length !== want.length ? `The chord needs ${want.length} notes.`
-      : strays.length ? whyWrong(strays.map((n) => [n, spec.target.find((t) => t.letter === n.letter && !have.includes(M.spelledName(t)))])) : "One note is there twice.");
+  const written = model.events[0].notes;
+  const have = M.byPitch(written).map(M.spelledName);
+  const needs = `The chord needs ${want.join(", ")}.`;
+  const marks = marksOf();
+  const strays = written.flatMap((n, i) => (want.includes(M.spelledName(n)) ? []
+    : [{ n, i, meant: spec.target.find((t) => t.letter === n.letter && !have.includes(M.spelledName(t))) }]));
+  strays.forEach(({ i, meant }) => { marks.notes[i] = meant ? `should be ${M.spelledName(meant)}` : "not in this chord"; });
+  if (have.length !== want.length) {
+    marks.columns[0] = needs;
+    return result(marks, needs, { hint: `The chord needs ${want.length} notes.` });
   }
+  if (strays.length) return result(marks, needs, { hint: whyWrong(strays.map(({ n, meant }) => [n, meant])) });
+  if ([...have].sort().join() !== [...want].sort().join()) return singleMark(needs, "One note is there twice.");
   if (have.join() !== want.join()) {
     return singleMark(`The notes are right, but ${want[0]} belongs at the bottom, then ${want.slice(1).join(", then ")} above it.`,
       "The notes are right, but they are stacked in the wrong order.");

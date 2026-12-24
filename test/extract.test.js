@@ -266,7 +266,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
       const inBars = bars(spec).map((at) => at.map((i) => head(spec.notes[i])));
       for (const p of q.extract.parts) {
         expect(p.prompt + p.explanation).not.toContain("unison degree");
-        const rest = p.kind === "value" && /the rest in bar (\d)/i.exec(p.prompt);
+        const rest = p.kind === "value" && /rest in bar (\d)/i.exec(p.prompt);
         const one = p.kind === "values" && /only ([a-z -]+) (?:in|is in) the|is the only ([a-z -]+)\?/i.exec(p.prompt);
         if (!rest && !one) continue;
         checked++;
@@ -352,6 +352,18 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
         return v === (rhythmOf(spec, b[0]) === rhythmOf(spec, b[4]) ? "the same rhythm with different notes" : "different rhythms");
       }));
     });
+  });
+
+  // What holds for the whole score, or is written once on it, needs no hand named.
+  const EITHER_HAND = ["key", "time", "tempo", "dynamic", "hairpin", "articulation", "curve", "highest", "lowest", "cadence", "hand", "marked", "instrument"];
+  it("say which hand they mean wherever the two could differ", () => {
+    const seen = new Set();
+    buildSets(5, "which-hand", 400).filter(({ staves }) => staves.length === 2).forEach(({ q }) => q.extract.parts.forEach((p) => {
+      if (EITHER_HAND.includes(p.kind)) return;
+      seen.add(p.kind);
+      expect(p.prompt).toMatch(/(right|left)[- ]hand/);
+    }));
+    expect([...seen]).toEqual(expect.arrayContaining(["value", "halves", "name", "rhythm"]));
   });
 
   it("describe a compound metre by its dotted beat", () => {

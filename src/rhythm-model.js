@@ -133,7 +133,8 @@ function checkBarlines(model, upbeat = 0) {
 // Every bar, split at the model's own bar lines, holds exactly one bar of the
 // time signature. With an upbeat of `upbeat` ticks the first bar holds just
 // the upbeat and the last bar the rest of a bar, so the two make one whole
-// bar between them. Over-long bars mark the events that spill past the end.
+// bar between them. Over-long bars mark the events that spill past the end, and
+// short ones the gap after their last event, which may itself be right.
 function checkBarTotals(model, upbeat = 0) {
   const { bar } = metre(model.timeSignature);
   const s = spans(model);
@@ -158,7 +159,7 @@ function checkBarTotals(model, upbeat = 0) {
       notes.push(`${which} is ${describeTicks(total - want)} too long`);
       hints.add(`${which} is too long`);
     } else if (total < want) {
-      marks.columns[last] = `the bar is ${describeTicks(want - total)} short`;
+      marks.boundaries[last] = `the bar is ${describeTicks(want - total)} short`;
       notes.push(`${which} is ${describeTicks(want - total)} short`);
       hints.add(`${which} is too short`);
     }
@@ -192,28 +193,30 @@ function checkWholeBarRest(model, col) {
 
 // --- Beaming ---------------------------------------------------------------
 
-// The ways each bar may be divided into beam units, each a list of unit
-// lengths in ticks. The beat is always a unit. A bar made only of quavers may
-// also be beamed whole in 2/4 and 3/4, and by half bar in 4/4 (never across
-// the middle). An irregular bar of quavers falls into any mix of 2s and 3s.
+// The runs of beats, [first, how many], that one beam may cover when they are all
+// plain quavers (FACT-CHECK.md). In 4/4 none crosses the middle of the bar.
+const JOINED_BEATS = { "2/4": [[0, 2]], "3/4": [[0, 2], [1, 2], [0, 3]], "4/4": [[0, 2], [2, 2]] };
+
+const isIrregular = ({ num, den }) => den === 8 && (num === 5 || num === 7);
+
+// The ways a bar may be divided into beam units, each a list of unit lengths in
+// ticks: by the beat, the first, then with JOINED_BEATS as units too. An irregular
+// bar of quavers falls into any mix of 2s and 3s. `barEvents` start from the bar line.
 function unitLayouts(sig, barEvents) {
   const m = metre(sig);
-  const beats = Array.from({ length: m.bar / m.beat }, () => m.beat);
-  const plainQuavers = (evs) => evs.length > 0 && evs.every((e) => !e.ev.rest && e.ev.duration === "8" && !e.ev.dots);
-  if (m.den === 8 && (m.num === 5 || m.num === 7)) return compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
-  const layouts = [beats];
-  if (m.den !== 4) return layouts;
-  if ((m.num === 2 || m.num === 3) && plainQuavers(barEvents)) layouts.push([m.bar]);
-  if (m.num === 4) {
-    const half = m.bar / 2;
-    const firstHalf = barEvents.filter((e) => e.start < half);
-    const secondHalf = barEvents.filter((e) => e.start >= half);
-    const a = plainQuavers(firstHalf), b = plainQuavers(secondHalf);
-    if (a) layouts.push([half, m.beat, m.beat]);
-    if (b) layouts.push([m.beat, m.beat, half]);
-    if (a && b) layouts.push([half, half]);
-  }
-  return layouts;
+  if (isIrregular(m)) return compositions(m.num).map((parts) => parts.map((p) => p * m.unit));
+  const quaver = valueTicks("8", 0);
+  const allQuavers = ([first, count]) => {
+    const from = first * m.beat;
+    const inside = barEvents.filter((e) => e.start >= from && e.start < from + count * m.beat);
+    return inside.length === count * m.beat / quaver && inside.every((e) => !e.ev.rest && e.ev.duration === "8" && !e.ev.dots);
+  };
+  const joined = (JOINED_BEATS[sig] || []).filter(allQuavers);
+  const beats = m.bar / m.beat;
+  const from = (beat) => (beat === beats ? [[]]
+    : [1, ...joined.filter(([first]) => first === beat).map(([, count]) => count)]
+      .flatMap((count) => from(beat + count).map((rest) => [count * m.beat, ...rest])));
+  return from(0);
 }
 
 // Ordered splits of n quavers into groups of 2 and 3.
@@ -226,9 +229,9 @@ function compositions(n) {
 
 // The joins (event i beamed to i + 1) a unit layout asks for: neighbouring
 // beamable events that start and end inside the same unit.
-function joinsFor(layout, barEvents, barStart) {
+function joinsFor(layout, barEvents) {
   const unitOf = (tick) => {
-    let at = barStart;
+    let at = 0;
     for (let u = 0; u < layout.length; u++) {
       if (tick < at + layout[u]) return u;
       at += layout[u];
@@ -319,23 +322,36 @@ function evenSwaps(evs, timeSignature) {
   return out;
 }
 
+// For each bar, the joins of every way its notes may be beamed, by the beat first.
+function beamOptions(model) {
+  const { bar } = metre(model.timeSignature);
+  const bars = [];
+  spans(model).forEach(([start, end], i) => {
+    const k = Math.floor(start / bar);
+    (bars[k] = bars[k] || []).push({ ev: model.events[i], i, start: start - k * bar, end: end - k * bar });
+  });
+  return bars.filter(Boolean).map((barEvents) => ({
+    ids: barEvents.map((e) => e.i),
+    options: unitLayouts(model.timeSignature, barEvents).map((layout) => joinsFor(layout, barEvents)),
+  }));
+}
+
+// The beams that join the most notes in each bar, as [first, last] events.
+function widestBeams(model) {
+  return beamOptions(model).flatMap(({ options }) => beamsFromJoins(options.reduce((a, b) => (b.size > a.size ? b : a))));
+}
+
 function checkBeams(model) {
   const m = metre(model.timeSignature);
   const s = spans(model);
   const have = joinSet(model.beams);
   const marks = { columns: {}, boundaries: {} };
-  const unit = m.den === 8 && (m.num === 5 || m.num === 7) ? "group" : "beat";
+  const unit = isIrregular(m) ? "group" : "beat";
   const missing = [];
   let crossing = 0;
-  for (let barStart = 0; barStart < (s.length ? s[s.length - 1][1] : 0); barStart += m.bar) {
-    const barEvents = model.events
-      .map((ev, i) => ({ ev, i, start: s[i][0], end: s[i][1] }))
-      .filter((e) => e.start >= barStart && e.start < barStart + m.bar);
-    if (!barEvents.length) continue;
-    const ids = barEvents.map((e) => e.i);
+  beamOptions(model).forEach(({ ids, options }) => {
     const inBar = (i) => ids.includes(i) && ids.includes(i + 1);
     const mine = new Set([...have].filter(inBar));
-    const options = unitLayouts(model.timeSignature, barEvents).map((l) => joinsFor(l, barEvents, barStart));
     const diff = (want) => [...mine].filter((i) => !want.has(i)).length + [...want].filter((i) => !mine.has(i)).length;
     const best = options.reduce((a, b) => (diff(b) < diff(a) ? b : a));
     mine.forEach((i) => {
@@ -344,7 +360,7 @@ function checkBeams(model) {
     best.forEach((i) => {
       if (!mine.has(i)) { marks.boundaries[i] = `these notes share a ${unit}, so beam them together`; missing.push(i); }
     });
-  }
+  });
   have.forEach((i) => {
     if (marks.boundaries[i]) return;
     const sameBar = Math.floor(s[i][0] / m.bar) === Math.floor(s[i + 1][0] / m.bar);
@@ -388,7 +404,7 @@ function check(spec, model) {
 
 const api = {
   TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, unitLayouts, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
+  expectedBarlines, checkBarlines, checkBarTotals, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;

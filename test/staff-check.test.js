@@ -55,6 +55,16 @@ describe("staff-check - notes, chords and enharmonics", () => {
     expect(SC.check(spec, model({ events: events([[n("B3"), n("D4"), n("F#4")]]) })).message).toBe("The chord needs B, D, G.");
   });
 
+  it("marks just the notes of a chord that are wrong, and the chord as a whole when none is", () => {
+    const spec = { check: "chord", target: ["F#4", "B4", "D#5"].map(n) };
+    const marks = (...notes) => SC.check(spec, model({ events: events([notes.map(n)]) })).marks;
+    expect(marks("F#4", "B4", "D5")).toMatchObject({ columns: {}, notes: { 2: "should be D♯" } });
+    expect(marks("F4", "B4", "E5")).toMatchObject({ columns: {}, notes: { 0: "should be F♯", 2: "not in this chord" } });
+    expect(marks("B3", "D#4", "F#4")).toMatchObject({ columns: { 0: expect.any(String) }, notes: {} });
+    expect(marks("F#4", "B4", "B5")).toMatchObject({ columns: { 0: expect.any(String) }, notes: {} });
+    expect(marks("F#4", "A4")).toMatchObject({ columns: { 0: expect.any(String) }, notes: { 1: "not in this chord" } });
+  });
+
   it("does not call a second spelling of a letter the chord already has a wrong sign", () => {
     const spec = { check: "chord", target: M.triad("E", "major", 1) };
     const hint = (notes) => SC.check(spec, model({ events: events([notes.map(n)]) })).hint;

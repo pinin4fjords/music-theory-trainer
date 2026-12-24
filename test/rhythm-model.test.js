@@ -59,10 +59,10 @@ describe("rhythm-model - bar totals", () => {
     expect(RM.checkBarTotals(model("4/4", "q 8 8 h")).correct).toBe(true);
   });
 
-  it("says how far short a bar is and marks its last note", () => {
+  it("says how far short a bar is and marks the gap after its last note, not the note", () => {
     const r = RM.checkBarTotals(model("3/4", "q 8"));
     expect(r.correct).toBe(false);
-    expect(r.marks.columns).toEqual({ 1: "the bar is a dotted crotchet short" });
+    expect(r.marks).toEqual({ columns: {}, boundaries: { 1: "the bar is a dotted crotchet short" } });
   });
 
   it("marks the notes that spill past the end of the bar", () => {
@@ -73,7 +73,7 @@ describe("rhythm-model - bar totals", () => {
 
   it("checks each bar between the learner's bar lines", () => {
     const r = RM.checkBarTotals(model("2/4", "q q q 8", { barlines: [1] }));
-    expect(Object.keys(r.marks.columns)).toEqual(["3"]);
+    expect(Object.keys(r.marks.boundaries)).toEqual(["3"]);
   });
 });
 
@@ -103,12 +103,23 @@ describe("rhythm-model - beaming", () => {
     expect(beams("4/4", "8 8 16 16 8 q q", [[0, 4]]).correct).toBe(false);
   });
 
-  it("allows a whole 2/4 or 3/4 bar of quavers under one beam, but not part of one", () => {
+  it("allows the same beams in every bar", () => {
+    expect(beams("4/4", "q q q q 8 8 8 8 q q", [[4, 7]]).correct).toBe(true);
+    expect(beams("4/4", "q q q q 8 8 8 8 8 8 8 8", [[4, 7], [8, 11]]).correct).toBe(true);
+    expect(beams("4/4", "q q q q q 8 8 8 8 q", [[5, 8]]).correct).toBe(false);
+    expect(beams("3/4", "q q q 8 8 8 8 q", [[3, 6]]).correct).toBe(true);
+  });
+
+  it("allows one beam over whole beats of quavers in 2/4 and 3/4, but not from the middle of a beat", () => {
     expect(beams("3/4", "8 8 8 8 8 8", [[0, 5]]).correct).toBe(true);
     expect(beams("3/4", "8 8 8 8 8 8", [[0, 1], [2, 3], [4, 5]]).correct).toBe(true);
-    expect(beams("3/4", "8 8 8 8 8 8", [[0, 3], [4, 5]]).correct).toBe(false);
+    expect(beams("3/4", "8 8 8 8 8 8", [[0, 3], [4, 5]]).correct).toBe(true);
+    expect(beams("3/4", "8 8 8 8 8 8", [[0, 1], [2, 5]]).correct).toBe(true);
+    expect(beams("3/4", "8 8 8 8 8 8", [[0, 2], [3, 5]]).correct).toBe(false);
+    expect(beams("3/4", "q. 8 8 8", [[1, 3]]).correct).toBe(false);
+    expect(beams("3/4", "8 8 16 16 8 q", [[0, 4]]).correct).toBe(false);
     expect(beams("2/4", "8 8 8 8", [[0, 3]]).correct).toBe(true);
-    expect(beams("3/4", "8 8 8 8 q", [[0, 3]]).correct).toBe(false);
+    expect(beams("3/4", "8 8 8 8 q", [[0, 3]]).correct).toBe(true);
   });
 
   it("beams compound time by the dotted beat", () => {

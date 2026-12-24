@@ -1006,7 +1006,7 @@ function valueFact(rng, ext) {
   const answer = RM.valueName(e);
   if (e.rest && !rests.includes(i)) return null;
   if (!(e.rest ? restNames : noteValues).includes(answer)) return null;
-  const where = e.rest ? `the rest in bar ${ext.barOf[i]}` : `the last note of the ${ext.line}`;
+  const where = e.rest ? `the ${ext.lh ? "right-hand " : ""}rest in bar ${ext.barOf[i]}` : `the last note of the ${ext.line}`;
   const beats = RM.valueTicks(e.duration, e.dots) / RM.TICKS_PER_CROTCHET;
   return {
     topic: "value",
@@ -1306,7 +1306,7 @@ function halvesFact(rng, ext) {
   return {
     topic: "halves",
     group: "repeat",
-    ask: `How does bar ${second} compare with bar 1?`,
+    ask: `How does bar ${second} of the ${ext.line} compare with bar 1?`,
     sentence: `Bars 1 and ${second} of the ${ext.line} have {}.`,
     answer: opening.answer,
     wrong: OPENINGS.map((o) => o.answer),

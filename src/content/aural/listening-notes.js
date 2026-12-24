@@ -7,7 +7,7 @@
 import M from "../../music.js";
 import helpers from "../helpers.js";
 
-const { triadDegrees, andList, withNotes } = helpers;
+const { triadDegrees, andList, withNotes, ORDINALS } = helpers;
 
 // Objective id without its grade -> [a pattern for the choice, its note].
 const NOTES = {
@@ -76,19 +76,36 @@ const NOTES = {
 
 const POSITIONS = "abcd";
 
-// "ib (tonic, first inversion) - V7a (...) - ia (...)" -> the bass line's degrees.
-function bassLine(progression) {
-  const degrees = progression.split(" - ").map((chord) => {
+// "ib (tonic, first inversion) - V7a (...) - ia (...)" -> each chord's degrees of
+// the scale, and the one in the bass.
+function chordsIn(progression) {
+  return progression.split(" - ").map((chord) => {
     const symbol = chord.split(" ")[0];
     const root = M.romanDegree(symbol);
-    return [...triadDegrees(root), ((root + 5) % 7) + 1][POSITIONS.indexOf(symbol.slice(-1))];
+    const stack = [...triadDegrees(root), ((root + 5) % 7) + 1];
+    return { degrees: symbol.includes("7") ? stack : stack.slice(0, 3), bass: stack[POSITIONS.indexOf(symbol.slice(-1))] };
   });
-  return `In that progression the bass would play degrees ${andList(degrees)} of the scale.`;
 }
 
-function listenFor(objectiveId, choice) {
+// The bass line of a wrong progression, or, where the right one has the same bass,
+// what the chords above it would have that the right ones do not.
+function progressionNote(choice, answer) {
+  const [chosen, right] = [choice, answer].map(chordsIn);
+  const line = andList(chosen.map((c) => c.bass));
+  if (chosen.some((c, i) => c.bass !== right[i].bass)) return `In that progression the bass would play degrees ${line} of the scale.`;
+  const above = chosen.flatMap(({ degrees }, i) => {
+    const extra = degrees.filter((d) => !right[i].degrees.includes(d));
+    if (degrees.length === right[i].degrees.length && !extra.length) return [];
+    const which = `the ${ORDINALS[i]} chord would have`;
+    if (degrees.length > 3) return [`${which} a fourth note, its 7th`];
+    return [extra.length ? `${which} the ${andList(extra.map((d) => (d === 1 ? "key note" : `${M.ordinal(d)} degree`)))} in it` : `${which} only three different notes`];
+  });
+  return `You have the bass right: degrees ${line} of the scale. Listen above it. In that progression ${andList(above)}.`;
+}
+
+function listenFor(objectiveId, choice, answer) {
   const stem = objectiveId.replace(/\.g\d$/, "");
-  if (stem === "aural-harmony.cadential-progression") return bassLine(choice);
+  if (stem === "aural-harmony.cadential-progression") return progressionNote(choice, answer);
   const hit = (NOTES[stem] || []).find(([pattern]) => pattern.test(choice));
   return hit && hit[1];
 }
@@ -96,7 +113,7 @@ function listenFor(objectiveId, choice) {
 function Q(id, title, strand, taskKind, difficulty, generator) {
   return helpers.Q(id, title, strand, taskKind, difficulty, (rng) => {
     const q = generator(rng);
-    return q && q.choices ? withNotes(q, (c) => listenFor(id, c)) : q;
+    return q && q.choices ? withNotes(q, (c) => listenFor(id, c, q.answer)) : q;
   });
 }
 

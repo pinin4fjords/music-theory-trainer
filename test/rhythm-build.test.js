@@ -78,6 +78,27 @@ describe("rhythm build drills", () => {
     });
   });
 
+  it("explains beaming by rules the marking keeps", () => {
+    const wider = new Set();
+    RHYTHM_BUILD.filter((f) => f.id.startsWith("rhythm.beaming.")).forEach((f) => {
+      const r = rng.create("beam-why-" + f.id);
+      for (let i = 0; i < 250; i++) {
+        const q = f.topic.questions.forObjective(f.id, r);
+        const start = startModel(q.buildTask);
+        const shown = staffSpecsIn(q.explanation);
+        shown.forEach((spec) => expect(RM.checkBeams({ ...start, beams: spec.beams }).correct, "every staff shown is right").toBe(true));
+        const sig = start.timeSignature;
+        const beats = RM.metre(sig).beat;
+        const starts = RM.spans(start).map(([at]) => Math.floor(at / beats));
+        const joinsBeats = !/^[57]\//.test(sig) && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
+        if (joinsBeats) wider.add(sig);
+        expect(shown.length).toBe(joinsBeats ? 2 : 1);
+        if (joinsBeats) expect(q.explanation).not.toMatch(/never joins two beats/);
+      }
+    });
+    expect([...wider].sort()).toEqual(["2/4", "3/4", "4/4"]);
+  });
+
   it("beams only in metres whose grouping rules are settled", () => {
     const allowed = { 1: ["2/4", "3/4", "4/4"], 3: ["6/8", "9/8", "12/8"], 4: ["6/16", "9/16", "12/16"], 5: ["2/4", "3/4", "4/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"] };
     Object.entries(allowed).forEach(([grade, sigs]) => {
