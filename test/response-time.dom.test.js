@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { answerCurrent, bootApp, buttonByText } from "./app-harness.js";
 
-const { srs } = globalThis.MTT;
+const { srs, storage } = globalThis.MTT;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -28,7 +28,7 @@ const boot = (srsMap = {}) => {
   const inst = bootApp({
     seed: "timed",
     now: () => clock,
-    state: { stateVersion: 2, srs: srsMap, settings: { grade: 4, gradeChosen: true, sound: false } },
+    state: { stateVersion: storage.CURRENT_VERSION, srs: srsMap, settings: { grade: 4, gradeChosen: true, sound: false } },
   });
   vi.spyOn(inst.store, "recordAnswer");
   return inst;
