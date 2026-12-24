@@ -1626,6 +1626,9 @@ nav.tabs > button {
 .data-method > p, .manual-data-card p { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
 .data-method-action { margin-top: auto; padding-top: 18px; }
 .data-note { margin: 7px 0 12px; color: var(--ink-soft); font-size: var(--text-small); }
+.copy-choice { margin-bottom: 18px; }
+.copy-choice h3 { margin: 0; }
+.copy-choice ul { padding-left: 1.2rem; }
 .data-action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
 .github-auth-box { margin: 0; padding: 14px; }
 .token-disclosure { padding: 12px 13px; background: var(--bg-2); border-left: 3px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }

@@ -158,8 +158,7 @@ describe("persist - linking a file that already holds progress", () => {
     expect(r.existing.totalAnswered).toBe(43);
     await p.mirror(saved(91, { who: "device" }));
     expect(file.onDisk().who).toBe("file");
-    await r.keep();
-    await p.mirror(saved(92, { who: "device" }));
+    await r.keep(saved(92, { who: "device" }));
     expect(file.onDisk().who).toBe("device");
   });
 

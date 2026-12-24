@@ -24,13 +24,30 @@ function gistStatusLine(gistStatus, now) {
   return gistStatus.lastSuccess ? "Last synced " + ago(gistStatus.lastSuccess, now) + "." : "Not synced yet.";
 }
 
-// OK adopts the other copy; Cancel keeps this device's and overwrites it.
-function chooseOtherCopy(C, source, theirs, ours, replaceVerb) {
-  return C.ask(
-    source + " already holds progress (" + describeCopy(theirs) + ").\n"
-    + "This device has " + describeCopy(ours) + ".\n\n"
-    + "OK: use that progress on this device.\n"
-    + "Cancel: keep this device's progress and " + replaceVerb + ".");
+// Asks on the page, not in a browser dialog: a browser can dismiss a dialog
+// nobody has seen, which reads as an answer. `answer` is given whether to use
+// the other copy, and may return a promise.
+function copyChoice(C, { source, theirs, ours, replaceVerb, answer }) {
+  const box = C.el(`
+      <div class="copy-choice" role="group" aria-label="Which progress do you want to keep?">
+        <h3 class="card-title" tabindex="-1">Which progress do you want to keep?</h3>
+        <p class="data-note">${C.escapeHtml(source)} and this device both hold progress. Nothing changes until you choose.</p>
+        <ul class="data-note">
+          <li><b>${C.escapeHtml(source)}:</b> ${C.escapeHtml(describeCopy(theirs))}.</li>
+          <li><b>This device:</b> ${C.escapeHtml(describeCopy(ours))}.</li>
+        </ul>
+        <div class="data-action-row"></div>
+      </div>`);
+  const choose = (useOther) => {
+    buttons.forEach((b) => { b.disabled = true; });
+    answer(useOther);
+  };
+  const buttons = [
+    C.button(`Use ${source}'s progress on this device`, () => choose(true)),
+    C.button(`Keep this device's and ${replaceVerb}`, () => choose(false)),
+  ];
+  box.querySelector(".data-action-row").append(...buttons);
+  return box;
 }
 
 function describeCopy(s) {
@@ -73,7 +90,7 @@ function summary(ctx, storageOK) {
     if (ctx.copyToChoose()) {
       return {
         title: "GitHub sync is waiting for you",
-        detail: "GitHub and this device both hold progress. Open Your data to choose which to keep. Until then, progress is saved in this browser only.",
+        detail: "GitHub and this device both hold progress. Choose which to keep in Your data. Until then, nothing syncs.",
         tone: "warning",
       };
     }
@@ -175,6 +192,14 @@ function render(main, ctx) {
     view.querySelector("#data-status-detail").textContent = current.detail;
   }
 
+  function showChoice(area, choice) {
+    const box = copyChoice(C, choice);
+    area.appendChild(box);
+    // Focus moves to the question unless it is on a control elsewhere.
+    if (document.activeElement && document.activeElement.matches("a, button, input, select, textarea")) say(box.querySelector("h3").textContent);
+    else C.focus(box.querySelector("h3"));
+  }
+
   function renderFileSave() {
     const status = ctx.persistStatus || {};
     const area = view.querySelector("#file-link-area");
@@ -197,7 +222,11 @@ function render(main, ctx) {
       area.appendChild(C.el(`<p class="data-note">The browser needs permission to use the linked file again.</p>`));
       area.appendChild(C.button("Reconnect save file", async () => {
         try {
-          await ctx.persist.reconnectFile();
+          const r = await ctx.persist.reconnectFile();
+          if (r.needsPermission) throw new Error("Permission refused");
+          // Another device may have saved to the file meanwhile. The newest
+          // copy wins, as it does when the app opens with the file linked.
+          store.hydrate(r.state);
           await refreshPersistence();
           say("Save file reconnected.");
         } catch {
@@ -219,16 +248,31 @@ function render(main, ctx) {
       const r = await ctx.persist.linkFile(store.get(), { existing });
       if (r.existing) {
         if (left) return;
-        if (chooseOtherCopy(C, "This file", r.existing, store.get(), "overwrite the file")) adopt(r.existing);
-        await r.keep();
-        await ctx.persist.mirror(store.get());
+        const area = view.querySelector("#file-link-area");
+        C.clear(area);
+        showChoice(area, {
+          source: "The file",
+          theirs: r.existing,
+          ours: store.get(),
+          replaceVerb: "overwrite the file",
+          answer: async (useOther) => {
+            if (useOther) adopt(r.existing);
+            await r.keep(store.get());
+            await fileLinked();
+          },
+        });
+        return;
       }
-      await refreshPersistence();
-      say("Save file linked. Progress now auto-saves to it.");
+      await fileLinked();
     } catch (error) {
       if (error && error.name === "AbortError") return;
       say("Couldn't link a save file." + (error && error.message ? " " + error.message : ""), true);
     }
+  }
+
+  async function fileLinked() {
+    await refreshPersistence();
+    say("Save file linked. Progress now auto-saves to it.");
   }
 
   function adopt(copy) {
@@ -247,23 +291,39 @@ function render(main, ctx) {
     renderGithubSync();
   }
 
-  let shownConnected = false;
-  let shownAuthError = false;
-  function renderGithubSyncIfChanged() {
+  // What the GitHub panel has to show; it is redrawn only when this changes, so
+  // a sync in the background doesn't clear a half-typed token.
+  function githubState() {
     const gist = ctx.gist;
-    if (gist && (gist.isConnected() !== shownConnected || gist.getStatus().authError !== shownAuthError)) renderGithubSync();
+    if (!gist || !gist.isConnected()) return "off";
+    const other = ctx.copyToChoose();
+    if (other) return "choose:" + other.savedAt + ":" + store.get().savedAt;
+    return gist.getStatus().authError ? "rejected" : "on";
+  }
+
+  let shownState = null;
+  function renderGithubSyncIfChanged() {
+    if (githubState() !== shownState) renderGithubSync();
   }
 
   function onSync() {
-    const other = ctx.copyToChoose();
-    if (other) ctx.chooseCopy(chooseOtherCopy(C, "GitHub", other, store.get(), "replace the copy on GitHub"));
     renderSummary();
     renderGithubSyncIfChanged();
   }
 
+  async function chooseGithubCopy(useOther) {
+    try {
+      if (await ctx.chooseCopy(useOther)) say("Your choice is saved. GitHub sync is on.");
+    } catch (error) {
+      say("Sync failed: " + error.message, true);
+    } finally {
+      renderSummary();
+      renderGithubSync();
+    }
+  }
+
   function renderGithubSync() {
-    shownConnected = !!(ctx.gist && ctx.gist.isConnected());
-    shownAuthError = !!(ctx.gist && ctx.gist.getStatus().authError);
+    shownState = githubState();
     const area = view.querySelector("#github-sync-area");
     C.clear(area);
     const gist = ctx.gist;
@@ -272,10 +332,20 @@ function render(main, ctx) {
       return;
     }
 
-    if (gist.isConnected()) {
+    if (shownState !== "off") {
+      const other = ctx.copyToChoose();
+      if (other) {
+        showChoice(area, {
+          source: "GitHub",
+          theirs: other,
+          ours: store.get(),
+          replaceVerb: "replace the copy on GitHub",
+          answer: chooseGithubCopy,
+        });
+      }
       const connected = C.el(`
           <div class="github-connected">
-            <p class="ok-line">✓ Syncing automatically to a private Gist.</p>
+            ${other ? "" : `<p class="ok-line">✓ Syncing automatically to a private Gist.</p>`}
             <p class="data-note">The GitHub token is stored on this device so sync keeps working after you return. Any script running on this site's origin can read that token.</p>
             <div class="data-action-row"></div>
             <p class="token-revoke">To remove access completely, <a href="${REVOKE_URL}" target="_blank" rel="noopener">delete the Motif token in GitHub <span aria-hidden="true">↗</span></a>, then disconnect it here.</p>
@@ -284,16 +354,15 @@ function render(main, ctx) {
       const syncBtn = C.button("Sync now", async () => {
         C.setBusy(syncBtn, "Syncing…");
         try {
-          await ctx.syncGist();
-          say("Synced with GitHub.");
+          if (await ctx.syncGist()) say("Synced with GitHub.");
         } catch (error) {
           say("Sync failed: " + error.message, true);
         } finally {
           C.setReady(syncBtn, "Sync now");
         }
       }, { className: "ghost" });
-      actions.appendChild(syncBtn);
-      if (shownAuthError) {
+      if (!other) actions.appendChild(syncBtn);
+      if (shownState === "rejected") {
         actions.appendChild(C.button("Connect with a new token", () => disconnectGist()));
       }
       actions.appendChild(C.button("Disconnect this device", () => {
@@ -354,8 +423,7 @@ function render(main, ctx) {
       try {
         const info = await gist.connect(token);
         try { await ctx.syncGist(); } catch { /* shown in the sync status */ }
-        renderSummary();
-        renderGithubSync();
+        onSync();
         say("Connected to GitHub" + (info.username ? " as " + info.username : "") + ".");
       } catch (error) {
         setConnecting(false);
@@ -420,9 +488,9 @@ function render(main, ctx) {
   renderFileSave();
   renderGithubSync();
 
-  const unsubscribe = ctx.subscribeSync(onSync);
-  if (ctx.syncUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
-  return () => { left = true; unsubscribe(); };
+  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged)];
+  if (ctx.gist && ctx.gist.isUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
+  return () => { left = true; unsubscribes.forEach((fn) => fn()); };
 }
 
 const api = { render, summary };

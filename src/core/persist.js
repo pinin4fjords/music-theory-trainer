@@ -223,19 +223,19 @@ function create(opts) {
 
   // Link a save file. When the chosen file already holds progress with
   // history, it is returned as `existing` and is not linked until the caller
-  // has asked which copy to keep and calls `keep`; otherwise the file is linked
+  // has asked which copy to keep and calls `keep` with it; otherwise the file is linked
   // and `state` is written to it at once.
   async function linkFile(state, opts) {
     const r = await file.link(!!(opts && opts.existing));
     const content = r.content;
+    const keep = async (chosen) => { await r.keep(); await mirror(chosen); };
     if (storage.isFromNewerVersion(content)) {
       throw new Error(storage.NEWER_VERSION_MESSAGE);
     }
     if (content && storage.holdsProgress(content)) {
-      return { name: r.name, existing: content, keep: r.keep };
+      return { name: r.name, existing: content, keep };
     }
-    await r.keep();
-    await mirror(state);
+    await keep(state);
     return { name: r.name };
   }
 

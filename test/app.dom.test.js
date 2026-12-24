@@ -513,6 +513,7 @@ describe("DOM - data settings", () => {
   it("explains GitHub scope, token storage and the trusted-origin boundary before connection", () => {
     instance.ctx.gist = {
       isConnected: () => false,
+      isUndecided: () => false,
       getStatus: () => ({ connected: false, gistId: null, credentialStorage: null }),
     };
     instance.router.navigate("data");
@@ -530,6 +531,7 @@ describe("DOM - data settings", () => {
     let connected = true;
     instance.ctx.gist = {
       isConnected: () => connected,
+      isUndecided: () => false,
       disconnect: () => { connected = false; disconnect(); },
       push: vi.fn(),
       getStatus: () => ({ connected, lastSuccess: null, error: null, authError: false }),

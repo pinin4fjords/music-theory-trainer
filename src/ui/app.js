@@ -170,12 +170,12 @@ function boot(opts) {
     refreshPersistStatus,
     syncGist: sync.syncGist,
     subscribeSync: sync.subscribeSync,
-    syncUndecided: sync.isUndecided,
     copyToChoose: sync.copyToChoose,
     chooseCopy: sync.chooseCopy,
   };
   router.setContext(ctx);
-  sync.subscribeSync(() => { if (router.getCurrent() === "home") homeView.paintSaveStatus(main, ctx); });
+  const paintHomeStatus = () => { if (router.getCurrent() === "home") homeView.paintSaveStatus(main, ctx); };
+  sync.subscribeSync(paintHomeStatus);
 
   router.register("data", dataView.render);
   router.register("home", homeView.render);
@@ -212,7 +212,7 @@ function boot(opts) {
       ctx.persistStatus = await persist.init();
       const best = await persist.readBest(store.get());
       if (best && store.hydrate(best)) sync.afterAdopt();
-      else if (router.getCurrent() === "home") homeView.paintSaveStatus(main, ctx);
+      else paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();
     sync.syncQuietly();

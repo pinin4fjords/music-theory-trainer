@@ -71,7 +71,8 @@ function create(opts) {
     opts = opts || {};
     if (!views[name]) return;
     if (isRedundantTopLevelTabNav(name, arg, opts)) return;
-    if (onNavigate) onNavigate(name);
+    if (onNavigate && !opts.quiet) onNavigate(name);
+    const focusInView = main.contains(main.ownerDocument.activeElement);
     if (currentCleanup) { try { currentCleanup(); } catch { /* ok */ } currentCleanup = null; }
     releaseMedia();
     current = name;
@@ -88,11 +89,13 @@ function create(opts) {
     const cleanup = views[name](main, ctx, arg);
     currentCleanup = typeof cleanup === "function" ? cleanup : null;
     const heading = main.querySelector("h1, h2");
-    if (heading) C.focus(heading);
+    if (heading && (!opts.quiet || focusInView)) C.focus(heading);
   }
 
-  function refresh() {
-    if (current) navigate(current, currentParam, { force: true });
+  // `quiet` is for news the learner didn't ask for: it leaves open dialogs
+  // alone, and focus too unless that was in the view being redrawn.
+  function refresh(opts) {
+    if (current) navigate(current, currentParam, Object.assign({ force: true }, opts));
   }
 
   // Parse the current hash and navigate to it (defaults to home).

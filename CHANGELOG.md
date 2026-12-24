@@ -2,14 +2,21 @@
 
 ## Unreleased
 
-- Leaving "Your data" while it is still working no longer interrupts what you do next (#367).
-  - If you connect to GitHub and move on, the question about which progress to keep waits until you
-    next open "Your data", even if you close the app first. Neither copy changes until you answer,
-    and Home says that sync is waiting for you.
+- Moving on from "Your data" while it is still working no longer interrupts what you do next (#367).
+  - If GitHub and this device both hold progress when you connect, "Your data" now asks which to
+    keep on the page itself, with a button for each. It used to be a browser pop-up, which could
+    appear over a practice question, and which some browsers answered for you if you changed tabs.
+  - The question waits if you leave, even if you close the app. Neither copy changes until you
+    answer, and Home says that sync is waiting for you. A save file that already holds progress
+    asks the same way, and is not linked if you leave without answering.
   - If GitHub's copy can't be read when you connect, you are asked once it can be. Sync used to
     keep whichever copy was newer.
-  - Leaving while a save file is being read links nothing, and leaving while a backup is being
-    read restores nothing. Either could replace your progress in the middle of a session.
+  - Leaving while a backup is being read restores nothing.
+- Syncing keeps your progress in more cases (#367).
+  - Answers are no longer lost when another of your devices has a clock that runs ahead.
+  - Disconnecting from GitHub during a sync leaves this device's progress alone.
+  - Reconnecting a save file takes newer progress from it, and no longer saves over it.
+  - Progress arriving from another device no longer closes a menu or lesson you have open.
 - Lines, outlines and marks that tell you something are now easy to see, in light and dark (#349).
   - Singing: the zone to keep the needle in has clear edges. The meter is labelled "Tuning", with
     flat and sharp at its ends. It said "Level", but it shows how in tune each note is.

@@ -20,6 +20,8 @@ function create({ doc, win, store, gist, router }) {
   // The Gist's copy, when it and this device both hold progress and the
   // learner has yet to choose. Neither is replaced until they do.
   let otherCopy = null;
+  // Their answer, which holds only for the two copies they were shown.
+  let answer = null;
   const syncListeners = [];
   function subscribeSync(fn) {
     syncListeners.push(fn);
@@ -37,7 +39,6 @@ function create({ doc, win, store, gist, router }) {
     if (syncing) { syncAgain = true; return syncing; }
     syncing = (async () => {
       try {
-        otherCopy = null;
         const remote = await gist.pull();
         if (remote && storage.isFromNewerVersion(remote)) {
           throw new Error(storage.NEWER_VERSION_MESSAGE);
@@ -45,8 +46,13 @@ function create({ doc, win, store, gist, router }) {
         if (isUndecided()) {
           const local = store.get();
           if (storage.holdsProgress(remote) && storage.holdsProgress(local) && remote.savedAt !== local.savedAt) {
-            otherCopy = remote;
-            return false;
+            if (!answer || answer.remote !== remote.savedAt || answer.local !== local.savedAt) {
+              otherCopy = { copy: remote, gistId: gist.getStatus().gistId };
+              return false;
+            }
+            const latest = Math.max(remote.savedAt || 0, local.savedAt || 0);
+            store.restore(Object.assign({}, answer.useOther ? storage.migrate(remote) : local, { savedAt: latest }));
+            if (answer.useOther) afterAdopt();
           }
           gist.settle();
         }
@@ -55,8 +61,9 @@ function create({ doc, win, store, gist, router }) {
         return true;
       } finally {
         syncing = null;
+        answer = null;
         notifySync();
-        if (syncAgain) { syncAgain = false; syncGist().catch(() => {}); }
+        if (syncAgain) { syncAgain = false; syncQuietly(); }
       }
     })();
     return syncing;
@@ -64,17 +71,19 @@ function create({ doc, win, store, gist, router }) {
   const syncQuietly = () => { if (!copyToChoose()) syncGist().catch(() => {}); };
 
   function isUndecided() { return !!gist && gist.isUndecided(); }
-  // Another tab may have settled it, so the saved record has the last word.
-  function copyToChoose() { return isUndecided() ? otherCopy : null; }
+  // Another tab may have settled it or connected another account, so the saved
+  // record has the last word.
+  function copyToChoose() {
+    return isUndecided() && otherCopy && otherCopy.gistId === gist.getStatus().gistId ? otherCopy.copy : null;
+  }
 
-  // Restoring stamps the chosen copy as the newest, so every later sync, on
-  // this device or another, keeps it.
+  // Reads the Gist again before acting, so a copy that has changed since it was
+  // shown is offered afresh. Resolves to whether the answer was carried out.
   function chooseCopy(useOther) {
-    const chosen = useOther ? storage.migrate(otherCopy) : store.get();
-    otherCopy = null;
-    gist.settle();
-    store.restore(chosen);
-    syncQuietly();
+    const other = copyToChoose();
+    if (!other) return Promise.resolve(false);
+    answer = { useOther, remote: other.savedAt, local: store.get().savedAt };
+    return syncGist();
   }
 
   if (gist) {
@@ -82,7 +91,7 @@ function create({ doc, win, store, gist, router }) {
     store.subscribe(() => {
       if (!gist.isConnected() || !gist.needsPush(store.get())) return;
       clearTimeout(pushTimer);
-      pushTimer = setTimeout(syncQuietly, 5000);
+      pushTimer = setTimeout(() => { if (gist.needsPush(store.get())) syncQuietly(); }, 5000);
     });
     // Leaving: flush a pending change now, as the page may be frozen next.
     // Returning: pick up whatever other devices synced meanwhile.
@@ -106,15 +115,16 @@ function create({ doc, win, store, gist, router }) {
   }
 
   // Progress adopted from elsewhere updates what's on screen without
-  // rebuilding a live quiz, which would lose the learner's place.
+  // rebuilding a live quiz, which would lose the learner's place, and without
+  // closing a dialog or menu they have open.
   function afterAdopt() {
     const current = router.getCurrent();
-    if (current === "home" || current === "progress") router.refresh();
+    if (current === "home" || current === "progress") router.refresh({ quiet: true });
   }
 
   const markReconciled = () => { reconciled = true; };
 
-  return { subscribeSync, notifySync, syncGist, syncQuietly, isUndecided, copyToChoose, chooseCopy, afterAdopt, markReconciled };
+  return { subscribeSync, notifySync, syncGist, syncQuietly, copyToChoose, chooseCopy, afterAdopt, markReconciled };
 }
 
 const api = { create };
