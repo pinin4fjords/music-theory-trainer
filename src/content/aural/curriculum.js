@@ -21,6 +21,9 @@
  *            interrupted, chord/modulation ID, time sig incl. 6/8
  *   Grade 8: three-part echo (lowest), sight-sing, cadences + plagal,
  *            extended chord/modulation ID
+ *
+ * The "ear training" topics (Grades 2, 3, 4, 5, 6 and 7) are extras: naming
+ * intervals, chords and progressions from sound alone, which no test asks for.
  */
 import helpers from "../helpers.js";
 import listeningNotes from "./listening-notes.js";
@@ -28,6 +31,7 @@ import auralRhythmGenerators from "./generators/rhythm.js";
 import auralPitchGenerators from "./generators/pitch.js";
 import auralHarmonyGenerators from "./generators/harmony.js";
 import auralFeaturesGenerators from "./generators/features.js";
+import earTraining from "./generators/ear-training.js";
 
 const { QM } = helpers;
 const { Q } = listeningNotes;
@@ -44,6 +48,11 @@ const { g7ChordCadenceQuestion, g6CadenceQuestion, g7CadenceQuestion, g7Modulati
 const { dynamicsQuestion, articulationQuestion, tempoQuestion, tonalityQuestion, styleQuestion,
   textureQuestion, characterQuestion, structureQuestion, describeFeaturesQuestion,
   g0FeatureQuestion } = auralFeaturesGenerators;
+
+// An ear-training skill: its strand and grade are in its id, and `make` is given the id.
+const ear = (id, title, make, ...rest) => Q(id, title, id.split(".")[0], "recognise", Number(id.slice(-1)), make(id, ...rest));
+
+const onThePage = (topicId, title) => `<p class="muted text-small">Can't listen just now? Practise the same names from notes on the page in <a href="#learn/${topicId}">${title}</a>.</p>`;
 
 const tree = [
   {
@@ -181,6 +190,16 @@ const tree = [
         questions: Q("aural-pitch.echo.perform.g2", "Sing back Grade 2 phrases", "aural-pitch", "perform", 2, g2EchoMelodyQuestion),
         tags: ["aural"],
       },
+      {
+        id: "g2-aural-intervals",
+        title: "Ear training: intervals by number",
+        why: "An interval is a distance you can hear before you can see it. Matching the sound to its number links the notes you read to the notes you sing.",
+        exam: "This is an extra: the exam doesn't ask you to name an interval by ear. It helps with singing phrases back.",
+        what: "<p>Take the lower note as the key note of a major scale and count it as 1. <b>Sing up the scale</b> in your head until you reach the upper note: the number you land on is the interval.</p>" + onThePage("g2-intervals", "Intervals by number"),
+        examples: earTraining.examples.numbers("aural-pitch.interval.identify.g2"),
+        questions: ear("aural-pitch.interval.identify.g2", "Name an interval's number by ear", earTraining.intervalNumberQuestion),
+        tags: ["aural"],
+      },
     ],
   },
   {
@@ -239,6 +258,26 @@ const tree = [
         questions: Q("aural-pitch.echo.perform.g3", "Sing back Grade 3 phrases", "aural-pitch", "perform", 3, g3EchoMelodyQuestion),
         tags: ["aural"],
       },
+      {
+        id: "g3-aural-intervals",
+        title: "Ear training: 3rds, 4ths, 5ths and octaves",
+        why: "These are the intervals inside and around the most common chords, so they are worth knowing first.",
+        exam: "This is an extra: the exam doesn't ask you to name an interval by ear. It helps with the leaps in the phrases you sing back.",
+        what: "<p>Hear each one below, then compare them. Ask first whether the two notes sound like <b>part of a chord</b> (3rds and 5ths), <b>the same note again</b> (an octave), or a <b>leap up to a key note</b> (a 4th). Then decide between major and minor.</p><p>In practice the notes go up. <b>Replay slower</b> gives you more time to sing them.</p>" + onThePage("g3-quality", "Interval quality"),
+        examples: earTraining.examples.intervals("aural-pitch.interval.identify.g3"),
+        questions: ear("aural-pitch.interval.identify.g3", "Name rising 3rds, 4ths, 5ths and octaves by ear", earTraining.intervalQuestion, ["rising"]),
+        tags: ["aural"],
+      },
+      {
+        id: "g3-aural-chords",
+        title: "Ear training: major and minor chords",
+        why: "A major and a minor chord on the same note differ only in the middle one, by a semitone. Hearing that one note is the start of hearing harmony.",
+        exam: "This is an extra: the exam asks whether a whole piece is major or minor, not a single chord. It is good preparation for that question.",
+        what: "<p>Listen for the <b>middle note</b>. In a major chord it is 4 semitones above the lowest, and in a minor chord only 3. Sing the bottom two notes of the chord to compare.</p>" + onThePage("g2-triad", "Tonic triads, major & minor"),
+        examples: earTraining.examples.chords("aural-harmony.chord-quality.identify.g3"),
+        questions: ear("aural-harmony.chord-quality.identify.g3", "Tell major and minor chords apart by ear", earTraining.chordQuestion),
+        tags: ["aural"],
+      },
     ],
   },
   {
@@ -293,6 +332,16 @@ const tree = [
         what: "<p>Nothing is written down - the two hearings are all you get. During the gap, keep the tonic and the melody's overall shape (where it rose and fell) fixed in your head, then reproduce it, singing or on the piano.</p>",
         mayPlay: true,
         questions: Q("aural-pitch.memory.perform.g4", "Sing or play a melody from memory", "aural-pitch", "perform", 4, g4MemorySingQuestion),
+        tags: ["aural"],
+      },
+      {
+        id: "g4-aural-intervals",
+        title: "Ear training: intervals up to an octave",
+        why: "Knowing every interval by sound lets you check what you sing or play against what is written, one leap at a time.",
+        exam: "This is an extra: the exam doesn't ask you to name an interval by ear. It helps with sight-singing and with melodies from memory.",
+        what: "<p>Sort the sound before you name it. <b>2nds</b> are steps. <b>3rds, 4ths and 5ths</b> are leaps you find inside or around a chord. <b>6ths</b> reach a little past a 5th. <b>7ths</b> stop just short of an octave.</p><p>In practice the notes go up or down. If they go down, sing them back in the other order.</p>" + onThePage("g4-intervals", "Intervals by number and quality"),
+        examples: earTraining.examples.intervals("aural-pitch.interval.identify.g4"),
+        questions: ear("aural-pitch.interval.identify.g4", "Name rising and falling intervals by ear", earTraining.intervalQuestion, ["rising", "falling"]),
         tags: ["aural"],
       },
     ],
@@ -351,6 +400,29 @@ const tree = [
         what: "<p>Same skill as Grade 4, and worth drilling until it is automatic - fix the tonic and shape in your head during the gap between the two hearings, then sing or play it straight back.</p>",
         mayPlay: true,
         questions: Q("aural-pitch.memory.perform.g5", "Sing or play a Grade 5 melody from memory", "aural-pitch", "perform", 5, g5MemorySingQuestion),
+        tags: ["aural"],
+      },
+      {
+        id: "g5-aural-intervals",
+        title: "Ear training: notes sounding together",
+        why: "Two notes played together make a colour of their own. With no melody to follow, you judge the interval by how the notes blend or clash.",
+        exam: "This is an extra: the exam doesn't ask you to name an interval by ear. It prepares you for hearing two parts at once.",
+        what: "<p>First decide how well the notes <b>blend</b>. 2nds, 7ths and the tritone clash. 3rds and 6ths blend but sound full. 4ths, 5ths and octaves sound open. Then sing the lower note and the upper note to measure the distance.</p><p>A <b>tritone</b> is three whole tones. On the page it is an augmented 4th or a diminished 5th, depending on how it is spelled, and the two sound the same. The other intervals also have a second spelling, so here each goes by its commonest name.</p>" + onThePage("g5-intervals", "All intervals, compound & inverted"),
+        examples: earTraining.examples.intervals("aural-pitch.interval.identify.g5"),
+        questions: ear("aural-pitch.interval.identify.g5", "Name intervals by ear, together or falling", earTraining.intervalQuestion, ["together", "together", "falling"]),
+        tags: ["aural"],
+      },
+      {
+        id: "g5-aural-chords",
+        title: "Ear training: chord types and progressions",
+        why: "Harmony has two sides to hear: the colour of each chord, and where the bass takes it next.",
+        exam: "This is an extra: cadences and chords are not asked by ear until later grades. It prepares you for them.",
+        what: "<p><b>Chord types:</b> major and minor chords sound settled. A <b>diminished</b> chord sounds cramped, and an <b>augmented</b> one stretched.</p><p><b>Progressions:</b> follow the <b>bass</b>. The first chord is the key chord, so its bass note is the key note. Listen for whether the bass moves to the 4th or the 5th degree, and whether the music ends at rest.</p>" + onThePage("g5-chords", "Chords & cadences"),
+        examples: [...earTraining.examples.chords("aural-harmony.chord-quality.identify.g5"), ...earTraining.examples.primaryChords],
+        questions: QM([
+          ear("aural-harmony.chord-quality.identify.g5", "Name the four kinds of triad by ear", earTraining.chordQuestion),
+          ear("aural-harmony.progression.identify.g5", "Follow I, IV and V by ear", earTraining.progressionQuestion),
+        ], (rng) => rng.int(0, 1)),
         tags: ["aural"],
       },
     ],
@@ -423,6 +495,19 @@ const tree = [
         exam: "Grade 6 sight-singing is a melody in time, spanning no more than an octave in a major or minor key with up to 3 sharps or flats, with an accompaniment underneath. You hear the key chord and first note, then a two-bar count-in. You may choose treble or bass clef.",
         what: "<p>Choose the clef you read most confidently. Look through the whole phrase before you start, find its highest and lowest notes, notice its larger intervals, and tap the rhythm against the pulse. The line does not have to begin or end on the tonic. In the exam, keep it steady against the accompaniment.</p>",
         questions: Q("aural-pitch.sight-sing.perform.g6", "Sight-sing with accompaniment", "aural-pitch", "perform", 6, g6SightSingQuestion),
+        tags: ["aural"],
+      },
+      {
+        id: "g6-aural-chords",
+        title: "Ear training: 7th chords, and progressions with ii and vi",
+        why: "Chord ii shares two notes with IV, and vi shares two with I, so each pair can sound alike. The bass is what tells them apart.",
+        exam: "This is an extra: at this grade the exam asks you to name a cadence, not its chords. Naming chords comes at the next grade.",
+        what: "<p><b>7th chords:</b> listen for a fourth note on top of the triad. If the triad is major, it is a <b>dominant 7th</b>, with a pull to move on. If it is minor, it is a <b>minor 7th</b>, which is mellower.</p><p><b>Progressions:</b> ii and vi join I, IV and V. In a major key both are <b>minor</b> chords, so listen for the change of colour as well as the bass.</p>" + onThePage("g6-chords", "Dominant & supertonic 7ths"),
+        examples: [...earTraining.examples.chords("aural-harmony.chord-quality.identify.g6"), ...earTraining.examples.withMinorChords],
+        questions: QM([
+          ear("aural-harmony.chord-quality.identify.g6", "Name triads, dominant 7ths and minor 7ths by ear", earTraining.chordQuestion),
+          ear("aural-harmony.progression.identify.g6", "Follow progressions with ii and vi by ear", earTraining.progressionQuestion),
+        ], (rng) => rng.int(0, 1)),
         tags: ["aural"],
       },
     ],
@@ -507,6 +592,16 @@ const tree = [
         exam: "Grade 7 sight-singing is two-part: you sing the upper line from a printed score, in time, while the lower line plays, in a major or minor key with up to 4 sharps or flats. You may choose treble or bass clef.",
         what: "<p>Choose the clef you read most confidently. The lower part moving independently underneath is the real challenge. Commit to your own line mentally before the lower part starts.</p>",
         questions: Q("aural-pitch.sight-sing-upper.perform.g7", "Sight-sing the upper part", "aural-pitch", "perform", 7, g7SightSingQuestion),
+        tags: ["aural"],
+      },
+      {
+        id: "g7-aural-seventh-chords",
+        title: "Ear training: kinds of 7th chord",
+        why: "Every 7th chord has four notes, so counting them doesn't help. What differs is the triad underneath and how close the 7th comes to the octave.",
+        exam: "This is an extra: the only 7th chord the exam asks you to name by ear is the dominant 7th.",
+        what: "<p>Listen in two steps. First the <b>lowest three notes</b>: a major, minor or diminished triad? Then the <b>top note</b>: a semitone, a whole tone or more below the octave?</p>" + onThePage("g7-secondary-sevenths", "Secondary 7th chords"),
+        examples: earTraining.examples.chords("aural-harmony.chord-quality.identify.g7"),
+        questions: ear("aural-harmony.chord-quality.identify.g7", "Name kinds of 7th chord by ear", earTraining.chordQuestion),
         tags: ["aural"],
       },
     ],

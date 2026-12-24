@@ -310,6 +310,14 @@ sources differ. The app goes by the side with more notes, as in
 [this engraving discussion](https://musescore.org/en/node/113221), and no question asks
 about such a group. The specification lists grouping and beaming but never mentions stems.
 
+**Ear training (#277).** For ear training, 3rds, 4ths, 5ths, 6ths and octaves count as
+consonant, and 2nds, 7ths and the tritone as dissonant, which is heard as unstable:
+[Sharkey, *Equipping the Musical Ear*, 6.4](https://human.libretexts.org/Courses/Sierra_College/Equipping_the_Musical_Ear/06%3A_Intervals/6.04%3A_Consonant_vs._Dissonant).
+It adds that counterpoint often treats the 4th as dissonant, so the lessons say only that a 4th
+sounds open. The grade each interval and chord falls in, and the order (rising, then falling,
+then together), are our choice: the practical specification asks for no chord by name before the
+cadence chords of Grades 7 and 8, and never for an interval.
+
 ---
 
 ## How to verify

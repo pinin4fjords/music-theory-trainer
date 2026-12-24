@@ -117,7 +117,7 @@ function render(root, options) {
     const skill = statusSkill(entry.progress);
     const card = C.el(
       `<article class="card topic curriculum-topic-card" data-curriculum-topic="${topic.id}">`
-      + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3></div>${progress}`
+      + `<div class="topic-head">${icon}<h3>${shortTitle(topic)}</h3></div><div class="topic-badges">${progress}${visuals.extraPill(topic.objectives || [])}</div>`
       + (query ? `<p class="muted curriculum-card-grade">${components.gradeLabel(entry.grade)}</p>` : "")
       + `<div class="why">${firstSentence(topic.why || "")}</div>`
       + (skill ? `<p class="curriculum-card-skill">${skill}</p>` : "")

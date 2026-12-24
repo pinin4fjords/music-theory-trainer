@@ -164,7 +164,7 @@ function render(main, ctx) {
       const dueFirst = levels[level].sort((a, b) => Number(b.due) - Number(a.due));
       list.append(...dueFirst.map(({ objective, due, weak, seen, assisted }) => {
         const name = titleOf(objective);
-        return visuals.skillItem(name, (due || weak) && A.objectiveStatus(srsMap, objective, now), [
+        return visuals.skillItem(objective, name, (due || weak) && A.objectiveStatus(srsMap, objective, now), [
           C.button("Practise", () => {
             const single = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
             ctx.router.navigate("quiz", { single });

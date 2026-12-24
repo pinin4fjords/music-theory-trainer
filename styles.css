@@ -1730,7 +1730,8 @@ nav.tabs > button {
 .curriculum-grid { align-items: stretch; }
 .curriculum-topic-card.card { display: flex; flex-direction: column; margin: 0; padding: 20px; }
 .curriculum-topic-card .topic-head h3 { min-width: 0; margin: 4px 0; }
-.curriculum-topic-card .topic-badge { align-self: flex-start; margin: 10px 0 0; }
+.topic-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.curriculum-topic-card .topic-badge { margin: 0; }
 .curriculum-topic-card .why { margin-top: 10px; line-height: 1.5; }
 .curriculum-card-grade, .curriculum-card-skill { margin: 8px 0 0; font-size: var(--text-small); }
 .curriculum-progress { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }

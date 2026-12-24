@@ -10,7 +10,7 @@ function render(main, ctx, arg) {
       <div class="view aural-view">
         <header class="page-heading">
           <h1 tabindex="-1">Aural lessons</h1>
-          <p>The listening, singing and clapping tasks of practical exams.</p>
+          <p>The listening, singing and clapping tasks of practical exams, and ear training that goes further.</p>
         </header>
       </div>`);
   main.appendChild(view);

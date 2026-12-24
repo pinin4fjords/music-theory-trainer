@@ -48,7 +48,8 @@ why minor has three forms, why pianos are slightly out of tune, and more.
 ### Train your ear
 
 Aural practice covers listening, singing and clapping, from Initial Grade to Grade 8. The
-app can listen through your microphone and tell you how you did.
+app can listen through your microphone and tell you how you did. Extra ear training, from
+Grade 2 to Grade 7, teaches you to name intervals, chords and progressions by sound alone.
 
 ### Try a mock paper
 
