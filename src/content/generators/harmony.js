@@ -92,7 +92,7 @@ function chordIdQuestion(rng) {
   const roman = Object.fromEntries(degrees.map((d) => [d, M.romanNumeral(key, mode, d)]));
   const degree = pick(rng, degrees);
   const inv = pick(rng, inversions);
-  const notes = M.triad(key, mode, degree, inv);
+  const notes = placeFrom(M.triad(key, mode, degree, inv), TREBLE_CHORD_FLOOR);
   const correct = roman[degree] + INV_SUFFIX[inv];
   const distractors = degrees.flatMap((d) => inversions.map((iv) => roman[d] + INV_SUFFIX[iv]));
   const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [notes] };
@@ -275,7 +275,7 @@ function supertonic7thQuestion(rng) {
 function dominant7thNotationQuestion(rng) {
   const { key, mode, label: k } = pickScopeKey(rng, 6);
   const inv = rng.int(0, 3);
-  const notes = M.seventh(key, mode, 5, inv);
+  const notes = placeFrom(M.seventh(key, mode, 5, inv), TREBLE_CHORD_FLOOR);
   const spec = { clef: "treble", keySignature: M.keySignature(key, mode), notes: [notes] };
   return withNotes({
     prompt: `This is the dominant 7th of <b>${k}</b>. Which position is it in?` + staffBlock(spec),
@@ -552,7 +552,7 @@ function secondarySeventhQuestion(rng) {
   const form = rng.int(0, 2);
   const d = form === 1 ? pickByAnswer(rng, SECONDARY_SEVENTHS, (x) => x.quality) : pick(rng, SECONDARY_SEVENTHS);
   if (form === 0) {
-    const notes = M.seventh(key, "major", d.degree, 0);
+    const notes = placeFrom(M.seventh(key, "major", d.degree, 0), TREBLE_CHORD_FLOOR);
     const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: [notes] };
     return withNotes({
       prompt: `In <b>${keyName(key)} major</b>, name this diatonic 7th chord by Roman numeral.` + staffBlock(spec),

@@ -11,28 +11,43 @@ import RM from "../rhythm-model.js";
 import audio from "../audio.js";
 import curriculum from "../core/curriculum-manifest.js";
 import helpers from "./helpers.js";
-import notationData from "./data/notation.js";
 
-const { pick, pickAdded, orderAdded, staffBlock, aOrAn, cap, diatonicShift, keyName, notePair } = helpers;
-const { READ_RANGES, ALTO_NOTES } = notationData;
-const NOTE_POOLS = Object.assign({ alto: ALTO_NOTES }, READ_RANGES);
+const { pick, pickAdded, orderAdded, staffBlock, aOrAn, cap, centreOn, diatonicShift, keyName, notePair } = helpers;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
-// Comfortable editable compass per clef (a little past the staff each way).
-const EDITOR_RANGE = {
-  treble: { minMidi: M.noteToMidi("A3"), maxMidi: M.noteToMidi("C6") },
-  bass: { minMidi: M.noteToMidi("C2"), maxMidi: M.noteToMidi("E4") },
-  alto: { minMidi: M.noteToMidi("B2"), maxMidi: M.noteToMidi("D5") },
-  tenor: { minMidi: M.noteToMidi("G2"), maxMidi: M.noteToMidi("B4") },
-};
+// The notes on the lines and spaces a grade reads in each clef, lowest first: `all`
+// of them, and which of those it `added` and which are on `ledger` lines or past one.
+const JUST_OFF_STAFF = 5;
+const GRADE_NOTES = Object.fromEntries(Object.entries(SCOPE).map(([grade, { clefs, pitches, added }]) => [grade, Object.fromEntries(clefs.map((clef) => {
+  const names = pitches.filter((p) => p.startsWith(`${clef} `));
+  const all = names.map((p) => M.spelled(p.at(-2), 0, Number(p.at(-1))));
+  return [clef, {
+    all,
+    added: all.filter((_, i) => added.pitches.includes(names[i])),
+    ledger: all.filter((n) => Math.abs(M.diatonic(n) - N.middleLine(clef)) > JUST_OFF_STAFF),
+  }];
+}))]));
+const gradeNotes = (grade, clef) => GRADE_NOTES[grade][clef];
+/** Whether a grade reads every one of `notes` in `clef`. */
+function canRead(grade, clef, notes) {
+  const { all } = gradeNotes(grade, clef);
+  const [low, high] = [all[0], all.at(-1)].map(M.diatonic);
+  return notes.every((n) => M.diatonic(n) >= low && M.diatonic(n) <= high);
+}
+/** The notes a grade reads in both of two clefs, lowest first. */
+const sharedNotes = (grade, one, two) => gradeNotes(grade, one).all.filter((n) => canRead(grade, two, [n]));
 
-// A start note `steps` away from `target`, flipped to stay inside `range`.
-function seedNote(target, steps, range) {
-  let s = diatonicShift(target, steps);
-  if (range && !inRange(s, range)) {
-    s = diatonicShift(target, -steps);
-  }
-  return s;
+// The compass the editor allows in each clef unless a task sets its own: what the first
+// grade to read past the staff there reads.
+const EDITOR_RANGE = Object.fromEntries(Object.entries({ treble: 2, bass: 2, alto: 4, tenor: 5 }).map(([clef, grade]) => {
+  const { all } = gradeNotes(grade, clef);
+  return [clef, { minMidi: M.spelledToMidi(all[0]), maxMidi: M.spelledToMidi(all.at(-1)) }];
+}));
+
+// A start note `steps` away from `target`, or as far the other way if that does not fit.
+function seedNote(target, steps, fits) {
+  const s = diatonicShift(target, steps);
+  return fits(s) ? s : diatonicShift(target, -steps);
 }
 
 function inRange(n, range) {
@@ -112,11 +127,10 @@ function rhythmBuildQ(spec) {
 }
 
 // "Build the note X on the <clef> staff." Exact letter, any octave.
-function buildNoteQuestion(rng, clef) {
-  const c = clef || pick(rng, SCOPE[1].clefs);
-  const [letter, octave] = pick(rng, NOTE_POOLS[c]);
-  const target = [M.spelled(letter, 0, octave)];
-  const start = [seedNote(target[0], pick(rng, [-3, -2, 2, 3]), EDITOR_RANGE[c])];
+function buildNoteQuestion(rng, grade = 1, c = pick(rng, SCOPE[grade].clefs)) {
+  const target = [pick(rng, gradeNotes(grade, c).all)];
+  const { letter } = target[0];
+  const start = [seedNote(target[0], pick(rng, [-3, -2, 2, 3]), (n) => canRead(grade, c, [n]))];
   return buildQ({
     clef: c,
     prompt: `Build the note <b>${letter}</b> on the <b>${c} clef</b>. Move the notehead up or down to its line or space.`,
@@ -247,7 +261,7 @@ function buildIntervalAboveQuestion(rng, grade) {
 function buildNumberIntervalQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const clef = pick(rng, SCOPE[grade].clefs);
-  const scale = M.keyScale(key, mode, clef === "bass" ? 2 : 4);
+  const scale = centreOn(M.keyScale(key, mode), clef);
   const number = rng.int(2, 8);
   const [low, high] = [scale[0], scale[number - 1]];
   const name = M.ordinal(number);
@@ -257,7 +271,7 @@ function buildNumberIntervalQuestion(rng, grade) {
     clef,
     prompt: `The key is <b>${label}</b>. Write the note ${aOrAn(name)} <b>${name}</b> above the key note, with a sharp or flat if it needs one.${form} The lower note is fixed.`,
     a11yText: `The key is ${label}. Write the note ${aOrAn(name)} ${name} above the key note, with a sharp or flat if it needs one.${form} The lower note is fixed; move the upper one.`,
-    columns: [[low], [seedNote(high, pick(rng, [-2, -1, 1, 2]), EDITOR_RANGE[clef])]],
+    columns: [[low], [seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => canRead(grade, clef, [n]))]],
     editableCols: [1],
     target: [low, high],
     ordered: true,
@@ -275,7 +289,7 @@ function buildNumberIntervalQuestion(rng, grade) {
 function buildIntervalQ(rng, low, high, context) {
   const iv = M.interval(low, high);
   const a = aOrAn(iv.name);
-  const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), EDITOR_RANGE.treble);
+  const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => inRange(n, EDITOR_RANGE.treble));
   const target = [low, high];
   return buildQ({
     prompt: `Write the note ${a} <b>${iv.name}</b> above <b>${M.spelledName(low)}</b>. The lower note is fixed; build the upper one.`,
@@ -316,7 +330,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { gradeNotes, canRead, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

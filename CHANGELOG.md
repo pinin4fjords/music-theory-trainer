@@ -5,6 +5,16 @@
 - Practice sessions now end with an encore: a short passage of real music with something you have
   just practised, such as a song in 6/8 or a quartet movement in D minor. It says what to listen for
   and who wrote it, and plays only when you press the button.
+- Theory questions now keep to the notes your grade reads, in every clef (#436).
+  - Grade 1 goes from middle C to the G above the treble staff, and from the F below the bass staff to
+    the D above it. It used to go further in some questions, and missed a few notes inside that range.
+  - Grade 3 goes up to three ledger lines from the staff, not four. Its ledger-line questions also go
+    back over the notes nearer the staff.
+  - Grade 5 tenor clef now goes from the A below the staff to the E above it, where it used to stop at
+    G, and the alto clef goes up to the G above the staff.
+  - Writing a note on ledger lines now says how many it may use. Before, a note an octave further out
+    also fitted the question but was marked wrong.
+  - From Grade 5 up, chords sit on or close to the staff. Some were three octaves above middle C.
 - Marking and hints no longer tell you that something right is wrong.
   - Piano passages now say which hand a question means, such as "the rest in bar 8 of the right-hand
     part" (#444). When the other hand had something different there, a right answer

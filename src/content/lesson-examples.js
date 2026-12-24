@@ -111,9 +111,9 @@ const EXAMPLES = {
   ],
   "g2-ledger-lines": [
     example("Treble: down from the bottom line, then up from the top line.",
-      named("treble", line("E4 D4 C4 B3 A3 F5 G5 A5 B5 C6"), { barlines: [4] })),
+      named("treble", line("E4 D4 C4 B3 A3 G3 F5 G5 A5 B5 C6 D6"), { barlines: [5] })),
     example("Bass: the same steps either side of the staff.",
-      named("bass", line("G2 F2 E2 D2 C2 A3 B3 C4 D4 E4"), { barlines: [4] })),
+      named("bass", line("G2 F2 E2 D2 C2 B1 A3 B3 C4 D4 E4 F4"), { barlines: [5] })),
   ],
   "g2-same-pitch": [
     example("The same three pitches on each staff.",
