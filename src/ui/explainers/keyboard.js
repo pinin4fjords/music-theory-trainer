@@ -8,14 +8,12 @@
  * this file so the registration runs.
  */
 import music from "../../music.js";
-import audioPiano from "../../audio-piano.js";
 import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
   const { C, M, A, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
-  const piano = audioPiano;
-  if (piano && piano.preload) piano.preload();
+  A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. Count the semitones between two notes and you know the interval. <b>Two semitones</b> = a tone (major 2nd). <b>Seven</b> = a perfect 5th. <b>Twelve</b> = an octave.</p>
         <p><b>How to use this.</b> Click one key to set the lower note, then another to set the upper. The interval name and semitone count appear below the keyboard. Click any highlighted key to hear it, or use the play buttons.</p>`));

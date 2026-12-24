@@ -428,11 +428,10 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
 }
 .mic-self-report p { margin: 8px 0 10px; }
-.line-help { margin-top: 10px; }
-.line-help p { margin: 8px 0; }
-.line-help summary { color: var(--ink-soft); }
-.skill-note { display: block; }
 .mic-self-report .btn { font-size: var(--text-small); }
+.line-help { margin-top: 10px; }
+.line-help p, .line-help .button-row { margin: 8px 0; }
+.line-help summary { color: var(--ink-soft); }
 
 /* Sequence mic panel — listen-then-score mode. */
 .mic-seq-result { margin-top: 12px; }
@@ -1830,6 +1829,7 @@ nav.tabs > button {
 .skill-list { list-style: none; margin: 0; padding: 0; }
 .skill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .skill-title { flex: 1 1 12rem; font-weight: 600; }
+.skill-note { display: block; }
 .skill-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* A fingertip needs a 44px target, so touch screens get taller controls than a

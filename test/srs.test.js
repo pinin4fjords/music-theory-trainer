@@ -22,6 +22,14 @@ describe("answers given with help", () => {
     expect(srs.accuracy(c)).toBe(0.5);
   });
 
+  it("bring a due skill back by the next day, however well it was known", () => {
+    const known = Object.assign(srs.defaultCard(), { box: 5, seen: 8, correct: 8, evidence: 8, earned: 8, lastSeen: 0, dueAt: 0 });
+    const now = 20 * srs.DAY;
+    expect(srs.update(known, answer({ now }))).toMatchObject({ box: 5, dueAt: srs.dueFrom(now, 1) });
+    const later = Object.assign({}, known, { dueAt: now + srs.DAY * 5 });
+    expect(srs.update(later, answer({ now })).dueAt).toBe(later.dueAt);
+  });
+
   it("still count a miss as one", () => {
     expect(srs.update(srs.defaultCard(), answer({ correct: false, quality: undefined }))).toMatchObject({ lapses: 1, earned: 0 });
   });

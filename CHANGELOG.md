@@ -11,9 +11,10 @@
   - Once you have answered, you can compare the lines freely, there and in the list of questions
     you missed.
   - A new lab, "Follow one line of two", takes you from lines that are far apart, through a softer
-    upper line and lines moving in opposite directions, to two close lines with no help.
+    second line and lines moving in opposite directions, to two close lines with no help.
 - When you may play a phrase back on the piano, its key is written with a proper flat or sharp sign. It
   used to say "Bb major".
+- With sound off, opening a lab or explainer no longer loads the piano sounds.
 - After you sing a phrase, "Done" is now easy to read (#348). It was faded, and in the light theme it
   was one of the faintest things on the screen. If your device is set to reduce motion, switching
   between light and dark no longer shows a flash of the old colours in Safari and on iPads.

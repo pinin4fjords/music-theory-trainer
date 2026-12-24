@@ -4,7 +4,7 @@
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
  *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
- *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting })
+ *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting, helped, onHelp })
  *        -> { mode, prompt, answers, answer, stop, assisted }: puts the whole question in
  *        `view`, plays it (unless mode.audioOnRequest) and runs its tries. With
  *        sound off, a question that needs it says so. The
@@ -14,7 +14,9 @@
  *        `answers` is the element to add the feedback to.
  *        `answer` is what the mode's mount() returned; stop() releases the
  *        number keys and any microphone, and has run by the time onDone does.
- *        assisted() says whether the line to follow has been singled out.
+ *        assisted(graded) says whether the line to follow was singled out before
+ *        the answer, or, for a `graded` take, before the take began. `helped`
+ *        says it already had been, and onHelp() runs when it first is.
  *   lineButtons(ctx, q)             buttons that single out its line, if it has one
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
  *        its diagnosis (with its misconception ids) or else its own note
@@ -96,6 +98,27 @@ const playLine = (ctx, q) => (balance) => {
   safe(() => q.line.hear(balance));
 };
 
+// Help with following q.line, and whether it has been used. Help counts once it
+// sounds, which may be after a wait for the piano, or never.
+function lineHelper(ctx, q, helped, onHelp) {
+  let used = helped;
+  let usedBeforeTake = helped;
+  const play = playLine(ctx, q);
+  const panel = lineHelp.panel(ctx.C, q.line, (balance) => {
+    play(balance);
+    if (balance === "even") return;
+    ctx.audio.ready().then((sounding) => {
+      if (!sounding || used) return;
+      used = true;
+      onHelp();
+    });
+  });
+  return Object.assign(panel, {
+    takeStarts: () => { usedBeforeTake = used; },
+    assisted: (graded) => (graded ? usedBeforeTake : used),
+  });
+}
+
 function lineButtons(ctx, q) {
   return q.line ? lineHelp.buttons(ctx.C, q.line, playLine(ctx, q)) : [];
 }
@@ -134,13 +157,13 @@ function playButtons(ctx, view, q, mode) {
   return buttons;
 }
 
-function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined }) {
+function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, helped = false, onHelp = () => {} }) {
   const mode = modes.forQuestion(q);
   view.append(...introduce(q));
   const prompt = view.appendChild(promptEl(ctx.C, q));
   const { sound, answers } = mode.arrange ? mode.arrange(ctx.C, view, prompt) : { sound: view, answers: view };
   const replays = playback(ctx, sound, q, mode);
-  const help = q.line ? lineHelp.panel(ctx.C, q.line, playLine(ctx, q)) : null;
+  const help = q.line ? lineHelper(ctx, q, helped, onHelp) : null;
   if (help) {
     sound.appendChild(help.el);
     replays.push(...help.buttons);
@@ -156,9 +179,13 @@ function mount(ctx, view, q, { point, introduce = (_q) => [], onFirst, onHint, o
     controls: () => answer,
     onDone: (...result) => { stop(); if (help) help.settle(); onDone(...result); },
   });
-  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, (locked) => replays.forEach((b) => { b.disabled = locked; }), { onPart, onWaiting, introduce });
+  const lockPlayback = (locked) => {
+    if (locked && help) help.takeStarts();
+    replays.forEach((b) => { b.disabled = locked; });
+  };
+  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
-  return { mode, prompt, answers, answer, stop, assisted: () => !!help && help.used() };
+  return { mode, prompt, answers, answer, stop, assisted: (graded) => !!help && help.assisted(graded) };
 }
 
 function slip(ctx, q, picked) {

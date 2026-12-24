@@ -62,25 +62,36 @@ describe("music lab models", () => {
     expect(result.visual).toEqual({ kind: "metre", metre: "7/8", groups: [2, 2, 3], pulseMs: 300 });
   });
 
+  it("follows either line, and softens the other one", () => {
+    const lab = labs.byId("auditory-streaming");
+    const soft = (follow) => lab.calculate({ follow, gap: "close", other: "softer", movement: "together", heard: "both" })
+      .visual.lines.filter((l) => l.softer).map((l) => l.name);
+    expect(soft("lower")).toEqual(["upper"]);
+    expect(soft("upper")).toEqual(["lower"]);
+  });
+
   it("plays two well-made lines in every streaming setting, and only the lines asked for", () => {
     const lab = labs.byId("auditory-streaming");
     const optionsOf = (id) => lab.controls.find((c) => c.id === id).options.map((o) => o.value);
     const cMajor = music.scale("C", "major").map((n) => music.spelledToMidi(n) % 12);
-    for (const gap of optionsOf("gap")) for (const movement of optionsOf("movement")) for (const upper of optionsOf("upper")) {
-      const play = (heard) => lab.calculate({ gap, movement, upper, heard });
+    for (const gap of optionsOf("gap")) for (const movement of optionsOf("movement")) for (const other of optionsOf("other")) {
+      const play = (heard, follow = "lower") => lab.calculate({ follow, gap, movement, other, heard });
       const both = play("both");
       const [high, low] = both.visual.lines.map((l) => l.notes);
       expect(counterpointFaults(high, low), `${gap} ${movement}`).toEqual([]);
       expect([...high, ...low].every((n) => cMajor.includes(n % 12))).toBe(true);
       expect(both.audio.events.filter((e) => e.at === 0)).toHaveLength(2);
-      expect(play("lower").audio.events.map((e) => e.notes[0])).toEqual(low);
-      expect(play("upper").audio.events.map((e) => e.notes[0])).toEqual(high);
+      expect(play("follow").audio.events.map((e) => e.notes[0])).toEqual(low);
+      expect(play("follow", "upper").audio.events.map((e) => e.notes[0])).toEqual(high);
     }
   });
 
   it("gives each streaming step one kind of help, and the last none", () => {
     const lab = labs.byId("auditory-streaming");
-    expect(lab.presets.map((p) => lab.calculate(p.values).headline)).toEqual([
+    const steps = lab.presets.map((p) => lab.calculate({ follow: "lower", ...p.values }));
+    const [, , opposite, none] = steps.map((s) => parseFloat(s.values[0][1]));
+    expect(opposite).toBeLessThanOrEqual(none);
+    expect(steps.map((s) => s.headline)).toEqual([
       "Help: a wide gap", "Help: a softer upper line", "Help: opposite movement",
       "No help: close, equally loud, moving together",
     ]);

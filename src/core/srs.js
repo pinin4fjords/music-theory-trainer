@@ -131,7 +131,8 @@ function dueFrom(now, box) {
  * the guess guard still applies.
  *
  * `assisted` (optional) marks an answer given with practice help. It earns half
- * credit at most, which holds the card where it is until the skill is shown unaided.
+ * credit at most, which holds the card in its box, and a due card comes back by the
+ * next day, whatever its box, for the skill to be shown unaided.
  *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
@@ -146,12 +147,9 @@ function update(card, result) {
     ? clamp01(result.confidence) : 1;
 
   const graded = typeof result.quality === "number" && isFinite(result.quality);
-  const hasQuality = graded || !!result.assisted;
   const full = graded ? clamp01(result.quality) : result.correct ? 1 : 0;
   const quality = result.assisted ? Math.min(full, QUALITY_HOLD) : full;
-  const outcome = hasQuality
-    ? (quality >= QUALITY_PASS ? "pass" : quality >= QUALITY_HOLD ? "hold" : "miss")
-    : (result.correct ? "pass" : "miss");
+  const outcome = quality >= QUALITY_PASS ? "pass" : quality >= QUALITY_HOLD ? "hold" : "miss";
 
   const responseMs = (typeof result.responseMs === "number" && result.responseMs >= 0)
     ? Math.min(result.responseMs, MAX_RESPONSE_MS) : null;
@@ -189,7 +187,7 @@ function update(card, result) {
   }
 
   c.lastSeen = now;
-  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, c.box);
+  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, result.assisted ? Math.min(c.box, 1) : c.box);
   return c;
 }
 

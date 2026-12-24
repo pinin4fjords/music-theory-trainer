@@ -330,18 +330,16 @@ function generateCompanion(rng, melody, opts) {
 const TONIC_CHORD = ["tonic", "mediant", "dominant"];
 const isTonicChord = (degree) => TONIC_CHORD.some((name) => START_DEGREE[name] === ((degree % 7) + 7) % 7);
 
-const moves = (line) => line.slice(1).map((n, i) => Math.sign(n - line[i]));
-
 // Whether two lines have the same shape from start to finish.
 function locked(a, b) {
-  const other = moves(b);
-  return moves(a).every((move, i) => move === other[i]);
+  const other = M.directions(b);
+  return M.directions(a).every((move, i) => move === other[i]);
 }
 
 // Whether two lines move in opposite directions at least as often as in the same one.
 function independent(a, b) {
-  const other = moves(b);
-  const products = moves(a).map((move, i) => move * other[i]);
+  const other = M.directions(b);
+  const products = M.directions(a).map((move, i) => move * other[i]);
   const contrary = products.filter((x) => x < 0).length;
   return contrary > 0 && contrary >= products.filter((x) => x > 0).length;
 }

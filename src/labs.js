@@ -7,6 +7,9 @@
  * Default export: the module's API object.
  */
 import music from "./music.js";
+import auralData from "./content/aural/data.js";
+
+const { MULTI_BEAT, UNDER_LEVEL } = auralData;
 
 const round = (value, places) => {
   const scale = Math.pow(10, places == null ? 2 : places);
@@ -73,17 +76,14 @@ const ratioOptions = [
 ];
 
 // Two-part phrases for the streaming lab, note against note in C major: one upper
-// line, and a lower one that moves with it or mostly against it.
+// line, and a lower one that moves with it or mostly against it. Moving against
+// it brings the lines no farther apart, so that the gap is not a second help.
 const UPPER_LINE = [76, 77, 79, 77, 76, 77, 74, 76];
 const LOWER_LINES = {
-  together: [72, 74, 76, 74, 72, 74, 71, 72],
+  together: [67, 69, 71, 69, 67, 69, 67, 72],
   opposite: [72, 69, 67, 69, 72, 69, 71, 72],
 };
-const LINE_BEAT_SEC = 0.55;
-const SOFTER = 0.35;
-const directions = (line) => line.slice(1).map((n, i) => Math.sign(n - line[i]));
 const lineNames = (line) => line.map((n) => music.midiToName(n)).join(" ");
-const FULL_TEXTURE = { heard: "both" };
 
 const definitions = [
   {
@@ -337,9 +337,16 @@ const definitions = [
     explainer: "streaming",
     usesPiano: true,
     title: "Follow one line of two",
-    question: "What makes the lower of two lines easier to follow?",
-    predictionPrompt: "Predict which will help you most: a wide gap, a softer upper line, or lines that move in opposite directions.",
+    question: "What makes one line easier to follow when two sound together?",
+    predictionPrompt: "Predict which will help you most: a wide gap, a softer second line, or lines that move in opposite directions.",
     controls: [
+      {
+        id: "follow", label: "Line to follow", type: "select", value: "lower",
+        options: [
+          { value: "lower", label: "Lower line" },
+          { value: "upper", label: "Upper line" },
+        ],
+      },
       {
         id: "gap", label: "Gap between the lines", type: "select", value: "wide",
         options: [
@@ -348,7 +355,7 @@ const definitions = [
         ],
       },
       {
-        id: "upper", label: "Upper line", type: "select", value: "equal",
+        id: "other", label: "The other line", type: "select", value: "equal",
         options: [
           { value: "equal", label: "Equally loud" },
           { value: "softer", label: "Softer" },
@@ -365,54 +372,53 @@ const definitions = [
         id: "heard", label: "Lines you hear", type: "select", value: "both",
         options: [
           { value: "both", label: "Both lines" },
-          { value: "lower", label: "Lower line alone" },
-          { value: "upper", label: "Upper line alone" },
+          { value: "follow", label: "Your line alone" },
         ],
       },
     ],
     presetsLabel: "Four steps, one kind of help at a time",
     presets: [
-      { label: "1. Far apart", values: { gap: "wide", upper: "equal", movement: "together", ...FULL_TEXTURE } },
-      { label: "2. Upper line softer", values: { gap: "close", upper: "softer", movement: "together", ...FULL_TEXTURE } },
-      { label: "3. Opposite directions", values: { gap: "close", upper: "equal", movement: "opposite", ...FULL_TEXTURE } },
-      { label: "4. No help", values: { gap: "close", upper: "equal", movement: "together", ...FULL_TEXTURE } },
+      { label: "1. Far apart", values: { gap: "wide", other: "equal", movement: "together", heard: "both" } },
+      { label: "2. Other line softer", values: { gap: "close", other: "softer", movement: "together", heard: "both" } },
+      { label: "3. Opposite directions", values: { gap: "close", other: "equal", movement: "opposite", heard: "both" } },
+      { label: "4. No help", values: { gap: "close", other: "equal", movement: "together", heard: "both" } },
     ],
     calculate(values) {
       const lower = LOWER_LINES[values.movement].map((n) => (values.gap === "wide" ? n - 12 : n));
-      const softer = values.upper === "softer";
+      const softer = values.other === "softer";
       const gap = UPPER_LINE.reduce((sum, n, i) => sum + n - lower[i], 0) / lower.length;
-      const upperMoves = directions(UPPER_LINE);
-      const same = directions(lower).filter((move, i) => move === upperMoves[i]).length;
+      const upperMoves = music.directions(UPPER_LINE);
+      const same = music.directions(lower).filter((move, i) => move === upperMoves[i]).length;
       const help = [
         values.gap === "wide" && "a wide gap",
-        softer && "a softer upper line",
+        softer && `a softer ${values.follow === "lower" ? "upper" : "lower"} line`,
         values.movement === "opposite" && "opposite movement",
       ].filter(Boolean);
       const lines = [
-        { name: "upper", notes: UPPER_LINE, softer },
-        { name: "lower", notes: lower, softer: false },
-      ].filter(({ name }) => values.heard === "both" || values.heard === name);
-      const loudness = softer ? "Softer than the lower" : "As loud as the lower";
+        { name: "upper", notes: UPPER_LINE },
+        { name: "lower", notes: lower },
+      ].filter(({ name }) => values.heard === "both" || values.follow === name)
+        .map((line) => ({ ...line, softer: softer && line.name !== values.follow }));
       return {
         headline: help.length ? `Help: ${help.join(" + ")}` : "No help: close, equally loud, moving together",
         values: [
           ["Average gap", music.semitoneCount(round(gap, 1))],
           ["Moves in the same direction", `${same} of ${upperMoves.length}`],
-          ["Upper line", loudness],
+          ["The other line", softer ? "Softer than yours" : "As loud as yours"],
         ],
         text: `You are hearing ${lines.map(({ name, notes }) => `the ${name} line, ${lineNames(notes)}`).join(", with ")}.`,
         visual: { kind: "lines", lines },
         audio: {
           kind: "events",
-          beatSec: LINE_BEAT_SEC,
-          events: lines.flatMap((line) => line.notes.map((n, at) => ({ at, beats: 1, notes: [n], vel: line.softer ? SOFTER : 1 }))),
+          beatSec: MULTI_BEAT,
+          events: lines.flatMap((line) => line.notes.map((n, at) => ({ at, beats: 1, notes: [n], vel: line.softer ? UNDER_LEVEL : 1 }))),
         },
       };
     },
     lenses: {
       mechanism: "Your ear sorts the notes of a texture into streams, each heard as one line. Notes that are close in pitch tend to join up, so a line that keeps to its own register is easier to follow. A clear difference in loudness also lets you choose one line over the other. Lines that move in the same direction tend to blend, and opposite movement helps to keep them separate.",
       history: "In 1973, W. J. Dowling mixed pairs of well-known tunes by alternating their notes. Listeners recognised the tunes better as their ranges moved apart, and the biggest gain came once the ranges no longer overlapped. Albert Bregman called this kind of sorting auditory scene analysis. In 2001, David Huron argued that many traditional rules for writing in parts come from the same habits of hearing.",
-      practice: "Take the four steps in order. In each one, hum the lower line while both lines play, then choose the lower line alone to check yourself. If a step is hard, go back one. In the exam nothing is made louder for you, so finish by finding the line with both equally loud.",
+      practice: "Choose the line to follow, then take the four steps in order. In each one, hum your line while both play, then hear it alone to check yourself. If a step is hard, go back one. In the exam nothing is made louder for you, so finish by finding the line with both equally loud.",
     },
     boundaries: {
       measured: "You set the gap, the loudness and the movement. The upper tune never changes, and the lab counts the gap and the moves from the notes it plays.",

@@ -77,8 +77,9 @@ What the app does for a learner, and why it works that way.
 - **Help with hearing one line**, for the Grade 6-8 tests where two or three parts sound
   and you sing or play one back. Practice can play your line louder or alone. A graded
   hearing always has every line sounding evenly, and the aural test simulation offers no
-  help. A right answer given after help earns half credit and never moves a skill up, and
-  Progress shows how many answers had help.
+  help. A right answer given after help earns half credit and never moves a skill up. If
+  the skill was due, it comes back by the next day to be tried without help. Progress
+  shows how many answers had help.
 - **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
   timbre, following one line, circle of fifths, temperament, minor forms, modes, keyboard semitones,
   triads, clefs, note values and metre. Lessons and answer feedback link

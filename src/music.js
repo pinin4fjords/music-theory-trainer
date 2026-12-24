@@ -324,6 +324,11 @@ function interval(low, high) {
   };
 }
 
+/** Which way each note of a line of MIDI numbers moves from the one before: 1 up, -1 down, 0 the same. */
+function directions(line) {
+  return line.slice(1).map((n, i) => Math.sign(n - line[i]));
+}
+
 function semitoneCount(semis) {
   const n = Math.abs(semis);
   return `${n} semitone${n === 1 ? "" : "s"}`;
@@ -516,7 +521,7 @@ const api = {
   spelled, spelledToMidi, spelledName, spelledNoteName, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
-  scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount,
+  scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, degreeName,
   ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName,
 };

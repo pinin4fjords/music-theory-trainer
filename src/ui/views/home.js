@@ -125,7 +125,7 @@ function render(main, ctx) {
   renderResumeBanner();
   function resumePosition(saved) {
     const total = Math.max(0, saved.total | 0);
-    const score = Math.max(0, saved.score | 0);
+    const score = Math.max(0, Number(saved.score) || 0);
     if ((saved.idx | 0) >= total) return "all " + total + " answered, score " + score;
     return "question " + ((saved.idx | 0) + 1) + " of " + total + ", score " + score;
   }
