@@ -13,6 +13,7 @@
  *                        showing once it is answered
  *   clefChosen(q), chooseClef(q, clef) -> the clef a sight-singing line is read in
  *   stavesShown(q)    -> those and the ones in its choices
+ *   clefsPrinted(q)   -> each clef drawn on them or on the staff to write on
  *   valuesDrawn(q, rests) -> the note values drawn on them, or the rests
  *   METRE_OF_SIGN     -> the signs written in place of a metre
  */
@@ -44,6 +45,10 @@ function chooseClef(q, clef) {
 }
 // Every staff the learner reads: in the prompt and in the choices.
 const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
+const clefsPrinted = (q) => {
+  const staves = stavesShown(q).concat(q.buildTask || []);
+  return [...new Set(staves.filter((staff) => staff.clef && !staff.hideClef).map((staff) => staff.clef))];
+};
 // The note values drawn on them, or the rests.
 const notesShown = (q) => stavesShown(q).flatMap((staff) => staff.notes || []).flat();
 const valuesDrawn = (q, rests) => notesShown(q)
@@ -179,6 +184,6 @@ function namedValues(q) {
   return found;
 }
 
-const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, valuesDrawn, METRE_OF_SIGN };
+const api = { FACTS, namedValues, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, METRE_OF_SIGN };
 
 export default api;

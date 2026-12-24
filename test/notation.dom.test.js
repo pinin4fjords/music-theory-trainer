@@ -119,6 +119,28 @@ describe("notation - irregular tuplets", () => {
   });
 });
 
+// How many lines below the top one each stave's clef is drawn.
+function clefLines(host) {
+  const staves = [...host.querySelectorAll(".vf-stave")];
+  return [...host.querySelectorAll(".vf-clef text")].map((clef, i) => {
+    const [top, next] = [...staves[i].querySelectorAll("path")].map((line) => Number(line.getAttribute("d").match(/^M\S+ (\S+?)L/)[1]));
+    return Math.round((Number(clef.getAttribute("y")) - top) / (next - top) * 5) / 5;
+  });
+}
+
+describe("notation - clefs", () => {
+  it.each([["treble", 3], ["bass", 1], ["alto", 2], ["tenor", 1]])("draws the %s clef on its own line, whatever is around it", (clef, line) => {
+    const middle = M.fromDiatonic(N.middleLine(clef));
+    const high = { ...middle, octave: middle.octave + 2 };
+    const reach = { minMidi: M.spelledToMidi(middle) - 20, maxMidi: M.spelledToMidi(high) };
+    const specs = [{ clef, notes: [middle] }, { clef, notes: [high] }, { clef, notes: [middle], reach },
+      { clef, keySignature: M.keySignature("Db", "major"), timeSignature: "4/4", notes: [middle] }];
+    for (const spec of [...specs, { staves: specs }]) {
+      expect(clefLines(draw(spec).host)).toEqual((spec.staves || [spec]).map(() => line));
+    }
+  });
+});
+
 describe("notation - drawing", () => {
   it("puts the two notes of a second on opposite sides of the stem", () => {
     const { layout } = draw({ clef: "treble", notes: [[sp("B", 0, 3), sp("D", 0, 4), sp("F", 0, 4), sp("G", 0, 4)]] });

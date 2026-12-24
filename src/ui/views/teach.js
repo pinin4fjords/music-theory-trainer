@@ -12,6 +12,7 @@ import teach from "../../core/teach.js";
 import notation from "../../notation.js";
 import gradeIntro from "../grade-intro.js";
 import lessonExample from "../lesson-example.js";
+import microLesson from "../micro-lesson.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
@@ -89,6 +90,8 @@ function renderChapter(main, ctx, chapter) {
   const chapters = teach.chapters(ctx.content, grade);
   const number = chapters.findIndex((c) => c.topic.id === topic.id) + 1;
   const rng = ctx.rng.create(ctx.seed != null ? ctx.seed : undefined);
+  // Chapters can be taken in any order, so a step may print a clef from one not taken yet.
+  const introduceClefs = microLesson.clefIntroducer(ctx, grade);
   let stopQuestion = () => {};
 
   showStep(teach.nextStep(chapter, ctx.store.get().taught));
@@ -152,6 +155,7 @@ function renderChapter(main, ctx, chapter) {
     let slip = null;
     const { mode, prompt, answers, answer, stop } = question.mount(ctx, area, q, {
       point: step.lesson && step.lesson.point,
+      introduce: (part) => introduceClefs(part, step.objectiveId),
       onFirst: (kind, btn) => { slip = question.slip(ctx, q, kind === "wrong" && btn ? btn._choice : null); },
       onHint: (hintEl) => C.scrollToShow(hintEl, hintEl, answer.keep || prompt),
       onDone: (kind, _btn, scoreDetail, tries) => {

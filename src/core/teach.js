@@ -17,6 +17,10 @@
  *   nextStep(chapter, taught) -> index of the first step left, 0 if none is
  *   isTaught(content, topic, objectiveId, taught) -> whether every step on the
  *        skill was taken
+ *   newClefs(content, question, grade, isNew) -> [{ clef, objectiveId }]: the
+ *        clefs a question, or a part of a set, prints where isNew(topic,
+ *        objectiveId) holds for the skill that first teaches each. Above Grade 1
+ *        a learner is taken to read treble and bass.
  *
  * A step is { objectiveId, covers, title, lesson, words, recap, check }:
  *   covers  ids of what it teaches, as kept in `taught`
@@ -36,15 +40,19 @@ import questionScope from "./question-scope.js";
 
 const MAX_DRAWS = 200;
 
+// Every written skill in syllabus order, with the facts it is the first to teach.
+function firstTeachings(content) {
+  return topicsApi.list(content, { curriculum: "written" })
+    .flatMap((topic) => (topic.objectives || []).map(({ id }) => ({ topic, id, facts: curriculum.firstTaughtBy(id, topic.grade) })));
+}
+
 // What written theory may draw on once every step up to and including the one on
 // `objectiveId` has been taken, in the form of a WRITTEN_SCOPE entry.
 function taughtScope(content, objectiveId) {
   const scope = Object.fromEntries(curriculum.WRITTEN_FACTS.map((fact) => [fact, []]));
-  for (const topic of topicsApi.list(content, { curriculum: "written" })) {
-    for (const { id } of topic.objectives || []) {
-      Object.entries(curriculum.firstTaughtBy(id, topic.grade)).forEach(([fact, values]) => scope[fact].push(...values));
-      if (id === objectiveId) return scope;
-    }
+  for (const { id, facts } of firstTeachings(content)) {
+    Object.entries(facts).forEach(([fact, values]) => scope[fact].push(...values));
+    if (id === objectiveId) return scope;
   }
   return scope;
 }
@@ -146,6 +154,15 @@ function isTaught(content, topic, objectiveId, taught) {
   return steps.length > 0 && steps.every((s) => isDone(s, taught));
 }
 
-const api = { chapter, chapters, progress, nextChapter, nextStep, isTaught };
+function newClefs(content, question, grade, isNew) {
+  const printed = questionScope.clefsPrinted(question);
+  if (!printed.length) return [];
+  return firstTeachings(content).filter(({ topic }) => topic.grade > 1 || grade <= 1)
+    .flatMap(({ topic, id, facts }) => (facts.clefs || [])
+      .filter((clef) => printed.includes(clef) && isNew(topic, id))
+      .map((clef) => ({ clef, objectiveId: id })));
+}
+
+const api = { chapter, chapters, progress, nextChapter, nextStep, isTaught, newClefs };
 
 export default api;

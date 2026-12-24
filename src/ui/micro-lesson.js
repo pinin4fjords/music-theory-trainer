@@ -7,8 +7,15 @@
  *        is left out when it would answer `question`. The others are for the
  *        lesson's step (ui/views/teach.js), as here they would push the
  *        question off the screen.
+ *   clefIntroducer(ctx, grade) -> (question, objectiveId) => notes, each naming
+ *        a clef the question prints that the learner has not met. It gives each
+ *        clef once, and none that `objectiveId` itself teaches or that would
+ *        answer the question.
  */
+import microLessons from "../content/micro-lessons.js";
 import givesAway from "../core/gives-away.js";
+import srs from "../core/srs.js";
+import teach from "../core/teach.js";
 import lessonExample from "./lesson-example.js";
 
 function card(ctx, { lesson, title, question, open }) {
@@ -30,6 +37,26 @@ function card(ctx, { lesson, title, question, open }) {
   return node;
 }
 
-const api = { card };
+// Whether the line a clef marks is what the question asks for.
+function answers({ point, letter }, question) {
+  const target = ((question.buildTask && question.buildTask.target) || []).flat();
+  return (target.length === 1 && target[0].letter === letter) || givesAway.namesAnswer(point, question);
+}
+
+function clefIntroducer(ctx, grade) {
+  const given = new Set();
+  const unmet = (topic, objectiveId) => topic.objectives.every((o) => !srs.evidence(ctx.store.cardFor(o.id)))
+    && !teach.isTaught(ctx.content, topic, objectiveId, ctx.store.get().taught);
+  return (question, objectiveId) => {
+    const fresh = teach.newClefs(ctx.content, question, grade, unmet)
+      .filter((c) => c.objectiveId !== objectiveId && !given.has(c.clef) && !answers(microLessons.CLEFS[c.clef], question));
+    return fresh.map(({ clef }) => {
+      given.add(clef);
+      return ctx.C.el(`<p class="why-box new-clef" role="note"><strong>New clef</strong> - ${microLessons.CLEFS[clef].point}</p>`);
+    });
+  };
+}
+
+const api = { card, clefIntroducer };
 
 export default api;

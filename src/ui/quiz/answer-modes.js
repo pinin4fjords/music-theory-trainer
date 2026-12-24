@@ -15,7 +15,7 @@
  *              returns { sound, answers }, the elements that take its sound
  *              buttons and its answer controls with their feedback. Without
  *              it both go in view.
- *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart })
+ *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart, introduce })
  *              renders the answer controls into view. They report through
  *              reveal(kind, pickedBtn, scoreDetail, quality), kind being
  *              "correct", "wrong" or "idk". lockPlayback(locked) disables the

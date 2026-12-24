@@ -184,6 +184,8 @@ function render(main, ctx, arg) {
   // never fires for a completed session's summary screen.
   let sessionLive = true;
   const tally = (resuming && saved.tally && typeof saved.tally === "object") ? Object.assign({}, saved.tally) : {};
+  const drilledGrades = (single || []).map((unit) => unit.grade);
+  const introduceClefs = microLesson.clefIntroducer(ctx, Math.min(settings.grade, ...drilledGrades));
   // Each wrong answer, by question index, for the summary's review list.
   const missedQuestions = (resuming && Array.isArray(saved.missedQuestions) ? saved.missedQuestions : [])
     .filter((m) => m && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < session.length);
@@ -292,6 +294,7 @@ function render(main, ctx, arg) {
     try {
       asked = question.mount(ctx, view, q, {
         point: lesson && lesson.point,
+        introduce: (part) => (lesson ? introduceClefs(part, q.meta.objectiveId) : []),
         onFirst: record,
         onHint: (hintEl) => {
           dropIntro();

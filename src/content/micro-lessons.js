@@ -9,6 +9,8 @@
  *
  * Default export: the module's API object.
  *   LESSONS
+ *   CLEFS -> clef: { point, letter }: how to know it and find a first note on
+ *            it (HTML), and that note's letter
  */
 import N from "../notation.js";
 import M from "../music.js";
@@ -276,7 +278,7 @@ const BY_TOPIC = {
     "terminology.ornaments.sign": ["Find the main note, then follow the line. Up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>.", 0],
   },
   "g5-clefs": {
-    "notation.clefs.four": ["Both C clefs centre on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [0, 1, 2, 3]],
+    "notation.clefs.four": ["The alto and tenor clefs are the same sign, centred on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [2, 1, 0, 3]],
     "notation.clefs.octave-rewrite": ["Take one note from each version and find its distance from <b>middle C</b>. Equal distances mean the same pitch; otherwise count the octaves between them.", 2],
     "notation.rewrite.clef.g5": ["Find <b>middle C</b> in both clefs: in the tenor clef it is the fourth line up. Place the first note from there, then follow the tune's steps and leaps.", 2],
   },
@@ -351,6 +353,13 @@ const LESSONS = Object.fromEntries(Object.entries(BY_TOPIC).map(([topicId, lesso
   [topicId, Object.fromEntries(Object.entries(lessons).map(([objectiveId, [point, shown = [], facts = null]]) =>
     [objectiveId, { point, examples: [].concat(shown).map((x) => (typeof x === "number" ? EXAMPLES[topicId][x] : x)), facts }]))]));
 
-const api = { LESSONS };
+const CLEFS = {
+  treble: { letter: "G", point: "The <b>treble clef</b> curls round the line for <b>G</b>, the second line up." },
+  bass: { letter: "F", point: "The <b>bass clef</b> has two dots either side of the line for <b>F</b>, the fourth line up." },
+  alto: { letter: "C", point: "The <b>alto clef</b> is centred on <b>middle C</b>, the middle line." },
+  tenor: { letter: "C", point: "The <b>tenor clef</b> is centred on <b>middle C</b>, the fourth line up. It is the same sign as the alto clef, one line higher." },
+};
+
+const api = { LESSONS, CLEFS };
 
 export default api;
