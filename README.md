@@ -12,7 +12,7 @@ Free, with no account and nothing to install. Works on phones, tablets and compu
 
 An unofficial personal project, not affiliated with any exam board. [It may contain mistakes](#good-to-know).
 
-Made by Jonathan Manning, with [music, software and sources from others](https://motiftheory.app/#credits).
+Made by Jonathan Manning, with heartfelt thanks to everyone whose music, software and research made it possible. [Meet them in the credits](https://motiftheory.app/#credits).
 
 <img src="docs/images/home.png" width="800" alt="Motif's home page, with buttons to practise theory or aural in a session of about five minutes, and a list of skills to practise next.">
 

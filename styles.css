@@ -871,7 +871,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .center { text-align: center; }
 footer.note { text-align: center; color: var(--ink-faint); font-size: var(--text-small); padding: 30px 16px; }
 footer.note p { max-width: 60ch; margin: 8px auto 0; }
-.source-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: inherit; }
+.source-link { display: inline-flex; vertical-align: top; margin: 0 8px; align-items: center; gap: 6px; min-height: 44px; color: inherit; }
 .source-link svg { width: 18px; height: 18px; }
 
 /* --- Reduced motion ----------------------------------------------------- */
