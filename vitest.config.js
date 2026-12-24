@@ -22,6 +22,7 @@ const SECONDS = {
   "mock": 13,
   "diagnose": 12,
   "exam-question-types": 12,
+  "one-press.dom": 12,
   "mock.dom": 10,
 };
 const secondsOf = ({ moduleId }) => SECONDS[moduleId.split("/").pop().replace(".test.js", "")] ?? 1.5;

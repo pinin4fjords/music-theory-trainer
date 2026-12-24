@@ -16,7 +16,7 @@ import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
-const { pick, pickAdded, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
+const { pick, pickAdded, pickByAnswer, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
 const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
@@ -334,9 +334,9 @@ function ledgerBuildQuestion(rng, grade) {
 
 const SIGN_NAME = { 1: "sharp", "-1": "flat" };
 
-// Grade 1: write a note with a sharp or flat, or cancel one with a natural.
-// The cancelling task is a bar of crotchets, so the earlier accidental is
-// still in force on the note to change.
+// Grade 1: write a note with a sharp or flat, or change the sign of a note later
+// in a bar where that letter already has one: cancel it with a natural, or put it
+// back after a natural.
 function accidentalBuildQuestion(rng) {
   const clef = pick(rng, SCOPE[1].clefs);
   const pool = gradeNotes(1, clef).all;
@@ -362,19 +362,24 @@ function accidentalBuildQuestion(rng) {
   }
   const others = pool.filter((n) => n.letter !== letter);
   const notes = [marked, pick(rng, others), pick(rng, others)];
-  const target = notes.concat([plain]);
+  const [now, wanted] = rng.bool() ? [marked, plain] : [plain, marked];
+  const cancels = wanted === plain;
+  const target = notes.concat([wanted]);
+  const nameOf = (n) => (n === plain ? `${letter} natural` : `${letter} ${sign}`);
   return buildQ({
     clef,
     timeSignature: "4/4",
     rhythm: target.map(() => ({ duration: "q" })),
     endBar: "final",
-    prompt: `Make the last note a plain <b>${letter}</b>, not ${M.spelledName(marked)}. Select it and use the ♮ button (or the N key).`,
-    a11yText: `In this bar the first note is ${letter} ${sign}. Make the last note a plain ${letter}, not ${letter} ${sign}.`,
-    columns: notes.concat([marked]).map((n) => [n]),
+    prompt: `Make the last note <b>${cap(nameOf(wanted))}</b>, not ${nameOf(now)}, with the ♯, ♮ and ♭ buttons (or the S, N and F keys).`,
+    a11yText: `In this bar the first note is ${letter} ${sign}. Make the last note ${nameOf(wanted)}, not ${nameOf(now)}.`,
+    columns: notes.concat([now]).map((n) => [n]),
     editableCols: [3],
     target,
     check: { check: "notes", target },
-    explanation: `The ${sign} on the first ${letter} lasts until the bar line, so the last ${letter} would be ${M.spelledName(marked)} too. A natural sign cancels it for that note and the rest of the bar.`
+    explanation: (cancels
+      ? `The ${sign} on the first ${letter} lasts until the bar line, so the last ${letter} would be ${M.spelledName(marked)} too. A natural sign cancels it for that note and the rest of the bar.`
+      : `The ${sign} on the first ${letter} lasts until the bar line. With no natural sign to cancel it, the last ${letter} is ${M.spelledName(marked)} too, and needs no ${sign} of its own.`)
       + staffBlock({ clef, timeSignature: "4/4", notes: target, accidentals: "bar", endBar: "final" }),
     audio: () => audio.sequence(target),
   });
@@ -412,26 +417,34 @@ function chromaticBuildQuestion(rng) {
 
 // --- Enharmonics -----------------------------------------------------------
 
+// Either note of each pair may be given. `steps` is what the nearest other spelling
+// needs: which way to move, and the accidental it takes there.
+const ENHARM_SIDES = ENHARM.flatMap(({ a, b, why }) => [[a, b], [b, a]].map(([given, other]) => {
+  const [from, to] = [given, other].map((name) => M.parseSpelled(name));
+  const up = (M.LETTERS.indexOf(to.letter) - M.LETTERS.indexOf(from.letter) + 7) % 7 === 1;
+  return { given, why, steps: `${up} ${to.accidental}` };
+}));
+
 function enharmonicBuildQuestion(rng) {
-  const e = pick(rng, ENHARM);
-  const { clef, notes: [given] } = placeInAClef(rng, 4, [M.parseSpelled(e.a)]);
+  const e = pickByAnswer(rng, ENHARM_SIDES, (side) => side.steps);
+  const { clef, notes: [given] } = placeInAClef(rng, 4, [M.parseSpelled(e.given)]);
   const others = M.spellingsOf(M.spelledToMidi(given)).filter((n) => n.letter !== given.letter);
   return buildQ({
     clef,
-    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Move it to another line or space, then change its accidental.`,
+    prompt: `Rewrite this note as an <b>enharmonic equivalent</b>: the same pitch with a different letter name. Move it to another line or space, then give it the accidental it needs.`,
     a11yText: `Rewrite ${M.spelledName(given, { unicode: false })}${given.octave} as an enharmonic equivalent: the same pitch with a different letter name.`,
     columns: [[given]],
     editableCols: [0],
     target: [others[0]],
     check: { check: "enharmonic", given },
-    // Either would find the other spelling for the learner.
+    // Either would find another spelling for the learner.
     respell: false,
     piano: false,
     answerText: others.map(noteText).join(" or "),
     explanation: `${noteText(given)} sounds the same as <b>${others.map(noteText).join("</b> or <b>")}</b>: ${e.why}.`
       + staffBlock({ clef, notes: [given].concat(others), accidentals: "all" }),
     audio: () => audio.note(given),
-    meta: { about: [`enharmonics of ${M.pitchClass(e.a)}`] },
+    meta: { about: [`enharmonics of ${M.pitchClass(e.given)}`] },
   });
 }
 

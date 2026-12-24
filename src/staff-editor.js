@@ -15,8 +15,10 @@
  *                         of a note is on it, since a finger is wider than a step
  *   - Delete / Backspace  remove the selected note (resizable editors) or the
  *                         selected beat (the "insert" tool)
- *   - R                   respell the selected note (F♯ -> G♭ -> E𝄪 ...), unless
- *                         `respell` is false
+ *   - R                   respell the selected note (F♯ -> G♭ -> E𝄪 ...). With
+ *                         `respell` false, for a task that asks for another
+ *                         spelling, this is off and a moved note drops its
+ *                         accidental, which would otherwise lead to one
  * Rhythm tools, each on only when listed in `tools`:
  *   - duration  2-8 set the value, as notation software numbers them:
  *               8 breve, 7 semibreve, 6 minim, 5 crotchet, 4 quaver,
@@ -597,7 +599,7 @@ function create(options) {
     if (!inRange(d, range)) return;
     const n = columns[active.col][active.note];
     const plain = M.noteInKey(d, keySignature);
-    const own = allowAccidentals && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
+    const own = canRespell && (n.signed || n.accidental !== M.keyAccidental(keySignature, n.letter));
     setActiveNote(own ? Object.assign(plain, { accidental: n.accidental, signed: true }) : plain);
   }
 

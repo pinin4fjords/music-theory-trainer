@@ -4,7 +4,10 @@
 
 - Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
   - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
-    answer for you. Move the note yourself, then change its accidental.
+    answer for you. Move the note yourself, then give it the accidental it needs. The note given can now be
+    either of a pair, so a plain F or a B♭ comes up as well as E♯ or A♯.
+  - Changing an accidental in Grade 1 always wanted a natural sign. Now you may have to put the sharp or
+    flat back instead.
   - Completing a bar in Grade 1 often needed only the + button, because the note to change was half the
     missing length. It now starts from a different wrong value each time, and one, two or three beats are
     missing equally often. The last bar after an upbeat starts from a different value too.

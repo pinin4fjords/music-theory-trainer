@@ -4,31 +4,47 @@ import SC from "../src/staff-check.js";
 import { families } from "./choice-checks.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
-const SAMPLES = 60;
+const DRAWS = 80;
+const MAX_TASKS = 40;
+const MIN_FORM = 12;
 const MAX_PRESSES = 3;
 const MAX_SHARE = 0.6;
+// An objective may ask in several ways, each with a habit of its own. The words of a
+// question outside its bold parts, up to any stave, tell them apart.
+const formOf = (q) => q.prompt.replace(/<(?:div|figure|svg)[\s\S]*$/, "").replace(/<b>.*?<\/b>/g, "").replace(/sharp|flat|natural|[A-G](?=[ ,.♯♭♮])|[♯♭♮]|\([^)]*\)/g, "");
 const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
   const r = rng.create("press-" + id);
-  const tasks = Array.from({ length: SAMPLES }, () => topic.questions.forObjective(id, r).buildTask).filter(Boolean);
-  return tasks.length ? [{ id, tasks }] : [];
+  const draw = () => topic.questions.forObjective(id, r);
+  if (!draw().buildTask) return [];
+  const forms = {};
+  Array.from({ length: DRAWS }, draw).filter((q) => q.buildTask).forEach((q) => (forms[formOf(q)] ??= []).push(q.buildTask));
+  return [{ id, forms: Object.values(forms).filter((tasks) => tasks.length >= MIN_FORM).map((tasks) => tasks.slice(0, MAX_TASKS)) }];
 });
 
 // A silent bar takes a semibreve rest in every metre, so the one answer is the rule being learnt.
-const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /^Make it a semibreve/ };
+const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
 const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
+const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
 
 // Every way to answer without reading the question: one control pressed a few times,
-// or the piano made to spell the note it starts on.
+// a note moved by one step and given one accidental, or the piano made to spell the
+// note it starts on.
 function habits(task) {
-  const labels = [...SE.create(task).el.querySelectorAll(".staff-editor-btn")].map((b) => b.getAttribute("aria-label"));
-  const found = labels.flatMap((label, i) => {
+  const labels = buttonsOf(SE.create(task)).map((b) => b.getAttribute("aria-label"));
+  const pressing = (first, name, tried = /./) => labels.flatMap((label, i) => {
+    if (!tried.test(label)) return [];
     const ed = SE.create(task);
+    if (first !== null) buttonsOf(ed)[first].click();
     return Array.from({ length: MAX_PRESSES }, (_, n) => {
-      ed.el.querySelectorAll(".staff-editor-btn")[i].click();
-      return solved(task, ed) ? [`${label} x${n + 1}`] : [];
+      buttonsOf(ed)[i].click();
+      return solved(task, ed) ? [`${name}${label} x${n + 1}`] : [];
     }).flat();
   });
+  const found = pressing(null, "");
+  if ((task.editableCols || task.columns).length === 1) {
+    labels.forEach((label, i) => { if (/^Move (up|down) a line or space$/.test(label)) found.push(...pressing(i, `${label}, then `, /^(Sharpen|Natural|Flatten)$/)); });
+  }
   const at = task.editableCols ? task.editableCols[0] : 0;
   if (task.piano !== false && task.columns[at]) {
     const ed = SE.create(task);
@@ -40,19 +56,27 @@ function habits(task) {
   return found;
 }
 
+// The habits that answer more than their share of one form of a question.
+function always(id, tasks) {
+  const counts = {};
+  tasks.flatMap(habits).forEach((habit) => { counts[habit] = (counts[habit] || 0) + 1; });
+  return Object.entries(counts)
+    .filter(([habit, n]) => n > tasks.length * MAX_SHARE && !(ALWAYS_THE_ANSWER[id] && ALWAYS_THE_ANSWER[id].test(habit)))
+    .map(([habit, n]) => `${habit}: ${n} of ${tasks.length}`);
+}
+
 describe("answers built on the staff", () => {
   // The answers are read from the model, and drawing each press is slow.
   beforeAll(() => {
     vi.spyOn(N, "isReady").mockReturnValue(false);
-    vi.spyOn(N, "load").mockReturnValue(new Promise(() => {}));
+    // A promise left pending would keep every editor that waits on it in memory.
+    const never = { then: () => never, catch: () => never };
+    vi.spyOn(N, "load").mockReturnValue(never);
   });
   afterAll(() => vi.restoreAllMocks());
 
-  it.each(BUILDS)("$id is not answered by the same presses every time", ({ id, tasks }) => {
-    const counts = {};
-    tasks.flatMap(habits).forEach((habit) => { counts[habit] = (counts[habit] || 0) + 1; });
-    const always = Object.entries(counts)
-      .filter(([habit, n]) => n > tasks.length * MAX_SHARE && !(ALWAYS_THE_ANSWER[id] && ALWAYS_THE_ANSWER[id].test(habit)));
-    expect(always).toEqual([]);
+  it.each(BUILDS)("$id is not answered by the same presses every time", ({ id, forms }) => {
+    expect(forms.length).toBeGreaterThan(0);
+    forms.forEach((tasks) => expect(always(id, tasks)).toEqual([]));
   });
 });

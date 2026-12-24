@@ -15,7 +15,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
 import helpers from "../helpers.js";
 
-const { pick, pickByAnswer, staffBlock } = helpers;
+const { pick, pickByAnswer, drawUntil, staffBlock } = helpers;
 const { rhythmBuildQ, pickInScope, rhythmAudio, playModel } = buildTasks;
 const { describeTicks } = RM;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -249,7 +249,7 @@ function gradeBeamingQuestion(rng, grade) {
 // --- Complete the bar -----------------------------------------------------
 
 const COMPLETE_DURATIONS = ["w", "h", "q", "8", "16"];
-const START_DURATIONS = ["h", "q", "8", "16"];
+const START_DURATIONS = COMPLETE_DURATIONS.filter((d) => d !== "w");
 
 const ticksOf = (groups) => RM.totalTicks({ events: groups.flat() });
 
@@ -287,11 +287,10 @@ function completeBarQuestion(rng) {
   const { sig, gapTicks } = pickByAnswer(rng, BAR_GAPS, (g) => g.gapTicks);
   const pitch = pitchWalk(rng);
   const m = RM.metre(sig);
-  let groups, keep;
-  do {
-    groups = composeBar(rng, sig, pitch, { rests: false });
-    keep = groups.findIndex((_, i) => ticksOf(groups.slice(i)) === gapTicks);
-  } while (keep < 0);
+  const { groups, keep } = drawUntil(() => {
+    const bar = composeBar(rng, sig, pitch, { rests: false });
+    return { groups: bar, keep: bar.findIndex((_, i) => ticksOf(bar.slice(i)) === gapTicks) };
+  }, (drawn) => drawn.keep >= 0);
   const missing = groups.slice(keep).flat();
   const beats = (t) => t / RM.TICKS_PER_CROTCHET;
   return completeTask(rng, sig, [groups], keep, pitch, {
