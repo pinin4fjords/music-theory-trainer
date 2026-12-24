@@ -1,8 +1,8 @@
 /* ui/views/playground.js - the Playground: music to play with, unmarked.
  *
  * `#play` lists the activities and `#play/<id>` opens one from
- * ui/playground/. An activity's render(view, ctx) fills the page below its
- * heading. Nothing here is graded: no activity writes to the learner's review
+ * ui/playground/. An activity's render(view, ctx) fills a container of its
+ * own below the heading. Nothing here is graded: no activity writes to the learner's review
  * schedule, results or streak.
  *
  * Default export: the module's API object.
@@ -24,7 +24,7 @@ function render(main, ctx, arg) {
   if (activity) {
     view.appendChild(C.button("← Playground", () => ctx.router.navigate("play"), { className: "ghost" }));
     view.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${activity.title}</h1>`));
-    return activity.render(view, ctx);
+    return activity.render(view.appendChild(C.el("<div></div>")), ctx);
   }
   view.appendChild(C.el(`<h1 tabindex="-1">Playground</h1>`));
   view.appendChild(C.el(`<p class="muted">Music to play with. Nothing here is marked or changes your progress.</p>`));

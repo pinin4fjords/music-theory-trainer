@@ -102,6 +102,20 @@ describe("Finish the tune", () => {
     expect(record(inst.store.get())).toBe(before);
   });
 
+  it("keeps its heading and the way back while the music loads", async () => {
+    let loaded;
+    vi.spyOn(excerpts, "settled").mockReturnValue(false);
+    vi.spyOn(excerpts, "load").mockReturnValue(new Promise((resolve) => { loaded = resolve; }));
+    openTune();
+    const page = () => [main().querySelector("h1")?.textContent, !!buttonByText(/← Playground/)];
+    expect(page()).toEqual(["Finish the tune", true]);
+    expect(main().textContent).toContain("Loading");
+    loaded();
+    await vi.waitFor(() => expect(main().querySelector(".staff-editor")).toBeTruthy());
+    expect(page()).toEqual(["Finish the tune", true]);
+    expect(main().textContent).not.toContain("Loading");
+  });
+
   it("says so when the music could not load", () => {
     vi.spyOn(excerpts, "matching").mockReturnValue([]);
     vi.spyOn(excerpts, "version").mockReturnValue("failed");
