@@ -13,7 +13,6 @@
  * (see core/validate.js) whose meta.stimulus records its class and stage.
  */
 import M from "../../../music.js";
-import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
@@ -303,19 +302,24 @@ const TEMPO_EXPLANATION = {
   steady: `The tempo stayed <b>steady</b>: the beat kept the same speed from start to finish, even where the notes were shorter or longer.`,
 };
 
-const tempoMarked = (marking) => ` The score marks it <em>${marking}</em>.`;
+const tempoMarked = (marking) => (marking ? ` The score marks it <em>${marking}</em>.` : "");
+
+// What an excerpt's tempo does: the change marked in its score, or steady where
+// the score has no words at all that could ask for one. Null where it has some
+// that leave the tempo in doubt.
+const STEADY = Object.freeze({ change: "steady", from: 0, marking: null });
+const excerptTempoChange = (ex) => ex.facts.tempoChange || (ex.marks.texts.length ? null : STEADY);
 
 function tempoQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("tempoChange");
+    const excerpts = S.excerpts.matching("metre", excerptTempoChange);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
-    let stim, change, from, bpm;
+    let stim, change, from, bpm, marking;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.tempoChange.change);
+      const ex = S.pickByAnswer(rng, excerpts, (e) => excerptTempoChange(e).change);
       stim = S.excerptStimulus(ex);
-      change = ex.facts.tempoChange.change;
-      from = ex.facts.tempoChange.from || 0;
+      ({ change, from, marking } = excerptTempoChange(ex));
       bpm = S.excerptTempo(ex).bpm;
     } else {
       stim = S.phrase(rng, { bars: 8 });
@@ -329,7 +333,7 @@ function tempoQuestion(grade) {
       audio: S.playable(stim, { tempo: { bpm, change, from, amount: 0.4 }, articulation: freeArticulation(rng), dynamics: { level: freeLevel(rng) } }),
       choices: choices(rng, ans, Object.values(TEMPO_LABEL), 3),
       answer: ans,
-      explanation: TEMPO_EXPLANATION[change] + (stage === "transfer" ? tempoMarked(stim.facts.tempoChange.marking) : "") + creditLine(stim),
+      explanation: TEMPO_EXPLANATION[change] + tempoMarked(marking) + creditLine(stim),
       meta: meta(stage, stim),
     };
   };
@@ -461,33 +465,82 @@ function characterQuestion(grade) {
 
 // --- Style and period --------------------------------------------------------
 
-// Each option plays a genuine textbook device; the answer describes the device
-// and the explanation names the era it is associated with.
+// A turn on each of three to five neighbouring notes, falling by step to the key
+// note: the note, the one above, the note, the one below, the note.
+function turnSequence(rng) {
+  const tonic = 60 + M.pitchClass(pick(rng, S.MAJOR_KEYS));
+  const midi = (degree) => tonic + auralGen().degreeSemitone(degree, "major");
+  const figures = rng.int(3, 5);
+  const events = [];
+  let at = 0;
+  const add = (degree, beats) => { events.push({ at, beats, notes: [midi(degree)], voice: "melody" }); at += beats; };
+  for (let main = figures - 1; main >= 0; main--) {
+    add(main, 1);
+    [main + 1, main, main - 1, main].forEach((degree) => add(degree, 0.25));
+  }
+  add(0, 2);
+  return { score: { beatsPerBar: 2, beatUnit: 1, events }, perf: { tempo: { bpm: rng.int(72, 84) }, articulation: "detached", dynamics: { level: "mf" } } };
+}
+
+function albertiPhrase(rng) {
+  const { score } = S.phrase(rng, { mode: "major", metre: "4/4", accompaniment: "alberti", range: [69, 84] });
+  return { score, perf: { tempo: { bpm: rng.int(100, 120) }, articulation: "legato", dynamics: { level: "mf" } } };
+}
+
+// The places in a tune where it moves by a tone from a note long enough to share
+// its time with the semitone between.
+const tonesToFill = (tune) => tune.filter((e, i) => e.beats >= 1 && tune[i + 1] && Math.abs(tune[i + 1].notes[0] - e.notes[0]) === 2);
+
+function chromaticRubato(rng) {
+  const { score } = drawUntil(() => S.phrase(rng, { mode: "major", metre: pick(rng, ["3/4", "4/4"]), accompaniment: "waltz" }),
+    (p) => tonesToFill(p.score.events.filter((e) => e.voice === "melody")).length > 0);
+  const tune = score.events.filter((e) => e.voice === "melody");
+  const from = pick(rng, tonesToFill(tune));
+  const to = tune[tune.indexOf(from) + 1];
+  const half = from.beats / 2;
+  const events = score.events.flatMap((e) => (e !== from ? [e] : [Object.assign({}, e, { beats: half }),
+    { at: e.at + half, beats: half, notes: [(e.notes[0] + to.notes[0]) / 2], voice: "melody" }]));
+  return { score: Object.assign({}, score, { events }),
+    perf: { tempo: { bpm: rng.int(80, 96), change: "rubato", amount: 0.4 }, articulation: "legato", dynamics: { level: "p", change: "swell", to: "ff" } } };
+}
+
+// Up a whole-tone scale and part of the way down, no two notes in a row the same
+// length, with accents on some of them.
+function wholeToneScale(rng) {
+  const start = rng.int(57, 64);
+  const top = rng.int(5, 7);
+  const steps = [...Array(top + 1).keys(), ...Array.from({ length: rng.int(3, top) }, (_, i) => top - 1 - i)];
+  let at = 0, beats = 0;
+  const events = steps.map((step) => {
+    at += beats;
+    beats = pick(rng, [0.25, 0.5, 0.75, 1.25].filter((b) => b !== beats));
+    return { at, beats, notes: [start + 2 * step], voice: "melody", accent: rng.bool(0.3) ? 1.6 : 0.8 };
+  });
+  return { score: { beatsPerBar: 4, beatUnit: 1, events }, perf: { tempo: { bpm: rng.int(84, 108) }, articulation: "legato", dynamics: { level: "mf" } } };
+}
+
+// Each option is a textbook device, composed afresh every time as
+// { score, perf }; the answer describes the device and the explanation names the
+// era it is associated with.
 const DEVICES = [
   {
     desc: "A melody decorated with a <b>turn</b> ornament, each little figure a step lower than the last (a descending <b>sequence</b>), at a strict, even tempo",
-    audio: function () { audio.sequence([76, 77, 76, 74, 76, 74, 76, 74, 72, 74, 72, 74, 72, 71, 72], 0.22, 0.2); },
+    compose: turnSequence,
     era: "the ornamented, sequential writing common in Baroque music",
   },
   {
     desc: "A tune over a broken-chord <b>Alberti bass</b> (a low-high-middle-high accompaniment figure) moving through a clear cadence",
-    audio: function () { audio.sequence([60, 67, 64, 67, 65, 72, 69, 72, 67, 74, 71, 74, 60, 67, 64, 67], 0.22, 0.2); },
+    compose: albertiPhrase,
     era: "the Alberti-bass accompaniment common in Classical-era music",
   },
   {
     desc: "A flowing melody with a <b>chromatic</b> passing note, stretching and relaxing the tempo (<b>rubato</b>) under a broad dynamic swell",
-    audio: function () {
-      audio.sequenceRhythm([60, 64, 67, 72, 71, 69, 66, 67, 64, 62, 60], [1.5, 0.5, 1, 2, 0.5, 1.5, 0.5, 1, 1, 1, 2], 0.5,
-        [0.3, 0.45, 0.65, 1.0, 0.85, 0.6, 0.5, 0.45, 0.5, 0.6, 0.35]);
-    },
+    compose: chromaticRubato,
     era: "the chromatic, rubato-driven melody common in Romantic music",
   },
   {
     desc: "A scale of equal <b>whole-tone</b> steps (no semitones at all), played with deliberately irregular note-lengths and accents",
-    audio: function () {
-      audio.sequenceRhythm([60, 62, 64, 66, 68, 70, 72, 70, 66, 62, 60], [0.5, 0.5, 0.5, 0.75, 0.25, 1, 0.75, 0.25, 0.5, 1, 1.5], 0.45,
-        [0.5, 0.4, 0.5, 0.4, 0.9, 0.5, 0.6, 0.9, 0.5, 0.4, 0.6]);
-    },
+    compose: wholeToneScale,
     era: "the whole-tone colour explored by early-twentieth-century composers",
   },
 ];
@@ -516,12 +569,13 @@ function styleQuestion(grade) {
       };
     }
     const d = pick(rng, DEVICES);
+    const { score, perf } = d.compose(rng);
     return {
       prompt: `Listen to this short passage. Which <strong>description</strong> best matches what you hear?`,
-      audio: d.audio,
+      audio: S.playable({ score }, perf),
       choices: choices(rng, d.desc, DEVICES.map((x) => x.desc), 4),
       answer: d.desc,
-      explanation: `You heard ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}. That kind of writing is associated with ${d.era}. A single device is a clue, not proof: real pieces combine several, which is why the later questions use real music.`,
+      explanation: `You heard ${d.desc.charAt(0).toLowerCase() + d.desc.slice(1)}. That kind of writing is associated with ${d.era}. A single device is a clue, not proof: real pieces combine several, which is why other questions here use real music.`,
       meta: meta("introduce", null, "scaffolded"),
     };
   };
@@ -702,7 +756,7 @@ function charactersFor(features, metres) {
 const EXCERPT_HAS = {
   dynamics: (ex, grade) => dynamicsKnown(ex.facts.dynamics, grade),
   articulation: (ex) => ex.facts.articulation === "legato" || ex.facts.articulation === "staccato",
-  tempo: (ex) => !!ex.facts.tempoChange,
+  tempo: (ex) => !!excerptTempoChange(ex),
   tonality: (ex) => !!ex.facts.tonality,
   character: (ex) => !!ex.facts.character && CHARACTERS.some((c) => c.name === ex.facts.character.word),
   style: (ex) => !!ex.facts.period && PERIODS.includes(ex.facts.period.name),
@@ -722,7 +776,8 @@ function excerptPiece(rng, ex) {
   const dyn = f.dynamics || null;
   const dynamics = excerptDynamics(dyn);
   const tempo = Object.assign({}, S.excerptTempo(ex));
-  if (f.tempoChange) Object.assign(tempo, { change: f.tempoChange.change, from: f.tempoChange.from || 0, amount: 0.4 });
+  const tempoChange = excerptTempoChange(ex);
+  if (tempoChange) Object.assign(tempo, { change: tempoChange.change, from: tempoChange.from, amount: 0.4 });
   const character = f.character ? CHARACTERS.find((c) => c.name === f.character.word) : null;
   const key = f.tonality ? excerptKey(ex) : null;
   return {
@@ -735,8 +790,8 @@ function excerptPiece(rng, ex) {
       cadence: key && key.cadence,
       dynamics: dyn ? { level: dyn.level, change: dyn.change || null, to: dyn.to || null } : null,
       articulation: f.articulation || null,
-      tempoChange: f.tempoChange ? f.tempoChange.change : null,
-      tempoMarking: f.tempoChange ? f.tempoChange.marking : null,
+      tempoChange: tempoChange && tempoChange.change,
+      tempoMarking: tempoChange && tempoChange.marking,
       character,
       marked: character ? f.character : null,
       period: f.period || null,
@@ -808,8 +863,8 @@ function generatedPiece(rng, grade, features, metres) {
 // A piece that answers every one of `features`, in one of `metres`. A real
 // excerpt is used when the grade's share of real music comes up and one
 // fits; style and period are only ever asked of real music, and no
-// generated piece carries a CLASHES pair, so those need an excerpt that fits. `pickBy` balances the
-// excerpt's answers for one feature, and `accept` narrows the excerpts
+// generated piece carries a CLASHES pair, so those need an excerpt that fits. `pickBy` is the
+// feature whose answers are balanced first among the excerpts, and `accept` narrows the excerpts
 // further (to those with a clap-back extract in the same piece, say).
 function piece(rng, grade, features, metres, opts) {
   const o = opts || {};
@@ -819,7 +874,7 @@ function piece(rng, grade, features, metres, opts) {
   const real = needsExcerpt || S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool)) === "transfer";
   if (real && pool.length) {
     const by = o.pickBy || features[0];
-    return balancedExcerpt(rng, pool, by);
+    return balancedExcerpt(rng, pool, [by, ...features.filter((f) => f !== by)]);
   }
   if (needsExcerpt) return null;
   return generatedPiece(rng, grade, features, metres);
@@ -831,7 +886,7 @@ function answerFact(ex, feature) {
   return {
     dynamics: () => dynamicsValue(f.dynamics),
     articulation: () => f.articulation,
-    tempo: () => f.tempoChange.change,
+    tempo: () => (excerptTempoChange(ex) || { change: null }).change,
     tonality: () => f.tonality,
     character: () => f.character.word,
     style: () => f.period.name,
@@ -840,8 +895,10 @@ function answerFact(ex, feature) {
   }[feature]();
 }
 
-// A real piece from `pool`, each answer about `feature` equally likely.
-const balancedExcerpt = (rng, pool, feature) => excerptPiece(rng, S.pickByAnswer(rng, pool, (ex) => String(answerFact(ex, feature))));
+// A real piece from `pool`, each answer about the first of `features` equally
+// likely, then each about the next among the pieces that leaves.
+const balancedExcerpt = (rng, pool, features) => excerptPiece(rng, rng.pick(
+  features.reduce((left, f) => S.withOneAnswer(rng, left, (ex) => String(answerFact(ex, f))), pool)));
 
 // Questions asked after the piece has been heard, one per feature. Each
 // returns the prompt, choices, answer and explanation; the piece supplies
@@ -868,7 +925,7 @@ const ASK = {
     const ans = TEMPO_LABEL[facts.tempoChange];
     return { prompt: `Did the <strong>tempo</strong> get faster, get slower, or stay the same?`,
       choices: choices(rng, ans, Object.values(TEMPO_LABEL), 3), answer: ans,
-      explanation: TEMPO_EXPLANATION[facts.tempoChange] + (facts.tempoMarking ? tempoMarked(facts.tempoMarking) : "") };
+      explanation: TEMPO_EXPLANATION[facts.tempoChange] + tempoMarked(facts.tempoMarking) };
   },
   tonality(rng, facts) {
     const ans = facts.mode === "minor" ? "Minor" : "Major";
@@ -1022,10 +1079,11 @@ function describeFeaturesQuestion(grade) {
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool));
     let p, features;
     if (stage === "transfer") {
-      // Balanced by one of the features that real music covers least evenly.
-      const by = pick(rng, ["texture", "style", "dynamics", "articulation"]);
+      // Balanced by one of the features that real music covers least evenly, then
+      // by tempo, which most scores leave alone.
+      const by = pick(rng, ["texture", "style", "dynamics", "articulation", "tempo"]);
       features = FEATURES;
-      p = balancedExcerpt(rng, pool.filter((ex) => EXCERPT_HAS[by](ex, grade)), by);
+      p = balancedExcerpt(rng, pool.filter((ex) => EXCERPT_HAS[by](ex, grade)), [by, "tempo"]);
     } else {
       // Described only by the features it was drawn for: the rest are drawn from fewer answers.
       features = pick(rng, spec.generated);
@@ -1043,6 +1101,6 @@ function g0FeatureQuestion(rng) {
 
 const api = { dynamicsQuestion, articulationQuestion, tempoQuestion, tonalityQuestion, styleQuestion,
   textureQuestion, characterQuestion, structureQuestion, describeFeaturesQuestion, g0FeatureQuestion,
-  FEATURES, FEATURE_LABEL, DESCRIBE_VALUES: VALUES, DYNAMICS_ASKS, OPEN_DESCRIBE, generatedClash, piece, ask, describeAsked, pieceAudio };
+  FEATURES, FEATURE_LABEL, DEVICES, DESCRIBE_VALUES: VALUES, DYNAMICS_ASKS, OPEN_DESCRIBE, generatedClash, piece, ask, describeAsked, pieceAudio };
 
 export default api;

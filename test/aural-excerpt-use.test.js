@@ -29,19 +29,19 @@ describe("real cadences keep to the exam's chords", () => {
     }
   });
 
-  it("can play a real cadence in the Grade 7 mock, naming the chords that closed it", () => {
-    const r = rng.create("g7-mock-cadence");
-    let real = 0;
-    for (let i = 0; i < 300; i++) {
-      const { cadence, chords } = harmony.g7CadenceAndChords(r);
-      if (cadence.meta.stimulus.source !== "excerpt") continue;
-      real += 1;
-      const ex = excerptOf(cadence);
-      expect(chords.meta.stimulus.excerptId).toBe(ex.id);
-      expect(ex.facts.cadence.chords.every((c) => c.inversion === 0)).toBe(true);
-      expect(chords.choices).toContain(chords.answer);
+  it("composes the mock's cadence where the chords are named too, so that any cadence can close it", () => {
+    for (const [gen, seed, types] of [[harmony.g7CadenceAndChords, "g7", 3], [harmony.g8CadenceAndChords, "g8", 4]]) {
+      const r = rng.create(`mock-cadence-${seed}`);
+      const closes = {};
+      for (let i = 0; i < 300; i++) {
+        const { cadence } = gen(r);
+        expect(cadence.meta.stimulus.source).toBe("generated");
+        const type = cadence.answer.split(" ")[0];
+        closes[type] = (closes[type] || 0) + 1;
+      }
+      expect(Object.keys(closes)).toHaveLength(types);
+      Object.values(closes).forEach((n) => expect(n).toBeGreaterThan(30));
     }
-    expect(real).toBeGreaterThan(20);
   });
 });
 
@@ -64,12 +64,12 @@ describe("the pulse test", () => {
 });
 
 describe("choosing an excerpt by its answer", () => {
-  it("leaves out an answer heard in fewer than three pieces, however many excerpts it has", () => {
+  it("leaves out an answer heard in only one piece, however many excerpts it has", () => {
     const ex = (answer, file) => ({ answer, provenance: { file } });
     const pool = [
       ...Array.from({ length: 6 }, () => ex("one piece", "a")),
-      ex("three pieces", "b"), ex("three pieces", "c"), ex("three pieces", "d"),
-      ex("also three", "e"), ex("also three", "f"), ex("also three", "g"),
+      ex("two pieces", "b"), ex("two pieces", "c"),
+      ex("also two", "d"), ex("also two", "e"),
     ];
     const r = rng.create("by-piece");
     for (let i = 0; i < 200; i++) expect(stimulus.pickByAnswer(r, pool, (e) => e.answer).answer).not.toBe("one piece");

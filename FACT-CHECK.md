@@ -317,7 +317,19 @@ Generated minor lines raise them only on the way up to the tonic.
 practical specification (2025-26, aural requirements) says the phrase is played
 twice, the line sung back is within an octave, and the key is major or minor with up
 to three sharps or flats. It gives no length. The four bars of two beats used here
-are our choice: 4 to 8 notes, where the Grade 4 and 5 melodies have 4 to 6.
+are our choice, with 6 to 8 notes.
+
+**Phrases to echo, compare and remember (#450, #451).** From the
+[practical specification](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf),
+pp. 46-49. Echoes: one bar of 4/4 at Initial Grade, two bars at Grades 1 to 3; the
+starting note is the tonic up to Grade 2; the range is tonic to mediant (Initial and
+Grade 1), tonic to dominant (Grade 2), then an octave. Changed phrases are two bars
+at Grades 1 and 2 and up to four at Grade 3, and at Grades 2 and 3 the change is
+identified "by describing it, or singing/clapping". Grade 3 names two features before
+the piece and mentions no second playing. Grades 4 and 5 ask for the same melody from
+memory, within an octave. No number of notes, time (after Initial Grade) or rhythm is
+given for any of these, nor a length for the melody: those, and the step up at Grade
+5, are our choice. Tempo is "becoming slower/faster, or staying the same".
 
 **A second attempt at a melody from memory (#372).** The same specification has the
 Grade 4 and 5 melody played twice, then, if necessary, played again for a second

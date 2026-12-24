@@ -106,23 +106,31 @@ function withTransfer(stages, pool) {
 // interrupted ones, say). An answer heard in fewer than MIN_PER_ANSWER
 // pieces is left out while any answer has enough, so it cannot be learnt by
 // recognising the music: overlapping excerpts of one piece count once.
-const MIN_PER_ANSWER = 3;
+const MIN_PER_ANSWER = 2;
 const pieces = (pool) => new Set(pool.map((ex) => ex.provenance.file)).size;
 function pickByAnswer(rng, pool, answerOf) {
-  const all = byAnswer(pool, answerOf);
+  return rng.pick(withOneAnswer(rng, pool, answerOf));
+}
+// Every excerpt in `pool` that has one answer, chosen the same way.
+function withOneAnswer(rng, pool, answerOf) {
+  const all = [...byAnswer(pool, answerOf).values()];
   const deep = all.filter(isDeep);
-  return rng.pick(rng.pick(deep.length ? deep : all));
+  return rng.pick(deep.length ? deep : all);
 }
 const isDeep = (list) => pieces(list) >= MIN_PER_ANSWER;
-/** How many answers in `pool` are heard in enough pieces. */
-const deepAnswers = (pool, answerOf) => byAnswer(pool, answerOf).filter(isDeep).length;
+/** Whether every one of `answers` is heard in enough pieces. Where one is not, real
+ * music would rule it out, so a question offering it has to be composed. */
+function coversAnswers(pool, answerOf, answers) {
+  const heard = byAnswer(pool, answerOf);
+  return answers.every((answer) => heard.has(answer) && isDeep(heard.get(answer)));
+}
 function byAnswer(pool, answerOf) {
   const heard = new Map();
   for (const ex of pool) {
     const answer = answerOf(ex);
     if (heard.has(answer)) heard.get(answer).push(ex); else heard.set(answer, [ex]);
   }
-  return [...heard.values()];
+  return heard;
 }
 
 function excerptStimulus(ex) {
@@ -155,6 +163,6 @@ function credit(stimulus) {
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, twins,
-  excerptStimulus, withTransfer, pickByAnswer, deepAnswers, excerpts, playable, playableSequence, credit };
+  excerptStimulus, withTransfer, pickByAnswer, withOneAnswer, coversAnswers, excerpts, playable, playableSequence, credit };
 
 export default api;

@@ -82,7 +82,7 @@ describe("music in two or three parts settles in its key, with lines that fit to
       }
       reached[id] = { lengths: [...lengths].sort(), keys: keys.size };
     }
-    const expected = { lengths: [4, 5, 6, 7, 8], keys: 14 };
+    const expected = { lengths: [6, 7, 8], keys: 14 };
     expect(reached).toEqual({
       "aural-pitch.echo-upper.perform.g6": expected,
       "aural-pitch.echo-lower.perform.g7": expected,

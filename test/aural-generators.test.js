@@ -16,7 +16,7 @@ function scalePcs(key, mode) {
   return new Set(forms.flatMap((form) => M.scale(key, form)).map((n) => M.spelledToMidi(n) % 12));
 }
 
-const SPECS = { "g1-echo": MELODY_SPECS.g1Echo, "g3-echo": MELODY_SPECS.g3Echo, "memory": MELODY_SPECS.memory };
+const SPECS = { "g1-echo": MELODY_SPECS.g1Echo, "g3-echo": MELODY_SPECS.g3Echo, "g4-memory": MELODY_SPECS.g4Memory, "g5-memory": MELODY_SPECS.g5Memory };
 
 // Sharps/flats in a key signature, for asserting the copy's "up to N accidentals"
 // claim. Minor keys borrow their relative major's signature.
@@ -42,10 +42,11 @@ describe("aural melody generator - spec conformance", () => {
 
         // Rhythm sums to the bar length.
         const total = m.durations.reduce((s, d) => s + d, 0);
-        expect(total).toBeCloseTo(spec.bars * spec.beatsPerBar, 6);
+        expect(total).toBeCloseTo(spec.bars * m.beatsPerBar, 6);
 
         // Degrees inside the declared range.
-        const min = -spec.range.below, max = spec.range.above;
+        const ranges = spec.ranges || [spec.range];
+        const min = -Math.max(...ranges.map((x) => x.below)), max = Math.max(...ranges.map((x) => x.above));
         for (const d of m.degrees) {
           expect(d).toBeGreaterThanOrEqual(min);
           expect(d).toBeLessThanOrEqual(max);
@@ -70,7 +71,7 @@ describe("aural melody generator - spec conformance", () => {
   }
 
   it("memory: keys stay within 3 sharps/flats and honour the major/minor pools", () => {
-    const spec = SPECS["memory"];
+    const spec = SPECS["g5-memory"];
     const r = rng.create("memory-accidentals");
     const seenMajor = new Set(), seenMinor = new Set();
     for (let i = 0; i < 400; i++) {
@@ -169,47 +170,21 @@ describe("aural companion-line (counterpoint) generator", () => {
 });
 
 describe("aural spot-the-change generator", () => {
-  const spec = SPECS["g3-echo"];
-
-  it("changes exactly one note (pitch) or one duration (rhythm), near the start or end", () => {
+  it("changes one note by a step, or the join between two, near the start or end and never where the two could be confused", () => {
     const r = rng.create("change");
-    for (let i = 0; i < 200; i++) {
-      const m = auralGen.generateMelody(r, spec);
-      const c = auralGen.generateChange(r, m, { allowRhythm: true });
-
-      expect(["beginning", "end"]).toContain(c.position);
-      const n = m.notes.length;
-      if (c.position === "beginning") expect(c.index).toBeLessThanOrEqual(1);
-      else expect(c.index).toBeGreaterThanOrEqual(n - 2);
-
+    for (const id of ["g1Change", "g3Change"]) for (let i = 0; i < 500; i++) {
+      const { melody, change: c } = auralGen.generateChangedPhrase(r, MELODY_SPECS[id], { allowRhythm: true });
+      const n = melody.notes.length;
       if (c.kind === "pitch") {
-        // Durations untouched; exactly one note differs.
         expect(c.modified.durations).toEqual(c.original.durations);
-        const diffs = c.modified.notes.filter((v, k) => v !== c.original.notes[k]);
-        expect(diffs.length).toBe(1);
-        expect(c.modified.notes[c.index]).not.toBe(c.original.notes[c.index]);
+        expect(c.modified.notes.flatMap((v, k) => (v === c.original.notes[k] ? [] : [k]))).toEqual([c.index]);
+        expect(c.position === "beginning" ? c.index : n - 1 - c.index).toBeLessThanOrEqual(1);
       } else {
-        // Notes untouched; exactly one duration differs.
-        expect(c.modified.notes).toEqual(c.original.notes);
-        const diffs = c.modified.durations.filter((v, k) => v !== c.original.durations[k]);
-        expect(diffs.length).toBe(1);
+        const startsAt = c.original.durations.slice(0, c.index).reduce((sum, d) => sum + d, 0);
+        const bar = Math.floor(startsAt / melody.beatsPerBar);
+        expect(bar).toBe(c.position === "beginning" ? 0 : melody.bars - 1);
       }
     }
-  });
-
-  it("never changes a note that fits both the beginning and the end of a short phrase", () => {
-    const g1Change = MELODY_SPECS.g1Change;
-    const r = rng.create("short-change");
-    const lengths = new Set();
-    for (let i = 0; i < 2000; i++) {
-      const m = auralGen.generateMelody(r, g1Change);
-      const c = auralGen.generateChange(r, m, { allowRhythm: true });
-      const n = m.notes.length;
-      lengths.add(n);
-      expect(c.index).not.toBe((n - 1) / 2);
-      expect(c.position).toBe(c.index < n / 2 ? "beginning" : "end");
-    }
-    expect([...lengths].sort()).toEqual([2, 3, 4]);
   });
 });
 
@@ -255,8 +230,8 @@ describe("per-grade melody specs", () => {
 
   it("a changed minor phrase stays in its key, with no awkward interval", () => {
     const r = rng.create("grade-change");
-    sample("g3Change").forEach((m) => {
-      const { modified, index } = auralGen.generateChange(r, m, { allowRhythm: true });
+    Array.from({ length: SAMPLES }, () => auralGen.generateChangedPhrase(r, MELODY_SPECS.g3Change, { allowRhythm: true })).forEach(({ melody: m, change }) => {
+      const { modified, index } = change;
       expect(melodicFaults(modified.notes, M.pitchClass(m.key), m.mode)).toEqual([]);
       if (m.mode === "minor") expect(leadingFaults(modified.notes, M.pitchClass(m.key)).filter((f) => /unraised/.test(f))).toEqual([]);
       expect(Math.abs(modified.notes[index] - m.notes[index])).toBeLessThanOrEqual(2);
@@ -281,7 +256,7 @@ describe("per-grade melody specs", () => {
   });
 
   it("Grade 3 echoes and memory melodies leap beyond a 3rd, weighted towards smaller leaps", () => {
-    ["g3Echo", "memory"].forEach((id) => {
+    ["g3Echo", "g4Memory", "g5Memory"].forEach((id) => {
       const sizes = sample(id).flatMap(leaps).map(Math.abs);
       const count = (n) => sizes.filter((s) => s === n).length;
       expect(Math.max(...sizes), id).toBe(MELODY_SPECS[id].maxLeap);
@@ -291,7 +266,7 @@ describe("per-grade melody specs", () => {
   });
 
   it("memory melodies start on the tonic, mediant or dominant", () => {
-    const starts = new Set(sample("memory").map((m) => m.degrees[0]));
+    const starts = new Set(sample("g4Memory").map((m) => m.degrees[0]));
     expect(starts).toEqual(new Set([0, 2, 4]));
   });
 

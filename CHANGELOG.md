@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- The music the app composes for aural practice now has in it what each question says.
+  - A rhythm change keeps the bar full, so you hear the rhythm change and not a longer phrase. At Grades
+    2 and 3 you say what changed: a note higher or lower, or held longer or cut shorter (#451).
+  - Phrases to echo have more notes, some quavers, and two, three or four beats in a bar. None stays on one
+    note, and from Initial Grade to Grade 2 they all start on the key note. Most Grade 2 phrases reach the 5th (#450).
+  - Melodies from memory are four bars long, with quavers, dotted rhythms and wider ranges, and Grade 5 is
+    longer and wider than Grade 4 (#450). The two- and three-part phrases at Grades 6 to 8 are more varied too.
+  - Sight-singing tunes at Grades 6 to 8 always include the key note and end on a note of the key chord (#450).
+  - The composed style clips are different each time, and each has what its description says: a tune over
+    the Alberti bass, a tempo that really bends, and a turn in every figure of the sequence (#455).
+- Hearing that a passage is real music no longer rules out an answer (#455).
+  - Real passages now include ones that keep a steady tempo, and ones that move to the subdominant.
+  - Naming the chords of a cadence at Grades 7 and 8 uses composed phrases only, as the real ones
+    have only some of the answers. Naming the cadence itself still uses real music.
 - Starting from nothing is easier (#435).
   - New skills come in an order that builds up: notes, then accidentals, then tones and semitones,
     then your first scale. At every grade, a skill that introduces something comes before those
