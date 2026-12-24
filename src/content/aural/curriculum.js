@@ -500,7 +500,7 @@ const tree = [
       {
         id: "g6-aural-chords",
         title: "Ear training: 7th chords, and progressions with ii and vi",
-        why: "ii shares two notes with IV, and vi shares two with I, so each pair can sound alike. The bass is what tells them apart.",
+        why: "Chord ii shares two notes with IV, and vi shares two with I, so each pair can sound alike. The bass is what tells them apart.",
         exam: "This is an extra: at this grade the exam asks you to name a cadence, not its chords. Naming chords comes at the next grade.",
         what: "<p><b>7th chords:</b> listen for a fourth note on top of the triad. If the triad is major, it is a <b>dominant 7th</b>, with a pull to move on. If it is minor, it is a <b>minor 7th</b>, which is mellower.</p><p><b>Progressions:</b> ii and vi join I, IV and V. In a major key both are <b>minor</b> chords, so listen for the change of colour as well as the bass.</p>" + onThePage("g6-chords", "Dominant & supertonic 7ths"),
         examples: [...earTraining.examples.chords("aural-harmony.chord-quality.identify.g6"), ...earTraining.examples.withMinorChords],

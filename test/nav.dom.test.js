@@ -221,6 +221,8 @@ describe("nav - grade control before a grade is chosen", () => {
 });
 
 describe("nav - pages say things once", () => {
+  const { content, curriculum, topics } = globalThis.MTT;
+
   it("puts no small label above a tab's heading or sections", () => {
     ["home", "learn", "aural", "exams", "mock", "aural-test", "progress", "data", "teach"].forEach((route) => {
       inst.router.navigate(route);
@@ -238,7 +240,10 @@ describe("nav - pages say things once", () => {
         cards.forEach((card) => {
           const { curriculumTopic: id } = card.dataset;
           expect(card.querySelector("h3").textContent, id).toMatch(/^[^a-z]/);
-          expect(card.querySelectorAll(".pill"), id).toHaveLength(1);
+          expect(card.querySelectorAll(".curriculum-progress"), id).toHaveLength(1);
+          const { objectives = [] } = topics.find(content, id, { curriculum: route === "aural" ? "aural" : "written" });
+          const extra = objectives.length > 0 && objectives.every((o) => curriculum.isEnrichment(o.id));
+          expect(card.querySelectorAll(".extra-pill"), id).toHaveLength(extra ? 1 : 0);
           expect(card.querySelector(".why").textContent, id).toMatch(/[.!?]$/);
           expect(card.querySelector(".curriculum-card-grade"), id).toBeNull();
           const status = card.querySelector(".pill").textContent;
