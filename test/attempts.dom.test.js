@@ -121,11 +121,13 @@ describe("the hint", () => {
     expect(reveal().textContent).toMatch(/Your first answer: A is the first letter/);
   });
 
-  it("asks for another listen when there is nothing else to go on", () => {
-    ask({ ...choiceQ(interval), answer: "a 3rd", audio: () => {} });
-    choice("a 4th").click();
-    expect(hint().textContent).toMatch(/Listen again/);
-  });
+  it.each([["aural-pitch", /Listen again/], ["intervals", /Read the question again/]])(
+    "with nothing else to go on, sends a question on %s back to its source", (strand, advice) => {
+      const q = choiceQ(interval);
+      ask({ ...q, meta: { ...q.meta, strand }, answer: "a 3rd", audio: () => {} });
+      choice("a 4th").click();
+      expect(hint().textContent).toMatch(advice);
+    });
 });
 
 describe("a wrong answer on the staff", () => {

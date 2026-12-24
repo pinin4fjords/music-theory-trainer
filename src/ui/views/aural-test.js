@@ -79,6 +79,7 @@ const MIC_PROBLEM = {
 };
 
 const performedItem = (q) => !!q.micTask;
+const usesMic = (q) => performedItem(q) && modes.forQuestion(q).usesMic;
 // Modes that play the music themselves while the answer is taken.
 const playsItself = (q) => !!q.micTask && (q.micTask.type === "pulse" || q.micTask.type === "multiEcho");
 // Modes that play the music and then listen, so the last hearing comes with
@@ -320,8 +321,8 @@ function render(main, ctx, arg) {
         + `<span class="muted">${at + 1} of ${screens.length}</span></div>`));
       view.appendChild(C.el(`<header class="page-heading"><p class="eyebrow">Test ${test.id}: ${test.title}</p>`
         + `<h1 tabindex="-1">${part.task}</h1></header>`));
-      if (micProblem && part.items.some(performedItem)) {
-        view.appendChild(C.el(`<p class="why-box aural-test-nomic-note" role="note">${micProblem} Report how each sung or clapped answer went yourself.</p>`));
+      if (micProblem && part.items.some(usesMic)) {
+        view.appendChild(C.el(`<p class="why-box aural-test-nomic-note" role="note">${micProblem} If you can't answer another way, report how it went yourself.</p>`));
       }
       if (part.features) {
         view.appendChild(C.el(`<p class="why-box aural-test-features" role="note">The questions will be about `
@@ -369,7 +370,10 @@ function render(main, ctx, arg) {
       const hearingsEl = C.el(`<p class="aural-test-hearings muted text-small" aria-live="polite"></p>`);
       const playBtn = C.button("▶ Play", () => {
         const play = audioOf(part.items[0]);
-        if (play) hear(() => play());
+        if (!play) return;
+        const start = () => { if (view.isConnected) hear(() => play()); };
+        if (ctx.audio.isEnabled()) start();
+        else C.offerSound(view.querySelector(".aural-test-play"), { needed: true, onOn: start });
       });
       const againBtn = part.again === AGAIN.REPLAY ? C.button("Ask to hear it again", () => {
         used.again = true;
@@ -457,7 +461,7 @@ function render(main, ctx, arg) {
         box.appendChild(status);
         let stopMode = null;
         const self = C.el(`<details class="aural-test-self"><summary>Report how it went yourself</summary></details>`);
-        self.open = !micOn();
+        self.open = usesMic(q) && !micOn();
         modes.choiceButtons(self, C, q.choices, (choice) => {
           if (stopMode) stopMode();
           stopMode = null;

@@ -202,7 +202,7 @@ function excerptClap(rng, ex, stage) {
     crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex) });
 }
 
-const barsLabel = (signature, bars) => `<b>${signature}</b>: ${bars.map((b) => patternGlyphs(b)).join(" &nbsp;|&nbsp; ")}`;
+const barsLabel = (signature, bars) => `<b>${signature}</b>: ${bars.map((b) => patternGlyphs(b)).join(" \u00a0|\u00a0 ")}`;
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches.
@@ -212,12 +212,12 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim })
   const durations = [].concat(...bars);
   const beatSec = Math.min(0.6, crotchetSec);
   return {
-    prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back. No mic? Pick the notation you heard instead.`,
+    prompt: `Listen to this two-bar tune in <strong>${signature}</strong>, then clap its rhythm back.`,
     audio: function () { audio().sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => barsLabel(signature, bs))),
     answer: barsLabel(signature, bars),
-    explanation: `That was in <b>${signature}</b>. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
+    explanation: `That was ${barsLabel(signature, bars)}. Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
     meta: meta(stage, stim, "atomic"),
   };
 }
@@ -285,7 +285,7 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
   const ans = twoBarLabel(firstBar, secondBar);
   const distractors = patterns.flatMap((one) => patterns.map((two) => twoBarLabel(one, two)));
   return {
-    prompt: `Listen to this two-bar tune in ${beatsPerBar} time, then <strong>clap its rhythm back</strong>. No mic? Pick the pattern you heard instead.`,
+    prompt: `Listen to this two-bar tune in ${beatsPerBar} time, then <strong>clap its rhythm back</strong>.`,
     audio: function () { audio().sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar)); },
     micTask: buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(`${beatsPerBar}/4`, [firstBar, secondBar])),
     choices: choices(rng, ans, distractors, 3),

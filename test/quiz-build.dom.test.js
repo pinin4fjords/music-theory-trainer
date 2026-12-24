@@ -26,7 +26,7 @@ function fakeStore(seed) {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 }
 
-const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false, theme: "system" } };
+const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true, theme: "system" } };
 
 // A single-topic session whose every question is the given build task.
 function buildTopic(buildTask) {

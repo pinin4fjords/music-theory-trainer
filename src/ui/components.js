@@ -153,12 +153,40 @@ function ask(message, fallback) {
   return typeof confirm === "function" ? !!confirm(message) : !!fallback;
 }
 
+// The one offer on the page to turn sound on, if any; removes it.
+let dropSoundOffer = () => {};
+
+// Says in `host` that sound is off, with a button that turns it on and then
+// runs `onOn`. It goes when sound comes on by any other route.
+function offerSound(host, { needed = false, onOn = () => {} } = {}) {
+  dropSoundOffer();
+  const why = needed ? "Sound is off, and you need it for this question." : "Sound is off.";
+  const notice = el(`<div class="sound-off-note text-small" role="status"><span class="muted">🔇 ${why} </span></div>`);
+  const stopWatching = audio.onEnabledChange(() => dropSoundOffer());
+  dropSoundOffer = () => {
+    stopWatching();
+    notice.remove();
+    dropSoundOffer = () => {};
+  };
+  notice.appendChild(button("Turn sound on", () => {
+    audio.setEnabled(true);
+    audio.unlock();
+    onOn();
+  }, { className: "ghost" }));
+  host.appendChild(notice);
+}
+
+// A button that plays something with fn(), or with sound off offers to turn it
+// on first.
 function playButton(label, fn) {
   const b = document.createElement("button");
   b.className = "audio-btn";
   b.type = "button";
   b.innerHTML = "▶ " + label;
-  b.addEventListener("click", fn);
+  b.addEventListener("click", () => {
+    if (audio.isEnabled()) fn();
+    else offerSound(b.parentElement, { onOn: fn });
+  });
   return b;
 }
 
@@ -376,6 +404,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setReady, ask, offerSound, playButton, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, resumeBox, cannotResumeBox };
 
 export default api;

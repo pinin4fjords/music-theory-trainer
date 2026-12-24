@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-const { strands, content, analytics } = globalThis.MTT;
+const { strands, content, analytics, topics } = globalThis.MTT;
 
 describe("strands", () => {
   it.each([["written", strands.THEORY, content.grades], ["aural", strands.AURAL, content.auralGrades]])(
@@ -15,6 +15,14 @@ describe("strands", () => {
         }
       }
     });
+
+  it("needs sound for every aural question and no written one", () => {
+    for (const [curriculum, expected] of [["written", false], ["aural", true]]) {
+      const skills = analytics.uniqueObjectives(topics.list(content, { curriculum, quizable: true }));
+      expect(skills.length).toBeGreaterThan(30);
+      skills.forEach(({ id, strand }) => expect(strands.needsSound({ meta: { strand } }), id).toBe(expected));
+    }
+  });
 
   it("places a listening skill by what it tests, whatever its topic", () => {
     const skills = analytics.uniqueObjectives(content.auralGrades.flatMap((g) => g.topics));

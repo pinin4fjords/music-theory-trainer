@@ -220,6 +220,7 @@ const mode = answerModes.register(performedMode({
   rank: 20,
   claims: function (q) { return !!q.micTask && q.micTask.type === "pulse"; },
   render: renderPulseTap,
+  usesMic: false,
 }));
 
 export default mode;

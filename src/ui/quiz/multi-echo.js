@@ -59,7 +59,7 @@ function renderMultiEcho(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   if (takes.micOff(opts)) {
     // Without a mic the phrases can still be practised on the piano in turn;
-    // self-report below scores the question.
+    // the self-report (performed.js) scores the question.
     let stopPractice = null;
     const practise = function (idx) {
       if (stopPractice) stopPractice();

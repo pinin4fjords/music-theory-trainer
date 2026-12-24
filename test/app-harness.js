@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, vi } from "vitest";
 
-const { app, midiInput } = globalThis.MTT;
+const { app, midiInput, topics } = globalThis.MTT;
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 /** The real page's <body> markup (scripts set through innerHTML do not run). */
@@ -48,10 +48,10 @@ export function bootApp({ seed, midi, sound, state, now, body } = {}) {
   return app.boot({ document, storage: fakeStore({ sound, state }), seed, now, midi: midi || midiInput.create({ navigator: {} }) });
 }
 
-// Opens a single-question quiz on aural topic `topicId`, with the question
+// Opens a single-question quiz on topic `topicId`, with the question
 // that `pick(topic)` returns.
 export function openQuestion(inst, topicId, pick) {
-  const topic = inst.ctx.content.auralGrades.flatMap((ag) => ag.topics).find((t) => t.id === topicId);
+  const topic = topics.find(inst.ctx.content, topicId, { quizable: true });
   const q = pick(topic);
   inst.router.navigate("quiz", { single: Object.assign({}, topic, { questions: () => q }) });
   return q;
