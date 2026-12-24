@@ -43,9 +43,10 @@ describe("the rounds of call and response", () => {
 describe("phrases to play back", () => {
   it.each([1, 2, 3, 5, 8])("at Grade %i are singable, in a key of the grade, and true to the piece", (grade) => {
     const pieces = phrases.pieces(grade);
-    expect(pieces.length).toBeGreaterThan(40);
+    expect(pieces.length).toBeGreaterThan(20);
+    expect(new Set(pieces.map((p) => `${p.composer}|${phrases.build(8, p).notes.map((n) => n.midi)}`)).size).toBe(pieces.length);
     for (const piece of pieces) {
-      const { key, mode, notes, chord, credit } = phrases.build(grade, piece);
+      const { key, mode, notes, chord, credit, beatSec } = phrases.build(grade, piece);
       const midis = notes.map((n) => n.midi);
       expect(notes).toHaveLength(phrases.LENGTH);
       expect(buildTasks.gradeKeys(grade)).toContainEqual(expect.objectContaining({ key, mode }));
@@ -54,7 +55,18 @@ describe("phrases to play back", () => {
       const original = excerpts.events(piece).filter((e) => e.voice === "melody").slice(0, phrases.LENGTH).map((e) => e.notes[0]);
       expect(new Set(midis.map((m, i) => m - original[i])).size, piece.id).toBe(1);
       expect(chord[0] % 12).toBe(M.pitchClass(key));
+      expect(beatSec / (60 / piece.tempo.bpm / piece.beatUnit), piece.id).toBeLessThanOrEqual(1.5);
       expect(credit.includes("written here in")).toBe(key !== piece.facts.key.key);
     }
+  });
+
+  it("leave out a piece that opens in another key than the one it closes in", () => {
+    expect(excerpts.matching("key", (ex) => ex.work.includes("Nussbaum")).length).toBeGreaterThan(0);
+    expect(phrases.pieces(8).some((ex) => ex.work.includes("Nussbaum"))).toBe(false);
+  });
+
+  it("keep a piece in its own key where the grade has it, however that key is spelled", () => {
+    const own = phrases.pieces(8).filter((p) => buildTasks.gradeKeys(8).some((k) => k.key === p.facts.key.key && k.mode === p.facts.key.mode));
+    own.forEach((p) => expect(phrases.build(8, p).key).toBe(p.facts.key.key));
   });
 });

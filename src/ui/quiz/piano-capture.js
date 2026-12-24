@@ -9,15 +9,15 @@ import keyboardWidget from "../keyboard.js";
 
 function connectedPiano(ctx) {
   const midi = ctx && ctx.midi;
-  return midi && midi.isConnected() ? midi : null;
+  return midi && midi.isConnected() && midi.inputs().length ? midi : null;
 }
 
 // The piano a task listens to: the connected MIDI keyboard, or else an
 // on-screen keyboard that pops up in `host` the first time source() is
 // called. Place `host` where the keyboard should appear. `range` may be a
-// function, read each time the on-screen keyboard is built; point(midi) marks
-// a key on it and scrolls there; reset() takes the
-// keyboard down so the next source() builds it afresh.
+// function, read each time the on-screen keyboard is built. point(midi) marks a
+// key on that keyboard and scrolls to it; reset() takes the keyboard down so
+// the next source() builds it afresh.
 function pianoInput(ctx, C, range) {
   const midi = connectedPiano(ctx);
   const host = C.el(`<div class="piano-kb-host"></div>`);

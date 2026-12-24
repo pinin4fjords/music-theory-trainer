@@ -30,33 +30,61 @@ const MAX_REST = 2;
 // Seconds: the shortest note an ear can follow, and the slowest crotchet.
 const SHORTEST_NOTE = 0.25;
 const SLOWEST = 0.9;
+// How many times slower than its own speed a tune may go and be itself.
+const MAX_SLOWING = 1.5;
 // The lowest note a phrase is moved to, so that it sits around middle C.
 const LOWEST = 57;
+
+const crotchetSec = (ex) => 60 / ex.tempo.bpm / ex.beatUnit;
 
 function opening(ex) {
   return excerpts.events(ex).filter((e) => e.voice === "melody").slice(0, LENGTH)
     .map((e, i, all) => ({ midi: e.notes[0], at: e.at - all[0].at, beats: e.beats }));
 }
 
+// Seconds to a crotchet at which every note can be followed.
+const paceOf = (ex, notes) => Math.max(Math.min(crotchetSec(ex), SLOWEST), SHORTEST_NOTE / Math.min(...notes.map((n) => n.beats)));
+
+// Whether every voice keeps to the key while the phrase sounds. The key is read
+// from the excerpt's close, and music may open in another: a minor key's raised
+// 6th without its raised 7th belongs to one of those.
+function opensInKey(ex, { key, mode }, span) {
+  const tonic = M.pitchClass(key);
+  const all = excerpts.events(ex);
+  const from = all.find((e) => e.voice === "melody").at;
+  const degrees = new Set(all.filter((e) => e.at < from + span && e.at + e.beats > from).map((e) => phraseEngine.pcOf(e.notes[0] - tonic)));
+  return [...degrees].every((pc) => melodyEngine.DEGREE_OF[mode][pc] != null)
+    && !(mode === "minor" && degrees.has(9) && !degrees.has(11));
+}
+
 function suits(ex) {
   const notes = opening(ex);
   if (notes.length < LENGTH) return false;
-  const { key, mode } = ex.facts.key;
-  const tonic = M.pitchClass(key);
   const midis = notes.map((n) => n.midi);
   const last = notes[LENGTH - 1];
-  return midis.every((midi) => melodyEngine.DEGREE_OF[mode][phraseEngine.pcOf(midi - tonic)] != null)
-    && Math.max(...midis) - Math.min(...midis) <= OCTAVE
+  const span = last.at + last.beats;
+  return Math.max(...midis) - Math.min(...midis) <= OCTAVE
     && new Set(midis).size >= MIN_PITCHES
-    && last.at + last.beats <= MAX_SPAN
+    && span <= MAX_SPAN
+    && paceOf(ex, notes) <= MAX_SLOWING * crotchetSec(ex)
+    && opensInKey(ex, ex.facts.key, span)
     && notes.slice(1).every((n, i) => {
       const gap = n.at - notes[i].at - notes[i].beats;
       return gap >= 0 && gap <= MAX_REST;
     });
 }
 
+// The corpus holds some tunes twice, from two places in a piece.
+function once(list) {
+  const heard = new Set();
+  return list.filter((ex) => {
+    const tune = `${ex.composer}|${opening(ex).map((n) => n.midi)}`;
+    return !heard.has(tune) && heard.add(tune);
+  });
+}
+
 const keysIn = (grade, mode) => buildTasks.gradeKeys(grade).filter((k) => k.mode === mode);
-const pieces = (grade) => excerpts.matching("key", (ex) => keysIn(grade, ex.facts.key.mode).length > 0 && suits(ex));
+const pieces = (grade) => once(excerpts.matching("key", (ex) => keysIn(grade, ex.facts.key.mode).length > 0 && suits(ex)));
 
 function build(grade, piece) {
   const from = piece.facts.key;
@@ -64,17 +92,16 @@ function build(grade, piece) {
   // How far up each key of the grade is, in semitones; the piece's own is 0.
   const up = (k) => (M.pitchClass(k.key) - tonic + OCTAVE) % OCTAVE;
   const near = (k) => Math.min(up(k), OCTAVE - up(k));
-  const { key, mode } = keysIn(grade, from.mode).sort((a, b) => near(a) - near(b))[0];
+  const { key, mode } = keysIn(grade, from.mode).sort((a, b) => near(a) - near(b) || Number(b.key === from.key) - Number(a.key === from.key))[0];
   const raw = opening(piece);
   const lowest = Math.min(...raw.map((n) => n.midi)) + up({ key });
   const shift = up({ key }) + OCTAVE * Math.ceil((LOWEST - lowest) / OCTAVE);
   const notes = raw.map((n) => ({ ...n, midi: n.midi + shift, note: phraseEngine.spellNote(n.midi + shift, key, mode) }));
-  const crotchet = 60 / piece.tempo.bpm / piece.beatUnit;
   return {
     key, mode, notes,
     credit: excerpts.credit(piece, key === from.key ? "The melody line." : `The melody line, written here in ${M.prettyAccidentals(helpers.keyModeLabel({ key, mode }))}.`),
     chord: M.triad(key, mode, 1, 0, 4).map(M.spelledToMidi),
-    beatSec: Math.max(Math.min(crotchet, SLOWEST), SHORTEST_NOTE / Math.min(...notes.map((n) => n.beats))),
+    beatSec: paceOf(piece, raw),
   };
 }
 

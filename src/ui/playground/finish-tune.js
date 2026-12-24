@@ -34,7 +34,7 @@ function render(view, ctx) {
   const { grade } = ctx.store.settings();
   const work = works.get(grade) || tuneFrom(grade, ctx.rng.create(ctx.seed).seed, 0);
   if (!work) {
-    view.appendChild(C.el(`<div class="card"><p>The tunes could not be loaded. Check your connection, then reload the page.</p></div>`));
+    view.appendChild(C.tunesMissing());
     return;
   }
   works.set(grade, work);

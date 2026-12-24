@@ -11,6 +11,8 @@ import M from "../../music.js";
 import rngApi from "../../core/rng.js";
 import echoGame from "../../core/echo-game.js";
 import phrases from "../../content/phrases.js";
+import melodyEngine from "../../content/aural/melody-engine.js";
+import phraseEngine from "../../content/aural/phrase-engine.js";
 import helpers from "../../content/aural/helpers.js";
 import extractView from "../quiz/extract-view.js";
 import leadIn from "../quiz/lead-in.js";
@@ -37,40 +39,41 @@ function nextPhrase(ctx) {
 }
 
 // What was played, named as the phrase's key would write it.
-function missText(phrase, place, midi) {
-  const { midi: wanted, note } = phrase.notes[place];
-  const sameName = (midi - wanted) % 12 === 0;
-  const played = sameName ? pretty(note) : pretty(M.midiToSpelled(midi, M.keyUsesFlats(phrase.key, phrase.mode)));
-  return sameName ? `You played ${played} in a different octave.` : `You played ${played}. The tune goes to ${pretty(note)} there.`;
+function missText({ key, mode, notes }, place, midi) {
+  const { midi: wanted, note } = notes[place];
+  const inKey = melodyEngine.DEGREE_OF[mode][phraseEngine.pcOf(midi - M.pitchClass(key))] != null;
+  const played = inKey ? phraseEngine.spellNote(midi, key, mode) : M.midiToSpelled(midi, M.keyUsesFlats(key, mode));
+  return `Note ${place + 1}, marked below, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
 }
 
 function render(view, ctx) {
   const { C, audio, notation: N } = ctx;
   const phrase = nextPhrase(ctx);
   if (!phrase) {
-    view.appendChild(C.el(`<div class="card"><p>The tunes could not be loaded. Check your connection, then reload the page.</p></div>`));
+    view.appendChild(C.tunesMissing());
     return;
   }
-  const midiPiano = pianoCapture.connectedPiano(ctx);
   const midis = phrase.notes.map((n) => n.midi);
   const start = pretty(phrase.notes[0].note);
   const lead = { chord: phrase.chord, note: midis[0] };
   let game = echoGame.create(midis);
-  let listening = false;
+  const piano = pianoCapture.pianoInput(ctx, C, pianoCapture.keyboardRange(midis));
+  // "calling" while the round sounds, when a player may already join in and a
+  // slip costs nothing; "answering" after it; "idle" otherwise.
+  let state = "idle";
 
   view.appendChild(C.el(`<p class="muted">Hear the start of a real tune and play it back. Each time you get it right, it grows by a note. Any speed is fine: only the pitches count.</p>`));
 
   const card = view.appendChild(C.el(`<div class="card"><h2 class="card-title" tabindex="-1">Your turn</h2>
-    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${midiPiano ? "" : " Its key is marked below."}</p>
+    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${piano.onScreen ? " Its key is marked below." : ""}</p>
     <p class="echo-status" role="status"></p><div class="explainer-controls"></div></div>`));
   const status = card.querySelector(".echo-status");
   const hear = C.playButton("Start", () => call(game.length() === 2));
   card.querySelector(".explainer-controls").appendChild(hear);
-  const piano = pianoCapture.pianoInput(ctx, C, pianoCapture.keyboardRange(midis));
   card.appendChild(piano.host);
 
   const reveal = view.appendChild(C.el(`<div class="card echo-reveal" hidden><h2 class="card-title" tabindex="-1"></h2><p class="echo-miss"></p>
-    <div class="staff-wrap">${N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode), notes: phrase.notes.map(({ note }) => ({ ...note, ...SEMIBREVE })) })}</div>
+    <div class="staff-wrap"></div>
     <div class="explainer-controls"></div></div>`));
   reveal.querySelector(".explainer-controls").append(
     C.playButton("Hear the whole phrase", () => audio.events(sound(phrase.notes.length, 0), 1)),
@@ -84,45 +87,50 @@ function render(view, ctx) {
     return phrase.notes.slice(0, n).map((e) => ({ at: from + e.at * phrase.beatSec, beats: e.beats * phrase.beatSec, notes: [e.midi] }));
   }
 
-  // Plays the round, then opens the ear.
   function call(withLead) {
     const intro = withLead ? leadIn.schedule(lead) : { list: [], ms: 0 };
     const notes = sound(game.length(), intro.ms / 1000);
-    listening = false;
+    state = "calling";
     game.begin();
     hear.innerHTML = "▶ Hear it again";
     status.textContent = `Listen: ${count(game.length())}.`;
     audio.events([...intro.list, ...notes], 1);
     audio.after(() => {
-      listening = true;
-      status.textContent = `Now play all ${count(game.length())}, from ${start}.`;
+      if (state !== "calling") return;
+      state = "answering";
+      if (!game.place()) status.textContent = `Now play all ${count(game.length())}, from ${start}.`;
     }, notes[notes.length - 1].at * 1000 + EARLY_MS);
   }
 
   function heard(e) {
-    if (e.type !== "noteon" || !listening) return;
+    if (e.type !== "noteon" || state === "idle") return;
     const place = game.place();
     const result = game.play(e.midi);
     if (result === "on") {
       status.textContent = `${game.place()} of ${game.length()}`;
-      return;
-    }
-    listening = false;
-    if (result === "round") {
+    } else if (result === "round") {
+      state = "idle";
       status.textContent = "That's it. One more note this time.";
       audio.after(() => call(false), NEXT_ROUND_MS);
+    } else if (result === "won") {
+      finish(null);
+    } else if (state === "calling") {
+      game.begin();
     } else {
-      finish(result === "won" ? "" : missText(phrase, place, e.midi));
+      finish({ place, midi: e.midi });
     }
   }
 
   function finish(miss) {
+    state = "idle";
     const kept = miss ? game.length() - 1 : game.length();
     card.hidden = true;
     reveal.hidden = false;
     reveal.querySelector("h2").textContent = !miss ? `All ${count(kept)}, by ear`
       : kept > 1 ? `You played back ${count(kept)}` : "Here is the tune";
-    reveal.querySelector(".echo-miss").textContent = miss;
+    reveal.querySelector(".echo-miss").textContent = miss ? missText(phrase, miss.place, miss.midi) : "";
+    reveal.querySelector(".staff-wrap").innerHTML = N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode),
+      notes: phrase.notes.map(({ note }, i) => ({ ...note, ...SEMIBREVE, mark: !!miss && i === miss.place })) });
     C.focus(reveal.querySelector("h2"));
   }
 
@@ -130,13 +138,29 @@ function render(view, ctx) {
     game = echoGame.create(midis);
     reveal.hidden = true;
     card.hidden = false;
+    hear.innerHTML = "▶ Start";
+    status.textContent = "";
     C.focus(card.querySelector("h2"));
     if (audio.isEnabled()) call(true);
   }
 
-  const stop = piano.source().subscribe(heard);
+  const stops = [
+    piano.source().subscribe(heard),
+    // Turning the sound off drops whatever was to come next.
+    audio.onEnabledChange(() => {
+      if (audio.isEnabled() || card.hidden) return;
+      state = "idle";
+      status.textContent = "";
+    }),
+  ];
+  // A piano plugged in or taken away changes what there is to play on.
+  if (ctx.midi) {
+    stops.push(ctx.midi.subscribe((e) => {
+      if (e.type === "inputs" && !pianoCapture.connectedPiano(ctx) !== piano.onScreen) ctx.router.refresh();
+    }));
+  }
   piano.point(midis[0]);
-  return stop;
+  return () => stops.forEach((stop) => stop());
 }
 
 const api = { render };

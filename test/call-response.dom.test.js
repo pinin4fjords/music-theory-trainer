@@ -2,8 +2,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootApp, buttonByText, connectedPiano } from "./app-harness.js";
 import audio from "../src/audio.js";
+import midiInput from "../src/midi-input.js";
 import phrases from "../src/content/phrases.js";
 
+const { build } = phrases;
 const main = () => document.getElementById("main");
 const status = () => main().querySelector(".echo-status").textContent;
 const reveal = () => main().querySelector(".echo-reveal");
@@ -13,7 +15,6 @@ beforeEach(() => {
   phases = [];
   events = vi.spyOn(audio, "events").mockImplementation(() => {});
   vi.spyOn(audio, "after").mockImplementation((fn) => { phases.push(fn); });
-  const { build } = phrases;
   vi.spyOn(phrases, "build").mockImplementation((...args) => (phrase = build(...args)));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -63,7 +64,8 @@ describe("Call and response", () => {
     press(midis[0]);
     press(midis[1] + 1);
     expect(reveal().querySelector("h2").textContent).toBe("Here is the tune");
-    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^You played .+\. The tune goes to .+ there\.$/);
+    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^Note 2, marked below, is .+\. You played .+\.$/);
+    expect(JSON.parse(reveal().querySelector(".staff").dataset.staff).notes.map((n) => !!n.mark).indexOf(true)).toBe(1);
     buttonByText(/Try it again/).click();
     passTime();
     expect(reveal().hidden).toBe(true);
@@ -76,6 +78,51 @@ describe("Call and response", () => {
     buttonByText(/Start/).click();
     press(midis[0] + 1);
     expect(reveal().hidden).toBe(true);
+  });
+
+  it("lets a player join in before the round has finished sounding", async () => {
+    const { press, midis } = await open();
+    buttonByText(/Start/).click();
+    press(midis[0]);
+    phases.shift()();
+    expect(status()).toBe("1 of 2");
+    press(midis[1]);
+    expect(status()).toContain("That's it");
+  });
+
+  it("names a wrong note as the key writes it", async () => {
+    phrases.build.mockImplementation((grade) => (phrase = build(grade, phrases.pieces(grade).find((p) => p.facts.key.key === "D" && p.facts.key.mode === "minor"))));
+    const { press, midis } = await open();
+    start();
+    press(midis[0]);
+    const leading = [61, 73].find((m) => m !== midis[1]);
+    press(leading);
+    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/You played C♯/);
+  });
+
+  it("clears the round when sound is turned off, and starts it again on request", async () => {
+    const { press, midis } = await open();
+    start();
+    press(midis[0]);
+    press(midis[1]);
+    audio.setEnabled(false);
+    expect(status()).toBe("");
+    audio.setEnabled(true);
+    phases = [];
+    buttonByText(/Hear it again/).click();
+    passTime();
+    expect(status()).toContain("all 3 notes");
+  });
+
+  it("brings the on-screen keyboard when the MIDI piano goes away, or none is plugged in", async () => {
+    const { inst } = await open();
+    expect(main().querySelector(".kb")).toBeNull();
+    inst.ctx.midi.disconnect();
+    expect(main().querySelector(".kb")).toBeTruthy();
+    const empty = midiInput.create({ navigator: { requestMIDIAccess: () => Promise.resolve({ inputs: new Map(), onstatechange: null }) } });
+    await empty.connect();
+    await open({ midi: empty });
+    expect(main().querySelector(".kb")).toBeTruthy();
   });
 
   it("works from the on-screen keyboard", async () => {
