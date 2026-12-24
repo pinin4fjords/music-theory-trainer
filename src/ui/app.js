@@ -186,7 +186,7 @@ function boot(opts) {
   router.register("teach", afterExcerpts(teachView.render));
   router.register("aural", auralView.render);
   router.register("explore", explainerView.render);
-  router.register("play", playgroundView.render);
+  router.register("play", afterExcerpts(playgroundView.render));
   router.register("quiz", afterExcerpts(quizView.render));
   router.register("progress", progressView.render);
   router.register("placement", afterExcerpts(placementView.render));

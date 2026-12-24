@@ -64,7 +64,7 @@ const RULES = [
   [/aural.*sing|sight-sing/, "voice"],
   [/aural|streaming/, "ear"],
   [/interval|quality/, "interval"],
-  [/composition|harmony-write/, "compose"],
+  [/composition|harmony-write|finish-tune/, "compose"],
   [/triad|chord|figured|non-chord|aug-sixth|secondary-dominant/, "chord"],
   [/transposition/, "transpose"],
   [/instrument/, "instrument"],
