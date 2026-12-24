@@ -87,7 +87,9 @@ function laterSkills(content, grade, objectiveId) {
 // What a step's question must use one of, as [fact, values] in the form FACTS reads
 // them. Empty where anything asked about the skill is new.
 function practisedIn(content, topic, objective) {
-  const isNew = session.gradeLadder(content, session.objectiveUnit(topic, objective.id), topic.grade).length === 1;
+  // One that carries on from a skill of another name (CARRIES_ON) has something new of its own to teach.
+  const stem = objectives.stem(objective.id);
+  const isNew = !firstTeachings(content).some((x) => x.topic.grade < topic.grade && objectives.stem(x.id) === stem);
   const scope = { ...curriculum.emptyScope(), ...curriculum.practisedBy(objective.id, topic.grade, isNew) };
   return Object.entries(questionScope.FACTS).map(([fact, { allowed }]) => /** @type {const} */ ([fact, allowed(scope)]))
     // A new minor key can share its signature with a major key already known.

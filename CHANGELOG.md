@@ -14,6 +14,11 @@
     come last in their chapter.
   - The lessons on key signatures, minor keys, phrases and rewriting a tune an octave lower explain more.
 - Pianos on screen keep their white keys white and black keys black in dark mode. They used to be swapped.
+- "Across grades" on a skill now takes in every lower grade that has it. Grade 4 key signatures used to go straight
+  back to Grade 1, and many skills, such as Grade 5 keys, intervals and irregular time signatures, had no such button
+  at all. In the grade introductions, "Builds on" now names the nearest lower grade too (#476).
+  - In a session of five questions, a drill across many grades now keeps to the nearest ones. It used to run out of
+    questions before reaching the skill you opened.
 - Looking back over a mock paper or an aural test now shows you more (#461).
   - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
     only said that you had written something. It cannot be drawn for papers finished before this update.

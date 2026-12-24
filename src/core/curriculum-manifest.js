@@ -11,7 +11,8 @@
  * keys, time signatures, clefs, the notes read in each, note values, rests, tuplets, double sharps and
  * flats, intervals, chords, cadences and transposing instruments. The content
  * generators read their pools from it. FIRST_TAUGHT names the skill that
- * introduces each thing it adds.
+ * introduces each thing it adds. CARRIES_ON links a skill to the same one at a
+ * lower grade where the name differs.
  *
  * LISTENING lists the practical listening tasks with the parameters the
  * specification fixes for each, so tests can hold the generators to them.
@@ -1507,6 +1508,64 @@ function practisedBy(familyId, stage, isNew) {
   return isNew ? {} : only(WRITTEN_FACTS.filter((fact) => fact !== "pitches"));
 }
 
+// The lower-grade skills that a skill carries on from under another name: the same
+// thing to do, with more to do it on. Skills whose ids differ only in a trailing
+// ".g<grade>" are linked by that and not listed. A skill new at its grade has no
+// entry, even where it needs others first (see prerequisiteIds).
+const CARRIES_ON = Object.freeze({
+  "keys.signature.major.g2": ["keys.signature.g1"],
+  "keys.signature.g4": ["keys.signature.major.g3", "keys.signature.minor.g3"],
+  "keys.identify.g5": ["keys.signature.g4"],
+  "keys.scale.construct.harmonic-minor.g2": ["keys.scale.construct.major.g1"],
+  "keys.scale.construct.minor.g3": ["keys.scale.construct.harmonic-minor.g2"],
+  "keys.scale-degree.names": ["keys.degree-number.g3"],
+
+  "notation.ledger-lines.read.g2": ["notation.note.read"],
+  "notation.ledger-lines.construct.g2": ["notation.note.construct"],
+  "notation.note.construct.alto": ["notation.ledger-lines.construct.g3"],
+  "notation.clefs.four": ["notation.ledger-lines.read.g3", "notation.clef.alto"],
+  "notation.rewrite.octave.g3": ["notation.rewrite.same-pitch.g2"],
+  "notation.rewrite.clef.g4": ["notation.rewrite.octave.g3"],
+  "notation.clefs.octave-rewrite": ["notation.transpose.octave"],
+
+  "rhythm.metre.simple-compound": ["rhythm.time-signature.simple.g2"],
+  "rhythm.metre.irregular": ["rhythm.metre.simple-compound.g4"],
+  "rhythm.note-values.demisemiquaver": ["rhythm.note-values.g2"],
+  "rhythm.note-values.breve": ["rhythm.note-values.g2"],
+  "rhythm.note-values.double-dotted": ["rhythm.note-values.g2"],
+  "rhythm.tuplet.duplet": ["rhythm.tuplet.triplet"],
+  "rhythm.tuplet.irregular": ["rhythm.tuplet.duplet"],
+  "rhythm.tuplet.construct.duplet": ["rhythm.tuplet.construct.triplet"],
+  "rhythm.tuplet.construct.irregular": ["rhythm.tuplet.construct.duplet"],
+  "rhythm.upbeat.barlines.g3": ["rhythm.barlines.g2"],
+  "rhythm.upbeat.complete.g3": ["rhythm.bar-completion.construct.g1"],
+
+  "intervals.quality.identify.g3": ["intervals.number.g2"],
+  "intervals.quality.construct.g3": ["intervals.number.construct.g2"],
+  "intervals.quality.g5": ["intervals.quality.identify.g4"],
+  "intervals.compound": ["intervals.quality.identify.g4"],
+  "intervals.construct.g5": ["intervals.quality.construct.g4"],
+
+  "harmony.primary-triads.function": ["harmony.tonic-triad.identify.g3"],
+  "harmony.primary-triads.construct": ["harmony.tonic-triad.construct.g3"],
+  "harmony.chord.function-inversion": ["harmony.primary-triads.function"],
+  "harmony.chord.construct-inversion": ["harmony.primary-triads.construct"],
+  "harmony.figured-bass.g7": ["harmony.figured-bass.positions"],
+  "harmony.secondary-sevenths": ["harmony.supertonic-seventh.identify"],
+
+  "terminology.ornaments.sign": ["terminology.ornaments.sound"],
+  "terminology.instruments-voices": ["terminology.instruments.passage"],
+
+  "aural-rhythm.metre-six-eight.g7": ["aural-rhythm.metre.identify.g6"],
+  "aural-pitch.memory.perform.g4": ["aural-pitch.echo.perform.g3"],
+  "aural-pitch.sight-sing-upper.perform.g7": ["aural-pitch.sight-sing.perform.g6"],
+  "aural-pitch.sight-sing-lower.perform.g8": ["aural-pitch.sight-sing-upper.perform.g7"],
+  "aural-pitch.echo-upper.perform.g6": ["aural-pitch.memory.perform.g5"],
+  "aural-pitch.echo-lower.perform.g7": ["aural-pitch.echo-upper.perform.g6"],
+  "aural-pitch.echo-lowest.perform.g8": ["aural-pitch.echo-lower.perform.g7"],
+  "aural-harmony.cadential-progression.g8": ["aural-harmony.cadence-chords.g7"],
+});
+
 /** What a skill at `stage` is the first to teach: { fact: values }. */
 function firstTaughtBy(familyId, stage) {
   return Object.fromEntries(Object.entries(FIRST_TAUGHT[familyId] || {})
@@ -1702,6 +1761,7 @@ const api = {
   emptyScope,
   prerequisitesOf,
   FORM_SKILLS,
+  CARRIES_ON,
   LISTENING,
   EAR_TRAINING,
 };
