@@ -228,16 +228,29 @@ describe("mock papers", () => {
       }));
     });
 
-    it("asks a section on a topic per five marks where it can, sharing the extract's only when short", () => {
+    it("asks a section on enough topics to ask about each only a few times, sharing the extract's only when short", () => {
       plan.sections.filter((s) => s.id !== mock.EXTRACT).forEach((s) => {
         const pool = new Set(units.filter((u) => u.scheduledObjective.strand === s.id).map((u) => mock.topicOf(u.scheduledObjectiveId)));
-        const wanted = s.oneMark ? Math.min(s.marks / 5, pool.size) : 1;
+        const wanted = s.oneMark ? Math.min(Math.ceil(s.marks / mock.MOST_ALIKE), pool.size) : 1;
         papers.forEach((p) => {
           const own = [...pool].filter((t) => !claimed(p).has(t)).length;
           const topics = new Set(p.items.filter((i) => i.section === s.id).map((i) => mock.topicOf(i.objectiveId)));
           const shared = [...topics].filter((t) => claimed(p).has(t)).length;
           expect(shared, s.id).toBeLessThanOrEqual(Math.max(0, wanted - own));
           expect(topics.size, s.id).toBeGreaterThanOrEqual(Math.min(wanted, own + shared));
+        });
+      });
+    });
+
+    it("asks about every kind of term and sign, and none of them too often", () => {
+      const kinds = new Set(units.filter((u) => u.scheduledObjective.strand === "terminology").map((u) => mock.topicOf(u.scheduledObjectiveId)));
+      const most = Math.max(mock.MOST_ALIKE, Math.ceil(plan.sections.find((s) => s.id === "terminology").marks / kinds.size));
+      papers.forEach((p) => {
+        const asked = p.items.filter((i) => i.section === "terminology").map((i) => mock.topicOf(i.objectiveId));
+        kinds.forEach((kind) => {
+          const n = asked.filter((t) => t === kind).length;
+          expect(n, `seed ${p.seed}: ${kind}`).toBeGreaterThan(0);
+          expect(n, `seed ${p.seed}: ${kind}`).toBeLessThanOrEqual(most);
         });
       });
     });

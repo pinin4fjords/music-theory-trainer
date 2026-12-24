@@ -273,7 +273,7 @@ function normalizeMock(m) {
     earned: Math.min(count(m.earned), count(m.marks)),
     marks: count(m.marks),
     questions: Number.isFinite(m.questions) ? m.questions : null,
-    items: m.items.slice(0, MOCK_ITEMS_MAX).filter(isPlainObject).map((it) => ({
+    items: m.items.slice(0, MOCK_ITEMS_MAX).filter(isPlainObject).map((it) => Object.assign({
       objectiveId: str(it.objectiveId),
       topicId: str(it.topicId),
       section: str(it.section),
@@ -282,7 +282,7 @@ function normalizeMock(m) {
       earned: Math.min(count(it.earned), count(it.marks)),
       picks: picks(it.picks),
       answers: texts(it.answers),
-    })),
+    }, isPlainObject(it.staff) && { staff: it.staff })),
   };
 }
 
@@ -305,6 +305,7 @@ function normalizeAuralTest(t) {
     finishedAt: Number.isFinite(t.finishedAt) ? t.finishedAt : null,
     mark,
     band: auralTest.bandOf(mark).name,
+    questions: Number.isFinite(t.questions) ? t.questions : null,
     tests: (Array.isArray(t.tests) ? t.tests : []).filter(isPlainObject).map((row) => {
       const outOf = capped(row.outOf, auralTest.TOTAL_MARKS);
       return { id: str(row.id), title: str(row.title), marks: capped(row.marks, outOf), outOf };
@@ -322,6 +323,7 @@ function normalizeAuralTest(t) {
       self: it.self === true,
       plays: count(it.plays),
       again: it.again === true,
+      clef: stringOrNull(it.clef),
     })),
   };
 }

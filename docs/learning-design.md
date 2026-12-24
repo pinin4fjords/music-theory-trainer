@@ -67,7 +67,7 @@ What the app does for a learner, and why it works that way.
   and terms and signs are worth one mark each, so one slip costs little; the other
   questions in the first six sections are worth five. A topic belongs to one
   section, and is shared with the extract only when a section would otherwise have
-  too few. No question appears twice, and questions are chosen so that none gives
+  too few to ask no more than three one-mark questions on each. No question appears twice, and questions are chosen so that none gives
   away what another asks you to write. The paper is timed to
   the exam's limit (1 hour 30 minutes for Grades 1-3, 2 hours for Grades 4-5)
   with a countdown on every screen, or sat untimed. Move back and forth, change
@@ -75,8 +75,8 @@ What the app does for a learner, and why it works that way.
   flagged questions before handing in. Nothing is marked until then. Each
   section is marked as its share of the section's real marks, so the result is
   out of 75 with the exam's bands (Distinction 65-75, Merit 60-64, Pass 50-59,
-  Below Pass 0-49); the review shows every answer and explanation and links
-  each lost mark to its lesson. A paper is rebuilt from its seed, so a reload
+  Below Pass 0-49); the review shows every answer and explanation, draws what was
+  written on the staff with its mistakes marked, and links each lost mark to its lesson. A paper is rebuilt from its seed, so a reload
   carries on with its answers, flags and place, and a past paper can be reviewed
   or sat again. If an app update has changed its questions, a new paper is offered
   instead. Results are kept apart from practice and never change the

@@ -308,7 +308,32 @@ describe("DOM - mock papers", () => {
     const item = inst.store.get().mocks[0].items[i];
     expect(item.picks).toEqual(["(written on the staff)"]);
     expect(item.earned).toBe(right ? 1 : 0);
-    expect(item).not.toHaveProperty("staff");
+    // The review draws the answer with whatever is wrong marked, and so does a later look back.
+    const written = () => main().querySelectorAll(".mock-item")[i].querySelector(".staff-editor");
+    const slots = () => [...written().querySelectorAll(".note-slot")].map((n) => n.getAttribute("aria-label").replace(/, (correct|incorrect).*$/, ""));
+    const seen = slots();
+    expect(written().classList.contains("locked")).toBe(true);
+    expect(!!written().querySelector(".error, .validity-mark")).toBe(!right);
+    boot(inst.store.get());
+    inst.router.navigate("mock");
+    button(/^Review$/).click();
+    expect(slots()).toEqual(seen);
+  });
+
+  it("describes a staff answer in words when the staff kept with it cannot be read", () => {
+    boot();
+    startPaper();
+    while (!main().querySelector(".build-panel")) button(/^Next →$/).click();
+    editStaff();
+    button(/^Overview$/).click();
+    handIn();
+    const state = inst.store.get();
+    const item = state.mocks[0].items.find((x) => x.staff);
+    item.staff = { events: [{ notes: [{ letter: "<b>", accidental: 0, octave: 4 }] }] };
+    boot(state);
+    inst.router.navigate("mock");
+    button(/^Review$/).click();
+    expect(main().querySelector(".mock-review .staff-editor")).toBeNull();
   });
 
   it("marks the whole paper out of 75 at the end and keeps it out of practice", () => {

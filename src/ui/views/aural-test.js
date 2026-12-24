@@ -38,6 +38,7 @@ import audioInput from "../../audio-input.js";
 import modes from "../quiz/answer-modes.js";
 import takes from "../quiz/takes.js";
 import leadIn from "../quiz/lead-in.js";
+import question from "../quiz/question.js";
 import "../quiz/mic-sequence.js";
 import "../quiz/multi-echo.js";
 import "../quiz/clap.js";
@@ -302,7 +303,7 @@ function render(main, ctx, arg) {
       if (ctx.audio && ctx.audio.cancel) ctx.audio.cancel();
       slot.clear(ctx.resumeStore);
       const rec = auralTest.record(Object.assign({}, sitting, { finishedAt: ctx.now() }), tests, responses, chances);
-      review(ctx.store.recordAuralTest(rec) || rec, true);
+      review(ctx.store.recordAuralTest(rec) || rec, tests);
     }
 
     function next() {
@@ -588,7 +589,8 @@ function render(main, ctx, arg) {
 
   // --- Review --------------------------------------------------------------
 
-  function review(rec, justFinished) {
+  // `built` holds the tests just sat; a past result's are rebuilt from its seed.
+  function review(rec, built) {
     const band = auralTest.bandOf(rec.mark);
     const view = C.el(`<div class="view mock-review"></div>`);
     const bands = `<p class="mock-bands">${auralTest.BANDS.map((b) => {
@@ -611,7 +613,11 @@ function render(main, ctx, arg) {
     }
 
     const list = C.el(`<div class="card"><h2 class="card-title">Your answers</h2></div>`);
-    rec.items.forEach((it) => list.appendChild(reviewItem(it)));
+    const behind = auralTest.questionsBehind(built || testsFor(rec.grade, rec.seed), rec);
+    if (!behind) {
+      list.appendChild(C.el(`<p class="muted">${ctx.excerpts.failed() ? "Some of the music could not be loaded" : "The questions have changed since these tests were sat"}, so only the answers are shown.</p>`));
+    }
+    rec.items.forEach((it, i) => list.appendChild(reviewItem(it, behind && behind[i])));
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
@@ -619,21 +625,33 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Practise aural", () => ctx.router.navigate("quiz", { curriculum: "aural" }), { className: "ghost" }));
     view.appendChild(row);
     show(view);
-    if (justFinished) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
+    if (built) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
   }
 
-  function reviewItem(it) {
+  // `behind` is the question and its music, or null if they can no longer be built.
+  function reviewItem(it, behind) {
     const right = it.credit >= 1;
     const chancesText = [it.plays ? `heard ${times(it.plays)}` : "", it.again ? "further chance used" : "", it.self ? "self-reported" : ""]
       .filter(Boolean).join(", ");
     const box = C.el(`<section class="mock-item ${right ? "ok" : "bad"}"></section>`);
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Test ${C.escapeHtml(it.test)} · ${C.escapeHtml(it.task)}</span>`
       + `<span class="breakdown-score">${Math.round(it.credit * 100)}%</span></h3>`));
-    box.appendChild(C.el(`<p class="mock-item-prompt">${C.escapeHtml(it.prompt)}</p>`));
+    if (behind) {
+      questionScope.chooseClef(behind.q, it.clef);
+      box.appendChild(C.el(`<div class="mock-item-prompt">${questionScope.answered(behind.q)}</div>`));
+      const row = C.el(`<div class="button-row"></div>`);
+      behind.plays.forEach((audio, i) => {
+        row.appendChild(C.playButton(behind.plays.length > 1 ? `Hear phrase ${i + 1}` : "Hear it", () => question.playAudio(ctx, { audio }, false)));
+      });
+      box.appendChild(row);
+    } else {
+      box.appendChild(C.el(`<p class="mock-item-prompt">${C.escapeHtml(it.prompt)}</p>`));
+    }
     box.appendChild(C.el(`<p class="mock-part-answer"><span aria-hidden="true">${right ? "✓" : "✗"}</span>`
       + `<span class="sr-only">${right ? "Right." : "Not right."}</span> Your answer: ${it.given == null ? "<span class=\"muted\">(none)</span>" : C.escapeHtml(it.given)}`
       + `${right ? "" : ` · Answer: <b>${C.escapeHtml(it.answer)}</b>`}</p>`));
     if (chancesText) box.appendChild(C.el(`<p class="muted aural-test-chances">${chancesText}</p>`));
+    if (behind && behind.q.explanation) box.appendChild(C.el(`<div class="why-line">${behind.q.explanation}</div>`));
     const found = ctx.topics.locate(ctx.content, it.topicId, { quizable: true });
     if (!right && found) box.appendChild(studyLinks.row(ctx, found, ctx.session.objectiveUnit(found.topic, it.objectiveId)));
     return box;

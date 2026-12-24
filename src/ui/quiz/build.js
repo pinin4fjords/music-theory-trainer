@@ -7,7 +7,10 @@
  * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/views/quiz.js
  * imports this file so the registration runs.
  *
- * Default export: the registered mode.
+ * Default export: the registered mode. Its marked(q, staff) gives a staff answer
+ * kept from a quiet sitting, as the editor's snapshot, drawn with its mistakes
+ * marked: { el, message }, or null if it cannot be read. Show `el` before calling
+ * its draw(), which needs to know how wide it is.
  */
 import staffEditor from "../../staff-editor.js";
 import staffCheck from "../../staff-check.js";
@@ -55,11 +58,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     const notes = editor.getNotes();
     return { notes, verdict: judge(task, editor.getModel(), notes) };
   }
-  function mark({ notes, verdict }, asHint) {
-    if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
-    else if (asHint) editor.setMarks(verdict.hintMarks);
-    else editor.setMarks(verdict.correct ? null : verdict.marks, verdict.message);
-  }
+  const mark = (graded, asHint) => markStaff(editor, task, graded, asHint);
 
   const lockOnAnswer = [];
   let hinted = false; // the staff shows where to look, not what is wrong
@@ -97,6 +96,28 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     if (hinted) mark(grade(), false);
     lockOnAnswer.forEach((b) => { b.disabled = true; });
     try { editor.destroy(); } catch { /* ok */ }
+  };
+}
+
+function markStaff(editor, task, { notes, verdict }, asHint) {
+  if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
+  else if (asHint) editor.setMarks(verdict.hintMarks);
+  else editor.setMarks(verdict.correct ? null : verdict.marks, verdict.message);
+}
+
+function markedStaff(q, staff) {
+  const task = q.buildTask;
+  const editor = staffEditor.create(Object.assign({}, task, { restore: staff, label: "Your answer" }));
+  const notes = editor.getNotes();
+  const verdict = judge(task, editor.getModel(), notes);
+  if (!editor.restored) { editor.destroy(); return null; }
+  return {
+    el: editor.el,
+    message: (!verdict.correct && verdict.message) || "",
+    draw() {
+      markStaff(editor, task, { notes, verdict }, false);
+      editor.destroy();
+    },
   };
 }
 
@@ -187,6 +208,7 @@ const mode = answerModes.register({
   rank: 10,
   claims: function (q) { return !!q.buildTask; },
   render: renderBuildTask,
+  marked: markedStaff,
   mount: function (view, q, C, ctx, reveal) {
     let attempt = null;
     let hint = "";

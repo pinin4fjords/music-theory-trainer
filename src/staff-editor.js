@@ -64,7 +64,7 @@
  *
  * Default export: the module's API object.
  *   create(options) -> { el, getNotes, getModel, snapshot, setValidity, setMarks,
- *                        focusFirst, play, toggle, takesChord, reset, destroy }
+ *                        focusFirst, play, toggle, takesChord, restored, reset, destroy }
  *   grade(notes, target, opts) -> boolean
  *   slotValidity(notes, target, opts) -> ("ok"|"error")[]
  *
@@ -264,7 +264,8 @@ function create(options) {
   const resizable = !rhythmic && (opts.resizable !== undefined ? !!opts.resizable : editableCount === 1);
 
   let columns, editable, rhythm, barlines, joins, tuplets, signature;
-  load(restorable(opts.restore, seedColumns, seedFlags, rhythmic));
+  const saved = restorable(opts.restore, seedColumns, seedFlags, rhythmic);
+  load(saved);
 
   let active = null;
   let validity = null; // last flat "ok"/"error" array, re-applied after re-render
@@ -1231,6 +1232,8 @@ function create(options) {
     play,
     toggle,
     takesChord: resizable,
+    // Whether it started from `restore`, which may have been refused.
+    restored: !!saved,
     reset,
     getStaffSpec() { return JSON.parse(JSON.stringify(staffSpec())); },
     // Accepts a flat "ok"/"error"/"" array aligned to getNotes() order.

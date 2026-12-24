@@ -11,7 +11,9 @@
  * has fewer objectives than places. A place is filled by one question, except
  * that a choice place in a section marked `oneMark` is filled by one-mark
  * questions, taken in turn from all the section's choice objectives, so that
- * one slip on a quick question costs one mark. No question prints what another
+ * one slip on a quick question costs one mark. Those turns go round the topics,
+ * and a section has enough topics that none need be asked more than MOST_ALIKE
+ * times, sharing the extract's if its own are too few. No question prints what another
  * asks for, and none tests what another has, for as long as the generators can
  * manage it (see ledger). Music in context is a set of
  * questions on one printed extract.
@@ -35,7 +37,7 @@
  * A response is { earned, picks }: the raw marks earned, and what was given
  * for each part (one entry, or one per extract part), null where left blank.
  * A staff answer's response also keeps the staff itself, as `staff`, so the
- * answer can be opened again in the editor.
+ * answer can be opened again in the editor, and looked back on once marked.
  *
  * Default export: the module's API object.
  */
@@ -49,6 +51,8 @@ const EXTRACT = "extract";
 const TOTAL_MARKS = 75;
 // Every section's marks are a multiple of this.
 const MARKS_PER_PLACE = 5;
+// How many one-mark questions on one topic a section with enough topics asks.
+const MOST_ALIKE = 3;
 
 // Highest first: each band runs up to the mark below the next band up.
 const BANDS = Object.freeze(/** @type {[string, number][]} */ ([["Distinction", 65], ["Merit", 60], ["Pass", 50], ["Below Pass", 0]])
@@ -209,12 +213,11 @@ function freeUnits(units, used) {
 const asksOneMark = (pool, unit) => pool.oneMark && !session.answersOnStaff(unit);
 
 // The extract's topics a section asks on as well: none if it has enough of its
-// own. One-mark questions come in long runs, so a section with them wants a
-// topic for each of its places.
+// own.
 function sharedTopics(pool, claimed) {
   const topics = [...new Set(pool.units.map(unitTopic))];
   const shareable = topics.filter((t) => claimed.has(t));
-  const wanted = pool.oneMark ? pool.marks / MARKS_PER_PLACE : 1;
+  const wanted = pool.oneMark ? Math.ceil(pool.marks / MOST_ALIKE) : 1;
   return shareable.slice(0, Math.max(0, wanted - (topics.length - shareable.length)));
 }
 
@@ -269,6 +272,13 @@ function entryOf(q) {
     rows: (task ? [target, target.slice().reverse()]
       : voices.flatMap(({ notes, columns }) => [notes, ...columns.filter((col) => col.length > 1).flatMap(turnsOf)])).map(lettersOf).filter(Boolean),
   };
+}
+
+// `units` with `asked` put last, after any others on its topic, so that the topic
+// asked longest ago comes first.
+function lastInTurn(units, asked) {
+  const alike = units.filter((u) => u !== asked && unitTopic(u) === unitTopic(asked));
+  return units.filter((u) => unitTopic(u) !== unitTopic(asked)).concat(alike, asked);
 }
 
 const overlap = (a, b) => a.some((x) => b.includes(x));
@@ -390,8 +400,7 @@ function paper(content, grade, seed) {
         const found = ask(quick);
         if (!found) break;
         place.push(item(found.unit, found.pick, sec.pool.id, 1));
-        const after = quick.indexOf(found.unit) + 1;
-        quick = quick.slice(after).concat(quick.slice(0, after));
+        quick = lastInTurn(quick, found.unit);
       }
     });
   });
@@ -475,7 +484,7 @@ function record(p, responses, attempt) {
   const items = p.items.map((item, i) => {
     const answers = answersOf(item.q);
     const r = responses[i];
-    return {
+    return Object.assign({
       objectiveId: item.objectiveId,
       topicId: item.topic.id,
       section: item.section,
@@ -484,7 +493,7 @@ function record(p, responses, attempt) {
       earned: r ? r.earned : 0,
       picks: r ? r.picks : answers.map(() => null),
       answers,
-    };
+    }, r && r.staff && { staff: r.staff });
   });
   const total = tally(p.grade, items);
   return {
@@ -536,7 +545,7 @@ function answered(screen, responses) {
 }
 
 const api = {
-  BLUEPRINT, TOTAL_MARKS, TOPICS, CONTEXT_PARTS, EXTRACT,
+  BLUEPRINT, TOTAL_MARKS, MOST_ALIKE, TOPICS, CONTEXT_PARTS, EXTRACT,
   grades, paper, questionsOf, planOf, sectionTitle, answersOf, marksOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
   partsRight, score, record, isBanded, matches, screens, answered,
 };

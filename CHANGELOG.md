@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Looking back over a mock paper or an aural test now shows you more (#461).
+  - An answer you wrote on the staff is drawn as you left it, with whatever is wrong marked. Before, the review
+    only said that you had written something. Papers finished before this update are not affected.
+  - Every aural question can be heard again, phrase by phrase for the ones you echo, with its explanation. This
+    works for past results too, unless the questions have changed since.
+- A mock paper's section on terms and signs now asks about each kind in turn: terms, signs, ornaments and
+  instruments. No kind has more than three questions where the grade has several. Some Grade 4 papers used to have
+  seven questions on instruments and none on terms. In Grades 1 and 2, questions on keys are spread more evenly
+  too (#461).
 - Questions you answer on the staff can no longer be finished by pressing the same button every time (#442).
   - Rewriting a note as its enharmonic equivalent has no respell button or piano, as either found the
     answer for you. Move the note yourself, then give it the accidental it needs. The note given can now be

@@ -22,6 +22,7 @@
  */
 import N from "../notation.js";
 import questionScope from "./question-scope.js";
+import fingerprint from "./fingerprint.js";
 
 const TOTAL_MARKS = 18;
 
@@ -126,16 +127,44 @@ function record(sitting, tests, responses, chances) {
       test: t.id, task: p.task, category: p.category, objectiveId: q.meta.objectiveId, topicId: q.meta.topicId,
       prompt: plain(questionScope.answered(q)), given: r ? plain(r.given) : null, answer: plain(q.answer),
       credit: r ? clamp01(r.credit) : 0, self: !!(r && r.self),
-      plays: used.plays || 0, again: !!used.again,
+      plays: used.plays || 0, again: !!used.again, clef: questionScope.clefChosen(q) || null,
     });
   })));
   return {
     grade: sitting.grade, seed: sitting.seed, startedAt: sitting.startedAt, finishedAt: sitting.finishedAt,
-    mark: s.mark, band: s.band, tests: s.tests,
+    mark: s.mark, band: s.band, questions: fingerprint.of(questionsOf(tests)), tests: s.tests,
     items,
   };
 }
 
-const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, score, record };
+// The music of a question in part `p`, as a list of functions that each play some
+// of it: a set of echoes has one for each phrase.
+function musicOf(q, p) {
+  const task = q.micTask;
+  if (task && task.phrases) return task.phrases.map((phrase) => phrase.audioFn);
+  return [(task ? q.audio || task.playFn : p.audio || q.audio)].filter(Boolean);
+}
+
+/**
+ * The question behind each item of a stored result, as { q, plays } with the
+ * music it was asked about (see musicOf), or null when `tests`, rebuilt from its seed, does not
+ * ask the same questions. A result kept without its questions' fingerprint is
+ * compared by its objectives and answers.
+ */
+function questionsBehind(tests, rec) {
+  if (!tests) return null;
+  // A question asked about music already heard goes with the part before it.
+  let heard = [];
+  const list = tests.flatMap((t) => t.parts.flatMap((p) => p.items.map((q) => {
+    const own = musicOf(q, p);
+    heard = own.length ? own : heard;
+    return { q, plays: heard };
+  })));
+  const same = rec.questions != null ? rec.questions === fingerprint.of(questionsOf(tests))
+    : list.length === rec.items.length && list.every(({ q }, i) => q.meta.objectiveId === rec.items[i].objectiveId && plain(q.answer) === rec.items[i].answer);
+  return same ? list : null;
+}
+
+const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, questionsBehind, score, record };
 
 export default api;

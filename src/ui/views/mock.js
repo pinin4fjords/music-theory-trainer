@@ -494,7 +494,13 @@ function render(main, ctx, arg) {
     if (!full) {
       list.appendChild(C.el(`<p class="muted">${whyDifferent()}, so only the answers are shown.</p>`));
     }
-    rec.items.forEach((stored, i) => list.appendChild(reviewItem(i, stored, full ? p.items[i].q : null, banded)));
+    const staves = [];
+    rec.items.forEach((stored, i) => {
+      const q = full ? p.items[i].q : null;
+      const written = q && q.buildTask && stored.staff ? modes.byId("build").marked(q, stored.staff) : null;
+      if (written) staves.push(written);
+      list.appendChild(reviewItem(i, stored, q, banded, written));
+    });
     view.appendChild(list);
 
     const row = C.el(`<div class="button-row"></div>`);
@@ -503,6 +509,7 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     show(view);
+    staves.forEach((staff) => staff.draw());
     if (justFinished) {
       C.announce(`Paper handed in. You scored ${rec.earned} out of ${rec.marks}${band ? `: ${band.name}` : ""}.`, true);
     }
@@ -513,8 +520,9 @@ function render(main, ctx, arg) {
     return modes.pickHtml(C, pick, choices);
   }
 
-  // `q` is the rebuilt question, or null when it does not match the record.
-  function reviewItem(i, stored, q, banded) {
+  // `q` is the rebuilt question, or null when it does not match the record, and
+  // `written` the staff answer to it, marked, if there is one to show.
+  function reviewItem(i, stored, q, banded, written) {
     const found = ctx.topics.locate(ctx.content, stored.topicId, { quizable: true });
     const topic = found && found.topic;
     const objective = topic && (topic.objectives || []).find((o) => o.id === stored.objectiveId);
@@ -536,10 +544,14 @@ function render(main, ctx, arg) {
       const part = parts[k] || {};
       const pick = stored.picks[k];
       const right = rightParts[k];
-      const yours = q && q.buildTask ? C.escapeHtml(stripTags(pick == null ? BLANK : pick)) : shown(pick, part.choices);
+      const yours = written ? "as drawn below" : q && q.buildTask ? C.escapeHtml(stripTags(pick == null ? BLANK : pick)) : shown(pick, part.choices);
       const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
       box.appendChild(extractView.answerLine(C, { ask, right, yours, answer: modes.choiceHtml(answer), why: part.explanation }));
     });
+    if (written) {
+      box.appendChild(written.el);
+      if (written.message) box.appendChild(C.el(`<p class="muted">${written.message}</p>`));
+    }
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
     if (q) extractView.addCredit(C, box, q);
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks.row(ctx, found, objective && ctx.session.objectiveUnit(found.topic, objective.id)));
