@@ -219,7 +219,8 @@ test("one skill drilled across grades records only that skill, and its misses ca
 });
 
 test.describe("questions on an extract", () => {
-  test.use({ savedState: learner({ settings: { grade: 5 } }) });
+  // Reduced motion, as Playwright's click loses the page's place if it lands during a smooth scroll.
+  test.use({ savedState: learner({ settings: { grade: 5 } }), contextOptions: { reducedMotion: "reduce" } });
 
   const inView = (page, selector) => page.locator(selector).evaluateAll((nodes) => {
     const top = document.querySelector("header.appbar").getBoundingClientRect().bottom;
