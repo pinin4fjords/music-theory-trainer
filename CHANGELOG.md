@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Grade 5 chords, cadences and ornaments are now asked about within music, as the exam does (#443).
+  - A new skill, choosing chords for a melody's cadences: you see two phrases with five groups of notes in brackets,
+    and choose I, ii, IV or V for each. Its lesson covers passing notes, groups that fit two chords, and what comes
+    before V.
+  - Cadences are often in four parts on two staves, after another chord, as well as in block chords.
+  - Chord positions are given by letter (Ia, Ib, Ic). In a passage, the left hand may break the chord up or share it
+    with the melody.
+  - Written-out ornaments are bracketed within a melody, and can be an acciaccatura or an appoggiatura too.
+  - Every Grade 5 mock paper now has the five-chord melody. Before, more than a third had no cadence question in the
+    chords section.
 - You can now choose Initial Grade for aural (#452).
   - Start there when you first open the app, or from the Aural page, where the tab now says "Initial" rather than "I".
     Your theory grade is set separately.

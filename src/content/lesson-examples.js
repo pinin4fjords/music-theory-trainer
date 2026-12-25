@@ -251,8 +251,10 @@ const EXAMPLES = {
         return [Object.assign(root, { duration: "h" }), ...rest];
       }), [a, b])));
     }),
-    example("Chord I in root position, first and second inversion.",
-      treble(above([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), ["I", "Ib", "Ic"]))),
+    example("Chord I in root position (<b>a</b>), first inversion (<b>b</b>) and second inversion (<b>c</b>).",
+      treble(above([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), ["Ia", "Ib", "Ic"]))),
+    example("The same <b>perfect</b> cadence in four parts. The lowest notes, G then C, are the roots of V and I.",
+      grand(treble(above(line("G4+D5:h G4+C5:h"), ["V", "I"])), bass(line("G2+B3:h C3+C4:h")))),
   ],
   "g5-ornaments": [
     example("An upper mordent on E in <b>D major</b>, and how it is played: the note above is F♯, from the key signature.",

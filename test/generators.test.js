@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { staffSpecsIn as specsOf } from "./staff-specs.js";
 import { answerable, ownForm } from "./choice-checks.js";
+import rhythmModel from "../src/rhythm-model.js";
 
 const { content, session, validate, rng } = globalThis.MTT;
-const music = globalThis.MTT.music;
+const { music, notation } = globalThis.MTT;
 
 const topics = session.quizableTopics(content);
 
@@ -263,18 +264,21 @@ describe("content generators - property/smoke tests", () => {
     expect(sawCadenceHarmony).toBe(true);
   });
 
-  it("g5-ornaments: only names the sign for a written-out ornament, one of the four multi-note ornaments", () => {
+  it("g5-ornaments: brackets any of the six ornaments, written out for one crotchet of a melody", () => {
     const topic = content.grades.find((g) => g.grade === 5).topics.find((t) => t.id === "g5-ornaments");
-    const realised = new Set(["trill", "upper mordent", "lower mordent", "turn"]);
     const seen = new Set();
     const r = rng.create("g5-ornaments");
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 200; i++) {
       const q = topic.questions(r);
-      expect(q.prompt).toContain("written out in full");
-      expect(realised.has(q.answer)).toBe(true);
+      const [{ notes, brackets: [[from, to]] }] = notation.staffSpecs(q.prompt);
+      const lasts = notes.map((n) => rhythmModel.valueTicks(n.duration, n.dots));
+      const sum = (list) => list.reduce((a, b) => a + b, 0);
+      expect(sum(lasts.slice(from, to + 1))).toBe(rhythmModel.TICKS_PER_CROTCHET);
+      expect(sum(lasts)).toBe(6 * rhythmModel.TICKS_PER_CROTCHET);
+      expect(notes.length).toBeGreaterThan(to + 1);
       seen.add(q.answer);
     }
-    expect(seen).toEqual(realised);
+    expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "lower mordent", "trill", "turn", "upper mordent"]);
   });
 
   it("g6-chords: supertonic 7ths are asked in root position and first inversion only, beside dominant 7ths", () => {

@@ -917,6 +917,7 @@ const MANIFEST = Object.freeze([
     implementations: [
       family("harmony.cadence.identify", "recognise"),
       family("harmony.cadence.choose-chords", "calculate"),
+      family("harmony.cadence.chords-for-melody", "calculate"),
     ],
     status: "implemented",
   }),

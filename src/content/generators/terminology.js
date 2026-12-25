@@ -6,7 +6,9 @@
  */
 import M from "../../music.js";
 import N from "../../notation.js";
+import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
+import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import givesAway from "../../core/gives-away.js";
 import helpers from "../helpers.js";
@@ -17,7 +19,7 @@ import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
-  tieSpec, withNotes } = helpers;
+  tieSpec, withNotes, drawUntil, melodic, placeFrom } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
@@ -72,25 +74,55 @@ function ornamentQuestion(rng) {
   }, (c) => ornamentLooks(ORNAMENTS.find((x) => x.desc === c)));
 }
 
-// Grade 5: read an ornament written out in a key and name the sign that
-// replaces it. The other direction, realising a sign, is not set until Grade 6.
-// Restricted to the multi-note ornaments, whose realisations are distinctive.
-const REALISED_ORNAMENTS = ORNAMENTS.filter((o) => o.shape.length >= 3);
+// Grade 5: name the ornament that some notes of a melody write out in full. The
+// other direction, realising a sign, is not set until Grade 6.
+//
+// How each ornament of a crotchet is written out, as [duration, dots] for each note.
+const DEMI = ["32", 0];
+const WRITTEN_OUT = {
+  trill: [DEMI, DEMI, DEMI, DEMI, DEMI, DEMI, ["16", 0]],
+  "upper mordent": [DEMI, DEMI, ["8", 1]],
+  "lower mordent": [DEMI, DEMI, ["8", 1]],
+  turn: [["16", 0], ["16", 0], ["16", 0], ["16", 0]],
+  acciaccatura: [DEMI, ["8", 2]],
+  appoggiatura: [["8", 0], ["8", 0]],
+};
+// A bar of three crotchets, then a crotchet and a minim on the key note.
+const HOST_RHYTHM = ["q", "q", "q", "q", "h"];
+
+// The notes of a short melody in the key of `sig`, any but the last of which can take an ornament.
+function hostMelody(rng, tonic, sig) {
+  return drawUntil(() => {
+    const steps = [pick(rng, [0, 2, 4])];
+    for (let i = 0; i < 3; i++) steps.push(steps[i] + pick(rng, [-2, -1, 1, 2]));
+    return [...steps, 0];
+  }, (steps) => steps.some((s) => s === 2) && [1, 2, 4].includes(steps[3]) && steps.every((s) => s >= -2 && s <= 5)
+    && steps.slice(1).every((s, i) => melodic(M.stepInKey(tonic, steps[i], sig), M.stepInKey(tonic, s, sig))))
+    .map((step) => M.stepInKey(tonic, step, sig));
+}
+
 function ornamentSignQuestion(rng) {
-  const o = pick(rng, REALISED_ORNAMENTS);
+  const o = pick(rng, ORNAMENTS);
   const { key, mode, label: k } = pickScopeKey(rng, 5);
   const sig = M.keySignature(key, mode);
-  const main = M.stepInKey(M.spelled("E", 0, 4), rng.int(0, 7), sig);
+  const tonic = placeFrom([M.parseSpelled(key, 4)], M.spelled("E", 0, 4))[0];
+  const melody = hostMelody(rng, tonic, sig);
+  const at = rng.int(0, melody.length - 2);
+  const main = melody[at];
   const played = realise(o, main, sig);
-  const written = played.map((n, i) => Object.assign({}, n, { duration: i === played.length - 1 ? "q" : "16" }));
-  const spec = { clef: "treble", keySignature: sig, notes: written, beams: [[0, played.length - 2]] };
+  const written = played.map((n, i) => { const [duration, dots] = WRITTEN_OUT[o.name][i]; return { ...n, duration, dots }; });
+  const notes = melody.flatMap((n, i) => (i === at ? written : [{ ...n, duration: HOST_RHYTHM[i] }]));
+  const barlines = [at < 3 ? 1 + written.length : 2];
+  const spec = { clef: "treble", keySignature: sig, timeSignature: "3/4", notes, barlines, endBar: "final",
+    beams: RM.barBeams({ timeSignature: "3/4", events: notes, barlines }), brackets: [[at, at + written.length - 1]] };
+  const words = (key) => `In ${key}, the notes under the bracket in this melody are an ornament written out in full. Which ornament is it?`;
   return withNotes({
-    prompt: `In <b>${k}</b>, this ornament is written out in full. Which ornament sign does it stand for?` + staffBlock(spec),
-    a11yText: a11y(`In ${k}, this ornament is written out in full. Which ornament sign does it stand for?`, spec),
-    choices: choices(rng, o.name, REALISED_ORNAMENTS.map((x) => x.name)),
+    prompt: words(`<b>${k}</b>`) + staffBlock(spec),
+    a11yText: a11y(words(k), spec),
+    choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
     answer: o.name,
-    explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead, and the player takes the upper and lower notes from the key signature.`,
-    audio: () => audio.sequence(played, 0.13, 0.16),
+    explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead, and the player takes any note above or below from the key signature.`,
+    audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
   }, (c) => ornamentIs(named(ORNAMENTS, c)));
 }

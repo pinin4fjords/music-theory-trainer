@@ -16,7 +16,9 @@
  * times, sharing the extract's if its own are too few. No question prints what another
  * asks for, and none tests what another has, for as long as the generators can
  * manage it (see ledger). Music in context is a set of
- * questions on one printed extract.
+ * questions on one printed extract. A section can name a `set` too, an objective
+ * whose questions come several to one melody: it takes the section's first place,
+ * with a mark for each, and the rest of the section goes to its other objectives.
  * Enrichment families, which a grade's level does not count, are left out.
  *
  * A topic (see TOPICS) belongs to one place on a paper: the extract's parts
@@ -58,7 +60,7 @@ const MOST_ALIKE = 3;
 const BANDS = Object.freeze(/** @type {[string, number][]} */ ([["Distinction", 65], ["Merit", 60], ["Pass", 50], ["Below Pass", 0]])
   .map(([name, min], i, list) => Object.freeze({ name, min, max: i ? list[i - 1][1] - 1 : TOTAL_MARKS })));
 
-const section = (id, title, marks, oneMark = false) => Object.freeze({ id, title, marks, oneMark });
+const section = (id, title, marks, oneMark = false, set = null) => Object.freeze({ id, title, marks, oneMark, set });
 const ONE_MARK = true;
 
 // Transcribed from the qualification specification: section titles (p. 26),
@@ -89,7 +91,9 @@ const UPPER = Object.freeze({
     section(EXTRACT, "Music in context", 10),
   ]),
 });
-const BLUEPRINT = Object.freeze({ 1: LOWER, 2: LOWER, 3: LOWER, 4: UPPER, 5: UPPER });
+const GRADE_5 = Object.freeze({ ...UPPER, sections: Object.freeze(UPPER.sections.map((s) =>
+  (s.id === "harmony" ? section(s.id, s.title, s.marks, ONE_MARK, "harmony.cadence.chords-for-melody") : s))) });
+const BLUEPRINT = Object.freeze({ 1: LOWER, 2: LOWER, 3: LOWER, 4: UPPER, 5: GRADE_5 });
 
 // Section question families and extract part kinds that put the same
 // question to the candidate, grouped by topic. A family not listed is a
@@ -210,14 +214,17 @@ function freeUnits(units, used) {
   });
 }
 
-const asksOneMark = (pool, unit) => pool.oneMark && !session.answersOnStaff(unit);
+const isSet = (pool, unit) => unit.scheduledObjectiveId === pool.set;
+const asksOneMark = (pool, unit) => pool.oneMark && !isSet(pool, unit) && !session.answersOnStaff(unit);
 
 // The extract's topics a section asks on as well: none if it has enough of its
-// own.
+// own. Beside a set there is one place left, so only the topics that could fill it
+// with one-mark questions count.
 function sharedTopics(pool, claimed) {
-  const topics = [...new Set(pool.units.map(unitTopic))];
+  const topics = [...new Set((pool.set ? pool.units.filter((u) => asksOneMark(pool, u)) : pool.units).map(unitTopic))];
   const shareable = topics.filter((t) => claimed.has(t));
-  const wanted = pool.oneMark ? Math.ceil(pool.marks / MOST_ALIKE) : 1;
+  const marks = pool.marks - (pool.set ? MARKS_PER_PLACE : 0);
+  const wanted = pool.oneMark ? Math.ceil(marks / MOST_ALIKE) : 1;
   return shareable.slice(0, Math.max(0, wanted - (topics.length - shareable.length)));
 }
 
@@ -335,7 +342,10 @@ function paper(content, grade, seed) {
   const sections = plan.sections.filter((s) => s.id !== EXTRACT).map((s) => {
     const pool = { ...s, units: rng.shuffle(units.filter((u) => !isExtractUnit(u) && u.scheduledObjective.strand === s.id)) };
     sharedTopics(pool, claimed).forEach((t) => taken.delete(t));
-    const order = rotation(pool.units, taken);
+    const set = pool.units.filter((u) => isSet(pool, u));
+    const others = rotation(pool.units.filter((u) => !set.includes(u)), taken);
+    // Beside a set, the one place left is not always the staff-writing that a rotation starts with.
+    const order = pool.set ? set.concat(rng.shuffle(others)) : others;
     order.forEach((u) => taken.add(unitTopic(u)));
     return { pool, order, next: 0, quick: order.filter((u) => asksOneMark(pool, u)), places: [], dry: false };
   });

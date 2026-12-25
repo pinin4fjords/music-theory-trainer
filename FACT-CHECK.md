@@ -459,6 +459,23 @@ Grade 4. At Grade 5 it adds chromatic and compound intervals, and gives each com
 compound 3rd"). It limits none of them to one clef. The only inversions it lists are of chords, so
 inverting an interval is marked as an extra.
 
+**Grade 5 chords and ornaments (#443).** The
+[specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf),
+p. 13, sets chords I, II, IV and V in root position (a), first inversion (b) and second inversion (c); the choice of chords
+at the cadences of a simple melody in C, G, D or F major; and signs for written-out ornaments, not the
+other way round.
+
+- A passing note moves by step between two chord notes, and may be off the beat or on it:
+  [Hutchinson, passing tones](https://musictheory.pugetsound.edu/mt21c/PassingTones.html). The app never puts one
+  first or last in a group.
+- ii and IV commonly lead to V, as in I-ii-V-I and I-IV-V-I:
+  [Hutchinson, harmonic function](https://musictheory.pugetsound.edu/mt21c/HarmonicFunction.html).
+- Written out, a mordent on a crotchet is two demisemiquavers and a dotted quaver, a turn above a note is four
+  notes that fill its value, an acciaccatura is as short as a demisemiquaver, and an appoggiatura takes half of a
+  note, or two thirds of a dotted one: [MyMusicTheory, ornaments](https://www.mymusictheory.com/for-students/grade-6/193-c7a-ornaments).
+  Sources differ on whether an acciaccatura comes on the beat or just before it. The app writes it on the beat, so
+  that the bracket holds the ornament and its note, and no question asks which is right.
+
 **Break the rules.** Theorists of the Renaissance to Romantic periods thought parallel 5ths and octaves
 destroyed the independence of the parts:
 [Hutchinson, objectionable parallels](https://musictheory.pugetsound.edu/mt21c/ObjectionableParallels.html).

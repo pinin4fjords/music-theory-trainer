@@ -69,7 +69,8 @@ What the app does for a learner, and why it works that way.
   its titles, staff-writing and choice mixed, and a set of one-mark questions on
   one printed extract for music in context. Choice questions on keys, intervals,
   and terms and signs are worth one mark each, so one slip costs little; the other
-  questions in the first six sections are worth five. A topic belongs to one
+  questions in the first six sections are worth five. At Grade 5, half of the chords section is one melody
+  with five chords to choose, a mark for each. A topic belongs to one
   section, and is shared with the extract only when a section would otherwise have
   too few to share its one-mark questions out, about three to a topic. No question appears twice, and questions are chosen so that none gives
   away what another asks you to write. The paper is timed to

@@ -146,7 +146,8 @@ describe("mock papers", () => {
       papers.forEach((p) => {
         p.items.filter((i) => i.section !== mock.EXTRACT).forEach((i) => {
           const oneMark = ["keys", "intervals", "terminology"].includes(i.section) && !i.q.buildTask;
-          expect(i.value, i.objectiveId).toBe(oneMark ? 1 : 5);
+          const besideSet = plan.sections.find((s) => s.id === i.section).set && !i.q.extract && !i.q.buildTask;
+          expect(i.value, i.objectiveId).toBe(oneMark || besideSet ? 1 : 5);
         });
         expect(p.items.filter((i) => i.section === "terminology")).toHaveLength(grade >= 4 ? 10 : 5);
         const extract = extractOf(p);
@@ -229,7 +230,7 @@ describe("mock papers", () => {
     });
 
     it("asks a section on enough topics to ask about each only a few times, sharing the extract's only when short", () => {
-      plan.sections.filter((s) => s.id !== mock.EXTRACT).forEach((s) => {
+      plan.sections.filter((s) => s.id !== mock.EXTRACT && !s.set).forEach((s) => {
         const pool = new Set(units.filter((u) => u.scheduledObjective.strand === s.id).map((u) => mock.topicOf(u.scheduledObjectiveId)));
         const wanted = s.oneMark ? Math.min(Math.ceil(s.marks / mock.MOST_ALIKE), pool.size) : 1;
         papers.forEach((p) => {
@@ -283,7 +284,7 @@ describe("mock papers", () => {
 
     it("asks a section's free topics before repeating any of them", () => {
       papers.forEach((p) => {
-        plan.sections.filter((s) => s.id !== mock.EXTRACT).forEach((s) => {
+        plan.sections.filter((s) => s.id !== mock.EXTRACT && !s.set).forEach((s) => {
           const topics = p.items.filter((i) => i.section === s.id).map((i) => mock.topicOf(i.objectiveId));
           const distinct = new Set(topics).size;
           expect(distinct).toBeGreaterThanOrEqual(Math.min(topics.length, freeTopics(p, s.id).size));
@@ -296,7 +297,7 @@ describe("mock papers", () => {
         plan.sections.forEach((s) => {
           const pool = units.filter((u) => u.scheduledObjective.strand === s.id && !claimed(p).has(mock.topicOf(u.scheduledObjectiveId)));
           const asked = p.items.filter((i) => i.section === s.id);
-          if (new Set(pool.map((u) => session.answersOnStaff(u))).size < 2 || asked.length < 2) return;
+          if (s.set || new Set(pool.map((u) => session.answersOnStaff(u))).size < 2 || asked.length < 2) return;
           expect(new Set(asked.map((i) => !!i.q.buildTask)).size).toBe(2);
         });
       });
@@ -312,6 +313,22 @@ describe("mock papers", () => {
         expect(mock.score(p, [])).toMatchObject({ earned: 0, marks: 75, band: "Below Pass" });
       });
     });
+  });
+
+  it("give a section's set its first place, and the rest to staff-writing or one-mark questions", () => {
+    const { set, marks } = mock.BLUEPRINT[5].sections.find((s) => s.id === "harmony");
+    const others = new Set();
+    SEEDS.forEach((seed) => {
+      const p = mock.paper(content, 5, seed);
+      const [first, ...rest] = p.items.filter((i) => i.section === "harmony");
+      expect(first).toMatchObject({ objectiveId: set, marks: 5, value: 5 });
+      expect(sum(rest.map((i) => i.value))).toBe(marks - 5);
+      expect(rest.map((i) => i.objectiveId)).not.toContain(set);
+      const topics = rest.map((i) => mock.topicOf(i.objectiveId));
+      topics.forEach((t) => expect(topics.filter((x) => x === t).length).toBeLessThanOrEqual(mock.MOST_ALIKE));
+      others.add(rest.some((i) => i.q.buildTask) ? "staff" : "choice");
+    });
+    expect(others).toEqual(new Set(["staff", "choice"]));
   });
 
   it("shares a topic with the extract when it claims all of a section's", () => {
