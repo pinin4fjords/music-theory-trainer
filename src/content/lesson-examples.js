@@ -15,6 +15,7 @@ import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
 import chordsInKey from "./chords-in-key.js";
+import fourPartWriting from "./four-parts.js";
 import upperChords from "./generators/upper-chords.js";
 import ornamentsData from "./data/ornaments.js";
 
@@ -49,6 +50,9 @@ function writtenOut(caption, sign, played) {
 
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
 const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
+
+// Chords in four parts, each written from the bass up: "C3 G3 E4 C5".
+const voices = (key, chords, texts, extra) => fourPartWriting.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
 
 // --- The examples --------------------------------------------------------
 
@@ -347,6 +351,18 @@ const EXAMPLES = {
     example("The same in A minor. The ♯ under the 5 raises the 3rd above the bass, to G♯.",
       grand(treble(above(line("A4+C5:h G#4+B4:h A4+C5:h"), ["ic", "V", "i"]), { barlines: [1] }),
         bass(line("E3+E4:h E3+E4:h A2+E4:h"), { barlines: [1], figures: [["6", "4"], ["5", "♯"], null] }))),
+  ],
+  "g6-part-writing": [
+    example("G major's chord I. The root, G, is doubled. The upper three parts are within an octave of their neighbours.",
+      voices("G", ["G2 D3 B3 G4"], [], { figures: [null] })),
+    example("I to IV in G major. G is in both chords, so the alto keeps it. Tenor and soprano move by step.",
+      voices("G", ["G2 B3 G4 D5", "C3 C4 G4 E5"], ["I", "IV"])),
+    example("What to avoid: tenor and bass are a 5th apart in both chords. These are <b>parallel 5ths</b>.",
+      voices("C", ["F2 C3 C4 A4", "G2 D3 B3 G4"], ["IV", "V"])),
+    example("The same chords, mended. The upper parts move down as the bass goes up.",
+      voices("C", ["F2 C4 A4 F5", "G2 B3 G4 D5"], ["IV", "V"])),
+    example("Ic - V - I in C major. Over the bass G, C falls to B and E to D. Then B, the leading note, rises to C.",
+      voices("C", ["G2 G3 C4 E4", "G2 G3 B3 D4", "C3 G3 C4 E4"], ["Ic", "V", "I"], { figures: [["6", "4"], ["5", "3"], null] })),
   ],
   "g6-non-chord": [
     example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",

@@ -36,6 +36,9 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/notation.js                   staff placeholders + text description;
 │                                     draws them with VexFlow (lazy-loaded)
 ├── src/staff-editor.js               interactive, keyboard-first music staff
+├── src/part-editor.js                writing in four parts on two staves
+├── src/voice-leading.js              pure four-part diagnostics, by rule, parts and chords
+├── src/part-check.js                 marks four-part answers, in words for the learner
 ├── src/audio.js                      Web Audio synth (autoplay-safe lifecycle)
 ├── src/audio-piano.js                sampled piano audio (lazy-loaded)
 ├── src/audio-input.js                microphone pitch and onset detection

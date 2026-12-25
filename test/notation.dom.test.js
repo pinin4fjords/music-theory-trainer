@@ -516,3 +516,15 @@ describe("notation - brackets over groups of notes", () => {
     expect(notation.describe({ ...spec, brackets: [[1, 3]] })).toContain("A bracket over notes 2-4.");
   });
 });
+
+describe("two voices on a stave", () => {
+  it("stay in step after a bar line, on every stave", () => {
+    const voice = (letter, octave) => Array.from({ length: 4 }, () => ({ letter, accidental: 0, octave, duration: "h" }));
+    const stave = (clef, voices) => ({ clef, barlines: [1], voices });
+    const { staves } = N.render(document.createElement("div"), { brace: true, staves: [
+      stave("treble", [voice("E", 5), voice("G", 4)]), stave("bass", [voice("C", 4), voice("C", 3)])] });
+    const [first, ...others] = staves.flatMap(({ voices }) => voices.map(({ columnX }) => columnX));
+    expect(first).toHaveLength(4);
+    others.forEach((xs) => xs.forEach((x, i) => expect(x).toBeCloseTo(first[i], 1)));
+  });
+});

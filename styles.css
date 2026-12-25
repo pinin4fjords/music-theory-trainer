@@ -509,6 +509,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff[data-staff]:not([data-rendered]) { min-height: 132px; }
 .music-glyph { white-space: nowrap; }
 .music-glyph-sign { display: none; font-family: Bravura; font-style: normal; font-weight: 400; line-height: 1; margin: 0 .08em; }
+/* The font's line box is far taller than its signs, and would take taps meant for what is above. */
+.music-glyph-sign { pointer-events: none; }
 .music-glyph-fallback { font-style: italic; }
 .music-font .music-glyph-sign { display: inline; }
 .music-font .music-glyph-fallback { display: none; }
@@ -533,6 +535,15 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff-editor.locked .slot-ring { display: none; }
 .staff .edit-band { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 1; }
 .staff .edit-band.selected { display: none; }
+.staff .part-slot { cursor: pointer; outline: none; }
+.staff .part-box { fill: transparent; stroke: none; }
+.staff .part-slot.empty .part-box { stroke: var(--line-mark); stroke-dasharray: 3 2; }
+.staff .part-slot.active .part-box { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: none; }
+.staff .part-initial { fill: var(--ink-soft); stroke: none; font: 700 11px system-ui, sans-serif; }
+.staff .part-slot.active .part-initial { fill: var(--accent); }
+.staff .part-wrong { color: var(--bad); }
+.staff .part-link { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.staff-editor-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .staff .fixed-note { opacity: .8; }
 .staff .gap-band { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2; }
 .staff-editor.locked .staff-editor-stage { cursor: default; }
@@ -581,6 +592,12 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
     max-height: min(8 * (var(--rail-btn) + var(--rail-gap)), var(--screen-h) - var(--header-h) - var(--tabbar-h) - 16px);
   }
   .build-panel .staff-editor-btn { min-width: var(--rail-btn); min-height: 0; padding: 0 4px; }
+}
+/* A grand stave needs the whole width of a phone, so its buttons go below. */
+@media (max-width: 600px) {
+  .build-panel > .part-editor { display: block; }
+  .build-panel .part-editor .staff-editor-controls { position: static; display: flex; margin: 6px 0 0; max-height: none; }
+  .build-panel .part-editor .staff-editor-btn { min-height: var(--rail-btn); }
 }
 .grade-suggestion > p { margin: 4px 0 14px; }
 .grade-suggestion > p:only-child { margin: 0; }

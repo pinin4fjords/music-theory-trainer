@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Grade 6 now teaches writing chords in four parts above a bass, one of the exam's writing tasks (#23).
+  - It goes a step at a time: find the fault in someone else's writing, write one chord, join two chords, then complete a
+    short phrase from its figures. Every major and minor key comes up.
+  - You write on two staves, by tapping, with the keyboard, or from a piano, and can hear your chords before you check them.
+  - Any answer that keeps the rules is right. If one is broken, you are told which, in which parts and between which chords:
+    parallel 5ths and octaves, a doubled or unresolved leading note, parts that cross or are too far apart, and so on.
+    A right answer may come with advice on its style.
+  - Whole four-bar passages, writing for keyboard, and harmonising a melody are not here yet, and the list of what the
+    grade covers says so.
+- On a phone, tapping a button just above the ♯, ♮ or ♭ button on the stave editor could change the note's sign instead.
+  Each button now takes its own taps.
 - Grades 6 to 8 now practise reading a score, in short questions on the stave (#460).
   - Grade 6: work out how an ornament is played from its sign, including the inverted turn and signs with a small sharp, flat or
     natural. Recognise sequences, imitation, augmentation, diminution, syncopation, and tonic and dominant pedals.

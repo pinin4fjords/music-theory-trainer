@@ -355,6 +355,12 @@ const BY_TOPIC = {
     "harmony.cadence.identify.g6": ["If the last chord is V, the cadence is <b>imperfect</b>. V to I is <b>perfect</b>, IV to I <b>plagal</b> and V to vi <b>interrupted</b>. In a minor key these are V to i, iv to i and V to VI, with a raised leading note.", [0, 1]],
     "harmony.cadence.six-four": ["When the dominant stays in the bass, look above it. A 6th and 4th falling to a 5th and 3rd are chords <b>Ic - V</b>, the <b>cadential 6/4</b>. In a minor key the 3rd of V is raised, so its figure has a sign.", [2, 3]],
   },
+  "g6-part-writing": {
+    "harmony.four-part.faults": ["Check each chord: no <b>leading note doubled</b>, no crossing, upper parts within an <b>octave</b>. Then follow each pair: a <b>perfect 5th</b> must not move to another, nor an <b>octave</b>. The <b>leading note</b> should rise, and no part move by an <b>augmented 2nd</b>.", [2, 3]],
+    "harmony.four-part.chord": ["Work out the chord from the bass and its figures. Give the tenor, alto and soprano its other notes, doubling the <b>root</b>, or the <b>5th</b> in a 6/4. Never double the leading note. Keep neighbouring upper parts within an octave.", 0],
+    "harmony.four-part.join": ["<b>Keep</b> any note the chords share, in the same part. Move the others to the nearest note, against the bass if you can. Then check every pair of parts for parallel 5ths and octaves, and take the leading note up.", 1],
+    "harmony.four-part.passage": ["Name every chord first. Then join them one pair at a time, and check each join before going on. At a cadential <b>6/4 - 5/3</b>, one upper part holds the same note as the bass and the other two fall a step.", 4],
+  },
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },

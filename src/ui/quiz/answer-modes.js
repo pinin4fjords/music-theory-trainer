@@ -53,6 +53,8 @@
  *              `given` lists the choice picked for each part of a set, or null.
  *   praise(scoreDetail)
  *              optional: what a correct answer is told, for "Correct"
+ *   advice(scoreDetail)
+ *              optional: what could be better in a correct answer, or ""
  *   verdict(kind, q, scoreDetail)
  *              reveal HTML for a "wrong" or "idk" answer
  *   missAnnouncement(q, scoreDetail)

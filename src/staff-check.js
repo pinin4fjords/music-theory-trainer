@@ -22,6 +22,7 @@
  *                                   step a semitone, one or two notes on each
  *                                   line and space in turn, and the same
  *                                   spelling at each end
+ *   "parts"      chords in four parts, marked by part-check.js
  *
  * whyWrong(pairs, right) says what is wrong with some of the learner's notes, given
  * as [note, the note wanted there or null, its index], naming only notes they wrote.
@@ -31,6 +32,7 @@
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
+import partCheck from "./part-check.js";
 
 const SIGN = M.ACCIDENTAL_WORD;
 const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
@@ -191,6 +193,7 @@ function checkChromatic(model, spec) {
 const CHECKS = { chromatic: checkChromatic, notes: checkNotes, chord: checkChord, enharmonic: checkEnharmonic, signature: checkSignature };
 
 function check(spec, model) {
+  if (spec.check === "parts") return partCheck.check(spec, model);
   if (CHECKS[spec.check]) return CHECKS[spec.check](model, spec);
   return RM.check(spec, model);
 }

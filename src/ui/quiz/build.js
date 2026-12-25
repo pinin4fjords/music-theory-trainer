@@ -14,6 +14,7 @@
  * lines that fit.
  */
 import staffEditor from "../../staff-editor.js";
+import partEditor from "../../part-editor.js";
 import staffCheck from "../../staff-check.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
@@ -37,6 +38,7 @@ const CONFIRM_RESET_EDITS = 12;
 // With `opts.retry` a wrong answer can be tried again: it is marked only where
 // to look, with an answer-free hint as onResult's fourth argument, and the
 // full marks wait for the teardown.
+// A task with `parts`, options for part-editor.js, is written in four parts on two staves.
 // A "Reset" button puts the staff back as the question set it.
 // Returns a teardown that destroys the editor.
 function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
@@ -46,7 +48,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   let edits = 0;
   const panel = C.el(`<div class="build-panel"></div>`);
-  const editor = staffEditor.create(Object.assign({}, task, quiet ? {
+  const editor = editorFor(task)(Object.assign({}, task.parts || task, quiet ? {
     restore: opts.restore,
     onChange: (notes) => {
       const snapshot = editor.snapshot();
@@ -74,7 +76,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     });
     actionRow.appendChild(checkBtn);
     if (task.playAttempt) {
-      actionRow.appendChild(C.playButton("Hear your bar", function () {
+      actionRow.appendChild(C.playButton(task.playLabel || "Hear your bar", function () {
         try { task.playAttempt(editor.getModel()); } catch { /* audio unavailable */ }
       }));
     }
@@ -99,6 +101,8 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     try { editor.destroy(); } catch { /* ok */ }
   };
 }
+
+const editorFor = (task) => (task.parts ? partEditor : staffEditor).create;
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
   if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
@@ -149,11 +153,11 @@ const CHORD_WINDOW_MS = 60;
 // or on an on-screen keyboard behind a "Show piano" toggle. The piano gives
 // only pitch; the learner still checks the spelling.
 function buildFromPiano(panel, editor, task, C, ctx) {
-  const range = task.clef === "bass" ? { from: 36, to: 60 } : { from: 60, to: 84 };
+  const range = task.pianoRange || (task.clef === "bass" ? { from: 36, to: 60 } : { from: 60, to: 84 });
   const piano = pianoInput(ctx, C, range);
   const box = C.el(`<div class="build-piano"></div>`);
   const hint = C.el(`<p class="muted build-piano-hint"></p>`);
-  const respell = task.allowAccidentals === false ? "" : " The piano can't tell F♯ from G♭, so check each spelling (R or ⇄ respells).";
+  const respell = task.allowAccidentals === false ? "" : task.parts ? " The piano can't tell F♯ from G♭, so check each spelling." : " The piano can't tell F♯ from G♭, so check each spelling (R or ⇄ respells).";
   let unsubscribe = null;
 
   if (piano.onScreen) {
@@ -178,7 +182,7 @@ function buildFromPiano(panel, editor, task, C, ctx) {
     toggleBtn.setAttribute("aria-expanded", "false");
     box.appendChild(toggleBtn);
   } else {
-    hint.textContent = (editor.takesChord ? "🎹 Play the chord on your piano, all notes together, to place it." : "🎹 Play a note on your piano to place it.") + respell;
+    hint.textContent = (editor.takesChord ? "🎹 Play the chord on your piano, all notes together, to place it." : `🎹 Play a note on your piano to place it${task.parts ? ", or the three upper parts together" : ""}.`) + respell;
     const source = piano.source();
     let struck = [];
     let timer = null;
@@ -241,6 +245,8 @@ const mode = answerModes.register({
   correctAnswer: function (q) {
     return q.buildTask.answerText || "(constructed on the staff)";
   },
+  // What a right answer still has to say is about its style.
+  advice: function (detail) { return detail || ""; },
   verdict: function (kind, q, detail) {
     return kind === "wrong"
       ? `<span class="no">✗ Not quite.</span>` + (detail ? ` ${detail}` : "")

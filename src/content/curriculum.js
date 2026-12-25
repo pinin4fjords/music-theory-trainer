@@ -46,6 +46,7 @@ import intervalsGenerators from "./generators/intervals.js";
 import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
 import figuredBassGenerators from "./generators/figured-bass.js";
+import partWriting from "./generators/part-writing.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
 import scoreDevices from "./generators/score-devices.js";
@@ -648,6 +649,22 @@ const grades = [
         ], [55, 45]),
       },
       {
+        id: "g6-part-writing", title: "Writing chords in four parts",
+        why: "Four singers each need a line that makes sense by itself, and together the lines have to make the chord. Most of the rules protect one or the other: smooth, singable lines, and four parts that can be heard as four.",
+        history: "Four-part writing for soprano, alto, tenor and bass is the texture of the Lutheran chorale, and Bach's chorale harmonisations have long been the standard model for it.",
+        exam: "You are given a bass of about four bars and told which chords to write above it, in four parts for voices or for keyboard. Here you write for voices, in shorter phrases.",
+        what: "<p>The four parts are <b>soprano</b> and <b>alto</b> on the treble stave and <b>tenor</b> and <b>bass</b> on the bass stave. Stems go up for soprano and tenor, down for alto and bass.</p>"
+          + "<p><b>Each chord.</b> A triad has three notes for four parts, so one is doubled: usually the <b>root</b>, or the <b>5th</b> when it is in the bass of a 6/4. Never double the <b>leading note</b>. The 5th may be left out if it has to be, but not the root or 3rd. Keep soprano and alto, and alto and tenor, within an octave of each other. The tenor can be any distance from the bass. The parts must not cross.</p>"
+          + "<p><b>Between chords.</b> Keep a note that both chords share, and move the others as little as you can. No two parts may move from one <b>perfect 5th</b> to another, or from one <b>octave</b> to another. These are <b>parallel</b> or <b>consecutive</b> 5ths and octaves. The leading note in V or vii° <b>rises</b> to the tonic, though in an inner part it may fall to the 5th of the key. In a minor key, avoid the <b>augmented 2nd</b> between the 6th and the raised 7th.</p>"
+          + "<p>There are many good answers. Yours is marked on the rules, not against one model.</p>",
+        questions: QM([
+          Q("harmony.four-part.faults", "Find the fault in four-part writing", "harmony", "recognise", 6, partWriting.faultQuestion),
+          Q("harmony.four-part.chord", "Write one chord in four parts", "harmony", "construct", 6, partWriting.chordQuestion),
+          Q("harmony.four-part.join", "Join two chords in four parts", "harmony", "construct", 6, partWriting.joinQuestion),
+          Q("harmony.four-part.passage", "Write four parts above a figured bass", "harmony", "construct", 6, partWriting.passageQuestion),
+        ], [30, 20, 30, 20]),
+      },
+      {
         id: "g6-non-chord", title: "Melodic decoration",
         why: "Melodies move by step far more than chords change, so notes between or around the chord notes are unavoidable. Naming them by how they are approached and left tells you whether a clash is a passing colour or a deliberate tension that resolves.",
         history: "Several names describe the gesture: <i>appoggiatura</i> is from Italian <i>appoggiare</i>, 'to lean', and a suspension is a note held over (suspended) from the previous chord.",
@@ -687,8 +704,7 @@ const grades = [
       {
         id: "g6-harmony-write", title: "Harmonising a melody",
         why: "Choosing chords for a melody puts the separate rules together: each chord must contain the melody note, the progression must lead convincingly to the cadence, and every part must move smoothly. There are many good answers, which is why it is practised as writing rather than as a single-answer drill.",
-        history: "Four-part writing for soprano, alto, tenor and bass is the texture of the Lutheran chorale, and Bach's chorale harmonisations have long been the standard model for it.",
-        what: "<p>These are two writing tasks. In one, you write given chords in four parts above a bass. In the other, you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first in the other Grade 6 topics: triads, figured bass, 7th chords and cadences. Full harmonisation practice is coming next.</p>",
+        what: "<p>In this task you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first in the other Grade 6 topics: triads, figured bass, 7th chords, cadences and writing in four parts. Practice in harmonising a melody is coming next.</p>",
         questions: null,
         tags: ["comingNext"],
       },

@@ -14,7 +14,8 @@ changing the code.
 ## Roadmap
 
 - Operationalise the Grade 6-8 open-ended topics with guided, checkable steps
-  (figured-bass realisation, melody continuation, harmonisation) rather than free text.
+  (harmonising a melody, melody continuation) rather than free text. Writing in four parts above a figured
+  bass is the first, marked by `src/voice-leading.js`.
 - Notation for the Grade 7 questions on the quality and figuring of secondary 7ths,
   which are asked in words only. The other Grade 6-8 chord questions already draw the chord on a stave, including diminished
   7ths, Neapolitan and augmented 6ths and secondary dominants, apart from forms that

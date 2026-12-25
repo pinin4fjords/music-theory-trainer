@@ -2,7 +2,7 @@
  *
  * Default export: the module's API object.
  *   chordOf(key, mode, degree, inversion?, seventh?) -> a chord to set: its `roman`
- *        numeral, its `notes` from the bass up, and in `tends` the notes that have to
+ *        numeral, `degree` and `inversion`, its `root`, its `notes` from the bass up, and in `tends` the notes that have to
  *        move by step, as [note, 1 or -1]: a leading note, a 7th, and the 6th and 4th
  *        of chord Ic. They do where the next chord has the note they lead to
  *   setOnStaves(rng, { key, mode }, chords, lengths, extra) -> a StaffSpec of the chords
@@ -10,16 +10,21 @@
  *        note values, and `extra` goes on both staves
  *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
  *        already set, as setChords gives them
+ *   inVoices({ key, mode }, set, lengths, extra) -> the same with a voice to each part,
+ *        stems up and down. A null in `set` leaves its part blank. `extra` may hold `texts`,
+ *        printed above the chords, and `figures`, under them
  *   setChords(rng, chords) -> the same chords, each as its four notes from the bass up.
  *        No two parts move in 5ths or octaves or overlap, none of the upper three leaps
  *        far or by an augmented or diminished interval, and no note that has to move by
  *        step is doubled
  */
 import M from "../music.js";
+import VL from "../voice-leading.js";
 import helpers from "./helpers.js";
 import chordsInKey from "./chords-in-key.js";
 
 const { melodic } = helpers;
+const { steps, overlaps, isExposed } = VL;
 const midi = M.spelledToMidi;
 const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
 
@@ -28,9 +33,9 @@ function chordOf(key, mode, degree, inversion = 0, seventh = false) {
   const [root, third, , top] = stacked;
   const roman = `${M.romanNumeral(key, mode, degree)}${seventh ? "7" : ""}${chordsInKey.POSITION_LETTER[inversion]}`;
   /** @type {[any, number][]} */
-  const tends = degree === 5 ? [[third, 1]] : degree === 1 && inversion === 2 ? [[third, -1], [root, -1]] : [];
+  const tends = degree === 5 ? [[third, 1]] : degree === 7 ? [[root, 1]] : degree === 1 && inversion === 2 ? [[third, -1], [root, -1]] : [];
   if (top) tends.push([top, -1]);
-  return { roman, notes: M.invert(stacked, inversion), root, tends };
+  return { roman, degree, inversion, notes: M.invert(stacked, inversion), root, tends };
 }
 
 // The compass of each part from the bass up, and how far apart neighbours may be.
@@ -70,14 +75,6 @@ function settings(chord) {
   return uppers(chord).flatMap(({ upper, ...rest }) => orders(upper).flatMap((order) => order.reduce(addPart, basses)).map((set) => ({ set, ...rest })));
 }
 
-const steps = (a, b) => M.diatonic(b) - M.diatonic(a);
-// Whether a part moves past where its neighbour has just been.
-const overlaps = (from, to) => from.some((_, i) => i && (midi(to[i]) < midi(from[i - 1]) || midi(to[i - 1]) > midi(from[i])));
-// Whether the outer parts reach a 5th or octave in the same direction with a leap on top.
-function isExposed(from, to) {
-  const [low, high] = [0, 3].map((i) => midi(to[i]) - midi(from[i]));
-  return low * high > 0 && Math.abs(steps(from[3], to[3])) > 1 && [0, 7].includes((midi(to[3]) - midi(to[0])) % 12);
-}
 function follows(from, to, tends, next) {
   return from.every((n, i) => {
     if (Math.abs(midi(to[i]) - midi(n)) > FURTHEST[i]) return false;
@@ -87,7 +84,7 @@ function follows(from, to, tends, next) {
     const step = (tends.find(([t]) => sameName(t, n)) || [])[1];
     const goal = step && next.notes.some((x) => x.letter === M.fromDiatonic(M.diatonic(n) + step).letter);
     return !goal || steps(n, to[i]) === step;
-  }) && !overlaps(from, to) && !isExposed(from, to) && !M.consecutives(from, to).length;
+  }) && !overlaps(from, to).length && !isExposed(from, to) && !M.consecutives(from, to).length;
 }
 
 const movement = (from, to) => from.reduce((sum, n, i) => sum + Math.abs(midi(to[i]) - midi(n)) * (i ? 1 : 0.5), 0);
@@ -125,8 +122,14 @@ function onTwoStaves({ key, mode }, set, lengths, extra) {
   return { brace: true, staves: [stave("treble", 2), stave("bass", 0)] };
 }
 
+function inVoices({ key, mode }, set, lengths, { texts = [], figures = undefined, ...extra } = {}) {
+  const part = (p, printed = []) => set.map((notes, i) => ({ ...(notes[p] || { gap: "blank" }), duration: lengths[i], ...(printed[i] && { text: printed[i] }) }));
+  const stave = (clef, voices, more) => ({ clef, keySignature: M.keySignature(key, mode), ...extra, ...more, voices });
+  return { brace: true, staves: [stave("treble", [part(3, texts), part(2)]), stave("bass", [part(1), part(0)], figures && { figures })] };
+}
+
 const setOnStaves = (rng, home, chords, lengths, extra) => onTwoStaves(home, setChords(rng, chords), lengths, extra);
 
-const api = { chordOf, setChords, onTwoStaves, setOnStaves };
+const api = { chordOf, setChords, onTwoStaves, inVoices, setOnStaves };
 
 export default api;
