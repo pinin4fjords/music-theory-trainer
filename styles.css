@@ -431,6 +431,23 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .mic-status {
   margin: 8px 0 0; font-size: var(--text-small); color: var(--ink-soft); min-height: 1.3em;
 }
+/* "Sing in tune": the notes as bands, and the voice as a dot. */
+.sing-guide {
+  display: block; width: 100%; max-width: 480px; margin: 0 auto;
+  background: var(--surface-2); border-radius: var(--radius-sm);
+}
+.pg-opts + .card-title { margin-top: 18px; }
+.sing-guide text { font-size: 13px; font-weight: 600; text-anchor: middle; fill: var(--ink-soft); }
+.sing-band { fill: none; stroke: var(--line-mark); stroke-dasharray: 3 3; }
+.sing-held { fill: var(--good); }
+.sing-note.now .sing-band { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
+.sing-note.now text { fill: var(--ink); }
+.sing-note.done .sing-band { stroke: var(--good); stroke-dasharray: none; }
+.sing-voice { fill: var(--paper); stroke: var(--accent); stroke-width: 3; }
+.sing-voice.in-tune { fill: var(--accent); }
+.sing-reading { margin: 6px 0 0; text-align: center; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.sing-status { margin: 0; text-align: center; font-weight: 600; min-height: 3em; }
+.sing-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); }
 .mic-self-report {
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
 }

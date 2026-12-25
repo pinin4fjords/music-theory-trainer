@@ -22,14 +22,14 @@ function micErrorKind(err) {
 }
 
 // A recovery-oriented message for a getUserMedia failure, so the user is told
-// what to actually do.
+// what to actually do. `otherwise` ends it: what they can do without one.
 const MIC_ERROR_TEXT = {
-  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again, or answer below.",
-  missing: "No microphone found. Connect one, or answer below.",
-  other: "Could not access the microphone. Try again, or answer below.",
+  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again",
+  missing: "No microphone found. Connect one",
+  other: "Could not access the microphone. Try again",
 };
-function micErrorMessage(err) {
-  return MIC_ERROR_TEXT[micErrorKind(err)];
+function micErrorMessage(err, otherwise = ", or answer below") {
+  return `${MIC_ERROR_TEXT[micErrorKind(err)]}${otherwise}.`;
 }
 
 // The microphone can't tell the learner from sound in the room, so a take

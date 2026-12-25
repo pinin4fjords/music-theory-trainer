@@ -13,10 +13,12 @@ import callResponse from "../playground/call-response.js";
 import finishTune from "../playground/finish-tune.js";
 import mysteryPiece from "../playground/mystery-piece.js";
 import scalesChords from "../playground/scales-chords.js";
+import singInTune from "../playground/sing-in-tune.js";
 
 const ACTIVITIES = [
   { id: "finish-tune", title: "Finish the tune", blurb: "Hear six bars of a real melody, write two more to end it, then hear what the composer did.", render: afterExcerpts(finishTune.render) },
   { id: "call-response", title: "Call and response", blurb: "Play back a real tune by ear. It grows by a note each time you get it right.", render: afterExcerpts(callResponse.render) },
+  { id: "sing-in-tune", title: "Sing in tune", blurb: "Watch your voice find each note, from one long note to a whole octave.", render: singInTune.render },
   { id: "mystery-piece", title: "Mystery piece", blurb: "One real piece a day. Work out by ear when it was written.", render: afterExcerpts(mysteryPiece.render) },
   { id: "scales-chords", title: "Scales and chords", blurb: "Build a scale, interval or triad. See it, hear it and find it on the keyboard.", render: scalesChords.render },
 ];

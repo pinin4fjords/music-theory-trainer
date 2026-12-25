@@ -129,6 +129,9 @@ What the app does for a learner, and why it works that way.
   and compares the result with the composer's. Its comments say what works and what to try;
   only a bar of the wrong length is called a mistake. "Call and response" plays the opening of a
   real melody to play back by ear, a note longer each round, then shows the notes and the composer.
+  "Sing in tune" shows your pitch against the note as you sing, from one long note through steps and
+  short scales to leaps. A note waits until it has been held in tune, so there is nothing to fail,
+  and it can be heard again part-way.
   "Mystery piece" gives one real passage a day, the same for everyone, to place in its period with
   as many clues as the player asks for.
 - **Reference**: every fact in look-up form (key signatures, clefs, intervals,

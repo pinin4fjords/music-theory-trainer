@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The Playground has a new activity for your voice, "Sing in tune" (#292).
+  - Hear a short line, then sing it while a dot shows your pitch against each note. It says whether to go up or down and by
+    how much, and waits until you have held the note in tune. Any octave is fine.
+  - There are 15 exercises, from one long note through tones, semitones and short scales to leaps of up to an octave. Choose
+    a low, middle or high voice, and start on another note whenever you like.
+  - You can hear the note you are on again part-way. At the end you see how flat or sharp each note was. Nothing is marked.
+  - The lessons on echo singing and sight-singing link to it.
 - Grade 6 now teaches harmonising a melody, another of the exam's writing tasks (#80).
   - It goes a step at a time: find the chord that fits one place, choose the last three chords, then harmonise a four-bar
     phrase, and an eight-bar melody like the exam's. Every major and minor key comes up.

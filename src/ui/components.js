@@ -159,6 +159,22 @@ function setReady(b, label) {
   b.textContent = label;
 }
 
+// A labelled drop-down of `options`, [value, text] each.
+function selectField(id, label, options, value, onChange) {
+  const wrap = el(`<label class="pg-field" for="${id}"><span>${label}</span></label>`);
+  const sel = document.createElement("select");
+  sel.id = id;
+  options.forEach(([val, text]) => {
+    const o = document.createElement("option");
+    o.value = val; o.textContent = text;
+    if (val === value) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", () => onChange(sel.value));
+  wrap.appendChild(sel);
+  return wrap;
+}
+
 // How many dialogs cover the page, and who is told when one opens or closes.
 let covers = 0;
 const coverListeners = listeners.listenerList();
@@ -436,6 +452,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, tunesMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, tunesMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;
