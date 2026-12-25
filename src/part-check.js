@@ -17,6 +17,9 @@
  */
 import M from "./music.js";
 import VL from "./voice-leading.js";
+import stagedMarks from "./staged-marks.js";
+
+const { verdict, sentences, moreOf } = stagedMarks;
 
 const partName = (i) => VL.PARTS[i].name;
 const the = ({ parts }) => `the ${M.andList(parts.map(partName))}`;
@@ -70,10 +73,6 @@ function marksOf(faults) {
   return marks;
 }
 
-const verdict = (correct, diagnostics, marks, message) => ({ correct, diagnostics, marks, message, hint: correct ? "" : message, hintMarks: marks });
-const sentences = (list) => list.map((d) => `${explain(d)}.`).join(" ");
-const moreOf = (count) => (count > 0 ? ` There ${count === 1 ? "is 1 more" : `are ${count} more`} to find.` : "");
-
 function check(spec, model) {
   const written = model.chords;
   const empty = written.flatMap((notes, at) => notes.flatMap((n, part) => (n ? [] : [[at, part]])));
@@ -87,8 +86,8 @@ function check(spec, model) {
     .filter((d) => (d.parts.length ? d.parts.some((part) => d.at.some((at) => !isGiven(at, part))) : d.at[0] >= spec.given));
   const errors = VL.errorsIn(own);
   const stage = STAGES.map((scope) => errors.filter((d) => VL.RULES[d.rule].scope === scope)).find((found) => found.length);
-  if (stage) return verdict(false, own, marksOf(stage), sentences(stage.slice(0, MAX_NAMED)) + moreOf(stage.length - MAX_NAMED));
-  return verdict(true, own, { parts: {}, links: [] }, sentences(own.slice(0, MAX_ADVICE)));
+  if (stage) return verdict(false, own, marksOf(stage), sentences(stage, explain, MAX_NAMED) + moreOf(stage, MAX_NAMED));
+  return verdict(true, own, { parts: {}, links: [] }, sentences(own, explain, MAX_ADVICE));
 }
 
 const api = { check, explain };

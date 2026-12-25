@@ -12,7 +12,7 @@ const TONIC = { name: "I", inversion: 0, seventh: false };
 function create({ mode = "major", picks = [TONIC, null, null, null], ...options } = {}) {
   const slots = ["E4", "F4", "D4", "C4"].map((n, i) => ({ notes: [pitch(n)], weight: 1 - (i % 2), bar: Math.floor(i / 2), duration: "h", dots: 0 }));
   const given = picks.flatMap((p, i) => (p ? [i] : []));
-  return chordEditor.create({ home: { key: "C", mode }, timeSignature: "4/4", slots, picks, spec: { check: "harmony", menu: harmonise.menuOf({ key: "C", mode }), slots, ends: [3], given }, ...options });
+  return chordEditor.create({ home: { key: "C", mode }, timeSignature: "4/4", picks, spec: { check: "harmony", menu: harmonise.menuOf({ key: "C", mode }), slots, ends: [3], given }, ...options });
 }
 const labels = (ed) => ed.getModel().picks.map((p) => (p ? harmonyCheck.labelOf(p) : "-")).join(" ");
 const active = (ed) => ed.el.querySelector(".chord-slot.active");

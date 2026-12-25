@@ -14,11 +14,11 @@
  * It has the parts of staff-editor.js's interface that ui/quiz/build.js uses.
  *
  * Default export: the module's API object.
- *   create({ home, timeSignature, slots, spec, picks, onChange?, label?, restore? }) ->
+ *   create({ home, timeSignature, spec, picks, onChange?, label?, restore? }) ->
  *     { el, getNotes, getModel, snapshot, restored, getStaffSpec, setMarks, play,
  *       takesChord, focusFirst, reset, destroy }
- * `slots` are as part-layout.js underMelody() takes them. `spec` and `picks` are as in
- * harmony-check.js, and the picks at `spec.given` cannot be changed. getModel() is { picks }.
+ * `spec` and `picks` are as in harmony-check.js, with slots as part-layout.js underMelody()
+ * takes them, and the picks at `spec.given` cannot be changed. getModel() is { picks }.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
  * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
@@ -26,8 +26,9 @@ import M from "./music.js";
 import N from "./notation.js";
 import harmonyCheck from "./harmony-check.js";
 import partLayout from "./part-layout.js";
+import editorParts from "./editor-parts.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const { svgEl, make } = editorParts;
 const POSITIONS = ["Root position", "First inversion", "Second inversion", "Third inversion"];
 const LETTERS = ["a", "b", "c", "d"];
 const HEAD_HALF = 6;
@@ -37,12 +38,6 @@ const BARS = [4, 2];
 const HEADER_PX = 110;
 const NOTE_PX = 30;
 
-function svgEl(name, attributes, text) {
-  const node = document.createElementNS(SVG_NS, name);
-  Object.entries(attributes).forEach(([k, v]) => node.setAttribute(k, String(v)));
-  if (text) node.textContent = text;
-  return node;
-}
 const copy = (pick) => pick && { name: pick.name, inversion: pick.inversion, seventh: pick.seventh };
 const same = (a, b) => JSON.stringify(copy(a)) === JSON.stringify(copy(b));
 
@@ -52,17 +47,19 @@ const allows = (menu, { name, inversion, seventh }) => {
   return !!entry && (seventh ? (entry.sevenths || []).includes(inversion) : [0, 1, 2].includes(inversion));
 };
 
+const isPick = (menu, pick) => !!pick && typeof pick === "object" && typeof pick.seventh === "boolean" && allows(menu, pick);
+
 // The picks of a snapshot, or null if it is not an answer to this question.
 function restorable({ spec, picks, restore }) {
   const saved = restore && restore.picks;
   const fits = Array.isArray(saved) && saved.length === picks.length
-    && saved.every((pick, i) => (spec.given.includes(i) ? !!pick && same(pick, picks[i]) : pick === null || (!!pick && typeof pick === "object" && typeof pick.seventh === "boolean" && allows(spec.menu, pick))));
+    && saved.every((pick, i) => (spec.given.includes(i) ? isPick(spec.menu, pick) && same(pick, picks[i]) : pick === null || isPick(spec.menu, pick)));
   return fits ? saved : null;
 }
 
 function create(options) {
-  const { slots, spec, onChange } = options;
-  const { menu, given } = spec;
+  const { spec, onChange } = options;
+  const { menu, given, slots } = spec;
   const saved = restorable(options);
   const seed = () => options.picks.map(copy);
   const first = slots.findIndex((_, i) => !given.includes(i));
@@ -74,12 +71,6 @@ function create(options) {
   let locked = false;
   let focusWhenDrawn = false;
 
-  const make = (tag, className, parent) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    parent.appendChild(node);
-    return node;
-  };
   const el = document.createElement("div");
   el.className = "staff-editor chord-editor";
   make("p", "staff-editor-help muted", el).textContent = "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.";
@@ -89,15 +80,8 @@ function create(options) {
   surface.setAttribute("aria-label", options.label || "Choosing chords");
   const controls = make("div", "staff-editor-controls", el);
 
-  function button(text, aria, fn) {
-    const b = make("button", "staff-editor-btn", controls);
-    b.setAttribute("type", "button");
-    b.textContent = text;
-    b.setAttribute("aria-label", aria);
-    b.addEventListener("click", fn);
-    return b;
-  }
-  const nameButtons = menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${M.ordinal(degree)} degree`.replace("unison", "1st"), () => choose(name))]);
+  const button = (text, aria, fn) => editorParts.button(controls, text, aria, fn);
+  const nameButtons = menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${degree === 1 ? "1st" : M.ordinal(degree)} degree`, () => choose(name))]);
   const positionButtons = LETTERS.map((letter, inversion) => button(letter, POSITIONS[inversion], () => turn(inversion)));
   const seventhButton = button("7", "Add or take away the 7th", toggleSeventh);
   const moves = [button("◀", "Previous chord", () => step(-1)), button("▶", "Next chord", () => step(1))];
@@ -122,13 +106,16 @@ function create(options) {
     select(i);
   }
 
-  function set(pick) {
-    if (locked || same(pick, picks[active])) return;
-    picks[active] = copy(pick);
+  function changed() {
     marks = null; // they describe the answer that was checked, not this edit
     render();
     focusActive();
     if (onChange) onChange(getNotes());
+  }
+  function set(pick) {
+    if (locked || same(pick, picks[active])) return;
+    picks[active] = copy(pick);
+    changed();
   }
   const choose = (name) => set({ name, inversion: 0, seventh: false });
   function turn(inversion) {
@@ -169,10 +156,11 @@ function create(options) {
   // --- Drawing ------------------------------------------------------------------
 
   const bass = () => harmonyCheck.placeBass(spec, picks);
-  const layoutOf = (perLine, texts = []) => partLayout.underMelody(options, bass(), { bars: perLine, texts });
+  const layoutOf = (perLine, texts = []) => partLayout.underMelody({ ...options, slots }, bass(), { bars: perLine, texts });
 
   function barsThatFit() {
     const width = stage.clientWidth;
+    if (!width) return BARS[0]; // not on the page yet
     const most = (perLine) => Math.max(...layoutOf(perLine).map(({ spec: { staves } }) => staves[0].notes.length));
     return BARS.find((perLine) => most(perLine) * NOTE_PX + HEADER_PX <= width) || BARS[BARS.length - 1];
   }
@@ -188,9 +176,8 @@ function create(options) {
 
   function drawSlot(system, i) {
     const { layout } = system;
-    const [upper, lower] = layout.staves;
     const x = xOf(system, i);
-    const y = (upper.yForDiatonic(N.topLine("treble") - 8) + lower.topY) / 2;
+    const y = editorParts.betweenStaves(layout.staves);
     const fixed = isGiven(i);
     const slot = svgEl("g", { class: `part-slot chord-slot${picks[i] ? "" : " empty"}${reasonAt(i) ? " wrong" : ""}${fixed ? " fixed" : ""}`, role: fixed ? "img" : "button", "aria-label": slotLabel(i), "data-at": i });
     slot.appendChild(svgEl("rect", { class: "part-box", x: x - BOX.width / 2, y: y - BOX.height / 2, width: BOX.width, height: BOX.height, rx: 5 }));
@@ -251,9 +238,8 @@ function create(options) {
   else N.load().then(render, () => { surface.textContent = options.label || ""; });
 
   // Lines are broken again when the space for them changes.
-  const resize = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
-    if (drawn.length && barsThatFit() !== bars) render();
-  }) : null;
+  const refit = () => { if (drawn.length && barsThatFit() !== bars) render(); };
+  const resize = typeof ResizeObserver === "function" ? new ResizeObserver(refit) : null;
   if (resize) resize.observe(stage);
 
   return {
@@ -278,13 +264,11 @@ function create(options) {
       if (locked) return;
       picks = seed();
       active = first;
-      marks = null;
-      render();
-      focusActive();
-      if (onChange) onChange(getNotes());
+      changed();
     },
     destroy() {
       locked = true;
+      refit();
       controls.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       el.classList.add("locked");
       showActive();

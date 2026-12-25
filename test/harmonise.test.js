@@ -1,7 +1,9 @@
 // Choosing chords for a melody: what the marking finds, and the questions that use it.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import harmonyCheck from "../src/harmony-check.js";
 import harmonise from "../src/content/generators/harmonise.js";
+import audio from "../src/audio.js";
+import RM from "../src/rhythm-model.js";
 
 const { content, curriculum, rng, music: M, notation: N } = globalThis.MTT;
 const pitch = (text) => M.parseSpelled(text.slice(0, -1), Number(text.at(-1)));
@@ -36,6 +38,12 @@ describe("fitting chords to the melody", () => {
     expect(mark("G4 | D4 C4 | C4", "I V I")).toMatchObject({ correct: true, message: expect.stringContaining("anticipation") });
   });
 
+  it("lets a note pass over a chord that is held, within the bar", () => {
+    expect(found("E4 | D4 | C4 | A4 | G4 | E4", "I I I IV V I")).toEqual([]);
+    expect(found("E4 | D4 | C4 | F4 | D4 | C4", "I I I IV V I", { weights: [1, 1, 1, 1, 1, 1] })).toContain("outside 1");
+    expect(found("E4 | D4 | G4 | F4 | D4 | C4", "I I I IV V I")).toContain("outside 1");
+  });
+
   it("does not let passing notes outweigh the chord", () => {
     expect(found("C4 | D4:8 E4:h F4:8 | E4 | D4 | C4", "I IV I V I")).toContain("outside 1");
     expect(found("C5 | A4:8 B4:h C5:8 | D5 | C5", "I IV V I")).toContain("mostly-outside 1");
@@ -47,7 +55,9 @@ describe("using the chords", () => {
     expect(found("E4 | D4 | C4", "I V Ib")).toContain("no-close 2");
     expect(found("E4 | A4 | G4 F4 E4", "I IV I")).toEqual([]);
     expect(found("E4 | D4 | C4", "I iib I")).toContain("no-final-cadence 1-2");
-    expect(found("E4 | F4 | E4 | C4", "I IV I I")).toContain("no-final-cadence 2-3");
+    expect(found("E4 | F4 | E4 | C4", "I IV I I").filter((f) => /cadence|close/.test(f))).toEqual([]);
+    expect(found("E4 | E4 | E4 | C4", "V I I I")).toContain("no-final-cadence 1-3");
+    expect(mark("E4 | D4 | C4", "I iib I").message).toContain("The ending iib - I does not close");
   });
 
   it("wants a cadence at the end of each phrase, of any of the four kinds", () => {
@@ -55,6 +65,10 @@ describe("using the chords", () => {
     expect(pause("I vi V I V I")).toEqual([]);
     expect(pause("I vi iib I V I")).toEqual(["no-cadence 1-2"]);
     expect(pause("I vi Vb Ib V I")).toEqual(["weak-cadence 1-2"]);
+    expect(pause("I V V I V I")).toEqual([]);
+    expect(pause("I V V7 I V I")).toEqual([]);
+    expect(pause("V Ib Ic I V I")).toEqual(["no-cadence 0-2"]);
+    expect(pause("IV V Ic I V I")).toEqual(["no-cadence 1-2"]);
   });
 
   it("explains a 6/4 at a cadence, by a bass that passes or holds, or by the same chord", () => {
@@ -66,6 +80,9 @@ describe("using the chords", () => {
     expect(sixFours("E4 | G4 | A4 | D4 | C4", "I Ic IV V I")).toEqual([]);
     expect(sixFours("E4 | A4 | D4 | C4", "I IVc V I")).toEqual(["six-four 1"]);
     expect(sixFours("E4 | D4 | C4", "Ic V I", { weights: [1, 0, 1] })).toEqual([]);
+    expect(sixFours("E4 | C4 | D4 | C4", "Ic I V I")).toEqual(["six-four 0"]);
+    expect(sixFours("E4 | E4 | F4 | D4 | C4", "I Ic ii V I")).toEqual(["six-four 1"]);
+    expect(sixFours("E4 | E4 | G4 | D4 | C4", "I Ic Ib V I")).toEqual([]);
   });
 
   it("finds 5ths and octaves between the bass and the melody", () => {
@@ -89,6 +106,20 @@ describe("using the chords", () => {
     expect(found("C5 | B4 | C5", "I vii° I")).toContain("doubled-leading-note 1");
     expect(found("E4 | D4 | E4 | D4 | C4", "I V7d Ib V I")).toEqual([]);
     expect(found("E4 | D4 | E4 | D4 | C4", "I V7d I V I")).toContain("bass-seventh 1-2");
+    expect(found("E4 | D4 | D4 | E4 | D4 | C4", "I V7d V7b I V I")).toContain("bass-seventh-passed 1-2");
+    expect(mark("E4 | D4 | D4 | E4 | D4 | C4", "I V7d V7b I V I").correct).toBe(true);
+  });
+
+  it("advises where a chord that wants the tonic goes elsewhere", () => {
+    expect(found("F4 | E4 | D4 | C4", "V7 iii V I")).toContain("backwards 0-1");
+    expect(found("E4 | D4 | F4 | D4 | C4", "I vii°b ii V I")).toContain("backwards 1-2");
+    expect(found("Eb4 | D4 | Eb4 | D4 | C4", "i VII III V i", { mode: "minor" }).filter((f) => /backwards/.test(f))).toEqual([]);
+  });
+
+  it("writes a bass that takes a 7th down a step, and leaps no 7ths where it can help it", () => {
+    const at = harmonyCheck.placeBass(setting("Db5 | C5 | C5 | Db5 | C5", { key: "Bb", mode: "minor" }), picks("i V V7d ib V")).map((n) => M.spelledToMidi(n));
+    expect(at[2] - at[1]).toBe(-2);
+    expect(at[3] - at[2]).toBe(-2);
   });
 
   it("advises against going back from V, and root position diminished triads", () => {
@@ -112,7 +143,7 @@ describe("marking", () => {
 });
 
 describe("questions on harmonising a melody", () => {
-  const { topic } = { topic: content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write") };
+  const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
   const ask = (id, n) => {
     const r = rng.create(`ask-${id}`);
     return Array.from({ length: n }, () => topic.questions.forObjective(`harmony.melody.${id}`, r));
@@ -146,6 +177,27 @@ describe("questions on harmonising a melody", () => {
     }
   });
 
+  it("write a bass with no leap of a 7th", () => {
+    for (const q of [...ask("phrase", 300), ...ask("whole", 60)]) {
+      const at = harmonyCheck.placeBass(q.buildTask.check, modelOf(q)).map((n) => M.spelledToMidi(n));
+      at.slice(1).forEach((n, i) => expect([10, 11], q.a11yText).not.toContain(Math.abs(n - at[i])));
+    }
+  });
+
+  it("play every note of each chord", () => {
+    const heard = vi.spyOn(audio, "events").mockImplementation(() => {});
+    for (const q of ask("phrase", 300)) {
+      q.buildTask.playAttempt({ picks: modelOf(q) });
+      const names = heard.mock.lastCall[0].flatMap((e) => [e.notes].flat()).map((n) => M.spelledName(n));
+      for (const p of modelOf(q)) for (const n of harmonyCheck.notesOf(q.buildTask.check.menu, p)) expect(names).toContain(M.spelledName(n));
+    }
+    heard.mockRestore();
+  });
+
+  it("explain a wrong chord by its place, as the music has no numbers", () => {
+    for (const q of ask("missing-chord", 300)) for (const note of Object.values(q.meta.choiceNotes)) expect(note).not.toMatch(/[Cc]hords? \d/);
+  });
+
   it("offer one chord that fits, and three that break a rule, each of which is right elsewhere", () => {
     const asked = ask("missing-chord", 800);
     const right = new Set(asked.map((q) => q.answer));
@@ -158,9 +210,28 @@ describe("questions on harmonising a melody", () => {
 
   it("is eight bars long at its longest, with a cadence in the middle", () => {
     for (const q of ask("whole", 40)) {
-      const { slots } = q.buildTask.harmony;
+      const { slots } = q.buildTask.check;
       expect(slots.at(-1).bar).toBe(7);
       expect(q.buildTask.check.ends.map((end) => slots[end].bar)).toEqual([3, 7]);
+    }
+  });
+});
+
+describe("lesson examples on harmonising a melody", () => {
+  const { examples } = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
+  // The one that shows what to avoid, and the two that are only a pair of chords.
+  const whole = examples.filter((x) => x.spec.staves[1].notes.length > 2);
+
+  it("keep the rules they teach", () => {
+    expect(whole).toHaveLength(2);
+    for (const { spec: { staves } } of whole) {
+      const [upper, lower] = staves.map((stave) => ({ ...stave, notes: stave.notes.map((n) => ({ duration: "q", dots: 0, ...n })) }));
+      const starts = (notes) => RM.spans({ events: notes }).map(([start]) => start);
+      const over = starts(upper.notes);
+      const slots = starts(lower.notes).map((from, i, all) => ({ weight: from % RM.metre("4/4").bar ? 0 : 1, notes: upper.notes.filter((_, k) => over[k] >= from && !(over[k] >= all[i + 1])) }));
+      const key = upper.keySignature && upper.keySignature.count ? "F" : "C";
+      const spec = { menu: harmonise.menuOf({ key, mode: "major" }), slots, ends: [slots.length - 1], given: [] };
+      expect(harmonyCheck.diagnose(spec, picks(lower.notes.map((n) => n.text).join(" ")))).toEqual([]);
     }
   });
 });

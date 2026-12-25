@@ -2,8 +2,8 @@
  * with a melody (Grade 6).
  *
  * The harmony comes first: a progression that leads to a cadence, then a melody drawn over
- * it. So every melody has at least one good answer, which is shown as a model. Answers are marked on the rules of
- * harmony-check.js, so any chords that keep them are right.
+ * it. So every melody has at least one good answer, which is shown as a model. Answers are
+ * marked on the rules of harmony-check.js, so any chords that keep them are right.
  *
  * Each question takes the seeded rng and returns a fresh Question (see core/validate.js).
  */
@@ -41,7 +41,7 @@ const pickOf = (menu, code) => {
   const [, degree, seventh, letter] = /^(\d)(7?)([bcd]?)$/.exec(code);
   // A minor key has two triads on the 7th degree, of which this is the one on the leading note.
   const name = menu.filter((c) => c.degree === Number(degree)).find((c, _, all) => all.length === 1 || c.name.endsWith("°")).name;
-  return { name, inversion: chordsInKey.POSITION_LETTER.indexOf(letter), seventh: !!seventh };
+  return { name, inversion: M.POSITION_LETTER.indexOf(letter), seventh: !!seventh };
 };
 
 // Where each chord may lead.
@@ -131,11 +131,12 @@ function sing(rng, slots, codes, { inRange, leap }, start) {
 /**
  * A melody of one or two four-bar phrases, with chords that suit it:
  * { home, timeSignature, slots, picks, codes, spec }. `spec` is what harmony-check.js marks by.
- * `featuring(mode)`, if given, names a chord to use between the first and the last.
+ * With `isFeatured`, one chord of the key, `wanted`, is chosen first and used between the
+ * first and the last.
  */
-function compose(rng, phrases, featuring = undefined) {
+function compose(rng, phrases, { isFeatured = false } = {}) {
   const { key, mode } = pickScopeKey(rng, 6);
-  const wanted = featuring && featuring(mode);
+  const wanted = isFeatured && pick(rng, codesIn(mode));
   const home = { key, mode };
   const menu = menuOf(home);
   const timeSignature = pick(rng, Object.keys(METRES));
@@ -156,16 +157,16 @@ function compose(rng, phrases, featuring = undefined) {
     const slots = parts.flat().map(({ rhythm, weak: _weak, ...slot }, i) => ({ ...slot, notes: lines[i].map((step, k) => ({ ...noteAt(step), ...rhythm[k] })) }));
     const picks = chords.map((code) => pickOf(menu, code));
     const ends = parts.map((_, p) => parts.slice(0, p + 1).flat().length - 1);
-    const spec = { check: "harmony", menu, slots: slots.map(({ notes, weight }) => ({ notes, weight })), ends, given: [] };
+    const spec = { check: "harmony", menu, slots, ends, given: [] };
     return harmonyCheck.diagnose(spec, picks).length ? null : { slots, picks, codes: chords, spec };
   }, Boolean, 20000);
-  return { home, timeSignature, ...drawn };
+  return { home, timeSignature, wanted, ...drawn };
 }
 
 // --- Showing one -----------------------------------------------------------------------
 
 const BARS_IN_LINE = 2;
-const MOST_NOTES = 14;
+const MOST_NOTES = 10;
 
 /** A melody with chords under it, "?" where `hide(i)`, as the systems to print. */
 function shown(tune, hide = (_i) => false) {
@@ -181,20 +182,13 @@ function shown(tune, hide = (_i) => false) {
 }
 
 // The melody with a bass and the rest of each chord between them, for listening to.
-const INNER = [M.spelledToMidi(M.spelled("C", 0, 3)), M.spelledToMidi(M.spelled("C", 0, 4))];
-const crotchets = ({ duration, dots }) => RM.valueTicks(duration, dots) / RM.TICKS_PER_CROTCHET;
+const INNER_FLOOR = M.spelled("C", 0, 3);
 function soundOf({ slots, spec }, picks) {
   const bass = harmonyCheck.placeBass(spec, picks);
-  const melody = staffSound.soundOf({ notes: slots.flatMap(({ notes }) => notes) });
-  let at = 0;
-  return melody.concat(slots.flatMap((slot, i) => {
-    const event = { at, beats: crotchets(slot) };
-    at += event.beats;
-    if (!picks[i]) return [];
-    const inner = harmonyCheck.notesOf(spec.menu, picks[i]).slice(1).map((n) => [3, 4].map((octave) => M.spelled(n.letter, n.accidental, octave))
-      .find((m) => M.spelledToMidi(m) >= INNER[0] && M.spelledToMidi(m) < INNER[1])).filter(Boolean);
-    return [{ ...event, notes: [bass[i], ...inner] }];
-  }));
+  const chords = slots.map(({ duration, dots }, i) => (picks[i]
+    ? [{ ...bass[i], duration, dots }, ...harmonyCheck.notesOf(spec.menu, picks[i]).slice(1).flatMap((n) => helpers.placeFrom([n], INNER_FLOOR))]
+    : { gap: true, duration, dots }));
+  return staffSound.soundOf({ staves: [{ notes: slots.flatMap(({ notes }) => notes) }, { notes: chords }] });
 }
 const melodyAlone = ({ slots }) => audio.events(staffSound.soundOf({ notes: slots.flatMap(({ notes }) => notes) }));
 
@@ -209,7 +203,8 @@ function writing(rng, phrases, ask, isGiven = (_i, _count) => false) {
   const tune = compose(rng, phrases);
   const { home, timeSignature, slots, picks, spec } = tune;
   const k = keyLabel(home);
-  const given = slots.flatMap((_, i) => (isGiven(i, slots.length) ? [i] : []));
+  const given = helpers.indicesWhere(slots, (_, i) => isGiven(i, slots.length));
+  const check = { ...spec, given };
   const words = ask(k);
   const start = picks.map((p, i) => (given.includes(i) ? p : null));
   return {
@@ -221,14 +216,14 @@ function writing(rng, phrases, ask, isGiven = (_i, _count) => false) {
     audio: () => (given.length ? audio.events(soundOf(tune, start)) : melodyAlone(tune)),
     meta: home,
     buildTask: {
-      check: { ...spec, given },
+      check,
       clef: "treble",
       timeSignature,
-      harmony: { home, timeSignature, slots, spec: { ...spec, given }, picks: start, label: `Choosing chords in ${k}` },
+      harmony: { home, timeSignature, spec: check, picks: start, label: `Choosing chords in ${k}` },
       piano: false,
       playLabel: "Hear it with your chords",
       playAttempt: ({ picks: chosen }) => audio.events(soundOf(tune, chosen)),
-      answerText: "any that keep the rules, such as the ones shown",
+      answerText: `any that keep the rules, such as ${numerals(picks)}`,
     },
   };
 }
@@ -247,9 +242,8 @@ const allPicks = (menu) => menu.flatMap(({ name, sevenths = [] }) => [
 
 function fitQuestion(rng) {
   // The answer comes first, so that every chord offered is as likely to be right.
-  let wanted = "";
-  const tune = compose(rng, 1, (mode) => { wanted = pick(rng, codesIn(mode)); return wanted; });
-  const { home, picks, spec } = tune;
+  const tune = compose(rng, 1, { isFeatured: true });
+  const { home, picks, spec, wanted } = tune;
   const at = pick(rng, tune.codes.flatMap((code, i) => (code === wanted && i && i < picks.length - 1 ? [i] : [])));
   const wrong = new Map();
   allPicks(spec.menu).forEach((other) => {
@@ -272,9 +266,9 @@ function fitQuestion(rng) {
     explanation: `<b>${answer}</b> is ${helpers.noteList(chord)}${figures ? `, figured ${figures}` : ""}. The melody has ${M.andList(over)} here. It goes well between ${harmonyCheck.labelOf(picks[at - 1])} and ${harmonyCheck.labelOf(picks[at + 1])}: <b>${numerals(picks)}</b>.${shown(tune).map(staffBlock).join("")}`,
     audio: () => audio.events(soundOf(tune, picks.map((p, i) => (i === at ? null : p)))),
     meta: home,
-  }, (label) => `${harmonyCheck.explain(wrong.get(label)[0])}.`);
+  }, (label) => `${harmonyCheck.explain(wrong.get(label)[0], at)}.`);
 }
 
-const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, compose, menuOf, shown };
+const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, menuOf };
 
 export default api;

@@ -58,6 +58,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     },
   } : { onChange: () => { edits++; } }));
   panel.appendChild(editor.el);
+  if (opts && opts.onStart) opts.onStart(editor.getStaffSpec());
 
   function grade() {
     const notes = editor.getNotes();
@@ -222,18 +223,20 @@ const mode = answerModes.register({
   mount: function (view, q, C, ctx, reveal) {
     let attempt = null;
     let hint = "";
+    const { rhythm, parts, harmony } = q.buildTask;
+    let asked = null;
     const stop = renderBuildTask(view, q, C, ctx, function (correct, detail, staff, hinted) {
       attempt = staff;
       hint = hinted;
       reveal(correct ? "correct" : "wrong", null, detail || null);
-    }, null, { retry: true });
+    }, null, { retry: true, onStart: (spec) => { if (rhythm || parts || harmony) asked = spec; } });
     const idkBtn = document.createElement("button");
     idkBtn.className = "idk-btn";
     idkBtn.type = "button";
     idkBtn.textContent = "I don't know - show me";
     idkBtn.addEventListener("click", () => reveal("idk", null));
     view.appendChild(idkBtn);
-    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, hint: () => hint };
+    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, asked: () => (asked ? asked.systems || [asked] : []), hint: () => hint };
   },
   retry: function () { return true; },
   hint: function ({ controls, point }) { return `${controls.hint()} ${point || ""}`; },

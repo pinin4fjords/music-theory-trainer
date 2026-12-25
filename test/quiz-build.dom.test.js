@@ -307,6 +307,17 @@ describe("DOM - answers written in a quiet sitting", () => {
     expect(marked.el.querySelectorAll(".validity-mark").length).toBeGreaterThan(0);
   });
 
+  it("keeps the music in the list of recent misses when the learner gives up", () => {
+    const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
+    const only = { ...topic, questions: () => topic.questions.forObjective("harmony.melody.whole", rng.create("miss")) };
+    globalThis.MTT.ui.views.quiz.render(document.getElementById("main"), instance.ctx, { single: only });
+    buttonByText(/^I don't know/).click();
+    const [miss] = instance.store.get().misses;
+    expect(miss.attempt).toBeNull();
+    expect(miss.staves.flatMap((s) => s.staves[0].notes).length).toBeGreaterThanOrEqual(8);
+    expect(miss.correctAnswer).toMatch(/such as [iIvV]+.* - /);
+  });
+
   it.each(["harmony.melody.cadence", "harmony.four-part.chord"])("%s does not take up an answer to another question", (id) => {
     const q = ask(id);
     for (const staff of [{}, { picks: [], chords: [] }, { picks: "x", chords: 3 }, { picks: [{ name: "I" }], chords: [[1]] }]) expect(build.marked(q, staff)).toBeNull();

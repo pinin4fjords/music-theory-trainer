@@ -25,7 +25,7 @@ import chordsInKey from "./chords-in-key.js";
 const { melodic } = helpers;
 const { steps, overlaps, isExposed, mustStep } = VL;
 const midi = M.spelledToMidi;
-const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
+const { sameName } = VL;
 
 function chordOf(key, mode, degree, inversion = 0, seventh = false) {
   const stacked = (seventh ? M.seventh : M.triad)(key, mode, degree);

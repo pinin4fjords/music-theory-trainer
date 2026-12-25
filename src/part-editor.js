@@ -29,8 +29,9 @@ import M from "./music.js";
 import N from "./notation.js";
 import VL from "./voice-leading.js";
 import partLayout from "./part-layout.js";
+import editorParts from "./editor-parts.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const { svgEl, make } = editorParts;
 const [BASS, TENOR, ALTO, SOPRANO] = [0, 1, 2, 3];
 const WRITTEN = [SOPRANO, ALTO, TENOR];
 // Where each part is drawn: its stave, and its voice there.
@@ -46,13 +47,6 @@ const HEAD_HALF = 6;
 
 const label = (part) => M.capitalise(VL.PARTS[part].name);
 const copy = (n) => n && M.spelled(n.letter, n.accidental, n.octave);
-
-function svgEl(name, attributes, text) {
-  const node = document.createElementNS(SVG_NS, name);
-  Object.entries(attributes).forEach(([k, v]) => node.setAttribute(k, String(v)));
-  if (text) node.textContent = text;
-  return node;
-}
 
 const isNote = (n) => !!n && M.LETTERS.includes(n.letter) && Number.isInteger(n.accidental) && Math.abs(n.accidental) <= 2 && Number.isInteger(n.octave);
 
@@ -78,12 +72,6 @@ function create(options) {
   let focusWhenDrawn = false;
   let coarse = typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(pointer: coarse)").matches;
 
-  const make = (tag, className, parent) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    parent.appendChild(node);
-    return node;
-  };
   const el = document.createElement("div");
   el.className = "staff-editor part-editor";
   const help = make("p", "staff-editor-help muted", el);
@@ -98,14 +86,7 @@ function create(options) {
     : "Click in a chord to write the ringed part, or use ↑ ↓. ← → move between chords, Shift+↑ ↓ between parts. S sharpens, F flattens, N makes natural, Delete removes.");
   help.textContent = helpText();
 
-  function button(content, aria, fn) {
-    const b = make("button", "staff-editor-btn", controls);
-    b.setAttribute("type", "button");
-    b.innerHTML = content;
-    b.setAttribute("aria-label", aria);
-    b.addEventListener("click", fn);
-    return b;
-  }
+  const button = (content, aria, fn) => editorParts.button(controls, content, aria, fn);
   const partButtons = WRITTEN.map((part) => [part, button(label(part)[0], `Write the ${VL.PARTS[part].name}`, () => select(active.at, part))]);
   button("◀", "Previous chord", () => select(active.at - 1, active.part));
   button("▶", "Next chord", () => select(active.at + 1, active.part));
@@ -204,7 +185,7 @@ function create(options) {
       return;
     }
     const [upper, lower] = layout.staves;
-    const between = (upper.yForDiatonic(N.topLine("treble") - 8) + lower.topY) / 2;
+    const between = editorParts.betweenStaves(layout.staves);
     const onStave = y < between ? [SOPRANO, ALTO] : [TENOR];
     const free = onStave.filter((p) => !chords[at][p]);
     const wanted = onStave.includes(active.part) ? active.part : onStave[0];

@@ -88,7 +88,7 @@ function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, as
       pianoRange: { from: 48, to: 84 },
       playLabel: chords.length > 1 ? "Hear your chords" : "Hear your chord",
       playAttempt: (answer) => soundOf(inVoices(home, answer.chords, lengths))(),
-      answerText: "any that keeps the rules, such as the one shown",
+      answerText: `any that keeps the rules for ${chords.length > 1 ? numerals(chords) : `${chords[0].roman}, ${noteList(chords[0].notes)}`}`,
     },
   };
 }

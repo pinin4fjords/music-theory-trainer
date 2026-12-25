@@ -12,6 +12,8 @@
     A right answer may come with advice.
   - Writing your own figured bass, which the exam allows instead of naming chords, is not here yet, and the list of what
     the grade covers says so.
+- The list of recent misses now keeps the music of a question you gave up on, where you were asked to write on it, such as a
+  rhythm to finish or a bass to add chords above. Four-part answers there name their chords (#80).
 - Grade 6 now teaches writing chords in four parts above a bass, one of the exam's writing tasks (#23).
   - It goes a step at a time: find the fault in someone else's writing, write one chord, join two chords, then complete a
     short phrase from its figures. Every major and minor key comes up.

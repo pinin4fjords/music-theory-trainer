@@ -20,20 +20,18 @@ function inVoices({ key, mode }, chords, lengths, { texts = [], figures = undefi
   return { brace: true, staves: [stave("treble", [part(3, texts), part(2)]), stave("bass", [part(1), part(0)], figures && { figures })] };
 }
 
-const lastOfBars = (barOf) => barOf.flatMap((bar, i) => (i < barOf.length - 1 && barOf[i + 1] !== bar ? [i] : []));
-
 function underMelody({ home, timeSignature, slots }, bass, { bars, texts = [], figures = undefined }) {
   const total = slots[slots.length - 1].bar + 1;
   return Array.from({ length: Math.ceil(total / bars) }, (_, k) => {
     const inside = slots.flatMap(({ bar }, i) => (Math.floor(bar / bars) === k ? [i] : []));
     const [first, last] = [inside[0], inside[inside.length - 1]];
     const melody = inside.flatMap((i) => slots[i].notes);
-    const barlines = lastOfBars(inside.flatMap((i) => slots[i].notes.map(() => slots[i].bar)));
+    const barlines = RM.expectedBarlines({ timeSignature, events: melody });
     const shared = { keySignature: M.keySignature(home.key, home.mode), accidentals: "bar", ...(!k && { timeSignature }), ...(last === slots.length - 1 && { endBar: "final" }) };
     const notes = inside.map((i) => ({ ...(bass[i] || { gap: "blank" }), duration: slots[i].duration, dots: slots[i].dots, ...(texts[i] && { text: texts[i] }) }));
     return { first, last, spec: { brace: true, staves: [
       { clef: "treble", ...shared, ...(k && { barNumber: k * bars + 1 }), notes: melody, barlines, beams: RM.barBeams({ timeSignature, events: melody, barlines }) },
-      { clef: "bass", ...shared, notes, barlines: lastOfBars(inside.map((i) => slots[i].bar)), ...(figures && { figures: figures.slice(first, last + 1) }) },
+      { clef: "bass", ...shared, notes, barlines: RM.expectedBarlines({ timeSignature, events: notes }), ...(figures && { figures: figures.slice(first, last + 1) }) },
     ] } };
   });
 }

@@ -38,6 +38,8 @@ const SHELL = [
   "src/part-editor.js",
   "src/chord-editor.js",
   "src/harmony-check.js",
+  "src/editor-parts.js",
+  "src/staged-marks.js",
   "src/part-check.js",
   "src/part-layout.js",
   "src/voice-leading.js",
