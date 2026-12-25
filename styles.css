@@ -545,10 +545,10 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .part-link { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .staff .chord-slot { pointer-events: auto; }
 .staff .chord-slot.fixed { cursor: default; }
-.staff .chord-name { fill: var(--ink); stroke: none; font: 700 13px system-ui, sans-serif; }
-.staff .chord-slot.empty .chord-name { fill: var(--ink-soft); font-weight: 400; }
-.staff .chord-slot.active .chord-name { fill: var(--accent); }
-.staff .chord-slot.wrong .chord-name { fill: var(--bad); }
+.staff .chord-mark { fill: var(--ink); stroke: none; font: 700 13px system-ui, sans-serif; }
+.staff .chord-slot.empty .chord-mark { fill: var(--ink-soft); font-weight: 400; }
+.staff .chord-slot.active .chord-mark { fill: var(--accent); }
+.staff .chord-slot.wrong .chord-mark { fill: var(--bad); }
 .staff .chord-slot.wrong .part-box { stroke: var(--bad); stroke-dasharray: none; }
 .staff-editor-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .staff .fixed-note { opacity: .8; }

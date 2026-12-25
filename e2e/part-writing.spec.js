@@ -40,7 +40,7 @@ for (const [editor, topic, skill, setsGrade] of [["four-part", "g6-part-writing"
         await expect(buttons.locator(".music-glyph").first()).toBeVisible();
         await expect(page.locator("html.music-font")).toHaveCount(1);
         const covered = await buttons.evaluateAll((list) => list.filter((b) => {
-          b.scrollIntoView({ block: "center" });
+          b.scrollIntoView({ block: "center", behavior: "instant" });
           const { x, y, width: w, height: h } = b.getBoundingClientRect();
           return !b.contains(document.elementFromPoint(x + w / 2, y + h / 2));
         }).map((b) => b.getAttribute("aria-label")));

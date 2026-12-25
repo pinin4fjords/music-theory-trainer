@@ -181,7 +181,7 @@ function create(options) {
     const fixed = isGiven(i);
     const slot = svgEl("g", { class: `part-slot chord-slot${picks[i] ? "" : " empty"}${reasonAt(i) ? " wrong" : ""}${fixed ? " fixed" : ""}`, role: fixed ? "img" : "button", "aria-label": slotLabel(i), "data-at": i });
     slot.appendChild(svgEl("rect", { class: "part-box", x: x - BOX.width / 2, y: y - BOX.height / 2, width: BOX.width, height: BOX.height, rx: 5 }));
-    slot.appendChild(svgEl("text", { class: "chord-name", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, picks[i] ? harmonyCheck.labelOf(picks[i]) : String(i + 1)));
+    slot.appendChild(svgEl("text", { class: "chord-mark", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, picks[i] ? harmonyCheck.labelOf(picks[i]) : String(i + 1)));
     if (reasonAt(i)) slot.appendChild(svgEl("text", { class: "validity-mark", x, y: y - BOX.height / 2 - 2, "text-anchor": "middle", "aria-hidden": "true" }, "✗"));
     layout.svg.appendChild(slot);
   }
