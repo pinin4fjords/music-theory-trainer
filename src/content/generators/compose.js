@@ -47,7 +47,11 @@ function reachOf({ name, clef }, { key, mode }) {
   const sig = M.keySignature(key, mode);
   const places = Array.from({ length: 9 + 2 * LEDGER_ROOM }, (_, i) => M.noteInKey(top - 8 - LEDGER_ROOM + i, sig))
     .filter((n) => M.spelledToMidi(n) >= lowest && M.spelledToMidi(n) <= highest);
-  return { low: places[0], high: places[places.length - 1], limits };
+  // An E♯ at the top, or a C♭ at the bottom, sounds as the next place on, which a piano can't tell it from.
+  const plain = (n, by) => M.spelledToMidi(M.fromDiatonic(M.diatonic(n) + by));
+  const low = places.find((n) => M.spelledToMidi(n) > plain(n, -1));
+  const high = places.reverse().find((n) => M.spelledToMidi(n) < plain(n, 1));
+  return { low, high, limits };
 }
 
 // --- Harmony ----------------------------------------------------------------------
@@ -286,8 +290,9 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
   const all = opening.concat(empty);
   const barlines = RM.expectedBarlines({ timeSignature, events: all });
   const check = checkFor(tune, opening.length, isPlanned);
-  // The lowest and highest lines and spaces, and as high as a sharp can raise the last.
-  const [low, high, over] = [M.diatonic(check.low), M.diatonic(check.high), M.diatonic(check.high) + 1].map((d) => M.spelledToMidi(M.fromDiatonic(d)));
+  // Up to the next line or space either way, as a sharp or flat may lie between.
+  const place = (n, by) => M.spelledToMidi(M.fromDiatonic(M.diatonic(n) + by));
+  const range = { minMidi: place(check.low, -1) + 1, maxMidi: place(check.high, 1) - 1 };
   return buildQ({
     prompt: ask,
     a11yText: M.spokenAccidentals(`${helpers.plain(ask)} The opening: ${N.describe(staveOf(tune, opening, { isEnd: false }))}`),
@@ -302,8 +307,8 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     endBar: "final",
     tools: ["duration", "dot", "rest", "tie", "insert", "barline"],
     maxColumns: 12 * bars,
-    range: { minMidi: low, maxMidi: over - 1 },
-    pianoRange: { from: low, to: high },
+    range,
+    pianoRange: { from: Math.min(place(check.low, 0), M.spelledToMidi(check.low)), to: Math.max(place(check.high, 0), M.spelledToMidi(check.high)) },
     check,
     ...(isPlanned && { plan: { bars, first: PHRASE, middle: !tune.target, speeds: Object.keys(SPEEDS) } }),
     label: `A melody for ${instrument.name} in ${keyLabel(home)}`,

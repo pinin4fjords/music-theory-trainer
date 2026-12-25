@@ -61,7 +61,12 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     },
   } : { onChange: () => { edits++; if (opts && opts.onDraft) opts.onDraft(editor.snapshot()); } }));
   panel.appendChild(editor.el);
-  if (opts && opts.onStart) opts.onStart(editor.getStaffSpec());
+  if (opts && opts.onStart) {
+    // The staff as the question set it, without what a restored answer has added.
+    const start = editor.restored ? editorFor(task).create(Object.assign({}, optionsFor(task))) : editor;
+    opts.onStart(start.getStaffSpec());
+    if (start !== editor) start.destroy();
+  }
 
   function grade() {
     const notes = editor.getNotes();

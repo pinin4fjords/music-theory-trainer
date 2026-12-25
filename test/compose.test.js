@@ -41,7 +41,7 @@ describe("what a melody must do", () => {
   it("is more than rests, or one note", () => {
     expect(rules(one(C), "E4 R R:h | R:w")).toEqual(["silent"]);
     expect(rules(one(C), "E4 C4 C4 C4 | C4:w")).toEqual(["one-note"]);
-    expect(mark(one(C), "E4 D4 C4 C4 | C4:h C4:h").message).toContain("Nearly every note you have added is C");
+    expect(mark(one(C), "E4 D4 C4 C4 | C4 C4 C4:h").message).toContain("Nearly every note you have added is C");
     expect(rules(one(C), "E4 D4 C4 D4 | C4:h C4:h")).not.toContain("one-note");
   });
 
@@ -94,6 +94,17 @@ describe("moving to another key", () => {
     expect(rules(one(d, { home }), "A4 B♭4 G4 E4 | D4:w")).toEqual([]);
     expect(rules(one(d, { home }), "A4 C♯5 D5 E5 | D5:w")).toEqual([]);
     expect(rules(one(d, { home }), "A4 B4 G4 E4 | D4:w")).toEqual(["no-move"]);
+  });
+
+  it("is not shown by the home key's own raised 6th", () => {
+    const home = { key: "A", mode: "minor", label: "A minor" };
+    const e = toKey("E", "minor", ["D♯4", "F♯4"]);
+    expect(rules(one(e, { home }), "E5 D5 G4 F♯4 | E4:w")).not.toContain("no-move");
+    expect(rules(one(e, { home }), "E4 F♯4 G♯4 A4 | E4:w")).toEqual(["no-move"]);
+  });
+
+  it("may repeat its new note in a short answer", () => {
+    expect(mark(one(F, { home: F, given: 1 }), "C5 E4 E4 E4 | F4:w").diagnostics.map((d) => d.rule)).not.toContain("one-note");
   });
 
   it("is weakened by the old form of that note, unless the line slides through it", () => {
@@ -199,10 +210,12 @@ describe("the writing questions", () => {
   });
 
   it("let every place on offer be used", () => {
-    tasks.forEach(({ prompt, buildTask: { check, range } }) => {
+    tasks.forEach(({ prompt, buildTask: { check, range, pianoRange } }) => {
       [check.low, check.high].forEach((n) => {
-        const line = M.spelledToMidi(M.fromDiatonic(M.diatonic(n)));
-        expect(line >= range.minMidi && line <= range.maxMidi, prompt).toBe(true);
+        [M.fromDiatonic(M.diatonic(n)), n].map(M.spelledToMidi).forEach((midi) => {
+          expect(midi >= range.minMidi && midi <= range.maxMidi, prompt).toBe(true);
+          expect(midi >= pianoRange.from && midi <= pianoRange.to, prompt).toBe(true);
+        });
       });
     });
   });

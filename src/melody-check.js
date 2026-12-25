@@ -105,7 +105,7 @@ const error = (rule, stage, at, text, mark, hint = text) => ({ rule, level: "err
 const advice = (rule, at, text) => ({ rule, level: "advice", stage: "style", at, text });
 
 // How many notes, and how much of them on one pitch, make a melody not yet written.
-const FEWEST_TO_JUDGE = 4;
+const FEWEST_TO_JUDGE = 6;
 const NEARLY_ALL = 3 / 4;
 
 function written(spec, line) {
@@ -144,11 +144,13 @@ function closeOf(phrase, notes) {
 }
 
 // Whether the phrase shows the key it moves to, and keeps to it.
-function moveOf({ last, goal }, notes, given) {
+function moveOf({ last, goal }, notes, { given, home }) {
   const { sign, signs } = goal;
   if (!sign) return [];
   const own = notes.filter(({ at }) => at >= given);
-  const shown = own.filter(({ note }) => signs.some((s) => sameName(s, note)));
+  // A minor key raises its own 6th on the way up to its raised 7th.
+  const climbs = (n) => home.mode === "minor" && own.some(({ note, after }) => after === n && sameName(note, M.transpose(tonicOf(home), 7, "major")));
+  const shown = own.filter((n) => signs.some((s) => sameName(s, n.note)) && !climbs(n));
   const respelt = own.find(({ note }) => soundsAs(note, sign) && !sameName(note, sign));
   if (!shown.length && respelt) {
     return [error("misspelt-move", "keys", [respelt.at], `${name(respelt.note)} in bar ${respelt.bar + 1} sounds right for the move, but in ${goal.label} it is written ${nameWithSign(sign)}.`, `written ${nameWithSign(sign)} in ${goal.label}`)];
@@ -286,7 +288,7 @@ function diagnose(spec, model) {
   const wrong = written(spec, line);
   if (wrong.length) return wrong;
   const phrases = phrasesOf(spec, line);
-  const keys = phrases.flatMap(({ phrase, notes }) => [...closeOf(phrase, notes), ...moveOf(phrase, notes, spec.given)]);
+  const keys = phrases.flatMap(({ phrase, notes }) => [...closeOf(phrase, notes), ...moveOf(phrase, notes, spec)]);
   const errors = keys.filter(({ level }) => level === "error");
   if (errors.length) return errors;
   const plan = spec.isPlanned && (model.plan || {});
