@@ -137,8 +137,7 @@ describe("content generators - property/smoke tests", () => {
     const topic = topics.find((t) => t.id === "g4-double-acc");
     const r = rng.create("enharm-prompt");
     for (let i = 0; i < 300; i++) {
-      const q = topic.questions(r);
-      if (q.buildTask) continue;
+      const q = topic.questions.forObjective("notation.enharmonic.double-accidentals", r);
       const prompt = /<b>([^<]+)<\/b>\?$/.exec(q.prompt)[1];
       for (const c of q.choices) if (c !== q.answer) expect(music.sameSound(c, prompt)).toBe(false);
     }
@@ -537,8 +536,8 @@ describe("Grade 5 written scope", () => {
     const r = rng.create("g5-instruments");
     const seen = {};
     for (let i = 0; i < 600; i++) {
-      const q = ownForm(() => g5("g5-instruments").questions(r));
-      const clef = q.prompt.match(/Which clef does the <b>(.+)<\/b> normally read/);
+      const q = g5("g5-instruments").questions(r);
+      const clef = q.prompt.match(/Which clef is music for the <b>(.+)<\/b> normally written/);
       if (clef) seen["clef:" + clef[1]] = q.answer;
       const sound = q.prompt.match(/How does the <b>(.+)<\/b> produce its sound/);
       if (sound) seen["sound:" + sound[1]] = q.answer;

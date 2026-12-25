@@ -44,19 +44,19 @@ const SPECIFICATION = Object.freeze({
   "2.3": ["relative-keys", "harmonic-minor-construction", "key-signatures", "tonic-triads", "degree-numbers", "intervals-above-tonic"],
   "2.4": ["terms-and-signs"],
   "2.5": ["music-in-context"],
-  "3.1": ["compound-time-signatures", "grouping", "demisemiquavers", "upbeat-opening"],
+  "3.1": ["compound-time-signatures", "grouping", "demisemiquavers", "triplet-demisemiquavers", "upbeat-opening"],
   "3.2": ["ledger-lines-beyond-two", "octave-transposition-treble-bass"],
-  "3.3": ["key-signatures", "minor-scale-forms", "tonic-triads", "degree-numbers", "interval-number-and-type"],
+  "3.3": ["key-signatures", "relative-keys", "minor-scale-forms", "tonic-triads", "degree-numbers", "interval-number-and-type"],
   "3.4": ["terms-and-signs"],
   "3.5": ["music-in-context"],
-  "4.1": ["all-simple-and-compound-metres", "grouping", "breve", "double-dots", "duplets"],
+  "4.1": ["all-simple-and-compound-metres", "grouping", "breve", "breve-rest", "double-dots", "double-dotted-rests", "duplets"],
   "4.2": ["alto-clef", "same-pitch-different-clefs", "octave-transposition-alto", "double-accidentals", "cancelling-double-accidentals", "enharmonic-equivalents"],
-  "4.3": ["key-signatures", "technical-names", "chromatic-scale", "intervals-within-octave"],
+  "4.3": ["key-signatures", "relative-keys", "technical-names", "chromatic-scale", "intervals-within-octave"],
   "4.4": ["primary-triads", "primary-chords"],
-  "4.5": ["terms-and-signs", "ornaments", "orchestral-instruments"],
+  "4.5": ["terms-and-signs", "ornaments", "instrument-families-and-ranges", "instrument-clefs", "percussion-pitch"],
   "5.1": ["irregular-time-signatures", "grouping", "irregular-divisions"],
   "5.2": ["tenor-clef", "four-clefs", "octave-transposition-any-clef", "instrument-transposition"],
-  "5.3": ["key-signatures", "simple-and-compound-intervals"],
+  "5.3": ["key-signatures", "relative-keys", "simple-and-compound-intervals"],
   "5.4": ["chord-inversions", "cadence-chord-choice", "cadences"],
   "5.5": ["terms-and-signs", "ornament-signs", "voices-and-instruments", "instrument-clefs-and-sound", "general-observation"],
   "6.1": ["triads-any-degree", "dominant-seventh-inversions", "supertonic-seventh", "figuring", "modulation", "cadences", "ornamentation", "melodic-decoration"],
@@ -470,7 +470,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "keys.signatures.g3",
     stage: 3,
-    sourceReferences: ["3.3/key-signatures"],
+    sourceReferences: ["3.3/key-signatures", "3.3/relative-keys"],
     strand: "keys",
     objective: "Recognise stage-three major and minor key signatures",
     requiredTaskForms: ["recognise", "construct"],
@@ -579,11 +579,11 @@ const MANIFEST = Object.freeze([
   objective({
     id: "rhythm.demisemiquavers.g3",
     stage: 3,
-    sourceReferences: ["3.1/demisemiquavers"],
+    sourceReferences: ["3.1/demisemiquavers", "3.1/triplet-demisemiquavers"],
     strand: "rhythm",
-    objective: "Relate demisemiquaver note and rest values",
+    objective: "Relate demisemiquaver notes, rests and triplets to other values",
     requiredTaskForms: ["calculate", "construct"],
-    prerequisiteIds: ["rhythm.note-values.g2"],
+    prerequisiteIds: ["rhythm.note-values.g2", "rhythm.triplets.g2"],
     implementations: [
       family("rhythm.note-values.demisemiquaver", "calculate"),
       family("rhythm.note-values.construct.g3", "construct"),
@@ -657,7 +657,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "keys.signatures.g4",
     stage: 4,
-    sourceReferences: ["4.3/key-signatures"],
+    sourceReferences: ["4.3/key-signatures", "4.3/relative-keys"],
     strand: "keys",
     objective: "Recognise and write stage-four key signatures",
     requiredTaskForms: ["recognise", "construct"],
@@ -709,9 +709,9 @@ const MANIFEST = Object.freeze([
   objective({
     id: "notation.enharmonics.g4",
     stage: 4,
-    sourceReferences: ["4.2/double-accidentals", "4.2/cancelling-double-accidentals", "4.2/enharmonic-equivalents"],
+    sourceReferences: ["4.2/double-accidentals", "4.2/enharmonic-equivalents"],
     strand: "notation",
-    objective: "Resolve, write, and cancel double accidentals and enharmonic spellings",
+    objective: "Resolve and write double accidentals and enharmonic spellings",
     requiredTaskForms: ["calculate", "construct"],
     prerequisiteIds: ["notation.accidentals.g1"],
     implementations: [
@@ -721,11 +721,22 @@ const MANIFEST = Object.freeze([
     status: "implemented",
   }),
   objective({
+    id: "notation.double-accidental-cancelling.g4",
+    stage: 4,
+    sourceReferences: ["4.2/cancelling-double-accidentals"],
+    strand: "notation",
+    objective: "Read and choose the sign that follows a double accidental",
+    requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["notation.accidentals.g1", "notation.enharmonics.g4"],
+    implementations: [family("notation.accidentals.cancel-double", "recognise")],
+    status: "implemented",
+  }),
+  objective({
     id: "rhythm.extended-values.g4",
     stage: 4,
-    sourceReferences: ["4.1/breve", "4.1/double-dots"],
+    sourceReferences: ["4.1/breve", "4.1/breve-rest", "4.1/double-dots", "4.1/double-dotted-rests"],
     strand: "rhythm",
-    objective: "Relate breve and double-dotted values",
+    objective: "Relate breve and double-dotted values and their rests",
     requiredTaskForms: ["calculate", "construct"],
     prerequisiteIds: ["rhythm.demisemiquavers.g3"],
     implementations: [
@@ -805,7 +816,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "terminology.instruments.g4",
     stage: 4,
-    sourceReferences: ["4.5/orchestral-instruments"],
+    sourceReferences: ["4.5/instrument-families-and-ranges", "4.5/instrument-clefs", "4.5/percussion-pitch"],
     strand: "terminology",
     objective: "Answer introductory orchestral-instrument questions",
     requiredTaskForms: ["recognise"],
@@ -833,7 +844,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "analysis.passage.g4",
     stage: 4,
-    sourceReferences: ["4.5/orchestral-instruments"],
+    sourceReferences: ["4.5/instrument-families-and-ranges"],
     strand: "notation",
     objective: "Answer questions on a melody or a passage for an orchestral instrument",
     requiredTaskForms: ["analyse"],
@@ -844,7 +855,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "keys.identification.g5",
     stage: 5,
-    sourceReferences: ["5.3/key-signatures"],
+    sourceReferences: ["5.3/key-signatures", "5.3/relative-keys"],
     strand: "keys",
     objective: "Identify and write stage-five keys",
     requiredTaskForms: ["recognise", "construct"],
@@ -1312,7 +1323,8 @@ const VALUES_G4 = [...VALUES_G3, "breve",
 const RESTS_G1 = ["semibreve rest", "minim rest", "crotchet rest", "quaver rest", "semiquaver rest"];
 const RESTS_G2 = [...RESTS_G1, "dotted crotchet rest", "dotted quaver rest"];
 const RESTS_G3 = [...RESTS_G2, "demisemiquaver rest", "dotted semiquaver rest"];
-const RESTS_G4 = [...RESTS_G3, "breve rest", "dotted minim rest"];
+const RESTS_G4 = [...RESTS_G3, "breve rest", "dotted minim rest",
+  "double-dotted minim rest", "double-dotted crotchet rest", "double-dotted quaver rest"];
 
 const INTERVALS_G3 = ["major 2nd", "minor 3rd", "major 3rd", "perfect 4th", "perfect 5th",
   "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"];
@@ -1420,6 +1432,7 @@ const WRITTEN_SCOPE = writtenScope({
 // only about what has been taught by then, so a value listed nowhere, such as a
 // key of seven sharps, is left to practice.
 const ALL_ADDED = "all";
+const isDoubleDotted = (value) => value.startsWith("double-dotted");
 const FIRST_TAUGHT = Object.freeze({
   // The opening chapter can be passed over, so the first step after it introduces these too.
   "notation.opening.stave": { clefs: ALL_ADDED, pitches: ALL_ADDED },
@@ -1450,8 +1463,8 @@ const FIRST_TAUGHT = Object.freeze({
   "keys.signature.g4": { majorKeys: ALL_ADDED, minorKeys: ALL_ADDED },
   "notation.clef.alto": { clefs: ALL_ADDED, pitches: ALL_ADDED },
   "notation.enharmonic.double-accidentals": { doubleAccidentals: ALL_ADDED },
-  "rhythm.note-values.breve": { noteValues: ["breve"] },
-  "rhythm.note-values.double-dotted": { noteValues: VALUES_G4.filter((v) => v.startsWith("double-dotted")) },
+  "rhythm.note-values.breve": { noteValues: ["breve"], rests: ["breve rest"] },
+  "rhythm.note-values.double-dotted": { noteValues: VALUES_G4.filter(isDoubleDotted), rests: ["dotted minim rest", ...RESTS_G4.filter(isDoubleDotted)] },
   "rhythm.tuplet.duplet": { tuplets: ALL_ADDED },
   "rhythm.metre.simple-compound.g4": { timeSignatures: ALL_ADDED },
   "harmony.primary-triads.function": { chords: ALL_ADDED },
@@ -1530,6 +1543,7 @@ const CARRIES_ON = Object.freeze({
   "notation.rewrite.octave.g3": ["notation.rewrite.same-pitch.g2"],
   "notation.rewrite.clef.g4": ["notation.rewrite.octave.g3"],
   "notation.clefs.octave-rewrite": ["notation.transpose.octave"],
+  "notation.accidentals.cancel-double": ["notation.accidentals.read"],
 
   "rhythm.metre.simple-compound": ["rhythm.time-signature.simple.g2"],
   "rhythm.metre.irregular": ["rhythm.metre.simple-compound.g4"],

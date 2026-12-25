@@ -77,9 +77,12 @@ const isJudged = (won, asked) => won > 0.65 * asked + 1.5 * Math.sqrt(asked);
 
 describe("a statement that can be judged from its claim", async () => {
   await excerpts.load();
-  const r = rng.create("statement-tells");
-  const cases = families(content.grades.concat(content.auralGrades)).filter(({ id, topic }) => (
-    Array.from({ length: 60 }, () => topic.questions.forObjective(id, r)).some((q) => answerable(q).some((p) => statementsOf(q, p).length))));
+  // Each skill has its own draws, so that changing one cannot move another's result.
+  const drawsFor = (id) => rng.create(`statement-tells-${id}`);
+  const cases = families(content.grades.concat(content.auralGrades)).filter(({ id, topic }) => {
+    const r = drawsFor(id);
+    return Array.from({ length: 60 }, () => topic.questions.forObjective(id, r)).some((q) => answerable(q).some((p) => statementsOf(q, p).length));
+  });
 
   it("covers the extracts, the statements beside a stave and those about instruments", () => {
     const ids = cases.map((c) => c.id);
@@ -89,6 +92,7 @@ describe("a statement that can be judged from its claim", async () => {
 
   it.each(cases.map((c) => [c.id, c.topic]))("is as often false as true: %s", (id, topic) => {
     const groups = {};
+    const r = drawsFor(id);
     for (let i = 0; i < STATEMENT_DRAWS; i++) {
       const q = topic.questions.forObjective(id, r);
       answerable(q).flatMap((p) => statementsOf(q, p)).forEach((s) => (groups[s.group] ||= []).push(s));

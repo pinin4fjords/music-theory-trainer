@@ -12,7 +12,7 @@ import terminology from "./terminology.js";
 
 const { pick, pickAdded, tieredChoices, withNotes, trueOrFalse, aOrAn, andList } = helpers;
 const { INSTRUMENTS, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES } = instrumentsData;
-const { synonyms, overlaps, relatedTerms, termSubjects, practisedTerm, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, revision, PERCUSSION, membersOf } = terminology;
+const { synonyms, overlaps, relatedTerms, termSubjects, practisedTerm, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, revision, upperClef, PERCUSSION, membersOf } = terminology;
 
 // Terms with one stem, such as sforzando and sforzato, can be paired by eye.
 const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
@@ -110,10 +110,11 @@ const STATEMENTS = {
     return { says: `This is what produces the sound of the <b>${inst.name}</b>: <b>${claim}</b>.`,
       why: `The sound of the ${inst.name} comes from <b>${soundOf(inst)}</b>.`, about: [inst.name] };
   },
-  clef: (rng, isTrue, pool) => {
+  clef: (rng, isTrue, pool, grade) => {
     const { inst, claim: clef } = claimAbout(rng, isTrue, pool.filter((i) => i.clef), (i) => i.clef);
+    const upper = upperClef(grade, inst);
     return { says: `Music for the <b>${inst.name}</b> is normally written in the <b>${clef} clef</b>.`,
-      why: `Music for the ${inst.name} is normally written in the <b>${inst.clef} clef</b>${inst.upper ? `, with the ${inst.upper} clef for its higher notes` : ""}.`, about: [inst.name] };
+      why: `Music for the ${inst.name} is normally written in the <b>${inst.clef} clef</b>${upper ? `, with the ${upper} clef for its higher notes` : ""}.`, about: [inst.name], ...revision(grade, inst) };
   },
   voice: (rng, isTrue) => {
     const [high, low] = rng.shuffle(VOICES.map((_, i) => i)).slice(0, 2).sort((a, b) => a - b).map((i) => VOICES[i].name);
@@ -123,7 +124,7 @@ const STATEMENTS = {
       why: `From highest to lowest the voices are ${andList(VOICES.map((v) => v.name))}.`, about: [high, low] };
   },
 };
-const STATEMENT_KINDS = { 4: ["family", "range", "pitch"], 5: Object.keys(STATEMENTS) };
+const STATEMENT_KINDS = { 4: ["family", "range", "pitch", "clef"], 5: Object.keys(STATEMENTS) };
 
 function instrumentStatementQuestion(rng, grade) {
   const isTrue = rng.bool();

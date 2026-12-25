@@ -106,7 +106,6 @@ const ACC_CODE = { "-2": "bb", "-1": "b", "0": "n", "1": "#", "2": "##" };
 const ACC_KEY = { "-2": "bb", "-1": "b", "0": "", "1": "#", "2": "##" };
 const SHARP_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "C#"];
 const FLAT_KEYS = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"];
-const REST_KEY = { treble: "b/4", bass: "d/3", alto: "c/4", tenor: "a/3" };
 const TOP_LINE = { treble: M.spelled("F", 0, 5), bass: M.spelled("A", 0, 3), alto: M.spelled("G", 0, 4), tenor: M.spelled("E", 0, 4) };
 const DURATION_NAME = {
   breve: "breve", w: "semibreve", h: "minim", q: "crotchet", 8: "quaver", 16: "semiquaver", 32: "demisemiquaver",
@@ -289,6 +288,7 @@ const GLYPHS = {
   quaver: ["\uE1D7", 0.55, NOTE],
   semiquaver: ["\uE1D9", 0.55, NOTE],
   demisemiquaver: ["\uE1DB", 0.55, NOTE],
+  "breve rest": ["\uE4E2", 0, NOTE],
   // The two rests are the same block, told apart by the line it hangs from or sits on.
   "semibreve rest": ["\uE4F4", 0.54, NOTE],
   "minim rest": ["\uE4F5", 0.01, NOTE],
@@ -515,6 +515,9 @@ function load() {
 function topLine(clef) { return M.diatonic(TOP_LINE[clef]); }
 function middleLine(clef) { return topLine(clef || "treble") - 4; }
 
+// A semibreve rest hangs from the line above the middle one, where the others sit.
+function restKey(head, clef) { return vfKey(M.fromDiatonic(middleLine(clef) + (head.duration === "w" ? 2 : 0))); }
+
 // The note furthest from the middle line decides. Where the furthest above and
 // below are equally far, the side with more notes does, and failing that, down.
 function stemWay(columns, clef) {
@@ -605,7 +608,7 @@ function buildNote(VF, col, clef, accidentals, stem) {
   const head = col[0];
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration });
-  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [REST_KEY[clef]], duration: duration + "r", clef }), head), head), head);
+  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", clef }), head), head), head);
   const note = new VF.StaveNote({ keys: col.map(vfKey), duration, clef, stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {

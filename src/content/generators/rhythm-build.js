@@ -501,6 +501,8 @@ const GAP_FEATURES = {
     { unit: "q", notes: [["16"], ["32"], ["32"], ["8"]], gaps: [0, 1, 2, 3] },
     { unit: "q", notes: [["8", 1], ["32", 0, true], ["32"]], gaps: [1] },
     { unit: "q", notes: [["16", 1], ["32", 0, true], ["8"]], gaps: [1] },
+    { unit: "q", notes: [["8"], ["16", 1, true], ["32"]], gaps: [1] },
+    { unit: "q", notes: [["16", 1, true], ["32"], ["8"]], gaps: [0] },
   ],
   4: [
     { unit: "q", notes: [["8", 2], ["32"]], gaps: [0] },
@@ -510,6 +512,11 @@ const GAP_FEATURES = {
     { unit: "h", notes: [["h", 2], ["8"]], gaps: [0] },
     { unit: "h", notes: [["w", 2], ["q"]], gaps: [0] },
     { unit: "h", notes: [["breve"]], gaps: [0] },
+    { unit: "q", notes: [["8", 2, true], ["32"]], gaps: [0] },
+    { unit: "h", notes: [["q", 2, true], ["16"]], gaps: [0] },
+    { unit: "h", notes: [["8", 2, true], ["32"], ["q"]], gaps: [0] },
+    { unit: "q", notes: [["8", 1, true], ["16"]], gaps: [0] },
+    { unit: "h", notes: [["q", 1, true], ["8"]], gaps: [0] },
   ],
 };
 const GAP_SIGS = { q: ["2/4", "3/4", "4/4"], h: ["2/2", "3/2", "4/2"] };
@@ -523,6 +530,9 @@ const VALUE_FACT = {
   demisemiquaver: "A demisemiquaver is half a semiquaver: eight of them make a crotchet.",
   "demisemiquaver rest": "A demisemiquaver rest lasts as long as a demisemiquaver: an eighth of a crotchet.",
   "dotted semiquaver": "A dot adds half the note's value again, so a dotted semiquaver lasts three demisemiquavers.",
+  "dotted quaver rest": "Rests take dots exactly as notes do, so a dotted quaver rest lasts three semiquavers.",
+  "dotted crotchet rest": "Rests take dots exactly as notes do, so a dotted crotchet rest lasts three quavers.",
+  "dotted semiquaver rest": "Rests take dots exactly as notes do, so a dotted semiquaver rest lasts three demisemiquavers.",
   quaver: "A quaver lasts four demisemiquavers.",
   semiquaver: "A semiquaver lasts two demisemiquavers.",
   "dotted quaver": "A dot adds half the note's value again, so a dotted quaver lasts six demisemiquavers.",
@@ -551,9 +561,10 @@ function startValue(rng, answer, durations) {
 // The gaps of a grade's features, under the value each asks for. Values met in
 // earlier grades count as one, so that most questions ask for a new one.
 const GAPS = Object.fromEntries(Object.entries(GAP_FEATURES).map(([grade, features]) => [grade, features.flatMap((feature) => feature.gaps.map((at) => {
-  const [duration, dots = 0] = feature.notes[at];
-  const value = RM.valueName({ duration, dots });
-  return { feature, at, value: SCOPE[grade].added.noteValues.includes(value) ? value : "earlier" };
+  const [duration, dots = 0, rest] = feature.notes[at];
+  const value = RM.valueName({ duration, dots, rest });
+  const { noteValues, rests } = SCOPE[grade].added;
+  return { feature, at, value: noteValues.concat(rests).includes(value) ? value : "earlier" };
 }))]));
 
 // A bar with one value left wrong. Only that value can change and the number

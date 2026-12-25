@@ -17,6 +17,7 @@ import pitch from "./generators/pitch-forms.js";
 import keys from "./generators/keys-forms.js";
 import harmony from "./generators/harmony-forms.js";
 import terminology from "./generators/terminology-forms.js";
+import instruments from "./generators/terminology.js";
 
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const at = (generator, ...args) => (rng) => generator(rng, ...args);
@@ -111,8 +112,14 @@ const FORMS = Object.freeze({
   "terminology.terms.g3": terms(3),
   "terminology.terms.g4": terms(4),
   "terminology.terms.g5": terms(5),
-  "terminology.instruments.passage": { "instrument-statement": at(terminology.instrumentStatementQuestion, 4) },
-  "terminology.instruments-voices": { "instrument-statement": at(terminology.instrumentStatementQuestion, 5) },
+  "terminology.instruments.passage": {
+    "instrument-statement": at(terminology.instrumentStatementQuestion, 4),
+    "instrument-clef": at(instruments.usualClefQuestion, 4),
+  },
+  "terminology.instruments-voices": {
+    "instrument-statement": at(terminology.instrumentStatementQuestion, 5),
+    "instrument-clef": instruments.instrumentClefQuestion,
+  },
 });
 
 // Picks a form evenly and records it in the question's meta, with the skill it rests on

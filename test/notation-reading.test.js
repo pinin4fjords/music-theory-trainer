@@ -62,6 +62,38 @@ describe("accidental reading", () => {
     expect(seen).toEqual(new Set(["carry", "cancel", "next-bar"]));
   });
 
+  it("lets a double accidental last to the bar line, and cancels it with one sign", () => {
+    const next = asker("notation.accidentals.cancel-double", "cancel-double");
+    const SIGN = { ...M.ACCIDENTAL_WORD, 0: "natural" };
+    const cases = new Set();
+    for (let i = 0; i < 400; i++) {
+      const q = next();
+      expect(validate.validateQuestion(q).errors).toEqual([]);
+      const [spec] = staffSpecsIn(q.prompt);
+      const names = !q.prompt.includes("Which sign");
+      const index = names ? ["first", "second", "third", "fourth"].indexOf(/the <b>(\w+) note/.exec(q.prompt)[1]) : spec.notes.findIndex((n) => n.mark);
+      const [first] = spec.notes;
+      const at = spec.notes[index];
+      expect(Math.abs(first.accidental)).toBe(2);
+      expect([at.letter, at.octave]).toEqual([first.letter, first.octave]);
+      const sameBar = !spec.barlines.length;
+      const inForce = sameBar ? first.accidental : M.keyAccidental(spec.keySignature || null, at.letter);
+      const wanted = names ? at.accidental : M.parseSpelled(/should be <b>([^<]+)</.exec(q.prompt)[1].replace(" natural", "")).accidental;
+      if (names) expect(q.answer).toBe(wanted ? M.spelledName(at) : `${at.letter} natural`);
+      else {
+        // The marked note is drawn at the pitch in force, so that it prints no sign.
+        expect(at.accidental).toBe(inForce);
+        expect(q.answer).toBe(wanted === inForce ? "no sign" : SIGN[wanted]);
+        // What a screen reader says of it must not depend on the pitch in force.
+        expect(spec.label).toContain(`Then the marked note, ${at.letter}, in the ${sameBar ? "same" : "next"} bar`);
+        expect(q.a11yText).toContain(spec.label);
+        expect(q.a11yText).not.toContain("(marked)");
+      }
+      cases.add(`${names} ${sameBar} ${!!spec.keySignature} ${Math.abs(wanted)}`);
+    }
+    expect(cases.size).toBe(24);
+  });
+
   it("keeps Grade 1 sharps and flats on black keys", () => {
     const r = rng.create("acc-black");
     for (let i = 0; i < 200; i++) {

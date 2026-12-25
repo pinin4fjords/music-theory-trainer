@@ -501,6 +501,7 @@ describe("session - drilling one skill", () => {
       "rhythm.tuplet.construct.duplet": [3],
       "terminology.signs.g4": [3],
       "notation.clefs.octave-rewrite": [4],
+      "notation.accidentals.cancel-double": [2, 3],
       "terminology.signs.g5": [3],
       "rhythm.tuplet.irregular": [3],
       "rhythm.tuplet.construct.irregular": [3],

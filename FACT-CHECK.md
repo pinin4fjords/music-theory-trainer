@@ -201,6 +201,17 @@ octave may go up to four ledger lines (p.17); the app keeps to three.
 
 ---
 
+## Rests, double accidentals and clefs
+
+| Fact | Source |
+|---|---|
+| Grade 3 adds the demisemiquaver and dotted semiquaver rests and triplet demisemiquavers. Grade 4 adds the breve rest, double-dotted rests, cancelling double sharps and flats, and the clefs instruments use. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), pp.13, 16 and 17 |
+| One sharp, flat or natural cancels a double sharp or flat. Older music may add a natural. | [Accidental](https://en.wikipedia.org/wiki/Accidental_(music)); [LilyPond: Writing pitches](https://lilypond.org/doc/v2.24/Documentation/notation/writing-pitches) |
+| Rests take dots as notes do. | [Dotted note](https://en.wikipedia.org/wiki/Dotted_note) |
+| A silent bar of 4/2 may be shown by a semibreve rest or a breve rest, so no question marks either one wrong. | [Rest](https://en.wikipedia.org/wiki/Rest_(music)) |
+
+---
+
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract

@@ -13,7 +13,7 @@ import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, notExamined, indicesWhere, notesAt } = helpers;
+const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, asked, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, notExamined, indicesWhere, notesAt } = helpers;
 const { ENHARM } = notationData;
 const { gradeNotes, canRead } = buildTasks;
 const { TRANSPOSERS } = instrumentsData;
@@ -155,6 +155,76 @@ function accidentalReadQuestion(rng) {
     explanation: `<b>${name(answer)}.</b> ${why}`,
     audio: () => audio.sequence(notes),
   }, (c) => (c === name(M.spelled(letter, -acc, octave)) ? `There is no ${acc > 0 ? "flat" : "sharp"} in this passage.` : slip));
+}
+
+// Every case of a note after a double sharp or flat on the same line or space: how far
+// it is altered, whether it is in the same bar, and whether the key signature alters its
+// letter. It takes a sign unless it is what is already in force.
+const CANCEL_CASES = [true, false].flatMap((sameBar) => [true, false].flatMap((signed) => {
+  const inForce = sameBar ? 2 : signed ? 1 : 0;
+  return [0, 1, 2].map((level) => ({ level, sameBar, signed, inForce, needsSign: level !== inForce }));
+}));
+const NO_SIGN = "no sign";
+
+function cancelWhy({ level, sameBar, signed, needsSign }, signs, name) {
+  const [natural, single, double] = signs;
+  if (sameBar) {
+    return needsSign ? `The ${double} would last until the bar line. One <b>${level ? single : natural}</b> cancels it and makes this note ${name}. In older music you may see an extra natural as well.`
+      : `The ${double} lasts until the bar line, so this note is ${name} with no sign of its own.`;
+  }
+  const after = signed ? `the key signature's ${single} applies again` : "the note is plain again";
+  return `The bar line ends the ${double}, so ${after}. ${needsSign ? `To be ${name} it needs its own <b>${[natural, single, double][level]}</b>.` : `That makes it ${name}, with no sign of its own.`}`;
+}
+
+// Grade 4: a note that follows a double sharp or flat, to name as it is written or
+// to choose the sign for. Many of the notes take no sign, and half of those are in the
+// double's own bar, so that neither the printed sign nor the note's name settles it.
+function cancelDoubleQuestion(rng) {
+  const asksName = rng.bool();
+  const needsSign = !rng.bool(asksName ? 0.6 : 0.4);
+  const drawn = pickByAnswer(rng, CANCEL_CASES.filter((c) => c.needsSign === needsSign), (c) => (needsSign ? c.level : c.sameBar));
+  const { level, sameBar, signed, inForce } = drawn;
+  const clef = pick(rng, SCOPE[4].clefs);
+  const dir = pick(rng, [1, -1]);
+  const pool = gradeNotes(4, clef).all.filter((n) => Math.abs(M.diatonic(n) - N.middleLine(clef)) <= 4);
+  const { letter, octave } = pick(rng, pool.filter((n) => !BLACK_KEY_SKIPS[dir].includes(n.letter)));
+  const keySignature = signed ? pick(rng, SCOPE[4].majorKeys.map((key) => M.keySignature(key, "major"))
+    .filter((sig) => M.keyAccidental(sig, letter) === dir)) : null;
+  const altered = (by) => M.spelled(letter, dir * by, octave);
+  const other = () => M.noteInKey(M.diatonic(pick(rng, pool.filter((n) => n.letter !== letter))), keySignature);
+  const at = sameBar ? 3 : 2;
+  const notes = [altered(2), other(), other(), other()];
+  notes[at] = altered(level);
+  const layout = { clef, ...(signed && { keySignature }), timeSignature: sameBar ? "4/4" : "2/4", barlines: sameBar ? [] : [1], accidentals: "bar", endBar: "final" };
+  const signs = [0, 1, 2].map((by) => M.ACCIDENTAL_WORD[dir * by] || "natural");
+  const nameAt = (by) => (by ? M.spelledName(altered(by)) : `${letter} natural`);
+  const name = nameAt(level);
+  const shared = {
+    explanation: cancelWhy(drawn, signs, name) + (asksName ? "" : staffBlock({ ...layout, notes })),
+    audio: () => audio.sequence(notes),
+    meta: { about: [`cancelling ${M.spelledName(notes[0])}`] },
+  };
+  const slip = sameBar ? `Look back along the bar: a ${signs[2]} lasts until something cancels it or the bar ends.`
+    : "The bar line comes in between. Think what it does to the sign before it, and check the key signature.";
+  if (asksName) {
+    return withNotes({
+      ...asked(`What is the <b>${PLACES[at]} note</b>?`, { ...layout, notes }),
+      choices: rng.shuffle([0, 1, 2].map(nameAt)),
+      answer: name,
+      ...shared,
+    }, () => slip);
+  }
+  // Drawn at the pitch in force, the note prints no sign. The label gives only its letter,
+  // as naming that pitch would show whether it needs one.
+  const before = N.describe({ ...layout, endBar: undefined, barlines: [], notes: notes.slice(0, at) });
+  const label = `${before} Then the marked note, ${letter}, ${sameBar ? "in the same bar" : "in the next bar"}, on the same line or space as the first.`;
+  const spec = { ...layout, label, notes: notes.map((n, i) => (i === at ? { ...altered(inForce), mark: true } : n)) };
+  return withNotes({
+    ...asked(`The note marked * should be <b>${name}</b>. Which sign must be written before it?`, spec),
+    choices: rng.shuffle([...signs, NO_SIGN]),
+    answer: needsSign ? signs[level] : NO_SIGN,
+    ...shared,
+  }, () => slip);
 }
 
 function altoClefQuestion(rng) {
@@ -416,7 +486,7 @@ function stemQuestion(rng) {
   }))));
 }
 
-const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion,
+const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, cancelDoubleQuestion,
   ledgerPlace, ledgerWords, ledgerExplanation, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion, fourClefQuestion, clefRewriteQuestion,
   transposeInstrumentQuestion, transposeIntervalQuestion };
 

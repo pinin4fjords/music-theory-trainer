@@ -64,7 +64,7 @@ import real from "./extract-real.js";
 const { drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
 const { canRead, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
-const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS } = terminology;
+const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
 const { SOUNDING_RANGES } = instrumentsData;
@@ -422,7 +422,8 @@ function readFeatures(ext) {
 
 function instrumentFor(rng, grade) {
   const inst = pick(rng, PASSAGE_INSTRUMENTS.filter((i) => SCOPE[grade].clefs.includes(i.clef)));
-  const clef = inst.upper && SCOPE[grade].clefs.includes(inst.upper) && rng.bool() ? inst.upper : inst.clef;
+  const upper = upperClef(grade, inst);
+  const clef = upper && rng.bool() ? upper : inst.clef;
   return { inst, clef };
 }
 

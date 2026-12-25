@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -438,6 +438,14 @@ describe("notation - text over rests", () => {
 });
 
 describe("notation - whole-bar rests", () => {
+  it.each(["treble", "bass", "alto", "tenor"])("hangs a semibreve rest from the fourth line in the %s clef", (clef) => {
+    const draws = vi.spyOn(globalThis.VexFlow.StaveNote.prototype, "draw");
+    draw({ clef, notes: [{ rest: true, duration: "w" }, { rest: true, duration: "h" }] });
+    const lines = draws.mock.contexts.map((note) => note.getKeyProps()[0].line);
+    draws.mockRestore();
+    expect(lines).toEqual([4, 3]);
+  });
+
   const crotchets = (count) => Array.from({ length: count }, (_, i) => timed("CDEFGAB"[i], 0, 4, { duration: "q" }));
   const restWidth = () => new globalThis.VexFlow.StaveNote({ keys: ["b/4"], duration: "wr" }).getGlyphWidth();
 

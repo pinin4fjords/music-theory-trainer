@@ -50,9 +50,11 @@ function grouped(list, keyOf) {
   return [...groups].map(([key, names]) => `${key}: ${names.join(", ")}`).join("; ");
 }
 
+const clefsRead = (list) => grouped(list, (i) => (i.staves ? "two staves" : i.clef && `${i.clef} clef`));
+
 const PASSAGE_INSTRUMENTS = families(4, (family, list) => {
   const { highest, lowest } = FAMILY_EXTREMES[family] || {};
-  return { meaning: M.andList(list.map((i) => i.name)), note: highest ? `Highest: ${highest}. Lowest: ${lowest}.` : "" };
+  return { meaning: M.andList(list.map((i) => i.name)), note: [highest && `Highest: ${highest}. Lowest: ${lowest}.`, `${cap(clefsRead(list))}.`].filter(Boolean).join(" ") };
 });
 
 const ALL_INSTRUMENTS = families(5, (family, list) => ({
@@ -60,7 +62,7 @@ const ALL_INSTRUMENTS = families(5, (family, list) => ({
     ? `Struck or shaken. ${cap(grouped(list, (i) => `${i.pitch} pitch`))}`
     : cap(grouped(list, soundOf)),
   note: [
-    grouped(list, (i) => (i.staves ? "two staves" : i.clef && `${i.clef} clef`)),
+    clefsRead(list),
     grouped(list, (i) => i.upper && `${i.upper} clef for high notes`),
     grouped(list, (i) => i.transposes && "transposing"),
   ].filter(Boolean).map((t) => `${cap(t)}.`).join(" "),
@@ -79,7 +81,7 @@ const BY_TOPIC = {
     "notation.accidentals.construct": ["The sign goes just before the notehead, on the same line or space. A <b>sharp</b> raises the note a semitone, a <b>flat</b> lowers it, and a <b>natural</b> cancels either one.", 2],
   },
   "g1-rhythm": {
-    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down one step doubles how many fit; going down two steps multiplies by four. A dot adds half the value again.", [0, 1, 2, 3]],
+    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down a step doubles how many fit. A dot adds half the value again. A <b>tie</b> joins two notes of one pitch, so add their lengths together.", [0, 1, 2, 3, 5]],
     "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 4],
   },
   "g1-keys": {
@@ -128,7 +130,7 @@ const BY_TOPIC = {
   },
   "g2-time": {
     "rhythm.time-signature.simple.g2": ["The bottom number names the beat: <b>2</b> is a minim, <b>4</b> a crotchet, <b>8</b> a quaver. The top number still counts the beats.", 0],
-    "rhythm.tuplet.triplet": ["A <b>triplet</b> is three equal notes in the time of two. Three triplet quavers last as long as two ordinary quavers: one crotchet.", 1],
+    "rhythm.tuplet.triplet": ["A <b>triplet</b> is three equal notes in the time of two. Three triplet quavers last as long as two ordinary quavers: one crotchet. A rest can stand for any of the three.", [1, 2]],
     "rhythm.barlines.g2": ["Read the bottom number first, then count in that beat: minims when it is 2, quavers when it is 8. Draw a bar line each time the bar is full.", 0],
     "rhythm.beaming.g2": ["The quavers of one <b>minim beat</b> share a beam in 2/2, 3/2 and 4/2. Start a new beam with each beat. A bar of <b>3/8</b> is so short that its quavers and semiquavers all share one beam.",
       [example("2/2: each minim beat has its own beam.",
@@ -200,7 +202,7 @@ const BY_TOPIC = {
     "intervals.quality.identify.g3": ["Number first, by counting letters. Above any key note the 2nd is major, and the 4th, 5th and octave are perfect. A 3rd, 6th or 7th is minor if it is what the <b>minor key signature</b> gives, and major if a semitone wider.", [1, 0]],
   },
   "g3-notation": {
-    "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet, and three last as long as a <b>dotted semiquaver</b>.", [0, 2]],
+    "rhythm.note-values.demisemiquaver": ["A <b>demisemiquaver</b> has three tails or beams and lasts half a semiquaver. Eight of them fill a crotchet, and three last as long as a <b>dotted semiquaver</b>. Their rests last just as long. A triplet of demisemiquavers lasts one semiquaver.", [0, 2, 3]],
     "rhythm.note-values.construct.g3": ["Add up the other notes and rests, and take that from the whole bar. Counting in demisemiquavers, eight to a crotchet, avoids fractions.", 0],
     "notation.transpose.octave": ["Compare the first note of each version against <b>middle C</b> to see whether it moved, and by how many octaves. Then check that every letter matches.", 1],
     "notation.rewrite.octave.g3": ["Every letter name and accidental stays the same; only the octave changes. Find <b>middle C</b> in both clefs to place the first note, then follow the tune's steps and leaps.", OCTAVE_LOWER_IN_BASS],
@@ -236,10 +238,11 @@ const BY_TOPIC = {
   "g4-double-acc": {
     "notation.enharmonic.double-accidentals": [`A double sharp ${N.glyphBeside("double sharp")} raises a note <b>two</b> semitones and a double flat ${N.glyphBeside("double flat")} lowers it two. Work out which piano key you land on, then find its other name.`, 0],
     "notation.enharmonic.construct": ["Keep the same piano key but move to a neighbouring <b>letter</b>, then choose the accidental that brings it back to the same pitch.", 0],
+    "notation.accidentals.cancel-double": ["A double sharp or double flat lasts to the bar line, so the same note again needs no sign. To change it, write <b>one</b> sign: a sharp, flat or natural. After the bar line, the key signature applies again.", 1],
   },
   "g4-time": {
-    "rhythm.note-values.breve": ["A <b>breve</b> lasts two semibreves, so it holds twice as many of any value as a semibreve does: 4 minims or 8 crotchets.", 2],
-    "rhythm.note-values.double-dotted": ["The first dot adds half the note and the second adds half of <i>that</i>. A double-dotted minim is a minim, a crotchet and a quaver.", 1],
+    "rhythm.note-values.breve": ["A <b>breve</b> lasts two semibreves, so it holds twice as many of any value as a semibreve does. Its rest is a solid block that fills a whole space.", [2, 3]],
+    "rhythm.note-values.double-dotted": ["The first dot adds half the note and the second adds half of <i>that</i>. A double-dotted minim is a minim, a crotchet and a quaver. Rests take dots in the same way.", [1, 4]],
     "rhythm.tuplet.duplet": ["A <b>duplet</b> is two equal notes in the time of three, so it belongs in compound time.", 0],
     "rhythm.metre.simple-compound.g4": ["Look only at the top number. <b>2, 3 or 4</b> is simple. <b>6, 9 or 12</b> is compound: divide by 3 for the beats. The bottom number doesn't change this. To rewrite simple time as compound, dot every beat: 2/4 becomes 6/8.", EXAMPLES["g3-compound"][1]],
     "rhythm.barlines.g4": ["In compound time the bottom number sets the beat: over 4 it is a dotted <b>minim</b>, over 8 a dotted <b>crotchet</b>, over 16 a dotted <b>quaver</b>.", EXAMPLES["g3-compound"][1]],
@@ -267,7 +270,7 @@ const BY_TOPIC = {
     "terminology.signs.g4": ["Two bowing signs are new: a <b>V</b> is an up bow and a square bracket open at the bottom is a down bow. For a curve, compare pitches: the same is a <b>tie</b>, different a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
   },
   "g4-instruments": {
-    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower.", [], PASSAGE_INSTRUMENTS],
+    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower. Most read the treble or bass clef, whichever fits their notes, but the viola reads the <b>alto clef</b>.", [], PASSAGE_INSTRUMENTS],
     "terminology.instruments.percussion": ["Ask whether you could play a tune on it. <b>Timpani</b> are tuned to notes, so their pitch is definite. A side drum, bass drum or cymbals cannot be, so theirs is indefinite."],
   },
   "g4-passage": {

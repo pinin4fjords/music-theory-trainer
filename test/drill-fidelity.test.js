@@ -1,3 +1,4 @@
+import RM from "../src/rhythm-model.js";
 import { describe, it, expect } from "vitest";
 import { families, ownForm } from "./choice-checks.js";
 
@@ -57,6 +58,46 @@ describe("objectives test their own grade's scope", () => {
       expect(g3.has(s), s).toBe(false);
       expect(g4.has(s), s).toBe(true);
     });
+  });
+
+  it("Grade 1 note values ask how long two tied notes last", () => {
+    const qs = ask("g1-rhythm", "rhythm.note-values.g1", "tied-values").filter((q) => q.meta.type === "tiedValue");
+    expect(new Set(qs.map((q) => q.answer))).toEqual(new Set(["3", "4", "5", "6"]));
+    qs.forEach((q) => {
+      const [a, b] = globalThis.MTT.notation.staffSpecs(q.prompt)[0].notes;
+      expect([a.tieToNext, a.letter]).toEqual([true, b.letter]);
+      const unit = /(\w+?)s? last as long/.exec(globalThis.MTT.notation.plainText(q.prompt))[1];
+      const duration = Object.keys(RM.VALUE_NAME).find((d) => RM.VALUE_NAME[d] === unit);
+      expect(Number(q.answer)).toBe((RM.valueTicks(a.duration, 0) + RM.valueTicks(b.duration, 0)) / RM.valueTicks(duration, 0));
+    });
+  });
+
+  it("Grade 3 note values ask about triplet demisemiquavers", () => {
+    const qs = ask("g3-notation", "rhythm.note-values.demisemiquaver", "demi-triplets").filter((q) => /triplet/.test(q.prompt));
+    const FILLS = { semiquaver: "3", quaver: "6", crotchet: "12" };
+    qs.forEach((q) => expect(q.answer).toBe(FILLS[/fill a (\w+)/.exec(globalThis.MTT.notation.plainText(q.prompt))[1]]));
+    expect(new Set(qs.map((q) => q.answer)).size).toBe(3);
+  });
+
+  it.each([
+    "rhythm.note-values.g1",
+    "rhythm.note-values.demisemiquaver",
+    "rhythm.note-values.breve",
+    "rhythm.note-values.double-dotted",
+  ])("%s asks how long a rest lasts without naming it", (id) => {
+    const { notation: N } = globalThis.MTT;
+    const qs = ask(families(content.grades).find((f) => f.id === id).topic.id, id, `rest-${id}`).filter((q) => q.meta.type === "restValue");
+    expect(qs.length).toBeGreaterThan(30);
+    expect(new Set(qs.map((q) => q.meta.rest)).size).toBeGreaterThan(1);
+    for (const q of qs) {
+      const rest = N.staffSpecs(q.prompt)[0].notes.find((n) => n.rest);
+      expect(RM.valueName(rest)).toBe(q.meta.rest);
+      expect(q.prompt.replace(/<div class="staff-wrap">.*/s, "")).not.toContain(q.meta.rest);
+      Object.values(q.meta.choiceNotes).forEach((note) => expect(note).not.toMatch(/ than a /));
+      const unit = /(\w+?)s? last as long/.exec(N.plainText(q.prompt))[1];
+      const duration = Object.keys(RM.VALUE_NAME).find((d) => RM.VALUE_NAME[d] === unit);
+      expect(Number(q.answer)).toBe(RM.valueTicks(rest.duration, rest.dots) / RM.valueTicks(duration, 0));
+    }
   });
 
   it("Grade 2 note values ask about the dotted semibreve and dotted rests", () => {

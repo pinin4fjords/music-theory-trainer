@@ -320,22 +320,50 @@ function instrumentClefQuestion(rng) {
       meta: { about: [inst.name] },
     }, readsClef);
   }
-  const inst = pickByAnswer(rng, CLEF_READERS, (i) => i.clef);
+  return usualClefQuestion(rng, 5);
+}
+// The other clef an instrument uses, for a grade that has it.
+const upperClef = (grade, inst) => (SCOPE[grade].clefs.includes(inst.upper) ? inst.upper : null);
+// Only the viola reads the alto clef, so that clef is asked about less than the others.
+const ALTO_SHARE = 0.2;
+function usualReader(rng, pool) {
+  const alto = rng.bool(ALTO_SHARE);
+  return pickByAnswer(rng, pool.filter((i) => (i.clef === "alto") === alto), (i) => i.clef);
+}
+// The clef an instrument normally reads, or an instrument that normally reads a clef.
+function usualClefQuestion(rng, grade) {
+  // The double bass would match the name of its clef.
+  const pool = CLEF_READERS.filter((i) => i.lvl <= grade && !i.name.includes(i.clef));
+  const inst = usualReader(rng, pool);
+  const upper = upperClef(grade, inst);
+  const shared = {
+    explanation: `Music for the ${inst.name} is written in the <b>${inst.clef} clef</b>: ${CLEF_WHY[inst.clef]}.${upper ? ` Its higher passages switch to the ${upper} clef.` : ""} Each instrument uses the clef that keeps its usual range on the stave.`,
+    meta: { about: [inst.name], ...revision(grade, inst) },
+  };
+  if (rng.bool()) {
+    return withNotes({
+      prompt: `Which of these instruments normally reads the <b>${inst.clef} clef</b>?`,
+      choices: choices(rng, inst.name, pool.filter((i) => i.clef !== inst.clef).map((i) => i.name)),
+      answer: inst.name,
+      ...shared,
+    }, readsClef);
+  }
   return withNotes({
-    prompt: `Which clef does the <b>${inst.name}</b> normally read?`,
-    choices: choices(rng, inst.clef, SCOPE[5].clefs),
+    prompt: `Which clef is music for the <b>${inst.name}</b> normally written in?`,
+    choices: choices(rng, inst.clef, SCOPE[grade].clefs),
     answer: inst.clef,
-    explanation: `The ${inst.name} reads the <b>${inst.clef} clef</b>: ${CLEF_WHY[inst.clef]}.${inst.upper ? ` Its higher passages switch to the ${inst.upper} clef.` : ""} Each instrument uses the clef that keeps its usual range on the stave.`,
-    meta: { about: [inst.name] },
+    ...shared,
   }, (c) => CLEF_WHY[c] && `${cap(c)} clef: ${CLEF_WHY[c]}.`);
 }
 function instrumentSoundQuestion(rng) {
-  const inst = pickByAnswer(rng, INSTRUMENTS, soundOf);
+  // The set is drawn before the answer, and any of it can be right, so that it does not show which is.
+  const sounds = rng.shuffle([...SOUNDS]).reduce((set, sound) => (set.length < 4 && set.every((x) => unlike(x).includes(sound)) ? [...set, sound] : set), []);
+  const inst = pickByAnswer(rng, INSTRUMENTS.filter((i) => sounds.includes(soundOf(i))), soundOf);
   const saxophone = inst.family === "woodwind" ? ": the metal saxophone is woodwind because it uses a reed" : "";
   const family = inFamily(inst) ? `, which places it in the ${inst.family} family. ${FAMILY_RULE}${saxophone}` : "";
   return withNotes({
     prompt: `How does the <b>${inst.name}</b> produce its sound?`,
-    choices: choices(rng, soundOf(inst), unlike(soundOf(inst))),
+    choices: sounds,
     answer: soundOf(inst),
     explanation: `The ${inst.name} sounds by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
     meta: { about: [inst.name] },
@@ -395,13 +423,14 @@ function instrumentFamilyQuestion(rng) {
 
 const voiceOrder = (list) => "From highest to lowest: " + list.map((v) => v.name).join(", ") + ".";
 const voiceIs = (c) => `The <b>${c}</b> is the ${named(VOICES, c).note}.`;
+const VOICE_PLACES = ["highest", "second highest", "second lowest", "lowest"];
 function voiceQuestion(rng) {
   if (rng.bool()) {
     const four = rng.shuffle(VOICES).slice(0, 4).sort((a, b) => VOICES.indexOf(a) - VOICES.indexOf(b));
-    const low = rng.bool();
-    const v = low ? four[3] : four[0];
+    const place = rng.int(0, 3);
+    const v = four[place];
     return withNotes({
-      prompt: `Which of these voices is the <b>${low ? "lowest" : "highest"}</b>?`,
+      prompt: `Which of these voices is the <b>${VOICE_PLACES[place]}</b>?`,
       choices: rng.shuffle(four.map((x) => x.name)),
       answer: v.name,
       explanation: `${voiceOrder(four)} The <b>${v.name}</b> is the ${v.note}: ${v.why}.`,
@@ -485,15 +514,14 @@ function instrumentPassageQuestion(rng) {
 
 function instrumentQuestion(rng) {
   const r = rng.next();
-  if (r < 0.2) return instrumentClefQuestion(rng);
-  if (r < 0.4) return instrumentSoundQuestion(rng);
-  if (r < 0.55) return instrumentFamilyQuestion(rng);
-  if (r < 0.7) return percussionPitchQuestion(rng, 5);
-  if (r < 0.8) return transposingQuestion(rng);
+  if (r < 0.25) return instrumentSoundQuestion(rng);
+  if (r < 0.44) return instrumentFamilyQuestion(rng);
+  if (r < 0.63) return percussionPitchQuestion(rng, 5);
+  if (r < 0.75) return transposingQuestion(rng);
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 
