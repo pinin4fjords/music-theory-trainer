@@ -182,15 +182,12 @@ function renderChapter(main, ctx, chapter) {
   function showEnd() {
     const view = screen(steps.length);
     const next = teach.nextChapter(chapters, topic.id, ctx.store.get().taught);
-    const practised = steps.some((s) => s.check);
     const card = view.appendChild(C.el(`<div class="card"><h1 class="teach-title" tabindex="-1">Chapter done</h1>`
-      + `<p>${practised ? "You've covered:" : "You've read about this, but there is no practice for it here yet:"}</p><ul>${steps.map((s) => `<li>${s.title}</li>`).join("")}</ul><div class="button-row"></div></div>`));
+      + `<p>You've covered:</p><ul>${steps.map((s) => `<li>${s.title}</li>`).join("")}</ul><div class="button-row"></div></div>`));
     const actions = card.querySelector(".button-row");
     if (next) actions.appendChild(C.button(`Next chapter: ${next.topic.title}`, () => openChapter(ctx, next)));
     else actions.appendChild(C.button(`Finish the Grade ${grade} intro`, () => ctx.router.navigate("teach", gradeIntro.route(grade))));
-    if (typeof topic.questions === "function") {
-      actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: topic }), { className: "ghost" }));
-    }
+    actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: topic }), { className: "ghost" }));
     actions.appendChild(C.button("Stop here", () => ctx.router.navigate("home"), { className: "ghost" }));
     show(view.querySelector("h1"));
   }

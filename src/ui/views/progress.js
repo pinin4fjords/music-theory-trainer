@@ -32,7 +32,7 @@ function addMissStaves(C, row, m) {
     pane.append(...score.map((spec) => notation.staff(spec)));
     after.after(pane);
   }
-  (m.staves || []).forEach((spec) => {
+  (m.staves || []).flatMap((spec) => spec.systems || [spec]).forEach((spec) => {
     const staff = notation.staff(spec);
     after.after(staff);
     after = staff;

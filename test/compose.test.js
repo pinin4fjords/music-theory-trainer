@@ -8,7 +8,7 @@ import RM from "../src/rhythm-model.js";
 
 const { rng, music: M, notation: N } = globalThis.MTT;
 const pitch = (text) => M.parseSpelled(text.slice(0, -1), Number(text.at(-1)));
-const FULL = { peak: "", middle: "", speed: "Moderato", start: "mf", second: "mf" };
+const FULL = { peak: "", middle: "", speed: "Moderato", start: "mf", second: "mf", third: "mf" };
 
 // "G4 A4:8 R:h D5:h.~ | ..." as an editor's model: R is a rest, ~ a tie to the next note.
 function model(text, { timeSignature = "4/4", plan = FULL } = {}) {

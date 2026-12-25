@@ -1409,8 +1409,6 @@ const MANIFEST = Object.freeze([
   }),
 ]);
 
-const OPEN_ENDED_ALLOWLIST = Object.freeze([]);
-
 // Question families drilled beyond their stage's scope. They map to no
 // objective, and answers to them never move the working grade or the level
 // estimate.
@@ -1922,7 +1920,6 @@ const api = {
   TASK_FORMS,
   SPECIFICATION,
   MANIFEST,
-  OPEN_ENDED_ALLOWLIST,
   ENRICHMENT_FAMILIES,
   isEnrichment,
   isEarTraining,

@@ -376,7 +376,7 @@ const BY_TOPIC = {
   "g7-composition": {
     "harmony.writing.figures": ["Mark the <b>two cadences</b> first. Then, for each bass note, ask which chords have it <b>and</b> the melody's notes above it. Prefer the plain one, and use a <b>7th</b> where the melody or the next chord calls for it.", 0],
     "harmony.writing.decoration": ["Find places where the melody <b>falls by step</b> onto a strong beat. Hold the higher note over the beat, then let it fall: that is a <b>suspension</b>. Next fill the 3rds with <b>passing notes</b>, and give repeated notes an <b>auxiliary note</b>.", [1, 2]],
-    "harmony.writing.solo": ["Name the <b>chord</b> in each half bar of the piano part. Put one of its notes on each main beat, then join them <b>by step</b>. Bring back a rhythm from the opening, and close on the key note.", 3],
+    "harmony.writing.solo": ["Name each <b>chord</b> of the piano part, and see where it changes. Put one of its notes on each main beat, then join them <b>by step</b>. Bring back a rhythm from the opening, and close on the key note.", 3],
   },
   "g8-composition": {
     "harmony.writing.trio": ["Work out the chords from the <b>figures</b>. Sketch both violins in notes of the chord, mostly a <b>3rd or 6th</b> apart. Then add movement, so that one moves while the other holds, and look for a place for a <b>suspension</b>.", 0],

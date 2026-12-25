@@ -424,7 +424,7 @@ function create(options) {
   stage.addEventListener("focusin", onFocusin);
   const resize = typeof globalThis.ResizeObserver === "function"
     ? new globalThis.ResizeObserver(() => {
-      if (!drawn.length) return;
+      if (!drawn.length || !stage.clientWidth) return;
       // The ring is placed by measuring, which gives nothing until the editor is on the page.
       if (systemColumns() !== wrapAt) render(); else showActive();
     }) : null;
@@ -1053,7 +1053,8 @@ function create(options) {
       if (marks.wholes[ci]) extra.push(marks.wholes[ci]);
       if (marks.boundaries[ci]) extra.push("after it, " + marks.boundaries[ci]);
     }
-    const name = slotName(ci, ni);
+    const bar = opts.around ? `bar ${[...barlines].filter((b) => b < ci).length + 1}, ` : "";
+    const name = bar + slotName(ci, ni);
     return extra.length ? `${name} (${extra.join(", ")})` : name;
   }
 

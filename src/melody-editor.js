@@ -29,6 +29,7 @@ const FIELDS = [
   { id: "speed", label: () => "Speed", choices: ({ speeds }) => speeds.map((s) => [s, s]) },
   { id: "start", label: () => "Bar 1 starts", choices: () => LOUDNESS },
   { id: "second", label: ({ first }) => `Bar ${first + 1} starts`, choices: () => LOUDNESS },
+  { id: "third", label: ({ first }) => `Bar ${2 * first + 1} starts`, choices: () => LOUDNESS, when: ({ bars, first }) => bars > 2 * first },
 ];
 
 const BLANK = Object.fromEntries(FIELDS.map(({ id }) => [id, ""]));

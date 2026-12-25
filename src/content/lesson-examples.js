@@ -395,7 +395,7 @@ const EXAMPLES = {
     example("A melody in G major that moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
   ],
   "g7-composition": [
-    example("Figuring a bass in C major. <b>B</b> in the bass with <b>D</b> above it is chord V in first inversion, so it needs a <b>6</b>. The others are in root position, and need no figure.",
+    example("Figuring a bass in C major. <b>B</b> in the bass with <b>D</b> above it is chord V in first inversion, so it needs a <b>6</b>. The others make good sense in root position, which needs no figure.",
       grand(treble(line("E5:h D5:h C5:h B4:h"), { barlines: [1] }), bass(line("C3:h B2:h A2:h G2:h"), { barlines: [1], figures: [[], ["6"], [], []] }))),
     example("A <b>suspension</b>. The melody falls from C to B as the chord changes. Holding C over the change makes it clash, and then it falls to B.",
       twoBars("C5:h~ C5 B4", 0, "C3+E3:h G2+D3:h")),

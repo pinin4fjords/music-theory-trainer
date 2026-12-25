@@ -20,13 +20,12 @@
  * Default export: the module's API object.
  *   check(spec, model)
  *   describeFound(found, opening?)
- *   readDecoration(chords, line)   what each note of a melody-check.js line is that the harmony does
- *                    not hold, as { note, kind }, `kind` being null where nothing explains it
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
 import VL from "./voice-leading.js";
 import melodyCheck from "./melody-check.js";
+import stagedMarks from "./staged-marks.js";
 
 const midi = M.spelledToMidi;
 const { holds } = VL;
@@ -46,6 +45,18 @@ const isStep = (move) => Math.abs(move) === STEP;
 // A piano can't tell B♭ from A♯, so a note counts by its sound here.
 const fits = (chord, note) => holds(chord, note) || chord.notes.some((n) => M.soundsAs(n, note));
 
+const chordAt = (chords, t) => chords.find((c) => c.from <= t && c.to > t);
+// A line with a note repeated over one chord as a single note, which `first` and `last` stand for.
+function withoutRepeats(chords, line) {
+  const list = [];
+  line.forEach((n) => {
+    const before = lastOf(list);
+    if (n.after && midi(before.note) === midi(n.note) && chordAt(chords, before.to - 1) === chordAt(chords, n.from)) Object.assign(before, { last: n, to: n.to });
+    else list.push({ note: n.note, from: n.from, to: n.to, after: n.after ? before : null, first: n, last: n });
+  });
+  return list;
+}
+
 // The note that two others, one of them this, circle before it comes back, as F and D do in E F D E.
 function circledBy(line, i) {
   const start = [i - 1, i - 2].find((k) => {
@@ -56,32 +67,51 @@ function circledBy(line, i) {
   return start === undefined ? null : line[start];
 }
 
-function kindOf(chords, line, i) {
-  const { note, from, to, after } = line[i];
+function kindOf(chords, line, i, metre) {
+  const { note, from, to, after, first } = line[i];
   const under = chords.filter((c) => c.from < to && c.to > from);
   if (!under.length || under.every((c) => fits(c, note))) return undefined;
-  const next = line[i + 1] && line[i + 1].after === line[i] ? line[i + 1] : null;
-  const at = (n) => chords.find((c) => c.from <= n.from && c.to > n.from);
+  const following = (n, k) => (n && line[k] && line[k].after === n ? line[k] : null);
+  const next = following(line[i], i + 1);
+  const later = following(next, i + 2);
+  const at = (n) => chordAt(chords, n.from);
+  const isInChord = (n) => !!n && fits(at(n), n.note);
   const into = after ? moveOf(after.note, note) : null;
   const out = next ? moveOf(note, next.note) : null;
-  const resolves = next && isStep(out) && fits(at(next), next.note);
-  if (fits(under[0], note)) return resolves ? (out < 0 ? "suspension" : "retardation") : null;
+  const resolves = isStep(out) && isInChord(next);
+  const heldFrom = () => {
+    // Another note may come first, as D or A does between C and B over G major.
+    const isDecorated = later && isInChord(later) && at(later) === lastOf(under) && moveOf(note, later.note) === -STEP;
+    if (isDecorated) return "suspension";
+    return resolves ? (out < 0 ? "suspension" : "retardation") : null;
+  };
+  if (fits(under[0], note)) return heldFrom();
   if (under.length > 1) return fits(under[1], note) ? "anticipation" : null;
-  if (from === under[0].from && into === 0 && fits(at(after), after.note) && resolves) return out < 0 ? "suspension" : "retardation";
+  if (from === under[0].from && into === 0 && isInChord(after)) return heldFrom();
   const circled = circledBy(line, i);
-  if (circled && fits(at(circled), circled.note)) return "auxiliary note";
-  if (isStep(into) && isStep(out)) return M.sameSpelling(after.note, next.note) || into !== out ? "auxiliary note" : from === under[0].from ? "accented passing note" : "passing note";
-  if (out === 0 && fits(at(next), next.note)) return "anticipation";
-  if (resolves && after) return into === 0 ? null : "appoggiatura";
-  if (resolves) return "appoggiatura";
-  if (isStep(into) && next && into * out < 0) return "changing note";
+  if (isInChord(circled)) return "auxiliary note";
+  if (isStep(into) && isStep(out)) return M.sameSpelling(after.note, next.note) || into !== out ? "auxiliary note" : melodyCheck.isStrong(first, metre) ? "accented passing note" : "passing note";
+  if (out === 0 && isInChord(next)) return "anticipation";
+  if (resolves && into !== 0) return first.start % metre.beat === 0 && (!after || fits(chordAt(chords, after.to - 1), after.note)) ? "appoggiatura" : "changing note";
+  // Left by leap the other way, or the same way with a step back.
+  const turnsBack = later && isStep(moveOf(next.note, later.note)) && moveOf(next.note, later.note) * into < 0;
+  if (isStep(into) && isInChord(next) && (into * out < 0 || turnsBack)) return "changing note";
   return null;
 }
 
-const readDecoration = (chords, line) => line.flatMap((note, i) => {
-  const kind = kindOf(chords, line, i);
-  return kind === undefined ? [] : [{ note, kind }];
-});
+// More notes in a row than this outside the harmony leave it behind, even by step.
+const MOST_IN_ROW = 3;
+
+// What each note is that the harmony does not hold, as { note, next, kind }, `kind` being null where nothing explains it.
+function readDecoration(chords, line, metre) {
+  const notes = withoutRepeats(chords, line);
+  let row = 0;
+  return notes.flatMap((n, i) => {
+    const kind = kindOf(chords, notes, i, metre);
+    row = kind === undefined ? 0 : n.after ? row + 1 : 1;
+    return kind === undefined ? [] : [{ note: n.first, next: notes[i + 1] && notes[i + 1].first, kind: row > MOST_IN_ROW ? null : kind }];
+  });
+}
 const SUSPENSIONS = ["suspension", "retardation"];
 
 // --- Reading ----------------------------------------------------------------------
@@ -96,20 +126,31 @@ const error = (rule, stage, line, at, text, mark) => ({ rule, level: "error", st
 const advice = (rule, text) => ({ rule, level: "advice", stage: "style", at: [], text });
 const barOf = ({ bar }) => `bar ${bar + 1}`;
 
-function fitOf({ chords }, line, own, l, partOf) {
-  return readDecoration(chords, line).filter(({ note, kind }) => !kind && (own(note) || (line[line.indexOf(note) + 1] && own(line[line.indexOf(note) + 1])))).map(({ note }) => {
+function fitOf({ chords }, { decoration, own, where }, l) {
+  return decoration.filter(({ note, next, kind }) => !kind && (own(note) || (next && own(next)))).map(({ note }) => {
     const chord = chords.find((c) => c.from < note.to && c.to > note.from && !fits(c, note.note));
-    const text = `${M.spelledName(note.note)} in ${barOf(note)}${partOf(l)} is not in ${chord.label} (${chord.notes.map((n) => M.spelledName(n)).join("-")}), and nothing explains it as decoration. Reach it and leave it by step, or choose a note of the chord.`;
+    const text = `${M.spelledName(note.note)} in ${barOf(note)}${where} is not in ${chord.label} (${chord.notes.map((n) => M.spelledName(n)).join("-")}), and nothing explains it as decoration. Reach it and leave it by step, or choose a note of the chord.`;
     return error("clash", "fit", l, [note.at], text, `does not fit ${chord.label}`);
   });
 }
 
-function closeOf(spec, line, own, l, partOf) {
+function closeOf(spec, { line, own, where }, l) {
   const end = lastOf(line);
   const chord = lastOf(spec.chords);
-  if (!end || end.until < spec.bars - 1) return [error("no-close", "rest", l, [], `The music${partOf(l)} needs a note to close on in bar ${spec.bars}.`, "")];
+  if (!end || end.until < spec.bars - 1) return [error("no-close", "rest", l, [], `The music${where} needs a note to close on in bar ${spec.bars}.`, "")];
   return own(end) && !fits(chord, end.note)
-    ? [error("no-close", "rest", l, [end.at], `The last note${partOf(l)}, ${M.spelledName(end.note)}, is not in the final chord, ${chord.label}, so the music does not close.`, "does not close")] : [];
+    ? [error("no-close", "rest", l, [end.at], `The last note${where}, ${M.spelledName(end.note)}, is not in the final chord, ${chord.label}, so the music does not close.`, "does not close")] : [];
+}
+
+// Bars with nothing in them, a fault where they are most of what there was to write.
+function silenceOf(spec, { line, own, where }, l) {
+  const bars = Array.from({ length: spec.bars }, (_, b) => b);
+  const sounds = (list, b) => list.some(({ bar, until }) => bar <= b && b <= until);
+  const silent = bars.filter((b) => !sounds(line, b));
+  const toWrite = bars.filter((b) => !sounds(line.filter((n) => !own(n)), b));
+  if (!silent.length) return [];
+  const text = `There is nothing to hear${where} in bar${silent.length > 1 ? "s" : ""} ${M.andList(silent.map((b) => String(b + 1)))}.`;
+  return [silent.length > toWrite.length / 2 ? error("silent", "written", l, [], `${text} Write something in more of them.`, "") : advice("silent-bar", text)];
 }
 
 // 5ths or octaves in a row between two lines, the lower one first, as the notes they arrive on.
@@ -123,7 +164,7 @@ function inRow(lower, upper) {
     const [before, now] = [from, to].map((pair) => pair.map(({ note }) => note));
     if (!M.consecutives(before, now).length) return [];
     const isParallel = (midi(now[0]) - midi(before[0])) * (midi(now[1]) - midi(before[1])) > 0;
-    return [{ from, to, isParallel, interval: (midi(now[1]) - midi(now[0])) % 12 ? "5ths" : "octaves" }];
+    return [{ from, to, isParallel, interval: (midi(now[1]) - midi(now[0])) % 12 ? "5ths" : midi(now[1]) === midi(now[0]) ? "unisons" : "octaves" }];
   });
 }
 
@@ -154,17 +195,21 @@ function needsOf({ needs }, found) {
 
 const rhythmOf = ({ line, own }) => line.filter(own).map(({ from, ticks }) => `${from}:${ticks}`).join();
 
-function styleOf(spec, parts, model, found, partOf) {
-  const list = parts.flatMap(({ line, own }, l) => {
+const FEWEST_PITCHES = 3;
+const BARS_TO_VARY = 4;
+
+function styleOf(spec, parts, model, found) {
+  const list = parts.flatMap(({ line, own, where }, l) => {
     const moves = line.filter((n) => own(n) && n.after);
     const hard = spec.lines[l].isSung && moves.find((n) => melodyCheck.awkwardLeap(n.after.note, n.note));
     const misspelt = line.find((n) => own(n) && !spec.chords.some((c) => c.from < n.to && c.to > n.from && holds(c, n.note)) && spec.chords.some((c) => c.from < n.to && c.to > n.from && fits(c, n.note)));
     const chord = misspelt && spec.chords.find((c) => c.from < misspelt.to && c.to > misspelt.from && fits(c, misspelt.note));
-    const silent = Array.from({ length: spec.bars }, (_, b) => b).filter((b) => !line.some(({ bar, until }) => bar <= b && b <= until));
+    const mine = line.filter(own);
+    const isStuck = spec.lines[l].isSung && mine.length && lastOf(mine).bar - mine[0].bar >= BARS_TO_VARY && new Set(mine.map(({ note }) => midi(note))).size < FEWEST_PITCHES;
     return [
-      misspelt && advice("misspelt", `${M.spelledName(misspelt.note)} in ${barOf(misspelt)}${partOf(l)} sounds right, but in ${chord.label} it is written ${M.spelledName(chord.notes.find((n) => M.soundsAs(n, misspelt.note)))}.`),
-      hard && advice("hard-leap", `${M.spelledName(hard.after.note)} to ${M.spelledName(hard.note)} in ${barOf(hard)}${partOf(l)} is ${melodyCheck.awkwardLeap(hard.after.note, hard.note)}. A smaller one, or a note in between, would be smoother.`),
-      silent.length && advice("silent-bar", `There is nothing to hear${partOf(l)} in bar${silent.length > 1 ? "s" : ""} ${M.andList(silent.map((b) => String(b + 1)))}.`),
+      misspelt && advice("misspelt", `${M.spelledName(misspelt.note)} in ${barOf(misspelt)}${where} sounds right, but in ${chord.label} it is written ${M.spelledName(chord.notes.find((n) => M.soundsAs(n, misspelt.note)))}.`),
+      hard && advice("hard-leap", `${M.spelledName(hard.after.note)} to ${M.spelledName(hard.note)} in ${barOf(hard)}${where} is ${melodyCheck.awkwardLeap(hard.after.note, hard.note)}. A smaller one, or a note in between, would be smoother.`),
+      isStuck && advice("few-notes", `The music you wrote${where} keeps to two notes. A line that travels further would be more interesting.`),
       !RM.checkGrouping(model.lines[l]).correct && advice("grouping", melodyCheck.GROUPING),
     ];
   });
@@ -195,7 +240,6 @@ function describeFound(found, opening = "Your decoration:") {
 const blank = (spec) => spec.lines.map(() => ({ columns: {} }));
 
 function check(spec, model) {
-  const partOf = (l) => (spec.lines.length > 1 ? ` in the ${spec.lines[l].name}` : "");
   const short = model.lines.map((line) => melodyCheck.barsFault(spec, line));
   const at = short.findIndex(Boolean);
   if (at >= 0) {
@@ -203,17 +247,22 @@ function check(spec, model) {
     const say = (text) => (spec.lines.length > 1 ? `${M.capitalise(spec.lines[at].name)}: ${text}` : text);
     return { correct: false, marks: only("marks"), hintMarks: only("hintMarks"), message: say(short[at].message), hint: say(short[at].hint), diagnostics: [], found: [] };
   }
-  const parts = model.lines.map((line) => ({ line: read(spec, line), own: (n) => line.editable[n.at] }));
-  const found = parts.flatMap(({ line, own }) => readDecoration(spec.chords, line).filter(({ note, kind }) => kind && own(note)));
-  const each = (fn) => parts.flatMap(({ line, own }, l) => fn(line, own, l));
+  const metre = RM.metre(model.timeSignature);
+  const parts = model.lines.map((written, l) => {
+    const line = read(spec, written);
+    return { line, own: (n) => written.editable[n.at], decoration: readDecoration(spec.chords, line, metre), where: spec.lines.length > 1 ? ` in the ${spec.lines[l].name}` : "" };
+  });
+  const found = parts.flatMap(({ decoration, own }) => decoration.filter(({ note, kind }) => kind && own(note)));
+  const each = (fn) => parts.flatMap((part, l) => fn(spec, part, l));
   const diagnostics = [
-    ...each((line, own, l) => melodyCheck.written({ ...spec.lines[l], own: model.lines[l].editable }, line)
+    ...each((_, { line }, l) => melodyCheck.written({ ...spec.lines[l], own: model.lines[l].editable }, line)
       .map((d) => ({ ...d, line: l, text: spec.lines.length > 1 ? `${M.capitalise(spec.lines[l].name)}: ${d.text}` : d.text }))),
-    ...each((line, own, l) => fitOf(spec, line, own, l, partOf)),
-    ...each((line, own, l) => closeOf(spec, line, own, l, partOf)),
+    ...each(silenceOf),
+    ...each(fitOf),
+    ...each(closeOf),
     ...needsOf(spec, found),
     ...parallelsOf(spec, parts),
-    ...styleOf(spec, parts, model, found, partOf),
+    ...styleOf(spec, parts, model, found),
   ];
   const errors = diagnostics.filter(({ level }) => level === "error");
   const stage = STAGES.map((name) => errors.filter((d) => d.stage === name)).find((list) => list.length);
@@ -222,11 +271,10 @@ function check(spec, model) {
     return { correct: true, marks: { lines: blank(spec) }, hintMarks: { lines: blank(spec) }, message: [describeFound(found), ...remarks].filter(Boolean).join(" "), hint: "", diagnostics, found };
   }
   const marks = { lines: blank(spec).map((_, l) => ({ columns: Object.fromEntries(stage.filter((d) => d.line === l).flatMap((d) => d.at.map((i) => [i, d.mark]))) })) };
-  const left = stage.length - MOST_FAULTS;
-  const message = stage.slice(0, MOST_FAULTS).map(({ text }) => text).join(" ") + (left > 0 ? ` There ${left === 1 ? "is 1 more" : `are ${left} more`} to find.` : "");
+  const message = stage.slice(0, MOST_FAULTS).map(({ text }) => text).join(" ") + stagedMarks.moreOf(stage, MOST_FAULTS);
   return { correct: false, marks, hintMarks: marks, message, hint: message, diagnostics, found };
 }
 
-const api = { check, readDecoration, describeFound };
+const api = { check, describeFound };
 
 export default api;

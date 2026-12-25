@@ -79,11 +79,11 @@ describe("figures in the chord editor", () => {
     const ed = chordEditor.create(harmony);
     document.body.replaceChildren(ed.el);
     const choices = () => [...ed.el.querySelectorAll(".figure-choices button")];
-    expect(choices().map((b) => b.textContent)).toEqual(harmony.figures[0].map(({ figures }) => figures.join(" ") || "5 3"));
+    expect(choices().map((b) => b.textContent)).toEqual(harmony.spec.figures[0].map(({ figures }) => figures.join(" ") || "5 3"));
     choices()[1].click();
-    expect(ed.getModel().picks[0]).toEqual(harmony.figures[0][1].pick);
+    expect(ed.getModel().picks[0]).toEqual(harmony.spec.figures[0][1].pick);
     expect(choices()[1].getAttribute("aria-pressed")).toBe("true");
     ed.el.querySelector(".chord-slot.active").dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));
-    expect(ed.getModel().picks[0]).toEqual(harmony.figures[0][0].pick);
+    expect(ed.getModel().picks[0]).toEqual(harmony.spec.figures[0][0].pick);
   });
 });

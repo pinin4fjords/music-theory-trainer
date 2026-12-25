@@ -19,7 +19,7 @@
  *            choice is model.plan.player
  *   limits   the lowest and highest notes the instrument has
  *   isPlanned  whether the learner also planned it: model.plan is then { peak, middle, speed, start,
- *            second }, each "" where nothing was chosen
+ *            second, third }, each "" where nothing was chosen
  *
  * Faults are told in stages: the bars, then what is written, then the keys.
  *
@@ -265,8 +265,8 @@ function middleAdvice(spec, planned, line) {
   ];
 }
 
-function markingsOf(plan, hasPlayers) {
-  const missing = [plan.player || !hasPlayers ? "" : "an instrument", plan.speed ? "" : "a speed", plan.start && plan.second ? "" : "how loud each phrase starts"].filter(Boolean);
+function markingsOf(plan, hasPlayers, hasThird) {
+  const missing = [plan.player || !hasPlayers ? "" : "an instrument", plan.speed ? "" : "a speed", plan.start && plan.second && (plan.third || !hasThird) ? "" : "how loud each phrase starts"].filter(Boolean);
   return missing.length ? advice("unmarked", [], `You have not chosen ${M.andList(missing)}. A player would want to know.`) : null;
 }
 
@@ -291,9 +291,12 @@ const phrasesOf = (spec, line) => spec.phrases.map((phrase, p) => {
 }).filter(({ phrase }) => phrase.goal);
 
 function diagnose(asked, model) {
-  const chosen = asked.players && asked.players.find(({ instrument }) => instrument === (model.plan || {}).player);
+  const line = readLine(asked, model);
+  const { players = [] } = asked;
+  // Until an instrument is chosen, any that can play the melody will do.
+  const chosen = players.find(({ instrument }) => instrument === (model.plan || {}).player)
+    || players.find((p) => !written({ ...asked, ...p }, line).some(({ rule }) => rule === "range"));
   const spec = { ...asked, ...chosen };
-  const line = readLine(spec, model);
   const wrong = written(spec, line);
   if (wrong.length) return wrong;
   const phrases = phrasesOf(spec, line);
@@ -311,7 +314,7 @@ function diagnose(asked, model) {
     returnOf(spec, line),
     ...shapeOf(moves),
     ...rhythmAdvice(spec, model, line),
-    plan && markingsOf(plan, !!spec.players),
+    plan && markingsOf(plan, !!spec.players, spec.phrases.length > 2),
   ].filter(Boolean);
 }
 
@@ -339,6 +342,6 @@ function check(spec, model) {
   return { ...RM.result({ columns }, say(errors, "text")), correct: false, diagnostics, message: say(errors, "text"), hint: say(errors, "hint") };
 }
 
-const api = { GROUPING, readLine, written, barsFault, check, diagnose, awkwardLeap, strayedLeading };
+const api = { GROUPING, isStrong, readLine, written, barsFault, check, diagnose, awkwardLeap, strayedLeading };
 
 export default api;

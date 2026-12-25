@@ -30,18 +30,17 @@ const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 /** @type {Object<string, number[]>} */
 const SEVENTHS = { 2: [0, 1], 5: [0, 1, 2, 3] };
 
-/** The chords to choose from in a key, as harmony-check.js takes them. */
 // The 7th above the tonic falls to the 6th degree, so a minor key takes it from the key signature.
 const seventhOf = (key, mode, degree) => (degree === 1 && mode === "minor" ? M.scale(key, "naturalMinor")[6] : M.seventh(key, mode, degree)[3]);
 
+/** The chords to choose from in a key, as harmony-check.js takes them. */
 function menuOf({ key, mode }, sevenths = SEVENTHS) {
   return triadsIn(key, mode).filter(({ usual }) => usual).map(({ degree, roman, notes }) => ({
     name: roman, degree, notes, ...(sevenths[degree] && { seventh: seventhOf(key, mode, degree), sevenths: sevenths[degree] }),
   }));
 }
 
-// Grade 7 has a 7th on every degree. In a minor key those on the mediant and the subtonic are left out,
-// as its raised 7th makes them hard to use.
+// Grade 7 has a 7th on every degree but the mediant of a minor key, where the raised 7th makes it hard to use.
 const ALL_POSITIONS = [0, 1, 2, 3];
 const sevenths7 = (mode) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].filter((degree) => mode === "major" || degree !== 3).map((degree) => [degree, ALL_POSITIONS]));
 
@@ -214,30 +213,32 @@ function figuringQuestion(rng) {
   const tune = drawUntil(() => compose(rng, 2, { grade: 7 }), ({ picks }) => picks.filter(({ seventh }, i) => seventh && i < picks.length - 2).length >= RICH);
   const { home, timeSignature, slots, picks } = tune;
   const bass = harmonyCheck.placeBass(tune.spec, picks);
-  const spec = { ...tune.spec, bass };
+  const { menu } = tune.spec;
   const sig = M.keySignature(home.key, home.mode);
   const k = keyLabel(home);
   // Every chord that can stand on a bass note, with the figures that ask for it.
-  const figures = bass.map((low) => spec.menu.flatMap((entry) => ALL_POSITIONS.flatMap((inversion) => [false, true].flatMap((seventh) => {
+  const figures = bass.map((low) => menu.flatMap((entry) => ALL_POSITIONS.flatMap((inversion) => [false, true].flatMap((seventh) => {
     if (seventh ? !(entry.sevenths || []).includes(inversion) : inversion > 2) return [];
     const chosen = { name: entry.name, inversion, seventh };
-    const notes = harmonyCheck.notesOf(spec.menu, chosen);
+    const notes = harmonyCheck.notesOf(menu, chosen);
     return sameName(notes[0], low) ? [{ pick: chosen, figures: figureFor(notes, inversion, sig) }] : [];
   }))).sort((a, b) => Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
+  const spec = { ...tune.spec, bass, figures };
+  const low = bass.map((n, i) => ({ ...n, duration: slots[i].duration, dots: slots[i].dots }));
   const ask = `Here are a melody and its bass in <b>${k}</b>. Add <b>figures</b> to the bass, to show a chord for each bass note that fits the melody and leads to a cadence at the end of each phrase.`;
   return {
     prompt: ask,
-    a11yText: M.spokenAccidentals(`${helpers.plain(ask)} ${inWords(tune)} The bass: ${N.describe({ clef: "bass", notes: bass.map((n, i) => ({ ...n, duration: slots[i].duration, dots: slots[i].dots })) })}`),
+    a11yText: M.spokenAccidentals(`${helpers.plain(ask)} ${inWords(tune)} The bass: ${N.describe({ clef: "bass", notes: low })}`),
     choices: ["Correct", "Not yet"],
     answer: "Correct",
     explanation: `These figures are one good answer. They stand for <b>${numerals(picks)}</b>.${shown({ ...tune, spec }).map(staffBlock).join("")}`,
-    audio: () => audio.events(staffSound.soundOf({ staves: [{ notes: slots.flatMap(({ notes }) => notes) }, { notes: bass.map((n, i) => ({ ...n, duration: slots[i].duration, dots: slots[i].dots })) }] })),
+    audio: () => audio.events(staffSound.soundOf({ staves: [{ notes: slots.flatMap(({ notes }) => notes) }, { notes: low }] })),
     meta: home,
     buildTask: {
       check: spec,
       clef: "treble",
       timeSignature,
-      harmony: { home, timeSignature, spec, figures, picks: picks.map(() => null), label: `Figuring a bass in ${k}` },
+      harmony: { home, timeSignature, spec, picks: picks.map(() => null), label: `Figuring a bass in ${k}` },
       piano: false,
       playLabel: "Hear it with your chords",
       playAttempt: ({ picks: chosen }) => audio.events(soundOf({ slots, spec }, chosen)),

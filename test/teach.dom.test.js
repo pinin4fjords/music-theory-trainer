@@ -91,15 +91,6 @@ describe("a grade intro", () => {
     expect(headings()).toEqual(both);
   });
 
-  it("does not say a chapter without questions was covered", () => {
-    const inst = bootApp({ state: seenGrade() });
-    inst.router.navigate("teach", "g7-composition");
-    press(/^Next$/);
-    expect(title()).toBe("Chapter done");
-    expect(main().textContent).toMatch(/no practice for it here yet/);
-    expect(main().textContent).not.toMatch(/You've covered/);
-  });
-
   it("can be hidden from Home and stays in Learn", () => {
     const inst = bootApp({ state: seenGrade() });
     press(/^Hide$/);
@@ -109,14 +100,6 @@ describe("a grade intro", () => {
     expect(main().querySelector(".grade-intro")).toBeTruthy();
     main().querySelector('[data-curriculum-grade="6"]').click();
     expect(main().querySelector(".grade-intro button").getAttribute("aria-label")).toBe("Start the Grade 6 intro");
-  });
-
-  it("gives a reading step to a topic with no questions", () => {
-    const inst = bootApp({ state: seenGrade() });
-    inst.router.navigate("teach", "g7-composition");
-    expect(buttonByText(/^Try a question$/)).toBeUndefined();
-    press(/^Next$/);
-    expect(title()).toMatch(/^Chapter done/);
   });
 });
 

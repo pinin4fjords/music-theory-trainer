@@ -26,10 +26,10 @@ import chordsInKey from "../chords-in-key.js";
 import melodyLines from "../melody-lines.js";
 import composing from "./compose.js";
 
-const { pick, drawUntil, staffBlock } = helpers;
+const { pick, drawUntil, staffBlock, stack, DOMINANT_7TH } = helpers;
 const { keyLabel, sameKey } = buildTasks;
 const { figureFor } = chordsInKey;
-const { compose, reachOf, sing, pitchesOf } = composing;
+const { compose, reachOf, sing, pitchesOf, crotchetSec, SPEEDS } = composing;
 const midi = M.spelledToMidi;
 const lastOf = (list) => list[list.length - 1];
 
@@ -40,20 +40,16 @@ const [TONIC, SUPERTONIC, DOMINANT, SUBMEDIANT] = [1, 2, 5, 6];
 
 // --- Harmony ----------------------------------------------------------------------
 
-const QUALITY = { major: "major", minor: "minor", diminished: "diminished", augmented: "augmented" };
-const stack = (root, intervals) => [root, ...intervals.map(([number, quality]) => M.transpose(root, number, quality))];
-const SEVENTH = [[3, "major"], [5, "perfect"], [7, "minor"]];
-
 // Richer chords that may stand for a plain one, with the numeral of each. `next` is the degree it leads to.
 function richer({ key, mode }, degree, next, grade) {
   const triad = M.triad(key, mode, degree);
   const numeral = M.romanNumeral(key, mode, degree);
-  const dominantOf = (root) => stack(root, SEVENTH);
+  const dominantOf = (root) => stack(root, DOMINANT_7TH);
   return [
     degree === DOMINANT && next === TONIC && { notes: M.seventh(key, mode, degree), roman: `${numeral}7` },
     degree === SUPERTONIC && next === DOMINANT && { notes: M.seventh(key, mode, degree), roman: `${numeral}7` },
     degree === SUBMEDIANT && next === SUPERTONIC && mode === "major" && { notes: M.seventh(key, mode, degree), roman: `${numeral}7` },
-    degree === SUPERTONIC && next === DOMINANT && mode === "minor" && { notes: stack(M.transpose(M.triad(key, mode, TONIC)[0], 2, "minor"), [[3, "major"], [5, "perfect"]]), roman: "♭II", inversion: 1 },
+    degree === SUPERTONIC && next === DOMINANT && mode === "minor" && { notes: M.chordTriad(M.transpose(M.triad(key, mode, TONIC)[0], 2, "minor"), "major"), roman: "♭II", inversion: 1 },
     grade > 7 && degree === SUPERTONIC && next === DOMINANT && { notes: dominantOf(triad[0]), roman: "V7/V" },
     grade > 7 && degree === SUBMEDIANT && next === SUPERTONIC && mode === "major" && { notes: dominantOf(triad[0]), roman: "V7/ii" },
   ].filter(Boolean);
@@ -62,7 +58,7 @@ function richer({ key, mode }, degree, next, grade) {
 function nameOf(notes) {
   const root = M.spelledName(notes[0]);
   const quality = M.triadQuality(notes.slice(0, 3));
-  if (notes.length < 4) return `the ${root} ${QUALITY[quality]} chord`;
+  if (notes.length < 4) return `the ${root} ${quality} chord`;
   if (quality !== "major") return `the 7th chord on ${root}`;
   return M.interval(notes[0], notes[3]).quality === "minor" ? `the ${root}7 chord` : `the 7th chord on ${root}`;
 }
@@ -97,6 +93,9 @@ function cheapest(options, costOf) {
   return ways.reduce((a, b) => (b.cost < a.cost ? b : a)).way;
 }
 
+// Whether a chord leans on its 3rd as a leading note, as V, V7/V and the like do.
+const isDominant = ({ notes, degree }) => M.triadQuality(notes.slice(0, 3)) === "major" && (degree === DOMINANT || (!!notes[3] && M.interval(notes[0], notes[3]).quality === "minor"));
+
 const LOW = M.spelled("E", 0, 2);
 const HIGH = M.spelled("C", 0, 4);
 /** A bass note for each chord, with its `inversion`. `tops` are the notes of the parts over each chord as it starts and as it ends. */
@@ -105,20 +104,23 @@ function bassUnder(harmony, tops) {
   const options = harmony.map(({ notes, inversion }, i) => (inversion !== undefined ? [inversion] : isCadence(i) ? [0] : [0, 1])
     .flatMap((inv) => inOctaves(notes[inv], LOW, HIGH).map((note) => ({ note, inversion: inv }))));
   return cheapest(options, (before, { note, inversion }, i) => {
-    const leading = harmony[i].degree === DOMINANT && inversion === 1 && tops[i].starts.some((n) => M.sameName(n, note));
+    const leading = isDominant(harmony[i]) && inversion === 1 && [...tops[i].starts, ...tops[i].ends].some((n) => M.sameName(n, note));
     const cost = inversion * 2 + (leading ? PARALLEL : 0);
     if (!before) return cost + Math.abs(midi(note) - midi(M.spelled("C", 0, 3)));
     const move = Math.abs(midi(note) - midi(before.note));
     const clash = tops[i].starts.some((n, p) => isParallel([before.note, tops[i - 1].ends[p]], [note, n]));
-    return cost + (move || 4) + (move > 9 && move !== 12 ? WIDE : 0) + (clash ? PARALLEL : 0) + (VL.isAugmented(before.note, note) ? WIDE : 0);
+    const strays = before.inversion === 1 && isDominant(harmony[i - 1]) && midi(note) - midi(before.note) !== 1;
+    return cost + (strays ? WIDE : 0) + (move || 4) + (move > 9 && move !== 12 ? WIDE : 0) + (clash ? PARALLEL : 0) + (VL.isAugmented(before.note, note) ? WIDE : 0);
   });
 }
 
-// Three notes of each chord close together, moving as little as they can.
-function handOver(harmony, bass, low, high) {
-  const options = harmony.map(({ notes }) => {
+const UNRESOLVED = 12;
+// Three notes of each chord close together, moving as little as they can. A hand with no bass below it
+// (`isAlone`) starts from the bass note.
+function handOver(harmony, bass, low, high, isAlone = false) {
+  const options = harmony.map(({ notes }, i) => {
     const wanted = notes.length > 3 ? [notes[0], notes[1], notes[3]] : notes;
-    return [0, 1, 2].flatMap((turn) => inOctaves(wanted[turn], low, high).map((first) => {
+    return [0, 1, 2].filter((turn) => !isAlone || M.sameName(wanted[turn], bass[i].note)).flatMap((turn) => inOctaves(wanted[turn], low, high).map((first) => {
       const place = (n, over) => inOctaves(n, over, M.spelled("C", 0, 8)).find((m) => midi(m) > midi(over));
       const second = place(wanted[(turn + 1) % 3], first);
       return [first, second, second && place(wanted[(turn + 2) % 3], second)];
@@ -127,7 +129,12 @@ function handOver(harmony, bass, low, high) {
   return cheapest(options, (before, set, i) => {
     if (!before) return 0;
     const moved = set.reduce((sum, n, k) => sum + Math.abs(midi(n) - midi(before[k])), 0);
-    return moved + (isParallel([bass[i - 1].note, ...before], [bass[i].note, ...set]) ? PARALLEL : 0);
+    // A 7th wants to fall a step, or to stay.
+    const seventh = harmony[i - 1].notes[3];
+    const k = seventh ? before.findIndex((n) => M.sameName(n, seventh)) : -1;
+    const fall = k < 0 ? 0 : midi(before[k]) - midi(set[k]);
+    const under = (chord, notes) => (isAlone ? notes : [chord.note, ...notes]);
+    return moved + (fall < 0 || fall > 2 ? UNRESOLVED : 0) + (isParallel(under(bass[i - 1], before), under(bass[i], set)) ? PARALLEL : 0);
   });
 }
 
@@ -137,11 +144,19 @@ const QUAVER = RM.TICKS_PER_CROTCHET / 2;
 // Broken chords in quavers: the lowest note, then the others in turn.
 const BROKEN = [0, 2, 1, 2];
 const BROKEN_IN_THREES = [0, 1, 2];
-function broken(slots, hands, timeSignature) {
+// A chord with time for only two quavers has the two that tell most about it: the ones the bass lacks, or,
+// with no bass below, the bass note and the 3rd, or the root if the 3rd is in the bass.
+function pairOf(hand, bass, { notes }, isAlone) {
+  if (!isAlone) return hand.filter((n) => !M.sameName(n, bass.note)).slice(0, 2);
+  return [hand[0], hand.find((n) => M.sameName(n, notes[bass.inversion === 1 ? 0 : 1]))];
+}
+function broken({ slots, timeSignature }, harmony, bass, hands, isAlone = false) {
   const pattern = RM.metre(timeSignature).compound || timeSignature === "3/4" ? BROKEN_IN_THREES : BROKEN;
   return slots.flatMap(({ duration, dots, bar }, i) => {
-    if (bar === lastOf(slots).bar) return [event(hands[i], duration, dots)];
-    return Array.from({ length: RM.valueTicks(duration, dots) / QUAVER }, (_, k) => event([hands[i][pattern[k % pattern.length]]], "8"));
+    if (bar === lastOf(slots).bar) return [event(isAlone ? [hands[i][0]] : hands[i], duration, dots)];
+    const count = RM.valueTicks(duration, dots) / QUAVER;
+    const notes = count === 2 ? pairOf(hands[i], bass[i], harmony[i], isAlone) : pattern.map((k) => hands[i][k]);
+    return Array.from({ length: count }, (_, k) => event([notes[k % notes.length]], "8"));
   });
 }
 
@@ -155,18 +170,22 @@ function staveOf({ home, timeSignature }, clef, name, events, more = {}) {
     notes: events.map(written), barlines, beams: RM.barBeams({ timeSignature, events, barlines }), ...more };
 }
 const figuresUnder = ({ home }, harmony, bass) => harmony.map(({ notes }, i) => figureFor(M.invert(notes, bass[i].inversion), bass[i].inversion, M.keySignature(home.key, home.mode)));
-const withNumerals = (stave, harmony, bass) => ({ ...stave, notes: stave.notes.map((col, i) => [{ ...col[0], text: `${harmony[i].roman}${"/" === harmony[i].roman[2] ? "" : M.POSITION_LETTER[bass[i].inversion]}` }, ...col.slice(1)]) });
+// "V7b", or "V7b/V" where a chord borrows another key's dominant.
+const numeralOf = ({ roman }, { inversion }) => roman.replace(/^[^/]*/, (chord) => chord + M.POSITION_LETTER[inversion]);
+const shortKey = ({ key, mode }) => `${keyLabel({ key, mode }).split(" ")[0]}${mode === "minor" ? "m" : ""}`;
+// Numerals over a bass, with the key wherever it changes.
+function withNumerals(stave, harmony, bass) {
+  const moves = harmony.some(({ key }) => !sameKey(key, harmony[0].key));
+  const isNew = (i) => moves && (!i || !sameKey(harmony[i].key, harmony[i - 1].key));
+  return { ...stave, notes: stave.notes.map((col, i) => [{ ...col[0], text: `${isNew(i) ? `${shortKey(harmony[i].key)}: ` : ""}${numeralOf(harmony[i], bass[i])}` }, ...col.slice(1)]) };
+}
 
-const startsAndEnds = (slots, ...lines) => {
-  const counts = lines.map(({ events, timeSignature }) => RM.spans({ events, timeSignature }));
-  let at = 0;
-  return slots.map(({ duration, dots }) => {
-    const [from, to] = [at, at + RM.valueTicks(duration, dots)];
-    at = to;
-    const sounding = (t) => lines.map(({ events }, l) => events[counts[l].findIndex(([a, b]) => a <= t && b > t)].notes[0]);
-    return { starts: sounding(from), ends: sounding(to - 1) };
-  });
-};
+// The notes of some lines as each chord starts and as it ends.
+function startsAndEnds(harmony, ...lines) {
+  const counts = lines.map((events) => RM.spans({ events }));
+  const sounding = (t) => lines.map((events, l) => events[counts[l].findIndex(([a, b]) => a <= t && b > t)].notes[0]);
+  return harmony.map(({ from, to }) => ({ starts: sounding(from), ends: sounding(to - 1) }));
+}
 
 // --- The task ---------------------------------------------------------------------
 
@@ -194,7 +213,7 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
   const range = ({ low, high }) => ({ minMidi: midi(M.fromDiatonic(M.diatonic(low) - 1)) + 1, maxMidi: midi(M.fromDiatonic(M.diatonic(high) + 1)) - 1 });
   const staves = (of) => [...(given.above || []), ...lines.map((line) => staveOf(tune, line.clef, line.name, of(line))), ...(given.below || [])];
   const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style });
-  const sound = (all) => audio.events(staffSound.soundOf({ staves: all }), 60 / composing.SPEEDS.Andante * (RM.TICKS_PER_CROTCHET / RM.metre(timeSignature).beat));
+  const sound = (all) => audio.events(staffSound.soundOf({ staves: all }), crotchetSec(timeSignature, SPEEDS.Andante));
   const playing = given.silent ? (all) => all.filter((s) => !given.silent.includes(s.name)) : (all) => all;
   const reaches = lines.map(({ reach }) => range(reach));
   const opening = { brace, staves: staves(({ start }) => start) };
@@ -236,9 +255,17 @@ function checkFor({ home, timeSignature }, harmony, lines, bass, options) {
     lines: lines.map(({ name, instrument, reach, isSung = true }) => ({ name, instrument, ...reach, isSung })), ...options };
 }
 
-// What the marking would say of the answer the question has ready.
+// Whether a line has a note over a chord that has the same letter with another sign, as D over a chord with D♭.
+function jars(harmony, { answer }) {
+  const spans = RM.spans({ events: answer });
+  return harmony.some(({ from, to, notes }) => answer.some(({ notes: heard }, i) => spans[i][0] < to && spans[i][1] > from
+    && heard.some((a) => notes.some((b) => a.letter === b.letter && a.accidental !== b.accidental))));
+}
+
+// What stops an answer from being shown: what the marking would say of it, and more that it would let by.
 function faultsOf(tune, harmony, lines, bass, options) {
   const { timeSignature } = tune;
+  if (lines.some((line) => jars(harmony, line))) return [{ rule: "jars" }];
   return scoreCheck.check(checkFor(tune, harmony, lines, bass, options), { timeSignature, lines: lines.map(({ answer }) => modelOf(timeSignature, answer)) })
     .diagnostics.filter(({ level, rule }) => level === "error" || ["hard-leap", "misspelt", "one-rhythm", "no-suspension"].includes(rule));
 }
@@ -283,6 +310,10 @@ function split(e, notes, timeSignature) {
   return values.map((value, i) => event([notes[i]], value[0], value.length - 1));
 }
 
+// Whether a note could give way at first to the one before it, a step above and outside the chord.
+const canSuspend = (before, e, slot, chord) => !!before && !!slot.weight && !!HALVES[lengthOf(e)]
+  && M.diatonic(before.notes[0]) - M.diatonic(e.notes[0]) === 1 && !VL.holds(chord, before.notes[0]);
+
 // A plain line, one note to a chord, with a suspension or another decoration where `choose` asks for one.
 function decorate(rng, line, { slots, timeSignature }, harmony, wanted) {
   const stepOf = (a, b) => M.diatonic(b) - M.diatonic(a);
@@ -318,12 +349,8 @@ function plainLine(rng, { slots, home }, harmony) {
   }).map((n, i) => event([n], slots[i].duration, slots[i].dots));
 }
 
-// Where holding on to the note before, a step above and outside the chord, would make a suspension.
-const heldOver = (line, slots, harmony) => line.flatMap((e, i) => {
-  if (!i || i === line.length - 1 || !slots[i].weight || !HALVES[lengthOf(e)]) return [];
-  const [before, now] = [line[i - 1].notes[0], e.notes[0]];
-  return M.diatonic(before) - M.diatonic(now) === 1 && !VL.holds(harmony[i], before) ? [i] : [];
-});
+// Where the note before could be held to make a suspension.
+const heldOver = (line, slots, harmony) => line.flatMap((e, i) => (i < line.length - 1 && canSuspend(line[i - 1], e, slots[i], harmony[i]) ? [i] : []));
 
 function decorationQuestion(rng) {
   const violin = player("violin");
@@ -333,7 +360,7 @@ function decorationQuestion(rng) {
     const plain = plainLine(rng, tune, harmony);
     if (heldOver(plain, tune.slots, harmony).length < NEEDS.suspensions) return null;
     const answer = decorate(rng, plain, tune, harmony, NEEDS.suspensions + 1);
-    const bass = bassUnder(harmony, startsAndEnds(tune.slots, { events: plain }));
+    const bass = bassUnder(harmony, startsAndEnds(harmony, plain));
     const low = fromSlots(tune.slots, (i) => [bass[i].note]);
     const line = { name: "melody", clef: "treble", instrument: "violin", reach: reachOf(violin, tune.home), start: plain, own: plain.map(() => true), answer };
     const isGood = !faultsOf(tune, harmony, [{ ...line, answer: plain }], low, { isStrict: true }).length
@@ -343,8 +370,8 @@ function decorationQuestion(rng) {
   const { tune, harmony, bass, low, line } = drawn;
   const original = { ...staveOf(tune, "treble", "as given", line.start), endBar: "final" };
   const under = withNumerals(staveOf(tune, "bass", "bass", low), harmony, bass);
-  return writing({ tune, harmony, lines: [line], bass: low, given: { above: [original], below: [under], silent: ["as given"] }, needs: NEEDS, isStrict: true,
-    ask: `This passage in <b>${keyLabel(tune.home)}</b> is plain. Rewrite the melody with at least <b>${NEEDS.suspensions} suspensions</b> and <b>${NEEDS.others} other decorating notes</b>, such as passing notes. Keep to the chords marked under it.`,
+  return writing({ tune, harmony, lines: [line], bass: low, given: { above: [original], below: [under], silent: ["as given"] }, needs: NEEDS,
+    ask: `This passage in <b>${keyLabel(tune.home)}</b> is plain. Rewrite the melody with at least <b>${NEEDS.suspensions} suspensions</b> and <b>${NEEDS.others} other decorating notes</b>, such as passing notes. Keep to the chords marked under it.${tune.target ? ` They move to ${tune.goals[0].label} by bar 4, then come back.` : ""}`,
     review: ["tension", "tune", "variety"],
     tells: ` ${scoreCheck.describeFound(scoreCheck.check(checkFor(tune, harmony, [line], low, {}), { timeSignature: tune.timeSignature, lines: [modelOf(tune.timeSignature, line.answer)] }).found, "It has")}` });
 }
@@ -355,15 +382,16 @@ function soloQuestion(rng) {
   const { tune, line, hands, bass, harmony } = drawUntil(() => {
     const drawn = compose(rng, { phrases: 2, givenBars: GIVEN, relation: pick(rng, RELATIONS), players: ["flute", "oboe", "violin"].map(player) });
     const chords = harmonyOf(rng, drawn, 7);
-    const low = bassUnder(chords, startsAndEnds(drawn.slots, drawn));
+    const low = bassUnder(chords, startsAndEnds(chords, drawn.events));
     const solo = { name: drawn.instrument.name, clef: "treble", instrument: drawn.instrument.name, reach: reachOf(drawn.instrument, drawn.home), answer: drawn.events.map((e) => ({ ...e })) };
     return faultsOf(drawn, chords, [solo], null, {}).length ? null
       : { tune: drawn, harmony: chords, bass: low, line: partly(drawn, solo, (b) => b < GIVEN), hands: handOver(chords, low, M.spelled("G", 0, 3), M.spelled("D", 0, 5)) };
   }, Boolean, TRIES);
-  const right = staveOf(tune, "treble", "piano", broken(tune.slots, hands, tune.timeSignature));
-  const left = staveOf(tune, "bass", "", fromSlots(tune.slots, (i) => [bass[i].note]));
+  const right = staveOf(tune, "treble", "piano", broken(tune, harmony, bass, hands));
+  const low = fromSlots(tune.slots, (i) => [bass[i].note]);
+  const left = staveOf(tune, "bass", "", low);
   const { target, goals: [goal], home, instrument } = tune;
-  return writing({ tune, harmony, lines: [line], bass: fromSlots(tune.slots, (i) => [bass[i].note]), given: { below: [right, left] },
+  return writing({ tune, harmony, lines: [line], bass: low, given: { below: [right, left] },
     ask: `Here is the opening of a piece for <b>${instrument.name} and piano</b> in <b>${keyLabel(home)}</b>, with the whole piano part. Continue the <b>${instrument.name} part</b> to the end of bar ${BARS}.${target ? ` The piano moves to ${goal.label} by bar 4, then comes back.` : ""} The piano part shows which chords to fit.`,
     review: ["unity", "shape", "partner", "bow", "marks"] });
 }
@@ -387,8 +415,8 @@ function suspend(rng, events, slots, harmony, timeSignature, most) {
   const places = rng.shuffle(events.flatMap((e, i) => {
     const chord = harmony.findIndex(({ from }) => from === spans[i][0]);
     const before = events[i - 1];
-    if (chord < 1 || !slots[chord].weight || slots[chord].bar >= BARS - 1 || slots[chord].bar === GIVEN || !HALVES[lengthOf(e)] || spans[i][0] < bar) return [];
-    return M.diatonic(before.notes[0]) - M.diatonic(e.notes[0]) === 1 && !VL.holds(harmony[chord], before.notes[0]) && VL.holds(harmony[chord - 1], before.notes[0]) ? [i] : [];
+    if (chord < 1 || slots[chord].bar >= BARS - 1 || slots[chord].bar === GIVEN || spans[i][0] < bar) return [];
+    return canSuspend(before, e, slots[chord], harmony[chord]) && VL.holds(harmony[chord - 1], before.notes[0]) ? [i] : [];
   })).slice(0, most);
   return events.flatMap((e, i) => {
     if (!places.includes(i)) return [places.includes(i + 1) ? { ...e, tie: true } : e];
@@ -406,7 +434,7 @@ function trioQuestion(rng) {
       const second = secondLine(rng, drawn, drawn.events);
       if (!second) continue;
       const pair = [drawn.events, second].map((events, l) => suspend(rng, events.map((e) => ({ ...e })), drawn.slots, chords, drawn.timeSignature, l ? 2 : 1));
-      const under = bassUnder(chords, startsAndEnds(drawn.slots, { events: pair[0] }, { events: pair[1] }));
+      const under = bassUnder(chords, startsAndEnds(chords, ...pair));
       const notes = fromSlots(drawn.slots, (i) => [under[i].note]);
       const both = pair.map((answer, l) => ({ name: `violin ${l ? "II" : "I"}`, clef: "treble", instrument: "violin", reach: reachOf(violin, drawn.home), answer }));
       if (!faultsOf(drawn, chords, both, notes, options).length) return { tune: drawn, harmony: chords, bass: under, low: notes, lines: both.map((line) => partly(drawn, line, (b) => b < GIVEN)) };
@@ -433,11 +461,11 @@ function keyboardQuestion(rng) {
   const { tune, harmony, bass, lines } = drawUntil(() => {
     const drawn = compose(rng, { phrases: 2, givenBars: GIVEN, players: [player("violin")] });
     const chords = harmonyOf(rng, drawn, 8);
-    const under = bassUnder(chords, startsAndEnds(drawn.slots, drawn));
-    const hands = handOver(chords, under, M.spelled("C", 0, 3), M.spelled("F", 0, 4)).map((set, i) => (i === chords.length - 1 ? [under[i].note] : set));
+    const under = bassUnder(chords, startsAndEnds(chords, drawn.events));
+    const hands = handOver(chords, under, M.spelled("E", 0, 2), M.spelled("G", 0, 4), true);
     const both = [
       { name: "right hand", clef: "treble", instrument: "right hand", reach: withLimits(RIGHT_REACH), answer: drawn.events.map((e) => ({ ...e })) },
-      { name: "left hand", clef: "bass", instrument: "left hand", isSung: false, reach: withLimits(LEFT_REACH), answer: broken(drawn.slots, hands, drawn.timeSignature) },
+      { name: "left hand", clef: "bass", instrument: "left hand", isSung: false, reach: withLimits(LEFT_REACH), answer: broken(drawn, chords, under, hands, true) },
     ];
     return faultsOf(drawn, chords, both, null, {}).length ? null
       : { tune: drawn, harmony: chords, bass: under, lines: both.map((line, l) => partly(drawn, line, (b) => [RIGHT_GIVEN, LEFT_GIVEN][l].includes(b))) };

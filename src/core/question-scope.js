@@ -49,8 +49,15 @@ function chooseClef(q, clef) {
 }
 // Every staff the learner reads: in the prompt and in the choices.
 const stavesShown = (q) => [q.prompt, ...(q.choices || [])].flatMap(stavesIn);
+// The staves of a task: those of a score, or the one it is written on.
+function stavesOfTask(task) {
+  if (!task) return [];
+  if (!task.score) return [{ clef: task.clef, notes: [...(task.columns || []), ...(task.target || [])] }];
+  const { given, lines } = task.score;
+  return [...(given.above || []), ...lines.map(({ clef, columns }) => ({ clef, notes: columns })), ...(given.below || [])];
+}
 const clefsPrinted = (q) => {
-  const staves = stavesShown(q).concat(q.buildTask || []);
+  const staves = stavesShown(q).concat(q.buildTask && q.buildTask.score ? stavesOfTask(q.buildTask) : q.buildTask || []);
   return [...new Set(staves.filter((staff) => staff.clef && !staff.hideClef).map((staff) => staff.clef))];
 };
 // The note values drawn on them, or the rests.
@@ -60,9 +67,7 @@ const valuesDrawn = (q, rests) => notesShown(q)
   .map((n) => RM.valueName({ duration: n.duration, dots: n.dots || 0, rest: rests }));
 
 const pitchesUsed = (q) => {
-  const task = q.buildTask;
-  const written = task ? [{ clef: task.clef, notes: [...(task.columns || []), ...(task.target || [])] }] : [];
-  return stavesShown(q).concat(written).flatMap(({ clef = "treble", notes = [] }) => notes.flat()
+  return stavesShown(q).concat(stavesOfTask(q.buildTask)).flatMap(({ clef = "treble", notes = [] }) => notes.flat()
     .filter((n) => n && n.letter && !n.rest).map((n) => `${clef} ${n.letter}${n.octave}`));
 };
 
@@ -77,7 +82,7 @@ function metreOf(q) {
 
 function clefsOf(q) {
   const clefs = stavesOf(q).map((staff) => staff.clef).filter(Boolean);
-  if (q.buildTask) clefs.push(q.buildTask.clef);
+  clefs.push(...stavesOfTask(q.buildTask).map(({ clef }) => clef));
   if (q.meta && q.meta.type === "clefRead") clefs.push(q.meta.clef);
   return clefs;
 }

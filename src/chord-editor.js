@@ -14,10 +14,10 @@
  * It has the parts of staff-editor.js's interface that ui/quiz/build.js uses.
  *
  * Default export: the module's API object.
- *   create({ home, timeSignature, spec, picks, figures?, onChange?, label?, restore? }) ->
+ *   create({ home, timeSignature, spec, picks, onChange?, label?, restore? }) ->
  *     { el, getNotes, getModel, snapshot, restored, getStaffSpec, setMarks, play,
  *       takesChord, focusFirst, reset, destroy }
- * Where `spec` gives the bass, `figures` lists for each slot the chords there are over its bass note, as
+ * Where `spec` gives the bass, its `figures` list for each slot the chords there are over its bass note, as
  * { pick, figures }. The learner then chooses among those by their figures, or with the keys 1, 2, 3...
  * `spec` and `picks` are as in harmony-check.js, with slots as part-layout.js underMelody()
  * takes them, and the picks at `spec.given` cannot be changed. getModel() is { picks }.
@@ -76,7 +76,7 @@ function create(options) {
 
   const el = document.createElement("div");
   el.className = "staff-editor chord-editor";
-  make("p", "staff-editor-help muted", el).textContent = options.figures
+  make("p", "staff-editor-help muted", el).textContent = options.spec.figures
     ? "Select a numbered box, then choose the figures for the bass note under it. Keys: 1, 2, 3 and so on for the choices in turn, ← → to move."
     : "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.";
   const stage = make("div", "staff-editor-stage", el);
@@ -87,9 +87,9 @@ function create(options) {
 
   const button = (text, aria, fn) => editorParts.button(controls, text, aria, fn);
   // Where the bass is given, a chord is chosen by its figures over that note.
-  const figured = options.figures || null;
+  const figured = spec.figures || null;
   const figuresBox = figured ? make("div", "figure-choices", controls) : null;
-  const textOf = ({ figures }) => (figures.length ? figures.join(" ") : "5 3");
+  const { textOf } = harmonyCheck;
   const figuresAt = (i) => figured[i].find(({ pick }) => same(pick, picks[i]));
   const markOf = (i) => (figured ? textOf(figuresAt(i)) : harmonyCheck.labelOf(picks[i]));
   const nameButtons = figured ? [] : menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${degree === 1 ? "1st" : M.ordinal(degree)} degree`, () => choose(name))]);

@@ -219,14 +219,13 @@ function auralGradeOrNull(v) {
 // Each is a notation.js spec; one that is not a plain object or is
 // implausibly large is dropped rather than drawn.
 const MISS_STAVES_MAX = 3;
-const MISS_STAFF_CHARS_MAX = 8000;
-// The longest answers, a full staff of notes with their values, come to about 8,000.
-const MOCK_STAFF_CHARS_MAX = 24000;
+// The longest answers, eight bars of three or four staves, come to about 13,000.
+const STAFF_CHARS_MAX = 24000;
 
-function staffSpecOrNull(spec, most = MISS_STAFF_CHARS_MAX) {
+function staffSpecOrNull(spec) {
   if (!isPlainObject(spec)) return null;
   try {
-    return JSON.stringify(spec).length <= most ? spec : null;
+    return JSON.stringify(spec).length <= STAFF_CHARS_MAX ? spec : null;
   } catch { return null; }
 }
 
@@ -290,7 +289,7 @@ function normalizeMock(m) {
       earned: Math.min(count(it.earned), count(it.marks)),
       picks: picks(it.picks),
       answers: texts(it.answers),
-    }, staffSpecOrNull(it.staff, MOCK_STAFF_CHARS_MAX) && { staff: it.staff })),
+    }, staffSpecOrNull(it.staff) && { staff: it.staff })),
   };
 }
 

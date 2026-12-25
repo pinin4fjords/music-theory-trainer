@@ -40,13 +40,20 @@ describe("decoration in a line over given chords", () => {
   it.each([
     ["E5 F5 G5 E5 | D5:h B4:h | C5:w", ["passing note"]],
     ["E5 F5 E5 C5 | D5:h B4:h | C5:w", ["auxiliary note"]],
-    ["E5 E5 D5 C5~ | C5 B4 D5:h | C5:w", ["passing note", "suspension"]],
-    ["E5 E5 D5 C5 | C5 B4 D5:h | C5:w", ["passing note", "suspension"]],
+    ["E5 E5 D5 C5~ | C5 B4 D5:h | C5:w", ["accented passing note", "suspension"]],
+    ["E5 E5 D5 C5 | C5 B4 D5:h | C5:w", ["accented passing note", "suspension"]],
     ["E5:h G5:h | E5 D5 B4:h | C5:w", ["appoggiatura"]],
     ["E5:h C5:h | G4 B4 D5 C5 | C5:w", ["anticipation"]],
     ["E5:h E5 C5 | B4 D5 D5 E5 | C5:w", ["changing note"]],
+    ["E5:h E5 C5 | B4:h C♯5 D5 | C5:w", ["accented passing note"]],
+    ["E5:h C5:h~ | C5 A4:8 B4:8 D5:h | C5:w", ["suspension", "changing note"]],
+    ["E5:h C5:h~ | C5 D5:8 B4:8 D5:h | C5:w", ["suspension"]],
+    ["E5:h C5:h | C5:8 C5:8 B4 D5:h | C5:w", ["suspension"]],
+    ["E5:h F5:8 F5:8 G5 | D5:h B4:h | C5:w", ["accented passing note"]],
+    ["C5 B4 G4 A4 | B4:h D5:h | C5:w", ["changing note", "passing note"]],
     ["E5 F5 D5 E5 | D5:h B4:h | C5:w", ["auxiliary note", "auxiliary note"]],
-    ["E5:h E5 C5 | B4:h C♯5 D5 | C5:w", ["passing note"]],
+    ["E5:h F5 G5 | D5:h B4:h | C5:w", ["accented passing note"]],
+    ["C5:q. A4:8 G4:h | D5:h B4:h | C5:w", ["changing note"]],
   ])("names it in %s", (text, expected) => {
     expect(mark(over, text)).toMatchObject({ correct: true });
     expect(kinds(over, text)).toEqual(expected);
@@ -54,7 +61,8 @@ describe("decoration in a line over given chords", () => {
 
   it.each([
     ["E5:h A5 C5 | D5:h B4:h | C5:w", "a note leapt to and from"],
-    ["E5:h E5 C5~ | C5 G4 B4:h | C5:w", "a held note that leaps away"],
+    ["E5:h E5 C5~ | C5 G4 D5:h | C5:w", "a held note that leaps away"],
+    ["C5:8 C♯5:8 D5:8 D♯5:8 F5:8 F♯5:8 G5 | D5:h B4:h | C5:w", "a climb through every semitone"],
     ["E5:h F5 A4 | D5:h B4:h | C5:w", "two notes that lead nowhere"],
   ])("finds nothing to explain in %s: %s", (text) => {
     const result = mark(over, text);
@@ -77,6 +85,14 @@ describe("what lines of music must do", () => {
     expect(mark(over, "E5 F5 G5 | D5:w | C5:w")).toMatchObject({ correct: false, diagnostics: [] });
     expect(errors(mark(over, "E5 E5 E5 E5 | E5 E5 E5 E5 | E5:w"))).toContain("one-note");
     expect(errors(mark(over, "E5 F5 G5 E5 | D5:h B4:h | R:w"))).toEqual(["no-close"]);
+  });
+
+  it("wants more than rests, or two notes to and fro", () => {
+    const long = spec([I(0, 1), V(1, 2), I(2, 3), V(3, 4), I(4, 5), I(5, 6)]);
+    expect(errors(mark(long, "E5 F5 G5 E5 | R:w | R:w | R:w | R:w | E5:h C5:h"))).toEqual(["silent"]);
+    expect(mark(long, "E5 F5 G5 E5 | D5:w | R:w | B4:w | D5:h C5:h | C5:w").correct).toBe(true);
+    const still = mark(long, "E5:h G5:h | G5:w | G5:h E5:h | G5:w | E5:h G5:h | E5:w");
+    expect(still.message).toContain("keeps to two notes");
   });
 
   it("does not mark the question's own notes", () => {
@@ -147,6 +163,43 @@ it("gives a plain passage to decorate, one note to a chord and no ties", () => {
   });
 });
 
+// Checks on the music that is given or shown, which the marking of an answer would let by.
+describe("the harmony of the questions", () => {
+  const all = Object.entries(scoreWriting).flatMap(([name, make]) => drawn(make, 40).map((q) => ({ name, q })));
+  const soundingAt = (events, chords) => {
+    const spans = RM.spans({ events });
+    return chords.map(({ from, to }) => events.filter((e, i) => !e.rest && spans[i][0] < to && spans[i][1] > from).flatMap(({ notes }) => notes));
+  };
+  const eventsOf = ({ notes }) => notes.map(([head, ...rest]) => ({ notes: [head, ...rest], duration: head.duration, dots: head.dots || 0, rest: !!head.rest, tie: !!head.tieToNext }));
+
+  it("never sets a note against a chord that has the same letter with another sign", () => {
+    all.forEach(({ q: { buildTask: { check, score } } }) => {
+      score.lines.forEach((l) => {
+        const events = l.columns.map((notes, i) => ({ notes, ...l.rhythm[i], rest: l.editableCols.includes(i) }));
+        soundingAt(events, check.chords).forEach((notes, i) => notes.forEach((n) => check.chords[i].notes
+          .forEach((c) => expect(n.letter === c.letter && n.accidental !== c.accidental).toBe(false))));
+      });
+    });
+  });
+
+  it("lets the 3rd and any 7th of each chord be heard in the piano part of a solo", () => {
+    all.filter(({ name }) => name === "soloQuestion").forEach(({ q: { buildTask: { check, score } } }) => {
+      const parts = score.given.below.map((stave) => soundingAt(eventsOf(stave), check.chords));
+      check.chords.forEach(({ notes }, i) => [notes[1], notes[3]].filter(Boolean)
+        .forEach((n) => expect(parts.flatMap((p) => p[i]).some((m) => M.sameName(m, n))).toBe(true)));
+    });
+  });
+
+  it("names a new key where the numerals change to it", () => {
+    const withMoves = all.filter(({ name, q }) => name === "decorationQuestion" && q.prompt.includes("They move to"));
+    expect(withMoves.length).toBeGreaterThan(5);
+    withMoves.forEach(({ q }) => {
+      const texts = q.buildTask.score.given.below[0].notes.map(([n]) => n.text);
+      expect(texts.filter((t) => t.includes(": ")).length).toBe(3);
+    });
+  });
+});
+
 describe("figuring a bass", () => {
   it("builds a minor key's tonic 7th on the key signature", () => {
     const seen = drawn(harmonise.figuringQuestion, 40).filter((q) => q.meta.mode === "minor").map(({ buildTask, meta }) => [meta.key, buildTask.check.menu.find(({ degree }) => degree === 1).seventh]);
@@ -156,7 +209,8 @@ describe("figuring a bass", () => {
 
   it("offers only chords with the given bass note, and accepts its own answer", () => {
     drawn(harmonise.figuringQuestion, 20).forEach((q) => {
-      const { spec: s, figures, picks } = q.buildTask.harmony;
+      const { spec: s, picks } = q.buildTask.harmony;
+      const { figures } = s;
       expect(picks.every((p) => p === null)).toBe(true);
       figures.forEach((list, i) => {
         list.forEach(({ pick }) => expect(M.sameName(harmonyCheck.notesOf(s.menu, pick)[0], s.bass[i])).toBe(true));

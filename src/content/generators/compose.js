@@ -12,7 +12,7 @@
  *   moveQuestion           write two bars that move to a new key
  *   wholeQuestion          plan and write eight bars
  *   longQuestion           plan and write twelve bars, for either of two instruments
- * and, for other tasks written over the same harmony, compose, reachOf, sing, pitchesOf and SPEEDS
+ * and, for other tasks written over the same harmony, compose, reachOf, sing, pitchesOf, crotchetSec and SPEEDS
  */
 import M from "../../music.js";
 import RM from "../../rhythm-model.js";
@@ -158,7 +158,7 @@ function newNotes(home, target) {
 /** @type {[number, number]} */
 const CLOSES = [DOMINANT, TONIC];
 const PAUSES = [[2, DOMINANT], [4, DOMINANT], [TONIC, DOMINANT]];
-const FULL_PLAN = { peak: "", middle: "", speed: "Moderato", start: "mf", second: "mf" };
+const FULL_PLAN = { peak: "", middle: "", speed: "Moderato", start: "mf", second: "mf", third: "mf" };
 
 // The model of a melody, as the editors give one.
 function modelOf(timeSignature, events) {
@@ -265,9 +265,9 @@ const LOUDER = { p: 0.4, mp: 0.6, mf: 0.8, f: 1 };
 
 // Plays a melody at the speed, and as loud, as it was planned.
 function play(timeSignature, events, chosen = {}) {
-  const second = PHRASE * RM.metre(timeSignature).bar / RM.TICKS_PER_CROTCHET;
+  const phrase = PHRASE * RM.metre(timeSignature).bar / RM.TICKS_PER_CROTCHET;
   const sound = staffSound.soundOf({ timeSignature, notes: events.map(written) }).map((e) => {
-    const vel = LOUDER[e.at < second ? chosen.start : chosen.second];
+    const vel = LOUDER[[chosen.start, chosen.second, chosen.third][Math.floor(e.at / phrase)]];
     return vel ? { ...e, vel } : e;
   });
   audio.events(sound, crotchetSec(timeSignature, SPEEDS[chosen.speed] || SPEEDS.Moderato));
@@ -337,7 +337,7 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     playLabel: "Hear your melody",
     playAttempt: (model) => play(timeSignature, model.events, model.plan),
     answerText: "any melody that does what was asked",
-    explanation: `It is one of many melodies that would do.${whyMoves(tune)}${shown(tune).map(staffBlock).join("")}`,
+    explanation: `This is one of many melodies that would do.${whyMoves(tune)}${shown(tune).map(staffBlock).join("")}`,
     audio: () => play(timeSignature, opening),
     meta: { key: home.key, mode: home.mode },
   });
@@ -377,7 +377,7 @@ function longQuestion(rng) {
   const players = pick(rng, PAIRS).map((n) => INSTRUMENTS.find(({ name }) => name === n));
   const tune = { ...compose(rng, { phrases: 3, givenBars: HALF_PHRASE, relation: "any", players }), players };
   const { home, goals: [goal] } = tune;
-  return writing(tune, `Continue this opening in <b>${keyLabel(home)}</b> to make a melody of <b>twelve bars</b>, for ${players.map(forPlayer).join(" or ")}. Close in <b>${goal.label}</b>${relationOf(goal)} at the end of bar 4, and finish in ${keyLabel(home)}. What happens in bars 5 to 8 is up to you.`,
+  return writing(tune, `Continue this opening in <b>${keyLabel(home)}</b> to make a melody of <b>twelve bars</b>, for ${players.map(forPlayer).join(" or ")}. Close in <b>${goal.label}</b>${relationOf(goal)}, at the end of bar 4, and finish in ${keyLabel(home)}. What happens in bars 5 to 8 is up to you.`,
     ["unity", "shape", "contrast", "move", "marks"], { isPlanned: true });
 }
 
@@ -445,6 +445,6 @@ function endingsOf({ home, goals, events, instrument }) {
   return flows && !strays && noteOf(endings[0], target.sign.letter) ? { endings, keys } : {};
 }
 
-const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, longQuestion, compose, reachOf, sing, pitchesOf, SPEEDS };
+const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, longQuestion, compose, reachOf, sing, pitchesOf, crotchetSec, SPEEDS };
 
 export default api;

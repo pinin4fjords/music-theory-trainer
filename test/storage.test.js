@@ -184,7 +184,7 @@ describe("storage - untrusted progress files", () => {
 
   it("keeps a miss's staves only as plain, bounded specs", () => {
     const spec = { clef: "treble", notes: [{ letter: "C", accidental: 0, octave: 4 }] };
-    const huge = { clef: "treble", label: "x".repeat(20000) };
+    const huge = { clef: "treble", label: "x".repeat(30000) };
     const [m] = S.normalize({ misses: [{ staves: [spec, "junk", huge, spec, spec], attempt: payload }] }).misses;
     expect(m.staves).toEqual([spec, spec, spec]);
     expect(m.attempt).toBeNull();

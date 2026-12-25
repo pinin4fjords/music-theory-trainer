@@ -825,7 +825,7 @@ const grades = [
         what: "<p><b>Figuring a bass.</b> Look at each bass note with the melody above it, and list the chords that have both. The numbers count up from the bass: <b>6</b> means first inversion, and no figure means root position. A 7th chord is <b>7</b>, <b>6 5</b>, <b>4 3</b> or <b>4 2</b>, from root position to third inversion. Find the cadences first.</p>"
           + "<p><b>Suspensions.</b> Look for a place where the melody <b>falls by step</b> as the chord changes. Hold the first note over the change, so that it clashes on the beat, then let it fall. That makes the three stages: preparation, suspension, resolution.</p>"
           + "<p><b>Other decoration.</b> Fill a 3rd with a <b>passing note</b>, or brighten a repeated note with an <b>auxiliary note</b>. Leave some notes plain, so that the ear can rest.</p>"
-          + "<p><b>A solo over a piano.</b> Read the piano part first: it tells you the chord in every half bar. Put notes of that chord on the main beats, and reach any other note by step. Use the rhythms of the opening, and move when the piano holds still.</p>"
+          + "<p><b>A solo over a piano.</b> Read the piano part first: it tells you the chord under every note. Put notes of that chord on the main beats, and reach any other note by step. Use the rhythms of the opening, and move when the piano holds still.</p>"
           + "<p>Practice checks what can be checked, such as the bars, the range, and whether each note fits the harmony. It then offers advice, and a list to judge your own work by. No one answer is the right one.</p>",
         questions: QM([
           Q("harmony.writing.figures", "Figure a bass under a melody", "harmony", "construct", 7, harmonise.figuringQuestion),

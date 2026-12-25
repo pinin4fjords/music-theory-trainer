@@ -150,10 +150,7 @@ const openingSteps = (topic) => topic.steps.map((step) => ({
 
 function chapterOf(content, topic) {
   if (topic.steps) return { topic, steps: openingSteps(topic) };
-  const steps = typeof topic.questions === "function"
-    ? topic.objectives.flatMap((o) => objectiveSteps(content, topic, o))
-    : [{ objectiveId: null, covers: [topic.id], title: topic.title, lesson: { html: topic.what }, words: null, recap: () => null, check: null }];
-  return { topic, steps };
+  return { topic, steps: topic.objectives.flatMap((o) => objectiveSteps(content, topic, o)) };
 }
 
 function chapter(content, topicId) {
