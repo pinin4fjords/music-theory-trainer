@@ -155,7 +155,7 @@ describe("fill the gap with one note", () => {
     const expected = grade === 3
       ? ["demisemiquaver", "demisemiquaver rest", "dotted semiquaver", "dotted semiquaver rest", "dotted quaver", "quaver", "semiquaver"]
       : ["double-dotted quaver", "double-dotted crotchet", "double-dotted minim", "double-dotted semibreve", "breve",
-        "double-dotted quaver rest", "double-dotted crotchet rest"];
+        "double-dotted quaver rest", "double-dotted crotchet rest", "dotted quaver rest", "dotted crotchet rest"];
     expect([...seen].sort()).toEqual(expected.sort());
   });
 });

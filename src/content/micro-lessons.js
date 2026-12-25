@@ -81,7 +81,7 @@ const BY_TOPIC = {
     "notation.accidentals.construct": ["The sign goes just before the notehead, on the same line or space. A <b>sharp</b> raises the note a semitone, a <b>flat</b> lowers it, and a <b>natural</b> cancels either one.", 2],
   },
   "g1-rhythm": {
-    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down one step doubles how many fit; going down two steps multiplies by four. A dot adds half the value again.", [0, 1, 2, 3]],
+    "rhythm.note-values.g1": ["Each value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. Going down a step doubles how many fit. A dot adds half the value again. A <b>tie</b> joins two notes of one pitch, so add their lengths together.", [0, 1, 2, 3, 5]],
     "intervals.tone-semitone": ["A <b>semitone</b> is the very next key on the piano, black or white. A <b>tone</b> is two semitones. E to F and B to C have no black key between them.", 4],
   },
   "g1-keys": {
@@ -238,10 +238,10 @@ const BY_TOPIC = {
   "g4-double-acc": {
     "notation.enharmonic.double-accidentals": [`A double sharp ${N.glyphBeside("double sharp")} raises a note <b>two</b> semitones and a double flat ${N.glyphBeside("double flat")} lowers it two. Work out which piano key you land on, then find its other name.`, 0],
     "notation.enharmonic.construct": ["Keep the same piano key but move to a neighbouring <b>letter</b>, then choose the accidental that brings it back to the same pitch.", 0],
-    "notation.accidentals.cancel-double": ["A double sharp or flat lasts to the bar line. Before that, <b>one</b> ordinary sign cancels it: a single sharp or flat, or a natural. After the bar line, the key signature applies again.", 1],
+    "notation.accidentals.cancel-double": ["A double sharp or double flat lasts to the bar line, so the same note again needs no sign. To change it, write <b>one</b> sign: a sharp, flat or natural. After the bar line, the key signature applies again.", 1],
   },
   "g4-time": {
-    "rhythm.note-values.breve": ["A <b>breve</b> lasts two semibreves, so it holds twice as many of any value as a semibreve does: 4 minims or 8 crotchets. Its rest is a solid block that fills a whole space.", [2, 3]],
+    "rhythm.note-values.breve": ["A <b>breve</b> lasts two semibreves, so it holds twice as many of any value as a semibreve does. Its rest is a solid block that fills a whole space.", [2, 3]],
     "rhythm.note-values.double-dotted": ["The first dot adds half the note and the second adds half of <i>that</i>. A double-dotted minim is a minim, a crotchet and a quaver. Rests take dots in the same way.", [1, 4]],
     "rhythm.tuplet.duplet": ["A <b>duplet</b> is two equal notes in the time of three, so it belongs in compound time.", 0],
     "rhythm.metre.simple-compound.g4": ["Look only at the top number. <b>2, 3 or 4</b> is simple. <b>6, 9 or 12</b> is compound: divide by 3 for the beats. The bottom number doesn't change this. To rewrite simple time as compound, dot every beat: 2/4 becomes 6/8.", EXAMPLES["g3-compound"][1]],
@@ -270,7 +270,7 @@ const BY_TOPIC = {
     "terminology.signs.g4": ["Two bowing signs are new: a <b>V</b> is an up bow and a square bracket open at the bottom is a down bow. For a curve, compare pitches: the same is a <b>tie</b>, different a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
   },
   "g4-instruments": {
-    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower. Low instruments read the bass clef and high ones the treble, but the viola reads the <b>alto clef</b>.", [], PASSAGE_INSTRUMENTS],
+    "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower. Most read the treble or bass clef, whichever fits their notes, but the viola reads the <b>alto clef</b>.", [], PASSAGE_INSTRUMENTS],
     "terminology.instruments.percussion": ["Ask whether you could play a tune on it. <b>Timpani</b> are tuned to notes, so their pitch is definite. A side drum, bass drum or cymbals cannot be, so theirs is indefinite."],
   },
   "g4-passage": {

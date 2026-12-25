@@ -13,7 +13,7 @@ import buildTasks from "../build-tasks.js";
 import rhythmBuild from "./rhythm-build.js";
 import timeSignaturesData from "../data/time-signatures.js";
 
-const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, a11y, cap } = helpers;
+const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, asked, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
 const { TIMES } = timeSignaturesData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -46,12 +46,13 @@ function valueNote(name, unit) {
   return count < 1 ? `A <b>${name}</b> is shorter than a single ${unit}.`
     : mixed(count) && `A <b>${name}</b> lasts as long as ${plural(count, unit)}.`;
 }
-// What a picked count of `unit`s adds up to, beside the value asked about.
-function countNote(count, unit, whole) {
+// What a picked count of `unit`s adds up to, beside the value asked about, which is
+// called `called`.
+function countNote(count, unit, whole, called = `a ${whole}`) {
   const ticks = count * LENGTH[unit];
   const name = nameOfLength(ticks);
   return `${count} ${unit}${count > 1 ? "s" : ""} ${count > 1 ? "last" : "lasts"} `
-    + (name ? `as long as a <b>${name}</b>.` : `${ticks > lengthOf(whole) ? "longer" : "less time"} than a ${whole}.`);
+    + (name ? `as long as a <b>${name}</b>.` : `${ticks > lengthOf(whole) ? "longer" : "less time"} than ${called}.`);
 }
 
 const REST_SHARE = 0.35;
@@ -122,22 +123,38 @@ function restLengthQuestion(rng, items) {
   const pool = items.map(([value, unit]) => ({ value, unit, n: lengthOf(value) / LENGTH[unit] }));
   const counts = [...new Set(pool.map((x) => String(x.n)))];
   const { item: { value, unit, n }, list } = itemFromSet(rng, pool, pickByAnswer(rng, pool, (x) => x.n), (x) => String(x.n), (x) => choices(rng, String(x.n), counts));
-  const base = value.split(" ").at(-1);
-  const duration = Object.keys(RM.VALUE_NAME).find((d) => RM.VALUE_NAME[d] === base);
-  const dots = value.startsWith("double-") ? 2 : value.includes(" ") ? 1 : 0;
-  const plain = LENGTH[base] / LENGTH[unit];
+  const { duration, dots } = RM.valueOfTicks(lengthOf(value));
+  const plain = RM.valueTicks(duration, 0) / LENGTH[unit];
   const sum = [plain, plain / 2, plain / 4].slice(0, dots + 1).join(" + ");
   const spec = { clef: "treble", notes: [{ duration: "w" }, { duration, dots, rest: true }, { duration: "w" }].map((v) => ({ ...M.spelled("B", 0, 4), ...v })) };
-  const ask = `How many <b>${N.signValues(unit + "s")}</b> last as long as this rest?`;
   return withNotes({
-    prompt: ask + staffBlock(spec),
-    a11yText: a11y(N.plainText(ask), spec),
+    ...asked(`How many <b>${N.signValues(unit + "s")}</b> last as long as this rest?`, spec),
     choices: list,
     answer: String(n),
     explanation: `This is a <b>${value} rest</b>, which lasts as long as a ${value}: <b>${plural(n, unit)}</b>.`
       + (dots ? ` Rests take dots exactly as notes do: ${sum} = ${n}.` : ""),
     meta: { type: "restValue", rest: `${value} rest` },
-  }, (c) => countNote(Number(c), unit, value));
+  }, (c) => countNote(Number(c), unit, value, "this rest"));
+}
+// Two notes joined by a tie, the first at least as long, and the value to count them in.
+const TIED_PAIRS = [
+  ["minim", "crotchet", "crotchet"], ["crotchet", "quaver", "quaver"], ["quaver", "semiquaver", "semiquaver"],
+  ["minim", "minim", "crotchet"], ["crotchet", "crotchet", "quaver"],
+  ["semibreve", "crotchet", "crotchet"], ["minim", "quaver", "quaver"], ["crotchet", "semiquaver", "semiquaver"],
+  ["semibreve", "minim", "crotchet"], ["minim", "crotchet", "quaver"], ["crotchet", "quaver", "semiquaver"],
+].map(([first, second, unit]) => ({ first, second, unit, n: (LENGTH[first] + LENGTH[second]) / LENGTH[unit] }));
+function tiedLengthQuestion(rng) {
+  const { first, second, unit, n } = pickByAnswer(rng, TIED_PAIRS, (x) => x.n);
+  const pitch = M.spelled(pick(rng, ["G", "A", "B"]), 0, 4);
+  const spec = { clef: "treble", notes: [first, second].map((value, i) => ({ ...pitch, duration: RM.valueOfTicks(LENGTH[value]).duration, tieToNext: i === 0 })) };
+  const parts = [first, second].map((value) => LENGTH[value] / LENGTH[unit]);
+  return withNotes({
+    ...asked(`How many <b>${N.signValues(unit + "s")}</b> last as long as these two tied notes together?`, spec),
+    choices: choices(rng, String(n), [...new Set(TIED_PAIRS.map((x) => String(x.n)))]),
+    answer: String(n),
+    explanation: `A tie joins two notes of the same pitch into one long note, so add them up: ${parts.join(" + ")} = <b>${plural(n, unit)}</b>.`,
+    meta: { type: "tiedValue" },
+  }, (c) => `The first note lasts ${plural(parts[0], unit)}. ${Number(c) > n ? "The second does not add that many more." : "Add on all of the second note."}`);
 }
 const TIME_CATS = ["simple duple", "simple triple", "simple quadruple", "compound duple", "compound triple", "compound quadruple"];
 function timeClassifyQuestion(rng, grade = 3) {
@@ -354,9 +371,16 @@ function tupletCountQuestion(rng, kind, fills) {
   });
 }
 // Grade 4 also drills the breve (the longest common value) by value.
-const BREVE_RESTS = ["breve", "semibreve"].flatMap((value) => ["minim", "crotchet", "quaver"].map((unit) => [value, unit]));
+const BREVE_RESTS = ["breve", "semibreve", "minim"].flatMap((value) => ["minim", "crotchet", "quaver"]
+  .filter((unit) => unit !== value).map((unit) => [value, unit]));
 function breveValueQuestion(rng) {
   return rng.bool(REST_SHARE) ? restLengthQuestion(rng, BREVE_RESTS) : noteValueQuestion(rng, VALUE_PAIRS_BREVE);
+}
+const BASIC_RESTS = VALUE_PAIRS.map(([value, unit]) => [value, unit.replace(/s$/, "")]);
+function basicValueQuestion(rng) {
+  const r = rng.next();
+  if (r < 0.2) return tiedLengthQuestion(rng);
+  return r < 0.4 ? restLengthQuestion(rng, BASIC_RESTS) : noteValueQuestion(rng);
 }
 const DEMI_RESTS = VALUE_PAIRS_DEMI.map(([value]) => [value, "demisemiquaver"]);
 function demisemiquaverValueQuestion(rng) {
@@ -614,7 +638,7 @@ function wholeBarRestQuestion(rng) {
     || `${c} beats would fill a bar of ${c}/4.`));
 }
 
-const api = { wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
+const api = { basicValueQuestion, wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
   dottedValueQuestion, tupletQuestion, breveValueQuestion, demisemiquaverValueQuestion, simpleTimeQuestion,
   barCompletionQuestion, irregularTimeQuestion, irregularDivisionQuestion };
 

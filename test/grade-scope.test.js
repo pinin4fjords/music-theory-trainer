@@ -179,19 +179,14 @@ describe("Grades 1-5 written questions keep to their grade's scope", () => {
   });
 
   const teaching = [...new Set(written.map((family) => family.grade))];
-  const asked = (grade) => {
-    const used = Object.fromEntries(Object.keys(FACTS).map((fact) => [fact, new Set()]));
-    written.filter((family) => family.grade === grade).forEach((family) => sample(family).forEach((q) => {
-      Object.entries(valuesUsed(q)).forEach(([fact, values]) => values.forEach((value) => used[fact].add(value)));
-    }));
-    return used;
-  };
   it.each(teaching)("asks about everything Grade %i adds", (grade) => {
-    const used = asked(grade);
-    const added = { ...WRITTEN_SCOPE[grade].added };
-    const missing = Object.entries(FACTS).flatMap(([fact, { allowed }]) => allowed(added)
-      .filter((value) => !used[fact].has(value) && value !== "none").map((value) => `${fact}: ${value}`));
-    expect(missing).toEqual([]);
+    const missing = new Set(Object.entries(FACTS).flatMap(([fact, { allowed }]) => allowed(WRITTEN_SCOPE[grade].added)
+      .filter((value) => value !== "none").map((value) => `${fact}: ${value}`)));
+    const own = written.filter((family) => family.grade === grade).map(sample);
+    for (let i = 0; i < SAMPLES && missing.size; i++) {
+      own.forEach((qs) => Object.entries(valuesUsed(qs[i])).forEach(([fact, values]) => values.forEach((value) => missing.delete(`${fact}: ${value}`))));
+    }
+    expect([...missing]).toEqual([]);
   });
 
   it("declares only real objectives and facts", () => {

@@ -61,6 +61,7 @@ const EXAMPLES = {
       treble(line("A4:w -:w A4:h -:h A4 - A4:8 -:8 A4:16 -:16")), null),
     example("C to D is a <b>tone</b>; E to F is a <b>semitone</b>.",
       treble(above(line("C4:h D4:h E4:h F4:h"), ["tone", null, "semitone", null]), { barlines: [1] })),
+    example("A <b>tie</b> joins a minim to a crotchet: one note, three crotchets long.", treble(line("G4:h~ G4"))),
   ],
   "g1-keys": [
     scaleInBothClefs("<b>G major</b>: one sharp, F♯. The numbers count up from the key note.", "G", "major"),

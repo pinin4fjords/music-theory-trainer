@@ -514,6 +514,9 @@ const GAP_FEATURES = {
     { unit: "h", notes: [["breve"]], gaps: [0] },
     { unit: "q", notes: [["8", 2, true], ["32"]], gaps: [0] },
     { unit: "h", notes: [["q", 2, true], ["16"]], gaps: [0] },
+    { unit: "h", notes: [["8", 2, true], ["32"], ["q"]], gaps: [0] },
+    { unit: "q", notes: [["8", 1, true], ["16"]], gaps: [0] },
+    { unit: "h", notes: [["q", 1, true], ["8"]], gaps: [0] },
   ],
 };
 const GAP_SIGS = { q: ["2/4", "3/4", "4/4"], h: ["2/2", "3/2", "4/2"] };
@@ -527,6 +530,8 @@ const VALUE_FACT = {
   demisemiquaver: "A demisemiquaver is half a semiquaver: eight of them make a crotchet.",
   "demisemiquaver rest": "A demisemiquaver rest lasts as long as a demisemiquaver: an eighth of a crotchet.",
   "dotted semiquaver": "A dot adds half the note's value again, so a dotted semiquaver lasts three demisemiquavers.",
+  "dotted quaver rest": "Rests take dots exactly as notes do, so a dotted quaver rest lasts three semiquavers.",
+  "dotted crotchet rest": "Rests take dots exactly as notes do, so a dotted crotchet rest lasts three quavers.",
   "dotted semiquaver rest": "Rests take dots exactly as notes do, so a dotted semiquaver rest lasts three demisemiquavers.",
   quaver: "A quaver lasts four demisemiquavers.",
   semiquaver: "A semiquaver lasts two demisemiquavers.",

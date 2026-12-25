@@ -324,13 +324,20 @@ function instrumentClefQuestion(rng) {
 }
 // The other clef an instrument uses, for a grade that has it.
 const upperClef = (grade, inst) => (SCOPE[grade].clefs.includes(inst.upper) ? inst.upper : null);
+// Only the viola reads the alto clef, so that clef is asked about less than the others.
+const ALTO_SHARE = 0.2;
+function usualReader(rng, pool) {
+  const alto = rng.bool(ALTO_SHARE);
+  return pickByAnswer(rng, pool.filter((i) => (i.clef === "alto") === alto), (i) => i.clef);
+}
 // The clef an instrument normally reads, or an instrument that normally reads a clef.
 function usualClefQuestion(rng, grade) {
-  const pool = CLEF_READERS.filter((i) => i.lvl <= grade);
-  const inst = pickByAnswer(rng, pool, (i) => i.clef);
+  // The double bass would match the name of its clef.
+  const pool = CLEF_READERS.filter((i) => i.lvl <= grade && !i.name.includes(i.clef));
+  const inst = usualReader(rng, pool);
   const upper = upperClef(grade, inst);
   const shared = {
-    explanation: `The ${inst.name} reads the <b>${inst.clef} clef</b>: ${CLEF_WHY[inst.clef]}.${upper ? ` Its higher passages switch to the ${upper} clef.` : ""} Each instrument uses the clef that keeps its usual range on the stave.`,
+    explanation: `Music for the ${inst.name} is written in the <b>${inst.clef} clef</b>: ${CLEF_WHY[inst.clef]}.${upper ? ` Its higher passages switch to the ${upper} clef.` : ""} Each instrument uses the clef that keeps its usual range on the stave.`,
     meta: { about: [inst.name], ...revision(grade, inst) },
   };
   if (rng.bool()) {
@@ -342,7 +349,7 @@ function usualClefQuestion(rng, grade) {
     }, readsClef);
   }
   return withNotes({
-    prompt: `Which clef does the <b>${inst.name}</b> normally read?`,
+    prompt: `Which clef is music for the <b>${inst.name}</b> normally written in?`,
     choices: choices(rng, inst.clef, SCOPE[grade].clefs),
     answer: inst.clef,
     ...shared,
@@ -505,15 +512,14 @@ function instrumentPassageQuestion(rng) {
 
 function instrumentQuestion(rng) {
   const r = rng.next();
-  if (r < 0.2) return instrumentClefQuestion(rng);
-  if (r < 0.4) return instrumentSoundQuestion(rng);
-  if (r < 0.55) return instrumentFamilyQuestion(rng);
-  if (r < 0.7) return percussionPitchQuestion(rng, 5);
-  if (r < 0.8) return transposingQuestion(rng);
+  if (r < 0.25) return instrumentSoundQuestion(rng);
+  if (r < 0.44) return instrumentFamilyQuestion(rng);
+  if (r < 0.63) return percussionPitchQuestion(rng, 5);
+  if (r < 0.75) return transposingQuestion(rng);
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

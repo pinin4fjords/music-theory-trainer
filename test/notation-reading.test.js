@@ -64,7 +64,7 @@ describe("accidental reading", () => {
 
   it("lets a double accidental last to the bar line, and cancels it with one sign", () => {
     const next = asker("notation.accidentals.cancel-double", "cancel-double");
-    const SIGN = { 0: "natural", 1: "sharp", 2: "double sharp", "-1": "flat", "-2": "double flat" };
+    const SIGN = { ...M.ACCIDENTAL_WORD, 0: "natural" };
     const cases = new Set();
     for (let i = 0; i < 400; i++) {
       const q = next();
@@ -84,7 +84,10 @@ describe("accidental reading", () => {
         // The marked note is drawn at the pitch in force, so that it prints no sign.
         expect(at.accidental).toBe(inForce);
         expect(q.answer).toBe(wanted === inForce ? "no sign" : SIGN[wanted]);
-        expect(q.a11yText).not.toMatch(/\*/);
+        // What a screen reader says of it must not depend on the pitch in force.
+        expect(spec.label).toContain(`Then the marked note, ${at.letter}, in the ${sameBar ? "same" : "next"} bar`);
+        expect(q.a11yText).toContain(spec.label);
+        expect(q.a11yText).not.toContain("(marked)");
       }
       cases.add(`${names} ${sameBar} ${!!spec.keySignature} ${Math.abs(wanted)}`);
     }

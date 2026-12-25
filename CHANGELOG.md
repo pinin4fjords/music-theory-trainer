@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Several things the Grade 4 syllabus asks for, and a few from Grades 2 and 3, had no questions or no lesson. They now
+- Several things the Grade 4 syllabus asks for, and a few from Grades 1 to 3, had no questions or no lesson. They now
   have both (#441).
   - Grade 4 has a new skill on cancelling double sharps and flats: naming a note that comes after one, and choosing the
     sign it needs, if any.
@@ -10,6 +10,7 @@
     can also be asked to write a double-dotted rest into a bar.
   - Questions on Grade 4 and 5 instruments now ask which clef each one normally reads, and the Grade 4 lesson tells you.
   - Grade 3 asks about demisemiquaver rests, dotted semiquaver rests and triplet demisemiquavers.
+  - Grade 1 asks how long a rest lasts, and how long two tied notes last together. Its lesson now explains the tie.
   - The Grade 2 lesson on triplets now shows one with a rest in it.
 - Semibreve rests now hang from the correct line. They used to be drawn one line too low.
 - "Which of these voices is the highest?" can now ask for the second highest or second lowest too, so the answer is no

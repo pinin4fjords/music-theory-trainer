@@ -67,7 +67,7 @@ const { ORNAMENT_HISTORY } = ornamentsData;
 const { stemQuestion, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, cancelDoubleQuestion, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion,
   fourClefQuestion, clefRewriteQuestion, transposeInstrumentQuestion,
   transposeIntervalQuestion } = notationGenerators;
-const { wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
+const { basicValueQuestion, wholeBarRestQuestion, timeClassifyQuestion, dottedPairQuestion,
   dottedValueQuestion, tupletQuestion, breveValueQuestion, demisemiquaverValueQuestion, simpleTimeQuestion,
   barCompletionQuestion, irregularTimeQuestion, irregularDivisionQuestion } = rhythmGenerators;
 const { keySignatureQuestion, degreeNumberQuestion, relativeKeyQuestion, melodicMinorQuestion,
@@ -119,9 +119,9 @@ const grades = [
         id: "g1-rhythm", title: "Note values, tones & semitones",
         why: "Everything in rhythm is built by halving: each value splits into two of the next. And every scale is just a pattern of tones and semitones.",
         history: "<i>Semibreve</i> means half a breve, once a short note. <i>Minim</i> is from Latin <i>minima</i>, 'smallest': it was the shortest note early notation could write. <i>Crotchet</i> is from French <i>crochet</i>, 'little hook', and to quaver is to shake or tremble. The American names (whole, half, quarter, eighth) spell out the halving.",
-        what: "<p>Each note value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. A <b>semitone</b> is the smallest step (one key on the piano); a <b>tone</b> is two semitones.</p>",
+        what: "<p>Each note value is half the one before: semibreve, minim, crotchet, quaver, semiquaver. A <b>tie</b> is a curve joining two notes of the same pitch, which are played as one long note. A <b>semitone</b> is the smallest step (one key on the piano); a <b>tone</b> is two semitones.</p>",
         questions: QM([
-          Q("rhythm.note-values.g1", "Relate basic note values", "rhythm", "calculate", 1, noteValueQuestion),
+          Q("rhythm.note-values.g1", "Relate basic note values", "rhythm", "calculate", 1, basicValueQuestion),
           Q("intervals.tone-semitone", "Distinguish tones and semitones", "intervals", "recognise", 1, toneSemitoneQuestion),
         ], (rng) => rng.bool() ? 0 : 1),
       },
@@ -571,7 +571,7 @@ const grades = [
         id: "g5-irregular", title: "Irregular metres & divisions",
         why: "Not every bar splits evenly: a top number of 5 or 7 won't divide into neat 2s or 3s, so the beats fall into unequal groups - the off-kilter drive of a Balkan dance or 'Take Five'. And not every beat splits evenly either: note values only ever halve, so five or seven notes to a beat need a number written over them.",
         history: "These metres have long histories in Balkan, Turkish and other performance traditions. They became prominent in twentieth-century Western concert music through composers including Bartók and Stravinsky, but that reception history is not their origin.",
-        what: "<p><b>Unequal</b> (often called irregular, asymmetric or additive) metres such as <b>5/4, 7/8 and 5/8</b> combine longer and shorter beats or pulse groups - 5/8 may be 3+2 or 2+3, while 7/8 may be 2+2+3 or another ordering. Beaming, accents and performance tell you which grouping applies.</p><p>A beat can also be split irregularly. A <b>quintuplet</b> or <b>sextuplet</b> fits 5 or 6 equal notes into the time of <b>4</b> of the same value, marked with the number over the group: five semiquavers in the time of a crotchet, say.</p>",
+        what: "<p><b>Unequal</b> (often called irregular, asymmetric or additive) metres such as <b>5/4, 7/4, 5/8 and 7/8</b> combine longer and shorter beats or pulse groups - 5/8 may be 3+2 or 2+3, while 7/8 may be 2+2+3 or another ordering. Beaming, accents and performance tell you which grouping applies.</p><p>A beat can also be split irregularly. A <b>quintuplet</b> or <b>sextuplet</b> fits 5 or 6 equal notes into the time of <b>4</b> of the same value, marked with the number over the group: five semiquavers in the time of a crotchet, say.</p>",
         questions: QM([
           Q("rhythm.metre.irregular", "Interpret irregular metres", "rhythm", "calculate", 5, irregularTimeQuestion),
           Q("rhythm.tuplet.irregular", "Calculate irregular divisions", "rhythm", "calculate", 5, irregularDivisionQuestion),
