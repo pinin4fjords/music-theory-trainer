@@ -3,10 +3,11 @@ const { music, notation } = globalThis.MTT;
 export const plain = (s) => notation.plainText(s).toLowerCase();
 
 // Objectives where a same-sounding distractor is a spelling the learner must
-// reject: the staff or the interval fixes the letter name.
+// reject: the staff, the interval or the question fixes the letter name.
 export const SPELLING_IS_THE_SKILL = new Set([
   "keys.identify.g5",
   "notation.transpose.interval",
+  "harmony.triad-respelling",
 ]);
 
 const NOTE_NAME = /^([A-G](?:♯|♭|𝄪|𝄫)?)(?: (major|minor))?$/u;
