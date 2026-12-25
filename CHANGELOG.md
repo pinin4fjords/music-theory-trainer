@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Grades 6 to 8 now practise reading a score, in short questions on the stave (#460).
-  - Grade 6: write out an ornament from its sign, including the inverted turn and signs with a small sharp, flat or
+  - Grade 6: work out how an ornament is played from its sign, including the inverted turn and signs with a small sharp, flat or
     natural. Recognise sequences, imitation, augmentation, diminution, syncopation, and tonic and dominant pedals.
     Follow directions such as a2, div. and muta, and signs such as tremolo strokes and glissandi. Know the common
     instruments by their Italian, French and German names.

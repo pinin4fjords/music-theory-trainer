@@ -14,19 +14,16 @@ import helpers from "../helpers.js";
 import directionsData from "../data/directions.js";
 import foreignNames from "../data/foreign-names.js";
 
-const { pick, asked, aOrAn, cap, phrase, tieredChoices, newItemFromSet, withNotes, keyName } = helpers;
+const { pick, asked, cap, revision, phrase, tieredChoices, newItemFromSet, withNotes, keyName } = helpers;
 const { DIRECTIONS } = directionsData;
 const { INSTRUMENT_NAMES, NOTE_NAMES, LANGUAGES } = foreignNames;
 
 const upTo = (list, grade) => list.filter((x) => x.lvl <= grade);
 const addedAt = (list, grade) => list.filter((x) => x.lvl === grade);
 
-// Marks a question on something a lower grade asks.
-const revision = (x, grade) => (x.lvl < grade ? { revises: true } : {});
-
 // --- Directions -----------------------------------------------------------
 
-const alike = (a, b) => a.meaning === b.meaning || [a, b].some((x, i) => (x.near || []).includes([b, a][i].term));
+const alike = (a, b) => a.meaning === b.meaning || (a.near || []).includes(b.term);
 // With a capital, a2 would read as the note A2.
 const titleOf = (d) => (d.term === "a2" ? d.term : cap(d.term));
 const directionIs = (d) => `<b>${titleOf(d)}</b>${d.full ? `, for <i>${d.full}</i>,` : ""} means: ${d.meaning}.`;
@@ -73,7 +70,7 @@ function directionQuestion(rng, grade) {
   const { d, list } = pickDirection(rng, pool, grade, "meaning");
   // Naming the part or the language for a direction in words would point to the few that
   // it can have.
-  const ask = d.spec ? `This is from ${aOrAn(d.on)} ${d.on} part. What does the notation mean?`
+  const ask = d.spec ? "This is from a violin part. What does the notation mean?"
     : `What does the direction <b>${d.printed || d.term}</b> mean?`;
   return withNotes({
     ...asked(ask, onStave(rng, d)),
@@ -131,13 +128,12 @@ function noteNameQuestion(rng) {
   // The same letter with another sign, and other letters with the same one, so that neither
   // half of the name is enough.
   const others = NOTE_NAMES.filter((x) => !isSame(x, first));
-  const near = [others.filter((x) => x.note[0] === first.note[0]), others.filter((x) => x.note.slice(1) === first.note.slice(1)), others];
+  const near = [others.filter((x) => x.note[0] === first.note[0]), others.filter((x) => x.note.slice(1) === first.note.slice(1)), others, others];
   const set = [first];
   near.forEach((tier) => {
     const x = rng.shuffle(tier).find((y) => set.every((s) => !isSame(s, y)));
-    if (x) set.push(x);
+    if (x && set.length < 4) set.push(x);
   });
-  if (set.length < 4) set.push(rng.shuffle(others).find((y) => set.every((s) => !isSame(s, y))));
   const english = (x) => keyName(x.note);
   // German D is just D, so it is only offered as a wrong answer.
   const n = pick(rng, set.filter((x) => x[lang] !== english(x)));

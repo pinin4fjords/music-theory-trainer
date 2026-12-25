@@ -15,8 +15,6 @@ import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
 import chordsInKey from "./chords-in-key.js";
-import rng from "../core/rng.js";
-import scoreDevices from "./generators/score-devices.js";
 import upperChords from "./generators/upper-chords.js";
 import ornamentsData from "./data/ornaments.js";
 
@@ -50,8 +48,7 @@ function writtenOut(caption, sign, played) {
 }
 
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
-const C_MAJOR = { key: "C", mode: "major" };
-const feature = (name, home, caption) => example(caption, scoreDevices.featurePassage(rng.create(`lesson ${name}`), name, home));
+const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
 // --- The examples --------------------------------------------------------
 
@@ -382,9 +379,15 @@ const EXAMPLES = {
       tune("E5:8 F5:8 G5:q E5:h E5:q F5:q G5:h E5:w", { barlines: [3, 6], beams: [[0, 1]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),
     example("<b>Syncopation</b>: each crotchet starts halfway through a beat.",
       tune("G4:8 A4:q B4:q A4:q G4:8 C5:w", { barlines: [4] })),
-    feature("tonic pedal", C_MAJOR, "<b>Tonic pedal</b> in C major: C stays in the bass under every chord."),
-    feature("dominant pedal", C_MAJOR, "<b>Dominant pedal</b> in C major: this time G, the 5th note, stays in the bass."),
-    feature("harmonic sequence", C_MAJOR, "<b>Harmonic sequence</b>: the two chords of bar 1 come again lower in bar 2, and lower still in bar 3."),
+    fourParts("<b>Tonic pedal</b> in C major: C stays in the bass under every chord.",
+      "E4+C5:h F4+C5:h D4+B4:h E4+C5:h F4+C5:h E4+C5:h",
+      "C3+G3:h C3+A3:h C3+G3:h C3+G3:h C3+A3:h C3+G3:h"),
+    fourParts("<b>Dominant pedal</b> in C major: this time G, the 5th note, stays in the bass.",
+      "D4+G4:h E4+G4:h F4+A4:h D4+G4:h E4+G4:h D4+G4:h",
+      "G2+B3:h G2+C4:h G2+C4:h G2+B3:h G2+C4:h G2+B3:h"),
+    fourParts("<b>Harmonic sequence</b>: the two chords of bar 1 come again lower in bar 2, and lower still in bar 3.",
+      "G4+C5:h G4+B4:h E4+A4:h E4+G4:h C4+F4:h C4+E4:h",
+      "C4+E4:h G3+D4:h A3+C4:h E3+B3:h F3+A3:h C3+G3:h"),
   ],
   "g6-modulation": [
     example("From C major to its dominant: <b>F♯</b> is the raised 4th, the leading note of G.",
@@ -413,8 +416,12 @@ const EXAMPLES = {
   "g7-devices": [
     example("<b>Inversion</b>: under 2, each rise of 1 is a fall and each fall a rise.",
       tune("G4:q B4:8 A4:8 G4:h G4:q E4:8 F4:8 G4:h", { barlines: [3], beams: [[1, 2], [5, 6]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),
-    feature("false relation", C_MAJOR, "<b>False relation</b>: C is in an upper part in chord 2, then C♯ is in the bass in chord 3."),
-    feature("Tierce de Picardie", { key: "A", mode: "minor" }, "<b>Tierce de Picardie</b> in A minor: the last chord has C♯, so it is A major."),
+    fourParts("<b>False relation</b>: C is in the soprano in chord 2, then C♯ is in the bass in chord 3.",
+      "E4+C5:h E4+C5:h E4+A4:h D4+A4:h D4+B4:h E4+C5:h",
+      "C3+G3:h A2+A3:h C#3+G3:h D3+F3:h G2+G3:h C3+G3:h"),
+    fourParts("<b>Tierce de Picardie</b> in A minor: the last chord has C♯, so it is A major.",
+      "C4+A4:h D4+A4:h C4+A4:h D4+A4:h B3+G#4:h C#4+A4:h",
+      "A2+E3:h D3+F3:h A2+E3:h D3+F3:h E3+E3:h A2+E3:h"),
   ],
   "g7-enharmonic": [
     example("<b>C♯ major</b> and <b>D♭ major</b>: each note has another name, and the sound is the same.",

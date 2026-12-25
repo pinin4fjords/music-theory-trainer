@@ -140,7 +140,6 @@ const ARTICULATION = {
   downBow: { code: "am", looks: "a square bracket open at the bottom above", above: true },
   harmonic: { code: "ah", looks: "a small circle above", above: true },
 };
-const ACC_WORD = { "-2": "double flat", "-1": "flat", 0: "natural", 1: "sharp", 2: "double sharp" };
 const STROKES = { 1: "one stroke", 2: "two strokes", 3: "three strokes" };
 
 const TIME_SIGN = {
@@ -178,7 +177,7 @@ function durationWord(head) {
 }
 
 const signsText = (signs = {}) => ["above", "below"].filter((side) => side in signs)
-  .map((side) => ", which has a small " + ACC_WORD[signs[side]] + " sign " + side + " it").join("");
+  .map((side) => ", which has a small " + (M.ACCIDENTAL_WORD[signs[side]] || "natural") + " sign " + side + " it").join("");
 
 function columnText(col, figures) {
   const head = col[0];

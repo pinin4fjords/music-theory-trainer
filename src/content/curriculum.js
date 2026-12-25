@@ -658,7 +658,7 @@ const grades = [
         id: "g6-ornaments", title: "Playing ornaments",
         why: "A sign says which ornament to play, but the notes come from the key and the main note. Working them out is what turns the sign into music.",
         what: "<p>Start from the <b>main note</b>, the one the sign is on. The notes above and below it follow the key signature, unless a small ♯, ♭ or ♮ is printed with the sign. One printed above the sign changes the upper note, and one below it the lower note.</p><p>The written-out notes must add up to the value of the main note. The <b>inverted turn</b> is new: it starts with the note below, where a turn starts with the note above.</p><p>There is often more than one good way to play an ornament, and custom has varied with time and place. The answers here are common ones.</p>",
-        questions: Q("terminology.ornaments.realise", "Write out an ornament from its sign", "terminology", "transcribe", 6, realiseOrnamentQuestion),
+        questions: Q("terminology.ornaments.realise", "Work out how an ornament is played", "terminology", "transcribe", 6, realiseOrnamentQuestion),
       },
       {
         id: "g6-devices", title: "Sequences, pedals and imitation",
@@ -734,7 +734,7 @@ const grades = [
       {
         id: "g7-instruments", title: "More of the orchestral score",
         why: "Later scores ask players for more colours, and for less common instruments. They also name notes in their own language, which matters when a horn or a drum has to be in the right key.",
-        what: "<p>String players may be asked for <b>harmonics</b>, or to move the bow to a different place: <i>sul tasto</i>, <i>sul ponticello</i>. The French or German words may be used too.</p><p>In <b>German</b>, H is B and B is B♭. In <b>French</b> and <b>Italian</b>, notes are <i>do, re, mi, fa, sol, la, si</i>.</p>",
+        what: "<p>String players may be asked for <b>harmonics</b>, or to move the bow to a different place: <i>sul tasto</i>, <i>sul ponticello</i>. The French or German words may be used too.</p><p>In <b>German</b>, H is B and B is B♭. In <b>French</b> and <b>Italian</b>, notes are <i>do, re</i> (<i>ré</i> in French)<i>, mi, fa, sol, la, si</i>.</p>",
         questions: QM([
           directions(7),
           instrumentNames(7),

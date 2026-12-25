@@ -4,7 +4,7 @@
  * Default export: the module's API object.
  *   enharmonicTriadQuestion(rng), extendedDominantQuestion(rng) -> a Question (see
  *        core/validate.js)
- *   extendedDominant(key, mode, number, top) -> a chord of EXTENDED and the I it goes to,
+ *   extendedDominant(key, mode, number) -> a chord of EXTENDED and the I it goes to,
  *        as { chord, next }, each four notes from the bass up
  */
 import M from "../../music.js";
@@ -12,21 +12,20 @@ import audio from "../../audio.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickByAnswer, itemFromSet, choices, asked, noteList, placeFrom, resolving, withNotes, staffBlock, TREBLE_CHORD_FLOOR } = helpers;
+const { pick, pickByAnswer, itemFromSet, tieredChoices, keyPitches, aOrAn, asked, noteList, placeFrom, resolving, withNotes, staffBlock, TREBLE_CHORD_FLOOR } = helpers;
 const { pickScopeKey } = buildTasks;
 
 // --- The enharmonic equivalent of a triad -----------------------------------
 
 const QUALITIES = ["major", "minor"];
-const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
 const nameOf = ({ root, quality }) => `${M.spelledName(root)} ${quality}`;
 const notesOf = ({ root, quality }) => M.chordTriad(root, quality);
 const isWritable = (chord) => notesOf(chord).every((n) => Math.abs(n.accidental) < 2);
-const TRIADS = LETTERS.flatMap((letter) => [-1, 0, 1].flatMap((accidental) => QUALITIES.map((quality) => ({ root: M.spelled(letter, accidental, 4), quality })))).filter(isWritable);
-const soundsLike = (a, b) => M.pitchClass(M.spelledName(a)) === M.pitchClass(M.spelledName(b));
-const respelling = (chord) => TRIADS.find((x) => x.quality === chord.quality && soundsLike(x.root, chord.root) && x.root.letter !== chord.root.letter);
+const TRIADS = M.LETTERS.flatMap((letter) => [-1, 0, 1].flatMap((accidental) => QUALITIES.map((quality) => ({ root: M.spelled(letter, accidental, 4), quality })))).filter(isWritable);
+const pitchClass = (n) => M.pitchClass(M.spelledName(n));
+const respelling = (chord) => TRIADS.find((x) => x.quality === chord.quality && pitchClass(x.root) === pitchClass(chord.root) && x.root.letter !== chord.root.letter);
 const RESPELT = TRIADS.filter(respelling);
-const soundsOf = (chord) => notesOf(chord).map((n) => M.pitchClass(M.spelledName(n)));
+const soundsOf = (chord) => notesOf(chord).map(pitchClass);
 const inCommon = (a, b) => soundsOf(a).filter((x) => soundsOf(b).includes(x)).length;
 
 // Triads to choose from: the same root with the other quality, triads sharing notes with
@@ -35,13 +34,12 @@ const inCommon = (a, b) => soundsOf(a).filter((x) => soundsOf(b).includes(x)).le
 function triadChoices(rng, chord) {
   const twin = respelling(chord);
   const others = rng.shuffle(RESPELT.filter((x) => x !== chord && x !== twin));
-  const list = [chord, ...(rng.bool() ? [twin] : [])];
-  for (const count of [2, 1, 0]) for (const x of others) if (inCommon(chord, x) === count && list.length < 4) list.push(x);
-  return rng.shuffle(list);
+  const sharing = (count) => others.filter((x) => inCommon(chord, x) === count).map(nameOf);
+  return tieredChoices(rng, nameOf(chord), [rng.bool() ? [nameOf(twin)] : [], sharing(2), sharing(1), sharing(0)]);
 }
 
 function enharmonicTriadQuestion(rng) {
-  const { item: answer, list } = itemFromSet(rng, RESPELT, pick(rng, RESPELT), nameOf, (x) => triadChoices(rng, x).map(nameOf));
+  const { item: answer, list } = itemFromSet(rng, RESPELT, pick(rng, RESPELT), nameOf, (x) => triadChoices(rng, x));
   const chord = respelling(answer);
   const position = rng.int(0, 2);
   const notes = M.invert(notesOf(chord), position);
@@ -66,35 +64,26 @@ function enharmonicTriadQuestion(rng) {
 // The notes above the bass of each in four parts, as degrees of the key, and what is
 // left out. All but V11 have the leading note, which would clash with an 11th.
 const EXTENDED = [
-  { number: 7, name: "V7", degrees: [7, 2, 4], omits: "" },
-  { number: 9, name: "V9", degrees: [7, 4, 6], omits: "the 5th" },
-  { number: 11, name: "V11", degrees: [2, 4, 1], omits: "the 3rd and the 9th" },
-  { number: 13, name: "V13", degrees: [7, 4, 3], omits: "the 5th, the 9th and the 11th" },
+  { number: 7, name: "V7", degrees: [7, 2, 4] },
+  { number: 9, name: "V9", degrees: [7, 4, 6], omits: "the 5th is", resolves: "falls by step" },
+  { number: 11, name: "V11", degrees: [2, 4, 1], omits: "the 3rd and the 9th are", resolves: "stays where it is" },
+  { number: 13, name: "V13", degrees: [7, 4, 3], omits: "the 5th, the 9th and the 11th are", resolves: "falls a 3rd to the key note" },
 ];
 // Where each degree goes when the chord moves to I, in diatonic steps.
 const MOVES = { 7: 1, 2: -1, 4: -1, 6: -1, 1: 0, 3: -2 };
-const TOP_LOW = M.diatonic(M.spelled("B", 0, 3));
-const ADDED = { 9: "falls by step", 11: "stays where it is", 13: "falls a 3rd to the key note" };
 
 function extendedDominant(key, mode, number) {
   const { degrees } = EXTENDED.find((x) => x.number === number);
   const scale = M.keyScale(key, mode, 2);
-  const root = scale[4];
-  const bass = M.diatonic(root) > M.diatonic(M.spelled("E", 0, 3)) ? { ...root, octave: root.octave - 1 } : root;
-  // Each upper note above the last, the one that names the chord on top.
-  const upper = degrees.reduce((list, degree) => {
-    const n = { ...scale[degree - 1] };
-    const floor = list.length ? M.diatonic(list[list.length - 1]) + 1 : TOP_LOW;
-    while (M.diatonic(n) < floor) n.octave += 1;
-    while (M.diatonic(n) - 7 >= floor) n.octave -= 1;
-    return [...list, n];
-  }, []);
-  const at = (d) => { const n = M.fromDiatonic(d); return { ...scale.find((x) => x.letter === n.letter), octave: n.octave }; };
-  const tonicBass = at(M.diatonic(bass) - 4);
+  const { at } = keyPitches(key, mode);
+  const lowest = (n, floor) => placeFrom([n], floor)[0];
+  const bass = lowest(scale[4], M.spelled("F", 0, 2));
+  // Each upper note above the last, so the one that names the chord is on top.
+  const upper = [];
+  degrees.forEach((degree, i) => upper.push(lowest(scale[degree - 1], i ? M.fromDiatonic(M.diatonic(upper[i - 1]) + 1) : TREBLE_CHORD_FLOOR)));
   return {
     chord: [bass, ...upper],
-    next: [M.diatonic(tonicBass) < M.diatonic(M.spelled("E", 0, 2)) ? { ...tonicBass, octave: tonicBass.octave + 1 } : tonicBass,
-      ...upper.map((n, i) => at(M.diatonic(n) + MOVES[degrees[i]]))],
+    next: [lowest(scale[0], M.spelled("E", 0, 2)), ...upper.map((n, i) => at(M.diatonic(n) + MOVES[degrees[i]]))],
   };
 }
 
@@ -112,8 +101,10 @@ function extendedDominantQuestion(rng) {
   const { chord, next } = extendedDominant(key, mode, c.number);
   const [bass, ...upper] = chord;
   const top = upper[2];
-  const why = c.number === 7 ? `Above the root, ${M.spelledName(bass)}, are its 3rd, 5th and 7th and nothing more, so it is plain <b>V7</b>.`
-    : `Above the root, ${M.spelledName(bass)}, ${M.spelledName(top)} is ${c.number === 11 ? "an" : "a"} ${c.number}th, so this is <b>${c.name}</b>. In four parts ${c.omits} ${c.number === 9 ? "is" : "are"} left out. When it goes to I, the ${c.number}th ${ADDED[c.number]}.`;
+  const root = M.spelledName(bass);
+  const nth = M.ordinal(c.number);
+  const why = c.number === 7 ? `Above the root, ${root}, are its 3rd, 5th and 7th and nothing more, so it is plain <b>V7</b>.`
+    : `Above the root, ${root}, ${M.spelledName(top)} is ${aOrAn(nth)} ${nth}, so this is <b>${c.name}</b>. In four parts ${c.omits} left out. When it goes to I, the ${nth} ${c.resolves}.`;
   return withNotes({
     ...asked(`In <b>${k}</b>, which dominant chord is this?`, onStaves(sig, [chord])),
     choices: rng.shuffle(EXTENDED.map((x) => x.name)),
@@ -126,17 +117,17 @@ function extendedDominantQuestion(rng) {
   });
 }
 
-// Which note a chord has that V7 lacks.
+// Which note gives a chord its name.
 function addedNoteQuestion(rng, k, degree) {
   const c = pick(rng, EXTENDED.slice(1));
-  const numbers = [9, 11, 13];
-  const names = numbers.map((number) => M.spelledName(degree(number)));
+  const nth = M.ordinal(c.number);
+  const nameAt = (number) => M.spelledName(degree(number));
   return withNotes({
-    prompt: `In <b>${k}</b>, which note does <b>${c.name}</b> add to V7?`,
-    choices: choices(rng, M.spelledName(degree(c.number)), [...names, M.spelledName(degree(7))]),
-    answer: M.spelledName(degree(c.number)),
-    explanation: `Count up from the root of V, ${M.spelledName(degree(1))}. ${M.spelledName(degree(c.number))} is the ${M.ordinal(c.number)} above it: an octave and a ${M.ordinal(c.number - 7)}.`,
-  }, (name) => `${name} is the ${M.ordinal([7, ...numbers].find((number) => M.spelledName(degree(number)) === name))} above the root.`);
+    prompt: `In <b>${k}</b>, which note is the <b>${nth}</b> of <b>${c.name}</b>?`,
+    choices: rng.shuffle(EXTENDED.map((x) => nameAt(x.number))),
+    answer: nameAt(c.number),
+    explanation: `Count up from the root of V, ${nameAt(1)}. ${nameAt(c.number)} is the ${nth} above it: an octave and a ${M.ordinal(c.number - 7)}.`,
+  }, (name) => `${name} is the ${M.ordinal(EXTENDED.find((x) => nameAt(x.number) === name).number)} above the root.`);
 }
 
 const api = { enharmonicTriadQuestion, extendedDominantQuestion, extendedDominant, onStaves, EXTENDED };

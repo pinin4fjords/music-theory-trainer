@@ -19,7 +19,7 @@ import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
-  tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedChanges, staveChoices, altered } = helpers;
+  tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
@@ -43,8 +43,8 @@ function withSign(o, main, sig) {
 
 // An ornament, with a grace note on either side of its main note: the side does not tell
 // an acciaccatura from an appoggiatura.
-function drawOrnament(rng) {
-  const o = pick(rng, ORNAMENTS);
+function drawOrnament(rng, list = ORNAMENTS) {
+  const o = pick(rng, list);
   return o.sign.grace && rng.bool() ? { ...o, shape: [-o.shape[0], 0] } : o;
 }
 
@@ -167,10 +167,12 @@ function wayToPlay({ o, flip, slip }, main, sig) {
 
 const SIGN_SHARE = 0.5;
 const SLIP_SHARE = 0.35;
-// What is asked about one note of a melody, or null where the wrong answers don't come
-// out different or need a double sharp or flat: { printed, answer, options }, with
-// `printed` the accidental that goes with the sign, if any.
-function realisations(rng, o, main, sig, draw) {
+// What is asked about one note of a melody: { printed, options, played }, with `printed`
+// the side of the main note whose accidental goes with the sign, if any, and `played` the
+// right notes. Null where the wrong answers don't come out different, need a double sharp
+// or flat, or put a note beside itself under another name. On the key note of a minor key
+// a raised 7th could well be played, so an unprinted accidental is not offered as wrong.
+function realisations(rng, { o, main, sig, isTonicOfMinor }, draw) {
   const sides = [...new Set(o.shape.filter(Boolean))].map((step) => besideMain(main, step, sig));
   const isSign = !!o.sign.ornament;
   const tones = sides.filter((x) => x.isTone);
@@ -178,26 +180,30 @@ function realisations(rng, o, main, sig, draw) {
   const printed = isSign && side.isTone && rng.bool(SIGN_SHARE) ? side : null;
   const right = { o, flip: false, slip: printed };
 
-  const flip = { note: "This goes to the wrong side of the main note.", change: (way) => ({ ...way, flip: true }) };
+  const flip = { note: `This ${/turn$/.test(o.name) ? "starts on" : "goes to"} the wrong side of the main note.`, change: (way) => ({ ...way, flip: true }) };
   const slip = { note: printed ? "The small sign printed with the ornament changes one of these notes." : "The note beside the main one is not as written.",
     change: (way) => ({ ...way, slip: printed ? null : side }) };
   const mistaken = named(REALISED, pick(rng, MISTAKEN_FOR[o.name]));
   const pattern = { note: `This is how ${aOrAn(mistaken.name)} <b>${mistaken.name}</b> would be played.`,
     change: (way) => ({ ...way, o: isSign ? mistaken : { ...mistaken, shape: o.shape } }) };
-  const pair = printed || rng.bool(SLIP_SHARE) ? [pick(rng, [flip, pattern]), slip] : [flip, pattern];
-  const made = crossedChanges(rng, ...pair, (faults) => ({ played: wayToPlay(faults.reduce((way, f) => f.change(way), right), main, sig), note: faults[0]?.note }));
-  if (made.some(({ played }) => played.some((n) => Math.abs(n.accidental) > 1))) return null;
-  const options = made.map(({ played, note }) => ({ spec: draw(played), note }));
-  if (new Set(options.map((x) => N.staffHTML(x.spec))).size < options.length) return null;
-  return { printed, options, played: made[0].played };
+  const pair = printed || (!isTonicOfMinor && rng.bool(SLIP_SHARE)) ? [pick(rng, [flip, pattern]), slip] : [flip, pattern];
+  const play = (way) => wayToPlay(way, main, sig);
+  const isWritable = (n) => Math.abs(n.accidental) < 2 && (n.letter === main.letter || M.spelledToMidi(n) !== M.spelledToMidi(main));
+  const options = crossedStaves(rng, pair.map((fault) => [fault]), right, (way) => (play(way).every(isWritable) ? draw(play(way)) : null));
+  return options.length ? { printed, options, played: play(right) } : null;
+}
+
+function howKnown({ sign }, beside, where) {
+  if (beside) return `The small sign ${where} the ornament's own makes the note ${where} ${M.spelledName(beside)}.`;
+  if (sign.ornament) return "The notes beside the main one follow the key signature.";
+  return sign.slash ? "The stroke means the small note is over almost at once." : "With no stroke, the small note takes half of the main note's value.";
 }
 
 function realiseOrnamentQuestion(rng) {
   const { key, mode, label: k } = pickScopeKey(rng, 6);
   const sig = M.keySignature(key, mode);
   const tonic = placeFrom([M.parseSpelled(key, 4)], M.spelled("E", 0, 4))[0];
-  const drawn = pick(rng, REALISED);
-  const o = drawn.sign.grace && rng.bool() ? { ...drawn, shape: [-drawn.shape[0], 0] } : drawn;
+  const o = drawOrnament(rng, REALISED);
   const onStave = (bar) => ({ clef: "treble", keySignature: sig, accidentals: "bar", timeSignature: "3/4", ...bar });
   const { melody, at, asking } = drawUntil(() => {
     const notes = hostMelody(rng, tonic, sig);
@@ -206,20 +212,17 @@ function realiseOrnamentQuestion(rng) {
       const bar = notes.slice(0, 3).flatMap((n, i) => (i === place ? played : [{ ...n, duration: "q" }]));
       return onStave({ notes: bar, beams: RM.barBeams({ timeSignature: "3/4", events: bar, barlines: [] }) });
     };
-    return { melody: notes, at: place, asking: realisations(rng, o, notes[place], sig, draw) };
+    return { melody: notes, at: place, asking: realisations(rng, { o, main: notes[place], sig, isTonicOfMinor: mode === "minor" && notes[place].letter === tonic.letter }, draw) };
   }, (x) => x.asking);
   const { printed, options, played } = asking;
   const main = melody[at];
-  const beside = printed && played.find((n) => n.letter !== main.letter && Math.sign(M.diatonic(n) - M.diatonic(main)) === printed.step);
+  const beside = printed && altered(M.stepInKey(main, printed.step, sig), printed.by);
   const where = printed && (printed.step > 0 ? "above" : "below");
   const signed = { ...withSign(o, main, sig), ...(printed && { ornamentSigns: { [where]: beside.accidental } }) };
   const spec = onStave({ notes: melody.map((n, i) => ({ ...(i === at ? signed : n), duration: HOST_RHYTHM[i] })), barlines: [2], endBar: "final" });
-  const how = printed ? `The small sign ${where} the ornament's own makes the note ${where} ${M.spelledName(beside)}.`
-    : o.sign.ornament ? "The notes beside the main one follow the key signature."
-      : o.sign.slash ? "The stroke means the small note is over almost at once." : "With no stroke, the small note takes half of the main note's value.";
   return staveChoices(rng, {
     ...asked(`In <b>${k}</b>, how is the first bar of this melody played?`, spec),
-    explanation: `The sign is ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. On ${M.spelledName(main)} that is ${noteList(played)}. ${how}`,
+    explanation: `The sign is ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. On ${M.spelledName(main)} that is ${noteList(played)}. ${howKnown(o, beside, where)}`,
     audio: () => audio.events(staffSound.soundOf(options[0].spec)),
     meta: { about: [o.name] },
   }, options);

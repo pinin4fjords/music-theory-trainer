@@ -17,7 +17,7 @@ const drawn = (id, n = DRAWS) => {
   const r = rng.create(`score-reading ${id}`);
   return Array.from({ length: n }, () => topic.questions.forObjective(id, r));
 };
-const textOf = (html) => N.plainText(html);
+const textOf = N.plainText;
 const midi = M.spelledToMidi;
 const ticks = (n) => RM.valueTicks(n.duration, n.dots || 0);
 const promptStave = (q) => N.staffSpecs(q.prompt)[0];
@@ -53,7 +53,7 @@ describe("writing out an ornament", () => {
         const notes = written(html, at);
         const steps = notes.map((n) => M.diatonic(n) - M.diatonic(main));
         if (main.grace) {
-          return M.sameSpelling({ ...main.grace.note }, notes[0]) && steps[1] === 0 && notes.length === 2
+          return M.sameSpelling(main.grace.note, notes[0]) && steps[1] === 0 && notes.length === 2
             && (main.grace.slash ? ticks(notes[0]) < ticks(notes[1]) / 2 : ticks(notes[0]) === ticks(notes[1]));
         }
         const signs = main.ornamentSigns || {};
@@ -66,6 +66,13 @@ describe("writing out an ornament", () => {
       expect(q.choices.filter(plays), textOf(q.prompt)).toEqual([q.answer]);
     }
   });
+  it("offers no note beside itself under another name", () => {
+    for (const q of questions) for (const c of q.choices) {
+      const { notes } = N.staffSpecs(c)[0];
+      notes.slice(1).forEach((n, i) => expect(midi(n) === midi(notes[i]) && n.letter !== notes[i].letter, textOf(q.prompt)).toBe(false));
+    }
+  });
+
   it("asks every ornament, with and without a printed accidental", () => {
     expect(new Set(questions.map((q) => q.meta.about[0])).size).toBe(7);
     const withSign = questions.filter((q) => read(q).main.ornamentSigns).length;
@@ -82,7 +89,7 @@ const pitches = (notes) => notes.map(midi).join();
 
 describe("what happens to a tune", () => {
   const FINDS = {
-    sequence: ([a, b]) => isFigure(a) && a.steps.join() === b.steps.join() && a.values.join() === b.values.join() && a.steps.length > 0 && M.diatonic(a.notes[0]) !== M.diatonic(b.notes[0]),
+    sequence: ([a, b]) => isFigure(a) && a.steps.join() === b.steps.join() && a.values.join() === b.values.join() && M.diatonic(a.notes[0]) !== M.diatonic(b.notes[0]),
     imitation: ([a], lower) => lower.some((b) => isFigure(b) && b.steps.join() === a.steps.join() && b.values.join() === a.values.join()),
     augmentation: ([a, b, c]) => pitches(a.notes) === pitches([...b.notes, ...c.notes]) && [...b.values, ...c.values].every((v, i) => v === 2 * a.values[i]),
     diminution: ([a, b, c]) => pitches(c.notes) === pitches([...a.notes, ...b.notes]) && [...a.values, ...b.values].every((v, i) => v === 2 * c.values[i]),
@@ -101,12 +108,42 @@ describe("what happens to a tune", () => {
   });
 });
 
+describe("the lower part under a tune", () => {
+  const questions = drawn("harmony.tune-devices.g6", 1500);
+  // The share each answer has among the questions whose lower part fits.
+  const mostLikely = (fits) => {
+    const counts = {};
+    const list = questions.filter((q) => fits(promptStave(q).staves[1].notes));
+    list.forEach((q) => { counts[q.answer] = (counts[q.answer] || 0) + 1; });
+    return Math.max(...Object.values(counts)) / list.length;
+  };
+  it("does not tell the device by resting, or by moving", () => {
+    expect(mostLikely((notes) => notes[0].rest)).toBeLessThan(0.4);
+    expect(mostLikely((notes) => new Set(notes.filter((n) => !n.rest).map(midi)).size > 1)).toBeLessThan(0.4);
+  });
+
+  it("moves in no consecutive 5ths or octaves with the tune", () => {
+    const soundingAt = (notes, time) => {
+      let end = 0;
+      return notes.find((n) => { end += ticks(n); return time < end; });
+    };
+    for (const q of questions) {
+      const parts = promptStave(q).staves.map((stave) => stave.notes).reverse();
+      const step = RM.valueTicks("8");
+      const pairs = Array.from({ length: 24 }, (_, i) => parts.map((notes) => soundingAt(notes, i * step)));
+      pairs.slice(1).forEach((to, i) => {
+        if (![...pairs[i], ...to].some((n) => n.rest)) expect(M.consecutives(pairs[i], to), textOf(q.prompt)).toEqual([]);
+      });
+    }
+  });
+});
+
 describe("what happens in four parts", () => {
   const chordsOf = ({ staves: [upper, lower] }) => lower.notes.map((notes, i) => [...notes, ...upper.notes[i]]);
   const contradicted = (a, b) => a.some((n, i) => b.some((m, j) => i !== j && n.letter === m.letter && n.accidental !== m.accidental && a[j].letter !== n.letter && b[i].letter !== n.letter));
   const FINDS = {
     "tonic pedal": (chords, key) => chords.every(([bass]) => M.spelledName(bass) === M.spelledName(M.parseSpelled(key.key))),
-    "dominant pedal": (chords, key) => chords.slice(0, 5).every(([bass]) => M.spelledName(bass) === M.spelledName(M.keyScale(key.key, key.mode)[4])),
+    "dominant pedal": (chords, key) => chords.every(([bass]) => M.spelledName(bass) === M.spelledName(M.keyScale(key.key, key.mode)[4])),
     "harmonic sequence": (chords) => {
       const by = (i, part) => M.diatonic(chords[i + 2][part]) - M.diatonic(chords[i][part]);
       return by(0, 0) !== 0 && [0, 1, 2, 3].every((i) => [0, 1, 2, 3].every((part) => by(i, part) === by(0, 0)));
@@ -133,10 +170,33 @@ describe("what happens in four parts", () => {
     }
   });
 
+  it("keeps a pedal on one note, and ends a dominant pedal on V", () => {
+    for (const q of drawn("harmony.passage-features.g6").filter((x) => x.answer.endsWith("pedal"))) {
+      const chords = chordsOf(promptStave(q));
+      expect(new Set(chords.map(([bass]) => midi(bass))).size, textOf(q.prompt)).toBe(1);
+      if (q.answer === "dominant pedal") expect(chords[5].map((n) => n.letter)).toContain(M.keyScale(keyIn(q).key, keyIn(q).mode)[6].letter);
+    }
+  });
+
+  it("moves sequences up as well as down, with no 7ths in the bass and no diminished chords", () => {
+    const passages = drawn("harmony.passage-features.g6", 400).filter((q) => q.answer === "harmonic sequence").map((q) => chordsOf(promptStave(q)));
+    expect(new Set(passages.map((chords) => Math.sign(midi(chords[2][0]) - midi(chords[0][0])))).size).toBe(2);
+    for (const chords of passages) {
+      chords.slice(1).forEach(([bass], i) => expect(Math.abs(M.diatonic(bass) - M.diatonic(chords[i][0]))).not.toBe(6));
+      for (const notes of chords) expect(notes.some((a) => notes.some((b) => (midi(a) - midi(b) + 120) % 12 === 6))).toBe(false);
+    }
+  });
+
+  it("offers a Tierce de Picardie only in a minor key, where it is no likelier than the rest", () => {
+    const offered = drawn("harmony.passage-features.g7", 1000).filter((q) => q.choices.includes("Tierce de Picardie"));
+    expect(offered.every((q) => keyIn(q).mode === "minor")).toBe(true);
+    expect(offered.filter((q) => q.answer === "Tierce de Picardie").length / offered.length).toBeLessThan(0.33);
+  });
+
   it("finds a contradicted note only in another part", () => {
     const n = (name, octave) => M.parseSpelled(name, octave);
-    expect(scoreDevices.falseRelations([n("A", 2), n("C", 4)], [n("C#", 3), n("E", 4)])).toEqual([[1, 0]]);
-    expect(scoreDevices.falseRelations([n("A", 2), n("C", 4)], [n("A", 2), n("C#", 4)])).toEqual([]);
+    expect(scoreDevices.crossRelations([n("A", 2), n("C", 4)], [n("C#", 3), n("E", 4)])).toEqual([[1, 0]]);
+    expect(scoreDevices.crossRelations([n("A", 2), n("C", 4)], [n("A", 2), n("C#", 4)])).toEqual([]);
   });
 });
 
@@ -154,6 +214,12 @@ describe("the enharmonic equivalent of a triad", () => {
 });
 
 describe("V7, V9, V11 and V13", () => {
+  it("asks for a chord's note by its number, as the larger chords can hold the smaller ones' notes", () => {
+    const asked = drawn("harmony.extended-dominants", 400).filter((q) => !N.isStaffHTML(q.prompt));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const q of asked) expect(textOf(q.prompt)).toMatch(/which note is the (9|11|13)th of V\1\?/);
+  });
+
   const pictured = drawn("harmony.extended-dominants").filter((q) => N.isStaffHTML(q.prompt));
   it("is named by the highest note above the root", () => {
     for (const q of pictured) {

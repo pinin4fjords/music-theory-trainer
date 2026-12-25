@@ -63,17 +63,17 @@ const SPECIFICATION = Object.freeze({
   "6.2": ["four-part-chords-over-bass"],
   "6.3": ["melody-harmonisation"],
   "6.4": ["melody-composition"],
-  "6.5": ["score-questions", "terms"],
-  "7.1": ["secondary-sevenths", "neapolitan-and-diminished-seventh", "period-figuring"],
+  "6.5": ["musical-features", "directions-and-instrument-names", "intervals-and-transposition", "structure-and-style", "terms"],
+  "7.1": ["secondary-sevenths", "neapolitan-and-diminished-seventh", "period-figuring", "unrelated-modulation"],
   "7.2": ["figuring-a-bass"],
   "7.3": ["suspensions-and-decoration"],
   "7.4": ["solo-continuation"],
-  "7.5": ["score-questions", "terms"],
+  "7.5": ["musical-features", "directions-and-instrument-names", "intervals-and-transposition", "structure-and-style", "terms"],
   "8.1": ["all-chords"],
   "8.2": ["trio-sonata-continuation"],
   "8.3": ["keyboard-outline"],
   "8.4": ["melody-continuation"],
-  "8.5": ["score-questions", "terms"],
+  "8.5": ["musical-features", "directions-and-instrument-names", "intervals-and-transposition", "structure-and-style", "terms"],
 });
 
 const TASK_FORMS = objectives.TASK_KINDS;
@@ -1142,7 +1142,7 @@ const MANIFEST = Object.freeze([
     stage: 6,
     sourceReferences: ["6.1/ornamentation"],
     strand: "terminology",
-    objective: "Write out an ornament from its sign",
+    objective: "Work out how an ornament is played from its sign",
     requiredTaskForms: ["transcribe"],
     prerequisiteIds: ["terminology.ornaments.g5"],
     implementations: [family("terminology.ornaments.realise", "transcribe")],
@@ -1151,7 +1151,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "harmony.score-devices.g6",
     stage: 6,
-    sourceReferences: ["6.5/score-questions"],
+    sourceReferences: ["6.5/musical-features"],
     strand: "harmony",
     objective: "Recognise sequences, imitation, changes of note value, syncopation and pedal points",
     requiredTaskForms: ["recognise"],
@@ -1162,7 +1162,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "terminology.orchestral-score.g6",
     stage: 6,
-    sourceReferences: ["6.5/score-questions"],
+    sourceReferences: ["6.5/directions-and-instrument-names"],
     strand: "terminology",
     objective: "Read directions to players, and instrument names in three languages",
     requiredTaskForms: ["recognise"],
@@ -1173,7 +1173,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "analysis.score.g6",
     stage: 6,
-    sourceReferences: ["6.5/score-questions"],
+    sourceReferences: ["6.5/intervals-and-transposition", "6.5/structure-and-style"],
     strand: "harmony",
     objective: "Answer questions on a score extract, including its phrase structure",
     requiredTaskForms: ["analyse", "describe"],
@@ -1243,7 +1243,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "harmony.score-devices.g7",
     stage: 7,
-    sourceReferences: ["7.5/score-questions"],
+    sourceReferences: ["7.5/musical-features"],
     strand: "harmony",
     objective: "Recognise melodic inversion, false relations and the Tierce de Picardie",
     requiredTaskForms: ["recognise"],
@@ -1254,7 +1254,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "harmony.enharmonic-triads.g7",
     stage: 7,
-    sourceReferences: ["7.5/score-questions"],
+    sourceReferences: ["7.5/musical-features"],
     strand: "harmony",
     objective: "Respell a triad enharmonically",
     requiredTaskForms: ["calculate"],
@@ -1265,7 +1265,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "terminology.orchestral-score.g7",
     stage: 7,
-    sourceReferences: ["7.5/score-questions"],
+    sourceReferences: ["7.5/directions-and-instrument-names"],
     strand: "terminology",
     objective: "Read further directions to players, and instrument and note names in three languages",
     requiredTaskForms: ["recognise"],
@@ -1276,7 +1276,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "analysis.score.g7",
     stage: 7,
-    sourceReferences: ["7.5/score-questions"],
+    sourceReferences: ["7.5/intervals-and-transposition", "7.5/structure-and-style", "7.1/unrelated-modulation"],
     strand: "harmony",
     objective: "Answer questions on a score extract using stage-seven harmony",
     requiredTaskForms: ["analyse", "describe"],
@@ -1343,7 +1343,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "terminology.orchestral-score.g8",
     stage: 8,
-    sourceReferences: ["8.5/score-questions"],
+    sourceReferences: ["8.5/directions-and-instrument-names"],
     strand: "terminology",
     objective: "Read directions to brass players",
     requiredTaskForms: ["recognise"],
@@ -1354,7 +1354,7 @@ const MANIFEST = Object.freeze([
   objective({
     id: "analysis.score.g8",
     stage: 8,
-    sourceReferences: ["8.5/score-questions"],
+    sourceReferences: ["8.5/musical-features", "8.5/intervals-and-transposition", "8.5/structure-and-style"],
     strand: "harmony",
     objective: "Analyse harmony, modulation, texture, and form in a score",
     requiredTaskForms: ["analyse", "describe"],

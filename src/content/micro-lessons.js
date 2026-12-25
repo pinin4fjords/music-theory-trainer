@@ -362,7 +362,7 @@ const BY_TOPIC = {
     "terminology.ornaments.realise": ["Find the main note, then take the notes beside it from the key signature. A small sign above or below the ornament changes that note. An <b>inverted turn</b> starts below the main note. The written notes must fill the main note's value.", [0, 1, 2, 3]],
   },
   "g6-devices": {
-    "harmony.tune-devices.g6": ["Find the opening figure, then look for it again. Higher or lower in the same part is a <b>sequence</b>; in another part, <b>imitation</b>; in longer notes, <b>augmentation</b>; in shorter ones, <b>diminution</b>. Notes that start off the beat are <b>syncopation</b>.", [0, 1, 2, 3]],
+    "harmony.tune-devices.g6": ["Find the opening figure, then look for it again. Higher or lower in the same part is a <b>sequence</b>; in another part, <b>imitation</b>; in longer notes, <b>augmentation</b>; in shorter ones, <b>diminution</b>. Longer notes that start off the beat are <b>syncopation</b>.", [0, 1, 2, 3]],
     "harmony.passage-features.g6": ["Read the bass first. If one note stays while the chords change, it is a <b>pedal</b>: <b>tonic</b> on the key note, <b>dominant</b> on the 5th. If the bass repeats a pattern higher or lower, it is a <b>harmonic sequence</b>.", [4, 5, 6]],
   },
   "g6-instruments": {

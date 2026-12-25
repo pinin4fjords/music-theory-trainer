@@ -115,9 +115,17 @@ describe("a step's own question", () => {
   it("covers every skill a lower grade also has, and every one that is the first to teach something", () => {
     const stems = practised.map((s) => objectives.stem(s.objectiveId));
     const needed = practised.filter((s, i) => stems.indexOf(stems[i]) < i || Object.keys(FIRST_TAUGHT[s.objectiveId] || {}).length);
-    // Or it marks each question on what a lower grade asks, and a step passes those over.
-    const marksRevision = (s) => draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r)).some((q) => q.meta.revises);
-    expect(needed.filter((s) => !about(s).length && !marksRevision(s)).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals"]);
+    const drawsOf = (skill, n) => draw(skill, (r) => skill.topic.questions.forObjective(skill.objectiveId, r), n);
+    const subjectOf = (q) => N.plainText(String(q.meta.about?.[0] ?? q.answer));
+    // A skill can mark each question on what a lower grade asks instead: a step passes
+    // those over. Then nothing it leaves unmarked may be asked lower down.
+    const marksRevision = (s) => {
+      const lower = practised.filter((x) => x.grade < s.grade && objectives.stem(x.objectiveId) === objectives.stem(s.objectiveId));
+      const known = new Set(lower.flatMap((x) => drawsOf(x, 300)).map(subjectOf));
+      const own = drawsOf(s, 150);
+      return lower.length > 0 && own.some((q) => q.meta.revises) && own.every((q) => q.meta.revises || !known.has(subjectOf(q)));
+    };
+    expect(needed.filter((s) => !about(s).length && !marksRevision(s)).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals", "harmony.primary-triads.function"]);
   });
 
   it("never only goes over a lower grade's work", () => {

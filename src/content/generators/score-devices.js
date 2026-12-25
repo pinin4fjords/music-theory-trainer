@@ -7,32 +7,22 @@
  *        (see core/validate.js)
  *   TUNE_DEVICES, PASSAGE_FEATURES -> { name, lvl, is, ... }: each device, the grade it is
  *        first asked at and what it is (HTML)
- *   tunePassage(rng, name, { key, mode }), featurePassage(rng, name, { key, mode })
- *        -> a StaffSpec that shows the named device
+ *   crossRelations(from, to) -> [part left, part contradicting it] for each false relation
  */
 import M from "../../music.js";
 import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
-import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import fourParts from "../four-parts.js";
 
-const { pick, choices, asked, cap, drawUntil, nameWithSign, withNotes, newItemFromSet } = helpers;
-const { pickScopeKey, keyLabel } = buildTasks;
+const { pick, choices, asked, cap, drawUntil, nameWithSign, withNotes, itemFromSet, newItemFromSet, revision } = helpers;
+const { pickScopeKey } = buildTasks;
 const { chordOf, setChords, onTwoStaves } = fourParts;
-const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const named = (list, name) => list.find((x) => x.name === name);
 const isWord = (x) => `${cap(x.name)}: ${x.is}.`;
-
-// A device to ask about, with the choices to offer. Each is as likely as the others to be
-// right when offered, and a grade that adds some asks for them more.
-function pickDevice(rng, list, grade) {
-  const pool = list.filter((x) => x.lvl <= grade);
-  return newItemFromSet(rng, pool, pool.filter((x) => x.lvl === grade), (x) => x.name, (x) => choices(rng, x.name, pool.map((y) => y.name)));
-}
 
 function deviceQuestion(ask, spec, { item, list }, { grade, all, where }) {
   return withNotes({
@@ -41,7 +31,7 @@ function deviceQuestion(ask, spec, { item, list }, { grade, all, where }) {
     answer: item.name,
     explanation: `<b>${cap(item.name)}</b>: ${item.is}. ${where}`,
     audio: () => audio.events(staffSound.soundOf(spec)),
-    ...(item.lvl < grade && { meta: { revises: true } }),
+    meta: revision(item, grade),
   }, (c) => isWord(named(all, c)));
 }
 
@@ -79,42 +69,60 @@ function figure(rng, length) {
     && [1, -1].every((way) => steps.some((s, i) => i && Math.sign(s - steps[i - 1]) === way)));
 }
 
-const rests = (...values) => values.map((v) => ({ rest: true, ...value(v) }));
+// What the lower part can have in a bar while the upper has the tune, as notes below the
+// bar's first note: { steps down, value }. Every device draws from these, so that the bass
+// alone does not tell which it is.
+const UNDER = [[[9, "w"]], [[11, "w"]], [[9, "h"], [11, "h"]], [[11, "h"], [9, "h"]]];
+const REST_SHARE = 0.4;
 
-// Two parts in three bars of 4/4. The lower holds long notes a 10th below the start of each
-// bar, except where it has the tune, so that only the device named is there to find.
+// Whether two parts, each { notes with values }, move in consecutive 5ths or octaves.
+function hasConsecutives(upper, lower) {
+  const starts = (notes) => { let at = 0; return notes.map((n) => { const from = at; at += RM.valueTicks(n.duration, n.dots || 0); return { n, from }; }); };
+  const parts = [lower, upper].map(starts);
+  const times = [...new Set(parts.flat().map((x) => x.from))].sort((a, b) => a - b);
+  const pairs = times.map((time) => parts.map((part) => part.filter((x) => x.from <= time).pop().n));
+  return pairs.slice(1).some((to, i) => ![...pairs[i], ...to].some((n) => n.rest) && M.consecutives(pairs[i], to).length > 0);
+}
+
+// Two parts in three bars of 4/4 that show the named device and no other.
 function tunePassage(rng, name, { key, mode }) {
   const sig = M.keySignature(key, mode);
   const { third, notesOf } = place(key, mode, sig);
-  const rhythm = pick(rng, FIGURE_RHYTHMS);
-  const steps = figure(rng, rhythm.length);
-  const bar = (from, shape = steps, values = rhythm) => shape.map((s, i) => ({ ...notesOf(from + s), ...value(values[i]) }));
-  const held = (from, v = "w") => ({ ...notesOf(from - 9), ...value(v) });
+  const bar = (from, shape, values) => shape.map((s, i) => ({ ...notesOf(from + s), ...value(values[i]) }));
+  const under = (from) => pick(rng, UNDER).map(([down, v]) => ({ ...notesOf(from - down), ...value(v) }));
+  const opening = (from) => (rng.bool(REST_SHARE) ? [{ rest: true, ...value("w") }] : under(from));
+  const minim = (step) => ({ ...notesOf(third + step), ...value("h") });
   const end = { ...notesOf(third - 2), ...value("w") };
-  const home = held(third);
-  const doubled = rhythm.map((v) => DOUBLED[v]);
-  const parts = {
-    sequence: () => {
-      const by = pick(rng, [-1, 1]);
-      const starts = [0, 1, 2].map((i) => third + i * by);
-      return { upper: starts.flatMap((s) => bar(s)), lower: starts.map((s) => held(s)) };
-    },
-    imitation: () => ({ upper: [...bar(third), { ...notesOf(third + 2), ...value("h") }, { ...notesOf(third), ...value("h") }, end],
-      lower: [...rests("w"), ...bar(third - 7), home] }),
-    augmentation: () => ({ upper: [...bar(third), ...bar(third, steps, doubled)], lower: [home, home, home] }),
-    diminution: () => ({ upper: [...bar(third, steps, doubled), ...bar(third)], lower: [home, home, home] }),
-    syncopation: () => {
-      const line = drawUntil(() => [figure(rng, 5), figure(rng, 5)], ([a, b]) => a.some((s, i) => s !== b[i]) && a.some((s, i) => s !== -b[i]));
-      return { upper: [...line.flatMap((shape) => bar(third, shape, SYNCOPATED)), end], lower: [home, home, home] };
-    },
-    inversion: () => ({ upper: [...bar(third), ...bar(third, steps.map((s) => -s)), end], lower: [home, home, home] }),
-  }[name]();
+  const home = { ...notesOf(third - 9), ...value("w") };
+  const passage = () => {
+    const rhythm = pick(rng, FIGURE_RHYTHMS);
+    const steps = figure(rng, rhythm.length);
+    const doubled = rhythm.map((v) => DOUBLED[v]);
+    const first = bar(third, steps, rhythm);
+    const below = () => [...opening(third), ...under(third), home];
+    return {
+      sequence: () => {
+        const by = pick(rng, [-1, 1]);
+        const starts = [0, by, 2 * by].map((d) => third + d);
+        return { upper: starts.flatMap((s) => bar(s, steps, rhythm)), lower: [...opening(starts[0]), ...under(starts[1]), ...under(starts[2])] };
+      },
+      imitation: () => ({ upper: [...first, ...pick(rng, [[2, 0], [0, 2], [2, -2]]).map(minim), end], lower: [...opening(third), ...bar(third - 7, steps, rhythm), home] }),
+      augmentation: () => ({ upper: [...first, ...bar(third, steps, doubled)], lower: below() }),
+      diminution: () => ({ upper: [...bar(third, steps, doubled), ...first], lower: below() }),
+      syncopation: () => {
+        const [a, b] = drawUntil(() => [figure(rng, 5), figure(rng, 5)], ([x, y]) => x.some((s, i) => s !== y[i]) && x.some((s, i) => s !== -y[i]));
+        return { upper: [...bar(third, a, SYNCOPATED), ...bar(third, b, SYNCOPATED), end], lower: below() };
+      },
+      inversion: () => ({ upper: [...first, ...bar(third, steps.map((s) => -s), rhythm), end], lower: below() }),
+    }[name]();
+  };
+  const { upper, lower } = drawUntil(passage, (x) => !hasConsecutives(x.upper, x.lower));
   const stave = (clef, notes) => {
     const music = { timeSignature: "4/4", events: notes };
     const barlines = RM.expectedBarlines(music);
     return { clef, keySignature: sig, timeSignature: "4/4", notes, barlines, beams: RM.barBeams({ ...music, barlines }), endBar: "double" };
   };
-  return { brace: true, staves: [stave("treble", parts.upper), stave("bass", parts.lower)] };
+  return { brace: true, staves: [stave("treble", upper), stave("bass", lower)] };
 }
 
 // The 3rd of the key near the middle of the treble stave, as a diatonic step, and the note
@@ -127,7 +135,9 @@ function place(key, mode, sig) {
 
 function tuneDeviceQuestion(rng, grade) {
   const home = pickScopeKey(rng, grade);
-  const picked = pickDevice(rng, TUNE_DEVICES, grade);
+  const pool = TUNE_DEVICES.filter((x) => x.lvl <= grade);
+  const names = pool.map((x) => x.name);
+  const picked = newItemFromSet(rng, pool, pool.filter((x) => x.lvl === grade), (x) => x.name, (x) => choices(rng, x.name, names));
   return deviceQuestion(`This passage is in <b>${home.label}</b>. Which device does it use?`, tunePassage(rng, picked.item.name, home), picked,
     { grade, all: TUNE_DEVICES, where: picked.item.where });
 }
@@ -145,19 +155,34 @@ const PASSAGE_FEATURES = [
 // Chords over a held bass, as degrees of the key.
 const OVER_PEDAL = {
   1: [[1, 4, 5, 1, 4, 1], [1, 5, 1, 4, 5, 1], [1, 2, 5, 1, 4, 1], [1, 4, 1, 5, 4, 1]],
-  5: [[5, 1, 4, 1, 5, 1], [5, 1, 2, 5, 1, 5], [5, 4, 1, 5, 1, 5], [5, 1, 5, 4, 1, 5]],
+  5: [[5, 1, 4, 5, 1, 5], [5, 4, 1, 5, 1, 5], [1, 5, 4, 1, 2, 5], [5, 1, 5, 4, 1, 5]],
 };
+const isHeld = (chords) => chords.every(([bass]) => M.sameSpelling(bass, chords[0][0]));
 function pedal(rng, { key, mode }, degree) {
   const held = M.triad(key, mode, degree)[0];
-  return pick(rng, OVER_PEDAL[degree]).map((d) => {
+  return drawUntil(() => setChords(rng, pick(rng, OVER_PEDAL[degree]).map((d) => {
     const { notes, ...rest } = chordOf(key, mode, d);
     return { ...rest, notes: [held, ...notes] };
-  });
+  })), isHeld);
 }
 
-// A pair of root position chords, the second a 5th above or below the first, set once and
-// then moved by step or 3rd as it stands.
-const PAIRS = [{ degrees: [1, 5], by: -2 }, { degrees: [6, 2], by: -1 }, { degrees: [3, 6], by: -1 }];
+// A pair of root position chords, set once and then moved by step or 3rd as it stands.
+const PAIRS = [
+  { degrees: [1, 5], by: -2 }, { degrees: [3, 6], by: -1 }, { degrees: [5, 1], by: -1 },
+  { degrees: [1, 4], by: 1 }, { degrees: [3, 6], by: 1 }, { degrees: [4, 1], by: 1 },
+];
+const LOWEST_BASS = M.diatonic(M.spelled("E", 0, 2));
+const LOWEST_ALTO = M.diatonic(M.spelled("G", 0, 3));
+const HIGHEST_BASS = M.diatonic(M.spelled("D", 0, 4));
+const HIGHEST_TENOR = M.diatonic(M.spelled("G", 0, 4));
+const HIGHEST = M.diatonic(M.spelled("A", 0, 5));
+const inRange = (notes) => {
+  const [bass, tenor, alto, soprano] = notes.map(M.diatonic);
+  return bass >= LOWEST_BASS && bass <= HIGHEST_BASS && alto >= LOWEST_ALTO && tenor <= HIGHEST_TENOR && alto >= tenor && soprano <= HIGHEST;
+};
+const isDiminished = (notes) => notes.some((a) => notes.some((b) => (M.spelledToMidi(b) - M.spelledToMidi(a) + 120) % 12 === 6));
+const isSmooth = (from, to) => ![6, 8].includes(Math.abs(M.diatonic(to[0]) - M.diatonic(from[0]))) && !M.consecutives(from, to).length;
+
 function harmonicSequence(rng, { key, mode }) {
   const sig = M.keySignature(key, mode);
   const inKey = (chord) => ({ ...chord, notes: chord.notes.map((n) => M.noteInKey(M.diatonic(n), sig)), tends: [] });
@@ -165,13 +190,12 @@ function harmonicSequence(rng, { key, mode }) {
     const { degrees, by } = pick(rng, PAIRS);
     const pair = setChords(rng, degrees.map((d) => inKey(chordOf(key, mode, d))));
     return [0, 1, 2].flatMap((i) => pair.map((notes) => notes.map((n) => M.stepInKey(n, i * by, sig))));
-  }, (chords) => chords.slice(1).every((to, i) => !M.consecutives(chords[i], to).length)
-    && M.diatonic(chords[chords.length - 1][0]) >= M.diatonic(M.spelled("E", 0, 2)) && chords.every(([, tenor, alto]) => M.diatonic(alto) - M.diatonic(tenor) >= 0 && M.diatonic(alto) >= M.diatonic(M.spelled("G", 0, 3))));
+  }, (chords) => chords.every((notes) => inRange(notes) && !isDiminished(notes)) && chords.slice(1).every((to, i) => isSmooth(chords[i], to)), 2000);
 }
 
 // Notes a part leaves by moving to another letter, while another part takes that letter
 // with a different sign: [part it is left in, part it is taken up in].
-function falseRelations(from, to) {
+function crossRelations(from, to) {
   return from.flatMap((n, i) => (to[i].letter === n.letter ? [] : to.flatMap((m, j) => (j !== i && from[j].letter !== n.letter && m.letter === n.letter && m.accidental !== n.accidental ? [[i, j]] : []))));
 }
 
@@ -183,26 +207,22 @@ function withFalseRelation(rng, { key, mode }) {
     const notes = M.stackThirds(M.scale(key, "naturalMinor"), degree, 3);
     return { roman: M.numeralOf(degree, M.triadQuality(notes)), notes, root: notes[0], tends: [] };
   };
-  const secondary = () => {
-    const notes = M.seventh(M.spelledName(M.triad(key, mode, 2)[0], { unicode: false }), "minor", 5);
-    return { roman: "V7b/ii", notes: M.invert(notes, 1), root: notes[0], tends: [[notes[1], 1], [notes[3], -1]] };
-  };
-  const chords = mode === "major" ? [at(1), at(6), secondary(), at(2), at(5), at(1)] : [at(1), at(6), natural(3), at(5, 1), at(1), at(5)];
-  return drawUntil(() => setChords(rng, chords), (set) => falseRelations(set[1], set[2]).length + falseRelations(set[2], set[3]).length > 0);
+  const dominantOfTwo = () => chordOf(M.spelledName(M.triad(key, mode, 2)[0], { unicode: false }), "minor", 5, 1, true);
+  const chords = mode === "major" ? [at(1), at(6), dominantOfTwo(), at(2), at(5), at(1)] : [at(1), at(6), natural(3), at(5, 1), at(1), at(5)];
+  return drawUntil(() => setChords(rng, chords), (set) => crossRelations(set[1], set[2]).length + crossRelations(set[2], set[3]).length > 0);
 }
 
 const PICARDY = [[1, 4, 1, 2, 5, 1], [1, 6, 4, 1, 5, 1], [1, 5, 1, 4, 5, 1]];
 function picardy(rng, { key }) {
   const chords = pick(rng, PICARDY).map((d, i) => chordOf(key, "minor", d, d === 2 ? 1 : 0));
-  const root = chords[5].root;
-  chords[5] = { roman: "I", notes: M.chordTriad(root, "major"), root, tends: [] };
+  chords[5] = chordOf(key, "major", 1);
   return setChords(rng, chords);
 }
 
 function featurePassage(rng, name, home) {
   const chords = {
-    "tonic pedal": () => setChords(rng, pedal(rng, home, 1)),
-    "dominant pedal": () => setChords(rng, pedal(rng, home, 5)),
+    "tonic pedal": () => pedal(rng, home, 1),
+    "dominant pedal": () => pedal(rng, home, 5),
     "harmonic sequence": () => harmonicSequence(rng, home),
     "false relation": () => withFalseRelation(rng, home),
     "Tierce de Picardie": () => picardy(rng, home),
@@ -218,26 +238,25 @@ function whereFeature(name, spec, { key, mode, label }) {
   if (name === "harmonic sequence") return `Each bar has two chords with the bass moving the same way: ${[0, 2, 4].map((i) => `${bass[i]}-${bass[i + 1]}`).join(", then ")}.`;
   if (name === "Tierce de Picardie") return `The last chord has ${nameWithSign(M.triad(key, "major", 1)[1])}, where the key of ${label} has ${nameWithSign(M.triad(key, mode, 1)[1])}.`;
   const chords = lower.map((notes, i) => [...notes, ...upper[i]]);
-  const at = chords.findIndex((notes, i) => i && falseRelations(chords[i - 1], notes).length);
-  const [[from, to]] = falseRelations(chords[at - 1], chords[at]);
+  const at = chords.findIndex((notes, i) => i && crossRelations(chords[i - 1], notes).length);
+  const [[from, to]] = crossRelations(chords[at - 1], chords[at]);
   const PARTS = ["bass", "tenor", "alto", "soprano"];
   return `The ${PARTS[from]} has ${nameWithSign(chords[at - 1][from])} in chord ${at}, then the ${PARTS[to]} has ${nameWithSign(chords[at][to])} in chord ${at + 1}.`;
 }
 
+// A Tierce de Picardie needs a minor key, so whenever it is offered the key is minor,
+// whatever the answer.
 function passageFeatureQuestion(rng, grade) {
-  const picked = pickDevice(rng, PASSAGE_FEATURES, grade);
+  const pool = PASSAGE_FEATURES.filter((x) => x.lvl <= grade);
+  const names = pool.map((x) => x.name);
+  const picked = itemFromSet(rng, pool, pick(rng, pool), (x) => x.name, (x) => choices(rng, x.name, names));
+  const home = pickScopeKey(rng, grade, { minorOnly: picked.list.includes("Tierce de Picardie") });
   const { name } = picked.item;
-  const home = name === "Tierce de Picardie" ? minorKey(rng, grade) : pickScopeKey(rng, grade);
   const spec = featurePassage(rng, name, home);
   return deviceQuestion(`This passage is in <b>${home.label}</b>. Which of these does it have?`, spec, picked,
     { grade, all: PASSAGE_FEATURES, where: whereFeature(name, spec, home) });
 }
 
-function minorKey(rng, grade) {
-  const key = pick(rng, SCOPE[grade].minorKeys);
-  return { key, mode: "minor", label: keyLabel({ key, mode: "minor" }) };
-}
-
-const api = { tuneDeviceQuestion, passageFeatureQuestion, tunePassage, featurePassage, falseRelations, TUNE_DEVICES, PASSAGE_FEATURES };
+const api = { tuneDeviceQuestion, passageFeatureQuestion, crossRelations, TUNE_DEVICES, PASSAGE_FEATURES };
 
 export default api;

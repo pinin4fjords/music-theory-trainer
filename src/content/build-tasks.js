@@ -175,7 +175,8 @@ function pickKeyAndMode(rng, majors, minors = []) {
   return { key, mode, label: keyLabel({ key, mode }) };
 }
 
-function pickScopeKey(rng, grade, { majorOnly = false } = {}) {
+function pickScopeKey(rng, grade, { majorOnly = false, minorOnly = false } = {}) {
+  if (minorOnly) return pickKeyAndMode(rng, [], SCOPE[grade].minorKeys);
   return pickKeyAndMode(rng, SCOPE[grade].majorKeys, majorOnly ? [] : SCOPE[grade].minorKeys);
 }
 
