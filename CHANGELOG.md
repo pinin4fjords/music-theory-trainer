@@ -8,8 +8,9 @@
     before V.
   - Cadences are often in four parts on two staves, after another chord, as well as in block chords.
   - Chord positions are given by letter (Ia, Ib, Ic). In a passage, the left hand may break the chord up or share it
-    with the melody.
+    with the melody. Naming a chord in a passage comes up about twice as often, at Grade 4 too.
   - Written-out ornaments are bracketed within a melody, and can be an acciaccatura or an appoggiatura too.
+    At Grades 4 and 5, the small note of either can come from above or below.
   - Every Grade 5 mock paper now has the five-chord melody. Before, more than a third had no cadence question in the
     chords section.
 - You can now choose Initial Grade for aural (#452).

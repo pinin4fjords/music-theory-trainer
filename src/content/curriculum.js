@@ -530,10 +530,10 @@ const grades = [
         ], [22, 14, 18, 12, 18, 6, 10]),
       },
       {
-        id: "g5-ornaments", title: "Ornament signs", domain: "History",
+        id: "g5-ornaments", title: "Written-out ornaments", domain: "History",
         why: "A single squiggle can stand for a whole flurry of notes. Recognising an ornament from its written-out realisation - and knowing the sign it replaces - lets you read at a glance what a composer wants decorated.",
         what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note). An <b>acciaccatura</b> is a crushed note, over almost at once, and an <b>appoggiatura</b> leans on the main note and takes part of its value, often half. Grade 5 shows the ornament written out within a melody and asks you to name it. The notes above and below come from the key signature.</p>",
-        questions: Q("terminology.ornaments.sign", "Match ornaments to their signs", "terminology", "recognise", 5, ornamentSignQuestion),
+        questions: Q("terminology.ornaments.sign", "Name ornaments written out in a melody", "terminology", "recognise", 5, ornamentSignQuestion),
       },
       {
         id: "g5-clefs", title: "The four clefs", domain: "History",

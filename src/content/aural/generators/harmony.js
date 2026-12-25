@@ -70,7 +70,7 @@ const placeTonic = (key, floor) => placeFrom([M.parseSpelled(key)], floor)[0];
 // Chord positions: a (root position), b (first inversion, 3rd in the bass)
 // and c (second inversion, 5th in the bass).
 const POSITIONS = ["a", "b", "c", "d"];
-const POSITION_NAME = { a: "root position", b: "first inversion", c: "second inversion" };
+const POSITION_NAME = Object.fromEntries(M.CHORD_POSITIONS.map(({ letter, words }) => [letter, words]));
 
 // MIDI notes of the diatonic chord a Roman numeral ("ii", "V7") names in a
 // key, in a position (root position when omitted).

@@ -13,7 +13,7 @@
  *
  * Default export: the module's API object.
  *   cadenceMelodyQuestion(rng) -> the question
- *   couldBe(degrees) -> the chords, as degrees, that a learner might fit to a group,
+ *   couldBe(steps) -> the chords, as degrees, that a learner might fit to a group,
  *        given its notes as steps above the key note
  */
 import M from "../../music.js";
@@ -24,17 +24,16 @@ import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
-import chordsData from "../data/chords.js";
+import harmony from "./harmony.js";
 
 const { pick, drawUntil, staffBlock, aOrAn, noteList, triadDegrees, melodic } = helpers;
 const { scopeChords } = buildTasks;
 const SCOPE = curriculum.WRITTEN_SCOPE[5];
 
 const CHORDS = scopeChords(5).degrees;
-const numeral = (degree) => M.romanNumeral("C", "major", degree);
+const { majorNumeral: numeral, G5_CADENCE_PAIRS } = harmony;
 const CHOICES = CHORDS.map(numeral);
-const PAIRS = chordsData.CADENCE_PAIRS.filter((pair) => SCOPE.cadences.includes(pair.name));
-const cadenceOf = (a, b) => PAIRS.find(({ chords }) => chords[0] === a && chords[1] === b);
+const cadenceOf = (a, b) => G5_CADENCE_PAIRS.find(({ chords }) => chords[0] === a && chords[1] === b);
 
 // The three chords that close a phrase, by cadence. Those listed twice are likelier,
 // so that no one chord is right too often.
@@ -77,65 +76,68 @@ const FURTHEST_WITHIN = 3;
 // How often a bracketed group that can have a passing note is made to.
 const PASSING_SHARE = 0.5;
 
-// Every way to sing `rhythm` over `chord` after the note `from`, as steps above the key
+// Two leaps the same way that make a 7th, or more than an octave, are awkward to sing.
+const LEAP = 2;
+function sprawls(a, b, c) {
+  const [first, second] = [b - a, c - b];
+  const whole = Math.abs(c - a);
+  return first * second > 0 && Math.min(Math.abs(first), Math.abs(second)) >= LEAP && (whole === 6 || whole > 7);
+}
+
+// Every way to sing a group over `chord` after the notes `sung`, as steps above the key
 // note. `weak[i]` says whether a passing note may fall there.
-function linesOver({ chord, weak }, from, sung) {
-  const { inRange, leap } = sung;
+function linesOver({ chord, weak }, sung, { inRange, leap }) {
   const end = weak.length - 1;
   const extend = (line) => {
     const i = line.length;
     if (i > end) return [line];
-    const last = i ? line[i - 1] : from;
+    const [beforeLast, last] = [...sung, ...line].slice(-2);
     const passing = i > 1 && !has(chord, last);
     const reach = i ? FURTHEST_WITHIN : FURTHEST_IN;
-    const options = passing ? [2 * last - line[i - 2]]
+    const options = passing ? [2 * last - beforeLast]
       : Array.from({ length: 2 * reach + 1 }, (_, k) => last - reach + k);
-    return options.filter((step) => inRange(step) && leap(last, step)
+    return options.filter((step) => inRange(step) && leap(last, step) && !sprawls(beforeLast, last, step)
       && (has(chord, step) ? step !== last || i === 0 : !passing && i > 0 && i < end && weak[i] && byStep(last, step)))
       .flatMap((step) => extend([...line, step]));
   };
   return extend([]);
 }
 
-// The groups of one phrase, in order: { chord, rhythm, weak, bar, boxed }.
+// The groups of one phrase, in order: { chord, rhythm, weak, boxed }.
 function phrasePlan(rng, metre, boxes) {
   const cadence = rng.pickWeighted(Object.keys(CLOSES), (name) => CADENCE_WEIGHT[name]);
   const [first, second, last] = pick(rng, CLOSES[cadence]);
   const { whole, half, last: ends } = METRES[metre];
   const halfBar = RM.metre(metre).bar / 2;
-  const group = (chord, bar, rhythms, boxed) => {
+  const group = (chord, rhythms, boxed) => {
     const rhythm = values(pick(rng, rhythms));
-    let at = 0;
-    const weak = rhythm.map(({ duration, dots }) => {
-      const starts = at;
-      at += RM.valueTicks(duration, dots);
-      return !half || starts % halfBar !== 0;
-    });
-    return { chord, bar, rhythm, weak, boxed };
+    const weak = RM.spans({ events: rhythm }).map(([start]) => !half || start % halfBar !== 0);
+    return { chord, rhythm, weak, boxed };
   };
   const inThree = boxes === 3;
   if (inThree && half && rng.bool()) {
-    return [group(1, 0, whole, false), group(first === 1 ? pick(rng, [4, 5]) : 1, 1, whole, false),
-      group(first, 2, half, true), group(second, 2, half, true), group(last, 3, ends, true)];
+    return [group(1, whole, false), group(first === 1 ? pick(rng, [4, 5]) : 1, whole, false),
+      group(first, half, true), group(second, half, true), group(last, ends, true)];
   }
-  return [group(1, 0, whole, false), group(first, 1, whole, inThree), group(second, 2, whole, true), group(last, 3, ends, true)];
+  return [group(1, whole, false), group(first, whole, inThree), group(second, whole, true), group(last, ends, true)];
 }
 
-const endOf = ({ steps }) => steps[steps.length - 1];
-
-// Sings `plan` from the note `from`, or gives null where a group has no line that will do.
-function singPhrase(rng, plan, from, sung, opening) {
+// Sings `plan` after the notes `earlier`, or gives null where a group has no line that will
+// do. A group that comes with its steps keeps them.
+function singPhrase(rng, plan, earlier, limits) {
   const groups = [];
+  const sung = [...earlier];
   for (const [i, group] of plan.entries()) {
     const before = groups[i - 1];
-    const last = before ? endOf(before) : from;
     // A leading note at the end of V rises to the key note.
-    const leads = before && before.chord === 5 && group.chord === 1 && degreeAt(last) === 7;
-    const lines = (i === 0 && opening ? [opening] : linesOver(group, last, sung)).filter((steps) => (!leads || steps[0] === last + 1)
+    const leads = before && before.chord === 5 && group.chord === 1 && degreeAt(sung[sung.length - 1]) === 7;
+    const lines = (group.steps ? [group.steps] : linesOver(group, sung, limits)).filter((steps) => (!leads || steps[0] === sung[sung.length - 1] + 1)
       && (!group.boxed || settles(steps, group.chord, i === plan.length - 1 && before.chord)));
     if (!lines.length) return null;
     const passing = lines.filter((steps) => steps.some((step) => !has(group.chord, step)));
-    groups.push({ ...group, steps: pick(rng, group.boxed && passing.length && rng.bool(PASSING_SHARE) ? passing : lines) });
+    const steps = pick(rng, group.boxed && passing.length && rng.bool(PASSING_SHARE) ? passing : lines);
+    groups.push({ ...group, steps });
+    sung.push(...steps);
   }
   return groups;
 }
@@ -150,32 +152,37 @@ function composeMelody(rng) {
   const tonic = M.parseSpelled(key, 4);
   const noteAt = (step) => M.stepInKey(tonic, step, sig);
   const inRange = (step) => { const d = M.diatonic(tonic) + step; return d >= LOWEST && d <= HIGHEST; };
-  const sung = { inRange, leap: (a, b) => melodic(noteAt(a), noteAt(b)) };
+  const limits = { inRange, leap: (a, b) => melodic(noteAt(a), noteAt(b)) };
   const boxes = pick(rng, [[2, 3], [3, 2]]);
   const plans = boxes.map((count) => phrasePlan(rng, metre, count));
   const starts = [-3, -1, 0, 2, 4].filter((step) => inRange(step) && has(1, step));
-  const first = singPhrase(rng, plans[0], pick(rng, starts), sung);
+  const start = pick(rng, starts);
+  const first = singPhrase(rng, plans[0], [start, start], limits);
   if (!first) return null;
   const [opening] = first;
-  const end = endOf(first[first.length - 1]);
-  const echoes = rng.bool(ECHO_SHARE) && Math.abs(opening.steps[0] - end) <= FURTHEST_IN && sung.leap(end, opening.steps[0]);
+  const sung = first.flatMap(({ steps }) => steps);
+  const [beforeLast, last] = sung.slice(-2);
+  const [again, next] = opening.steps;
+  const echoes = rng.bool(ECHO_SHARE) && Math.abs(again - last) <= FURTHEST_IN && limits.leap(last, again)
+    && !sprawls(beforeLast, last, again) && !sprawls(last, again, next);
   if (echoes) plans[1][0] = opening;
-  const second = singPhrase(rng, plans[1], end, sung, echoes && opening.steps);
-  return second && { key, metre, sig, noteAt, phrases: [first, second] };
+  const second = singPhrase(rng, plans[1], sung.slice(-2), limits);
+  if (!second) return null;
+  [...first, ...second].filter((g) => g.boxed).forEach((g, i) => { g.letter = LETTERS[i]; });
+  return { key, metre, sig, noteAt, phrases: [first, second] };
 }
 
-// A run of groups as a stave, with the bracketed ones lettered from `letters`.
-function staveOf({ metre, sig, noteAt }, groups, letters, barNumber) {
+// Groups of notes as a stave, with a bracket over each that has a letter.
+function staveOf({ metre, sig, noteAt }, groups, extra) {
   const notes = [];
-  const barlines = [];
   const brackets = [];
-  groups.forEach(({ steps, rhythm, bar, boxed }, g) => {
-    if (g && bar !== groups[g - 1].bar) barlines.push(notes.length - 1);
-    if (boxed) brackets.push([notes.length, notes.length + steps.length - 1, letters[brackets.length]]);
+  groups.forEach(({ steps, rhythm, letter }) => {
+    if (letter) brackets.push([notes.length, notes.length + steps.length - 1, letter]);
     steps.forEach((step, i) => notes.push({ ...noteAt(step), ...rhythm[i] }));
   });
+  const barlines = RM.expectedBarlines({ timeSignature: metre, events: notes });
   const beams = RM.barBeams({ timeSignature: metre, events: notes, barlines });
-  return { clef: "treble", keySignature: sig, timeSignature: metre, notes, barlines, beams, brackets, ...(barNumber && { barNumber }) };
+  return { clef: "treble", keySignature: sig, notes, barlines, beams, brackets, ...extra };
 }
 
 // Why a group takes its chord, with nothing said of a group still to come.
@@ -200,28 +207,21 @@ function whyChord({ key, noteAt }, group, before, isLast) {
 
 function cadenceMelodyQuestion(rng) {
   const melody = drawUntil(() => composeMelody(rng), Boolean, 1000);
-  const { key, phrases } = melody;
-  const boxedIn = phrases.map((groups) => groups.filter((g) => g.boxed));
-  const letters = boxedIn.map((boxed, i) => (i ? LETTERS.slice(boxedIn[0].length) : LETTERS.slice(0, boxed.length)));
-  const systems = phrases.map((groups, i) => staveOf(melody, groups, letters[i], i && 5));
-  delete systems[1].timeSignature;
-  const whole = staveOf(melody, [...phrases[0], ...phrases[1].map((g) => ({ ...g, bar: g.bar + 4 }))], LETTERS);
+  const { key, metre, phrases } = melody;
+  const systems = phrases.map((groups, i) => staveOf(melody, groups, i ? { barNumber: 5 } : { timeSignature: metre }));
   const words = `These are the first two phrases of a melody in <b>${key} major</b>. Choose a chord for each bracketed group of notes, so that each phrase ends with a cadence.`;
-  const parts = phrases.flatMap((groups, p) => boxedIn[p].map((group, i) => {
-    const at = groups.indexOf(group);
-    return {
-      kind: "cadence-chord",
-      prompt: `Which chord fits group <b>${letters[p][i]}</b>?`,
-      choices: CHOICES,
-      answer: numeral(group.chord),
-      explanation: whyChord(melody, group, groups[at - 1], at === groups.length - 1),
-    };
-  }));
+  const parts = phrases.flatMap((groups) => groups.map((group, i) => group.letter && {
+    kind: "cadence-chord",
+    prompt: `Which chord fits group <b>${group.letter}</b>?`,
+    choices: CHOICES,
+    answer: numeral(group.chord),
+    explanation: whyChord(melody, group, groups[i - 1], i === groups.length - 1),
+  }).filter(Boolean));
   return {
     prompt: words + systems.map(staffBlock).join(""),
-    a11yText: [M.spokenAccidentals(words.replace(/<[^>]+>/g, "")), ...systems.map((spec, i) => `Phrase ${i + 1}. ${N.describe(spec)}`)].join(" "),
+    a11yText: [N.plainText(words), ...systems.map((spec, i) => `Phrase ${i + 1}. ${N.describe(spec)}`)].join(" "),
     extract: { parts },
-    audio: () => audio.events(staffSound.soundOf(whole)),
+    audio: () => audio.events(staffSound.soundOf(staveOf(melody, phrases.flat()))),
     meta: { type: "cadenceChords", key, mode: "major" },
   };
 }

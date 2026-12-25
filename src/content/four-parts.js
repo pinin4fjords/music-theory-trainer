@@ -31,31 +31,41 @@ const inPart = (note, part) => [2, 3, 4, 5].map((octave) => ({ ...note, octave }
 // which lets V move to it without consecutive 5ths.
 function settings(key, degree) {
   const [root, third, fifth] = M.triad(key, "major", degree);
-  const upper = [root, third, fifth].flatMap((a, i, all) => all.filter((_, j) => j !== i).map((b, j, rest) => [a, b, rest[1 - j]]));
-  const doubled = [third, third, fifth];
-  const orders = degree === 6 ? upper.concat([0, 1, 2].map((k) => doubled.map((_, i) => doubled[(i + k) % 3]))) : upper;
+  const orders = [[root, third, fifth], [root, fifth, third], [third, root, fifth], [third, fifth, root], [fifth, root, third], [fifth, third, root]];
+  if (degree === 6) orders.push([third, third, fifth], [third, fifth, third], [fifth, third, third]);
   return inPart(root, 0).flatMap((bass) => orders.flatMap((order) => order.reduce((sets, note, i) =>
     sets.flatMap((set) => inPart(note, i + 1)
       .filter((n) => midi(n) > midi(set[i]) && midi(n) - midi(set[i]) <= WIDEST_GAP[i]).map((n) => [...set, n])), [[bass]])));
 }
 
-function follows(from, to, leading, tonic) {
-  return from.every((n, i) => Math.abs(midi(to[i]) - midi(n)) <= FURTHEST[i]
-    && (!(leading && n.letter === leading.letter) || (to[i].letter === tonic.letter && midi(to[i]) - midi(n) === 1)))
-    && !M.consecutives(from, to).length;
+const STEP = 2;
+const BASS_7THS = [10, 11];
+// Whether the outer parts reach a 5th or octave in the same direction with a leap on top.
+function isExposed(from, to) {
+  const [low, high] = [0, 3].map((i) => midi(to[i]) - midi(from[i]));
+  return low * high > 0 && Math.abs(high) > STEP && [0, 7].includes((midi(to[3]) - midi(to[0])) % 12);
+}
+// Whether a part moves past where its neighbour has just been.
+const overlaps = (from, to) => from.some((_, i) => i && (midi(to[i]) < midi(from[i - 1]) || midi(to[i - 1]) > midi(from[i])));
+
+// Whether one chord can lead to the next. `leading` is the leading note, if it has to rise.
+function follows(from, to, leading) {
+  const moves = from.map((n, i) => midi(to[i]) - midi(n));
+  return moves.every((move, i) => Math.abs(move) <= FURTHEST[i] && (!leading || from[i].letter !== leading.letter || move === 1))
+    && !BASS_7THS.includes(Math.abs(moves[0])) && !overlaps(from, to) && !isExposed(from, to) && !M.consecutives(from, to).length;
 }
 
 const distance = (from, to) => from.reduce((sum, n, i) => sum + Math.abs(midi(to[i]) - midi(n)), 0);
 
 function setChords(rng, key, degrees) {
   const options = degrees.map((degree) => settings(key, degree));
-  const [tonic, , , , , , leading] = M.scale(key, "major");
+  const leading = M.scale(key, "major")[6];
   return drawUntil(() => {
     const chords = [pick(rng, options[0])];
     for (let i = 1; i < degrees.length; i++) {
       const last = chords[i - 1];
       const rises = degrees[i - 1] === 5 && [1, 6].includes(degrees[i]);
-      const next = options[i].filter((c) => follows(last, c, rises && leading, tonic));
+      const next = options[i].filter((c) => follows(last, c, rises && leading));
       const least = Math.min(...next.map((c) => distance(last, c)));
       if (!next.length) return null;
       chords.push(pick(rng, next.filter((c) => distance(last, c) <= least + SLACK)));

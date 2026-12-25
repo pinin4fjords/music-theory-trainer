@@ -60,7 +60,7 @@ const MOST_ALIKE = 3;
 const BANDS = Object.freeze(/** @type {[string, number][]} */ ([["Distinction", 65], ["Merit", 60], ["Pass", 50], ["Below Pass", 0]])
   .map(([name, min], i, list) => Object.freeze({ name, min, max: i ? list[i - 1][1] - 1 : TOTAL_MARKS })));
 
-const section = (id, title, marks, oneMark = false, set = null) => Object.freeze({ id, title, marks, oneMark, set });
+const section = (id, title, marks, oneMark = false) => Object.freeze({ id, title, marks, oneMark, set: "" });
 const ONE_MARK = true;
 
 // Transcribed from the qualification specification: section titles (p. 26),
@@ -92,7 +92,7 @@ const UPPER = Object.freeze({
   ]),
 });
 const GRADE_5 = Object.freeze({ ...UPPER, sections: Object.freeze(UPPER.sections.map((s) =>
-  (s.id === "harmony" ? section(s.id, s.title, s.marks, ONE_MARK, "harmony.cadence.chords-for-melody") : s))) });
+  (s.id === "harmony" ? Object.freeze({ ...s, oneMark: ONE_MARK, set: "harmony.cadence.chords-for-melody" }) : s))) });
 const BLUEPRINT = Object.freeze({ 1: LOWER, 2: LOWER, 3: LOWER, 4: UPPER, 5: GRADE_5 });
 
 // Section question families and extract part kinds that put the same
@@ -137,7 +137,8 @@ const TOPICS = Object.freeze({
       "rhythm.note-values.breve", "rhythm.note-values.double-dotted"],
   },
   ornament: { parts: ["ornament"], families: ["terminology.ornaments.sound"] },
-  cadence: { parts: ["cadence"], families: ["harmony.cadence.identify", "harmony.cadence.choose-chords"] },
+  cadence: { parts: ["cadence"], families: ["harmony.cadence.identify"] },
+  "cadence-chords": { parts: [], families: ["harmony.cadence.choose-chords", "harmony.cadence.chords-for-melody"] },
   "clef-rewrite": {
     parts: ["same-sound", "octave"],
     families: ["notation.rewrite.same-pitch.g2", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.clefs.octave-rewrite"],
@@ -214,18 +215,26 @@ function freeUnits(units, used) {
   });
 }
 
-const isSet = (pool, unit) => unit.scheduledObjectiveId === pool.set;
-const asksOneMark = (pool, unit) => pool.oneMark && !isSet(pool, unit) && !session.answersOnStaff(unit);
+const asksOneMark = (pool, unit) => pool.oneMark && !session.answersOnStaff(unit);
 
 // The extract's topics a section asks on as well: none if it has enough of its
-// own. Beside a set there is one place left, so only the topics that could fill it
-// with one-mark questions count.
+// own. One place holds either a staff question or one-mark questions, so only the
+// topics of the second count there.
 function sharedTopics(pool, claimed) {
-  const topics = [...new Set((pool.set ? pool.units.filter((u) => asksOneMark(pool, u)) : pool.units).map(unitTopic))];
+  const quickOnly = pool.oneMark && pool.marks === MARKS_PER_PLACE;
+  const topics = [...new Set(pool.units.filter((u) => !quickOnly || asksOneMark(pool, u)).map(unitTopic))];
   const shareable = topics.filter((t) => claimed.has(t));
-  const marks = pool.marks - (pool.set ? MARKS_PER_PLACE : 0);
-  const wanted = pool.oneMark ? Math.ceil(marks / MOST_ALIKE) : 1;
+  const wanted = pool.oneMark ? Math.ceil(pool.marks / MOST_ALIKE) : 1;
   return shareable.slice(0, Math.max(0, wanted - (topics.length - shareable.length)));
+}
+
+// A section's units with the marks they share. A set is a pool of its own, and no other
+// question in its section is on its topic.
+function poolsOf(section, units) {
+  if (!section.set) return [{ ...section, units }];
+  const setTopic = topicOf(section.set);
+  return [{ ...section, marks: MARKS_PER_PLACE, oneMark: false, units: units.filter((u) => u.scheduledObjectiveId === section.set) },
+    { ...section, marks: section.marks - MARKS_PER_PLACE, units: units.filter((u) => unitTopic(u) !== setTopic) }];
 }
 
 // A section's units in the order they take its places: one per free topic,
@@ -339,15 +348,15 @@ function paper(content, grade, seed) {
     marks: marksOf(pick.q),
     value,
   });
-  const sections = plan.sections.filter((s) => s.id !== EXTRACT).map((s) => {
-    const pool = { ...s, units: rng.shuffle(units.filter((u) => !isExtractUnit(u) && u.scheduledObjective.strand === s.id)) };
+  const sections = plan.sections.filter((s) => s.id !== EXTRACT)
+    .flatMap((s) => poolsOf(s, rng.shuffle(units.filter((u) => !isExtractUnit(u) && u.scheduledObjective.strand === s.id)))).map((pool) => {
     sharedTopics(pool, claimed).forEach((t) => taken.delete(t));
-    const set = pool.units.filter((u) => isSet(pool, u));
-    const others = rotation(pool.units.filter((u) => !set.includes(u)), taken);
-    // Beside a set, the one place left is not always the staff-writing that a rotation starts with.
-    const order = pool.set ? set.concat(rng.shuffle(others)) : others;
+    const order = rotation(pool.units, taken);
     order.forEach((u) => taken.add(unitTopic(u)));
-    return { pool, order, next: 0, quick: order.filter((u) => asksOneMark(pool, u)), places: [], dry: false };
+    const quick = order.filter((u) => asksOneMark(pool, u));
+    // A rotation starts with staff-writing where it can, which would then always take a lone place.
+    const next = pool.marks === MARKS_PER_PLACE && quick.length && quick.length < order.length ? rng.int(0, order.length - 1) : 0;
+    return { pool, order, next, quick, places: [], dry: false };
   });
   // The least fault each objective could manage when last asked. A paper only
   // fills up, so there is no use in drawing longer for a better one.

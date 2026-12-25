@@ -323,8 +323,8 @@ describe("mock papers", () => {
       const [first, ...rest] = p.items.filter((i) => i.section === "harmony");
       expect(first).toMatchObject({ objectiveId: set, marks: 5, value: 5 });
       expect(sum(rest.map((i) => i.value))).toBe(marks - 5);
-      expect(rest.map((i) => i.objectiveId)).not.toContain(set);
       const topics = rest.map((i) => mock.topicOf(i.objectiveId));
+      expect(topics).not.toContain(mock.topicOf(set));
       topics.forEach((t) => expect(topics.filter((x) => x === t).length).toBeLessThanOrEqual(mock.MOST_ALIKE));
       others.add(rest.some((i) => i.q.buildTask) ? "staff" : "choice");
     });

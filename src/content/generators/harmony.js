@@ -14,10 +14,10 @@ import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 import fourParts from "../four-parts.js";
 
-const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedChoices, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
+const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, misspelt, taggedChoices, tagsOn, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
-const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef, CHORD_POSITIONS } = buildTasks;
+const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
 const { setChords, grandStaff } = fourParts;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { CADENCES, CADENCE_PAIRS, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
@@ -86,7 +86,7 @@ function tonicTriadQuestion(rng, grade) {
   }, (c) => hint(c.split("-")));
 }
 
-const positionWhy = (inversion, bass) => `with <b>${bass}</b> in the bass, so it is in ${CHORD_POSITIONS[inversion].words}`;
+const positionWhy = (inversion, bass) => `with <b>${bass}</b> in the bass, so it is in ${M.CHORD_POSITIONS[inversion].words}`;
 const G5_CHORDS = scopeChords(5);
 function chordIdQuestion(rng) {
   const { key, mode, label: k } = pickGradeKey(rng, 5);
@@ -95,21 +95,21 @@ function chordIdQuestion(rng) {
   const degree = pick(rng, degrees);
   const inv = pick(rng, inversions);
   const { clef, notes } = placeInAClef(rng, 5, M.triad(key, mode, degree, inv));
-  const label = (d, iv) => roman[d] + CHORD_POSITIONS[iv].letter;
+  const label = (d, iv) => roman[d] + M.CHORD_POSITIONS[iv].letter;
   const all = degrees.flatMap((d) => inversions.map((iv) => [d, iv]));
   const correct = label(degree, inv);
   const spec = { clef, keySignature: M.keySignature(key, mode), notes: [notes] };
   const bass = M.spelledName(notes[0]);
   const bassDegree = triadDegrees(degree)[inv];
-  const tagged = [[label(degree, (inv + 1) % 3), "inversion-bass"]];
+  const tagged = inversions.filter((iv) => iv !== inv).map((iv) => [label(degree, iv), "inversion-bass"]);
   if (inv > 0 && roman[bassDegree]) tagged.unshift([label(bassDegree, 0), "root-vs-bass"]);
-  const { choices: list, distractors: tags } = taggedChoices(rng, correct, tagged, all.map(([d, iv]) => label(d, iv)));
+  const list = crossedChoices(rng, [degree, inv], all, ([d, iv]) => label(d, iv), () => choices(rng, correct, all.map(([d, iv]) => label(d, iv))));
   return withNotes({
     prompt: `In <b>${k}</b>, name this chord by its Roman numeral and its position, <b>a</b>, <b>b</b> or <b>c</b>.` + staffBlock(spec),
     a11yText: a11y(`In ${k}, name this chord by its Roman numeral and its position, a, b or c.`, spec),
     choices: list,
     answer: correct,
-    meta: { type: "chordId", numeral: roman[degree], inversion: inv, bassNumeral: roman[bassDegree] || null, distractors: tags },
+    meta: { type: "chordId", numeral: roman[degree], inversion: inv, bassNumeral: roman[bassDegree] || null, distractors: tagsOn(list, correct, tagged) },
     explanation: `It is the triad on degree ${degree} (<b>${roman[degree]}</b>) ${positionWhy(inv, bass)}: <b>${correct}</b>.`,
     audio: () => audio.chord(notes),
   }, (c) => {
@@ -148,7 +148,7 @@ function cadenceQuestion(rng, c, pool) {
     a11yText: a11y(`In ${key} major, ${ask}`, spec),
     choices: choices(rng, c.name, pool.map((x) => x.name)),
     answer: c.name,
-    meta: { type: "cadence", key, practised: { cadence: c.name } },
+    meta: { type: "cadence", key, about: [`${c.name} cadence in ${key} major`], practised: { cadence: c.name } },
     explanation: `${r1} - ${r2} is ${aOrAn(c.name)} <b>${c.name} cadence</b>: ${c.why}.${full ? ` The two chords are ${noteList(chord1)} and ${noteList(chord2)}, with their roots in the bass.` : ""} ${c.nameNote}`,
     audio: () => audio.events(full ? staffSound.soundOf(spec) : resolving(chord1, chord2)),
   };
@@ -705,7 +705,7 @@ function secondaryDominantQuestion(rng) {
   });
 }
 
-const api = { positionWhy, withOtherThird, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
+const api = { majorNumeral, G5_CADENCE_PAIRS, positionWhy, withOtherThird, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
   beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, figuredBassQuestion,
   dominant7thQuestion, supertonic7thQuestion, dominant7thNotationQuestion,
   figuredBassInKeyQuestion, modulationQuestion, suspensionQuestion,

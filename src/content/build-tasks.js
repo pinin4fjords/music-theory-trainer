@@ -179,15 +179,12 @@ function pickScopeKey(rng, grade, { majorOnly = false } = {}) {
   return pickKeyAndMode(rng, SCOPE[grade].majorKeys, majorOnly ? [] : SCOPE[grade].minorKeys);
 }
 
-// A chord's positions, by inversion: the letter after its numeral, and the words for it.
-const CHORD_POSITIONS = [{ letter: "a", words: "root position" }, { letter: "b", words: "first inversion" }, { letter: "c", words: "second inversion" }];
-
 // The chord degrees and inversions (0 root position, 1 first, 2 second) a
 // grade sets, from its Roman numerals and a/b/c inversion letters.
 function scopeChords(grade) {
   return {
     degrees: SCOPE[grade].chords.map(M.romanDegree),
-    inversions: SCOPE[grade].inversions.map((letter) => CHORD_POSITIONS.findIndex((p) => p.letter === letter)),
+    inversions: SCOPE[grade].inversions.map((letter) => M.CHORD_POSITIONS.findIndex((p) => p.letter === letter)),
   };
 }
 
@@ -350,7 +347,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, CHORD_POSITIONS, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 

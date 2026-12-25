@@ -16,7 +16,7 @@ import buildTasks from "../build-tasks.js";
 import harmony from "./harmony.js";
 
 const { pick, choices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
-const { keyLabel, gradeKeys, pickGradeKey, scopeChords, CHORD_POSITIONS } = buildTasks;
+const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
 const { positionWhy, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -103,7 +103,7 @@ function passageChordQuestion(rng, grade) {
   }
   const spelled = ({ degree, inversion }) => M.triad(key, mode, degree, inversion);
   const hasPositions = inversions.length > 1;
-  const name = ({ degree, inversion }) => M.romanNumeral(key, mode, degree) + (hasPositions ? CHORD_POSITIONS[inversion].letter : "");
+  const name = ({ degree, inversion }) => M.romanNumeral(key, mode, degree) + (hasPositions ? M.CHORD_POSITIONS[inversion].letter : "");
   const played = chords.map((c) => placeFrom(spelled(c), BASS_FLOOR));
   const sung = chords.map((c, i) => {
     const notes = onStaff(spelled(c), "treble");
@@ -114,10 +114,11 @@ function passageChordQuestion(rng, grade) {
   });
   const stave = (clef, bars) => {
     const notes = bars.flat();
-    const each = bars[0].length;
-    const barlines = [each - 1, 2 * each - 1];
-    const beams = RM.barBeams({ timeSignature: "2/4", events: notes.map((n) => [].concat(n)[0]), barlines });
-    return { clef, keySignature: sig, timeSignature: "2/4", accidentals: "bar", notes, barlines, beams, endBar: "final" };
+    const timeSignature = "2/4";
+    const events = notes.map((n) => [].concat(n)[0]);
+    const barlines = RM.expectedBarlines({ timeSignature, events });
+    const beams = RM.barBeams({ timeSignature, events, barlines });
+    return { clef, keySignature: sig, timeSignature, accidentals: "bar", notes, barlines, beams, endBar: "final" };
   };
   const bass = played.map((chord, i) => hand(chord, sung[i][0]));
   const spec = { brace: true, staves: [stave("treble", sung), stave("bass", bass)] };
@@ -130,12 +131,14 @@ function passageChordQuestion(rng, grade) {
   const lowest = M.spelledName(played[asked][0]);
   const found = shared ? `The left hand has <b>${noteList(bass[asked].flat())}</b>, and the melody adds <b>${M.spelledName(sung[asked][0])}</b> above.`
     : `The left hand has <b>${noteList(played[asked])}</b>.`;
+  // The left hand has the notes in thirds already when it has the whole chord with the root lowest.
+  const inThirds = !shared && !position ? "That is" : `Stacked in thirds that is ${noteList(M.triad(key, mode, root))},`;
   return withNotes({
     prompt: `The key is <b>${label}</b>. Name the chord in the bar marked *${andPosition}.` + staffBlock(spec),
     a11yText: a11y(`The key is ${label}. Name the chord in the marked bar${andPosition}.`, spec),
     choices: crossedChoices(rng, parts(chords[asked]), all.map(parts), ([degree, inversion]) => name({ degree, inversion }), () => choices(rng, answer, all.map(name))),
     answer,
-    explanation: `${found} Stacked in thirds that is ${noteList(M.triad(key, mode, root))}, the ${M.degreeName(root)} triad${hasPositions ? `, ${positionWhy(position, lowest)}` : ""}: <b>${answer}</b>.`,
+    explanation: `${found} ${inThirds} the ${M.degreeName(root)} triad${hasPositions ? `, ${positionWhy(position, lowest)}` : ""}: <b>${answer}</b>.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { key, mode },
   }, (c) => { const notes = spelled(byName.get(c)); return `<b>${c}</b> is ${noteList(notes)}, with ${M.spelledName(notes[0])} in the bass.`; });

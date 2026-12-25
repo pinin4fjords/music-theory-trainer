@@ -41,11 +41,18 @@ function withSign(o, main, sig) {
   return Object.assign({}, main, { grace: { note: M.stepInKey(main, o.shape[0], sig), slash: !!o.sign.slash } });
 }
 
+// An ornament, with a grace note on either side of its main note: the side does not tell
+// an acciaccatura from an appoggiatura.
+function drawOrnament(rng) {
+  const o = pick(rng, ORNAMENTS);
+  return o.sign.grace && rng.bool() ? { ...o, shape: [-o.shape[0], 0] } : o;
+}
+
 const G4_ORNAMENT_NOTES = [["E", 4], ["F", 4], ["G", 4], ["A", 4], ["B", 4], ["C", 5], ["D", 5], ["E", 5]];
 
 // Grade 4: recognise an ornament sign drawn on the staff.
 function ornamentQuestion(rng) {
-  const o = pick(rng, ORNAMENTS);
+  const o = drawOrnament(rng);
   const [letter, octave] = pick(rng, G4_ORNAMENT_NOTES);
   const main = M.spelled(letter, 0, octave);
   const spec = { clef: "treble", notes: [withSign(o, main, null)] };
@@ -77,15 +84,16 @@ function ornamentQuestion(rng) {
 // Grade 5: name the ornament that some notes of a melody write out in full. The
 // other direction, realising a sign, is not set until Grade 6.
 //
-// How each ornament of a crotchet is written out, as [duration, dots] for each note.
-const DEMI = ["32", 0];
+// How each ornament of a crotchet is written out, note by note.
+const as = (duration, dots = 0) => ({ duration, dots });
+const DEMI = as("32");
 const WRITTEN_OUT = {
-  trill: [DEMI, DEMI, DEMI, DEMI, DEMI, DEMI, ["16", 0]],
-  "upper mordent": [DEMI, DEMI, ["8", 1]],
-  "lower mordent": [DEMI, DEMI, ["8", 1]],
-  turn: [["16", 0], ["16", 0], ["16", 0], ["16", 0]],
-  acciaccatura: [DEMI, ["8", 2]],
-  appoggiatura: [["8", 0], ["8", 0]],
+  trill: [...Array(6).fill(DEMI), as("16")],
+  "upper mordent": [DEMI, DEMI, as("8", 1)],
+  "lower mordent": [DEMI, DEMI, as("8", 1)],
+  turn: Array(4).fill(as("16")),
+  acciaccatura: [DEMI, as("8", 2)],
+  appoggiatura: [as("8"), as("8")],
 };
 // A bar of three crotchets, then a crotchet and a minim on the key note.
 const HOST_RHYTHM = ["q", "q", "q", "q", "h"];
@@ -102,7 +110,7 @@ function hostMelody(rng, tonic, sig) {
 }
 
 function ornamentSignQuestion(rng) {
-  const o = pick(rng, ORNAMENTS);
+  const o = drawOrnament(rng);
   const { key, mode, label: k } = pickScopeKey(rng, 5);
   const sig = M.keySignature(key, mode);
   const tonic = placeFrom([M.parseSpelled(key, 4)], M.spelled("E", 0, 4))[0];
@@ -110,9 +118,9 @@ function ornamentSignQuestion(rng) {
   const at = rng.int(0, melody.length - 2);
   const main = melody[at];
   const played = realise(o, main, sig);
-  const written = played.map((n, i) => { const [duration, dots] = WRITTEN_OUT[o.name][i]; return { ...n, duration, dots }; });
+  const written = played.map((n, i) => ({ ...n, ...WRITTEN_OUT[o.name][i] }));
   const notes = melody.flatMap((n, i) => (i === at ? written : [{ ...n, duration: HOST_RHYTHM[i] }]));
-  const barlines = [at < 3 ? 1 + written.length : 2];
+  const barlines = RM.expectedBarlines({ timeSignature: "3/4", events: notes });
   const spec = { clef: "treble", keySignature: sig, timeSignature: "3/4", notes, barlines, endBar: "final",
     beams: RM.barBeams({ timeSignature: "3/4", events: notes, barlines }), brackets: [[at, at + written.length - 1]] };
   const words = (key) => `In ${key}, the notes under the bracket in this melody are an ornament written out in full. Which ornament is it?`;
@@ -121,7 +129,7 @@ function ornamentSignQuestion(rng) {
     a11yText: a11y(words(k), spec),
     choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
     answer: o.name,
-    explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead, and the player takes any note above or below from the key signature.`,
+    explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
   }, (c) => ornamentIs(named(ORNAMENTS, c)));
@@ -553,7 +561,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { drawOrnament, relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

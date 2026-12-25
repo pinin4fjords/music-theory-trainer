@@ -63,12 +63,15 @@ describe("choosing chords for the cadences of a melody", () => {
       const staves = N.staffSpecs(q.prompt);
       const { timeSignature } = staves[0];
       for (const stave of staves) {
-        const starts = [0, ...stave.barlines.map((i) => i + 1)];
-        const bars = starts.map((from, i) => stave.notes.slice(from, starts[i + 1]).reduce((sum, n) => sum + RM.valueTicks(n.duration, n.dots), 0));
-        expect(bars).toEqual(Array(4).fill(RM.metre(timeSignature).bar));
+        expect(stave.barlines).toHaveLength(3);
+        expect(RM.checkBarTotals({ timeSignature, barlines: stave.barlines, events: stave.notes }).message).toBe("");
       }
       const notes = staves.flatMap((s) => s.notes);
       notes.slice(1).forEach((n, i) => expect(M.interval(notes[i], n).quality, q.a11yText).toMatch(/^(perfect|major|minor)$/));
+      notes.slice(2).forEach((n, i) => {
+        const [a, b] = [M.diatonic(notes[i + 1]) - M.diatonic(notes[i]), M.diatonic(n) - M.diatonic(notes[i + 1])];
+        if (a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) > 1) expect(Math.abs(a + b), q.a11yText).not.toBe(6);
+      });
     }
   });
 
@@ -113,6 +116,7 @@ describe("cadences in four parts", () => {
         expect(M.byPitch(notes)).toEqual(notes);
         if (!k) return;
         expect(M.consecutives(chords[k - 1], notes)).toEqual([]);
+        expect(M.interval(...M.byPitch([chords[k - 1][0], notes[0]])).number).not.toBe(7);
         chords[k - 1].forEach((n, part) => {
           if (line[k - 1] === 5 && n.letter === leading.letter) expect(M.spelledToMidi(notes[part]) - M.spelledToMidi(n)).toBe(1);
         });
@@ -137,6 +141,13 @@ describe("naming chords by position", () => {
     }
   });
 
+  it("crosses two numerals with two positions, so that no choice stands out", () => {
+    for (const q of ask("harmony.chord.function-inversion", 300).filter((x) => x.meta.type === "chordId")) {
+      expect(new Set(q.choices.map((c) => c.slice(0, -1))).size).toBe(2);
+      expect(new Set(q.choices.map((c) => c.slice(-1))).size).toBe(2);
+    }
+  });
+
   it("spreads a passage's chord between the staves or breaks it up, with every note there", () => {
     const passages = ask("harmony.chord.function-inversion", 600).filter((q) => /bar marked/.test(q.prompt));
     const textures = new Set();
@@ -156,5 +167,19 @@ describe("naming chords by position", () => {
       textures.add(each > 1 ? "broken" : letters(hand).size);
     }
     expect(textures).toEqual(new Set(["broken", 2, 3]));
+  });
+});
+
+describe("grace notes", () => {
+  it.each(["terminology.ornaments.sound", "terminology.ornaments.sign"])("%s puts them on either side of the main note", (id) => {
+    const sides = { acciaccatura: new Set(), appoggiatura: new Set() };
+    for (const q of ask(id, 400)) {
+      const [name] = q.meta.about;
+      if (!sides[name]) continue;
+      const [{ notes, brackets }] = N.staffSpecs(q.prompt);
+      const [small, main] = brackets ? notes.slice(brackets[0][0], brackets[0][1] + 1) : [notes[0].grace.note, notes[0]];
+      sides[name].add(Math.sign(M.diatonic(small) - M.diatonic(main)));
+    }
+    Object.values(sides).forEach((seen) => expect([...seen].sort()).toEqual([-1, 1]));
   });
 });
