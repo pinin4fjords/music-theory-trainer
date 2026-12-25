@@ -16,11 +16,13 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
+import partLayout from "../../part-layout.js";
 
 const { pick, asked, noteList, staffBlock, withNotes } = helpers;
 const { pickScopeKey, keyLabel } = buildTasks;
 const { figureFor, figureText } = chordsInKey;
-const { chordOf, setChords, inVoices } = fourParts;
+const { chordOf, setChords, inPart } = fourParts;
+const { inVoices } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 const soundOf = (spec) => () => audio.events(staffSound.soundOf(spec));
@@ -52,8 +54,19 @@ function figuresOf(home, chords) {
   });
 }
 
+// A setting to show as a model: one with nothing to advise against, if one soon turns up.
+const MODEL_TRIES = 12;
+function modelSetting(rng, chords) {
+  let set;
+  for (let i = 0; i < MODEL_TRIES; i++) {
+    set = setChords(rng, chords);
+    if (!VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] }))).length) break;
+  }
+  return set;
+}
+
 function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, ask }) {
-  const set = setChords(rng, chords);
+  const set = modelSetting(rng, chords);
   const k = keyLabel(home);
   const figures = figuresOf(home, chords);
   const start = set.map((notes, i) => (i < given ? notes : [notes[0], null, null, null]));
@@ -125,52 +138,62 @@ const FAULTS = {
   "augmented-leap": { name: "A part moves by an augmented 2nd", check: "No part moves between the 6th degree and the raised 7th." },
 };
 const EITHER_WAY = ["parallel-fifths", "parallel-octaves", "spacing", "crossing"];
-// Pairs of chords, and the faults that each can have, so that every choice offered might
-// be the answer. An augmented 2nd needs the 6th and raised 7th of a minor key.
-const FROM_V = { faults: [...EITHER_WAY, "unresolved-leading-note"] };
-const TO_V = { faults: [...EITHER_WAY, "doubled-leading-note"], minor: ["augmented-leap"] };
+const FROM_V = [...EITHER_WAY, "unresolved-leading-note"];
+const TO_V = [...EITHER_WAY, "doubled-leading-note"];
+// Pairs of chords, and the faults each can have in a major and a minor key, so that every
+// choice offered might be the answer. An augmented 2nd needs the 6th and raised 7th of a
+// minor key, and its supertonic triad has no perfect 5th to move from.
 const PAIRS = [
-  { degrees: [[5, 0], [1, 0]], ...FROM_V }, { degrees: [[5, 1], [1, 0]], faults: EITHER_WAY }, { degrees: [[5, 0], [6, 0]], ...FROM_V, minor: ["augmented-leap"] },
-  { degrees: [[4, 0], [5, 0]], ...TO_V }, 
-  // The supertonic of a minor key is diminished, with no perfect 5th to move from.
-  { degrees: [[2, 1], [5, 0]], faults: TO_V.faults.filter((rule) => rule !== "parallel-fifths"), major: ["parallel-fifths"], minor: ["augmented-leap"] },
-  { degrees: [[1, 0], [5, 0]], ...TO_V, minor: [] },
+  { degrees: [[5, 0], [1, 0]], major: FROM_V, minor: FROM_V },
+  { degrees: [[5, 1], [1, 0]], major: EITHER_WAY, minor: EITHER_WAY },
+  { degrees: [[5, 0], [6, 0]], major: FROM_V, minor: FROM_V },
+  { degrees: [[4, 0], [5, 0]], major: TO_V, minor: [...TO_V, "augmented-leap"] },
+  { degrees: [[2, 1], [5, 0]], major: TO_V, minor: [...TO_V.slice(1), "augmented-leap"] },
+  { degrees: [[1, 0], [5, 0]], major: TO_V, minor: TO_V },
 ];
-// Weaknesses that a learner could fairly take for one of the faults offered.
-const ARGUABLE = ["exposed", "leading-note-falls"];
 
-const OCTAVES = [2, 3, 4, 5];
-const voicesFor = (chord, part) => chord.notes.flatMap((n) => OCTAVES.map((octave) => ({ ...n, octave })))
-  .filter((n) => [VL.PARTS[part].low, VL.PARTS[part].high].every((end, i) => (M.spelledToMidi(n) - M.spelledToMidi(end)) * (i ? -1 : 1) >= 0));
+// Weaknesses that a learner could fairly take for one of the faults offered.
+const isArguable = (rule) => (d) => ["exposed", "leading-note-falls"].includes(d.rule) || (d.rule === "overlap" && rule !== "crossing");
+
+// Whether a fault is what its choice says: parallel motion, or a 2nd and not a 4th.
+function isAsNamed({ rule, parts }, set) {
+  const [from, to] = set;
+  const moves = parts.map((i) => VL.steps(from[i], to[i]));
+  if (rule === "augmented-leap") return Math.abs(moves[0]) === 1;
+  return !rule.startsWith("parallel") || moves[0] * moves[1] > 0;
+}
 
 // A setting of the pair whose only fault is `rule`, or null. One chord is well set and
 // every setting of the other is tried in turn.
 function withFault(rng, chords, rule) {
   const at = rng.int(0, 1);
   const good = setChords(rng, chords);
-  const [tenors, altos, sopranos] = [1, 2, 3].map((part) => rng.shuffle(voicesFor(chords[at], part)));
+  const chord = chords[at];
+  const [tenors, altos, sopranos] = [1, 2, 3].map((part) => rng.shuffle(chord.notes.flatMap((n) => inPart(n, part))));
   for (const tenor of tenors) {
     for (const alto of altos) {
       for (const soprano of sopranos) {
-        const set = good.map((notes, i) => (i === at ? [notes[0], tenor, alto, soprano] : notes));
-        const found = VL.diagnose(set.map((notes, i) => ({ notes, chord: chords[i] })));
+        const notes = [good[at][0], tenor, alto, soprano];
+        // Most settings fail by themselves, which is far quicker to find than the moves.
+        if (VL.errorsIn(VL.diagnose([{ notes, chord }])).some((d) => d.rule !== rule)) continue;
+        const set = good.map((other, i) => (i === at ? notes : other));
+        const found = VL.diagnose(set.map((each, i) => ({ notes: each, chord: chords[i] })));
         const errors = VL.errorsIn(found);
-        if (errors.length === 1 && errors[0].rule === rule && !found.some((d) => ARGUABLE.includes(d.rule))) return { set, fault: errors[0] };
+        if (errors.length === 1 && errors[0].rule === rule && isAsNamed(errors[0], set) && !found.some(isArguable(rule))) return { set, fault: errors[0] };
       }
     }
   }
   return null;
 }
 
-const faultsOf = (pair, mode) => [...pair.faults, ...(pair[mode] || [])];
 /** Each pair of chords, with the [mode, rule] of every fault it may be asked with. */
-const faultCases = () => PAIRS.map((pair) => ({ degrees: pair.degrees, rules: ["major", "minor"].flatMap((mode) => faultsOf(pair, mode).map((rule) => [mode, rule])) }));
+const faultCases = () => PAIRS.map((pair) => ({ degrees: pair.degrees, rules: ["major", "minor"].flatMap((mode) => pair[mode].map((rule) => [mode, rule])) }));
 
 const TRIES = 150;
 function faultQuestion(rng) {
   const { mode } = pickScopeKey(rng, 6);
   const pair = pick(rng, PAIRS);
-  const offered = rng.shuffle(faultsOf(pair, mode)).slice(0, 4);
+  const offered = rng.shuffle(pair[mode]).slice(0, 4);
   // The rule is settled first and only the key redrawn, so that no fault is rarer for being harder to set.
   const rule = pick(rng, offered);
   for (let i = 0; i < TRIES; i++) {
@@ -178,7 +201,7 @@ function faultQuestion(rng) {
     const home = { key, mode };
     const chords = chordsFor(home, pair.degrees);
     const made = withFault(rng, chords, rule);
-    if (made) return askFault(home, chords, made, { offered, rule, mended: setChords(rng, chords) });
+    if (made) return askFault(home, chords, made, { offered, rule, mended: modelSetting(rng, chords) });
   }
   throw new Error(`No setting with the fault ${rule}`);
 }

@@ -37,6 +37,7 @@ const SHELL = [
   "src/staff-editor.js",
   "src/part-editor.js",
   "src/part-check.js",
+  "src/part-layout.js",
   "src/voice-leading.js",
   "src/audio.js",
   "src/audio-piano.js",

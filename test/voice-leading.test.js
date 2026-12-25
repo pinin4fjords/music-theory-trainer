@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import VL from "../src/voice-leading.js";
 import partCheck from "../src/part-check.js";
+import givesAway from "../src/core/gives-away.js";
+import chordsInKey from "../src/content/chords-in-key.js";
 import fourParts from "../src/content/four-parts.js";
 import partWriting from "../src/content/generators/part-writing.js";
 
@@ -60,6 +62,12 @@ describe("moves between chords", () => {
     expect(errors(["C3 G3 C4 E4", "C3 G3 C4 Eb4"])).toEqual([]);
   });
 
+  it("lets an inner leading note fall a tone in V to vi, and VI double its 3rd after V", () => {
+    expect(found(["G2 B3 D4 G4", "A2 A3 C4 E4"], inC(5, 6))).toMatchObject([{ rule: "leading-note-falls", level: "advice" }]);
+    expect(rules(["E2 B3 E4 G#4", "F2 A3 C4 A4"], inA(5, 6))).not.toContain("doubled-third");
+    expect(rules(["A2 E3 C4 A4", "F2 A3 C4 A4"], inA(1, 6))).toContain("doubled-third");
+  });
+
   it("only advises against overlapping, exposed 5ths and octaves, and wide leaps", () => {
     const levels = (...args) => Object.fromEntries(found(...args).map((d) => [d.rule, d.level]));
     expect(levels(["C3 E3 G3 C4", "F3 A3 C4 F4"])).toMatchObject({ overlap: "advice" });
@@ -74,7 +82,6 @@ describe("one chord", () => {
     expect(found(["C3 E4 C4 G4"])[0]).toMatchObject({ rule: "crossing", parts: [1, 2], at: [0] });
     expect(found(["C3 G3 C4 E5"])[0]).toMatchObject({ rule: "spacing", parts: [2, 3] });
     expect(rules(["E2 G4 C5 E5"])).toEqual([]);
-    expect(rules(["C3 G3 E4 A5"])).toContain("out-of-range");
   });
 
   it("finds a doubled leading note or 7th, whichever chord has it", () => {
@@ -83,9 +90,21 @@ describe("one chord", () => {
     expect(errors(["G2 F3 B3 F4"], [chordOf("C", "major", 5, 0, true)])).toEqual(["doubled-seventh"]);
   });
 
+  it("finds the leading note doubled in a chord on another degree, and a 6/4 that doubles what should fall", () => {
+    expect(rules(["C3 G#3 E4 G#4"], [chordOf("A", "minor", 3)])).toContain("doubled-leading-note");
+    expect(found(["G2 E3 C4 E4"], inC([1, 2]))).toMatchObject([{ rule: "doubled-six-four", level: "advice", parts: [1, 3] }]);
+  });
+
+  it("only advises against a note just past a voice's range", () => {
+    expect(found(["C3 A3 F4 A5"])).toMatchObject([{ rule: "spacing" }, { rule: "edge-of-range", level: "advice" }].reverse());
+    expect(errors(["C3 A3 F4 C6"])).toContain("out-of-range");
+  });
+
   it("lets the 5th be left out, and nothing else", () => {
     expect(errors(["C3 E3 C4 C5"], inC(1))).toEqual([]);
     expect(errors(["C3 G3 C4 C5"], inC(1))).toEqual(["missing-note"]);
+    // A diminished triad needs its 5th.
+    expect(errors(["D3 B3 D4 D5"], inC([7, 1]))).toEqual(["missing-note"]);
     expect(found(["C3 G3 C4 C5"], inC(1))[0].expected).toMatchObject({ letter: "E" });
   });
 
@@ -102,7 +121,7 @@ describe("spelling", () => {
   it("tells the wrong name from the wrong note, in chromatic chords too", () => {
     expect(rules(["F2 F3 Ab3 Db4"], [neapolitan])).toEqual([]);
     expect(found(["F2 F3 Ab3 C#4"], [neapolitan])[0]).toMatchObject({ rule: "misspelt", parts: [3], expected: { letter: "D", accidental: -1 } });
-    expect(rules(["Ab2 Eb3 C4 F#4"], [german]).filter((r) => VL.INVARIANT.includes(r))).toEqual([]);
+    expect(rules(["Ab2 Eb3 C4 F#4"], [german]).filter((r) => VL.RULES[r].scope === "spelling")).toEqual([]);
     expect(found(["Ab2 Eb3 C4 Gb4"], [german])[0]).toMatchObject({ rule: "misspelt", expected: { letter: "F", accidental: 1 } });
     expect(rules(["Ab2 Eb3 C4 G4"], [flatSix])).toContain("wrong-note");
   });
@@ -124,12 +143,12 @@ describe("rule profiles", () => {
     expect(rules(["C3 E3 C4 C5"], inC(1), "tonal")).toEqual([]);
   });
 
-  it("list only rules that have words and a misconception", () => {
-    const used = new Set([...VL.INVARIANT, ...Object.values(VL.PROFILES).flatMap(Object.keys)]);
-    expect([...used].sort()).toEqual(Object.keys(VL.MISCONCEPTION).sort());
-    for (const rule of used) {
-      const between = /parallel|unresolved|falls|leap|exposed|overlap/.test(rule);
-      expect(partCheck.explain({ rule, parts: [1, 2], at: between ? [0, 1] : [0], note: M.parseSpelled("C", 4) })).toMatch(/chord 1/i);
+  it("list only known rules, each with words for the learner", () => {
+    const styled = Object.values(VL.PROFILES).flatMap(Object.keys);
+    expect(Object.keys(VL.RULES).filter((r) => VL.RULES[r].scope !== "spelling").sort()).toEqual([...new Set(styled)].sort());
+    for (const [rule, { scope }] of Object.entries(VL.RULES)) {
+      const at = scope === "move" ? [0, 1] : [0];
+      expect(partCheck.explain({ rule, parts: [1, 2], at, note: M.parseSpelled("C", 4) })).toMatch(/^(In|From) chord 1/);
     }
   });
 });
@@ -172,6 +191,20 @@ describe("four-part questions", () => {
     }
   });
 
+  it("show models that the app has little to say against", () => {
+    const advised = [...ask("join", 200), ...ask("passage", 200)].filter((q) => partCheck.check(q.buildTask.check, { chords: modelOf(q) }).message);
+    expect(advised.length).toBeLessThan(8);
+  });
+
+  it("are not taught beside an example that sets the same bass in the same key", () => {
+    const own = topic.examples[0];
+    const q = ask("chord", 1)[0];
+    const on = (key, bass) => ({ ...q, buildTask: { ...q.buildTask, parts: { ...q.buildTask.parts, home: { key, mode: "major" }, chords: [chord(`${bass} - - -`)] } } });
+    expect(givesAway.givesAway(own, on("G", "G3"))).toBe(true);
+    expect(givesAway.givesAway(own, on("G", "D3"))).toBe(false);
+    expect(givesAway.givesAway(own, on("C", "G3"))).toBe(false);
+  });
+
   it("set only triads, as the grade writes no 7ths", () => {
     for (const q of [...ask("chord", 100), ...ask("passage", 100)]) for (const c of q.buildTask.check.chords) expect(c.notes).toHaveLength(3);
   });
@@ -182,6 +215,8 @@ describe("four-part questions", () => {
       q.buildTask.check.chords.forEach((c, i, all) => {
         const afterSixFour = i > 0 && all[i - 1].degree === 1 && all[i - 1].inversion === 2;
         expect(figures[i].length, c.roman).toBeGreaterThanOrEqual(afterSixFour ? 2 : c.inversion);
+        const { home } = q.buildTask.parts;
+        expect(chordsInKey.figuresGive(figures[i], c.notes, M.keySignature(home.key, home.mode)), c.roman).toBe(true);
       });
     }
   });
@@ -195,6 +230,9 @@ describe("four-part questions", () => {
       const wrong = VL.errorsIn(VL.diagnose(chords));
       expect(wrong, q.answer).toHaveLength(1);
       expect(q.choices).toHaveLength(4);
+      const moves = wrong[0].parts.map((p) => VL.steps(chords[0].notes[p], chords[1].notes[p]));
+      if (/augmented 2nd/.test(q.answer)) expect(Math.abs(moves[0])).toBe(1);
+      if (/parallel/.test(q.answer)) expect(moves[0] * moves[1]).toBeGreaterThan(0);
       expect(partCheck.explain(wrong[0])).toBe(N.plainText(q.explanation, true).split(". Here the same")[0]);
     }
   });
@@ -220,7 +258,7 @@ describe("marking", () => {
     expect(notes.message).toContain("the alto's C is not in the chord");
     expect(notes.message).not.toContain("parallel");
     const moves = mark("F2 C3 C4 A4", "G2 D3 B3 G4");
-    expect(moves.message).toBe("From chord 1 to chord 2, the bass and tenor make parallel 5ths.");
+    expect(moves.message).toBe("From chord 1 to chord 2, the bass and tenor make parallel (consecutive) 5ths.");
     expect(moves.marks.links).toEqual([[0, 0], [0, 1]]);
   });
 

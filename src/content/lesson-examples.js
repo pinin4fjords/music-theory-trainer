@@ -15,7 +15,7 @@ import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
 import chordsInKey from "./chords-in-key.js";
-import fourPartWriting from "./four-parts.js";
+import partLayout from "../part-layout.js";
 import upperChords from "./generators/upper-chords.js";
 import ornamentsData from "./data/ornaments.js";
 
@@ -52,7 +52,7 @@ const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...ex
 const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
 // Chords in four parts, each written from the bass up: "C3 G3 E4 C5".
-const voices = (key, chords, texts, extra) => fourPartWriting.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
+const voices = (key, chords, texts, extra) => partLayout.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
 
 // --- The examples --------------------------------------------------------
 

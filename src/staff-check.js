@@ -190,10 +190,9 @@ function checkChromatic(model, spec) {
   return result(marks, message, { hint: message });
 }
 
-const CHECKS = { chromatic: checkChromatic, notes: checkNotes, chord: checkChord, enharmonic: checkEnharmonic, signature: checkSignature };
+const CHECKS = { chromatic: checkChromatic, notes: checkNotes, chord: checkChord, enharmonic: checkEnharmonic, signature: checkSignature, parts: (model, spec) => partCheck.check(spec, model) };
 
 function check(spec, model) {
-  if (spec.check === "parts") return partCheck.check(spec, model);
   if (CHECKS[spec.check]) return CHECKS[spec.check](model, spec);
   return RM.check(spec, model);
 }

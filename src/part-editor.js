@@ -22,12 +22,12 @@
  *       focusFirst, reset, destroy }
  * `chords` are the notes at the start, from the bass up, null for an empty part. The bass
  * and the first `given` chords cannot be changed. `home` is { key, mode }, and `lengths`
- * and `extra` are as four-parts.js inVoices() takes them. getModel() is { chords }.
+ * and `extra` are as part-layout.js inVoices() takes them. getModel() is { chords }.
  */
 import M from "./music.js";
 import N from "./notation.js";
 import VL from "./voice-leading.js";
-import fourParts from "./content/four-parts.js";
+import partLayout from "./part-layout.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const [BASS, TENOR, ALTO, SOPRANO] = [0, 1, 2, 3];
@@ -196,15 +196,17 @@ function create(options) {
     const free = onStave.filter((p) => !chords[at][p]);
     const wanted = onStave.includes(active.part) ? active.part : onStave[0];
     const part = chords[at][wanted] && free.length ? free[0] : wanted;
+    const n = M.noteInKey((y < between ? upper : lower).diatonicAt(y), sig);
     const isNew = !chords[at][part];
     active = { at, part };
-    write(M.noteInKey((y < between ? upper : lower).diatonicAt(y), sig));
+    if (!fits(M.diatonic(n), part)) { focusActive(); return; }
+    chords[at][part] = n;
     const [top, inner] = [chords[at][SOPRANO], chords[at][ALTO]];
     if (part !== TENOR && isNew && top && inner && M.diatonic(inner) > M.diatonic(top)) {
       [chords[at][SOPRANO], chords[at][ALTO]] = [inner, top];
       active = { at, part: part === ALTO ? SOPRANO : ALTO };
-      changed();
     }
+    changed();
   }
 
   // --- Piano ------------------------------------------------------------------
@@ -212,25 +214,21 @@ function create(options) {
   // A piano gives no spelling: a note of the key if there is one, else a natural or sharp.
   function spell(midi, part) {
     const { low, high } = VL.PARTS[part];
-    const octaves = [0, 12, -12, 24, -24].map((by) => midi + by);
-    const pitch = octaves.find((m) => m >= M.spelledToMidi(low) && m <= M.spelledToMidi(high));
+    let pitch = midi;
+    while (pitch < M.spelledToMidi(low)) pitch += 12;
+    while (pitch > M.spelledToMidi(high)) pitch -= 12;
     const names = M.spellingsOf(pitch);
     return names.find((n) => M.inKeySignature(sig, n)) || names.find((n) => n.accidental === 0) || names.find((n) => n.accidental === 1);
   }
 
+  // Notes struck together go to neighbouring parts by height, the selected part among them,
+  // and then the next empty part is selected.
   function play(midis) {
     if (locked || !midis.length) return;
-    const played = [...new Set(midis)].sort((a, b) => a - b);
-    // Three notes or more are the upper parts of the chord together.
-    if (played.length >= WRITTEN.length) {
-      played.slice(-WRITTEN.length).forEach((midi, i) => { chords[active.at][TENOR + i] = spell(midi, TENOR + i); });
-    } else {
-      played.forEach((midi) => {
-        chords[active.at][active.part] = spell(midi, active.part);
-        const next = nextEmpty();
-        if (next) active = next;
-      });
-    }
+    const played = [...new Set(midis)].sort((a, b) => b - a).slice(0, WRITTEN.length);
+    const from = Math.min(WRITTEN.indexOf(active.part), WRITTEN.length - played.length);
+    played.forEach((midi, i) => { chords[active.at][WRITTEN[from + i]] = spell(midi, WRITTEN[from + i]); });
+    active = nextEmpty() || active;
     changed();
   }
 
@@ -243,7 +241,7 @@ function create(options) {
 
   // --- Drawing ------------------------------------------------------------------
 
-  const staffSpec = () => fourParts.inVoices(home, chords, lengths, extra);
+  const staffSpec = () => partLayout.inVoices(home, chords, lengths, extra);
   const reasonAt = (at, part) => (marks && marks.parts[`${at}-${part}`]) || "";
   const heads = (at, part) => {
     const [stave, voice] = DRAWN[part];
@@ -341,7 +339,7 @@ function create(options) {
       locked = true;
       controls.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       el.classList.add("locked");
-      render();
+      showActive();
       stage.removeEventListener("keydown", onKeydown);
       stage.removeEventListener("click", onClick);
       stage.removeEventListener("pointerdown", onPointerDown);

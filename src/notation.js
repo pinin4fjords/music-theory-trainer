@@ -706,7 +706,7 @@ function buildStave(VF, spec) {
     const accidentals = accidentalTracker(sig, mode);
     return cols.map((col, c) => {
       const note = buildNote(VF, col, clef, accidentals, stemFor(v));
-      if (v === 0 && bars.has(c)) accidentals.newBar();
+      if (bars.has(c)) accidentals.newBar();
       return note;
     });
   });

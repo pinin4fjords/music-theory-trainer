@@ -527,4 +527,15 @@ describe("two voices on a stave", () => {
     expect(first).toHaveLength(4);
     others.forEach((xs) => xs.forEach((x, i) => expect(x).toBeCloseTo(first[i], 1)));
   });
+
+  it("each print a sign again after a bar line", () => {
+    const sharp = () => ({ letter: "G", accidental: 1, octave: 4, duration: "w" });
+    const high = () => ({ letter: "E", accidental: 0, octave: 5, duration: "w" });
+    const glyphs = (barlines) => {
+      const host = document.createElement("div");
+      N.render(host, { clef: "treble", accidentals: "bar", barlines, voices: [[high(), high()], [sharp(), sharp()]] });
+      return host.querySelectorAll("text").length;
+    };
+    expect(glyphs([0])).toBe(glyphs([]) + 1);
+  });
 });

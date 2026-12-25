@@ -3,24 +3,24 @@
  * diagnose(chords, { profile }) reads a list of chords, each { notes, chord }:
  * `notes` has one spelled note a part from the bass up, or null where nothing is
  * written, and `chord`, optional, is the harmony it should spell, as
- * content/four-parts.js chordOf() gives it: { notes, root, tends }. It returns
+ * content/four-parts.js chordOf() gives it: { notes, root, tends, leading }. It returns
  * diagnostics in the order of the music, each
  *   { rule, level, profile, parts, at, note?, expected?, misconception }
  * `parts` are indices from the bass up and `at` the chords involved: one, or two in a
  * row. `level` is "error", or "advice" for something allowed but better avoided.
  * `misconception` groups rules broken for the same reason.
  *
- * Rules in INVARIANT hold in any style: the notes have to spell the chord. Their
+ * RULES whose scope is "spelling" hold in any style: the notes have to spell the chord. Their
  * `profile` is null. All others are matters of style, so each PROFILES entry lists the
  * ones it applies, and a diagnostic names the profile it came from. A chromatic chord
- * is spelled right or wrong by the same INVARIANT rules, whichever profile is in use.
+ * is spelled right or wrong by those same rules, whichever profile is in use.
  *
  * No text for learners is written here: see part-check.js.
  *
  * Default export: the module's API object.
- *   PARTS, INVARIANT, PROFILES, MISCONCEPTION
+ *   PARTS, RULES ({ scope: "spelling"|"chord"|"move", misconception } by rule), PROFILES
  *   diagnose(chords, options), errorsIn(diagnostics)
- *   overlaps(from, to), isExposed(from, to), steps(a, b)
+ *   overlaps(from, to), isExposed(from, to), mustStep(chord, note, next), steps(a, b)
  */
 import M from "./music.js";
 
@@ -36,7 +36,32 @@ const PARTS = Object.freeze([
   { name: "soprano", ...range("C4", "G5") },
 ]);
 
-const INVARIANT = Object.freeze(["wrong-note", "misspelt", "missing-note"]);
+// What each rule looks at, and why learners tend to break it.
+const rule = (scope, misconception) => Object.freeze({ scope, misconception });
+const RULES = Object.freeze({
+  "wrong-note": rule("spelling", "chord-spelling"),
+  misspelt: rule("spelling", "chord-spelling"),
+  "missing-note": rule("spelling", "chord-spelling"),
+  "no-fifth": rule("chord", "chord-spelling"),
+  "doubled-leading-note": rule("chord", "doubling"),
+  "doubled-seventh": rule("chord", "doubling"),
+  "doubled-third": rule("chord", "doubling"),
+  "doubled-six-four": rule("chord", "doubling"),
+  "out-of-range": rule("chord", "layout"),
+  "edge-of-range": rule("chord", "layout"),
+  crossing: rule("chord", "layout"),
+  spacing: rule("chord", "layout"),
+  "parallel-fifths": rule("move", "parallels"),
+  "parallel-octaves": rule("move", "parallels"),
+  exposed: rule("move", "parallels"),
+  "unresolved-leading-note": rule("move", "resolution"),
+  "unresolved-seventh": rule("move", "resolution"),
+  "unresolved-six-four": rule("move", "resolution"),
+  "leading-note-falls": rule("move", "resolution"),
+  "augmented-leap": rule("move", "melodic-line"),
+  "wide-leap": rule("move", "melodic-line"),
+  overlap: rule("move", "layout"),
+});
 
 const TONAL = {
   "parallel-fifths": "error", "parallel-octaves": "error",
@@ -50,32 +75,33 @@ const PROFILES = Object.freeze({
   // Four voices, as in a chorale.
   chorale: {
     ...TONAL, "out-of-range": "error", spacing: "error",
-    "no-fifth": "advice", "doubled-third": "advice", "leading-note-falls": "advice", exposed: "advice", overlap: "advice", "wide-leap": "advice",
+    "no-fifth": "advice", "doubled-third": "advice", "doubled-six-four": "advice", "edge-of-range": "advice", "leading-note-falls": "advice", exposed: "advice", overlap: "advice", "wide-leap": "advice",
   },
   // A figured bass realised at a keyboard, where the hand need not keep to voices' ranges.
-  keyboard: { ...TONAL, "no-fifth": "advice", exposed: "advice" },
-});
-
-const MISCONCEPTION = Object.freeze({
-  "wrong-note": "chord-spelling", misspelt: "chord-spelling", "missing-note": "chord-spelling", "no-fifth": "chord-spelling",
-  "doubled-leading-note": "doubling", "doubled-seventh": "doubling", "doubled-third": "doubling",
-  "out-of-range": "layout", spacing: "layout", crossing: "layout", overlap: "layout",
-  "parallel-fifths": "parallels", "parallel-octaves": "parallels", exposed: "parallels",
-  "unresolved-leading-note": "resolution", "unresolved-seventh": "resolution", "unresolved-six-four": "resolution", "leading-note-falls": "resolution",
-  "augmented-leap": "melodic-line", "wide-leap": "melodic-line",
+  keyboard: { ...TONAL, "no-fifth": "advice", "leading-note-falls": "advice", exposed: "advice" },
 });
 
 const OCTAVE = 12;
 const WIDE_LEAP = 7;
+// Voices' ranges are approximate, so a tone past the end of one is only advised against.
+const PAST_RANGE = 2;
 
 const letterAt = (n) => M.LETTERS.indexOf(n.letter);
 // Which member of the chord a note is, counted from the root: 1, 3, 5 or 7.
 const memberOf = (chord, n) => (letterAt(n) - letterAt(chord.root) + 7) % 7 + 1;
 const tendencyOf = (chord, n) => (chord.tends.find(([t]) => sameName(t, n)) || [])[1];
-function tendencyName(chord, n) {
-  if (memberOf(chord, n) === 7) return "seventh";
-  return tendencyOf(chord, n) > 0 ? "leading-note" : "six-four";
+/** Which way a note of `chord` has to step, 1 or -1, if the `next` chord has the note it leads to. */
+function mustStep(chord, n, next) {
+  const way = tendencyOf(chord, n);
+  const goal = way && M.fromDiatonic(M.diatonic(n) + way).letter;
+  return next.notes.some((c) => c.letter === goal) ? way : undefined;
 }
+const isLeading = (chord, n) => !!chord.leading && sameName(chord.leading, n);
+function tendencyName(chord, n) {
+  if (isLeading(chord, n)) return "leading-note";
+  return memberOf(chord, n) === 7 ? "seventh" : "six-four";
+}
+const holds = (chord, n) => chord.notes.some((c) => sameName(c, n));
 
 /** The parts, but the lowest, that pass where a neighbour has just been. */
 const overlaps = (from, to) => from.map((_, i) => i)
@@ -91,24 +117,28 @@ function isExposed(from, to) {
 function spelling({ notes, chord }) {
   if (!chord) return [];
   const found = notes.flatMap((n, i) => {
-    if (!n || chord.notes.some((c) => sameName(c, n))) return [];
+    if (!n || holds(chord, n)) return [];
     const respelt = chord.notes.find((c) => (midi(c) - midi(n)) % OCTAVE === 0);
     return [{ rule: respelt ? "misspelt" : "wrong-note", parts: [i], note: n, ...(respelt && { expected: respelt }) }];
   });
   if (notes.includes(null)) return found;
   const missing = chord.notes.filter((c) => !notes.some((n) => sameName(n, c)));
-  return found.concat(missing.map((c) => ({ rule: memberOf(chord, c) === 5 ? "no-fifth" : "missing-note", parts: [], expected: c })));
+  // Without its 5th a diminished or augmented triad is no longer one.
+  const spare = (c) => memberOf(chord, c) === 5 && M.interval(chord.root, c).quality === "perfect";
+  return found.concat(missing.map((c) => ({ rule: spare(c) ? "no-fifth" : "missing-note", parts: [], expected: c })));
 }
 
-function doubling({ notes, chord }) {
+// `before` is the chord it comes after. V to VI doubles the 3rd of VI, so that the leading
+// note can rise and the other parts fall.
+function doubling({ notes, chord }, before) {
   if (!chord) return [];
   return chord.notes.flatMap((c) => {
     const parts = notes.flatMap((n, i) => (n && sameName(n, c) ? [i] : []));
     if (parts.length < 2) return [];
-    const tends = tendencyOf(chord, c) && tendencyName(chord, c);
-    if (tends && tends !== "six-four") return [{ rule: `doubled-${tends}`, parts, note: c }];
-    const isMajor = chord.notes.some((n) => memberOf(chord, n) === 3 && sameName(n, c)) && M.interval(chord.root, c).quality === "major";
-    return isMajor && sameName(chord.notes[0], chord.root) ? [{ rule: "doubled-third", parts, note: c }] : [];
+    if (isLeading(chord, c) || tendencyOf(chord, c)) return [{ rule: `doubled-${tendencyName(chord, c)}`, parts, note: c }];
+    const isMajorThird = memberOf(chord, c) === 3 && M.interval(chord.root, c).quality === "major";
+    const fromLeading = before && before.leading && mustStep(before, before.leading, { notes: [c] });
+    return isMajorThird && !fromLeading && sameName(chord.notes[0], chord.root) ? [{ rule: "doubled-third", parts, note: c }] : [];
   });
 }
 
@@ -117,7 +147,8 @@ function layout({ notes }) {
     if (!n) return [];
     const found = [];
     const { low, high } = PARTS[i];
-    if (midi(n) < midi(low) || midi(n) > midi(high)) found.push({ rule: "out-of-range", parts: [i], note: n });
+    const past = Math.max(midi(low) - midi(n), midi(n) - midi(high));
+    if (past > 0) found.push({ rule: past > PAST_RANGE ? "out-of-range" : "edge-of-range", parts: [i], note: n });
     const below = i && notes[i - 1];
     if (below && midi(n) < midi(below)) found.push({ rule: "crossing", parts: [i - 1, i] });
     // The tenor may be any distance from the bass.
@@ -126,31 +157,26 @@ function layout({ notes }) {
   });
 }
 
-const pairsOf = (count) => Array.from({ length: count }, (_, i) => i).flatMap((i) => Array.from({ length: count - i - 1 }, (_, k) => [i, i + k + 1]));
-
 function parallels(from, to) {
-  return pairsOf(from.length).flatMap((parts) => {
-    const pair = (notes) => parts.map((i) => notes[i]);
-    if (![...pair(from), ...pair(to)].every(Boolean) || !M.consecutives(pair(from), pair(to)).length) return [];
-    const [low, high] = pair(to).map(midi);
-    return [{ rule: (high - low) % OCTAVE ? "parallel-fifths" : "parallel-octaves", parts }];
+  const both = from.flatMap((n, i) => (n && to[i] ? [i] : []));
+  return M.consecutives(both.map((i) => from[i]), both.map((i) => to[i])).map((pair) => {
+    const parts = pair.map((i) => both[i]);
+    const [low, high] = parts.map((i) => midi(to[i]));
+    return { rule: (high - low) % OCTAVE ? "parallel-fifths" : "parallel-octaves", parts };
   });
 }
 
-const holds = (chord, n) => chord.notes.some((c) => sameName(c, n));
-
-// A note that has to move by step, where the next chord has the note it leads to and
-// not the note itself. An inner leading note may fall a 3rd to the dominant instead.
+// A note that has to move by step, unless the next chord has the note itself. In an inner
+// part a leading note may fall instead, by a tone or to the dominant.
 function resolution(from, to, chord, next) {
   if (!chord || !next) return [];
   return from.flatMap((n, i) => {
-    const way = n && to[i] && tendencyOf(chord, n);
-    if (!way || holds(next, n)) return [];
-    const goal = M.fromDiatonic(M.diatonic(n) + way).letter;
-    if (!next.notes.some((c) => c.letter === goal) || steps(n, to[i]) === way) return [];
+    const way = n && to[i] && !holds(next, n) && mustStep(chord, n, next);
+    if (!way || steps(n, to[i]) === way) return [];
     const kind = tendencyName(chord, n);
     const inner = i > 0 && i < from.length - 1;
-    const falls = kind === "leading-note" && inner && steps(n, to[i]) === -2;
+    const drop = midi(n) - midi(to[i]);
+    const falls = kind === "leading-note" && inner && ((steps(n, to[i]) === -1 && drop === 2) || steps(n, to[i]) === -2);
     return [{ rule: falls ? "leading-note-falls" : `unresolved-${kind}`, parts: [i], note: n }];
   });
 }
@@ -184,18 +210,19 @@ function between(a, b) {
 function diagnose(chords, { profile = "chorale" } = {}) {
   const style = PROFILES[profile];
   const graded = (at) => (found) => {
-    const invariant = INVARIANT.includes(found.rule);
+    const { scope, misconception } = RULES[found.rule];
+    const invariant = scope === "spelling";
     const level = invariant ? "error" : style[found.rule];
-    return level ? [{ ...found, at, level, profile: invariant ? null : profile, misconception: MISCONCEPTION[found.rule] }] : [];
+    return level ? [{ ...found, at, level, profile: invariant ? null : profile, misconception }] : [];
   };
   return chords.flatMap((c, i) => [
     ...(i ? between(chords[i - 1], c).flatMap(graded([i - 1, i])) : []),
-    ...[...spelling(c), ...doubling(c), ...layout(c)].flatMap(graded([i])),
+    ...[...spelling(c), ...doubling(c, i ? chords[i - 1].chord : undefined), ...layout(c)].flatMap(graded([i])),
   ]);
 }
 
 const errorsIn = (diagnostics) => diagnostics.filter((d) => d.level === "error");
 
-const api = { PARTS, INVARIANT, PROFILES, MISCONCEPTION, diagnose, errorsIn, overlaps, isExposed, steps };
+const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps };
 
 export default api;

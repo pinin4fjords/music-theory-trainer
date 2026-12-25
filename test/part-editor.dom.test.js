@@ -88,6 +88,18 @@ describe("the four-part editor", () => {
     expect(written(ed)).toBe("C3 - - F#5");
   });
 
+  it("moves on after a chord from the piano, and gives two notes struck together to parts by height", () => {
+    const ed = create({ chords: [chord("G2 B3 G4 D5"), chord("C3 - - -"), chord("D3 - - -")], lengths: ["h", "h", "h"] });
+    ed.play([60, 65, 69]);
+    ed.play([62, 67, 71]);
+    expect([written(ed, 1), written(ed, 2)]).toEqual(["C3 C4 F4 A4", "D3 D4 G4 B4"]);
+    ed.reset();
+    ed.play([67, 76]);
+    expect(written(ed)).toBe("C3 - G4 E5");
+    ed.play([103]);
+    expect(written(ed)).toBe("C3 G4 G4 E5");
+  });
+
   it("marks notes with their reason until the next edit, and joins those of a bad move", () => {
     const ed = create({ chords: [chord("G2 D3 B3 G4"), chord("C3 G3 C4 E4")] });
     ed.setMarks({ parts: { "0-1": "parallel 5ths", "1-1": "parallel 5ths" }, links: [[0, 0], [0, 1]] });

@@ -13,6 +13,8 @@
     grade covers says so.
 - On a phone, tapping a button just above the ♯, ♮ or ♭ button on the stave editor could change the note's sign instead.
   Each button now takes its own taps.
+- Where two parts share a stave, the lower one now lines up with the upper after a bar line, and its sharps and flats are
+  printed again in a new bar.
 - Grades 6 to 8 now practise reading a score, in short questions on the stave (#460).
   - Grade 6: work out how an ornament is played from its sign, including the inverted turn and signs with a small sharp, flat or
     natural. Recognise sequences, imitation, augmentation, diminution, syncopation, and tonic and dominant pedals.
