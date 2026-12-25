@@ -115,7 +115,9 @@ describe("a step's own question", () => {
   it("covers every skill a lower grade also has, and every one that is the first to teach something", () => {
     const stems = practised.map((s) => objectives.stem(s.objectiveId));
     const needed = practised.filter((s, i) => stems.indexOf(stems[i]) < i || Object.keys(FIRST_TAUGHT[s.objectiveId] || {}).length);
-    expect(needed.filter((s) => !about(s).length).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals", "harmony.primary-triads.function"]);
+    // Or it marks each question on what a lower grade asks, and a step passes those over.
+    const marksRevision = (s) => draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r)).some((q) => q.meta.revises);
+    expect(needed.filter((s) => !about(s).length && !marksRevision(s)).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals"]);
   });
 
   it("never only goes over a lower grade's work", () => {
@@ -161,7 +163,7 @@ describe("a step's own question", () => {
   it.each(practised.map(id))("on %s can have any answer practice gives it", (_id, s) => {
     const fresh = about(s);
     const answers = (list) => list.filter((q) => q.choices && !N.isStaffHTML(q.answer)).map((q) => N.plainText(q.answer));
-    const inPractice = answers(draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r), 120).filter((q) => !fresh.length || usesOneOf(fresh, q)));
+    const inPractice = answers(draw(s, (r) => s.topic.questions.forObjective(s.objectiveId, r), 120).filter((q) => !q.meta.revises && (!fresh.length || usesOneOf(fresh, q))));
     const kinds = [...new Set(inPractice)];
     if (kinds.length > 8) return;
     const missingFrom = (questions) => kinds.filter((a) => inPractice.filter((x) => x === a).length > 6 && !answers(questions).includes(a));

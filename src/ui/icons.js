@@ -67,7 +67,7 @@ const RULES = [
   [/aural|streaming|call-response/, "ear"],
   [/interval|quality/, "interval"],
   [/composition|harmony-write|finish-tune/, "compose"],
-  [/triad|chord|figured|non-chord|aug-sixth|secondary-dominant/, "chord"],
+  [/triad|chord|figured|non-chord|aug-sixth|dominant|enharmonic/, "chord"],
   [/transposition/, "transpose"],
   [/instrument/, "instrument"],
   [/terms|ornament/, "terms"],

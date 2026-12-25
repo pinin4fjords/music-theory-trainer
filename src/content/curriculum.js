@@ -48,6 +48,9 @@ import harmonyGenerators from "./generators/harmony.js";
 import figuredBassGenerators from "./generators/figured-bass.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
+import scoreDevices from "./generators/score-devices.js";
+import orchestraGenerators from "./generators/orchestra.js";
+import upperChords from "./generators/upper-chords.js";
 import cadenceMelody from "./generators/cadence-melody.js";
 import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
@@ -81,7 +84,7 @@ const { toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion, g4Interv
   buildG4IntervalQuestion, buildG5IntervalQuestion, intervalQualityQuestion,
   compoundIntervalQuestion, intervalInversionQuestion } = intervalsGenerators;
 const { ornamentQuestion, ornamentSignQuestion, termQuestion, signQuestion,
-  instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion } = terminologyGenerators;
+  instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, realiseOrnamentQuestion } = terminologyGenerators;
 const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
   beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion,
   supertonic7thQuestion, dominant7thNotationQuestion, suspensionQuestion,
@@ -90,6 +93,9 @@ const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQue
 const { triadInKeyQuestion, figuresForChordsQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion } = figuredBassGenerators;
 const { cadenceInKeyQuestion, cadentialSixFourQuestion } = cadenceGenerators;
 const { modulationQuestion } = modulationGenerators;
+const { tuneDeviceQuestion, passageFeatureQuestion } = scoreDevices;
+const { directionQuestion, instrumentNameQuestion, noteNameQuestion } = orchestraGenerators;
+const { enharmonicTriadQuestion, extendedDominantQuestion } = upperChords;
 const { cadenceMelodyQuestion } = cadenceMelody;
 const { extractQuestion } = extractGenerators;
 
@@ -102,6 +108,11 @@ function termsAndSigns(grade) {
   const questions = signs ? QM([terms, signs], (rng) => (rng.bool(0.6) ? 0 : 1)) : terms;
   return Object.assign(questions, { vocabulary: vocabulary.steps(grade, { terms: terms.objectives[0], signs: signs && signs.objectives[0] }) });
 }
+
+const tuneDevices = (grade) => Q(`harmony.tune-devices.g${grade}`, "Recognise what happens to a tune", "harmony", "recognise", grade, (rng) => tuneDeviceQuestion(rng, grade));
+const passageFeatures = (grade, title) => Q(`harmony.passage-features.g${grade}`, title, "harmony", "recognise", grade, (rng) => passageFeatureQuestion(rng, grade));
+const directions = (grade) => Q(`terminology.directions.g${grade}`, "Follow directions to the players", "terminology", "recognise", grade, (rng) => directionQuestion(rng, grade));
+const instrumentNames = (grade) => Q(`terminology.instrument-names.g${grade}`, "Know instruments by their Italian, French and German names", "terminology", "recognise", grade, (rng) => instrumentNameQuestion(rng, grade));
 
 // How to approach a set of questions on one extract, for every grade's set.
 const READ_AN_EXTRACT = "<p>Take in the whole extract before answering anything. Check the <b>clef</b>, the <b>key signature</b> and the <b>time signature</b> first: most of the later questions depend on them. A sharp or flat in the key signature applies to every note with that letter name, in every octave. Bars are counted from the first, and notes within a bar left to right, leaving out rests.</p><p>Some questions are statements to mark true or false, or sentences to finish with one of several endings; others want a number, such as how many times a note appears or which bar holds something. For a count, go bar by bar and tick off each one, since one missed note changes the answer.</p>";
@@ -644,6 +655,24 @@ const grades = [
         questions: Q("harmony.non-chord-notes", "Identify melodic decoration", "harmony", "recognise", 6, decorationGenerators.decorationQuestion),
       },
       {
+        id: "g6-ornaments", title: "Playing ornaments",
+        why: "A sign says which ornament to play, but the notes come from the key and the main note. Working them out is what turns the sign into music.",
+        what: "<p>Start from the <b>main note</b>, the one the sign is on. The notes above and below it follow the key signature, unless a small ♯, ♭ or ♮ is printed with the sign. One printed above the sign changes the upper note, and one below it the lower note.</p><p>The written-out notes must add up to the value of the main note. The <b>inverted turn</b> is new: it starts with the note below, where a turn starts with the note above.</p><p>There is often more than one good way to play an ornament, and custom has varied with time and place. The answers here are common ones.</p>",
+        questions: Q("terminology.ornaments.realise", "Write out an ornament from its sign", "terminology", "transcribe", 6, realiseOrnamentQuestion),
+      },
+      {
+        id: "g6-devices", title: "Sequences, pedals and imitation",
+        why: "Composers make a lot from a little. Once you can see a figure come back higher, slower or in another part, a page of notes becomes a few ideas and what is done with them.",
+        what: "<p>Look first at the <b>tune</b>. A <b>sequence</b> repeats a figure higher or lower in the same part. <b>Imitation</b> passes it to another part. <b>Augmentation</b> makes its notes longer, and <b>diminution</b> shorter. <b>Syncopation</b> puts longer or stressed notes off the beat.</p><p>Then look at the <b>bass</b>. If one note stays while the chords change, it is a <b>pedal</b>: a <b>tonic pedal</b> on the key note, or a <b>dominant pedal</b> on the 5th. If a pattern of chords comes again higher or lower, it is a <b>harmonic sequence</b>.</p>",
+        questions: QM([tuneDevices(6), passageFeatures(6, "Recognise pedals and harmonic sequences")], [55, 45]),
+      },
+      {
+        id: "g6-instruments", title: "Reading an orchestral score",
+        why: "Scores were printed for players in many countries, so the names down the left-hand side may be in Italian, French or German. The short directions over the notes tell players who plays, and how.",
+        what: "<p>Learn each instrument's name in <b>Italian</b>, <b>French</b> and <b>German</b>. Many look like the English, so give most time to those that don't, such as <i>Bratsche</i> (viola), <i>hautbois</i> (oboe) and <i>Posaune</i> (trombone). The full list is in the Library, and in the step by step lesson.</p><p>Directions such as <b>a2</b>, <b>div.</b> and <b>unis.</b> say how players on one stave share the notes. Others are signs, such as strokes through a stem or a line between two notes.</p>",
+        questions: QM([directions(6), instrumentNames(6)], [50, 50]),
+      },
+      {
         id: "g6-modulation", title: "Principles of modulation",
         why: "Closely related keys have key signatures that differ by one sharp or flat at most, so they share most of their notes and several of their chords. A pivot chord that belongs to both keys lets the change happen smoothly, and the new key's dominant 7th then confirms it.",
         what: "<p>Music most often modulates to <b>closely related keys</b>: the <b>dominant</b> (a 5th above), the <b>subdominant</b> (a 4th above), the <b>relative minor</b> or <b>relative major</b>, and the relatives of the dominant and subdominant. From a minor key, the related dominant and subdominant keys are minor.</p><p>From a major key, a <b>raised 4th</b> points to the dominant, a <b>flattened 7th</b> to the subdominant and a <b>raised 5th</b> to the relative minor. From a minor key, take care: a raised 7th, and a raised 6th on the way up to it, belong to the home key and show no change. A <b>raised 4th</b> points to the dominant minor and a <b>raised 3rd</b> to the subdominant minor. A move to the relative major brings no new note, but the raised 7th drops back to its ordinary form. </p><p>The other related keys have signs of their own. From C major, C♯ points to D minor and D♯ to E minor. From A minor, B♭ points to F major, and F♯ to G major when G stays natural. In every case, look for the new key's V7 and a cadence to be sure.</p><p>A <b>pivot chord</b> belongs to both keys and has a function in each: C-E-G is III in A minor and I in C major.</p>",
@@ -691,6 +720,28 @@ const grades = [
         ], (rng) => rng.bool() ? 0 : 1),
       },
       {
+        id: "g7-devices", title: "False relations, inversion and the Tierce de Picardie",
+        why: "Each of these is a small surprise: a tune turned upside down, two parts that disagree about a note, or a minor piece that ends in the major.",
+        what: "<p><b>Inversion</b> turns a figure upside down: where it rose it now falls, by the same number of steps. This is different from the inversion of a chord.</p><p>A <b>false relation</b> is a note in one part contradicted by another part, such as C in the soprano and then C♯ in the bass. If the same part moved from C to C♯, it would not be one.</p><p>A <b>Tierce de Picardie</b> is a major tonic chord at the end of music in a minor key. Its 3rd is a semitone higher than the key gives.</p>",
+        questions: QM([tuneDevices(7), passageFeatures(7, "Recognise false relations and the Tierce de Picardie")], [35, 65]),
+      },
+      {
+        id: "g7-enharmonic", title: "Enharmonic triads",
+        why: "C♯ major and D♭ major are the same three keys on a piano. Composers choose the spelling that suits the key they are in or going to, so the same chord can look quite different a few bars later.",
+        what: "<p>Two chords are <b>enharmonic equivalents</b> if they sound the same but are spelled differently. First name the chord you see: put its notes in 3rds and find the root. Then give the root its other name and keep the quality, major or minor.</p>",
+        questions: Q("harmony.triad-respelling", "Find the enharmonic equivalent of a triad", "harmony", "calculate", 7, enharmonicTriadQuestion),
+      },
+      {
+        id: "g7-instruments", title: "More of the orchestral score",
+        why: "Later scores ask players for more colours, and for less common instruments. They also name notes in their own language, which matters when a horn or a drum has to be in the right key.",
+        what: "<p>String players may be asked for <b>harmonics</b>, or to move the bow to a different place: <i>sul tasto</i>, <i>sul ponticello</i>. The French or German words may be used too.</p><p>In <b>German</b>, H is B and B is B♭. In <b>French</b> and <b>Italian</b>, notes are <i>do, re, mi, fa, sol, la, si</i>.</p>",
+        questions: QM([
+          directions(7),
+          instrumentNames(7),
+          Q("terminology.note-names", "Read German, French and Italian note names", "terminology", "recognise", 7, noteNameQuestion),
+        ], [35, 40, 25]),
+      },
+      {
         id: "g7-terms", title: "More terms in three languages",
         why: "Ensemble music needs directions about how the players fit together as well as how each part sounds: who follows whom, which version to play, and whether the beat keeps its speed when the metre changes.",
         what: "<p>Italian words for working with other players and reading a part (<i>colla parte</i>, <i>ossia</i>, <i>l'istesso tempo</i>, <i>segue</i>), French directions that change the speed, and German words of feeling and tone. Several are abbreviations of words met earlier, such as <i>legg.</i> and <i>marc.</i></p>" + vocabulary.listed(7),
@@ -721,6 +772,18 @@ const grades = [
         history: "Walter Piston popularised the term 'secondary dominant' in his 1941 textbook <i>Harmony</i>. Hugo Riemann's earlier German term, <i>Zwischendominante</i> ('in-between dominant'), is still used in German.",
         what: "<p>A <b>secondary dominant</b> is the dominant 7th (or triad) of a chord other than I, written V/x, or V7/x with the 7th. V/V resolves to V, V/ii to ii, and so on - a momentary 'mini-key' within the prevailing key. To label one, find its root: it lies a perfect 5th above the chord it resolves to, and its 3rd is usually a note outside the key.</p>",
         questions: Q("harmony.secondary-dominants", "Identify secondary dominants", "harmony", "calculate", 8, secondaryDominantQuestion),
+      },
+      {
+        id: "g8-extended-dominants", title: "V9, V11 and V13",
+        why: "Keep adding 3rds to V7 and you reach the 9th, the 11th and the 13th. Each adds a note of the scale that V7 doesn't have, which colours the pull to I without changing where it goes.",
+        what: "<p>Count the highest note up from the <b>root</b> of V. A 9th makes it <b>V9</b>, an 11th <b>V11</b> and a 13th <b>V13</b>. In C major these add A, C and E to G-B-D-F. In a minor key the 9th and the 13th are a semitone lower.</p><p>Four parts can't hold every note, so some are left out: usually the 5th in V9, the 3rd in V11, and all but the root, 3rd and 7th below the 13th in V13. They are mostly in root position.</p>",
+        questions: Q("harmony.extended-dominants", "Identify V9, V11 and V13", "harmony", "recognise", 8, extendedDominantQuestion),
+      },
+      {
+        id: "g8-instruments", title: "Directions for horns",
+        why: "A horn player's hand in the bell can change the sound completely, and composers in the late nineteenth and early twentieth centuries asked for it in several languages.",
+        what: "<p><i>Bouché</i>, <i>chiuso</i> and <i>gestopft</i> all mean the same: close the bell with the hand. <i>Cuivré</i> asks for a forced, brassy sound. Directions from Grades 6 and 7 come up here too.</p>",
+        questions: directions(8),
       },
       {
         id: "g8-terms", title: "Advanced terms in three languages",

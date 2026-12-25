@@ -18,8 +18,11 @@ const ORNAMENTS = [
   { name: "appoggiatura", desc: "a leaning grace note that takes part of the main note's value", ety: "from Italian <i>appoggiare</i>, to lean",
     shape: [1, 0], sign: { grace: true }, looks: "a small grace note with no stroke" },
 ];
+// Asked about from Grade 6 only.
+const INVERTED_TURN = { name: "inverted turn", desc: "the note below, the written note, the note above, then the note again", alias: "a <i>lower turn</i>",
+  shape: [-1, 0, 1, 0], sign: { ornament: "invertedTurn" }, looks: "a sideways S with a vertical stroke through it" };
 const ORNAMENT_HISTORY = "In the Baroque period singers and players were expected to decorate melodies themselves, and much of this was improvised rather than written. Signs let composers ask for particular decorations, though exactly how each was played varied by country and period.";
 
-const api = { ORNAMENTS, ORNAMENT_HISTORY };
+const api = { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY };
 
 export default api;

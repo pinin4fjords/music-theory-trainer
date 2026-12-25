@@ -268,6 +268,33 @@ describe("notation - every generated staff draws", () => {
   });
 });
 
+describe("notation - signs in an orchestral part", () => {
+  const minim = (letter, octave, extra) => timed(letter, 0, octave, { duration: "h", ...extra });
+
+  it("draws and describes stem strokes, harmonics, fingerings and glissandi", () => {
+    const spec = {
+      clef: "treble", glissandi: [[2, 3]],
+      notes: [minim("A", 4, { tremolo: 3 }), minim("B", 4, { articulation: "harmonic" }), minim("E", 5, { fingering: 0 }), minim("A", 5)],
+    };
+    const plainNotes = spec.notes.map(({ letter, accidental, octave, duration }) => ({ letter, accidental, octave, duration }));
+    const drawnIn = (s) => draw(s).host.innerHTML.length;
+    const bare = drawnIn({ clef: "treble", notes: plainNotes });
+    spec.notes.forEach((n, i) => { if (i < 3) expect(drawnIn({ clef: "treble", notes: plainNotes.map((p, j) => (j === i ? n : p)) })).toBeGreaterThan(bare); });
+    expect(drawnIn({ clef: "treble", notes: plainNotes, glissandi: spec.glissandi })).toBeGreaterThan(bare);
+    const text = N.describe(spec);
+    expect(text).toContain("three strokes through its stem");
+    expect(text).toMatch(/line/);
+    expect(text).not.toMatch(/tremolo|glissando|harmonic|open string/i);
+  });
+
+  it("puts a printed accidental above or below an ornament sign, in words too", () => {
+    const text = (ornamentSigns) => N.describe({ clef: "treble", notes: [timed("B", 0, 4, { duration: "q", ornament: "turn", ornamentSigns })] });
+    expect(text({ above: -1 })).toMatch(/flat sign above/);
+    expect(text({ below: 1 })).toMatch(/sharp sign below/);
+    expect(draw({ clef: "treble", notes: [timed("B", 0, 4, { duration: "q", ornament: "turn", ornamentSigns: { below: 1 } })] }).count(".vf-ornament")).toBe(1);
+  });
+});
+
 describe("notation - ornaments, grace notes, marks and bar accidentals", () => {
   const glyphs = (host) => [...host.querySelectorAll("text")].map((t) => t.textContent.codePointAt(0));
   const FLAT = 0xe260, NATURAL = 0xe261;

@@ -326,6 +326,32 @@ The lists of what is covered and what isn't (`src/content/exam-coverage.js`) fol
 the harmonic vocabulary and question types for each grade on pp. 14-15, and the tables of exam content on
 pp. 19-21, which add 5/4 at Grade 7 and V9, V11 and V13 at Grade 8. Each grade assumes the ones before it.
 
+Pages 19-20 also list what questions on a score can ask at each grade: which ornaments, devices, directions and
+kinds of instrument name. The app's lists in `src/content/data/directions.js` and
+`src/content/data/foreign-names.js` follow them. Which instruments count as "common" is our choice.
+
+- **Ornaments**: a line through a turn makes it inverted, and a sign above or below an ornament alters the note on
+  that side. Several ways of playing one can be right
+  ([My Music Theory](https://www.mymusictheory.com/for-students/grade-6/193-c7a-ornaments)), so the wrong answers use
+  the wrong notes or another ornament's pattern, never the placing of a grace note before or on the beat.
+- **V9, V11 and V13**: V9 leaves out its 5th, V11 its 3rd and 9th, and V13 its 5th, 9th and 11th. The 9th falls by
+  step, the 11th stays and the 13th falls a 3rd
+  ([My Music Theory](https://www.mymusictheory.com/harmony/extended-dominant-chords/)).
+- **Devices**: Wikipedia on [sequence](https://en.wikipedia.org/wiki/Sequence_(music)),
+  [imitation](https://en.wikipedia.org/wiki/Imitation_(music)),
+  [augmentation](https://en.wikipedia.org/wiki/Augmentation_(music)),
+  [diminution](https://en.wikipedia.org/wiki/Diminution), [pedal point](https://en.wikipedia.org/wiki/Pedal_point),
+  [false relation](https://en.wikipedia.org/wiki/False_relation) and
+  [Picardy third](https://en.wikipedia.org/wiki/Picardy_third).
+- **Directions**: Wikipedia's [glossary of music terminology](https://en.wikipedia.org/wiki/Glossary_of_music_terminology),
+  [tremolo](https://en.wikipedia.org/wiki/Tremolo) (each stroke stands for a beam) and
+  [violin technique](https://en.wikipedia.org/wiki/Violin_technique) (0 for an open string, a small circle for a harmonic).
+- **Instrument names**: [Dolmetsch Online](https://www.dolmetsch.com/musictheory29.htm) and
+  [Frans Absil's list](https://www.fransabsil.nl/htm/instrum.htm).
+- **Note names**: Wikipedia on [key signature names and translations](https://en.wikipedia.org/wiki/Key_signature_names_and_translations).
+
+`test/score-reading.test.js` reads each question's stave by rules of its own, and checks that only the answer is there.
+
 ---
 
 ## What comes before an aural test

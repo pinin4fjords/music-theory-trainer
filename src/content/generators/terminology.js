@@ -19,9 +19,9 @@ import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
-  tieSpec, withNotes, drawUntil, melodic, placeFrom } = helpers;
+  tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedChanges, staveChoices, altered } = helpers;
 const { pickScopeKey } = buildTasks;
-const { ORNAMENTS, ORNAMENT_HISTORY } = ornamentsData;
+const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
 const { SIGNS } = signsData;
 const { INSTRUMENTS, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY, FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY,
@@ -81,8 +81,8 @@ function ornamentQuestion(rng) {
   }, (c) => ornamentLooks(ORNAMENTS.find((x) => x.desc === c)));
 }
 
-// Grade 5: name the ornament that some notes of a melody write out in full. The
-// other direction, realising a sign, is not set until Grade 6.
+// Grade 5: name the ornament that some notes of a melody write out in full. Grade 6
+// asks for the other direction, realising a sign.
 //
 // How each ornament of a crotchet is written out, note by note.
 const as = (duration, dots = 0) => ({ duration, dots });
@@ -92,6 +92,7 @@ const WRITTEN_OUT = {
   "upper mordent": [DEMI, DEMI, as("8", 1)],
   "lower mordent": [DEMI, DEMI, as("8", 1)],
   turn: Array(4).fill(as("16")),
+  "inverted turn": Array(4).fill(as("16")),
   acciaccatura: [DEMI, as("8", 2)],
   appoggiatura: [as("8"), as("8")],
 };
@@ -134,6 +135,96 @@ function ornamentSignQuestion(rng) {
     meta: { about: [o.name] },
   }, (c) => ornamentIs(named(ORNAMENTS, c)));
 }
+
+// Grade 6: how a sign in a melody is played.
+//
+// The ornament most easily taken for each, for a wrong answer with its pattern. A trill
+// and a mordent differ only in how long they go on, so neither stands in for the other.
+const MISTAKEN_FOR = {
+  trill: ["turn", "inverted turn"], turn: ["trill", "upper mordent"], "inverted turn": ["trill", "lower mordent"],
+  "upper mordent": ["turn"], "lower mordent": ["inverted turn"],
+  acciaccatura: ["appoggiatura"], appoggiatura: ["acciaccatura"],
+};
+const REALISED = [...ORNAMENTS, INVERTED_TURN];
+
+// A note beside the main one a semitone out: a tone away it is brought nearer, and a
+// semitone away it is taken further.
+function besideMain(main, step, sig) {
+  const own = M.stepInKey(main, step, sig);
+  const isTone = Math.abs(M.spelledToMidi(own) - M.spelledToMidi(main)) === 2;
+  return { step, isTone, by: isTone ? -step : step };
+}
+
+// One way to play a sign, { o, flip, slip }, as notes with their values: `flip` goes to
+// the other side of the main note, and `slip` alters the notes on one side of it.
+function wayToPlay({ o, flip, slip }, main, sig) {
+  return o.shape.map((step, i) => {
+    const n = M.stepInKey(main, flip ? -step : step, sig);
+    const by = slip && step === slip.step ? slip.by * (flip ? -1 : 1) : 0;
+    return { ...(by ? altered(n, by) : n), ...WRITTEN_OUT[o.name][i] };
+  });
+}
+
+const SIGN_SHARE = 0.5;
+const SLIP_SHARE = 0.35;
+// What is asked about one note of a melody, or null where the wrong answers don't come
+// out different or need a double sharp or flat: { printed, answer, options }, with
+// `printed` the accidental that goes with the sign, if any.
+function realisations(rng, o, main, sig, draw) {
+  const sides = [...new Set(o.shape.filter(Boolean))].map((step) => besideMain(main, step, sig));
+  const isSign = !!o.sign.ornament;
+  const tones = sides.filter((x) => x.isTone);
+  const side = pick(rng, tones.length ? tones : sides);
+  const printed = isSign && side.isTone && rng.bool(SIGN_SHARE) ? side : null;
+  const right = { o, flip: false, slip: printed };
+
+  const flip = { note: "This goes to the wrong side of the main note.", change: (way) => ({ ...way, flip: true }) };
+  const slip = { note: printed ? "The small sign printed with the ornament changes one of these notes." : "The note beside the main one is not as written.",
+    change: (way) => ({ ...way, slip: printed ? null : side }) };
+  const mistaken = named(REALISED, pick(rng, MISTAKEN_FOR[o.name]));
+  const pattern = { note: `This is how ${aOrAn(mistaken.name)} <b>${mistaken.name}</b> would be played.`,
+    change: (way) => ({ ...way, o: isSign ? mistaken : { ...mistaken, shape: o.shape } }) };
+  const pair = printed || rng.bool(SLIP_SHARE) ? [pick(rng, [flip, pattern]), slip] : [flip, pattern];
+  const made = crossedChanges(rng, ...pair, (faults) => ({ played: wayToPlay(faults.reduce((way, f) => f.change(way), right), main, sig), note: faults[0]?.note }));
+  if (made.some(({ played }) => played.some((n) => Math.abs(n.accidental) > 1))) return null;
+  const options = made.map(({ played, note }) => ({ spec: draw(played), note }));
+  if (new Set(options.map((x) => N.staffHTML(x.spec))).size < options.length) return null;
+  return { printed, options, played: made[0].played };
+}
+
+function realiseOrnamentQuestion(rng) {
+  const { key, mode, label: k } = pickScopeKey(rng, 6);
+  const sig = M.keySignature(key, mode);
+  const tonic = placeFrom([M.parseSpelled(key, 4)], M.spelled("E", 0, 4))[0];
+  const drawn = pick(rng, REALISED);
+  const o = drawn.sign.grace && rng.bool() ? { ...drawn, shape: [-drawn.shape[0], 0] } : drawn;
+  const onStave = (bar) => ({ clef: "treble", keySignature: sig, accidentals: "bar", timeSignature: "3/4", ...bar });
+  const { melody, at, asking } = drawUntil(() => {
+    const notes = hostMelody(rng, tonic, sig);
+    const place = rng.int(0, 2);
+    const draw = (played) => {
+      const bar = notes.slice(0, 3).flatMap((n, i) => (i === place ? played : [{ ...n, duration: "q" }]));
+      return onStave({ notes: bar, beams: RM.barBeams({ timeSignature: "3/4", events: bar, barlines: [] }) });
+    };
+    return { melody: notes, at: place, asking: realisations(rng, o, notes[place], sig, draw) };
+  }, (x) => x.asking);
+  const { printed, options, played } = asking;
+  const main = melody[at];
+  const beside = printed && played.find((n) => n.letter !== main.letter && Math.sign(M.diatonic(n) - M.diatonic(main)) === printed.step);
+  const where = printed && (printed.step > 0 ? "above" : "below");
+  const signed = { ...withSign(o, main, sig), ...(printed && { ornamentSigns: { [where]: beside.accidental } }) };
+  const spec = onStave({ notes: melody.map((n, i) => ({ ...(i === at ? signed : n), duration: HOST_RHYTHM[i] })), barlines: [2], endBar: "final" });
+  const how = printed ? `The small sign ${where} the ornament's own makes the note ${where} ${M.spelledName(beside)}.`
+    : o.sign.ornament ? "The notes beside the main one follow the key signature."
+      : o.sign.slash ? "The stroke means the small note is over almost at once." : "With no stroke, the small note takes half of the main note's value.";
+  return staveChoices(rng, {
+    ...asked(`In <b>${k}</b>, how is the first bar of this melody played?`, spec),
+    explanation: `The sign is ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. On ${M.spelledName(main)} that is ${noteList(played)}. ${how}`,
+    audio: () => audio.events(staffSound.soundOf(options[0].spec)),
+    meta: { about: [o.name] },
+  }, options);
+}
+
 // Each grade's list is shared between callers, so it is frozen.
 function byGrade(list, keep) {
   const cache = new Map();
@@ -561,7 +652,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { drawOrnament, relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { drawOrnament, relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, realiseOrnamentQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

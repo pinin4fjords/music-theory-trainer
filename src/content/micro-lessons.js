@@ -20,10 +20,12 @@ import terminologyGenerators from "./generators/terminology.js";
 import shorthand from "./example-shorthand.js";
 import staffSound from "../staff-sound.js";
 import lessonExamples from "./lesson-examples.js";
+import orchestraGenerators from "./generators/orchestra.js";
 
 const { EXAMPLES } = lessonExamples;
 const { cap } = helpers;
 const { soundOf } = terminologyGenerators;
+const { directionFacts, nameFacts, noteFacts } = orchestraGenerators;
 const { INSTRUMENTS, FAMILIES, FAMILY_EXTREMES } = instrumentsData;
 const { line, above, treble, bass, inKey, signature, lettered, named, example } = shorthand;
 
@@ -356,6 +358,17 @@ const BY_TOPIC = {
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },
+  "g6-ornaments": {
+    "terminology.ornaments.realise": ["Find the main note, then take the notes beside it from the key signature. A small sign above or below the ornament changes that note. An <b>inverted turn</b> starts below the main note. The written notes must fill the main note's value.", [0, 1, 2, 3]],
+  },
+  "g6-devices": {
+    "harmony.tune-devices.g6": ["Find the opening figure, then look for it again. Higher or lower in the same part is a <b>sequence</b>; in another part, <b>imitation</b>; in longer notes, <b>augmentation</b>; in shorter ones, <b>diminution</b>. Notes that start off the beat are <b>syncopation</b>.", [0, 1, 2, 3]],
+    "harmony.passage-features.g6": ["Read the bass first. If one note stays while the chords change, it is a <b>pedal</b>: <b>tonic</b> on the key note, <b>dominant</b> on the 5th. If the bass repeats a pattern higher or lower, it is a <b>harmonic sequence</b>.", [4, 5, 6]],
+  },
+  "g6-instruments": {
+    "terminology.directions.g6": ["Players who share a stave need to know who plays what. <i>Muta</i> is about changing, not muting. Strokes through a stem count like beams: one for quavers, two for semiquavers, three for as fast as possible.", [], directionFacts(6)],
+    "terminology.instrument-names.g6": ["Names are given in Italian, then French, then German. Learn the ones that mislead: French <i>alto</i> is the viola, <i>tromba</i> is a trumpet and <i>Posaune</i> is a trombone.", [], nameFacts(6)],
+  },
   "g6-modulation": {
     "harmony.modulation.principles": ["Find the new key's <b>V7</b>: its 3rd, often a new sharp, is a semitone below the new key note. A minor key's own raised 7th is not new. A <b>pivot chord</b> is in both keys: C is I in C, III in A minor.", [0, 1, 2]],
   },
@@ -373,6 +386,18 @@ const BY_TOPIC = {
     "harmony.figured-bass.suspensions": ["The first figure is the held note, counted up from the bass; the second is where it falls to, one step lower. So <b>4-3</b> is a 4th falling to a 3rd.", [0, 1, 2]],
     "harmony.figured-bass.g7": ["The bass note is not always the root. Count up from it by the figures, using the key signature unless a figure has a sign. A sign on its own changes the <b>3rd</b>. Then stack the notes in 3rds to find the chord.", [EXAMPLES["g6-figured-bass"][0], EXAMPLES["g6-figured-bass"][2]]],
   },
+  "g7-devices": {
+    "harmony.tune-devices.g7": ["<b>Inversion</b> keeps the rhythm and turns the shape upside down. Follow the first few notes: up a 3rd becomes down a 3rd.", 0],
+    "harmony.passage-features.g7": ["Look for signs that are not in the key. The same letter with two different signs, in two parts close together, is a <b>false relation</b>. A raised 3rd in the last chord of a minor passage is a <b>Tierce de Picardie</b>.", [1, 2]],
+  },
+  "g7-enharmonic": {
+    "harmony.triad-respelling": ["Name the chord as written: stack it in 3rds to find the root, and check whether it is major or minor. Then give the root its other name. The quality stays the same.", 0],
+  },
+  "g7-instruments": {
+    "terminology.directions.g7": ["Many of these say where to put the bow. <i>Sul</i> means on the: <i>tasto</i> is the fingerboard and <i>ponticello</i> the bridge. <i>Naturale</i> cancels them all.", [], directionFacts(7)],
+    "terminology.instrument-names.g7": ["Names are given in Italian, then French, then German. <i>Contra-</i>, <i>contre-</i> and <i>Kontra-</i> mean an octave lower, <i>petite</i> and <i>kleine</i> mean small.", [], nameFacts(7)],
+    "terminology.note-names": ["In German, <b>H</b> is B and <b>B</b> is B♭; <i>-is</i> means sharp and <i>-es</i> or <i>-s</i> flat. In French and Italian, C is <i>do</i>. Sharp is <i>dièse</i> or <i>diesis</i>, flat <i>bémol</i> or <i>bemolle</i>.", [], noteFacts()],
+  },
   "g7-terms": {
     "terminology.terms.g7": ["Many new words change the speed: <i>cédez</i> and <i>ralentir</i> ease it, <i>en animant</i> and <i>en serrant</i> push it on. Don't confuse <i>segue</i> (go straight on) with <i>ossia</i> (or, alternatively)."],
   },
@@ -382,6 +407,12 @@ const BY_TOPIC = {
   },
   "g8-secondary-dominant": {
     "harmony.secondary-dominants": ["Find the chord it leads to: a <b>perfect 5th below</b> its root. If that chord is ii, the label is V/ii, or V7/ii when it has a 7th.", 0],
+  },
+  "g8-extended-dominants": {
+    "harmony.extended-dominants": ["Count up from the root of V, in the bass, to the highest note. A 9th is an octave and a 2nd, an 11th an octave and a 4th, a 13th an octave and a 6th. With none, it is <b>V7</b>.", [0, 1, 2]],
+  },
+  "g8-instruments": {
+    "terminology.directions.g8": ["Three of these mean the same, in French, Italian and German. The odd one out is <i>cuivré</i>, which is about how hard to blow, not about the hand.", [], directionFacts(8)],
   },
   "g8-terms": {
     "terminology.terms.g8": ["Look inside the word. German <b>-er</b> means more, as in <i>schneller</i>, faster. Italian <b>-issimo</b> means as much as possible, as in <i>legatissimo</i>. <i>Loco</i> cancels an octave sign."],
