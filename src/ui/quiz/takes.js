@@ -1,8 +1,9 @@
-/* ui/quiz/takes.js - shared plumbing for timed takes in answer modes.
+/* ui/quiz/takes.js - shared plumbing for timed takes in answer modes
+ * and the Playground's singing.
  *
  * Waiting for the piano sound to load, cancelling playback, watching for sound
  * that would spoil a microphone take, explaining microphone failures, and the
- * microphone take lifecycle (micTake) shared by the sung and clapped modes.
+ * microphone take lifecycle (micTake).
  *
  * Default export: the module's API object.
  */
@@ -22,14 +23,14 @@ function micErrorKind(err) {
 }
 
 // A recovery-oriented message for a getUserMedia failure, so the user is told
-// what to actually do. `otherwise` ends it: what they can do without one.
+// what to actually do.
 const MIC_ERROR_TEXT = {
-  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again",
-  missing: "No microphone found. Connect one",
-  other: "Could not access the microphone. Try again",
+  blocked: "Microphone blocked. Allow mic access for this site in your browser settings and try again.",
+  missing: "No microphone found. Connect one.",
+  other: "Could not access the microphone. Try again.",
 };
-function micErrorMessage(err, otherwise = ", or answer below") {
-  return `${MIC_ERROR_TEXT[micErrorKind(err)]}${otherwise}.`;
+function micErrorMessage(err) {
+  return MIC_ERROR_TEXT[micErrorKind(err)];
 }
 
 // The microphone can't tell the learner from sound in the room, so a take
@@ -71,7 +72,7 @@ async function soundReady(ctx, statusEl) {
 }
 
 // The microphone side of one sung or clapped take: the timers, bleed watch
-// and detector it holds open, and the lock on the question's replay buttons
+// and detector it holds open, and, given a lockPlayback, the lock on the question's replay buttons
 // and the mode's piano button (`pianoButton`) while it runs. The mode resets
 // `finished` to start a new take. onStop runs once the take's devices are
 // closed, before the controls unlock.
@@ -230,7 +231,7 @@ function reportMicError(opts, statusEl, err) {
   const { onMicError, afterMicError } = opts || {};
   if (onMicError) onMicError(err);
   else {
-    statusEl.textContent = micErrorMessage(err);
+    statusEl.textContent = `${micErrorMessage(err)} You can also answer below.`;
     if (afterMicError) afterMicError();
   }
 }

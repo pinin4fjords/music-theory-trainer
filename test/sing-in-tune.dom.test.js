@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
-import { standIn } from "./stand-in.js";
+import { readyPiano } from "./stand-in.js";
 
-const { audio, audioInput, audioPiano, content } = globalThis.MTT;
+const { audio, audioInput, content, rng } = globalThis.MTT;
 const main = () => document.getElementById("main");
 const status = () => main().querySelector(".sing-status").textContent;
-const piano = { preload() {}, isReady: () => true, note() {}, sequence() {}, events() {}, cancel() {} };
+const spoken = vi.spyOn(globalThis.MTT.ui.components, "announce");
 
 let mic, played, restorePiano;
 beforeEach(() => {
   vi.useFakeTimers();
-  globalThis.AudioContext = class {};
-  restorePiano = standIn(audioPiano, piano);
+  restorePiano = readyPiano();
+  spoken.mockClear();
   played = vi.spyOn(audio, "sequence");
   mic = { open: 0, onPitch: null, fail: null };
   vi.spyOn(audioInput, "isAvailable").mockReturnValue(true);
@@ -24,11 +24,9 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  audio.cancel();
-  vi.useRealTimers();
-  vi.restoreAllMocks();
   restorePiano();
-  delete globalThis.AudioContext;
+  vi.useRealTimers();
+  [played, audioInput.isAvailable, audioInput.startPitchDetection].forEach((spy) => spy.mockRestore());
 });
 
 function openActivity(exercise = 0, options = { sound: true }) {
@@ -44,7 +42,7 @@ function choose(id, value) {
   select.dispatchEvent(new window.Event("change"));
 }
 async function begin() {
-  buttonByText(/then sing/).click();
+  buttonByText(/then sing|Carry on/).click();
   await vi.advanceTimersByTimeAsync(0);
   expect(mic.open).toBe(0);
   await vi.advanceTimersByTimeAsync(10000);
@@ -65,7 +63,7 @@ describe("Sing in tune", () => {
     expect(main().querySelectorAll(".sing-note.done")).toHaveLength(1);
     sing(57, 12);
     sing(55, 12);
-    expect(status()).toContain("You sang all 3 notes. Every note was close");
+    expect(status()).toContain("You sang all 3 notes. Every note was well in tune");
     expect([...main().querySelectorAll(".sing-notes li")].map((li) => li.textContent)).toEqual(["G exact", "A exact", "G exact"]);
     expect(mic.open).toBe(0);
     expect(JSON.stringify(inst.store.get())).toBe(before);
@@ -81,6 +79,69 @@ describe("Sing in tune", () => {
     expect(played.mock.calls.at(-1)[0]).toEqual([57]);
     expect(mic.open).toBe(1);
     expect(status()).toBe("Note 2 of 3: sing A.");
+    sing(55, 3);
+    expect(status()).toBe("Go up about a tone.");
+  });
+
+  it("plays a note again in the octave the learner is singing in", async () => {
+    openActivity(1);
+    await begin();
+    sing(67, 6);
+    buttonByText(/Hear this note/).click();
+    expect(played.mock.calls.length).toBe(1);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(played.mock.calls.at(-1)[0]).toEqual([69]);
+    sing(69, 6);
+    expect(status()).toBe("Note 3 of 3: sing G.");
+  });
+
+  it("keeps the place when the microphone closes after a quiet", async () => {
+    openActivity(1);
+    await begin();
+    sing(55, 6);
+    vi.advanceTimersByTime(20000);
+    expect(mic.open).toBe(0);
+    buttonByText(/Carry on/).click();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(status()).toBe("Note 2 of 3: sing A.");
+    expect(main().querySelectorAll(".sing-note.done")).toHaveLength(1);
+  });
+
+  it("withdraws a request for the microphone that is still waiting", async () => {
+    const withdraw = vi.spyOn(audioInput, "stop");
+    openActivity(1);
+    audioInput.startPitchDetection.mockImplementation(() => new Promise(() => {}));
+    buttonByText(/then sing/).click();
+    await vi.advanceTimersByTimeAsync(10000);
+    withdraw.mockClear();
+    buttonByText(/^Stop$/).click();
+    expect(withdraw).toHaveBeenCalled();
+    withdraw.mockRestore();
+  });
+
+  it("speaks a change of direction, not every change of distance", async () => {
+    openActivity(1);
+    await begin();
+    spoken.mockClear();
+    for (const midi of [50, 51, 52, 53]) {
+      vi.advanceTimersByTime(2500);
+      sing(midi, 8);
+    }
+    expect(spoken.mock.calls).toEqual([["Go up"]]);
+  });
+
+  it("is not stopped by a double click, and keeps the focus on what was pressed", async () => {
+    openActivity(1);
+    const button = buttonByText(/then sing/);
+    button.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true }));
+    button.dispatchEvent(new MouseEvent("click", { detail: 2, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(mic.open).toBe(1);
+    const hear = buttonByText(/Hear this note/);
+    hear.focus();
+    hear.click();
+    expect(document.activeElement).toBe(hear);
+    expect(hear.disabled).toBe(false);
   });
 
   it("closes the microphone on Stop, on another exercise, on leaving and after a long quiet", async () => {
@@ -140,8 +201,14 @@ describe("Sing in tune", () => {
     expect(played).toHaveBeenCalled();
   });
 
-  it("is linked from every lesson on echo singing, and sight-singing up to Grade 5", () => {
-    const linked = content.auralGrades.flatMap((g) => g.topics).filter((t) => t.what.includes('href="#play/sing-in-tune"')).map((t) => t.id);
-    expect(linked).toEqual(["g0-aural-sing", "g1-aural-sing", "g2-aural-sing", "g3-aural-sing", "g4-aural-sight-sing", "g5-aural-sight-sing"]);
+  it("is linked from every lesson with something to sing, and no other", () => {
+    const r = rng.create("sung");
+    for (const topic of content.auralGrades.flatMap((g) => g.topics)) {
+      const sung = topic.questions.objectives.some(({ id }) => {
+        const { micTask } = topic.questions.forObjective(id, r);
+        return !!micTask && !!(micTask.targets || (micTask.phrases && micTask.phrases[0].targets));
+      });
+      expect(topic.what.includes('href="#play/sing-in-tune"'), topic.id).toBe(sung);
+    }
   });
 });

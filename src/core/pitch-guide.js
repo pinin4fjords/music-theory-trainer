@@ -6,32 +6,44 @@
  * create(midis, holdMs) -> {
  *   place()    the note being sung, counted from 0; midis.length once all are done
  *   held()     how much of it has been held, 0 to 1
+ *   octave()   semitones, a multiple of 12, from the line as written to where it is sung
  *   offsets()  for each note done, how far from its centre it was held, in semitones
  *   feed(midi) takes one detector frame (an exact MIDI pitch, or null where none is
- *              heard) -> null, or { midi, away, inTune, moved }: the pitch in the
- *              line's own octave, semitones above the note, and whether this frame
- *              finished the note
+ *              heard) -> null, or { midi, away, inTune, moved }: the pitch now, in the
+ *              line's own octave, how far above the note the voice is centred, in
+ *              semitones, and whether this frame finished the note
  * }
  * The line may be sung in any octave: the first note sets it.
  *
- * wayTo(away)      what to do about being `away` semitones off
+ * wayTo(away)      { turn, text }: what to do about being `away` semitones off
+ * centsText(offset)
  * remark(offsets)  how the whole line was tuned
  *
  * Default export: the module's API object.
  */
 import audioInput from "../audio-input.js";
+import singGrade from "../sing-grade.js";
 
-// Wider than a finished note is judged by, as one reading wavers more than the
-// middle of many.
+const { median, MATCH_SEMITONES } = singGrade;
+
+// Between what the grader calls spot on and what it lets pass, as a beginner has to
+// hold the note there.
 const IN_TUNE = 0.35;
-// Readings whose middle value is taken, so that one misread octave is ignored.
-const SMOOTHED = 3;
-// Cents either side of the centre that a listener would hardly notice.
-const CLOSE_CENTS = 10;
+// Readings that show where the voice is now, ignoring one misread octave.
+const NOW = 3;
+// Readings that show where it is centred: over half a second, so a few swings of vibrato.
+const CENTRED = 7;
+// Further than vibrato swings, so the voice has moved to another note.
+const LEAP = 1.2;
 
-function middle(values) {
-  return values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
+// The mean without the two highest and two lowest, or fewer of a short run.
+function centre(values) {
+  const drop = Math.min(2, Math.floor((values.length - 1) / 2));
+  const kept = values.slice().sort((a, b) => a - b).slice(drop, values.length - drop);
+  return kept.reduce((sum, v) => sum + v, 0) / kept.length;
 }
+
+const octavesFrom = (midi, target) => 12 * Math.round((midi - target) / 12);
 
 function create(midis, holdMs) {
   const framesToHold = Math.ceil(holdMs / audioInput.PITCH_HOP_MS);
@@ -41,7 +53,10 @@ function create(midis, holdMs) {
   let frames = 0;
   let octave = 0;
 
-  function slip() { frames = Math.max(0, frames - 1); }
+  function slip() {
+    frames = Math.max(0, frames - 1);
+    if (!frames) kept = [];
+  }
 
   function feed(midi) {
     const place = offsets.length;
@@ -51,36 +66,41 @@ function create(midis, holdMs) {
       slip();
       return null;
     }
-    recent = [...recent, midi].slice(-SMOOTHED);
-    const heard = middle(recent);
-    if (place === 0) octave = 12 * Math.round((heard - midis[0]) / 12);
+    recent = [...recent, midi].slice(-CENTRED);
+    const now = median(recent.slice(-NOW));
+    if (Math.abs(now - centre(recent)) > LEAP) recent = recent.slice(-NOW);
+    const heard = centre(recent);
+    if (place === 0) octave = octavesFrom(heard, midis[0]);
     const away = heard - octave - midis[place];
     const inTune = Math.abs(away) <= IN_TUNE;
     if (inTune) {
       frames++;
-      kept.push(away);
+      kept = [...kept, heard].slice(-framesToHold);
     } else {
       slip();
     }
     const moved = frames >= framesToHold;
     if (moved) {
-      offsets.push(middle(kept));
+      const held = median(kept);
+      if (place === 0) octave = octavesFrom(held, midis[0]);
+      offsets.push(held - octave - midis[place]);
       kept = [];
       frames = 0;
     }
-    return { midi: heard - octave, away, inTune, moved };
+    return { midi: now - octave, away, inTune, moved };
   }
 
-  return { place: () => offsets.length, held: () => frames / framesToHold, offsets: () => offsets.slice(), feed };
+  return { place: () => offsets.length, held: () => frames / framesToHold, octave: () => octave, offsets: () => offsets.slice(), feed };
 }
 
 const DISTANCES = { 0: "a little", 1: "about a semitone", 2: "about a tone", 12: "about an octave" };
 
 function wayTo(away) {
-  if (Math.abs(away) <= IN_TUNE) return "In tune. Hold it.";
+  if (Math.abs(away) <= IN_TUNE) return { turn: "In tune", text: "In tune. Hold it." };
   const size = Math.round(Math.abs(away));
   const distance = DISTANCES[size] || (size > 12 ? "more than an octave" : `about ${size} semitones`);
-  return `Go ${away < 0 ? "up" : "down"} ${distance}.`;
+  const turn = away < 0 ? "Go up" : "Go down";
+  return { turn, text: `${turn} ${distance}.` };
 }
 
 function centsText(offset) {
@@ -89,12 +109,10 @@ function centsText(offset) {
 }
 
 function remark(offsets) {
-  const cents = offsets.map((o) => o * 100);
-  if (cents.every((c) => Math.abs(c) <= CLOSE_CENTS)) return offsets.length > 1 ? "Every note was close to its centre." : "It was close to the centre of the note.";
-  const mean = cents.reduce((sum, c) => sum + c, 0) / cents.length;
-  if (Math.abs(mean) <= CLOSE_CENTS) return "Some notes were a little off, but you didn't lean flat or sharp overall.";
-  const side = mean < 0 ? "flat" : "sharp";
-  return `${offsets.length > 1 ? "On the whole you were" : "You were"} a little ${side}. Next time, aim slightly ${mean < 0 ? "higher" : "lower"}.`;
+  if (offsets.every((o) => Math.abs(o) <= MATCH_SEMITONES)) return offsets.length > 1 ? "Every note was well in tune." : "It was well in tune.";
+  const mean = offsets.reduce((sum, o) => sum + o, 0) / offsets.length;
+  const [side, aim] = mean < 0 ? ["flat", "higher"] : ["sharp", "lower"];
+  return `${offsets.length > 1 ? "Your tuning leaned" : "It was"} a little ${side}. Next time, aim slightly ${aim}.`;
 }
 
 const api = { IN_TUNE, create, wayTo, centsText, remark };

@@ -12,11 +12,11 @@ describe("the pitch guide", () => {
     const g = guide.create([60, 62], HOLD);
     feed(g, 60, 4);
     expect([g.place(), g.held()]).toEqual([0, 0.8]);
-    expect(g.feed(60.1).moved).toBe(true);
+    expect(g.feed(60).moved).toBe(true);
     expect([g.place(), g.held()]).toEqual([1, 0]);
     feed(g, 60, 20);
     expect(g.place()).toBe(1);
-    feed(g, 62, 7);
+    feed(g, 62, 8);
     expect(g.place()).toBe(2);
     expect(g.feed(62)).toBeNull();
   });
@@ -36,7 +36,8 @@ describe("the pitch guide", () => {
       expect(g.place()).toBe(1);
       expect(feed(g, 60 + octave, 20).away).toBe(-12);
       expect(g.place()).toBe(1);
-      feed(g, 72 + octave, 7);
+      expect(g.octave()).toBe(octave);
+      feed(g, 72 + octave, 8);
       expect(g.place()).toBe(2);
     }
   });
@@ -51,17 +52,63 @@ describe("the pitch guide", () => {
     expect(g.held()).toBe(0.7);
   });
 
+  // Swings either side of the note, in semitones, at rates sung vibrato has.
+  const swing = (midi, depth, rate, phase) => (i) => midi + depth * Math.sin(2 * Math.PI * rate * i * audioInput.PITCH_HOP_MS / 1000 + phase);
+
+  it("follows the centre of a voice with vibrato", () => {
+    for (const depth of [0.3, 0.5, 0.7, 1]) for (const rate of [5, 5.5, 6, 6.25, 6.5]) for (const phase of [0, 1, 2, 3, 4, 5]) {
+      const sung = swing(60, depth, rate, phase);
+      const passes = (holdMs) => {
+        const g = guide.create([60], holdMs);
+        let i = 0;
+        while (i < 250 && !g.place()) g.feed(sung(i++));
+        return i * audioInput.PITCH_HOP_MS;
+      };
+      const which = `${depth} semitones at ${rate} Hz from ${phase}`;
+      expect(passes(480), which).toBeLessThan(2000);
+      expect(passes(2000), which).toBeLessThan(5000);
+    }
+  });
+
+  it("does not take vibrato around a note a semitone away for the right one", () => {
+    for (const depth of [0.3, 0.5, 0.7]) for (const rate of [5, 5.5, 6, 6.5]) {
+      const g = guide.create([60], 480);
+      const sung = swing(61, depth, rate, 0);
+      for (let i = 0; i < 250; i++) g.feed(sung(i));
+      expect(g.place(), `${depth} at ${rate} Hz`).toBe(0);
+    }
+  });
+
+  it("sets the octave from the whole of the first note, not a misreading at its end", () => {
+    const g = guide.create([60, 62], HOLD);
+    feed(g, 60, 3);
+    feed(g, 72, 2);
+    expect([g.place(), g.octave()]).toEqual([1, 0]);
+  });
+
+  it("reports how the note was held, not earlier touches of it", () => {
+    const g = guide.create([60], 2 * HOLD);
+    for (let i = 0; i < 12; i++) {
+      feed(g, 60.33, 3);
+      feed(g, 60.8, 8);
+    }
+    feed(g, null, 10);
+    expect([g.place(), g.held()]).toEqual([0, 0]);
+    feed(g, 60, 10);
+    expect(g.offsets()).toEqual([0]);
+  });
+
   it("says which way to go, and how the line was tuned", () => {
-    expect(guide.wayTo(0.2)).toBe("In tune. Hold it.");
-    expect(guide.wayTo(-0.4)).toBe("Go up a little.");
-    expect(guide.wayTo(1.1)).toBe("Go down about a semitone.");
-    expect(guide.wayTo(-2)).toBe("Go up about a tone.");
-    expect(guide.wayTo(-4)).toBe("Go up about 4 semitones.");
-    expect(guide.wayTo(12)).toBe("Go down about an octave.");
-    expect(guide.remark([0.02, -0.05])).toMatch(/close to its centre/);
+    const way = (away) => guide.wayTo(away).text;
+    expect(way(0.2)).toBe("In tune. Hold it.");
+    expect(way(-0.4)).toBe("Go up a little.");
+    expect(way(1.1)).toBe("Go down about a semitone.");
+    expect(way(-2)).toBe("Go up about a tone.");
+    expect(way(-4)).toBe("Go up about 4 semitones.");
+    expect(way(12)).toBe("Go down about an octave.");
+    expect(guide.remark([0.02, -0.05])).toMatch(/well in tune/);
     expect(guide.remark([-0.2, -0.3])).toMatch(/a little flat.*higher/);
     expect(guide.remark([0.3])).toMatch(/a little sharp.*lower/);
-    expect(guide.remark([0.3, -0.3])).toMatch(/didn't lean/);
     expect([-0.01, 0, 0.12].map(guide.centsText)).toEqual(["1 cent flat", "exact", "12 cents sharp"]);
   });
 });

@@ -651,6 +651,6 @@ function gradePhrases(results) {
   };
 }
 
-const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, qualityFor: qualityFor, extrasFeedback: extrasFeedback, straysFeedback: straysFeedback, notesWere: notesWere, median: median, DEFAULTS: DEFAULTS, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
+const api = { segment: segment, fit: fit, grade: grade, gradePhrases: gradePhrases, qualityFor: qualityFor, extrasFeedback: extrasFeedback, straysFeedback: straysFeedback, notesWere: notesWere, median: median, DEFAULTS: DEFAULTS, MATCH_SEMITONES: MATCH_SEMITONES, DEFAULT_TOLERANCE: DEFAULT_TOLERANCE };
 
 export default api;

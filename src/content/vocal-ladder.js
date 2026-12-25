@@ -11,7 +11,7 @@
 import M from "../music.js";
 
 const LONG_MS = 2000;
-const STEP_MS = 640;
+const STEP_MS = 480;
 
 const VOICES = [
   { id: "low", label: "Low", starts: ["C3", "D3", "A2"] },

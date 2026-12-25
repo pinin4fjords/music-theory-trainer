@@ -85,7 +85,7 @@ const tree = [
         title: "Aural: echo singing",
         why: "Singing a phrase back is the most direct check that you heard and remembered its actual pitches, not just its general shape.",
         exam: "The examiner plays the key chord and the starting note, counts in two bars, then plays two very short phrases in turn. You sing each one back. The phrases move between the first and third notes of the scale.",
-        what: "<p>Listen for whether the second note is <b>higher, lower, or the same</b> as the first, then sing it back on 'lah'. The phrases are one bar long and stay close to the starting note.</p><p>Before the first phrase you hear the <b>key chord</b> and the <b>starting note</b>. The starting note is the key note, or home. Hum it quietly while two bars are <b>counted in</b>.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Listen for whether the second note is <b>higher, lower, or the same</b> as the first, then sing it back on 'lah'. The phrases are one bar long and stay close to the starting note.</p><p>Before the first phrase you hear the <b>key chord</b> and the <b>starting note</b>. The starting note is the key note, or home. Hum it quietly while two bars are <b>counted in</b>.</p>",
         questions: Q("aural-pitch.echo.perform.g0", "Sing back tonic-mediant phrases", "aural-pitch", "perform", 0, g0EchoSingQuestion),
         tags: ["aural"],
       },
@@ -141,7 +141,7 @@ const tree = [
         title: "Aural: echo singing",
         why: "Short stepwise phrases are the easiest to hold in memory and to pitch, so they build the link between hearing a note and singing it.",
         exam: "The examiner plays the key chord and the starting note and counts in two bars, then plays three different short phrases in turn. You sing each one back straight after hearing it. The melodies are simple: two short bars in a major key, using only the first three notes of the scale.",
-        what: "<p>Listen for each phrase's <b>shape</b> (going up? going down? a step or a skip?) and sing it back on a comfortable vowel like 'lah'. You can sing in any octave that suits your voice. There are three different phrases — sing each one straight back after you hear it.</p><p class=\"muted text-small\">Sing the whole phrase, then pause — the mic records your attempt and scores all the notes together once you stop.</p><p>The <b>key chord</b> and the <b>starting note</b> come before the first phrase. The starting note is the key note: hum it during the two counted bars, and measure every other note from it.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Listen for each phrase's <b>shape</b> (going up? going down? a step or a skip?) and sing it back on a comfortable vowel like 'lah'. You can sing in any octave that suits your voice. There are three different phrases — sing each one straight back after you hear it.</p><p class=\"muted text-small\">Sing the whole phrase, then pause — the mic records your attempt and scores all the notes together once you stop.</p><p>The <b>key chord</b> and the <b>starting note</b> come before the first phrase. The starting note is the key note: hum it during the two counted bars, and measure every other note from it.</p>",
         questions: Q("aural-pitch.echo.perform.g1", "Sing back Grade 1 phrases", "aural-pitch", "perform", 1, g1EchoMelodyQuestion),
         tags: ["aural"],
       },
@@ -189,7 +189,7 @@ const tree = [
         title: "Aural: echo singing (to the dominant)",
         why: "Wider phrases ask you to hold more pitches against the tonic; the 5th of the scale is the next landmark above it after the 3rd.",
         exam: "Test B: the examiner plays the key chord and the starting note and counts in two bars, then plays three different phrases in turn, each in a major key and spanning up to the dominant (the 5th of the scale). Minor-key phrases wait until Grade 3.",
-        what: "<p>Phrases now reach up to the 5th, so listen for how high each one climbs above its starting note. Sing back on any syllable ('lah', 'dah') in any comfortable octave, holding each note briefly before moving to the next.</p><p>The <b>key chord</b> before the first phrase holds the 1st, 3rd and 5th of the scale, the notes these phrases lean on. The <b>starting note</b> after it is the 1st. Then two bars are counted in.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Phrases now reach up to the 5th, so listen for how high each one climbs above its starting note. Sing back on any syllable ('lah', 'dah') in any comfortable octave, holding each note briefly before moving to the next.</p><p>The <b>key chord</b> before the first phrase holds the 1st, 3rd and 5th of the scale, the notes these phrases lean on. The <b>starting note</b> after it is the 1st. Then two bars are counted in.</p>",
         questions: Q("aural-pitch.echo.perform.g2", "Sing back Grade 2 phrases", "aural-pitch", "perform", 2, g2EchoMelodyQuestion),
         tags: ["aural"],
       },
@@ -257,7 +257,7 @@ const tree = [
         title: "Aural: echo singing (within octave)",
         why: "A phrase that can move anywhere within an octave, in major or minor, asks you to keep the key in your ear while the melody moves around it.",
         exam: "Test B: the examiner plays the key chord and the starting note and counts in two bars, then plays three different phrases in turn, each within one octave, in major or minor, mostly by step with the occasional leap of up to a 5th.",
-        what: "<p>Before singing, hum the first note internally. Stepwise phrases are easiest to echo — start on the first note and think through each step. If you miss a note, keep going rather than stopping.</p><p>The <b>key chord</b> tells you whether to expect major or minor, and the <b>starting note</b> is the first note you will sing. Hum it while two bars are counted in.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Before singing, hum the first note internally. Stepwise phrases are easiest to echo — start on the first note and think through each step. If you miss a note, keep going rather than stopping.</p><p>The <b>key chord</b> tells you whether to expect major or minor, and the <b>starting note</b> is the first note you will sing. Hum it while two bars are counted in.</p>",
         questions: Q("aural-pitch.echo.perform.g3", "Sing back Grade 3 phrases", "aural-pitch", "perform", 3, g3EchoMelodyQuestion),
         tags: ["aural"],
       },
@@ -323,7 +323,7 @@ const tree = [
         title: "Aural: sight-sing a phrase",
         why: "Sight-singing links notation to sound: you hold the tonic in your ear and judge each written note by its step or skip from the last, the same skill as hearing music in your head as you read it.",
         exam: "Test B is the first sight-singing task: the examiner names and plays the key chord and the starting note, and you sing a 5-note phrase from a printed score in C, F or G major, in free time. The range is within a 3rd of the tonic, with steps and small skips only. You may choose treble or bass clef.",
-        what: "<p>Choose the clef you read most confidently. The <b>key chord</b> and the <b>starting note</b>, which is the tonic, are played for you. Hum the starting note until it is steady. Look at each note's position on the staff relative to the tonic, plan the direction (up or down) and size (step or skip) of each move, then sing all 5 notes in your own time.</p><p>If a note goes wrong, the examiner plays and names the right one: sing on from there. In practice you can hear the first wrong note put right, and the whole phrase once you have answered.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Choose the clef you read most confidently. The <b>key chord</b> and the <b>starting note</b>, which is the tonic, are played for you. Hum the starting note until it is steady. Look at each note's position on the staff relative to the tonic, plan the direction (up or down) and size (step or skip) of each move, then sing all 5 notes in your own time.</p><p>If a note goes wrong, the examiner plays and names the right one: sing on from there. In practice you can hear the first wrong note put right, and the whole phrase once you have answered.</p>",
         questions: Q("aural-pitch.sight-sing.perform.g4", "Sight-sing a five-note phrase", "aural-pitch", "perform", 4, g4SightSingQuestion),
         tags: ["aural"],
       },
@@ -391,7 +391,7 @@ const tree = [
         title: "Aural: sight-sing (wider range)",
         why: "A leap up from the dominant below to the tonic practises finding the key note from beneath, the move a melody makes when it begins on the dominant under the tonic.",
         exam: "Test B extends sight-singing to 6 notes, within a 5th above and a 4th below the tonic. The examiner names and plays the key chord and the starting note, and you sing in free time. It moves by steps and 3rds, and the one larger leap is a rising 4th from the dominant below up to the tonic. You may choose treble or bass clef.",
-        what: "<p>Choose the clef you read most confidently. Scan the staff for a leap before you start - if there is one, it's a rising 4th from the dominant below to the tonic (same interval as the start of 'Here Comes the Bride'), the hardest interval to hit accurately. Everything else is a step or a 3rd.</p><p>The <b>key chord</b> and the <b>starting note</b> are played first. The starting note is the tonic, so keep it in your head: it is where the rising 4th lands. If a note goes wrong, the examiner plays and names the right one, and you carry on from it.</p>" + WATCH_YOUR_PITCH,
+        what: "<p>Choose the clef you read most confidently. Scan the staff for a leap before you start - if there is one, it's a rising 4th from the dominant below to the tonic (same interval as the start of 'Here Comes the Bride'), the hardest interval to hit accurately. Everything else is a step or a 3rd.</p><p>The <b>key chord</b> and the <b>starting note</b> are played first. The starting note is the tonic, so keep it in your head: it is where the rising 4th lands. If a note goes wrong, the examiner plays and names the right one, and you carry on from it.</p>",
         questions: Q("aural-pitch.sight-sing.perform.g5", "Sight-sing a wider phrase", "aural-pitch", "perform", 5, g5SightSingQuestion),
         tags: ["aural"],
       },
@@ -689,8 +689,11 @@ function playable(questions) {
   return wrapped;
 }
 
+const isSung = ({ questions }) => !!questions && questions.objectives.some(({ id }) => /^aural-pitch\..*\.perform\./.test(id));
+
 const auralGrades = tree.map(function (ag) {
-  const topics = ag.topics.map((t) => Object.assign({ examples: lessonExamples.EXAMPLES[t.id] }, t, t.mayPlay && { questions: playable(t.questions) }));
+  const topics = ag.topics.map((t) => Object.assign({ examples: lessonExamples.EXAMPLES[t.id] }, t, t.mayPlay && { questions: playable(t.questions) },
+    isSung(t) && { what: t.what + WATCH_YOUR_PITCH }));
   return { grade: ag.grade, title: ag.title || ("Grade " + ag.grade), topics };
 });
 

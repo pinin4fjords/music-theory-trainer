@@ -445,6 +445,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .sing-note.done .sing-band { stroke: var(--good); stroke-dasharray: none; }
 .sing-voice { fill: var(--paper); stroke: var(--accent); stroke-width: 3; }
 .sing-voice.in-tune { fill: var(--accent); }
+.audio-btn[aria-disabled="true"] { opacity: .5; cursor: default; }
 .sing-reading { margin: 6px 0 0; text-align: center; min-height: 1.5em; font-variant-numeric: tabular-nums; }
 .sing-status { margin: 0; text-align: center; font-weight: 600; min-height: 3em; }
 .sing-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); }
