@@ -8,13 +8,31 @@
     sign it needs, if any.
   - Questions on the breve and on double dots now show rests as well as notes, and ask how long each one lasts. You
     can also be asked to write a double-dotted rest into a bar.
-  - Questions on Grade 4 and 5 instruments now ask which clef each one normally reads, and the Grade 4 lesson tells you.
+  - Grade 4 asks which clef each instrument normally reads, and its lesson tells you.
   - Grade 3 asks about demisemiquaver rests, dotted semiquaver rests and triplet demisemiquavers.
   - Grade 1 asks how long a rest lasts, and how long two tied notes last together. Its lesson now explains the tie.
   - The Grade 2 lesson on triplets now shows one with a rest in it.
 - Semibreve rests now hang from the correct line. They used to be drawn one line too low.
 - "Which of these voices is the highest?" can now ask for the second highest or second lowest too, so the answer is no
   longer so often a soprano or a bass.
+- Aural practice now starts the way each test does (#449).
+  - You hear the key chord, the starting note and two bars counted in before an echo, a melody to remember, a
+    phrase that changes or a line to sing at sight, wherever the exam gives them. Modulations start with the key
+    chord. For a modulation, a changed phrase or a single melody, **Music only** leaves them out.
+  - The lessons say how to use what you hear first.
+  - After any sight-singing question you can hear the phrase, and from Grade 6 both parts together. If you sing a
+    wrong note, you can hear the right one before you try again.
+  - From Grade 6 you can hear the key chord and starting note by themselves while you prepare, and sing along with
+    the other part without being marked.
+  - In the aural test simulation, you can hear the key chord and starting note while you prepare Grade 6 to 8
+    sight-singing, and a second attempt has its lead-in again.
+- Every aural lesson now has something to listen to, with the music written out (#448). Many are the same tune
+  changed in one way: in two, three and four time, loud and quiet, smooth and detached, major and minor, or in
+  three textures. There are also cadences side by side in one key, modulations from one home key, and the forms
+  AB, ABA and AABA.
+- The Grade 8 chords lesson explains how to tell IV from iib, and V from V7 (#448).
+- After a "what changed?" question you see both playings written out with the change marked, and can hear each one
+  by itself (#448).
 - Grouping notes and rests is now taught, practised and marked in every time signature a grade adds. Before, it was
   mostly asked about in Grade 1 time signatures (#438).
   - Grade 2 has new steps, with pictures, on beaming in 2/2, 3/2, 4/2 and 3/8 and on filling a bar with rests. Grade 3

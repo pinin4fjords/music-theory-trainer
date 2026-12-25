@@ -8,9 +8,13 @@
  */
 import notation from "../notation.js";
 
+// A single line longer than this is drawn on several staves, to stay readable in half a page or on a phone.
+const MAX_COLUMNS = 14;
+const stavesOf = (spec) => notation.wrap(spec, MAX_COLUMNS).map((system) => notation.staffHTML(system.spec)).join("");
+
 function figure(ctx, { caption, spec, keys, sound, beatSec }) {
   const node = ctx.C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption>`
-    + (spec ? `<div class="staff-wrap">${notation.staffHTML(spec)}</div>` : "")
+    + (spec ? `<div class="staff-wrap">${stavesOf(spec)}</div>` : "")
     + (keys ? `<div class="kb-wrap">${notation.keyboardHTML(keys.lit, keys)}</div>` : "") + "</figure>");
   if (sound) {
     const play = ctx.C.playButton("Hear it", () => ctx.audio.events(sound, beatSec));

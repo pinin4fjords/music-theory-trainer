@@ -67,7 +67,7 @@ describe("help with hearing one line", () => {
     let hear;
     vi.spyOn(audioInput, "startPitchDetection").mockImplementation(async (cb) => { hear = cb; return () => {}; });
     const inst = bootApp({ seed: "line-help", state: state(8) });
-    const q = openQuestion(inst, topicId, (t) => t.questions.forObjective(objectiveId, globalThis.MTT.rng.create("take")));
+    const q = openQuestion(inst, topicId, (t) => ({ ...t.questions.forObjective(objectiveId, globalThis.MTT.rng.create("take")), lead: null }));
     q.micTask.autoPlayAndRespondMs = 1;
     const sing = async () => {
       hear = null;

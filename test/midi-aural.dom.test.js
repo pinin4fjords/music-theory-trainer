@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 
 import { bootApp, connectedPiano, openQuestion, buttonByText } from "./app-harness.js";
+import leadIn from "../src/ui/quiz/lead-in.js";
 
 const { midiInput } = globalThis.MTT;
 
@@ -70,7 +71,7 @@ describe("playing test A back on the piano from Grade 4", () => {
   async function playBack(q, press, notes) {
     vi.useFakeTimers();
     buttonByText(/Hear & play it back/).click();
-    await vi.advanceTimersByTimeAsync(q.micTask.autoPlayAndRespondMs + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     let t = performance.now() + 100;
     notes.forEach((midi, i) => { press(midi, 70, t); t += q.micTask.durations[i] * 500; });
     await vi.advanceTimersByTimeAsync(t - performance.now() + 2500);
@@ -120,7 +121,7 @@ describe("playing test A back on the piano from Grade 4", () => {
     const q = openQuestion(inst, "g4-aural-memory", (t) => t.questions(globalThis.MTT.rng.create("memory")));
     vi.useFakeTimers();
     buttonByText(/Hear & play it back/).click();
-    await vi.advanceTimersByTimeAsync(q.micTask.autoPlayAndRespondMs + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     const { targets } = q.micTask;
     const play = (note) => press(note, 70, performance.now());
     play(targets[0].midi);

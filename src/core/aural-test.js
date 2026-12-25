@@ -140,9 +140,9 @@ function record(sitting, tests, responses, chances) {
   };
 }
 
-// The music of a question in part `p`, as a list of functions that each play some
+// The music of a question, in part `p` if it is in a test, as a list of functions that each play some
 // of it: a set of echoes has one for each phrase.
-function musicOf(q, p) {
+function musicOf(q, p = {}) {
   const task = q.micTask;
   if (task && task.phrases) return task.phrases.map((phrase) => phrase.audioFn);
   const play = task ? q.audio || task.playFn : p.audio || q.audio;
@@ -169,6 +169,6 @@ function questionsBehind(tests, rec, music) {
   return fingerprint.agrees(questionsOf(tests), rec.questions, alike) ? list : null;
 }
 
-const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, questionsBehind, score, record };
+const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, musicOf, questionsBehind, score, record };
 
 export default api;
