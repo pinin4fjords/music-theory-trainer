@@ -155,8 +155,7 @@ function render(view, ctx) {
     status.textContent = text;
   }
 
-  // Shows `text` and has it read out. The advice while singing is shown alone, as it
-  // changes too often to be spoken.
+  // Shows `text` and has it read out. Advice changes too often for that: see advise().
   function say(text) {
     status.textContent = text;
     if (text) C.announce(text);
