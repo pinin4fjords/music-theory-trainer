@@ -156,6 +156,18 @@ These are conventions, not laws, so a melody that breaks one is given advice and
 app's own, as no source read gives a rule: a leap of a 7th or of more than an octave counts as hard to sing, a melody may close on
 any note of the tonic chord, and the range offered stops three ledger lines from the stave, or sooner where the instrument does.
 
+## Writing over a given harmony
+
+| Claim | Source |
+|---|---|
+| Grade 7 sets figuring a bass under a melody, rewriting a passage with suspensions and other decoration, and continuing a solo over a keyboard part or composing over given chords. Grade 8 sets a Baroque trio sonata passage over a figured bass, a keyboard piece from an outline, and a melody from its opening for a chosen instrument. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), pp.14-15 |
+| A suspension has a preparation, the held note and a resolution, on a weaker beat. A dissonant one resolves down by step. A retardation resolves up. | [Suspension](https://musictheory.pugetsound.edu/mt21c/Suspension.html) |
+| Suspensions are typical of Corelli's trio sonatas, as are violins in parallel 3rds that then copy each other. | [Teaching notes on op. 3 no. 2](https://qualifications.pearson.com/content/dam/pdf/A%20Level/Music/2013/Teaching%20and%20learning%20materials/Unit%206%20-%2015.%20Corelli%20-%20Trio%20Sonata%20in%20D,%20Op.%203%20No.%202%20movement%20IV.pdf) |
+| In a minor key the 7th chord on the tonic takes its 7th from the natural minor. | [Diatonic seventh chords](https://milnepublishing.geneseo.edu/fundamentals-function-form/chapter/18-seventh-chords/) |
+
+Our own rules: a note outside the chord is accepted if it can be named as decoration, the final note must belong to the last chord, and
+parallel 5ths and octaves are marked only in the trio sonata, whose style avoids them. The rest is advice.
+
 ## Questions on scores
 
 - What each instrument sounds against its part, by the key it is built in, with horns lower and the trumpet in D

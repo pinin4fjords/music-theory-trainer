@@ -13,15 +13,12 @@
  *               call so practice never runs dry. The rng is a seeded generator
  *               (see core/rng.js): pass a fixed seed and a generator is exactly
  *               reproducible, which is what the tests assert on.
- *   tags      - optional topic tags (e.g. "comingNext" for scaffolded items)
  *
  * A Question is { prompt, choices, answer, explanation?, audio?, a11yText?,
  * meta? } - see core/validate.js. `meta` describes the question's structure so
  * core/diagnose.js can explain the *likely confusion* behind a wrong answer.
  *
- * Grades 1-5 carry full question generators; Grades 6-8 carry some of the
- * identification items that can be drilled, plus clearly-flagged "coming next" topics for the written
- * work. exam-coverage.js lists what those grades leave out.
+ * Every topic has question generators. exam-coverage.js lists what Grades 6-8 leave out.
  *
  * Also holds the "Why" explainer index and the maps linking topics to an
  * explainer or a music lab.
@@ -49,6 +46,7 @@ import figuredBassGenerators from "./generators/figured-bass.js";
 import partWriting from "./generators/part-writing.js";
 import harmonise from "./generators/harmonise.js";
 import composeGenerators from "./generators/compose.js";
+import scoreWriting from "./generators/score-writing.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
 import scoreGenerators from "./generators/score-analysis.js";
@@ -822,10 +820,18 @@ const grades = [
       },
       {
         id: "g7-composition", title: "Figured bass & melody writing",
-        why: "Figuring a bass means working out which chord each moment of the music implies, and continuing a melody calls on phrase shape and cadence. Both have many good answers, so they are learned by writing, not by single-answer drills.",
-        what: "<p>These are writing tasks: add figures to a bass to show the chords under its melody, rewrite a passage with suspensions and other decoration, and continue a solo line or compose a melody. The chord-recognition and figured-bass drills here build the toolkit; guided writing practice is coming next.</p>",
-        questions: null,
-        tags: ["comingNext"],
+        why: "Figures were a shorthand: a player read a bass line with numbers under it and made up the rest. Adding them yourself shows that you hear which chord each note of the bass implies, and writing over a harmony, with suspensions and a line that sings, puts that to use.",
+        exam: "You add figures to a bass under a given melody, rewrite a passage with suspensions and other melodic decoration, and either continue a solo over a full keyboard part or compose a melody over given chords. Here each passage is eight bars, and the last task is always a solo over a piano part.",
+        what: "<p><b>Figuring a bass.</b> Look at each bass note with the melody above it, and list the chords that have both. The numbers count up from the bass: <b>6</b> means first inversion, and no figure means root position. A 7th chord is <b>7</b>, <b>6 5</b>, <b>4 3</b> or <b>4 2</b>, from root position to third inversion. Find the cadences first.</p>"
+          + "<p><b>Suspensions.</b> Look for a place where the melody <b>falls by step</b> as the chord changes. Hold the first note over the change, so that it clashes on the beat, then let it fall. That makes the three stages: preparation, suspension, resolution.</p>"
+          + "<p><b>Other decoration.</b> Fill a 3rd with a <b>passing note</b>, or brighten a repeated note with an <b>auxiliary note</b>. Leave some notes plain, so that the ear can rest.</p>"
+          + "<p><b>A solo over a piano.</b> Read the piano part first: it tells you the chord in every half bar. Put notes of that chord on the main beats, and reach any other note by step. Use the rhythms of the opening, and move when the piano holds still.</p>"
+          + "<p>Practice checks what can be checked, such as the bars, the range, and whether each note fits the harmony. It then offers advice, and a list to judge your own work by. No one answer is the right one.</p>",
+        questions: QM([
+          Q("harmony.writing.figures", "Figure a bass under a melody", "harmony", "construct", 7, harmonise.figuringQuestion),
+          Q("harmony.writing.decoration", "Rewrite a passage with suspensions and decoration", "harmony", "construct", 7, scoreWriting.decorationQuestion),
+          Q("harmony.writing.solo", "Continue a solo over a piano part", "harmony", "construct", 7, scoreWriting.soloQuestion),
+        ], [40, 30, 30]),
       },
     ],
   },
@@ -876,10 +882,17 @@ const grades = [
       },
       {
         id: "g8-composition", title: "Composing in a style",
-        why: "Writing in a period style asks you to use harmony, texture and form together, and to know why a passage works. That kind of answer is judged rather than marked right or wrong, so it is learned by writing.",
-        what: "<p>These are extended written tasks: compose in a defined style, often Baroque. Guided composition practice is coming next.</p>",
-        questions: null,
-        tags: ["comingNext"],
+        why: "Going on from someone else's opening means working out what makes it sound as it does: how often the chords change, who has the tune, which rhythms come back. Then you use the same habits to say something of your own.",
+        exam: "You continue the opening of a Baroque trio sonata over a figured bass, complete a short keyboard piece from an outline, in a style from Haydn's time or later, and continue the opening of a melody for an instrument you choose. Here the keyboard outline also prints the chords to use.",
+        what: "<p><b>A trio sonata</b> has two equal upper parts over a bass. Work out the chords from the figures, then write the two violins <b>together</b>. Let them move mostly in 3rds and 6ths, take turns to lead, and copy each other. Typical of the style is a <b>suspension</b>: one violin holds its note while the other moves on, then falls by step. Avoid 5ths and octaves in a row between any two parts.</p>"
+          + "<p><b>A keyboard outline.</b> Look at what each hand does in the opening. If the left hand plays broken chords, keep the pattern going, and move to the next chord by the shortest way. Make the right hand's line from notes of the chord, joined by step.</p>"
+          + "<p><b>Twelve bars of melody</b> can make three phrases. Move to the new key in the first, do something different in the second, and bring the opening back in the third. Save the highest note for the second half.</p>"
+          + "<p>Practice checks what can be checked, such as the bars, the range, and whether each note fits the harmony. It then offers advice, and a list to judge your own work by. No one answer is the right one.</p>",
+        questions: QM([
+          Q("harmony.writing.trio", "Continue a trio sonata", "harmony", "construct", 8, scoreWriting.trioQuestion),
+          Q("harmony.writing.keyboard", "Complete a keyboard piece from its outline", "harmony", "construct", 8, scoreWriting.keyboardQuestion),
+          Q("harmony.compose.twelve", "Compose a twelve-bar melody from its opening", "harmony", "construct", 8, composeGenerators.longQuestion),
+        ], [35, 30, 35]),
       },
     ],
   },

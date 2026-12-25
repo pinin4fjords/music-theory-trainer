@@ -6,10 +6,6 @@ import visuals from "../progress-visuals.js";
 import lessonExample from "../lesson-example.js";
 import digDeeper from "../dig-deeper.js";
 
-function isComingNext(t) {
-  return typeof t.questions !== "function" || (t.tags && t.tags.indexOf("comingNext") !== -1);
-}
-
 // Renders the lesson for `topicId` from `grades` and returns true, or false
 // when no topic has that id. `home` is the view the Back button returns to.
 function renderLesson(main, ctx, grades, topicId, home) {
@@ -96,19 +92,15 @@ function renderTopic(main, ctx, t, home) {
   v.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${t.title}</h1>`));
   v.append(...lessonParts(ctx, t));
   const actions = C.el(`<div class="button-row"></div>`);
-  if (!isComingNext(t)) {
-    actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
-  } else {
-    v.appendChild(C.el(`<p class="muted">This is an open-ended writing topic - guided practice for it is coming next. The related drillable topics in this grade build the underlying skills.</p>`));
-  }
-  if (home === "learn" && !isComingNext(t)) {
+  actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
+  if (home === "learn") {
     actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", t.id), { className: "ghost" }));
   }
   // Thread into the science behind the topic.
   const dig = digDeeper.button(ctx, t);
   if (dig) actions.appendChild(dig);
-  if (actions.childElementCount) v.appendChild(actions);
-  if (!isComingNext(t) && (t.objectives || []).length) v.appendChild(skillsCard(ctx, t));
+  v.appendChild(actions);
+  if ((t.objectives || []).length) v.appendChild(skillsCard(ctx, t));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));
 }

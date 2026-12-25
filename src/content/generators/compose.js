@@ -1,5 +1,5 @@
 /* content/generators/compose.js - question generators for composing a melody from an opening
- * (Grade 6).
+ * (Grades 6 and 8).
  *
  * Each question has a whole melody behind it, drawn over chords that lead to its cadences. Its
  * opening is what the learner continues, and the rest is shown afterwards as one answer of many.
@@ -11,6 +11,8 @@
  *   answerQuestion         write a four-bar answer to a first phrase
  *   moveQuestion           write two bars that move to a new key
  *   wholeQuestion          plan and write eight bars
+ *   longQuestion           plan and write twelve bars, for either of two instruments
+ * and, for other tasks written over the same harmony, compose, reachOf, sing, pitchesOf and SPEEDS
  */
 import M from "../../music.js";
 import RM from "../../rhythm-model.js";
@@ -176,10 +178,18 @@ function firstPhrase(rng, { home, target, clef, timeSignature }) {
   return lines && { slots, chords, lines };
 }
 
-// A phrase that starts with the first two bars of another, and closes at home.
-function secondPhrase(rng, first, { home, clef, timeSignature }) {
-  const kept = first.slots.filter(({ bar }) => bar < HALF_PHRASE).map((slot) => ({ ...slot, bar: slot.bar + PHRASE }));
-  const slots = kept.concat(plan(rng, timeSignature, PHRASE).filter(({ bar }) => bar >= PHRASE + HALF_PHRASE));
+// A phrase of its own between two others, that goes on from the first and pauses on the dominant chord.
+function middlePhrase(rng, first, { home, clef, timeSignature }) {
+  const slots = plan(rng, timeSignature, PHRASE);
+  const chords = harmonyFor(rng, slots, home, home, pick(rng, PAUSES));
+  const lines = chords && sing(rng, slots, chords, home, clef, first.lines.flat().slice(-2));
+  return lines && { slots, chords, lines };
+}
+
+// A phrase that starts at bar `from` with the first two bars of another, and closes at home.
+function lastPhrase(rng, first, { home, clef, timeSignature }, from) {
+  const kept = first.slots.filter(({ bar }) => bar < HALF_PHRASE).map((slot) => ({ ...slot, bar: slot.bar + from }));
+  const slots = kept.concat(plan(rng, timeSignature, from).filter(({ bar }) => bar >= from + HALF_PHRASE));
   const chords = harmonyFor(rng, slots, home, home, CLOSES, first.chords.slice(0, kept.length));
   if (!chords) return null;
   const opening = first.lines.slice(0, kept.length);
@@ -188,40 +198,45 @@ function secondPhrase(rng, first, { home, clef, timeSignature }) {
 }
 
 /**
- * A melody of one or two four-bar phrases, the second beginning like the first:
- * { home, target, instrument, timeSignature, events, bars, givenBars, goals }, its first `givenBars`
- * being what the question gives. The first phrase closes in `target`, the key with `relation` to
+ * A melody of one to three four-bar phrases, the last beginning like the first:
+ * { home, target, instrument, timeSignature, events, slots, chords, bars, givenBars, goals }, its first
+ * `givenBars` being what the question gives, and `chords` the { key, degree } under each slot. The first phrase closes in `target`, the key with `relation` to
  * `home` ("any" for whichever), or without one pauses on the dominant chord. melody-check.js has
  * no comment to make on it.
  */
-function compose(rng, { phrases, givenBars, relation = "" }) {
+function compose(rng, { phrases, givenBars, relation = "", players = INSTRUMENTS }) {
   const near = (key) => relatedKeys(key).filter((k) => (relation === "any" ? RELATIONS.includes(k.relation) : k.relation === relation));
   const home = drawUntil(() => pickHome(rng), (key) => !relation || near(key).length > 0);
   const target = relation ? pick(rng, near(home)) : null;
-  const instrument = pick(rng, INSTRUMENTS);
+  const instrument = pick(rng, players);
   const timeSignature = pick(rng, Object.keys(METRES));
   const setting = { home, target, clef: instrument.clef, timeSignature };
-  const goals = [target && goalOf(home, target), ...(phrases > 1 ? [goalOf(home, home)] : [])];
+  const goals = [target && goalOf(home, target), ...(phrases > 2 ? [null] : []), ...(phrases > 1 ? [goalOf(home, home)] : [])];
   const tune = { home, target, instrument, timeSignature, bars: phrases * PHRASE, givenBars, goals };
   const third = M.triad(home.key, home.mode, TONIC)[1].letter;
-  const events = drawUntil(() => {
+  const whole = drawUntil(() => {
     const first = firstPhrase(rng, setting);
-    const second = first && phrases > 1 && secondPhrase(rng, first, setting);
-    if (!first || second === null) return null;
-    return [first, second].filter(Boolean).flatMap(({ slots, chords, lines }) => eventsOf(slots, chords, lines, home));
-  }, (drawn) => {
-    if (!drawn) return false;
+    const middle = first && phrases > 2 && middlePhrase(rng, first, setting);
+    const last = first && middle !== null && phrases > 1 && lastPhrase(rng, first, setting, (phrases - 1) * PHRASE);
+    if (!first || middle === null || last === null) return null;
+    const parts = [first, middle, last].filter(Boolean);
+    return { slots: parts.flatMap(({ slots }) => slots), chords: parts.flatMap(({ chords }) => chords),
+      events: parts.flatMap(({ slots, chords, lines }) => eventsOf(slots, chords, lines, home)) };
+  }, (found) => {
+    if (!found) return false;
+    const { events: drawn } = found;
     const opening = openingOf({ events: drawn, givenBars });
     // The 3rd of the chord tells major from minor.
     return opening.some(({ notes: [n] }) => n.letter === third)
       && !melodyCheck.diagnose(checkFor(tune, opening.length, phrases > 1), modelOf(timeSignature, drawn)).length;
   }, 20000);
-  return { ...tune, events };
+  return { ...tune, ...whole };
 }
 
-/** What melody-check.js reads a melody by, `given` being how many of its events the question wrote. */
-function checkFor({ home, goals, bars, instrument }, given, isPlanned) {
-  return { check: "melody", home, given, bars, instrument: instrument.name, isPlanned, ...reachOf(instrument, home),
+/** @param {any} tune
+ * What melody-check.js reads a melody by, `given` being how many of its events the question wrote. */
+function checkFor({ home, goals, bars, instrument, players }, given, isPlanned) {
+  return { check: "melody", ...(players && { players: players.map((p) => ({ instrument: p.name, ...reachOf(p, home) })) }), home, given, bars, instrument: instrument.name, isPlanned, ...reachOf(instrument, home),
     phrases: goals.map((goal, p) => ({ last: (p + 1) * PHRASE - 1, goal })) };
 }
 
@@ -273,6 +288,7 @@ const REVIEW = {
   unity: "It sounds like one melody: something from the opening, a rhythm or a shape, comes back.",
   shape: "It goes somewhere: the line builds towards a high point, then relaxes.",
   balance: "The second phrase sounds like an answer to the first.",
+  contrast: "The middle phrase brings something new, and the return of the opening idea after it feels earned.",
   move: "The new key sounds as if it was led up to, not as if it came from nowhere.",
   breath: "A player could take a breath at the end of the first phrase without rushing.",
   bow: "It lies well for the player, with no wide leaps in fast notes.",
@@ -292,7 +308,10 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
   const check = checkFor(tune, opening.length, isPlanned);
   // Up to the next line or space either way, as a sharp or flat may lie between.
   const place = (n, by) => M.spelledToMidi(M.fromDiatonic(M.diatonic(n) + by));
-  const range = { minMidi: place(check.low, -1) + 1, maxMidi: place(check.high, 1) - 1 };
+  const reaches = check.players || [check];
+  const low = reaches.map((r) => r.low).reduce((a, b) => (M.spelledToMidi(b) < M.spelledToMidi(a) ? b : a));
+  const high = reaches.map((r) => r.high).reduce((a, b) => (M.spelledToMidi(b) > M.spelledToMidi(a) ? b : a));
+  const range = { minMidi: place(low, -1) + 1, maxMidi: place(high, 1) - 1 };
   return buildQ({
     prompt: ask,
     a11yText: M.spokenAccidentals(`${helpers.plain(ask)} The opening: ${N.describe(staveOf(tune, opening, { isEnd: false }))}`),
@@ -308,9 +327,9 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     tools: ["duration", "dot", "rest", "tie", "insert", "barline"],
     maxColumns: 12 * bars,
     range,
-    pianoRange: { from: Math.min(place(check.low, 0), M.spelledToMidi(check.low)), to: Math.max(place(check.high, 0), M.spelledToMidi(check.high)) },
+    pianoRange: { from: Math.min(place(low, 0), M.spelledToMidi(low)), to: Math.max(place(high, 0), M.spelledToMidi(high)) },
     check,
-    ...(isPlanned && { plan: { bars, first: PHRASE, middle: !tune.target, speeds: Object.keys(SPEEDS) } }),
+    ...(isPlanned && { plan: { bars, first: PHRASE, middle: !tune.target, ...(check.players && { players: check.players.map((p) => p.instrument) }), speeds: Object.keys(SPEEDS) } }),
     label: `A melody for ${instrument.name} in ${keyLabel(home)}`,
     praise: "Your melody does what was asked",
     review: { intro: "None of this is marked, as good melodies differ. Play yours again and tick what is true of it. Whatever is left is something to work on next time.", items: review.map((id) => REVIEW[id]) },
@@ -348,6 +367,18 @@ function wholeQuestion(rng) {
   const route = target ? ` Close in <b>${goal.label}</b>${relationOf(goal)}, at the end of bar 4, then come back to finish in ${keyLabel(home)}.` : ` Finish in ${keyLabel(home)}.`;
   return writing(tune, `Compose a melody of <b>eight bars</b> for ${forPlayer(instrument)}, using this opening in <b>${keyLabel(home)}</b>.${route}`,
     ["unity", "shape", ...(target ? ["move"] : ["balance"]), instrument.family === "woodwind" ? "breath" : "bow", "marks"], { isPlanned: true });
+}
+
+// Twelve bars: a phrase that moves to another key, one of its own that pauses, and one that
+// brings the opening back and closes at home.
+const PAIRS = [["flute", "oboe"], ["oboe", "violin"], ["flute", "violin"], ["cello", "bassoon"]];
+
+function longQuestion(rng) {
+  const players = pick(rng, PAIRS).map((n) => INSTRUMENTS.find(({ name }) => name === n));
+  const tune = { ...compose(rng, { phrases: 3, givenBars: HALF_PHRASE, relation: "any", players }), players };
+  const { home, goals: [goal] } = tune;
+  return writing(tune, `Continue this opening in <b>${keyLabel(home)}</b> to make a melody of <b>twelve bars</b>, for ${players.map(forPlayer).join(" or ")}. Close in <b>${goal.label}</b>${relationOf(goal)} at the end of bar 4, and finish in ${keyLabel(home)}. What happens in bars 5 to 8 is up to you.`,
+    ["unity", "shape", "contrast", "move", "marks"], { isPlanned: true });
 }
 
 // --- Choosing an ending -------------------------------------------------------------
@@ -414,6 +445,6 @@ function endingsOf({ home, goals, events, instrument }) {
   return flows && !strays && noteOf(endings[0], target.sign.letter) ? { endings, keys } : {};
 }
 
-const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion };
+const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, longQuestion, compose, reachOf, sing, pitchesOf, SPEEDS };
 
 export default api;

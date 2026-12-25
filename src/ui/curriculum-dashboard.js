@@ -16,13 +16,8 @@ function firstSentence(html) {
   return (html.match(/^.*?[.!?](?=\s|$)/s) || [html])[0];
 }
 
-function isDrillable(topic) {
-  return typeof topic.questions === "function";
-}
-
 function prefersPractice(entry, kind) {
-  return isDrillable(entry.topic)
-    && (kind === "aural" || entry.progress.status !== "new");
+  return kind === "aural" || entry.progress.status !== "new";
 }
 
 // Names the skill behind a topic's status, where the topic has others it could mean.
@@ -109,11 +104,8 @@ function render(root, options) {
 
   function cardFor(entry) {
     const topic = entry.topic;
-    const coming = !isDrillable(topic);
     const icon = icons.iconHtml(topic.id);
-    const progress = coming
-      ? `<span class="pill outline curriculum-progress topic-badge">Coming next</span>`
-      : `<span class="pill curriculum-progress topic-badge status-${entry.progress.status}">${entry.progress.label}</span>`;
+    const progress = `<span class="pill curriculum-progress topic-badge status-${entry.progress.status}">${entry.progress.label}</span>`;
     const skill = statusSkill(entry.progress);
     const card = C.el(
       `<article class="card topic curriculum-topic-card" data-curriculum-topic="${topic.id}">`
@@ -135,8 +127,8 @@ function render(root, options) {
       actions.appendChild(button);
     }
 
-    if (options.onLesson) addAction(coming ? "Preview lesson" : "Lesson", options.onLesson, !primaryIsPractice);
-    if (!coming) addAction("Practice", options.onPractice, primaryIsPractice);
+    if (options.onLesson) addAction("Lesson", options.onLesson, !primaryIsPractice);
+    addAction("Practice", options.onPractice, primaryIsPractice);
     if (topic.lab && options.onLab) addAction("Lab", options.onLab, false);
     return card;
   }

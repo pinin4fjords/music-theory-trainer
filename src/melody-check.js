@@ -7,13 +7,16 @@
  * advice, told with a melody that is correct. `spec` is
  * { home, given, bars, phrases, low, high, limits, instrument, isPlanned? }:
  *   home     the melody's own key, as { key, mode, label }
- *   given    how many events, from the start, the question wrote
+ *   given    how many events, from the start, the question wrote, or in its place
+ *   own      whether the learner wrote each event
  *   phrases  in order, { last, goal }: its last bar, from 0, and the key it closes in, as
  *            { key, mode, label } with, for a key the melody moves to, `sign`, the note that
  *            shows the move, `signs`, every note that would, and `certain`, whether the
  *            move can't be heard without one. A phrase
  *            with no goal may close on any note
  *   low, high  the lowest and highest places on the stave to write on
+ *   players  the instruments to choose from, each { instrument, low, high, limits }. The learner's
+ *            choice is model.plan.player
  *   limits   the lowest and highest notes the instrument has
  *   isPlanned  whether the learner also planned it: model.plan is then { peak, middle, speed, start,
  *            second }, each "" where nothing was chosen
@@ -23,6 +26,9 @@
  * Default export: the module's API object.
  *   check(spec, model)
  *   diagnose(spec, model)   the faults of a melody whose bars are right, as { rule, level, stage, at, text }
+ *   readLine(spec, model)   the notes as they sound, ties joined
+ *   written(spec, line)     the faults of what is written, as such a line
+ *   barsFault(spec, model)  what is wrong with its bars, as a check's result, or null
  *   GROUPING                what to say of a rhythm that hides the beat
  *   strayedLeading(line, tonic)  see below
  *   awkwardLeap(from, to)   what makes a leap hard to sing, "a leap of a major 7th", or ""
@@ -109,7 +115,7 @@ const FEWEST_TO_JUDGE = 6;
 const NEARLY_ALL = 3 / 4;
 
 function written(spec, line) {
-  const own = line.filter(({ at }) => at >= spec.given);
+  const own = line.filter(({ at }) => (spec.own ? spec.own[at] : at >= spec.given));
   if (!own.length) return [error("silent", "written", [], "You have written only rests so far.", "")];
   if (own.length === 1) return [error("one-note", "written", [], `You have written only one note, ${name(own[0].note)}. Add more to make a melody.`, "")];
   if (own.every(({ note }) => M.sameSpelling(note, own[0].note))) {
@@ -259,8 +265,8 @@ function middleAdvice(spec, planned, line) {
   ];
 }
 
-function markingsOf(plan) {
-  const missing = [plan.speed ? "" : "a speed", plan.start && plan.second ? "" : "how loud each phrase starts"].filter(Boolean);
+function markingsOf(plan, hasPlayers) {
+  const missing = [plan.player || !hasPlayers ? "" : "an instrument", plan.speed ? "" : "a speed", plan.start && plan.second ? "" : "how loud each phrase starts"].filter(Boolean);
   return missing.length ? advice("unmarked", [], `You have not chosen ${M.andList(missing)}. A player would want to know.`) : null;
 }
 
@@ -284,7 +290,9 @@ const phrasesOf = (spec, line) => spec.phrases.map((phrase, p) => {
   return { phrase, notes: line.filter(({ bar }) => bar >= from && bar <= phrase.last) };
 }).filter(({ phrase }) => phrase.goal);
 
-function diagnose(spec, model) {
+function diagnose(asked, model) {
+  const chosen = asked.players && asked.players.find(({ instrument }) => instrument === (model.plan || {}).player);
+  const spec = { ...asked, ...chosen };
   const line = readLine(spec, model);
   const wrong = written(spec, line);
   if (wrong.length) return wrong;
@@ -303,7 +311,7 @@ function diagnose(spec, model) {
     returnOf(spec, line),
     ...shapeOf(moves),
     ...rhythmAdvice(spec, model, line),
-    plan && markingsOf(plan),
+    plan && markingsOf(plan, !!spec.players),
   ].filter(Boolean);
 }
 
@@ -331,6 +339,6 @@ function check(spec, model) {
   return { ...RM.result({ columns }, say(errors, "text")), correct: false, diagnostics, message: say(errors, "text"), hint: say(errors, "hint") };
 }
 
-const api = { GROUPING, check, diagnose, awkwardLeap, strayedLeading };
+const api = { GROUPING, readLine, written, barsFault, check, diagnose, awkwardLeap, strayedLeading };
 
 export default api;

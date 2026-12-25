@@ -1510,15 +1510,6 @@ describe("DOM - focused curriculum dashboard", () => {
     expect(chips).toContain("New");
   });
 
-  it("gives a 'coming next' topic its own badge", () => {
-    instance.router.navigate("learn");
-    document.querySelector('[data-curriculum-grade="7"]').click();
-    const comingNextCard = [...document.querySelectorAll("#main .card.topic")]
-      .find((c) => /coming next/i.test(c.textContent));
-    expect(comingNextCard).toBeTruthy();
-    expect(comingNextCard.querySelector(".curriculum-progress").textContent).toMatch(/Coming next/);
-  });
-
   it("shows one grade at a time without changing the learner's target grade", () => {
     instance.router.navigate("learn");
     expect(document.querySelector(".learn-grade-heading h2").textContent).toBe("Grade 4");

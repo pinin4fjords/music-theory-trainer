@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Grades 7 and 8 now have their writing tasks, so every topic in Learn has practice (#81).
+  - Grade 7: add figures to a bass under a melody, rewrite a plain passage with suspensions and other decoration, and continue a
+    solo over a piano part.
+  - Grade 8: continue a trio sonata for two violins over a figured bass, complete a keyboard piece from its outline, and compose
+    a twelve-bar melody for either of two instruments.
+  - The given parts are printed above and below the line you write, bar by bar, and you can hear everything together before you
+    check it.
+  - Any answer that fits the harmony and does what was asked is right. You are told which notes don't fit and why, and your suspensions
+    and passing notes are named for you. Matters of style come as advice, with a list to judge your own work by and one possible
+    answer to compare.
+- Your level can now go all the way to Grade 8, as every part of each grade has questions to answer (#81). It used to stop at Grade 5.
 - Grades 6, 7 and 8 now have questions on real scores, one of the exam's main tasks (#81).
   - Each set prints a passage from a string quartet, a piano piece, a song or an orchestral work, by composers from Bach to
     Dvořák, and asks several questions about it. They cover intervals between parts, what clarinets and horns really
@@ -9,7 +20,6 @@
   - Each set ends with a question on phrases or texture that has more than one good answer. You answer it in your own words,
     then see what to look for and judge your own. It isn't marked.
   - A large score scrolls in its own pane at a size you can read, and you can hear it as it sounds.
-- Your level can now reach Grade 6, as every area of that grade has questions to answer (#81). It used to stop at Grade 5.
 - Grade 7 now covers moving to an unrelated key (#81).
 - In music on several staves, notes that sound together now line up exactly, even where one part has a whole bar's rest or
   another clef.

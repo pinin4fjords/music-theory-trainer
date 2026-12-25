@@ -620,7 +620,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 /* A grand stave or a long melody needs the whole width of a phone, so its buttons go below. */
 @media (max-width: 600px) {
-  .build-panel > :is(.part-editor, .chord-editor, .melody-editor) { display: block; }
+  .build-panel > :is(.part-editor, .chord-editor, .melody-editor, .score-editor) { display: block; }
   .build-panel :is(.part-editor, .chord-editor, .melody-editor) .staff-editor-controls { position: static; display: flex; margin: 6px 0 0; max-height: none; }
   .build-panel :is(.part-editor, .chord-editor, .melody-editor) .staff-editor-btn { min-height: var(--rail-btn); }
 }
@@ -634,6 +634,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .self-review summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
 .self-review label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; cursor: pointer; }
 .self-review input { flex: none; width: 22px; height: 22px; margin: 0; }
+/* Writing a score: which part is open, and the figures there are for a bass note. */
+.score-editor { min-width: 0; }
+.score-editor > .staff-editor[hidden] { display: none; }
+.score-editor-parts, .figure-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.score-editor-parts { margin: 8px 0; }
+.score-editor-parts .staff-editor-btn { min-height: 44px; padding: 0 14px; }
+:is(.score-editor-parts, .figure-choices) .staff-editor-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 /* A long melody runs to several lines, so its buttons stay in view below it. */
 .staff-editor:is(.chord-editor, .melody-editor) .staff-editor-controls {
   position: sticky; bottom: var(--tabbar-h, 0px); z-index: 1; padding: 8px 0; background: var(--bg);

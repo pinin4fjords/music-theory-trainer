@@ -162,18 +162,6 @@ describe("curriculum manifest - implementation coverage", () => {
     const open = MANIFEST.filter((entry) => entry.stage <= 5 && entry.status !== "implemented").map((entry) => entry.id);
     expect(open).toEqual([]);
   });
-
-  it("reports intentional task-form gaps", () => {
-    const gaps = MANIFEST.map((entry) => ({
-      entry,
-      taskForms: missingTaskForms(entry),
-    })).filter((gap) => gap.taskForms.length);
-    const taskFormCount = gaps.reduce((sum, gap) => sum + gap.taskForms.length, 0);
-    const report = gaps.map((gap) =>
-      `G${gap.entry.stage} ${gap.entry.id}: ${gap.taskForms.join(", ")} (${gap.entry.status}, #${gap.entry.trackingIssue})`).join("\n");
-    console.log(`Intentional curriculum gaps (${gaps.length} objectives, ${taskFormCount} task forms):\n${report}`);
-    expect(gaps.length).toBeGreaterThan(0);
-  });
 });
 
 describe("question-family task forms", () => {

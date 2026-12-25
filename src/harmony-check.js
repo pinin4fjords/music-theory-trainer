@@ -11,6 +11,8 @@
  *          each with its duration and dots, and a slot on a stronger beat weighs more
  *   ends   the last slot of each phrase; the melody ends with the last of all
  *   given  slots whose chord the question gave, by index
+ *   bass   the bass note under each slot, where the question gives them. The learner then figures it, and each
+ *          pick has that note in the bass
  *
  * Any chords that break no rule are right. A fault has a level, "error" or, for what is
  * allowed but weaker, "advice". They are told in stages: slots left empty, then chords the
@@ -67,7 +69,8 @@ const isParallel = (from, to) => isConsecutive(from, to) && (midi(to[0]) - midi(
 const FOURTH_OR_FIFTH = [3, 4];
 const goesEitherWay = (from, to) => FOURTH_OR_FIFTH.includes(lettersUp(from, to));
 
-function placeBass({ menu, slots }, picks) {
+function placeBass({ menu, slots, bass }, picks) {
+  if (bass) return bass;
   // The best line to each octave of the latest note, as { cost, notes }.
   let lines = [{ cost: 0, notes: [] }];
   picks.forEach((pick, i) => {

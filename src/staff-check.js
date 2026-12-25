@@ -25,6 +25,7 @@
  *   "parts"      chords in four parts, marked by part-check.js
  *   "harmony"    chords chosen for a melody, marked by harmony-check.js
  *   "melody"     a melody composed from an opening, read by melody-check.js
+ *   "lines"      one or more lines written over a given harmony, read by score-check.js
  *
  * whyWrong(pairs, right) says what is wrong with some of the learner's notes, given
  * as [note, the note wanted there or null, its index], naming only notes they wrote.
@@ -37,6 +38,7 @@ import RM from "./rhythm-model.js";
 import partCheck from "./part-check.js";
 import harmonyCheck from "./harmony-check.js";
 import melodyCheck from "./melody-check.js";
+import scoreCheck from "./score-check.js";
 
 const SIGN = M.ACCIDENTAL_WORD;
 const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
@@ -195,7 +197,7 @@ function checkChromatic(model, spec) {
 }
 
 const CHECKS = { chromatic: checkChromatic, notes: checkNotes, chord: checkChord, enharmonic: checkEnharmonic, signature: checkSignature, parts: (model, spec) => partCheck.check(spec, model),
-  harmony: (model, spec) => harmonyCheck.check(spec, model), melody: (model, spec) => melodyCheck.check(spec, model) };
+  harmony: (model, spec) => harmonyCheck.check(spec, model), melody: (model, spec) => melodyCheck.check(spec, model), lines: (model, spec) => scoreCheck.check(spec, model) };
 
 function check(spec, model) {
   if (CHECKS[spec.check]) return CHECKS[spec.check](model, spec);

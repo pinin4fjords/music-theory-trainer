@@ -77,11 +77,14 @@
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
  *   durations?: string[], maxDots?: number, maxColumns?: number,
  *   tuplet?: { notes: number, occupied: number }, endBar?: string,
- *   restore?: object|null }} EditorOptions
+ *   around?: () => { above?: object[], below?: object[], brace?: boolean },
+ *   name?: string, restore?: object|null }} EditorOptions
  * `resizable` lets editable columns gain and lose notes (one to MAX_PER_COLUMN);
  * it defaults to true when exactly one column is editable, i.e. a chord.
  * `rhythm` gives each column a value; without it every column is a crotchet.
  * `keySignature` is a fixed key signature; the keysig tool writes one.
+ * `around` gives staves (StaffSpecs with bar lines) to print over and under this one, bar by
+ * bar. It is asked each time the staff is drawn, and refresh() draws it again. `name` is the part's.
  * `range` limits the lines and spaces a note may move to, by their plain notes,
  * and the octave a played pitch is written in.
  */
@@ -420,7 +423,11 @@ function create(options) {
   stage.addEventListener("pointerdown", onPointerDown);
   stage.addEventListener("focusin", onFocusin);
   const resize = typeof globalThis.ResizeObserver === "function"
-    ? new globalThis.ResizeObserver(() => { if (drawn.length && systemColumns() !== wrapAt) render(); }) : null;
+    ? new globalThis.ResizeObserver(() => {
+      if (!drawn.length) return;
+      // The ring is placed by measuring, which gives nothing until the editor is on the page.
+      if (systemColumns() !== wrapAt) render(); else showActive();
+    }) : null;
   if (resize) resize.observe(stage);
 
   function onPointerDown(e) {
@@ -938,6 +945,7 @@ function create(options) {
     spec.beams = RM.beamsFromJoins(drawnJoins());
     spec.tuplets = tuplets.map((t) => t.slice());
     if (opts.endBar) spec.endBar = opts.endBar;
+    if (opts.name) spec.name = opts.name;
     return spec;
   }
 
@@ -959,18 +967,29 @@ function create(options) {
   }
   function xOf(ci) { const sys = systemOf(ci); return sys.layout.columnX[ci - sys.first]; }
 
+  // The staff in lines, each with the columns of this part that it holds.
+  function systems() {
+    const spec = Object.assign(staffSpec(), range && { reach: range });
+    if (!opts.around) return N.wrap(spec, wrapAt);
+    const { above = [], below = [], brace = false } = opts.around();
+    const own = above.length;
+    const lines = /** @type {any[]} */ (N.wrap({ brace, staves: [...above, spec, ...below] }, wrapAt));
+    return lines.map(({ ranges, spec: system }) => ({ first: ranges[own][0], last: ranges[own][1], own, spec: system }));
+  }
+
   function render() {
     if (!N.isReady()) return;
     wrapAt = systemColumns();
-    const parts = N.wrap(Object.assign(staffSpec(), range && { reach: range }), wrapAt);
+    const parts = systems();
     surface.innerHTML = "";
     drawn = parts.map((part) => {
       const host = document.createElement("div");
       host.className = "staff-system";
       surface.appendChild(host);
-      const layout = N.render(host, part.spec);
-      layout.svg.removeAttribute("aria-hidden");
-      return { first: part.first, last: part.last, layout };
+      const whole = N.render(host, part.spec);
+      whole.svg.removeAttribute("aria-hidden");
+      const own = whole.staves[part.own || 0];
+      return { first: part.first, last: part.last, layout: { ...whole, ...own, ...own.voices[0] } };
     });
     const signs = drawn[0].layout;
     flatSlots().forEach(({ col: ci, note: ni }) => {
@@ -1273,6 +1292,7 @@ function create(options) {
       if (message) status.textContent = message;
     },
     focusFirst,
+    refresh: render,
     destroy() {
       lock();
       stage.removeEventListener("keydown", onKeydown);

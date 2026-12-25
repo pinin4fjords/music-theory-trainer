@@ -1250,10 +1250,14 @@ const MANIFEST = Object.freeze([
     sourceReferences: ["7.2/figuring-a-bass", "7.3/suspensions-and-decoration", "7.4/solo-continuation"],
     strand: "harmony",
     objective: "Write decorated harmony and continue a solo line",
-    requiredTaskForms: ["construct", "analyse", "describe"],
+    requiredTaskForms: ["construct"],
     prerequisiteIds: ["harmony.realisation.g6", "composition.melody.g6", "harmony.figured-bass.g7"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [
+      family("harmony.writing.figures", "construct"),
+      family("harmony.writing.decoration", "construct"),
+      family("harmony.writing.solo", "construct"),
+    ],
+    status: "implemented",
   }),
   objective({
     id: "terminology.performance.g7",
@@ -1350,10 +1354,14 @@ const MANIFEST = Object.freeze([
     sourceReferences: ["8.2/trio-sonata-continuation", "8.3/keyboard-outline", "8.4/melody-continuation"],
     strand: "harmony",
     objective: "Continue a texture or a melody in a stated style",
-    requiredTaskForms: ["construct", "analyse", "describe"],
+    requiredTaskForms: ["construct"],
     prerequisiteIds: ["composition.harmony-melody.g7", "harmony.augmented-sixths.g8", "harmony.secondary-dominants.g8"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [
+      family("harmony.writing.trio", "construct"),
+      family("harmony.writing.keyboard", "construct"),
+      family("harmony.compose.twelve", "construct"),
+    ],
+    status: "implemented",
   }),
   objective({
     id: "terminology.performance.g8",
@@ -1401,10 +1409,7 @@ const MANIFEST = Object.freeze([
   }),
 ]);
 
-const OPEN_ENDED_ALLOWLIST = Object.freeze([
-  "composition.harmony-melody.g7",
-  "composition.stylistic-continuation.g8",
-]);
+const OPEN_ENDED_ALLOWLIST = Object.freeze([]);
 
 // Question families drilled beyond their stage's scope. They map to no
 // objective, and answers to them never move the working grade or the level

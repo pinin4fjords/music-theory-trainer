@@ -238,15 +238,6 @@ describe("Your level card on Progress", () => {
     expect(lines()[0].slice(2)).toEqual([expect.stringMatching(/^There is no higher grade/)]);
   });
 
-  it("says how high the results line goes to a learner practising above it", () => {
-    const app = bootAuto({ grade: 7 }, {}, mastered(2));
-    app.router.navigate("progress");
-    expect(lines()[1][2]).toMatch(/This level goes up to Grade 6 at most\. Much of what the exam asks for from Grade 7 has no questions here yet\.$/);
-    app.store.chooseGrade(4);
-    app.router.refresh();
-    expect(lines()[1][2]).not.toMatch(/at most/);
-  });
-
   it("says how a stretch is going", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: [1, 0] }, mastered(2));
     app.router.navigate("progress");
