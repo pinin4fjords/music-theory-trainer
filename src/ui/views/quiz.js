@@ -79,7 +79,7 @@ function render(main, ctx, arg) {
   // `initial` asks for aural practice at Initial Grade, whatever the learner's aural grade.
   const settings = resuming ? saved.settings
     : { ...ctx.store.settings(), grade: arg && arg.initial ? 0 : ctx.store.gradeFor(curriculum) };
-  const scheduled = { curriculum, initial: settings.grade === 0 };
+  const scheduled = settings.grade === 0 ? { curriculum, initial: true } : { curriculum };
   // The working grade is a theory grade, so only scheduled theory sessions
   // stretch above it or count towards moving it.
   const movesGrade = !single && curriculum === "written";
