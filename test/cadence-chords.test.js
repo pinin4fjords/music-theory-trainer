@@ -40,7 +40,8 @@ describe("choosing chords for the cadences of a melody", () => {
       expect(letters.join("")).toBe("ABCDE");
       q.extract.parts.forEach((part, i) => {
         expect(N.plainText(part.prompt)).toContain(`group ${letters[i]}`);
-        expect(part.choices).toEqual(NUMERALS);
+        expect([...part.choices].sort()).toEqual([...NUMERALS].sort());
+        expect(part.choices).toEqual(q.extract.parts[0].choices);
       });
       expect(curriculum.WRITTEN_SCOPE[5].cadenceKeys).toContain(q.meta.key);
     }

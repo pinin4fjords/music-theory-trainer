@@ -32,7 +32,6 @@ const SCOPE = curriculum.WRITTEN_SCOPE[5];
 
 const CHORDS = scopeChords(5).degrees;
 const { majorNumeral: numeral, G5_CADENCE_PAIRS } = harmony;
-const CHOICES = CHORDS.map(numeral);
 const cadenceOf = (a, b) => G5_CADENCE_PAIRS.find(({ chords }) => chords[0] === a && chords[1] === b);
 
 // The three chords that close a phrase, by cadence. Those listed twice are likelier,
@@ -210,10 +209,12 @@ function cadenceMelodyQuestion(rng) {
   const { key, metre, phrases } = melody;
   const systems = phrases.map((groups, i) => staveOf(melody, groups, i ? { barNumber: 5 } : { timeSignature: metre }));
   const words = `These are the first two phrases of a melody in <b>${key} major</b>. Choose a chord for each bracketed group of notes, so that each phrase ends with a cadence.`;
+  // One order for all the groups, to be read once.
+  const choices = rng.shuffle(CHORDS.map(numeral));
   const parts = phrases.flatMap((groups) => groups.map((group, i) => group.letter && {
     kind: "cadence-chord",
     prompt: `Which chord fits group <b>${group.letter}</b>?`,
-    choices: CHOICES,
+    choices,
     answer: numeral(group.chord),
     explanation: whyChord(melody, group, groups[i - 1], i === groups.length - 1),
   }).filter(Boolean));

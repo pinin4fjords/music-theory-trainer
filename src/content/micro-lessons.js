@@ -293,7 +293,7 @@ const BY_TOPIC = {
   "g5-chords": {
     "harmony.dominant-seventh.construct": ["Start on the <b>5th</b> degree and stack 3rds: a major triad, then a minor 7th above the root. In G major that is D-F♯-A-C.",
       example("V7 of G major: D-F♯-A-C.", treble(line("D4+F#4+A4+C5:h")))],
-    "harmony.chord.function-inversion": ["Rearrange the notes in 3rds to find the <b>root</b>, and number it from the key note: <b>I, ii, IV or V</b>. Then read the lowest note: the root is <b>a</b>, the 3rd <b>b</b> (first inversion), the 5th <b>c</b> (second inversion). In a passage, gather the notes of both hands first.", [3, 5]],
+    "harmony.chord.function-inversion": ["Gather the notes, from both hands in a passage. Stack them in 3rds to find the <b>root</b>, and number it from the key note. Then read the lowest note: the root is <b>a</b>, the 3rd <b>b</b> (first inversion), the 5th <b>c</b> (second inversion).", [3, 5]],
     "harmony.cadence.identify": ["Look at the last chord. If it is V, the cadence is <b>imperfect</b>. If it is I, look one back: V makes it <b>perfect</b>, IV <b>plagal</b>. In four parts, the lowest notes give you the roots.", [0, 4]],
     "harmony.cadence.choose-chords": ["Find chords that contain each melody note, then pick a pair that makes a real cadence: <b>V-I</b>, <b>IV-I</b>, or something that ends on <b>V</b>.", [1, 2]],
     "harmony.cadence.chords-for-melody": ["Find the chord that has a group's main notes. A <b>passing note</b>, a step between two of them, need not belong. Where two chords fit, take the one that makes a cadence. The chord before V is often <b>ii</b> or <b>IV</b>.", [
@@ -306,7 +306,7 @@ const BY_TOPIC = {
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
-    "terminology.ornaments.sign": ["Find the main note, then follow the line. Up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>. Two notes only: a very short first is an <b>acciaccatura</b>, a longer one an <b>appoggiatura</b>.", [0, 1]],
+    "terminology.ornaments.sign": ["From the main note, up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>. Just two notes: a very short first is an <b>acciaccatura</b>, a longer one an <b>appoggiatura</b>.", [0, 1]],
   },
   "g5-clefs": {
     "notation.clefs.four": ["The alto and tenor clefs are the same sign, centred on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [2, 1, 0, 3]],
