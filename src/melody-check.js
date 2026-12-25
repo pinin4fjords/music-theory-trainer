@@ -120,7 +120,8 @@ function written(spec, line) {
     return [error("one-note", "written", [], `Nearly every note you have added is ${name(most[0].note)}. Move more of them to make a melody.`, "")];
   }
   const [lowest, highest] = spec.limits.map(midi);
-  const beyond = own.filter(({ note }) => M.diatonic(note) < M.diatonic(spec.low) || M.diatonic(note) > M.diatonic(spec.high) || midi(note) < lowest || midi(note) > highest);
+  // A piano writes B♭ as A♯, and a minor key may raise the note below, so one place past either end is let through.
+  const beyond = own.filter(({ note }) => M.diatonic(note) < M.diatonic(spec.low) - 1 || M.diatonic(note) > M.diatonic(spec.high) + 1 || midi(note) < lowest || midi(note) > highest);
   const names = [...new Set(beyond.map(({ note }) => M.spelledNoteName(note)))];
   return beyond.length ? [error("range", "written", beyond.map(({ at }) => at),
     `${M.andList(names)} ${names.length === 1 ? "is" : "are"} out of reach here for the ${spec.instrument}. Keep between ${M.spelledNoteName(spec.low)} and ${M.spelledNoteName(spec.high)}.`,

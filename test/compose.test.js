@@ -60,6 +60,14 @@ describe("what a melody must do", () => {
     expect(mark(one(C), "E4 F4 G4 A3 | C4:w")).toMatchObject({ correct: false, message: expect.stringContaining("out of reach here for the oboe") });
   });
 
+  it("takes the instrument's lowest note however it is spelt", () => {
+    const flat = { key: "E♭", mode: "major", label: "E♭ major" };
+    const b = { key: "B", mode: "minor", label: "B minor" };
+    expect(mark(one(flat, { home: flat, low: pitch("B♭3") }), "G4 F4 D4 A♯3 | E♭4:w").correct).toBe(true);
+    expect(mark(one(b, { home: b }), "F♯4 D4 C♯4 A♯3 | B3:w").correct).toBe(true);
+    expect(rules(one(b, { home: b }), "F♯4 D4 C♯4 A3 | B3:w")).toEqual(["range"]);
+  });
+
   it("closes on a note of the tonic chord, and prefers the key note", () => {
     expect(rules(one(C), "E4 F4 G4 D4 | C4:w")).toEqual([]);
     expect(rules(one(C), "E4 F4 G4 D4 | E4:w")).toEqual(["gentle-close"]);
