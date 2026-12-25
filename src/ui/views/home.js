@@ -111,11 +111,10 @@ function render(main, ctx) {
   const exams = examsView.kinds(ctx);
   const intro = gradeIntro.homeCard(ctx);
   // A learner set up for Initial Grade who has yet to begin theory is here for the aural.
-  const theoryUnbegun = gradeIntro.comesFirst(ctx);
-  const auralLeads = theoryUnbegun && auralGrade === 0;
-  const introLeads = theoryUnbegun && !auralLeads;
+  const auralLeads = auralGrade === 0 && !gradeIntro.theoryBegun(ctx);
+  const introLeads = !auralLeads && gradeIntro.comesFirst(ctx);
 
-  [["written", "Practise theory", theoryUnbegun ? "ghost" : ""], ["aural", "Practise aural", auralLeads ? "" : "ghost"]].forEach(([curriculum, label, className]) => {
+  [["written", "Practise theory", auralLeads || introLeads ? "ghost" : ""], ["aural", "Practise aural", auralLeads ? "" : "ghost"]].forEach(([curriculum, label, className]) => {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)
       .prepend(C.button(label, () => ctx.router.navigate("quiz", { curriculum }), { className }));
   });
@@ -146,7 +145,7 @@ function render(main, ctx) {
     const saved = ctx.quizResume.load(ctx.resumeStore, ctx.now());
     if (!area || !quizView.isValidSnapshot(saved) || typeof saved.total !== "number") return;
     const panel = C.resumeBox("Resume your session", `${C.escapeHtml(saved.label || "Practice")} - ${C.escapeHtml(resumePosition(saved))}.`, [
-      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: saved.curriculum, initial: saved.settings.grade === 0 })],
+      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: saved.curriculum })],
       ["Discard", () => { ctx.quizResume.clear(ctx.resumeStore); panel.remove(); }, "ghost"],
     ]);
     area.appendChild(panel);

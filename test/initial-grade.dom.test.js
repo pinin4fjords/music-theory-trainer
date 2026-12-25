@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, fakeStore } from "./app-harness.js";
+import { bootApp, buttonByText, chooseInHeader, fakeStore } from "./app-harness.js";
 
 const { content, quizResume, state, storage, trends } = globalThis.MTT;
 const NOW = 1700000000000;
@@ -11,11 +11,6 @@ const boot = (settings, rest = {}) => bootApp({
   state: { stateVersion: 3, srs: {}, ...rest, settings: { grade: 3, gradeChosen: true, sound: false, autoGrade: false, ...settings } },
 });
 const saved = () => quizResume.load(null, NOW);
-const chooseInHeader = (grade) => {
-  const select = document.getElementById("grade-select");
-  select.value = String(grade);
-  select.dispatchEvent(new Event("change"));
-};
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -28,6 +23,9 @@ describe("DOM - Initial Grade", () => {
     expect(text('[data-practice="aural"]')).toMatch(/Initial Grade/);
     expect(buttonByText(/^Practise aural$/).classList.contains("ghost")).toBe(false);
     expect(buttonByText(/^Practise theory$/).classList.contains("ghost")).toBe(true);
+    inst.store.hideIntro(1);
+    inst.router.refresh();
+    expect(buttonByText(/^Practise aural$/).classList.contains("ghost")).toBe(false);
     buttonByText(/^Practise aural$/).click();
     expect(saved()).toMatchObject({ curriculum: "aural", label: "Initial Grade aural", settings: { grade: 0 } });
     expect(text(".topic-label")).toMatch(/^Initial Grade/);
@@ -64,10 +62,10 @@ describe("DOM - Initial Grade", () => {
   it("carries on at Initial Grade after a break", () => {
     const inst = boot();
     inst.router.navigate("quiz", { curriculum: "aural", initial: true });
-    const question = text(".quiz-prompt, .question, #main .view");
+    const question = text(".quiz-prompt");
     inst.router.navigate("home");
     buttonByText(/^Resume$/).click();
-    expect(text(".quiz-prompt, .question, #main .view")).toBe(question);
+    expect(text(".quiz-prompt")).toBe(question);
     expect(saved().settings.grade).toBe(0);
   });
 
@@ -83,6 +81,20 @@ describe("DOM - Initial Grade", () => {
     inst.router.navigate("quiz", { curriculum: "written" });
     chooseInHeader(2);
     expect(ask).toHaveBeenCalled();
+  });
+
+  it("does not claim a session begun at another grade before the aural grade changed", () => {
+    const inst = boot();
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    inst.router.navigate("quiz", { curriculum: "aural" });
+    inst.router.navigate("home");
+    inst.store.setSetting("auralInitial", true);
+    inst.router.refresh();
+    buttonByText(/^Resume$/).click();
+    expect(saved().settings.grade).toBe(3);
+    chooseInHeader(5);
+    expect(ask).toHaveBeenCalled();
+    expect(document.getElementById("grade-select").getAttribute("aria-label")).toMatch(/theory/);
   });
 
   it("names the grade of a missed question on Progress", () => {

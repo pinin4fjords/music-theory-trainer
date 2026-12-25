@@ -82,19 +82,19 @@ function details(name, total, list) {
 
 /** The card for every grade with results in the last few weeks. */
 function card(ctx) {
-  const { weeklyResults, settings } = ctx.store.get();
+  const { weeklyResults } = ctx.store.get();
   const rows = ctx.topics.CURRICULA.flatMap(({ id, domain }) => {
     const skills = analytics.uniqueObjectives(ctx.session.quizableTopics(ctx.content, id));
     return [...new Set(skills.map((skill) => skill.grade))].flatMap((grade) => {
       const list = trends.series(weeklyResults, trends.gradeKey(id, grade), ctx.now());
       const total = skills.filter((skill) => skill.grade === grade).length;
-      return list ? [{ name: `${domain}, ${C.gradeLabel(grade)}`, grade, total, list }] : [];
+      return list ? [{ curriculum: id, name: `${domain}, ${C.gradeLabel(grade)}`, grade, total, list }] : [];
     });
   });
   const view = /** @type {HTMLElement} */ (C.el(`<div class="card trends-card"><h2 class="card-title">Week by week</h2><p class="muted" style="margin-top:0">${rows.length
     ? `Your practice over the last ${trends.WEEKS} weeks, by grade. Weeks start on Monday. Level checks count towards skills secure but not accuracy. These are not exam marks.`
     : `No weekly results from the last ${trends.WEEKS} weeks. They build up here, grade by grade, from your next answer.`}</p></div>`));
-  const shown = rows.find((row) => row.grade === settings.grade) || rows[0];
+  const shown = rows.find((row) => row.grade === ctx.store.gradeFor(row.curriculum)) || rows[0];
   view.append(...rows.map((row) => gradeRow(row, row === shown)));
   return view;
 }

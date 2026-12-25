@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { cardStates } from "./srs-fixtures.js";
 
 const { content, session, rng, srs, topics, curriculum: manifest } = globalThis.MTT;
 
@@ -314,7 +315,7 @@ describe("session - theory and aural practice stay apart", () => {
   it("gives Initial Grade a full session of its own, led by a missed skill", () => {
     const units = session.scheduleUnits(session.gradeTopics(content, 0, "aural"));
     const now = 60 * srs.DAY;
-    const secure = [1, 2].reduce((card) => srs.update(card, { correct: true, now }), undefined);
+    const { secure } = cardStates(now);
     units.forEach((missed) => {
       const key = session.cardKey(missed);
       const srsMap = Object.fromEntries(units.map((u) => [session.cardKey(u), secure]));

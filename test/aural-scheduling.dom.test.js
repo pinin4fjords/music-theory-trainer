@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import legacyTopics from "../src/core/legacy-topic-objectives.js";
-import { answerCurrent, buttonByText, finishSession } from "./app-harness.js";
+import { answerCurrent, buttonByText, finishSession, chooseInHeader } from "./app-harness.js";
 
 const { app, session, content } = globalThis.MTT;
 
@@ -93,9 +93,7 @@ describe("aural practice - its own session", () => {
   const boot = (seed, state) => app.boot({ document, storage: fakeStore(state || seededState()), now: () => NOW, seed });
   const changeGrade = (grade) => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const select = document.getElementById("grade-select");
-    select.value = String(grade);
-    select.dispatchEvent(new window.Event("change"));
+    chooseInHeader(grade);
     confirm.mockRestore();
   };
   const saved = (inst) => inst.ctx.quizResume.load(inst.ctx.resumeStore);

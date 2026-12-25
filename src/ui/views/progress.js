@@ -96,7 +96,7 @@ function render(main, ctx) {
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
-            <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
+            <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
             ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
             <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}${why}</dd></div>
           </dl>
@@ -134,7 +134,7 @@ function render(main, ctx) {
     for (let g = 0; g <= 8; g++) {
       const skills = A.uniqueObjectives(list.filter((topic) => topic.grade === g));
       const counts = A.skillCounts(srsMap, skills, now);
-      if (counts.total && (g === working || (g > 0 && g < working) || counts.unseen < counts.total)) {
+      if (counts.total && ((g <= working && (g > 0 || working === 0)) || counts.unseen < counts.total)) {
         shown.push(g);
         byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
       }

@@ -77,14 +77,13 @@ function render(main, ctx, arg) {
   // Which curriculum a scheduled session practises.
   const curriculum = (resuming ? saved.curriculum : arg && arg.curriculum) || "written";
   // `initial` asks for aural practice at Initial Grade, whatever the learner's aural grade.
-  const initial = !single && curriculum === "aural"
-    && (resuming ? saved.settings.grade === 0 : !!(arg && arg.initial) || ctx.store.gradeFor("aural") === 0);
-  const scheduled = { curriculum, initial };
+  const settings = resuming ? saved.settings
+    : { ...ctx.store.settings(), grade: arg && arg.initial ? 0 : ctx.store.gradeFor(curriculum) };
+  const scheduled = { curriculum, initial: settings.grade === 0 };
   // The working grade is a theory grade, so only scheduled theory sessions
   // stretch above it or count towards moving it.
   const movesGrade = !single && curriculum === "written";
 
-  const settings = resuming ? saved.settings : { ...ctx.store.settings(), ...(initial && { grade: 0 }) };
   const seed = resuming ? saved.seed : (ctx.seed != null ? ctx.seed : undefined);
   const rng = ctx.rng.create(seed);
   const now = resuming ? saved.now : ctx.now();

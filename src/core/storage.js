@@ -210,6 +210,11 @@ function gradeOrNull(v) {
   return Number.isInteger(v) && v >= 1 && v <= 8 ? v : null;
 }
 
+// Aural grades start at Initial Grade, 0.
+function auralGradeOrNull(v) {
+  return v === 0 ? 0 : gradeOrNull(v);
+}
+
 // A miss keeps the staves it showed, so the review list can draw them again.
 // Each is a notation.js spec; one that is not a plain object or is
 // implausibly large is dropped rather than drawn.
@@ -232,7 +237,7 @@ function normalizeMiss(m) {
     topicTitle: str(m.topicTitle),
     objectiveId: str(m.objectiveId),
     objectiveTitle: str(m.objectiveTitle),
-    grade: m.grade === 0 ? 0 : gradeOrNull(m.grade),
+    grade: auralGradeOrNull(m.grade),
     prompt: str(m.prompt),
     yourAnswer: str(m.yourAnswer),
     correctAnswer: str(m.correctAnswer),
@@ -297,7 +302,7 @@ const stringOrNull = (x) => (x == null ? null : str(x));
 // unusable.
 function normalizeAuralTest(t) {
   if (!isPlainObject(t) || !Number.isFinite(t.seed) || !Array.isArray(t.items)) return null;
-  const grade = Number.isInteger(t.grade) && t.grade >= 0 && t.grade <= 8 ? t.grade : null;
+  const grade = auralGradeOrNull(t.grade);
   if (grade == null) return null;
   const mark = Math.min(count(t.mark), auralTest.TOTAL_MARKS);
   return {

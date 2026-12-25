@@ -13,8 +13,9 @@
  *   unfinishedCard(ctx) the same for the working grade; null once it is
  *        finished or put away
  *   comesFirst(ctx)    whether to teach the working grade before practising it:
- *        that card is due, and no theory skill of the grade has been answered
- *        correctly
+ *        that card is due, and theoryBegun() is false
+ *   theoryBegun(ctx)   whether any theory skill of the working grade has been
+ *        answered correctly
  *   homeCard(ctx)      that card with a way to put it away
  *   picker(ctx, grade) buttons to every grade's intro, `grade` marked
  *   offer(ctx, parent, grade) adds a button to the intro, unless it is finished
@@ -79,11 +80,15 @@ function unfinishedCard(ctx) {
   return progress.next ? card(ctx, grade, { progress }) : null;
 }
 
-function comesFirst(ctx) {
+function theoryBegun(ctx) {
   const { grade } = ctx.store.settings();
   const answered = (o) => ctx.store.cardFor(o.id).correct > 0;
-  return !!unfinishedCard(ctx) && !ctx.session.quizableTopics(ctx.content)
+  return ctx.session.quizableTopics(ctx.content)
     .some((t) => t.grade === grade && (t.objectives || []).some(answered));
+}
+
+function comesFirst(ctx) {
+  return !!unfinishedCard(ctx) && !theoryBegun(ctx);
 }
 
 function homeCard(ctx) {
@@ -106,6 +111,6 @@ function picker(ctx, grade) {
   return el;
 }
 
-const api = { route, gradeOf, progressOf, coverage, card, unfinishedCard, comesFirst, homeCard, picker, offer };
+const api = { route, gradeOf, progressOf, coverage, card, unfinishedCard, comesFirst, theoryBegun, homeCard, picker, offer };
 
 export default api;

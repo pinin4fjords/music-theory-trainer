@@ -17,7 +17,7 @@ function initialCard(ctx) {
   const other = C.gradeLabel(store.settings().grade);
   const card = C.el(`<section class="card grade-intro initial-card" aria-labelledby="initial-card-heading">
       <h3 class="card-title" id="initial-card-heading">Mixed practice</h3>
-      <p class="muted">All four skills in one session, any you've missed first. ${dueLine(ctx, 0)} ${chosen
+      <p class="muted">All four skills in one session. Ones you miss come back sooner. ${dueLine(ctx, 0)} ${chosen
     ? "This is your aural grade."
     : `Your aural grade is ${other}.`}</p>
       <div class="button-row"></div></section>`);
