@@ -75,7 +75,7 @@
  *   resizable?: boolean, onChange?: Function, label?: string,
  *   rhythm?: Beat[], timeSignature?: string, barlines?: number[],
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
- *   durations?: string[], maxDots?: number,
+ *   durations?: string[], maxDots?: number, maxColumns?: number,
  *   tuplet?: { notes: number, occupied: number }, endBar?: string,
  *   restore?: object|null }} EditorOptions
  * `resizable` lets editable columns gain and lose notes (one to MAX_PER_COLUMN);
@@ -213,11 +213,11 @@ const validRanges = (list, n, width) => Array.isArray(list) && list.every((r) =>
 // `editable` can take up: well formed, and keeping the seed's fixed notes in
 // order. A saved copy may be stale or corrupt, so anything else is refused
 // and the editor starts from its seed.
-function restorable(state, columns, editable, rhythmic) {
+function restorable(state, columns, editable, rhythmic, maxColumns) {
   if (!state || !Array.isArray(state.events) || !Array.isArray(state.editable)) return null;
   const { events } = state;
   const n = events.length;
-  if ((!n && columns.length) || n > Math.max(MAX_COLUMNS, columns.length) || state.editable.length !== n) return null;
+  if ((!n && columns.length) || n > Math.max(maxColumns, columns.length) || state.editable.length !== n) return null;
   if (!rhythmic && n !== columns.length) return null;
   const wellFormed = events.every((e) => e && Array.isArray(e.notes) && e.notes.length >= 1
     && e.notes.length <= MAX_PER_COLUMN && e.notes.every(validNote) && validBeat(e))
@@ -253,6 +253,7 @@ function create(options) {
   const rhythmic = !!opts.rhythm || RHYTHM_TOOLS.some((t) => tools.has(t));
   const shapes = SHAPE_TOOLS.some((t) => tools.has(t));
   const durations = (opts.durations || ["w", "h", "q", "8", "16"]).filter((d) => DURATION_GLYPH[d]);
+  const maxColumns = opts.maxColumns || MAX_COLUMNS;
   const maxDots = opts.maxDots === undefined ? 1 : opts.maxDots;
   const tupletShape = opts.tuplet || { notes: 3, occupied: 2 };
   const timeSignature = opts.timeSignature || null;
@@ -265,7 +266,7 @@ function create(options) {
   const resizable = !rhythmic && (opts.resizable !== undefined ? !!opts.resizable : editableCount === 1);
 
   let columns, editable, rhythm, barlines, joins, tuplets, signature;
-  const saved = restorable(opts.restore, seedColumns, seedFlags, rhythmic);
+  const saved = restorable(opts.restore, seedColumns, seedFlags, rhythmic, maxColumns);
   load(saved);
 
   let active = null;
@@ -445,6 +446,8 @@ function create(options) {
   function selectableSlots() { return flatSlots().filter((s) => selectable(s.col)); }
   // Every focusable slot in reading order: key-signature signs, then notes.
   function navSlots() { return signature.map((_, i) => ({ sign: i })).concat(selectableSlots()); }
+  // Where a learner starts: a given note may be selectable, for its bar line, and not editable.
+  function firstSlot() { return (!signature.length && editableSlots()[0]) || navSlots()[0]; }
   function sameSlot(a, b) {
     if (!a || !b) return false;
     return a.sign !== undefined ? a.sign === b.sign : a.col === b.col && a.note === b.note;
@@ -452,7 +455,7 @@ function create(options) {
   function isSign(slot) { return !!slot && slot.sign !== undefined; }
 
   normalize();
-  active = navSlots()[0] || null;
+  active = firstSlot() || null;
   if (tools.has("keysig")) surface.setAttribute("tabindex", "0");
   if (N.isReady()) render();
   else N.load().then(render, () => { surface.textContent = opts.label || ""; });
@@ -679,7 +682,7 @@ function create(options) {
   }
 
   function insertAfter() {
-    if (!editableActive() || columns.length >= MAX_COLUMNS) return;
+    if (!editableActive() || columns.length >= maxColumns) return;
     const c = active.col;
     shiftAfter(c, 1);
     if (joins.has(c)) joins.add(c + 1);
@@ -1200,7 +1203,7 @@ function create(options) {
   }
 
   function focusFirst() {
-    const first = navSlots()[0];
+    const first = firstSlot();
     if (first) { active = first; focusActive(); } else if (tools.has("keysig")) surface.focus();
   }
 

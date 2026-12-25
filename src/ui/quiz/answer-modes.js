@@ -15,7 +15,7 @@
  *              returns { sound, answers }, the elements that take its sound
  *              buttons and its answer controls with their feedback. Without
  *              it both go in view.
- *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce })
+ *   mount(view, q, C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce, draft, onDraft })
  *              renders the answer controls into view. They report through
  *              reveal(kind, pickedBtn, scoreDetail, quality), kind being
  *              "correct", "wrong" or "idk". lockPlayback(locked) disables the
@@ -24,7 +24,8 @@
  *              whether that part has yet to be answered. Returns { stop, choiceButtons,
  *              idkBtn }: stop tears the controls down (or is null);
  *              choiceButtons are picked by number keys and marked on reveal;
- *              idkBtn (or null) is disabled on reveal.
+ *              idkBtn (or null) is disabled on reveal. draft and onDraft(draft),
+ *              optional, carry unfinished work on after an interruption.
  *   render(view, q, C, ctx, onResult, lockPlayback, opts)
  *              every mode but "choice": the answer panel alone, reporting
  *              through the mode's own onResult signature. Returns a teardown.
@@ -51,7 +52,7 @@
  *              plain text logged with a miss
  *              A scoreDetail's `heard` is spoken before the verdict, and its
  *              `given` lists the choice picked for each part of a set, or null.
- *   praise(scoreDetail)
+ *   praise(scoreDetail, q)
  *              optional: what a correct answer is told, for "Correct"
  *   advice(scoreDetail)
  *              optional: what could be better in a correct answer, or ""
@@ -60,7 +61,7 @@
  *   missAnnouncement(q, scoreDetail)
  *              screen-reader text opening the feedback for an answer that was
  *              not correct
- *   revealHtml(q)       extra HTML at the end of the reveal
+ *   revealHtml(q, kind) extra HTML at the end of the reveal
  *
  * Default export: the module's API object.
  *

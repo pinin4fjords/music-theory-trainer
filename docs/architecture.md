@@ -41,6 +41,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/part-layout.js                four-part chords, and a melody with its bass, as a pair of staves
 ├── src/part-check.js                 marks four-part answers, in words for the learner
 ├── src/chord-editor.js               choosing chords for a melody
+├── src/melody-editor.js              composing a melody, with a plan made first
+├── src/melody-check.js               reads a composed melody: what the task set, then advice
 ├── src/editor-parts.js               what the two-stave editors are built from
 ├── src/staged-marks.js               results that tell a few faults at a time
 ├── src/harmony-check.js              marks chosen chords on rules, with the bass they give

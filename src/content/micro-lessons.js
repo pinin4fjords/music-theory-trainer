@@ -367,6 +367,12 @@ const BY_TOPIC = {
     "harmony.melody.phrase": ["Settle the cadence, then start on the <b>tonic</b> and fill in between. Give each place a chord with its main notes. Use <b>inversions</b> to keep the bass moving by step, and check it against the melody for parallel 5ths and octaves.", 4],
     "harmony.melody.whole": ["Find the end of <b>each phrase</b> and choose both cadences first. The first often stops on <b>V</b>, and the second closes on the tonic. Then work through each phrase, and read the bass along to check that it makes a good line.", 4],
   },
+  "g6-melody-write": {
+    "harmony.compose.continuation": ["Look at the <b>last note</b>: it should be the key note of the key asked for. Then look for the note that <b>differs</b> between the two keys. A new key needs both, its own note on the way and its key note to close.", [2, 3]],
+    "harmony.compose.answer": ["Start like the first phrase, or with its <b>rhythm</b>, then lead somewhere else. Close on the <b>key note</b>, on a strong beat and in a longer note. Coming to it by <b>step</b> sounds surest.", [0, 1]],
+    "harmony.compose.modulation": ["Find the note the new key has and the old one <b>doesn't</b>. From a major key the dominant raises the 4th, the subdominant lowers the 7th and the relative minor raises the 5th. Use it, then close on the <b>new key note</b>.", 2],
+    "harmony.compose.whole": ["Plan two phrases of <b>four bars</b>: where each comes to rest, and one <b>highest note</b>. Write both endings first. Then join them, bringing back the opening's rhythm, and show any change of key on the way there and back.", 1],
+  },
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },

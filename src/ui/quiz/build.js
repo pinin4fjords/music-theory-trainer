@@ -16,6 +16,7 @@
 import staffEditor from "../../staff-editor.js";
 import partEditor from "../../part-editor.js";
 import chordEditor from "../../chord-editor.js";
+import melodyEditor from "../../melody-editor.js";
 import staffCheck from "../../staff-check.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
@@ -35,12 +36,15 @@ const CONFIRM_RESET_EDITS = 12;
 // staff-check.js, which marks where each error is; one without is graded
 // note by note against `target`. `opts.quiet` (a mock paper) marks nothing
 // and has no button: `onResult(correct, null, snapshot)` follows every edit,
-// with the editor's snapshot, and `opts.restore` takes a snapshot up again.
+// with the editor's snapshot. `opts.restore` takes a snapshot up again, and
+// `opts.onDraft(snapshot)` follows every edit of an answer not yet given.
 // With `opts.retry` a wrong answer can be tried again: it is marked only where
 // to look, with an answer-free hint as onResult's fourth argument, and the
 // full marks wait for the teardown.
 // A task with `parts`, options for part-editor.js, is written in four parts on two staves, and
-// one with `harmony`, options for chord-editor.js, is answered by choosing chords.
+// one with `harmony`, options for chord-editor.js, is answered by choosing chords. One
+// checked as a "melody" is written in melody-editor.js. A task with many good answers has `praise`, what
+// to say of one in place of "Correct", and `review`, { intro, items }, for the learner to judge it by.
 // A "Reset" button puts the staff back as the question set it.
 // Returns a teardown that destroys the editor.
 function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
@@ -50,15 +54,19 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   let edits = 0;
   const panel = C.el(`<div class="build-panel"></div>`);
-  const editor = editorFor(task).create(Object.assign({}, optionsFor(task), quiet ? {
-    restore: opts.restore,
+  const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: opts && opts.restore }, quiet ? {
     onChange: (notes) => {
       const snapshot = editor.snapshot();
       onResult(judge(task, snapshot, notes).correct, null, snapshot);
     },
-  } : { onChange: () => { edits++; } }));
+  } : { onChange: () => { edits++; if (opts && opts.onDraft) opts.onDraft(editor.snapshot()); } }));
   panel.appendChild(editor.el);
-  if (opts && opts.onStart) opts.onStart(editor.getStaffSpec());
+  if (opts && opts.onStart) {
+    // The staff as the question set it, without what a restored answer has added.
+    const start = editor.restored ? editorFor(task).create(Object.assign({}, optionsFor(task))) : editor;
+    opts.onStart(start.getStaffSpec());
+    if (start !== editor) start.destroy();
+  }
 
   function grade() {
     const notes = editor.getNotes();
@@ -105,7 +113,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   };
 }
 
-const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : staffEditor);
+const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : task.check && task.check.check === "melody" ? melodyEditor : staffEditor);
 const optionsFor = (task) => task.parts || task.harmony || task;
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
@@ -220,7 +228,7 @@ const mode = answerModes.register({
   claims: function (q) { return !!q.buildTask; },
   render: renderBuildTask,
   marked: markedStaff,
-  mount: function (view, q, C, ctx, reveal) {
+  mount: function (view, q, C, ctx, reveal, _lockPlayback, extras) {
     let attempt = null;
     let hint = "";
     const { rhythm, parts, harmony } = q.buildTask;
@@ -229,7 +237,7 @@ const mode = answerModes.register({
       attempt = staff;
       hint = hinted;
       reveal(correct ? "correct" : "wrong", null, detail || null);
-    }, null, { retry: true, onStart: (spec) => { if (rhythm || parts || harmony) asked = spec; } });
+    }, null, { retry: true, restore: extras && extras.draft, onDraft: extras && extras.onDraft, onStart: (spec) => { if (rhythm || parts || harmony) asked = spec; } });
     const idkBtn = document.createElement("button");
     idkBtn.className = "idk-btn";
     idkBtn.type = "button";
@@ -256,10 +264,18 @@ const mode = answerModes.register({
   verdict: function (kind, q, detail) {
     return kind === "wrong"
       ? `<span class="no">✗ Not quite.</span>` + (detail ? ` ${detail}` : "")
-      : `<span class="idk-label">Here's how it's built.</span>`;
+      : `<span class="idk-label">${q.buildTask.review ? "Here is one way to do it." : "Here's how it's built."}</span>`;
   },
   missAnnouncement: function (q, detail) { return "Not quite. " + (detail ? detail + " " : ""); },
-  revealHtml: function () { return ""; },
+  praise: function (_detail, q) { return q.buildTask.praise || "Correct"; },
+  revealHtml: function (q, kind) { return kind === "correct" && q.buildTask.review ? reviewHtml(q.buildTask.review) : ""; },
 });
 
+function reviewHtml({ intro, items }) {
+  return `<fieldset class="self-review"><legend>Now judge it yourself</legend>
+    <p>${intro}</p>
+    ${items.map((item) => `<label><input type="checkbox"> <span>${item}</span></label>`).join("")}</fieldset>`;
+}
+
+export { editorFor };
 export default mode;

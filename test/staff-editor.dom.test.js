@@ -1016,7 +1016,8 @@ describe("staffEditor - reset", () => {
       ed.reset();
       expect(ed.snapshot()).toEqual(start);
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(document.activeElement).toBe(slots(ed)[0]);
+      // The first note is given, so the next is where the learner starts.
+      expect(document.activeElement).toBe(slots(ed)[1]);
     }
   });
 

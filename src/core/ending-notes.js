@@ -11,14 +11,14 @@
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
+import melodyCheck from "../melody-check.js";
 
 const name = (n) => M.prettyAccidentals(M.spelledName(n));
-const same = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
-const soundsLike = (a, b) => (M.spelledToMidi(a) - M.spelledToMidi(b)) % 12 === 0;
+const { sameName: same, soundsAs: soundsLike } = M;
 
 function grouping(model) {
   const { correct } = RM.checkGrouping(model);
-  return correct ? null : { kind: "idea", text: "A note or rest hides where a beat starts. Split it at the beat, so that the rhythm is easier to read." };
+  return correct ? null : { kind: "idea", text: melodyCheck.GROUPING };
 }
 
 function barLengths(model, bars) {
@@ -41,31 +41,17 @@ function lastNote(note, tonic, triad) {
 
 // What the last leading note, a semitone below the key note, does with its pull
 // upwards. It is praised only where it closes the tune.
-function leadingNote(steps, tonic) {
-  const leading = M.transpose(tonic, 7, "major");
-  const step = steps.filter(([from]) => same(from, leading)).pop();
-  if (!step) return null;
-  const [from, to] = step;
-  const up = M.spelledToMidi(to) - M.spelledToMidi(from);
-  if (same(to, tonic)) {
-    return up === 1 && step === steps[steps.length - 1]
-      ? { kind: "good", text: `${name(from)}, the leading note, rises to ${name(tonic)}. That pull makes an ending feel sure.` } : null;
-  }
-  return Math.abs(up) > 2
-    ? { kind: "idea", text: `${name(from)} is the leading note, which wants to rise to ${name(tonic)}. Here it leaps away to ${name(to)}.` } : null;
+function leadingNote(line, tonic) {
+  const strayed = melodyCheck.strayedLeading(line, tonic);
+  if (strayed >= 0) return { kind: "idea", text: `${name(line[strayed])} is the leading note, which wants to rise to ${name(tonic)}. Here it leaps away to ${name(line[strayed + 1])}.` };
+  const [from, to] = line.slice(-2);
+  const rises = from && to && same(to, tonic) && same(from, M.transpose(tonic, 7, "major")) && M.spelledToMidi(to) - M.spelledToMidi(from) === 1;
+  return rises ? { kind: "good", text: `${name(from)}, the leading note, rises to ${name(tonic)}. That pull makes an ending feel sure.` } : null;
 }
 
 function awkwardLeap(steps) {
-  for (const [from, to] of steps) {
-    const semitones = Math.abs(M.spelledToMidi(to) - M.spelledToMidi(from));
-    if (semitones <= 2) continue;
-    const interval = M.interval(...M.byPitch([from, to]));
-    if (semitones > 12 || interval.number === 7 || !/^(perfect|major|minor)$/.test(interval.quality)) {
-      const size = semitones > 12 ? "more than an octave" : `${M.aOrAn(interval.name)} ${interval.name}`;
-      return { kind: "idea", text: `${name(from)} to ${name(to)} is a leap of ${size}, which is hard to sing. Try a smaller one, or a note in between.` };
-    }
-  }
-  return null;
+  const step = steps.find(([from, to]) => melodyCheck.awkwardLeap(from, to));
+  return step ? { kind: "idea", text: `${name(step[0])} to ${name(step[1])} is ${melodyCheck.awkwardLeap(...step)}, which is hard to sing. Try a smaller one, or a note in between.` } : null;
 }
 
 function notesOn({ model, bars, lead, key, mode }) {
@@ -78,7 +64,7 @@ function notesOn({ model, bars, lead, key, mode }) {
   return [
     lengths || grouping(model),
     ...(sounding.length
-      ? [lastNote(sounding[sounding.length - 1], tonic, M.chordTriad(tonic, mode)), leadingNote(steps, tonic), awkwardLeap(steps)]
+      ? [lastNote(sounding[sounding.length - 1], tonic, M.chordTriad(tonic, mode)), leadingNote(line, tonic), awkwardLeap(steps)]
       : [{ kind: "idea", text: "Your ending is all rests. Add a note or two for the tune to land on." }]),
   ].filter(Boolean);
 }

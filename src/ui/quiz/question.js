@@ -204,7 +204,7 @@ function leadButtons(ctx, q) {
   return [button];
 }
 
-function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, helped = false, onHelp = () => {} }) {
+function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, draft = undefined, onDraft = undefined, helped = false, onHelp = () => {} }) {
   const q = leadIn.before(ctx.audio, asked);
   const mode = modes.forQuestion(q);
   view.append(...introduce(q));
@@ -234,7 +234,7 @@ function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHin
     if (locked && help) help.takeStarts();
     replays.forEach((b) => { b.disabled = locked; });
   };
-  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce });
+  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce, draft, onDraft });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
   return { mode, prompt, answers, answer, stop, assisted: (graded) => !!help && help.assisted(graded) };
 }
@@ -254,7 +254,7 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
 
   const correct = kind === "correct";
   const lateText = correct && tries > 1 ? [`Got it on try ${tries}.`, lateNote].filter(Boolean).join(" ") : "";
-  const praise = lateText || (mode.praise ? mode.praise(scoreDetail) : "Correct");
+  const praise = lateText || (mode.praise ? mode.praise(scoreDetail, q) : "Correct");
   const verdict = correct ? `<span class="ok">✓ ${praise}</span>` : mode.verdict(kind, q, scoreDetail);
   const advice = correct && mode.advice ? mode.advice(scoreDetail) : "";
   const slipLine = slipHtml ? `<div class="why-line diag-line">${tries > 1 ? "<b>Your first answer:</b> " : ""}${slipHtml}</div>` : "";
@@ -266,7 +266,7 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
     + (note ? note + " " : "")
     + (q.explanation ? modes.stripTags(q.explanation) : ""));
   // Not a live region: the announcement speaks the verdict once.
-  return C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q)}</div>`);
+  return C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
 }
 
 const api = { promptEl, playAudio, soundRow, answeredRow, mount, slip, reveal };

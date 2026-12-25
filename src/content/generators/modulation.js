@@ -4,6 +4,9 @@
  * Default export: the module's API object.
  *   modulationQuestion(rng) -> a Question (see core/validate.js)
  *   relatedKeys(home) -> the five, as { key, mode, label, relation }
+ *   pickHome(rng) -> a key of Grade 6 whose five are all keys of the grade
+ *   newSign(home, target) -> the note that shows the move, as { note, raised }, or null
+ *        for a move to the relative major, which brings no new note
  */
 import M from "../../music.js";
 import audio from "../../audio.js";
@@ -166,6 +169,6 @@ function modulationQuestion(rng) {
   return rng.pickWeighted([[destinationQuestion, 50], [pivotQuestion, 35], [relationQuestion, 15]], ([, weight]) => weight)[0](rng);
 }
 
-const api = { modulationQuestion, relatedKeys };
+const api = { modulationQuestion, relatedKeys, pickHome, newSign };
 
 export default api;

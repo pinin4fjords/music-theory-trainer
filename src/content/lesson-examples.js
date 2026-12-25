@@ -51,6 +51,9 @@ function writtenOut(caption, sign, played) {
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
 const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
+// Four bars of melody in G major that all begin alike.
+const composed = (end) => inKey("G", "major", tune(`G4 A4 B4 D5 C5:h B4 A4 ${end}`, { barlines: [3, 6, 10] }));
+
 // Chords in four parts, each written from the bass up: "C3 G3 E4 C5".
 const voices = (key, chords, texts, extra) => partLayout.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
 
@@ -378,6 +381,12 @@ const EXAMPLES = {
     example("A whole phrase in C major. The inversions in the middle let the bass move by step.",
       grand(tune("E4 G4 F4 D4 G4:h C5:h A4 F4 D4 B3 C4:w", { barlines: [3, 5, 9] }),
         bass(above(line("C3:h D3:h E3:h C3:h F3:h G3:h C3:w"), ["I", "vii°b", "Ib", "I", "IV", "V", "I"]), { timeSignature: "4/4", barlines: [1, 3, 5] }))),
+  ],
+  "g6-melody-write": [
+    example("A first phrase in G major. It stops on A, a note of chord V, so it sounds unfinished.", composed("G4 B4 A4 G4 A4:w")),
+    example("An answer in G major. It starts as the first phrase did, rises to E, its highest note, then closes by step on G, the key note.", composed("E5 D5 B4 A4 G4:w")),
+    example("A melody in G major that moves to D major, the dominant. C♯ is the new note, and D is the new key note.", composed("B4 D5 E5 C#5 D5:w")),
+    example("A melody in G major that moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
   ],
   "g6-non-chord": [
     example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",
