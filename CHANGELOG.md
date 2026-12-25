@@ -10,6 +10,8 @@
   - Home, Progress and the aural test simulation follow the aural grade you chose.
 - A question you missed at Initial Grade now shows its grade in the list of recent misses.
 - When a practice session has more questions than skills, the skills you most need no longer come up least.
+- A note you select on a stave now has one box round it, not two. The shaded band still shows which other notes you can
+  change. In key signature questions, the stave is no longer outlined as well as the sign you have selected.
 - Grades 6 to 8 now say plainly what the app covers and what it doesn't (#456).
   - Learn and each grade's intro list both. They used to say the intro taught everything the grade adds.
   - The level check says that from Grade 6 it tests only chords and terms, and moving up from Grade 6 or 7 says that

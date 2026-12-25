@@ -532,6 +532,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .slot-ring { fill: none; stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
 .staff-editor.locked .slot-ring { display: none; }
 .staff .edit-band { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 1; }
+.staff .edit-band.selected { display: none; }
 .staff .fixed-note { opacity: .8; }
 .staff .gap-band { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2; }
 .staff-editor.locked .staff-editor-stage { cursor: default; }
