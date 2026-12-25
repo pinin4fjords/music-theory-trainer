@@ -13,15 +13,23 @@ import termsData from "./data/terms.js";
 import signsData from "./data/signs.js";
 import instrumentsData from "./data/instruments.js";
 import chordsData from "./data/chords.js";
+import directionsData from "./data/directions.js";
+import foreignNames from "./data/foreign-names.js";
+import scoreDevices from "./generators/score-devices.js";
 
-const { cap, sigCount, sigOrder } = helpers;
+const { cap, keyName, sigCount, sigOrder } = helpers;
 const { ENHARM } = notationData;
 const { TIMES } = timeSignaturesData;
-const { ORNAMENTS, ORNAMENT_HISTORY } = ornamentsData;
+const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
+const { DIRECTIONS } = directionsData;
+const { INSTRUMENT_NAMES, NOTE_NAMES, LANGUAGES } = foreignNames;
+const { TUNE_DEVICES, PASSAGE_FEATURES } = scoreDevices;
 const { TERMS } = termsData;
 const { SIGNS } = signsData;
 const { TRANSPOSERS, INSTRUMENTS, VOICES } = instrumentsData;
 const { CADENCES, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
+
+const inEachLanguage = (names) => LANGUAGES.map((l) => `${names[l]} (${l})`).join(", ");
 
 function keySignatureRows() {
   return Object.keys(M.MAJOR_SIGNATURES).map((key) => {
@@ -195,6 +203,8 @@ const reference = [
   { id: "diatonic7ths", group: "Chords & harmony", title: "Diatonic 7th chords", type: "glossary",
     note: "Every degree of a major scale carries a 7th chord. All but the dominant 7th (V7) are the secondary 7ths.",
     items: DIATONIC_SEVENTHS.map((d) => ({ term: `${d.label} (on the ${d.degName})`, def: cap(d.make) + `, a ${d.quality} chord` })) },
+  { id: "devices", group: "Chords & harmony", title: "Sequences, pedals and other devices", type: "glossary",
+    items: [...TUNE_DEVICES, ...PASSAGE_FEATURES].map((d) => ({ term: d.name, def: cap(d.is) + "." })) },
   { id: "chromatic", group: "Chords & harmony", title: "Chromatic chords", type: "glossary", items: CHROMATIC_CHORDS.concat(AUG_SIXTHS).map((c) => ({ term: c.name, def: c.desc + ". " + cap(c.why) + "." })) },
   // Rhythm & metre
   { id: "values", group: "Rhythm & metre", title: "Note values", type: "table",
@@ -225,7 +235,9 @@ const reference = [
     items: glossary(SIGNS, "name") },
   { id: "ornaments", group: "Tempo & expression", title: "Ornaments", type: "glossary",
     note: ORNAMENT_HISTORY,
-    items: ORNAMENTS.map((o) => ({ term: o.name, glyph: o.name, def: o.desc + (o.ety ? ` (${o.ety})` : ` (also called ${o.alias})`) })) },
+    items: [...ORNAMENTS, INVERTED_TURN].map((o) => ({ term: o.name, glyph: o.name, def: o.desc + (o.ety ? ` (${o.ety})` : ` (also called ${o.alias})`) })) },
+  { id: "directions", group: "Tempo & expression", title: "Directions in orchestral parts", type: "glossary",
+    items: DIRECTIONS.map((d) => ({ term: d.term, def: `${cap(d.meaning)}. ${d.note}` })) },
   // French & German
   { id: "french", group: "French & German", title: "French terms", type: "glossary",
     note: "French and German terms appear because not every composer wrote in Italian. Debussy and Ravel marked much of their music in French; Beethoven used German tempo markings in some late works, such as the Piano Sonata Op. 101.",
@@ -237,6 +249,10 @@ const reference = [
   { id: "instruments", group: "Instruments & voices", title: "Instruments & families", type: "table",
     note: "A family is defined by <b>how</b> the sound is made, not what the instrument is made of. Strings are bowed or plucked; woodwind use a reed or an edge-blown hole (which is why the metal saxophone counts as woodwind); brass use the player's buzzing lips against a cup mouthpiece; percussion are struck or shaken.",
     columns: ["Instrument", "Family"], rows: INSTRUMENTS.map((i) => [i.name, i.family]) },
+  { id: "instrument-names", group: "Instruments & voices", title: "Instrument names in other languages", type: "glossary",
+    items: INSTRUMENT_NAMES.map((i) => ({ term: i.name, def: inEachLanguage(i) })) },
+  { id: "note-names", group: "Instruments & voices", title: "Note names in other languages", type: "glossary",
+    items: NOTE_NAMES.map((n) => ({ term: keyName(n.note), def: inEachLanguage(n) })) },
   { id: "voices", group: "Instruments & voices", title: "Voices", type: "glossary",
     note: "The four-part SATB layout is the texture of Renaissance church choral writing, which is why harmony is still taught and written in four voices today.",
     items: VOICES.map((v) => ({ term: v.name, def: v.note + " - " + v.why })) },

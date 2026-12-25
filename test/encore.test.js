@@ -37,8 +37,10 @@ const CLAIMS = [
 describe("the encore", () => {
   const sessions = ["written", "aural"].flatMap((curriculum) => content.grades.map((g) => [curriculum, g.grade]));
   it.each(sessions)("is true of its piece after a %s Grade %i session", (curriculum, grade) => {
-    for (let i = 0; i < 12; i++) {
-      const chosen = choose(asked(curriculum, grade, `s${i}`), `e${i}`);
+    const pieces = Array.from({ length: 12 }, (_, i) => choose(asked(curriculum, grade, `s${i}`), `e${i}`)).filter(Boolean);
+    // A session can be all names and signs, which no piece can be chosen for.
+    expect(pieces.length).toBeGreaterThanOrEqual(9);
+    for (const chosen of pieces) {
       const claim = CLAIMS.find(([re]) => re.test(chosen.passage));
       expect(claim, chosen.passage).toBeTruthy();
       expect(claim[1](chosen.excerpt, ...claim[0].exec(chosen.passage).slice(1)), `${chosen.passage}: ${chosen.excerpt.id}`).toBe(true);

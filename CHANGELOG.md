@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Grades 6 to 8 now practise reading a score, in short questions on the stave (#460).
+  - Grade 6: work out how an ornament is played from its sign, including the inverted turn and signs with a small sharp, flat or
+    natural. Recognise sequences, imitation, augmentation, diminution, syncopation, and tonic and dominant pedals.
+    Follow directions such as a2, div. and muta, and signs such as tremolo strokes and glissandi. Know the common
+    instruments by their Italian, French and German names.
+  - Grade 7: melodic inversion, false relations, the Tierce de Picardie, and the enharmonic equivalent of a triad.
+    There are more directions, less common instruments, and note names in the three languages, such as German H for B.
+  - Grade 8: V9, V11 and V13, and directions for horns such as bouché, chiuso and cuivré.
+  - The Library has new pages for these devices and directions, and for instrument and note names in other languages.
+  - Longer sets of linked questions on a full score are not here yet, and the lists of what each grade covers say so.
 - Grade 6 harmony now covers what the grade asks for, in every major and minor key (#457).
   - A new topic has triads on every degree of the scale, in all three positions, including the ones a minor key gets
     from its raised 6th and 7th.

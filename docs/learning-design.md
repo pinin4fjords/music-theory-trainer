@@ -141,7 +141,8 @@ What the app does for a learner, and why it works that way.
   back/forward buttons work - with no server-side routing (fine on GitHub Pages).
 - **Grades 1-5** carry full practice drills; **Grades 6-8** carry some of the
   drillable identification items (7th chords, chromatic chords, augmented sixths, secondary
-  dominants) and terms, plus clearly-flagged "coming next" topics for the open-ended
+  dominants, V9 to V13), score-reading skills (ornaments, sequences and pedals, directions,
+  instrument names in three languages) and terms, plus clearly-flagged "coming next" topics for the open-ended
   composition/analysis work that isn't suited to multiple-choice drilling. Learn and the
   grade intros list what each of these grades covers and what it doesn't yet
   (`src/content/exam-coverage.js`).

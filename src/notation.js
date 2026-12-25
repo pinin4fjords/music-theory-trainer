@@ -46,15 +46,18 @@
  * @typedef {{ letter: string, accidental: number, octave: number,
  *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"breve", dots?: number, rest?: boolean,
  *   gap?: boolean, tieToNext?: boolean, mark?: boolean,
- *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn",
+ *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
+ *   ornamentSigns?: { above?: number, below?: number },
  *   grace?: { note: StaffNote, slash?: boolean },
- *   articulation?: "staccato"|"staccatissimo"|"tenuto"|"accent"|"marcato"|"fermata"|"upBow"|"downBow",
- *   arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
+ *   articulation?: "staccato"|"staccatissimo"|"tenuto"|"accent"|"marcato"|"fermata"|"upBow"|"downBow"|"harmonic",
+ *   tremolo?: 1|2|3, fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
  * A column is one StaffNote or an array of them (a chord); rhythm, mark,
  * ornament and grace fields are read from the column's first note. `gap` takes
  * the time without drawing a note and marks the space with "?". `mark` puts an
  * asterisk above the column; `grace` draws a small note before it, slashed for
- * an acciaccatura; `arpeggio` puts a wavy line before it. `dynamic` is printed
+ * an acciaccatura; `arpeggio` puts a wavy line before it. `ornamentSigns` prints an
+ * accidental above or below the ornament sign, and `tremolo` that many strokes through
+ * the stem. `fingering` is a number above the column. `dynamic` is printed
  * below the column (p, sfz), `text` above it in italics (rit., pizz.). `stem`
  * points a single voice's stem that way, right or wrong, to ask about; under a
  * beam the first note's holds for the group. Without `duration` a column is a crotchet.
@@ -65,7 +68,7 @@
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
  *   brace?: boolean, scale?: number, label?: string,
  *   slurs?: number[][], hairpins?: Array<[number, number, "cresc"|"dim"]>,
- *   ottava?: number[][], pedal?: number[][],
+ *   ottava?: number[][], pedal?: number[][], glissandi?: number[][],
  *   voltas?: Array<[number, number, string, boolean?]>,
  *   brackets?: Array<[number, number, string?]>,
  *   barStyles?: Object<number, string>, startBar?: string, endBar?: string,
@@ -78,7 +81,7 @@
  * `figures` sit under the lowest voice. Accidentals "bar" reads the bar lines
  * too, so it suits a single-voice stave. `staves` stacks specs into a system,
  * braced when `brace` is set; voices across staves must have equal durations.
- * Slurs, hairpins, ottava lines, pedal brackets and voltas ([first, last,
+ * Slurs, hairpins, ottava lines, pedal brackets, glissando lines and voltas ([first, last,
  * label, open?]) span first-voice columns. `brackets` ([first, last, label?]) mark out
  * groups of notes to ask about, above the first voice. `barStyles` styles the bar line
  * after a column, `startBar`/`endBar` the stave's own ends: "repeat-begin",
@@ -120,6 +123,7 @@ const ORNAMENT = {
   upperMordent: { code: "mordent", looks: "a short zigzag" },
   lowerMordent: { code: "mordentInverted", looks: "a short zigzag with a vertical stroke" },
   turn: { code: "turn", looks: "a sideways S" },
+  invertedTurn: { code: "turnInverted", looks: "a sideways S with a vertical stroke" },
 };
 
 // Articulation marks, also described by their look rather than their name.
@@ -134,7 +138,9 @@ const ARTICULATION = {
   fermata: { code: "a@a", looks: "an arc over a dot", above: true },
   upBow: { code: "a|", looks: "a narrow V above", above: true },
   downBow: { code: "am", looks: "a square bracket open at the bottom above", above: true },
+  harmonic: { code: "ah", looks: "a small circle above", above: true },
 };
+const STROKES = { 1: "one stroke", 2: "two strokes", 3: "three strokes" };
 
 const TIME_SIGN = {
   C: { looks: "a C", ts: { numBeats: 4, beatValue: 4 } },
@@ -170,6 +176,9 @@ function durationWord(head) {
   return ["", "dotted ", "double-dotted "][head.dots || 0] + (DURATION_NAME[head.duration] || "crotchet");
 }
 
+const signsText = (signs = {}) => ["above", "below"].filter((side) => side in signs)
+  .map((side) => ", which has a small " + (M.ACCIDENTAL_WORD[signs[side]] || "natural") + " sign " + side + " it").join("");
+
 function columnText(col, figures) {
   const head = col[0];
   let text;
@@ -180,10 +189,12 @@ function columnText(col, figures) {
     if (head.duration) text += " " + durationWord(head);
     if (head.stem) text += " with its stem " + head.stem;
     if (head.grace) text = "small grace note " + noteName(head.grace.note) + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
-    if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above";
+    if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above" + signsText(head.ornamentSigns);
+    if (head.tremolo) text += " with " + STROKES[head.tremolo] + " through its stem";
     if (head.articulation) text += " with " + ARTICULATION[head.articulation].looks;
     if (head.arpeggio) text += " with a wavy vertical line before it";
   }
+  if (head.fingering != null) text += " with the number " + head.fingering + " above";
   if (head.text) text += " with the word " + head.text + " above";
   if (head.dynamic) text += " marked " + head.dynamic;
   if (head.mark) text += " (marked)";
@@ -256,6 +267,7 @@ function spans(spec) {
     out.push((kind === "dim" ? "A closing wedge (>)" : "An opening wedge (<)") + " under " + span(a, b)));
   (spec.ottava || []).forEach(([a, b]) => out.push("8va and a dashed line over " + span(a, b)));
   (spec.pedal || []).forEach(([a, b]) => out.push("Ped. and a bracket under " + span(a, b)));
+  (spec.glissandi || []).forEach(([a, b]) => out.push("A straight line runs from note " + (a + 1) + " to note " + (b + 1)));
   (spec.brackets || []).forEach(([a, b, label]) =>
     out.push("A bracket" + (label ? " labelled " + label : "") + " over " + (a === b ? "note " + (a + 1) : span(a, b))));
   (spec.voltas || []).forEach(([a, b, label, open]) =>
@@ -330,6 +342,7 @@ const GLYPHS = {
   "alla breve": ["\uE08B", 1.44, ACC],
   trill: ["\uE566", 0.04],
   turn: ["\uE567", 0],
+  "inverted turn": ["\uE569", 0.29],
   "upper mordent": ["\uE56C", 0],
   "lower mordent": ["\uE56D", 0.29],
   acciaccatura: ["\uE560", 0.33, NOTE],
@@ -387,7 +400,7 @@ function isValueName(text) {
 // --- Systems (pure) ------------------------------------------------------
 
 // Column ranges a system break must not cut through.
-const SPAN_KEYS = ["beams", "tuplets", "slurs", "hairpins", "ottava", "pedal", "voltas", "brackets"];
+const SPAN_KEYS = ["beams", "tuplets", "slurs", "hairpins", "ottava", "pedal", "glissandi", "voltas", "brackets"];
 
 // Where each system ends: about equal systems of at most `max` columns,
 // breaking after a bar line when one is near, and never inside a beam,
@@ -607,6 +620,14 @@ function graceGroup(VF, grace, clef, accidentals) {
   return new VF.GraceNoteGroup([g], true);
 }
 
+function ornamentSign(VF, { ornament, ornamentSigns }) {
+  const { above, below } = ornamentSigns || {};
+  const sign = new VF.Ornament(ORNAMENT[ornament].code);
+  if (above != null) sign.setUpperAccidental(ACC_CODE[above]);
+  if (below != null) sign.setLowerAccidental(ACC_CODE[below]);
+  return sign;
+}
+
 const STEM = { up: 1, down: -1 };
 const stemSign = (columns, clef) => STEM[columns[0][0].stem || stemWay(columns, clef)];
 
@@ -622,9 +643,14 @@ function buildNote(VF, col, clef, accidentals, stem) {
     const acc = accidentals.of(n);
     if (acc) note.addModifier(new VF.Accidental(acc), i);
   });
-  if (head.ornament) note.addModifier(new VF.Ornament(ORNAMENT[head.ornament].code), 0);
+  if (head.ornament) note.addModifier(ornamentSign(VF, head), 0);
+  if (head.tremolo) note.addModifier(new VF.Tremolo(head.tremolo), 0);
   if (head.arpeggio) note.addStroke(0, new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS));
   withText(VF, note, head);
+  if (head.fingering != null) {
+    note.addModifier(new VF.Annotation(String(head.fingering)).setFont("Academico", 13, "bold")
+      .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+  }
   if (head.dynamic) {
     const letters = isDynamicLetters(head.dynamic);
     note.addModifier(new VF.Annotation(head.dynamic).setFont("Academico", letters ? 16 : 14, letters ? "bold" : "normal", "italic")
@@ -755,7 +781,7 @@ function buildStave(VF, spec) {
   })));
   const figureRows = Math.max(0, ...(spec.figures || []).map((f) => (f ? f.length : 0)));
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
-  const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || (h.articulation && ARTICULATION[h.articulation].above))
+  const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || (h.articulation && ARTICULATION[h.articulation].above))
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
   const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
@@ -879,6 +905,7 @@ function render(host, spec) {
       ctx.restore();
     }));
     drawVoltas(ctx, b, staves[i]);
+    drawGlissandi(ctx, b);
     drawBrackets(ctx, b, staves[i]);
   });
 
@@ -936,6 +963,19 @@ function drawVoltas(ctx, b, stave) {
     ctx.stroke();
     ctx.setFont("Academico", 12, "bold");
     ctx.fillText(label, x0 + 4, y + 11);
+    ctx.restore();
+  });
+}
+
+function drawGlissandi(ctx, b) {
+  const first = b.notes[0];
+  (b.spec.glissandi || []).forEach(([a, z]) => {
+    ctx.save();
+    ctx.setLineWidth(1.5);
+    ctx.beginPath();
+    ctx.moveTo(first[a].getNoteHeadEndX() + 4, first[a].getYs()[0]);
+    ctx.lineTo(first[z].getNoteHeadBeginX() - 4, first[z].getYs()[0]);
+    ctx.stroke();
     ctx.restore();
   });
 }

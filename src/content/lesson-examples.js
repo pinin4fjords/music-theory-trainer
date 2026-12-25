@@ -15,13 +15,15 @@ import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
 import chordsInKey from "./chords-in-key.js";
+import upperChords from "./generators/upper-chords.js";
 import ornamentsData from "./data/ornaments.js";
 
 const { cap } = helpers;
 const { line, above, treble, bass, inKey, grand, signature, scaleInBothClefs, lettered, named, DEGREES, example } = shorthand;
 const { realise, withSign } = terminologyGenerators;
 const { CADENCES, DIATONIC_SEVENTHS } = chordsData;
-const { ORNAMENTS } = ornamentsData;
+const { ORNAMENTS, INVERTED_TURN } = ornamentsData;
+const { extendedDominant, onStaves, EXTENDED } = upperChords;
 
 const triadRow = (triads, extra) => treble(above(triads.map((t) => t.notes), triads.map((t) => t.roman)), extra);
 // An octave lower, to keep the higher triads near the stave.
@@ -37,6 +39,16 @@ function ornament(o) {
   const sound = played.map((note, i) => ({ at: i * quick, beats: i === last ? 2 - last * quick : quick, notes: [note] }));
   return { caption: `<b>${cap(o.name)}</b>: ${o.desc}.`, spec: treble([withSign(o, written, null)]), sound, beatSec: ORNAMENT_BEAT_SEC };
 }
+
+// A crotchet B with an ornament sign, then the notes it stands for.
+function writtenOut(caption, sign, played) {
+  const notes = line(played);
+  const spec = { accidentals: "bar", barlines: [0], beams: [[1, notes.length]] };
+  return example(caption, treble([{ ...M.spelled("B", 0, 4), duration: "q", ...sign }, ...notes], spec), staffSound.soundOf(treble(notes)));
+}
+
+const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
+const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
 // --- The examples --------------------------------------------------------
 
@@ -352,6 +364,31 @@ const EXAMPLES = {
     example("A <b>changing note (échappée)</b> (*): a step up from E, then a leap down to D.",
       twoBars("E4 F4* D4:h", 1, "C3+G3:h B2+G3:h")),
   ],
+  "g6-ornaments": [
+    ornament(INVERTED_TURN),
+    writtenOut("A <b>turn</b> on B in C major takes C and A from the key signature.", { ornament: "turn" }, "C5:16 B4:16 A4:16 B4:16"),
+    writtenOut("With a small sharp below it, the lower note is <b>A♯</b>.", { ornament: "turn", ornamentSigns: { below: 1 } }, "C5:16 B4:16 A#4:16 B4:16"),
+    writtenOut("A <b>trill</b> goes back and forth for the whole note, and ends on the main note.", { ornament: "trill" }, "B4:32 C5:32 B4:32 C5:32 B4:32 C5:32 B4:16"),
+  ],
+  "g6-devices": [
+    example("<b>Sequence</b>: the figure under 1 comes again a step lower, then lower still, in the same part.",
+      tune("E5:q G5:8 F5:8 E5:h D5:q F5:8 E5:8 D5:h C5:q E5:8 D5:8 C5:h", { barlines: [3, 7], beams: [[1, 2], [5, 6], [9, 10]], brackets: [[0, 3, "1"], [4, 7, "2"], [8, 11, "3"]] })),
+    example("<b>Imitation</b>: the lower part copies the upper part a bar later.",
+      grand(tune("E5:q G5:8 F5:8 E5:h G5:h E5:h", { barlines: [3], beams: [[1, 2]] }), bass(line("-:w E3:q G3:8 F3:8 E3:h"), { timeSignature: "4/4", barlines: [0], beams: [[2, 3]] }))),
+    example("<b>Augmentation</b>: under 2, the notes of 1 are each twice as long. The other way round, it would be <b>diminution</b>.",
+      tune("E5:8 F5:8 G5:q E5:h E5:q F5:q G5:h E5:w", { barlines: [3, 6], beams: [[0, 1]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),
+    example("<b>Syncopation</b>: each crotchet starts halfway through a beat.",
+      tune("G4:8 A4:q B4:q A4:q G4:8 C5:w", { barlines: [4] })),
+    fourParts("<b>Tonic pedal</b> in C major: C stays in the bass under every chord.",
+      "E4+C5:h F4+C5:h D4+B4:h E4+C5:h F4+C5:h E4+C5:h",
+      "C3+G3:h C3+A3:h C3+G3:h C3+G3:h C3+A3:h C3+G3:h"),
+    fourParts("<b>Dominant pedal</b> in C major: this time G, the 5th note, stays in the bass.",
+      "D4+G4:h E4+G4:h F4+A4:h D4+G4:h E4+G4:h D4+G4:h",
+      "G2+B3:h G2+C4:h G2+C4:h G2+B3:h G2+C4:h G2+B3:h"),
+    fourParts("<b>Harmonic sequence</b>: the two chords of bar 1 come again lower in bar 2, and lower still in bar 3.",
+      "G4+C5:h G4+B4:h E4+A4:h E4+G4:h C4+F4:h C4+E4:h",
+      "C4+E4:h G3+D4:h A3+C4:h E3+B3:h F3+A3:h C3+G3:h"),
+  ],
   "g6-modulation": [
     example("From C major to its dominant: <b>F♯</b> is the raised 4th, the leading note of G.",
       treble(line("E4 G4 C5 B4 A4 F#4 G4:h"), { timeSignature: "4/4", barlines: [3] })),
@@ -376,6 +413,25 @@ const EXAMPLES = {
     { figures: "9-8", upper: "D5:h~ D5* C5", lower: "G2+F3:h C3+E3~ C3+E3" },
   ].map(({ figures, upper, lower }) => example(`<b>${figures}</b>: ${upper[0]} is a note of the first chord. It is held over the next one (*), then falls by step.`,
     twoBars(upper, 0, lower, { figures: [null, ...figures.split("-").map((f) => [f])] }))),
+  "g7-devices": [
+    example("<b>Inversion</b>: under 2, each rise of 1 is a fall and each fall a rise.",
+      tune("G4:q B4:8 A4:8 G4:h G4:q E4:8 F4:8 G4:h", { barlines: [3], beams: [[1, 2], [5, 6]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),
+    fourParts("<b>False relation</b>: C is in the soprano in chord 2, then C♯ is in the bass in chord 3.",
+      "E4+C5:h E4+C5:h E4+A4:h D4+A4:h D4+B4:h E4+C5:h",
+      "C3+G3:h A2+A3:h C#3+G3:h D3+F3:h G2+G3:h C3+G3:h"),
+    fourParts("<b>Tierce de Picardie</b> in A minor: the last chord has C♯, so it is A major.",
+      "C4+A4:h D4+A4:h C4+A4:h D4+A4:h B3+G#4:h C#4+A4:h",
+      "A2+E3:h D3+F3:h A2+E3:h D3+F3:h E3+E3:h A2+E3:h"),
+  ],
+  "g7-enharmonic": [
+    example("<b>C♯ major</b> and <b>D♭ major</b>: each note has another name, and the sound is the same.",
+      treble(above(line("C#4+E#4+G#4:h Db4+F4+Ab4:h"), ["C♯", "D♭"]))),
+  ],
+  "g8-extended-dominants": EXTENDED.slice(1).map(({ number, name }) => {
+    const { chord, next } = extendedDominant("C", "major", number);
+    const added = { 9: "A, a 9th above G. It falls to G", 11: "C, an 11th above G. It stays for chord I", 13: "E, a 13th above G. It falls to C" }[number];
+    return example(`<b>${name}</b> in C major: the top note is ${added}.`, onStaves(M.keySignature("C", "major"), [chord, next]));
+  }),
   "g8-aug-sixth": [
     ["Italian", "Ab3+C4+F#4:h", "A♭ up to F♯ is the augmented 6th, with C a major 3rd above the A♭"],
     ["French", "Ab3+C4+D4+F#4:h", "the Italian plus D, an augmented 4th above the A♭"],

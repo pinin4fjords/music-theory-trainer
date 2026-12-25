@@ -498,6 +498,8 @@ describe("session - drilling one skill", () => {
       "harmony.supertonic-seventh.identify", "harmony.non-chord-notes", "harmony.modulation.principles",
       "harmony.chromatic-chords.g7", "harmony.figured-bass.suspensions",
       "harmony.augmented-sixths", "harmony.secondary-dominants",
+      "harmony.tune-devices.g6", "harmony.passage-features.g6", "harmony.triad-respelling", "harmony.extended-dominants",
+      "terminology.directions.g6", "terminology.instrument-names.g6", "terminology.note-names",
       "aural-pitch.change-type.g2", "aural-features.tempo.g2", "aural-pitch.interval.identify.g2",
       "aural-features.tonality.g3", "aural-harmony.chord-quality.identify.g3",
       "aural-rhythm.clap-metre.perform.g4", "aural-features.character.g4", "aural-pitch.sight-sing.perform.g4",

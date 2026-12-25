@@ -85,7 +85,8 @@ like an app. After your first visit it also works offline.
 ## Good to know
 
 **Which grades are covered?** Grades 1 to 5 are the most complete, and have mock papers.
-Grades 6 to 8 cover some of what can be asked as short questions, such as naming chords. Longer
+Grades 6 to 8 cover much of what can be asked as short questions, such as naming chords,
+working out ornaments and recognising a sequence or a pedal point. Longer
 harmony and composition tasks there are marked "coming next", and Learn lists what each of
 those grades covers and what it doesn't yet.
 

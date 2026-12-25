@@ -8,6 +8,8 @@
  *   setOnStaves(rng, { key, mode }, chords, lengths, extra) -> a StaffSpec of the chords
  *        one after another in 4/4, in four parts, two on each stave. `lengths` are their
  *        note values, and `extra` goes on both staves
+ *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
+ *        already set, as setChords gives them
  *   setChords(rng, chords) -> the same chords, each as its four notes from the bass up.
  *        No two parts move in 5ths or octaves or overlap, none of the upper three leaps
  *        far or by an augmented or diminished interval, and no note that has to move by
@@ -117,13 +119,14 @@ function setChords(rng, chords) {
   throw new Error(`No setting for ${chords.map((c) => c.roman).join(" - ")}`);
 }
 
-function setOnStaves(rng, { key, mode }, chords, lengths, extra) {
-  const set = setChords(rng, chords);
+function onTwoStaves({ key, mode }, set, lengths, extra) {
   const stave = (clef, from) => ({ clef, keySignature: M.keySignature(key, mode), timeSignature: "4/4", accidentals: "bar", ...extra,
     notes: set.map((notes, i) => notes.slice(from, from + 2).map((n) => ({ ...n, duration: lengths[i] }))) });
   return { brace: true, staves: [stave("treble", 2), stave("bass", 0)] };
 }
 
-const api = { chordOf, setChords, setOnStaves };
+const setOnStaves = (rng, home, chords, lengths, extra) => onTwoStaves(home, setChords(rng, chords), lengths, extra);
+
+const api = { chordOf, setChords, onTwoStaves, setOnStaves };
 
 export default api;
