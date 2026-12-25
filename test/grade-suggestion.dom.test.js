@@ -188,7 +188,7 @@ describe("Your level card on Progress", () => {
   ])("puts the skills tried first and the score apart, with %s", (_, grade, history) => {
     bootAuto({ grade }, history).router.navigate("progress");
     const [skills, ...scores] = lines()[0].slice(2);
-    expect(skills).toBe("To move up, try every Grade 4 theory skill once, right or wrong: 0 of 29 tried so far.");
+    expect(skills).toBe("To move up, try every Grade 4 theory skill once, right or wrong: 0 of 30 tried so far.");
     expect(scores.join(" ")).toMatch(/Grade 5 questions/);
     scores.forEach((score) => expect(score).not.toMatch(/last 0|0 of 0|skill/));
     const next = history[5] || [];
