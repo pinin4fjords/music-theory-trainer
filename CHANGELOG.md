@@ -4,8 +4,8 @@
 
 - Grades 6, 7 and 8 now have questions on real scores, one of the exam's main tasks (#81).
   - Each set prints a passage from a string quartet, a piano piece, a song or an orchestral work, by composers from Bach to
-    Dvořák, and asks several questions about it. They cover intervals between parts, what clarinets, horns and trumpets
-    really sound, chords, keys, which part doubles or imitates another, and the likely composer.
+    Dvořák, and asks several questions about it. They cover intervals between parts, what clarinets and horns really
+    sound, chords, keys, where one part doubles or imitates another, and the likely composer.
   - Each set ends with a question on phrases or texture that has more than one good answer. You answer it in your own words,
     then see what to look for and judge your own. It isn't marked.
   - A large score scrolls in its own pane at a size you can read, and you can hear it as it sounds.
