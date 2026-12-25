@@ -184,7 +184,7 @@ function pickScopeKey(rng, grade, { majorOnly = false } = {}) {
 function scopeChords(grade) {
   return {
     degrees: SCOPE[grade].chords.map(M.romanDegree),
-    inversions: SCOPE[grade].inversions.map((letter) => "abc".indexOf(letter)),
+    inversions: SCOPE[grade].inversions.map((letter) => M.CHORD_POSITIONS.findIndex((p) => p.letter === letter)),
   };
 }
 

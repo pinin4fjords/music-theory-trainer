@@ -45,6 +45,7 @@ import keysGenerators from "./generators/keys.js";
 import intervalsGenerators from "./generators/intervals.js";
 import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
+import cadenceMelody from "./generators/cadence-melody.js";
 import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
 import firstSteps from "./first-steps.js";
@@ -84,6 +85,7 @@ const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQue
   figuredBassInKeyQuestion, modulationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion } = harmonyGenerators;
+const { cadenceMelodyQuestion } = cadenceMelody;
 const { extractQuestion } = extractGenerators;
 
 // A grade that introduces no signs gets no signs drill of its own: it would
@@ -516,21 +518,22 @@ const grades = [
         id: "g5-chords", title: "Chords & cadences",
         why: "A Roman numeral names a chord by the scale degree of its root, so the label shows the chord's job in the key (I is home, V the dominant) whatever the key. An inversion changes which note is in the bass, and with it how settled the chord sounds, without changing its name. A cadence is the chord pair at a phrase end: V-I sounds closed partly because the leading note in V rises a semitone to the tonic while the bass moves from dominant to tonic.",
         history: "Roman numerals for chord roots appear in Vogler's writing in 1778 and were popularised by Gottfried Weber in 1817-21, who used capitals for major chords and small letters for minor ones. <i>Cadence</i> comes from Latin <i>cadere</i>, 'to fall'. <i>Plagal</i> is from Greek <i>plagios</i>, 'oblique'; it was the 'Amen' cadence of church music.",
-        what: "<p>Identify the triads on <b>I, ii, IV and V</b> in root position and first/second inversion. In a minor key, using the harmonic minor, they are <b>i, ii°, iv and V</b>. Recognise three cadences in C, G, D and F major: <b>perfect</b> (V-I), <b>plagal</b> (IV-I) and <b>imperfect</b> (ending on V). The <b>interrupted</b> cadence (V-vi) and building the <b>dominant seventh</b> (V7) appear now and then as extras, marked <i>Beyond Grade 5</i>; they do not count toward your Grade 5 level.</p><p>In a perfect cadence both chords stand in root position: with either one inverted, the close does not count as perfect.</p>",
+        what: "<p>Identify the triads on <b>I, ii, IV and V</b> in root position and first/second inversion. The letter after the numeral gives the position: <b>a</b> is root position, <b>b</b> first inversion and <b>c</b> second inversion, so <b>Vb</b> is V with its 3rd in the bass. In a minor key, using the harmonic minor, they are <b>i, ii°, iv and V</b>. Recognise three cadences in C, G, D and F major: <b>perfect</b> (V-I), <b>plagal</b> (IV-I) and <b>imperfect</b> (ending on V). The <b>interrupted</b> cadence (V-vi) and building the <b>dominant seventh</b> (V7) appear now and then as extras, marked <i>Beyond Grade 5</i>; they do not count toward your Grade 5 level.</p><p>In a perfect cadence both chords stand in root position: with either one inverted, the close does not count as perfect.</p><p>To choose chords for a melody, take each group of notes together. A <b>passing note</b> fills the step between two notes of the chord and need not belong to it. Some groups fit more than one chord, so check that the last two make a cadence.</p>",
         questions: QM([
           Q("harmony.chord.function-inversion", "Identify chord function and inversion", "harmony", "calculate", 5, chordIdQuestion),
           Q("harmony.chord.construct-inversion", "Write chords in root position and inversion", "harmony", "construct", 5, (rng) => triadBuildQuestion(rng, 5)),
           Q("harmony.cadence.identify", "Identify cadence types", "harmony", "recognise", 5, g5CadenceQuestion),
           Q("harmony.cadence.choose-chords", "Choose chords at cadence points", "harmony", "calculate", 5, cadenceHarmonyQuestion),
+          Q("harmony.cadence.chords-for-melody", "Choose chords for a melody's cadences", "harmony", "calculate", 5, cadenceMelodyQuestion),
           Q("harmony.cadence.interrupted", "Recognise the interrupted cadence (beyond Grade 5)", "harmony", "recognise", 5, interruptedCadenceQuestion),
           Q("harmony.dominant-seventh.construct", "Construct dominant seventh chords (beyond Grade 5)", "harmony", "construct", 5, (rng) => beyondGrade5(buildDominantSeventhQuestion(rng, SCOPE[5].majorKeys))),
-        ], [22, 16, 20, 16, 8, 18]),
+        ], [22, 14, 18, 12, 18, 6, 10]),
       },
       {
-        id: "g5-ornaments", title: "Ornament signs", domain: "History",
+        id: "g5-ornaments", title: "Written-out ornaments", domain: "History",
         why: "A single squiggle can stand for a whole flurry of notes. Recognising an ornament from its written-out realisation - and knowing the sign it replaces - lets you read at a glance what a composer wants decorated.",
-        what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note). Grade 5 shows the written-out version and asks you to name the sign it stands for. The notes above and below come from the key signature.</p>",
-        questions: Q("terminology.ornaments.sign", "Match ornaments to their signs", "terminology", "recognise", 5, ornamentSignQuestion),
+        what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note). An <b>acciaccatura</b> is a crushed note, over almost at once, and an <b>appoggiatura</b> leans on the main note and takes part of its value, often half. Grade 5 shows the ornament written out within a melody and asks you to name it. The notes above and below come from the key signature.</p>",
+        questions: Q("terminology.ornaments.sign", "Name ornaments written out in a melody", "terminology", "recognise", 5, ornamentSignQuestion),
       },
       {
         id: "g5-clefs", title: "The four clefs", domain: "History",

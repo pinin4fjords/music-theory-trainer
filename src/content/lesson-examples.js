@@ -40,6 +40,10 @@ const DOTTED_MINIM = example("The dot adds half again: a <b>dotted minim</b> las
 // A melody over chords that change once, at the bar line after column `end`.
 const twoBars = (upper, end, lower, extra) => grand(treble(line(upper), { barlines: [end] }), bass(line(lower), { barlines: [0], ...extra }));
 
+// A chord shared between the hands, with a passing note in the melody above it.
+const SHARED_CHORD = (caption, lower) => example(caption, grand(treble(line("G4:8 F4:8 E4:q"), { timeSignature: "2/4", beams: [[0, 1]] }),
+  bass(line(lower), { timeSignature: "2/4" })));
+
 const CONCERT_TUNE = line("G4 A4 B4 D5");
 
 const EXAMPLES = {
@@ -220,6 +224,7 @@ const EXAMPLES = {
       treble(above([1, 4, 5].map((d) => M.triad("C", "major", d)), ["I", "IV", "V"]))),
     example("<b>A minor</b>: i and iv are minor, but the raised 7th, G♯, makes V major.",
       treble(above([1, 4, 5].map((d) => M.triad("A", "minor", d, 0, 3)), ["i", "iv", "V"]))),
+    SHARED_CHORD("Both hands make the chord: C and E below, G above, so C-E-G, chord <b>I</b> of C major. The F only passes between G and E.", "C3+E3:h"),
   ],
   "g4-ornaments": ORNAMENTS.map(ornament),
   "g4-chromatic": [
@@ -251,14 +256,19 @@ const EXAMPLES = {
         return [Object.assign(root, { duration: "h" }), ...rest];
       }), [a, b])));
     }),
-    example("Chord I in root position, first and second inversion.",
-      treble(above([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), ["I", "Ib", "Ic"]))),
+    example("Chord I in root position (<b>a</b>), first inversion (<b>b</b>) and second inversion (<b>c</b>).",
+      treble(above([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), ["Ia", "Ib", "Ic"]))),
+    example("The same <b>perfect</b> cadence in four parts. The lowest notes, G then C, are the roots of V and I.",
+      grand(treble(above(line("D4+G4:h E4+G4:h"), ["V", "I"])), bass(line("G2+B3:h C3+C4:h")))),
+    SHARED_CHORD("Both hands make the chord: E and C below, G above, so C-E-G, with E lowest: <b>Ib</b> in C major. The F only passes between G and E.", "E3+C4:h"),
   ],
   "g5-ornaments": [
     example("An upper mordent on E in <b>D major</b>, and how it is played: the note above is F♯, from the key signature.",
-      treble([Object.assign(M.spelled("E", 0, 5), { duration: "q", ornament: "upperMordent" }), ...line("E5:16 F#5:16 E5:8")],
+      treble([Object.assign(M.spelled("E", 0, 5), { duration: "q", ornament: "upperMordent" }), ...line("E5:32 F#5:32 E5:8.")],
         inKey("D", "major", { barlines: [0], beams: [[1, 3]] })),
-      staffSound.soundOf(treble(line("E5:16 F#5:16 E5:8")))),
+      staffSound.soundOf(treble(line("E5:32 F#5:32 E5:8.")))),
+    example("Written out in a melody. 1: an <b>acciaccatura</b> on C, over almost at once. 2: an <b>appoggiatura</b> on B, taking half its value.",
+      treble(line("B4:32 C5:8.. E5:q C5:8 B4:8 C5:q"), { timeSignature: "4/4", beams: [[0, 1], [3, 4]], brackets: [[0, 1, "1"], [3, 4, "2"]] })),
   ],
   "g5-clefs": [
     ...["treble", "alto", "tenor", "bass"].map((clef) => example(`Middle C in the <b>${clef} clef</b>.`, { clef, notes: line("C4:w") }, null)),

@@ -122,10 +122,14 @@ const FORMS = Object.freeze({
   },
 });
 
-// Picks a form evenly and records it in the question's meta, with the skill it rests on
+// How many times as often as a skill's other forms one comes up. A chord in a passage
+// has to be found among other notes, as the exam sets it.
+const WEIGHTS = { "passage-chord": 6 };
+
+// Picks a form and records it in the question's meta, with the skill it rests on
 // if that is another one.
 function anyOf(forms) {
-  const entries = Object.entries(forms);
+  const entries = Object.entries(forms).flatMap((entry) => Array(WEIGHTS[entry[0]] || 1).fill(entry));
   return (rng) => {
     const [form, generator] = helpers.pick(rng, entries);
     const q = generator(rng);

@@ -7,6 +7,7 @@
  */
 import M from "../../music.js";
 import N from "../../notation.js";
+import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
@@ -16,7 +17,7 @@ import harmony from "./harmony.js";
 
 const { pick, choices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
 const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
-const { INV_SUFFIX, withOtherThird } = harmony;
+const { positionWhy, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // `chord` in root position or inversion, on the staff of `clef`.
@@ -79,6 +80,14 @@ function triadKeyQuestion(rng, grade) {
 
 const BASS_FLOOR = M.spelled("F", 0, 2);
 
+// How the left hand can play a chord under a melody, given its notes from the bass
+// up. Where the melody has one of the notes, the learner has to read both staves.
+const TEXTURES = [
+  { hand: (chord) => [chord.map((n) => ({ ...n, duration: "h" }))] },
+  { hand: ([low, middle, high]) => [low, high, middle, high].map((n) => ({ ...n, duration: "8" })) },
+  { hand: (chord, sung) => [chord.filter((n) => n.letter !== sung.letter).map((n) => ({ ...n, duration: "h" }))], shared: true },
+];
+
 // Three bars for keyboard, one chord to each, with the melody moving over
 // them; the chord marked is the one to name.
 function passageChordQuestion(rng, grade) {
@@ -86,37 +95,50 @@ function passageChordQuestion(rng, grade) {
   const { degrees, inversions } = scopeChords(grade);
   const sig = M.keySignature(key, mode);
   const asked = rng.int(0, 2);
+  const { hand, shared } = pick(rng, TEXTURES);
   const chords = [];
   for (let i = 0; i < 3; i++) {
     const degree = pick(rng, degrees.filter((d) => !chords.length || d !== chords[i - 1].degree));
     chords.push({ degree, inversion: pick(rng, inversions) });
   }
   const spelled = ({ degree, inversion }) => M.triad(key, mode, degree, inversion);
-  const name = ({ degree, inversion }) => M.romanNumeral(key, mode, degree) + INV_SUFFIX[inversion];
-  const bass = chords.map((c) => placeFrom(spelled(c), BASS_FLOOR).map((n) => ({ ...n, duration: "h" })));
-  const melody = chords.flatMap((c, i) => {
-    const [first, second] = rng.shuffle(onStaff(spelled(c), "treble")).slice(0, 2);
-    const moves = [second, M.stepInKey(first, pick(rng, [-1, 1]), sig)];
+  const hasPositions = inversions.length > 1;
+  const name = ({ degree, inversion }) => M.romanNumeral(key, mode, degree) + (hasPositions ? M.CHORD_POSITIONS[inversion].letter : "");
+  const played = chords.map((c) => placeFrom(spelled(c), BASS_FLOOR));
+  const sung = chords.map((c, i) => {
+    const notes = onStaff(spelled(c), "treble");
+    const [first, second] = rng.shuffle(shared ? notes.filter((n) => n.letter !== played[i][0].letter) : notes);
+    // A note from outside the chord could make a chord shared between the staves look like another.
+    const moves = shared ? [second] : [second, M.stepInKey(first, pick(rng, [-1, 1]), sig)];
     return [{ ...first, duration: "q", mark: i === asked }, { ...pick(rng, moves), duration: "q" }];
   });
-  const spec = {
-    brace: true,
-    staves: [
-      { clef: "treble", keySignature: sig, timeSignature: "2/4", accidentals: "bar", notes: melody, barlines: [1, 3], endBar: "final" },
-      { clef: "bass", keySignature: sig, timeSignature: "2/4", accidentals: "bar", notes: bass, barlines: [0, 1], endBar: "final" },
-    ],
+  const stave = (clef, bars) => {
+    const notes = bars.flat();
+    const timeSignature = "2/4";
+    const events = notes.map((n) => [].concat(n)[0]);
+    const barlines = RM.expectedBarlines({ timeSignature, events });
+    const beams = RM.barBeams({ timeSignature, events, barlines });
+    return { clef, keySignature: sig, timeSignature, accidentals: "bar", notes, barlines, beams, endBar: "final" };
   };
+  const bass = played.map((chord, i) => hand(chord, sung[i][0]));
+  const spec = { brace: true, staves: [stave("treble", sung), stave("bass", bass)] };
+  const { degree: root, inversion: position } = chords[asked];
   const answer = name(chords[asked]);
   const all = degrees.flatMap((degree) => inversions.map((inversion) => ({ degree, inversion })));
   const parts = (c) => [c.degree, c.inversion];
   const byName = new Map(all.map((c) => [name(c), c]));
-  const position = inversions.length > 1 ? " and its position" : "";
+  const andPosition = hasPositions ? " and its position" : "";
+  const lowest = M.spelledName(played[asked][0]);
+  const found = shared ? `The left hand has <b>${noteList(bass[asked].flat())}</b>, and the melody adds <b>${M.spelledName(sung[asked][0])}</b> above.`
+    : `The left hand has <b>${noteList(played[asked])}</b>.`;
+  // The left hand has the notes in thirds already when it has the whole chord with the root lowest.
+  const inThirds = !shared && !position ? "That is" : `Stacked in thirds that is ${noteList(M.triad(key, mode, root))},`;
   return withNotes({
-    prompt: `The key is <b>${label}</b>. Name the chord in the bar marked *${position}.` + staffBlock(spec),
-    a11yText: a11y(`The key is ${label}. Name the chord in the marked bar${position}.`, spec),
+    prompt: `The key is <b>${label}</b>. Name the chord in the bar marked *${andPosition}.` + staffBlock(spec),
+    a11yText: a11y(`The key is ${label}. Name the chord in the marked bar${andPosition}.`, spec),
     choices: crossedChoices(rng, parts(chords[asked]), all.map(parts), ([degree, inversion]) => name({ degree, inversion }), () => choices(rng, answer, all.map(name))),
     answer,
-    explanation: `The left hand has <b>${noteList(bass[asked])}</b>. Stacked in thirds that is ${noteList(M.triad(key, mode, chords[asked].degree))}, the ${M.degreeName(chords[asked].degree)} triad${inversions.length > 1 ? `, with ${M.spelledName(bass[asked][0])} in the bass` : ""}: <b>${answer}</b>.`,
+    explanation: `${found} ${inThirds} the ${M.degreeName(root)} triad${hasPositions ? `, ${positionWhy(position, lowest)}` : ""}: <b>${answer}</b>.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { key, mode },
   }, (c) => { const notes = spelled(byName.get(c)); return `<b>${c}</b> is ${noteList(notes)}, with ${M.spelledName(notes[0])} in the bass.`; });

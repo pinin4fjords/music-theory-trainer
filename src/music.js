@@ -503,6 +503,9 @@ function romanNumeral(tonic, mode, degree) {
 
 // Scale degree (1-7) of a Roman-numeral chord symbol in either case, such as
 // "V7", "ii" or "vii°"; anything after the numeral is ignored.
+// A triad's positions, by inversion: the letter after its numeral, and the words for it.
+const CHORD_POSITIONS = [{ letter: "a", words: "root position" }, { letter: "b", words: "first inversion" }, { letter: "c", words: "second inversion" }];
+
 function romanDegree(symbol) {
   const m = /^(VII|VI|IV|V|III|II|I)/i.exec(String(symbol));
   if (!m) throw new Error("Bad Roman numeral: " + symbol);
@@ -547,7 +550,7 @@ const api = {
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
-  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
+  ROMAN_NUMERALS, romanNumeral, CHORD_POSITIONS, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 
 export default api;

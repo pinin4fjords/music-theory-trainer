@@ -49,13 +49,11 @@ const ladderGap = (a, b) => {
   return i < 0 || j < 0 ? null : Math.abs(i - j);
 };
 
-const CHORD_INVERSIONS = ["", "first inversion", "second inversion"];
 function parseChordLabel(s) {
-  const [numeral, inv = ""] = String(s).split(", ");
-  const inversion = CHORD_INVERSIONS.indexOf(inv);
-  return inversion < 0 ? null : { numeral, inversion };
+  const [, numeral, letter] = /^([iv]+°?)([abc])$/i.exec(String(s)) || [];
+  return numeral ? { numeral, inversion: M.CHORD_POSITIONS.findIndex((p) => p.letter === letter) } : null;
 }
-const inversionName = (i) => CHORD_INVERSIONS[i] || "root position";
+const inversionName = (i) => M.CHORD_POSITIONS[i].words;
 
 const CADENCE_CHORDS = {
   perfect: "V to I", plagal: "IV to I", imperfect: "an approach to V", interrupted: "V to vi",
