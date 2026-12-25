@@ -68,6 +68,14 @@ describe("practise next", () => {
     expect(got[0].id).toBe(session.orderPool(session.gradeTopics(content, grade), {}, NOW)[0].scheduledObjectiveId);
   });
 
+  it("ranks aural skills by the aural grade when it is Initial Grade", () => {
+    const from = (srsMap) => practiseNext.list({ content, srsMap, grade: 4, auralGrade: 0, now: NOW });
+    expect(new Set(from({}).map((x) => `${x.subject} ${x.grade}`))).toEqual(new Set(["Theory 4", "Aural 0"]));
+    const got = from({ [at(4)]: due, [at(0, 0, "Aural")]: weakAndDue, [at(4, 0, "Aural")]: weakAndDue });
+    expect(got[0].id).toBe(at(0, 0, "Aural"));
+    expect(got.map((x) => x.id)).not.toContain(at(4, 0, "Aural"));
+  });
+
   it("is empty when every skill is secure and none is due", () => {
     expect(list(cards(secure))).toEqual([]);
   });

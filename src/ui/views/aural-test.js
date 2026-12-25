@@ -134,7 +134,7 @@ function render(main, ctx, arg) {
   // `notice` is an element to show under the heading.
   function landing(notice) {
     const grades = exam.grades();
-    const wanted = ctx.store.settings().grade;
+    const wanted = ctx.store.gradeFor("aural");
     let grade = grades.includes(wanted) ? wanted : grades[grades.length - 1];
 
     const view = C.el(`

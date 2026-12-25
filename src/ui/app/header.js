@@ -40,6 +40,13 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
       // A quiz in progress (including a resumed one) has its own resume
       // snapshot, which a session for the new grade overwrites on its first
       // question. Confirm first so the learner isn't surprised into losing it.
+      // Aural practice at Initial Grade goes on, as it doesn't follow this grade.
+      const { curriculum, initial } = router.getArg() || {};
+      const atInitial = curriculum === "aural" && (initial || store.gradeFor("aural") === 0);
+      if (router.getCurrent() === "quiz" && atInitial) {
+        store.chooseGrade(newGrade);
+        return;
+      }
       const inQuiz = router.getCurrent() === "quiz";
       if (inQuiz) {
         if (!C.ask("Changing grade now will end your current quiz session. Continue?", true)) {
@@ -49,7 +56,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
         quizResume.clear(getResumeStore());
       }
       store.chooseGrade(newGrade);
-      if (inQuiz) router.navigate("quiz", { curriculum: (router.getArg() || {}).curriculum });
+      if (inQuiz) router.navigate("quiz", { curriculum });
       else router.refresh();
     });
   }

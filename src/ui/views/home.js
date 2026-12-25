@@ -13,6 +13,7 @@ import gradeIntro from "../grade-intro.js";
 import dataView from "./data.js";
 import quizView from "./quiz.js";
 import examsView from "./exams.js";
+import auralView from "./aural.js";
 import practiseNext from "../../core/practise-next.js";
 
 function render(main, ctx) {
@@ -21,6 +22,7 @@ function render(main, ctx) {
   const st = store.get();
   const done = store.doneToday(ctx.now());
   const grade = st.settings.grade;
+  const auralGrade = store.gradeFor("aural");
   const sessionLength = st.settings.sessionLength || 10;
   const sessionMinutes = Math.max(3, Math.round(sessionLength / 2));
 
@@ -44,6 +46,7 @@ function render(main, ctx) {
               <h2>What grade are you working towards?</h2>
               <p class="muted">This shapes your daily session. You can change it whenever you like.</p>
               <div id="grade-choice"></div>
+              <div class="onboard-placement"><span>Preparing for Initial Grade? It has aural tests but no theory.</span><div id="initial-cta"></div></div>
               <div class="onboard-placement"><span>Not sure where to begin?</span><div id="placement-cta"></div></div>
             </div>
           </section>
@@ -56,6 +59,12 @@ function render(main, ctx) {
         ctx.router.navigate("home", undefined, { force: true });
       },
     }));
+
+    view.querySelector("#initial-cta").appendChild(C.button("Start at Initial Grade", () => {
+      store.setSetting("auralInitial", true);
+      store.chooseGrade(1);
+      ctx.router.navigate("home", undefined, { force: true });
+    }, { className: "ghost" }));
 
     // Optional level check: a short adaptive diagnostic that suggests a
     // starting grade. The manual picker above stays the default/override.
@@ -72,10 +81,10 @@ function render(main, ctx) {
           <h2 id="start-heading">${done ? `Done for today. ${sessionLength} more?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
           <div class="practice-options">
             <div class="practice-start" data-practice="written">
-              <p class="muted">${grade > 1 ? `Grades 1 to ${grade}` : "Grade 1"}, new and weaker skills first.</p>
+              <p class="muted">${C.gradeSpan(grade)}, new and weaker skills first.</p>
             </div>
             <div class="practice-start" data-practice="aural">
-              <p class="muted">Listening, singing and clapping. ${auralDueLine()}</p>
+              <p class="muted">${auralGrade === 0 ? "Initial Grade: listening" : "Listening"}, singing and clapping. ${auralView.dueLine(ctx, auralGrade)}</p>
             </div>
           </div>
         </section>
@@ -101,12 +110,21 @@ function render(main, ctx) {
 
   const exams = examsView.kinds(ctx);
   const intro = gradeIntro.homeCard(ctx);
-  const introLeads = gradeIntro.comesFirst(ctx);
+  // A learner set up for Initial Grade who has yet to begin theory is here for the aural.
+  const theoryUnbegun = gradeIntro.comesFirst(ctx);
+  const auralLeads = theoryUnbegun && auralGrade === 0;
+  const introLeads = theoryUnbegun && !auralLeads;
 
-  [["written", "Practise theory", introLeads ? "ghost" : ""], ["aural", "Practise aural", "ghost"]].forEach(([curriculum, label, className]) => {
+  [["written", "Practise theory", theoryUnbegun ? "ghost" : ""], ["aural", "Practise aural", auralLeads ? "" : "ghost"]].forEach(([curriculum, label, className]) => {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)
       .prepend(C.button(label, () => ctx.router.navigate("quiz", { curriculum }), { className }));
   });
+
+  if (auralGrade === 0) {
+    const change = C.button("Change aural grade", () => ctx.router.navigate("aural"));
+    change.className = "linkish";
+    view.querySelector('.practice-start[data-practice="aural"]').appendChild(change);
+  }
 
   const introArea = view.querySelector("#intro-area");
   if (intro) introArea.appendChild(intro);
@@ -128,23 +146,16 @@ function render(main, ctx) {
     const saved = ctx.quizResume.load(ctx.resumeStore, ctx.now());
     if (!area || !quizView.isValidSnapshot(saved) || typeof saved.total !== "number") return;
     const panel = C.resumeBox("Resume your session", `${C.escapeHtml(saved.label || "Practice")} - ${C.escapeHtml(resumePosition(saved))}.`, [
-      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: saved.curriculum })],
+      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: saved.curriculum, initial: saved.settings.grade === 0 })],
       ["Discard", () => { ctx.quizResume.clear(ctx.resumeStore); panel.remove(); }, "ghost"],
     ]);
     area.appendChild(panel);
   }
 
-  // Counts only skills an aural session at this grade can ask.
-  function auralDueLine() {
-    const skills = ctx.analytics.uniqueObjectives(ctx.session.gradeTopics(ctx.content, grade, "aural"));
-    const { due } = ctx.analytics.skillCounts(store.srsMap(), skills, ctx.now());
-    return due ? `<b class="aural-due">${due} ${due === 1 ? "skill is" : "skills are"} due for review.</b>` : "";
-  }
-
   renderPractiseNext();
   function renderPractiseNext() {
     const area = view.querySelector("#practise-next");
-    const next = practiseNext.list({ content: ctx.content, srsMap: store.srsMap(), grade, now: ctx.now() });
+    const next = practiseNext.list({ content: ctx.content, srsMap: store.srsMap(), grade, auralGrade, now: ctx.now() });
     if (!next.length) {
       area.appendChild(C.el(`<p class="muted">Nothing is due and nothing needs work. Skills come back here when it is time to review them.</p>`));
       return;

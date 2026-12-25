@@ -92,6 +92,15 @@ function create(opts) {
   function srsMap() { return state.srs; }
   function cardFor(objectiveId) { return state.srs[objectiveId] || srs.defaultCard(); }
 
+  /**
+   * The grade the learner practises a curriculum at. The working grade is a theory
+   * grade; aural follows it unless set to Initial Grade (0), which has no theory.
+   * @param {"written"|"aural"} curriculum
+   */
+  function gradeFor(curriculum) {
+    return curriculum === "aural" && state.settings.auralInitial ? 0 : state.settings.grade;
+  }
+
   function setSetting(key, value) {
     if (state.settings[key] === value) return;
     state.settings[key] = value;
@@ -283,7 +292,7 @@ function create(opts) {
   }
 
   return {
-    get, settings, srsMap, cardFor, subscribe,
+    get, settings, gradeFor, srsMap, cardFor, subscribe,
     setSetting, chooseGrade, recordAnswer, recordSessionDay, doneToday, recordMiss, recordMock, recordAuralTest, saveLabNote, markTaught, hideIntro,
     applyGradeChange, undoGradeChange,
     restore, reset, hydrate, exportJSON,

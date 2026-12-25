@@ -57,7 +57,9 @@ What the app does for a learner, and why it works that way.
   turns beside or below it; numbered tabs go back over the ones answered.
 - **Separate theory and aural practice**: each has its own start button and one adaptive
   session, built from the current grade and those beneath it. Theory never contains a
-  listening question, and aural is there from the first day. Only theory results move
+  listening question, and aural is there from the first day. Aural practice follows the
+  theory grade unless it is set to Initial Grade, which has no theory: its session holds
+  only its own four skills, and no other grade's session includes them. Only theory results move
   your grade automatically, and it moves up only once you have tried every theory
   skill the app practises for the grade. Extras the exam doesn't ask about are marked, and never
   affect your grade.
@@ -118,7 +120,7 @@ What the app does for a learner, and why it works that way.
   skills over 12 weeks. It compares four weeks with the four before rather than single weeks,
   and only with at least 20 answers in each, so that a passing dip isn't called a decline.
 - **Practise next**: one list on Home of up to five single skills, theory and aural
-  together, ranked by what needs work, what is due and how near it is to your grade.
+  together, ranked by what needs work, what is due and how near it is to your grade in that subject.
 - **Learn**: lessons and practice for every topic, with Theory and Aural side by side.
 - **Library**: Reference, Explainers and Playground, one tap apart.
 - **Playground**: music to play with. Nothing there is marked, and no activity writes to the

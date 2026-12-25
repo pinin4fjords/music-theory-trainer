@@ -97,6 +97,7 @@ function render(main, ctx) {
           <h2 class="card-title">Your level</h2>
           <dl>
             <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
+            ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
             <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}${why}</dd></div>
           </dl>
           <p class="muted">A few questions will suggest which grade to practise at.</p>
@@ -122,18 +123,18 @@ function render(main, ctx) {
 
   // A bar for each grade up to the working grade and any started outside it,
   // with the same skills by strand folded beneath. Initial Grade stands apart
-  // from the others, so it is in no strand's count.
+  // from the others, so strands count it only for a learner whose grade it is.
   function skillsCard(title, strandList, curriculum, list) {
-    const working = st.settings.grade;
+    const working = store.gradeFor(curriculum);
     const card = C.el(`<div class="card skills-card"><h2 class="card-title">${title}</h2>
         <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round. Open a bar to see its skills.</p>
-        <details class="by-strand"><summary>By strand, ${working > 1 ? `Grades 1 to ${working}` : "Grade 1"}</summary></details></div>`);
+        <details class="by-strand"><summary>By strand, ${C.gradeSpan(working)}</summary></details></div>`);
     const byStrand = card.querySelector("details");
     const shown = [];
     for (let g = 0; g <= 8; g++) {
       const skills = A.uniqueObjectives(list.filter((topic) => topic.grade === g));
       const counts = A.skillCounts(srsMap, skills, now);
-      if (counts.total && ((g > 0 && g <= working) || counts.unseen < counts.total)) {
+      if (counts.total && (g === working || (g > 0 && g < working) || counts.unseen < counts.total)) {
         shown.push(g);
         byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
       }
@@ -216,7 +217,7 @@ function render(main, ctx) {
       const title = m.objectiveTitle || m.topicTitle;
       const row = C.el(`
           <div class="miss-row">
-            <div class="miss-row-head"><span>Grade ${C.escapeHtml(m.grade)} · ${C.escapeHtml(title)}</span></div>
+            <div class="miss-row-head"><span>${m.grade == null ? "" : `${C.gradeLabel(m.grade)} · `}${C.escapeHtml(title)}</span></div>
             <p class="miss-prompt">${C.escapeHtml(m.prompt)}</p>
             <p class="miss-answers">You said: <b>${C.escapeHtml(m.yourAnswer)}</b> · Correct: <b>${C.escapeHtml(m.correctAnswer)}</b></p>
           </div>`);

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- You can now choose Initial Grade for aural (#452).
+  - Start there when you first open the app, or from the Aural page, where the tab now says "Initial" rather than "I".
+    Your theory grade is set separately.
+  - Initial Grade has its own mixed session of all four skills. Skills you miss come back in it, and it never mixes
+    with Grades 1 to 8.
+  - Home, Progress and the aural test simulation follow the aural grade you chose.
+- A question you missed at Initial Grade now shows its grade in the list of recent misses.
+- When a practice session has more questions than skills, the skills you most need no longer come up least.
 - Grades 6 to 8 now say plainly what the app covers and what it doesn't (#456).
   - Learn and each grade's intro list both. They used to say the intro taught everything the grade adds.
   - The level check says that from Grade 6 it tests only chords and terms, and moving up from Grade 6 or 7 says that

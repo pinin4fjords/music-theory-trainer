@@ -421,12 +421,17 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
+/** What a session at `grade` covers: that grade and those below, or Initial Grade by itself. */
+function gradeSpan(grade) {
+  return grade > 1 ? `Grades 1 to ${grade}` : gradeLabel(grade);
+}
+
 /** The grade to show beside a skill's title, or "" when the title says it. */
 function gradeBeside({ title, grade }) {
   const label = gradeLabel(grade);
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, tunesMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, tunesMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;

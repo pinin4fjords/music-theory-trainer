@@ -76,11 +76,15 @@ function render(main, ctx, arg) {
 
   // Which curriculum a scheduled session practises.
   const curriculum = (resuming ? saved.curriculum : arg && arg.curriculum) || "written";
+  // `initial` asks for aural practice at Initial Grade, whatever the learner's aural grade.
+  const initial = !single && curriculum === "aural"
+    && (resuming ? saved.settings.grade === 0 : !!(arg && arg.initial) || ctx.store.gradeFor("aural") === 0);
+  const scheduled = { curriculum, initial };
   // The working grade is a theory grade, so only scheduled theory sessions
   // stretch above it or count towards moving it.
   const movesGrade = !single && curriculum === "written";
 
-  const settings = resuming ? saved.settings : ctx.store.settings();
+  const settings = resuming ? saved.settings : { ...ctx.store.settings(), ...(initial && { grade: 0 }) };
   const seed = resuming ? saved.seed : (ctx.seed != null ? ctx.seed : undefined);
   const rng = ctx.rng.create(seed);
   const now = resuming ? saved.now : ctx.now();
@@ -101,7 +105,7 @@ function render(main, ctx, arg) {
   const questions = session.map(({ q }) => q);
   if (resuming) {
     const fit = ctx.quizResume.check(saved, questions, { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
-    if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : { curriculum });
+    if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : scheduled);
   }
 
   // `again` starts a new session of the same kind, or is null when what it
@@ -151,7 +155,7 @@ function render(main, ctx, arg) {
     main.appendChild(C.el(`
         <div class="view center card">
           <div class="empty-icon" aria-hidden="true">🎼</div>
-          <h1>No drills for Grade ${settings.grade} yet</h1>
+          <h1>No drills for ${C.gradeLabel(settings.grade)} yet</h1>
           <p class="muted">Practice questions for this grade are still being authored. Try a lower grade, or explore the lessons.</p>
         </div>`));
     const back = C.button("Browse lessons", () => ctx.router.navigate(studyLinks.LESSON_VIEW[curriculum]), { className: "" });
@@ -159,7 +163,7 @@ function render(main, ctx, arg) {
     return;
   }
 
-  const sessionLabel = single ? ctx.session.drillLabel(single) : `Grade ${settings.grade} ${PRACTICE_LABEL[curriculum]}`;
+  const sessionLabel = single ? ctx.session.drillLabel(single) : `${C.gradeLabel(settings.grade)} ${PRACTICE_LABEL[curriculum]}`;
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
   let score = resuming ? Math.max(0, Number(saved.score) || 0) : 0;
@@ -454,7 +458,7 @@ function render(main, ctx, arg) {
     }
 
     const row = C.el(`<div style="display:flex;gap:10px;flex-wrap:wrap"></div>`);
-    row.appendChild(C.button("Practise again", () => ctx.router.navigate("quiz", single ? { single } : { curriculum })));
+    row.appendChild(C.button("Practise again", () => ctx.router.navigate("quiz", single ? { single } : scheduled)));
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     main.appendChild(view);
