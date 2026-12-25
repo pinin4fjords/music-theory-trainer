@@ -9,6 +9,7 @@
  * Default export: the module's API object.
  */
 import autoGrade from "../core/auto-grade.js";
+import examCoverage from "../content/exam-coverage.js";
 import gradeIntro from "./grade-intro.js";
 
 const { pct } = autoGrade;
@@ -37,8 +38,8 @@ function stretch(ctx) {
 function skillsLine({ grade, skills }) {
   const { met, total, extra } = skills;
   const line = autoGrade.covered(skills)
-    ? `You've tried all ${total} Grade ${grade} theory skills.`
-    : `To move up, try every Grade ${grade} theory skill once, right or wrong: ${met} of ${total} tried so far.`;
+    ? `You've tried all ${total} Grade ${grade} theory skills practised here.`
+    : `To move up, try every Grade ${grade} theory skill practised here once, right or wrong: ${met} of ${total} tried so far.`;
   return extra ? `${line} This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : line;
 }
 
@@ -96,7 +97,8 @@ function afterSession(ctx, stretchAsked) {
     ? {
       className: "grade-change promoted",
       title: `🎉 You've moved up to Grade ${to}`,
-      body: `Practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`,
+      body: `Practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`
+        + `${examCoverage.of(from) ? ` The Grade ${from} exam asks for more than is practised here: the Grade ${from} intro lists what.` : ""}`,
       announce: `Moved up to Grade ${to}.`,
       undo: `Stay on Grade ${from} for now`,
       undone: `Staying on Grade ${from}. Grade ${to} questions will keep appearing as stretch, and you'll move up once they're reliable.`,

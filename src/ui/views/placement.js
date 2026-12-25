@@ -10,6 +10,7 @@
  * Default export: the module's API object.
  */
 import staffEditor from "../../staff-editor.js";
+import examCoverage from "../../content/exam-coverage.js";
 import placement from "../../core/placement.js";
 import quizViewApi from "./quiz.js";
 import answerClock from "../quiz/answer-clock.js";
@@ -198,6 +199,10 @@ function render(main, ctx) {
       res.bands.forEach((b) => list.appendChild(bandRow(b)));
       recap.appendChild(list);
       view.appendChild(recap);
+    }
+
+    if (res.bands.some((b) => examCoverage.of(b.grade))) {
+      view.appendChild(C.el(`<p class="muted">From Grade 6 this checks only chords and terms. The exam also asks for written harmony, composition and questions on a score.</p>`));
     }
 
     const accept = C.el(`<div class="card center start-card"></div>`);

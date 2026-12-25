@@ -324,7 +324,7 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 The lists of what is covered and what isn't (`src/content/exam-coverage.js`) follow the
 [Music Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf):
 the harmonic vocabulary and question types for each grade on pp. 14-15, and the tables of exam content on
-pp. 19-20, which add 5/4 at Grade 7 and V9, V11 and V13 at Grade 8. Each grade assumes the ones before it.
+pp. 19-21, which add 5/4 at Grade 7 and V9, V11 and V13 at Grade 8. Each grade assumes the ones before it.
 
 ---
 

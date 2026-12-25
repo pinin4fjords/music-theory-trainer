@@ -4,8 +4,9 @@
  * Each `covered` line names the question families it describes, and each
  * `missing` line the specification points (curriculum-manifest.js) it leaves
  * out. `partly` marks a missing line whose points do have some questions.
- * test/exam-coverage.test.js holds both lists to the manifest, so a new skill
- * or a filled gap has to be written here too.
+ * test/exam-coverage.test.js holds both lists to the manifest, so a new skill,
+ * or first questions on a missing point, must be written here too. It cannot
+ * tell when a `partly` line is filled.
  *
  * Default export: the module's API object.
  *   of(grade)  { covered, missing }, or null for a grade with no gaps
@@ -25,7 +26,7 @@ const COVERAGE = Object.freeze({
     ],
     missing: [
       missing("Writing chords in four parts above a bass", "6.2/four-part-chords-over-bass"),
-      missing("Choosing chords for a melody, or adding a bass to it", "6.3/melody-harmonisation"),
+      missing("Choosing chords for a whole melody, or adding a bass to it", "6.3/melody-harmonisation"),
       missing("Composing a melody", "6.4/melody-composition"),
       missing("Questions on a score", "6.5/score-questions"),
       missing("Writing out ornaments from their signs", "6.1/ornamentation"),
@@ -38,7 +39,7 @@ const COVERAGE = Object.freeze({
   7: {
     covered: [
       covered("Neapolitan 6ths, and diminished 7ths in root position", "harmony.chromatic-chords.g7"),
-      covered("Secondary 7ths in major keys", "harmony.secondary-sevenths"),
+      covered("Secondary 7ths in major keys, in root position", "harmony.secondary-sevenths"),
       covered("Suspensions and their figures", "harmony.figured-bass.suspensions"),
       covered("Naming a chord from its bass note and figure", "harmony.figured-bass.g7"),
       covered("Italian, French and German terms", "terminology.terms.g7"),
@@ -48,7 +49,7 @@ const COVERAGE = Object.freeze({
       missing("Rewriting a passage with suspensions and decoration", "7.3/suspensions-and-decoration"),
       missing("Continuing a solo line, or composing a melody", "7.4/solo-continuation"),
       missing("Questions on a score", "7.5/score-questions"),
-      partly("Secondary 7ths in minor keys", "7.1/secondary-sevenths"),
+      partly("Most secondary 7ths in minor keys or in inversion", "7.1/secondary-sevenths"),
       partly("Diminished 7ths in inversion", "7.1/neapolitan-and-diminished-seventh"),
       partly("Rarer figures, such as 5/4", "7.1/period-figuring"),
     ],
@@ -56,7 +57,7 @@ const COVERAGE = Object.freeze({
   8: {
     covered: [
       covered("Italian, French and German augmented 6ths", "harmony.augmented-sixths"),
-      covered("Secondary dominants in major keys", "harmony.secondary-dominants"),
+      covered("Secondary dominant 7ths in major keys, in root position", "harmony.secondary-dominants"),
       covered("Italian, French and German terms", "terminology.terms.g8"),
     ],
     missing: [
@@ -64,7 +65,8 @@ const COVERAGE = Object.freeze({
       missing("Completing a keyboard passage from an outline", "8.3/keyboard-outline"),
       missing("Continuing a melody", "8.4/melody-continuation"),
       missing("Questions on a score", "8.5/score-questions"),
-      partly("Other chromatic chords, such as V9, V11 and V13", "8.1/all-chords"),
+      partly("Secondary dominants in minor keys or in inversion", "8.1/all-chords"),
+      partly("V9, V11 and V13, and other chromatic chords", "8.1/all-chords"),
     ],
   },
 });

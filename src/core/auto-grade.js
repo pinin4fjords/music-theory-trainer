@@ -122,7 +122,7 @@ function decide(history, grade, topGrade, skills) {
   if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && readyToMoveUp(next)) {
     return {
       direction: "up", from: grade, to: grade + 1,
-      reason: `You've tried every Grade ${grade} theory skill, and got ${next.correct} of your last ${next.answers} `
+      reason: `You've tried every Grade ${grade} theory skill practised here, and got ${next.correct} of your last ${next.answers} `
         + `Grade ${grade + 1} questions right (${pct(next.accuracy)}) while keeping Grade ${grade} at ${pct(here.accuracy)}.`,
     };
   }

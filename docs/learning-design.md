@@ -59,7 +59,7 @@ What the app does for a learner, and why it works that way.
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Only theory results move
   your grade automatically, and it moves up only once you have tried every theory
-  skill the grade asks for. Extras the exam doesn't ask about are marked, and never
+  skill the app practises for the grade. Extras the exam doesn't ask about are marked, and never
   affect your grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
   like the online exam instead. Each grade's
@@ -136,8 +136,8 @@ What the app does for a learner, and why it works that way.
 - **Linkable pages**: hash routing (`#reference/keys`, `#explore/harmonic-series`,
   `#learn/g4-key-signatures`) makes individual pages bookmarkable/shareable and the
   back/forward buttons work - with no server-side routing (fine on GitHub Pages).
-- **Grades 1-5** carry full practice drills; **Grades 6-8** carry the drillable
-  identification items (7th chords, chromatic chords, augmented sixths, secondary
+- **Grades 1-5** carry full practice drills; **Grades 6-8** carry some of the
+  drillable identification items (7th chords, chromatic chords, augmented sixths, secondary
   dominants) and terms, plus clearly-flagged "coming next" topics for the open-ended
   composition/analysis work that isn't suited to multiple-choice drilling. Learn and the
   grade intros list what each of these grades covers and what it doesn't yet

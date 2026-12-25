@@ -213,8 +213,8 @@ the manifest must not reproduce a publisher's syllabus wording.
 
 At Grades 6 to 8, which the app covers only in part, learners see what is covered and
 what isn't. When you add a skill there or fill a gap, update the lists in
-`src/content/exam-coverage.js`; `test/exam-coverage.test.js` fails until they match the
-manifest.
+`src/content/exam-coverage.js`. `test/exam-coverage.test.js` holds them to the manifest, but
+can't tell when a line marked `partly` has been filled, so remove those yourself.
 
 What a written topic may draw on at each grade (the major and minor keys, time
 signatures, clefs and the notes read in each) lives in `WRITTEN_SCOPE` in the same file, and nowhere

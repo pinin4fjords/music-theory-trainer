@@ -89,9 +89,9 @@ function render(main, ctx) {
     const est = A.estimatedLevel(srsMap, topics);
     const automatic = autoGrade.on(ctx);
     const grade = store.settings().grade;
-    const limited = est.level === est.cap || grade > est.cap;
-    const limit = limited && est.level < est.cap ? ` This level goes up to Grade ${est.cap} at most.` : "";
-    const why = limited && examCoverage.of(est.cap + 1) ? ` Much of what the exam asks for from Grade ${est.cap + 1} has no questions here yet.` : "";
+    const atCap = est.level === est.cap;
+    const limit = !atCap && grade > est.cap ? ` This level goes up to Grade ${est.cap} at most.` : "";
+    const why = (atCap || limit) && examCoverage.of(est.cap + 1) ? ` Much of what the exam asks for from Grade ${est.cap + 1} has no questions here yet.` : "";
     const card = C.el(`
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
@@ -129,16 +129,16 @@ function render(main, ctx) {
         <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round. Open a bar to see its skills.</p>
         <details class="by-strand"><summary>By strand, ${working > 1 ? `Grades 1 to ${working}` : "Grade 1"}</summary></details></div>`);
     const byStrand = card.querySelector("details");
-    let inPart = false;
+    const shown = [];
     for (let g = 0; g <= 8; g++) {
       const skills = A.uniqueObjectives(list.filter((topic) => topic.grade === g));
       const counts = A.skillCounts(srsMap, skills, now);
       if (counts.total && ((g > 0 && g <= working) || counts.unseen < counts.total)) {
-        inPart = inPart || (curriculum === "written" && !!examCoverage.of(g));
+        shown.push(g);
         byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
       }
     }
-    if (inPart) byStrand.before(C.el(`<p class="muted">From Grade 6 these are only the skills practised here, not all the exam asks for. Each grade's intro lists what isn't covered yet.</p>`));
+    if (curriculum === "written" && shown.some(examCoverage.of)) byStrand.before(C.el(`<p class="muted">From Grade 6 these are only the skills practised here, not all the exam asks for. Each grade's intro lists what isn't covered yet.</p>`));
     strands.progress(strandList, srsMap, ctx.session.gradeTopics(ctx.content, working, curriculum), now).strands
       .forEach(({ label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade)));
     return card;
