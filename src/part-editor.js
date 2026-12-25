@@ -258,7 +258,7 @@ function create(options) {
     const [x, y] = [xOf(at, part), slotY(at, part)];
     const slot = svgEl("g", { class: `part-slot${chords[at][part] ? "" : " empty"}`, role: "button", "aria-label": slotLabel(at, part), "data-at": at, "data-part": part });
     slot.appendChild(svgEl("rect", { class: "part-box", x: x - 10, y: y - 9, width: 20, height: 18, rx: 5 }));
-    if (!chords[at][part]) slot.appendChild(svgEl("text", { class: "part-initial", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, label(part)[0]));
+    if (!chords[at][part]) slot.appendChild(svgEl("text", { class: "part-mark", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, label(part)[0]));
     layout.svg.appendChild(slot);
   }
 

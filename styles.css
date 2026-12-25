@@ -539,8 +539,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .part-box { fill: transparent; stroke: none; }
 .staff .part-slot.empty .part-box { stroke: var(--line-mark); stroke-dasharray: 3 2; }
 .staff .part-slot.active .part-box { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: none; }
-.staff .part-initial { fill: var(--ink-soft); stroke: none; font: 700 11px system-ui, sans-serif; }
-.staff .part-slot.active .part-initial { fill: var(--accent); }
+.staff .part-mark { fill: var(--ink-soft); stroke: none; font: 700 11px system-ui, sans-serif; }
+.staff .part-slot.active .part-mark { fill: var(--accent); }
 .staff .part-wrong { color: var(--bad); }
 .staff .part-link { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .staff-editor-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }

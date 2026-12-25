@@ -18,11 +18,12 @@ function tap(ed, at, clef, pitch) {
   const svg = ed.el.querySelector("svg");
   const [, , width, height] = svg.getAttribute("viewBox").split(" ").map(Number);
   svg.getBoundingClientRect = () => ({ left: 0, top: 0, width, height });
-  // A box is drawn centred on its note, so two boxes give the scale of the stave.
-  const box = (part) => { const r = ed.el.querySelector(`.part-slot[data-at="${at}"][data-part="${part}"] rect`); return { x: +r.getAttribute("x") + 10, y: +r.getAttribute("y") + 9 }; };
+  // Chords are spread across the stave, the first given one left of every box.
+  const box = ed.el.querySelector(`.part-slot[data-at="${at}"] rect`);
+  const x = box ? Number(box.getAttribute("x")) + 10 : 0;
   const tops = [...ed.el.querySelectorAll(".vf-stave")].map((stave) => Number(/^M[\d.]+ ([\d.]+)/.exec(stave.querySelector("path").getAttribute("d"))[1]));
   const y = Math.floor(tops[clef === "treble" ? 0 : 1]) + 5 * (N.topLine(clef) - M.diatonic(chord(pitch)[0]));
-  svg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box(3).x, clientY: y }));
+  svg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
 }
 
 describe("the four-part editor", () => {
@@ -74,6 +75,14 @@ describe("the four-part editor", () => {
     expect(selected(ed)).toBe("Alto, chord 2: G4");
     tap(ed, 1, "treble", "B4");
     expect(written(ed)).toBe("C3 E3 B4 E5");
+  });
+
+  it("never changes a given chord, however it is tapped", () => {
+    const ed = create();
+    const before = ed.getModel();
+    ["E5", "A4", "D4"].forEach((pitch) => tap(ed, 0, "treble", pitch));
+    tap(ed, 0, "bass", "E3");
+    expect(ed.getModel()).toEqual(before);
   });
 
   it("takes the upper parts from a piano, together or one at a time", () => {
