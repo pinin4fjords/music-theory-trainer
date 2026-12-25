@@ -217,18 +217,6 @@ describe("staffEditor - interactive editing", () => {
     expect(banded()).toEqual(["1"]);
   });
 
-  it("makes the stave a tab stop only while a key signature has no signs", () => {
-    mount({ columns: [], editableCols: [], tools: ["keysig"] });
-    const surface = ed.el.querySelector(".staff");
-    expect(surface.getAttribute("tabindex")).toBe("0");
-    ed.focusFirst();
-    key(surface, "#");
-    expect(surface.getAttribute("tabindex")).toBe("-1");
-    key(document.activeElement, "Delete");
-    expect(surface.getAttribute("tabindex")).toBe("0");
-    expect(document.activeElement).toBe(surface);
-  });
-
   it("draws no band when every note is editable", () => {
     mount({ columns: [[C4], [note("E", 0, 4)]], editableCols: [0, 1] });
     expect(ed.el.querySelectorAll(".edit-band, .fixed-note").length).toBe(0);
@@ -789,6 +777,17 @@ describe("staffEditor - key signatures", () => {
     document.body.appendChild(ed.el);
     return ed;
   }
+
+  it("makes the stave a tab stop only while the signature has no signs", () => {
+    const ed = sigEditor();
+    const surface = ed.el.querySelector(".staff");
+    expect(surface.getAttribute("tabindex")).toBe("0");
+    key(surface, "#");
+    expect(surface.getAttribute("tabindex")).toBe("-1");
+    key(signs(ed)[0], "Delete");
+    expect(surface.getAttribute("tabindex")).toBe("0");
+    expect(document.activeElement).toBe(surface);
+  });
 
   it("adds sharps and flats from the keyboard, starting on the middle line", () => {
     const ed = sigEditor();

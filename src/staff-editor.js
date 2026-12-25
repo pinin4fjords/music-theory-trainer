@@ -1063,7 +1063,7 @@ function create(options) {
   function showActive() {
     surface.querySelectorAll(".note-slot.active").forEach((n) => n.classList.remove("active"));
     surface.querySelectorAll(".edit-band").forEach((b) => {
-      b.classList.toggle("selected", !!active && !isSign(active) && Number(/** @type {SVGElement} */ (b).dataset.col) === active.col);
+      b.classList.toggle("selected", !!active && Number(/** @type {SVGElement} */ (b).dataset.col) === active.col);
     });
     const groups = markGroups("selection");
     const node = active && /** @type {SVGGElement | null} */ (/** @type {unknown} */ (slotEl(active)));
@@ -1104,7 +1104,7 @@ function create(options) {
   }
 
   // When only some notes may change, a greyer notehead is too faint a cue:
-  // the editable ones sit on a band until selected, and the others fade, stems and all.
+  // the editable ones sit on a band and the others fade, stems and all.
   function markEditable() {
     drawn.forEach((sys) => {
       for (let ci = sys.first; ci <= sys.last; ci++) {
