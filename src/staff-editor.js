@@ -446,6 +446,8 @@ function create(options) {
   function selectableSlots() { return flatSlots().filter((s) => selectable(s.col)); }
   // Every focusable slot in reading order: key-signature signs, then notes.
   function navSlots() { return signature.map((_, i) => ({ sign: i })).concat(selectableSlots()); }
+  // Where a learner starts: a given note may be selectable, for its bar line, and not editable.
+  function firstSlot() { return (!signature.length && editableSlots()[0]) || navSlots()[0]; }
   function sameSlot(a, b) {
     if (!a || !b) return false;
     return a.sign !== undefined ? a.sign === b.sign : a.col === b.col && a.note === b.note;
@@ -453,7 +455,7 @@ function create(options) {
   function isSign(slot) { return !!slot && slot.sign !== undefined; }
 
   normalize();
-  active = editableSlots()[0] || navSlots()[0] || null;
+  active = firstSlot() || null;
   if (tools.has("keysig")) surface.setAttribute("tabindex", "0");
   if (N.isReady()) render();
   else N.load().then(render, () => { surface.textContent = opts.label || ""; });
@@ -1201,7 +1203,7 @@ function create(options) {
   }
 
   function focusFirst() {
-    const first = navSlots()[0];
+    const first = firstSlot();
     if (first) { active = first; focusActive(); } else if (tools.has("keysig")) surface.focus();
   }
 

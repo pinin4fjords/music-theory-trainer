@@ -10,6 +10,7 @@
  *   byStep(a, b)           whether two notes are a step apart
  *   sprawls(a, b, c)       whether three notes make two leaps awkward to sing
  *   onStaff(tonic)         tests whether a step is in the range these melodies keep to
+ *   pickLine(rng, options, last)  one of those ways, after the note `last`
  *   linesOver({ chord, weak }, sung, { inRange, leap })  every way to sing a group over
  *        `chord` after the notes `sung`. It starts and ends on notes of the chord, and
  *        any other passes by step between two of them, where `weak[i]` allows. `leap(a, b)`
@@ -61,6 +62,12 @@ function linesOver({ chord, weak }, sung, { inRange, leap }) {
   return extend([]);
 }
 
+/** One of the `options` for a group sung after `last`, small moves being likelier than leaps. */
+function pickLine(rng, options, last) {
+  const size = (line) => line.reduce(([sum, from], to) => [sum + Math.abs(to - from), to], [0, last])[0] / line.length;
+  return rng.pickWeighted(options, (option) => 1 / (0.5 + size(option)));
+}
+
 // Rhythms for the notes over one chord, by its length. `bars` has the chords of each bar of
 // a phrase, as lengths, and `half` says whether the bar has a second strong beat.
 const RHYTHMS = {
@@ -97,6 +104,6 @@ function plan(rng, metre, from) {
   });
 }
 
-const api = { FURTHEST_IN, METRES, plan, values, degreeAt, has, byStep, sprawls, onStaff, linesOver };
+const api = { FURTHEST_IN, METRES, plan, values, degreeAt, has, byStep, sprawls, onStaff, linesOver, pickLine };
 
 export default api;

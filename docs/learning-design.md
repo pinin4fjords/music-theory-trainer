@@ -153,7 +153,7 @@ What the app does for a learner, and why it works that way.
 ## Marking a melody the learner composed
 
 A composed melody has no one right answer, so its marking keeps two things apart. The task set can be checked: the
-bars, the instrument's range, and a close in each key asked for. Breaking one of those is an error. Everything else is
+bars, more than one note repeated, the instrument's range, and a close in each key asked for. Breaking one of those is an error. Everything else is
 taste, such as leaps, the high point and whether the opening comes back, so it is only ever advice, given with a melody that
 passes. The praise says that the melody does what was asked, not that it is good, and the learner then judges the rest
 from a short list that is not marked or stored.

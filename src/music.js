@@ -131,6 +131,12 @@ const ACCIDENTAL_WORD = { "2": "double sharp", "1": "sharp", "-1": "flat", "-2":
 // "F♯4": a spelled note with its octave.
 function spelledNoteName(n) { return spelledName(n) + n.octave; }
 
+// Whether two notes have one name, or one sound, in any octave.
+function sameName(a, b) { return a.letter === b.letter && a.accidental === b.accidental; }
+function soundsAs(a, b) { return (spelledToMidi(a) - spelledToMidi(b)) % 12 === 0; }
+// A note's name with its natural spelt out: "F♯", "F♮".
+function nameWithSign(n) { return n.accidental ? spelledName(n) : `${n.letter}♮`; }
+
 function sameSpelling(a, b) { return a.letter === b.letter && a.accidental === b.accidental && a.octave === b.octave; }
 
 // Every spelling of a sounding pitch (double flat to double sharp), lowest
@@ -554,7 +560,7 @@ const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
   MAJOR_SIGNATURES, SHARP_ORDER, FLAT_ORDER, BEAT_UNIT,
   noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pitchClass, scaleOffsets,
-  spelled, spelledToMidi, spelledName, spelledNoteName, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
+  spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,

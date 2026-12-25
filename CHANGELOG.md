@@ -13,6 +13,9 @@
     short list to judge your own melody by, and one possible melody to compare it with.
   - Writing slurs, accents and changes of loudness on the music, and choosing which instrument to write for, are not here yet, and
     the list of what the grade covers says so.
+- A practice session interrupted part-way now keeps what you had written on the stave, so a reload no longer loses a long
+  answer.
+- Your own long answers in the lists of missed questions are drawn over several lines, so that they can be read on a phone.
 - Where a question gives you the first notes of a stave to finish, the first note you can change is now the one selected.
 - The Playground has a new activity for your voice, "Sing in tune" (#292).
   - Hear a short line, then sing it while a dot shows your pitch against each note. It says whether to go up or down and by

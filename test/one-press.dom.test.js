@@ -28,7 +28,7 @@ const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
 const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
 const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
-const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : task.plan ? melodyEditor.create(task) : SE.create(task));
+const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : task.check && task.check.check === "melody" ? melodyEditor.create(task) : SE.create(task));
 const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
 
 const byLabel = (ed, label) => buttonsOf(ed).find((b) => b.getAttribute("aria-label") === label);

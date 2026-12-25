@@ -1,4 +1,4 @@
-/* melody-editor.js - writing a melody from its opening, with a plan made first.
+/* melody-editor.js - writing a melody from its opening, for a long one with a plan made first.
  *
  * The notes are written in a staff-editor.js, which this wraps, with the plan above them: a
  * list for each thing to settle, such as the bar for the highest note. The plan is never
@@ -7,7 +7,7 @@
  * It has the parts of staff-editor.js's interface that ui/quiz/build.js uses.
  *
  * Default export: the module's API object.
- *   create({ ...options for staff-editor.js, plan }) -> the staff editor, whose getModel() and
+ *   create({ ...options for staff-editor.js, plan? }) -> the staff editor, whose getModel() and
  *        snapshot() also have `plan`, { peak, middle, speed, start, second }, each "" until chosen.
  *        `plan` is { bars, first, middle, speeds }: the melody's length, that of its first phrase,
  *        whether how the first phrase ends is the learner's choice, and the speeds to choose from
@@ -30,45 +30,38 @@ const FIELDS = [
   { id: "second", label: ({ first }) => `Bar ${first + 1} starts`, choices: () => LOUDNESS },
 ];
 
-// The saved plan's choices that this question still offers.
-const readPlan = (fields, options, saved) => Object.fromEntries(FIELDS.map(({ id }) => {
-  const field = fields.find((f) => f.id === id);
-  const value = saved && saved[id];
-  return [id, field && field.choices(options).some(([v]) => v === value) ? value : ""];
-}));
+const BLANK = Object.fromEntries(FIELDS.map(({ id }) => [id, ""]));
 
+/** @param {any} options */
 function create({ plan: options, ...rest }) {
   const { onChange, restore } = rest;
-  const fields = FIELDS.filter(({ when }) => !when || when(options));
   const staff = staffEditor.create(rest);
-  let plan = readPlan(fields, options, staff.restored && restore.plan);
-
   staff.el.classList.add("melody-editor");
+  if (!options) return staff;
+
   const box = document.createElement("fieldset");
   box.className = "melody-plan";
   make("legend", "", box).textContent = "Plan it first";
-  const selects = fields.map(({ id, label, choices }) => {
+  const saved = (staff.restored && restore.plan) || BLANK;
+  const selects = FIELDS.filter(({ when }) => !when || when(options)).map(({ id, label, choices }) => {
     const wrap = make("label", "pg-field", box);
     make("span", "", wrap).textContent = label(options);
     const select = /** @type {HTMLSelectElement} */ (make("select", "", wrap));
-    [["", "Choose"], ...choices(options)].forEach(([value, text]) => select.add(new Option(text, value)));
-    select.value = plan[id];
-    select.addEventListener("change", () => {
-      plan[id] = select.value;
-      if (onChange) onChange(staff.getNotes());
-    });
-    return select;
+    const offered = choices(options);
+    [["", "Choose"], ...offered].forEach(([value, text]) => select.add(new Option(text, value)));
+    select.value = offered.some(([value]) => value === saved[id]) ? saved[id] : "";
+    select.addEventListener("change", () => { if (onChange) onChange(staff.getNotes()); });
+    return { id, select };
   });
   staff.el.insertBefore(box, staff.el.querySelector(".staff-editor-stage"));
 
-  const withPlan = (model) => ({ ...model, plan: { ...plan } });
+  const withPlan = (model) => ({ ...model, plan: { ...BLANK, ...Object.fromEntries(selects.map(({ id, select }) => [id, select.value])) } });
   return {
     ...staff,
     getModel: () => withPlan(staff.getModel()),
     snapshot: () => withPlan(staff.snapshot()),
     reset() {
-      plan = readPlan(fields, options, null);
-      selects.forEach((select) => { select.value = ""; });
+      selects.forEach(({ select }) => { select.value = ""; });
       staff.reset();
     },
     destroy() {

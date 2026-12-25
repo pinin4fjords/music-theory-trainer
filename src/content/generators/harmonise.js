@@ -21,7 +21,7 @@ import melodyLines from "../melody-lines.js";
 const { pick, drawUntil, staffBlock, melodic, keyPitches, withNotes, tieredChoices } = helpers;
 const { pickScopeKey, keyLabel } = buildTasks;
 const { figureFor, figureText, triadsIn } = chordsInKey;
-const { METRES, plan, degreeAt, onStaff, linesOver } = melodyLines;
+const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 
 // --- Chords ---------------------------------------------------------------------
 
@@ -79,9 +79,7 @@ function sing(rng, slots, codes, { inRange, leap }, start) {
     const options = linesOver({ chord, weak }, sung, { inRange, leap })
       .filter((line) => (!rises || line[0] === last + 1) && (!isLast || degreeAt(line[0]) === KEY_NOTE));
     if (!options.length) return null;
-    // Small moves are likelier than leaps.
-    const size = (line) => line.reduce(([sum, from], to) => [sum + Math.abs(to - from), to], [0, last])[0] / line.length;
-    const line = rng.pickWeighted(options, (option) => 1 / (0.5 + size(option)));
+    const line = pickLine(rng, options, last);
     lines.push(line);
     sung.push(...line);
   }

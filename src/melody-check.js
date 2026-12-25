@@ -5,15 +5,17 @@
  * behind them. `correct` means only that the melody does what the task set: it has the bars,
  * stays within the instrument, and closes in the keys asked for. Everything about its style is
  * advice, told with a melody that is correct. `spec` is
- * { given, bars, phrases, low, high, instrument, plan? }:
+ * { home, given, bars, phrases, low, high, limits, instrument, isPlanned? }:
+ *   home     the melody's own key, as { key, mode, label }
  *   given    how many events, from the start, the question wrote
  *   phrases  in order, { last, goal }: its last bar, from 0, and the key it closes in, as
  *            { key, mode, label } with, for a key the melody moves to, `sign`, the note that
  *            shows the move, `signs`, every note that would, and `certain`, whether the
  *            move can't be heard without one. A phrase
  *            with no goal may close on any note
- *   low, high  the instrument's lowest and highest notes here
- *   plan     whether the learner also planned it: model.plan is then { peak, middle, speed, start,
+ *   low, high  the lowest and highest places on the stave to write on
+ *   limits   the lowest and highest notes the instrument has
+ *   isPlanned  whether the learner also planned it: model.plan is then { peak, middle, speed, start,
  *            second }, each "" where nothing was chosen
  *
  * Faults are told in stages: the bars, then what is written, then the keys.
@@ -21,17 +23,18 @@
  * Default export: the module's API object.
  *   check(spec, model)
  *   diagnose(spec, model)   the faults of a melody whose bars are right, as { rule, level, stage, at, text }
+ *   GROUPING                what to say of a rhythm that hides the beat
+ *   strayedLeading(line, tonic)  see below
  *   awkwardLeap(from, to)   what makes a leap hard to sing, "a leap of a major 7th", or ""
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
 
 const midi = M.spelledToMidi;
+const { sameName, soundsAs, nameWithSign } = M;
 const name = (n) => M.spelledName(n);
-const sameName = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
 const lastOf = (list) => list[list.length - 1];
 const semitones = (a, b) => Math.abs(midi(b) - midi(a));
-const soundsAs = (a, b) => semitones(a, b) % OCTAVE === 0;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const OCTAVE = 12;
@@ -47,45 +50,80 @@ function awkwardLeap(from, to) {
 
 // --- Reading the melody -----------------------------------------------------------
 
-// Each note as it sounds, ties joined: { note, at, bar, until, start, ticks }, with `at` its first
-// event, `until` the bar it is held into, and `start` in ticks from its bar line. `after` is the note before it, if no rest comes between.
-function readLine(model) {
-  const { bar } = RM.metre(model.timeSignature);
+// Each event's bar, from 0, and its start in ticks from the bar line. They are counted from the
+// bar lines written, as a semibreve rest fills a bar of any length.
+function places(model) {
   const spans = RM.spans(model);
+  let bar = 0;
+  let begins = 0;
+  return model.events.map((_, i) => {
+    if (i && model.barlines.includes(i - 1)) { bar += 1; begins = spans[i][0]; }
+    return { bar, start: spans[i][0] - begins, ticks: spans[i][1] - spans[i][0] };
+  });
+}
+
+// Each note as it sounds, ties joined: { note, meant, at, bar, until, start, ticks, after }, with
+// `meant` the note as its key spells it, `at` its first event, `until` the bar it is held into,
+// and `after` the note before it, if no rest comes between.
+function readLine(spec, model) {
   const line = [];
-  model.events.forEach((event, i) => {
+  places(model).forEach(({ bar, start, ticks }, i) => {
+    const { rest, notes: [note] } = model.events[i];
     const before = model.events[i - 1];
-    const [from, to] = spans[i];
-    if (event.rest) return;
-    const here = Math.floor(from / bar);
-    if (before && before.tie) { Object.assign(lastOf(line), { ticks: lastOf(line).ticks + to - from, until: here }); return; }
-    line.push({ note: event.notes[0], at: i, bar: here, until: here, start: from % bar, ticks: to - from, after: before && !before.rest ? lastOf(line) : null });
+    if (rest) return;
+    if (before && before.tie) { Object.assign(lastOf(line), { ticks: lastOf(line).ticks + ticks, until: bar }); return; }
+    line.push({ note, meant: inKeySpelling(note, keysAt(spec, bar)), at: i, bar, until: bar, start, ticks, after: before && !before.rest ? lastOf(line) : null });
   });
   return line;
 }
 
-const isStrong = ({ start }, { bar, beat }) => start === 0 || (bar / beat % 2 === 0 && bar / beat > 1 && start === bar / 2);
+const namesIn = ({ key, mode }) => (mode === "minor" ? ["naturalMinor", "melodicMinorAsc"] : ["major"]).flatMap((form) => M.scale(key, form)).map((n) => name(n));
+// The keys a bar may be in: the one its phrase closes in, and the melody's own.
+const keysAt = ({ phrases, home }, bar) => [phrases.find(({ last }) => bar <= last)?.goal, home].filter(Boolean);
+function inKeySpelling(note, keys) {
+  const known = new Set(keys.flatMap(namesIn));
+  return known.has(name(note)) ? note : M.spellingsOf(midi(note)).find((n) => known.has(name(n))) || note;
+}
+
+// The second strong beat of a bar is halfway through four beats, or through 6/8.
+const isStrong = ({ start }, { bar, beat, compound }) => start === 0 || (start === bar / 2 && (bar / beat === 4 || (compound && bar / beat === 2)));
 const steps = (line) => line.flatMap((to) => (to.after ? [[to.after, to]] : []));
 
-const rhythmOf = (model, bar) => {
-  const { bar: length } = RM.metre(model.timeSignature);
-  return RM.spans(model).flatMap(([from], i) => (Math.floor(from / length) === bar ? [RM.valueName(model.events[i])] : [])).join();
-};
+/** Where the last leading note of `line` leaps away from its key note, or -1. `line` has null for a rest. */
+function strayedLeading(line, tonic) {
+  const leading = M.transpose(tonic, 7, "major");
+  const at = line.map((n) => !!n && sameName(n, leading)).lastIndexOf(true);
+  const next = line[at + 1];
+  if (at < 0 || !next || semitones(line[at], next) <= WHOLE_TONE) return -1;
+  // It may reach the key note by way of the note on the other side.
+  return line.slice(at + 1, at + 3).some((n) => n && sameName(n, tonic)) ? -1 : at;
+}
 
 // --- What the task set ------------------------------------------------------------
 
 const error = (rule, stage, at, text, mark, hint = text) => ({ rule, level: "error", stage, at, text, mark, hint });
 const advice = (rule, at, text) => ({ rule, level: "advice", stage: "style", at, text });
 
+// How many notes, and how much of them on one pitch, make a melody not yet written.
+const FEWEST_TO_JUDGE = 4;
+const NEARLY_ALL = 3 / 4;
+
 function written(spec, line) {
   const own = line.filter(({ at }) => at >= spec.given);
   if (!own.length) return [error("silent", "written", [], "You have written only rests so far.", "")];
-  if (own.length > 1 && own.every(({ note }) => M.sameSpelling(note, own[0].note))) {
+  if (own.length === 1) return [error("one-note", "written", [], `You have written only one note, ${name(own[0].note)}. Add more to make a melody.`, "")];
+  if (own.every(({ note }) => M.sameSpelling(note, own[0].note))) {
     return [error("one-note", "written", [], `Every note you have added is ${name(own[0].note)}. Move some of them to make a melody.`, "")];
   }
-  const beyond = own.filter(({ note }) => midi(note) < midi(spec.low) || midi(note) > midi(spec.high));
+  const most = own.map(({ note }) => own.filter((other) => M.sameSpelling(other.note, note))).reduce((a, b) => (b.length > a.length ? b : a));
+  if (own.length >= FEWEST_TO_JUDGE && most.length >= own.length * NEARLY_ALL) {
+    return [error("one-note", "written", [], `Nearly every note you have added is ${name(most[0].note)}. Move more of them to make a melody.`, "")];
+  }
+  const [lowest, highest] = spec.limits.map(midi);
+  const beyond = own.filter(({ note }) => M.diatonic(note) < M.diatonic(spec.low) || M.diatonic(note) > M.diatonic(spec.high) || midi(note) < lowest || midi(note) > highest);
+  const names = [...new Set(beyond.map(({ note }) => M.spelledNoteName(note)))];
   return beyond.length ? [error("range", "written", beyond.map(({ at }) => at),
-    `${M.andList([...new Set(beyond.map(({ note }) => M.spelledNoteName(note)))])} ${beyond.length === 1 ? "is" : "are"} out of reach here for the ${spec.instrument}. Keep between ${M.spelledNoteName(spec.low)} and ${M.spelledNoteName(spec.high)}.`,
+    `${M.andList(names)} ${names.length === 1 ? "is" : "are"} out of reach here for the ${spec.instrument}. Keep between ${M.spelledNoteName(spec.low)} and ${M.spelledNoteName(spec.high)}.`,
     `out of reach for the ${spec.instrument}`)] : [];
 }
 
@@ -123,59 +161,67 @@ function moveOf({ last, goal }, notes, given) {
   }
   // A minor key has both forms of its 7th, so the other one does not cancel it, and nor does
   // sliding down a semitone from the sign itself.
-  const undone = goal.mode === "major" ? own.filter(({ at, note, after }) => at > lastOf(shown).at && note.letter === sign.letter && !(after && after.note.letter === sign.letter)) : [];
-  return undone.length ? [error("undone", "keys", undone.map(({ at }) => at),
-    `${nameWithSign(undone[0].note)} comes after ${nameWithSign(sign)} and takes the music out of ${goal.label} again before it closes.`, `not in ${goal.label}`)] : [];
+  const undone = goal.mode === "major" && own.find(({ at, note, after }) => at > lastOf(shown).at && note.letter === sign.letter && !(after && after.note.letter === sign.letter));
+  return undone ? [advice("undone", [undone.at], `${nameWithSign(undone.note)} in bar ${undone.bar + 1} comes after ${nameWithSign(sign)}, which loosens the hold of ${goal.label} just before it closes.`)] : [];
 }
-const nameWithSign = (n) => (n.accidental ? name(n) : `${n.letter}♮`);
 
 // --- Style ------------------------------------------------------------------------
 
-// A melody that mostly stays on one note, however its rhythm goes.
-function stillness(line, given) {
-  const moves = steps(line).filter(([, to]) => to.at >= given);
-  const repeats = moves.filter(([a, b]) => M.sameSpelling(a.note, b.note)).length;
-  return repeats > moves.length / 2 ? advice("still", [], "Most of your notes repeat the one before. Moving by step more often, with a few leaps, would give the melody a shape.") : null;
+const placesOf = (bars) => `bar${bars.length === 1 ? "" : "s"} ${M.andList(bars.map((b) => String(b + 1)))}`;
+
+function misspelling(spec, line) {
+  const wrong = line.find(({ at, note, meant }) => at >= spec.given && note !== meant);
+  if (!wrong) return null;
+  const key = keysAt(spec, wrong.bar).find((k) => namesIn(k).includes(name(wrong.meant)));
+  return advice("misspelt", [wrong.at], `${name(wrong.note)} in bar ${wrong.bar + 1} sounds right, but in ${key.label} it is written ${nameWithSign(wrong.meant)}.`);
+}
+
+// A melody that says little: with silent bars, or staying mostly on one note.
+function thinness(spec, line, moves) {
+  const silent = Array.from({ length: spec.bars }, (_, b) => b).filter((b) => !line.some(({ bar, until }) => bar <= b && b <= until));
+  const repeats = moves.filter(([a, b]) => M.sameSpelling(a.meant, b.meant)).length;
+  return [
+    silent.length && advice("silent-bar", [], `There is nothing to hear in ${placesOf(silent)}. A short rest shapes a melody, but a whole bar of silence breaks it up.`),
+    repeats > moves.length / 2 && advice("still", [], "Most of your notes repeat the one before. Moving by step more often, with a few leaps, would give the melody a shape."),
+  ];
 }
 
 const LARGE = 4; // steps on the stave, so a 5th
 const MANY = 3;
 
-function shapeOf(line, given) {
-  const moves = steps(line).filter(([, to]) => to.at >= given);
-  const hard = moves.find(([a, b]) => awkwardLeap(a.note, b.note));
+function shapeOf(moves) {
+  const hard = moves.find(([a, b]) => awkwardLeap(a.meant, b.meant));
   const onwards = moves.find(([a, b], i) => {
     const next = moves[i + 1];
-    if (!next || next[0] !== b || semitones(a.note, b.note) > OCTAVE) return false;
-    const [first, second] = [M.diatonic(b.note) - M.diatonic(a.note), M.diatonic(next[1].note) - M.diatonic(b.note)];
+    if (!next || next[0] !== b || semitones(a.meant, b.meant) > OCTAVE) return false;
+    const [first, second] = [M.diatonic(b.meant) - M.diatonic(a.meant), M.diatonic(next[1].meant) - M.diatonic(b.meant)];
     return Math.abs(first) >= LARGE && first * second > 0;
   });
   return [
-    hard && advice("hard-leap", [hard[1].at], `${name(hard[0].note)} to ${name(hard[1].note)} in bar ${hard[1].bar + 1} is ${awkwardLeap(hard[0].note, hard[1].note)}, which is hard to sing. A smaller one, or a note in between, would be smoother.`),
-    onwards && advice("no-turn", [onwards[1].at], `After the wide leap from ${name(onwards[0].note)} to ${name(onwards[1].note)} in bar ${onwards[1].bar + 1}, the melody goes on the same way. Turning back after a wide leap balances it.`),
+    hard && advice("hard-leap", [hard[1].at], `${name(hard[0].meant)} to ${name(hard[1].meant)} in bar ${hard[1].bar + 1} is ${awkwardLeap(hard[0].meant, hard[1].meant)}, which is hard to sing. A smaller one, or a note in between, would be smoother.`),
+    onwards && advice("no-turn", [onwards[1].at], `After the wide leap from ${name(onwards[0].meant)} to ${name(onwards[1].meant)} in bar ${onwards[1].bar + 1}, the melody goes on the same way. Turning back after a wide leap balances it.`),
   ];
 }
 
-function endOf({ last, goal }, notes, sig) {
+function endOf({ last, goal }, notes, sig, given) {
   const end = lastOf(notes);
   const metre = RM.metre(sig);
   const tonic = tonicOf(goal);
-  const leading = M.transpose(tonic, 7, "major");
-  // A leading note may reach the key note by way of the note on its other side.
-  const strayed = steps(notes).filter(([a]) => sameName(a.note, leading)).slice(-1)
-    .find(([a, b]) => semitones(a.note, b.note) > WHOLE_TONE && ![b, notes[notes.indexOf(b) + 1]].some((n) => n && sameName(n.note, tonic)));
+  const own = notes.filter(({ at }) => at >= given);
+  const sung = own.flatMap((n, i) => (i && !n.after ? [null, n] : [n]));
+  const strayed = sung[strayedLeading(sung.map((n) => n && n.meant), tonic)];
   const where = `Bar ${last + 1}`;
   return [
     !sameName(end.note, tonic) && advice("gentle-close", [end.at], `${where} closes on ${name(end.note)}, which is in the tonic chord. The key note, ${name(tonic)}, would be firmer.`),
     end.ticks < metre.beat && advice("short-close", [end.at], `${where} closes on a short note. A longer one gives the phrase time to settle.`),
     !isStrong(end, metre) && advice("weak-close", [end.at], `The last note of ${where.toLowerCase()} starts on a weaker beat. On a strong one it would sound more final.`),
-    strayed && advice("leading-note", [strayed[0].at], `${name(leading)} in bar ${strayed[0].bar + 1} is the leading note of ${goal.label}, which wants to rise to ${name(tonic)}. Here it leaps away.`),
+    strayed && advice("leading-note", [strayed.at], `${name(strayed.meant)} in bar ${strayed.bar + 1} is the leading note of ${goal.label}, which wants to rise to ${name(tonic)}. Here it leaps away.`),
   ];
 }
 
 // Whether the melody is back in its own key after the move to another.
-function returnOf(spec, line, home) {
-  const [first, second] = spec.phrases;
+function returnOf(spec, line) {
+  const { home, phrases: [first, second] } = spec;
   if (!second || !first.goal || !first.goal.sign || home.mode !== "major") return null;
   const { sign, label } = first.goal;
   const later = line.filter(({ bar, note }) => bar > first.last && note.letter === sign.letter);
@@ -186,22 +232,27 @@ function returnOf(spec, line, home) {
     : `Nothing in the second phrase shows that ${label} is over. ${own} would make the return clear.`);
 }
 
-const placesOf = (bars) => `bar${bars.length === 1 ? "" : "s"} ${M.andList(bars.map((b) => String(b + 1)))}`;
-
-function planOf(spec, plan, line) {
+function peakAdvice(planned, line) {
   const highest = Math.max(...line.map(({ note }) => midi(note)));
   const peaks = [...new Set(line.filter(({ note }) => midi(note) === highest).map(({ bar }) => bar))];
-  const planned = Number(plan.peak) - 1;
-  const first = spec.phrases[0];
-  const middle = line.filter(({ bar }) => bar <= first.last).pop();
-  const isClosed = !first.goal && middle && sameName(middle.note, tonicOf(lastOf(spec.phrases).goal));
   return [
-    plan.peak && !peaks.includes(planned) && advice("off-plan", [], `You planned the highest note for bar ${plan.peak}, but it is in ${placesOf(peaks)}. Change whichever you like less.`),
+    planned && !peaks.includes(Number(planned) - 1) && advice("off-plan", [], `You planned the highest note for bar ${planned}, but it is in ${placesOf(peaks)}. Which do you prefer?`),
     peaks.length >= MANY && advice("many-peaks", [], `The melody reaches its highest note in ${placesOf(peaks)}. Kept for one of them, it would make a clearer high point.`),
-    !plan.peak && peaks.every((b) => b < 2) && advice("early-peak", [], "The highest note is in the opening. Going past it later would give the melody somewhere to go."),
-    plan.middle === "open" && isClosed && advice("shut", [middle.at], `You planned to leave bar ${first.last + 1} open, but it closes on the key note.`),
-    plan.middle === "closed" && !first.goal && !isClosed && advice("ajar", [middle.at], `You planned to close bar ${first.last + 1} on the key note, but it ends on ${name(middle.note)}.`),
-    !plan.middle && isClosed && advice("early-close", [middle.at], `Bar ${first.last + 1} already closes on the key note. Pausing on another note there would leave more for the second phrase to do.`),
+    !planned && peaks.every((b) => b < 2) && advice("early-peak", [], "The highest note is in the opening. Going past it later would give the melody somewhere to go."),
+  ];
+}
+
+// How the first phrase comes to rest, where the question leaves that open.
+function middleAdvice(spec, planned, line) {
+  const { last, goal } = spec.phrases[0];
+  const end = line.filter(({ bar }) => bar <= last).pop();
+  if (goal || !end || end.until < last) return [];
+  const where = `ar ${last + 1}`;
+  const isClosed = sameName(end.meant, tonicOf(spec.home));
+  if (!isClosed) return [planned === "closed" && advice("ajar", [end.at], `You planned to close b${where} on the key note, but it ends on ${name(end.note)}.`)];
+  return [
+    planned === "open" && advice("shut", [end.at], `You planned to leave b${where} open, but it closes on the key note.`),
+    !planned && advice("early-close", [end.at], `B${where} already closes on the key note. Pausing on another note there would leave more for the second phrase to do.`),
   ];
 }
 
@@ -210,39 +261,47 @@ function markingsOf(plan) {
   return missing.length ? advice("unmarked", [], `You have not chosen ${M.andList(missing)}. A player would want to know.`) : null;
 }
 
+const GROUPING = "A note or rest hides where a beat starts. Split it at the beat, so that the rhythm is easier to read.";
 const BARS_TO_ECHO = 4;
 
 function rhythmAdvice(spec, model, line) {
-  const { correct } = RM.checkGrouping(model);
-  const opening = spec.given ? line.filter(({ at }) => at < spec.given).pop().bar + 1 : 0;
-  const bars = Array.from({ length: spec.bars }, (_, b) => rhythmOf(model, b));
+  const opening = line.filter(({ at }) => at < spec.given).pop().bar + 1;
+  const bars = Array(spec.bars).fill("");
+  places(model).forEach(({ bar }, i) => { bars[bar] += `${RM.valueName(model.events[i])},`; });
   const echoes = bars.slice(opening).some((r) => bars.slice(0, opening).includes(r));
   return [
-    !correct && advice("grouping", [], "A note or rest hides where a beat starts. Split it at the beat, so that the rhythm is easier to read."),
+    !RM.checkGrouping(model).correct && advice("grouping", [], GROUPING),
     spec.bars - opening >= BARS_TO_ECHO && !echoes && advice("no-echo", [], "None of your bars has a rhythm from the opening. Bringing one back would help it to sound like one melody."),
   ];
 }
 
-const phrasesOf = (spec, line) => spec.phrases.map((phrase, p) => ({ phrase, notes: line.filter(({ bar }) => bar <= phrase.last && (p === 0 || bar > spec.phrases[p - 1].last)) }))
-  .filter(({ phrase }) => phrase.goal);
+// The notes that start in each phrase with a key to close in.
+const phrasesOf = (spec, line) => spec.phrases.map((phrase, p) => {
+  const from = p ? spec.phrases[p - 1].last + 1 : 0;
+  return { phrase, notes: line.filter(({ bar }) => bar >= from && bar <= phrase.last) };
+}).filter(({ phrase }) => phrase.goal);
 
 function diagnose(spec, model) {
-  const line = readLine(model);
+  const line = readLine(spec, model);
   const wrong = written(spec, line);
   if (wrong.length) return wrong;
   const phrases = phrasesOf(spec, line);
   const keys = phrases.flatMap(({ phrase, notes }) => [...closeOf(phrase, notes), ...moveOf(phrase, notes, spec.given)]);
-  if (keys.some(({ level }) => level === "error")) return keys;
-  const style = [
-    stillness(line, spec.given),
-    ...(spec.plan ? planOf(spec, model.plan || {}, line) : []),
-    ...phrases.flatMap(({ phrase, notes }) => endOf(phrase, notes, model.timeSignature)),
-    returnOf(spec, line, lastOf(spec.phrases).goal),
-    ...shapeOf(line, spec.given),
+  const errors = keys.filter(({ level }) => level === "error");
+  if (errors.length) return errors;
+  const plan = spec.isPlanned && (model.plan || {});
+  const moves = steps(line).filter(([, to]) => to.at >= spec.given);
+  return [
+    misspelling(spec, line),
+    ...thinness(spec, line, moves),
+    ...keys,
+    ...(plan ? [...peakAdvice(plan.peak, line), ...middleAdvice(spec, plan.middle, line)] : []),
+    ...phrases.flatMap(({ phrase, notes }) => endOf(phrase, notes, model.timeSignature, spec.given)),
+    returnOf(spec, line),
+    ...shapeOf(moves),
     ...rhythmAdvice(spec, model, line),
-    spec.plan && markingsOf(model.plan || {}),
-  ];
-  return [...keys, ...style.filter(Boolean)];
+    plan && markingsOf(plan),
+  ].filter(Boolean);
 }
 
 // --- Marking ----------------------------------------------------------------------
@@ -254,7 +313,7 @@ function barsFault(spec, model) {
   if (!totals.correct) return totals;
   const have = model.barlines.length + 1;
   if (have === spec.bars) return null;
-  const text = `The melody has ${plural(have, "bar")} and needs ${spec.bars}. Select the last note of a bar to add or remove the bar line after it.`;
+  const text = `The melody has ${plural(have, "bar")} and needs ${spec.bars}. ${have > spec.bars ? "Take out a bar of notes, with its bar line." : "Add a bar of notes, with a bar line before it."}`;
   return { ...totals, correct: false, message: text, hint: text };
 }
 
@@ -269,6 +328,6 @@ function check(spec, model) {
   return { ...RM.result({ columns }, say(errors, "text")), correct: false, diagnostics, message: say(errors, "text"), hint: say(errors, "hint") };
 }
 
-const api = { check, diagnose, awkwardLeap };
+const api = { GROUPING, check, diagnose, awkwardLeap, strayedLeading };
 
 export default api;

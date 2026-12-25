@@ -204,7 +204,7 @@ function leadButtons(ctx, q) {
   return [button];
 }
 
-function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, helped = false, onHelp = () => {} }) {
+function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHint, onDone, onPart = undefined, onWaiting = undefined, draft = undefined, onDraft = undefined, helped = false, onHelp = () => {} }) {
   const q = leadIn.before(ctx.audio, asked);
   const mode = modes.forQuestion(q);
   view.append(...introduce(q));
@@ -234,7 +234,7 @@ function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHin
     if (locked && help) help.takeStarts();
     replays.forEach((b) => { b.disabled = locked; });
   };
-  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce });
+  const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce, draft, onDraft });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
   return { mode, prompt, answers, answer, stop, assisted: (graded) => !!help && help.assisted(graded) };
 }

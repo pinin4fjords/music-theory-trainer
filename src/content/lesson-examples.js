@@ -384,9 +384,9 @@ const EXAMPLES = {
   ],
   "g6-melody-write": [
     example("A first phrase in G major. It stops on A, a note of chord V, so it sounds unfinished.", composed("G4 B4 A4 G4 A4:w")),
-    example("An answer to it. It starts the same way, rises to E, its highest note, then closes by step on G, the key note.", composed("E5 D5 B4 A4 G4:w")),
-    example("The same opening, moving to D major, the dominant. C♯ is the new note, and D is the new key note.", composed("B4 D5 E5 C#5 D5:w")),
-    example("This time it moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
+    example("An answer in G major. It starts as the first phrase did, rises to E, its highest note, then closes by step on G, the key note.", composed("E5 D5 B4 A4 G4:w")),
+    example("A melody in G major that moves to D major, the dominant. C♯ is the new note, and D is the new key note.", composed("B4 D5 E5 C#5 D5:w")),
+    example("A melody in G major that moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
   ],
   "g6-non-chord": [
     example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",

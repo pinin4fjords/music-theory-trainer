@@ -428,12 +428,16 @@ function cannotResumeBox(what, fit, answers = "Your answers were to the old ques
   return resumeNote(heading, why);
 }
 
+// A longer answer is drawn on several staves, to stay readable on a phone.
+const MAX_ATTEMPT_COLUMNS = 14;
+
 // The learner's own staff for a written answer, labelled with what they said.
 function attemptStaff(spec, yourAnswer) {
   const label = "Your answer: " + yourAnswer;
-  if (!spec.systems) return notationApi.staff(Object.assign({}, spec, { label }));
+  const systems = spec.systems || notationApi.wrap(spec, MAX_ATTEMPT_COLUMNS).map((line) => line.spec);
+  if (systems.length === 1) return notationApi.staff(Object.assign({}, systems[0], { label }));
   const lines = el(`<div role="img" aria-label="${escapeHtml(label)}"></div>`);
-  spec.systems.forEach((system) => lines.appendChild(notationApi.staff(system)));
+  systems.forEach((system) => lines.appendChild(notationApi.staff(system)));
   return lines;
 }
 

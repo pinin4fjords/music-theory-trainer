@@ -202,8 +202,8 @@ function render(main, ctx, arg) {
   // record the same question twice.
   let savedAs = "";
   const fingerprintNow = fingerprint.of(questions);
-  function persistProgress(atIdx, helped = false) {
-    if (savedAs === `${atIdx} ${helped}`) return;
+  function persistProgress(atIdx, helped = false, draft = null) {
+    if (!draft && savedAs === `${atIdx} ${helped}`) return;
     savedAs = `${atIdx} ${helped}`;
     ctx.quizResume.save({
       v: 1,
@@ -218,6 +218,7 @@ function render(main, ctx, arg) {
       now,
       idx: atIdx,
       helped, // with the question at idx, before it was answered
+      draft, // what is written on the stave so far for that question, as its editor's snapshot
       score,
       tally,
       missedQuestions,
@@ -246,8 +247,10 @@ function render(main, ctx, arg) {
 
   function nextQuestion() {
     if (idx >= session.length) return finish();
-    const helped = resuming && idx === saved.idx && !!saved.helped;
-    persistProgress(idx, helped);
+    const isResumed = resuming && idx === saved.idx;
+    let helped = isResumed && !!saved.helped;
+    let draft = (isResumed && saved.draft) || null;
+    persistProgress(idx, helped, draft);
     clearScreen();
     const { topic, q, stretch: isStretch } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
@@ -296,7 +299,9 @@ function render(main, ctx, arg) {
           return notes;
         },
         helped,
-        onHelp: () => { if (!answered) persistProgress(idx, true); },
+        onHelp: () => { helped = true; if (!answered) persistProgress(idx, helped, draft); },
+        draft,
+        onDraft: (snapshot) => { draft = snapshot; if (!answered) persistProgress(idx, helped, draft); },
         onFirst: record,
         onHint: (hintEl) => {
           dropIntro();
@@ -336,7 +341,7 @@ function render(main, ctx, arg) {
       score += credit;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead, assisted, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead || !!(q.buildTask && q.buildTask.untimed), assisted, now: ctx.now() };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;

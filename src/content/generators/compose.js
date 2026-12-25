@@ -24,9 +24,9 @@ import instrumentsData from "../data/instruments.js";
 import melodyLines from "../melody-lines.js";
 import modulation from "./modulation.js";
 
-const { pick, drawUntil, staffBlock, melodic, keyPitches, nameWithSign } = helpers;
-const { buildQ, keyLabel } = buildTasks;
-const { METRES, plan, degreeAt, linesOver } = melodyLines;
+const { pick, drawUntil, staffBlock, melodic, keyPitches, nameWithSign, noteList, keyName } = helpers;
+const { buildQ, keyLabel, sameKey } = buildTasks;
+const { METRES, plan, degreeAt, has, linesOver, pickLine } = melodyLines;
 const { pickHome, relatedKeys, newSign } = modulation;
 
 const PHRASE = 4; // bars
@@ -36,16 +36,18 @@ const [TONIC, DOMINANT, LEADING_NOTE] = [1, 5, 7];
 // --- Instruments ------------------------------------------------------------------
 
 // Those whose parts are written at the pitch they sound.
-const INSTRUMENTS = [["flute", "treble"], ["oboe", "treble"], ["violin", "treble"], ["viola", "alto"], ["cello", "bass"], ["bassoon", "bass"]]
-  .map(([name, clef]) => ({ name, clef, wind: ["flute", "oboe", "bassoon"].includes(name) }));
+const INSTRUMENTS = instrumentsData.INSTRUMENTS.filter(({ name }) => ["flute", "oboe", "violin", "viola", "cello", "bassoon"].includes(name));
 const LEDGER_ROOM = 6; // steps past the stave the learner may go
 
-function reachOf({ name, clef }) {
+/** Where to write for an instrument in a key: the `low` and `high` places on the stave, as notes of the key, and its real `limits`. */
+function reachOf({ name, clef }, { key, mode }) {
   const top = N.topLine(clef);
-  const [low, high] = instrumentsData.SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpelled(n, octave));
-  const [bottom, ceiling] = [top - 8 - LEDGER_ROOM, top + LEDGER_ROOM].map(M.fromDiatonic);
-  const [lowest, highest] = [low, high].map(M.spelledToMidi);
-  return { low: lowest > M.spelledToMidi(bottom) ? low : bottom, high: highest < M.spelledToMidi(ceiling) ? high : ceiling };
+  const limits = instrumentsData.SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpelled(n, octave));
+  const [lowest, highest] = limits.map(M.spelledToMidi);
+  const sig = M.keySignature(key, mode);
+  const places = Array.from({ length: 9 + 2 * LEDGER_ROOM }, (_, i) => M.noteInKey(top - 8 - LEDGER_ROOM + i, sig))
+    .filter((n) => M.spelledToMidi(n) >= lowest && M.spelledToMidi(n) <= highest);
+  return { low: places[0], high: places[places.length - 1], limits };
 }
 
 // --- Harmony ----------------------------------------------------------------------
@@ -53,13 +55,11 @@ function reachOf({ name, clef }) {
 // Where each chord may lead, by degree.
 const NEXT = { 1: [2, 4, 5, 6], 2: [5], 4: [1, 2, 5], 5: [1, 6], 6: [2, 4] };
 
-const names = (notes) => notes.map((n) => M.spelledName(n)).join();
-const sameKey = (a, b) => a.key === b.key && a.mode === b.mode;
 
 // A chord of `from` as a degree of `to`, or undefined if `to` does not have it.
 function pivot(from, to, degree) {
-  const chord = names(M.triad(from.key, from.mode, degree));
-  return [2, 4, 6, 1].find((d) => names(M.triad(to.key, to.mode, d)) === chord);
+  const chord = noteList(M.triad(from.key, from.mode, degree));
+  return [2, 4, 6, 1].find((d) => noteList(M.triad(to.key, to.mode, d)) === chord);
 }
 
 /** Chords for a phrase in `home` that closes in `goal`, by slot as { key, degree }, or null if the way there is blocked. */
@@ -72,8 +72,10 @@ function harmonyFor(rng, slots, home, goal, [last, end], opening = []) {
     const before = chords[i - 1];
     if (!before) { chords.push({ key, degree: TONIC }); continue; }
     const from = sameKey(before.key, key) ? before.degree : pivot(before.key, key, before.degree);
-    const degree = i === slots.length - 1 ? end : i === slots.length - 2 ? last : from && pick(rng, NEXT[from]);
-    if (!from || !NEXT[from].includes(degree)) return null;
+    if (!from) return null;
+    const close = { [slots.length - 2]: last, [slots.length - 1]: end }[i];
+    const degree = close || pick(rng, NEXT[from]);
+    if (!NEXT[from].includes(degree)) return null;
     chords.push({ key, degree });
   }
   return chords;
@@ -81,7 +83,16 @@ function harmonyFor(rng, slots, home, goal, [last, end], opening = []) {
 
 // --- Melody -----------------------------------------------------------------------
 
-const stepsUp = (from, to) => (((M.diatonic(M.parseSpelled(to.key, 4)) - M.diatonic(M.parseSpelled(from.key, 4))) % 7) + 7) % 7;
+const keyPlace = ({ key }) => M.diatonic(M.parseSpelled(key, 4)); // on the stave
+const stepsUp = (from, to) => (((keyPlace(to) - keyPlace(from)) % 7) + 7) % 7;
+
+const pitches = new Map();
+/** keyPitches, kept, as a melody is drawn by looking up thousands of notes. */
+function pitchesOf({ key, mode }) {
+  const id = `${key} ${mode}`;
+  if (!pitches.has(id)) pitches.set(id, keyPitches(key, mode));
+  return pitches.get(id);
+}
 
 // The lines and spaces a melody keeps to: the stave, and the space under it.
 const onStave = (clef) => (d) => d >= N.topLine(clef) - 9 && d <= N.topLine(clef);
@@ -89,9 +100,9 @@ const onStave = (clef) => (d) => d >= N.topLine(clef) - 9 && d <= N.topLine(clef
 // Sings each slot over its chord after the notes `sung`, as places on the stave, or gives
 // null where nothing will do. A phrase that closes on a tonic chord does so by step on the key note.
 function sing(rng, slots, chords, home, clef, sung) {
-  const zero = M.diatonic(M.parseSpelled(home.key, 4));
+  const zero = keyPlace(home);
   const inRange = onStave(clef);
-  const noteAt = ({ key, mode }, step) => keyPitches(key, mode).at(zero + step);
+  const noteAt = (key, step) => pitchesOf(key).at(zero + step);
   const lines = [];
   for (const [i, { weak }] of slots.entries()) {
     const { key, degree } = chords[i];
@@ -106,17 +117,16 @@ function sing(rng, slots, chords, home, clef, sung) {
       && (!closes || (degreeAt(first - up) === TONIC && Math.abs(first - last) === 1))
       && (degreeAt(last - up) !== LEADING_NOTE || degree !== TONIC || first === last + 1));
     if (!options.length) return null;
-    const size = (line) => line.reduce(([sum, from], to) => [sum + Math.abs(to - from), to], [0, last])[0] / line.length;
-    lines.push(rng.pickWeighted(options, (option) => 1 / (0.5 + size(option))));
+    lines.push(pickLine(rng, options, last));
   }
   return lines;
 }
 
 /** @param {number[][]} lines */
 const eventsOf = (slots, chords, lines, home) => {
-  const zero = M.diatonic(M.parseSpelled(home.key, 4));
+  const zero = keyPlace(home);
   return slots.flatMap(({ rhythm, bar }, i) => rhythm.map(({ duration, dots }, k) => ({
-    notes: [keyPitches(chords[i].key.key, chords[i].key.mode).at(zero + lines[i][k])], duration, dots, rest: false, tie: false, bar,
+    notes: [pitchesOf(chords[i].key).at(zero + lines[i][k])], duration, dots, rest: false, tie: false, bar,
   })));
 };
 
@@ -131,9 +141,10 @@ function goalOf(home, target) {
   return { ...goal, relation: target.relation, sign: lead, signs: sign ? newNotes(home, target) : [lead], certain: !!sign };
 }
 
-// The notes of a key, a minor one with its raised 7th, that the other has in no form.
+// The notes of a key, a minor one with its raised 7th, that the other does not have, apart
+// from a minor key's raised 6th, which is only heard on the way up to its raised 7th.
 function newNotes(home, target) {
-  const forms = home.mode === "minor" ? ["melodicMinorAsc", "naturalMinor"] : ["major"];
+  const forms = home.mode === "minor" ? ["harmonicMinor", "naturalMinor"] : ["major"];
   const known = new Set(forms.flatMap((form) => M.scale(home.key, form)).map((n) => M.spelledName(n)));
   return M.keyScale(target.key, target.mode, 4).filter((n) => !known.has(M.spelledName(n)));
 }
@@ -145,52 +156,68 @@ const FULL_PLAN = { peak: "", middle: "", speed: "Moderato", start: "mf", second
 
 // The model of a melody, as the editors give one.
 function modelOf(timeSignature, events) {
-  const barlines = RM.expectedBarlines({ timeSignature, events });
-  return { timeSignature, events: events.map(({ bar: _bar, ...event }) => event), barlines, tuplets: [], plan: FULL_PLAN };
+  return { timeSignature, events, barlines: RM.expectedBarlines({ timeSignature, events }), tuplets: [], plan: FULL_PLAN };
+}
+
+const openingOf = ({ events, givenBars }) => events.filter(({ bar }) => bar < givenBars);
+const RELATIONS = ["dominant", "subdominant", "relative major", "relative minor"];
+
+function firstPhrase(rng, { home, target, clef, timeSignature }) {
+  const slots = plan(rng, timeSignature, 0);
+  const chords = harmonyFor(rng, slots, home, target || home, target ? CLOSES : pick(rng, PAUSES));
+  if (!chords) return null;
+  const zero = keyPlace(home);
+  const start = pick(rng, Array.from({ length: 71 }, (_, i) => i - 35).filter((step) => onStave(clef)(zero + step) && has(TONIC, step)));
+  const lines = sing(rng, slots, chords, home, clef, [start, start]);
+  return lines && { slots, chords, lines };
+}
+
+// A phrase that starts with the first two bars of another, and closes at home.
+function secondPhrase(rng, first, { home, clef, timeSignature }) {
+  const kept = first.slots.filter(({ bar }) => bar < HALF_PHRASE).map((slot) => ({ ...slot, bar: slot.bar + PHRASE }));
+  const slots = kept.concat(plan(rng, timeSignature, PHRASE).filter(({ bar }) => bar >= PHRASE + HALF_PHRASE));
+  const chords = harmonyFor(rng, slots, home, home, CLOSES, first.chords.slice(0, kept.length));
+  if (!chords) return null;
+  const opening = first.lines.slice(0, kept.length);
+  const rest = sing(rng, slots.slice(kept.length), chords.slice(kept.length), home, clef, opening.flat());
+  return rest && { slots, chords, lines: opening.concat(rest) };
 }
 
 /**
  * A melody of one or two four-bar phrases, the second beginning like the first:
- * { home, target, instrument, timeSignature, events, check }, its first `given` bars being what the
- * question gives. The first phrase closes in `target`, or with none pauses on the dominant chord.
- * `check` is what melody-check.js reads a learner's melody by, and this one draws no comment from it.
+ * { home, target, instrument, timeSignature, events, bars, givenBars, goals }, its first `givenBars`
+ * being what the question gives. The first phrase closes in `target`, the key with `relation` to
+ * `home` ("any" for whichever), or without one pauses on the dominant chord. melody-check.js has
+ * no comment to make on it.
  */
-function compose(rng, { phrases, given, isMoving }) {
-  const home = pickHome(rng);
-  const target = isMoving ? pick(rng, relatedKeys(home).slice(0, 3)) : null;
+function compose(rng, { phrases, givenBars, relation = "" }) {
+  const near = (key) => relatedKeys(key).filter((k) => (relation === "any" ? RELATIONS.includes(k.relation) : k.relation === relation));
+  const home = drawUntil(() => pickHome(rng), (key) => !relation || near(key).length > 0);
+  const target = relation ? pick(rng, near(home)) : null;
   const instrument = pick(rng, INSTRUMENTS);
-  const { clef } = instrument;
   const timeSignature = pick(rng, Object.keys(METRES));
-  const zero = M.diatonic(M.parseSpelled(home.key, 4));
-  const starts = Array.from({ length: 71 }, (_, i) => i - 35).filter((step) => onStave(clef)(zero + step) && [1, 3, 5].includes(degreeAt(step)));
-  const bars = phrases * PHRASE;
+  const setting = { home, target, clef: instrument.clef, timeSignature };
   const goals = [target && goalOf(home, target), ...(phrases > 1 ? [goalOf(home, home)] : [])];
+  const tune = { home, target, instrument, timeSignature, bars: phrases * PHRASE, givenBars, goals };
+  const third = M.triad(home.key, home.mode, TONIC)[1].letter;
   const events = drawUntil(() => {
-    const first = plan(rng, timeSignature, 0);
-    const chords = harmonyFor(rng, first, home, target || home, target ? CLOSES : pick(rng, PAUSES));
-    if (!chords) return null;
-    const start = pick(rng, starts);
-    const lines = sing(rng, first, chords, home, clef, [start, start]);
-    if (!lines) return null;
-    const written = eventsOf(first, chords, lines, home);
-    if (phrases === 1) return written;
-    const early = first.filter(({ bar }) => bar < HALF_PHRASE).length;
-    const second = [...first.slice(0, early).map((slot) => ({ ...slot, bar: slot.bar + PHRASE })), ...plan(rng, timeSignature, PHRASE).filter(({ bar }) => bar >= PHRASE + HALF_PHRASE)];
-    const after = harmonyFor(rng, second, home, home, CLOSES, chords.slice(0, early));
-    const rest = after && sing(rng, second.slice(early), after.slice(early), home, clef, lines.slice(0, early).flat());
-    return rest && written.concat(eventsOf(second, after, [...lines.slice(0, early), ...rest], home));
+    const first = firstPhrase(rng, setting);
+    const second = first && phrases > 1 && secondPhrase(rng, first, setting);
+    if (!first || second === null) return null;
+    return [first, second].filter(Boolean).flatMap(({ slots, chords, lines }) => eventsOf(slots, chords, lines, home));
   }, (drawn) => {
     if (!drawn) return false;
-    const opening = drawn.filter(({ bar }) => bar < given).map(({ notes }) => notes[0]);
-    return opening.some(({ letter }) => letter === M.triad(home.key, home.mode, 1)[1].letter)
-      && !melodyCheck.diagnose(checkFor({ goals, bars, given: opening.length, instrument, isPlanned: phrases > 1 }), modelOf(timeSignature, drawn)).length;
+    const opening = openingOf({ events: drawn, givenBars });
+    // The 3rd of the chord tells major from minor.
+    return opening.some(({ notes: [n] }) => n.letter === third)
+      && !melodyCheck.diagnose(checkFor(tune, opening.length, phrases > 1), modelOf(timeSignature, drawn)).length;
   }, 20000);
-  return { home, target, instrument, timeSignature, events, bars, given, goals };
+  return { ...tune, events };
 }
 
-function checkFor({ goals, bars, given, instrument, isPlanned }) {
-  const { low, high } = reachOf(instrument);
-  return { check: "melody", given, bars, instrument: instrument.name, low, high, ...(isPlanned && { plan: true }),
+/** What melody-check.js reads a melody by, `given` being how many of its events the question wrote. */
+function checkFor({ home, goals, bars, instrument }, given, isPlanned) {
+  return { check: "melody", home, given, bars, instrument: instrument.name, isPlanned, ...reachOf(instrument, home),
     phrases: goals.map((goal, p) => ({ last: (p + 1) * PHRASE - 1, goal })) };
 }
 
@@ -215,7 +242,7 @@ function shown(tune) {
 
 const SPEEDS = { Andante: 76, Moderato: 96, Allegretto: 108, Allegro: 126 }; // beats a minute
 const crotchetSec = (timeSignature, bpm) => (60 / bpm) * (RM.TICKS_PER_CROTCHET / RM.metre(timeSignature).beat);
-const LOUDER = { p: 0.45, mp: 0.65, mf: 0.85, f: 1.1 };
+const LOUDER = { p: 0.4, mp: 0.6, mf: 0.8, f: 1 };
 
 // Plays a melody at the speed, and as loud, as it was planned.
 function play(timeSignature, events, chosen = {}) {
@@ -233,9 +260,9 @@ const relationOf = ({ relation }) => (relation ? `, the ${relation}` : "");
 
 function whyMoves({ target, events, goals }) {
   if (!target) return "";
-  const { sign, label, certain } = goals[0];
-  const at = events.find(({ notes: [n], bar }) => bar >= 1 && n.letter === sign.letter && n.accidental === sign.accidental);
-  return ` ${nameWithSign(sign)}${at ? ` in bar ${at.bar + 1}` : ""} shows the move to <b>${label}</b>${certain ? "" : ", as the opening key raises that note"}.`;
+  const { signs, label, certain } = goals[0];
+  const { notes: [sign], bar } = events.find((e) => e.bar >= HALF_PHRASE && signs.some((s) => M.sameName(s, e.notes[0])));
+  return ` ${nameWithSign(sign)} in bar ${bar + 1} shows the move to <b>${label}</b>${certain ? "" : ", as the opening key raises that note"}.`;
 }
 
 const REVIEW = {
@@ -249,17 +276,18 @@ const REVIEW = {
 };
 
 function writing(tune, ask, review, { isPlanned = false } = {}) {
-  const { home, instrument, timeSignature, events, bars, given } = tune;
+  const { home, instrument, timeSignature, bars, givenBars } = tune;
   const { clef } = instrument;
-  const opening = events.filter(({ bar }) => bar < given);
+  const opening = openingOf(tune);
   const keySignature = M.keySignature(home.key, home.mode);
   const resting = M.stepInKey(opening[opening.length - 1].notes[0], 0, keySignature);
   const { bar, beat } = RM.metre(timeSignature);
-  const empty = Array.from({ length: (bars - given) * (bar / beat) }, () => ({ notes: [resting], ...RM.valueOfTicks(beat), rest: false, tie: false }));
+  const empty = Array.from({ length: (bars - givenBars) * (bar / beat) }, () => ({ notes: [resting], ...RM.valueOfTicks(beat), rest: false, tie: false }));
   const all = opening.concat(empty);
   const barlines = RM.expectedBarlines({ timeSignature, events: all });
-  const { low, high } = reachOf(instrument);
-  const check = checkFor({ ...tune, given: opening.length, isPlanned });
+  const check = checkFor(tune, opening.length, isPlanned);
+  // The lowest and highest lines and spaces, and as high as a sharp can raise the last.
+  const [low, high, over] = [M.diatonic(check.low), M.diatonic(check.high), M.diatonic(check.high) + 1].map((d) => M.spelledToMidi(M.fromDiatonic(d)));
   return buildQ({
     prompt: ask,
     a11yText: M.spokenAccidentals(`${helpers.plain(ask)} The opening: ${N.describe(staveOf(tune, opening, { isEnd: false }))}`),
@@ -274,17 +302,18 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     endBar: "final",
     tools: ["duration", "dot", "rest", "tie", "insert", "barline"],
     maxColumns: 12 * bars,
-    range: { minMidi: M.spelledToMidi(low), maxMidi: M.spelledToMidi(high) },
-    pianoRange: { from: M.spelledToMidi(low), to: M.spelledToMidi(high) },
+    range: { minMidi: low, maxMidi: over - 1 },
+    pianoRange: { from: low, to: high },
     check,
     ...(isPlanned && { plan: { bars, first: PHRASE, middle: !tune.target, speeds: Object.keys(SPEEDS) } }),
     label: `A melody for ${instrument.name} in ${keyLabel(home)}`,
     praise: "Your melody does what was asked",
-    review: review.map((id) => REVIEW[id]),
+    review: { intro: "None of this is marked, as good melodies differ. Play yours again and tick what is true of it. Whatever is left is something to work on next time.", items: review.map((id) => REVIEW[id]) },
+    untimed: true,
     playLabel: "Hear your melody",
     playAttempt: (model) => play(timeSignature, model.events, model.plan),
     answerText: "any melody that does what was asked",
-    explanation: `Here is one of the many melodies that would do.${whyMoves(tune)}${shown(tune).map(staffBlock).join("")}`,
+    explanation: `It is one of many melodies that would do.${whyMoves(tune)}${shown(tune).map(staffBlock).join("")}`,
     audio: () => play(timeSignature, opening),
     meta: { key: home.key, mode: home.mode },
   });
@@ -293,14 +322,14 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
 const forPlayer = ({ name }) => `<b>${name}</b>`;
 
 function answerQuestion(rng) {
-  const tune = compose(rng, { phrases: 2, given: PHRASE, isMoving: false });
+  const tune = compose(rng, { phrases: 2, givenBars: PHRASE });
   const { home, instrument } = tune;
   return writing(tune, `Here is the first phrase of a melody for ${forPlayer(instrument)} in <b>${keyLabel(home)}</b>. It pauses on a note of the dominant chord. Write a <b>four-bar answer</b> that closes in ${keyLabel(home)}.`,
     ["unity", "balance", "shape"]);
 }
 
 function moveQuestion(rng) {
-  const tune = compose(rng, { phrases: 1, given: HALF_PHRASE, isMoving: true });
+  const tune = compose(rng, { phrases: 1, givenBars: HALF_PHRASE, relation: "any" });
   const { home, instrument, goals: [goal] } = tune;
   return writing(tune, `This melody for ${forPlayer(instrument)} opens in <b>${keyLabel(home)}</b>. Write <b>bars 3 and 4</b>, so that it moves to <b>${goal.label}</b>${relationOf(goal)}, and closes there.`,
     ["move", "unity"]);
@@ -309,11 +338,11 @@ function moveQuestion(rng) {
 const MOVING_SHARE = 0.6;
 
 function wholeQuestion(rng) {
-  const tune = compose(rng, { phrases: 2, given: HALF_PHRASE, isMoving: rng.bool(MOVING_SHARE) });
+  const tune = compose(rng, { phrases: 2, givenBars: HALF_PHRASE, relation: rng.bool(MOVING_SHARE) ? "any" : "" });
   const { home, instrument, target, goals: [goal] } = tune;
   const route = target ? ` Close in <b>${goal.label}</b>${relationOf(goal)}, at the end of bar 4, then come back to finish in ${keyLabel(home)}.` : ` Finish in ${keyLabel(home)}.`;
   return writing(tune, `Compose a melody of <b>eight bars</b> for ${forPlayer(instrument)}, using this opening in <b>${keyLabel(home)}</b>.${route}`,
-    ["unity", "shape", ...(target ? ["move"] : ["balance"]), instrument.wind ? "breath" : "bow", "marks"], { isPlanned: true });
+    ["unity", "shape", ...(target ? ["move"] : ["balance"]), instrument.family === "woodwind" ? "breath" : "bow", "marks"], { isPlanned: true });
 }
 
 // --- Choosing an ending -------------------------------------------------------------
@@ -322,20 +351,22 @@ function wholeQuestion(rng) {
 // choice is as like the others, and each of the two that hang together is the answer to
 // one of the two questions that can be asked.
 function continuationQuestion(rng) {
+  // A move to the relative major brings no new note, so it could be the old key with its 7th not raised.
+  const relation = pick(rng, RELATIONS.filter((r) => r !== "relative major"));
   const { tune, endings, keys } = drawUntil(() => {
-    const drawn = compose(rng, { phrases: 1, given: HALF_PHRASE, isMoving: true });
+    const drawn = compose(rng, { phrases: 1, givenBars: HALF_PHRASE, relation });
     return { tune: drawn, ...endingsOf(drawn) };
   }, ({ endings: found }) => !!found);
   const isHome = rng.bool();
   const [wanted, other] = isHome ? [keys.home, keys.target] : [keys.target, keys.home];
   const at = (notes, close) => endings.find((e) => e.notes === notes && e.close === close);
-  const opening = tune.events.filter(({ bar }) => bar < HALF_PHRASE);
+  const opening = openingOf(tune);
   const specOf = ({ events }) => staveOf(tune, events, { from: HALF_PHRASE });
   const noted = (key) => `Its notes are those of ${key.label}`;
   const options = [
     [at(wanted, wanted)],
-    [at(other, wanted), `${noted(other)}, though it stops on ${key1(wanted)}.`],
-    [at(wanted, other), `${noted(wanted)}, but it stops on ${key1(other)}, which is not the key note of ${wanted.label}.`],
+    [at(other, wanted), `${noted(other)}, though it stops on ${keyName(wanted.key)}.`],
+    [at(wanted, other), `${noted(wanted)}, but it stops on ${keyName(other.key)}, which is not the key note of ${wanted.label}.`],
     [at(other, other), `It closes in ${other.label}.`],
   ].map(([ending, note]) => ({ spec: specOf(ending), note }));
   const ask = `This melody opens in <b>${keys.home.label}</b>. Which ending most clearly makes it ${isHome ? "stay there and close" : `move to <b>${keys.target.label}</b>${relationOf(keys.target)}, and close there`}?`;
@@ -343,25 +374,22 @@ function continuationQuestion(rng) {
   const signIn = (key) => nameWithSign(noteOf(at(key, wanted), keys.target.sign.letter));
   return helpers.staveChoices(rng, {
     ...helpers.asked(ask, staveOf(tune, opening, { isEnd: false })),
-    explanation: `It closes on <b>${key1(wanted)}</b>, the key note of ${wanted.label}, and ${signIn(wanted)} on the way, rather than ${signIn(other)}, points to that key and not to ${other.label}. Look for both signs of a key: its own notes on the way, and its key note at the end.`,
+    explanation: `It closes on <b>${keyName(wanted.key)}</b>, the key note of ${wanted.label}, and ${signIn(wanted)} on the way, rather than ${signIn(other)}, points to that key and not to ${other.label}. Look for both signs of a key: its own notes on the way, and its key note at the end.`,
     audio: () => play(tune.timeSignature, opening),
     afterwards: [{ label: "Hear it with the ending", play: () => play(tune.timeSignature, opening.concat(right.events)) }],
     meta: { key: tune.home.key, mode: tune.home.mode },
   }, options);
 }
-const key1 = ({ key }) => M.spelledName(M.parseSpelled(key));
 // The first note of an ending, before its last, with a letter.
 const noteOf = ({ events }, letter) => events.slice(0, -1).map(({ notes: [n] }) => n).find((n) => n.letter === letter);
 
 function endingsOf({ home, goals, events, instrument }) {
   const [target] = goals;
-  // Without a note of its own, the new key could be the old one with its 7th not raised.
-  if (!target.certain) return {};
   const keys = { home: goalOf(home, home), target };
   const line = events.filter(({ bar }) => bar >= HALF_PHRASE);
   const before = events[events.length - line.length - 1].notes[0];
   const approach = M.diatonic(line[line.length - 2].notes[0]);
-  const inKey = ({ key, mode }, d) => keyPitches(key, mode).at(d);
+  const inKey = (key, d) => pitchesOf(key).at(d);
   // The key note nearest to the note before it.
   const closeOn = ({ key }) => {
     const near = [-3, -2, -1, 0, 1, 2, 3].map((by) => approach + by).filter((d) => d !== approach && onStave(instrument.clef)(d) && M.fromDiatonic(d).letter === key[0]);
@@ -373,9 +401,14 @@ function endingsOf({ home, goals, events, instrument }) {
     notes, close, events: line.map((e, i) => ({ ...e, notes: [i === line.length - 1 ? last : inKey(notes, M.diatonic(e.notes[0]))] })),
   })));
   const flows = endings.every((e) => [before, ...e.events.map(({ notes: [n] }) => n)].every((n, i, all) => !i || M.sameSpelling(n, all[i - 1]) || melodic(all[i - 1], n)));
-  return flows && noteOf(endings[0], target.sign.letter) ? { endings, keys } : {};
+  // The two that hang together lead to their key notes.
+  const strays = [keys.home, target].some((k) => {
+    const { events: own } = endings.find((e) => e.notes === k && e.close === k);
+    return melodyCheck.strayedLeading(own.map(({ notes: [n] }) => n), M.parseSpelled(k.key, 4)) >= 0;
+  });
+  return flows && !strays && noteOf(endings[0], target.sign.letter) ? { endings, keys } : {};
 }
 
-const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, modelOf };
+const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion };
 
 export default api;

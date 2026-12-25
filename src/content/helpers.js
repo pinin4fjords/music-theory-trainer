@@ -243,7 +243,7 @@ function misspelt(rng, n, among) {
 }
 
 // A note's name, with a natural sign where it has no other.
-const nameWithSign = (n) => (n.accidental ? M.spelledName(n) : `${n.letter}♮`);
+const { nameWithSign } = M;
 
 // A statement to judge, with any staves it is about.
 function trueOrFalse(statement, isTrue, specs, rest) {
