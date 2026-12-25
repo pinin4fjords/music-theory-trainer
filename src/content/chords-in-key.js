@@ -72,6 +72,6 @@ function figuredBass(key, mode, notes, inversion) {
   return { clef: "bass", keySignature: sig, notes: placeFrom([notes[0]], BASS_FLOOR), figures: [figureFor(notes, inversion, sig)] };
 }
 
-const api = { CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass };
+const api = { FORMS, CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass };
 
 export default api;

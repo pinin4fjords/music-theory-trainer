@@ -109,15 +109,15 @@ describe("analytics - level capped by curriculum coverage", () => {
   it("caps the badge at the highest grade the app can assess", () => {
     const est = analytics.estimatedLevel(masterUpTo(Infinity), topics);
     // Moves when curriculum coverage changes; update it alongside the manifest.
-    expect(est.cap).toBe(5);
-    expect(est.level).toBe(5);
-    expect(est.label).toBe("Solid through Grade 5");
+    expect(est.cap).toBe(6);
+    expect(est.level).toBe(6);
+    expect(est.label).toBe("Solid through Grade 6");
     expect(est.detail).toContain("the highest level this app can currently assess");
   });
 
   it("reports progress above the cap without a count or a level", () => {
     const est = analytics.estimatedLevel(masterUpTo(Infinity), topics);
-    expect(est.detail).toContain("You've started Grades 6, 7 and 8.");
+    expect(est.detail).toContain("You've started Grades 7 and 8.");
     expect(est.detail).not.toMatch(/\d of \d/);
   });
 
@@ -272,8 +272,8 @@ describe("analytics - grade suggestion", () => {
 
   it("can point past the assessable cap, but never suggests from above it", () => {
     const all = masterUpTo(Infinity);
-    expect(analytics.gradeSuggestion(all, topics, 5)).toMatchObject({ direction: "up", grade: 6 });
-    expect(analytics.gradeSuggestion(all, topics, 6)).toBeNull();
+    expect(analytics.gradeSuggestion(all, topics, 6)).toMatchObject({ direction: "up", grade: 7 });
+    expect(analytics.gradeSuggestion(all, topics, 7)).toBeNull();
     expect(analytics.gradeSuggestion(all, topics, 8)).toBeNull();
   });
 

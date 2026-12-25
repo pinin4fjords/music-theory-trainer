@@ -16,7 +16,9 @@
 function layout(C, view, prompt) {
   const set = C.el(`<div class="extract-set"><div class="extract-music" data-pinned></div><div class="extract-side"></div></div>`);
   const [music, side] = set.children;
-  music.append(...prompt.querySelectorAll(".staff-wrap"));
+  const score = prompt.querySelector(".full-score");
+  if (score) music.append(score);
+  else music.append(...prompt.querySelectorAll(".staff-wrap"));
   view.appendChild(set);
   C.trackHeight(music, set, "--music-now");
   return { music, side };

@@ -258,11 +258,13 @@ function orderPool(topics, srsMap, now) {
 const wording = (q) => q.answer + "¦" + q.prompt;
 
 // A stable signature so a session never shows the same question twice: its
-// wording, with the notes it sets to write, sing, tap or name by ear. A real excerpt is its
-// own signature, as one question on it can give away the answer to another.
+// wording, with the notes it sets to write, sing, tap or name by ear. A real excerpt, or
+// the work a score is from, is its own signature, as one question on it can give away the
+// answer to another.
 function qSig(q) {
   const { excerptId, heard = "" } = (q.meta && q.meta.stimulus) || {};
-  return excerptId || [wording(q), heard, ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
+  const { work, excerpt } = q.meta || {};
+  return work || excerptId || excerpt || [wording(q), heard, ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
 }
 
 // Whether a question plays a phrase composed for it that its signature does not

@@ -1202,10 +1202,10 @@ const MANIFEST = Object.freeze([
     sourceReferences: ["6.5/intervals-and-transposition", "6.5/structure-and-style"],
     strand: "harmony",
     objective: "Answer questions on a score extract, including its phrase structure",
-    requiredTaskForms: ["analyse", "describe"],
+    requiredTaskForms: ["analyse"],
     prerequisiteIds: ["analysis.passage.g5", "harmony.figured-bass.g6", "harmony.non-chord-notes.g6"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [family("analysis.score.g6", "analyse")],
+    status: "implemented",
   }),
 
   objective({
@@ -1300,15 +1300,26 @@ const MANIFEST = Object.freeze([
     status: "implemented",
   }),
   objective({
+    id: "harmony.modulation.g7",
+    stage: 7,
+    sourceReferences: ["7.1/unrelated-modulation"],
+    strand: "harmony",
+    objective: "Recognise a modulation to an unrelated key",
+    requiredTaskForms: ["calculate"],
+    prerequisiteIds: ["harmony.modulation.g6"],
+    implementations: [family("harmony.modulation.unrelated", "calculate")],
+    status: "implemented",
+  }),
+  objective({
     id: "analysis.score.g7",
     stage: 7,
-    sourceReferences: ["7.5/intervals-and-transposition", "7.5/structure-and-style", "7.1/unrelated-modulation"],
+    sourceReferences: ["7.5/intervals-and-transposition", "7.5/structure-and-style"],
     strand: "harmony",
-    objective: "Answer questions on a score extract using stage-seven harmony",
-    requiredTaskForms: ["analyse", "describe"],
+    objective: "Answer questions on a score extract with a wider range of transposing instruments",
+    requiredTaskForms: ["analyse"],
     prerequisiteIds: ["analysis.score.g6", "harmony.secondary-sevenths.g7", "harmony.chromatic-chords.g7"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [family("analysis.score.g7", "analyse")],
+    status: "implemented",
   }),
 
   objective({
@@ -1383,19 +1394,16 @@ const MANIFEST = Object.freeze([
     sourceReferences: ["8.5/musical-features", "8.5/intervals-and-transposition", "8.5/structure-and-style"],
     strand: "harmony",
     objective: "Analyse harmony, modulation, texture, and form in a score",
-    requiredTaskForms: ["analyse", "describe"],
+    requiredTaskForms: ["analyse"],
     prerequisiteIds: ["analysis.score.g7", "harmony.augmented-sixths.g8", "harmony.secondary-dominants.g8"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [family("analysis.score.g8", "analyse")],
+    status: "implemented",
   }),
 ]);
 
 const OPEN_ENDED_ALLOWLIST = Object.freeze([
-  "analysis.score.g6",
   "composition.harmony-melody.g7",
-  "analysis.score.g7",
   "composition.stylistic-continuation.g8",
-  "analysis.score.g8",
 ]);
 
 // Question families drilled beyond their stage's scope. They map to no

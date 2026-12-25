@@ -51,6 +51,12 @@ function writtenOut(caption, sign, played) {
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
 const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
+// A written C, then the note an instrument sounds for it.
+const writtenAndHeard = (caption, heard) => example(caption, treble(above(line(`C5:h ${heard}:h`), ["written", "sounds"])));
+const soundsLower = (name, distance, heard) => writtenAndHeard(`What a <b>${name}</b> reads, then what it sounds: ${distance} lower.`, heard);
+const imitated = example("<b>Imitation</b>: the lower part takes up the upper part's figure a bar later, with the same rhythm and the same shape.",
+  grand(tune("C5 D5:8 E5:8 F5 E5 E5:h C5:h", { barlines: [4] }), bass(line("C3:w C3 D3:8 E3:8 F3 E3"), { timeSignature: "4/4", barlines: [0] })));
+
 // Four bars of melody in G major that all begin alike.
 const composed = (end) => inKey("G", "major", tune(`G4 A4 B4 D5 C5:h B4 A4 ${end}`, { barlines: [3, 6, 10] }));
 
@@ -388,6 +394,24 @@ const EXAMPLES = {
     example("A melody in G major that moves to D major, the dominant. C♯ is the new note, and D is the new key note.", composed("B4 D5 E5 C#5 D5:w")),
     example("A melody in G major that moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
   ],
+  "g6-score": [
+    soundsLower("clarinet in B♭", "a major 2nd", "Bb4"),
+    soundsLower("clarinet in A", "a minor 3rd", "A4"),
+    soundsLower("horn in F", "a perfect 5th", "F4"),
+  ],
+  "g7-score": [
+    soundsLower("horn in G", "a perfect 4th", "G4"),
+    soundsLower("horn in E", "a minor 6th", "E4"),
+    soundsLower("horn in E♭", "a major 6th", "Eb4"),
+    soundsLower("horn in D", "a minor 7th", "D4"),
+    writtenAndHeard("What a <b>trumpet in D</b> reads, then what it sounds: a major 2nd higher.", "D5"),
+    imitated,
+  ],
+  "g7-modulation": [
+    fourParts("From C major to D♭ major, an unrelated key. The chord before the end, A♭-C-E♭-G♭, is V7 of D♭ major. <b>C</b> belongs to the tonic chord of C major too, so one part keeps it while the others move.",
+      "E4+G4+C5:h D4+G4+B4:h E4+G4+C5:h Eb4+Gb4+C5:h Db4+F4+Db5:w", "C3:h G2:h C3:h Ab2:h Db3:w"),
+  ],
+  "g8-score": [imitated],
   "g6-non-chord": [
     example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",
       twoBars("E4 F4* G4:h", 1, "C3+G3:h C3+G3:h")),

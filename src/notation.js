@@ -67,7 +67,7 @@
  *
  * @typedef {{ clef?: "treble"|"bass"|"alto"|"tenor", keySignature?: object|null,
  *   notes?: Array, voices?: Array<Array>, accidentals?: "auto"|"all"|"bar"|"none",
- *   timeSignature?: string, beams?: number[][], tuplets?: number[][],
+ *   timeSignature?: string, metre?: string, beams?: number[][], tuplets?: number[][],
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
  *   brace?: boolean, scale?: number, label?: string,
  *   slurs?: number[][], hairpins?: Array<[number, number, "cresc"|"dim"]>,
@@ -77,7 +77,7 @@
  *   barStyles?: Object<number, string>, startBar?: string, endBar?: string,
  *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean,
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
- *   barNumber?: number, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
+ *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
  * `voices` puts two voices on one stave (first stems up). `beams` ([first,
  * last] column indices, inclusive), `tuplets` ([first, last, notesOccupied?])
  * and `barlines` (a bar line after each listed column) index the first voice.
@@ -94,7 +94,9 @@
  * the clef out for a question that asks for it, so the spec needs a `label`
  * that does not name it. `tempo` prints
  * a metronome mark above the stave. `barNumber` prints the number of the
- * stave's first bar above its start, for a system that continues a piece. `multiRest` fills an otherwise empty stave
+ * stave's first bar above its start, for a system that continues a piece. `name` prints the part's
+ * name to the left of its stave. `metre` is the time signature of a stave that does not print it, for the length
+ * of its whole-bar rests. `multiRest` fills an otherwise empty stave
  * with one rest lasting that many bars. A `timeSignature` of "C" or "C|"
  * draws the common-time or alla breve sign. `reach` makes room above and below
  * the stave for every pitch in that MIDI range, so each can be clicked.
@@ -242,6 +244,7 @@ function describeStave(spec) {
     head += ", key signature " + n + " " + sig.type + (n > 1 ? "s" : "");
   }
   if (spec.timeSignature) head += ", time signature " + (TIME_SIGN[spec.timeSignature] ? TIME_SIGN[spec.timeSignature].looks : spec.timeSignature);
+  if (spec.barNumber) head += ", from bar " + spec.barNumber;
   if (spec.tempo) head += ", marked " + durationWord(spec.tempo) + " = " + spec.tempo.bpm + " above";
   const parts = [head];
   if (spec.multiRest) parts.push("A thick bar along the middle line with the number " + spec.multiRest + " above it");
@@ -286,7 +289,7 @@ function describeStaves(spec) {
   const kind = spec.brace ? "Grand staff" : spec.staves.length + " staves";
   const names = ["Upper stave", "Lower stave"];
   return kind + ". " + spec.staves.map((s, i) =>
-    (spec.staves.length === 2 ? names[i] : "Stave " + (i + 1)) + ": " + describeStave(s)).join(" ");
+    (s.name ? M.capitalise(s.name) : spec.staves.length === 2 ? names[i] : "Stave " + (i + 1)) + ": " + describeStave(s)).join(" ");
 }
 
 // --- Inline signs (pure) ------------------------------------------------
@@ -635,11 +638,12 @@ const STEM = { up: 1, down: -1 };
 const stemSign = (columns, clef) => STEM[columns[0][0].stem || stemWay(columns, clef)];
 
 // `stem` is "up" or "down" for a voice sharing its stave, else null.
-function buildNote(VF, col, clef, accidentals, stem) {
+// `barLength` is given for a semibreve rest that lasts a whole bar.
+function buildNote(VF, col, clef, accidentals, stem, barLength) {
   const head = col[0];
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration });
-  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", clef }), head), head), head);
+  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", clef, durationOverride: barLength }), head), head), head);
   const note = new VF.StaveNote({ keys: col.map(vfKey), duration, clef, stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
@@ -675,9 +679,10 @@ function withText(VF, note, head, depth = 0) {
   return note.addModifier(text, 0);
 }
 
+const MARK = "*";
 function withMark(VF, note, head) {
   if (head.mark) {
-    note.addModifier(new VF.Annotation("*").setFont("Academico", 16, "bold")
+    note.addModifier(new VF.Annotation(MARK).setFont("Academico", 16, "bold")
       .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
   }
   return note;
@@ -690,11 +695,13 @@ function addArticulation(VF, note, head) {
   note.addModifier(new VF.Articulation(art.code).setPosition(below ? VF.Modifier.Position.BELOW : VF.Modifier.Position.ABOVE), 0);
 }
 
-function timeSig(spec) {
-  if (TIME_SIGN[spec.timeSignature]) return TIME_SIGN[spec.timeSignature].ts;
-  const m = /^(\d+)\/(\d+)$/.exec(spec.timeSignature || "");
+function timeSig({ timeSignature, metre = timeSignature }) {
+  if (TIME_SIGN[metre]) return TIME_SIGN[metre].ts;
+  const m = /^(\d+)\/(\d+)$/.exec(metre || "");
   return m ? { numBeats: +m[1], beatValue: +m[2] } : { numBeats: 4, beatValue: 4 };
 }
+
+const isSemibreveRest = ({ rest, gap, duration, dots }) => !!rest && !gap && duration === "w" && !dots;
 
 // Builds one stave's voices; `notes[v][c]` is the VexFlow note for column c.
 function buildStave(VF, spec) {
@@ -705,10 +712,13 @@ function buildStave(VF, spec) {
   const alone = columns.length === 1;
   const stemFor = (v) => (alone ? null : v === 0 ? "up" : "down");
   const bars = new Set(spec.barlines || []);
+  const metred = !!(spec.timeSignature || spec.metre);
+  const { numBeats, beatValue } = timeSig(spec);
   const notes = columns.map((cols, v) => {
     const accidentals = accidentalTracker(sig, mode);
     return cols.map((col, c) => {
-      const note = buildNote(VF, col, clef, accidentals, stemFor(v));
+      const fillsBar = metred && isSemibreveRest(col[0]) && (!c || bars.has(c - 1)) && (c === cols.length - 1 || bars.has(c));
+      const note = buildNote(VF, col, clef, accidentals, stemFor(v), fillsBar ? new VF.Fraction(numBeats, beatValue) : undefined);
       if (bars.has(c)) accidentals.newBar();
       return note;
     });
@@ -854,7 +864,8 @@ function render(host, spec) {
   const VF = globalThis.VexFlow;
   const specs = spec.staves || [spec];
   const braced = !!(spec.staves && spec.brace);
-  const left = braced ? 26 : 4;
+  const nameRoom = Math.max(0, ...specs.map((s) => (s.name ? Math.max(...nameLines(s.name).map((l) => l.length)) * NAME_WIDTH + 10 : 0)));
+  const left = (braced ? 26 : 4) + nameRoom;
   const built = specs.map((s) => buildStave(VF, s));
 
   let y = 0;
@@ -868,7 +879,6 @@ function render(host, spec) {
     if (key) stave.addKeySignature(key);
     if (b.spec.timeSignature) stave.addTimeSignature(b.spec.timeSignature);
     if (b.spec.tempo) stave.setTempo(b.spec.tempo, 0);
-    if (b.spec.barNumber) stave.setMeasure(b.spec.barNumber);
     y += (b.above + 4 + b.below) * SPACE;
     return stave;
   });
@@ -885,8 +895,9 @@ function render(host, spec) {
   const sigX = staves.map((s) => s.getNoteStartX() + 4);
   const startX = Math.max(...staves.map((s, i) => s.getNoteStartX() + sigRoom(built[i])));
   staves.forEach((s) => {
-    s.setNoteStartX(startX);
+    // Setting the width makes VexFlow forget where the notes start, so it goes first.
     s.setWidth(startX - left + noteWidth + 18);
+    s.setNoteStartX(startX);
   });
   const width = left + staves[0].getWidth() + 4;
   built.forEach((b, i) => centreWholeBarRests(b, staves[i]));
@@ -901,6 +912,8 @@ function render(host, spec) {
   built.forEach((b, i) => {
     if (b.spec.multiRest) new VF.MultiMeasureRest(b.spec.multiRest, {}).setStave(staves[i]).setContext(ctx).draw();
   });
+  staves.forEach((s, i) => { if (specs[i].name) drawName(ctx, specs[i].name, s, left - (braced ? 22 : 8)); });
+  staves.forEach((s, i) => { if (specs[i].barNumber) drawBarNumber(ctx, specs[i].barNumber, s); });
   if (staves.length > 1) {
     const types = braced ? ["brace", "singleLeft", "singleRight"] : ["singleLeft"];
     types.forEach((t) => new VF.StaveConnector(staves[0], staves[staves.length - 1]).setType(t).setContext(ctx).draw());
@@ -927,6 +940,7 @@ function render(host, spec) {
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
   themeSvg(svg, width, height, spec.scale || 1);
+  svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
 
   const layouts = built.map((b, i) => {
     const top = staves[i].getYForLine(0);
@@ -948,6 +962,33 @@ function render(host, spec) {
     signX: signHeads.map((_, i) => sigX[0] + i * SIG_STEP),
     staves: layouts,
   };
+}
+
+const NAME_WIDTH = 8.5; // room for one letter of a part's name
+const NAME_LINE = 17;
+
+// A part's name on one line or two, broken at the space nearest its middle.
+function nameLines(name) {
+  const spaces = [...name].flatMap((c, i) => (c === " " ? [i] : []));
+  if (name.length < 11 || !spaces.length) return [name];
+  const at = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a));
+  return [name.slice(0, at), name.slice(at + 1)];
+}
+
+function drawName(ctx, name, stave, right) {
+  const lines = nameLines(name);
+  const middle = (stave.getYForLine(0) + stave.getYForLine(4)) / 2;
+  ctx.save();
+  ctx.setFont("Academico", 13);
+  lines.forEach((line, i) => ctx.fillText(line, right - ctx.measureText(line).width, middle + 5 + (i - (lines.length - 1) / 2) * NAME_LINE));
+  ctx.restore();
+}
+
+function drawBarNumber(ctx, number, stave) {
+  ctx.save();
+  ctx.setFont("Academico", 13);
+  ctx.fillText(String(number), stave.getX(), stave.getYForLine(0) - 1.6 * SPACE);
+  ctx.restore();
 }
 
 // A signature written sign by sign (spec.signature), which may be wrong or
@@ -1065,6 +1106,15 @@ function drawPlaceholder(el) {
   }
 }
 
+// Gives the systems of a full score one size of notehead, however wide each is.
+function matchSizes(score) {
+  const drawn = [...score.querySelectorAll(".staff svg")];
+  const widthOf = (svg) => svg.viewBox.baseVal.width;
+  const widest = Math.max(...drawn.map(widthOf));
+  score.style.setProperty("--natural", `${Math.round(widest * DISPLAY_SCALE)}px`);
+  drawn.forEach((svg) => { svg.style.width = `${(100 * widthOf(svg)) / widest}%`; });
+}
+
 function pending(root) {
   const list = [];
   if (root.matches && root.matches(".staff[data-staff]:not([data-rendered])")) list.push(root);
@@ -1089,6 +1139,7 @@ function hydrate(root) {
   if (!list.length) return Promise.resolve();
   if (_ready) {
     list.forEach(drawPlaceholder);
+    new Set(list.map((el) => el.closest(".full-score")).filter(Boolean)).forEach(matchSizes);
     return Promise.resolve();
   }
   return load().then(() => hydrate(root), () => pending(root).forEach(showFallback));

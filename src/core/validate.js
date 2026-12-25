@@ -25,7 +25,7 @@
  *   explanation?: string, audio?: Function, a11yText?: string,
  *   slowReplay?: boolean,
  *   line?: { which: string, hear: (balance: string) => void },
- *   extract?: { credit?: string, parts: Array<{ prompt: string, choices: string[], answer: string,
+ *   extract?: { credit?: string, review?: { ask: string, intro: string, items: string[] }, parts: Array<{ prompt: string, choices: string[], answer: string,
  *     explanation?: string }> },
  *   describe?: { open: boolean, require: number, categories: Array<{ id: string,
  *     label: string, values: string[], answer: string, explanation?: string }> },
@@ -146,6 +146,10 @@ function validateQuestion(q) {
         checkChoices(p, errors, where);
         checkExplanation(p, errors, where);
       });
+    }
+    const review = q.extract && q.extract.review;
+    if (review && !(isNonEmptyString(review.ask) && isNonEmptyString(review.intro) && Array.isArray(review.items) && review.items.length > 1 && review.items.every(isNonEmptyString))) {
+      errors.push("extract.review must have ask, intro and at least 2 items");
     }
   } else if (q.describe !== undefined) {
     checkDescribe(q.describe, errors);

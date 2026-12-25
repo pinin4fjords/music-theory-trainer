@@ -182,3 +182,5 @@ Baroque music by `scripts/excerpts/mutopia.py`, which runs
 [LilyPond](https://lilypond.org/) 2.24 with the event logger in
 `scripts/excerpts/ly_events.ly`. The sources are listed in
 `scripts/excerpts/mutopia.json`, and each excerpt links its Mutopia page.
+The scores in `src/content/data/scores.js` are read from the sources listed in
+`scripts/excerpts/scores.json`, and each links its folder on the Mutopia site.

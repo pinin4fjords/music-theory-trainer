@@ -6,7 +6,8 @@
  * with its explanation as soon as it is answered. A numbered tab for each part
  * goes back over those answered. The last answer closes the set, which counts
  * as correct only if every part was, and passes the share right as the
- * answer's quality.
+ * answer's quality. A set may end with `extract.review`, a question the learner
+ * answers in their own words and judges, which counts for nothing.
  *
  * Registers answer mode "extract" in ui/quiz/answer-modes.js; ui/views/quiz.js
  * imports this file so the registration runs.
@@ -16,7 +17,7 @@
 import answerModes from "./answer-modes.js";
 import extractView from "./extract-view.js";
 
-const { stripTags, choiceControls, numberKeys, missVerdict, IDK_TEXT } = answerModes;
+const { stripTags, choiceControls, numberKeys, missVerdict, selfReview, IDK_TEXT } = answerModes;
 
 // How a part's marking shows: its feedback's class, and its tab's sign and name.
 const MARK = {
@@ -70,6 +71,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       tab.setAttribute("aria-selected", String(k === i));
       tab.tabIndex = k === i ? 0 : -1;
     });
+    // Notes marked for one part would mislead in the others.
+    view.closest(".extract-set").classList.toggle("hides-marks", parts.some((p) => p.isMarked) && !parts[i].isMarked);
     if (onPart) onPart(i, parts.length);
     onWaiting(!(i in picked));
   }
@@ -130,7 +133,11 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
   function finish(heard) {
     const right = picked.filter((p, i) => p === parts[i].answer).length;
     const yours = numbered(picked.map((p) => (p == null ? IDK_TEXT : stripTags(p))));
-    const detail = { right, total: parts.length, heard, given: picked, yours };
+    const { review } = q.extract;
+    // Outside the verdict, whose colour would seem to mark it.
+    if (review) view.append(C.el(selfReview(review)));
+    const spoken = review ? `${heard} One question is left for you to judge yourself, above the Next button.` : heard;
+    const detail = { right, total: parts.length, heard: spoken, given: picked, yours };
     reveal(right === parts.length ? "correct" : "wrong", null, detail, right / parts.length);
   }
 

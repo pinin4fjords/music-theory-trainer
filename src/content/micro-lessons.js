@@ -373,6 +373,18 @@ const BY_TOPIC = {
     "harmony.compose.modulation": ["Find the note the new key has and the old one <b>doesn't</b>. From a major key the dominant raises the 4th, the subdominant lowers the 7th and the relative minor raises the 5th. Use it, then close on the <b>new key note</b>.", 2],
     "harmony.compose.whole": ["Plan two phrases of <b>four bars</b>: where each comes to rest, and one <b>highest note</b>. Write both endings first. Then join them, bringing back the opening's rhythm, and show any change of key on the way there and back.", 1],
   },
+  "g6-score": {
+    "analysis.score.g6": ["Check each stave's <b>instrument</b>, <b>clef</b> and <b>key signature</b>. Before comparing two parts, work out what each one <b>sounds</b>. For a chord, collect the notes from every stave on that beat, and look at the lowest for its inversion.", [0, 1, 2]],
+  },
+  "g7-score": {
+    "analysis.score.g7": ["An instrument's key is the note it <b>sounds</b> for a written C. Horns sound lower than written, but a trumpet in D sounds <b>higher</b>. To find imitation, look for the same <b>rhythm</b> in another stave a little later.", [0, 1, 2, 3, 4, 5]],
+  },
+  "g7-modulation": {
+    "harmony.modulation.unrelated": ["Put the last chord's notes in 3rds to find its root. It is a <b>dominant 7th</b>, so the new key note is a perfect 4th above that root. Check it by the chord's 3rd, the new <b>leading note</b>, a semitone below the key note.", 0],
+  },
+  "g8-score": {
+    "analysis.score.g8": ["Read the staves in <b>groups</b>: woodwind, brass, strings. Parts in a group often double each other. Work out what transposing instruments sound before you name an interval or a chord, and name the <b>bar</b> whenever you describe a change.", 0],
+  },
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },

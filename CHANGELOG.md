@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Grades 6, 7 and 8 now have questions on real scores, one of the exam's main tasks (#81).
+  - Each set prints a passage from a string quartet, a piano piece, a song or an orchestral work, by composers from Bach to
+    Dvořák, and asks several questions about it. They cover intervals between parts, what clarinets and horns really
+    sound, chords, keys, where one part doubles or imitates another, and the likely composer.
+  - Each set ends with a question on phrases or texture that has more than one good answer. You answer it in your own words,
+    then see what to look for and judge your own. It isn't marked.
+  - A large score scrolls in its own pane at a size you can read, and you can hear it as it sounds.
+- Your level can now reach Grade 6, as every area of that grade has questions to answer (#81). It used to stop at Grade 5.
+- Grade 7 now covers moving to an unrelated key (#81).
+- In music on several staves, notes that sound together now line up exactly, even where one part has a whole bar's rest or
+  another clef.
 - Grade 6 now teaches composing a melody, another of the exam's writing tasks (#81).
   - It goes a step at a time: find the ending that closes in the right key, write a four-bar answer to a phrase, take a melody
     to a new key, then compose eight bars from a two-bar opening for a named instrument, with a change of key more often

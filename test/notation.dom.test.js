@@ -539,3 +539,34 @@ describe("two voices on a stave", () => {
     expect(glyphs([0])).toBe(glyphs([]) + 1);
   });
 });
+
+describe("notation - staves that sound together", () => {
+  const quarter = (letter, octave) => timed(letter, 0, octave, { duration: "q" });
+  const rest = timed("B", 0, 4, { duration: "w", rest: true });
+  const flats = M.keySignature("Ab", "major");
+  const bars = (clef, keySignature, first, second, extra) => ({ clef, keySignature, timeSignature: "3/4", notes: [...first, ...second], barlines: [first.length - 1], ...extra });
+  const three = (octave) => [quarter("C", octave), quarter("D", octave), quarter("E", octave)];
+
+  it("line up under different clefs and key signatures, after a whole bar's rest", () => {
+    const { layout } = draw({ staves: [
+      bars("treble", flats, three(5), three(5)), bars("alto", null, [rest], three(4)), bars("bass", null, three(3), three(3)),
+    ] });
+    const [top, middle, low] = layout.staves.map((s) => s.voices[0].columnX);
+    [0, 3, 4, 5].forEach((c) => expect(low[c]).toBeCloseTo(top[c], 0));
+    [0, 1, 2].forEach((c) => expect(middle[c + 1]).toBeCloseTo(top[c + 3], 0));
+  });
+
+  it("take the length of a bar's rest from a metre that is not printed", () => {
+    const at = (timing) => {
+      const [top, low] = draw({ staves: [[three(5), three(5)], [[rest], three(4)]].map(([a, b]) => ({ ...bars("treble", null, a, b), timeSignature: undefined, ...timing })) }).layout.staves;
+      return low.voices[0].columnX[1] - top.voices[0].columnX[3];
+    };
+    expect(at({ metre: "3/4" })).toBeCloseTo(0, 0);
+  });
+
+  it("print each part's name to the left, on two lines if it is long", () => {
+    const { host } = draw({ staves: [{ ...bars("treble", null, three(5), three(5)), name: "viola" }, { ...bars("treble", null, three(5), three(5)), name: "clarinet in B♭" }] });
+    const words = [...host.querySelectorAll("text")].map((t) => t.textContent);
+    expect(words).toEqual(expect.arrayContaining(["viola", "clarinet", "in B♭"]));
+  });
+});
