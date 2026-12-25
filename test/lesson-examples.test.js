@@ -63,7 +63,7 @@ describe("chords that move, from Grade 6", () => {
 
   it("prepare every suspension in the chord before", () => {
     const suspensions = upper.flatMap((id) => EXAMPLES[id]).filter((x) => /suspension|\d-\d<\/b>/.test(x.caption));
-    expect(suspensions).toHaveLength(4);
+    expect(suspensions).toHaveLength(5);
     suspensions.forEach(({ spec: { staves: [{ notes }] } }) => {
       const at = notes.findIndex((n) => n.mark);
       expect(notes[at - 1].tieToNext).toBe(true);

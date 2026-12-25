@@ -436,11 +436,6 @@ function systemEnds(spec, max) {
   return ends;
 }
 
-// A single-voice spec as systems of at most `maxColumns` columns, each with
-// its column indices re-based. The clef and key signature start every
-// system; the time signature, a written signature and the start bar belong
-// to the first, the end bar to the last. A system that stops mid-bar ends
-// without a bar line.
 // Columns first..last of a stave, as the stave of one system.
 function cut(spec, first, last, { isFirst, isLast }) {
   const inside = (c) => c >= first && c <= last;
@@ -464,10 +459,15 @@ function cut(spec, first, last, { isFirst, isLast }) {
   return part;
 }
 
+// A single-voice spec as systems of at most `maxColumns` columns, each with
+// its column indices re-based. The clef and key signature start every
+// system; the time signature, a written signature and the start bar belong
+// to the first, the end bar to the last. A system that stops mid-bar ends
+// without a bar line.
 function wrap(spec, maxColumns) {
-  if (spec.staves) return wrapStaves(spec, maxColumns);
+  if (spec.staves && !spec.staves.some(({ voices }) => voices)) return wrapStaves(spec, maxColumns);
   const n = columnsOf(spec.notes).length;
-  if (spec.voices || n <= maxColumns) return [{ first: 0, last: n - 1, spec }];
+  if (spec.voices || spec.staves || n <= maxColumns) return [{ first: 0, last: n - 1, spec }];
   return systemEnds(spec, maxColumns).map((last, i, ends) => {
     const first = i ? ends[i - 1] + 1 : 0;
     return { first, last, spec: cut(spec, first, last, { isFirst: i === 0, isLast: i === ends.length - 1 }) };

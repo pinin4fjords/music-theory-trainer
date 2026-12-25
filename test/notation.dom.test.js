@@ -424,6 +424,12 @@ describe("notation - performance signs", () => {
 });
 
 describe("notation - wrapping onto systems", () => {
+  it("leaves staves with voices of their own whole, however long", () => {
+    const voice = Array.from({ length: 20 }, () => ({ letter: "C", accidental: 0, octave: 5, duration: "q" }));
+    const spec = { staves: [{ clef: "treble", voices: [voice, voice], barlines: [3] }, { clef: "bass", voices: [voice, voice], barlines: [3] }] };
+    expect(N.wrap(spec, 8).map((system) => system.spec)).toEqual([spec]);
+  });
+
   const crotchets = (count) => Array.from({ length: count }, () => timed("C", 0, 5, { duration: "q" }));
 
   it("leaves a spec that fits as it is", () => {
