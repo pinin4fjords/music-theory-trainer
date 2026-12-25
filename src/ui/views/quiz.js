@@ -365,7 +365,8 @@ function render(main, ctx, arg) {
           objectiveTitle: objectiveTitle(topic, q),
           grade: topic.grade,
           prompt: stripTags(q.prompt, staves.length > 0) || "(notation-based question)",
-          staves,
+          // A full score is too large to keep, so it is looked up again by its passage.
+          ...(q.meta.type === "score" ? { excerpt: q.meta.excerpt, staves: [] } : { staves }),
           attempt,
           yourAnswer,
           correctAnswer: correctAnswerText,
@@ -505,6 +506,7 @@ function render(main, ctx, arg) {
           body.appendChild(C.el(`<p class="miss-answers">Correct: <b>${C.escapeHtml(m.correctAnswer)}</b></p>`));
         }
         if (q.explanation) body.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
+        if (q.extract && q.extract.review) body.appendChild(C.el(modes.selfReview(q.extract.review)));
         extractView.addCredit(C, body, q);
         item.appendChild(body);
       });

@@ -239,6 +239,7 @@ function normalizeMiss(m) {
     objectiveTitle: str(m.objectiveTitle),
     grade: auralGradeOrNull(m.grade),
     prompt: str(m.prompt),
+    excerpt: str(m.excerpt),
     yourAnswer: str(m.yourAnswer),
     correctAnswer: str(m.correctAnswer),
     staves: Array.isArray(m.staves) ? m.staves.map((spec) => staffSpecOrNull(spec)).filter(Boolean).slice(0, MISS_STAVES_MAX) : [],

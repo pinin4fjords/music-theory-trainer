@@ -1315,7 +1315,7 @@ const MANIFEST = Object.freeze([
     stage: 7,
     sourceReferences: ["7.5/intervals-and-transposition", "7.5/structure-and-style"],
     strand: "harmony",
-    objective: "Answer questions on a score extract using stage-seven harmony",
+    objective: "Answer questions on a score extract with a wider range of transposing instruments",
     requiredTaskForms: ["analyse"],
     prerequisiteIds: ["analysis.score.g6", "harmony.secondary-sevenths.g7", "harmony.chromatic-chords.g7"],
     implementations: [family("analysis.score.g7", "analyse")],

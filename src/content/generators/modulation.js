@@ -191,12 +191,15 @@ function unrelatedQuestion(rng) {
   const at = (key, degree, seventh) => chordOf(key.key, key.mode, degree, 0, seventh);
   const spec = setOnStaves(rng, home, [at(home, 1), at(home, 5), at(home, 1), at(target, 5, true)], ["h", "h", "w", "w"], { barlines: [1, 2] });
   const [, leading] = target.seventh;
+  const parallel = near.find((k) => k.key === target.key);
+  const apart = Math.abs(M.keySignature(home.key, home.mode).count - M.keySignature(target.key, target.mode).count);
   return withNotes({
     ...asked(`This passage starts in <b>${home.label}</b> and breaks off just before a cadence in a key that is <b>not closely related</b>. Which key is it?`, spec),
     choices: list,
     answer: target.label,
     explanation: `The last chord, ${noteList(target.seventh)}, is V7 of <b>${target.label}</b>, whose leading note is ${nameWithSign(leading)}. `
-      + `The two keys have little in common, but ${M.spelledName(target.held)} is in both the tonic chord of ${home.label} and this V7, and links them.`,
+      + (parallel ? `The same chord could lead to ${parallel.label}, but that key is closely related to ${home.label}. ` : "")
+      + `Their key signatures are ${apart} sharps or flats apart, and closely related keys differ by one at most. ${M.spelledName(target.held)} is in both the tonic chord of ${home.label} and this V7, and links them.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { type: "modulation", form: "unrelated", key: home.key, mode: home.mode },
   }, (c) => `The V7 of <b>${c}</b> is ${noteList(targets.find((k) => k.label === c).seventh)}.`);

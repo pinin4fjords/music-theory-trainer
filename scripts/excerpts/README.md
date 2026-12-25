@@ -277,4 +277,5 @@ node scripts/choose-scores.mjs candidates.json
   are for MIDI playback and are often wrong. Horns in B♭ are left out, as they may sound in
   either of two octaves.
 - **Left out:** Dvořák's Symphony No. 7, whose source LilyPond 2.24 cannot read, and any
-  passage with a change of clef or key, a tuplet, or two lines on one stave.
+  passage with a change of clef or key, a tuplet, two lines on one stave, or a horn in the
+  bass clef, which older scores write an octave too low.

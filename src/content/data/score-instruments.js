@@ -2,7 +2,7 @@
  * their staves, and how each sounds against what is written.
  *
  * Default export: the module's API object.
- *   partNamed(printed) -> { name, label, family, key, interval }, or null for a name not known here.
+ *   instrumentsOf(names) -> for each stave { name, label, family, key, interval }, or null for a name not known here.
  *        `label` adds the key; `interval` is [number, quality, 1 up or -1 down] from the
  *        written note to the sound, or null
  */
@@ -41,6 +41,13 @@ function partNamed(printed) {
   return { name, family, key, interval, label: key ? `${name} in ${key}` : name };
 }
 
-const api = { partNamed };
+// Cellos share a bass stave in a score that has none of their own.
+function instrumentsOf(names) {
+  const found = names.map(partNamed);
+  const isShared = !found.some((p) => p && /cello/.test(p.name));
+  return found.map((p) => (isShared && p && p.name === "double bass" ? partNamed("Violoncello e Basso") : p));
+}
+
+const api = { instrumentsOf };
 
 export default api;

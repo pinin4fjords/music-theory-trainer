@@ -1,9 +1,10 @@
 /* Chooses the score passages the app prints from every printable one, and writes
  * src/content/data/scores.js.
  *   node scripts/choose-scores.mjs candidates.json
- * (the candidates come from scripts/excerpts/score_extracts.py). A passage needs one
- * line of music to a stave, no note beyond the ledger lines the app uses and no crowded bars. Of those, each work
- * gives the few that can be asked the most kinds of question, none overlapping.
+ * (the candidates come from scripts/excerpts/score_extracts.py). A passage needs no
+ * note beyond the ledger lines the app uses, no crowded bars and no horn in the bass clef,
+ * which older scores write an octave too low. Of those, each work
+ * gives the few whose questions add most to the answers the others have, none overlapping.
  */
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,13 +18,14 @@ const EACH = { quartet: 2, piano: 4, song: 4, orchestra: 6 };
 const PLACES = new Set(curriculum.WRITTEN_SCOPE[6].pitches);
 const MOST_NOTES = { 2: 14, 3: 12, 4: 10 };
 const FEWEST_KINDS = 4;
-const MOST_COMPARED = 40; // passages of one work
+const SCARCE = { imitation: 8, chord: 4, key: 4, "sounds-as": 4, doubling: 3 }; // what a passage is worth having for
+const MOST_COMPARED = 200; // passages of one work
 
 function suits(score) {
-  const sounding = score.parts.filter((p) => p.voices[0].some((e) => e.notes.length));
-  return score.parts.every((p) => p.voices.length === 1 && p.instrument) && sounding.length >= Math.min(4, score.parts.length)
-    && score.parts.every((p) => p.voices[0].length / score.bars <= (MOST_NOTES[score.parts.length] || 8)
-      && p.voices[0].every((e) => e.duration !== "32" && e.duration !== "breve" && e.notes.every((n) => PLACES.has(`${p.clef} ${n.letter}${n.octave}`))));
+  const sounding = score.parts.filter((p) => p.line.some((e) => e.notes.length));
+  return score.parts.every((p) => p.instrument && !(p.instrument.name === "horn" && p.clef === "bass")) && sounding.length >= Math.min(4, score.parts.length)
+    && score.parts.every((p) => p.line.length / score.bars <= (MOST_NOTES[score.parts.length] || 8)
+      && p.line.every((e) => e.duration !== "32" && e.duration !== "breve" && e.notes.every((n) => PLACES.has(`${p.clef} ${n.letter}${n.octave}`))));
 }
 
 const candidates = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
@@ -32,19 +34,21 @@ for (const c of candidates) if (suits(reading.read(c))) suitable.set(c.work, [..
 const works = new Map();
 for (const c of [...suitable.values()].flatMap((list) => list.filter((_, i) => i % Math.ceil(list.length / MOST_COMPARED) === 0))) {
   const score = analysis.printed(reading.read(c));
-  const kinds = new Set([7, 8].flatMap((grade) => [1, 2].flatMap((k) => analysis.partsFor(rngApi.create(`${c.work}|${c.first}|${k}`), score, grade).map((p) => p.kind))));
-  if (kinds.size >= FEWEST_KINDS) works.set(c.work, [...(works.get(c.work) || []), { c, kinds }]);
+  const parts = [1, 2, 3].flatMap((k) => analysis.partsFor(rngApi.create(`${c.work}|${c.first}|${k}`), score, 8));
+  const kinds = new Set(parts.map((p) => p.kind));
+  const answers = new Map(parts.map((p) => [`${p.kind}|${p.answer}`, p.kind]));
+  if (kinds.size >= FEWEST_KINDS) works.set(c.work, [...(works.get(c.work) || []), { c, answers }]);
 }
 const chosen = [];
+const seen = new Map(); // how many of the passages chosen so far have each answer
 for (const [, list] of works) {
   const taken = [];
-  const seen = new Map();
-  const worth = ({ kinds }) => [...kinds].reduce((t, k) => t + 1 / (1 + (seen.get(k) || 0)), 0);
+  const worth = ({ answers }) => [...answers].reduce((t, [a, kind]) => t + (SCARCE[kind] || 1) / (1 + (seen.get(a) || 0)), 0);
   while (taken.length < EACH[list[0].c.kind]) {
     const free = list.filter(({ c }) => taken.every((t) => Math.abs(t.first - c.first) >= 8));
     if (!free.length) break;
     const best = free.reduce((a, b) => (worth(b) > worth(a) + 1e-9 ? b : a));
-    best.kinds.forEach((k) => seen.set(k, (seen.get(k) || 0) + 1));
+    best.answers.forEach((_, a) => seen.set(a, (seen.get(a) || 0) + 1));
     taken.push(best.c);
   }
   chosen.push(...taken.sort((a, b) => a.first - b.first));

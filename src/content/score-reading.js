@@ -1,28 +1,29 @@
 /* content/score-reading.js - what can be read from a printed score.
  *
- * A score extract (content/data/scores.js) writes each stave's voices as text, bars
+ * A score extract (content/data/scores.js) writes each stave's music as text, bars
  * divided by "|" and events by spaces: notes joined by "+", a slash, the note value.
  * read() turns one into parts with their written and sounding notes. The facts below
  * come from the notes alone, and each is null where they leave more than one answer.
  *
  * Default export: the module's API object.
  *   read(extract) -> { parts, bars, barTicks, metre, ... }: each part has its
- *        `instrument`, `clef`, `sig` and `voices` of events { at, ticks, bar, notes,
+ *        `instrument`, `clef`, `sig` and `line` of events { at, ticks, bar, notes,
  *        sounding, ... }
- *   sounds(instrument, note) -> the note an instrument's written note sounds as
  *   soundingAt(score, from, to) -> [{ part, event, note }] heard in a stretch of time
  *   chordAt(score, from, to) -> { root, quality, seventh, inversion, notes } or null
- *   keyAround(score, bar) -> the { key, mode } bars `bar` and the next settle in, or null
+ *   keyAround(score, bar) -> the { key, mode } bars `bar` and the next are clearly in, or null
  *   numeral(chord, key) -> "Vb", "V7c" and so on, or null outside the key
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
+import chordsInKey from "./chords-in-key.js";
 import instrumentsData from "./data/score-instruments.js";
 
-const { partNamed } = instrumentsData;
+const { instrumentsOf } = instrumentsData;
+const { FORMS } = chordsInKey;
 const ARTICULATION = { "'": "staccato", "!": "staccatissimo", _: "tenuto", "^": "accent", "\"": "marcato", "@": "fermata" };
 const ORNAMENT = { tr: "trill", tu: "turn", um: "upperMordent", lm: "lowerMordent" };
-const TOKEN = /^(?:([A-G][#b]*\d)&)?(R|Z|r|z|[A-G][^/]*)(?:\/(breve|w|h|q|8|16|32)(\.*))?(.*)$/;
+const TOKEN = /^(?:([A-G][#b]*\d)&)?(R|r|[A-G][^/]*)(?:\/(breve|w|h|q|8|16|32)(\.*))?(.*)$/;
 
 const pitch = (text) => {
   const [, letter, signs, octave] = /^([A-G])([#b]*)(\d)$/.exec(text);
@@ -31,14 +32,14 @@ const pitch = (text) => {
 
 function event(token, barTicks) {
   const [, grace, what, duration, dots, rest] = TOKEN.exec(token);
-  const whole = what === "R" || what === "Z";
+  const whole = what === "R";
   const written = whole ? barTicks : RM.valueTicks(duration, dots.length);
   const signs = rest.replace(/\{.*?\}|%../g, "");
   const dynamic = /\{(.*?)\}/.exec(rest);
   const ornament = /%(..)/.exec(rest);
   const articulation = [...signs].find((c) => ARTICULATION[c]);
   return {
-    whole, blank: what === "Z" || what === "z", rest: /^[RZrz]/.test(what),
+    whole, rest: /^[Rr]/.test(what),
     notes: /^[A-G]/.test(what) ? what.split("+").map(pitch) : [],
     duration: whole ? "w" : duration, dots: whole ? 0 : dots.length,
     ticks: written,
@@ -67,32 +68,29 @@ const read = (function () {
 
 function readOnce(extract) {
   const barTicks = RM.metre(extract.metre).bar;
-  const parts = extract.staves.map(({ name, clef, key, voices }, index) => {
-    const instrument = partNamed(name);
-    return {
-      index, name, clef, instrument, sig: key,
-      voices: voices.map((line) => line.split(" | ").flatMap((bar, b) => {
-        let at = b * barTicks;
-        return bar.split(" ").map((token) => {
-          const written = event(token, barTicks);
-          const e = { ...written, at, bar: b, sounding: written.notes.map((n) => sounds(instrument, n)) };
-          at += e.ticks;
-          return e;
-        });
-      })),
-    };
-  });
-  return { ...extract, parts, barTicks, bars: extract.staves[0].voices[0].split(" | ").length };
+  const instruments = instrumentsOf(extract.staves.map(({ name }) => name));
+  const parts = extract.staves.map(({ clef, key, music }, i) => ({
+    clef, instrument: instruments[i], sig: key,
+    line: music.split(" | ").flatMap((bar, b) => {
+      let at = b * barTicks;
+      return bar.split(" ").map((token) => {
+        const written = event(token, barTicks);
+        const e = { ...written, at, bar: b, sounding: written.notes.map((n) => sounds(instruments[i], n)) };
+        at += e.ticks;
+        return e;
+      });
+    }),
+  }));
+  return { ...extract, parts, barTicks, bars: extract.staves[0].music.split(" | ").length };
 }
 
 function soundingAt(score, from, to) {
-  return score.parts.flatMap((part) => part.voices.flatMap((events) => events
-    .filter((e) => e.at < to && e.at + e.ticks > from)
-    .flatMap((event) => event.sounding.map((note) => ({ part, event, note })))));
+  return score.parts.flatMap((part) => part.line.filter((e) => e.at < to && e.at + e.ticks > from)
+    .flatMap((event) => event.sounding.map((note) => ({ part, event, note }))));
 }
 
 const QUALITIES = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] };
-const semis = (root, n) => ((M.pitchClass(M.spelledName(n)) - M.pitchClass(M.spelledName(root))) + 12) % 12;
+const semis = (root, n) => (M.spelledToMidi(n) - M.spelledToMidi(root) + 120) % 12;
 
 function chordAt(score, from, to) {
   const heard = soundingAt(score, from, to);
@@ -115,44 +113,49 @@ function chordAt(score, from, to) {
   return null;
 }
 
+// One name for each key, so that none is ruled out by another that sounds the same.
 const KEYS = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"].map((key) => ({ key, mode: "major" }))
   .concat(["A", "E", "B", "F#", "C#", "G#", "D#", "D", "G", "C", "F", "Bb"].map((key) => ({ key, mode: "minor" })));
-const scales = new Map(KEYS.map((k) => [k, new Set((k.mode === "major" ? ["major"] : ["harmonicMinor", "melodicMinorAsc", "naturalMinor"])
+const scales = new Map(KEYS.map((k) => [k, new Set(FORMS[k.mode]
   .flatMap((form) => M.scale(k.key, form).map((n) => M.spelledName(n))))]));
 
-// The only key whose scale holds every note of the two bars, where they have its 4th, its
-// leading note and its whole tonic chord on some beat. The 4th and the leading note
-// together belong to one major key, and a minor key's leading note is a raised one.
+const isTonic = (roman) => /^[Ii](?![iIvV])/.test(roman);
+const isDominant = (roman) => /^(V(?!I)|vii)/.test(roman);
+
+// The only key whose scale holds every note of the two bars and of the bar on each side,
+// where the two have its 4th, its leading note and its dominant chord moving to its tonic.
+// Without the bars around them, a chord that only decorates another key looks like a key of its own.
 function keyAround(score, bar) {
-  const from = bar * score.barTicks;
-  const to = Math.min(bar + 2, score.bars) * score.barTicks;
-  const names = new Set(soundingAt(score, from, to).map(({ note }) => M.spelledName(note)));
-  const beat = RM.metre(score.metre).beat;
+  const [from, to] = [bar, Math.min(bar + 2, score.bars)].map((b) => b * score.barTicks);
+  const namesIn = (a, b) => new Set(soundingAt(score, a, b).map(({ note }) => M.spelledName(note)));
+  const names = namesIn(from, to);
+  const around = [...namesIn(from - score.barTicks, to + score.barTicks)];
+  const { beat } = RM.metre(score.metre);
   const chords = [];
   for (let at = from; at < to; at += beat) chords.push(chordAt(score, at, at + beat));
   const fits = KEYS.filter((k) => {
     const scale = M.scale(k.key, k.mode === "major" ? "major" : "harmonicMinor");
-    return [...names].every((n) => scales.get(k).has(n)) && [3, 6].every((i) => names.has(M.spelledName(scale[i])))
-      && chords.some((c) => c && /^[Ii](?![iIvV])/.test(numeral(c, k) || ""));
+    if (!around.every((n) => scales.get(k).has(n)) || ![3, 6].every((i) => names.has(M.spelledName(scale[i])))) return false;
+    const romans = chords.map((c) => (c && numeral(c, k)) || "").filter((r, i, all) => r !== all[i - 1]);
+    // A minor key's natural 7th degree carries the dominant of its relative major.
+    return !romans.some((r) => /^VII/.test(r)) && romans.some((r, i) => isDominant(r) && isTonic(romans[i + 1] || ""));
   });
   return fits.length === 1 ? fits[0] : null;
 }
 
-const POSITION = ["", "b", "c", "d"];
 function numeral(chord, { key, mode }) {
-  const forms = mode === "major" ? ["major"] : ["harmonicMinor", "melodicMinorAsc", "naturalMinor"];
-  for (const form of forms) {
+  for (const form of FORMS[mode]) {
     const scale = M.scale(key, form);
     const degree = scale.findIndex((n) => M.sameName(n, chord.root)) + 1;
     if (!degree) continue;
     const size = chord.seventh == null ? 3 : 4;
     const notes = M.stackThirds(scale, degree, size);
     if (!notes.every((n, i) => M.sameName(n, chord.notes[i]))) continue;
-    return M.numeralOf(degree, chord.quality) + (size === 4 ? "7" : "") + POSITION[chord.inversion];
+    return M.numeralOf(degree, chord.quality) + (size === 4 ? "7" : "") + M.POSITION_LETTER[chord.inversion];
   }
   return null;
 }
 
-const api = { read, sounds, soundingAt, chordAt, keyAround, numeral };
+const api = { read, soundingAt, chordAt, keyAround, numeral };
 
 export default api;

@@ -71,6 +71,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       tab.setAttribute("aria-selected", String(k === i));
       tab.tabIndex = k === i ? 0 : -1;
     });
+    // Notes marked for one part would mislead in the others.
+    view.closest(".extract-set").classList.toggle("hides-marks", parts.some((p) => p.isMarked) && !parts[i].isMarked);
     if (onPart) onPart(i, parts.length);
     onWaiting(!(i in picked));
   }
@@ -131,7 +133,11 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
   function finish(heard) {
     const right = picked.filter((p, i) => p === parts[i].answer).length;
     const yours = numbered(picked.map((p) => (p == null ? IDK_TEXT : stripTags(p))));
-    const detail = { right, total: parts.length, heard, given: picked, yours };
+    const { review } = q.extract;
+    // Outside the verdict, whose colour would seem to mark it.
+    if (review) view.append(C.el(selfReview(review)));
+    const spoken = review ? `${heard} One question is left for you to judge yourself, above the Next button.` : heard;
+    const detail = { right, total: parts.length, heard: spoken, given: picked, yours };
     reveal(right === parts.length ? "correct" : "wrong", null, detail, right / parts.length);
   }
 
@@ -160,7 +166,7 @@ const mode = answerModes.register({
     return `<span class="no">✗ ${detail.right} of ${detail.total} right.</span> Choose a number above to look back at a part. `;
   },
   missAnnouncement: function (q, detail) { return `Set finished: ${detail.right} of ${detail.total} right. `; },
-  revealHtml: function (q) { return q.extract.review ? selfReview(q.extract.review) : ""; },
+  revealHtml: function () { return ""; },
 });
 
 export default mode;

@@ -6,7 +6,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Romance in G for violin and orchestra, Op. 40",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O50/Romanze_Opus50/Romanze_Opus50-lys/Romanze_Opus50.ly",
@@ -15,7 +15,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Romance in F for violin and orchestra, Op. 50",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O61/violin_concerto_3/violin_concerto_3-lys/Violin_Concerto_3.ly",
@@ -24,7 +24,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Violin Concerto, Op. 61, third movement",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O67/Symphony5_1/Symphony5_1-lys/Symphony5_1.ly",
@@ -33,7 +33,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Symphony No. 5, Op. 67, first movement",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion.",
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores.",
   "names": [
    "Flauti",
    "Oboi",
@@ -70,7 +70,7 @@
    "Violoncello",
    "Basso"
   ],
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O84/Egmont/Egmont-lys/Egmont.ly",
@@ -79,7 +79,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Overture to Egmont, Op. 84",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O92/Symphony7_1/Symphony7_1-lys/Symphony7_1.ly",
@@ -88,7 +88,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Symphony No. 7, Op. 92, first movement",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/BeethovenLv/O92/Symphony7_2/Symphony7_2-lys/Symphony7_2.ly",
@@ -111,7 +111,7 @@
    "Violoncello",
    "Basso"
   ],
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores."
  },
  {
   "ly": "ftp/MozartWA/KV183/Symphony25_2/Symphony25_2-lys/Symphony25_2.ly",
@@ -504,7 +504,7 @@
   "period": "Classical",
   "kind": "orchestra",
   "work": "Overture Coriolan, Op. 62",
-  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion.",
+  "evidence": "Pairs of woodwind and horns with strings are the core of the Classical orchestra. Nobody fills in the harmony at a keyboard, as in Baroque music, and there is none of the extra brass and percussion of later scores.",
   "names": [
    "Flauti",
    "Oboi",
@@ -526,7 +526,6 @@
   "lifespan": "1809-1847",
   "period": "Romantic",
   "kind": "orchestra",
-  "work": "A Midsummer Night's Dream, Op. 61 No. 5",
-  "evidence": "Mendelssohn wrote this music for a play, and painting a scene or a story in sound is typical of the Romantic period."
+  "work": "A Midsummer Night's Dream, Op. 61 No. 5"
  }
 ]

@@ -629,7 +629,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .melody-plan legend, .self-review legend { padding: 0 6px; font-weight: 600; }
 .melody-plan select { min-height: 44px; }
 .self-review { margin: 14px 0 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0; }
-.feedback .self-review { background: var(--bg); }
 .self-review p { margin: 0 0 6px; color: var(--ink-soft); }
 .self-review .self-review-ask { color: var(--ink); }
 .self-review summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
@@ -681,8 +680,16 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .extract-music .staff-wrap { margin: 0 0 6px; }
 .extract-music .staff svg { max-height: calc((var(--music-h) - 76px) / 2); }
 /* A full score scrolls at a size that can be read, instead of shrinking to fit. */
-.extract-music .full-score { max-height: calc(var(--music-h) - 64px); overflow: auto; overscroll-behavior: contain; }
-.full-score .staff-wrap { overflow: visible; width: min(var(--natural, 100%), max(100%, 620px)); }
+.full-score {
+  max-height: 70vh; overflow: auto; overscroll-behavior-x: contain; padding-bottom: 4px;
+  /* A shadow at the foot, covered once the end is reached, shows that there is more. */
+  background:
+    linear-gradient(transparent, var(--bg) 70%) bottom / 100% 40px no-repeat local,
+    linear-gradient(transparent, var(--line)) bottom / 100% 14px no-repeat scroll;
+}
+.extract-music .full-score { max-height: calc(var(--music-h) - 64px); }
+.hides-marks .staff-mark { visibility: hidden; }
+.full-score .staff-wrap { overflow: visible; width: min(var(--natural, 100%), max(100%, calc(var(--natural, 620px) * .6))); }
 .full-score .staff { max-width: none; }
 .extract-music .full-score .staff svg { max-height: none; }
 .extract-side { padding-top: 4px; }

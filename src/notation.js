@@ -244,6 +244,7 @@ function describeStave(spec) {
     head += ", key signature " + n + " " + sig.type + (n > 1 ? "s" : "");
   }
   if (spec.timeSignature) head += ", time signature " + (TIME_SIGN[spec.timeSignature] ? TIME_SIGN[spec.timeSignature].looks : spec.timeSignature);
+  if (spec.barNumber) head += ", from bar " + spec.barNumber;
   if (spec.tempo) head += ", marked " + durationWord(spec.tempo) + " = " + spec.tempo.bpm + " above";
   const parts = [head];
   if (spec.multiRest) parts.push("A thick bar along the middle line with the number " + spec.multiRest + " above it");
@@ -678,9 +679,10 @@ function withText(VF, note, head, depth = 0) {
   return note.addModifier(text, 0);
 }
 
+const MARK = "*";
 function withMark(VF, note, head) {
   if (head.mark) {
-    note.addModifier(new VF.Annotation("*").setFont("Academico", 16, "bold")
+    note.addModifier(new VF.Annotation(MARK).setFont("Academico", 16, "bold")
       .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
   }
   return note;
@@ -877,7 +879,6 @@ function render(host, spec) {
     if (key) stave.addKeySignature(key);
     if (b.spec.timeSignature) stave.addTimeSignature(b.spec.timeSignature);
     if (b.spec.tempo) stave.setTempo(b.spec.tempo, 0);
-    if (b.spec.barNumber) stave.setMeasure(b.spec.barNumber);
     y += (b.above + 4 + b.below) * SPACE;
     return stave;
   });
@@ -912,6 +913,7 @@ function render(host, spec) {
     if (b.spec.multiRest) new VF.MultiMeasureRest(b.spec.multiRest, {}).setStave(staves[i]).setContext(ctx).draw();
   });
   staves.forEach((s, i) => { if (specs[i].name) drawName(ctx, specs[i].name, s, left - (braced ? 22 : 8)); });
+  staves.forEach((s, i) => { if (specs[i].barNumber) drawBarNumber(ctx, specs[i].barNumber, s); });
   if (staves.length > 1) {
     const types = braced ? ["brace", "singleLeft", "singleRight"] : ["singleLeft"];
     types.forEach((t) => new VF.StaveConnector(staves[0], staves[staves.length - 1]).setType(t).setContext(ctx).draw());
@@ -938,6 +940,7 @@ function render(host, spec) {
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
   themeSvg(svg, width, height, spec.scale || 1);
+  svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
 
   const layouts = built.map((b, i) => {
     const top = staves[i].getYForLine(0);
@@ -978,6 +981,13 @@ function drawName(ctx, name, stave, right) {
   ctx.save();
   ctx.setFont("Academico", 13);
   lines.forEach((line, i) => ctx.fillText(line, right - ctx.measureText(line).width, middle + 5 + (i - (lines.length - 1) / 2) * NAME_LINE));
+  ctx.restore();
+}
+
+function drawBarNumber(ctx, number, stave) {
+  ctx.save();
+  ctx.setFont("Academico", 13);
+  ctx.fillText(String(number), stave.getX(), stave.getYForLine(0) - 1.6 * SPACE);
   ctx.restore();
 }
 

@@ -171,6 +171,7 @@ any note of the tonic chord, and the range offered stops three ledger lines from
   [its article](https://en.wikipedia.org/wiki/String_Quartet_No._12_(Dvo%C5%99%C3%A1k)).
 - Mendelssohn wrote Op. 61 in 1842 for a production of the play:
   [its article](https://en.wikipedia.org/wiki/A_Midsummer_Night%27s_Dream_(Mendelssohn)).
+- Schubert wrote over 600 songs: [his article](https://en.wikipedia.org/wiki/Franz_Schubert).
 - Closely related keys are those one sharp or flat away at most, and a move to any other may turn on a note both
   share: [Hutchinson, key relationships](https://musictheory.pugetsound.edu/mt21c/KeyRelationships.html).
 - The questions on texture and phrases list what the notes show, such as rests and how many staves play, and never say

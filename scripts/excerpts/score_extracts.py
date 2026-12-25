@@ -86,7 +86,7 @@ def note_name(n):
 def token(e):
     if e["v"] is None:
         return "R"
-    text = "+".join(map(note_name, e["n"])) if e.get("n") else "z" if e.get("skip") else "r"
+    text = "+".join(map(note_name, e["n"])) if e.get("n") else "r"
     text += "/" + e["v"] + "." * e.get("d", 0)
     if "grace" in e:
         text = note_name(e["grace"]) + "&" + text
@@ -101,9 +101,7 @@ def token(e):
 
 
 def staff_text(staff, name):
-    voices = range(max(len(bar) for bar in staff["bars"]))
-    lines = [" | ".join(" ".join(map(token, bar[v])) if v < len(bar) else "Z" for bar in staff["bars"]) for v in voices]
-    return {"name": name, "clef": staff["clef"], "key": staff["key"], "voices": lines}
+    return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(token, bar)) for bar in staff["bars"])}
 
 
 def cut_one(task):
@@ -125,7 +123,7 @@ def cut_one(task):
             names = work.get("names") or NAMES.get(kind) or [s["name"] for s in cut["staves"]]
             out.append({
                 "ly": work["ly"], "composer": work["composer"], "lifespan": work["lifespan"], "period": work["period"],
-                "evidence": work["evidence"], "source": mutopia.SITE + "/".join(work["ly"].split("/")[:4]),
+                "evidence": work.get("evidence", ""), "source": mutopia.SITE + "/".join(work["ly"].split("/")[:4]),
                 "work": work["work"] + (f", movement {number}" if len(movements) > 1 else ""),
                 "kind": kind, "first": first, "metre": cut["metre"], "tempo": cut["tempo"],
                 "staves": [staff_text(s, n) for s, n in zip(cut["staves"], names)],

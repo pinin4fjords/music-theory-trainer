@@ -807,7 +807,7 @@ const grades = [
       {
         id: "g7-modulation", title: "Moving to an unrelated key",
         why: "Closely related keys share most of their notes, so a move between them is smooth. A key further off changes many notes at once, and composers use the jolt for drama or a new colour. A note that both keys have in common can hold the two together.",
-        what: "<p>The <b>closely related</b> keys are the dominant, the subdominant and the three relatives. Any other key is <b>unrelated</b>. C major to D♭ major is one example: the keys differ by five flats.</p><p>To name the new key, read its <b>V7</b>. The 3rd of that chord is the new <b>leading note</b>, and the key note is a semitone above it. The V7 alone doesn't say whether the new key is major or minor, because both have the same one. The chord it resolves to settles that.</p>",
+        what: "<p>The <b>closely related</b> keys are the dominant, the subdominant and the three relatives. Any other key is <b>unrelated</b>. C major to D♭ major is one example: the keys differ by five flats.</p><p>To name the new key, read its <b>V7</b>. The 3rd of that chord is the new <b>leading note</b>, and the key note is a semitone above it. The V7 alone doesn't say whether the new key is major or minor, because both have the same one. The chord it resolves to settles that. In these questions the passage stops first, but only one of the two is an unrelated key.</p>",
         questions: Q("harmony.modulation.unrelated", "Name an unrelated key from its V7", "harmony", "calculate", 7, unrelatedQuestion),
       },
       {
@@ -867,7 +867,7 @@ const grades = [
       {
         id: "g8-score", title: "Analysing a score",
         why: "At this level the questions join up: a chord explains a change of key, which marks a section, which the scoring underlines. Seeing those links is what turns a list of facts into an analysis.",
-        exam: "The scores may have up to twenty-four staves, and the questions reach all the harmony of the grade. The longest scores here have fourteen staves, and none has a bass clarinet or a double bassoon.",
+        exam: "The scores may have up to twenty-four staves, and the questions reach all the harmony of the grade. The longest scores here have thirteen staves, and none has a bass clarinet or a double bassoon.",
         what: SCORE_FIRST
           + "<p><b>Work from large to small.</b> Find the changes of key and the places where the scoring thins or fills out, since they often fall together. Then look at how each short idea is treated: repeated, moved higher or lower, or passed from part to part.</p>"
           + "<p><b>Give evidence.</b> When you describe texture or structure, name the bar and the instrument each time. 'The oboe takes over the tune in bar 3' says more than 'the tune moves around'.</p>"

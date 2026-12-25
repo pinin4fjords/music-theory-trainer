@@ -6,7 +6,7 @@ import generator from "../src/content/generators/score-analysis.js";
 import scoresData from "../src/content/data/scores.js";
 import modulation from "../src/content/generators/modulation.js";
 
-const { rng, notation: N } = globalThis.MTT;
+const { rng, notation: N, session, content } = globalThis.MTT;
 const { SCORES } = scoresData;
 const GRADES = [6, 7, 8];
 const STAVES = { 6: 10, 7: 14, 8: 24 };
@@ -58,7 +58,7 @@ const partNamed = (score, name) => {
 const numberIn = (text, word) => Number(new RegExp(`${word} (\\d+)`, "i").exec(text)[1]) - 1;
 const SIZES = { "minor 2nd": [1, 1], "major 2nd": [1, 2], "minor 3rd": [2, 3], "major 3rd": [2, 4], "perfect 4th": [3, 5], "perfect 5th": [4, 7], "minor 6th": [5, 8], "major 6th": [5, 9],
   "minor 7th": [6, 10], "major 7th": [6, 11], "perfect octave": [7, 12], "augmented 2nd": [1, 3], "augmented 4th": [3, 6], "diminished 5th": [4, 6], "diminished 7th": [6, 9], "augmented 5th": [4, 8],
-  "diminished 4th": [3, 4], "augmented 6th": [5, 10], "diminished 3rd": [2, 2], "augmented 3rd": [2, 5], "diminished 6th": [5, 7], "augmented unison": [0, 1], "augmented 7th": [6, 12] };
+  "diminished 4th": [3, 4], "augmented 6th": [5, 10], "diminished 3rd": [2, 2], "augmented 3rd": [2, 5], "diminished 6th": [5, 7], "augmented unison": [0, 1], "augmented octave": [7, 13], "diminished octave": [7, 11], "augmented 7th": [6, 12] };
 function isInterval(name, a, b) {
   const octaves = Math.floor(Math.abs(a.line - b.line) / 7);
   const size = SIZES[name.replace("compound ", "")];
@@ -72,17 +72,19 @@ const pc = (name) => { const [, l, s] = NATURAL.exec(name); return (STEP[l] + (s
 const SCALE = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 9, 10, 11] };
 const heard = (score, from, to) => score.parts.flatMap((p) => p.events.filter((e) => e.at < to - 1e-9 && e.at + e.beats > from + 1e-9).flatMap((e) => e.sounds));
 const plain = (html) => N.plainText(html, true).replace(/\s+/g, " ");
-const shapeOf = (list) => list.slice(1).map((e, i) => `${list[i].beats}:${e.notes[0].line - list[i].notes[0].line}`).concat(list.at(-1).beats).join();
+// How a listener would know a figure again: its rhythm, and whether it rises or falls.
+const shapeOf = (list) => list.slice(1).map((e, i) => `${list[i].beats}:${Math.sign(e.notes[0].line - list[i].notes[0].line)}`).join();
 
 const CHECKS = {
   "interval-between": (score, p, choice) => { const [a, b] = score.parts.flatMap((x) => x.events.filter((e) => e.mark)); return isInterval(choice, a.sounds[0], b.sounds[0]); },
   "interval-melodic": (score, p, choice) => { const [a, b] = score.parts.flatMap((x) => x.events.filter((e) => e.mark)); return isInterval(choice, a.notes[0], b.notes[0]); },
   "sounds-as": (score, p, choice) => {
-    const [, name] = /does the (.+?) sound/.exec(plain(p.prompt));
-    const first = inBar(partNamed(score, name), numberIn(p.prompt, "bar")).find((e) => e.notes.length);
+    const [, name] = /does (?:the )?(.+?) sound/.exec(plain(p.prompt));
+    const notes = inBar(partNamed(score, name), numberIn(p.prompt, "bar")).filter((e) => e.notes.length);
+    const asked = notes.at(/its first note/.test(p.prompt) ? 0 : -1);
     const [, letter, sign, octave] = /^([A-G])(\S*?)(\d)$/u.exec(choice);
     const shift = { "": 0, "♯": 1, "♭": -1, "𝄪": 2, "𝄫": -2 }[sign];
-    return STEP[letter] + shift + 12 * (Number(octave) + 1) === first.sounds[0].midi && LETTERS.indexOf(letter) + 7 * octave === first.sounds[0].line;
+    return STEP[letter] + shift + 12 * (Number(octave) + 1) === asked.sounds[0].midi && LETTERS.indexOf(letter) + 7 * octave === asked.sounds[0].line;
   },
   key: (score, p, choice) => {
     const [, a, b] = /bars (\d+) and (\d+)/.exec(p.prompt).map(Number);
@@ -107,38 +109,37 @@ const CHECKS = {
       && chord["_bcd".indexOf(position || "_")] === Math.min(...struck) % 12;
   },
   doubling: (score, p, choice) => {
-    const [, name, bar] = /tune as the (.+) in bar (\d+)/.exec(plain(p.prompt));
-    const [a, b] = [name, choice].map((x) => inBar(partNamed(score, x), bar - 1).filter((e) => e.notes.length));
-    return a.length === b.length && a.every((e, i) => e.at === b[i].at && e.beats === b[i].beats && e.sounds.length === b[i].sounds.length && (e.sounds[0].midi - b[i].sounds[0].midi) % 12 === 0);
+    const [, b, a] = /does (?:the )?(.+?) double (?:the )?(.+), playing/.exec(plain(p.prompt));
+    const tune = inBar(partNamed(score, a), numberIn(choice, "Bar")).filter((e) => e.notes.length);
+    // A bar with the tune among other notes would be a fair answer too.
+    return tune.length > 0 && tune.every((e) => partNamed(score, b).events.some((f) => f.at <= e.at && f.at + f.beats > e.at && f.sounds.some((n) => (n.midi - e.sounds[0].midi) % 12 === 0)));
   },
   "extreme-part": (score, p, choice) => {
     const way = /highest/.test(p.prompt) ? 1 : -1, bar = numberIn(p.prompt, "bar");
     const reach = (part) => Math.max(...inBar(part, bar).flatMap((e) => e.sounds.map((n) => way * n.midi)));
     const top = reach(partNamed(score, choice));
-    return score.parts.every((x) => x.name === partNamed(score, choice).name || x.name === "cello and double bass" || reach(x) < top);
+    // A stave for cellos and basses sounds an octave lower as well as where it is written.
+    if (way < 0 && score.parts.some((x) => x.name === "cello and double bass" && inBar(x, bar).some((e) => e.notes.length))) return false;
+    return score.parts.every((x) => x.name === partNamed(score, choice).name || reach(x) < top);
   },
   crossing: (score, p, choice) => {
-    const [, lower, upper] = /does the (.+) go above the (.+)\?/.exec(plain(p.prompt));
-    const [b, a] = [lower, upper].map((x) => inBar(partNamed(score, x), numberIn(choice, "Bar")).filter((e) => e.sounds.length === 1));
-    return a.some((e) => b.some((f) => f.at < e.at + e.beats && e.at < f.at + f.beats && f.sounds[0].midi > e.sounds[0].midi));
+    const [, lower, upper] = /does (?:the )?(.+) go above (?:the )?(.+)\?/.exec(plain(p.prompt));
+    const [b, a] = [lower, upper].map((x) => inBar(partNamed(score, x), numberIn(choice, "Bar")));
+    return a.some((e) => b.some((f) => f.at < e.at + e.beats && e.at < f.at + f.beats && f.sounds.some((n) => e.sounds.some((m) => n.midi > m.midi))));
   },
   imitation: (score, p, choice) => {
-    const [, name, beat, bar] = /The (.+) has a figure that starts on beat (\S+) of bar (\d+)/i.exec(plain(p.prompt));
+    const [, name, beat, bar] = /(?:The )?(.+) has a figure that starts on beat (\S+) of bar (\d+)/i.exec(plain(p.prompt));
     const length = beatOf(score);
     const { events } = partNamed(score, name);
     const from = events.findIndex((e) => Math.abs(e.at - ((bar - 1) * score.barBeats + (beat - 1) * length)) < 1e-6);
-    const figure = shapeOf(events.slice(from, from + 4));
-    const other = partNamed(score, choice).events;
-    return other.some((e, i) => e.at > events[from].at && other.slice(i, i + 4).length === 4 && other.slice(i, i + 4).every((x) => x.notes.length) && shapeOf(other.slice(i, i + 4)) === figure);
+    const figure = shapeOf(events.slice(from, from + 3));
+    const other = partNamed(score, /does (?:the )?(.+) begin/.exec(plain(p.prompt))[1]).events;
+    return other.some((e, i) => e.bar === numberIn(choice, "Bar") && other.slice(i, i + 3).length === 3 && other.slice(i, i + 3).every((x) => x.notes.length) && shapeOf(other.slice(i, i + 3)) === figure);
   },
   "same-rhythm": (score, p, choice) => {
-    const [, name, bar] = /Look at the (.+) in bar (\d+)/.exec(plain(p.prompt));
+    const [, name, bar] = /Look at (?:the )?(.+) in bar (\d+)/.exec(plain(p.prompt));
     const rhythm = (n) => inBar(partNamed(score, name), n).map((e) => `${e.beats}${e.notes.length ? "" : "r"}`).join();
     return rhythm(bar - 1) === rhythm(numberIn(choice, "Bar"));
-  },
-  respelled: (score, p, choice) => {
-    const { events } = partNamed(score, /does the (.+) have a note/.exec(plain(p.prompt))[1]);
-    return events.some((e, i) => e.bar === numberIn(choice, "Bar") && events[i + 1]?.notes.length === 1 && e.notes.length === 1 && e.notes[0].midi === events[i + 1].notes[0].midi && e.notes[0].line !== events[i + 1].notes[0].line);
   },
 };
 
@@ -157,7 +158,7 @@ describe.each(GRADES)("a Grade %i set on a score", (grade) => {
       });
     });
     expect(wrong).toEqual([]);
-    expect(seen.size).toBeGreaterThan(8);
+    expect([...seen].sort()).toEqual(Object.keys(CHECKS).sort());
   });
 
   it("prints no more staves than the grade allows, and names every one", () => {
@@ -176,11 +177,27 @@ describe.each(GRADES)("a Grade %i set on a score", (grade) => {
     });
   });
 
-  it("does not ask for the key in one part and give it in another", () => {
+  it("does not ask in one part what another gives away", () => {
     draws.forEach(({ extract: { parts } }) => {
+      expect(parts.filter((p) => p.kind === "extreme-part" || p.kind === "crossing").length).toBeLessThan(2);
       expect(parts.filter((p) => p.kind === "key" || p.kind === "chord").length).toBeLessThan(2);
       expect(parts.filter((p) => /marked \*/.test(p.prompt)).length).toBeLessThan(2);
     });
+  });
+});
+
+it("offers no composer who is never the answer", () => {
+  const answers = new Set(SCORES.filter((s) => s.evidence).map((s) => `${s.composer} (${s.period})`));
+  GRADES.flatMap((grade) => Array.from({ length: 150 }, (_, i) => generator.scoreQuestion(rng.create(`composer-${grade}-${i}`), grade)))
+    .flatMap((q) => q.extract.parts.filter((p) => p.kind === "composer").flatMap((p) => p.choices))
+    .forEach((c) => expect([...answers]).toContain(c));
+});
+
+it("a session has no two sets on one work", () => {
+  GRADES.forEach((grade) => {
+    const unit = session.unitFor(content, { topicId: `g${grade}-score`, objectiveId: `analysis.score.g${grade}` });
+    const works = session.buildSingle([unit], rng.create(`works-${grade}`), 10).map(({ q }) => q.meta.work);
+    expect(new Set(works).size).toBe(works.length);
   });
 });
 

@@ -122,19 +122,13 @@ class Movement:
             if events:
                 out.append(events)
         if not out:
-            return [[{"v": None}]]
+            return [{"v": None}]
         sounding = [v for v in out if any(e.get("n") for e in v)]
         if not sounding:
-            return [[{"v": None}]]
-        if len(sounding) > 2:
+            return [{"v": None}]
+        if len(sounding) > 1:
             raise Unprintable("voices")
-        sounding.sort(key=lambda v: -top(v))
-        return sounding
-
-
-def top(events):
-    steps = [n[2] * 7 + n[0] for e in events for n in e.get("n", [])]
-    return sum(steps) / len(steps)
+        return sounding[0]
 
 
 def voice_events(rows, start, length):
