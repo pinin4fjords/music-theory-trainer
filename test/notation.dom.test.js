@@ -516,3 +516,26 @@ describe("notation - brackets over groups of notes", () => {
     expect(notation.describe({ ...spec, brackets: [[1, 3]] })).toContain("A bracket over notes 2-4.");
   });
 });
+
+describe("two voices on a stave", () => {
+  it("stay in step after a bar line, on every stave", () => {
+    const voice = (letter, octave) => Array.from({ length: 4 }, () => ({ letter, accidental: 0, octave, duration: "h" }));
+    const stave = (clef, voices) => ({ clef, barlines: [1], voices });
+    const { staves } = N.render(document.createElement("div"), { brace: true, staves: [
+      stave("treble", [voice("E", 5), voice("G", 4)]), stave("bass", [voice("C", 4), voice("C", 3)])] });
+    const [first, ...others] = staves.flatMap(({ voices }) => voices.map(({ columnX }) => columnX));
+    expect(first).toHaveLength(4);
+    others.forEach((xs) => xs.forEach((x, i) => expect(x).toBeCloseTo(first[i], 1)));
+  });
+
+  it("each print a sign again after a bar line", () => {
+    const sharp = () => ({ letter: "G", accidental: 1, octave: 4, duration: "w" });
+    const high = () => ({ letter: "E", accidental: 0, octave: 5, duration: "w" });
+    const glyphs = (barlines) => {
+      const host = document.createElement("div");
+      N.render(host, { clef: "treble", accidentals: "bar", barlines, voices: [[high(), high()], [sharp(), sharp()]] });
+      return host.querySelectorAll("text").length;
+    };
+    expect(glyphs([0])).toBe(glyphs([]) + 1);
+  });
+});

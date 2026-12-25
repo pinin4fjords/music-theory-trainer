@@ -2,24 +2,28 @@
  *
  * Default export: the module's API object.
  *   chordOf(key, mode, degree, inversion?, seventh?) -> a chord to set: its `roman`
- *        numeral, its `notes` from the bass up, and in `tends` the notes that have to
+ *        numeral, `degree` and `inversion`, its `root`, its `notes` from the bass up, and in `tends` the notes that have to
  *        move by step, as [note, 1 or -1]: a leading note, a 7th, and the 6th and 4th
- *        of chord Ic. They do where the next chord has the note they lead to
+ *        of chord Ic. They do where the next chord has the note they lead to.
+ *        `leading`, which a chord may do without, is the key's leading note
  *   setOnStaves(rng, { key, mode }, chords, lengths, extra) -> a StaffSpec of the chords
  *        one after another in 4/4, in four parts, two on each stave. `lengths` are their
  *        note values, and `extra` goes on both staves
  *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
  *        already set, as setChords gives them
+ *   inPart(note, part) -> the octaves of a note that part, counted from the bass, is given
  *   setChords(rng, chords) -> the same chords, each as its four notes from the bass up.
  *        No two parts move in 5ths or octaves or overlap, none of the upper three leaps
  *        far or by an augmented or diminished interval, and no note that has to move by
  *        step is doubled
  */
 import M from "../music.js";
+import VL from "../voice-leading.js";
 import helpers from "./helpers.js";
 import chordsInKey from "./chords-in-key.js";
 
 const { melodic } = helpers;
+const { steps, overlaps, isExposed, mustStep } = VL;
 const midi = M.spelledToMidi;
 const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
 
@@ -28,14 +32,15 @@ function chordOf(key, mode, degree, inversion = 0, seventh = false) {
   const [root, third, , top] = stacked;
   const roman = `${M.romanNumeral(key, mode, degree)}${seventh ? "7" : ""}${chordsInKey.POSITION_LETTER[inversion]}`;
   /** @type {[any, number][]} */
-  const tends = degree === 5 ? [[third, 1]] : degree === 1 && inversion === 2 ? [[third, -1], [root, -1]] : [];
+  const tends = degree === 5 ? [[third, 1]] : degree === 7 ? [[root, 1]] : degree === 1 && inversion === 2 ? [[third, -1], [root, -1]] : [];
   if (top) tends.push([top, -1]);
-  return { roman, notes: M.invert(stacked, inversion), root, tends };
+  return { roman, degree, inversion, notes: M.invert(stacked, inversion), root, tends, leading: M.keyScale(key, mode)[6] };
 }
 
 // The compass of each part from the bass up, and how far apart neighbours may be.
-const COMPASS = [["E", 2, "D", 4], ["C", 3, "G", 4], ["G", 3, "C", 5], ["C", 4, "G", 5]]
-  .map(([low, from, high, to]) => [midi(M.spelled(low, 0, from)), midi(M.spelled(high, 0, to))]);
+// The alto is kept a tone below its highest, where it would crowd the soprano.
+const ALTO = 2;
+const COMPASS = VL.PARTS.map(({ low, high }, i) => [midi(low), midi(high) - (i === ALTO ? 2 : 0)]);
 const WIDEST_GAP = [19, 12, 12];
 // The furthest a part may move, in semitones: an octave in the bass, a 4th above it.
 const FURTHEST = [12, 5, 5, 5];
@@ -55,10 +60,10 @@ const orders = (list) => (list.length < 2 ? [list] : list.flatMap((x, i) => orde
 // The three upper notes a chord may have, with what each choice costs. A complete V7
 // can leave the chord it resolves to without its 5th, so a root position triad may be
 // `bare` there.
-function uppers({ notes, root, tends }) {
+function uppers({ notes, root, tends, leading }) {
   const above = notes.slice(1);
   if (above.length === 3) return [{ upper: above, cost: 0 }];
-  const free = notes.filter((n) => !tends.some(([t]) => sameName(t, n)));
+  const free = notes.filter((n) => !(leading && sameName(leading, n)) && !tends.some(([t]) => sameName(t, n)));
   const full = free.map((n) => ({ upper: [...above, n], cost: sameName(n, root) ? 0 : DOUBLING }));
   return sameName(notes[0], root) ? [...full, { upper: [root, root, above[0]], cost: NO_FIFTH, bare: true }] : full;
 }
@@ -70,24 +75,15 @@ function settings(chord) {
   return uppers(chord).flatMap(({ upper, ...rest }) => orders(upper).flatMap((order) => order.reduce(addPart, basses)).map((set) => ({ set, ...rest })));
 }
 
-const steps = (a, b) => M.diatonic(b) - M.diatonic(a);
-// Whether a part moves past where its neighbour has just been.
-const overlaps = (from, to) => from.some((_, i) => i && (midi(to[i]) < midi(from[i - 1]) || midi(to[i - 1]) > midi(from[i])));
-// Whether the outer parts reach a 5th or octave in the same direction with a leap on top.
-function isExposed(from, to) {
-  const [low, high] = [0, 3].map((i) => midi(to[i]) - midi(from[i]));
-  return low * high > 0 && Math.abs(steps(from[3], to[3])) > 1 && [0, 7].includes((midi(to[3]) - midi(to[0])) % 12);
-}
-function follows(from, to, tends, next) {
+function follows(from, to, chord, next) {
   return from.every((n, i) => {
     if (Math.abs(midi(to[i]) - midi(n)) > FURTHEST[i]) return false;
     // The bass is free to leap, but not by a 7th.
     if (i === 0) return Math.abs(steps(n, to[i])) !== 6;
     if (n.letter !== to[i].letter && !melodic(n, to[i])) return false;
-    const step = (tends.find(([t]) => sameName(t, n)) || [])[1];
-    const goal = step && next.notes.some((x) => x.letter === M.fromDiatonic(M.diatonic(n) + step).letter);
-    return !goal || steps(n, to[i]) === step;
-  }) && !overlaps(from, to) && !isExposed(from, to) && !M.consecutives(from, to).length;
+    const step = mustStep(chord, n, next);
+    return !step || steps(n, to[i]) === step;
+  }) && !overlaps(from, to).length && !isExposed(from, to) && !M.consecutives(from, to).length;
 }
 
 const movement = (from, to) => from.reduce((sum, n, i) => sum + Math.abs(midi(to[i]) - midi(n)) * (i ? 1 : 0.5), 0);
@@ -103,7 +99,7 @@ function setChords(rng, chords) {
   const options = chords.map(settings);
   const extend = (set, i) => {
     if (i === chords.length) return [];
-    const ranked = options[i].filter((o) => (!o.bare || chords[i - 1].notes.length === 4) && follows(set, o.set, chords[i - 1].tends, chords[i]))
+    const ranked = options[i].filter((o) => (!o.bare || chords[i - 1].notes.length === 4) && follows(set, o.set, chords[i - 1], chords[i]))
       .map((o) => ({ set: o.set, cost: o.cost + movement(set, o.set) + FALSE_RELATION * falseRelations(set, o.set) + (oneWay(set, o.set) ? ALL_ONE_WAY : 0) + VARIETY * rng.next() }))
       .sort((a, b) => a.cost - b.cost).slice(0, TRIES);
     for (const o of ranked) {
@@ -127,6 +123,6 @@ function onTwoStaves({ key, mode }, set, lengths, extra) {
 
 const setOnStaves = (rng, home, chords, lengths, extra) => onTwoStaves(home, setChords(rng, chords), lengths, extra);
 
-const api = { chordOf, setChords, onTwoStaves, setOnStaves };
+const api = { chordOf, setChords, onTwoStaves, setOnStaves, inPart };
 
 export default api;

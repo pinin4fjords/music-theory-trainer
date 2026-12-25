@@ -427,7 +427,8 @@ describe("staffEditor - adding and removing notes", () => {
     let pressed = 0;
     for (const fam of fams) {
       const q = fam.topic.questions.forObjective(fam.id, globalThis.MTT.rng.create("press-" + fam.id));
-      if (!q || !q.buildTask || q.buildTask.columns.length < 2) continue;
+      // Four-part tasks have an editor of their own (part-editor.dom.test.js).
+      if (!q || !q.buildTask || q.buildTask.parts || q.buildTask.columns.length < 2) continue;
       mount(q.buildTask);
       const before = ed.snapshot();
       const last = q.buildTask.columns.length - 1;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import SC from "../src/staff-check.js";
+import partEditor from "../src/part-editor.js";
 import { families } from "./choice-checks.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
@@ -25,16 +26,19 @@ const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
 const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
 const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
+const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : SE.create(task));
 const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
+
+const byLabel = (ed, label) => buttonsOf(ed).find((b) => b.getAttribute("aria-label") === label);
 
 // Every way to answer without reading the question: one control pressed a few times,
 // a note moved by one step and given one accidental, or the piano made to spell the
 // note it starts on.
 function habits(task) {
-  const labels = buttonsOf(SE.create(task)).map((b) => b.getAttribute("aria-label"));
+  const labels = buttonsOf(editorOf(task)).map((b) => b.getAttribute("aria-label"));
   const pressing = (first, name, tried = /./) => labels.flatMap((label, i) => {
     if (!tried.test(label)) return [];
-    const ed = SE.create(task);
+    const ed = editorOf(task);
     if (first !== null) buttonsOf(ed)[first].click();
     return Array.from({ length: MAX_PRESSES }, (_, n) => {
       buttonsOf(ed)[i].click();
@@ -42,16 +46,30 @@ function habits(task) {
     }).flat();
   });
   const found = pressing(null, "");
-  if ((task.editableCols || task.columns).length === 1) {
+  if ((task.editableCols || task.columns || task.parts.chords.slice(task.parts.given)).length === 1) {
     labels.forEach((label, i) => { if (/^Move (up|down) a line or space$/.test(label)) found.push(...pressing(i, `${label}, then `, /^(Sharpen|Natural|Flatten)$/)); });
   }
   const at = task.editableCols ? task.editableCols[0] : 0;
-  if (task.piano !== false && task.columns[at]) {
-    const ed = SE.create(task);
+  if (task.piano !== false && task.columns && task.columns[at]) {
+    const ed = editorOf(task);
     const midi = M.spelledToMidi(task.columns[at][0]);
     ed.play([midi + 2]);
     ed.play([midi]);
     if (solved(task, ed)) found.push("the same piano key again");
+  }
+  if (task.parts) {
+    // The first note Up writes in each part, or the bass note again in all of them.
+    const each = (write) => {
+      const ed = editorOf(task);
+      task.parts.chords.slice(task.parts.given).forEach(() => {
+        ["soprano", "alto", "tenor"].forEach((part) => { byLabel(ed, `Write the ${part}`).click(); write(ed); });
+        byLabel(ed, "Next chord").click();
+      });
+      return solved(task, ed);
+    };
+    if (each((ed) => byLabel(ed, "Move up a line or space").click())) found.push("Up once in every part");
+    const [bass] = task.parts.chords.at(-1);
+    if (each((ed) => ed.play([M.spelledToMidi(bass)]))) found.push("the bass note in every part");
   }
   return found;
 }

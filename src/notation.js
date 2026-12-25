@@ -30,8 +30,10 @@
  *                             maxColumns columns: [{ first, last, spec }] (pure)
  *   render(host, spec)     -> draw synchronously (needs isReady()); returns
  *                             { svg, width, height, heads, columnX, topY,
- *                               signHeads, signX, diatonicAt, yForDiatonic }
- *                             for the first stave, in viewBox units
+ *                               signHeads, signX, diatonicAt, yForDiatonic, staves }
+ *                             for the first stave, in viewBox units. `staves` has
+ *                             { voices, topY, diatonicAt, yForDiatonic } for each stave,
+ *                             a voice being its { heads, columnX }
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
  *                             places, in writing order
  *   topLine(clef), middleLine(clef) -> the top and middle lines' diatonic steps
@@ -45,7 +47,7 @@
  *
  * @typedef {{ letter: string, accidental: number, octave: number,
  *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"breve", dots?: number, rest?: boolean,
- *   gap?: boolean, tieToNext?: boolean, mark?: boolean,
+ *   gap?: boolean|"blank", tieToNext?: boolean, mark?: boolean,
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
  *   ornamentSigns?: { above?: number, below?: number },
  *   grace?: { note: StaffNote, slash?: boolean },
@@ -53,7 +55,8 @@
  *   tremolo?: 1|2|3, fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
  * A column is one StaffNote or an array of them (a chord); rhythm, mark,
  * ornament and grace fields are read from the column's first note. `gap` takes
- * the time without drawing a note and marks the space with "?". `mark` puts an
+ * the time without drawing a note and marks the space with "?", or with nothing if it is
+ * "blank". `mark` puts an
  * asterisk above the column; `grace` draws a small note before it, slashed for
  * an acciaccatura; `arpeggio` puts a wavy line before it. `ornamentSigns` prints an
  * accidental above or below the ornament sign, and `tremolo` that many strokes through
@@ -703,7 +706,7 @@ function buildStave(VF, spec) {
     const accidentals = accidentalTracker(sig, mode);
     return cols.map((col, c) => {
       const note = buildNote(VF, col, clef, accidentals, stemFor(v));
-      if (v === 0 && bars.has(c)) accidentals.newBar();
+      if (bars.has(c)) accidentals.newBar();
       return note;
     });
   });
@@ -763,8 +766,13 @@ function buildStave(VF, spec) {
     const tickables = [];
     list.forEach((n, c) => {
       tickables.push(n);
-      if (v !== 0 || c >= list.length - 1) return;
+      if (c >= list.length - 1) return;
       const style = (spec.barStyles || {})[c];
+      // The other voices leave room for the bar line, to stay in step with the first.
+      if (v !== 0) {
+        if (style || bars.has(c)) tickables.push(new VF.BarNote(VF.BarlineType.NONE));
+        return;
+      }
       const bar = style ? new VF.BarNote(VF.BarlineType[BAR_STYLE[style].type]) : bars.has(c) ? new VF.BarNote() : null;
       if (bar) tickables.push(barNotes[c] = bar);
     });
@@ -779,6 +787,8 @@ function buildStave(VF, spec) {
     hi = Math.min(hi, steps);
     lo = Math.max(lo, steps);
   })));
+  // Stems that all point down push the figures below them.
+  const stemRoom = columns.length > 1 && spec.figures ? 1.5 : 0;
   const figureRows = Math.max(0, ...(spec.figures || []).map((f) => (f ? f.length : 0)));
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
   const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || (h.articulation && ARTICULATION[h.articulation].above))
@@ -793,7 +803,7 @@ function buildStave(VF, spec) {
   return {
     spec, clef, sig, columns, notes, voices, extras, barNotes,
     above: Math.max(3.5, -hi + 3.5, reachAbove) + signAbove + bracketRoom,
-    below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + signBelow,
+    below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + stemRoom + signBelow,
   };
 }
 
@@ -898,7 +908,7 @@ function render(host, spec) {
     b.voices.forEach((v) => v.draw(ctx, staves[i]));
     b.extras.forEach((x) => x.setContext(ctx).draw());
     b.notes.forEach((list, v) => list.forEach((n, c) => {
-      if (!b.columns[v][c][0].gap) return;
+      if (b.columns[v][c][0].gap !== true) return;
       ctx.save();
       ctx.setFont("Academico", 20, "bold");
       ctx.fillText("?", n.getAbsoluteX() + 2, staves[i].getYForLine(2) + 7);
@@ -915,17 +925,25 @@ function render(host, spec) {
   if (!host.getAttribute("style")) host.removeAttribute("style");
   themeSvg(svg, width, height, spec.scale || 1);
 
-  const first = built[0], stave = staves[0];
-  const half = (stave.getYForLine(1) - stave.getYForLine(0)) / 2;
+  const layouts = built.map((b, i) => {
+    const top = staves[i].getYForLine(0);
+    const half = (staves[i].getYForLine(1) - top) / 2;
+    return {
+      voices: b.notes.map((list) => ({
+        heads: list.map((n) => (n.noteHeads || []).map((h) => svg.querySelector("#vf-" + h.getAttribute("id")))),
+        columnX: list.map((n) => n.getAbsoluteX()),
+      })),
+      topY: top,
+      diatonicAt: (y) => topLine(b.clef) - Math.round((y - top) / half),
+      yForDiatonic: (d) => top + (topLine(b.clef) - d) * half,
+    };
+  });
+  const { voices: [firstVoice], ...first } = layouts[0];
   return {
-    svg, width, height,
-    heads: first.notes[0].map((n) => (n.noteHeads || []).map((h) => svg.querySelector("#vf-" + h.getAttribute("id")))),
-    columnX: first.notes[0].map((n) => n.getAbsoluteX()),
+    svg, width, height, ...first, ...firstVoice,
     signHeads,
     signX: signHeads.map((_, i) => sigX[0] + i * SIG_STEP),
-    topY: stave.getYForLine(0),
-    diatonicAt: (y) => topLine(first.clef) - Math.round((y - stave.getYForLine(0)) / half),
-    yForDiatonic: (d) => stave.getYForLine(0) + (topLine(first.clef) - d) * half,
+    staves: layouts,
   };
 }
 
