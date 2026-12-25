@@ -59,7 +59,7 @@ const routes = [
   ["teach"], ...writtenTopics.map((t) => ["teach", t.id]),
   ...content.explainers.map((e) => ["explore", e.id]),
   ...content.reference.map((s) => ["reference", s.id]),
-  ["play", "finish-tune"], ["play", "call-response"], ["play", "mystery-piece"], ["play", "scales-chords"],
+  ["play", "finish-tune"], ["play", "call-response"], ["play", "mystery-piece"], ["play", "scales-chords"], ["play", "sing-in-tune"],
 ];
 
 const sweepRoute = async (_, name, arg) => {

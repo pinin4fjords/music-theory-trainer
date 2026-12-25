@@ -55,6 +55,8 @@ const ear = (id, title, make, ...rest) => Q(id, title, id.split(".")[0], "recogn
 
 const onThePage = (topicId, title) => `<p class="muted text-small">Can't listen just now? Practise the same names from notes on the page in <a href="#learn/${topicId}">${title}</a>.</p>`;
 
+const WATCH_YOUR_PITCH = `<p class="muted text-small">Hard to land on the right note? <a href="#play/sing-in-tune">Sing in tune</a> shows your pitch as you sing. Nothing there is marked.</p>`;
+
 const tree = [
   {
     grade: 0,
@@ -687,8 +689,11 @@ function playable(questions) {
   return wrapped;
 }
 
+const isSung = ({ questions }) => !!questions && questions.objectives.some(({ id }) => /^aural-pitch\..*\.perform\./.test(id));
+
 const auralGrades = tree.map(function (ag) {
-  const topics = ag.topics.map((t) => Object.assign({ examples: lessonExamples.EXAMPLES[t.id] }, t, t.mayPlay && { questions: playable(t.questions) }));
+  const topics = ag.topics.map((t) => Object.assign({ examples: lessonExamples.EXAMPLES[t.id] }, t, t.mayPlay && { questions: playable(t.questions) },
+    isSung(t) && { what: t.what + WATCH_YOUR_PITCH }));
   return { grade: ag.grade, title: ag.title || ("Grade " + ag.grade), topics };
 });
 

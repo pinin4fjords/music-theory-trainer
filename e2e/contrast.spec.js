@@ -394,6 +394,19 @@ test.describe("text contrast in both themes", () => {
       await expectReadableInBoth(page, "sight-singing, scored");
     });
 
+    test("a voice followed in the Playground", async ({ page }) => {
+      await open(page, "play/sing-in-tune");
+      await page.getByRole("button", { name: /then sing/ }).click();
+      const status = page.locator("#main .sing-status");
+      await expect(status).toContainText("Sing G", { timeout: 15000 });
+      await sing(page, 174.61);
+      await expect(status).toContainText("Go up");
+      await expectReadableInBoth(page, "sing in tune, off the note");
+      await sing(page, 196);
+      await expect(status).toContainText("You held it", { timeout: 8000 });
+      await expectReadableInBoth(page, "sing in tune, finished");
+    });
+
     for (const [topic, start, cues] of /** @type {[string, RegExp, string[]][]} */ ([
       ["g0-aural-sing", /Hear & respond/, ["Playing…", "Sing now!"]],
       ["g0-aural-clap", /Hear & clap back/, ["Playing…", "Clap now!"]],

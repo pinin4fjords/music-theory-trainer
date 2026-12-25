@@ -7,7 +7,7 @@ const TOKENS = [...css.matchAll(/(--text-[\w-]+)\s*:/g)].map((m) => m[1]);
 const SIZE = new RegExp(`^var\\((${TOKENS.join("|")})\\)$`);
 const WEIGHT = /^(400|600|700)$/;
 // Lettering inside a drawing is sized in the drawing's own units.
-const DRAWN = /^(\.staff \.[\w-]+-mark|\.lab-visual-(label|value|small)|\.lab-(pitch-cents|spectrum-missing)|\.lab-string text|\.piano-kb text|\.(csp|prs)-[\w-]+)$/;
+const DRAWN = /^(\.staff \.[\w-]+-mark|\.lab-visual-(label|value|small)|\.lab-(pitch-cents|spectrum-missing)|\.lab-string text|\.(piano-kb|sing-guide) text|\.(csp|prs)-[\w-]+)$/;
 
 /** Every innermost rule but those for drawings, as its selector and its [property, value] pairs. */
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({

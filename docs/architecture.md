@@ -78,6 +78,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── mystery.js         the Playground's daily piece and its clues
 │   ├── phrases.js         openings of real melodies to play back by ear, for the Playground
 │   ├── tunes.js           real tunes with the ending taken off, for the Playground
+│   ├── vocal-ladder.js    the singing exercises of the Playground's "Sing in tune"
 │   ├── reference.js       the Library's Reference look-up tables
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator
@@ -90,6 +91,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   └── index.js           assembles the content tree the rest of the app reads
 ├── src/core/session.js               session assembly (filter, order, validate)
 ├── src/core/echo-game.js             the rounds of the Playground's "Call and response"
+├── src/core/pitch-guide.js           follows a voice through a line of notes, for "Sing in tune"
 ├── src/core/ending-notes.js          comments on an ending written in the Playground
 ├── src/core/encore.js                the real piece a finished session ends on
 ├── src/core/practise-next.js         the ranking behind Home's "Practise next" list

@@ -83,6 +83,7 @@ export const ROUTES = [
   "play/call-response",
   "play/mystery-piece",
   "play/scales-chords",
+  "play/sing-in-tune",
   ...[...layouts.values()].map((id) => `reference/${id}`),
 ];
 

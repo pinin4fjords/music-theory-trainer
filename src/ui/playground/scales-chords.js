@@ -61,19 +61,19 @@ function render(view, ctx) {
 
   const opts = C.el(`<div class="pg-opts"></div>`);
   if (pg.kind !== "build") {
-    opts.appendChild(selectField("Root", PG_ROOTS.map((r) => [r, M.prettyAccidentals(r)]), pg.root, (val) => { pg.root = val; rebuild(); }));
+    opts.appendChild(C.selectField("pg-root", "Root", PG_ROOTS.map((r) => [r, M.prettyAccidentals(r)]), pg.root, (val) => { pg.root = val; rebuild(); }));
   }
   if (pg.kind === "scale") {
-    opts.appendChild(selectField("Type", PG_SCALES, pg.scale, (val) => { pg.scale = val; rebuild(); }));
+    opts.appendChild(C.selectField("pg-type", "Type", PG_SCALES, pg.scale, (val) => { pg.scale = val; rebuild(); }));
   } else if (pg.kind === "interval") {
-    opts.appendChild(selectField("Interval", PG_INTERVALS.map((iv, i) => [String(i), iv[2]]), String(pg.interval),
+    opts.appendChild(C.selectField("pg-interval", "Interval", PG_INTERVALS.map((iv, i) => [String(i), iv[2]]), String(pg.interval),
       (val) => { pg.interval = parseInt(val, 10); rebuild(); }));
   } else if (pg.kind === "triad") {
-    opts.appendChild(selectField("Quality", PG_QUALITIES.map((q) => [q, q]), pg.quality, (val) => { pg.quality = val; rebuild(); }));
-    opts.appendChild(selectField("Position", [["0", "root position"], ["1", "first inversion"], ["2", "second inversion"]],
+    opts.appendChild(C.selectField("pg-quality", "Quality", PG_QUALITIES.map((q) => [q, q]), pg.quality, (val) => { pg.quality = val; rebuild(); }));
+    opts.appendChild(C.selectField("pg-position", "Position", [["0", "root position"], ["1", "first inversion"], ["2", "second inversion"]],
       String(pg.inversion), (val) => { pg.inversion = parseInt(val, 10); rebuild(); }));
   }
-  opts.appendChild(selectField("Clef", [["treble", "treble"], ["bass", "bass"], ["alto", "alto"], ["tenor", "tenor"]], pg.clef, (val) => { pg.clef = val; rebuild(); }));
+  opts.appendChild(C.selectField("pg-clef", "Clef", [["treble", "treble"], ["bass", "bass"], ["alto", "alto"], ["tenor", "tenor"]], pg.clef, (val) => { pg.clef = val; rebuild(); }));
   panel.appendChild(opts);
 
   if (pg.kind === "scale") {
@@ -179,21 +179,6 @@ function render(view, ctx) {
     caption.innerHTML = `<span class="deg-chip"><b>${names}</b>${detail ? " · " + detail : ""}</span>`;
   }
 
-  function selectField(label, options, value, onChange) {
-    const id = "pg-" + label.toLowerCase();
-    const wrap = C.el(`<label class="pg-field" for="${id}"><span>${label}</span></label>`);
-    const sel = document.createElement("select");
-    sel.id = id;
-    options.forEach(([val, text]) => {
-      const o = document.createElement("option");
-      o.value = val; o.textContent = text;
-      if (val === value) o.selected = true;
-      sel.appendChild(o);
-    });
-    sel.addEventListener("change", () => onChange(sel.value));
-    wrap.appendChild(sel);
-    return wrap;
-  }
 }
 
 const api = { render };
