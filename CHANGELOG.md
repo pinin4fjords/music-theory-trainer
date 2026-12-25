@@ -9,6 +9,7 @@
   - Each set ends with a question on phrases or texture that has more than one good answer. You answer it in your own words,
     then see what to look for and judge your own. It isn't marked.
   - A large score scrolls in its own pane at a size you can read, and you can hear it as it sounds.
+- Your level can now reach Grade 6, as every area of that grade has questions to answer (#81). It used to stop at Grade 5.
 - Grade 7 now covers moving to an unrelated key (#81).
 - In music on several staves, notes that sound together now line up exactly, even where one part has a whole bar's rest or
   another clef.
