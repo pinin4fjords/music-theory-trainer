@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Grade 6 harmony now covers what the grade asks for, in every major and minor key (#457).
+  - A new topic has triads on every degree of the scale, in all three positions, including the ones a minor key gets
+    from its raised 6th and 7th.
+  - A new topic has the four cadences in every key, with a V that may have its 7th, and the cadential 6/4: chord Ic
+    falling to V over the same bass note.
+  - Figured bass is on the stave, with sharps, flats and naturals where a key needs them. The lesson says that a sign
+    on its own belongs to the 3rd above the bass.
+  - Modulation questions show a passage in four parts and ask where it is going. They start in minor keys as well as
+    major ones, can go to the relative major, and never offer the key you started in. The lesson explains that a raised
+    7th in a minor key is normal, and doesn't mean a new key.
+  - Grade 7 figured bass is on the stave too, and uses the chords of minor keys as well.
+  - The explanation of a dominant 7th in a minor key now gives its figure with the sign it needs, and hints about
+    cadences hold in minor keys too.
+  - The Library pages on cadences and figured bass now cover minor keys, the cadential 6/4 and signs.
 - Grade 5 chords, cadences and ornaments are now asked about within music, as the exam does (#443).
   - A new skill, choosing chords for a melody's cadences: you see two phrases with five groups of notes in brackets,
     and choose I, ii, IV or V for each. Its lesson covers passing notes, groups that fit two chords, and what comes
@@ -30,8 +44,7 @@
   - The mock papers page says why papers stop at Grade 5, and Home and Exams say that they do.
   - Progress says why your level goes no higher than Grade 5, and that the skills counted from Grade 6 are not all the
     exam asks for.
-  - The Grade 6 and 7 pages on written tasks now describe the tasks the exam sets, and send you to Grade 5 to
-    practise cadences, which is where they are.
+  - The Grade 6 and 7 pages on written tasks now describe the tasks the exam sets.
 - Several things the Grade 4 syllabus asks for, and a few from Grades 1 to 3, had no questions or no lesson. They now
   have both (#441).
   - Grade 4 has a new skill on cancelling double sharps and flats: naming a note that comes after one, and choosing the

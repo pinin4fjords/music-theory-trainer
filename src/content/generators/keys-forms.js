@@ -101,7 +101,7 @@ function someToPick(notes, test) {
   const count = PICKABLE.filter((i) => test(notes[i])).length;
   return count > 0 && count <= MOST_PICKED;
 }
-const inKeySignature = (sig, n) => n.accidental === M.keyAccidental(sig, n.letter);
+const { inKeySignature } = M;
 
 // Two bars of a melody that settles in the key; notes with a sharp or flat are not
 // repeated within a bar, since an accidental lasts for the rest of it.

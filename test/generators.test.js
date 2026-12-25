@@ -293,51 +293,6 @@ describe("content generators - property/smoke tests", () => {
     expect([...answers].sort()).toEqual(["V7 (root position)", "V7b (first inversion)", "ii7 (root position)", "ii7b (first inversion)"]);
   });
 
-  it("g6-modulation: the tell-tale accidental and pivot function match the target key", () => {
-    const ascii = (name) => name.replace("♭", "b").replace("♯", "#");
-    const relativeMinorName = (key) => music.spelledName(music.parseSpelled(music.relativeMinorOf(key)));
-    const topic = content.grades.find((g) => g.grade === 6).topics.find((t) => t.id === "g6-modulation");
-    expect(topic).toBeTruthy();
-    const r = rng.create("g6-modulation");
-    let sawAccidental = false;
-    let sawPivot = false;
-    for (let i = 0; i < 400; i++) {
-      const q = topic.questions(r);
-      const home = q.prompt.match(/in <b>([A-G][♯♭]?) major<\/b>|from <b>([A-G][♯♭]?) major<\/b>/);
-      if (/introduces the note <b>/.test(q.prompt)) {
-        sawAccidental = true;
-        const key = ascii(home[1]);
-        const sc = music.scale(key, "major");
-        const dom = music.spelledName(sc[4]) + " major";
-        const sub = music.spelledName(sc[3]) + " major";
-        const rel = relativeMinorName(key) + " minor";
-        const acc = q.prompt.match(/introduces the note <b>([^<]+)<\/b>/)[1];
-        const shift = (n, by) => music.spelledName(music.spelled(n.letter, n.accidental + by, n.octave));
-        const expected =
-          q.answer === dom ? shift(sc[3], +1) :
-          q.answer === sub ? shift(sc[6], -1) :
-          q.answer === rel ? shift(sc[4], +1) : null;
-        expect(q.answer === dom || q.answer === sub || q.answer === rel).toBe(true);
-        expect(acc).toBe(expected);
-      } else if (/as the pivot/.test(q.prompt)) {
-        sawPivot = true;
-        const key = ascii(home[2]);
-        const sc = music.scale(key, "major");
-        const dom = music.spelledName(sc[4]) + " major";
-        const sub = music.spelledName(sc[3]) + " major";
-        const rel = relativeMinorName(key) + " minor";
-        const target = q.prompt.match(/to <b>([^<]+)<\/b> \(/)[1];
-        const expected =
-          target === dom ? "IV (subdominant)" :
-          target === sub ? "V (dominant)" :
-          target === rel ? "III (mediant)" : null;
-        expect(q.answer).toBe(expected);
-      }
-    }
-    expect(sawAccidental).toBe(true);
-    expect(sawPivot).toBe(true);
-  });
-
   it("g7-secondary-sevenths: qualities match first-principles, and V7 is never the answer", () => {
     const topic = content.grades.find((g) => g.grade === 7).topics.find((t) => t.id === "g7-secondary-sevenths");
     expect(topic).toBeTruthy();

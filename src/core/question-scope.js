@@ -160,13 +160,13 @@ const FACTS = {
   },
   chords: {
     allowed: (scope) => scope.chords,
-    choice: (c) => c.split(" - ").map((part) => /^([iv]+)°?[abc]?$/i.exec(part))
+    choice: (c) => c.split(" - ").map((part) => /^([iv]+)[°+]?[abc]?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
-    meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace("°", "").toUpperCase()] : []),
+    meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace(/[°+]/, "").toUpperCase()] : []),
   },
   inversions: {
     allowed: (scope) => scope.inversions,
-    choice: (c) => c.split(" - ").map((part) => /^[iv]+°?([abc])?$/i.exec(part))
+    choice: (c) => c.split(" - ").map((part) => /^[iv]+[°+]?([abc])?$/i.exec(part))
       .filter(Boolean).map((m) => m[1] || "a"),
     meta: (m) => (m.type === "chordBuild" ? [m.inversion] : []),
   },
@@ -177,7 +177,7 @@ const FACTS = {
   },
   cadenceKeys: {
     allowed: (scope) => scope.cadenceKeys,
-    meta: (m) => (m.type === "cadence" || m.type === "cadenceChords" ? [m.key] : []),
+    meta: (m) => ((m.type === "cadence" || m.type === "cadenceChords") && m.mode !== "minor" ? [m.key] : []),
   },
   transposingKeys: {
     allowed: (scope) => scope.transposingKeys,

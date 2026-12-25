@@ -103,13 +103,13 @@ describe("choosing chords for the cadences of a melody", () => {
 });
 
 describe("cadences in four parts", () => {
-  const { setChords } = fourParts;
+  const { chordOf, setChords } = fourParts;
   const LINES = [[1, 5, 1], [2, 5, 1], [1, 4, 1], [1, 4, 5], [1, 2, 5], [4, 1, 5], [5, 1, 5], [4, 5, 6], [2, 5, 6], [1, 5, 6]];
 
   it.each(["C", "G", "D", "F"].flatMap((key) => LINES.map((line) => [key, line])))("%s major, %j: complete chords, well led", (key, line) => {
     const leading = M.scale(key, "major")[6];
     for (let i = 0; i < 25; i++) {
-      const chords = setChords(rng.create(`${key}${line}${i}`), key, line);
+      const chords = setChords(rng.create(`${key}${line}${i}`), line.map((degree) => chordOf(key, "major", degree)));
       chords.forEach((notes, k) => {
         const triad = M.triad(key, "major", line[k]).map((n) => n.letter);
         expect(new Set(notes.map((n) => n.letter))).toEqual(new Set(triad));

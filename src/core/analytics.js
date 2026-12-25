@@ -194,8 +194,10 @@ function byGrade(srsMap, topics) {
 // A grade counts as "demonstrated" when this share of its curriculum
 // objectives is secure at this mastery. The share is taken over every
 // objective the curriculum lists for the grade, including ones the app has no
-// questions for, so a grade the app only partly covers cannot be certified.
-// The same share of assessable objectives sets the cap on the level.
+// questions for, so a grade the app only partly covers cannot be certified. Nor
+// can one with open-ended written work, which the app cannot mark, however finely
+// the rest of the grade is divided into objectives.
+// The same rules, on assessable objectives, set the cap on the level.
 const DEMO_COVERAGE = 0.7;
 const DEMO_MASTERY = 0.75;
 
@@ -217,9 +219,10 @@ function manifestGrades(srsMap, topics, manifest) {
   const secureCards = {};
   manifest.forEach((entry) => {
     const g = (out[entry.stage] = out[entry.stage] || {
-      grade: entry.stage, total: 0, assessable: 0, secure: 0, partialSecure: 0, attempted: 0, mastery: 0,
+      grade: entry.stage, total: 0, assessable: 0, secure: 0, partialSecure: 0, attempted: 0, mastery: 0, open: false,
     });
     g.total++;
+    if (entry.status === "open") g.open = true;
     const cards = entry.implementations.map((family) => cardFor(family.objectiveId));
     if (!cards.length) return;
     g.assessable++;
@@ -238,8 +241,8 @@ function manifestGrades(srsMap, topics, manifest) {
  * is the highest grade for which that grade AND every grade below it are
  * "demonstrated" (enough curriculum objectives secure, high enough mastery) - a
  * competence floor, not a single lucky topic. It never exceeds `cap`, the highest
- * grade (with every grade below it) whose assessable objectives reach the
- * coverage bar; grades started above the cap are only named. This is an
+ * grade (with every grade below it) with no open-ended work and whose assessable
+ * objectives reach the coverage bar; grades started above the cap are only named. This is an
  * estimate from practice here, not an assessment.
  * @param {object} [manifest] curriculum objectives; defaults to curriculum-manifest.js's `MANIFEST`
  * @returns {{ level: number|null, cap: number, label: string, detail: string,
@@ -250,7 +253,7 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   const grades = Object.values(gm).sort((a, b) => a.grade - b.grade);
   let cap = 0;
   for (const g of grades) {
-    if (g.assessable / g.total >= DEMO_COVERAGE) cap = g.grade;
+    if (!g.open && g.assessable / g.total >= DEMO_COVERAGE) cap = g.grade;
     else break;
   }
   if (!grades.some((g) => g.attempted > 0)) {
@@ -258,7 +261,7 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   }
   let level = 0;
   for (const g of grades) {
-    if (g.secure / g.total >= DEMO_COVERAGE && g.mastery >= DEMO_MASTERY) level = g.grade;
+    if (!g.open && g.secure / g.total >= DEMO_COVERAGE && g.mastery >= DEMO_MASTERY) level = g.grade;
     else break;
   }
   const label = level ? `Solid through Grade ${level}` : "No grade solid yet";

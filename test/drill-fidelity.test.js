@@ -116,34 +116,6 @@ describe("objectives test their own grade's scope", () => {
   });
 });
 
-describe("Grade 7 figured bass in a key", () => {
-  const qs = ask("g7-figured-bass", "harmony.figured-bass.g7", "g7-figures", 1500);
-  const figureOf = (q) => plain(q.prompt).match(/figured\s+(.+?)\s*\.\s*Which/)[1];
-  const keyOf = (q) => plain(q.prompt).match(/In\s+(.+?)\s*,/)[1];
-
-  it("raises the leading note with the right accidental in minor keys", () => {
-    const seen = {};
-    qs.forEach((q) => { seen[`${keyOf(q)} ${q.answer}`] = figureOf(q); });
-    expect(seen["A minor V"]).toBe("♯");
-    expect(seen["A minor Vc"]).toBe("♯6/4");
-    expect(seen["A minor V7"]).toBe("7/♯");
-    expect(seen["A minor V7c"]).toBe("♯6/4/3");
-    expect(seen["A minor V7d"]).toBe("♯4/2");
-    expect(seen["A minor Vb"]).toBe("6");
-    expect(seen["C minor V"]).toBe("♮");
-    expect(seen["C major V7b"]).toBe("6/5");
-    expect(seen["C major I"]).toBe("no figure");
-  });
-
-  it("each bass note and figure names only one chord", () => {
-    const byPrompt = new Map();
-    qs.forEach((q) => {
-      if (byPrompt.has(q.prompt)) expect(byPrompt.get(q.prompt)).toBe(q.answer);
-      else byPrompt.set(q.prompt, q.answer);
-    });
-  });
-});
-
 describe("Grade 5 cadences", () => {
   it("names the cadence from the notation, without Roman numerals in the question", () => {
     ask("g5-chords", "harmony.cadence.identify", "g5-cadence-numerals").forEach((q) => {

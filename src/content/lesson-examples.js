@@ -14,6 +14,7 @@ import helpers from "./helpers.js";
 import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
+import chordsInKey from "./chords-in-key.js";
 import ornamentsData from "./data/ornaments.js";
 
 const { cap } = helpers;
@@ -21,6 +22,11 @@ const { line, above, treble, bass, inKey, grand, signature, scaleInBothClefs, le
 const { realise, withSign } = terminologyGenerators;
 const { CADENCES, DIATONIC_SEVENTHS } = chordsData;
 const { ORNAMENTS } = ornamentsData;
+
+const triadRow = (triads, extra) => treble(above(triads.map((t) => t.notes), triads.map((t) => t.roman)), extra);
+// An octave lower, to keep the higher triads near the stave.
+const A_MINOR = chordsInKey.triadsIn("A", "minor").map((t) => ({ ...t, notes: helpers.byOctaves(t.notes, -1) }));
+const inPositions = (roman) => [0, 1, 2].map((inv) => ({ roman: roman + M.CHORD_POSITIONS[inv].letter, notes: M.invert(A_MINOR.find((t) => t.roman === roman).notes, inv) }));
 
 const ORNAMENT_BEAT_SEC = 0.5;
 function ornament(o) {
@@ -293,21 +299,42 @@ const EXAMPLES = {
       grand(treble(line("B4 A4 G4:h"), inKey("G", "major", { timeSignature: "4/4" })),
         bass(line("G3 F#3 G3:h"), inKey("G", "major", { timeSignature: "4/4" })))),
   ],
+  "g6-triads": [
+    example("The triads of <b>C major</b>.", triadRow(chordsInKey.triadsIn("C", "major"))),
+    example("The usual triads of <b>A minor</b>. V and vii° have the raised 7th, G♯.", triadRow(A_MINOR.filter((t) => t.usual))),
+    example("The others. III+ has G♯, and ii, IV and vi° have the raised 6th, F♯: these are less common. v has neither.", triadRow(A_MINOR.filter((t) => !t.usual))),
+    example("A letter after the numeral gives the position: <b>a</b> for root position, <b>b</b> for first inversion, <b>c</b> for second.",
+      triadRow([...inPositions("III"), ...inPositions("VII")])),
+    example("New keys here have seven sharps, F♯ C♯ G♯ D♯ A♯ E♯ B♯: <b>C♯ major</b> and <b>A♯ minor</b>.",
+      signature("C#", ["treble", "alto", "tenor", "bass"]), null),
+    example("The others have seven flats, B♭ E♭ A♭ D♭ G♭ C♭ F♭: <b>C♭ major</b> and <b>A♭ minor</b>.",
+      signature("Cb", ["treble", "alto", "tenor", "bass"]), null),
+  ],
   "g6-figured-bass": [
     example("The C major triad in its three positions, with the figure under each bass note.",
       treble([0, 1, 2].map((inv) => M.triad("C", "major", 1, inv)), { figures: [["5", "3"], ["6"], ["6", "4"]] })),
     example("G7 in its four positions.",
       treble([0, 1, 2, 3].map((inv) => M.seventh("C", "major", 5, inv)), { figures: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] })),
-    example("New keys here have seven sharps, F♯ C♯ G♯ D♯ A♯ E♯ B♯: <b>C♯ major</b> and <b>A♯ minor</b>.",
-      signature("C#", ["treble", "alto", "tenor", "bass"]), null),
-    example("The others have seven flats, B♭ E♭ A♭ D♭ G♭ C♭ F♭: <b>C♭ major</b> and <b>A♭ minor</b>.",
-      signature("Cb", ["treble", "alto", "tenor", "bass"]), null),
+    example("Va, Vb and Vc in A minor. G♯ needs a sign wherever it is above the bass. On its own, the ♯ belongs to the <b>3rd</b>.",
+      treble([0, 1, 2].map((inv) => M.triad("A", "minor", 5, inv, 3)), { figures: [["♯"], ["6"], ["♯6", "4"]] })),
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",
       grand(treble(above(line("B4+F5:h C5+E5:h"), ["V7", "I"])), bass(line("G2+G3:h C3+G3:h")))),
     example("<b>ii7 to V</b> in C major: C, the 7th, falls to B.",
       grand(treble(above(line("A4+C5:h G4+B4:h"), ["ii7", "V"])), bass(line("D3+F3:h G2+D3:h")))),
+  ],
+  "g6-cadences": [
+    example("An <b>interrupted</b> cadence in A minor: V goes to VI.",
+      grand(treble(above(line("E4+G#4:h C4+A4:h"), ["V", "VI"])), bass(line("E3+B3:h F3+A3:h")))),
+    example("A <b>plagal</b> cadence in A minor: iv goes to i.",
+      grand(treble(above(line("D4+F4:h C4+E4:h"), ["iv", "i"])), bass(line("D3+A3:h A2+A3:h")))),
+    example("The <b>cadential 6/4</b> in C major. Over G, E falls to D and C to B.",
+      grand(treble(above(line("C4+E4:h B3+D4:h C4+E4:h"), ["Ic", "V", "I"]), { barlines: [1] }),
+        bass(line("G2+G3:h G2+G3:h C3+G3:h"), { barlines: [1], figures: [["6", "4"], ["5", "3"], null] }))),
+    example("The same in A minor. The ♯ under the 5 raises the 3rd above the bass, to G♯.",
+      grand(treble(above(line("A4+C5:h G#4+B4:h A4+C5:h"), ["ic", "V", "i"]), { barlines: [1] }),
+        bass(line("E3+E4:h E3+E4:h A2+E4:h"), { barlines: [1], figures: [["6", "4"], ["5", "♯"], null] }))),
   ],
   "g6-non-chord": [
     example("An <b>unaccented passing note</b> (*) steps between two chord notes, away from the strong beat.",
@@ -328,6 +355,10 @@ const EXAMPLES = {
   "g6-modulation": [
     example("From C major to its dominant: <b>F♯</b> is the raised 4th, the leading note of G.",
       treble(line("E4 G4 C5 B4 A4 F#4 G4:h"), { timeSignature: "4/4", barlines: [3] })),
+    example("From A minor to its dominant, E minor. G♯ is only A minor's raised 7th. <b>D♯</b> is new: the leading note of E.",
+      treble(line("A4 G#4 A4 C5 B4 D#4 E4:h"), { timeSignature: "4/4", barlines: [3] })),
+    example("From A minor to its relative major, C. Nothing is new, but G♯ gives way to <b>G♮</b>.",
+      treble(line("A4 G#4 A4 F4 G4 B4 C5:h"), { timeSignature: "4/4", barlines: [3] })),
   ],
   "g7-chromatic": [
     example("A <b>diminished 7th</b> on the leading note of C minor, resolving to i.",

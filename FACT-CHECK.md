@@ -401,6 +401,20 @@ natural coming down:
 [5.2.3](https://human.libretexts.org/Courses/Sierra_College/Equipping_the_Musical_Ear/05%3A_Minor_Keys/5.02%3A_Three_Forms_of_the_Minor_Scale/5.2.03%3A_Melodic_Minor).
 Generated minor lines raise them only on the way up to the tonic.
 
+**Grade 6 harmony (#457).** [The specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>)
+(p.14, and the harmonic rows on p.19) asks for 5/3, 6/3 and 6/4 chords on any degree of a major or
+minor key, harmonic and melodic, the figuring for them, the four cadences, the 6/4 - 5/3 progression and
+modulation to related keys.
+
+- An accidental with no number belongs to the 3rd above the bass:
+  [Open Music Theory, figured bass](https://viva.pressbooks.pub/openmusictheory/chapter/figured-bass/).
+- In the cadential 6/4 the 6th falls to a 5th and the 4th to a 3rd over the dominant, on a stronger beat than
+  the V that follows: [Open Music Theory, cadential 6/4](https://viva.pressbooks.pub/openmusictheory/chapter/cadential-64/).
+- Closely related keys have signatures that differ by one sign at most:
+  [Hutchinson, key relationships](https://musictheory.pugetsound.edu/mt21c/KeyRelationships.html).
+- In minor keys, III+ is rare, and triads with the raised 6th are much less frequent than those with the
+  lowered 6th: [Journal of Music Theory Pedagogy](https://journals.ou.edu/jmtp/article/download/539/1176/1168).
+
 **Phrases in two or three parts (#361).** For the Grade 6 to 8 memory tests the
 practical specification (2025-26, aural requirements) says the phrase is played
 twice, the line sung back is within an octave, and the key is major or minor with up
