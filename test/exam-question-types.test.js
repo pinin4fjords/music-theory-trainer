@@ -77,6 +77,7 @@ const TYPES = [
   { type: "name a sign", at: [1, 2, 4, 5].map((g) => [g, `terminology.signs.g${g}`]) },
   { type: "name an ornament", at: by([4, "terminology.ornaments.sound"], [5, "terminology.ornaments.sign"]) },
   { type: "judge a statement about an instrument or voice", form: "instrument-statement", at: by([4, "terminology.instruments.passage"], [5, "terminology.instruments-voices"]) },
+  { type: "match an instrument with its clef", form: "instrument-clef", at: by([4, "terminology.instruments.passage"], [5, "terminology.instruments-voices"]) },
   { type: "answer questions on a melody", at: GRADES.map((g) => [g, `analysis.extract.g${g}`]) },
 ];
 

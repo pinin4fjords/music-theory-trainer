@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Several things the Grade 4 syllabus asks for, and a few from Grades 2 and 3, had no questions or no lesson. They now
+  have both (#441).
+  - Grade 4 has a new skill on cancelling double sharps and flats: naming a note that comes after one, and choosing the
+    sign it needs, if any.
+  - Questions on the breve and on double dots now show rests as well as notes, and ask how long each one lasts. You
+    can also be asked to write a double-dotted rest into a bar.
+  - Questions on Grade 4 and 5 instruments now ask which clef each one normally reads, and the Grade 4 lesson tells you.
+  - Grade 3 asks about demisemiquaver rests, dotted semiquaver rests and triplet demisemiquavers.
+  - The Grade 2 lesson on triplets now shows one with a rest in it.
+- Semibreve rests now hang from the correct line. They used to be drawn one line too low.
+- "Which of these voices is the highest?" can now ask for the second highest or second lowest too, so the answer is no
+  longer so often a soprano or a bass.
 - Grouping notes and rests is now taught, practised and marked in every time signature a grade adds. Before, it was
   mostly asked about in Grade 1 time signatures (#438).
   - Grade 2 has new steps, with pictures, on beaming in 2/2, 3/2, 4/2 and 3/8 and on filling a bar with rests. Grade 3

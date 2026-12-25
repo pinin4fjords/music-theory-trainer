@@ -64,11 +64,11 @@ const { keySignatureBuildQuestion, rewriteMelodyQuestion, transposeMelodyQuestio
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { SIGNS } = signsData;
 const { ORNAMENT_HISTORY } = ornamentsData;
-const { stemQuestion, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion,
+const { stemQuestion, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, cancelDoubleQuestion, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion,
   fourClefQuestion, clefRewriteQuestion, transposeInstrumentQuestion,
   transposeIntervalQuestion } = notationGenerators;
-const { VALUE_PAIRS_DEMI, wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
-  dottedValueQuestion, tupletQuestion, breveValueQuestion, simpleTimeQuestion,
+const { wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
+  dottedValueQuestion, tupletQuestion, breveValueQuestion, demisemiquaverValueQuestion, simpleTimeQuestion,
   barCompletionQuestion, irregularTimeQuestion, irregularDivisionQuestion } = rhythmGenerators;
 const { keySignatureQuestion, degreeNumberQuestion, relativeKeyQuestion, melodicMinorQuestion,
   minorFormQuestion, degreeNameQuestion, chromaticScaleQuestion } = keysGenerators;
@@ -345,7 +345,7 @@ const grades = [
         history: "<i>Demisemiquaver</i> stacks two 'halves' onto quaver: <i>demi</i> and <i>semi</i> both mean half, so it is half of half a quaver. <i>8va</i> abbreviates Italian <i>ottava</i>, 'octave'.",
         what: "<p>A <b>demisemiquaver</b> is half a semiquaver: two of them fill one semiquaver, 32 fill a semibreve. The halving just continues. <b>Octave transposition</b> rewrites a melody an octave higher or lower; because an octave is the 'same note' higher, every letter name and interval is kept - only the octave number changes, which is how a part hops between treble and bass clef without ledger-line pile-ups. Notes three <b>ledger lines</b> away are read the same way as nearer ones, counting on two letters per line from the staff.</p>",
         questions: QM([
-          Q("rhythm.note-values.demisemiquaver", "Relate demisemiquaver values", "rhythm", "calculate", 3, (rng) => noteValueQuestion(rng, VALUE_PAIRS_DEMI)),
+          Q("rhythm.note-values.demisemiquaver", "Relate demisemiquaver values", "rhythm", "calculate", 3, demisemiquaverValueQuestion),
           Q("rhythm.note-values.construct.g3", "Write demisemiquavers and dotted semiquavers into a bar", "rhythm", "construct", 3, (rng) => fillGapQuestion(rng, 3)),
           Q("notation.transpose.octave", "Transpose notation by an octave", "notation", "calculate", 3, octaveTransposeQuestion),
           Q("notation.rewrite.octave.g3", "Rewrite a melody an octave away in the other clef", "notation", "transcribe", 3, (rng) => rewriteMelodyQuestion(rng, 3)),
@@ -391,11 +391,12 @@ const grades = [
       {
         id: "g4-double-acc", title: "Double sharps/flats & enharmonics",
         why: "Every scale uses each letter name once, so sometimes a note that is already sharp has to be raised again. A scale with G♯ in it that needs the note just below writes F𝄪, not G, because G is taken.",
-        what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p>`,
+        what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p><p>A double sharp or flat lasts until the bar line, like any other sign. One ordinary sign <b>cancels</b> it: a single ♯ turns F𝄪 back into F♯, and a single ♮ makes it F.</p>`,
         questions: QM([
           Q("notation.enharmonic.double-accidentals", "Resolve double accidentals and enharmonics", "notation", "calculate", 4, enharmonicQuestion),
           Q("notation.enharmonic.construct", "Respell notes enharmonically", "notation", "construct", 4, enharmonicBuildQuestion),
-        ], (rng) => rng.bool(0.6) ? 0 : 1),
+          Q("notation.accidentals.cancel-double", "Cancel double sharps and flats", "notation", "recognise", 4, cancelDoubleQuestion),
+        ], [40, 30, 30]),
       },
       {
         id: "g4-key-signatures", title: "Keys up to 5 sharps and flats",
@@ -422,10 +423,10 @@ const grades = [
         id: "g4-time", title: "Time, duplets, double dots & the breve",
         why: "Whether a beat splits in two or in three is what gives a march its stride and a jig its lilt - it's the difference between simple and compound time.",
         history: "The breve's name is Latin <i>brevis</i>, 'short'. In medieval notation it was shorter than the long (<i>longa</i>) and the maxima; as music came to be written in ever shorter values, the breve ended up the longest note still in common use.",
-        what: "<p>In <b>simple time</b> (2/4, 3/4, 4/4) each beat divides into two. In <b>compound time</b> (6/8, 9/8, 12/8) each beat is a <i>dotted</i> note that divides into three; the top number divided by three gives the number of beats. The same rules cover the other beat lengths: <b>4/8</b> is four quaver beats, <b>6/4</b> and <b>9/4</b> have dotted-minim beats, and <b>6/16</b>, <b>9/16</b> and <b>12/16</b> have dotted-quaver beats. A <b>dot</b> adds half a note's value, a <b>second dot</b> adds half again. A <b>duplet</b> fits two notes into the time of three; a <b>triplet</b> fits three into the time of two. The <b>breve</b> is the longest common value - twice a semibreve.</p>",
+        what: "<p>In <b>simple time</b> (2/4, 3/4, 4/4) each beat divides into two. In <b>compound time</b> (6/8, 9/8, 12/8) each beat is a <i>dotted</i> note that divides into three; the top number divided by three gives the number of beats. The same rules cover the other beat lengths: <b>4/8</b> is four quaver beats, <b>6/4</b> and <b>9/4</b> have dotted-minim beats, and <b>6/16</b>, <b>9/16</b> and <b>12/16</b> have dotted-quaver beats. A <b>dot</b> adds half a note's value, a <b>second dot</b> adds half again. A <b>duplet</b> fits two notes into the time of three; a <b>triplet</b> fits three into the time of two. The <b>breve</b> is the longest common value - twice a semibreve. Each has a rest that lasts as long, and rests take one dot or two just as notes do.</p>",
         questions: QM([
-          Q("rhythm.note-values.breve", "Relate the breve to shorter values", "rhythm", "calculate", 4, breveValueQuestion),
-          Q("rhythm.note-values.double-dotted", "Calculate double-dotted note values", "rhythm", "calculate", 4, dottedValueQuestion),
+          Q("rhythm.note-values.breve", "Relate the breve and its rest to shorter values", "rhythm", "calculate", 4, breveValueQuestion),
+          Q("rhythm.note-values.double-dotted", "Calculate double-dotted notes and rests", "rhythm", "calculate", 4, dottedValueQuestion),
           Q("rhythm.tuplet.duplet", "Recognise duplets", "rhythm", "recognise", 4, (rng) => tupletQuestion(rng, "duplet")),
           Q("rhythm.metre.simple-compound.g4", "Tell simple from compound in Grade 4 time signatures", "rhythm", "recognise", 4, (rng) => timeClassifyQuestion(rng, 4)),
           Q("rhythm.barlines.g4", "Add bar lines in Grade 4 time signatures", "rhythm", "construct", 4, (rng) => barlinesQuestion(rng, 4, SCOPE[4].added.timeSignatures)),
@@ -470,7 +471,7 @@ const grades = [
       {
         id: "g4-instruments", title: "Orchestral instruments",
         why: "A passage is usually written for a particular instrument, and knowing the instrument tells you a lot about the part: what family it belongs to, how high or low it sits, and which instruments could share or answer its line.",
-        what: "<p>The orchestra's standard instruments fall into four <b>families</b>: <b>strings</b> (violin, viola, cello, double bass), <b>woodwind</b> (flute, oboe, clarinet, bassoon), <b>brass</b> (trumpet, horn, trombone, tuba) and <b>percussion</b> (timpani, side drum, bass drum, cymbals). Within a family the larger instruments sound lower: the violin, flute and trumpet are the highest of their families, and the double bass, bassoon and tuba the lowest.</p><p>Percussion is of <b>definite pitch</b> when it sounds notes you can name, like the tuned timpani, and of <b>indefinite pitch</b> when it does not, like the side drum, bass drum and cymbals.</p>",
+        what: "<p>The orchestra's standard instruments fall into four <b>families</b>: <b>strings</b> (violin, viola, cello, double bass), <b>woodwind</b> (flute, oboe, clarinet, bassoon), <b>brass</b> (trumpet, horn, trombone, tuba) and <b>percussion</b> (timpani, side drum, bass drum, cymbals). Within a family the larger instruments sound lower: the violin, flute and trumpet are the highest of their families, and the double bass, bassoon and tuba the lowest.</p><p>Each reads the <b>clef</b> that keeps its usual notes on the stave. The viola reads the alto clef. The violin, flute, oboe, clarinet, trumpet and horn read the treble clef, and the cello, double bass, bassoon, trombone, tuba and timpani normally read the bass clef.</p><p>Percussion is of <b>definite pitch</b> when it sounds notes you can name, like the tuned timpani, and of <b>indefinite pitch</b> when it does not, like the side drum, bass drum and cymbals.</p>",
         questions: QM([
           Q("terminology.instruments.passage", "Answer questions on a passage's instrument", "terminology", "recognise", 4, instrumentPassageQuestion),
           Q("terminology.instruments.percussion", "Tell definite from indefinite pitch", "terminology", "recognise", 4, (rng) => percussionPitchQuestion(rng, 4)),

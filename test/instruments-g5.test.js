@@ -68,9 +68,9 @@ describe("Grade 5 instruments and voices", () => {
         const want = /<b>(\w+) pitch<\/b>/.exec(q.prompt)[1];
         q.choices.forEach((c) => expect(byName[c].pitch === want, c).toBe(c === q.answer));
       } else if (/Which of these voices/.test(q.prompt)) {
-        const ranks = q.choices.map(rank);
-        const want = /lowest/.test(q.prompt) ? Math.max(...ranks) : Math.min(...ranks);
-        expect(rank(q.answer)).toBe(want);
+        const ranks = q.choices.map(rank).sort((a, b) => a - b);
+        const place = ["highest", "second highest", "second lowest", "lowest"].indexOf(/<b>([^<]+)<\/b>/.exec(q.prompt)[1]);
+        expect(rank(q.answer)).toBe(ranks[place]);
       }
     });
   });

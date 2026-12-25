@@ -32,7 +32,6 @@ for (const s of steps) {
 
 // Values no lesson teaches, so no step may ask about them.
 const LEFT_TO_PRACTICE = {
-  4: { rests: ["breve rest", "dotted minim rest"] },
   6: { majorKeys: ["C#", "Cb"], minorKeys: ["A#", "Ab"], chords: ["III", "VII"], cadenceKeys: WRITTEN_SCOPE[6].added.cadenceKeys },
 };
 

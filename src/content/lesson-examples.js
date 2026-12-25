@@ -103,6 +103,8 @@ const EXAMPLES = {
       treble(above(line("G4:8 A4:8 B4:8 C5:q."), [1, 2, 3, "1 2 3"]), { timeSignature: "3/8", barlines: [2], beams: [[0, 2]] })),
     example("Two quavers, then a <b>triplet</b>: three quavers in the time of two.",
       treble(line("G4:8 A4:8 B4:8 A4:8 G4:8"), { timeSignature: "2/4", beams: [[0, 1], [2, 4]], tuplets: [[2, 4, 2]] })),
+    example("A <b>triplet with a rest</b>: the quaver rest takes the place of the middle quaver.",
+      treble(line("G4:8 A4:8 B4:8 -:8 G4:8"), { timeSignature: "2/4", beams: [[0, 1]], tuplets: [[2, 4, 2]] })),
   ],
   "g2-intervals": [
     example("C up to G: count both ends and it is a <b>5th</b>.",
@@ -164,7 +166,9 @@ const EXAMPLES = {
       treble(line("A4:8 A4:16 A4:16 A4:32 A4:32 A4:32 A4:32"), { beams: [[1, 2], [3, 6]], barlines: [0, 2] })),
     example("A tune, then the same tune an octave higher: every letter is kept.",
       named("treble", line("D4 F4 E4 A4 D5 F5 E5 A5"), { barlines: [3] })),
-    example("A <b>demisemiquaver</b> and its rest.", treble(line("A4:32 -:32")), null),
+    example("A <b>demisemiquaver</b> and its rest, then a <b>dotted semiquaver</b> and its rest.", treble(line("A4:32 -:32 A4:16. -:16.")), null),
+    example("A <b>triplet of demisemiquavers</b> lasts one semiquaver.",
+      treble(line("A4:32 A4:32 A4:32 A4:16"), { beams: [[0, 2]], tuplets: [[0, 2, 2]], barlines: [2] })),
   ],
   "g3-melody": [
     example("6/8 counted in two dotted-crotchet beats.",
@@ -198,6 +202,8 @@ const EXAMPLES = {
   "g4-double-acc": [
     example("Two pairs of <b>enharmonic equivalents</b>: each pair sounds the same.",
       named("treble", line("F##4:h G4:h G#4:h Ab4:h"), { accidentals: "bar", barlines: [1] })),
+    example("F𝄪 lasts through its bar. One sharp makes it F♯ again, and one natural makes it F.",
+      named("treble", line("F##4 F##4 F#4:h F##4 A4 F4:h"), { timeSignature: "4/4", accidentals: "bar", barlines: [2] })),
   ],
   "g4-time": [
     example("A <b>duplet</b> in 6/8: two quavers in the time of three.",
@@ -205,6 +211,8 @@ const EXAMPLES = {
     example("A <b>double-dotted</b> crotchet: the semiquaver fills the beat it leaves.",
       treble(line("G4:q.. A4:16 B4:h"), { timeSignature: "4/4" })),
     example("A <b>breve</b> lasts two semibreves.", treble(line("G4:breve G4:w G4:w"), { barlines: [0] })),
+    example("The <b>breve rest</b> fills the whole space between two lines. A <b>semibreve rest</b> fills half of it.", treble(line("A4:w -:breve A4:w -:w A4:w")), null),
+    example("A <b>dotted minim</b> rest, then <b>double-dotted</b> minim, crotchet and quaver rests.", treble(line("-:h. -:h.. -:q.. -:8..")), null),
   ],
   "g4-triads": [
     example("<b>C major</b>: all three are major.",

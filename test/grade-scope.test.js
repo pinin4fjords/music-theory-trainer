@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { families, isOwnForm } from "./choice-checks.js";
 import questionScope from "../src/core/question-scope.js";
 
-const { FACTS, keyOf, metreOf, namedValues } = questionScope;
+const { FACTS, keyOf, metreOf, namedValues, valuesUsed } = questionScope;
 
 const { content, rng, curriculum } = globalThis.MTT;
 const { WRITTEN_SCOPE, ENRICHMENT_FAMILIES } = curriculum;
@@ -176,6 +176,22 @@ describe("Grades 1-5 written questions keep to their grade's scope", () => {
       }));
       if (isOwnForm(q)) (USES[id] || []).forEach((fact) => expect(named[fact].length, `${id} names no ${fact}`).toBeGreaterThan(0));
     });
+  });
+
+  const teaching = [...new Set(written.map((family) => family.grade))];
+  const asked = (grade) => {
+    const used = Object.fromEntries(Object.keys(FACTS).map((fact) => [fact, new Set()]));
+    written.filter((family) => family.grade === grade).forEach((family) => sample(family).forEach((q) => {
+      Object.entries(valuesUsed(q)).forEach(([fact, values]) => values.forEach((value) => used[fact].add(value)));
+    }));
+    return used;
+  };
+  it.each(teaching)("asks about everything Grade %i adds", (grade) => {
+    const used = asked(grade);
+    const added = { ...WRITTEN_SCOPE[grade].added };
+    const missing = Object.entries(FACTS).flatMap(([fact, { allowed }]) => allowed(added)
+      .filter((value) => !used[fact].has(value) && value !== "none").map((value) => `${fact}: ${value}`));
+    expect(missing).toEqual([]);
   });
 
   it("declares only real objectives and facts", () => {

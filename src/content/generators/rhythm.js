@@ -54,6 +54,7 @@ function countNote(count, unit, whole) {
     + (name ? `as long as a <b>${name}</b>.` : `${ticks > lengthOf(whole) ? "longer" : "less time"} than a ${whole}.`);
 }
 
+const REST_SHARE = 0.35;
 /** @type {[string, string, number][]} */
 const VALUE_PAIRS = [
   ["semibreve", "minims", 2], ["minim", "crotchets", 2], ["crotchet", "quavers", 2], ["quaver", "semiquavers", 2],
@@ -114,6 +115,29 @@ function noteValueQuestion(rng, pairs) {
     explanation,
     meta: { type: "noteValue", ask: "count", n, big, small, distractors },
   }, (c) => countNote(Number(c), smallSingular, big));
+}
+// How long a rest lasts, from its sign alone. Each of `items` is [value, unit]; `items`
+// holds other rests than the new ones, so that the sign has to be read.
+function restLengthQuestion(rng, items) {
+  const pool = items.map(([value, unit]) => ({ value, unit, n: lengthOf(value) / LENGTH[unit] }));
+  const counts = [...new Set(pool.map((x) => String(x.n)))];
+  const { item: { value, unit, n }, list } = itemFromSet(rng, pool, pickByAnswer(rng, pool, (x) => x.n), (x) => String(x.n), (x) => choices(rng, String(x.n), counts));
+  const base = value.split(" ").at(-1);
+  const duration = Object.keys(RM.VALUE_NAME).find((d) => RM.VALUE_NAME[d] === base);
+  const dots = value.startsWith("double-") ? 2 : value.includes(" ") ? 1 : 0;
+  const plain = LENGTH[base] / LENGTH[unit];
+  const sum = [plain, plain / 2, plain / 4].slice(0, dots + 1).join(" + ");
+  const spec = { clef: "treble", notes: [{ duration: "w" }, { duration, dots, rest: true }, { duration: "w" }].map((v) => ({ ...M.spelled("B", 0, 4), ...v })) };
+  const ask = `How many <b>${N.signValues(unit + "s")}</b> last as long as this rest?`;
+  return withNotes({
+    prompt: ask + staffBlock(spec),
+    a11yText: a11y(N.plainText(ask), spec),
+    choices: list,
+    answer: String(n),
+    explanation: `This is a <b>${value} rest</b>, which lasts as long as a ${value}: <b>${plural(n, unit)}</b>.`
+      + (dots ? ` Rests take dots exactly as notes do: ${sum} = ${n}.` : ""),
+    meta: { type: "restValue", rest: `${value} rest` },
+  }, (c) => countNote(Number(c), unit, value));
 }
 const TIME_CATS = ["simple duple", "simple triple", "simple quadruple", "compound duple", "compound triple", "compound quadruple"];
 function timeClassifyQuestion(rng, grade = 3) {
@@ -194,7 +218,10 @@ const DOUBLE_DOT_UNITS = DOUBLE_DOTTED.flatMap((name) => Object.keys(LENGTH)
   .filter((unit) => [4, 8].includes(LENGTH[name] / LENGTH[unit])).map((unit) => [name, unit]));
 // Only a semibreve is four or eight crotchets, so a count of crotchets could only be 6 or 7.
 const COUNTED_UNITS = DOUBLE_DOT_UNITS.filter(([, unit]) => unit !== "crotchet");
+const DOTTED_RESTS = COUNTED_UNITS.filter(([name]) => name !== "semibreve")
+  .flatMap(([name, unit]) => ["dotted", "double-dotted"].map((dots) => [`${dots} ${name}`, unit]));
 function dottedValueQuestion(rng) {
+  if (rng.bool(REST_SHARE)) return restLengthQuestion(rng, DOTTED_RESTS);
   const asksName = rng.bool();
   const [name, unit] = asksName ? pickByAnswer(rng, DOUBLE_DOT_UNITS, ([value]) => value) : pick(rng, COUNTED_UNITS);
   const base = LENGTH[name] / LENGTH[unit];
@@ -256,10 +283,12 @@ const TUPLETS = {
 };
 // Every { value, groups, target } in which one, two or four tuplets of a value
 // fill a single note no longer than a dotted semibreve.
-const TUPLET_FILLS = Object.fromEntries(Object.entries(TUPLETS).map(([kind, t]) => [kind,
-  t.values.flatMap((value) => [1, 2, 4].map((groups) => ({ value, groups, ticks: groups * t.normal * LENGTH[value] })))
-    .filter(({ ticks }) => ticks <= lengthOf("dotted semibreve") && nameOfLength(ticks))
-    .map(({ value, groups, ticks }) => ({ value, groups, target: nameOfLength(ticks) }))]));
+const tupletFills = ({ values, normal }) => values
+  .flatMap((value) => [1, 2, 4].map((groups) => ({ value, groups, ticks: groups * normal * LENGTH[value] })))
+  .filter(({ ticks }) => ticks <= lengthOf("dotted semibreve") && nameOfLength(ticks))
+  .map(({ value, groups, ticks }) => ({ value, groups, target: nameOfLength(ticks) }));
+const TUPLET_FILLS = Object.fromEntries(Object.entries(TUPLETS).map(([kind, t]) => [kind, tupletFills(t)]));
+const DEMI_TRIPLETS = tupletFills({ ...TUPLETS.triplet, values: ["demisemiquaver"] });
 const GROUPS_WORD = { 2: "Two", 4: "Four" };
 // `groups` tuplets of the named value on one line, beamed where it beams.
 function tupletSpec(value, played, normal, groups = 1) {
@@ -283,23 +312,30 @@ function tupletQuestion(rng, kind) {
       explanation: `A ${kind} means <b>${t.a}</b> - ${t.why}.`,
     }, (c) => t.d[c]);
   }
-  const asksCount = form === 2;
-  const { value: v, groups, target } = asksCount ? pickByAnswer(rng, TUPLET_FILLS[kind], (x) => x.groups)
-    : pickByAnswer(rng, TUPLET_FILLS[kind].filter((x) => x.groups <= 2 && SPAN_NAMES.includes(x.target)), (x) => x.value);
-  const explanation = `A ${kind} plays <b>${t.played}</b> ${v}s in the time of <b>${t.normal}</b> ordinary ones, which together make a <b>${nameOfLength(t.normal * LENGTH[v])}</b>.`
+  if (form === 2) return tupletCountQuestion(rng, kind, TUPLET_FILLS[kind]);
+  const fill = pickByAnswer(rng, TUPLET_FILLS[kind].filter((x) => x.groups <= 2 && SPAN_NAMES.includes(x.target)), (x) => x.value);
+  const { value: v, groups, target } = fill;
+  const group = groups > 1 ? `Two ${kind}s of ${v}s, one after the other,` : `A ${kind} of ${t.played} ${v}s`;
+  const ask = `${group} last${groups > 1 ? "" : "s"} as long as which single note?`;
+  const spec = tupletSpec(v, t.played, t.normal, groups);
+  return withNotes({
+    prompt: ask + staffBlock(spec),
+    a11yText: a11y(ask, spec),
+    choices: choices(rng, target, SPAN_NAMES.filter((n) => n !== v)),
+    answer: target,
+    explanation: tupletFillWhy(kind, fill),
+  }, (c) => valueNote(c, v));
+}
+function tupletFillWhy(kind, { value, groups, target }) {
+  const { played, normal } = TUPLETS[kind];
+  return `A ${kind} plays <b>${played}</b> ${value}s in the time of <b>${normal}</b> ordinary ones, which together make a <b>${nameOfLength(normal * LENGTH[value])}</b>.`
     + (groups > 1 ? ` ${GROUPS_WORD[groups]} groups make a <b>${target}</b>.` : "");
-  if (!asksCount) {
-    const group = groups > 1 ? `Two ${kind}s of ${v}s, one after the other,` : `A ${kind} of ${t.played} ${v}s`;
-    const ask = `${group} last${groups > 1 ? "" : "s"} as long as which single note?`;
-    const spec = tupletSpec(v, t.played, t.normal, groups);
-    return withNotes({
-      prompt: ask + staffBlock(spec),
-      a11yText: a11y(ask, spec),
-      choices: choices(rng, target, SPAN_NAMES.filter((n) => n !== v)),
-      answer: target,
-      explanation,
-    }, (c) => valueNote(c, v));
-  }
+}
+// How many notes of a tuplet fill a longer note, for one of `fills`.
+function tupletCountQuestion(rng, kind, fills) {
+  const t = TUPLETS[kind];
+  const fill = pickByAnswer(rng, fills, (x) => x.groups);
+  const { value: v, groups, target } = fill;
   const n = String(t.played * groups);
   // The count without the tuplet, for one, two or four groups. It is drawn whatever the
   // answer, as the right number of groups would show which count is right.
@@ -308,7 +344,7 @@ function tupletQuestion(rng, kind) {
     prompt: `How many ${kind} <b>${N.signValues(v + "s")}</b> fill a <b>${N.signValues(target)}</b>?`,
     choices: rng.shuffle([...[1, 2, 4].map((k) => String(t.played * k)), plainCount]),
     answer: n,
-    explanation,
+    explanation: tupletFillWhy(kind, fill),
   }, (c) => {
     const picked = Number(c);
     if (picked % t.played) return `${cap(kind)}s come in whole groups, and ${c} does not make a whole number of them.`;
@@ -318,8 +354,14 @@ function tupletQuestion(rng, kind) {
   });
 }
 // Grade 4 also drills the breve (the longest common value) by value.
+const BREVE_RESTS = ["breve", "semibreve"].flatMap((value) => ["minim", "crotchet", "quaver"].map((unit) => [value, unit]));
 function breveValueQuestion(rng) {
-  return noteValueQuestion(rng, VALUE_PAIRS_BREVE);
+  return rng.bool(REST_SHARE) ? restLengthQuestion(rng, BREVE_RESTS) : noteValueQuestion(rng, VALUE_PAIRS_BREVE);
+}
+const DEMI_RESTS = VALUE_PAIRS_DEMI.map(([value]) => [value, "demisemiquaver"]);
+function demisemiquaverValueQuestion(rng) {
+  if (rng.bool(0.15)) return tupletCountQuestion(rng, "triplet", DEMI_TRIPLETS);
+  return rng.bool(REST_SHARE) ? restLengthQuestion(rng, DEMI_RESTS) : noteValueQuestion(rng, VALUE_PAIRS_DEMI);
 }
 
 // Grade 1: a time signature is two stacked numbers, not a fraction. The top
@@ -572,8 +614,8 @@ function wholeBarRestQuestion(rng) {
     || `${c} beats would fill a bar of ${c}/4.`));
 }
 
-const api = { VALUE_PAIRS_DEMI, wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
-  dottedValueQuestion, tupletQuestion, breveValueQuestion, simpleTimeQuestion,
+const api = { wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
+  dottedValueQuestion, tupletQuestion, breveValueQuestion, demisemiquaverValueQuestion, simpleTimeQuestion,
   barCompletionQuestion, irregularTimeQuestion, irregularDivisionQuestion };
 
 export default api;
