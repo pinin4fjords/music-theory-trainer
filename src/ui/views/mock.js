@@ -125,6 +125,7 @@ function render(main, ctx, arg) {
         <div class="card start-card mock-start">
           <p class="muted mock-label">Grade</p>
           <div class="grade-picker mock-grades" role="group" aria-label="Grade of the paper"></div>
+          <p class="muted text-small">Papers stop at Grade ${grades[grades.length - 1]}. After that the exam is mostly written harmony, composition and questions on a score, which the app can't set or mark yet.</p>
           <p class="muted mock-label">Timing</p>
           <div class="seg mock-limits" role="group" aria-label="Timing"></div>
           <div class="mock-paper-size"></div>

@@ -211,6 +211,11 @@ and each objective cites its points as `"stage.item/point"`; the tests fail if a
 point is cited by no objective. Keep source descriptions neutral and original;
 the manifest must not reproduce a publisher's syllabus wording.
 
+At Grades 6 to 8, which the app covers only in part, learners see what is covered and
+what isn't. When you add a skill there or fill a gap, update the lists in
+`src/content/exam-coverage.js`; `test/exam-coverage.test.js` fails until they match the
+manifest.
+
 What a written topic may draw on at each grade (the major and minor keys, time
 signatures, clefs and the notes read in each) lives in `WRITTEN_SCOPE` in the same file, and nowhere
 else. Read a grade's pool from it (import `curriculum` from

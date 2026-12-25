@@ -204,7 +204,7 @@ function render(main, ctx) {
     const secure = res.bands.some((b) => b.grade === suggested && b.status === "secure");
     const teachFirst = !secure && gradeIntro.progressOf(ctx, suggested).next;
     if (teachFirst) {
-      accept.appendChild(C.el(`<p style="margin:0">Start with the Grade ${suggested} intro. It teaches everything in small steps, and nothing is scored.</p>`));
+      accept.appendChild(C.el(`<p style="margin:0">Start with the Grade ${suggested} intro. It teaches in small steps, and nothing is scored.</p>`));
       accept.appendChild(C.button(`Teach me Grade ${suggested}`, () => {
         store.chooseGrade(suggested);
         ctx.router.navigate("teach", gradeIntro.route(suggested));

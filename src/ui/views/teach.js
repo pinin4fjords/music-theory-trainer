@@ -29,13 +29,14 @@ function renderGrade(main, ctx, grade) {
   const C = ctx.C;
   const { taught } = ctx.store.get();
   const { chapters, done, total, next } = gradeIntro.progressOf(ctx, grade);
+  const coverage = gradeIntro.coverage(ctx, grade, "h2");
   const view = C.el(`
       <div class="view teach-view">
         <header class="page-heading">
-          <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : "all covered"}</h1>
+          <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : coverage ? "intro done" : "all covered"}</h1>
           <p>${next
     ? "Each chapter teaches a few new things, with a question to try after each. Nothing here is scored, and you can stop and come back at any point."
-    : "You've been through everything this grade adds. Practice is what makes it stick."}</p>
+    : `You've been through everything ${coverage ? "taught here for this grade" : "this grade adds"}. Practice is what makes it stick.`}</p>
         </header>
         <div class="button-row"></div>
         <p class="muted text-small teach-progress">${done} of ${total} steps done</p>
@@ -60,6 +61,7 @@ function renderGrade(main, ctx, grade) {
     () => openChapter(ctx, c), "teach-chapter"));
     list.appendChild(item);
   });
+  if (coverage) list.after(coverage);
   view.appendChild(gradeIntro.picker(ctx, grade));
   main.appendChild(view);
 }

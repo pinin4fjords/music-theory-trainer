@@ -234,7 +234,7 @@ describe("Your level card on Progress", () => {
   it("says how high the results line goes to a learner practising above it", () => {
     const app = bootAuto({ grade: 7 }, {}, mastered(2));
     app.router.navigate("progress");
-    expect(lines()[1][2]).toMatch(/It goes up to Grade 5 at most\.$/);
+    expect(lines()[1][2]).toMatch(/This level goes up to Grade 5 at most\. Much of what the exam asks for from Grade 6 has no questions here yet\.$/);
     app.store.chooseGrade(4);
     app.router.refresh();
     expect(lines()[1][2]).not.toMatch(/at most/);

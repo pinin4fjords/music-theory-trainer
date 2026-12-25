@@ -72,6 +72,25 @@ describe("a grade intro", () => {
     expect(inst.store.settings().grade).toBe(1);
   });
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("claims to teach everything Grade %i adds only if it does", (grade) => {
+    const inPart = grade > 5;
+    const headings = () => [...main().querySelectorAll(".grade-coverage .card-title")].map((h) => h.textContent);
+    const both = inPart ? ["Covered here", "Not covered yet"] : [];
+    const taught = Object.fromEntries(teach.chapters(globalThis.MTT.content, grade).flatMap((c) => c.steps.flatMap((s) => s.covers)).map((id) => [id, 1]));
+
+    const inst = bootApp({ state: seenGrade({ settings: { grade, gradeChosen: true, sound: false } }) });
+    expect(main().querySelector(".grade-intro").textContent).toMatch(inPart ? /Part of what this grade adds.*The intro lists what isn't covered yet/ : /Everything this grade adds/);
+    expect(headings()).toEqual([]);
+    inst.router.navigate("learn");
+    expect(headings()).toEqual(both);
+
+    const done = bootApp({ state: seenGrade({ taught }) });
+    done.router.navigate("teach", `grade-${grade}`);
+    expect(title()).toBe(`Grade ${grade}: ${inPart ? "intro done" : "all covered"}`);
+    expect(/everything this grade adds/.test(main().textContent)).toBe(!inPart);
+    expect(headings()).toEqual(both);
+  });
+
   it("can be hidden from Home and stays in Learn", () => {
     const inst = bootApp({ state: seenGrade() });
     press(/^Hide$/);

@@ -5,8 +5,10 @@
  *   route(grade)       the intro's route argument, as in #teach/grade-4
  *   gradeOf(content, arg) the grade such an argument names, or null
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
- *   card(ctx, grade, { progress, heading }) what the intro covers, how far the
- *        learner is, and a button to start or go on
+ *   card(ctx, grade, { progress, heading, lists }) what the intro covers, how far
+ *        the learner is, and a button to start or go on; `lists` adds coverage()
+ *   coverage(ctx, grade, tag) what the app practises of a grade it covers only in
+ *        part and what it doesn't, under `tag` headings; null for other grades
  *   unfinishedCard(ctx) the same for the working grade; null once it is
  *        finished or put away
  *   comesFirst(ctx)    whether to teach the working grade before practising it:
@@ -17,6 +19,8 @@
  *   offer(ctx, parent, grade) adds a button to the intro, unless it is finished
  */
 import teach from "../core/teach.js";
+import music from "../music.js";
+import examCoverage from "../content/exam-coverage.js";
 
 const route = (grade) => `grade-${grade}`;
 
@@ -35,19 +39,34 @@ function offer(ctx, parent, grade) {
   parent.appendChild(ctx.C.button(`Learn what's new at Grade ${grade}`, () => ctx.router.navigate("teach", route(grade))));
 }
 
+function coverage(ctx, grade, tag) {
+  const parts = examCoverage.of(grade);
+  if (!parts) return null;
+  const list = (title, lines) => `<div><${tag} class="card-title">${title}</${tag}><ul>${lines.map((line) => `<li>${line.text}</li>`).join("")}</ul></div>`;
+  const earlier = ctx.content.grades.map((g) => g.grade).filter((g) => g < grade && examCoverage.of(g));
+  const el = ctx.C.el(`<div class="grade-coverage">${list("Covered here", parts.covered)}${list("Not covered yet", parts.missing)}</div>`);
+  if (earlier.length) {
+    el.appendChild(ctx.C.el(`<p class="muted">The exam also builds on Grade${earlier.length > 1 ? "s" : ""} ${music.andList(earlier.map(String))}, which ${earlier.length > 1 ? "have gaps of their" : "has gaps of its"} own.</p>`));
+  }
+  return el;
+}
+
 function card(ctx, grade, {
   progress = progressOf(ctx, grade),
+  lists = false,
   heading = `<h2 class="card-title" id="grade-intro-heading">Grade ${grade}: what's new</h2>`,
 } = {}) {
   const C = ctx.C;
   const { chapters, done, total, next } = progress;
+  const inPart = !!examCoverage.of(grade);
   const verb = !done ? "Start" : next ? "Continue" : "Look back at";
   const el = C.el(`<section class="card grade-intro" aria-labelledby="grade-intro-heading">`
     + heading
-    + `<p class="muted">Everything this grade adds, taught one small step at a time: ${chapters.length} chapters, ${total} steps.`
-    + `${done ? ` You've done ${done}.` : ""}</p><div class="button-row"></div></section>`);
+    + `<p class="muted">${inPart ? "Part of what" : "Everything"} this grade adds, taught one small step at a time: ${chapters.length} chapters, ${total} steps.`
+    + `${done ? ` You've done ${done}.` : ""}${inPart && !lists ? " The intro lists what isn't covered yet." : ""}</p><div class="button-row"></div></section>`);
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
     () => ctx.router.navigate("teach", route(grade)), { ariaLabel: `${verb} the Grade ${grade} intro` }));
+  if (lists && inPart) el.appendChild(coverage(ctx, grade, "h4"));
   return el;
 }
 
@@ -85,6 +104,6 @@ function picker(ctx, grade) {
   return el;
 }
 
-const api = { route, gradeOf, progressOf, card, unfinishedCard, comesFirst, homeCard, picker, offer };
+const api = { route, gradeOf, progressOf, coverage, card, unfinishedCard, comesFirst, homeCard, picker, offer };
 
 export default api;

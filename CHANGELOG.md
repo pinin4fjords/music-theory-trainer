@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Grades 6 to 8 now say plainly what the app covers and what it doesn't (#456).
+  - Learn and each grade's intro list both. They used to say the intro taught everything the grade adds.
+  - The mock papers page says why papers stop at Grade 5, and Home and Exams say that they do.
+  - Progress says why your level goes no higher than Grade 5, and that the skills counted from Grade 6 are not all the
+    exam asks for.
+  - The Grade 6 page on harmonising a melody sends you to Grade 5 to practise cadences, which is where they are.
 - Several things the Grade 4 syllabus asks for, and a few from Grades 1 to 3, had no questions or no lesson. They now
   have both (#441).
   - Grade 4 has a new skill on cancelling double sharps and flats: naming a note that comes after one, and choosing the
