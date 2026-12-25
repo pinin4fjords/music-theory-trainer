@@ -308,6 +308,24 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 
 ---
 
+## What comes before an aural test
+
+From the [Piano Practical Grades specification 2025-26](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf), pp. 45-52:
+
+- Echoes to Grade 3, tests on a changed phrase, and melodies sung or played from memory: the key chord and
+  the starting note (the tonic, for a changed phrase), then two bars counted in. Clapped echoes at Initial
+  Grade have the count-in alone.
+- Sight-singing at Grades 4-5: the key chord and the starting note, which is the tonic, then free time. The
+  examiner plays and names the right note after a wrong one.
+- Sight-singing at Grades 6-8: the key chord and the starting note, time to prepare, then both again with two
+  bars counted in. A second attempt is allowed.
+- Modulations at Grades 7-8: the starting key chord, named and played.
+
+`test/aural-hearing.dom.test.js` checks that practice plays what each question comes with. The music in the
+aural lessons is ours, and `test/aural-hearing.test.js` checks its bars and part-writing.
+
+---
+
 ## Spot-checked and confirmed correct
 
 A large body of claims was verified accurate and left untouched, including: the
