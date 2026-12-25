@@ -1,8 +1,9 @@
-/* content/generators/modulation.js - question generators for modulation between a
- * major or minor key and the five closely related to it.
+/* content/generators/modulation.js - question generators for modulation from a major or
+ * minor key to the five closely related to it, and to others.
  *
  * Default export: the module's API object.
  *   modulationQuestion(rng) -> a Question (see core/validate.js)
+ *   unrelatedQuestion(rng) -> a Question on a move to a key that is not closely related
  *   relatedKeys(home) -> the five, as { key, mode, label, relation }
  *   pickHome(rng) -> a key of Grade 6 whose five are all keys of the grade
  *   newSign(home, target) -> the note that shows the move, as { note, raised }, or null
@@ -169,6 +170,38 @@ function modulationQuestion(rng) {
   return rng.pickWeighted([[destinationQuestion, 50], [pivotQuestion, 35], [relationQuestion, 15]], ([, weight]) => weight)[0](rng);
 }
 
-const api = { modulationQuestion, relatedKeys, pickHome, newSign };
+// A key further off is reached through a note that the home tonic chord shares with its
+// dominant 7th, so that one part can hold it while the rest move.
+// Semitones from the home key note up to a V7 that no part could reach without an
+// augmented or diminished step.
+const OUT_OF_REACH = { major: [3, 6], minor: [11] };
+function unrelatedQuestion(rng) {
+  const home = pickHome(rng);
+  const near = [home, ...relatedKeys(home)];
+  const tonic = M.triad(home.key, home.mode, 1);
+  const targets = HOMES.filter((k) => !near.some((x) => sameKey(x, k)) && k.key !== home.key).flatMap((k) => {
+    const seventh = M.seventh(k.key, k.mode, 5);
+    const held = tonic.find((n) => seventh.some((x) => plainName(x) === plainName(n)));
+    const up = (M.spelledToMidi(seventh[0]) - M.spelledToMidi(tonic[0]) + 24) % 12;
+    return held && !OUT_OF_REACH[home.mode].includes(up) ? [{ ...k, label: keyLabel(k), seventh, held }] : [];
+  });
+  const target = pick(rng, targets);
+  // A major key and the minor key on the same note have one V7 between them.
+  const list = choices(rng, target.label, targets.filter((k) => k.key !== target.key).map((k) => k.label));
+  const at = (key, degree, seventh) => chordOf(key.key, key.mode, degree, 0, seventh);
+  const spec = setOnStaves(rng, home, [at(home, 1), at(home, 5), at(home, 1), at(target, 5, true)], ["h", "h", "w", "w"], { barlines: [1, 2] });
+  const [, leading] = target.seventh;
+  return withNotes({
+    ...asked(`This passage starts in <b>${home.label}</b> and breaks off just before a cadence in a key that is <b>not closely related</b>. Which key is it?`, spec),
+    choices: list,
+    answer: target.label,
+    explanation: `The last chord, ${noteList(target.seventh)}, is V7 of <b>${target.label}</b>, whose leading note is ${nameWithSign(leading)}. `
+      + `The two keys have little in common, but ${M.spelledName(target.held)} is in both the tonic chord of ${home.label} and this V7, and links them.`,
+    audio: () => audio.events(staffSound.soundOf(spec)),
+    meta: { type: "modulation", form: "unrelated", key: home.key, mode: home.mode },
+  }, (c) => `The V7 of <b>${c}</b> is ${noteList(targets.find((k) => k.label === c).seventh)}.`);
+}
+
+const api = { modulationQuestion, unrelatedQuestion, relatedKeys, pickHome, newSign };
 
 export default api;

@@ -156,6 +156,26 @@ These are conventions, not laws, so a melody that breaks one is given advice and
 app's own, as no source read gives a rule: a leap of a 7th or of more than an octave counts as hard to sing, a melody may close on
 any note of the tonic chord, and the range offered stops three ledger lines from the stave, or sooner where the instrument does.
 
+## Questions on scores
+
+- What each instrument sounds against its part, by the key it is built in, with horns lower and the trumpet in D
+  higher: [List of transposing instruments](https://en.wikipedia.org/wiki/List_of_transposing_instruments). As a check
+  on the scores themselves, each transposing part was compared with the harmony around it: in nearly every one, the
+  interval we use fits best of the twelve.
+- The bass clarinet a major 9th lower in the treble clef, and the double bassoon an octave lower:
+  [Transposing instrument](https://en.wikipedia.org/wiki/Transposing_instrument).
+- Pairs of woodwind, horns and trumpets with timpani and strings as the orchestra of Beethoven's day:
+  [Eastman School of Music](https://www.esm.rochester.edu/beethoven/?p=13). A core of oboes and horns with strings
+  before that: [The Classical Orchestra](https://courses.lumenlearning.com/suny-musicappreciationtheory/chapter/the-classical-orchestra/).
+- Dvořák wrote Op. 96 in 1893, with tunes in five-note scales:
+  [its article](https://en.wikipedia.org/wiki/String_Quartet_No._12_(Dvo%C5%99%C3%A1k)).
+- Mendelssohn wrote Op. 61 in 1842 for a production of the play:
+  [its article](https://en.wikipedia.org/wiki/A_Midsummer_Night%27s_Dream_(Mendelssohn)).
+- Closely related keys are those one sharp or flat away at most, and a move to any other may turn on a note both
+  share: [Hutchinson, key relationships](https://musictheory.pugetsound.edu/mt21c/KeyRelationships.html).
+- The questions on texture and phrases list what the notes show, such as rests and how many staves play, and never say
+  that a reading is right.
+
 ## Harmonising a melody
 
 | Claim | Source |

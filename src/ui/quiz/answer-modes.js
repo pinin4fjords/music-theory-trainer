@@ -174,6 +174,13 @@ function missVerdict(kind, answer, choices) {
     : `<span class="idk-label">The answer is <b>${named}</b>.</span>`;
 }
 
-const api = { register, forQuestion, byId, stripTags, choiceHtml, pickHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, IDK_TEXT };
+/** Points for the learner to judge their own work by, after `ask`, a question to answer first, if there is one. */
+function selfReview({ ask = "", intro, items }) {
+  const points = `<p>${intro}</p>${items.map((item) => `<label><input type="checkbox"> <span>${item}</span></label>`).join("")}`;
+  return `<fieldset class="self-review"><legend>${ask ? "In your own words" : "Now judge it yourself"}</legend>`
+    + `${ask ? `<p class="self-review-ask">${ask}</p><details><summary>I've answered: show me what to look for</summary>${points}</details>` : points}</fieldset>`;
+}
+
+const api = { register, forQuestion, byId, stripTags, choiceHtml, pickHtml, choiceButtons, reachable, shortcutReaches, numberKeys, choiceControls, missVerdict, selfReview, IDK_TEXT };
 
 export default api;

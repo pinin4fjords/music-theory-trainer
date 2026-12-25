@@ -13,8 +13,9 @@ describe.each(GRADES)("Grade %i coverage lists", (grade) => {
   const refsOf = (list) => unique(list.flatMap((entry) => entry.sourceReferences));
   const lists = examCoverage.of(grade);
 
-  it("exist only where some objective has no questions", () => {
-    expect(!!lists).toBe(practised.length < entries.length);
+  it("exist where some objective has no questions, or only some of those it needs", () => {
+    if (practised.length < entries.length) expect(lists).toBeTruthy();
+    if (lists) expect(lists.missing.length).toBeGreaterThan(0);
   });
 
   it.runIf(lists)("name every skill practised", () => {

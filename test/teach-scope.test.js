@@ -125,7 +125,9 @@ describe("a step's own question", () => {
       const own = drawsOf(s, 150);
       return lower.length > 0 && own.some((q) => q.meta.revises) && own.every((q) => q.meta.revises || !known.has(subjectOf(q)));
     };
-    expect(needed.filter((s) => !about(s).length && !marksRevision(s)).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals", "harmony.primary-triads.function"]);
+    // Each set on a score is about music not seen before, whatever its grade.
+    const scores = ["analysis.score.g7", "analysis.score.g8"];
+    expect(needed.filter((s) => !about(s).length && !marksRevision(s)).map((s) => s.objectiveId)).toEqual(["notation.enharmonic.double-accidentals", "harmony.primary-triads.function", ...scores]);
   });
 
   it("never only goes over a lower grade's work", () => {

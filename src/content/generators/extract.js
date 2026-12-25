@@ -517,7 +517,7 @@ function lineSpec(ext, line, slice, marked) {
   return {
     clef: line.clef,
     keySignature: ext.sig,
-    ...(slice.from === 1 ? { timeSignature: ext.timeSignature } : { barNumber: slice.from }),
+    ...(slice.from === 1 ? { timeSignature: ext.timeSignature } : { barNumber: slice.from, metre: ext.timeSignature }),
     accidentals: "bar",
     barlines: slice.barlines,
     beams: slice.beams,

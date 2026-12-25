@@ -268,14 +268,8 @@ const mode = answerModes.register({
   },
   missAnnouncement: function (q, detail) { return "Not quite. " + (detail ? detail + " " : ""); },
   praise: function (_detail, q) { return q.buildTask.praise || "Correct"; },
-  revealHtml: function (q, kind) { return kind === "correct" && q.buildTask.review ? reviewHtml(q.buildTask.review) : ""; },
+  revealHtml: function (q, kind) { return kind === "correct" && q.buildTask.review ? answerModes.selfReview(q.buildTask.review) : ""; },
 });
-
-function reviewHtml({ intro, items }) {
-  return `<fieldset class="self-review"><legend>Now judge it yourself</legend>
-    <p>${intro}</p>
-    ${items.map((item) => `<label><input type="checkbox"> <span>${item}</span></label>`).join("")}</fieldset>`;
-}
 
 export { editorFor };
 export default mode;

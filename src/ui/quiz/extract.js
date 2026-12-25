@@ -6,7 +6,8 @@
  * with its explanation as soon as it is answered. A numbered tab for each part
  * goes back over those answered. The last answer closes the set, which counts
  * as correct only if every part was, and passes the share right as the
- * answer's quality.
+ * answer's quality. A set may end with `extract.review`, a question the learner
+ * answers in their own words and judges, which counts for nothing.
  *
  * Registers answer mode "extract" in ui/quiz/answer-modes.js; ui/views/quiz.js
  * imports this file so the registration runs.
@@ -16,7 +17,7 @@
 import answerModes from "./answer-modes.js";
 import extractView from "./extract-view.js";
 
-const { stripTags, choiceControls, numberKeys, missVerdict, IDK_TEXT } = answerModes;
+const { stripTags, choiceControls, numberKeys, missVerdict, selfReview, IDK_TEXT } = answerModes;
 
 // How a part's marking shows: its feedback's class, and its tab's sign and name.
 const MARK = {
@@ -159,7 +160,7 @@ const mode = answerModes.register({
     return `<span class="no">✗ ${detail.right} of ${detail.total} right.</span> Choose a number above to look back at a part. `;
   },
   missAnnouncement: function (q, detail) { return `Set finished: ${detail.right} of ${detail.total} right. `; },
-  revealHtml: function () { return ""; },
+  revealHtml: function (q) { return q.extract.review ? selfReview(q.extract.review) : ""; },
 });
 
 export default mode;

@@ -1,0 +1,532 @@
+[
+ {
+  "ly": "ftp/BeethovenLv/O40/Romanze_Opus40/Romanze_Opus40-lys/Romanze_Opus40.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Romance in G for violin and orchestra, Op. 40",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O50/Romanze_Opus50/Romanze_Opus50-lys/Romanze_Opus50.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Romance in F for violin and orchestra, Op. 50",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O61/violin_concerto_3/violin_concerto_3-lys/Violin_Concerto_3.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Violin Concerto, Op. 61, third movement",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O67/Symphony5_1/Symphony5_1-lys/Symphony5_1.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Symphony No. 5, Op. 67, first movement",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion.",
+  "names": [
+   "Flauti",
+   "Oboi",
+   "Clarinetti in B",
+   "Fagotti",
+   "Corni in Es",
+   "Trombe in C",
+   "Timpani in C.G.",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Violoncello",
+   "Basso"
+  ]
+ },
+ {
+  "ly": "ftp/BeethovenLv/O67/Symphony5_2/Symphony5_2-lys/Symphony5_2.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Symphony No. 5, Op. 67, second movement",
+  "names": [
+   "Flauti",
+   "Oboi",
+   "Clarinetti in B",
+   "Fagotti",
+   "Corni in C",
+   "Trombe in C",
+   "Timpani in C.G.",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Violoncello",
+   "Basso"
+  ],
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O84/Egmont/Egmont-lys/Egmont.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Overture to Egmont, Op. 84",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O92/Symphony7_1/Symphony7_1-lys/Symphony7_1.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Symphony No. 7, Op. 92, first movement",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O92/Symphony7_2/Symphony7_2-lys/Symphony7_2.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Symphony No. 7, Op. 92, second movement",
+  "names": [
+   "Flauti",
+   "Oboi",
+   "Clarinetti in A",
+   "Fagotti",
+   "Corni in E",
+   "Trombe in D",
+   "Timpani in A.E.",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Violoncello",
+   "Basso"
+  ],
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion."
+ },
+ {
+  "ly": "ftp/MozartWA/KV183/Symphony25_2/Symphony25_2-lys/Symphony25_2.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Symphony No. 25, K. 183, second movement",
+  "evidence": "Oboes and horns with strings were the usual small orchestra of the 1770s and 1780s."
+ },
+ {
+  "ly": "ftp/MozartWA/KV417/MozartHornConcerto2/MozartHornConcerto2-lys/ScoreMvtI.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Horn Concerto No. 2, K. 417, first movement",
+  "evidence": "Two oboes, two horns and strings beside the soloist make a typical small Classical orchestra."
+ },
+ {
+  "ly": "ftp/MozartWA/KV417/MozartHornConcerto2/MozartHornConcerto2-lys/ScoreMvtII.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Horn Concerto No. 2, K. 417, second movement",
+  "evidence": "Two oboes, two horns and strings beside the soloist make a typical small Classical orchestra."
+ },
+ {
+  "ly": "ftp/MozartWA/KV417/MozartHornConcerto2/MozartHornConcerto2-lys/ScoreMvtIII.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Horn Concerto No. 2, K. 417, third movement",
+  "evidence": "Two oboes, two horns and strings beside the soloist make a typical small Classical orchestra."
+ },
+ {
+  "ly": "ftp/MozartWA/KV387/k387/k387-lys/k387-score.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, K. 387",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/MozartWA/KV421/k421/k421-lys/k421-score.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, K. 421",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/MozartWA/KV458/k458/k458-lys/k458-score.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "lifespan": "1756-1791",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, K. 458",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O18/QuartetOpus18_No4_1/QuartetOpus18_No4_1-lys/QuartetOpus18_No4_1.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 18 No. 4, first movement",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O18/QuartetOpus18_No4_2/QuartetOpus18_No4_2-lys/QuartetOpus18_No4_2.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 18 No. 4, second movement",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/BeethovenLv/O18/QuartetOpus18_No4_4/QuartetOpus18_No4_4-lys/QuartetOpus18_No4_4.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 18 No. 4, fourth movement",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/1/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 1",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/2/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 2",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/3/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 3",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/4/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 4",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/5/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 5",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/HaydnFJ/O76/op76-n1/op76-n1-lys/6/score.ly",
+  "composer": "Joseph Haydn",
+  "lifespan": "1732-1809",
+  "period": "Classical",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 76 No. 6",
+  "evidence": "The string quartet took shape in the Classical period, when Haydn, Mozart and the young Beethoven wrote sets of them."
+ },
+ {
+  "ly": "ftp/BachJS/BWV775/bach-invention-04/bach-invention-04.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 4, BWV 775",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV776/bach-invention-05/bach-invention-05.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 5, BWV 776",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV778/bach-invention-07/bach-invention-07.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 7, BWV 778",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV779/bach-invention-08/bach-invention-08.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 8, BWV 779",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV781/bach-invention-10/bach-invention-10.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 10, BWV 781",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV784/bach-invention-13/bach-invention-13.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 13, BWV 784",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV785/bach-invention-14/bach-invention-14.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 14, BWV 785",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV786/bach-invention-15/bach-invention-15.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Two-part Invention No. 15, BWV 786",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "piano",
+  "work": "Prelude in C, BWV 846",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/ChopinFF/O69/w10-h-moll-cfi/w10-h-moll-cfi.ly",
+  "composer": "Frédéric Chopin",
+  "lifespan": "1810-1849",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Waltz, Op. 69 No. 2",
+  "evidence": "Short character pieces and dances for the piano, with a singing tune over a waltz bass, are typical of the Romantic period."
+ },
+ {
+  "ly": "ftp/ChopinFF/O66/chopin_fantaisie-impromptu/chopin_fantaisie-impromptu.ly",
+  "composer": "Frédéric Chopin",
+  "lifespan": "1810-1849",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Fantaisie-Impromptu, Op. 66",
+  "evidence": "Short character pieces and dances for the piano, with a singing tune over a waltz bass, are typical of the Romantic period."
+ },
+ {
+  "ly": "ftp/BrahmsJ/O39/waltz-op39-15/waltz-op39-15.ly",
+  "composer": "Johannes Brahms",
+  "lifespan": "1833-1897",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Waltz, Op. 39 No. 15",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BrahmsJ/O39/waltz-op39-10/waltz-op39-10.ly",
+  "composer": "Johannes Brahms",
+  "lifespan": "1833-1897",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Waltz, Op. 39 No. 10",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/BrahmsJ/O118/intermezzo/intermezzo.ly",
+  "composer": "Johannes Brahms",
+  "lifespan": "1833-1897",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Intermezzo, Op. 118 No. 2",
+  "evidence": "Two independent lines, passing one idea between them in steady short notes, are typical of Baroque keyboard writing."
+ },
+ {
+  "ly": "ftp/GriegE/O73/7-MountaineersSong/7-MountaineersSong.ly",
+  "composer": "Edvard Grieg",
+  "lifespan": "1843-1907",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "Mountaineer's Song, Op. 73 No. 7",
+  "evidence": "Short character pieces and dances for the piano, with a singing tune over a waltz bass, are typical of the Romantic period."
+ },
+ {
+  "ly": "ftp/GriegE/O54/Troldtog/Troldtog.ly",
+  "composer": "Edvard Grieg",
+  "lifespan": "1843-1907",
+  "period": "Romantic",
+  "kind": "piano",
+  "work": "March of the Trolls, Op. 54 No. 3",
+  "evidence": "Short character pieces and dances for the piano, with a singing tune over a waltz bass, are typical of the Romantic period."
+ },
+ {
+  "ly": "ftp/SchumannR/O48/Ich_grolle_nicht/Ich_grolle_nicht.ly",
+  "composer": "Robert Schumann",
+  "lifespan": "1810-1856",
+  "period": "Romantic",
+  "kind": "song",
+  "work": "Ich grolle nicht, Op. 48 No. 7",
+  "evidence": "Songs for one voice in which the piano has as much to say as the singer flourished in the Romantic period, and Schubert wrote more than 600."
+ },
+ {
+  "ly": "ftp/SchubertF/D911/einsamkeit/einsamkeit.ly",
+  "composer": "Franz Schubert",
+  "lifespan": "1797-1828",
+  "period": "Romantic",
+  "kind": "song",
+  "work": "Einsamkeit, D. 911 No. 12",
+  "evidence": "Songs for one voice in which the piano has as much to say as the singer flourished in the Romantic period, and Schubert wrote more than 600."
+ },
+ {
+  "ly": "ftp/FaureG/O39/les_roses_d_ispahan/les_roses_d_ispahan.ly",
+  "composer": "Gabriel Fauré",
+  "lifespan": "1845-1924",
+  "period": "Romantic",
+  "kind": "song",
+  "work": "Les roses d'Ispahan, Op. 39 No. 4",
+  "evidence": "Songs for one voice in which the piano has as much to say as the singer flourished in the Romantic period, and Schubert wrote more than 600."
+ },
+ {
+  "ly": "ftp/FaureG/O39/fleur_jetee/fleur_jetee.ly",
+  "composer": "Gabriel Fauré",
+  "lifespan": "1845-1924",
+  "period": "Romantic",
+  "kind": "song",
+  "work": "Fleur jetée, Op. 39 No. 2",
+  "evidence": "Songs for one voice in which the piano has as much to say as the singer flourished in the Romantic period, and Schubert wrote more than 600."
+ },
+ {
+  "ly": "ftp/DvorakA/O96/dvorak-o96/dvorak-o96-lys/parts/00_DvorakAmericanQuartet_Conducteur_Mvt1.ly",
+  "composer": "Antonín Dvořák",
+  "lifespan": "1841-1904",
+  "period": "Romantic",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 96, first movement",
+  "evidence": "Dvořák wrote this quartet in 1893. Its tunes, often in five-note scales over held or repeated notes, belong to the later Romantic period."
+ },
+ {
+  "ly": "ftp/DvorakA/O96/dvorak-o96/dvorak-o96-lys/parts/00_DvorakAmericanQuartet_Conducteur_Mvt3.ly",
+  "composer": "Antonín Dvořák",
+  "lifespan": "1841-1904",
+  "period": "Romantic",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 96, third movement",
+  "evidence": "Dvořák wrote this quartet in 1893. Its tunes, often in five-note scales over held or repeated notes, belong to the later Romantic period."
+ },
+ {
+  "ly": "ftp/DvorakA/O96/dvorak-o96/dvorak-o96-lys/parts/00_DvorakAmericanQuartet_Conducteur_Mvt4.ly",
+  "composer": "Antonín Dvořák",
+  "lifespan": "1841-1904",
+  "period": "Romantic",
+  "kind": "quartet",
+  "work": "String Quartet, Op. 96, fourth movement",
+  "evidence": "Dvořák wrote this quartet in 1893. Its tunes, often in five-note scales over held or repeated notes, belong to the later Romantic period."
+ },
+ {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/score.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "orchestra",
+  "work": "Violin Concerto in E, BWV 1042",
+  "evidence": "Strings with a keyboard filling in the harmony, and a bass that rarely stops moving, are typical of the Baroque concerto.",
+  "names": [
+   "Violino principale",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Continuo"
+  ]
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/score.ly",
+  "composer": "Johann Sebastian Bach",
+  "lifespan": "1685-1750",
+  "period": "Baroque",
+  "kind": "orchestra",
+  "work": "Concerto for two violins, BWV 1043",
+  "evidence": "Strings with a keyboard filling in the harmony, and a bass that rarely stops moving, are typical of the Baroque concerto.",
+  "names": [
+   "Violino principale I",
+   "Violino principale II",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Continuo"
+  ]
+ },
+ {
+  "ly": "ftp/BeethovenLv/O62/Coriolan/Coriolan-lys/coriolan.ly",
+  "composer": "Ludwig van Beethoven",
+  "lifespan": "1770-1827",
+  "period": "Classical",
+  "kind": "orchestra",
+  "work": "Overture Coriolan, Op. 62",
+  "evidence": "Pairs of woodwind with horns, trumpets, timpani and strings make up the usual late Classical orchestra: no trombones, harp or tuned percussion.",
+  "names": [
+   "Flauti",
+   "Oboi",
+   "Clarinetti in B",
+   "Fagotti",
+   "Corni in Es",
+   "Trombe in C",
+   "Timpani in C-G",
+   "Violino I",
+   "Violino II",
+   "Viola",
+   "Violoncello",
+   "Contrabasso"
+  ]
+ },
+ {
+  "ly": "ftp/Mendelssohn-BartholdyF/O61/Sommernachtstraum/Sommernachtstraum-lys/Sommernachtstraum.ly",
+  "composer": "Felix Mendelssohn",
+  "lifespan": "1809-1847",
+  "period": "Romantic",
+  "kind": "orchestra",
+  "work": "A Midsummer Night's Dream, Op. 61 No. 5",
+  "evidence": "Mendelssohn wrote this music for a play, and painting a scene or a story in sound is typical of the Romantic period."
+ }
+]

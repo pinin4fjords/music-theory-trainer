@@ -13,6 +13,7 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. |
 | `mutopia.py` | Finds the Mutopia Project's CC0 Baroque sources (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
+| `score_extracts.py`, `score_read.py`, `ly_score.ly` | Read whole scores from the CC0 Mutopia sources listed in `scores.json`, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
 | `mutopia.json` | The Mutopia sources `survey` accepted. It is generated, but kept in the repo so changes to it show up in review. |
 
 ## Sources
@@ -255,3 +256,25 @@ Issue #219 tracks sources that could fill these.
 - **Lieder articulation.** A sung line carries a syllable on most notes
   rather than slurs, so songs give articulation facts mostly where the
   voice rests and the piano plays alone.
+
+## Scores for analysis (`src/content/data/scores.js`)
+
+Grades 6 to 8 ask questions on passages of full scores. These need every stave, slur and
+dynamic as printed, so they are read separately from the excerpts above.
+
+```
+python scripts/excerpts/score_extracts.py dump --src $MUTOPIA \
+  --lilypond $LILYPOND/bin/lilypond --out $CORPORA/scores
+python scripts/excerpts/score_extracts.py cut --scores $CORPORA/scores --out candidates.json
+node scripts/choose-scores.mjs candidates.json
+```
+
+- **`scores.json` is written by hand.** `names` gives the staves' names where the source
+  has none, or has them wrong. In Beethoven's Fifth the trumpets are labelled as horns, and
+  in *Coriolan* the horns in E♭ are labelled as horns in E. Both were found by comparing
+  each transposing part with the harmony around it.
+- **Transpositions come from the printed name**, not from the source, whose own values
+  are for MIDI playback and are often wrong. Horns in B♭ are left out, as they may sound in
+  either of two octaves.
+- **Left out:** Dvořák's Symphony No. 7, whose source LilyPond 2.24 cannot read, and any
+  passage with a change of clef or key, a tuplet, or two lines on one stave.

@@ -51,6 +51,7 @@ import harmonise from "./generators/harmonise.js";
 import composeGenerators from "./generators/compose.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
+import scoreGenerators from "./generators/score-analysis.js";
 import scoreDevices from "./generators/score-devices.js";
 import orchestraGenerators from "./generators/orchestra.js";
 import upperChords from "./generators/upper-chords.js";
@@ -95,7 +96,8 @@ const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQue
   secondaryDominantQuestion } = harmonyGenerators;
 const { triadInKeyQuestion, figuresForChordsQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion } = figuredBassGenerators;
 const { cadenceInKeyQuestion, cadentialSixFourQuestion } = cadenceGenerators;
-const { modulationQuestion } = modulationGenerators;
+const { modulationQuestion, unrelatedQuestion } = modulationGenerators;
+const { scoreQuestion } = scoreGenerators;
 const { tuneDeviceQuestion, passageFeatureQuestion } = scoreDevices;
 const { directionQuestion, instrumentNameQuestion, noteNameQuestion } = orchestraGenerators;
 const { enharmonicTriadQuestion, extendedDominantQuestion } = upperChords;
@@ -119,6 +121,7 @@ const instrumentNames = (grade) => Q(`terminology.instrument-names.g${grade}`, "
 
 // How to approach a set of questions on one extract, for every grade's set.
 const READ_AN_EXTRACT = "<p>Take in the whole extract before answering anything. Check the <b>clef</b>, the <b>key signature</b> and the <b>time signature</b> first: most of the later questions depend on them. A sharp or flat in the key signature applies to every note with that letter name, in every octave. Bars are counted from the first, and notes within a bar left to right, leaving out rests.</p><p>Some questions are statements to mark true or false, or sentences to finish with one of several endings; others want a number, such as how many times a note appears or which bar holds something. For a count, go bar by bar and tick off each one, since one missed note changes the answer.</p>";
+const SCORE_FIRST = "<p><b>Look over the whole page first.</b> Find each stave's instrument, its clef and its key signature. Staves that are silent throughout are left out, as they are in printed scores.</p>";
 const MELODY_WHY = "A melody is where keys, rhythms and signs meet. Reading them together is what lets you play or sing it, and it shows how the pieces depend on each other: the same key signature means one key or another depending on the notes it governs.";
 
 const grades = [
@@ -735,6 +738,17 @@ const grades = [
           Q("harmony.compose.whole", "Compose an eight-bar melody from its opening", "harmony", "construct", 6, composeGenerators.wholeQuestion),
         ], [30, 25, 25, 20]),
       },
+      {
+        id: "g6-score", title: "Reading a score",
+        why: "A score shows everything at once: who has the tune, who supports it and how the harmony moves. Reading it well means knowing where to look, and what each stave really sounds.",
+        exam: "You answer questions on a printed score, such as a string quartet, a piano piece, a song, or an orchestra of up to ten staves. They ask about intervals, transposing instruments, harmony, phrases, texture, style and the likely composer. The questions here are on eight bars, or four for an orchestra.",
+        what: SCORE_FIRST
+          + "<p><b>Transposing instruments</b> don't sound as written. A clarinet in B♭ sounds a major 2nd lower, a clarinet in A a minor 3rd lower, and a horn in F a perfect 5th lower. A double bass sounds an octave lower. Work out what both notes sound before you name the interval between two parts.</p>"
+          + "<p><b>To name a chord</b>, collect the notes that sound on that beat from every stave, put them in 3rds, and look at the lowest for the inversion. <b>To name a key</b>, find its leading note and its tonic chord.</p>"
+          + "<p><b>Texture</b> is how the parts fit together. Look for who has the tune, who doubles it, and who plays repeated or held notes underneath. <b>Style</b> shows in the instruments used as well as the notes.</p>"
+          + "<p>Each set ends with a question that has more than one good answer. Answer it in your own words, then judge it against the points shown. It isn't marked.</p>",
+        questions: Q("analysis.score.g6", "Answer questions on a score", "harmony", "analyse", 6, (rng) => scoreQuestion(rng, 6)),
+      },
     ],
   },
   {
@@ -791,6 +805,22 @@ const grades = [
         questions: termsAndSigns(7),
       },
       {
+        id: "g7-modulation", title: "Moving to an unrelated key",
+        why: "Closely related keys share most of their notes, so a move between them is smooth. A key further off changes many notes at once, and composers use the jolt for drama or a new colour. A note that both keys have in common can hold the two together.",
+        what: "<p>The <b>closely related</b> keys are the dominant, the subdominant and the three relatives. Any other key is <b>unrelated</b>. C major to D♭ major is one example: the keys differ by five flats.</p><p>To name the new key, read its <b>V7</b>. The 3rd of that chord is the new <b>leading note</b>, and the key note is a semitone above it. The V7 alone doesn't say whether the new key is major or minor, because both have the same one. The chord it resolves to settles that.</p>",
+        questions: Q("harmony.modulation.unrelated", "Name an unrelated key from its V7", "harmony", "calculate", 7, unrelatedQuestion),
+      },
+      {
+        id: "g7-score", title: "Reading a larger score",
+        why: "The bigger the score, the more it helps to read in groups: woodwind, brass, strings. Within a group, the parts often double each other, so there is less to read than there seems to be.",
+        exam: "The scores may have up to fourteen staves. The questions cover the same ground as in Grade 6, with more instruments that transpose, such as horns in E or G and instruments in D or E♭.",
+        what: SCORE_FIRST
+          + "<p><b>The key in an instrument's name</b> is the note it sounds when C is written. A horn sounds below its written note: in G a perfect 4th, in E a minor 6th, in E♭ a major 6th, in D a minor 7th. A trumpet in D sounds a major 2nd <b>higher</b> than written.</p>"
+          + "<p>Classical horn and trumpet parts usually have no key signature. Their sharps and flats are written in as they come.</p>"
+          + "<p><b>Imitation</b> is easiest to see by its rhythm. Find a short figure with a rhythm of its own, then look for that rhythm in the other staves a beat or a bar later.</p>",
+        questions: Q("analysis.score.g7", "Answer questions on a score", "harmony", "analyse", 7, (rng) => scoreQuestion(rng, 7)),
+      },
+      {
         id: "g7-composition", title: "Figured bass & melody writing",
         why: "Figuring a bass means working out which chord each moment of the music implies, and continuing a melody calls on phrase shape and cadence. Both have many good answers, so they are learned by writing, not by single-answer drills.",
         what: "<p>These are writing tasks: add figures to a bass to show the chords under its melody, rewrite a passage with suspensions and other decoration, and continue a solo line or compose a melody. The chord-recognition and figured-bass drills here build the toolkit; guided writing practice is coming next.</p>",
@@ -835,9 +865,19 @@ const grades = [
         questions: termsAndSigns(8),
       },
       {
-        id: "g8-composition", title: "Stylistic composition & analysis",
-        why: "Writing in a period style and commenting on a score both ask you to explain why a passage works, using harmony, texture and form together. That kind of answer is judged rather than marked right or wrong, so it is learned by writing.",
-        what: "<p>These are extended written tasks: compose in a defined style (often Baroque), and analyse a substantial score for harmony, modulation, texture and form. The chromatic-chord drills here sharpen the analytical eye; guided composition and analysis practice is coming next.</p>",
+        id: "g8-score", title: "Analysing a score",
+        why: "At this level the questions join up: a chord explains a change of key, which marks a section, which the scoring underlines. Seeing those links is what turns a list of facts into an analysis.",
+        exam: "The scores may have up to twenty-four staves, and the questions reach all the harmony of the grade. The longest scores here have fourteen staves, and none has a bass clarinet or a double bassoon.",
+        what: SCORE_FIRST
+          + "<p><b>Work from large to small.</b> Find the changes of key and the places where the scoring thins or fills out, since they often fall together. Then look at how each short idea is treated: repeated, moved higher or lower, or passed from part to part.</p>"
+          + "<p><b>Give evidence.</b> When you describe texture or structure, name the bar and the instrument each time. 'The oboe takes over the tune in bar 3' says more than 'the tune moves around'.</p>"
+          + "<p>Two instruments the scores here don't have: a <b>bass clarinet</b> in B♭ sounds a major 9th lower than written in the treble clef, and a <b>double bassoon</b> sounds an octave lower.</p>",
+        questions: Q("analysis.score.g8", "Answer questions on a score", "harmony", "analyse", 8, (rng) => scoreQuestion(rng, 8)),
+      },
+      {
+        id: "g8-composition", title: "Composing in a style",
+        why: "Writing in a period style asks you to use harmony, texture and form together, and to know why a passage works. That kind of answer is judged rather than marked right or wrong, so it is learned by writing.",
+        what: "<p>These are extended written tasks: compose in a defined style, often Baroque. Guided composition practice is coming next.</p>",
         questions: null,
         tags: ["comingNext"],
       },
