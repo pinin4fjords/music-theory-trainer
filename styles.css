@@ -1720,7 +1720,7 @@ nav.tabs > button {
 .grade-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
 .grade-pick { width: auto; height: 54px; }
 .onboard-placement { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: var(--text-small); }
-.onboard-placement .btn { padding: 8px 12px; font-size: var(--text-small); }
+.onboard-placement .btn { white-space: nowrap; padding: 8px 12px; font-size: var(--text-small); }
 
 /* --- Learn -------------------------------------------------------------- */
 .page-heading { max-width: 650px; padding: 24px 0 28px; }
@@ -1846,7 +1846,7 @@ nav.tabs > button {
 
   .page-heading { padding: 4px 0 22px; }
   .grade-rail {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 58px; overflow-x: auto; margin: 0 -4px 13px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(58px, max-content); overflow-x: auto; margin: 0 -4px 13px;
     scroll-snap-type: x proximity;
   }
   .grade-rail-button { min-height: 60px; scroll-snap-align: start; }

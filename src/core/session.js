@@ -63,12 +63,12 @@ function auralTopics(content) {
 /**
  * The practice pool for a grade: one curriculum's quizable topics at that grade
  * and below. Initial Grade (aural grade 0) is a standalone entry section, not
- * foundation review, so no pool includes it.
+ * foundation review, so it has a pool of its own and is in no other.
  * @param {"written"|"aural"} [curriculum] defaults to written
  */
 function gradeTopics(content, grade, curriculum) {
   return quizableTopics(content, curriculum)
-    .filter((t) => t.grade > 0 && t.grade <= (grade || 4));
+    .filter((t) => (grade === 0 ? t.grade === 0 : t.grade > 0 && t.grade <= (grade || 4)));
 }
 
 function unitOf(topic, objective) {
@@ -102,7 +102,7 @@ function scheduleUnits(topics) {
 /**
  * `unit` preceded by the units for the same skill at lower grades, up to
  * `maxGrade`, lowest grade first. Initial Grade is left out, as it is from
- * every scheduled session. A skill is the same at another grade if its id differs
+ * the other grades' sessions. A skill is the same at another grade if its id differs
  * only in the grade, or the manifest's CARRIES_ON says so.
  */
 function gradeLadder(content, unit, maxGrade) {
@@ -418,8 +418,11 @@ function build(opts) {
   if (picks.length < coreLength) {
     const used = new Set(picks.map((p) => cardKey(p.topic)));
     const ranked = orderPool(all, srsMap, now);
-    const rest = ranked.filter((t) => !used.has(cardKey(t)));
-    picks = picks.concat(assemble(rest.length ? rest : ranked, coreLength - picks.length, rng, seen));
+    // When the skills not yet asked can't fill the slots, those asked take turns with
+    // them, so that a small pool's missed skills don't come up least.
+    const [asked, rest] = [ranked.filter((t) => used.has(cardKey(t))), ranked.filter((t) => !used.has(cardKey(t)))];
+    const spare = coreLength - picks.length;
+    picks = picks.concat(assemble(rest.length < spare ? rest.concat(asked) : rest, spare, rng, seen));
   }
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return loadBalance(picks, srsMap);

@@ -76,7 +76,7 @@ function render(root, options) {
     button.className = "grade-rail-button";
     button.dataset.curriculumGrade = String(gradeGroup.grade);
     button.setAttribute("aria-label", `Show ${components.gradeLabel(gradeGroup.grade)} curriculum`);
-    button.innerHTML = `<span>${gradeGroup.grade === 0 ? "I" : gradeGroup.grade}</span>${gradeGroup.grade === options.currentGrade ? "<small>Your grade</small>" : ""}`;
+    button.innerHTML = `<span>${gradeGroup.grade === 0 ? "Initial" : gradeGroup.grade}</span>${gradeGroup.grade === options.currentGrade ? "<small>Your grade</small>" : ""}`;
     button.addEventListener("click", () => {
       selectedGrade = gradeGroup.grade;
       query = "";
@@ -178,7 +178,8 @@ function render(root, options) {
     heading.lastElementChild.textContent = `${matches.length} ${matches.length === 1 ? "topic" : "topics"}`
       + (skills && skills.total ? `, ${skills.secure} of ${skills.total} skills secure` : "");
     results.appendChild(heading);
-    if (options.intro && !query && selectedStrand === "all") results.appendChild(options.intro(selectedGrade));
+    const intro = options.intro && !query && selectedStrand === "all" && options.intro(selectedGrade);
+    if (intro) results.appendChild(intro);
     if (!matches.length) {
       results.appendChild(C.el(`<div class="card curriculum-empty"><h3>No matching topics</h3><p>Try another strand or a broader search.</p></div>`));
     } else {

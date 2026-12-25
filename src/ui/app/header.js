@@ -41,6 +41,12 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
       // snapshot, which a session for the new grade overwrites on its first
       // question. Confirm first so the learner isn't surprised into losing it.
       const inQuiz = router.getCurrent() === "quiz";
+      const running = inQuiz && quizResume.load(getResumeStore());
+      if (running && running.settings && running.settings.grade === 0) {
+        // Aural practice at Initial Grade doesn't follow this grade, so it goes on.
+        store.chooseGrade(newGrade);
+        return;
+      }
       if (inQuiz) {
         if (!C.ask("Changing grade now will end your current quiz session. Continue?", true)) {
           gradeSelect.value = String(store.settings().grade);
@@ -141,7 +147,12 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
 
   function syncHeader() {
     const grade = store.settings().grade;
-    if (gradeSelect) gradeSelect.value = String(grade);
+    if (gradeSelect) {
+      gradeSelect.value = String(grade);
+      const label = store.gradeFor("aural") === grade ? "The grade you practise at" : "The grade you practise theory at";
+      gradeSelect.setAttribute("aria-label", label);
+      if (gradeControl) gradeControl.title = label;
+    }
     if (gradeStaff) {
       gradeStaff.style.setProperty("--grade-index", String(grade - 1));
       gradeStaff.dataset.grade = String(grade);

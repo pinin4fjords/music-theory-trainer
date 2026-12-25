@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { cardStates } from "./srs-fixtures.js";
 
 const { content, session, rng, srs, topics, curriculum: manifest } = globalThis.MTT;
 
@@ -309,6 +310,23 @@ describe("session - theory and aural practice stay apart", () => {
     expect(s).toHaveLength(session.SESSION_LEN);
     expect(s.every((x) => auralIds.has(x.topic.id) && x.topic.grade > 0 && x.topic.grade <= grade)).toBe(true);
     expect(s.some((x) => x.topic.grade === grade)).toBe(true);
+  });
+
+  it("gives Initial Grade a full session of its own, led by a missed skill", () => {
+    const units = session.scheduleUnits(session.gradeTopics(content, 0, "aural"));
+    const now = 60 * srs.DAY;
+    const { secure } = cardStates(now);
+    units.forEach((missed) => {
+      const key = session.cardKey(missed);
+      const srsMap = Object.fromEntries(units.map((u) => [session.cardKey(u), secure]));
+      srsMap[key] = srs.update(undefined, { correct: false, now: 0 });
+      const asked = build("aural", 0, srsMap);
+      expect(asked).toHaveLength(session.SESSION_LEN);
+      expect(new Set(asked.map((x) => x.topic.grade))).toEqual(new Set([0]));
+      expect(asked[0].q.meta.objectiveId).toBe(key);
+      const times = units.map((u) => asked.filter((x) => x.q.meta.objectiveId === session.cardKey(u)).length);
+      expect(asked.filter((x) => x.q.meta.objectiveId === key)).toHaveLength(Math.max(...times));
+    });
   });
 
   it("asks a skill shared by two topics once while others wait", () => {

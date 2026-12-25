@@ -419,6 +419,10 @@ memory, within an octave. No number of notes, time (after Initial Grade) or rhyt
 given for any of these, nor a length for the melody: those, and the step up at Grade
 5, are our choice. Tempo is "becoming slower/faster, or staying the same".
 
+**Initial Grade (#452).** The practical specification above sets aural tests for Initial
+Grade. The [theory specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>)
+covers Grades 1 to 8 only, so the app gives Initial Grade no theory.
+
 **A second attempt at a melody from memory (#372).** The same specification has the
 Grade 4 and 5 melody played twice, then, if necessary, played again for a second
 attempt: one more playing, as at Grades 6 to 8. In the Grade 1 to 3 test of a

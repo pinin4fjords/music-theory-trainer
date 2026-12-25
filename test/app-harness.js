@@ -64,6 +64,13 @@ export async function openProgressBars() {
   await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
 }
 
+/** Picks a grade in the header. */
+export function chooseInHeader(grade) {
+  const select = /** @type {HTMLSelectElement} */ (document.getElementById("grade-select"));
+  select.value = String(grade);
+  select.dispatchEvent(new window.Event("change"));
+}
+
 export const buttonByText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent));
 
 // Asks for the answer after a wrong one, if another try is on offer.

@@ -134,7 +134,7 @@ function render(main, ctx, arg) {
   // `notice` is an element to show under the heading.
   function landing(notice) {
     const grades = exam.grades();
-    const wanted = ctx.store.settings().grade;
+    const wanted = ctx.store.gradeFor("aural");
     let grade = grades.includes(wanted) ? wanted : grades[grades.length - 1];
 
     const view = C.el(`
@@ -634,7 +634,7 @@ function render(main, ctx, arg) {
 
     const row = C.el(`<div class="button-row"></div>`);
     row.appendChild(C.button("Aural tests", () => landing()));
-    row.appendChild(C.button("Practise aural", () => ctx.router.navigate("quiz", { curriculum: "aural" }), { className: "ghost" }));
+    row.appendChild(C.button("Practise aural", () => ctx.router.navigate("quiz", { curriculum: "aural", initial: rec.grade === 0 }), { className: "ghost" }));
     view.appendChild(row);
     show(view);
     if (justFinished) C.announce(`Tests finished. Estimated mark ${rec.mark} out of ${auralTest.TOTAL_MARKS}: ${band.name}.`, true);
