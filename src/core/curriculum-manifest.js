@@ -1391,7 +1391,6 @@ const MANIFEST = Object.freeze([
 ]);
 
 const OPEN_ENDED_ALLOWLIST = Object.freeze([
-  "composition.melody.g6",
   "analysis.score.g6",
   "composition.harmony-melody.g7",
   "analysis.score.g7",
