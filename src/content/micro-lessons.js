@@ -345,14 +345,14 @@ const BY_TOPIC = {
     "harmony.supertonic-seventh.identify": ["Stack 3rds on degree <b>2</b>. The root in the bass is figured <b>7</b>; the 3rd in the bass is <b>6/5</b>, the first inversion (ii7b). In a minor key the chord is half-diminished, written <b>iiø7</b>.", 1],
   },
   "g6-cadences": {
-    "harmony.cadence.identify.g6": ["If the last chord is V, the cadence is <b>imperfect</b>. V to I is <b>perfect</b>, IV to I <b>plagal</b> and V to vi <b>interrupted</b>. In a minor key these are V to i, iv to i and V to VI, and V has a raised leading note.", [0, 1]],
+    "harmony.cadence.identify.g6": ["If the last chord is V, the cadence is <b>imperfect</b>. V to I is <b>perfect</b>, IV to I <b>plagal</b> and V to vi <b>interrupted</b>. In a minor key these are V to i, iv to i and V to VI, with a raised leading note.", [0, 1]],
     "harmony.cadence.six-four": ["When the dominant stays in the bass, look above it. A 6th and 4th falling to a 5th and 3rd are chords <b>Ic - V</b>, the <b>cadential 6/4</b>. In a minor key the 3rd of V is raised, so its figure has a sign.", [2, 3]],
   },
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },
   "g6-modulation": {
-    "harmony.modulation.principles": ["Find the new key's <b>V7</b>: its 3rd, often a new sharp or natural, is a semitone below the new key note. A minor home key's own raised 7th is not new. A <b>pivot chord</b> is in both keys: C is I in C major, III in A minor.", [0, 1, 2]],
+    "harmony.modulation.principles": ["Find the new key's <b>V7</b>: its 3rd, often a new sharp, is a semitone below the new key note. A minor key's own raised 7th is not new. A <b>pivot chord</b> is in both keys: C is I in C, III in A minor.", [0, 1, 2]],
   },
   "g6-terms": {
     "terminology.terms.g6": ["Learn the little words in pairs: with and without are <i>avec, sans</i> in French and <i>mit, ohne</i> in German; very is <i>très</i> and <i>sehr</i>. Then read phrases word by word."],

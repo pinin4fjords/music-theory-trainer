@@ -128,6 +128,14 @@ describe("analytics - level capped by curriculum coverage", () => {
     expect(detail).toContain("You've started Grades 1, 2, 3, 4, 5, 6, 7 and 8.");
   });
 
+  it("stops below a grade with written work the app cannot mark, however many skills it has", () => {
+    const implemented = ["t-a", "t-b", "t-c", "t-d"].map((id) => ({ id, stage: 1, status: "implemented", implementations: [{ objectiveId: id, taskForm: "recognise" }] }));
+    const four = implemented.map(({ id }) => ({ id, title: id, grade: 1 }));
+    const essay = { id: "essay", stage: 1, status: "open", implementations: [] };
+    expect(analytics.estimatedLevel({}, four, implemented).cap).toBe(1);
+    expect(analytics.estimatedLevel({}, four, [...implemented, essay]).cap).toBe(0);
+  });
+
   it("counts objectives with no questions against a grade's coverage", () => {
     const manifest = [
       { id: "a", stage: 1, implementations: [{ objectiveId: "t-a", taskForm: "recognise" }] },

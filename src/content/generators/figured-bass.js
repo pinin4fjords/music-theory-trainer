@@ -36,12 +36,14 @@ function raisedWhy(key, mode, notes) {
   return ` ${M.andList(raised.map((n) => `${M.spelledName(n)} is the raised ${M.ordinal(keyPitches(key, mode).degree(M.diatonic(n)))}`))} of ${keyLabel({ key, mode })}, which the key signature does not give.`;
 }
 
-// Wrong answers that share the bass note, then those on the same root.
+// Wrong answers that share the bass note, then those on the same root. Numerals that
+// differ only by a capital, such as V and v, are never offered together, as a screen
+// reader reads them alike.
 const chordChoices = (rng, all) => (own) => tieredChoices(rng, own.label, [
   all.filter((x) => M.spelledName(x.notes[0]) === M.spelledName(own.notes[0])),
   all.filter((x) => x.degree === own.degree),
   all,
-].map((tier) => tier.map((x) => x.label)));
+].map((tier) => tier.map((x) => x.label)), { key: (label) => label.toLowerCase() });
 
 // A triad on any degree of any key, to name from the stave.
 function triadInKeyQuestion(rng) {
