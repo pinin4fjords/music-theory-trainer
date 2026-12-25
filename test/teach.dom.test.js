@@ -7,6 +7,7 @@ const main = () => document.getElementById("main");
 const press = (re) => buttonByText(re).click();
 const title = () => main().querySelector("h1").textContent;
 const seenGrade = (state) => ({ stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true, sound: false }, ...state });
+const taughtAll = (grade) => Object.fromEntries(teach.chapters(globalThis.MTT.content, grade).flatMap((c) => c.steps.flatMap((s) => s.covers)).map((id) => [id, 1]));
 const answer = () => {
   main().querySelector(".choice:not(:disabled), .idk-btn:not(:disabled)").click();
   giveUp();
@@ -63,13 +64,40 @@ describe("a grade intro", () => {
   });
 
   it("offers another grade without switching to it", () => {
-    const taught = Object.fromEntries(teach.chapters(globalThis.MTT.content, 1).flatMap((c) => c.steps.flatMap((s) => s.covers)).map((id) => [id, 1]));
+    const taught = taughtAll(1);
     const inst = bootApp({ state: seenGrade({ taught }) });
     inst.router.navigate("teach", "grade-1");
-    expect(title()).toBe("Grade 1: all covered");
+    expect(title()).toBe("Grade 1: intro done");
     expect(inst.store.settings().grade).toBe(4);
     press(/^Make Grade 1 my grade/);
     expect(inst.store.settings().grade).toBe(1);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("says what Grade %i leaves out, if anything", (grade) => {
+    const inPart = grade > 5;
+    const headings = () => [...main().querySelectorAll(".grade-coverage .card-title")].map((h) => h.textContent);
+    const both = inPart ? ["Covered here", "Not covered yet"] : [];
+    const taught = taughtAll(grade);
+
+    const inst = bootApp({ state: seenGrade({ settings: { grade, gradeChosen: true, sound: false } }) });
+    expect(/The intro lists what isn't covered yet/.test(main().querySelector(".grade-intro").textContent)).toBe(inPart);
+    expect(headings()).toEqual([]);
+    inst.router.navigate("learn");
+    expect(headings()).toEqual(both);
+
+    const done = bootApp({ state: seenGrade({ taught }) });
+    done.router.navigate("teach", `grade-${grade}`);
+    expect(title()).toBe(`Grade ${grade}: intro done`);
+    expect(headings()).toEqual(both);
+  });
+
+  it("does not say a chapter without questions was covered", () => {
+    const inst = bootApp({ state: seenGrade() });
+    inst.router.navigate("teach", "g6-harmony-write");
+    press(/^Next$/);
+    expect(title()).toBe("Chapter done");
+    expect(main().textContent).toMatch(/no practice for it here yet/);
+    expect(main().textContent).not.toMatch(/You've covered/);
   });
 
   it("can be hidden from Home and stays in Learn", () => {

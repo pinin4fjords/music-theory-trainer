@@ -89,6 +89,7 @@ const SHELL = [
   "src/content/phrases.js",
   "src/content/tunes.js",
   "src/content/vocabulary.js",
+  "src/content/exam-coverage.js",
   "src/content/curriculum.js",
   "src/content/reference.js",
   "src/content/aural/melody-engine.js",

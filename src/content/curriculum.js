@@ -19,8 +19,9 @@
  * meta? } - see core/validate.js. `meta` describes the question's structure so
  * core/diagnose.js can explain the *likely confusion* behind a wrong answer.
  *
- * Grades 1-6 carry full question generators; Grades 7-8 carry the drillable
- * identification items plus clearly-flagged "coming next" composition topics.
+ * Grades 1-5 carry full question generators; Grades 6-8 carry some of the
+ * identification items that can be drilled, plus clearly-flagged "coming next" topics for the written
+ * work. exam-coverage.js lists what those grades leave out.
  *
  * Also holds the "Why" explainer index and the maps linking topics to an
  * explainer or a music lab.
@@ -634,7 +635,7 @@ const grades = [
         id: "g6-harmony-write", title: "Harmonising a melody",
         why: "Choosing chords for a melody puts the separate rules together: each chord must contain the melody note, the progression must lead convincingly to the cadence, and every part must move smoothly. There are many good answers, which is why it is practised as writing rather than as a single-answer drill.",
         history: "Four-part writing for soprano, alto, tenor and bass is the texture of the Lutheran chorale, and Bach's chorale harmonisations have long been the standard model for it.",
-        what: "<p>This is a writing task: given a short melody, choose suitable chords (by Roman numeral) at the cadence points and through the phrase, then voice them in four parts. Drill the building blocks - figured bass, 7th chords, cadences - in the other Grade 6 topics; full harmonisation practice is coming next.</p>",
+        what: "<p>These are two writing tasks. In one, you write given chords in four parts above a bass. In the other, you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first: figured bass and 7th chords in the other Grade 6 topics, and cadences at Grade 5. Full harmonisation practice is coming next.</p>",
         questions: null,
         tags: ["comingNext"],
       },
@@ -659,7 +660,7 @@ const grades = [
       {
         id: "g7-figured-bass", title: "Suspensions in figured bass",
         why: "Reading the figures for suspensions (4-3, 7-6, 9-8) lets you follow - and realise - the expressive clashes that drive Baroque and Classical part-writing.",
-        what: "<p>A suspension is figured by the dissonance resolving to the consonance: <b>4-3</b>, <b>7-6</b>, <b>9-8</b>. The first figure is the held, clashing note; the second is its stepwise resolution. The other c.1620-1790 bass figures give the inversions of triads and 7th chords.</p>",
+        what: "<p>A suspension is figured by the dissonance resolving to the consonance: <b>4-3</b>, <b>7-6</b>, <b>9-8</b>. The first figure is the held, clashing note; the second is its stepwise resolution. Most of the other c.1620-1790 bass figures give the inversions of triads and 7th chords.</p>",
         questions: QM([
           Q("harmony.figured-bass.suspensions", "Decode figured-bass suspensions", "harmony", "calculate", 7, suspensionQuestion),
           Q("harmony.figured-bass.g7", "Decode figured bass in a key", "harmony", "calculate", 7, figuredBassInKeyQuestion),
@@ -673,8 +674,8 @@ const grades = [
       },
       {
         id: "g7-composition", title: "Figured bass & melody writing",
-        why: "Realising a figured bass turns the figures into four moving parts, and continuing a melody calls on phrase shape and cadence. Both have many good answers, so they are learned by writing, not by single-answer drills.",
-        what: "<p>These are writing tasks: realise a more complex figured bass in four-part harmony, and compose or continue a melodic line with stylistic awareness. The chord-recognition and figured-bass drills here build the toolkit; guided writing practice is coming next.</p>",
+        why: "Figuring a bass means working out which chord each moment of the music implies, and continuing a melody calls on phrase shape and cadence. Both have many good answers, so they are learned by writing, not by single-answer drills.",
+        what: "<p>These are writing tasks: add figures to a bass to show the chords under its melody, rewrite a passage with suspensions and other decoration, and continue a solo line or compose a melody. The chord-recognition and figured-bass drills here build the toolkit; guided writing practice is coming next.</p>",
         questions: null,
         tags: ["comingNext"],
       },

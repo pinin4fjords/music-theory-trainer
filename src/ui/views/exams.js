@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import mock from "../../core/mock.js";
 import icons from "../icons.js";
 import mockView from "./mock.js";
 import auralTestView from "./aural-test.js";
@@ -19,14 +20,15 @@ function kinds(ctx) {
     const saved = view.savedSitting(ctx);
     return saved ? () => view.resumePanel(ctx, saved, () => ctx.router.navigate(route, { resume: true })) : null;
   };
+  const top = mock.grades(ctx.content).pop();
   return [
     {
       route: "mock",
       icon: "mock",
       title: "Mock papers",
-      blurb: "A grade's written theory paper, timed to the exam and marked by section.",
+      blurb: `A written theory paper for any grade up to Grade ${top}, timed to the exam and marked by section.`,
       start: "Set up a paper",
-      invite: "Try a mock paper, timed and marked like the exam.",
+      invite: ctx.store.settings().grade > top ? `Try a mock paper. They go up to Grade ${top}.` : "Try a mock paper, timed and marked like the exam.",
       last: mockView.lastResult(ctx),
       resume: resumer(mockView, "mock"),
     },

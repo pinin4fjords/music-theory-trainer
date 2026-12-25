@@ -15,6 +15,7 @@ import gradeSuggestion from "../grade-suggestion.js";
 import strands from "../../core/strands.js";
 import visuals from "../progress-visuals.js";
 import trendsCard from "../trends-card.js";
+import examCoverage from "../../content/exam-coverage.js";
 import music from "../../music.js";
 import notation from "../../notation.js";
 
@@ -88,13 +89,15 @@ function render(main, ctx) {
     const est = A.estimatedLevel(srsMap, topics);
     const automatic = autoGrade.on(ctx);
     const grade = store.settings().grade;
-    const limit = grade > est.cap && est.level < est.cap ? ` It goes up to Grade ${est.cap} at most.` : "";
+    const atCap = est.level === est.cap;
+    const limit = !atCap && grade > est.cap ? ` This level goes up to Grade ${est.cap} at most.` : "";
+    const why = (atCap || limit) && examCoverage.of(est.cap + 1) ? ` Much of what the exam asks for from Grade ${est.cap + 1} has no questions here yet.` : "";
     const card = C.el(`
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
             <div><dt>Practising at</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}</dd></div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}${why}</dd></div>
           </dl>
           <p class="muted">A few questions will suggest which grade to practise at.</p>
         </div>`);
@@ -126,13 +129,16 @@ function render(main, ctx) {
         <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round. Open a bar to see its skills.</p>
         <details class="by-strand"><summary>By strand, ${working > 1 ? `Grades 1 to ${working}` : "Grade 1"}</summary></details></div>`);
     const byStrand = card.querySelector("details");
+    const shown = [];
     for (let g = 0; g <= 8; g++) {
       const skills = A.uniqueObjectives(list.filter((topic) => topic.grade === g));
       const counts = A.skillCounts(srsMap, skills, now);
       if (counts.total && ((g > 0 && g <= working) || counts.unseen < counts.total)) {
+        shown.push(g);
         byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
       }
     }
+    if (curriculum === "written" && shown.some(examCoverage.of)) byStrand.before(C.el(`<p class="muted">From Grade 6 these are only the skills practised here, not all the exam asks for. Each grade's intro lists what isn't covered yet.</p>`));
     strands.progress(strandList, srsMap, ctx.session.gradeTopics(ctx.content, working, curriculum), now).strands
       .forEach(({ label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade)));
     return card;

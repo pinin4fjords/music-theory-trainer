@@ -43,7 +43,7 @@ function render(main, ctx, arg) {
     currentGrade: grade,
     srsMap: ctx.store.srsMap(),
     now: ctx.now ? ctx.now() : Date.now(),
-    intro: (shown) => gradeIntro.card(ctx, shown, { heading: `<h3 class="card-title" id="grade-intro-heading">What's new</h3>` }),
+    intro: (shown) => gradeIntro.card(ctx, shown, { inLearn: true }),
     onLesson: (topic) => ctx.router.navigate("learn", topic.id),
     onPractice: (topic, grade) => ctx.router.navigate("quiz", { single: Object.assign({}, topic, { grade }) }),
     onLab: (topic, grade, trigger) => digDeeper.openLab(ctx, labs.byId(topic.lab), trigger),

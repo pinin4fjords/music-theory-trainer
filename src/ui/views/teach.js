@@ -29,13 +29,14 @@ function renderGrade(main, ctx, grade) {
   const C = ctx.C;
   const { taught } = ctx.store.get();
   const { chapters, done, total, next } = gradeIntro.progressOf(ctx, grade);
+  const coverage = gradeIntro.coverage(ctx, grade, "h2");
   const view = C.el(`
       <div class="view teach-view">
         <header class="page-heading">
-          <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : "all covered"}</h1>
+          <h1 tabindex="-1">Grade ${grade}: ${next ? "what's new" : "intro done"}</h1>
           <p>${next
-    ? "Each chapter teaches a few new things, with a question to try after each. Nothing here is scored, and you can stop and come back at any point."
-    : "You've been through everything this grade adds. Practice is what makes it stick."}</p>
+    ? "Each chapter teaches a few new things, most with a question to try. Nothing here is scored, and you can stop and come back at any point."
+    : "You've been through everything taught here for this grade. Practice is what makes it stick."}</p>
         </header>
         <div class="button-row"></div>
         <p class="muted text-small teach-progress">${done} of ${total} steps done</p>
@@ -60,6 +61,7 @@ function renderGrade(main, ctx, grade) {
     () => openChapter(ctx, c), "teach-chapter"));
     list.appendChild(item);
   });
+  if (coverage) list.after(coverage);
   view.appendChild(gradeIntro.picker(ctx, grade));
   main.appendChild(view);
 }
@@ -180,11 +182,12 @@ function renderChapter(main, ctx, chapter) {
   function showEnd() {
     const view = screen(steps.length);
     const next = teach.nextChapter(chapters, topic.id, ctx.store.get().taught);
+    const practised = steps.some((s) => s.check);
     const card = view.appendChild(C.el(`<div class="card"><h1 class="teach-title" tabindex="-1">Chapter done</h1>`
-      + `<p>You've covered:</p><ul>${steps.map((s) => `<li>${s.title}</li>`).join("")}</ul><div class="button-row"></div></div>`));
+      + `<p>${practised ? "You've covered:" : "You've read about this, but there is no practice for it here yet:"}</p><ul>${steps.map((s) => `<li>${s.title}</li>`).join("")}</ul><div class="button-row"></div></div>`));
     const actions = card.querySelector(".button-row");
     if (next) actions.appendChild(C.button(`Next chapter: ${next.topic.title}`, () => openChapter(ctx, next)));
-    else actions.appendChild(C.button(`Finish Grade ${grade}`, () => ctx.router.navigate("teach", gradeIntro.route(grade))));
+    else actions.appendChild(C.button(`Finish the Grade ${grade} intro`, () => ctx.router.navigate("teach", gradeIntro.route(grade))));
     if (typeof topic.questions === "function") {
       actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: topic }), { className: "ghost" }));
     }

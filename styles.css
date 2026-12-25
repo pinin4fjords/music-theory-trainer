@@ -982,8 +982,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* Mock papers. */
 .mock-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.mock-compare ul { margin: 0; padding-left: 18px; }
-.mock-compare li { margin: 4px 0; }
+:is(.mock-compare, .grade-coverage) ul { margin: 0; padding-left: 18px; }
+:is(.mock-compare, .grade-coverage) li { margin: 4px 0; }
 .mock-compare-mock { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .mock-start .seg { align-self: center; }
 .mock-label { margin: 10px 0 0; }
@@ -1746,6 +1746,10 @@ nav.tabs > button {
 .grade-intro h2, .grade-intro p { margin: 0; }
 .grade-intro .button-row { grid-area: 1 / 2 / span 2; margin: 0; }
 .curriculum-results > .grade-intro { margin: 0 0 18px; }
+.grade-coverage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px 24px; margin-top: 20px; }
+.grade-coverage .card-title { margin: 0 0 4px; }
+.grade-coverage > p { grid-column: 1 / -1; margin: 0; }
+.grade-intro > .grade-coverage { grid-column: 1 / -1; }
 .curriculum-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
 .curriculum-strands { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 10px; }

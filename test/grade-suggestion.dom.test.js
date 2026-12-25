@@ -85,6 +85,13 @@ function bootAuto(settings, gradeHistory, srs = {}) {
 }
 
 describe("automatic grading", () => {
+  it.each([[4, false], [6, true]])("moving up from Grade %i says whether the exam asks for more: %s", (grade, more) => {
+    playSession(bootAuto({ grade }, { [grade]: ones(20), [grade + 1]: ones(12) }, mastered(grade)));
+    const card = document.querySelector(".grade-change");
+    expect(card.querySelector("h2").textContent).toContain(`moved up to Grade ${grade + 1}`);
+    expect(card.textContent.includes(`The Grade ${grade} exam asks for more than is practised here`)).toBe(more);
+  });
+
   it("mixes in tagged next-grade questions and moves up, with a way back", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, mastered(2));
     const tags = playSession(app);
@@ -93,7 +100,7 @@ describe("automatic grading", () => {
 
     const card = document.querySelector(".grade-change");
     expect(card.querySelector("h2").textContent).toBe("🎉 You've moved up to Grade 3");
-    expect(card.textContent).toMatch(/You've tried every Grade 2 theory skill, and got/);
+    expect(card.textContent).toMatch(/You've tried every Grade 2 theory skill practised here, and got/);
     expect(app.store.settings().grade).toBe(3);
     expect(document.getElementById("grade-select").value).toBe("3");
     expect(document.querySelector(".grade-suggestion")).toBeNull();
@@ -127,7 +134,7 @@ describe("automatic grading", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(20) }, mastered(1));
     playSession(app);
     expect(app.store.settings().grade).toBe(2);
-    expect(document.querySelector(".grade-change").textContent).toMatch(/try every Grade 2 theory skill once, right or wrong: \d+ of \d+ tried so far\./);
+    expect(document.querySelector(".grade-change").textContent).toMatch(/try every Grade 2 theory skill practised here once, right or wrong: \d+ of \d+ tried so far\./);
     expect(document.querySelector(".grade-change").textContent).toMatch(/enough Grade 3 questions right: \d+ of your last 20\./);
   });
 
@@ -188,7 +195,7 @@ describe("Your level card on Progress", () => {
   ])("puts the skills tried first and the score apart, with %s", (_, grade, history) => {
     bootAuto({ grade }, history).router.navigate("progress");
     const [skills, ...scores] = lines()[0].slice(2);
-    expect(skills).toBe("To move up, try every Grade 4 theory skill once, right or wrong: 0 of 30 tried so far.");
+    expect(skills).toBe("To move up, try every Grade 4 theory skill practised here once, right or wrong: 0 of 30 tried so far.");
     expect(scores.join(" ")).toMatch(/Grade 5 questions/);
     scores.forEach((score) => expect(score).not.toMatch(/last 0|0 of 0|skill/));
     const next = history[5] || [];
@@ -234,7 +241,7 @@ describe("Your level card on Progress", () => {
   it("says how high the results line goes to a learner practising above it", () => {
     const app = bootAuto({ grade: 7 }, {}, mastered(2));
     app.router.navigate("progress");
-    expect(lines()[1][2]).toMatch(/It goes up to Grade 5 at most\.$/);
+    expect(lines()[1][2]).toMatch(/This level goes up to Grade 5 at most\. Much of what the exam asks for from Grade 6 has no questions here yet\.$/);
     app.store.chooseGrade(4);
     app.router.refresh();
     expect(lines()[1][2]).not.toMatch(/at most/);
@@ -244,7 +251,7 @@ describe("Your level card on Progress", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: [1, 0] }, mastered(2));
     app.router.navigate("progress");
     expect(lines()[0].slice(2)).toEqual([
-      "You've tried all 23 Grade 2 theory skills.",
+      "You've tried all 23 Grade 2 theory skills practised here.",
       "To move up, score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12 (1 right out of 2 so far). They now come up among your Grade 2 ones.",
     ]);
   });

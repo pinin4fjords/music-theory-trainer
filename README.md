@@ -84,8 +84,9 @@ like an app. After your first visit it also works offline.
 ## Good to know
 
 **Which grades are covered?** Grades 1 to 5 are the most complete, and have mock papers.
-Grades 6 to 8 cover what can be asked as short questions, such as naming chords. Longer
-harmony and composition tasks there are marked "coming next".
+Grades 6 to 8 cover some of what can be asked as short questions, such as naming chords. Longer
+harmony and composition tasks there are marked "coming next", and Learn lists what each of
+those grades covers and what it doesn't yet.
 
 **Where is my progress kept?** In your browser, on your device. There is no Motif server or
 account. To keep a copy or use several devices, open **Your data**, where you can back up to a

@@ -630,6 +630,18 @@ describe("DOM - adaptive placement", () => {
     return inst;
   }
 
+  it.each([
+    [5, ["harmony.cadence.identify", "intervals.compound"], false],
+    [6, ["harmony.non-chord-notes", "terminology.terms.g6"], true],
+  ])("says that a check reaching Grade %i leaves out some of the exam only where it does", (grade, ids, partial) => {
+    startPlacement("place-partial", { [grade]: ids });
+    for (let i = 0; i < 2; i++) {
+      document.querySelector(".placement-skip").click();
+      [...document.querySelectorAll("#main .btn")].pop().click();
+    }
+    expect(/this checks only chords and terms/.test(document.querySelector(".placement-result").textContent)).toBe(partial);
+  });
+
   it("ends after two 'not learnt yet' answers, keeps the cards new and shows the evidence", () => {
     const inst = startPlacement("place-beginner");
     expect(inst.router.getCurrent()).toBe("placement");
