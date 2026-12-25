@@ -1028,15 +1028,27 @@ const MANIFEST = Object.freeze([
   }),
 
   objective({
+    id: "harmony.triads.g6",
+    stage: 6,
+    sourceReferences: ["6.1/triads-any-degree"],
+    strand: "harmony",
+    objective: "Identify triads on any degree of a major or minor key, in any position",
+    requiredTaskForms: ["calculate"],
+    prerequisiteIds: ["harmony.triad-inversions.g5"],
+    implementations: [family("harmony.chord.function-inversion.g6", "calculate")],
+    status: "implemented",
+  }),
+  objective({
     id: "harmony.figured-bass.g6",
     stage: 6,
     sourceReferences: ["6.1/triads-any-degree", "6.1/figuring"],
     strand: "harmony",
-    objective: "Decode triad and dominant-seventh figures",
+    objective: "Decode and choose triad and dominant-seventh figures, with any accidentals they need",
     requiredTaskForms: ["calculate"],
-    prerequisiteIds: ["harmony.triad-inversions.g5"],
+    prerequisiteIds: ["harmony.triads.g6"],
     implementations: [
       family("harmony.figured-bass.positions", "calculate"),
+      family("harmony.figured-bass.triads", "calculate"),
       family("harmony.dominant-seventh.positions", "calculate"),
     ],
     status: "implemented",
@@ -1052,6 +1064,20 @@ const MANIFEST = Object.freeze([
     implementations: [
       family("harmony.dominant-seventh.identify", "recognise"),
       family("harmony.supertonic-seventh.identify", "recognise"),
+    ],
+    status: "implemented",
+  }),
+  objective({
+    id: "harmony.cadences.g6",
+    stage: 6,
+    sourceReferences: ["6.1/cadences"],
+    strand: "harmony",
+    objective: "Identify the four cadences in any key, and the cadential second inversion",
+    requiredTaskForms: ["recognise"],
+    prerequisiteIds: ["harmony.cadences.g5", "harmony.figured-bass.g6", "harmony.seventh-chords.g6"],
+    implementations: [
+      family("harmony.cadence.identify.g6", "recognise"),
+      family("harmony.cadence.six-four", "recognise"),
     ],
     status: "implemented",
   }),
@@ -1073,18 +1099,18 @@ const MANIFEST = Object.freeze([
     strand: "harmony",
     objective: "Analyse closely related modulations",
     requiredTaskForms: ["calculate"],
-    prerequisiteIds: ["keys.identification.g5", "harmony.cadences.g5"],
+    prerequisiteIds: ["keys.identification.g5", "harmony.cadences.g6"],
     implementations: [family("harmony.modulation.principles", "calculate")],
     status: "implemented",
   }),
   objective({
     id: "harmony.realisation.g6",
     stage: 6,
-    sourceReferences: ["6.1/cadences", "6.2/four-part-chords-over-bass", "6.3/melody-harmonisation"],
+    sourceReferences: ["6.2/four-part-chords-over-bass", "6.3/melody-harmonisation"],
     strand: "harmony",
     objective: "Realise harmony from a supplied bass or melody",
     requiredTaskForms: ["construct", "analyse"],
-    prerequisiteIds: ["harmony.figured-bass.g6", "harmony.seventh-chords.g6", "harmony.non-chord-notes.g6"],
+    prerequisiteIds: ["harmony.figured-bass.g6", "harmony.seventh-chords.g6", "harmony.cadences.g6", "harmony.non-chord-notes.g6"],
     status: "open",
     trackingIssue: 80,
   }),
@@ -1479,6 +1505,9 @@ const FIRST_TAUGHT = Object.freeze({
   "notation.transpose.instrument": { transposingKeys: ALL_ADDED },
   "rhythm.metre.irregular": { timeSignatures: ALL_ADDED },
   "rhythm.tuplet.irregular": { tuplets: ALL_ADDED },
+
+  "harmony.chord.function-inversion.g6": { chords: ALL_ADDED },
+  "harmony.cadence.identify.g6": { cadences: ALL_ADDED, cadenceKeys: ALL_ADDED },
 });
 
 // The skill, whatever its grade, whose rule an exam form (content/exam-forms.js)
@@ -1567,7 +1596,7 @@ const CARRIES_ON = Object.freeze({
   "harmony.primary-triads.construct": ["harmony.tonic-triad.construct.g3"],
   "harmony.chord.function-inversion": ["harmony.primary-triads.function"],
   "harmony.chord.construct-inversion": ["harmony.primary-triads.construct"],
-  "harmony.figured-bass.g7": ["harmony.figured-bass.positions"],
+  "harmony.figured-bass.g7": ["harmony.figured-bass.triads"],
   "harmony.secondary-sevenths": ["harmony.supertonic-seventh.identify"],
 
   "terminology.ornaments.sign": ["terminology.ornaments.sound"],

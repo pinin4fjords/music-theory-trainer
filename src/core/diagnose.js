@@ -61,6 +61,9 @@ const CADENCE_CHORDS = {
   perfect: "V to I", plagal: "IV to I", imperfect: "an approach to V", interrupted: "V to vi",
 };
 
+const IN_MINOR = { I: "i", IV: "iv", vi: "VI" };
+const numeralsIn = (mode, text) => (mode === "minor" ? text.replace(/\b(IV|I|vi)\b/g, (n) => IN_MINOR[n]) : text);
+
 /* The catalogue. `label` names the pattern in Progress; `rule` is the
  * general principle, added when the same slip keeps coming back; `check`
  * returns hedged advice for a compatible wrong answer, otherwise null. */
@@ -350,12 +353,12 @@ const MISCONCEPTIONS = {
         "imperfect/plagal": "A plagal cadence ends on I; an imperfect cadence ends on V.",
         "interrupted/plagal": "A plagal cadence goes IV to I; an interrupted cadence goes V to vi.",
       }[pair];
-      return `You may have mixed up the ${picked} and ${answer} cadences. ${specific} This one is <b>${CADENCE_CHORDS[answer]}</b>.`;
+      return `You may have mixed up the ${picked} and ${answer} cadences. ${numeralsIn(meta.mode, `${specific} This one is <b>${CADENCE_CHORDS[answer]}</b>.`)}`;
     },
   },
   "modulation-destination": {
     label: "Modulation: what a new accidental points to",
-    rule: "A new raised note is usually the new key's leading note, so the new key note is a semitone above it. A new flattened note points to the subdominant.",
+    rule: "A new raised note is usually the new key's leading note, so the new key note is a semitone above it. A new lowered note is usually the new key's 4th.",
     check(meta, picked, answer) {
       if (meta.type !== "modulation" || meta.form !== "accidental" || picked === answer) return null;
       if (!parseKeyLabel(picked)) return null;
@@ -366,8 +369,8 @@ const MISCONCEPTIONS = {
         return `You may have missed what the new ${name(acc)} does. A raised note is usually the new key's leading note, `
           + `so the new key note is a semitone above it: ${name(tonic)}, giving <b>${answer}</b>.`;
       }
-      return `You may have missed what the new ${name(acc)} does. A flattened 7th cancels the leading note and points flatwards, `
-        + `to the subdominant: <b>${answer}</b>, where ${name(acc)} is the 4th.`;
+      return `You may have missed what the new ${name(acc)} does. A new lowered note is usually the 4th of the new key, `
+        + `and so the 7th of its V7: here, <b>${answer}</b>.`;
     },
   },
   "dominant-subdominant": {

@@ -494,7 +494,10 @@ const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
 // Roman numeral of the diatonic triad on a degree: upper case for a major
 // triad, lower case for minor, with ° for diminished and + for augmented.
 function romanNumeral(tonic, mode, degree) {
-  const quality = triadQuality(triad(tonic, mode, degree));
+  return numeralOf(degree, triadQuality(triad(tonic, mode, degree)));
+}
+
+function numeralOf(degree, quality) {
   const numeral = ROMAN_NUMERALS[(degree - 1) % 7];
   if (quality === "major") return numeral;
   if (quality === "augmented") return numeral + "+";
@@ -547,7 +550,7 @@ const api = {
   keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
-  ROMAN_NUMERALS, romanNumeral, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
+  ROMAN_NUMERALS, romanNumeral, numeralOf, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 
 export default api;

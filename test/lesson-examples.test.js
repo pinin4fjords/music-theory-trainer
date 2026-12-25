@@ -46,7 +46,7 @@ describe("lesson examples", () => {
 
 describe("chords that move, from Grade 6", () => {
   // A table of chords, each on its own.
-  const LISTS = ["g7-secondary-sevenths"];
+  const LISTS = ["g6-triads", "g7-secondary-sevenths"];
   const upper = content.grades.filter((g) => g.grade >= 6).flatMap((g) => g.topics.map((t) => t.id)).filter((id) => EXAMPLES[id] && !LISTS.includes(id));
   const shown = upper.flatMap((id) => EXAMPLES[id].map((x, i) => [`${id} #${i + 1}`, x.spec]));
 

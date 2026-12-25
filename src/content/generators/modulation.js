@@ -1,0 +1,165 @@
+/* content/generators/modulation.js - question generators for modulation between a
+ * major or minor key and the five closely related to it.
+ *
+ * Default export: the module's API object.
+ *   modulationQuestion(rng) -> a Question (see core/validate.js)
+ *   relatedKeys(home) -> the five, as { key, mode, label, relation }
+ */
+import M from "../../music.js";
+import audio from "../../audio.js";
+import staffSound from "../../staff-sound.js";
+import helpers from "../helpers.js";
+import buildTasks from "../build-tasks.js";
+import chordsInKey from "../chords-in-key.js";
+import fourParts from "../four-parts.js";
+
+const { pick, itemFromSet, taggedChoices, asked, noteList, placeFrom, TREBLE_CHORD_FLOOR, nameWithSign, withNotes } = helpers;
+const { keyLabel, gradeKeys, relativeKey, sameKey } = buildTasks;
+const { triadsIn } = chordsInKey;
+const { chordOf, setChords, grandStaff } = fourParts;
+
+const plainName = (n) => M.spelledName(n, { unicode: false });
+
+// The dominant and subdominant keep the home key's mode; the other three are the
+// relatives of those and of the home key itself.
+function eitherSide({ key, mode }) {
+  const scale = M.keyScale(key, mode);
+  return { dominant: { key: plainName(scale[4]), mode }, subdominant: { key: plainName(scale[3]), mode } };
+}
+function relatedKeys(home) {
+  const own = eitherSide(home);
+  const other = home.mode === "major" ? "minor" : "major";
+  return [
+    { ...own.dominant, relation: "dominant" },
+    { ...own.subdominant, relation: "subdominant" },
+    { ...relativeKey(home), relation: `relative ${other}` },
+    { ...relativeKey(own.dominant), relation: `relative ${other} of the dominant` },
+    { ...relativeKey(own.subdominant), relation: `relative ${other} of the subdominant` },
+  ].map((k) => ({ ...k, label: keyLabel(k) }));
+}
+const KEYS = gradeKeys(6);
+// Home keys whose related keys are all keys of the grade, as they are when the dominant
+// and subdominant are.
+const HOMES = KEYS.filter((home) => Object.values(eitherSide(home)).every((k) => KEYS.some((x) => sameKey(x, k))));
+function pickHome(rng) {
+  const mode = rng.bool() ? "major" : "minor";
+  const { key } = pick(rng, HOMES.filter((k) => k.mode === mode));
+  return { key, mode, label: keyLabel({ key, mode }) };
+}
+
+// The new key's own sign: its leading note, or the 7th of its V7, whichever the home
+// key signature does not give. None for a move to the relative major.
+function newSign(home, target) {
+  const sig = M.keySignature(home.key, home.mode);
+  const [, leading, , seventh] = M.seventh(target.key, target.mode, 5);
+  const outside = (n) => n.accidental !== M.keyAccidental(sig, n.letter);
+  if (outside(leading)) return { note: leading, raised: true };
+  return outside(seventh) ? { note: seventh, raised: false } : null;
+}
+
+const spelledAlike = (a, b) => noteList(a) === noteList(b);
+// Triads that two keys share, as { notes, from, to } with the numeral in each.
+function pivots(home, target) {
+  const there = triadsIn(target.key, target.mode).filter((t) => t.usual);
+  return triadsIn(home.key, home.mode).filter((t) => t.usual).flatMap((t) => {
+    const match = there.find((x) => spelledAlike(x.notes, t.notes));
+    return match ? [{ notes: t.notes, from: t, to: match }] : [];
+  });
+}
+
+// A triad of the passage, from its numeral's root in either key.
+const triadChord = ({ notes, from }) => ({ roman: from.roman, notes, root: notes[0], tends: [] });
+
+// A passage in four parts: the home key settled, a chord both keys share, then the
+// dominant 7th of the new key, where it breaks off.
+function passage(rng, home, target) {
+  const at = (key, degree, seventh) => chordOf(key.key, key.mode, degree, 0, seventh);
+  const shared = pivots(home, target).filter((p) => /^[iv]+$/i.test(p.to.roman) && p.to.degree !== 5);
+  const best = shared.filter((p) => [2, 4].includes(p.to.degree));
+  const pivot = pick(rng, best.length ? best : shared.filter((p) => [1, 6].includes(p.to.degree)));
+  const isHome = pivot.from.degree === 1;
+  const opening = [at(home, 1), at(home, 5), at(home, 1)];
+  const chords = [...opening, ...(isHome ? [] : [triadChord(pivot)]), at(target, 5, true)];
+  const lengths = isHome ? ["h", "h", "w", "w"] : ["h", "h", "h", "h", "w"];
+  const spec = grandStaff(setChords(rng, chords).map((notes, i) => ({ notes, duration: lengths[i] })), M.keySignature(home.key, home.mode),
+    { timeSignature: "4/4", barlines: isHome ? [1, 2] : [1, 3], accidentals: "bar" });
+  return { spec, pivot };
+}
+
+function signWhy(home, target) {
+  const sign = newSign(home, target);
+  const [homeLeading, leading] = [home, target].map((k) => M.triad(k.key, k.mode, 5)[1]);
+  const name = M.spelledName;
+  const cancelled = home.mode === "minor" && `${name(homeLeading)} earlier on is only the raised 7th of ${home.label}`;
+  if (!sign) return `No note is new, but the leading note of ${home.label}, ${name(homeLeading)}, gives way to ${nameWithSign({ ...homeLeading, accidental: M.keyAccidental(M.keySignature(home.key, home.mode), homeLeading.letter) })}.`;
+  return (sign.raised ? `The new note is <b>${nameWithSign(leading)}</b>, the leading note of ${target.label}.`
+    : `The new note is <b>${nameWithSign(sign.note)}</b>, the 4th of ${target.label} and the 7th of its V7.`) + (cancelled ? ` The ${cancelled}, so it does not mark a change of key.` : "");
+}
+
+function destinationQuestion(rng) {
+  const home = pickHome(rng);
+  const related = relatedKeys(home);
+  const { item: target, list } = itemFromSet(rng, related, pick(rng, related), (k) => k.label,
+    (own) => rng.shuffle([own, ...rng.shuffle(related.filter((k) => k !== own)).slice(0, 3)]).map((k) => k.label));
+  const { spec, pivot } = passage(rng, home, target);
+  const sign = newSign(home, target);
+  const seventh = (k) => noteList(M.seventh(k.key, k.mode, 5));
+  return withNotes({
+    ...asked(`This passage starts in <b>${home.label}</b> and breaks off just before a cadence in a new key. Which key is it moving to?`, spec),
+    choices: list,
+    answer: target.label,
+    explanation: `The last chord, ${seventh(target)}, is V7 of <b>${target.label}</b>, the ${target.relation} of ${home.label}. ${signWhy(home, target)} `
+      + `The chord before it, ${noteList(pivot.notes)}, is ${pivot.from.roman} in ${home.label} and ${pivot.to.roman} in ${target.label}: a pivot chord.`,
+    audio: () => audio.events(staffSound.soundOf(spec)),
+    meta: { type: "modulation", form: "accidental", key: home.key, mode: home.mode,
+      ...(sign && { accidental: M.spelledName(sign.note), raised: sign.raised }) },
+  }, (c) => `The V7 of <b>${c}</b> is ${seventh(related.find((k) => k.label === c))}.`);
+}
+
+const DISTANCE = {
+  dominant: "The dominant is a 5th above the key note",
+  subdominant: "The subdominant is a 4th above the key note",
+  "relative minor": "The relative minor is a minor 3rd below the key note and shares the key signature",
+  "relative major": "The relative major is a minor 3rd above the key note and shares the key signature",
+};
+function relationQuestion(rng) {
+  const home = pickHome(rng);
+  const related = relatedKeys(home);
+  const asking = pick(rng, related.slice(0, 3));
+  const [dominant, subdominant] = related.map((k) => k.label);
+  const mirror = { [dominant]: subdominant, [subdominant]: dominant }[asking.label];
+  const { choices, distractors } = taggedChoices(rng, asking.label, mirror ? [[mirror, "dominant-subdominant"]] : [], related.map((k) => k.label));
+  const keeps = asking.mode === "minor" && home.mode === "minor" ? " The closely related key there is minor, like the home key." : "";
+  return withNotes({
+    prompt: `Which key is the <b>${asking.relation}</b> of <b>${home.label}</b>, among those closely related to it?`,
+    choices,
+    answer: asking.label,
+    meta: { type: "modulation", form: "relation", dominant, subdominant, distractors, revises: true },
+    explanation: `${DISTANCE[asking.relation]}, so it is <b>${asking.label}</b>.${keeps} The other closely related keys are ${M.andList(related.filter((k) => k !== asking).map((k) => k.label))}.`,
+  }, (c) => `<b>${c}</b> is the ${related.find((k) => k.label === c).relation} of ${home.label}.`);
+}
+
+function pivotQuestion(rng) {
+  const home = pickHome(rng);
+  const target = pick(rng, relatedKeys(home));
+  const shared = pivots(home, target);
+  const { item: p, list } = itemFromSet(rng, shared, pick(rng, shared), (x) => x.to.roman,
+    (own) => rng.shuffle([own, ...rng.shuffle(shared.filter((x) => x !== own)).slice(0, 3)]).map((x) => x.to.roman));
+  const spec = { clef: "treble", keySignature: M.keySignature(home.key, home.mode), notes: [placeFrom(p.notes, TREBLE_CHORD_FLOOR)] };
+  return withNotes({
+    ...asked(`Music moves from <b>${home.label}</b> to <b>${target.label}</b>, with this chord as the pivot. It is ${p.from.roman} in ${home.label}. What is it in ${target.label}?`, spec),
+    choices: list,
+    answer: p.to.roman,
+    explanation: `${noteList(p.notes)} belongs to both keys. Its root, ${M.spelledName(p.notes[0])}, is degree ${p.from.degree} of ${home.label} and degree ${p.to.degree} of ${target.label}, so there it is <b>${p.to.roman}</b>, the ${M.degreeName(p.to.degree)} chord.`,
+    audio: () => audio.chord(p.notes),
+    meta: { key: home.key, mode: home.mode },
+  }, (c) => `<b>${c}</b> in ${target.label} is ${noteList(shared.find((x) => x.to.roman === c).notes)}.`);
+}
+
+function modulationQuestion(rng) {
+  return rng.pickWeighted([[destinationQuestion, 50], [pivotQuestion, 35], [relationQuestion, 15]], ([, weight]) => weight)[0](rng);
+}
+
+const api = { modulationQuestion, relatedKeys };
+
+export default api;

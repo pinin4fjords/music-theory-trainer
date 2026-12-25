@@ -45,6 +45,9 @@ import keysGenerators from "./generators/keys.js";
 import intervalsGenerators from "./generators/intervals.js";
 import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
+import figuredBassGenerators from "./generators/figured-bass.js";
+import cadenceGenerators from "./generators/cadences.js";
+import modulationGenerators from "./generators/modulation.js";
 import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
 import firstSteps from "./first-steps.js";
@@ -79,11 +82,13 @@ const { toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion, g4Interv
 const { ornamentQuestion, ornamentSignQuestion, termQuestion, signQuestion,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion } = terminologyGenerators;
 const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
-  beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, figuredBassQuestion,
-  dominant7thQuestion, supertonic7thQuestion, dominant7thNotationQuestion,
-  figuredBassInKeyQuestion, modulationQuestion, suspensionQuestion,
+  beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion,
+  supertonic7thQuestion, dominant7thNotationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion } = harmonyGenerators;
+const { triadInKeyQuestion, triadFiguresQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion } = figuredBassGenerators;
+const { cadenceInKeyQuestion, cadentialSixFourQuestion } = cadenceGenerators;
+const { modulationQuestion } = modulationGenerators;
 const { extractQuestion } = extractGenerators;
 
 // A grade that introduces no signs gets no signs drill of its own: it would
@@ -594,14 +599,21 @@ const grades = [
     grade: 6, title: "Grade 6", role: "practice",
     topics: [
       {
+        id: "g6-triads", title: "Triads on every degree",
+        why: "Every degree of the scale can carry a triad, and its quality comes from the scale itself. In a major key the pattern is always the same: major on 1, 4 and 5, minor on 2, 3 and 6, diminished on 7. In a minor key the 6th and 7th degrees can be raised, so several degrees have two triads to choose from.",
+        what: "<p>A major key has <b>I, ii, iii, IV, V, vi</b> and <b>vii°</b>. A minor key usually has <b>i, ii°, III, iv, V, VI</b>, and either <b>VII</b> or, on the raised 7th, <b>vii°</b>. The harmonic and melodic scales also give <b>III+</b>, <b>ii</b>, <b>IV</b>, <b>v</b> and <b>vi°</b>.</p><p>Capitals are major chords and small letters minor; ° marks a diminished chord and + an augmented one. Any of them may be in root position, in first inversion (<b>b</b>) or in second inversion (<b>c</b>).</p>",
+        questions: Q("harmony.chord.function-inversion.g6", "Identify a triad on any degree", "harmony", "calculate", 6, triadInKeyQuestion),
+      },
+      {
         id: "g6-figured-bass", title: "Figured bass & inversions", domain: "History",
         why: "The figures count intervals above the bass, so a bass line plus a few numbers fixes the whole chord and its inversion without writing out every part.",
         history: "It comes from Baroque continuo practice (c.1600-1750): keyboard and lute players improvised the harmony from a bass line and these figures, while the composer wrote out the melody and the bass.",
-        what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p>",
+        what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p><p>Each interval follows the key signature unless the figure has a sign. A ♯, ♭ or ♮ beside a number changes that note. A sign <b>on its own</b>, with no number, belongs to the <b>3rd</b> above the bass, so V in a minor key usually carries a lone ♯ or ♮ for its raised leading note.</p>",
         questions: QM([
           Q("harmony.figured-bass.positions", "Decode figured-bass positions", "harmony", "calculate", 6, figuredBassQuestion),
+          Q("harmony.figured-bass.triads", "Match figures, with their signs, to triads in a key", "harmony", "calculate", 6, triadFiguresQuestion),
           Q("harmony.dominant-seventh.positions", "Identify dominant seventh positions", "harmony", "calculate", 6, dominant7thQuestion),
-        ], (rng) => rng.bool() ? 0 : 1),
+        ], [30, 45, 25]),
       },
       {
         id: "g6-chords", title: "Dominant & supertonic 7ths",
@@ -613,6 +625,15 @@ const grades = [
         ], (rng) => rng.bool() ? 0 : 1),
       },
       {
+        id: "g6-cadences", title: "Cadences in every key",
+        why: "The four cadences rest on the same degrees in every key, so the bass usually settles which one you have. Before a cadence, holding the dominant in the bass and letting a 6th and 4th fall onto V puts off the chord everyone is waiting for, which makes its arrival stronger.",
+        what: "<p>The cadences are <b>perfect</b> (V-I), <b>plagal</b> (IV-I), <b>imperfect</b> (ending on V) and <b>interrupted</b> (V-vi). In a minor key they are V-i, iv-i, ending on V, and V-VI, where V keeps its raised leading note. V may have its 7th.</p><p>The <b>cadential 6/4</b> is chord Ic leading to V over the same bass note, the dominant: the 6th falls to a 5th and the 4th to a 3rd. It is figured <b>6/4 - 5/3</b>, or in a minor key 6/4 - 5/♯ or 6/4 - 5/♮, and it stands on a stronger beat than the V that follows.</p>",
+        questions: QM([
+          Q("harmony.cadence.identify.g6", "Identify cadences in any key", "harmony", "recognise", 6, cadenceInKeyQuestion),
+          Q("harmony.cadence.six-four", "Recognise and figure the cadential 6/4", "harmony", "recognise", 6, cadentialSixFourQuestion),
+        ], [55, 45]),
+      },
+      {
         id: "g6-non-chord", title: "Melodic decoration",
         why: "Melodies move by step far more than chords change, so notes between or around the chord notes are unavoidable. Naming them by how they are approached and left tells you whether a clash is a passing colour or a deliberate tension that resolves.",
         history: "Several names describe the gesture: <i>appoggiatura</i> is from Italian <i>appoggiare</i>, 'to lean', and a suspension is a note held over (suspended) from the previous chord.",
@@ -621,8 +642,8 @@ const grades = [
       },
       {
         id: "g6-modulation", title: "Principles of modulation",
-        why: "The dominant and subdominant keys each differ from the home key by one note, and the relative minor uses the same notes apart from its raised leading note. So a single new accidental is enough to move to any of them, and a pivot chord that belongs to both keys lets the change happen smoothly.",
-        what: "<p>Music most often modulates to <b>closely related keys</b>: the <b>dominant</b> (a 5th above), the <b>subdominant</b> (a 4th above) and the <b>relative minor</b>. A move to the dominant is signalled by a <b>raised 4th</b> (a new leading note); to the subdominant by a <b>flattened 7th</b>; to the relative minor by a <b>raised 5th</b>. A <b>pivot chord</b> belongs to both keys and eases the change - the same chord has a function in each key.</p>",
+        why: "Closely related keys have key signatures that differ by one sharp or flat at most, so they share most of their notes and several of their chords. A pivot chord that belongs to both keys lets the change happen smoothly, and the new key's dominant 7th then confirms it.",
+        what: "<p>Music most often modulates to <b>closely related keys</b>: the <b>dominant</b> (a 5th above), the <b>subdominant</b> (a 4th above), the <b>relative minor</b> or <b>relative major</b>, and the relatives of the dominant and subdominant. From a minor key, the related dominant and subdominant keys are minor.</p><p>From a major key, a <b>raised 4th</b> points to the dominant, a <b>flattened 7th</b> to the subdominant and a <b>raised 5th</b> to the relative minor. From a minor key, take care: a raised 7th, and a raised 6th on the way to it, belong to the home key and show no change. A <b>raised 4th</b> points to the dominant minor and a <b>raised 3rd</b> to the subdominant minor. A move to the relative major brings no new note, but the raised 7th drops back to its ordinary form. In every case, look for the new key's V7 and a cadence to be sure.</p><p>A <b>pivot chord</b> belongs to both keys and has a function in each: C-E-G is III in A minor and I in C major.</p>",
         questions: Q("harmony.modulation.principles", "Analyse closely related modulations", "harmony", "calculate", 6, modulationQuestion),
       },
       {
@@ -635,7 +656,7 @@ const grades = [
         id: "g6-harmony-write", title: "Harmonising a melody",
         why: "Choosing chords for a melody puts the separate rules together: each chord must contain the melody note, the progression must lead convincingly to the cadence, and every part must move smoothly. There are many good answers, which is why it is practised as writing rather than as a single-answer drill.",
         history: "Four-part writing for soprano, alto, tenor and bass is the texture of the Lutheran chorale, and Bach's chorale harmonisations have long been the standard model for it.",
-        what: "<p>These are two writing tasks. In one, you write given chords in four parts above a bass. In the other, you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first: figured bass and 7th chords in the other Grade 6 topics, and cadences at Grade 5. Full harmonisation practice is coming next.</p>",
+        what: "<p>These are two writing tasks. In one, you write given chords in four parts above a bass. In the other, you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first in the other Grade 6 topics: triads, figured bass, 7th chords and cadences. Full harmonisation practice is coming next.</p>",
         questions: null,
         tags: ["comingNext"],
       },

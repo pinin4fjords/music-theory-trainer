@@ -15,9 +15,7 @@ changing the code.
 
 - Operationalise the Grade 6-8 open-ended topics with guided, checkable steps
   (figured-bass realisation, melody continuation, harmonisation) rather than free text.
-- Notation for the Grade 6-7 harmony questions that are asked in words only: Grade 6
-  figured-bass symbols, dominant 7th positions named from a figure, and modulation;
-  Grade 7 suspension figures and the quality and figuring of secondary 7ths. The other
-  Grade 6-8 chord questions already draw the chord on a stave, including diminished
+- Notation for the Grade 7 harmony questions that are asked in words only: suspension
+  figures and the quality and figuring of secondary 7ths. The other Grade 6-8 chord questions already draw the chord on a stave, including diminished
   7ths, Neapolitan and augmented 6ths and secondary dominants, apart from forms that
   ask you to pick a chord's spelling.

@@ -18,10 +18,12 @@ const partly = (text, ...points) => Object.freeze({ text, points, partly: true }
 const COVERAGE = Object.freeze({
   6: {
     covered: [
-      covered("Telling a chord's position from its figures", "harmony.figured-bass.positions", "harmony.dominant-seventh.positions"),
+      covered("Triads on every degree of the scale", "harmony.chord.function-inversion.g6"),
+      covered("Figures for triads and dominant 7ths, with their sharps, flats and naturals", "harmony.figured-bass.positions", "harmony.figured-bass.triads", "harmony.dominant-seventh.positions"),
+      covered("Cadences in every key, and the cadential 6/4", "harmony.cadence.identify.g6", "harmony.cadence.six-four"),
       covered("Dominant and supertonic 7ths", "harmony.dominant-seventh.identify", "harmony.supertonic-seventh.identify"),
       covered("Naming melodic decoration, such as passing notes", "harmony.non-chord-notes"),
-      covered("Modulation from a major key", "harmony.modulation.principles"),
+      covered("Modulation from major and minor keys", "harmony.modulation.principles"),
       covered("Italian, French and German terms", "terminology.terms.g6"),
     ],
     missing: [
@@ -30,10 +32,6 @@ const COVERAGE = Object.freeze({
       missing("Composing a melody", "6.4/melody-composition"),
       missing("Questions on a score", "6.5/score-questions"),
       missing("Writing out ornaments from their signs", "6.1/ornamentation"),
-      missing("Cadences in more keys than Grade 5 uses", "6.1/cadences"),
-      partly("Triads on every degree of the scale", "6.1/triads-any-degree"),
-      partly("Figures with accidentals", "6.1/figuring"),
-      partly("Modulation from a minor key", "6.1/modulation"),
     ],
   },
   7: {

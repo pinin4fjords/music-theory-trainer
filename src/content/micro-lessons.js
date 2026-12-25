@@ -332,19 +332,27 @@ const BY_TOPIC = {
     "analysis.extract.g5": ["On two staves, notes lined up vertically sound together. Read each hand in its own clef, and expect intervals between the hands to be wider than an octave.", 0],
   },
 
+  "g6-triads": {
+    "harmony.chord.function-inversion.g6": ["Stack the notes in 3rds and number the <b>root</b>. Then check the quality: capitals are major, small letters minor, <b>°</b> diminished and <b>+</b> augmented. In a minor key the 6th and 7th may be raised or not, so look for signs.", [0, 1, 2, 3, 4, 5]],
+  },
   "g6-figured-bass": {
     "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for first, second and third inversion.", [0, 1]],
-    "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d).", [1, 2, 3]],
+    "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d). In a minor key, the leading note above the bass needs a sign.", 1],
+    "harmony.figured-bass.triads": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign beside a number changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
   },
   "g6-chords": {
     "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", [EXAMPLES["g6-figured-bass"][1], 0]],
     "harmony.supertonic-seventh.identify": ["Stack 3rds on degree <b>2</b>. The root in the bass is figured <b>7</b>; the 3rd in the bass is <b>6/5</b>, the first inversion (ii7b). In a minor key the chord is half-diminished, written <b>iiø7</b>.", 1],
   },
+  "g6-cadences": {
+    "harmony.cadence.identify.g6": ["If the last chord is V, the cadence is <b>imperfect</b>. V to I is <b>perfect</b>, IV to I <b>plagal</b> and V to vi <b>interrupted</b>. In a minor key these are V to i, iv to i and V to VI, and V has a raised leading note.", [0, 1]],
+    "harmony.cadence.six-four": ["When the dominant stays in the bass, look above it. A 6th and 4th falling to a 5th and 3rd are chords <b>Ic - V</b>, the <b>cadential 6/4</b>. In a minor key the 3rd of V is raised, so its figure has a sign.", [2, 3]],
+  },
   "g6-non-chord": {
     "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
   },
   "g6-modulation": {
-    "harmony.modulation.principles": ["A raised 4th points to the <b>dominant</b>, a flattened 7th to the <b>subdominant</b>, a raised 5th to the <b>relative minor</b>. A <b>pivot chord</b> is in both keys: C is I in C major but III in A minor.", 0],
+    "harmony.modulation.principles": ["Find the new key's <b>V7</b>: its 3rd, often a new sharp or natural, is a semitone below the new key note. A minor home key's own raised 7th is not new. A <b>pivot chord</b> is in both keys: C is I in C major, III in A minor.", [0, 1, 2]],
   },
   "g6-terms": {
     "terminology.terms.g6": ["Learn the little words in pairs: with and without are <i>avec, sans</i> in French and <i>mit, ohne</i> in German; very is <i>très</i> and <i>sehr</i>. Then read phrases word by word."],

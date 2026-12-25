@@ -593,6 +593,9 @@ function withDots(VF, note, head) {
   return note;
 }
 
+// The text font has no double sharp, and its fallback is too small to read.
+const figureGlyphs = (figure) => String(figure).replace("𝄪", "×");
+
 function graceGroup(VF, grace, clef, accidentals) {
   const g = new VF.GraceNote({ keys: [vfKey(grace.note)], duration: "8", slash: !!grace.slash, clef });
   const acc = accidentals.of(grace.note);
@@ -720,7 +723,7 @@ function buildStave(VF, spec) {
   const lowest = notes[notes.length - 1];
   (spec.figures || []).forEach((figs, c) => {
     if (!lowest[c] || !figs) return;
-    figs.forEach((f) => lowest[c].addModifier(new VF.Annotation(String(f)).setFont("Academico", 12)
+    figs.forEach((f) => lowest[c].addModifier(new VF.Annotation(figureGlyphs(f)).setFont("Academico", 12)
       .setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0));
   });
 
