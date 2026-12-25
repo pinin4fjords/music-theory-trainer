@@ -206,6 +206,29 @@ describe("staffEditor - interactive editing", () => {
     expect(ed.el.querySelectorAll(".edit-band, .fixed-note").length).toBe(0);
   });
 
+  it("hides the band of the selected column, whose note is ringed", () => {
+    mount({ columns: [[C4], [note("E", 0, 4)], [note("G", 0, 4)]], editableCols: [1, 2] });
+    const banded = () => [...ed.el.querySelectorAll(".edit-band:not(.selected)")].map((b) => b.dataset.col);
+    ed.focusFirst();
+    expect(banded()).toEqual(["2"]);
+    key(document.activeElement, "ArrowUp");
+    expect(banded()).toEqual(["2"]);
+    key(document.activeElement, "ArrowRight");
+    expect(banded()).toEqual(["1"]);
+  });
+
+  it("makes the stave a tab stop only while a key signature has no signs", () => {
+    mount({ columns: [], editableCols: [], tools: ["keysig"] });
+    const surface = ed.el.querySelector(".staff");
+    expect(surface.getAttribute("tabindex")).toBe("0");
+    ed.focusFirst();
+    key(surface, "#");
+    expect(surface.getAttribute("tabindex")).toBe("-1");
+    key(document.activeElement, "Delete");
+    expect(surface.getAttribute("tabindex")).toBe("0");
+    expect(document.activeElement).toBe(surface);
+  });
+
   it("draws no band when every note is editable", () => {
     mount({ columns: [[C4], [note("E", 0, 4)]], editableCols: [0, 1] });
     expect(ed.el.querySelectorAll(".edit-band, .fixed-note").length).toBe(0);
