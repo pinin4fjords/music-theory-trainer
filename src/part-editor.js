@@ -17,12 +17,13 @@
  * It has the parts of staff-editor.js's interface that ui/quiz/build.js uses.
  *
  * Default export: the module's API object.
- *   create({ home, chords, given, lengths, extra?, onChange?, label? }) ->
- *     { el, getNotes, getModel, snapshot, getStaffSpec, setMarks, play, takesChord,
+ *   create({ home, chords, given, lengths, extra?, onChange?, label?, restore? }) ->
+ *     { el, getNotes, getModel, snapshot, restored, getStaffSpec, setMarks, play, takesChord,
  *       focusFirst, reset, destroy }
  * `chords` are the notes at the start, from the bass up, null for an empty part. The bass
  * and the first `given` chords cannot be changed. `home` is { key, mode }, and `lengths`
  * and `extra` are as part-layout.js inVoices() takes them. getModel() is { chords }.
+ * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
 import M from "./music.js";
 import N from "./notation.js";
@@ -53,11 +54,23 @@ function svgEl(name, attributes, text) {
   return node;
 }
 
+const isNote = (n) => !!n && M.LETTERS.includes(n.letter) && Number.isInteger(n.accidental) && Math.abs(n.accidental) <= 2 && Number.isInteger(n.octave);
+
+// The chords of a snapshot, or null if it is not an answer to this question.
+function restorable({ chords, given = 0, restore }) {
+  const saved = restore && restore.chords;
+  const isGiven = (at, part) => part === BASS || at < given;
+  const fits = Array.isArray(saved) && saved.length === chords.length && saved.every((notes, at) => Array.isArray(notes) && notes.length === chords[at].length
+    && notes.every((n, part) => (isGiven(at, part) ? isNote(n) && M.sameSpelling(n, chords[at][part]) : n === null || isNote(n))));
+  return fits ? saved : null;
+}
+
 function create(options) {
   const { home, given = 0, lengths, extra, onChange } = options;
   const sig = M.keySignature(home.key, home.mode);
   const seed = () => options.chords.map((notes) => notes.map(copy));
-  let chords = seed();
+  const saved = restorable(options);
+  let chords = saved ? saved.map((notes) => notes.map(copy)) : seed();
   let active = { at: given, part: SOPRANO };
   let marks = null;
   let layout = null;
@@ -317,6 +330,7 @@ function create(options) {
     getNotes,
     getModel,
     snapshot: getModel,
+    restored: !!saved,
     getStaffSpec: staffSpec,
     play,
     takesChord: false,

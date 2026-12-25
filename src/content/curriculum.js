@@ -47,6 +47,7 @@ import terminologyGenerators from "./generators/terminology.js";
 import harmonyGenerators from "./generators/harmony.js";
 import figuredBassGenerators from "./generators/figured-bass.js";
 import partWriting from "./generators/part-writing.js";
+import harmonise from "./generators/harmonise.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
 import scoreDevices from "./generators/score-devices.js";
@@ -703,10 +704,19 @@ const grades = [
       },
       {
         id: "g6-harmony-write", title: "Harmonising a melody",
-        why: "Choosing chords for a melody puts the separate rules together: each chord must contain the melody note, the progression must lead convincingly to the cadence, and every part must move smoothly. There are many good answers, which is why it is practised as writing rather than as a single-answer drill.",
-        what: "<p>In this task you choose chords to go with a melody, naming them in any standard way, or write a bass for it with figures. Drill the building blocks first in the other Grade 6 topics: triads, figured bass, 7th chords, cadences and writing in four parts. Practice in harmonising a melody is coming next.</p>",
-        questions: null,
-        tags: ["comingNext"],
+        why: "Choosing chords for a melody puts the separate rules together: each chord must suit the melody notes over it, and the progression must lead convincingly to the cadence. There are many good answers.",
+        exam: "You are given a melody of about eight bars. You either name chords to go with it, in any standard way, or write a bass for it with figures. Here you name the chords, and the app writes the bass they give.",
+        what: "<p><b>Start at the cadences.</b> Find where each phrase ends, and choose the last two chords there first: <b>V - I</b> or <b>IV - I</b> at the end of the melody, and often a chord leading to <b>V</b> halfway. The last chord of all is the tonic in root position.</p>"
+          + "<p><b>Fit the notes.</b> A chord should have the main melody notes over it. A note that moves by step between two others can be a <b>passing</b> or <b>auxiliary</b> note, and need not belong.</p>"
+          + "<p><b>Lead somewhere.</b> <b>ii</b> and <b>IV</b> go well to <b>V</b>, and <b>V</b> to <b>I</b> or <b>vi</b>. Moving back from V to IV or ii is weaker. Use <b>vii°</b> in first inversion.</p>"
+          + "<p><b>Mind the bass.</b> Its position decides the bass note, so inversions make a smoother line. Bass and melody must not move in <b>parallel 5ths</b> or <b>octaves</b>, or both have the <b>leading note</b>. A <b>6/4</b> needs a reason: before V at a cadence, or with a bass that passes by step or stays still. The 7th in the bass of <b>V7d</b> falls a step, to <b>Ib</b>.</p>"
+          + "<p>Your answer is marked on these rules, not against one model.</p>",
+        questions: QM([
+          Q("harmony.melody.missing-chord", "Find the chord that fits a melody", "harmony", "analyse", 6, harmonise.fitQuestion),
+          Q("harmony.melody.cadence", "Choose the last three chords for a melody", "harmony", "construct", 6, harmonise.cadenceQuestion),
+          Q("harmony.melody.phrase", "Choose chords for a four-bar phrase", "harmony", "construct", 6, harmonise.phraseQuestion),
+          Q("harmony.melody.whole", "Choose chords for an eight-bar melody", "harmony", "construct", 6, harmonise.melodyQuestion),
+        ], [30, 25, 25, 20]),
       },
     ],
   },

@@ -38,8 +38,10 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/staff-editor.js               interactive, keyboard-first music staff
 ├── src/part-editor.js                writing in four parts on two staves
 ├── src/voice-leading.js              pure four-part diagnostics, by rule, parts and chords
-├── src/part-layout.js                four-part chords as a pair of staves
+├── src/part-layout.js                four-part chords, and a melody with its bass, as a pair of staves
 ├── src/part-check.js                 marks four-part answers, in words for the learner
+├── src/chord-editor.js               choosing chords for a melody
+├── src/harmony-check.js              marks chosen chords on rules, with the bass they give
 ├── src/audio.js                      Web Audio synth (autoplay-safe lifecycle)
 ├── src/audio-piano.js                sampled piano audio (lazy-loaded)
 ├── src/audio-input.js                microphone pitch and onset detection
@@ -64,6 +66,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── build-tasks.js     constructed-answer (interactive staff) task authoring
 │   ├── generators/*.js    question generators, one file per strand; *-forms.js ask in exam forms
 │   ├── four-parts.js      chords set in four parts on two staves
+│   ├── melody-lines.js    melodies drawn to fit given chords
 │   ├── exam-forms.js      which skills also ask which exam question forms
 │   ├── curriculum.js      the written topic tree (prose + Q wiring), explainer index + links
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves

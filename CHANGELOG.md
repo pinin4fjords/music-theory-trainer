@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Grade 6 now teaches harmonising a melody, another of the exam's writing tasks (#80).
+  - It goes a step at a time: find the chord that fits one place, choose the last three chords, then harmonise a four-bar
+    phrase, and an eight-bar melody like the exam's. Every major and minor key comes up.
+  - You choose a numeral and a position for each place, and the bass that follows is written under the melody. You can hear
+    the melody with your chords before you check them.
+  - Any chords that keep the rules are right. If one is broken, you are told which and where: a chord the melody does not
+    fit, no cadence at the end of a phrase, a 6/4 out of place, or parallel 5ths and octaves between bass and melody.
+    A right answer may come with advice.
+  - Writing your own figured bass, which the exam allows instead of naming chords, is not here yet, and the list of what
+    the grade covers says so.
 - Grade 6 now teaches writing chords in four parts above a bass, one of the exam's writing tasks (#23).
   - It goes a step at a time: find the fault in someone else's writing, write one chord, join two chords, then complete a
     short phrase from its figures. Every major and minor key comes up.
@@ -9,8 +19,7 @@
   - Any answer that keeps the rules is right. If one is broken, you are told which, in which parts and between which chords:
     parallel 5ths and octaves, a doubled or unresolved leading note, parts that cross or are too far apart, and so on.
     A right answer may come with advice on its style.
-  - Whole four-bar passages, writing for keyboard, and harmonising a melody are not here yet, and the list of what the
-    grade covers says so.
+  - Whole four-bar passages, and writing for keyboard, are not here yet, and the list of what the grade covers says so.
 - On a phone, tapping a button just above the ♯, ♮ or ♭ button on the stave editor could change the note's sign instead.
   Each button now takes its own taps.
 - Where two parts share a stave, the lower one now lines up with the upper after a bar line, and its sharps and flats are

@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import SC from "../src/staff-check.js";
 import partEditor from "../src/part-editor.js";
+import chordEditor from "../src/chord-editor.js";
 import { families } from "./choice-checks.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
@@ -26,7 +27,7 @@ const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
 const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
 const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
-const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : SE.create(task));
+const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : SE.create(task));
 const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
 
 const byLabel = (ed, label) => buttonsOf(ed).find((b) => b.getAttribute("aria-label") === label);
@@ -46,6 +47,20 @@ function habits(task) {
     }).flat();
   });
   const found = pressing(null, "");
+  if (task.harmony) {
+    // The same chord, or the same few in turn, in every place still to fill.
+    const names = task.check.menu.map((c) => c.name);
+    const [tonic, fourth, fifth] = [1, 4, 5].map((degree) => task.check.menu.find((c) => c.degree === degree).name);
+    for (const turn of [...names.map((name) => [name]), [tonic, fifth], [fifth, tonic], [tonic, fourth, fifth], [fourth, fifth, tonic]]) {
+      const ed = editorOf(task);
+      task.harmony.picks.filter((pick) => !pick).forEach((_, i) => {
+        buttonsOf(ed).find((b) => b.textContent === turn[i % turn.length]).click();
+        byLabel(ed, "Next chord").click();
+      });
+      if (solved(task, ed)) found.push(`${turn.join(", ")} in turn`);
+    }
+    return found;
+  }
   if ((task.editableCols || task.columns || task.parts.chords.slice(task.parts.given)).length === 1) {
     labels.forEach((label, i) => { if (/^Move (up|down) a line or space$/.test(label)) found.push(...pressing(i, `${label}, then `, /^(Sharpen|Natural|Flatten)$/)); });
   }

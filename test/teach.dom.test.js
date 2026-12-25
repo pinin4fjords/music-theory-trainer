@@ -93,7 +93,7 @@ describe("a grade intro", () => {
 
   it("does not say a chapter without questions was covered", () => {
     const inst = bootApp({ state: seenGrade() });
-    inst.router.navigate("teach", "g6-harmony-write");
+    inst.router.navigate("teach", "g7-composition");
     press(/^Next$/);
     expect(title()).toBe("Chapter done");
     expect(main().textContent).toMatch(/no practice for it here yet/);
@@ -113,7 +113,7 @@ describe("a grade intro", () => {
 
   it("gives a reading step to a topic with no questions", () => {
     const inst = bootApp({ state: seenGrade() });
-    inst.router.navigate("teach", "g6-harmony-write");
+    inst.router.navigate("teach", "g7-composition");
     expect(buttonByText(/^Try a question$/)).toBeUndefined();
     press(/^Next$/);
     expect(title()).toMatch(/^Chapter done/);

@@ -143,6 +143,21 @@ Claims removed because no source supported them:
 
 ---
 
+## Harmonising a melody
+
+| Claim | Source |
+|---|---|
+| Grade 6 sets either naming suitable chords for a diatonic melody of about eight bars, in any key and any standard notation, or adding a figured bass to it. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.14 |
+| Supertonic and subdominant chords tend to lead to the dominant, and the dominant to the tonic. The app advises against going back from V to IV or ii, but does not mark it wrong. | [Harmonic function](https://musictheory.pugetsound.edu/mt21c/HarmonicFunction.html) |
+| Diminished triads are kept out of root position, and vii° is almost always in first inversion. vii°b is too weak for a strong cadence. The app only advises against a root position one. | [Rogers, harmony handout](https://myweb.fsu.edu/nrogers/Handouts/Harmony_Handout.pdf) |
+| A 6/4 is used at a cadence, with a bass that passes by step or stays still, or where the same chord changes position. | [Types of six-four chords](https://musictheory.pugetsound.edu/mt21c/TypesOfSixFourChords.html); [second inversion](https://en.wikipedia.org/wiki/Second_inversion) |
+| A perfect cadence is firmest with both chords in root position. | [Perfect authentic cadence](https://musictheory.pugetsound.edu/mt21c/PerfectAuthenticCadence.html) |
+| A 7th falls by step, so V7d leads to Ib. In V7c the 7th may rise, so the app does not fault the melody for it. | [Prolonging tonic with inverted V7s](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.06%3A_Prolonging_Tonic_at_Phrase_Beginnings_with_V6_and_Inverted_V7s) |
+
+That decoration must take up no more than half the time a chord lasts is our own rule, to tell a decorated chord from a wrong one.
+
+---
+
 ## Beaming offered as wrong
 
 "Which bar has its notes grouped correctly?" never offers a bar as wrong when its

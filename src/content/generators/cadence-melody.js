@@ -24,10 +24,12 @@ import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
+import melodyLines from "../melody-lines.js";
 import harmony from "./harmony.js";
 
-const { pick, drawUntil, staffBlock, aOrAn, noteList, triadDegrees, melodic } = helpers;
+const { pick, drawUntil, staffBlock, aOrAn, noteList, melodic } = helpers;
 const { scopeChords } = buildTasks;
+const { FURTHEST_IN, values, degreeAt, has, byStep, sprawls, linesOver, onStaff } = melodyLines;
 const SCOPE = curriculum.WRITTEN_SCOPE[5];
 
 const CHORDS = scopeChords(5).degrees;
@@ -45,7 +47,6 @@ const CADENCE_WEIGHT = { perfect: 0.35, plagal: 0.2, imperfect: 0.45 };
 
 // Rhythms for a whole bar and, where a bar halves, for half of one: each value with
 // its dots.
-const values = (text) => text.split(" ").map((t) => ({ duration: t.replace(".", ""), dots: t.endsWith(".") ? 1 : 0 }));
 const METRES = {
   "2/4": { whole: ["q q", "8 8 q", "q 8 8", "8 8 8 8"], half: ["8 8", "q"], last: ["h"] },
   "3/4": { whole: ["q q q", "h q", "q 8 8 q", "q q 8 8"], last: ["h."] },
@@ -53,11 +54,8 @@ const METRES = {
   "6/8": { whole: ["q 8 q 8", "8 8 8 q.", "q. 8 8 8"], half: ["8 8 8", "q 8"], last: ["h."] },
 };
 
-const degreeAt = (step) => ((step % 7) + 7) % 7 + 1;
-const has = (chord, step) => triadDegrees(chord).includes(degreeAt(step));
 // The dominant 7th's own note counts as V's too, as a learner may know that chord.
 const mightHave = (chord, step) => has(chord, step) || (chord === 5 && degreeAt(step) === 4);
-const byStep = (a, b) => Math.abs(b - a) === 1;
 
 function couldBe(steps) {
   return CHORDS.filter((chord) => steps.every((step, i) => mightHave(chord, step)
@@ -68,39 +66,8 @@ function couldBe(steps) {
 // of the group before when this one ends a phrase.
 const settles = (steps, chord, before) => couldBe(steps).every((c) => c === chord || (before && !cadenceOf(before, c)));
 
-const LOWEST = M.diatonic(M.spelled("D", 0, 4));
-const HIGHEST = M.diatonic(M.spelled("F", 0, 5));
-const FURTHEST_IN = 4;
-const FURTHEST_WITHIN = 3;
 // How often a bracketed group that can have a passing note is made to.
 const PASSING_SHARE = 0.5;
-
-// Two leaps the same way that make a 7th, or more than an octave, are awkward to sing.
-const LEAP = 2;
-function sprawls(a, b, c) {
-  const [first, second] = [b - a, c - b];
-  const whole = Math.abs(c - a);
-  return first * second > 0 && Math.min(Math.abs(first), Math.abs(second)) >= LEAP && (whole === 6 || whole > 7);
-}
-
-// Every way to sing a group over `chord` after the notes `sung`, as steps above the key
-// note. `weak[i]` says whether a passing note may fall there.
-function linesOver({ chord, weak }, sung, { inRange, leap }) {
-  const end = weak.length - 1;
-  const extend = (line) => {
-    const i = line.length;
-    if (i > end) return [line];
-    const [beforeLast, last] = [...sung, ...line].slice(-2);
-    const passing = i > 1 && !has(chord, last);
-    const reach = i ? FURTHEST_WITHIN : FURTHEST_IN;
-    const options = passing ? [2 * last - beforeLast]
-      : Array.from({ length: 2 * reach + 1 }, (_, k) => last - reach + k);
-    return options.filter((step) => inRange(step) && leap(last, step) && !sprawls(beforeLast, last, step)
-      && (has(chord, step) ? step !== last || i === 0 : !passing && i > 0 && i < end && weak[i] && byStep(last, step)))
-      .flatMap((step) => extend([...line, step]));
-  };
-  return extend([]);
-}
 
 // The groups of one phrase, in order: { chord, rhythm, weak, boxed }.
 function phrasePlan(rng, metre, boxes) {
@@ -150,7 +117,7 @@ function composeMelody(rng) {
   const sig = M.keySignature(key, "major");
   const tonic = M.parseSpelled(key, 4);
   const noteAt = (step) => M.stepInKey(tonic, step, sig);
-  const inRange = (step) => { const d = M.diatonic(tonic) + step; return d >= LOWEST && d <= HIGHEST; };
+  const inRange = onStaff(tonic);
   const limits = { inRange, leap: (a, b) => melodic(noteAt(a), noteAt(b)) };
   const boxes = pick(rng, [[2, 3], [3, 2]]);
   const plans = boxes.map((count) => phrasePlan(rng, metre, count));

@@ -649,7 +649,7 @@ function buildNote(VF, col, clef, accidentals, stem) {
   if (head.ornament) note.addModifier(ornamentSign(VF, head), 0);
   if (head.tremolo) note.addModifier(new VF.Tremolo(head.tremolo), 0);
   if (head.arpeggio) note.addStroke(0, new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS));
-  withText(VF, note, head);
+  withText(VF, note, head, topLine(clef) - Math.max(...col.map(M.diatonic)));
   if (head.fingering != null) {
     note.addModifier(new VF.Annotation(String(head.fingering)).setFont("Academico", 13, "bold")
       .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
@@ -665,10 +665,13 @@ function buildNote(VF, col, clef, accidentals, stem) {
 // VexFlow sets text higher over a rest than over a note's stem, by this much.
 const REST_TEXT_DROP = 25;
 
-function withText(VF, note, head) {
+// `depth` is how far below the top line the note is, in steps.
+function withText(VF, note, head, depth = 0) {
   if (!head.text) return note;
   const text = new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic").setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
   if (head.rest) text.setYShift(REST_TEXT_DROP);
+  // With no stem to stand on, it would be printed over the stave.
+  else if (["w", "breve"].includes(head.duration)) text.setYShift(-Math.max(0, depth) * SPACE / 2);
   return note.addModifier(text, 0);
 }
 

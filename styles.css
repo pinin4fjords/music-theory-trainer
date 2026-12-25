@@ -543,6 +543,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff .part-slot.active .part-mark { fill: var(--accent); }
 .staff .part-wrong { color: var(--bad); }
 .staff .part-link { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.staff .chord-slot { pointer-events: auto; }
+.staff .chord-slot.fixed { cursor: default; }
+.staff .chord-name { fill: var(--ink); stroke: none; font: 700 13px system-ui, sans-serif; }
+.staff .chord-slot.empty .chord-name { fill: var(--ink-soft); font-weight: 400; }
+.staff .chord-slot.active .chord-name { fill: var(--accent); }
+.staff .chord-slot.wrong .chord-name { fill: var(--bad); }
+.staff .chord-slot.wrong .part-box { stroke: var(--bad); stroke-dasharray: none; }
 .staff-editor-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .staff .fixed-note { opacity: .8; }
 .staff .gap-band { fill: var(--bad); fill-opacity: .22; stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 2; }
@@ -595,9 +602,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 /* A grand stave needs the whole width of a phone, so its buttons go below. */
 @media (max-width: 600px) {
-  .build-panel > .part-editor { display: block; }
-  .build-panel .part-editor .staff-editor-controls { position: static; display: flex; margin: 6px 0 0; max-height: none; }
-  .build-panel .part-editor .staff-editor-btn { min-height: var(--rail-btn); }
+  .build-panel > :is(.part-editor, .chord-editor) { display: block; }
+  .build-panel :is(.part-editor, .chord-editor) .staff-editor-controls { position: static; display: flex; margin: 6px 0 0; max-height: none; }
+  .build-panel :is(.part-editor, .chord-editor) .staff-editor-btn { min-height: var(--rail-btn); }
+}
+/* A long melody runs to several lines, so its buttons stay in view below it. */
+.staff-editor.chord-editor .staff-editor-controls {
+  position: sticky; bottom: var(--tabbar-h, 0px); z-index: 1; padding: 8px 0; background: var(--bg);
 }
 .grade-suggestion > p { margin: 4px 0 14px; }
 .grade-suggestion > p:only-child { margin: 0; }

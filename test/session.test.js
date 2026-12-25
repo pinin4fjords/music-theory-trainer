@@ -494,7 +494,7 @@ describe("session - drilling one skill", () => {
       "intervals.inversion", "harmony.dominant-seventh.construct", "harmony.cadence.identify", "harmony.cadence.choose-chords",
       "harmony.cadence.chords-for-melody",
       "harmony.cadence.interrupted", "notation.transpose.instrument", "notation.transpose.interval", "notation.transpose.melody",
-      "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.cadence.six-four", "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join", "harmony.four-part.passage", "harmony.dominant-seventh.positions", "harmony.dominant-seventh.identify",
+      "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.cadence.six-four", "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join", "harmony.four-part.passage", "harmony.melody.missing-chord", "harmony.melody.cadence", "harmony.melody.phrase", "harmony.melody.whole", "harmony.dominant-seventh.positions", "harmony.dominant-seventh.identify",
       "harmony.supertonic-seventh.identify", "harmony.non-chord-notes", "harmony.modulation.principles",
       "harmony.chromatic-chords.g7", "harmony.figured-bass.suspensions",
       "harmony.augmented-sixths", "harmony.secondary-dominants",
