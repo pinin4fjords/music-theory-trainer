@@ -48,6 +48,7 @@ import harmonyGenerators from "./generators/harmony.js";
 import figuredBassGenerators from "./generators/figured-bass.js";
 import partWriting from "./generators/part-writing.js";
 import harmonise from "./generators/harmonise.js";
+import composeGenerators from "./generators/compose.js";
 import cadenceGenerators from "./generators/cadences.js";
 import modulationGenerators from "./generators/modulation.js";
 import scoreDevices from "./generators/score-devices.js";
@@ -716,6 +717,22 @@ const grades = [
           Q("harmony.melody.cadence", "Choose the last three chords for a melody", "harmony", "construct", 6, harmonise.cadenceQuestion),
           Q("harmony.melody.phrase", "Choose chords for a four-bar phrase", "harmony", "construct", 6, harmonise.phraseQuestion),
           Q("harmony.melody.whole", "Choose chords for an eight-bar melody", "harmony", "construct", 6, harmonise.melodyQuestion),
+        ], [30, 25, 25, 20]),
+      },
+      {
+        id: "g6-melody-write", title: "Composing a melody",
+        why: "A melody holds together when its parts answer one another. A phrase that stops on an open note leaves a question, the next phrase can answer it, and a rhythm that comes back tells the ear that both belong to one tune.",
+        exam: "You choose one of the instruments offered, and continue a given opening to make a melody of eight to ten bars. It may have to move to a related key. Guides to the exam advise adding dynamics and articulation too. Here the instrument is chosen for you, and you write eight bars.",
+        what: "<p><b>Plan first.</b> Eight bars usually make two phrases of four. Decide where each comes to rest: the first often stops on a note of <b>V</b>, or closes in a new key, and the second closes on the <b>key note</b>. Choose a place for one <b>highest note</b>, often about two thirds of the way through.</p>"
+          + "<p><b>Use the opening.</b> Bring back its rhythm, or its shape higher or lower. The second phrase can start just like the first.</p>"
+          + "<p><b>Changing key.</b> With no chords underneath, the melody has to show the new key by itself. Use the note that the new key has and the old one doesn't, then close on the new key note. In the second phrase, use the old form of that note again to come home.</p>"
+          + "<p><b>Think of the player.</b> Stay in a comfortable range, move mostly by step with a few leaps, and turn back after a wide one. Leave a wind player somewhere to breathe.</p>"
+          + "<p>Practice checks what can be checked: the bars, the range, and closing in the right keys. It then offers advice, and a list to judge your own melody by. No one melody is the answer.</p>",
+        questions: QM([
+          Q("harmony.compose.continuation", "Find the ending that closes in a key", "harmony", "analyse", 6, composeGenerators.continuationQuestion),
+          Q("harmony.compose.answer", "Write a four-bar answer to a phrase", "harmony", "construct", 6, composeGenerators.answerQuestion),
+          Q("harmony.compose.modulation", "Take a melody to a new key", "harmony", "construct", 6, composeGenerators.moveQuestion),
+          Q("harmony.compose.whole", "Compose an eight-bar melody from its opening", "harmony", "construct", 6, composeGenerators.wholeQuestion),
         ], [30, 25, 25, 20]),
       },
     ],

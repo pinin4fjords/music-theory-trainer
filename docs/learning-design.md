@@ -144,11 +144,19 @@ What the app does for a learner, and why it works that way.
   back/forward buttons work - with no server-side routing (fine on GitHub Pages).
 - **Grades 1-5** carry full practice drills; **Grades 6-8** carry some of the
   drillable identification items (7th chords, chromatic chords, augmented sixths, secondary
-  dominants, V9 to V13), writing chords in four parts and harmonising a melody at Grade 6, score-reading skills (ornaments, sequences and pedals, directions,
+  dominants, V9 to V13), writing chords in four parts, harmonising a melody and composing one at Grade 6, score-reading skills (ornaments, sequences and pedals, directions,
   instrument names in three languages) and terms, plus clearly-flagged "coming next" topics for the open-ended
   composition/analysis work that isn't suited to multiple-choice drilling. Learn and the
   grade intros list what each of these grades covers and what it doesn't yet
   (`src/content/exam-coverage.js`).
+
+## Marking a melody the learner composed
+
+A composed melody has no one right answer, so its marking keeps two things apart. The task set can be checked: the
+bars, the instrument's range, and a close in each key asked for. Breaking one of those is an error. Everything else is
+taste, such as leaps, the high point and whether the opening comes back, so it is only ever advice, given with a melody that
+passes. The praise says that the melody does what was asked, not that it is good, and the learner then judges the rest
+from a short list that is not marked or stored.
 
 ## Accessibility
 

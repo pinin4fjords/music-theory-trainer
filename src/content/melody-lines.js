@@ -14,9 +14,13 @@
  *        `chord` after the notes `sung`. It starts and ends on notes of the chord, and
  *        any other passes by step between two of them, where `weak[i]` allows. `leap(a, b)`
  *        says whether a melody may move between two notes
+ *   METRES                 the time signatures there are phrases for
+ *   plan(rng, metre, from) the chords' places in a four-bar phrase that starts at bar `from`, each with
+ *        a rhythm for its notes: { rhythm, weak, duration, dots, weight, bar }
  *   FURTHEST_IN            the furthest a group may start from the note before, in steps
  */
 import M from "../music.js";
+import RM from "../rhythm-model.js";
 import helpers from "./helpers.js";
 
 const { triadDegrees } = helpers;
@@ -57,6 +61,42 @@ function linesOver({ chord, weak }, sung, { inRange, leap }) {
   return extend([]);
 }
 
-const api = { FURTHEST_IN, values, degreeAt, has, byStep, sprawls, onStaff, linesOver };
+// Rhythms for the notes over one chord, by its length. `bars` has the chords of each bar of
+// a phrase, as lengths, and `half` says whether the bar has a second strong beat.
+const RHYTHMS = {
+  h: ["h", "q q", "q q", "q. 8", "q 8 8", "8 8 q"],
+  q: ["q", "q", "8 8"],
+  "q.": ["q.", "q 8", "8 8 8"],
+  "h.": ["h q", "q q q", "h q", "q 8 8 q"],
+  w: ["h q q", "q q h", "q q q q"],
+};
+const METRES = {
+  "4/4": { bars: [[["w"], ["h", "h"], ["h", "h"], ["w"]], [["h", "h"], ["h", "h"], ["h", "h"], ["w"]]], half: true },
+  "2/4": { bars: [[["h"], ["h"], ["q", "q"], ["h"]], [["h"], ["q", "q"], ["q", "q"], ["h"]]] },
+  "3/4": { bars: [[["h."], ["h."], ["h", "q"], ["h."]], [["h."], ["h", "q"], ["h", "q"], ["h."]]] },
+  "6/8": { bars: [[["q.", "q."], ["q.", "q."], ["q.", "q."], ["h."]]], half: true },
+};
+const RHYTHM_POOL = 2;
+
+function plan(rng, metre, from) {
+  const { bars, half } = METRES[metre];
+  const { bar: barTicks } = RM.metre(metre);
+  // Few rhythms, so that the phrase repeats some.
+  const pools = Object.fromEntries(Object.keys(RHYTHMS).map((length) => [length, rng.shuffle(RHYTHMS[length]).slice(0, RHYTHM_POOL)]));
+  const lengths = rng.pick(bars);
+  return lengths.flatMap((list, b) => {
+    let at = 0;
+    return list.map((length) => {
+      const isEnd = b === lengths.length - 1;
+      const rhythm = values(isEnd ? length : rng.pick(pools[length]));
+      const weak = RM.spans({ events: rhythm }).map(([start]) => start > 0 && !(half && (at + start) % (barTicks / 2) === 0));
+      const slot = { rhythm, weak, ...values(length)[0], weight: at ? 0 : 1, bar: from + b };
+      at += RM.valueTicks(slot.duration, slot.dots);
+      return slot;
+    });
+  });
+}
+
+const api = { FURTHEST_IN, METRES, plan, values, degreeAt, has, byStep, sprawls, onStaff, linesOver };
 
 export default api;

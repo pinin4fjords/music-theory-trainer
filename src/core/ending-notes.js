@@ -11,6 +11,7 @@
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
+import melodyCheck from "../melody-check.js";
 
 const name = (n) => M.prettyAccidentals(M.spelledName(n));
 const same = (a, b) => a.letter === b.letter && a.accidental === b.accidental;
@@ -56,16 +57,8 @@ function leadingNote(steps, tonic) {
 }
 
 function awkwardLeap(steps) {
-  for (const [from, to] of steps) {
-    const semitones = Math.abs(M.spelledToMidi(to) - M.spelledToMidi(from));
-    if (semitones <= 2) continue;
-    const interval = M.interval(...M.byPitch([from, to]));
-    if (semitones > 12 || interval.number === 7 || !/^(perfect|major|minor)$/.test(interval.quality)) {
-      const size = semitones > 12 ? "more than an octave" : `${M.aOrAn(interval.name)} ${interval.name}`;
-      return { kind: "idea", text: `${name(from)} to ${name(to)} is a leap of ${size}, which is hard to sing. Try a smaller one, or a note in between.` };
-    }
-  }
-  return null;
+  const [step] = steps.filter(([from, to]) => melodyCheck.awkwardLeap(from, to));
+  return step ? { kind: "idea", text: `${name(step[0])} to ${name(step[1])} is ${melodyCheck.awkwardLeap(...step)}, which is hard to sing. Try a smaller one, or a note in between.` } : null;
 }
 
 function notesOn({ model, bars, lead, key, mode }) {

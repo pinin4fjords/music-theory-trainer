@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Grade 6 now teaches composing a melody, another of the exam's writing tasks (#81).
+  - It goes a step at a time: find the ending that closes in the right key, write a four-bar answer to a phrase, take a melody
+    to a new key, then compose eight bars from a two-bar opening for a named instrument, with a change of key more often
+    than not.
+  - Plan the eight bars first if you like: the bar for the highest note, the speed, and how loud each phrase starts. You can
+    hear your melody at that speed before you check it.
+  - Any melody that does what was asked is right: it has its bars, stays within the instrument, and closes in the keys asked
+    for. You are told what is missing, and a right answer may come with advice on its shape and its leaps. Then there is a
+    short list to judge your own melody by, and one possible melody to compare it with.
+  - Writing slurs, accents and changes of loudness on the music, and choosing which instrument to write for, are not here yet, and
+    the list of what the grade covers says so.
+- Where a question gives you the first notes of a stave to finish, the first note you can change is now the one selected.
 - The Playground has a new activity for your voice, "Sing in tune" (#292).
   - Hear a short line, then sing it while a dot shows your pitch against each note. It says whether to go up or down and by
     how much, and waits until you have held the note in tune. Any octave is fine.

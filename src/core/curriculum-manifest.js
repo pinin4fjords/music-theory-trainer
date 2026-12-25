@@ -1142,10 +1142,15 @@ const MANIFEST = Object.freeze([
     sourceReferences: ["6.4/melody-composition"],
     strand: "harmony",
     objective: "Continue a melody with a planned modulation",
-    requiredTaskForms: ["construct", "describe"],
+    requiredTaskForms: ["analyse", "construct"],
     prerequisiteIds: ["harmony.modulation.g6", "harmony.non-chord-notes.g6"],
-    status: "open",
-    trackingIssue: 81,
+    implementations: [
+      family("harmony.compose.continuation", "analyse"),
+      family("harmony.compose.answer", "construct"),
+      family("harmony.compose.modulation", "construct"),
+      family("harmony.compose.whole", "construct"),
+    ],
+    status: "implemented",
   }),
   objective({
     id: "terminology.performance.g6",

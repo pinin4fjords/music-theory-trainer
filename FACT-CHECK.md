@@ -143,6 +143,19 @@ Claims removed because no source supported them:
 
 ---
 
+## Composing a melody
+
+| Claim | Sources |
+|---|---|
+| The Grade 6 task gives an opening and a choice of instrument, asks for eight to ten bars, and may ask for a move to the dominant, subdominant, relative major or relative minor. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.14 and p.19 |
+| Large leaps are balanced by a change of direction, augmented and diminished leaps are avoided, and the leading note rises to the key note. | [Rules of melody](https://musictheory.pugetsound.edu/mt21c/RulesOfMelody.html), University of Puget Sound |
+| Eight bars usually make two four-bar phrases. The first often ends open, on the dominant. One high point comes about two thirds of the way through, and the opening's rhythms return. Dynamics and articulation are expected. | [Grade 6 composition](https://mymusictheory.com/composition/composition-abrsm-grade-6/), a teacher's guide |
+| In a single line, the note that the new key alters is what shows the move. | [Close keys](https://mymusictheory.com/modulation/close-keys/), the same guide |
+
+These are conventions, not laws, so a melody that breaks one is given advice and is not marked wrong. Three choices are the
+app's own, as no source read gives a rule: a leap of a 7th or of more than an octave counts as hard to sing, a melody may close on
+any note of the tonic chord, and the range offered stops three ledger lines from the stave, or sooner where the instrument does.
+
 ## Harmonising a melody
 
 | Claim | Source |

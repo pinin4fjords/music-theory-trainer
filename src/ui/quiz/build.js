@@ -16,6 +16,7 @@
 import staffEditor from "../../staff-editor.js";
 import partEditor from "../../part-editor.js";
 import chordEditor from "../../chord-editor.js";
+import melodyEditor from "../../melody-editor.js";
 import staffCheck from "../../staff-check.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
@@ -40,7 +41,9 @@ const CONFIRM_RESET_EDITS = 12;
 // to look, with an answer-free hint as onResult's fourth argument, and the
 // full marks wait for the teardown.
 // A task with `parts`, options for part-editor.js, is written in four parts on two staves, and
-// one with `harmony`, options for chord-editor.js, is answered by choosing chords.
+// one with `harmony`, options for chord-editor.js, is answered by choosing chords. One with a
+// `plan` is written in melody-editor.js, and `review` lists what the learner is to judge for
+// themselves in an answer that does what was asked, told as `praise` rather than as correct.
 // A "Reset" button puts the staff back as the question set it.
 // Returns a teardown that destroys the editor.
 function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
@@ -105,7 +108,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   };
 }
 
-const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : staffEditor);
+const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : task.plan ? melodyEditor : staffEditor);
 const optionsFor = (task) => task.parts || task.harmony || task;
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
@@ -259,7 +262,14 @@ const mode = answerModes.register({
       : `<span class="idk-label">Here's how it's built.</span>`;
   },
   missAnnouncement: function (q, detail) { return "Not quite. " + (detail ? detail + " " : ""); },
-  revealHtml: function () { return ""; },
+  praise: function (_detail, q) { return q.buildTask.praise || "Correct"; },
+  revealHtml: function (q, kind) { return kind === "correct" && q.buildTask.review ? reviewHtml(q.buildTask.review) : ""; },
 });
+
+function reviewHtml(items) {
+  return `<fieldset class="self-review"><legend>Now judge it yourself</legend>
+    <p>None of this is marked, as good melodies differ. Play yours again and tick what is true of it. Whatever is left is something to work on next time.</p>
+    ${items.map((item) => `<label><input type="checkbox"> <span>${item}</span></label>`).join("")}</fieldset>`;
+}
 
 export default mode;

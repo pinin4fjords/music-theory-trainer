@@ -51,7 +51,7 @@
  *              plain text logged with a miss
  *              A scoreDetail's `heard` is spoken before the verdict, and its
  *              `given` lists the choice picked for each part of a set, or null.
- *   praise(scoreDetail)
+ *   praise(scoreDetail, q)
  *              optional: what a correct answer is told, for "Correct"
  *   advice(scoreDetail)
  *              optional: what could be better in a correct answer, or ""
@@ -60,7 +60,7 @@
  *   missAnnouncement(q, scoreDetail)
  *              screen-reader text opening the feedback for an answer that was
  *              not correct
- *   revealHtml(q)       extra HTML at the end of the reveal
+ *   revealHtml(q, kind) extra HTML at the end of the reveal
  *
  * Default export: the module's API object.
  *
