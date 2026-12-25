@@ -163,7 +163,7 @@ const FACTS = {
     allowed: (scope) => scope.chords,
     choice: (c) => c.split(" - ").map((part) => /^([iv]+)[°+]?(?:[abc]|, (?:first|second) inversion)?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
-    meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace("°", "").toUpperCase()] : []),
+    meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace(/[°+]/, "").toUpperCase()] : []),
   },
   inversions: {
     allowed: (scope) => scope.inversions,

@@ -26,7 +26,7 @@ const { ORNAMENTS } = ornamentsData;
 const triadRow = (triads, extra) => treble(above(triads.map((t) => t.notes), triads.map((t) => t.roman)), extra);
 // An octave lower, to keep the higher triads near the stave.
 const A_MINOR = chordsInKey.triadsIn("A", "minor").map((t) => ({ ...t, notes: helpers.byOctaves(t.notes, -1) }));
-const inPositions = (roman) => ["", "b", "c"].map((letter, inv) => ({ roman: roman + letter, notes: chordsInKey.position(A_MINOR.find((t) => t.roman === roman).notes, inv) }));
+const inPositions = (roman) => [0, 1, 2].map((inv) => ({ roman: roman + chordsInKey.POSITION_LETTER[inv], notes: M.invert(A_MINOR.find((t) => t.roman === roman).notes, inv) }));
 
 const ORNAMENT_BEAT_SEC = 0.5;
 function ornament(o) {

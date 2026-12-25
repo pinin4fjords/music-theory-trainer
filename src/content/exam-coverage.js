@@ -19,7 +19,7 @@ const COVERAGE = Object.freeze({
   6: {
     covered: [
       covered("Triads on every degree of the scale", "harmony.chord.function-inversion.g6"),
-      covered("Figures for triads and dominant 7ths, with their sharps, flats and naturals", "harmony.figured-bass.positions", "harmony.figured-bass.triads", "harmony.dominant-seventh.positions"),
+      covered("Figures for triads and dominant 7ths, with their sharps, flats and naturals", "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.dominant-seventh.positions"),
       covered("Cadences in every key, and the cadential 6/4", "harmony.cadence.identify.g6", "harmony.cadence.six-four"),
       covered("Dominant and supertonic 7ths", "harmony.dominant-seventh.identify", "harmony.supertonic-seventh.identify"),
       covered("Naming melodic decoration, such as passing notes", "harmony.non-chord-notes"),
@@ -38,7 +38,7 @@ const COVERAGE = Object.freeze({
     covered: [
       covered("Neapolitan 6ths, and diminished 7ths in root position", "harmony.chromatic-chords.g7"),
       covered("Secondary 7ths in major keys, in root position", "harmony.secondary-sevenths"),
-      covered("Suspensions and their figures", "harmony.figured-bass.suspensions"),
+      covered("Suspensions and their figures, in major keys", "harmony.figured-bass.suspensions"),
       covered("Naming a chord from its bass note and figure", "harmony.figured-bass.g7"),
       covered("Italian, French and German terms", "terminology.terms.g7"),
     ],
@@ -47,6 +47,7 @@ const COVERAGE = Object.freeze({
       missing("Rewriting a passage with suspensions and decoration", "7.3/suspensions-and-decoration"),
       missing("Continuing a solo line, or composing a melody", "7.4/solo-continuation"),
       missing("Questions on a score", "7.5/score-questions"),
+      partly("Suspensions in minor keys, whose figures may need signs", "7.1/period-figuring"),
       partly("Most secondary 7ths in minor keys or in inversion", "7.1/secondary-sevenths"),
       partly("Diminished 7ths in inversion", "7.1/neapolitan-and-diminished-seventh"),
       partly("Rarer figures, such as 5/4", "7.1/period-figuring"),

@@ -13,6 +13,9 @@
     major ones, can go to the relative major, and never offer the key you started in. The lesson explains that a raised
     7th in a minor key is normal, and doesn't mean a new key.
   - Grade 7 figured bass is on the stave too, and uses the chords of minor keys as well.
+  - The explanation of a dominant 7th in a minor key now gives its figure with the sign it needs, and hints about
+    cadences hold in minor keys too.
+  - The Library pages on cadences and figured bass now cover minor keys, the cadential 6/4 and signs.
 - You can now choose Initial Grade for aural (#452).
   - Start there when you first open the app, or from the Aural page, where the tab now says "Initial" rather than "I".
     Your theory grade is set separately.

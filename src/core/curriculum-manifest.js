@@ -1048,7 +1048,7 @@ const MANIFEST = Object.freeze([
     prerequisiteIds: ["harmony.triads.g6"],
     implementations: [
       family("harmony.figured-bass.positions", "calculate"),
-      family("harmony.figured-bass.triads", "calculate"),
+      family("harmony.figured-bass.in-key", "calculate"),
       family("harmony.dominant-seventh.positions", "calculate"),
     ],
     status: "implemented",
@@ -1596,7 +1596,7 @@ const CARRIES_ON = Object.freeze({
   "harmony.primary-triads.construct": ["harmony.tonic-triad.construct.g3"],
   "harmony.chord.function-inversion": ["harmony.primary-triads.function"],
   "harmony.chord.construct-inversion": ["harmony.primary-triads.construct"],
-  "harmony.figured-bass.g7": ["harmony.figured-bass.triads"],
+  "harmony.figured-bass.g7": ["harmony.figured-bass.in-key"],
   "harmony.secondary-sevenths": ["harmony.supertonic-seventh.identify"],
 
   "terminology.ornaments.sign": ["terminology.ornaments.sound"],

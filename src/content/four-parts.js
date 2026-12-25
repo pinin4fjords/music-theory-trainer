@@ -5,29 +5,28 @@
  *        numeral, its `notes` from the bass up, and in `tends` the notes that have to
  *        move by step, as [note, 1 or -1]: a leading note, a 7th, and the 6th and 4th
  *        of chord Ic. They do where the next chord has the note they lead to
- *   setChords(rng, chords) -> the chords one after another, each as its four notes from
- *        the bass up. No two parts move in 5ths or octaves, none of the upper three
+ *   setOnStaves(rng, { key, mode }, chords, lengths, extra) -> a StaffSpec of the chords
+ *        one after another in 4/4, in four parts, two on each stave. `lengths` are their
+ *        note values, and `extra` goes on both staves. No two parts move in 5ths or octaves, none of the upper three
  *        leaps far or by an augmented or diminished interval, and no note that has to
  *        move by step is doubled
- *   grandStaff(chords, sig, shared) -> a StaffSpec of them: the upper two notes on the
- *        treble stave and the lower two on the bass. Each chord is
- *        { notes, duration, dots? }, and `shared` goes on both staves
  */
 import M from "../music.js";
 import helpers from "./helpers.js";
+import chordsInKey from "./chords-in-key.js";
 
 const { melodic } = helpers;
 const midi = M.spelledToMidi;
 const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
 
 function chordOf(key, mode, degree, inversion = 0, seventh = false) {
-  const notes = (seventh ? M.seventh : M.triad)(key, mode, degree, inversion);
-  const [root, third, , top] = (seventh ? M.seventh : M.triad)(key, mode, degree);
-  const roman = `${M.romanNumeral(key, mode, degree)}${seventh ? "7" : ""}${["", "b", "c", "d"][inversion]}`;
+  const stacked = (seventh ? M.seventh : M.triad)(key, mode, degree);
+  const [root, third, , top] = stacked;
+  const roman = `${M.romanNumeral(key, mode, degree)}${seventh ? "7" : ""}${chordsInKey.POSITION_LETTER[inversion]}`;
   /** @type {[any, number][]} */
   const tends = degree === 5 ? [[third, 1]] : degree === 1 && inversion === 2 ? [[third, -1], [root, -1]] : [];
   if (top) tends.push([top, -1]);
-  return { roman, notes, root, tends };
+  return { roman, notes: M.invert(stacked, inversion), root, tends };
 }
 
 // The compass of each part from the bass up, and how far apart neighbours may be.
@@ -41,6 +40,10 @@ const FURTHEST = [12, 5, 5, 5];
 const DOUBLING = 2;
 const NO_FIFTH = 6;
 const FALSE_RELATION = 8;
+// For all four parts moving the same way, and for the outer two moving the same way to
+// a 5th or octave with a leap on top.
+const ALL_ONE_WAY = 6;
+const EXPOSED = 8;
 
 const inPart = (note, part) => [2, 3, 4, 5].map((octave) => ({ ...note, octave }))
   .filter((n) => midi(n) >= COMPASS[part][0] && midi(n) <= COMPASS[part][1]);
@@ -59,18 +62,17 @@ function uppers({ notes, root, tends }) {
 
 function settings(chord) {
   const basses = inPart(chord.notes[0], 0).map((bass) => [bass]);
-  return uppers(chord).flatMap(({ upper, cost }) => orders(upper).flatMap((order) => order.reduce((sets, note, i) =>
-    sets.flatMap((set) => inPart(note, i + 1)
-      .filter((n) => midi(n) > midi(set[i]) && midi(n) - midi(set[i]) <= WIDEST_GAP[i]).map((n) => [...set, n])), basses))
-    .map((set) => ({ set, cost })));
+  const addPart = (sets, note, i) => sets.flatMap((set) => inPart(note, i + 1)
+    .filter((n) => midi(n) > midi(set[i]) && midi(n) - midi(set[i]) <= WIDEST_GAP[i]).map((n) => [...set, n]));
+  return uppers(chord).flatMap(({ upper, cost }) => orders(upper).flatMap((order) => order.reduce(addPart, basses)).map((set) => ({ set, cost })));
 }
 
 const steps = (a, b) => M.diatonic(b) - M.diatonic(a);
 function follows(from, to, tends, next) {
   return from.every((n, i) => {
     if (Math.abs(midi(to[i]) - midi(n)) > FURTHEST[i]) return false;
-    // The bass is free to leap.
-    if (i === 0) return true;
+    // The bass is free to leap, but not by a 7th.
+    if (i === 0) return Math.abs(steps(n, to[i])) !== 6;
     if (n.letter !== to[i].letter && !melodic(n, to[i])) return false;
     const step = (tends.find(([t]) => sameName(t, n)) || [])[1];
     const goal = step && next.notes.some((x) => x.letter === M.fromDiatonic(M.diatonic(n) + step).letter);
@@ -82,6 +84,14 @@ const movement = (from, to) => from.reduce((sum, n, i) => sum + Math.abs(midi(to
 const falseRelations = (from, to) => from.filter((n, i) => to[i].letter !== n.letter
   && to.some((m) => m.letter === n.letter && m.accidental !== n.accidental)).length;
 
+function awkwardness(from, to) {
+  const ways = from.map((n, i) => Math.sign(midi(to[i]) - midi(n)));
+  const together = ways[0] !== 0 && ways[0] === ways[3];
+  const hollow = [0, 7].includes((midi(to[3]) - midi(to[0])) % 12);
+  return (together && ways.every((w) => w === ways[0]) ? ALL_ONE_WAY : 0)
+    + (together && hollow && Math.abs(steps(from[3], to[3])) > 1 ? EXPOSED : 0);
+}
+
 // How many of the smoothest settings to try before giving up on the chord before.
 const TRIES = 4;
 const VARIETY = 3;
@@ -90,7 +100,7 @@ function setChords(rng, chords) {
   const extend = (set, i) => {
     if (i === chords.length) return [];
     const ranked = options[i].filter((o) => follows(set, o.set, chords[i - 1].tends, chords[i]))
-      .map((o) => ({ set: o.set, cost: o.cost + movement(set, o.set) + FALSE_RELATION * falseRelations(set, o.set) + VARIETY * rng.next() }))
+      .map((o) => ({ set: o.set, cost: o.cost + movement(set, o.set) + FALSE_RELATION * falseRelations(set, o.set) + awkwardness(set, o.set) + VARIETY * rng.next() }))
       .sort((a, b) => a.cost - b.cost).slice(0, TRIES);
     for (const o of ranked) {
       const rest = extend(o.set, i + 1);
@@ -105,12 +115,13 @@ function setChords(rng, chords) {
   throw new Error(`No setting for ${chords.map((c) => c.roman).join(" - ")}`);
 }
 
-function grandStaff(chords, sig, shared) {
-  const stave = (clef, from) => ({ clef, keySignature: sig, ...shared,
-    notes: chords.map(({ notes, duration, dots = 0 }) => notes.slice(from, from + 2).map((n) => ({ ...n, duration, dots }))) });
+function setOnStaves(rng, { key, mode }, chords, lengths, extra) {
+  const set = setChords(rng, chords);
+  const stave = (clef, from) => ({ clef, keySignature: M.keySignature(key, mode), timeSignature: "4/4", accidentals: "bar", ...extra,
+    notes: set.map((notes, i) => notes.slice(from, from + 2).map((n) => ({ ...n, duration: lengths[i] }))) });
   return { brace: true, staves: [stave("treble", 2), stave("bass", 0)] };
 }
 
-const api = { chordOf, setChords, grandStaff };
+const api = { chordOf, setOnStaves };
 
 export default api;

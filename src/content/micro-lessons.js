@@ -338,7 +338,7 @@ const BY_TOPIC = {
   "g6-figured-bass": {
     "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for first, second and third inversion.", [0, 1]],
     "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d). In a minor key, the leading note above the bass needs a sign.", 1],
-    "harmony.figured-bass.triads": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign beside a number changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
+    "harmony.figured-bass.in-key": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign beside a number changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
   },
   "g6-chords": {
     "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", [EXAMPLES["g6-figured-bass"][1], 0]],
@@ -366,7 +366,7 @@ const BY_TOPIC = {
   },
   "g7-figured-bass": {
     "harmony.figured-bass.suspensions": ["The first figure is the held note, counted up from the bass; the second is where it falls to, one step lower. So <b>4-3</b> is a 4th falling to a 3rd.", [0, 1, 2]],
-    "harmony.figured-bass.g7": ["The bass note is not always the root. Count up from it by the figures, using the key signature, then stack those notes in 3rds to find the chord.", EXAMPLES["g6-figured-bass"][0]],
+    "harmony.figured-bass.g7": ["The bass note is not always the root. Count up from it by the figures, using the key signature unless a figure has a sign. A sign on its own changes the <b>3rd</b>. Then stack the notes in 3rds to find the chord.", [EXAMPLES["g6-figured-bass"][0], EXAMPLES["g6-figured-bass"][2]]],
   },
   "g7-terms": {
     "terminology.terms.g7": ["Many new words change the speed: <i>cédez</i> and <i>ralentir</i> ease it, <i>en animant</i> and <i>en serrant</i> push it on. Don't confuse <i>segue</i> (go straight on) with <i>ossia</i> (or, alternatively)."],

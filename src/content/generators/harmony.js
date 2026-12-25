@@ -19,7 +19,7 @@ const { pick, pickByAnswer, choices, tieredChoices, crossed, misspelt, taggedCho
   noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
-const { figureFor, figureText, figuredBass, CHORD_MEMBER, SEVENTH_FIGURES } = chordsInKey;
+const { figureFor, figureText, figuredBass, CHORD_MEMBER, POSITION_LETTER, V7_LABELS } = chordsInKey;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { CADENCES, CADENCE_PAIRS, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
 
@@ -201,7 +201,6 @@ function cadenceHarmonyQuestion(rng) {
   });
 }
 
-const V7_LABELS = ["V7", "V7b (first inversion)", "V7c (second inversion)", "V7d (third inversion)"];
 // Supertonic 7th (ii7): Grade 6 covers root position (figure 7) and first
 // inversion (figure 6/5) only. It is asked beside the dominant 7th in the same
 // two positions, which is sometimes the answer, so that every choice can be right.
@@ -210,7 +209,7 @@ function supertonic7thQuestion(rng) {
   const { key, mode, label: k } = pickScopeKey(rng, 6);
   const chordOf = (degree, inv) => {
     const numeral = degree === 5 ? "V7" : mode === "minor" ? "iiø7" : "ii7";
-    return { degree, inv, notes: M.seventh(key, mode, degree, inv), label: `${numeral}${["", "b"][inv]} (${["root position", "first inversion"][inv]})` };
+    return { degree, inv, notes: M.seventh(key, mode, degree, inv), label: `${numeral}${POSITION_LETTER[inv]} (${["root position", "first inversion"][inv]})` };
   };
   const all = [2, 5].flatMap((degree) => [0, 1].map((inv) => chordOf(degree, inv)));
   const c = pick(rng, all);
@@ -242,7 +241,7 @@ function dominant7thNotationQuestion(rng) {
     a11yText: a11y(`The dominant 7th of ${k}. Which position is it in?`, spec),
     choices: choices(rng, V7_LABELS[inv], V7_LABELS),
     answer: V7_LABELS[inv],
-    explanation: `The lowest note, <b>${M.spelledName(notes[0])}</b>, is the chord's ${CHORD_MEMBER[inv]}, so this is <b>${V7_LABELS[inv]}</b>, figured ${SEVENTH_FIGURES[inv]}. Read the bass first: root, 3rd, 5th or 7th in the bass gives positions a, b, c and d.`,
+    explanation: `The lowest note, <b>${M.spelledName(notes[0])}</b>, is the chord's ${CHORD_MEMBER[inv]}, so this is <b>${V7_LABELS[inv]}</b>, figured ${figureText(figureFor(M.seventh(key, mode, 5, inv), inv, spec.keySignature))}. Read the bass first: root, 3rd, 5th or 7th in the bass gives positions a, b, c and d.`,
     audio: () => audio.chord(notes),
   }, (c) => {
     const i = V7_LABELS.indexOf(c);
@@ -499,7 +498,7 @@ function secondaryDominantQuestion(rng) {
   const sig = M.keySignature(key, "major");
   const notes = placeFrom(c.notes, TREBLE_CHORD_FLOOR);
   const resolution = resolveDominant(notes, M.triad(key, "major", c.degree));
-  const outside = c.notes.filter((n) => n.accidental !== M.keyAccidental(sig, n.letter));
+  const outside = c.notes.filter((n) => !M.inKeySignature(sig, n));
   const chromatic = outside.length ? ` Its ${outside.map((n) => M.spelledName(n)).join(" and ")} ${outside.length > 1 ? "are" : "is"} not in ${k}.` : "";
   const target = M.spelledName(c.target);
   return chordInKeyQuestion(rng, {
@@ -511,7 +510,7 @@ function secondaryDominantQuestion(rng) {
 }
 
 const api = { INV_SUFFIX, withOtherThird, triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQuestion,
-  beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion, V7_LABELS,
+  beyondGrade5, interruptedCadenceQuestion, cadenceHarmonyQuestion,
   supertonic7thQuestion, dominant7thNotationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion };

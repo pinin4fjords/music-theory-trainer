@@ -197,6 +197,7 @@ function keyAccidental(sig, letter) {
   if (!sig || !sig.accidentals || sig.accidentals.indexOf(letter) === -1) return 0;
   return sig.type === "sharp" ? 1 : -1;
 }
+const inKeySignature = (sig, n) => n.accidental === keyAccidental(sig, n.letter);
 
 const RELATIVE_MAJOR = {
   A: "C", E: "G", B: "D", "F#": "A", "C#": "E", "G#": "B", "D#": "F#", "A#": "C#",
@@ -427,18 +428,21 @@ function chordTriad(root, quality) {
 // position from the scale that starts on the tonic in `octave`. Minor keys
 // use the harmonic minor, so V is major.
 function diatonicChord(tonic, mode, degree, size, inversion, octave) {
-  const sc = keyScale(tonic, mode, octave);
-  const idx = degree - 1;
-  const at = (k) => {
+  return invert(stackThirds(keyScale(tonic, mode, octave), degree, size), inversion);
+}
+
+// `size` notes stacked in 3rds on a degree of a scale that starts on its tonic.
+function stackThirds(sc, degree, size) {
+  return Array.from({ length: size }, (_, i) => {
+    const k = degree - 1 + 2 * i;
     const n = sc[k % 7];
     return spelled(n.letter, n.accidental, n.octave + Math.floor(k / 7));
-  };
-  const notes = Array.from({ length: size }, (_, i) => at(idx + 2 * i));
-  for (let i = 0; i < inversion; i++) {
-    const low = notes.shift();
-    notes.push(spelled(low.letter, low.accidental, low.octave + 1));
-  }
-  return notes;
+  });
+}
+
+// A close chord in root position turned to an inversion.
+function invert(notes, inversion) {
+  return [...notes.slice(inversion), ...notes.slice(0, inversion).map((n) => spelled(n.letter, n.accidental, n.octave + 1))];
 }
 
 // Diatonic triad on a scale degree of a key, as ascending spelled notes.
@@ -547,7 +551,7 @@ const api = {
   noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pitchClass, scaleOffsets,
   spelled, spelledToMidi, spelledName, spelledNoteName, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
-  keySignature, sigCount, keyUsesFlats, keyAccidental, relativeMajorOf, relativeMinorOf,
+  keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
   simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, numeralOf, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,

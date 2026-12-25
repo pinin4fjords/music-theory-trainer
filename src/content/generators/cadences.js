@@ -14,9 +14,9 @@ import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, pickByAnswer, resolving, asked, aOrAn, cap, noteList, withNotes } = helpers;
-const { pickScopeKey } = buildTasks;
+const { pickScopeKey, gradeKeys, keyLabel } = buildTasks;
 const { figureFor, figureText, figuredBass } = chordsInKey;
-const { chordOf, setChords, grandStaff } = fourParts;
+const { chordOf, setOnStaves } = fourParts;
 const SCOPE = curriculum.WRITTEN_SCOPE[6];
 const CADENCES = chordsData.CADENCES.filter((c) => SCOPE.cadences.includes(c.name));
 
@@ -35,11 +35,7 @@ const DOMINANT_SEVENTH_SHARE = 0.4;
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 
 // Three chords in four parts: two minims, then a semibreve in the next bar.
-function threeChords(rng, key, mode, chords) {
-  const lengths = ["h", "h", "w"];
-  return grandStaff(setChords(rng, chords).map((notes, i) => ({ notes, duration: lengths[i] })), M.keySignature(key, mode),
-    { timeSignature: "4/4", barlines: [1], endBar: "final", accidentals: "bar" });
-}
+const threeChords = (rng, key, mode, chords) => setOnStaves(rng, { key, mode }, chords, ["h", "h", "w"], { barlines: [1], endBar: "final" });
 
 function cadenceInKeyQuestion(rng) {
   const { key, mode, label } = pickScopeKey(rng, 6);
@@ -80,7 +76,7 @@ function cadentialChordsQuestion(rng) {
     answer: numerals(chords),
     explanation: `From the bass up, the chords are ${chords.map((c) => noteList(c.notes)).join(", then ")}: <b>${numerals(chords)}</b>. `
       + (is64 ? `The bass stays on the dominant, ${M.spelledName(chords[0].notes[0])}, while the 6th and 4th above it fall to a 5th and 3rd. That is the <b>cadential 6/4</b>.`
-        : `The bass steps up from ${M.spelledName(chords[0].notes[0])} to the dominant, so there is no 6/4 here.`),
+        : `The bass moves from ${M.spelledName(chords[0].notes[0])} to the dominant, so there is no 6/4 here.`),
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { key, mode },
   }, (c) => {
@@ -93,26 +89,27 @@ function cadentialChordsQuestion(rng) {
 const PROGRESSION_ENDS = ["5/3", "5/♯", "5/♮"];
 // The figure under V after a 6/4: a minor key's leading note needs its sign.
 function cadentialFiguresQuestion(rng) {
-  const endOf = (key, mode) => `5/${figureText(figureFor(M.triad(key, mode, 5), 0, M.keySignature(key, mode))) || "3"}`;
-  const keys = [...SCOPE.majorKeys.map((key) => ({ key, mode: "major" })), ...SCOPE.minorKeys.map((key) => ({ key, mode: "minor" }))]
-    .map((k) => ({ ...k, end: endOf(k.key, k.mode) })).filter((k) => PROGRESSION_ENDS.includes(k.end));
+  const endOf = ({ key, mode }) => `5/${figureText(figureFor(M.triad(key, mode, 5), 0, M.keySignature(key, mode))) || "3"}`;
+  const keys = gradeKeys(6).map((k) => ({ ...k, end: endOf(k) })).filter((k) => PROGRESSION_ENDS.includes(k.end));
   const { key, mode, end } = pickByAnswer(rng, keys, (k) => k.end);
-  const label = `${M.spelledName(M.parseSpelled(key))} ${mode}`;
+  const label = keyLabel({ key, mode });
   const tonic = M.triad(key, mode, 1, 2);
   const dominant = M.triad(key, mode, 5);
   const bass = figuredBass(key, mode, tonic, 2);
   const held = bass.notes[0];
   const spec = { ...bass, notes: [{ ...held, duration: "h" }, { ...held, duration: "h" }], figures: [bass.figures[0], ["?"]] };
   const leading = M.spelledName(dominant[1]);
+  const signOfLeading = dominant[1].accidental === 1 ? "♯" : dominant[1].accidental === 0 ? "♮" : "";
   return withNotes({
-    ...asked(`In <b>${label}</b>, this bass carries the cadential 6/4: chord ${chordOf(key, mode, 1, 2).roman}, then ${chordOf(key, mode, 5).roman}. Which figure belongs at the question mark?`, spec),
+    ...asked(`In <b>${label}</b>, this bass carries the cadential 6/4: chord ${chordOf(key, mode, 1, 2).roman}, then ${chordOf(key, mode, 5).roman}. Which figure, with only the signs it needs, belongs at the question mark?`, spec),
     choices: rng.shuffle(PROGRESSION_ENDS),
     answer: end,
     explanation: `Over ${M.spelledName(held)}, the 6th falls to a 5th and the 4th to a 3rd, giving ${noteList(dominant)}. ${mode === "major" ? `The key signature gives ${leading}, the 3rd, so it needs no sign.`
       : `The 3rd is ${leading}, the leading note, which the key signature does not give, so the figure needs its sign.`} The figures are <b>6/4 - ${end}</b>.`,
     audio: () => audio.events(resolving(tonic, dominant)),
     meta: { key, mode },
-  }, (c) => `${cap(aOrAn(c))} <b>${c}</b> ${c === "5/3" ? "leaves the 3rd as the key signature has it" : `puts a ${c.at(-1) === "♯" ? "sharp" : "natural"} on the 3rd`}. The 3rd of V is the leading note.`);
+  }, (c) => `${cap(aOrAn(c))} <b>${c}</b> ${c === "5/3" ? "leaves the 3rd as the key signature has it" : `puts a ${c.at(-1) === "♯" ? "sharp" : "natural"} on the 3rd`}. `
+    + (c.at(-1) === signOfLeading ? "The key signature already gives that note, so the sign isn't needed." : "The 3rd of V is the leading note."));
 }
 
 const cadentialSixFourQuestion = (rng) => (rng.bool(0.65) ? cadentialChordsQuestion(rng) : cadentialFiguresQuestion(rng));

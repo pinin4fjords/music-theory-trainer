@@ -86,7 +86,7 @@ const { triadFunctionQuestion, tonicTriadQuestion, chordIdQuestion, g5CadenceQue
   supertonic7thQuestion, dominant7thNotationQuestion, suspensionQuestion,
   secondarySeventhQuestion, chromaticChordQuestion, augmentedSixthQuestion,
   secondaryDominantQuestion } = harmonyGenerators;
-const { triadInKeyQuestion, triadFiguresQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion } = figuredBassGenerators;
+const { triadInKeyQuestion, figuresForChordsQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion } = figuredBassGenerators;
 const { cadenceInKeyQuestion, cadentialSixFourQuestion } = cadenceGenerators;
 const { modulationQuestion } = modulationGenerators;
 const { extractQuestion } = extractGenerators;
@@ -611,7 +611,7 @@ const grades = [
         what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p><p>Each interval follows the key signature unless the figure has a sign. A ♯, ♭ or ♮ beside a number changes that note. A sign <b>on its own</b>, with no number, belongs to the <b>3rd</b> above the bass, so V in a minor key usually carries a lone ♯ or ♮ for its raised leading note.</p>",
         questions: QM([
           Q("harmony.figured-bass.positions", "Decode figured-bass positions", "harmony", "calculate", 6, figuredBassQuestion),
-          Q("harmony.figured-bass.triads", "Match figures, with their signs, to triads in a key", "harmony", "calculate", 6, triadFiguresQuestion),
+          Q("harmony.figured-bass.in-key", "Match figures, with their signs, to chords in a key", "harmony", "calculate", 6, figuresForChordsQuestion),
           Q("harmony.dominant-seventh.positions", "Identify dominant seventh positions", "harmony", "calculate", 6, dominant7thQuestion),
         ], [30, 45, 25]),
       },
@@ -643,7 +643,7 @@ const grades = [
       {
         id: "g6-modulation", title: "Principles of modulation",
         why: "Closely related keys have key signatures that differ by one sharp or flat at most, so they share most of their notes and several of their chords. A pivot chord that belongs to both keys lets the change happen smoothly, and the new key's dominant 7th then confirms it.",
-        what: "<p>Music most often modulates to <b>closely related keys</b>: the <b>dominant</b> (a 5th above), the <b>subdominant</b> (a 4th above), the <b>relative minor</b> or <b>relative major</b>, and the relatives of the dominant and subdominant. From a minor key, the related dominant and subdominant keys are minor.</p><p>From a major key, a <b>raised 4th</b> points to the dominant, a <b>flattened 7th</b> to the subdominant and a <b>raised 5th</b> to the relative minor. From a minor key, take care: a raised 7th, and a raised 6th on the way to it, belong to the home key and show no change. A <b>raised 4th</b> points to the dominant minor and a <b>raised 3rd</b> to the subdominant minor. A move to the relative major brings no new note, but the raised 7th drops back to its ordinary form. In every case, look for the new key's V7 and a cadence to be sure.</p><p>A <b>pivot chord</b> belongs to both keys and has a function in each: C-E-G is III in A minor and I in C major.</p>",
+        what: "<p>Music most often modulates to <b>closely related keys</b>: the <b>dominant</b> (a 5th above), the <b>subdominant</b> (a 4th above), the <b>relative minor</b> or <b>relative major</b>, and the relatives of the dominant and subdominant. From a minor key, the related dominant and subdominant keys are minor.</p><p>From a major key, a <b>raised 4th</b> points to the dominant, a <b>flattened 7th</b> to the subdominant and a <b>raised 5th</b> to the relative minor. From a minor key, take care: a raised 7th, and a raised 6th on the way up to it, belong to the home key and show no change. A <b>raised 4th</b> points to the dominant minor and a <b>raised 3rd</b> to the subdominant minor. A move to the relative major brings no new note, but the raised 7th drops back to its ordinary form. </p><p>The other related keys have signs of their own. From C major, C♯ points to D minor and D♯ to E minor. From A minor, B♭ points to F major, and F♯ to G major when G stays natural. In every case, look for the new key's V7 and a cadence to be sure.</p><p>A <b>pivot chord</b> belongs to both keys and has a function in each: C-E-G is III in A minor and I in C major.</p>",
         questions: Q("harmony.modulation.principles", "Analyse closely related modulations", "harmony", "calculate", 6, modulationQuestion),
       },
       {

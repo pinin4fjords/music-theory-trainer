@@ -493,7 +493,7 @@ describe("session - drilling one skill", () => {
       "terminology.instruments.passage", "terminology.instruments.percussion",
       "intervals.inversion", "harmony.dominant-seventh.construct", "harmony.cadence.identify", "harmony.cadence.choose-chords",
       "harmony.cadence.interrupted", "notation.transpose.instrument", "notation.transpose.interval", "notation.transpose.melody",
-      "harmony.figured-bass.positions", "harmony.figured-bass.triads", "harmony.cadence.six-four", "harmony.dominant-seventh.positions", "harmony.dominant-seventh.identify",
+      "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.cadence.six-four", "harmony.dominant-seventh.positions", "harmony.dominant-seventh.identify",
       "harmony.supertonic-seventh.identify", "harmony.non-chord-notes", "harmony.modulation.principles",
       "harmony.chromatic-chords.g7", "harmony.figured-bass.suspensions",
       "harmony.augmented-sixths", "harmony.secondary-dominants",

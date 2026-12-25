@@ -51,18 +51,18 @@ const ladderGap = (a, b) => {
 
 const CHORD_INVERSIONS = ["", "first inversion", "second inversion"];
 function parseChordLabel(s) {
-  const [numeral, inv = ""] = String(s).split(", ");
-  const inversion = CHORD_INVERSIONS.indexOf(inv);
-  return inversion < 0 ? null : { numeral, inversion };
+  const [label, inv] = String(s).split(", ");
+  const [, numeral, letter = ""] = /^([iv]+[°+]?)([bc]?)$/i.exec(label) || [];
+  const inversion = inv === undefined ? ["", "b", "c"].indexOf(letter) : CHORD_INVERSIONS.indexOf(inv);
+  return !numeral || inversion < 0 ? null : { numeral, inversion };
 }
+// A degree of a minor key can carry several triads, such as III and III+.
+const sameDegree = (a, b) => a.replace(/[°+]/, "").toUpperCase() === b.replace(/[°+]/, "").toUpperCase();
 const inversionName = (i) => CHORD_INVERSIONS[i] || "root position";
 
 const CADENCE_CHORDS = {
-  perfect: "V to I", plagal: "IV to I", imperfect: "an approach to V", interrupted: "V to vi",
+  perfect: "dominant to tonic", plagal: "subdominant to tonic", imperfect: "an approach to the dominant", interrupted: "dominant to submediant",
 };
-
-const IN_MINOR = { I: "i", IV: "iv", vi: "VI" };
-const numeralsIn = (mode, text) => (mode === "minor" ? text.replace(/\b(IV|I|vi)\b/g, (n) => IN_MINOR[n]) : text);
 
 /* The catalogue. `label` names the pattern in Progress; `rule` is the
  * general principle, added when the same slip keeps coming back; `check`
@@ -321,9 +321,9 @@ const MISCONCEPTIONS = {
     label: "Chords: the root is not always the bass note",
     rule: "Name a chord by its root: stack the notes in 3rds and the bottom of that stack is the root, whatever note is in the bass.",
     check(meta, picked) {
-      if (meta.type !== "chordId" || !meta.bassNumeral || meta.bassNumeral === meta.numeral) return null;
+      if (meta.type !== "chordId" || !meta.bassNumeral || sameDegree(meta.bassNumeral, meta.numeral)) return null;
       const p = parseChordLabel(picked);
-      if (!p || p.numeral !== meta.bassNumeral) return null;
+      if (!p || !sameDegree(p.numeral, meta.bassNumeral)) return null;
       return `You may have named the chord after its bass note. Stack the notes in 3rds to find the root: it is chord <b>${meta.numeral}</b>, `
         + `with its ${meta.inversion === 1 ? "3rd" : "5th"} in the bass.`;
     },
@@ -341,19 +341,19 @@ const MISCONCEPTIONS = {
   },
   "cadence-identity": {
     label: "Telling cadences apart",
-    rule: "Name a cadence by its two chords: V-I perfect, IV-I plagal, ending on V imperfect, V-vi interrupted.",
+    rule: "Name a cadence by its two chords: dominant (V) to tonic is perfect, subdominant to tonic plagal, ending on the dominant imperfect, and dominant to submediant interrupted.",
     check(meta, picked, answer) {
       if (meta.type !== "cadence" || !CADENCE_CHORDS[picked] || picked === answer) return null;
       const pair = [picked, answer].sort().join("/");
       const specific = {
-        "perfect/plagal": "Both end on I, so look at the chord before it: V makes it perfect, IV makes it plagal.",
-        "imperfect/perfect": "A cadence is named by where it ends: ending on I from V is perfect, ending on V is imperfect.",
-        "interrupted/perfect": "Both start on V, so look at the last chord: I is perfect, vi is interrupted.",
+        "perfect/plagal": "Both end on the tonic, so look at the chord before it: the dominant (V) makes it perfect, the subdominant makes it plagal.",
+        "imperfect/perfect": "A cadence is named by where it ends: ending on the tonic from V is perfect, ending on V is imperfect.",
+        "interrupted/perfect": "Both start on V, so look at the last chord: the tonic is perfect, the submediant is interrupted.",
         "imperfect/interrupted": "An interrupted cadence starts on V; an imperfect cadence ends on it.",
-        "imperfect/plagal": "A plagal cadence ends on I; an imperfect cadence ends on V.",
-        "interrupted/plagal": "A plagal cadence goes IV to I; an interrupted cadence goes V to vi.",
+        "imperfect/plagal": "A plagal cadence ends on the tonic; an imperfect cadence ends on V.",
+        "interrupted/plagal": "A plagal cadence goes from subdominant to tonic; an interrupted cadence goes from V to the submediant.",
       }[pair];
-      return `You may have mixed up the ${picked} and ${answer} cadences. ${numeralsIn(meta.mode, `${specific} This one is <b>${CADENCE_CHORDS[answer]}</b>.`)}`;
+      return `You may have mixed up the ${picked} and ${answer} cadences. ${specific} This one is <b>${CADENCE_CHORDS[answer]}</b>.`;
     },
   },
   "modulation-destination": {

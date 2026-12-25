@@ -7,10 +7,14 @@ import { staffSpecsIn } from "./staff-specs.js";
 
 const { rng, content, curriculum, music: M, notation: N } = globalThis.MTT;
 const topics = content.grades.flatMap((g) => g.topics);
-const ask = (objective, n = 1500) => {
-  const r = rng.create("g6-" + objective);
-  const topic = topics.find((t) => t.objectives?.some((o) => o.id === objective));
-  return Array.from({ length: n }, () => topic.questions.forObjective(objective, r));
+const drawn = new Map();
+const ask = (objective, n = 2000) => {
+  if (!drawn.has(objective)) {
+    const r = rng.create("g6-" + objective);
+    const topic = topics.find((t) => t.objectives?.some((o) => o.id === objective));
+    drawn.set(objective, Array.from({ length: n }, () => topic.questions.forObjective(objective, r)));
+  }
+  return drawn.get(objective);
 };
 const plain = (html) => N.plainText(html).trim();
 const askText = (q) => plain(q.prompt.split('<div class="staff-wrap">')[0]);
@@ -37,36 +41,73 @@ describe("the triads of a key", () => {
   });
 });
 
-describe.each(["harmony.figured-bass.triads", "harmony.figured-bass.g7"])("figured bass: %s", (id) => {
-  const qs = ask(id, 12000);
-  const named = qs.filter((q) => /call for/.test(askText(q)));
-  const figured = qs.filter((q) => /How is it figured/.test(askText(q)));
-  const figures = {};
-  named.forEach((q) => { figures[`${q.meta.key} ${q.meta.mode} ${q.answer}`] = (specOf(q).figures[0] || []).join("/"); });
+describe("the figures of a chord", () => {
+  const { figureFor, figureText, figuresGive, triadsIn } = chordsInKey;
+  const keys = [...scope.majorKeys.map((key) => [key, "major"]), ...scope.minorKeys.map((key) => [key, "minor"])];
+  const chordsIn = (key, mode) => [...triadsIn(key, mode), { roman: "V7", notes: M.seventh(key, mode, 5) }, { roman: "ii7", notes: M.seventh(key, mode, 2) }]
+    .flatMap(({ roman, notes }) => notes.map((_, inv) => {
+      const turned = M.invert(notes, inv);
+      return { label: roman + chordsInKey.POSITION_LETTER[inv], notes: turned, figures: figureFor(turned, inv, M.keySignature(key, mode)) };
+    }));
 
-  it("puts a sign on any note the key signature does not give, alone where it is the 3rd", () => {
+  it("put a sign on any note the key signature does not give, alone where it is the 3rd", () => {
     const expected = { "A minor V": "♯", "A minor Vb": "6", "A minor Vc": "♯6/4", "A minor IV": "♯", "A minor III+b": "6/♯", "A minor vii°b": "♯6",
-      "C minor V": "♮", "G# minor V": "𝄪", "C major I": "", "C major iiib": "6", "C major vii°": "" };
-    if (id.endsWith("g7")) Object.assign(expected, { "A minor V7": "7/♯", "A minor V7c": "♯6/4/3", "A minor V7d": "♯4/2", "C major V7b": "6/5", "A minor iiø7b": "6/5" });
-    for (const [chord, figure] of Object.entries(expected)) expect(figures[chord], chord).toBe(figure);
+      "C minor V": "♮", "G# minor V": "𝄪", "C major I": "", "C major iiib": "6", "C major vii°": "",
+      "A minor V7": "7/♯", "A minor V7c": "♯6/4/3", "A minor V7d": "♯4/2", "C major V7b": "6/5", "A minor ii7b": "6/5" };
+    for (const [name_, figure] of Object.entries(expected)) {
+      const [key, mode, label] = name_.split(" ");
+      expect(figureText(chordsIn(key, mode).find((c) => c.label === label).figures), name_).toBe(figure);
+    }
   });
 
-  it("gives one chord to each bass note and figure", () => {
-    const seen = new Map();
-    named.forEach((q) => {
-      if (seen.has(q.prompt)) expect(seen.get(q.prompt)).toBe(q.answer);
-      else seen.set(q.prompt, q.answer);
-    });
+  it("give one chord to each bass note", () => {
+    for (const [key, mode] of keys) {
+      const readings = chordsIn(key, mode).map((c) => `${name(c.notes[0])} ${figureText(c.figures)}`);
+      expect(new Set(readings).size, `${key} ${mode}`).toBe(readings.length);
+    }
   });
 
-  it("asks the other way round for the same figures", () => {
-    expect(figured.length).toBeGreaterThan(1000);
+  it("are right with a sign to spare, but not with a wrong one", () => {
+    const [bMajor, aMinor] = [M.triad("B", "major", 5), M.triad("A", "minor", 5)];
+    expect(figuresGive(["♯"], bMajor, M.keySignature("B", "major"))).toBe(true);
+    expect(figuresGive(["♮"], bMajor, M.keySignature("B", "major"))).toBe(false);
+    expect(figuresGive([], aMinor, M.keySignature("A", "minor"))).toBe(false);
+  });
+});
+
+describe.each(["harmony.figured-bass.in-key", "harmony.figured-bass.g7"])("figured bass: %s", (id) => {
+  const qs = ask(id);
+  const figured = qs.filter((q) => /How is it figured/.test(askText(q)));
+  const chordIn = (q) => {
+    const [, roman, seventh, letter = ""] = /chord ([iv]+[°ø+]?)(7?)([bcd]?)\./i.exec(askText(q));
+    const { key, mode } = q.meta;
+    const degree = M.ROMAN_NUMERALS.indexOf(roman.replace(/[°ø+]/, "").toUpperCase()) + 1;
+    const notes = seventh ? M.seventh(key, mode, degree) : chordsInKey.triadsIn(key, mode).find((t) => t.roman === roman).notes;
+    const inv = chordsInKey.POSITION_LETTER.indexOf(letter);
+    return { notes: M.invert(notes, inv), inv };
+  };
+
+  it("offers one right figure", () => {
+    expect(figured.length).toBeGreaterThan(500);
     for (const q of figured) {
-      const chord = /chord (\S+)/.exec(askText(q))[1];
-      const figure = figures[`${q.meta.key} ${q.meta.mode} ${chord}`];
-      if (figure !== undefined) expect(q.answer).toBe(figure || "5/3 (or no figure)");
+      const { notes, inv } = chordIn(q);
+      const sig = M.keySignature(q.meta.key, q.meta.mode);
+      const right = q.choices.filter((c) => {
+        const figures = c.startsWith("5/3") ? [] : c.split("/");
+        const intervals = notes.map((n) => String(M.diatonic(n) - M.diatonic(notes[0]) + 1));
+        const plain = { 3: [[], ["6"], ["6", "4"]], 4: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] }[notes.length][inv];
+        const fits = plain.every((n) => figures.some((f) => f.endsWith(n))) && figures.every((f) => plain.includes(f)
+          || (/^\D/.test(f) && intervals.includes(/\d/.exec(f)?.[0] || "3")));
+        return fits && chordsInKey.figuresGive(figures, notes, sig);
+      });
+      expect(right, askText(q)).toContain(q.answer);
+      expect(right.filter((c) => c !== q.answer), askText(q)).toEqual([]);
       expect(specOf(q).figures).toBeUndefined();
     }
+  });
+
+  it("asks for 7th chords as well as triads", () => {
+    expect(new Set(figured.map((q) => chordIn(q).notes.length))).toEqual(new Set([3, 4]));
   });
 
   it("covers every key", () => {
@@ -145,7 +186,7 @@ describe("Grade 6 modulation", () => {
   it("ends each passage on the dominant 7th of its answer and of no other choice", () => {
     for (const q of passages) {
       const last = letters(chordsOf(specOf(q)).at(-1));
-      const fits = q.choices.filter((c) => { const [key, mode] = c.split(" "); return letters(M.seventh(key.replace("♯", "#").replace("♭", "b"), mode, 5)).join() === last.join(); });
+      const fits = q.choices.filter((c) => { const [key, mode] = c.split(" "); return letters(M.seventh(key, mode, 5)).join() === last.join(); });
       expect(fits).toEqual([q.answer]);
     }
   });
@@ -153,16 +194,18 @@ describe("Grade 6 modulation", () => {
   it("asks for pivot chords that belong to both keys", () => {
     for (const q of pivots) {
       const target = /What is it in (\S+) (major|minor)/.exec(askText(q));
-      const chord = chordsInKey.triadsIn(target[1].replace("♯", "#").replace("♭", "b"), target[2]).find((t) => t.roman === q.answer);
+      const chord = chordsInKey.triadsIn(target[1], target[2]).find((t) => t.roman === q.answer);
       expect(chord.notes.map(name)).toEqual(specOf(q).notes[0].map(name));
-      expect(q.choices.length).toBeGreaterThan(2);
+      expect(q.choices.length).toBe(4);
+      const isMinor = (roman) => roman === roman.toLowerCase();
+      expect(q.choices.filter((c) => isMinor(c) === isMinor(q.answer)).length, askText(q)).toBe(2);
     }
   });
 });
 
 describe("chords set in four parts", () => {
   it("move without consecutive 5ths or octaves, or an awkward leap, and resolve the leading note and 7th", () => {
-    const qs = ["harmony.cadence.identify.g6", "harmony.cadence.six-four", "harmony.modulation.principles"].flatMap((id) => ask(id, 1500))
+    const qs = ["harmony.cadence.identify.g6", "harmony.cadence.six-four", "harmony.modulation.principles"].flatMap((id) => ask(id))
       .filter((q) => specOf(q)?.staves);
     expect(qs.length).toBeGreaterThan(2000);
     for (const q of qs) {
@@ -174,6 +217,7 @@ describe("chords set in four parts", () => {
       chords.slice(1).forEach((to, i) => {
         const from = chords[i];
         expect(M.consecutives(from, to), q.a11yText).toEqual([]);
+        expect(Math.abs(M.diatonic(to[0]) - M.diatonic(from[0])), q.a11yText).not.toBe(6);
         const isV = dominant.every((n) => letters(from).includes(n));
         from.forEach((n, part) => {
           if (part) expect(Math.abs(M.spelledToMidi(to[part]) - M.spelledToMidi(n)), q.a11yText).toBeLessThanOrEqual(5);

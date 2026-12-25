@@ -9,21 +9,18 @@ import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
-import harmony from "./harmony.js";
 
-const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, asked, aOrAn, cap, noteList, placeFrom, TREBLE_CHORD_FLOOR, withNotes } = helpers;
+const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, asked, aOrAn, cap, noteList, placeFrom, keyPitches, triadDegrees, TREBLE_CHORD_FLOOR, withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, pickGradeMinor, keyLabel, placeInAClef } = buildTasks;
-const { CHORD_MEMBER, SEVENTH_FIGURES, triadsIn, position, figureFor, figureText, figuredBass } = chordsInKey;
-const { V7_LABELS } = harmony;
+const { CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass } = chordsInKey;
 const { FIGURED } = chordsData;
 
-const POSITION_LETTER = ["", "b", "c", "d"];
 const PLAIN = "5/3 (or no figure)";
 
 // Every chord of `list` in each of its positions, with its label and figures.
 function positionsOf(list, sig) {
   return list.flatMap(({ roman, notes, degree }) => notes.map((_, inv) => {
-    const turned = position(notes, inv);
+    const turned = M.invert(notes, inv);
     const figures = figureFor(turned, inv, sig);
     return { degree, roman, inv, notes: turned, label: roman + POSITION_LETTER[inv], figures, figure: figureText(figures) || PLAIN };
   }));
@@ -31,13 +28,12 @@ function positionsOf(list, sig) {
 const seventhsIn = (key, mode) => [[2, mode === "minor" ? "iiø7" : "ii7"], [5, "V7"]]
   .map(([degree, roman]) => ({ degree, roman, notes: M.seventh(key, mode, degree) }));
 
-const degreeIn = (key, note) => ((M.LETTERS.indexOf(note.letter) - M.LETTERS.indexOf(key[0]) + 7) % 7) + 1;
-const raisedNotes = (key, mode, notes) => notes.filter((n) => n.accidental !== M.keyAccidental(M.keySignature(key, mode), n.letter));
+const raisedNotes = (key, mode, notes) => notes.filter((n) => !M.inKeySignature(M.keySignature(key, mode), n));
 // Why a chord has notes that its key signature does not give.
 function raisedWhy(key, mode, notes) {
   const raised = raisedNotes(key, mode, notes);
   if (!raised.length) return "";
-  return ` ${M.andList(raised.map((n) => `${M.spelledName(n)} is the raised ${M.ordinal(degreeIn(key, n))}`))} of ${keyLabel({ key, mode })}, which the key signature does not give.`;
+  return ` ${M.andList(raised.map((n) => `${M.spelledName(n)} is the raised ${M.ordinal(keyPitches(key, mode).degree(M.diatonic(n)))}`))} of ${keyLabel({ key, mode })}, which the key signature does not give.`;
 }
 
 // Wrong answers that share the bass note, then those on the same root.
@@ -59,15 +55,13 @@ function triadInKeyQuestion(rng) {
     ...asked(`In <b>${k}</b>, which chord is this? <b>b</b> means first inversion and <b>c</b> second inversion.`, spec),
     choices: list,
     answer: c.label,
-    explanation: `Stacked in 3rds, the notes are ${noteList(position(c.notes, (3 - c.inv) % 3))}: the triad on degree ${c.degree}, <b>${c.roman}</b>, with its ${CHORD_MEMBER[c.inv]} in the bass${c.inv ? `, so <b>${c.label}</b>` : ""}.${raisedWhy(key, mode, c.notes)}`,
+    explanation: `Stacked in 3rds, the notes are ${noteList(M.invert(c.notes, (3 - c.inv) % 3))}: the triad on degree ${c.degree}, <b>${c.roman}</b>, with its ${CHORD_MEMBER[c.inv]} in the bass${c.inv ? `, so <b>${c.label}</b>` : ""}.${raisedWhy(key, mode, c.notes)}`,
     audio: () => audio.chord(notes),
-    meta: { key, mode },
-  }, (label) => chordNote(all, label));
-}
-
-function chordNote(all, label) {
-  const { notes } = all.find((x) => x.label === label);
-  return `<b>${label}</b> is ${noteList(notes)}, with ${M.spelledName(notes[0])} in the bass.`;
+    meta: { type: "chordId", key, mode, numeral: c.roman, inversion: c.inv, bassNumeral: M.romanNumeral(key, mode, triadDegrees(c.degree)[c.inv]) },
+  }, (picked) => {
+    const x = all.find((o) => o.label === picked);
+    return `<b>${picked}</b> is ${noteList(x.notes)}, with ${M.spelledName(x.notes[0])} in the bass.`;
+  });
 }
 
 const figuresWhy = (c) => (!c.figures.length ? "With no figure, a bass note takes a 3rd and a 5th above it."
@@ -98,8 +92,15 @@ function chordFromFigureQuestion(rng, key, mode, all) {
 function figureForChordQuestion(rng, key, all) {
   const mode = "minor";
   const k = keyLabel({ key, mode });
-  const { item: c, list } = itemFromSet(rng, all, pickByAnswer(rng, all, (x) => x.figure), (x) => x.figure, (own) =>
-    tieredChoices(rng, own.figure, [all.filter((x) => x.inv === own.inv), all].map((tier) => tier.map((x) => x.figure))));
+  const sig = M.keySignature(key, mode);
+  const sameShape = (a, b) => a.inv === b.inv && a.notes.length === b.notes.length;
+  // A figure with a sign the chord could do without is right as well.
+  const spare = (x, chord) => x.figure !== chord.figure && sameShape(x, chord) && figuresGive(x.figures, chord.notes, sig);
+  const own = pickByAnswer(rng, all, (x) => x.figure);
+  const wrong = all.filter((x) => !spare(x, own));
+  const figures = tieredChoices(rng, own.figure, [wrong.filter((x) => x.inv === own.inv), wrong].map((tier) => tier.map((x) => x.figure)));
+  const askable = all.filter((chord) => !all.some((x) => figures.includes(x.figure) && spare(x, chord)));
+  const { item: c, list } = itemFromSet(rng, askable, own, (x) => x.figure, () => figures);
   const spec = { ...figuredBass(key, mode, c.notes, c.inv), figures: undefined };
   const raised = raisedNotes(key, mode, c.notes.slice(1));
   return withNotes({
@@ -113,22 +114,28 @@ function figureForChordQuestion(rng, key, all) {
     audio: () => audio.chord(c.notes),
     meta: { key, mode },
   }, (figure) => {
-    const x = all.find((o) => o.figure === figure && o.inv === c.inv);
-    return x ? `The position is right. Check each note above the bass against the key signature.` : `Check the position first: the chord has its ${CHORD_MEMBER[c.inv]} in the bass.`;
+    const same = all.filter((o) => o.figure === figure);
+    if (same.some((o) => sameShape(o, c))) return "The position is right. Check each note above the bass against the key signature.";
+    if (same.every((o) => o.notes.length !== c.notes.length)) return `That figure is for a ${c.notes.length === 3 ? "7th chord, but this is a triad" : "triad, but this is a 7th chord"}.`;
+    return `Check the position first: the chord has its ${CHORD_MEMBER[c.inv]} in the bass.`;
   });
 }
 
-function figuresInKeyQuestion(rng, chordsOf) {
-  const all = (key, mode) => positionsOf(chordsOf(key, mode), M.keySignature(key, mode));
+function figuresInKeyQuestion(rng, named, figured) {
   if (rng.bool(0.35)) {
     const key = pickGradeMinor(rng, 6);
-    return figureForChordQuestion(rng, key, all(key, "minor"));
+    return figureForChordQuestion(rng, key, figured(key, "minor"));
   }
   const { key, mode } = pickScopeKey(rng, 6);
-  return chordFromFigureQuestion(rng, key, mode, all(key, mode));
+  return chordFromFigureQuestion(rng, key, mode, named(key, mode));
 }
-const triadFiguresQuestion = (rng) => figuresInKeyQuestion(rng, triadsIn);
-const figuredBassInKeyQuestion = (rng) => figuresInKeyQuestion(rng, (key, mode) => [...triadsIn(key, mode), ...seventhsIn(key, mode)]);
+const triadPositions = (key, mode) => positionsOf(triadsIn(key, mode), M.keySignature(key, mode));
+const allPositions = (key, mode) => [...triadPositions(key, mode), ...positionsOf(seventhsIn(key, mode), M.keySignature(key, mode))];
+// Grade 6 has the supertonic 7th in root position and first inversion only. Its other
+// skills name the 7th chords from their figures.
+const gradeSixPositions = (key, mode) => allPositions(key, mode).filter((x) => x.notes.length === 3 || x.degree === 5 || x.inv < 2);
+const figuresForChordsQuestion = (rng) => figuresInKeyQuestion(rng, triadPositions, gradeSixPositions);
+const figuredBassInKeyQuestion = (rng) => figuresInKeyQuestion(rng, allPositions, allPositions);
 
 // What each figure means, whatever the key.
 function figuredBassQuestion(rng) {
@@ -145,7 +152,7 @@ function figuredBassQuestion(rng) {
   const { key, label } = pickScopeKey(rng, 6, { majorOnly: true });
   const inv = sameSize.indexOf(f);
   const root = f.size === 4 ? M.seventh(key, "major", pick(rng, [2, 5])) : pick(rng, triadsIn(key, "major")).notes;
-  const notes = placeFrom(position(root, inv), TREBLE_CHORD_FLOOR);
+  const notes = placeFrom(M.invert(root, inv), TREBLE_CHORD_FLOOR);
   const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: [notes] };
   return withNotes({
     ...asked(`In <b>${label}</b>, how is this chord figured?`, spec),
@@ -175,6 +182,6 @@ function dominant7thQuestion(rng) {
   }, (c) => `<b>${c}</b> is figured ${SEVENTH_FIGURES[V7_LABELS.indexOf(c)]}${mode === "minor" ? ", before any signs are added" : ""}.`);
 }
 
-const api = { triadInKeyQuestion, triadFiguresQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion };
+const api = { triadInKeyQuestion, figuresForChordsQuestion, figuredBassInKeyQuestion, figuredBassQuestion, dominant7thQuestion };
 
 export default api;
