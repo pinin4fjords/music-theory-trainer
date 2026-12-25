@@ -262,9 +262,6 @@ function scaleBuildQuestion(rng, grade, types) {
 
 // --- Triads ----------------------------------------------------------------
 
-const INVERSION_WORDS = ["root position", "first inversion", "second inversion"];
-const INVERSION_LETTER = ["a", "b", "c"];
-
 function keySignsWhy(label, sig) {
   return sig.count ? `${label} has ${M.sigCount(sig)}: ${sigOrder(sig)}.` : `${label} has no sharps or flats.`;
 }
@@ -281,9 +278,10 @@ function triadBuildQuestion(rng, grade) {
   const [root, third] = triad;
   const { clef, notes: target } = placeInAClef(rng, grade, M.triad(key, mode, degree, inversion));
   const numeral = M.romanNumeral(key, mode, degree);
+  const position = M.CHORD_POSITIONS[inversion];
   const name = inversions.length === 1
     ? `the ${M.degreeName(degree)} triad (${numeral})`
-    : `chord ${numeral}${INVERSION_LETTER[inversion]} (${INVERSION_WORDS[inversion]})`;
+    : `chord ${numeral}${position.letter} (${position.words})`;
   return buildQ({
     clef,
     prompt: `In <b>${label}</b>, write <b>${name}</b> in the ${clef} clef. Use accidentals, not a key signature. Add the notes, move each one to its line or space, then add any sharps or flats.`,
@@ -295,12 +293,12 @@ function triadBuildQuestion(rng, grade) {
     check: { check: "chord", target },
     answerText: target.map(M.spelledName).join(", ") + " from the bottom up",
     explanation: `${numeral} in ${label} is <b>${triad.map((n) => M.spelledName(n)).join(" - ")}</b>`
-      + (inversion ? `; in ${INVERSION_WORDS[inversion]} its ${inversion === 1 ? "3rd" : "5th"}, <b>${M.spelledName(target[0])}</b>, is the lowest note.` : ", with the root at the bottom.")
+      + (inversion ? `; in ${position.words} its ${inversion === 1 ? "3rd" : "5th"}, <b>${M.spelledName(target[0])}</b>, is the lowest note.` : ", with the root at the bottom.")
       + ` ${keySignsWhy(label, M.keySignature(key, mode))}`
       + (mode === "minor" && degree === 5 ? ` The 3rd of the dominant is the raised 7th of the harmonic minor, so it is <b>${M.spelledName(third)}</b>, not ${M.spelledName(M.transpose(root, 3, "minor"))}.` : "")
       + staffBlock({ clef, notes: [target] }),
     audio: () => audio.chord(target),
-    meta: { type: "chordBuild", numeral, inversion: INVERSION_LETTER[inversion] || "a", about: [`${label} ${M.degreeName(degree)} triad`], needs: [label] },
+    meta: { type: "chordBuild", numeral, inversion: position.letter, about: [`${label} ${M.degreeName(degree)} triad`], needs: [label] },
   });
 }
 

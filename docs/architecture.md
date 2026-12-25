@@ -59,6 +59,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── data/*.js          pure data tables (clef ranges, metres, terms, signs, instruments, chords)
 │   ├── build-tasks.js     constructed-answer (interactive staff) task authoring
 │   ├── generators/*.js    question generators, one file per strand; *-forms.js ask in exam forms
+│   ├── four-parts.js      chords set in four parts on two staves
 │   ├── exam-forms.js      which skills also ask which exam question forms
 │   ├── curriculum.js      the written topic tree (prose + Q wiring), explainer index + links
 │   ├── example-shorthand.js  notes-as-text helpers for writing lesson staves

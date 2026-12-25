@@ -22,7 +22,7 @@ function positionsOf(list, sig) {
   return list.flatMap(({ roman, notes, degree }) => notes.map((_, inv) => {
     const turned = M.invert(notes, inv);
     const figures = figureFor(turned, inv, sig);
-    return { degree, roman, inv, notes: turned, label: roman + POSITION_LETTER[inv], figures, figure: figureText(figures) || PLAIN };
+    return { degree, roman, inv, notes: turned, label: roman + (notes.length === 3 ? M.CHORD_POSITIONS[inv].letter : POSITION_LETTER[inv]), figures, figure: figureText(figures) || PLAIN };
   }));
 }
 const seventhsIn = (key, mode) => [[2, mode === "minor" ? "iiø7" : "ii7"], [5, "V7"]]
@@ -54,10 +54,10 @@ function triadInKeyQuestion(rng) {
   const { clef, notes } = placeInAClef(rng, 6, c.notes);
   const spec = { clef, keySignature: sig, notes: [notes] };
   return withNotes({
-    ...asked(`In <b>${k}</b>, which chord is this? <b>b</b> means first inversion and <b>c</b> second inversion.`, spec),
+    ...asked(`In <b>${k}</b>, name this chord by its Roman numeral and its position, <b>a</b>, <b>b</b> or <b>c</b>.`, spec),
     choices: list,
     answer: c.label,
-    explanation: `Stacked in 3rds, the notes are ${noteList(M.invert(c.notes, (3 - c.inv) % 3))}: the triad on degree ${c.degree}, <b>${c.roman}</b>, with its ${CHORD_MEMBER[c.inv]} in the bass${c.inv ? `, so <b>${c.label}</b>` : ""}.${raisedWhy(key, mode, c.notes)}`,
+    explanation: `Stacked in 3rds, the notes are ${noteList(M.invert(c.notes, (3 - c.inv) % 3))}: the triad on degree ${c.degree}, <b>${c.roman}</b>, with its ${CHORD_MEMBER[c.inv]} in the bass, so <b>${c.label}</b>.${raisedWhy(key, mode, c.notes)}`,
     audio: () => audio.chord(notes),
     meta: { type: "chordId", key, mode, numeral: c.roman, inversion: c.inv, bassNumeral: M.romanNumeral(key, mode, triadDegrees(c.degree)[c.inv]) },
   }, (picked) => {

@@ -186,7 +186,7 @@ describe("the Grade 7 figured-bass step", () => {
   it("can have chord vi as its answer, in any position", () => {
     const s = steps.find((x) => x.objectiveId === "harmony.figured-bass.g7");
     const answers = new Set(draw(s, s.check, 1000).map((q) => N.plainText(q.answer).toLowerCase()));
-    expect([...answers]).toEqual(expect.arrayContaining(["vi", "vib", "vic"]));
+    expect([...answers]).toEqual(expect.arrayContaining(["via", "vib", "vic"]));
   });
 });
 

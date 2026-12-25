@@ -469,3 +469,23 @@ describe("notation - whole-bar rests", () => {
     expect(withRest.columnX[1]).toBeGreaterThan(withRest.columnX[0]);
   });
 });
+
+describe("notation - brackets over groups of notes", () => {
+  const spec = { clef: "treble", notes: ["C", "D", "E", "F"].map((l) => timed(l, 0, 5, { duration: "q" })), brackets: [[0, 1, "A"], [2, 2, "B"]] };
+
+  it("prints each label above its own notes", () => {
+    const { host, layout } = draw(spec);
+    const labels = [...host.querySelectorAll("text")].filter((t) => /^[AB]$/.test(t.textContent)).map((t) => [t.textContent, Number(t.getAttribute("x"))]);
+    expect(labels.map(([text]) => text)).toEqual(["A", "B"]);
+    expect(labels[0][1]).toBeGreaterThan(layout.columnX[0]);
+    expect(labels[0][1]).toBeLessThan(layout.columnX[1]);
+    expect(labels[1][1]).toBeGreaterThan(layout.columnX[1]);
+    expect(labels[1][1]).toBeLessThan(layout.columnX[3]);
+  });
+
+  it("reads each one out", () => {
+    const { notation } = globalThis.MTT;
+    expect(notation.describe(spec)).toContain("A bracket labelled A over notes 1-2. A bracket labelled B over note 3.");
+    expect(notation.describe({ ...spec, brackets: [[1, 3]] })).toContain("A bracket over notes 2-4.");
+  });
+});

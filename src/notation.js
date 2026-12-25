@@ -67,6 +67,7 @@
  *   slurs?: number[][], hairpins?: Array<[number, number, "cresc"|"dim"]>,
  *   ottava?: number[][], pedal?: number[][],
  *   voltas?: Array<[number, number, string, boolean?]>,
+ *   brackets?: Array<[number, number, string?]>,
  *   barStyles?: Object<number, string>, startBar?: string, endBar?: string,
  *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean,
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
@@ -78,7 +79,8 @@
  * too, so it suits a single-voice stave. `staves` stacks specs into a system,
  * braced when `brace` is set; voices across staves must have equal durations.
  * Slurs, hairpins, ottava lines, pedal brackets and voltas ([first, last,
- * label, open?]) span first-voice columns. `barStyles` styles the bar line
+ * label, open?]) span first-voice columns. `brackets` ([first, last, label?]) mark out
+ * groups of notes to ask about, above the first voice. `barStyles` styles the bar line
  * after a column, `startBar`/`endBar` the stave's own ends: "repeat-begin",
  * "repeat-end", "double", "final" or "none". `signature` draws a key signature sign by
  * sign at the given places (a learner's attempt, right or wrong) in place of
@@ -254,6 +256,8 @@ function spans(spec) {
     out.push((kind === "dim" ? "A closing wedge (>)" : "An opening wedge (<)") + " under " + span(a, b)));
   (spec.ottava || []).forEach(([a, b]) => out.push("8va and a dashed line over " + span(a, b)));
   (spec.pedal || []).forEach(([a, b]) => out.push("Ped. and a bracket under " + span(a, b)));
+  (spec.brackets || []).forEach(([a, b, label]) =>
+    out.push("A bracket" + (label ? " labelled " + label : "") + " over " + (a === b ? "note " + (a + 1) : span(a, b))));
   (spec.voltas || []).forEach(([a, b, label, open]) =>
     out.push("A " + (open ? "bracket open at its end" : "closed bracket") + " labelled " + label + " over " + span(a, b)));
   return out;
@@ -383,7 +387,7 @@ function isValueName(text) {
 // --- Systems (pure) ------------------------------------------------------
 
 // Column ranges a system break must not cut through.
-const SPAN_KEYS = ["beams", "tuplets", "slurs", "hairpins", "ottava", "pedal", "voltas"];
+const SPAN_KEYS = ["beams", "tuplets", "slurs", "hairpins", "ottava", "pedal", "voltas", "brackets"];
 
 // Where each system ends: about equal systems of at most `max` columns,
 // breaking after a bar line when one is near, and never inside a beam,
@@ -753,6 +757,7 @@ function buildStave(VF, spec) {
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
   const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || (h.articulation && ARTICULATION[h.articulation].above))
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
+  const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
   const signAbove = hasAbove ? 2.5 : 0;
   const signBelow = hasBelow ? 3 : 0;
@@ -761,7 +766,7 @@ function buildStave(VF, spec) {
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
   return {
     spec, clef, sig, columns, notes, voices, extras, barNotes,
-    above: Math.max(3.5, -hi + 3.5, reachAbove) + signAbove,
+    above: Math.max(3.5, -hi + 3.5, reachAbove) + signAbove + bracketRoom,
     below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + signBelow,
   };
 }
@@ -874,6 +879,7 @@ function render(host, spec) {
       ctx.restore();
     }));
     drawVoltas(ctx, b, staves[i]);
+    drawBrackets(ctx, b, staves[i]);
   });
 
   const svg = host.querySelector("svg");
@@ -930,6 +936,34 @@ function drawVoltas(ctx, b, stave) {
     ctx.stroke();
     ctx.setFont("Academico", 12, "bold");
     ctx.fillText(label, x0 + 4, y + 11);
+    ctx.restore();
+  });
+}
+
+// Brackets over groups of notes, level with each other and clear of the highest note,
+// stem or beam of the stave.
+const BRACKET_ROOM = 2;
+function drawBrackets(ctx, b, stave) {
+  const brackets = b.spec.brackets || [];
+  if (!brackets.length) return;
+  const first = b.notes[0];
+  const tops = first.filter((n) => !n.isRest()).flatMap((n) => [...n.getYs(), n.hasStem() ? n.getStemExtents().topY : Infinity]);
+  const y = Math.min(stave.getYForLine(0), ...tops) - 2.2 * SPACE;
+  const hook = 0.8 * SPACE;
+  brackets.forEach(([a, z, label]) => {
+    const x0 = first[a].getNoteHeadBeginX() - 4;
+    const x1 = first[z].getNoteHeadEndX() + 4;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0, y + hook);
+    ctx.lineTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(x1, y + hook);
+    ctx.stroke();
+    if (label) {
+      ctx.setFont("Academico", 14, "bold");
+      ctx.fillText(label, (x0 + x1) / 2 - ctx.measureText(label).width / 2, y - 4);
+    }
     ctx.restore();
   });
 }

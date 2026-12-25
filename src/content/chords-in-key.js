@@ -19,6 +19,7 @@ import helpers from "./helpers.js";
 const { noteList, placeFrom } = helpers;
 
 const CHORD_MEMBER = ["root", "3rd", "5th", "7th"];
+// What follows the numeral of a 7th chord, or of a triad where its position goes without saying.
 const POSITION_LETTER = ["", "b", "c", "d"];
 const V7_LABELS = ["V7", "V7b (first inversion)", "V7c (second inversion)", "V7d (third inversion)"];
 const SHORTHAND = { 3: [[], [6], [6, 4]], 4: [[7], [6, 5], [4, 3], [4, 2]] };

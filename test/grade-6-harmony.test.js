@@ -36,7 +36,7 @@ describe("the triads of a key", () => {
   it("are all asked, in every position", () => {
     const answers = new Set(ask("harmony.chord.function-inversion.g6", 4000).map((q) => q.answer));
     for (const roman of ["I", "ii", "iii", "IV", "V", "vi", "vii°", "i", "ii°", "III", "III+", "iv", "v", "VI", "vi°", "VII"]) {
-      for (const position of ["", "b", "c"]) expect(answers).toContain(roman + position);
+      for (const position of ["a", "b", "c"]) expect(answers).toContain(roman + position);
     }
   });
 });
@@ -79,11 +79,11 @@ describe.each(["harmony.figured-bass.in-key", "harmony.figured-bass.g7"])("figur
   const qs = ask(id);
   const figured = qs.filter((q) => /How is it figured/.test(askText(q)));
   const chordIn = (q) => {
-    const [, roman, seventh, letter = ""] = /chord ([iv]+[°ø+]?)(7?)([bcd]?)\./i.exec(askText(q));
+    const [, roman, seventh, letter = ""] = /chord ([iv]+[°ø+]?)(7?)([abcd]?)\./i.exec(askText(q));
     const { key, mode } = q.meta;
     const degree = M.ROMAN_NUMERALS.indexOf(roman.replace(/[°ø+]/, "").toUpperCase()) + 1;
     const notes = seventh ? M.seventh(key, mode, degree) : chordsInKey.triadsIn(key, mode).find((t) => t.roman === roman).notes;
-    const inv = chordsInKey.POSITION_LETTER.indexOf(letter);
+    const inv = letter ? "abcd".indexOf(letter) : 0;
     return { notes: M.invert(notes, inv), inv };
   };
 

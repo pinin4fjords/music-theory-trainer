@@ -49,16 +49,13 @@ const ladderGap = (a, b) => {
   return i < 0 || j < 0 ? null : Math.abs(i - j);
 };
 
-const CHORD_INVERSIONS = ["", "first inversion", "second inversion"];
 function parseChordLabel(s) {
-  const [label, inv] = String(s).split(", ");
-  const [, numeral, letter = ""] = /^([iv]+[°+]?)([bc]?)$/i.exec(label) || [];
-  const inversion = inv === undefined ? ["", "b", "c"].indexOf(letter) : CHORD_INVERSIONS.indexOf(inv);
-  return !numeral || inversion < 0 ? null : { numeral, inversion };
+  const [, numeral, letter] = /^([iv]+[°+]?)([abc])$/i.exec(String(s)) || [];
+  return numeral ? { numeral, inversion: M.CHORD_POSITIONS.findIndex((p) => p.letter === letter) } : null;
 }
 // A degree of a minor key can carry several triads, such as III and III+.
 const sameDegree = (a, b) => a.replace(/[°+]/, "").toUpperCase() === b.replace(/[°+]/, "").toUpperCase();
-const inversionName = (i) => CHORD_INVERSIONS[i] || "root position";
+const inversionName = (i) => M.CHORD_POSITIONS[i].words;
 
 const CADENCE_CHORDS = {
   perfect: "dominant to tonic", plagal: "subdominant to tonic", imperfect: "an approach to the dominant", interrupted: "dominant to submediant",

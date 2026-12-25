@@ -84,7 +84,6 @@ function clefsOf(q) {
 
 const VALUE = "(?:(?:double-)?dotted )?(?:breve|semibreve|minim|crotchet|quaver|semiquaver|demisemiquaver)";
 const NUMBER = "(?:\\d+(?:st|nd|rd|th)|octave|unison)";
-const INVERSION_LETTER = { first: "b", second: "c" };
 const singular = (word) => word.replace(/s$/, "");
 const all = (text, re) => [...text.matchAll(re)].map((m) => m[0]);
 
@@ -161,14 +160,14 @@ const FACTS = {
   },
   chords: {
     allowed: (scope) => scope.chords,
-    choice: (c) => c.split(" - ").map((part) => /^([iv]+)[°+]?(?:[abc]|, (?:first|second) inversion)?$/i.exec(part))
+    choice: (c) => c.split(" - ").map((part) => /^([iv]+)[°+]?[abc]?$/i.exec(part))
       .filter(Boolean).map((m) => m[1].toUpperCase()),
     meta: (m) => (m.type === "chordId" || m.type === "chordBuild" ? [m.numeral.replace(/[°+]/, "").toUpperCase()] : []),
   },
   inversions: {
     allowed: (scope) => scope.inversions,
-    choice: (c) => c.split(" - ").map((part) => /^[iv]+[°+]?(?:, (first|second) inversion)?$/i.exec(part))
-      .filter(Boolean).map((m) => INVERSION_LETTER[m[1]] || "a"),
+    choice: (c) => c.split(" - ").map((part) => /^[iv]+[°+]?([abc])?$/i.exec(part))
+      .filter(Boolean).map((m) => m[1] || "a"),
     meta: (m) => (m.type === "chordBuild" ? [m.inversion] : []),
   },
   cadences: {

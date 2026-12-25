@@ -64,7 +64,7 @@ import real from "./extract-real.js";
 const { drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
 const { canRead, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
-const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
+const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
 const { SOUNDING_RANGES } = instrumentsData;
@@ -373,7 +373,7 @@ function addOrnament(rng, ext) {
     && !e.tieToNext && !ext.events[i - 1].tieToNext && RM.valueTicks(e.duration, e.dots) >= RM.TICKS_PER_CROTCHET && placeOf(ext, i));
   if (!candidates.length) return;
   const i = pick(rng, candidates);
-  const signed = withSign(pick(rng, ORNAMENTS), ext.events[i].note, ext.sig);
+  const signed = withSign(drawOrnament(rng), ext.events[i].note, ext.sig);
   Object.assign(ext.events[i], { ornament: signed.ornament, grace: signed.grace });
 }
 

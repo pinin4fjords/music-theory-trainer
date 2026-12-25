@@ -917,6 +917,7 @@ const MANIFEST = Object.freeze([
     implementations: [
       family("harmony.cadence.identify", "recognise"),
       family("harmony.cadence.choose-chords", "calculate"),
+      family("harmony.cadence.chords-for-melody", "calculate"),
     ],
     status: "implemented",
   }),
@@ -925,7 +926,7 @@ const MANIFEST = Object.freeze([
     stage: 5,
     sourceReferences: ["5.5/ornament-signs"],
     strand: "terminology",
-    objective: "Match written ornaments to signs",
+    objective: "Name ornaments written out in full within a melody",
     requiredTaskForms: ["recognise"],
     prerequisiteIds: ["terminology.ornaments.g4"],
     implementations: [family("terminology.ornaments.sign", "recognise")],
