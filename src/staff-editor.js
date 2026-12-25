@@ -995,6 +995,8 @@ function create(options) {
     if (!locked && editable.includes(true) && editable.includes(false)) markEditable();
     if (validity) applyValidity(validity);
     if (marks) applyMarks();
+    // The stave takes focus itself only while it has no slot to take it.
+    if (tools.has("keysig")) surface.setAttribute("tabindex", locked || navSlots().length ? "-1" : "0");
     showActive();
     if (focusWhenDrawn) { focusWhenDrawn = false; focusActive(); }
   }
@@ -1056,9 +1058,13 @@ function create(options) {
   }
 
   // Colours the selected note, rest or sign and rings it with any accidental:
-  // the colour alone is too close to that of the other notes.
+  // the colour alone is too close to that of the other notes. The ring stands in
+  // for the band of an editable column, so a selected note has one box.
   function showActive() {
     surface.querySelectorAll(".note-slot.active").forEach((n) => n.classList.remove("active"));
+    surface.querySelectorAll(".edit-band").forEach((b) => {
+      b.classList.toggle("selected", !!active && Number(/** @type {SVGElement} */ (b).dataset.col) === active.col);
+    });
     const groups = markGroups("selection");
     const node = active && /** @type {SVGGElement | null} */ (/** @type {unknown} */ (slotEl(active)));
     if (!node) return;
@@ -1105,6 +1111,7 @@ function create(options) {
         if (editable[ci]) {
           const r = band(sys.layout, xOf(ci) + HEAD_HALF, EDIT_BAND_HALF, "edit-band");
           r.setAttribute("aria-hidden", "true");
+          r.dataset.col = String(ci);
           sys.layout.svg.insertBefore(r, sys.layout.svg.firstChild);
         } else {
           const note = headAt(ci, 0) && headAt(ci, 0).closest(".vf-stavenote");
