@@ -34,9 +34,9 @@ function answerModel(q) {
 describe("rhythm build drills", () => {
   it("covers bar lines, beaming, bar completion, note values and tuplets at every grade they belong to", () => {
     expect(RHYTHM_BUILD.map((f) => f.id).sort()).toEqual([
-      "rhythm.bar-completion.construct.g1",
+      "rhythm.bar-completion.construct.g1", "rhythm.bar-completion.construct.g2", "rhythm.bar-completion.construct.g3",
       "rhythm.barlines.g1", "rhythm.barlines.g2", "rhythm.barlines.g3", "rhythm.barlines.g4", "rhythm.barlines.g5",
-      "rhythm.beaming.g1", "rhythm.beaming.g3", "rhythm.beaming.g4", "rhythm.beaming.g5",
+      "rhythm.beaming.g1", "rhythm.beaming.g2", "rhythm.beaming.g3", "rhythm.beaming.g4", "rhythm.beaming.g5",
       "rhythm.note-values.construct.g3", "rhythm.note-values.construct.g4",
       "rhythm.tuplet.construct.duplet", "rhythm.tuplet.construct.irregular", "rhythm.tuplet.construct.triplet",
       "rhythm.upbeat.barlines.g3", "rhythm.upbeat.complete.g3",
@@ -91,22 +91,25 @@ describe("rhythm build drills", () => {
         const sig = start.timeSignature;
         const beats = RM.metre(sig).beat;
         const starts = RM.spans(start).map(([at]) => Math.floor(at / beats));
-        const joinsBeats = !RM.metre(sig).quaverGroups && RM.widestBeams(start).some(([a, b]) => starts[a] !== starts[b]);
+        const { beamUnit } = RM.metre(sig);
+        const joinsUnits = beamUnit > beats ? ([a, b]) => Math.floor(starts[a] * beats / beamUnit) !== Math.floor(starts[b] * beats / beamUnit) : ([a, b]) => starts[a] !== starts[b];
+        const joinsBeats = !RM.metre(sig).quaverGroups && RM.widestBeams(start).some(joinsUnits);
         if (joinsBeats) wider.add(sig);
         expect(shown.length).toBe(joinsBeats ? 2 : 1);
         if (joinsBeats) expect(q.explanation).not.toMatch(/never joins two beats/);
       }
     });
-    expect([...wider].sort()).toEqual(["2/4", "3/4", "4/4"]);
+    expect([...wider].sort()).toEqual(["2/4", "3/4", "4/4", "4/8"]);
   });
 
   it("beams only in metres whose grouping rules are settled", () => {
-    const allowed = { 1: ["2/4", "3/4", "4/4"], 3: ["6/8", "9/8", "12/8"], 4: ["6/16", "9/16", "12/16"], 5: ["2/4", "3/4", "4/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"] };
+    const allowed = { 1: ["2/4", "3/4", "4/4"], 2: ["2/2", "3/2", "4/2", "3/8"], 3: ["6/8", "9/8", "12/8"], 4: ["6/4", "9/4", "4/8", "6/16", "9/16", "12/16"], 5: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/4", "9/4", "4/8", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"] };
     Object.entries(allowed).forEach(([grade, sigs]) => {
       const f = RHYTHM_BUILD.find((x) => x.id === "rhythm.beaming.g" + grade);
       const r = rng.create("beam-sigs-" + grade);
       Array.from({ length: 60 }, () => f.topic.questions.forObjective(f.id, r))
         .forEach((q) => expect(sigs).toContain(q.buildTask.timeSignature));
+      if (grade < 5) expect(new Set(Array.from({ length: 120 }, () => f.topic.questions.forObjective(f.id, r).buildTask.timeSignature)).size).toBe(sigs.length);
     });
   });
 
@@ -116,7 +119,7 @@ describe("rhythm build drills", () => {
     sigs.forEach((sig) => {
       for (let i = 0; i < 40; i++) {
         const pitch = () => ({ letter: "C", accidental: 0, octave: 4 });
-        const flat = RB.flatten([RB.composeBar(r, sig, pitch)]);
+        const flat = RB.flatten([RB.composeBar(r, sig, pitch)], sig);
         const total = flat.events.reduce((t, e) => t + RM.valueTicks(e.duration, e.dots), 0);
         expect(total, sig).toBe(RM.metre(sig).bar);
       }

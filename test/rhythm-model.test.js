@@ -1,21 +1,6 @@
 import { describe, it, expect } from "vitest";
 import RM from "../src/rhythm-model.js";
-
-const C4 = { letter: "C", accidental: 0, octave: 4 };
-
-// "q 8 8 h." -> events; a trailing "r" makes a rest, each "." a dot.
-function events(text) {
-  return text.trim().split(/\s+/).map((tok) => {
-    const rest = tok.endsWith("r");
-    const body = rest ? tok.slice(0, -1) : tok;
-    const dots = (body.match(/\./g) || []).length;
-    return { notes: [C4], duration: body.replace(/\./g, ""), dots, rest, tie: false };
-  });
-}
-
-function model(sig, text, extra) {
-  return Object.assign({ timeSignature: sig, events: events(text), barlines: [], beams: [], tuplets: [] }, extra || {});
-}
+import { model } from "./rhythm-shorthand.js";
 
 describe("rhythm-model - values", () => {
   it("counts dots and tuplets in whole ticks", () => {

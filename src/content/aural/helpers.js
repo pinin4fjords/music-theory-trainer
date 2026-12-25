@@ -43,18 +43,12 @@ const NOTE_VALUE = { 0.5: { duration: "8" }, 1: { duration: "q" }, 1.5: { durati
   2: { duration: "h" }, 3: { duration: "h", dots: 1 }, 4: { duration: "w" } };
 
 // The rhythm of a metred melody written out: each note's value, its bar
-// lines, and quaver pairs beamed within their beat.
+// lines, and its beams.
 function writtenRhythm(melody, notes) {
-  const beams = [];
-  let at = 0;
-  const written = notes.map(function (note, i) {
-    const d = melody.durations[i];
-    if (d === 0.5 && Number.isInteger(at) && melody.durations[i + 1] === 0.5) beams.push([i, i + 1]);
-    at += d;
-    return Object.assign({}, note, NOTE_VALUE[d]);
-  });
-  const barlines = RM.expectedBarlines({ timeSignature: melody.metre, events: written });
-  return { notes: written, timeSignature: melody.metre, barlines, beams, endBar: "final" };
+  const written = notes.map((note, i) => Object.assign({}, note, NOTE_VALUE[melody.durations[i]]));
+  const timeSignature = melody.metre;
+  const barlines = RM.expectedBarlines({ timeSignature, events: written });
+  return { notes: written, timeSignature, barlines, beams: RM.barBeams({ timeSignature, events: written, barlines }), endBar: "final" };
 }
 
 function sightSingNotation(melody) {
@@ -180,12 +174,15 @@ function melodyUsesFlats(melody) {
 
 // --- Rhythm patterns ------------------------------------------------------
 
-function patternGlyphs(pattern) {
-  return pattern.map((beats) => notation.glyph(BEAT_NAMES[beats])).join(" ");
-}
+const ON_ONE_LINE = { letter: "B", accidental: 0, octave: 4 };
 
-function patternLabel(signature, pattern) {
-  return `<b>${signature}</b>: ${patternGlyphs(pattern)}`;
+// Bars of note lengths, in crotchets, as a staff of one repeated note. `namesTime` is
+// false where the time signature would answer a question.
+function rhythmStaff(timeSignature, bars, namesTime = true) {
+  const durations = bars.flat();
+  const written = writtenRhythm({ metre: timeSignature, durations }, durations.map(() => ON_ONE_LINE));
+  const label = `${namesTime ? `${timeSignature}: ` : ""}${bars.map((bar) => bar.map((d) => BEAT_NAMES[d]).join(", ")).join(", bar line, ")}`;
+  return notation.staffHTML({ ...written, timeSignature: namesTime ? timeSignature : undefined, clef: "treble", hideClef: true, label });
 }
 
 // Per-note loudness for a clapped rhythm so the bar-lines are audible: the
@@ -267,7 +264,7 @@ function playParts(lines, durations, levels, beatSec = MULTI_BEAT) {
 
 const api = { auralGen, metredMelody, sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, leadSound, writtenRhythm, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
-  patternGlyphs, patternLabel, rhythmAccents,
+  rhythmStaff, rhythmAccents,
   compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, lineEvents, playParts };
 
 export default api;

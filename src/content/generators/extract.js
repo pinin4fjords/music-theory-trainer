@@ -220,7 +220,7 @@ function tupletsOf(events) {
 // The engine's period fitted to the rhythm, its tune spelled in the key; null
 // when the notes heard, rests left out, make a melodic fault.
 function composeTune(rng, ext, bars) {
-  const flat = withBars(flatten(bars));
+  const flat = withBars(flatten(bars, ext.timeSignature));
   flat.tuplets = tupletsOf(flat.events);
   const rhythms = range(1, BARS).map(() => []);
   RM.spans(flat).forEach(([a, b], i) => rhythms[flat.barOf[i] - 1].push((b - a) / T));
@@ -252,9 +252,20 @@ function valuesFor(ticks, beat) {
   return out;
 }
 
+// Which beam group a tick of a bar falls in: its beat or, in an irregular metre, the
+// group of 2 or 3 quavers that the tune's own `groups` make, so that the hands agree.
+function beamGroups(sig, groups) {
+  const m = RM.metre(sig);
+  if (!m.quaverGroups) return (at) => Math.floor(at / m.beat);
+  let end = 0;
+  const ends = groups.flatMap((g) => RM.splits(groupTicks(g) / m.unit, [2, 3])[0]).map((quavers) => (end += quavers * m.unit));
+  return (at) => ends.findIndex((x) => at < x);
+}
+
 // The engine's accompaniment as the left hand: notes struck together make one
-// chord, held until the next, and a bar's short chords group by the beat.
-function composeLeftHand(ext) {
+// chord, held until the next, and a bar's short chords group as `rhythm`, the tune's
+// bars, does.
+function composeLeftHand(ext, rhythm) {
   const m = RM.metre(ext.timeSignature);
   const accompaniment = ext.harmony.events.filter((e) => e.voice !== "melody");
   const bars = range(0, BARS - 1).map((b) => {
@@ -265,19 +276,20 @@ function composeLeftHand(ext) {
     });
     const starts = [...onsets.keys()].sort((x, y) => x - y);
     const groups = [];
+    const groupAt = beamGroups(ext.timeSignature, rhythm[b]);
     starts.forEach((at, k) => {
       const end = k + 1 < starts.length ? starts[k + 1] : m.bar;
       const notes = [...new Set(onsets.get(at))].sort((x, y) => x - y).map((n) => spellNote(n, ext.key, ext.mode));
       const held = valuesFor(end - at, m.beat).map(([duration, dots]) => ({ note: notes[0], notes, duration, dots, rest: false, tieToNext: true }));
       held[held.length - 1].tieToNext = false;
-      const beat = end - at < m.beat ? Math.floor(at / m.beat) : null;
+      const beat = end - at < m.beat || m.quaverGroups ? groupAt(at) : null;
       const last = groups[groups.length - 1];
       if (beat !== null && last && last.beat === beat) last.events.push(...held);
       else groups.push({ beat, events: held });
     });
     return groups.map((g) => g.events);
   });
-  return Object.assign(withBars(flatten(bars)), { clef: "bass", slurs: [], hairpins: [], tuplets: [] });
+  return Object.assign(withBars(flatten(bars, ext.timeSignature)), { clef: "bass", slurs: [], hairpins: [], tuplets: [] });
 }
 
 // The patterns that suit the metre: bass and chord in turn on the beats, a
@@ -434,10 +446,11 @@ function buildExtract(rng, grade, kind) {
     hairpins: [],
     lh: null,
   });
-  const tune = composeTune(rng, ext, composeRhythm(rng, ext));
+  const rhythm = composeRhythm(rng, ext);
+  const tune = composeTune(rng, ext, rhythm);
   if (!tune) return null;
   Object.assign(ext, tune);
-  if (piano) ext.lh = composeLeftHand(ext);
+  if (piano) ext.lh = composeLeftHand(ext, rhythm);
   if (!printable(ext)) return null;
   [addCurve, addArticulation, addHairpin, addOrnament, addOpening].forEach((add) => add(rng, ext));
   ext.features = readFeatures(ext);

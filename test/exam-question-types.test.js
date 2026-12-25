@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
-import rhythmBuild from "../src/content/generators/rhythm-build.js";
+import rhythmForms from "../src/content/generators/rhythm-forms.js";
 import { families } from "./choice-checks.js";
 import questionScope from "../src/core/question-scope.js";
 
@@ -100,7 +100,7 @@ const PARTS = {
     seen: (q) => [keyOf(q)].filter(Boolean).map((k) => `${k.key} ${k.mode}`) },
 };
 const EXCEPT = {
-  beaming: (grade) => WRITTEN_SCOPE[grade].timeSignatures.filter((sig) => !rhythmBuild.SETTLED_BEAMING.includes(sig)),
+  beaming: (grade) => WRITTEN_SCOPE[grade].timeSignatures.filter((sig) => !rhythmForms.CHOOSABLE_BEAMING.includes(sig)),
   signature: () => NO_SIGNATURE,
 };
 

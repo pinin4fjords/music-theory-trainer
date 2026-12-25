@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import helpers from "../src/content/helpers.js";
 import examForms from "../src/content/exam-forms.js";
 import { families } from "./choice-checks.js";
-import { BEAM_TELLS, beamed, earned, flagged, joined, plain, testTells } from "./choice-tells.js";
+import { BEAM_TELLS, beamed, earned, flagged, joined, testTells } from "./choice-tells.js";
 
 const { content, rng } = globalThis.MTT;
 
@@ -40,7 +40,7 @@ describe("a bar rewritten in other values", () => {
 
 describe("a clap-back rhythm chosen from its notation", () => {
   const LENGTH = { minim: 2, "dotted crotchet": 1.5, crotchet: 1, quaver: 0.5 };
-  const barsOf = (choice) => plain(choice).replace(/^\S+:/, "").split("|")
+  const barsOf = (choice) => /aria-label="([^"]*)"/.exec(choice)[1].split("bar line")
     .map((bar) => bar.match(/dotted crotchet|minim|crotchet|quaver/g).map((name) => LENGTH[name]));
 
   it.each([4, 5, 6, 7])("Grade %i offers three different rhythms that fill their bars", (grade) => {

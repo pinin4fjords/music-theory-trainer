@@ -437,7 +437,7 @@ function barCompletionQuestion(rng) {
     choices: choices(rng, answer, pool.map(label)),
     answer,
     explanation: `<b>${sig}</b> holds ${barLen / 2} crotchet beats. The written values fill ${beats(barLen - gapLen)}, so the gap is ${beats(gapLen)}: a <b>${answer}</b>.`
-      + staffBlock(Object.assign({}, spec, { notes: filled })),
+      + staffBlock(Object.assign({}, spec, { notes: filled, beams: RM.beamsIn(filled, sig) })),
   }, (c) => {
     const total = (barLen - gapLen + BAR_VALUES[c.replace(" rest", "")].len) / 2;
     return `A <b>${c}</b> would make the bar add up to ${plural(total, "beat")}.`;

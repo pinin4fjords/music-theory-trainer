@@ -20,6 +20,24 @@
 - The Grade 8 chords lesson explains how to tell IV from iib, and V from V7 (#448).
 - After a "what changed?" question you see both playings written out with the change marked, and can hear each one
   by itself (#448).
+- Grouping notes and rests is now taught, practised and marked in every time signature a grade adds. Before, it was
+  mostly asked about in Grade 1 time signatures (#438).
+  - Grade 2 has new steps, with pictures, on beaming in 2/2, 3/2, 4/2 and 3/8 and on filling a bar with rests. Grade 3
+    has one on rests in 6/8, 9/8 and 12/8. Each has practice of its own.
+  - "Is this rest right?" can now show a rest that hides a beat in any regular time signature. It used to do so only
+    in 3/4 and 4/4.
+  - "Which bar has its notes grouped correctly?" now includes 2/2, 3/2 and 4/2, and in Grade 4 also 4/8, 6/4 and 9/4.
+  - When you finish a bar yourself, a rest that hides where a beat starts is now marked and explained, and so is a
+    note that does so in compound time. Both used to get full marks if the bar added up. In the playground, an ending
+    you write gets a suggestion instead.
+  - "Is this rest right?" is harder to guess: any rest sign can now be right or wrong, and the hint no longer gives
+    the answer away.
+- Quavers in 3/8 and 4/8 are now printed beamed together, as are the left hand's in 5/8 and 7/8 extracts. They used to
+  be printed one by one. The quavers you add to a bar are beamed for you as well.
+- When you clap a rhythm back, the rhythms to choose from are now written on a staff, with quavers beamed by the beat.
+- Some extracts from real pieces printed one rest over two beats that should each have their own, or a minim rest for a
+  silent bar of 2/4. They now follow the same rules as the lessons.
+- The beat numbers in lesson pictures now appear above rests as well as notes.
 - New to music? The Grade 1 intro now opens with a chapter on the first ideas, each with something to hear and an
   easy question: high and low, letter names, the staff, clefs and middle C, the beat, bars, and the key note (#434).
   If you can read music already, go straight to the next chapter.

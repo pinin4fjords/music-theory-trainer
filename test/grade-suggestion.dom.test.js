@@ -244,7 +244,7 @@ describe("Your level card on Progress", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: [1, 0] }, mastered(2));
     app.router.navigate("progress");
     expect(lines()[0].slice(2)).toEqual([
-      "You've tried all 21 Grade 2 theory skills.",
+      "You've tried all 23 Grade 2 theory skills.",
       "To move up, score 80% over your last 20 Grade 3 questions in theory sessions, or as few as 12 (1 right out of 2 so far). They now come up among your Grade 2 ones.",
     ]);
   });
