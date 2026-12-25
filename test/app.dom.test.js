@@ -1512,7 +1512,7 @@ describe("DOM - focused curriculum dashboard", () => {
 
   it("gives a 'coming next' topic its own badge", () => {
     instance.router.navigate("learn");
-    document.querySelector('[data-curriculum-grade="6"]').click();
+    document.querySelector('[data-curriculum-grade="7"]').click();
     const comingNextCard = [...document.querySelectorAll("#main .card.topic")]
       .find((c) => /coming next/i.test(c.textContent));
     expect(comingNextCard).toBeTruthy();

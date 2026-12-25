@@ -15,6 +15,7 @@
  */
 import staffEditor from "../../staff-editor.js";
 import partEditor from "../../part-editor.js";
+import chordEditor from "../../chord-editor.js";
 import staffCheck from "../../staff-check.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
@@ -38,7 +39,8 @@ const CONFIRM_RESET_EDITS = 12;
 // With `opts.retry` a wrong answer can be tried again: it is marked only where
 // to look, with an answer-free hint as onResult's fourth argument, and the
 // full marks wait for the teardown.
-// A task with `parts`, options for part-editor.js, is written in four parts on two staves.
+// A task with `parts`, options for part-editor.js, is written in four parts on two staves, and
+// one with `harmony`, options for chord-editor.js, is answered by choosing chords.
 // A "Reset" button puts the staff back as the question set it.
 // Returns a teardown that destroys the editor.
 function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
@@ -48,7 +50,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   let edits = 0;
   const panel = C.el(`<div class="build-panel"></div>`);
-  const editor = editorFor(task)(Object.assign({}, task.parts || task, quiet ? {
+  const editor = editorFor(task).create(Object.assign({}, optionsFor(task), quiet ? {
     restore: opts.restore,
     onChange: (notes) => {
       const snapshot = editor.snapshot();
@@ -56,6 +58,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     },
   } : { onChange: () => { edits++; } }));
   panel.appendChild(editor.el);
+  if (opts && opts.onStart) opts.onStart(editor.getStaffSpec());
 
   function grade() {
     const notes = editor.getNotes();
@@ -102,7 +105,8 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   };
 }
 
-const editorFor = (task) => (task.parts ? partEditor : staffEditor).create;
+const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : staffEditor);
+const optionsFor = (task) => task.parts || task.harmony || task;
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
   if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
@@ -119,7 +123,7 @@ function markedStaff(q, staff) {
       return editor && { el: editor.el, message: "", fit: editor.destroy };
     }
     const task = q.buildTask;
-    const editor = staffEditor.create(Object.assign({}, task, { restore: staff, label }));
+    const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: staff, label }));
     if (!editor.restored) { editor.destroy(); return null; }
     const notes = editor.getNotes();
     const verdict = judge(task, editor.getModel(), notes);
@@ -219,18 +223,20 @@ const mode = answerModes.register({
   mount: function (view, q, C, ctx, reveal) {
     let attempt = null;
     let hint = "";
+    const { rhythm, parts, harmony } = q.buildTask;
+    let asked = null;
     const stop = renderBuildTask(view, q, C, ctx, function (correct, detail, staff, hinted) {
       attempt = staff;
       hint = hinted;
       reveal(correct ? "correct" : "wrong", null, detail || null);
-    }, null, { retry: true });
+    }, null, { retry: true, onStart: (spec) => { if (rhythm || parts || harmony) asked = spec; } });
     const idkBtn = document.createElement("button");
     idkBtn.className = "idk-btn";
     idkBtn.type = "button";
     idkBtn.textContent = "I don't know - show me";
     idkBtn.addEventListener("click", () => reveal("idk", null));
     view.appendChild(idkBtn);
-    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, hint: () => hint };
+    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, asked: () => (asked ? asked.systems || [asked] : []), hint: () => hint };
   },
   retry: function () { return true; },
   hint: function ({ controls, point }) { return `${controls.hint()} ${point || ""}`; },

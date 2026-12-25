@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { buttonByText, giveUp } from "./app-harness.js";
+import build from "../src/ui/quiz/build.js";
 
 const { app, content, rng } = globalThis.MTT;
 const M = globalThis.MTT.music;
@@ -273,6 +274,53 @@ describe("DOM - rhythm build tasks", () => {
 
   it("offers no bar playback otherwise", () => {
     expect(hearBtn(renderBuild(instance, task))).toBeUndefined();
+  });
+});
+
+describe("DOM - answers written in a quiet sitting", () => {
+  const ask = (id) => {
+    const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === (id.startsWith("harmony.melody") ? "g6-harmony-write" : "g6-part-writing"));
+    return topic.questions.forObjective(id, rng.create("quiet"));
+  };
+
+  it.each([["harmony.melody.cadence", ".chord-slot.active", "5"], ["harmony.four-part.chord", ".part-slot.active", "ArrowUp"]])("%s is kept as it is written, taken up again, and marked afterwards", (id, slot, key) => {
+    const q = ask(id);
+    const results = [];
+    const sit = (restore) => {
+      const view = document.createElement("div");
+      build.render(view, q, globalThis.MTT.ui.components, instance.ctx, (...result) => results.push(result), null, { quiet: true, restore });
+      return view;
+    };
+    const first = sit();
+    press(first.querySelector(slot), key);
+    const [correct, detail, kept] = results.at(-1);
+    expect([correct, detail]).toEqual([false, null]);
+    expect(first.querySelectorAll(".validity-mark")).toHaveLength(0);
+    expect(first.textContent).not.toContain("Check answer");
+
+    const saved = JSON.parse(JSON.stringify(kept));
+    const labels = (view) => [...view.querySelectorAll("[data-at]")].map((s) => s.getAttribute("aria-label").replace(/ \(.*\)$/, ""));
+    expect(labels(sit(saved))).toEqual(labels(first));
+    const marked = build.marked(q, saved);
+    expect(labels(marked.el)).toEqual(labels(first));
+    expect(marked.message).not.toBe("");
+    expect(marked.el.querySelectorAll(".validity-mark").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the music in the list of recent misses when the learner gives up", () => {
+    const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
+    const only = { ...topic, questions: () => topic.questions.forObjective("harmony.melody.whole", rng.create("miss")) };
+    globalThis.MTT.ui.views.quiz.render(document.getElementById("main"), instance.ctx, { single: only });
+    buttonByText(/^I don't know/).click();
+    const [miss] = instance.store.get().misses;
+    expect(miss.attempt).toBeNull();
+    expect(miss.staves.flatMap((s) => s.staves[0].notes).length).toBeGreaterThanOrEqual(8);
+    expect(miss.correctAnswer).toMatch(/such as [iIvV]+.* - /);
+  });
+
+  it.each(["harmony.melody.cadence", "harmony.four-part.chord"])("%s does not take up an answer to another question", (id) => {
+    const q = ask(id);
+    for (const staff of [{}, { picks: [], chords: [] }, { picks: "x", chords: 3 }, { picks: [{ name: "I" }], chords: [[1]] }]) expect(build.marked(q, staff)).toBeNull();
   });
 });
 

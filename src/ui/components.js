@@ -414,7 +414,11 @@ function cannotResumeBox(what, fit, answers = "Your answers were to the old ques
 
 // The learner's own staff for a written answer, labelled with what they said.
 function attemptStaff(spec, yourAnswer) {
-  return notationApi.staff(Object.assign({}, spec, { label: "Your answer: " + yourAnswer }));
+  const label = "Your answer: " + yourAnswer;
+  if (!spec.systems) return notationApi.staff(Object.assign({}, spec, { label }));
+  const lines = el(`<div role="img" aria-label="${escapeHtml(label)}"></div>`);
+  spec.systems.forEach((system) => lines.appendChild(notationApi.staff(system)));
+  return lines;
 }
 
 function gradeLabel(grade) {

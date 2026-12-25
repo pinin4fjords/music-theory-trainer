@@ -21,12 +21,17 @@
  *   PARTS, RULES ({ scope: "spelling"|"chord"|"move", misconception } by rule), PROFILES
  *   diagnose(chords, options), errorsIn(diagnostics)
  *   overlaps(from, to), isExposed(from, to), mustStep(chord, note, next), steps(a, b)
+ *   sameName(a, b), holds(chord, note), isAugmented(a, b)
  */
 import M from "./music.js";
 
 const midi = M.spelledToMidi;
 const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
 const steps = (a, b) => M.diatonic(b) - M.diatonic(a);
+function isAugmented(a, b) {
+  const { quality } = M.interval(a, b);
+  return steps(a, b) !== 0 && (!quality || quality.endsWith("augmented"));
+}
 
 const range = (low, high) => ({ low: M.parseSpelled(low[0], Number(low[1])), high: M.parseSpelled(high[0], Number(high[1])) });
 const PARTS = Object.freeze([
@@ -184,8 +189,7 @@ function resolution(from, to, chord, next) {
 function lines(from, to) {
   return from.flatMap((n, i) => {
     if (!n || !to[i]) return [];
-    const { quality } = M.interval(n, to[i]);
-    if (steps(n, to[i]) && (!quality || quality.endsWith("augmented"))) return [{ rule: "augmented-leap", parts: [i], note: n }];
+    if (isAugmented(n, to[i])) return [{ rule: "augmented-leap", parts: [i], note: n }];
     // The bass often leaps from root to root.
     const leap = Math.abs(midi(to[i]) - midi(n));
     return leap > (i ? WIDE_LEAP : OCTAVE) ? [{ rule: "wide-leap", parts: [i], note: n }] : [];
@@ -223,6 +227,6 @@ function diagnose(chords, { profile = "chorale" } = {}) {
 
 const errorsIn = (diagnostics) => diagnostics.filter((d) => d.level === "error");
 
-const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps };
+const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, sameName, holds, isAugmented };
 
 export default api;

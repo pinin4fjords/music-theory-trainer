@@ -1125,11 +1125,16 @@ const MANIFEST = Object.freeze([
     stage: 6,
     sourceReferences: ["6.3/melody-harmonisation"],
     strand: "harmony",
-    objective: "Choose harmony for a melody, or add a bass to it",
+    objective: "Choose chords to go with a melody",
     requiredTaskForms: ["construct", "analyse"],
     prerequisiteIds: ["harmony.four-part-writing.g6", "harmony.seventh-chords.g6", "harmony.non-chord-notes.g6"],
-    status: "open",
-    trackingIssue: 80,
+    implementations: [
+      family("harmony.melody.missing-chord", "analyse"),
+      family("harmony.melody.cadence", "construct"),
+      family("harmony.melody.phrase", "construct"),
+      family("harmony.melody.whole", "construct"),
+    ],
+    status: "implemented",
   }),
   objective({
     id: "composition.melody.g6",
@@ -1381,7 +1386,6 @@ const MANIFEST = Object.freeze([
 ]);
 
 const OPEN_ENDED_ALLOWLIST = Object.freeze([
-  "harmony.realisation.g6",
   "composition.melody.g6",
   "analysis.score.g6",
   "composition.harmony-melody.g7",

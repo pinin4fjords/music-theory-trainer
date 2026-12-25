@@ -17,19 +17,21 @@
  * It has the parts of staff-editor.js's interface that ui/quiz/build.js uses.
  *
  * Default export: the module's API object.
- *   create({ home, chords, given, lengths, extra?, onChange?, label? }) ->
- *     { el, getNotes, getModel, snapshot, getStaffSpec, setMarks, play, takesChord,
+ *   create({ home, chords, given, lengths, extra?, onChange?, label?, restore? }) ->
+ *     { el, getNotes, getModel, snapshot, restored, getStaffSpec, setMarks, play, takesChord,
  *       focusFirst, reset, destroy }
  * `chords` are the notes at the start, from the bass up, null for an empty part. The bass
  * and the first `given` chords cannot be changed. `home` is { key, mode }, and `lengths`
  * and `extra` are as part-layout.js inVoices() takes them. getModel() is { chords }.
+ * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
 import M from "./music.js";
 import N from "./notation.js";
 import VL from "./voice-leading.js";
 import partLayout from "./part-layout.js";
+import editorParts from "./editor-parts.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const { svgEl, make } = editorParts;
 const [BASS, TENOR, ALTO, SOPRANO] = [0, 1, 2, 3];
 const WRITTEN = [SOPRANO, ALTO, TENOR];
 // Where each part is drawn: its stave, and its voice there.
@@ -46,18 +48,23 @@ const HEAD_HALF = 6;
 const label = (part) => M.capitalise(VL.PARTS[part].name);
 const copy = (n) => n && M.spelled(n.letter, n.accidental, n.octave);
 
-function svgEl(name, attributes, text) {
-  const node = document.createElementNS(SVG_NS, name);
-  Object.entries(attributes).forEach(([k, v]) => node.setAttribute(k, String(v)));
-  if (text) node.textContent = text;
-  return node;
+const isNote = (n) => !!n && M.LETTERS.includes(n.letter) && Number.isInteger(n.accidental) && Math.abs(n.accidental) <= 2 && Number.isInteger(n.octave);
+
+// The chords of a snapshot, or null if it is not an answer to this question.
+function restorable({ chords, given = 0, restore }) {
+  const saved = restore && restore.chords;
+  const isGiven = (at, part) => part === BASS || at < given;
+  const fits = Array.isArray(saved) && saved.length === chords.length && saved.every((notes, at) => Array.isArray(notes) && notes.length === chords[at].length
+    && notes.every((n, part) => (isGiven(at, part) ? isNote(n) && M.sameSpelling(n, chords[at][part]) : n === null || isNote(n))));
+  return fits ? saved : null;
 }
 
 function create(options) {
   const { home, given = 0, lengths, extra, onChange } = options;
   const sig = M.keySignature(home.key, home.mode);
   const seed = () => options.chords.map((notes) => notes.map(copy));
-  let chords = seed();
+  const saved = restorable(options);
+  let chords = saved ? saved.map((notes) => notes.map(copy)) : seed();
   let active = { at: given, part: SOPRANO };
   let marks = null;
   let layout = null;
@@ -65,12 +72,6 @@ function create(options) {
   let focusWhenDrawn = false;
   let coarse = typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(pointer: coarse)").matches;
 
-  const make = (tag, className, parent) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    parent.appendChild(node);
-    return node;
-  };
   const el = document.createElement("div");
   el.className = "staff-editor part-editor";
   const help = make("p", "staff-editor-help muted", el);
@@ -85,14 +86,7 @@ function create(options) {
     : "Click in a chord to write the ringed part, or use ↑ ↓. ← → move between chords, Shift+↑ ↓ between parts. S sharpens, F flattens, N makes natural, Delete removes.");
   help.textContent = helpText();
 
-  function button(content, aria, fn) {
-    const b = make("button", "staff-editor-btn", controls);
-    b.setAttribute("type", "button");
-    b.innerHTML = content;
-    b.setAttribute("aria-label", aria);
-    b.addEventListener("click", fn);
-    return b;
-  }
+  const button = (content, aria, fn) => editorParts.button(controls, content, aria, fn);
   const partButtons = WRITTEN.map((part) => [part, button(label(part)[0], `Write the ${VL.PARTS[part].name}`, () => select(active.at, part))]);
   button("◀", "Previous chord", () => select(active.at - 1, active.part));
   button("▶", "Next chord", () => select(active.at + 1, active.part));
@@ -191,7 +185,7 @@ function create(options) {
       return;
     }
     const [upper, lower] = layout.staves;
-    const between = (upper.yForDiatonic(N.topLine("treble") - 8) + lower.topY) / 2;
+    const between = editorParts.betweenStaves(layout.staves);
     const onStave = y < between ? [SOPRANO, ALTO] : [TENOR];
     const free = onStave.filter((p) => !chords[at][p]);
     const wanted = onStave.includes(active.part) ? active.part : onStave[0];
@@ -317,6 +311,7 @@ function create(options) {
     getNotes,
     getModel,
     snapshot: getModel,
+    restored: !!saved,
     getStaffSpec: staffSpec,
     play,
     takesChord: false,

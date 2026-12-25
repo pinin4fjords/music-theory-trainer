@@ -350,7 +350,8 @@ function render(main, ctx, arg) {
         const yourAnswer = mode.yourAnswer(kind, pickedBtn, scoreDetail);
         const correctAnswerText = mode.correctAnswer(q);
         const attempt = answer.attempt ? answer.attempt() : null;
-        const staves = notation.staffSpecs(questionScope.answered(q));
+        // Where the music is only in the editor, an attempt has it, or else it is kept as set.
+        const staves = notation.staffSpecs(questionScope.answered(q)).concat(!attempt && answer.asked ? answer.asked() : []);
         missedQuestions.push({ idx, clef: questionScope.clefChosen(q), yourAnswer, correctAnswer: correctAnswerText, attempt, given: scoreDetail && scoreDetail.given });
         missCounts = ctx.store.recordMiss({
           topicId: topic.id,
