@@ -356,12 +356,14 @@ function usualClefQuestion(rng, grade) {
   }, (c) => CLEF_WHY[c] && `${cap(c)} clef: ${CLEF_WHY[c]}.`);
 }
 function instrumentSoundQuestion(rng) {
-  const inst = pickByAnswer(rng, INSTRUMENTS, soundOf);
+  // The set is drawn before the answer, and any of it can be right, so that it does not show which is.
+  const sounds = rng.shuffle([...SOUNDS]).reduce((set, sound) => (set.length < 4 && set.every((x) => unlike(x).includes(sound)) ? [...set, sound] : set), []);
+  const inst = pickByAnswer(rng, INSTRUMENTS.filter((i) => sounds.includes(soundOf(i))), soundOf);
   const saxophone = inst.family === "woodwind" ? ": the metal saxophone is woodwind because it uses a reed" : "";
   const family = inFamily(inst) ? `, which places it in the ${inst.family} family. ${FAMILY_RULE}${saxophone}` : "";
   return withNotes({
     prompt: `How does the <b>${inst.name}</b> produce its sound?`,
-    choices: choices(rng, soundOf(inst), unlike(soundOf(inst))),
+    choices: sounds,
     answer: soundOf(inst),
     explanation: `The ${inst.name} sounds by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
     meta: { about: [inst.name] },
