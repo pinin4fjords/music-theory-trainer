@@ -16,6 +16,11 @@ function onDemand(files) {
 const shell = () => [...read("sw.js").matchAll(/^\s*"([^"]+)",$/gm)].map((m) => m[1]);
 
 describe("index.html", () => {
+  it("draws the logo's note as the app icon does", () => {
+    const [, note] = /<g fill="#ffffff">(.+?)<\/g>/.exec(read("icons/icon.svg"));
+    expect(read("index.html")).toContain(`aria-hidden="true">${note}</svg>Motif`);
+  });
+
   it("loads theme-boot.js as a classic script in <head> and main.js as the one module entry", () => {
     const html = read("index.html");
     const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);

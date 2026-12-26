@@ -169,7 +169,7 @@ header.appbar {
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; font-size: var(--text-heading); letter-spacing: -0.03em; cursor: pointer; user-select: none; }
-.brand .note-glyph { color: var(--accent); }
+.brand-note { height: 1.1em; margin-right: .3em; vertical-align: -.16em; color: var(--accent); }
 .brand-sub { font-weight: 400; font-size: var(--text-label); color: var(--muted); letter-spacing: 0; }
 nav.tabs { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
 nav.tabs button {
@@ -1638,7 +1638,6 @@ header.appbar {
   gap: 22px;
   padding: 9px clamp(18px, 3.5vw, 44px);
 }
-.brand .note-glyph { margin-right: 1px; }
 .brand-sub { margin-left: 3px; }
 
 nav.tabs { align-items: center; flex-wrap: nowrap; gap: 3px; }
