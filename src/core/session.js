@@ -106,13 +106,13 @@ function scheduleUnits(topics) {
 }
 
 /**
- * `unit` preceded by the units for the same skill at lower grades, up to
- * `maxGrade`, lowest grade first. Initial Grade is left out, as it is from
+ * `unit` preceded by the units for the same skill at lower grades, from `minGrade` up to
+ * `maxGrade`, lowest grade first. Initial Grade is left out by default, as it is from
  * the other grades' sessions. A skill is the same at another grade if its id differs
  * only in the grade, or the manifest's CARRIES_ON says so.
  */
-function gradeLadder(content, unit, maxGrade) {
-  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade > 0 && t.grade < unit.grade));
+function gradeLadder(content, unit, maxGrade, minGrade = 1) {
+  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade >= minGrade && t.grade < unit.grade));
   const stems = new Set();
   const linked = new Set();
   const follow = (id) => {
@@ -135,14 +135,16 @@ function gradeLadder(content, unit, maxGrade) {
 }
 
 /**
- * An easier skill to practise when `unit` is too hard: the first that is not secure of those
- * it builds on, then of the same skill at lower grades, nearest first. Null if there is none.
+ * An easier skill to practise when `unit` is too hard: the first of those it builds on, then of
+ * the same skill at lower grades, nearest first, that is neither secure nor stuck itself. Writing
+ * on the staff is not easier than choosing. Null if there is none.
  */
 function easierUnit(content, unit, srsMap) {
   const needed = manifest.prerequisitesOf(cardKey(unit));
   const builtOn = scheduleUnits(quizableTopics(content)).filter((u) => needed.includes(cardKey(u)));
-  const lower = gradeLadder(content, unit, unit.grade).slice(0, -1).reverse();
-  return builtOn.concat(lower).find((u) => !analytics.isSecure(srsMap || {}, cardKey(u))) || null;
+  const lower = gradeLadder(content, unit, unit.grade, 0).slice(0, -1).reverse();
+  return builtOn.concat(lower).find((u) => !analytics.isSecure(srsMap, cardKey(u)) && !srs.isStuck(srsMap[cardKey(u)])
+    && (answersOnStaff(unit) || !answersOnStaff(u))) || null;
 }
 
 /** A session heading for drilling `units`: the skill, and its grade span when there are several. */
@@ -464,10 +466,12 @@ function loadBalance(picks, srsMap) {
 // With fewer skills than this left, a session would repeat them too much.
 const LEAST_SKILLS = 3;
 
-/** `units` without the stuck skills that were tried lately, unless that leaves too few. */
+/** `units` without the stuck skills tried lately, or with only those tried longest ago if that leaves too few. */
 function withoutResting(units, srsMap, now) {
-  const awake = units.filter((unit) => !srs.isResting(unitCard(srsMap, unit), now));
-  return awake.length < LEAST_SKILLS ? units : awake;
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  const resting = units.filter((unit) => srs.isResting(cardOf(unit), now)).sort((a, b) => cardOf(a).lastSeen - cardOf(b).lastSeen);
+  const left = new Set(resting.slice(Math.max(0, LEAST_SKILLS - (units.length - resting.length))));
+  return units.filter((unit) => !left.has(unit));
 }
 
 /**

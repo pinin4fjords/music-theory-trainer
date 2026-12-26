@@ -269,7 +269,7 @@ test.describe("questions on an extract", () => {
 test.describe("a skill that keeps being missed", () => {
   const id = "notation.rewrite.clef.g4";
   const card = [6, 5, 4, 3, 2].reduce((c, ago) => srs.update(c, { correct: false, now: Date.now() - ago * srs.DAY }), srs.defaultCard());
-  test.use({ savedState: learner({ srs: { [id]: card }, totalAnswered: 5 }), viewport: { width: 390, height: 640 } });
+  test.use({ savedState: learner({ srs: { [id]: card }, totalAnswered: 5 }), viewport: { width: 390, height: 500 } });
 
   test("shows its offer of a lesson at the top of the screen, above a staff to write on", async ({ page }) => {
     await open(page);
@@ -277,5 +277,26 @@ test.describe("a skill that keeps being missed", () => {
     await expect(page.locator("#main .note-slot:focus")).toBeAttached();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(page.locator("#main .stuck-note")).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe("a level check on a phone", () => {
+  test.use({ viewport: { width: 390, height: 640 } });
+
+  test("starts a question to write on the staff at the top of the page", async ({ page }) => {
+    const editor = page.locator("#main .build-actions");
+    const skip = page.locator("#main .placement-skip");
+    await open(page, "placement");
+    // Which questions come up is random, so checks are begun until one asks for writing.
+    for (let checks = 0; checks < 15 && !await editor.count(); checks++) {
+      await page.reload();
+      await expect(skip).toBeVisible();
+      while (await skip.count() && !await editor.count()) {
+        await page.locator("#main .choice").first().click();
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+      }
+    }
+    await expect(page.locator("#main .placement-view :focus")).toBeAttached();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });
 });

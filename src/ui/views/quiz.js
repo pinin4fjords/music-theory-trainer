@@ -278,28 +278,29 @@ function render(main, ctx, arg) {
     // anything else with its topic's reason. Later meetings leave it out, so
     // recall is still tested.
     const lesson = (topic.microLessons || {})[q.meta.objectiveId];
-    if (lesson ? newSkill(topic, q.meta.objectiveId) : topicUnseen(topic, q)) {
-      intro = lesson
-        ? microLesson.card(ctx, { lesson, title: objectiveTitle(topic, q), question: q, open: !!single || topic.grade >= settings.grade })
-        : C.el(`<div class="why-box new-topic-banner" role="note"><p class="new-topic-why"><strong>New topic</strong>${topic.why ? " - " + topic.why : ""}</p></div>`);
+    const isNew = lesson ? newSkill(topic, q.meta.objectiveId) : topicUnseen(topic, q);
+    const offersHelp = !isNew && isStuck(q) && !offeredHelp.has(q.meta.objectiveId);
+    if (isNew || offersHelp) {
+      if (offersHelp) {
+        offeredHelp.add(q.meta.objectiveId);
+        intro = C.el(`<div class="why-box new-topic-banner stuck-note" role="note"><p>This one keeps catching you out. Want to go over it first?</p></div>`);
+      } else {
+        intro = lesson
+          ? microLesson.card(ctx, { lesson, title: objectiveTitle(topic, q), question: q, open: !!single || topic.grade >= settings.grade })
+          : C.el(`<div class="why-box new-topic-banner" role="note"><p class="new-topic-why"><strong>New topic</strong>${topic.why ? " - " + topic.why : ""}</p></div>`);
+      }
       const actions = C.el(`<div class="new-topic-actions"></div>`);
       const lessonBtn = makeReadLessonButton(topic);
-      if (lessonBtn) actions.appendChild(lessonBtn);
+      if (lessonBtn) {
+        lessonBtn.addEventListener("click", () => { withLesson = true; });
+        actions.appendChild(lessonBtn);
+      }
       if (lesson) actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", topic.id), { className: "ghost" }));
       actions.appendChild(C.button("Dismiss", dropIntro, { className: "ghost" }));
       intro.appendChild(actions);
       view.appendChild(intro);
-      withLesson = intro.open !== false;
+      withLesson = isNew && intro.open !== false;
       intro.addEventListener("toggle", () => { withLesson = true; });
-    } else if (isStuck(q) && !offeredHelp.has(q.meta.objectiveId)) {
-      const lessonBtn = makeReadLessonButton(topic);
-      if (lessonBtn) {
-        offeredHelp.add(q.meta.objectiveId);
-        lessonBtn.addEventListener("click", () => { withLesson = true; });
-        intro = view.appendChild(C.el(`<div class="why-box new-topic-banner stuck-note" role="note">
-          <p>This one keeps catching you out. Want to go over it first?</p><div class="new-topic-actions"></div></div>`));
-        intro.querySelector(".new-topic-actions").append(lessonBtn, C.button("Dismiss", dropIntro, { className: "ghost" }));
-      }
     }
 
     let slip = null; // what the first answer got wrong
@@ -493,22 +494,23 @@ function render(main, ctx, arg) {
     C.announce(`Session complete. You scored ${score} out of ${session.length}.`, true);
   }
 
-  // The skills of this session that keep being missed, each with its lesson and any easier
-  // skill to practise first. Null if there are none.
+  // The skills missed in this session that keep being missed, each with its lesson and any
+  // easier skill to practise first. Null if there are none.
   function stuckCard() {
-    const found = session.filter(({ q }, i) => isStuck(q) && session.findIndex((p) => p.q.meta.objectiveId === q.meta.objectiveId) === i)
-      .map(({ topic, q }) => ({ title: objectiveTitle(topic, q), objectiveId: q.meta.objectiveId, lesson: ctx.topics.locate(ctx.content, topic.id) }))
-      .filter(({ lesson }) => lesson);
-    if (!found.length) return null;
+    const found = new Map(missedQuestions.map((m) => session[m.idx]).filter(({ q }) => isStuck(q)).map((pick) => [pick.q.meta.objectiveId, pick]));
+    const rows = [...found].flatMap(([objectiveId, { topic, q }]) => {
+      const lesson = ctx.topics.locate(ctx.content, topic.id);
+      const unit = lesson && ctx.session.objectiveUnit(lesson.topic, objectiveId);
+      return unit ? [{ title: objectiveTitle(topic, q), lesson, easier: ctx.session.easierUnit(ctx.content, unit, ctx.store.srsMap()) }] : [];
+    });
+    if (!rows.length) return null;
+    const [these, each] = rows.length === 1 ? ["this skill", "it"] : ["these skills", "each one"];
+    const easier = rows.some((row) => row.easier) ? ", or some practice on something easier," : "";
     const card = C.el(`<section class="card stuck-card" aria-labelledby="stuck-heading">
       <h2 class="card-title" id="stuck-heading">Worth going over</h2>
-      <p class="muted text-small">You've missed ${found.length === 1 ? "this skill" : "these skills"} on several days now. A look at the lesson, or some practice on something easier, may help more
-        than another try. Practice will leave a day between tries until you get ${found.length === 1 ? "it" : "each one"} right.</p></section>`);
-    found.forEach(({ title, objectiveId, lesson }) => {
-      const unit = ctx.session.objectiveUnit(lesson.topic, objectiveId);
-      card.append(C.el(`<h3 class="stuck-skill">${title}</h3>`),
-        studyLinks.row(ctx, lesson, unit && ctx.session.easierUnit(ctx.content, unit, ctx.store.srsMap())));
-    });
+      <p class="muted text-small">You've missed ${these} on several days now. A look at the lesson${easier} may help more than another try.
+        Practice will usually leave a day between tries until you get ${each} right on another day.</p></section>`);
+    rows.forEach((row) => card.append(C.el(`<h3 class="stuck-skill">${row.title}</h3>`), studyLinks.row(ctx, row.lesson, row.easier)));
     return card;
   }
 

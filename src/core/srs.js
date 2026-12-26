@@ -199,11 +199,9 @@ function update(card, result) {
   }
   const askedToday = c.seen > 0 && c.lastSeen >= recent;
   const justFellShort = askedToday && c.streak === 0;
-  // A partly right answer, or one given with help, says neither. Right days before the first miss are not kept,
-  // as they make no difference.
-  if (!askedToday && outcome !== "hold") {
-    c.recent = (c.recent + (outcome === "pass" ? "1" : "0")).slice(-RECENT_DAYS).replace(/^1+/, "");
-  }
+  // A right answer that needed help says neither.
+  const missedIt = outcome === "miss" || !result.correct;
+  if (!askedToday && (missedIt || outcome === "pass")) c.recent = (c.recent + (missedIt ? "0" : "1")).slice(-RECENT_DAYS);
 
   c.seen += 1;
   c.evidence += confidence;
@@ -273,12 +271,15 @@ function isDue(card, now) {
 /** Whether a skill keeps being missed, day after day. A right answer on a later day ends it. */
 function isStuck(card) {
   const { recent } = normalizeCard(card);
-  return recent.endsWith("0") && recent.split("0").length > STUCK_MISSES;
+  return recent.endsWith("0") && recent.replaceAll("1", "").length >= STUCK_MISSES;
 }
 
-/** Whether practice should leave a skill alone for now, because it is stuck and was tried lately. */
+/**
+ * Whether practice should leave a skill alone for now, because it is stuck and was tried lately.
+ * A due date further off than that comes from a clock that was wrong, so it is ignored.
+ */
 function isResting(card, now) {
-  return isStuck(card) && !isDue(card, now);
+  return isStuck(card) && !isDue(card, now) && card.dueAt <= startOfDay(now, STUCK_WAIT);
 }
 
 /**

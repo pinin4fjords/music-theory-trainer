@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const { analytics, content, practiceItems, rng, session, srs, storage, topics } = globalThis.MTT;
+const { analytics, content, practiceItems, practiseNext, rng, session, srs, storage, topics } = globalThis.MTT;
 const START = new Date(2026, 0, 5, 19).getTime();
 const at = (day, hours = 0) => srs.startOfDay(START, day) + (19 + hours) * 3600000;
 
@@ -27,6 +27,17 @@ describe("when a skill is stuck", () => {
     for (let i = 1; i < 10; i++) card = srs.update(card, { correct: true, now: at(4) + i * 60000 });
     expect(srs.isStuck(card)).toBe(true);
     expect(srs.isStuck(srs.update(card, { correct: true, now: at(5) }))).toBe(false);
+  });
+
+  it("counts a partly right performance as the miss it is shown as", () => {
+    const card = [0, 1, 2, 3, 4].reduce((c, day) => srs.update(c, { correct: false, quality: 0.6, now: at(day) }), srs.defaultCard());
+    expect(srs.isStuck(card)).toBe(true);
+  });
+
+  it("does not rest for longer because the clock was once ahead", () => {
+    const card = srs.update(answered("xxxx"), { correct: false, now: at(365) });
+    expect(srs.isStuck(card)).toBe(true);
+    expect(srs.isResting(card, at(5))).toBe(false);
   });
 
   it("is not ended by a partly right answer or one given with help", () => {
@@ -78,6 +89,21 @@ describe("practice with a skill that is never answered right", () => {
     since.slice(1).forEach((day, i) => expect(day - since[i], `asked on days ${asked}`).toBeGreaterThanOrEqual(2));
   });
 
+  it("rests all it can of a small pool, taking turns", () => {
+    const [a, b, ...others] = session.scheduleUnits(session.gradeTopics(content, 0, "aural")).map(session.cardKey);
+    const srsMap = { [a]: stuckCard(), [b]: srs.update(stuckCard(), { correct: false, now: at(4, 1) }) };
+    others.forEach((id) => { srsMap[id] = answered("ooooo"); });
+    const asked = new Set(session.build({ content, settings: { grade: 0 }, srsMap, rng: rng.create("small"), now: at(5), length: 10, curriculum: "aural" }).map(({ q }) => q.meta.objectiveId));
+    expect(asked).toEqual(new Set([a, ...others]));
+  });
+
+  it("leaves a stuck skill out of Practise next on its day off", () => {
+    const id = "intervals.quality.identify.g4";
+    const listed = (day) => practiseNext.list({ content, srsMap: { [id]: stuckCard() }, grade: 4, now: at(day) }).map((x) => x.id);
+    expect(listed(5)).not.toContain(id);
+    expect(listed(6)).toContain(id);
+  });
+
   it("still fills a session when too few other skills are left", () => {
     const units = session.scheduleUnits(session.gradeTopics(content, 0, "aural"));
     const srsMap = Object.fromEntries(units.map((unit) => [session.cardKey(unit), stuckCard()]));
@@ -90,6 +116,16 @@ describe("help with a stuck skill", () => {
 
   it("has a lesson for every skill", () => {
     units.forEach((unit) => expect(topics.locate(content, unit.id).topic.what, unit.id).toBeTruthy());
+  });
+
+  it("does not send the learner to another stuck skill, or from choosing to writing", () => {
+    units.forEach((unit) => {
+      const easier = session.easierUnit(content, unit, {});
+      if (!easier) return;
+      const next = session.easierUnit(content, unit, { [session.cardKey(easier)]: stuckCard() });
+      expect(next && session.cardKey(next), unit.scheduledObjectiveId).not.toBe(session.cardKey(easier));
+      if (!session.answersOnStaff(unit)) expect(session.answersOnStaff(easier), unit.scheduledObjectiveId).toBe(false);
+    });
   });
 
   it("offers an easier skill only where one is not secure, and never the skill itself", () => {

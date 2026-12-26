@@ -58,7 +58,7 @@ answer, which keeps it secure whatever share of its items has come up. All the i
 grade together take under 200 KB.
 
 Each card's `recent` has a digit for each of the last seven days the skill was asked: 1 if that day's first answer
-was right, 0 if it was a miss. Right days before the first miss are left out, so it is empty for most skills. `srs.isStuck` reads it. Cards saved
+was right, 0 if it was a miss. A day whose first answer was right only with help is left out. `srs.isStuck` reads it. Cards saved
 without it start with none.
 
 Resilience: corrupt or unreadable stored data falls back to clean defaults; imported

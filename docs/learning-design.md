@@ -22,9 +22,9 @@ What the app does for a learner, and why it works that way.
   ([why](#research-behind-the-schedule)).
 - **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven
   days it was asked were misses, the latest among them (`srs.isStuck`). Only the first answer of each day counts, so a long drill can neither
-  cause this nor hide it. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
+  cause this nor hide it. A sung or clapped answer marked partly right counts as a miss, as it does on screen. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
   suggests the lesson and an easier skill: one it builds on, or the same skill at a lower grade, that isn't secure
-  yet. A right answer on a later day ends it. Drills the learner chooses are never limited.
+  yet or stuck too. With fewer than three other skills, as Initial Grade can have, the stuck one tried longest ago comes back early. A right answer on a later day ends it. Drills the learner chooses are never limited.
 - **Known skills from lower grades step aside**: from Grade 3 up, more can fall due each day than a session
   holds. A lower-grade skill never yet missed is most likely known, so a right answer makes it wait at least four days
   (box 3) rather than climbing there one box at a time. After a miss it climbs like any other. The boxes it skipped
