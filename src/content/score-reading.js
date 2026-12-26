@@ -252,7 +252,8 @@ function numeral(chord, { key, mode }) {
     const size = chord.seventh == null ? 3 : 4;
     const notes = M.stackThirds(scale, degree, size);
     if (!notes.every((n, i) => M.sameName(n, chord.notes[i]))) continue;
-    return M.numeralOf(degree, chord.quality) + (size === 4 ? "7" : "") + M.POSITION_LETTER[chord.inversion];
+    const halfDiminished = size === 4 && chord.quality === "diminished" && M.interval(notes[0], notes[3]).quality === "minor";
+    return M.numeralOf(degree, chord.quality).replace("°", halfDiminished ? "ø" : "°") + (size === 4 ? "7" : "") + M.POSITION_LETTER[chord.inversion];
   }
   return null;
 }

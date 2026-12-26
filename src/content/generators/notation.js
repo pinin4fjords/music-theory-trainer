@@ -413,20 +413,32 @@ function transposeInstrumentQuestion(rng) {
   }, (c) => `Written <b>${c}</b> on this instrument would sound ${M.spelledName(M.transpose(M.parseSpelled(c), inst.number, inst.quality, -1))}.`);
 }
 
-// Transpose a single note up/down by a named interval.
+// Transpose a single note up or down by the interval of one of the grade's instruments.
+const ODD_NAMES = ["E#", "B#", "Cb", "Fb"];
+const TRANSPOSED_ROOTS = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "F#", "C#"];
 function transposeIntervalQuestion(rng) {
-  const root = M.parseSpelled(pick(rng, ["C", "D", "E", "F", "G", "A", "Bb", "Eb"]), 4);
-  const [num, qual] = pick(rng, [[2, "major"], [3, "minor"], [3, "major"], [4, "perfect"], [5, "perfect"], [6, "major"]]);
-  const dir = rng.bool() ? 1 : -1;
-  const result = M.transpose(root, num, qual, dir);
+  const pool = [...TRANSPOSED_ROOTS, "Db", "G#"];
+  const { number: num, quality: qual } = pickByAnswer(rng, G5_TRANSPOSERS, (x) => x.number);
+  const { root, dir, result } = drawUntil(() => {
+    const from = M.parseSpelled(pick(rng, TRANSPOSED_ROOTS), 4);
+    const way = rng.bool() ? 1 : -1;
+    return { root: from, dir: way, result: M.transpose(from, num, qual, way) };
+  }, (drawn) => pool.some((name) => M.sameName(M.parseSpelled(name), drawn.result)));
   const word = dir === 1 ? "up" : "down";
-  const pool = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "Db", "F#", "C#", "G#"];
+  // Two letters, each with the same two signs, so that neither counting letters nor
+  // judging the size by ear is enough alone.
+  const grids = [1, -1].flatMap((alter) => [1, -1].map((step) => {
+    const letters = [result, M.fromDiatonic(M.diatonic(result) + step)];
+    return letters.flatMap((n) => [result.accidental, result.accidental + alter].map((sign) => M.spelled(n.letter, sign, n.octave)));
+  })).filter((grid) => grid.every((n, i) => Math.abs(n.accidental) < 2 && !ODD_NAMES.includes(M.spelledName(n, { unicode: false }))
+    && grid.every((other, j) => i === j || !M.soundsAs(n, other))));
   // Show the two notes in ascending order so the staff reads naturally.
   const [lo, hi] = dir === 1 ? [root, result] : [result, root];
   const spec = { clef: "treble", notes: [lo, hi] };
   return withNotes({
     prompt: `Transpose <b>${M.spelledName(root)}</b> <b>${word}</b> by ${aOrAn(qual)} <b>${qual} ${M.ordinal(num)}</b>. What is the new note?`,
-    choices: choices(rng, M.spelledName(result), pool, 4, { excludeEnharmonic: true }),
+    choices: grids.length ? rng.shuffle(pick(rng, grids).map((n) => M.spelledName(n)))
+      : choices(rng, M.spelledName(result), pool, 4, { excludeEnharmonic: true }),
     answer: M.spelledName(result),
     explanation: `A ${qual} ${M.ordinal(num)} ${word} from ${M.spelledName(root)} is <b>${M.spelledName(result)}</b> - count ${num} letter names ${word}, then adjust the accidental for the exact quality.` + staffBlock(spec),
   }, (c) => {

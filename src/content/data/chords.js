@@ -8,7 +8,7 @@ const CADENCES = [
   { name: "perfect", prog: [5, 1], why: "V to I - the strongest, most final close", nameNote: "Called 'perfect' because it ends on the tonic (I) approached from the dominant (V) - the most conclusive close available. It is firmest with both chords in root position. With either one inverted it sounds less final." },
   { name: "plagal", prog: [4, 1], why: "IV to I - the gentle 'Amen' close", nameNote: "Called 'plagal' from Greek <i>plagios</i> (oblique) - it was the standard 'Amen' cadence in church music, approaching the tonic from the subdominant below rather than the dominant above, so it feels quieter and less forceful." },
   { name: "imperfect", prog: [1, 5], approaches: [1, 2, 4], why: "ends ON chord V - it sounds unfinished, expecting more", nameNote: "Called 'imperfect' because ending on V is the opposite of landing on the tonic - it leaves the music hanging, waiting for a reply." },
-  { name: "interrupted", prog: [5, 6], why: "V leads not to I but to vi - the expected resolution is 'interrupted'", nameNote: "Called 'interrupted' because the ear expects V to resolve to I, but instead it goes to vi - the expected cadence is cut short." },
+  { name: "interrupted", prog: [5, 6], why: "V leads not to I but to the chord on the 6th degree - the expected resolution is 'interrupted'", nameNote: "Called 'interrupted' because the ear expects V to resolve to I, but instead it goes to the chord on the 6th degree - the expected cadence is cut short." },
 ];
 const FIGURED = [
   { fig: "5/3 (or no figure)", inv: "root-position triad", size: 3 },
