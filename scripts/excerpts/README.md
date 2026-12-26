@@ -10,13 +10,13 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | --- | --- |
 | `build.py` | Scans every source, cuts candidate excerpts with their facts, chooses a balanced set and writes both data files. |
 | `rules.py` | The rules that turn score markings into facts, the licence and period tables, and the quotas. |
-| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. Last come enough pieces to give every answer to a pair, and some by each composer a source has given nothing by. |
+| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. With `--keep`, the kept excerpts come first and only what they leave short is added: quotas, pieces for each answer to a pair, and some by each composer a source has given nothing by. |
 | `mutopia.py` | Finds the Mutopia Project's CC0 sources by the composers it lists (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
 | `score_extracts.py`, `score_read.py`, `ly_score.ly`, `musicxml_rows.py` | Read whole scores from the CC0 Mutopia sources listed in `scores.json` and from OpenScore, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
 | `engrave.py`, `score_text.py` | Write an excerpt's bars, and a score passage's, in the format that `src/content/score-reading.js` reads, and check the notes against those heard. |
 | `written_lines.py` | Finds the eight-bar tunes that Grade 1 to 5 written extracts can print. `scripts/choose-extracts.mjs` picks from those. |
-| `mutopia.json` | The Mutopia sources `survey` accepted. It is generated, but kept in the repo so changes to it show up in review. |
+| `mutopia.json`, `mutopia-not-used.json` | The Mutopia sources `survey` accepted, and why each other CC0 one by the same composers is not used, including those LilyPond can't read. Both are generated, but kept in the repo so changes show up in review. |
 
 ## Sources
 
@@ -60,8 +60,9 @@ Credits page lists the sources.
   quartets and orchestral music are too, as OpenScore has the first two with more marks.
 - **No doubtful attributions.** It also leaves out catalogue appendix (Anh.)
   numbers, works marked "attributed", the Anna Magdalena notebook songs BWV
-  508-518, and any source whose composer header names someone other than the
-  folder's composer, or names them jointly (`DOUBTFUL`, `not_only_by`).
+  508-518, and any source whose composer header says "spurious", or names someone
+  other than the folder's composer, or names them jointly (`DOUBTFUL`, `not_only_by`).
+  BWV 692 and 693 are by J. G. Walther (`LEFT_OUT`).
   BWV 508 (*Bist du bei mir*) is by Stölzel, and BWV Anh. 114 (the G major
   Minuet) is attributed to Petzold.
 - **Period labels must not be arguable.** `rules.PERIOD` holds only
@@ -131,10 +132,11 @@ what `build.py` takes from a music21 score:
 heading, or only a number, is called "movement N", as is a heading that
 repeats within the source. Where Mutopia has several sources for one
 movement, `jobs` keeps the original instrument, then the full score over a
-single part, then the shorter path.
+single part, then the shorter path. Different music that shares a title is told
+apart by its file's name, as in the movements of a French suite.
 
-**Tempo.** A source may give its tempo as a `\tempo` mark, as text over a note or a
-whole-bar rest, or only in its `meter` header, and all are read. A tempo word after a
+**Tempo.** A source may give its tempo as a `\tempo` mark, a `\mark`, text over a note
+or a whole-bar rest, or only in its `meter` or `piece` header, and all are read. A tempo word after a
 metronome mark ends that mark (`rules.speeds`), as many sources open with one meant only
 for their MIDI file.
 
@@ -211,10 +213,13 @@ The tests check these against the marks stored with each excerpt.
   are one change. An excerpt that opens on an accent (sf, fz) keeps the
   level in force before it. A crescendo or diminuendo may pass level marks
   only in its own direction.
-- **Character (`rules.tempo_headings`).** A character word counts only in a
-  heading: a tempo mark, the movement's title, or a text in the melody's
-  part at the start of a bar. A *scherzando* partway through a phrase, or
-  *cantabile* in one inner part, describes only that line.
+- **Character (`rules.tempo_headings`).** A character word counts in a heading (a tempo
+  mark or the movement's title) until the next one, or in a text over the melody where
+  the excerpt starts. A *scherzando* partway through a phrase, or *cantabile* in one
+  inner part, describes only that line.
+- **Tempo.** An excerpt with a new tempo inside it is not used.
+- **Texture (`build.texture_of`).** Each of two independent lines must move by step at
+  least 30% of the time, which a broken-chord accompaniment does not.
 - **Articulation (`build.melody_articulation`).** Each excerpt with an
   articulation fact stores one mark per melody onset (slurred, staccato,
   both or neither), and the test recomputes the fact from them. Where a

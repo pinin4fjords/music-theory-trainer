@@ -411,6 +411,13 @@ FIXES = [
         # `q` came to mean the last chord again.
         (r"(?m)^q(?=\s*=)", "qq"),
         (r"\\q(?![A-Za-z])", r"\\qq"),
+        # A single override as all the music of a context.
+        (
+            r"(\\(?:new|context)\s+Voice\s*=\s*\"\w+\"\s+)(\\override[^\n{}]*)",
+            r"\1{ \2 }",
+        ),
+        # A page footer joined from several strings.
+        (r"(?m)^\s*tagline\s*=.*\s\+\s.*$", ""),
         # Layout, which holds no music.
         (
             r"#(?=\((?:override-auto-beam-setting|revert-auto-beam-setting"
