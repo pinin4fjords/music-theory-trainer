@@ -8,8 +8,9 @@
  *        `prompt`, which keeps its words, and appends the set to `view`. `music`
  *        holds the staves and takes the sound buttons; `side` takes the questions
  *   partBox(C, part) -> { box, ask }: one part and, inside it, what it asks
- *   answerLine(C, { ask, right, yours, answer, why }) -> an answer looked back
- *        on: whether it was right, what was given and, if wrong, what was wanted
+ *   answerLine(C, { ask, right, partly, yours, answer, why }) -> an answer looked back
+ *        on: whether it was right, or `partly` so, what was given and, if not right, what was
+ *        wanted, unless `answer` is empty
  *   addCredit(C, box, q): credits the real music a set prints, if it does
  */
 
@@ -29,11 +30,15 @@ function partBox(C, part) {
   return { box, ask: box.firstChild };
 }
 
-function answerLine(C, { ask, right, yours, answer, why }) {
-  return C.el(`<div class="mock-part ${right ? "ok" : "bad"}">${ask ? `<p class="mock-part-ask">${ask}</p>` : ""}`
-    + `<div class="mock-part-answer"><span aria-hidden="true">${right ? "✓" : "✗"}</span>`
-    + `<span class="sr-only">${right ? "Right." : "Wrong."}</span> Your answer: ${yours}`
-    + `${right ? "" : ` · Answer: <b>${answer}</b>`}</div>${why ? `<div class="why-line">${why}</div>` : ""}</div>`);
+const VERDICTS = { ok: ["✓", "Right."], part: ["◐", "Partly right."], bad: ["✗", "Wrong."] };
+
+function answerLine(C, { ask, right, partly = false, yours, answer, why }) {
+  const verdict = right ? "ok" : partly ? "part" : "bad";
+  const [sign, said] = VERDICTS[verdict];
+  return C.el(`<div class="mock-part ${verdict}">${ask ? `<p class="mock-part-ask">${ask}</p>` : ""}`
+    + `<div class="mock-part-answer"><span aria-hidden="true">${sign}</span>`
+    + `<span class="sr-only">${said}</span> Your answer: ${yours}`
+    + `${right || !answer ? "" : ` · Answer: <b>${answer}</b>`}</div>${why ? `<div class="why-line">${why}</div>` : ""}</div>`);
 }
 
 function addCredit(C, box, q) {

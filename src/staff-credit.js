@@ -2,8 +2,8 @@
  *
  * inParts(task) says whether a build task is of a kind that asks for several things, each
  * right or wrong by itself: the notes of a melody, scale or chord, bar lines, or
- * groups to beam. isWriting(task) is true of a longer piece of writing, which has many good
- * answers and whose share comes from writing-credit.js.
+ * groups to beam. A longer piece of writing has many good answers, and no fixed number of parts:
+ * parts() is then Infinity, and the share comes from writing-credit.js.
  * startModel(task) is the staff as the question sets it out.
  * parts(task) is how many things this one leaves to write.
  * share(task, model) is how much of it the editor's snapshot() or getModel() has right,
@@ -81,23 +81,21 @@ function beamFaults(_, model) {
 const FAULTS = { notes: noteFaults, chromatic: chromaticFaults, chord: chordFaults, beams: beamFaults, barlines: barlineFaults };
 const faults = (task, model) => FAULTS[task.check.check](task, model);
 
-const isWriting = (task) => writingCredit.covers(task);
-
 function inParts(task) {
-  if (isWriting(task)) return true;
+  if (writingCredit.covers(task)) return true;
   const kind = task.check && task.check.check;
   return !!FAULTS[kind] && (kind !== "notes" || task.editableCols.length > 1);
 }
 
-const parts = (task) => faults(task, startModel(task));
+const parts = (task) => (writingCredit.covers(task) ? Infinity : faults(task, startModel(task)));
 
 function share(task, model) {
-  if (isWriting(task)) return writingCredit.assess(task, model).share;
+  if (writingCredit.covers(task)) return writingCredit.assess(task, model).share;
   if (staffCheck.check(task.check, model).correct) return 1;
   // An answer can be wrong as a whole, as a chord in the wrong order is, with every part right.
   return Math.max(0, 1 - Math.max(1, faults(task, model)) / parts(task));
 }
 
-const api = { inParts, isWriting, parts, share, startModel };
+const api = { inParts, parts, share, startModel };
 
 export default api;

@@ -263,7 +263,7 @@ function normalizeMisconception(m) {
   return { id: m.id, objectiveId: str(m.objectiveId), at: Number.isFinite(m.at) ? m.at : null };
 }
 
-const MOCK_ITEMS_MAX = 100;
+const MOCK_ITEMS_MAX = Math.max(...Object.keys(mock.BLUEPRINT).map((g) => mock.totalOf(Number(g))));
 const MOCK_PARTS_MAX = 12;
 
 function texts(list) {

@@ -77,7 +77,8 @@ function kindOf(chords, line, i, metre) {
   const next = following(line[i], i + 1);
   const later = following(next, i + 2);
   const at = (n) => chordAt(chords, n.from);
-  const isInChord = (n) => !!n && fits(at(n), n.note);
+  // A note in a bar too many has no chord under it.
+  const isInChord = (n) => !!n && !!at(n) && fits(at(n), n.note);
   const into = after ? moveOf(after.note, note) : null;
   const out = next ? moveOf(note, next.note) : null;
   const resolves = isStep(out) && isInChord(next);
@@ -104,14 +105,16 @@ function kindOf(chords, line, i, metre) {
 // More notes in a row than this outside the harmony leave it behind, even by step.
 const MOST_IN_ROW = 3;
 
-// What each note is that the harmony does not hold, as { note, next, kind }, `kind` being null where nothing explains it.
+// What each note is that the harmony does not hold, as { note, next, kind, chord }: `chord` is the first it clashes with, and
+// `kind` is null where nothing explains it.
 function readDecoration(chords, line, metre) {
   const notes = withoutRepeats(chords, line);
   let row = 0;
   return notes.flatMap((n, i) => {
     const kind = kindOf(chords, notes, i, metre);
     row = kind === undefined ? 0 : n.after ? row + 1 : 1;
-    return kind === undefined ? [] : [{ note: n.first, next: notes[i + 1] && notes[i + 1].first, kind: row > MOST_IN_ROW ? null : kind }];
+    return kind === undefined ? [] : [{ note: n.first, next: notes[i + 1] && notes[i + 1].first, kind: row > MOST_IN_ROW ? null : kind,
+      chord: chords.find((c) => c.from < n.to && c.to > n.from && !fits(c, n.note)) }];
   });
 }
 const SUSPENSIONS = ["suspension", "retardation"];
@@ -128,9 +131,8 @@ const error = (rule, stage, line, at, text, mark) => ({ rule, level: "error", st
 const advice = (rule, text) => ({ rule, level: "advice", stage: "style", at: [], text });
 const barOf = ({ bar }) => `bar ${bar + 1}`;
 
-function fitOf({ chords }, { decoration, own, where }, l) {
-  return decoration.filter(({ note, next, kind }) => !kind && (own(note) || (next && own(next)))).map(({ note }) => {
-    const chord = chords.find((c) => c.from < note.to && c.to > note.from && !fits(c, note.note));
+function fitOf(_, { decoration, own, where }, l) {
+  return decoration.filter(({ note, next, kind }) => !kind && (own(note) || (next && own(next)))).map(({ note, chord }) => {
     const text = `${M.spelledName(note.note)} in ${barOf(note)}${where} is not in ${chord.label} (${chord.notes.map((n) => M.spelledName(n)).join("-")}), and nothing explains it as decoration. Reach it and leave it by step, or choose a note of the chord.`;
     return error("clash", "fit", l, [note.at], text, `does not fit ${chord.label}`);
   });
@@ -151,7 +153,7 @@ function silenceOf(spec, { line, own, where }, l) {
   const silent = bars.filter((b) => !sounds(line, b));
   const toWrite = bars.filter((b) => !sounds(line.filter((n) => !own(n)), b));
   if (!silent.length) return [];
-  const text = `There is nothing to hear${where} in bar${silent.length > 1 ? "s" : ""} ${M.andList(silent.map((b) => String(b + 1)))}.`;
+  const text = `There is nothing to hear${where} in ${melodyCheck.placesOf(silent)}.`;
   return [silent.length > toWrite.length / 2 ? error("silent", "written", l, [], `${text} Write something in more of them.`, "") : advice("silent-bar", text)];
 }
 

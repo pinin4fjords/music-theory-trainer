@@ -1161,6 +1161,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .mock-part-ask, .mock-part-answer { margin: 4px 0; }
 .mock-part-answer .staff { display: inline-block; vertical-align: middle; }
 .mock-part.ok .mock-part-answer > span:first-child { color: var(--good); font-weight: 700; }
+.mock-part.part .mock-part-answer > span:first-child { font-weight: 700; }
 .mock-part.bad .mock-part-answer > span:first-child { color: var(--bad); font-weight: 700; }
 .mock-remarks { margin: 10px 0; }
 .mock-remarks p { margin: 0 0 4px; }

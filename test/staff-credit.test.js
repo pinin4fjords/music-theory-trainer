@@ -7,7 +7,7 @@ import { families } from "./choice-checks.js";
 const { rng, music: M, content } = globalThis.MTT;
 const SAMPLES = 40;
 
-const ENDS_AT = 5; // the highest grade with a mock paper
+const ENDS_AT = 5; // above it, papers ask for longer writing (writing-credit.js)
 const written = families(content.grades.filter((g) => g.grade <= ENDS_AT)).filter((f) => /construct|rewrite|barlines|beaming|transpose|complete/.test(f.id));
 const asking = (id) => { const { topic } = written.find((f) => f.id === id); return (r) => topic.questions.forObjective(id, r); };
 

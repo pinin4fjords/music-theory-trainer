@@ -19,6 +19,7 @@ import chordEditor from "../../chord-editor.js";
 import melodyEditor from "../../melody-editor.js";
 import scoreEditor from "../../score-editor.js";
 import staffCheck from "../../staff-check.js";
+import harmonyCheck from "../../harmony-check.js";
 import staffCredit from "../../staff-credit.js";
 import writingCredit from "../../writing-credit.js";
 import answerModes from "./answer-modes.js";
@@ -129,13 +130,39 @@ function markStaff(editor, task, { notes, verdict }, asHint) {
   else editor.setMarks(verdict.correct ? null : verdict.marks, verdict.message);
 }
 
+const drawnAs = (editor) => editor && { el: editor.el, message: "", fit: editor.destroy };
+
+// A snapshot drawn by itself, or null. Each line of several is on a staff of its own, chords in
+// four parts have no key signature, and chords chosen for a melody are named.
+function withoutQuestion(staff, label) {
+  if (Array.isArray(staff.lines)) {
+    const editors = staff.lines.map((line, l) => staffEditor.fromSnapshot(line, { label: `${label}, line ${l + 1}` }));
+    if (!editors.length || !editors.every(Boolean)) return null;
+    const el = document.createElement("div");
+    el.append(...editors.map((editor) => editor.el));
+    return { el, message: "", fit: () => editors.forEach((editor) => editor.destroy()) };
+  }
+  if (Array.isArray(staff.chords)) {
+    const bass = staff.chords.map(([low]) => [low, null, null, null]);
+    const editor = partEditor.create({ home: { key: "C", mode: "major" }, chords: bass, given: 0, lengths: bass.map(() => "q"), restore: staff, label });
+    if (editor.restored) return drawnAs(editor);
+    editor.destroy();
+    return null;
+  }
+  if (Array.isArray(staff.picks)) {
+    const el = document.createElement("p");
+    el.textContent = staff.picks.map((pick) => (pick ? harmonyCheck.labelOf(pick) : "-")).join("  ");
+    return { el, message: "", fit() {} };
+  }
+  return drawnAs(staffEditor.fromSnapshot(staff, { label }));
+}
+
 function markedStaff(q, staff) {
   const label = "Your answer";
   // A saved copy may be corrupt in ways that only show once it is drawn.
   try {
     if (!q) {
-      const editor = staffEditor.fromSnapshot(staff, { label });
-      return editor && { el: editor.el, message: "", fit: editor.destroy };
+      return withoutQuestion(staff, label);
     }
     const task = q.buildTask;
     const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: staff, label }));

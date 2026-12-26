@@ -1,10 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import RM from "../src/rhythm-model.js";
 import staffCheck from "../src/staff-check.js";
 import writingCredit from "../src/writing-credit.js";
 import { families } from "./choice-checks.js";
 import { modelAnswer, startOf } from "./written-answers.js";
 
-const { rng, content, mock } = globalThis.MTT;
+const { rng, content, mock, music: M } = globalThis.MTT;
 const SAMPLES = 25;
 const WRITTEN = Object.values(mock.BLUEPRINT).flatMap((plan) => plan.sections).filter((s) => s.write).map((s) => s.write);
 
@@ -42,11 +44,29 @@ describe("what a slip costs", () => {
     });
   });
 
-  it.each(["harmony.melody.whole", "harmony.writing.figures"])("is one chord's share for a gap in %s", (id) => {
+  it.each(["harmony.melody.whole", "harmony.writing.figures"])("is some of the marks, but few, for a gap in %s", (id) => {
     of(id).forEach((q) => {
       const { picks } = modelAnswer(q);
-      const own = picks.length - q.buildTask.check.given.length;
-      expect(share(q, { picks: picks.with(-3, null) })).toBeCloseTo(1 - 1 / own, 9);
+      const got = share(q, { picks: picks.with(-3, null) });
+      expect(got).toBeLessThan(1);
+      expect(got).toBeGreaterThanOrEqual(0.65);
+    });
+  });
+
+  it.each(WRITTEN.filter((id) => !MUSIC.includes(id)))("is never more for a mistake than for a gap in %s", (id) => {
+    const r = rng.create(`gaps ${id}`);
+    of(id).forEach((q) => {
+      const { parts, harmony, check } = q.buildTask;
+      const answer = modelAnswer(q);
+      for (let n = 0; n < 8; n++) {
+        const at = r.pick((answer.chords || answer.picks).flatMap((_, i) => (parts ? i >= parts.given : !harmony.picks[i]) ? [i] : []));
+        const put = parts ? (note) => { const part = r.int(1, 3); return { note, part }; } : null;
+        const { part } = put ? put() : {};
+        const wrongNote = put && { ...answer.chords[at][part], letter: r.pick("ABCDEFG".split("")), accidental: 0 };
+        const wrongPick = !put && (check.figures ? r.pick(check.figures[at]).pick : { name: r.pick(check.menu).name, inversion: r.int(0, 2), seventh: false });
+        const fill = (x) => (put ? { chords: answer.chords.with(at, answer.chords[at].with(part, x)) } : { picks: answer.picks.with(at, x) });
+        expect(share(q, fill(put ? wrongNote : wrongPick)), q.a11yText).toBeGreaterThanOrEqual(share(q, fill(null)) - 1e-9);
+      }
     });
   });
 
@@ -80,6 +100,66 @@ describe("what a slip costs", () => {
       const { share: got, lost } = writingCredit.assess(q.buildTask, wrong);
       expect(got < 1, q.a11yText).toBe(lost.length > 0);
       expect(got).toBeGreaterThanOrEqual(0);
+    });
+  });
+});
+
+describe("answers that take no thought", () => {
+  const PASS = 0.66;
+  const of = (id) => drawn.get(id);
+  const share = (q, answer) => writingCredit.assess(q.buildTask, answer).share;
+
+  it("are no pass with the tonic chord throughout, or a bass with no figures", () => {
+    of("harmony.melody.whole").forEach((q) => {
+      const picks = q.buildTask.harmony.picks.map((p) => p || { name: q.buildTask.check.menu[0].name, inversion: 0, seventh: false });
+      expect(share(q, { picks }), q.a11yText).toBeLessThan(PASS);
+    });
+    of("harmony.writing.figures").forEach((q) => {
+      const { check, harmony } = q.buildTask;
+      const picks = harmony.picks.map((p, i) => p || check.figures[i][0].pick);
+      expect(share(q, { picks }), q.a11yText).toBeLessThan(PASS);
+    });
+  });
+
+  it.each(["harmony.compose.whole", "harmony.compose.twelve"])("are no pass with a note to a bar, or two notes in turn, in %s", (id) => {
+    of(id).forEach((q) => {
+      const start = startOf(q.buildTask);
+      const { key, mode } = q.buildTask.check.home;
+      const triad = M.triad(key, mode, 1).map((n) => ({ ...n, octave: start.events[0].notes[0].octave }));
+      const given = start.editable.indexOf(true);
+      const { bar } = RM.metre(start.timeSignature);
+      const long = RM.valueOfTicks(bar);
+      const build = (events) => ({ ...start, events, editable: events.map((_, i) => i >= given), barlines: RM.expectedBarlines({ timeSignature: start.timeSignature, events }), plan: modelAnswer(q).plan });
+      const own = q.buildTask.check.bars - start.events.slice(0, given).reduce((n, _, i) => n + (start.barlines.includes(i) ? 1 : 0), 0);
+      const slow = build([...start.events.slice(0, given), ...Array.from({ length: own }, (_, i) => ({ notes: [triad[i % 3]], ...long, rest: false, tie: false }))]);
+      const two = build(start.events.map((e, i) => (i < given ? e : { ...e, notes: [triad[i % 2]] })));
+      [slow, two].forEach((answer) => expect(share(q, answer), q.a11yText).toBeLessThan(PASS));
+    });
+  });
+});
+
+it("every kind of advice on music is judged either to cost marks or to be a matter of taste", () => {
+  const TASTE = ["silent-bar", "gentle-close", "weak-close", "faint-move", "undone", "no-turn", "not-back", "off-plan", "many-peaks", "early-peak",
+    "ajar", "shut", "early-close", "parallels", "no-suspension"];
+  const source = ["melody-check", "score-check"].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8")).join("");
+  const rules = new Set([...source.matchAll(/advice\("([\w-]+)"/g)].map(([, rule]) => rule));
+  // An error, but one of spelling.
+  rules.add("misspelt-move");
+  expect([...writingCredit.CRAFT, ...TASTE].sort()).toEqual([...rules].sort());
+});
+
+it.each(["solo", "trio", "keyboard", "decoration"])("harmony.writing.%s is marked with notes too many or bars too long", (name) => {
+  drawn.get(`harmony.writing.${name}`).forEach((q) => {
+    const start = startOf(q.buildTask);
+    start.lines.forEach((line, l) => {
+      const at = line.editable.lastIndexOf(true);
+      const extra = { ...line, events: [...line.events, { ...line.events[at] }], editable: [...line.editable, true] };
+      const long = { ...line, events: line.events.with(at, { ...line.events[at], duration: "w" }) };
+      [extra, long].forEach((changed) => {
+        const { share } = writingCredit.assess(q.buildTask, { ...start, lines: start.lines.with(l, changed) });
+        expect(share).toBeGreaterThanOrEqual(0);
+        expect(share).toBeLessThan(0.66);
+      });
     });
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import realMusic from "../src/content/real-music.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, fakeStore, updateMockQuestions } from "./app-harness.js";
+import { bootApp, button, buttonByText, handInMock as handIn, fakeStore, updateMockQuestions } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
 
 const { app, midiInput, mock, notation, staffEditor } = globalThis.MTT;
@@ -10,11 +10,6 @@ const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: tru
 
 const main = () => document.getElementById("main");
 const where = () => main().querySelector(".mock-where").textContent;
-const button = (re) => {
-  const b = buttonByText(re);
-  if (!b) throw new Error(`No button ${re}`);
-  return b;
-};
 const onOverview = () => !!main().querySelector(".mock-overview");
 const choices = () => [...main().querySelectorAll(".mock-choice")];
 const selected = () => choices().findIndex((b) => b.getAttribute("aria-pressed") === "true");
@@ -55,11 +50,6 @@ function answerScreen() {
   if (main().querySelector(".build-panel")) editStaff();
   else choices()[0].click();
   main().querySelector(".mock-next").click();
-}
-
-function handIn() {
-  button(/^Hand in the paper$/).click();
-  button(/^Yes, hand it in$/).click();
 }
 
 function answerAll() {

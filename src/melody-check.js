@@ -32,6 +32,8 @@
  *   readLine(spec, model)   the notes as they sound, ties joined
  *   written(spec, line)     the faults of what is written, as such a line
  *   barsFault(spec, model)  what is wrong with its bars, as a check's result, or null
+ *   places(model)           each event's { bar, start, ticks }, with bars numbered from 0
+ *   placesOf(numbers, word?)  "bars 1 and 2", from numbers that start at 0
  *   GROUPING                what to say of a rhythm that hides the beat
  *   strayedLeading(line, tonic)  see below
  *   awkwardLeap(from, to)   what makes a leap hard to sing, "a leap of a major 7th", or ""
@@ -180,7 +182,7 @@ function moveOf({ last, goal }, notes, { given, home }) {
 
 // --- Style ------------------------------------------------------------------------
 
-const placesOf = (bars) => `bar${bars.length === 1 ? "" : "s"} ${M.andList(bars.map((b) => String(b + 1)))}`;
+const placesOf = (numbers, word = "bar") => `${word}${numbers.length === 1 ? "" : "s"} ${M.andList(numbers.map((n) => String(n + 1)))}`;
 
 function misspelling(spec, line) {
   const wrong = line.find(({ at, note, meant }) => at >= spec.given && note !== meant);
@@ -349,6 +351,6 @@ function check(spec, model) {
   return { ...RM.result({ columns }, say(errors, "text")), correct: false, diagnostics, message: say(errors, "text"), hint: say(errors, "hint") };
 }
 
-const api = { GROUPING, isStrong, readLine, written, barsFault, check, diagnose, everything, awkwardLeap, strayedLeading };
+const api = { GROUPING, isStrong, places, placesOf, readLine, written, barsFault, check, diagnose, everything, awkwardLeap, strayedLeading };
 
 export default api;

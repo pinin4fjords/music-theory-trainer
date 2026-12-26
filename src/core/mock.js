@@ -5,20 +5,23 @@
  * allowed, and the result bands. Paper building, marking, timing and banding
  * all read it.
  *
- * Grades 6 to 8 are examined another way from Grades 1 to 5: see writtenPaper. In
- * a paper for Grades 1 to 5, a section has one place per MARKS_PER_PLACE of its marks. A question with several
- * things to write on the staff fills a place, with part marks (staff-credit.js). Any
- * other is worth one mark, and a place takes as many as fill it, in turn from all the
- * section's objectives of that kind, so that one slip on a quick question costs one
- * mark. If too few of them suit the paper, those that do share the place's marks. The
- * two kinds of place alternate where the section has both. Turns go round the topics,
- * and where the syllabus allows, a section has enough topics that none need be asked
- * more than MOST_ALIKE times, sharing the extract's if its own are too few. No question
- * prints what another asks for, and none tests what another has, for as long as the
- * generators can manage it (see ledger). Music in context is a set of questions on one printed extract. A section can name a `set` too, an objective
- * whose questions come several to one melody: it takes the section's first place,
- * with a mark for each, and the rest of the section goes to its other objectives.
- * Enrichment families, which a grade's level does not count, are left out.
+ * Grades 6 to 8 are examined another way from Grades 1 to 5: see writtenPaper.
+ *
+ * In a paper for Grades 1 to 5, a section has one place per MARKS_PER_PLACE of its
+ * marks. A question with several things to write on the staff fills a place, with
+ * part marks (staff-credit.js). Any other is worth one mark, and a place takes as
+ * many as fill it, in turn from all the section's objectives of that kind, so that
+ * one slip on a quick question costs one mark. If too few of them suit the paper,
+ * those that do share the place's marks. The two kinds of place alternate where the
+ * section has both. Turns go round the topics, and where the syllabus allows, a
+ * section has enough topics that none need be asked more than MOST_ALIKE times,
+ * sharing the extract's if its own are too few. No question prints what another asks
+ * for, and none tests what another has, for as long as the generators can manage it
+ * (see ledger). Music in context is a set of questions on one printed extract. A
+ * section can name a `set` too, an objective whose questions come several to one
+ * melody: it takes the section's first place, with a mark for each, and the rest of
+ * the section goes to its other objectives. Enrichment families, which a grade's
+ * level does not count, are left out.
  *
  * A topic (see TOPICS) belongs to one place on a paper: the extract's parts
  * claim theirs first, and a section draws only on objectives whose topic
@@ -28,7 +31,7 @@
  *
  * Each question is worth its share of its section's real marks, and an
  * extract's parts share its worth equally. The total is out of the grade's
- * `total`, rounded to a whole mark, and banded.
+ * full marks (totalOf), rounded to a whole mark, and banded.
  *
  * A paper is a pure function of the content, the grade and a seed: the same
  * seed rebuilds the same paper, so a mock can be resumed after a reload,
@@ -67,7 +70,6 @@ const section = (id, title, marks) => Object.freeze({ id, title, marks, set: "" 
 // marks per section and result bands (p. 25), time allowed (p. 10).
 const LOWER = Object.freeze({
   minutes: 90,
-  total: 75,
   bands: BANDS,
   sections: Object.freeze([
     section("rhythm", "Rhythm", 15),
@@ -81,7 +83,6 @@ const LOWER = Object.freeze({
 });
 const UPPER = Object.freeze({
   minutes: 120,
-  total: 75,
   bands: BANDS,
   sections: Object.freeze([
     section("rhythm", "Rhythm", 10),
@@ -105,7 +106,6 @@ const SMALL = "small";
 const FULL = "full";
 const written = (...questions) => Object.freeze({
   minutes: 180,
-  total: 100,
   bands: bandsFrom(100, 90, 80, 66),
   isWritten: true,
   sections: Object.freeze([
@@ -157,13 +157,6 @@ const SCORE_TOPICS = Object.freeze({
     modulation: ["harmony.modulation.principles", "harmony.modulation.unrelated"],
   },
 });
-// Steps towards what the writing questions ask for whole.
-const PRACTICE_ONLY = Object.freeze([
-  "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.dominant-seventh.positions", "harmony.figured-bass.suspensions", "harmony.figured-bass.g7",
-  "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join",
-  "harmony.melody.missing-chord", "harmony.melody.cadence", "harmony.melody.phrase",
-  "harmony.compose.continuation", "harmony.compose.answer", "harmony.compose.modulation",
-]);
 const FIRST_WRITTEN = 6;
 // How many scores each question on scores prints, and what each part of one is worth.
 const SCORES_EACH = 2;
@@ -246,7 +239,7 @@ const ON_STAFF = "(written on the staff)";
 // Draws from one objective in search of a question that suits the paper.
 const QUESTION_DRAWS = 40;
 // Draws in search of a score of the kind wanted, which at some grades is not the usual one.
-const SCORE_DRAWS = 200;
+const SCORE_DRAWS = 80;
 // The fewest things to write that share out a place's marks, and the fewest one-mark
 // questions, which a place takes even if they repeat something.
 const FEWEST_PARTS = 2;
@@ -444,7 +437,7 @@ function asker(rng, paperLedger, seen, toEntry = (q, _unit) => entryOf(q)) {
         if (suits && !suits(drawn.q)) continue;
         const pick = { ...drawn, sig: sigOf(drawn.q), q: asExamined(drawn.q) };
         const task = pick.q.buildTask;
-        if (task && !staffCredit.isWriting(task) && staffCredit.inParts(task) && staffCredit.parts(task) < FEWEST_PARTS) continue;
+        if (task && staffCredit.inParts(task) && staffCredit.parts(task) < FEWEST_PARTS) continue;
         const entry = toEntry(pick.q, unit);
         const fault = paperLedger.fault(entry);
         if (!found || fault < found.fault) found = { unit, pick, entry, fault };
@@ -486,7 +479,9 @@ function writtenPaper(content, grade, seed) {
   // and two that read the same seem to.
   const ask = asker(rng, ledger(), new Set(), (q, unit) => {
     const entry = entryOf(q);
-    return q.extract || q.buildTask ? entry : { ...entry, about: entry.about.concat(`${unitTopic(unit)}: ${q.answer}`, q.prompt) };
+    if (q.extract) return { ...entry, about: entry.about.concat(q.extract.parts.filter(({ kind }) => kind === "composer").map(({ answer }) => `composer: ${answer}`)) };
+    if (q.buildTask) return { ...entry, about: entry.about.concat(q.buildTask.parts ? `passage: ${q.buildTask.check.chords.map(({ degree, inversion }) => `${degree}/${inversion}`)}` : []) };
+    return { ...entry, about: entry.about.concat(`${unitTopic(unit)}: ${q.answer}`, q.prompt) };
   });
 
   const write = ({ id, write: skill, shares }) => {
@@ -609,7 +604,7 @@ function paper(content, grade, seed) {
 const planOf = (grade) => BLUEPRINT[grade] || LOWER;
 
 /** The marks a paper of `grade` is out of. */
-const totalOf = (grade) => planOf(grade).total;
+const totalOf = (grade) => planOf(grade).bands[0].max;
 
 const sectionOf = (plan, id) => plan.sections.find((x) => x.id === id);
 
@@ -744,7 +739,7 @@ function answered(screen, responses) {
 }
 
 const api = {
-  BLUEPRINT, MOST_ALIKE, TOPICS, SCORE_TOPICS, PRACTICE_ONLY, CONTEXT_PARTS, EXTRACT, totalOf,
+  BLUEPRINT, MOST_ALIKE, TOPICS, SCORE_TOPICS, CONTEXT_PARTS, EXTRACT, totalOf,
   grades, paper, questionsOf, planOf, sectionTitle, answersOf, marksOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
   partsRight, score, record, isBanded, matches, screens, answered,
 };

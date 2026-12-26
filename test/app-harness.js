@@ -73,6 +73,19 @@ export function chooseInHeader(grade) {
 
 export const buttonByText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent));
 
+/** The button whose text matches, which must be there. */
+export function button(re) {
+  const b = buttonByText(re);
+  if (!b) throw new Error(`No button ${re}`);
+  return b;
+}
+
+/** Hands in a mock paper from its overview. */
+export function handInMock() {
+  button(/^Hand in the paper$/).click();
+  button(/^Yes, hand it in$/).click();
+}
+
 // Asks for the answer after a wrong one, if another try is on offer.
 export function giveUp() {
   const button = buttonByText(/^Show me the answer$/);

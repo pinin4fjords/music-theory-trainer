@@ -207,21 +207,30 @@ const melodyQuestion = (rng) => writing(rng, 2, (k) => `This eight-bar melody is
 
 const RICH = 2; // how many 7th chords there are at least, besides the last V7
 
-function figuringQuestion(rng) {
-  const tune = drawUntil(() => compose(rng, 2, { grade: 7 }), ({ picks }) => picks.filter(({ seventh }, i) => seventh && i < picks.length - 2).length >= RICH);
-  const { home, timeSignature, slots, picks } = tune;
-  const bass = harmonyCheck.placeBass(tune.spec, picks);
-  const { menu } = tune.spec;
+// A tune's spec with its bass given, and every chord that can stand on each bass note, plainest first.
+function withBass({ home, spec: asked, picks }) {
+  const bass = harmonyCheck.placeBass(asked, picks);
+  const { menu } = asked;
   const sig = M.keySignature(home.key, home.mode);
-  const k = keyLabel(home);
-  // Every chord that can stand on a bass note, with the figures that ask for it.
   const figures = bass.map((low) => menu.flatMap((entry) => ALL_POSITIONS.flatMap((inversion) => [false, true].flatMap((seventh) => {
     if (seventh ? !(entry.sevenths || []).includes(inversion) : inversion > 2) return [];
     const chosen = { name: entry.name, inversion, seventh };
     const notes = harmonyCheck.notesOf(menu, chosen);
     return sameName(notes[0], low) ? [{ pick: chosen, figures: figureFor(notes, inversion, sig) }] : [];
   }))).sort((a, b) => Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
-  const spec = { ...tune.spec, bass, figures };
+  return { ...asked, bass, figures };
+}
+
+function figuringQuestion(rng) {
+  const { tune, spec } = drawUntil(() => {
+    const drawn = compose(rng, 2, { grade: 7 });
+    return { tune: drawn, spec: withBass(drawn) };
+  }, ({ tune: { picks }, spec: { figures, ...rest } }) => picks.filter(({ seventh }, i) => seventh && i < picks.length - 2).length >= RICH
+    // A bass that would do with no figures has nothing to ask.
+    && !harmonyCheck.check({ ...rest, figures }, { picks: figures.map(([plainest]) => plainest.pick) }).correct);
+  const { home, timeSignature, slots, picks } = tune;
+  const { bass } = spec;
+  const k = keyLabel(home);
   const low = bass.map((n, i) => ({ ...n, duration: slots[i].duration, dots: slots[i].dots }));
   const ask = `Here are a melody and its bass in <b>${k}</b>. Add <b>figures</b> to the bass, to show a chord for each bass note that fits the melody and leads to a cadence at the end of each phrase.`;
   return {

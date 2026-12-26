@@ -2,18 +2,13 @@
 // Mock papers for Grades 6 to 8 on screen: the longer writing and the scores.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import audio from "../src/audio.js";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, button, handInMock, updateMockQuestions } from "./app-harness.js";
 import { modelAnswer, startOf } from "./written-answers.js";
 
 const { mock } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
 const GRADES = [6, 7, 8];
 const main = () => document.getElementById("main");
-const button = (re) => {
-  const b = buttonByText(re);
-  if (!b) throw new Error(`No button ${re}`);
-  return b;
-};
 const sitting = () => JSON.parse(localStorage.getItem(RESUME_KEY));
 
 let inst;
@@ -25,8 +20,7 @@ const paper = () => mock.paper(inst.ctx.content, sitting().grade, sitting().seed
 const nextUntil = (selector) => { for (let i = 0; i < 80 && !main().querySelector(selector); i++) main().querySelector(".mock-next").click(); };
 const handIn = () => {
   button(/^Overview$/).click();
-  button(/^Hand in the paper$/).click();
-  button(/^Yes, hand it in$/).click();
+  handInMock();
 };
 
 // Starts a paper, and opens it again with `answer(q, i)` as the staff kept for each piece of writing.
@@ -98,6 +92,32 @@ describe.each(GRADES)("DOM - a Grade %i mock paper", (grade) => {
     button(/^Review$/).click();
     expect([...main().querySelectorAll(".mock-item.ok")].length).toBe(p.items.filter((i) => i.q.buildTask).length);
     expect(main().textContent).not.toContain("only the answers are shown");
+  });
+
+  it("draws written answers when the paper's questions have changed", () => {
+    const p = sitWith(grade, (q) => asSnapshot(q.buildTask, modelAnswer(q)));
+    handIn();
+    boot(grade, inst.store.get());
+    updateMockQuestions();
+    button(/^Review$/).click();
+    expect(main().textContent).toContain("only the answers are shown");
+    const items = [...main().querySelectorAll(".mock-item")];
+    p.items.forEach((item, i) => { if (item.q.buildTask) expect(items[i].textContent, item.objectiveId).toContain("as drawn below"); });
+  });
+
+  it("calls an answer that earned part of its marks partly right", () => {
+    const p = sitWith(grade, (q) => asSnapshot(q.buildTask, modelAnswer(q)));
+    const at = p.items.findIndex((i) => i.q.buildTask);
+    const saved = sitting();
+    saved.responses[at].earned -= 1;
+    localStorage.setItem(RESUME_KEY, JSON.stringify(saved));
+    inst.router.navigate("home");
+    inst.router.navigate("mock");
+    button(/^Carry on$/).click();
+    handIn();
+    const box = main().querySelectorAll(".mock-item")[at];
+    expect(box.querySelector(".mock-part").textContent).toContain("Partly right.");
+    expect(box.querySelector(".mock-part").textContent).not.toMatch(/Wrong|Answer:/);
   });
 
   it("says what cost marks, and nothing of an answer never started", () => {

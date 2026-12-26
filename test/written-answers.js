@@ -1,19 +1,16 @@
 // Answers to the longer writing tasks, as the editors' snapshots give them: the model that a
 // question's explanation shows, and the task as the learner first sees it.
 import RM from "../src/rhythm-model.js";
+import staffCredit from "../src/staff-credit.js";
 
 const { notation: N } = globalThis.MTT;
 
-const eventOf = (note) => {
+export const eventOf = (note) => {
   const [head] = [note].flat();
   return { notes: [note].flat().map(({ letter, accidental, octave }) => ({ letter, accidental, octave })), duration: head.duration, dots: head.dots || 0, rest: !!head.rest, tie: !!head.tieToNext };
 };
 const PLAN = { player: "", peak: "", middle: "", speed: "Moderato", start: "mf", second: "mf", third: "mf" };
-const lineOf = ({ timeSignature, columns, rhythm, barlines, editableCols }) => ({
-  timeSignature, barlines, tuplets: [],
-  events: columns.map((notes, i) => ({ notes, dots: 0, rest: false, tie: false, ...rhythm[i] })),
-  editable: columns.map((_, i) => editableCols.includes(i)),
-});
+const lineOf = (line) => ({ ...staffCredit.startModel(line), editable: line.columns.map((_, i) => line.editableCols.includes(i)) });
 const barOf = (barlines, i) => barlines.filter((b) => b < i).length;
 // The learner writes whole bars, though some between them may be given.
 function answered(start, events) {

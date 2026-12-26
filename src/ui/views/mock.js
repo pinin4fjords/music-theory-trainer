@@ -148,7 +148,7 @@ function render(main, ctx, arg) {
       markPressed(gradeRow, grade);
       markPressed(limitRow, timed);
       examTime.textContent = `Exam time, ${durationText(plan.minutes)}`;
-      size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} ${plan.isWritten ? "questions" : "sections"}, ${plan.total} marks`;
+      size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} ${plan.isWritten ? "questions" : "sections"}, ${mock.totalOf(grade)} marks`;
       view.querySelector(".mock-rules").textContent = `As in the exam, work without a piano, notes or books. ${plan.isWritten
         ? "The exam is written by hand, and you can't bring paper of your own."
         : "You may use blank paper for rough working."}`;
@@ -537,7 +537,8 @@ function render(main, ctx, arg) {
     const title = objective ? objective.title : stored.objectiveId;
     const got = banded && stored.marks
       ? `${tenths(mock.worth(stored))}/${tenths(stored.value)}` : `${stored.earned}/${stored.marks}`;
-    const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : "bad"}"></section>`);
+    const isPartly = stored.answers.length === 1 && stored.earned > 0 && stored.earned < stored.marks;
+    const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : isPartly ? "part" : "bad"}"></section>`);
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Question ${i + 1} · ${C.escapeHtml(title)}</span>`
       + `<span class="breakdown-score">${got}</span></h3>`));
     if (q) {
@@ -560,7 +561,7 @@ function render(main, ctx, arg) {
       const pick = stored.picks[k];
       const right = rightParts[k];
       const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
-      box.appendChild(extractView.answerLine(C, { ask, right, yours: yoursHtml(pick, part.choices), answer: modes.choiceHtml(answer), why: part.explanation }));
+      box.appendChild(extractView.answerLine(C, { ask, right, partly: isPartly, yours: yoursHtml(pick, part.choices), answer: written && written.credit ? "" : modes.choiceHtml(answer), why: part.explanation }));
     });
     if (written) {
       box.appendChild(written.el);
