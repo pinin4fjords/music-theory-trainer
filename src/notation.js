@@ -727,7 +727,7 @@ function buildNote(VF, col, clef, accidentals, stem, barLength) {
   const head = col[0];
   const duration = vexDuration(head);
   if (head.gap) return new VF.GhostNote({ duration, ...(head.ticks && { durationOverride: new VF.Fraction(Math.round(head.ticks), SEMIBREVE) }) });
-  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", ...vexStave(clef), durationOverride: barLength }), head), head), head);
+  if (head.rest) return withDots(VF, withMark(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", ...vexStave(clef), durationOverride: barLength }), head), head);
   const note = new VF.StaveNote({ keys: col.map(vfKey), duration, ...vexStave(clef), stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
@@ -736,8 +736,7 @@ function buildNote(VF, col, clef, accidentals, stem, barLength) {
   });
   if (head.ornament) note.addModifier(ornamentSign(VF, head), 0);
   if (head.tremolo) note.addModifier(new VF.Tremolo(head.tremolo), 0);
-  if (head.arpeggio) note.addStroke(0, new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS));
-  withText(VF, note, head, topLine(clef) - Math.max(...col.map(M.diatonic)));
+  if (head.arpeggio) note.addStroke(0, new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS, { allVoices: false }));
   if (head.fingering != null) {
     note.addModifier(new VF.Annotation(String(head.fingering)).setFont("Academico", 13, "bold")
       .setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
@@ -748,19 +747,6 @@ function buildNote(VF, col, clef, accidentals, stem, barLength) {
       .setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
   }
   return withDots(VF, withMark(VF, note, head), head);
-}
-
-// VexFlow sets text higher over a rest than over a note's stem, by this much.
-const REST_TEXT_DROP = 25;
-
-// `depth` is how far below the top line the note is, in steps.
-function withText(VF, note, head, depth = 0) {
-  if (!head.text) return note;
-  const text = new VF.Annotation(head.text).setFont("Academico", 14, "normal", "italic").setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
-  if (head.rest) text.setYShift(REST_TEXT_DROP);
-  // With no stem to stand on, it would be printed over the stave.
-  else if (["w", "breve"].includes(head.duration)) text.setYShift(-Math.max(0, depth) * SPACE / 2);
-  return note.addModifier(text, 0);
 }
 
 const MARK = "*";
@@ -820,6 +806,95 @@ function tiesOf(VF, col, note, next, nextNote) {
   return out;
 }
 
+// The highest and lowest point of a note with its stem and signs.
+function edges({ note, head }) {
+  const ys = note.getYs();
+  const half = head.rest ? SPACE * 1.2 : SPACE / 2;
+  let top = Math.min(...ys) - half;
+  let bottom = Math.max(...ys) + half;
+  if (!head.rest && note.hasStem()) {
+    const { topY: tip } = note.getStemExtents();
+    top = Math.min(top, tip);
+    bottom = Math.max(bottom, tip);
+  }
+  const signs = articulationsOf(head);
+  const above = signs.filter((name) => ARTICULATION[name].above || note.getStemDirection() === -1).length;
+  if (!head.rest) bottom += (signs.length - above) * SIGN_ROOM;
+  return { top: top - (above + (head.ornament ? 1.5 : 0)) * SIGN_ROOM, bottom };
+}
+const SIGN_ROOM = 10;
+
+// Something to draw once the notes have their places.
+function drawnLater(draw) {
+  let ctx = null;
+  const extra = { setContext: (c) => { ctx = c; return extra; }, draw: () => draw(ctx) };
+  return extra;
+}
+
+// A slur from the first of `under` to the last, clear of those between: above them, unless
+// every stem points up or they are the lower voice of a shared stave.
+function slurOver(under, voice, { isOpen, isUnfinished, arcs }) {
+  return drawnLater((ctx) => {
+    const sounding = under.filter(({ head }) => !head.rest);
+    const isShared = under.some((u) => !u.isAlone);
+    const isAbove = isShared ? voice === 0 : sounding.some(({ note }) => note.getStemDirection() === -1 || !note.hasStem());
+    const way = isAbove ? -1 : 1;
+    const points = under.map((u) => {
+      const { top, bottom } = edges(u);
+      return { x: u.note.getAbsoluteX() + HEAD_WIDTH / 2, y: (isAbove ? top : bottom) + way * 4 };
+    });
+    const stave = under[0].note.checkStave();
+    const from = { ...points[0], ...(isOpen && { x: stave.getNoteStartX() - 8 }) };
+    const to = { ...points[points.length - 1], ...(isUnfinished && { x: stave.getX() + stave.getWidth() }) };
+    const width = Math.max(1, to.x - from.x);
+    let height = Math.min(24, 8 + width * 0.05);
+    let lift = 0; // how far both ends move out so that the slur needs no steep rise
+    points.slice(isOpen ? 0 : 1, isUnfinished ? undefined : -1).forEach(({ x, y }) => {
+      const t = Math.min(0.95, Math.max(0.05, (x - from.x) / width));
+      const need = way * (y - (from.y + (to.y - from.y) * t));
+      height = Math.max(height, Math.min(need / (3 * t * (1 - t)), 24 + width * 0.12));
+      lift = Math.max(lift, need - 3 * t * (1 - t) * height);
+    });
+    const [y1, y2] = [from.y + way * lift, to.y + way * lift];
+    if (isAbove) arcs.push({ from: from.x, to: to.x, y: Math.min(y1, y2) - height * 0.75 });
+    const curve = (bow) => [from.x + width * 0.25, y1 + way * bow, to.x - width * 0.25, y2 + way * bow];
+    const [a, b, c, d] = curve(height);
+    const [e, f, g, h] = curve(height + 2.5);
+    ctx.beginPath();
+    ctx.moveTo(from.x, y1);
+    ctx.bezierCurveTo(a, b, c, d, to.x, y2);
+    ctx.bezierCurveTo(g, h, e, f, from.x, y1);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+const HEAD_WIDTH = 12;
+
+// The words of a stave in italics over their columns, clear of the notes and slurs below
+// them and of the words before.
+function wordsOver(notes, columns, arcs) {
+  return drawnLater((ctx) => {
+    const all = columns.flatMap((cols, v) => cols.flatMap(([head], c) => (head.gap ? [] : [{ note: notes[v][c], head }])));
+    const drawn = [];
+    ctx.save();
+    ctx.setFont("Academico", 14, "normal", "italic");
+    columns[0].forEach(([head], c) => {
+      if (!head.text) return;
+      const note = notes[0][c];
+      const stave = note.checkStave();
+      const { width } = ctx.measureText(head.text);
+      const x = Math.max(stave.getX(), Math.min(note.getAbsoluteX() - 2, stave.getX() + stave.getWidth() - width));
+      const end = x + width;
+      const below = all.filter((u) => u.note.getAbsoluteX() + HEAD_WIDTH > x && u.note.getAbsoluteX() < end + 2);
+      let y = Math.min(stave.getYForLine(0) - 15, ...arcs.filter((a) => a.to > x && a.from < end).map((a) => a.y - 5), ...below.map((u) => edges(u).top - 5 - (u.head.mark || u.head.fingering != null ? 14 : 0)));
+      drawn.filter((d) => d.end + 6 > x && Math.abs(d.y - y) < 14).forEach((d) => { y = Math.min(y, d.y - 14); });
+      drawn.push({ end, y });
+      ctx.fillText(head.text, x, y);
+    });
+    ctx.restore();
+  });
+}
+
 const isSemibreveRest = ({ rest, gap, duration, dots }) => !!rest && !gap && duration === "w" && !dots;
 
 // Builds one stave's voices; `notes[v][c]` is the VexFlow note for column c.
@@ -869,15 +944,13 @@ function buildStave(VF, spec) {
   }));
   columns.forEach((cols, v) => cols.forEach((col, c) => extras.push(...tiesOf(VF, col, notes[v][c], cols[c + 1], notes[v][c + 1]))));
   const first = notes[0];
+  const arcs = []; // where each slur above the stave is, for the words to clear
   columns.forEach((cols, v) => {
     const { slurs, hairpins } = marksOf(spec, v);
-    // A slur over articulated notes clears the marks on the notehead side.
-    const marked = (a, b) => cols.slice(a, b + 1).some(([h]) => articulationsOf(h).some((name) => !ARTICULATION[name].above));
     (slurs || []).forEach(([a, b]) => {
-      const start = a == null ? undefined : notes[v][a];
-      const end = b == null && start ? undefined : notes[v][b ?? cols.length - 1];
-      const down = (start || end).getStemDirection() === -1;
-      extras.push(new VF.Curve(start, end, Object.assign(down ? { invert: true } : {}, marked(a ?? 0, b ?? cols.length) ? { yShift: 20 } : {})));
+      const under = cols.flatMap((col, c) => (c >= (a ?? 0) && c <= (b ?? cols.length) && !col[0].gap && !(col[0].rest && (c === a || c === b))
+        ? [{ note: notes[v][c], head: col[0], isAlone: isAlone(v, c) }] : []));
+      if (under.some(({ head }) => !head.rest)) extras.push(slurOver(under, v, { isOpen: a == null, isUnfinished: b == null, arcs }));
     });
     (hairpins || []).forEach(([a, b, kind]) => {
       const pin = new VF.StaveHairpin({ firstNote: notes[v][a], lastNote: notes[v][b] },
@@ -894,6 +967,7 @@ function buildStave(VF, spec) {
   (spec.pedal || []).forEach(([a, b]) => {
     extras.push(new VF.PedalMarking([first[a], first[b]]).setType(VF.PedalMarking.type.MIXED));
   });
+  if (columns[0].some(([head]) => head.text)) extras.push(wordsOver(notes, columns, arcs));
   const lowest = notes[notes.length - 1];
   (spec.figures || []).forEach((figs, c) => {
     if (!lowest[c] || !figs) return;
@@ -942,8 +1016,9 @@ function buildStave(VF, spec) {
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
   const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
-  const signAbove = hasAbove ? 2.5 : 0;
-  const signBelow = hasBelow ? 3 : 0;
+  const hasSlurs = columns.some((_, v) => (marksOf(spec, v).slurs || []).length);
+  const signAbove = (hasAbove ? 2.5 : 0) + (hasSlurs ? 1 : 0);
+  const signBelow = (hasBelow ? 3 : 0) + (hasSlurs ? 1 : 0);
   // Spelled to reach the furthest letter: a flat at the top, a sharp at the bottom.
   const reachAbove = spec.reach ? (M.diatonic(M.midiToSpelled(spec.reach.maxMidi, true)) - topLine(clef)) / 2 + 0.5 : 0;
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
@@ -960,14 +1035,47 @@ function buildStave(VF, spec) {
 // values can need more room than its minimum total suggests.
 function layOut(formatter, voices, width) {
   if (!voices.length) return width;
+  const contexts = () => { const { list, map } = formatter.getTickContexts(); return list.map((tick) => ({ tick, context: map[tick] })); };
   formatter.format(voices, width);
   const used = Math.max(...voices.flatMap((v) => v.getTickables()).map((t) => {
     const tc = t.getTickContext();
     return tc.getX() + tc.getWidth();
   }));
-  if (used <= width) return width;
-  formatter.format(voices, used * 1.05);
-  return used * 1.05;
+  if (used > width) formatter.format(voices, used * 1.05);
+  const wide = Math.max(width, used * 1.05);
+  return isSpaced(contexts(), wide) ? (used > width ? wide : width) : spaceOut(contexts(), width);
+}
+
+// The room from one moment's notes to the next's, so that their signs don't touch.
+function clearance({ context: a }, { context: b }) {
+  return a.getWidth() - a.getMetrics().totalLeftPx + b.getMetrics().totalLeftPx;
+}
+
+// Whether every moment is after the one before, with room for its signs.
+function isSpaced(contexts, width) {
+  const last = contexts[contexts.length - 1].context;
+  return last.getX() < width && contexts.slice(1).every((c, i) => c.context.getX() - contexts[i].context.getX() >= clearance(contexts[i], c) * 0.7);
+}
+
+// Spaces the moments by their lengths, which VexFlow can't where short notes in one
+// part meet gaps and long notes in others. Returns the width used, at least `width`.
+function spaceOut(contexts, width) {
+  const lengths = contexts.slice(1).map((c, i) => c.tick - contexts[i].tick);
+  const shortest = Math.min(...lengths.filter((t) => t > 0));
+  const shares = lengths.map((t) => Math.sqrt(Math.max(t, 0) / shortest));
+  const gaps = shares.map((share, i) => Math.max(clearance(contexts[i], contexts[i + 1]) + 3, 18 * share));
+  const { context: first } = contexts[0];
+  const { context: last } = contexts[contexts.length - 1];
+  const start = first.getMetrics().totalLeftPx;
+  const end = last.getWidth() - last.getMetrics().totalLeftPx + 12;
+  const used = start + gaps.reduce((a, b) => a + b, 0) + end;
+  const spare = Math.max(0, width - used) / shares.reduce((a, b) => a + b, 0);
+  let x = start;
+  contexts.forEach(({ context }, i) => {
+    context.setX(x);
+    x += (gaps[i] || 0) + spare * (shares[i] || 0);
+  });
+  return Math.max(width, used);
 }
 
 // On a single-voice stave, a rest alone in its bar that lasts at least the
@@ -1101,7 +1209,7 @@ function render(host, spec) {
   };
 }
 
-const NAME_WIDTH = 8.5; // room for one letter of a part's name
+const NAME_WIDTH = 9.3; // room for one letter of a part's name
 const NAME_LINE = 17;
 
 // A part's name on one line or two, broken at the space nearest its middle.

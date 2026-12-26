@@ -1246,6 +1246,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .teach-point { margin: 0; }
 .teach-recap { margin: 12px 0; }
 .teach-recap > summary { min-height: 28px; color: var(--ink-soft); }
+.printed-score { margin: 8px 0 0; }
+.printed-score > summary { min-height: 28px; }
 .teach-words { margin: 12px 0 0; }
 .teach-words > div { padding: 12px 0; border-top: 1px solid var(--line); }
 .teach-words dd { margin: 4px 0 0; }

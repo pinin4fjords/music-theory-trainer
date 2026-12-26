@@ -160,6 +160,7 @@ const SHELL = [
   "src/ui/icons.js",
   "src/ui/components.js",
   "src/core/strands.js",
+  "src/ui/printed-score.js",
   "src/ui/progress-visuals.js",
   "src/ui/trends-card.js",
   "src/ui/keyboard.js",

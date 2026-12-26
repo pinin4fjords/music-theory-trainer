@@ -209,6 +209,22 @@ function marksOf({ ex, melody }) {
   return { texts: [[0, ex.tempo.marking]], dynamics: melody.filter((e) => e.dynamic).map((e) => [e.at / TICK, e.dynamic]), hairpins };
 }
 
+// The tempo word a piece starts with, if the grade knows it.
+function tempoOf(c, grade) {
+  const known = termsUpTo(grade).filter((t) => t.cat === "tempo").map(writtenForm);
+  const mark = (marksOf(c).texts || []).find(([tick, text]) => tick === 0 && known.includes(text));
+  return mark ? mark[1] : null;
+}
+
+/** The tempo words the grade's pieces have, and how often to ask about this piece's: a common one
+ * less, so that it isn't a safe guess. */
+function tempoChoice(c, grade, kind) {
+  const counts = {};
+  candidates(grade, kind).forEach((o) => { const w = tempoOf(o, grade); if (w) counts[w] = (counts[w] || 0) + 1; });
+  const sorted = Object.values(counts).sort((a, b) => a - b);
+  return { words: Object.keys(counts), share: Math.min(1, sorted[Math.floor(sorted.length / 2)] / (counts[tempoOf(c, grade)] || Infinity)) };
+}
+
 const ARTICULATIONS = ["staccato", "accent", "tenuto", "staccatissimo", "marcato"];
 const ORNAMENTS_FROM = 4; // the first grade to know an ornament's sign
 
@@ -224,8 +240,8 @@ function markings(c, grade, flat) {
   const marks = marksOf(c);
   const startOf = (i) => flat.events[i].src.at / TICK;
   const noteFrom = (tick) => flat.events.findIndex((e, i) => !e.rest && startOf(i) >= tick);
-  const tempo = (marks.texts || []).find(([tick, text]) => tick === 0 && term("tempo", text));
-  if (tempo) flat.events[0].text = tempo[1];
+  const tempo = tempoOf(c, grade);
+  if (tempo) flat.events[0].text = tempo;
   let level = null;
   (marks.dynamics || []).forEach(([tick, text]) => {
     const i = noteFrom(tick);
@@ -242,6 +258,10 @@ function markings(c, grade, flat) {
   });
   // Between two notes of one pitch a slur would look like a tie.
   const line = flat.events.map((e) => e.src);
+  // Dots under a slur are a sign of their own.
+  if (!signIds.has("semistaccato")) {
+    reading.slurs(line).forEach(([a, b]) => flat.events.slice(a ?? 0, (b ?? line.length) + 1).forEach((e) => { if (e.articulation === "staccato") delete e.articulation; }));
+  }
   flat.slurs = reading.slurs(line).filter(([a, b]) => a !== null && b !== null && (b > a + 1 || line[a].p !== line[b].p));
   const hairpins = [];
   (marks.hairpins || []).forEach(([from, to, kind]) => {
@@ -291,7 +311,7 @@ function build(rng, grade, kind, piece) {
   }
   return {
     excerpt: c.ex, player: inst && { inst, clef }, key, mode, clef, timeSignature: c.ex.metre, melody, lh,
-    transposed: pcOf(shift) !== 0,
+    transposed: pcOf(shift) !== 0, tempi: tempoChoice(c, grade, kind),
   };
 }
 

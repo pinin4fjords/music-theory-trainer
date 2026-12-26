@@ -49,6 +49,7 @@ import creditsView from "./views/credits.js";
 import headerController from "./app/header.js";
 import sectionsController from "./app/sections.js";
 import midiController from "./app/midi.js";
+import printedScore from "./printed-score.js";
 import themeController from "./app/theme.js";
 import syncController from "./app/sync.js";
 import saveWarningController from "./app/save-warning.js";
@@ -107,6 +108,7 @@ function boot(opts) {
   });
   const sections = sectionsController.create({ doc, router, storage: opts.resumeStorage || null });
   midiController.create({ doc, store, midi });
+  printedScore.install(doc);
   const theme = themeController.create({ doc, store });
 
   // Keep the header's grade and streak current whenever state changes.

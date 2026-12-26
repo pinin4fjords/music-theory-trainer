@@ -493,6 +493,7 @@ function realExtract(rng, grade, kind, piece) {
     reach: real.REACH,
     lh: r.lh && lineOf(r.lh, "bass"),
     excerpt: r.excerpt,
+    tempi: { words: r.tempi.words, isAsked: rng.bool(r.tempi.share) },
   });
   if (!printable(ext)) return null;
   const { instrument } = r.excerpt;
@@ -714,8 +715,10 @@ function timeFact(rng, ext) {
 
 function termFact(rng, ext, which) {
   const opening = ext.features.opening;
-  if (!opening[which]) return null;
-  const q = termMeaningQuestion(rng, opening[which], opening.pool);
+  if (!opening[which] || (which === "tempo" && ext.tempi && !ext.tempi.isAsked)) return null;
+  // Words that no real piece has would be safe to rule out.
+  const pool = which === "tempo" && ext.tempi ? opening.pool.filter((t) => t.cat !== "tempo" || ext.tempi.words.includes(writtenForm(t))) : opening.pool;
+  const q = termMeaningQuestion(rng, opening[which], pool);
   // Another level of loudness is the likeliest slip, and is worded alike.
   const offer = which === "dynamic" ? { wrong: opening.pool.filter((t) => t.loud).map((t) => t.meaning) } : { choices: q.choices };
   const word = `<i>${writtenForm(opening[which])}</i>`;
@@ -1162,7 +1165,8 @@ function intervalCountFact(rng, ext) {
 
 function instrumentFact(rng, ext) {
   if (!ext.player) return null;
-  const kind = passageKindQuestion(rng, ext.player.inst);
+  // Real passages are nearly all for strings, which would then be a safe guess.
+  const kind = passageKindQuestion(rng, ext.player.inst, ext.excerpt ? ["outsider", "relative", "extreme"] : undefined);
   return { topic: "instrument", about: [ext.player.inst.name], ask: kind.question, answer: kind.answer, choices: kind.choices, why: kind.why };
 }
 

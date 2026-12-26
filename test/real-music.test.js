@@ -5,7 +5,7 @@ import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { importGraph, root } from "./shipped-files.js";
 
-const FILES = ["src/content/aural/excerpts-data.js", "src/content/aural/excerpts-analysed.js", "src/content/data/scores.js"];
+const FILES = ["src/content/aural/excerpts-data.js", "src/content/aural/excerpts-analysed.js", "src/content/data/scores.js", "src/content/data/extracts.js"];
 
 describe("the real music", () => {
   it("is not loaded at startup", () => {

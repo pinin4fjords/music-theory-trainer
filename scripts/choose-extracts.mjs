@@ -18,7 +18,7 @@ const KINDS = { 1: ["melody"], 2: ["melody"], 3: ["melody"], 4: ["melody", "pass
 const WANTED = { metre: 16, key: 8, clef: 48, instrument: 40, piano: 60 };
 const MOST_OF_A_WORK = 2;
 const MOST_OF_A_COMPOSER = 30;
-const LEAST_TUNEFUL = 0.45;
+const LEAST_TUNEFUL = 0.65;
 
 const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const idOf = (ex) => `extract-${slug(ex.composer)}-${slug(ex.work)}-${ex.first}-${ex.staves.length > 1 ? "piano" : ex.part + 1}`;
@@ -27,14 +27,16 @@ const shapeOf = (c) => steps(c).join();
 const pitches = (c) => c.melody.filter((e) => e.p !== null).map((e) => e.p);
 const steps = (c) => pitches(c).slice(1).map((p, i, later) => p - (i ? later[i - 1] : pitches(c)[0]));
 
-/** From 0 to 1: a tune moves mostly by step, visits several notes and more than one value, and seldom repeats a note or a bar. */
+/** How like a tune a line is, up to 1: it moves mostly by step, visits several notes and more than
+ * one value, seldom repeats a note or a bar, and has few rests. An inner part seldom has the tune. */
 function tunefulness(c) {
   const moves = steps(c);
   const share = (test) => moves.filter(test).length / moves.length;
   const values = new Set(c.melody.map((e) => `${e.duration}${e.dots}`)).size;
   const bars = new Set(c.bars.map((bar) => bar.flat().map((e) => `${e.src.p}${e.duration}`).join())).size;
-  return share((m) => m !== 0) * 0.4 + share((m) => Math.abs(m) > 0 && Math.abs(m) < 3) * 0.2
-    + Math.min(1, new Set(pitches(c)).size / 8) * 0.15 + Math.min(1, values / 3) * 0.1 + (bars / c.bars.length) * 0.15;
+  const resting = c.melody.reduce((t, e) => t + (e.p === null ? e.ticks : 0), 0) / c.melody.reduce((t, e) => t + e.ticks, 0);
+  return share((m) => m !== 0) * 0.3 + share((m) => Math.abs(m) > 0 && Math.abs(m) < 3) * 0.2 + Math.min(1, new Set(pitches(c)).size / 8) * 0.15
+    + Math.min(1, values / 3) * 0.1 + (bars / c.bars.length) * 0.25 - resting - (c.ex.part ? 0.1 : 0);
 }
 
 const clefOf = (c) => c.ex.staves[0].clef;

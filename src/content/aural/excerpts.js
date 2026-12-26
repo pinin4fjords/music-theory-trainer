@@ -76,6 +76,8 @@ function matching(use, test) {
 const voicesOf = (ex) => ex.voices
   || ex.staves.map((_, i) => (i === 0 ? "melody" : i === ex.staves.length - 1 ? "bass" : "inner"));
 
+const byId = (id) => all().find((ex) => ex.id === id);
+
 // The excerpt's notes as events for content/aural/performance.js, with
 // times in quarter notes.
 const events = (function () {
@@ -125,6 +127,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, voicesOf, events, score, bars, kindOf, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, score, bars, kindOf, credit };
 
 export default api;
