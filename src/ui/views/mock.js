@@ -156,7 +156,7 @@ function render(main, ctx, arg) {
     paint();
     view.querySelector(".mock-start").appendChild(C.help("How is this different from practice?", [
       "Practice marks and explains each answer straight away, and every answer shapes what comes up next. In a mock paper you can move back and forth, change any answer, and flag questions to come back to.",
-      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. The result is kept on its own and never changes your practice.`,
+      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. Many questions carry more marks each than in the exam, so one slip can cost more here. The result is kept on its own and never changes your practice.`,
       ...(wanted > top ? [] : [papersStop]),
     ]));
     view.querySelector(".start-action").appendChild(C.button("Start the paper", () => {

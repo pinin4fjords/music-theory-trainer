@@ -175,10 +175,8 @@ function render(main, ctx, arg) {
       });
       const tests = testsFor(grade, 1);
       startBtn.disabled = !tests;
-      if (!tests) {
-        rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)} needs music that could not be loaded. Check your connection, then reload the page.</p>`;
-        return;
-      }
+      micNote.textContent = tests ? note : `${C.gradeLabel(grade)} needs music that could not be loaded. Check your connection, then reload the page.`;
+      if (!tests) { C.clear(rules); return; }
       rules.innerHTML = `<p class="muted">${C.gradeLabel(grade)}: ${tests.length} tests.</p><ul class="aural-test-list">`
         + tests.map((t) => `<li><b>Test ${t.id}: ${t.title}.</b> `
           + t.parts.map((p) => `${p.task} (${rulesText(p)})`).join("; ") + ".</li>").join("") + "</ul>";
@@ -187,8 +185,8 @@ function render(main, ctx, arg) {
     // still put it right or choose to go without it.
     const micNote = view.querySelector(".aural-test-mic");
     const startRow = view.querySelector(".start-action");
-    micNote.textContent = audioInput.isAvailable()
-      ? "Singing and clapping use the microphone, which is checked before the tests start. Without one, you report how each went yourself."
+    let note = audioInput.isAvailable()
+      ? "Singing and clapping use the microphone, which is checked before the tests start. Without one, you report how each went yourself, or from Grade 4 play test A on the piano."
       : "This browser gives no access to a microphone. From Grade 4, test A can be played back on the piano instead of sung; otherwise you report how your singing and clapping went yourself.";
     const begin = (mic) => { slot.clear(ctx.resumeStore); start(grade, ctx.seed, mic); };
     const startBtn = C.button("Start the tests", async () => {
@@ -200,7 +198,8 @@ function render(main, ctx, arg) {
       if (!err) { begin(true); return; }
       startBtn.disabled = false;
       startBtn.textContent = "Check again and start";
-      micNote.textContent = `${MIC_PROBLEM[takes.micErrorKind(err)]} Put it right and check again, or start without it and report how your singing and clapping went yourself.`;
+      note = `${MIC_PROBLEM[takes.micErrorKind(err)]} Put it right and check again, or start without it and report how your singing and clapping went yourself.`;
+      micNote.textContent = note;
       if (!startRow.querySelector(".aural-test-nomic")) {
         startRow.appendChild(C.button("Start without the microphone", () => begin(false), { className: "ghost aural-test-nomic" }));
       }

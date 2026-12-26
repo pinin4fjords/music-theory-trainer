@@ -17,7 +17,7 @@ Durability without a backend (`src/core/persist.js`):
   across devices - no accounts, no server. Chromium-only; other browsers fall back to the
   manual **Back up / Restore** file (still available everywhere).
 - Optional **GitHub Gist sync**: connect once with a token carrying the `gist` scope and
-  every change syncs to one private progress Gist. The token stays in this browser's
+  every change syncs to one secret progress Gist (unlisted, but open to anyone with its link). The token stays in this browser's
   `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
   account, and any script on the app's origin can read local storage, so the Data page
   explains the trade-off before connection. See [SECURITY.md](../SECURITY.md).

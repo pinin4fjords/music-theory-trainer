@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- The start pages for mock papers and aural tests are shorter, and **Start** no longer needs scrolling to. How each differs from practice, and
+- The start pages for mock papers and aural tests are shorter, with **Start** much nearer the top. How each differs from practice, and
   a paper's sections and marks, open from below it.
 - **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.
+  A sync that GitHub has refused is no longer shown as working.
+  It also says that the Gist is secret rather than private: anyone with its link can open it.
 - Mock papers no longer say they are marked the way the online exam is. They follow its sections, time limit and result bands, but many
   questions are worth more marks each than in the exam (#540).
 - Progress is easier to take in. It says less, and shows more.

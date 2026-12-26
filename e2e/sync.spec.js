@@ -43,13 +43,17 @@ async function fakeGitHub(page, { remote = null, existing = !!remote, fail = nul
 /** Starts the page already connected to the fake Gist. */
 const connected = (page) => seedStorage(page, { [gist.TOKEN_KEY]: TOKEN, [gist.GIST_ID_KEY]: GIST_ID });
 
+async function connect(page) {
+  await page.getByText("Set up GitHub sync").click();
+  await page.getByLabel("GitHub token").fill(TOKEN);
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+}
+
 test.describe("connecting", () => {
   test("a first connection creates one private Gist holding this device's progress", async ({ page }) => {
     const gh = await fakeGitHub(page);
     await open(page, "data");
-    await page.getByText("Set up GitHub sync").click();
-    await page.getByLabel("GitHub token").fill(TOKEN);
-    await page.getByRole("button", { name: "Connect", exact: true }).click();
+    await connect(page);
     await expect(page.locator("#github-sync-area")).toContainText("Syncing automatically");
 
     const created = gh.writes();
@@ -65,9 +69,7 @@ test.describe("connecting", () => {
     test("asks which to keep, and adopts the Gist's copy when chosen", async ({ page }) => {
       const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
       await open(page, "data");
-      await page.getByText("Set up GitHub sync").click();
-      await page.getByLabel("GitHub token").fill(TOKEN);
-      await page.getByRole("button", { name: "Connect", exact: true }).click();
+      await connect(page);
       await expect(page.locator(".copy-choice")).toContainText("GitHub: 40 questions answered");
       await page.getByRole("button", { name: USE_GITHUB }).click();
       await expect(page.locator("#github-sync-area")).toContainText("Syncing automatically");
@@ -83,9 +85,7 @@ test.describe("connecting", () => {
       await page.route("https://api.github.com/user", async (route) => { await held; await route.fallback(); });
 
       await open(page, "data");
-      await page.getByText("Set up GitHub sync").click();
-      await page.getByLabel("GitHub token").fill(TOKEN);
-      await page.getByRole("button", { name: "Connect", exact: true }).click();
+      await connect(page);
       await visit(page, "home");
       answerGitHub();
       await expect(page.locator("#home-data-title")).toHaveText("GitHub sync is waiting for you");
@@ -103,9 +103,7 @@ test.describe("connecting", () => {
   test("a rejected token is reported and not kept", async ({ page }) => {
     await fakeGitHub(page, { fail: 401 });
     await open(page, "data");
-    await page.getByText("Set up GitHub sync").click();
-    await page.getByLabel("GitHub token").fill(TOKEN);
-    await page.getByRole("button", { name: "Connect", exact: true }).click();
+    await connect(page);
     await expect(page.locator("#pat-error")).toHaveText("Token not recognised - check you copied it in full.");
     expect(await page.evaluate((key) => localStorage.getItem(key), gist.TOKEN_KEY)).toBeNull();
   });
