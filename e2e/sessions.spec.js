@@ -1,4 +1,5 @@
 import { test, expect, learner, open, goHome, goTab, practise, finishSession, startMock, mockUntil, savedProgress, audioState, expectSilence } from "./fixtures.js";
+import srs from "../src/core/srs.js";
 
 const answered = async (page) => (await savedProgress(page)).totalAnswered || 0;
 
@@ -262,5 +263,19 @@ test.describe("questions on an extract", () => {
     expect((await audioState(page)).starts).toBe(0);
     await page.locator("#main .extract-music").getByRole("button", { name: "Hear it" }).click();
     await expect.poll(async () => (await audioState(page)).starts, { timeout: 15000 }).toBeGreaterThan(5);
+  });
+});
+
+test.describe("a skill that keeps being missed", () => {
+  const id = "notation.rewrite.clef.g4";
+  const card = [6, 5, 4, 3, 2].reduce((c, ago) => srs.update(c, { correct: false, now: Date.now() - ago * srs.DAY }), srs.defaultCard());
+  test.use({ savedState: learner({ srs: { [id]: card }, totalAnswered: 5 }), viewport: { width: 390, height: 640 } });
+
+  test("shows its offer of a lesson at the top of the screen, above a staff to write on", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Practise theory" }).click();
+    await expect(page.locator("#main .note-slot:focus")).toBeAttached();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(page.locator("#main .stuck-note")).toBeInViewport({ ratio: 1 });
   });
 });

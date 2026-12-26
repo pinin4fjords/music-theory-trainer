@@ -7,6 +7,9 @@
  * Each box maps to a review interval that roughly doubles, so well-known objectives
  * fade into the background while weak ones keep coming back.
  *
+ * A skill missed on most of its last few days is stuck (isStuck). Asking it daily teaches
+ * nothing, so it waits an extra day between tries until it is right again.
+ *
  * Beyond pass/fail, cards track accuracy and a rolling response time, so the
  * session builder can resurface genuinely weak or hesitant objectives first - not
  * just whatever is nominally "due".
@@ -26,15 +29,16 @@
  * @typedef {{ box: number, seen: number, correct: number, streak: number,
  *   lapses: number, avgMs: number|null, lastSeen: number|null,
  *   dueAt: number|null, evidence: number, earned: number,
- *   promotionCredit: number, assisted: number, items: Record<string, number>,
- *   confirmedBefore?: boolean }} Card `confirmedBefore` marks a skill confirmed before its
- *   items were recorded.
+ *   promotionCredit: number, assisted: number, items: Record<string, number>, recent: string,
+ *   confirmedBefore?: boolean }} Card `recent` has a digit for each of the last days
+ *   asked, latest last: 1 if that day's first answer was right, 0 if it was a miss.
+ *   `confirmedBefore` marks a skill confirmed before its items were recorded.
  */
 import itemMemory from "./item-memory.js";
 
 // Goes up by one with any change to when skills come due, so that answers logged under
 // different rules can be told apart (core/answer-log.js).
-const SCHEDULE = 1;
+const SCHEDULE = 2;
 
 const MAX_BOX = 5;
 const DAY = 86400000;
@@ -67,6 +71,12 @@ const QUALITY_PASS = 0.8;
 const QUALITY_HOLD = 0.5;
 const CONFIRMED_EVIDENCE = 2;
 
+// A skill is stuck once this many of its last RECENT_DAYS days were misses, the latest
+// among them. Asking for fewer misses would catch many learners who are slowly improving.
+const RECENT_DAYS = 7;
+const STUCK_MISSES = 5;
+const STUCK_WAIT = 2; // days between tries
+
 function clamp01(x) {
   return Math.max(0, Math.min(1, x));
 }
@@ -79,6 +89,7 @@ function defaultCard() {
     skipped: 0, // boxes jumped over on the way to KNOWN_BOX, until the next promotion bears them out
     assisted: 0, // how many of `seen` were answered with help
     items: {},
+    recent: "",
   };
 }
 
@@ -87,9 +98,11 @@ function normalizeCard(card) {
   const defaults = defaultCard();
   const c = Object.assign({}, defaults, source);
   Object.keys(defaults).forEach((k) => {
-    if (k !== "items" && !Number.isFinite(c[k])) c[k] = defaults[k];
+    if (k !== "items" && k !== "recent" && !Number.isFinite(c[k])) c[k] = defaults[k];
   });
   if (!c.items || typeof c.items !== "object") c.items = {};
+  if (typeof c.recent !== "string" || !/^[01]*$/.test(c.recent)) c.recent = "";
+  c.recent = c.recent.slice(-RECENT_DAYS);
   c.box = clampBox(Math.floor(c.box));
   if (typeof source.evidence !== "number" || source.evidence < 0 || (source.evidence === 0 && c.seen > 0)) {
     c.evidence = c.seen || 0;
@@ -184,7 +197,13 @@ function update(card, result) {
     const missed = result.missedItems || (result.correct ? [] : result.items);
     c.items = itemMemory.note(c.items, result.items, missed.concat(itemMemory.missedFrom(c.items, recent)), now);
   }
-  const justFellShort = c.seen > 0 && c.streak === 0 && c.lastSeen >= recent;
+  const askedToday = c.seen > 0 && c.lastSeen >= recent;
+  const justFellShort = askedToday && c.streak === 0;
+  // A partly right answer, or one given with help, says neither. Right days before the first miss are not kept,
+  // as they make no difference.
+  if (!askedToday && outcome !== "hold") {
+    c.recent = (c.recent + (outcome === "pass" ? "1" : "0")).slice(-RECENT_DAYS).replace(/^1+/, "");
+  }
 
   c.seen += 1;
   c.evidence += confidence;
@@ -224,7 +243,10 @@ function update(card, result) {
   }
 
   c.lastSeen = now;
-  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, outcome !== "pass" ? Math.min(c.box, 1) : justFellShort ? 1 : c.box);
+  if (wasDue || outcome === "miss") {
+    c.dueAt = isStuck(c) ? startOfDay(now, STUCK_WAIT)
+      : dueFrom(now, outcome !== "pass" ? Math.min(c.box, 1) : justFellShort ? 1 : c.box);
+  }
   return c;
 }
 
@@ -246,6 +268,17 @@ function isConfirmed(card) {
 function isDue(card, now) {
   if (!card || card.dueAt == null) return true; // never scheduled => due
   return card.dueAt <= now;
+}
+
+/** Whether a skill keeps being missed, day after day. A right answer on a later day ends it. */
+function isStuck(card) {
+  const { recent } = normalizeCard(card);
+  return recent.endsWith("0") && recent.split("0").length > STUCK_MISSES;
+}
+
+/** Whether practice should leave a skill alone for now, because it is stuck and was tried lately. */
+function isResting(card, now) {
+  return isStuck(card) && !isDue(card, now);
 }
 
 /**
@@ -300,7 +333,7 @@ function weakness(card) {
 const api = {
   SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
   defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, evidence, isConfirmed,
-  isDue, tier, priority, weakness, clampBox,
+  isDue, isStuck, isResting, tier, priority, weakness, clampBox,
 };
 
 export default api;

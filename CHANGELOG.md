@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Practice now notices when a skill keeps catching you out, and offers help instead of asking it every day (#505).
+  - This starts once you have missed a skill on five of the last seven days it came up. Only your first answer each day counts.
+  - The question then offers the lesson first, and the end of the session suggests the lesson or an easier skill to practise.
+  - Practice leaves a day between tries, and gives the time to your other skills. One right answer on a later day puts it back to normal.
+  - You can still practise the skill yourself as often as you like.
+- On a phone, a question you answer on the staff now opens at the top of the page. It could open part-way down, hiding the lesson or note above it.
 - You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
   for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
   deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.

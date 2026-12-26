@@ -178,6 +178,7 @@ function render(main, ctx, arg) {
   // finish() runs (it clears the resume snapshot itself), so the leaving cue
   // never fires for a completed session's summary screen.
   let sessionLive = true;
+  const offeredHelp = new Set(); // stuck skills whose lesson has been offered
   const tally = (resuming && saved.tally && typeof saved.tally === "object") ? Object.assign({}, saved.tally) : {};
   const drilledGrades = (single || []).map((unit) => unit.grade);
   const introduceClefs = microLesson.clefIntroducer(ctx, Math.min(settings.grade, ...drilledGrades));
@@ -290,6 +291,15 @@ function render(main, ctx, arg) {
       view.appendChild(intro);
       withLesson = intro.open !== false;
       intro.addEventListener("toggle", () => { withLesson = true; });
+    } else if (isStuck(q) && !offeredHelp.has(q.meta.objectiveId)) {
+      const lessonBtn = makeReadLessonButton(topic);
+      if (lessonBtn) {
+        offeredHelp.add(q.meta.objectiveId);
+        lessonBtn.addEventListener("click", () => { withLesson = true; });
+        intro = view.appendChild(C.el(`<div class="why-box new-topic-banner stuck-note" role="note">
+          <p>This one keeps catching you out. Want to go over it first?</p><div class="new-topic-actions"></div></div>`));
+        intro.querySelector(".new-topic-actions").append(lessonBtn, C.button("Dismiss", dropIntro, { className: "ghost" }));
+      }
     }
 
     let slip = null; // what the first answer got wrong
@@ -457,6 +467,9 @@ function render(main, ctx, arg) {
       view.appendChild(card);
     }
 
+    const stuck = stuckCard();
+    if (stuck) finishCard.after(stuck);
+
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
@@ -480,12 +493,31 @@ function render(main, ctx, arg) {
     C.announce(`Session complete. You scored ${score} out of ${session.length}.`, true);
   }
 
+  // The skills of this session that keep being missed, each with its lesson and any easier
+  // skill to practise first. Null if there are none.
+  function stuckCard() {
+    const found = session.filter(({ q }, i) => isStuck(q) && session.findIndex((p) => p.q.meta.objectiveId === q.meta.objectiveId) === i)
+      .map(({ topic, q }) => ({ title: objectiveTitle(topic, q), objectiveId: q.meta.objectiveId, lesson: ctx.topics.locate(ctx.content, topic.id) }))
+      .filter(({ lesson }) => lesson);
+    if (!found.length) return null;
+    const card = C.el(`<section class="card stuck-card" aria-labelledby="stuck-heading">
+      <h2 class="card-title" id="stuck-heading">Worth going over</h2>
+      <p class="muted text-small">You've missed ${found.length === 1 ? "this skill" : "these skills"} on several days now. A look at the lesson, or some practice on something easier, may help more
+        than another try. Practice will leave a day between tries until you get ${found.length === 1 ? "it" : "each one"} right.</p></section>`);
+    found.forEach(({ title, objectiveId, lesson }) => {
+      const unit = ctx.session.objectiveUnit(lesson.topic, objectiveId);
+      card.append(C.el(`<h3 class="stuck-skill">${title}</h3>`),
+        studyLinks.row(ctx, lesson, unit && ctx.session.easierUnit(ctx.content, unit, ctx.store.srsMap())));
+    });
+    return card;
+  }
+
   // Every missed question as it was asked, with the learner's answer (their
   // staff too, for a written one) and the correct one, and a way to drill its skill.
   function missReview() {
     const card = C.el(`<section class="card miss-review" aria-labelledby="miss-review-heading">`
       + `<h2 class="card-title" id="miss-review-heading" tabindex="-1">Questions you missed</h2>`
-      + `<p class="muted text-small">These skills will come back sooner in your next sessions.</p></section>`);
+      + `<p class="muted text-small">These skills will come back in your next few sessions.</p></section>`);
     // A session on one skill is drilled again by its own button.
     const oneSkill = new Set(questions.map((q) => q.meta.objectiveId)).size === 1;
     missedQuestions.forEach((m) => {
@@ -533,6 +565,9 @@ function render(main, ctx, arg) {
   }
   function unseen(objectiveId) {
     return srs.evidence(ctx.store.cardFor(objectiveId)) === 0;
+  }
+  function isStuck(q) {
+    return srs.isStuck(ctx.store.cardFor(q.meta.objectiveId));
   }
   function newSkill(topic, objectiveId) {
     return unseen(objectiveId) && !teach.isTaught(ctx.content, topic, objectiveId, ctx.store.get().taught);

@@ -57,6 +57,10 @@ none, and one that already had enough answers to be secure gets `confirmedBefore
 answer, which keeps it secure whatever share of its items has come up. All the items of every
 grade together take under 200 KB.
 
+Each card's `recent` has a digit for each of the last seven days the skill was asked: 1 if that day's first answer
+was right, 0 if it was a miss. Right days before the first miss are left out, so it is empty for most skills. `srs.isStuck` reads it. Cards saved
+without it start with none.
+
 Resilience: corrupt or unreadable stored data falls back to clean defaults; imported
 backups are parsed, validated (clear error messages on a bad file) and migrated; partial
 or hand-edited state is merged onto defaults so no key is ever missing.
