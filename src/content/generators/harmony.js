@@ -109,7 +109,7 @@ function chordIdQuestion(rng) {
     a11yText: a11y(`In ${k}, name this chord by its Roman numeral and its position, a, b or c.`, spec),
     choices: list,
     answer: correct,
-    meta: { type: "chordId", numeral: capitalNumeral(degree), inversion: inv, bassNumeral: degrees.includes(bassDegree) ? capitalNumeral(bassDegree) : null, distractors: tagsOn(list, correct, tagged) },
+    meta: { type: "chordId", about: [`${k} ${M.degreeName(degree)} triad`], numeral: capitalNumeral(degree), inversion: inv, bassNumeral: degrees.includes(bassDegree) ? capitalNumeral(bassDegree) : null, distractors: tagsOn(list, correct, tagged) },
     explanation: `It is the triad on degree ${degree} (<b>${capitalNumeral(degree)}</b>) ${positionWhy(inv, bass)}: <b>${correct}</b>.`,
     audio: () => audio.chord(notes),
   }, (c) => {

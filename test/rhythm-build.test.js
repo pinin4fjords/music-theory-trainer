@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import RM from "../src/rhythm-model.js";
 import SC from "../src/staff-check.js";
+import staffCredit from "../src/staff-credit.js";
 import RB from "../src/content/generators/rhythm-build.js";
 import BT from "../src/content/build-tasks.js";
 import audio from "../src/audio.js";
@@ -13,13 +14,7 @@ const SAMPLES = 80;
 
 const RHYTHM_BUILD = families(content.grades).filter((f) => /^rhythm\.(barlines|beaming|bar-completion\.construct|tuplet\.construct|note-values\.construct|upbeat)\./.test(f.id));
 
-function startModel(bt) {
-  return {
-    timeSignature: bt.timeSignature,
-    events: bt.columns.map((col, i) => Object.assign({ notes: col }, bt.rhythm[i], { tie: false })),
-    barlines: bt.barlines, beams: bt.beams, tuplets: bt.tuplets,
-  };
-}
+const { startModel } = staffCredit;
 
 // The worked answer each explanation draws, as a model.
 function answerModel(q) {

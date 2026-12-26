@@ -190,14 +190,14 @@ function barlinesTask(sig, flat, spec) {
     beams: flat.beams,
     tools: ["barline"],
     audio: rhythmAudio(flat),
+    meta: { about: [`bars of ${sig}`] },
   }, spec, { explanation: spec.explanation + staffBlock(staffOf(sig, flat)) }));
 }
 
 function barlinesQuestion(rng, grade, sigs) {
   const sig = pick(rng, sigs || SCOPE[grade].timeSignatures);
   const pitch = pitchWalk(rng);
-  const barCount = grade <= 2 ? 3 : 4;
-  const bars = Array.from({ length: barCount }, () => composeGradeBar(rng, grade, sig, pitch));
+  const bars = Array.from({ length: 4 }, () => composeGradeBar(rng, grade, sig, pitch));
   return barlinesTask(sig, flatten(bars, sig), {
     prompt: `Add the <b>bar lines</b> to this melody in <b>${sig}</b>. Select a note and add a bar line after it.`,
     a11yText: `Add the bar lines to this melody in ${sig}. Select a note and add a bar line after it.`,
@@ -278,6 +278,7 @@ function beamingQuestion(rng, grade, sigs) {
     answerText: `notes beamed by the ${unit}`,
     explanation: beamingWhy(sig, flat),
     audio: rhythmAudio(flat),
+    meta: { about: [`beaming in ${sig}`] },
   });
 }
 
@@ -518,6 +519,7 @@ function wholeBarRestBuildQuestion(rng) {
     explanation: `${WHOLE_BAR_REST_WHY} Here it lasts the ${beats} crotchet beats of a bar of ${sig}.`
       + staffBlock(staffOf(sig, flat)),
     audio,
+    meta: { about: ["whole-bar rest"] },
   });
 }
 
