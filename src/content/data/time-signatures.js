@@ -1,5 +1,5 @@
 /* content/data/time-signatures.js - the time signatures and their
- * classifications. The stage each belongs to is in curriculum-manifest.js's WRITTEN_SCOPE.
+ * classifications. The stage each belongs to is in syllabus/scope.js.
  */
 
 const TIMES = [

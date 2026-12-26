@@ -2,6 +2,7 @@
 // shows every sign and name it goes on to ask for.
 import { describe, it, expect } from "vitest";
 import teach from "../src/core/teach.js";
+import syllabusSkills from "../src/syllabus/skills.js";
 import questionScope from "../src/core/question-scope.js";
 import microLessons from "../src/content/micro-lessons.js";
 import ornamentsData from "../src/content/data/ornaments.js";
@@ -41,6 +42,13 @@ describe("what each skill is the first to teach", () => {
       expect(steps.some((s) => s.objectiveId === family), family).toBe(true);
       for (const fact of Object.keys(facts)) expect(WRITTEN_FACTS, family).toContain(fact);
     }
+  });
+
+  it("names real skills where it says what a skill is about, or whose rule an exam form asks", () => {
+    const ids = steps.map((s) => s.objectiveId);
+    expect(Object.keys(syllabusSkills.ABOUT_ADDED).filter((family) => !ids.includes(family))).toEqual([]);
+    const stems = ids.map(objectives.stem);
+    expect(Object.values(syllabusSkills.FORM_SKILLS).filter((stem) => !stems.includes(stem))).toEqual([]);
   });
 
   it.each(content.grades.map((g) => g.grade))("covers everything Grade %i adds, or leaves it to practice", (grade) => {

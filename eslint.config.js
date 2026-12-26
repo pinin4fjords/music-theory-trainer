@@ -30,6 +30,16 @@ export default [
       eqeqeq: ["warn", "smart"],
     },
   },
+  // The syllabus tables hold data only, so that they can be checked against the specification line
+  // by line. Whatever can be worked out from them belongs in core/curriculum-manifest.js.
+  {
+    files: ["src/syllabus/**/*.js"],
+    rules: {
+      "no-restricted-syntax": ["error", ...["ImportDeclaration", "ImportExpression", "ExportNamedDeclaration[source]", "ExportAllDeclaration", ":function", "CallExpression", "NewExpression", "MemberExpression",
+        "TemplateLiteral", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "AssignmentExpression", "VariableDeclaration[kind!='const']"]
+        .map((selector) => ({ selector, message: "Syllabus files hold data only." }))],
+    },
+  },
   {
     files: ["src/theme-boot.js"],
     languageOptions: { sourceType: "script" },

@@ -1,6 +1,9 @@
-/* content/data/signs.js - the notation signs, each with a recipe for drawing it
+/** content/data/signs.js - the notation signs, each with a recipe for drawing it
  * in a short phrase. `shows` lists any other signs the drawing has in it, which would
  * be right names for it too, so none is offered as a wrong answer beside it.
+ *
+ * @typedef {{ id: string, name: string, glyph?: string|string[], meaning: string, note: string,
+ *   spec: (rng: any) => object, shows?: string[], lvl?: number }} Sign `lvl` is the grade that first sets it
  */
 import M from "../../music.js";
 import helpers from "../helpers.js";
@@ -25,6 +28,7 @@ function triads(rng, extra) {
     return [Object.assign({}, r, extra), diatonicShift(r, 2), diatonicShift(r, 4)];
   });
 }
+/** @type {Sign[]} */
 const SIGNS = [
   { id: "staccato", name: "staccato", glyph: "staccato", meaning: "play the notes short and detached",
     note: "Italian for 'detached'. The dot shortens the sound, not the beat: the next note still starts on time.",

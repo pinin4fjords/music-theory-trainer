@@ -1,5 +1,10 @@
-/* content/data/instruments.js - transposing instruments, instrument families
+/** content/data/instruments.js - transposing instruments, instrument families
  * and clefs, and the voice types.
+ *
+ * @typedef {import("../../core/curriculum-manifest.js").Clef} Clef
+ * @typedef {{ name: string, family: "woodwind"|"brass"|"strings"|"percussion"|"keyboard", clef?: Clef, upper?: Clef,
+ *   staves?: Clef[], sound?: string, pitch?: "definite"|"indefinite", transposes?: string, octave?: boolean,
+ *   plural?: boolean, note?: string, lvl?: number }} Instrument `lvl` is set from INSTRUMENT_GRADES
  */
 import M from "../../music.js";
 import helpers from "../helpers.js";
@@ -34,6 +39,7 @@ function transposes(name, usually = false) {
 // `octave` marks one written an octave or two away from its sound, which the
 // transposing question leaves out of both its answers and its distractors.
 // `plural` marks a name that takes a plural verb.
+/** @type {Instrument[]} */
 const INSTRUMENTS = [
   { name: "oboe", family: "woodwind", clef: "treble", sound: "a double reed" },
   { name: "clarinet", family: "woodwind", clef: "treble", sound: "a single reed",

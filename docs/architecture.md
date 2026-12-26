@@ -59,7 +59,9 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/practice-items.js        what each question is on within its skill
 ├── src/core/practice-item-lists.js   every item each skill can ask (generated)
 ├── src/core/item-memory.js           items met and missed, and which to ask next
-├── src/core/curriculum-manifest.js   written and listening objectives by stage
+├── src/syllabus/                     what each grade sets, as plain data: specification points, scope,
+│                                     objectives, how skills relate, and listening skills
+├── src/core/curriculum-manifest.js   reads the syllabus: what each grade keeps and adds, what builds on what
 ├── src/core/analytics.js             local-only analytics: skill progress, level estimate
 ├── src/core/versions.js              which copy of the progress holds the other's changes
 ├── src/core/merge-progress.js        one copy from two that each hold changes the other lacks
@@ -157,9 +159,20 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
                                       (unmodified; injected on first use)
 ```
 
+**Where a value belongs:**
+
+1. What a grade sets or may ask: `src/syllabus/`. These files hold data only, which ESLint enforces, so they can be
+   checked against the specification line by line. The rest of the app reads them through `core/curriculum-manifest.js`.
+2. What something means or how it works, such as a term, sign, instrument or chord: `src/content/data/`, with the
+   lists of which grade first names each.
+3. A matter of taste or our own editorial decision, such as a weight or a phrase shape: the generator that uses it.
+4. Anything that can be worked out from another value: a function, not a second list.
+
+A misspelt field or scope value fails `npm run typecheck`, and tests check the skill ids and point names.
+
 **Responsibilities are kept separate:** theory maths lives only in `music.js`, notation
 rendering only in `notation.js`, the audio engine only in `audio.js`, and the curriculum
-only in `src/content/`. The quiz engine is content-agnostic - growing `src/content/` grows
+in `src/content/`, within what `src/syllabus/` sets. The quiz engine is content-agnostic - growing `src/content/` grows
 the app with no changes elsewhere. The content files import what they need from each other directly: each
 default-exports the names it contributes (a data table, a strand's generators, a topic
 tree), and only `content/index.js` assembles the content tree the rest of the app reads.
