@@ -14,6 +14,7 @@
  *
  * Default export: the module's API object.
  *   check(spec, model), explain(diagnostic)
+ *   diagnose(spec, chords)   everything wrong with what the learner wrote, at every stage
  */
 import M from "./music.js";
 import VL from "./voice-leading.js";
@@ -73,6 +74,13 @@ function marksOf(faults) {
   return marks;
 }
 
+function diagnose(spec, written) {
+  const isGiven = (at, part) => part === 0 || at < spec.given;
+  // The learner answers for what they wrote, not for how the given notes move.
+  return VL.diagnose(written.map((notes, i) => ({ notes, chord: spec.chords[i] })), { profile: spec.profile })
+    .filter((d) => (d.parts.length ? d.parts.some((part) => d.at.some((at) => !isGiven(at, part))) : d.at[0] >= spec.given));
+}
+
 function check(spec, model) {
   const written = model.chords;
   const empty = written.flatMap((notes, at) => notes.flatMap((n, part) => (n ? [] : [[at, part]])));
@@ -80,16 +88,13 @@ function check(spec, model) {
     const marks = { parts: Object.fromEntries(empty.map(([at, part]) => [key(at, part), "nothing written yet"])), links: [] };
     return verdict(false, [], marks, `${empty.length} note${empty.length === 1 ? " is" : "s are"} still to write.`);
   }
-  const isGiven = (at, part) => part === 0 || at < spec.given;
-  // The learner answers for what they wrote, not for how the given notes move.
-  const own = VL.diagnose(written.map((notes, i) => ({ notes, chord: spec.chords[i] })), { profile: spec.profile })
-    .filter((d) => (d.parts.length ? d.parts.some((part) => d.at.some((at) => !isGiven(at, part))) : d.at[0] >= spec.given));
+  const own = diagnose(spec, written);
   const errors = VL.errorsIn(own);
   const stage = STAGES.map((scope) => errors.filter((d) => VL.RULES[d.rule].scope === scope)).find((found) => found.length);
   if (stage) return verdict(false, own, marksOf(stage), sentences(stage, explain, MAX_NAMED) + moreOf(stage, MAX_NAMED));
   return verdict(true, own, { parts: {}, links: [] }, sentences(own, explain, MAX_ADVICE));
 }
 
-const api = { check, explain };
+const api = { check, diagnose, explain };
 
 export default api;

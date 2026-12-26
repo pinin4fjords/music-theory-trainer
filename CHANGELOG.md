@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Mock papers now go up to Grade 8 (#199). As in the exam, a paper at Grades 6 to 8 has five questions, 100 marks and three hours.
+  - Three questions ask you to write: chords in four parts, chords for a melody, figures, decoration, a trio sonata, a keyboard piece or
+    a melody, depending on the grade. The other two ask about real scores, one small and one for orchestra, with shorter questions beside them.
+  - Long answers earn part marks, by the note, the chord or the bar. The review says what cost marks and plays your answer back.
+  - The app can check that your music does what was asked, but not how good it is, so the review gives you points to judge that by yourself.
+- The model answers for Grade 8 trio sonatas in 6/8 show both beats of every bar.
 - After you answer a question on the key of a short melody, the melody is shown again with the notes that settle it in brackets: the key note at the end, the raised 7th in a
   minor key, and the note a relative minor would have raised in a major one (#557).
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show

@@ -499,6 +499,13 @@ kinds of instrument name. The app's lists in `src/content/data/directions.js` an
 
 `test/score-reading.test.js` reads each question's stave by rules of its own, and checks that only the answer is there.
 
+**Mock papers for Grades 6 to 8** (`src/core/mock.js`) take their form from the same specification: five questions
+in the order of pp. 14-15, worth 15, 15, 20, 25 and 25 marks, with Distinction from 90, Merit from 80 and Pass from 66 (p. 25).
+The exam lasts three hours, on paper with an invigilator, and candidates may not bring manuscript or other paper (p. 11). Question 4 prints
+a short score and question 5 one for larger forces (p. 20). The specification marks harmony for its accuracy, and a melody also for its
+shape, direction and unity of style (p. 27), but gives no marks for each part of an answer. How ours are shared out
+(`src/writing-credit.js`), and the two scores in each question, are our choice.
+
 ---
 
 ## Grades on the Reference page

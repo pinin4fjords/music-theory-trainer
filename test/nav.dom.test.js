@@ -263,12 +263,11 @@ describe("nav - home dashboard", () => {
     expect(inst.router.getCurrent()).toBe("mock");
   });
 
-  it("tells a learner above the last mock paper where the papers stop", () => {
-    inst.store.chooseGrade(6);
+  it("offers a learner a mock paper for their own grade, up to the last", () => {
+    inst.store.chooseGrade(8);
     inst.router.navigate("home", undefined, { force: true });
-    expect(homeCards()[0].textContent).toMatch(/They go up to Grade 5/);
     homeCards()[0].click();
-    expect(document.querySelector(".mock-start").textContent).toMatch(/Papers stop at Grade 5\./);
+    expect(document.querySelector(".mock-grades [aria-pressed=true]").textContent).toBe("8");
   });
 
   it("shows the last mock paper result once there is one", () => {

@@ -111,6 +111,16 @@ What the app does for a learner, and why it works that way.
   or sat again. If an app update has changed its questions, a new paper is offered
   instead. Results are kept apart from practice and never change the
   spaced-repetition schedule.
+- **Mock papers for Grades 6-8** follow the exam's other form: five questions, 100 marks and
+  three hours, with bands of 90, 80 and 66. Three are writing tasks. The other two each
+  print two real scores, small ones in one question and orchestral ones in the other. Each part of a
+  score's questions is worth two marks, and one-mark questions on the skills the exam tests
+  through scores make up the rest, the grade's own first. A writing task earns part marks
+  (`src/writing-credit.js`): by the note in four-part chords, by the chord in a harmonised melody
+  or a figured bass, and by the bar in anything composed. Clear weaknesses of craft, such as a
+  hard leap or no performance directions, take a little off, and matters of taste nothing. An
+  examiner also marks shape and style, which the app can't, so the review lists points
+  for the learner to judge by, and says what cost marks.
 - **Music labs**, tied into practice: six shared predict, manipulate/listen,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings, metric

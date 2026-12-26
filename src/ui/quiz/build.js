@@ -9,8 +9,8 @@
  *
  * Default export: the registered mode. Its marked(q, staff) gives a staff answer
  * kept from a quiet sitting, as the editor's snapshot, drawn with its mistakes
- * marked, or unmarked when its question is gone and `q` is null: { el, message, fit },
- * or null if it cannot be read. Call fit() once `el` is on the page, to break it into
+ * marked, or unmarked when its question is gone and `q` is null: { el, message, fit, credit },
+ * or null if it cannot be read. `credit` is writing-credit.js's account of a longer piece of writing. Call fit() once `el` is on the page, to break it into
  * lines that fit.
  */
 import staffEditor from "../../staff-editor.js";
@@ -20,6 +20,7 @@ import melodyEditor from "../../melody-editor.js";
 import scoreEditor from "../../score-editor.js";
 import staffCheck from "../../staff-check.js";
 import staffCredit from "../../staff-credit.js";
+import writingCredit from "../../writing-credit.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
 
@@ -60,8 +61,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: opts && opts.restore }, quiet ? {
     onChange: (notes) => {
       const snapshot = editor.snapshot();
-      const { correct } = judge(task, snapshot, notes);
-      onResult(correct ? 1 : staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : 0, null, snapshot);
+      onResult(staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : Number(judge(task, snapshot, notes).correct), null, snapshot);
     },
   } : { onChange: () => { edits++; if (opts && opts.onDraft) opts.onDraft(editor.snapshot()); } }));
   panel.appendChild(editor.el);
@@ -143,7 +143,8 @@ function markedStaff(q, staff) {
     const notes = editor.getNotes();
     const verdict = judge(task, editor.getModel(), notes);
     markStaff(editor, task, { notes, verdict }, false);
-    return { el: editor.el, message: (!verdict.correct && verdict.message) || "", fit: editor.destroy };
+    const credit = writingCredit.covers(task) ? writingCredit.assess(task, staff) : null;
+    return { el: editor.el, message: (!verdict.correct && !credit && verdict.message) || "", fit: editor.destroy, credit };
   } catch { return null; }
 }
 

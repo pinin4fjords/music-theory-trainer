@@ -36,6 +36,7 @@ const SHELL = [
   "src/staff-sound.js",
   "src/staff-check.js",
   "src/staff-credit.js",
+  "src/writing-credit.js",
   "src/staff-editor.js",
   "src/part-editor.js",
   "src/chord-editor.js",

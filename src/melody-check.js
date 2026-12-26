@@ -26,6 +26,9 @@
  * Default export: the module's API object.
  *   check(spec, model)
  *   diagnose(spec, model)   the faults of a melody whose bars are right, as { rule, level, stage, at, text }
+ *   everything(spec, model)  { spec, wrong, keys, style }: the same faults at every stage at once, for a
+ *                           melody that may be unfinished, and the spec with the instrument it is read for.
+ *                           A phrase that does not close has the `bar` it should close in
  *   readLine(spec, model)   the notes as they sound, ties joined
  *   written(spec, line)     the faults of what is written, as such a line
  *   barsFault(spec, model)  what is wrong with its bars, as a check's result, or null
@@ -141,13 +144,14 @@ function closeOf(phrase, notes) {
   const { goal } = phrase;
   const where = `bar ${phrase.last + 1}`;
   const end = lastOf(notes);
-  if (!end || end.until < phrase.last) return [error("no-close", "keys", end ? [end.at] : [], `The phrase needs a note to close on in ${where}.`, "the phrase stops early")];
+  const bar = phrase.last;
+  if (!end || end.until < phrase.last) return [{ ...error("no-close", "keys", end ? [end.at] : [], `The phrase needs a note to close on in ${where}.`, "the phrase stops early"), bar }];
   const triad = triadOf(goal);
   if (triad.some((n) => sameName(n, end.note))) return [];
   const respelt = triad.find((n) => soundsAs(n, end.note));
   const text = respelt ? `The last note of ${where}, ${name(end.note)}, sounds right, but in ${goal.label} it is written ${name(respelt)}.`
     : `The last note of ${where}, ${name(end.note)}, is not in the tonic chord of ${goal.label}, so the melody does not close there.`;
-  return [error("close", "keys", [end.at], text, `does not close in ${goal.label}`)];
+  return [{ ...error("close", "keys", [end.at], text, `does not close in ${goal.label}`), bar }];
 }
 
 // Whether the phrase shows the key it moves to, and keeps to it.
@@ -214,6 +218,7 @@ function shapeOf(moves) {
 
 function endOf({ last, goal }, notes, sig, given) {
   const end = lastOf(notes);
+  if (!end) return [];
   const metre = RM.metre(sig);
   const tonic = tonicOf(goal);
   const own = notes.filter(({ at }) => at >= given);
@@ -290,25 +295,21 @@ const phrasesOf = (spec, line) => spec.phrases.map((phrase, p) => {
   return { phrase, notes: line.filter(({ bar }) => bar >= from && bar <= phrase.last) };
 }).filter(({ phrase }) => phrase.goal);
 
-function diagnose(asked, model) {
+function everything(asked, model) {
   const line = readLine(asked, model);
   const { players = [] } = asked;
   // Until an instrument is chosen, any that can play the melody will do.
   const chosen = players.find(({ instrument }) => instrument === (model.plan || {}).player)
     || players.find((p) => !written({ ...asked, ...p }, line).some(({ rule }) => rule === "range"));
   const spec = { ...asked, ...chosen };
-  const wrong = written(spec, line);
-  if (wrong.length) return wrong;
   const phrases = phrasesOf(spec, line);
   const keys = phrases.flatMap(({ phrase, notes }) => [...closeOf(phrase, notes), ...moveOf(phrase, notes, spec)]);
-  const errors = keys.filter(({ level }) => level === "error");
-  if (errors.length) return errors;
   const plan = spec.isPlanned && (model.plan || {});
   const moves = steps(line).filter(([, to]) => to.at >= spec.given);
-  return [
+  const style = [
     misspelling(spec, line),
     ...thinness(spec, line, moves),
-    ...keys,
+    ...keys.filter(({ level }) => level === "advice"),
     ...(plan ? [...peakAdvice(plan.peak, line), ...middleAdvice(spec, plan.middle, line)] : []),
     ...phrases.flatMap(({ phrase, notes }) => endOf(phrase, notes, model.timeSignature, spec.given)),
     returnOf(spec, line),
@@ -316,6 +317,12 @@ function diagnose(asked, model) {
     ...rhythmAdvice(spec, model, line),
     plan && markingsOf(plan, !!spec.players, spec.phrases.length > 2),
   ].filter(Boolean);
+  return { spec, wrong: written(spec, line), keys: keys.filter(({ level }) => level === "error"), style };
+}
+
+function diagnose(asked, model) {
+  const { wrong, keys, style } = everything(asked, model);
+  return [wrong, keys].find((errors) => errors.length) || style;
 }
 
 // --- Marking ----------------------------------------------------------------------
@@ -342,6 +349,6 @@ function check(spec, model) {
   return { ...RM.result({ columns }, say(errors, "text")), correct: false, diagnostics, message: say(errors, "text"), hint: say(errors, "hint") };
 }
 
-const api = { GROUPING, isStrong, readLine, written, barsFault, check, diagnose, awkwardLeap, strayedLeading };
+const api = { GROUPING, isStrong, readLine, written, barsFault, check, diagnose, everything, awkwardLeap, strayedLeading };
 
 export default api;

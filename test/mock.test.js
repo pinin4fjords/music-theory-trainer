@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import extractGen from "../src/content/generators/extract.js";
 import questionScope from "../src/core/question-scope.js";
 import staffCredit from "../src/staff-credit.js";
@@ -13,6 +13,7 @@ const fakeStore = () => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 };
 const GRADES = [1, 2, 3, 4, 5];
+const WRITTEN_GRADES = [6, 7, 8];
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const sig = (p) => p.items.map((i) => i.objectiveId + "¦" + i.q.prompt);
 const extractOf = (p) => p.items[p.items.length - 1];
@@ -85,8 +86,8 @@ describe("mock blueprint", () => {
     "Grade %i matches the specification", (grade, sections, minutes) => {
       const plan = mock.BLUEPRINT[grade];
       expect(plan.sections.map((s) => [s.title, s.marks])).toEqual(sections);
-      expect(sum(plan.sections.map((s) => s.marks))).toBe(mock.TOTAL_MARKS);
-      expect(mock.TOTAL_MARKS).toBe(75);
+      expect(sum(plan.sections.map((s) => s.marks))).toBe(75);
+      expect(mock.totalOf(grade)).toBe(75);
       expect(plan.minutes).toBe(minutes);
       expect(plan.sections[plan.sections.length - 1].id).toBe(mock.EXTRACT);
       expect(plan.bands.map((b) => [b.name, b.min, b.max])).toEqual([
@@ -117,9 +118,8 @@ describe("mock blueprint", () => {
 });
 
 describe("mock papers", () => {
-  it("cover the grades that have an extract set", () => {
-    expect(mock.grades(content)).toEqual(GRADES);
-    expect(mock.paper(content, 6, 1)).toBeNull();
+  it("cover every grade", () => {
+    expect(mock.grades(content)).toEqual([...GRADES, ...WRITTEN_GRADES]);
   });
 
   it("rebuild the same paper from the same seed", () => {
@@ -402,6 +402,116 @@ describe("mock papers", () => {
       terms.forEach((i) => expect(i.value).toBe(1));
       expect(extractOf(p).marks).toBe(5);
     });
+  });
+});
+
+// Qualification specification: the questions pp. 14-15, marks and bands p. 25, timing p. 11.
+describe("mock papers for Grades 6 to 8", () => {
+  const SEEDS_HERE = SEEDS.slice(0, 25);
+  const shown = (q) => text(q.prompt);
+
+  it.each(WRITTEN_GRADES)("Grade %i matches the specification", (grade) => {
+    const plan = mock.BLUEPRINT[grade];
+    expect(plan.sections.map((s) => s.marks)).toEqual([15, 15, 20, 25, 25]);
+    expect(plan.minutes).toBe(180);
+    expect(mock.totalOf(grade)).toBe(100);
+    expect(plan.bands.map((b) => [b.name, b.min, b.max])).toEqual([
+      ["Distinction", 90, 100], ["Merit", 80, 89], ["Pass", 66, 79], ["Below Pass", 0, 65],
+    ]);
+  });
+
+  it("place every question family of these grades once, or set it aside as practice", () => {
+    const families = WRITTEN_GRADES.flatMap((g) => gradeUnits(g).map((u) => u.scheduledObjectiveId));
+    const placed = [
+      ...WRITTEN_GRADES.flatMap((g) => mock.BLUEPRINT[g].sections.map((s) => s.write).filter(Boolean)),
+      ...Object.values(mock.SCORE_TOPICS).flatMap((topics) => Object.values(topics).flat()),
+      ...mock.PRACTICE_ONLY,
+    ];
+    expect([...placed].sort()).toEqual([...families].sort());
+  });
+
+  describe.each(WRITTEN_GRADES)("Grade %i", (grade) => {
+    const plan = mock.BLUEPRINT[grade];
+    const papers = SEEDS_HERE.map((seed) => mock.paper(content, grade, seed));
+    const inSection = (p, id) => p.items.filter((i) => i.section === id);
+    const isScores = (s) => !!s.scores;
+
+    it("rebuilds the same paper from the same seed", () => {
+      expect(sig(mock.paper(content, grade, 3))).toEqual(sig(papers[2]));
+      expect(sig(papers[2])).not.toEqual(sig(papers[3]));
+    });
+
+    it("asks the exam's questions in order, for all of its marks", () => {
+      papers.forEach((p) => {
+        const order = plan.sections.map((s) => s.id);
+        const at = p.items.map((i) => order.indexOf(i.section));
+        expect(at).toEqual([...at].sort((a, b) => a - b));
+        plan.sections.forEach((s) => expect(sum(inSection(p, s.id).map((i) => i.value)), s.id).toBeCloseTo(s.marks, 9));
+        p.items.forEach((i) => expect(Number.isInteger(i.value), i.objectiveId).toBe(true));
+        plan.sections.filter((s) => s.write).forEach((s) => {
+          inSection(p, s.id).forEach((i) => expect(i).toMatchObject({ objectiveId: s.write, marks: i.value }));
+        });
+      });
+    });
+
+    it("prints small scores in one question and orchestral ones in the other, none twice", () => {
+      papers.forEach((p) => {
+        plan.sections.filter(isScores).forEach((s) => {
+          const kinds = inSection(p, s.id).filter((i) => i.q.extract).map((i) => i.q.meta.kind);
+          expect(kinds.length).toBe(2);
+          kinds.forEach((kind) => expect(kind === "orchestra").toBe(s.scores === "full"));
+        });
+        const music = p.items.filter((i) => i.q.extract).map((i) => i.q.prompt);
+        expect(new Set(music).size, `seed ${p.seed}`).toBe(music.length);
+      });
+    });
+
+    it("asks one-mark questions of its own grade first, on every topic, and none twice", () => {
+      papers.forEach((p) => {
+        const gradeOf = new Map(WRITTEN_GRADES.filter((g) => g <= grade).flatMap((g) => gradeUnits(g).map((u) => [u.scheduledObjectiveId, g])));
+        plan.sections.filter(isScores).forEach((s) => {
+          const quick = inSection(p, s.id).filter((i) => !i.q.extract);
+          const ids = quick.map((i) => i.objectiveId);
+          ids.forEach((id) => expect(gradeOf.has(id)).toBe(true));
+          Object.entries(mock.SCORE_TOPICS[s.scores]).filter(([, families]) => families.some((id) => gradeOf.has(id))).forEach(([topic, families]) => {
+            const asked = families.filter((id) => ids.includes(id));
+            expect(asked.length, `seed ${p.seed}: ${topic}`).toBeGreaterThan(0);
+            const own = families.filter((id) => gradeOf.get(id) === grade);
+            if (asked.some((id) => gradeOf.get(id) < grade)) own.forEach((id) => expect(asked, `seed ${p.seed}`).toContain(id));
+          });
+          const topics = quick.map((i) => mock.topicOf(i.objectiveId));
+          topics.forEach((t) => expect(topics.filter((x) => x === t).length, `seed ${p.seed}: ${t}`).toBeLessThanOrEqual(mock.MOST_ALIKE));
+        });
+        const asked = p.items.filter((i) => !i.q.extract && !i.q.buildTask);
+        const same = asked.map((i) => `${mock.topicOf(i.objectiveId)} ${i.q.answer}`);
+        expect(new Set(same).size, `seed ${p.seed}`).toBe(same.length);
+        const prompts = asked.map((i) => shown(i.q) + i.q.prompt);
+        expect(new Set(prompts).size, `seed ${p.seed}`).toBe(prompts.length);
+      });
+    });
+
+    it("gives every mark for a full set of right answers, and none for a blank paper, once stored", () => {
+      papers.forEach((p) => {
+        const rec = storage.normalizeMock(mock.record(p, allRight(p), { startedAt: 1, finishedAt: 2, limitMin: 180 }));
+        expect(rec.items).toHaveLength(p.items.length);
+        expect(mock.isBanded(rec)).toBe(true);
+        expect(mock.tally(grade, rec.items)).toMatchObject({ earned: 100, marks: 100, band: "Distinction" });
+        expect(mock.score(p, [])).toMatchObject({ earned: 0, marks: 100, band: "Below Pass" });
+      });
+    });
+  });
+
+  it("are not made without the scores", () => {
+    const quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const missing = (questions) => Object.assign((r) => questions(r), {
+      forObjective(id, r) {
+        if (id.startsWith("analysis.score.")) throw new Error("no scores");
+        return questions.forObjective(id, r);
+      },
+    });
+    const without = { ...content, grades: content.grades.map((g) => ({ ...g, topics: g.topics.map((t) => (t.questions && t.questions.forObjective ? { ...t, questions: missing(t.questions) } : t)) })) };
+    WRITTEN_GRADES.forEach((g) => expect(mock.paper(without, g, 1) === null, `Grade ${g}`).toBe(true));
+    quiet.mockRestore();
   });
 });
 

@@ -1162,6 +1162,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .mock-part-answer .staff { display: inline-block; vertical-align: middle; }
 .mock-part.ok .mock-part-answer > span:first-child { color: var(--good); font-weight: 700; }
 .mock-part.bad .mock-part-answer > span:first-child { color: var(--bad); font-weight: 700; }
+.mock-remarks { margin: 10px 0; }
+.mock-remarks p { margin: 0 0 4px; }
+.mock-remarks ul { margin: 0; padding-left: 20px; }
 .mock-study { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .placement-skip { margin-top: 12px; }
 .placement-progress { margin: 0 0 8px; font-size: var(--text-small); }

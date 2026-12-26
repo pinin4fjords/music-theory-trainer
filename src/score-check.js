@@ -19,7 +19,9 @@
  *
  * Default export: the module's API object.
  *   check(spec, model)
+ *   diagnose(spec, model)   { diagnostics, found } at every stage at once, for lines that may be unfinished
  *   describeFound(found, opening?)
+ *   SUSPENSIONS             the kinds of decoration that count as one
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
@@ -239,14 +241,7 @@ function describeFound(found, opening = "Your decoration:") {
 
 const blank = (spec) => spec.lines.map(() => ({ columns: {} }));
 
-function check(spec, model) {
-  const short = model.lines.map((line) => melodyCheck.barsFault(spec, line));
-  const at = short.findIndex(Boolean);
-  if (at >= 0) {
-    const only = (key) => ({ lines: blank(spec).map((none, l) => (l === at ? short[at][key] : none)) });
-    const say = (text) => (spec.lines.length > 1 ? `${M.capitalise(spec.lines[at].name)}: ${text}` : text);
-    return { correct: false, marks: only("marks"), hintMarks: only("hintMarks"), message: say(short[at].message), hint: say(short[at].hint), diagnostics: [], found: [] };
-  }
+function diagnose(spec, model) {
   const metre = RM.metre(model.timeSignature);
   const parts = model.lines.map((written, l) => {
     const line = read(spec, written);
@@ -264,6 +259,18 @@ function check(spec, model) {
     ...parallelsOf(spec, parts),
     ...styleOf(spec, parts, model, found),
   ];
+  return { diagnostics, found };
+}
+
+function check(spec, model) {
+  const short = model.lines.map((line) => melodyCheck.barsFault(spec, line));
+  const at = short.findIndex(Boolean);
+  if (at >= 0) {
+    const only = (key) => ({ lines: blank(spec).map((none, l) => (l === at ? short[at][key] : none)) });
+    const say = (text) => (spec.lines.length > 1 ? `${M.capitalise(spec.lines[at].name)}: ${text}` : text);
+    return { correct: false, marks: only("marks"), hintMarks: only("hintMarks"), message: say(short[at].message), hint: say(short[at].hint), diagnostics: [], found: [] };
+  }
+  const { diagnostics, found } = diagnose(spec, model);
   const errors = diagnostics.filter(({ level }) => level === "error");
   const stage = STAGES.map((name) => errors.filter((d) => d.stage === name)).find((list) => list.length);
   if (!stage) {
@@ -275,6 +282,6 @@ function check(spec, model) {
   return { correct: false, marks, hintMarks: marks, message, hint: message, diagnostics, found };
 }
 
-const api = { check, describeFound };
+const api = { SUSPENSIONS, check, diagnose, describeFound };
 
 export default api;
