@@ -4,7 +4,7 @@ import gradeSummary from "../src/content/grade-summary.js";
 import referenceGrades from "../src/content/reference-grades.js";
 import foreignNames from "../src/content/data/foreign-names.js";
 import reference from "../src/content/reference.js";
-import topics from "../src/core/topics.js";
+import { families } from "./choice-checks.js";
 import content from "../src/content/index.js";
 import rng from "../src/core/rng.js";
 
@@ -38,10 +38,12 @@ describe("grades on the Reference page", () => {
     expect(referenceGrades.of("scales", "Dorian")).toEqual([]);
     expect(referenceGrades.of("scales", "Whole tone")).toBeUndefined();
     expect(referenceGrades.of("tempo", "Not a term")).toBeUndefined();
+    expect(referenceGrades.of("figured", "5/4")).toBeUndefined();
+    expect(referenceGrades.of("transposing", "trumpet in D")).toBeUndefined();
   });
 
   it("follows the specification", () => {
-    [["keys", "D major", [1, 3]], ["keys", "E major", [3]], ["clefs", "Tenor (C)", [5]], ["intervals", "Minor 2nd", [4]],
+    [["keys", "D major", [1, 3]], ["keys", "E major", [3]], ["clefs", "Tenor (C)", [5]], ["intervals", "Minor 2nd", [4]], ["intervals", "Minor 3rd", [2, 3]], ["degrees", "1", [1, 4]],
       ["time", "6/8", [3]], ["values", "Dotted note", [1]], ["cadences", "interrupted cadence", [6]], ["tuplets", "Quadruplet", []],
       ["chromatic", "German 6th", [8]], ["french", "Lent", [4]], ["instrument-names", "bass clarinet", [8]],
     ].forEach(([id, key, grades]) => expect(gradesOf(id, key), key).toEqual(grades));
@@ -49,9 +51,24 @@ describe("grades on the Reference page", () => {
 });
 
 describe("foreign instrument names", () => {
+  it.each([7, 8])("Grade %i offers a bass clarinet or double bassoon only beside the plain one", (grade) => {
+    const id = `terminology.instrument-names.g${grade}`;
+    const { topic } = families(content.grades).find((f) => f.id === id);
+    const nameOf = (choice) => foreignNames.INSTRUMENT_NAMES.find((i) => [i.name, i.Italian, i.French, i.German].includes(choice)).name;
+    let offered = 0;
+    for (let i = 0; i < 300; i++) {
+      const names = topic.questions.forObjective(id, rng.create(`kinds-${i}`)).choices.map(nameOf);
+      [["bass clarinet", "clarinet"], ["double bassoon", "bassoon"]].filter(([kind]) => names.includes(kind)).forEach(([, plain]) => {
+        offered++;
+        expect(names).toContain(plain);
+      });
+    }
+    expect(offered).toBeGreaterThan(20);
+  });
+
   it.each([6, 7, 8])("Grade %i asks for none that a later grade adds", (grade) => {
     const id = `terminology.instrument-names.g${grade}`;
-    const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id));
+    const { topic } = families(content.grades).find((f) => f.id === id);
     const later = foreignNames.INSTRUMENT_NAMES.filter((i) => i.lvl > grade);
     for (let i = 0; i < 300; i++) {
       const q = topic.questions.forObjective(id, rng.create(`names-${i}`));

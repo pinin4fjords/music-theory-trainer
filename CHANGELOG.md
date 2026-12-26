@@ -5,7 +5,8 @@
 - Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.
   - Choose a grade to leave out what comes later. What is new at that grade is marked. Search still covers everything.
   - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.
-- The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544).
+- The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544). A bass clarinet or double bassoon is
+  now always offered beside the plain clarinet or bassoon, so its name no longer gives it away.
 - Progress is easier to take in. It says less, and shows more.
   - **Your level** has a checklist for moving up: the skills you have tried, then your score at each grade. The end of a session shows the same one.
   - Skills have a mark for secure, learning, not started and to review, and each strand has its icon.

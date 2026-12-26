@@ -11,7 +11,6 @@
  *                        named part of an entry whose parts start at different grades.
  *                        Empty for background, which no grade asks for; undefined for an
  *                        entry nobody has graded
- *   noteFor(sectionId)   what a section's grades leave unsaid, or ""
  */
 import M from "../music.js";
 import curriculum from "../core/curriculum-manifest.js";
@@ -23,7 +22,7 @@ import foreignNames from "./data/foreign-names.js";
 import scoreDevices from "./generators/score-devices.js";
 
 const SCOPE = curriculum.WRITTEN_SCOPE;
-const BACKGROUND = null;
+const BACKGROUND = [];
 
 // The lowest grade whose scope has an item of `fact` that `fits`.
 function firstWith(fact, fits) {
@@ -33,6 +32,7 @@ function firstWith(fact, fits) {
 const inScope = (fact, nameOf) => (key) => firstWith(fact, (item) => item === nameOf(key));
 
 const firstWord = (key) => key.split(" ")[0].toLowerCase();
+// For a section whose entries all belong to one grade by their nature.
 const always = (grade) => () => grade;
 const listed = (table) => (key) => table[key];
 
@@ -51,17 +51,32 @@ function keyGrades(key) {
   return major === minor ? major : [{ grade: major, part: "major" }, { grade: minor, part: "minor" }];
 }
 
-const intervalName = (key) => (key.startsWith("Aug 4th") ? "augmented 4th" : key.toLowerCase());
+// Asked by number alone, above the key note, before its type has to be named. A major
+// scale (Grade 1) has the perfect and major intervals; a harmonic minor one (Grade 2)
+// adds the minor 3rd and 6th.
+const NUMBER_FROM = { "major 2nd": 1, "major 3rd": 1, "perfect 4th": 1, "perfect 5th": 1, "major 6th": 1, "major 7th": 1, "perfect octave": 1,
+  "minor 3rd": 2, "minor 6th": 2 };
+function intervalGrades(key) {
+  const name = key.startsWith("Aug 4th") ? "augmented 4th" : key.toLowerCase();
+  const type = firstWith("intervals", (item) => item === name);
+  return NUMBER_FROM[name] ? [{ grade: NUMBER_FROM[name], part: "number" }, { grade: type, part: "type" }] : type;
+}
+
+// Other keys of instrument come up at Grades 6 to 8 with no scope to read them from.
+function transposerGrade(key) {
+  const instrument = instrumentsData.TRANSPOSERS.find((t) => t.name === key);
+  return instrument && SCOPE[5].transposingKeys.includes(instrument.key) ? 5 : undefined;
+}
 
 const RULES = {
   keys: keyGrades,
   clefs: inScope("clefs", firstWord),
   order: always(1),
-  intervals: inScope("intervals", intervalName),
+  intervals: intervalGrades,
   enharmonics: always(4),
   scales: listed({ Major: 1, "Natural minor": BACKGROUND, "Harmonic minor": 2, "Melodic minor (ascending)": 3,
     Dorian: BACKGROUND, Phrygian: BACKGROUND, Lydian: BACKGROUND, Mixolydian: BACKGROUND, Aeolian: BACKGROUND, Locrian: BACKGROUND }),
-  degrees: always(4),
+  degrees: always([{ grade: 1, part: "number" }, { grade: 4, part: "name" }]),
   ratios: always(BACKGROUND),
   frequencies: always(BACKGROUND),
   constants: always(BACKGROUND),
@@ -69,7 +84,7 @@ const RULES = {
   chordtypes: listed({ "Major triad": 1, "Minor triad": 2, "Diminished triad": 5, "Augmented triad": 6,
     "Dominant 7th": 6, "Minor 7th": 6, "Half-diminished 7th": 6, "Major 7th": 7, "Diminished 7th": 7 }),
   cadences: (key) => (key === "cadential 6/4" ? 6 : inScope("cadences", firstWord)(key)),
-  figured: always(6),
+  figured: listed({ "5/3 (or no figure)": 6, "6 (or 6/3)": 6, "6/4": 6, 7: 6, "6/5": 6, "4/3": 6, "4/2 (or 2)": 6 }),
   suspensions: always(7),
   diatonic7ths: (key) => (/^(ii|V)7 /.test(key) ? 6 : 7),
   devices: byLevel([...scoreDevices.TUNE_DEVICES, ...scoreDevices.PASSAGE_FEATURES], (d) => d.name),
@@ -85,26 +100,19 @@ const RULES = {
   "instrument-names": byLevel(foreignNames.INSTRUMENT_NAMES, (i) => i.name),
   "note-names": always(7),
   voices: always(5),
-  transposing: always(5),
+  transposing: transposerGrade,
 };
 ["tempo", "tempochange", "dynamics", "articulation", "technique", "expression", "navigation", "qualifiers", "french", "german"]
   .forEach((id) => { RULES[id] = term; });
-
-const NOTES = {
-  intervals: "Grades 1 and 2 ask only for the number of an interval above the key note, such as a 3rd.",
-};
 
 const keysOf = (section) => (section.type === "table" ? section.rows.map((row) => row[0]) : section.items.map((item) => item.term));
 
 function of(sectionId, key) {
   const found = RULES[sectionId] && RULES[sectionId](key);
   if (found === undefined) return undefined;
-  if (found === BACKGROUND) return [];
   return Array.isArray(found) ? found : [{ grade: found, part: "" }];
 }
 
-const noteFor = (sectionId) => NOTES[sectionId] || "";
-
-const api = { keysOf, of, noteFor };
+const api = { keysOf, of };
 
 export default api;

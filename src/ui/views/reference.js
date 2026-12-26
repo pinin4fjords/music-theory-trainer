@@ -17,6 +17,7 @@
 import notation from "../../notation.js";
 import lessonExample from "../lesson-example.js";
 import gradeGlance from "../grade-glance.js";
+import gradeIntro from "../grade-intro.js";
 import referenceGrades from "../../content/reference-grades.js";
 
 /** Lower case, with signs as they are typed, so "bb" and "B♭" find each other. */
@@ -39,12 +40,13 @@ function matches(section, q) {
 
 const upTo = (section, grade) => narrowed(section, (key) => referenceGrades.of(section.id, key).some((g) => g.grade <= grade));
 
-function parseArg(arg, sections) {
-  const [, grade, id] = /^(?:grade-([1-8]))?\.?(.*)$/.exec(typeof arg === "string" ? arg : "") || [];
-  return { grade: grade ? Number(grade) : null, id: sections.some((s) => s.id === id) ? id : null };
+function parseArg({ grades, reference }, arg) {
+  const parts = typeof arg === "string" ? arg.split(".") : [];
+  const id = parts[parts.length - 1];
+  return { grade: gradeIntro.gradeOf({ grades }, parts[0]), id: reference.some((s) => s.id === id) ? id : "" };
 }
 
-const argFor = (grade, id) => [grade && gradeGlance.route(grade), id].filter(Boolean).join(".");
+const argFor = (grade, id) => [grade && gradeIntro.route(grade), id].filter(Boolean).join(".");
 
 function signs(names) {
   if (!names) return "";
@@ -53,13 +55,13 @@ function signs(names) {
 
 function render(main, ctx, arg) {
   const C = ctx.C;
-  const all = ctx.content.reference || [];
-  const wanted = parseArg(arg, all);
+  const all = ctx.content.reference;
+  const wanted = parseArg(ctx.content, arg);
   const { grade } = wanted;
   const sections = grade ? all.map((s) => upTo(s, grade)).filter(Boolean) : all;
   // With a grade chosen, no section means the grade's summary.
   const selected = sections.find((s) => s.id === wanted.id) || (grade ? null : sections[0]);
-  const selectedId = selected ? selected.id : null;
+  const selectedId = selected ? selected.id : "";
 
   const view = C.el(`
       <div class="view">
@@ -94,14 +96,14 @@ function render(main, ctx, arg) {
     if (!g) { g = { name: s.group || "Reference", items: [] }; groups.push(g); }
     g.items.push(s);
   });
-  if (grade) groups.unshift({ name: C.gradeLabel(grade), items: [{ id: null, title: "At a glance" }] });
+  if (grade) groups.unshift({ name: C.gradeLabel(grade), items: [{ id: "", title: "At a glance" }] });
   groups.forEach((g) => {
     menu.appendChild(C.el(`<div class="ref-menu-group">${g.name}</div>`));
     g.items.forEach((s) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "ref-menu-item" + (s.id === selectedId ? " active" : "");
-      b.dataset.id = s.id || "";
+      b.dataset.id = s.id;
       b.textContent = s.title;
       // Navigate so the URL reflects the section (linkable + back-button).
       b.addEventListener("click", () => ctx.router.navigate("reference", argFor(grade, s.id)));
@@ -111,7 +113,7 @@ function render(main, ctx, arg) {
 
   function markActive() {
     [...menu.querySelectorAll(".ref-menu-item")].forEach((b) => {
-      const on = b.dataset.id === (selectedId || "") && !input.value.trim();
+      const on = b.dataset.id === selectedId && !input.value.trim();
       b.classList.toggle("active", on);
       if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
     });
@@ -121,19 +123,16 @@ function render(main, ctx, arg) {
   function gradeTags(s, key) {
     return referenceGrades.of(s.id, key).map((g) => {
       const isNew = g.grade === grade;
-      const part = g.part ? `${g.part} ` : "";
-      return `<span class="ref-grade${isNew ? " is-new" : ""}"><span aria-hidden="true">${part}${isNew ? (part ? "new" : "New") : `G${g.grade}`}</span>`
-        + `<span class="sr-only">${part}${isNew ? "new at " : ""}${C.gradeLabel(g.grade)}</span></span>`;
+      const [seen, read] = isNew ? ["new", `new at ${C.gradeLabel(g.grade)}`] : [`G${g.grade}`, C.gradeLabel(g.grade)];
+      return `<span class="ref-grade${isNew ? " is-new" : ""}">${g.part} <span aria-hidden="true">${seen}</span><span class="sr-only">${read}</span></span>`;
     }).join(" ");
   }
 
   function sectionEl(s) {
     const card = C.el(`<div class="card ref-section"><h2 class="card-title">${s.title}</h2></div>`);
-    const graded = referenceGrades.keysOf(s).some((key) => referenceGrades.of(s.id, key).length);
-    const gradeNote = referenceGrades.noteFor(s.id);
-    if (gradeNote) card.appendChild(C.el(`<p class="muted text-small">${gradeNote}</p>`));
     if (s.note) card.appendChild(C.el(`<p class="ref-note">${s.note}</p>`));
     if (s.type === "table") {
+      const graded = s.rows.some((r) => referenceGrades.of(s.id, r[0]).length);
       // Beside the entry's name, where a phone shows it without scrolling the table.
       const [first, ...others] = s.columns;
       const head = [first, ...(graded ? ["Grade"] : []), ...others].map((c) => `<th>${c}</th>`).join("");
@@ -142,8 +141,7 @@ function render(main, ctx, arg) {
         : `<td>${cell}</td>`)).join("")}</tr>`).join("");
       card.appendChild(C.el(`<div class="ref-table-wrap"><table class="ref-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`));
     } else {
-      const items = s.items.map((it) => `<div class="ref-term"><dt>${it.term}${signs(it.glyph)} ${gradeTags(s, it.term)}</dt><dd>${it.def}</dd></div>`).join("");
-      card.appendChild(C.el(`<dl class="ref-glossary">${items}</dl>`));
+      card.appendChild(C.el(gradeGlance.termList(s.items.map((it) => [`${it.term}${signs(it.glyph)} ${gradeTags(s, it.term)}`, it.def]))));
     }
     if (s.examples) card.appendChild(lessonExample.list(ctx, s.examples));
     return card;

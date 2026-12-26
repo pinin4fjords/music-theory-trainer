@@ -34,13 +34,8 @@ function keys(grade) {
 }
 
 // The specification lists Latin "ad libitum" among the Italian terms.
-const LANGUAGES = { "It.": "Italian", "Lat.": "Italian", "Fr.": "French", "Ger.": "German" };
-function terms(grade) {
-  const counts = new Map();
-  addedAt(termsData.TERMS, grade).map((t) => LANGUAGES[t.lang])
-    .forEach((language) => counts.set(language, (counts.get(language) || 0) + 1));
-  return andList([...counts].map(([language, count]) => `${count} ${language}`)) + " terms";
-}
+const LANGUAGES = { ...termsData.LANG_NAME, "Lat.": "Italian" };
+const terms = (grade) => `${andList([...new Set(addedAt(termsData.TERMS, grade).map((t) => LANGUAGES[t.lang]))])} terms`;
 const signs = (grade) => andList(addedAt(signsData.SIGNS, grade).map((s) => s.name));
 const instruments = (grade) => andList(addedAt(instrumentsData.INSTRUMENTS, grade).map((i) => i.name));
 
@@ -61,7 +56,7 @@ const THEORY = {
     row("Time signatures", `${added(1, "timeSignatures")}, with bar-lines and the grouping of notes`, "1.2/simple-time-signatures", "1.2/bar-lines", "1.2/grouping"),
     row("Notes and rests", `${values(1)}; ties, and the whole-bar rest`, "1.1/note-values", "1.1/rests", "1.1/ties", "1.1/single-dots", "1.1/whole-bar-rest"),
     row("Clefs and pitch", `the ${added(1, "clefs")} clefs, with sharps, flats and naturals`, "1.3/stave-and-clefs", "1.3/note-names", "1.3/accidentals"),
-    row("Terms and signs", `${terms(1)}. Signs: ${signs(1)}`, "1.5/terms-and-signs"),
+    row("Terms and signs", `${terms(1)} for speed, loudness and touch. Signs: ${signs(1)}`, "1.5/terms-and-signs"),
     row("Reading music", "simple questions about a melody", "1.5/melody-questions"),
   ],
   2: [
@@ -72,7 +67,7 @@ const THEORY = {
     row("Notes and rests", `${values(2)}; triplets, including those with rests`, "2.1/triplets", "2.1/triplets-with-rests"),
     row("Clefs and pitch", "up to two ledger lines above and below the stave", "2.2/two-ledger-lines"),
     row("Transposing", "the same note written in the treble and bass clefs", "2.2/same-pitch-treble-bass"),
-    row("Terms and signs", `${terms(2)}. Signs: ${signs(2)}`, "2.4/terms-and-signs"),
+    row("Terms and signs", `more ${terms(2)}. Signs: ${signs(2)}`, "2.4/terms-and-signs"),
     row("Reading music", "questions about a melody, using what is new", "2.5/music-in-context"),
   ],
   3: [
@@ -83,7 +78,7 @@ const THEORY = {
     row("Notes and rests", `${values(3)}; triplet demisemiquavers`, "3.1/demisemiquavers", "3.1/triplet-demisemiquavers"),
     row("Clefs and pitch", "beyond two ledger lines", "3.2/ledger-lines-beyond-two"),
     row("Transposing", "up or down an octave, between the treble and bass clefs", "3.2/octave-transposition-treble-bass"),
-    row("Terms and signs", terms(3), "3.4/terms-and-signs"),
+    row("Terms and signs", `more ${terms(3)}`, "3.4/terms-and-signs"),
     row("Reading music", "questions about a melody, using what is new", "3.5/music-in-context"),
   ],
   4: [
@@ -94,7 +89,7 @@ const THEORY = {
     row("Notes and rests", `${values(4)}; duplets`, "4.1/breve", "4.1/breve-rest", "4.1/double-dots", "4.1/double-dotted-rests", "4.1/duplets"),
     row("Clefs and pitch", `the ${added(4, "clefs")} clef; double sharps and double flats, and cancelling them; enharmonic equivalents`, "4.2/alto-clef", "4.2/double-accidentals", "4.2/cancelling-double-accidentals", "4.2/enharmonic-equivalents"),
     row("Transposing", "at the same pitch or an octave away, to and from the alto clef", "4.2/same-pitch-different-clefs", "4.2/octave-transposition-alto"),
-    row("Terms and signs", `${terms(4)}. Signs: ${signs(4)}`, "4.5/terms-and-signs"),
+    row("Terms and signs", `${terms(4)}, including directions to players such as pizzicato and con sordino. Signs: ${signs(4)}`, "4.5/terms-and-signs"),
     row("Ornaments", `the signs for ${andList(ornamentsData.ORNAMENTS.map((o) => o.name))}`, "4.5/ornaments"),
     row("Instruments", `${instruments(4)}: family, clef and rough range, and which percussion has definite pitch`, "4.5/instrument-families-and-ranges", "4.5/instrument-clefs", "4.5/percussion-pitch"),
   ],
@@ -107,9 +102,9 @@ const THEORY = {
     row("Notes and rests", `irregular groups, such as ${andList(SCOPE[5].added.tuplets.map((name) => `${name}s`))}`, "5.1/irregular-divisions"),
     row("Clefs and pitch", `the ${added(5, "clefs")} clef, which makes four`, "5.2/tenor-clef", "5.2/four-clefs"),
     row("Transposing", `a melody by an octave between any two clefs, and to or from concert pitch for instruments in ${M.prettyAccidentals(added(5, "transposingKeys"))}`, "5.2/octave-transposition-any-clef", "5.2/instrument-transposition"),
-    row("Terms and signs", `${terms(5)}. Signs: ${signs(5)}`, "5.5/terms-and-signs"),
-    row("Ornaments", "naming an ornament from its written-out notes", "5.5/ornament-signs"),
-    row("Instruments and voices", `${instruments(5)}; the six types of voice; the clef each uses and how each makes its sound`, "5.5/voices-and-instruments", "5.5/instrument-clefs-and-sound"),
+    row("Terms and signs", `${terms(5)}, including directions to pianists such as una corda. Signs: ${signs(5)}`, "5.5/terms-and-signs"),
+    row("Ornaments", "replacing the written-out notes of an ornament with its sign", "5.5/ornament-signs"),
+    row("Instruments and voices", `${instruments(5)}; their families, clefs and ways of making sound; single and double reeds; which instruments transpose, and which have definite pitch. The six types of voice and their ranges`, "5.5/voices-and-instruments", "5.5/instrument-clefs-and-sound"),
     row("Reading music", "general questions about a piece", "5.5/general-observation"),
   ],
 };
@@ -117,12 +112,9 @@ const THEORY = {
 const theory = (grade) => THEORY[grade] || null;
 
 // The features that a grade's listening test may ask about, by the test's letter.
-function featuresOf(grade, id) {
-  return curriculum.LISTENING.filter((task) => task.test === `${grade}/${id}`)
-    .map((task) => (/^aural-features\.([\w-]+)\.g\d$/.exec(task.id) || [])[1])
-    .map((name) => auralExam.FEATURE_NAMES[name === "style-devices" ? "style" : name])
-    .filter(Boolean).map((name) => name.toLowerCase());
-}
+const featuresOf = (grade, id) => Object.keys(auralExam.FEATURE_NAMES)
+  .filter((feature) => curriculum.LISTENING.some((task) => task.test === `${grade}/${id}` && task.id === auralExam.featureObjective(feature, grade)))
+  .map((feature) => auralExam.FEATURE_NAMES[feature].toLowerCase());
 
 const aural = (grade) => auralExam.TESTS[grade].map(({ id, title }) => ({ id, title, features: featuresOf(grade, id) }));
 

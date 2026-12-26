@@ -862,7 +862,7 @@ const grades = [
         id: "g8-instruments", title: "Directions for horns, and the bass clarinet",
         why: "A horn player's hand in the bell can change the sound completely, and composers in the late nineteenth and early twentieth centuries asked for it in several languages.",
         what: "<p><i>Bouché</i>, <i>chiuso</i> and <i>gestopft</i> all mean the same: close the bell with the hand. <i>Cuivré</i> asks for a forced, brassy sound. Directions from Grades 6 and 7 come up here too.</p><p>The <b>bass clarinet</b> joins the instruments to know in Italian, French and German.</p>",
-        questions: QM([directions(8), instrumentNames(8)], [60, 40]),
+        questions: QM([directions(8), instrumentNames(8)], [70, 30]),
       },
       {
         id: "g8-terms", title: "Advanced terms in three languages",

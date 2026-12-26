@@ -2,7 +2,8 @@
  * other views.
  *
  * Default export: the module's API object.
- *   route(grade)       the intro's route argument, as in #teach/grade-4
+ *   route(grade)       the argument for a grade's intro, as in #teach/grade-4, and for
+ *        its summary, as in #reference/grade-4 (ui/grade-glance.js)
  *   gradeOf(content, arg) the grade such an argument names, or null
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
  *   card(ctx, grade, { progress, inLearn }) what the intro covers, how far the
@@ -23,7 +24,6 @@
 import teach from "../core/teach.js";
 import music from "../music.js";
 import examCoverage from "../content/exam-coverage.js";
-import gradeGlance from "./grade-glance.js";
 
 const route = (grade) => `grade-${grade}`;
 
@@ -70,7 +70,8 @@ function card(ctx, grade, {
     + `${done ? ` You've done ${done}.` : ""}${!inLearn && examCoverage.of(grade) ? " The intro lists what isn't covered yet." : ""}</p><div class="button-row"></div></section>`);
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
     () => ctx.router.navigate("teach", route(grade)), { ariaLabel: `${verb} the Grade ${grade} intro` }));
-  if (inLearn) el.querySelector(".button-row").appendChild(gradeGlance.button(ctx, grade));
+  if (inLearn) el.querySelector(".button-row").appendChild(C.button("At a glance",
+    () => ctx.router.navigate("reference", route(grade)), { className: "ghost", ariaLabel: `Grade ${grade} at a glance` }));
   if (lists) el.appendChild(lists);
   return el;
 }

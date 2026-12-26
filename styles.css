@@ -1432,8 +1432,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .ref-grade.is-new { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .grade-glance h3 { margin: 22px 0 4px; font-size: var(--text-body); }
 .grade-glance .card-title + h3 { margin-top: 12px; }
-.grade-glance ul { margin: 0; padding-left: 18px; }
-.grade-glance li { margin: 4px 0; }
+.grade-glance .grade-coverage { margin-top: 10px; }
 .grade-glance summary { min-height: 44px; display: list-item; padding: 10px 0; cursor: pointer; font-weight: 600; }
 .grade-glance > p { margin: 0 0 6px; }
 .grade-glance > p:last-child { margin-top: 16px; }

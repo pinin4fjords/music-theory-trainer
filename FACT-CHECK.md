@@ -449,6 +449,8 @@ pp. 16-21. `test/grade-summary.test.js` fails if an entry has no grade, or a sum
 
 - **Figures for 7th chords** are at Grade 6. The requirements on p. 14 ask for the figuring of dominant and supertonic
   7ths there, though the table on p. 19 first lists those figures at Grade 7.
+- **Intervals and degrees** are asked by number first (Grade 1, or Grade 2 for the minor 3rd and 6th that minor scales
+  add), then intervals by type at Grade 3 and degrees by name at Grade 4.
 - **Chord types** take the grade of the first chord that has that quality: a diminished triad is chord II of a minor key
   (Grade 5), an augmented one chord III (Grade 6), and a half-diminished 7th is ii7 of a minor key (Grade 6).
 - **Bass clarinet**: p. 20 lists it at Grade 8, and says that Grade 7 scores may include it but ask nothing about it.
