@@ -8,6 +8,8 @@
  *   - Order the candidate pool by SRS urgency (unseen, then weak / overdue), and
  *     where urgency ties, spread it over the strands and alternate
  *     writing-on-the-staff and choice objectives.
+ *   - Keep a share of each session for items not yet met, or missed, in skills that
+ *     are not due, and in every skill choose the question whose items need it most.
  *   - Generate distinct questions (no repeat within a session).
  *   - Validate every generated question and SKIP invalid ones gracefully,
  *     logging a structured warning, so one bad generator never crashes practice.
@@ -23,6 +25,7 @@ import srs from "./srs.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
+import itemMemory from "./item-memory.js";
 
 const SESSION_LEN = 10;
 
@@ -279,42 +282,96 @@ function playsNewMusic(q) {
 // taking it to have run out.
 const DRY_PASSES = 10;
 
+// How many times to try a topic for one valid question the session hasn't had.
+const MOST_TRIES = 15;
+
+function generate(topic, rng) {
+  return topic.scheduledObjectiveId && typeof topic.questions.forObjective === "function"
+    ? topic.questions.forObjective(topic.scheduledObjectiveId, rng)
+    : topic.questions(rng);
+}
+
+// A valid question from `topic` that `isFresh` allows, or null: the first drawn or, with a
+// `planner` (core/item-memory.js), the one of several whose items most need asking.
+function drawQuestion(topic, rng, isFresh, planner) {
+  const { draws, need } = planner && topic.scheduledObjectiveId ? planner.forSkill(topic.scheduledObjectiveId, rng, topic.aim)
+    : { draws: 1, need: () => 1 };
+  let best = null, most = -1;
+  for (let i = 0; best ? i < draws && most < 1 : i < MOST_TRIES; i++) {
+    let q;
+    try {
+      q = generate(topic, rng);
+    } catch (err) {
+      warn({ topicId: topic.id, reason: "generator threw: " + (err && err.message) });
+      break; // skip this topic this round
+    }
+    const result = validate.validateQuestion(q);
+    if (!result.ok) {
+      warn({ topicId: topic.id, reason: result.errors.join("; ") });
+      continue; // try regenerating
+    }
+    const needed = need(q);
+    if (needed > most && isFresh(q)) [best, most] = [q, needed];
+  }
+  return best;
+}
+
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
 // the same question across pools (used when interleaving grades), and `sigOf`
-// decides which questions are the same.
-function assemble(pool, n, rng, seen, sigOf = qSig) {
+// decides which questions are the same. `planner` chooses questions by their items.
+function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
   if (!pool.length) return [];
   seen = seen || new Set();
+  const isFresh = (q) => !seen.has(sigOf(q)) || playsNewMusic(q);
   const out = [];
   let i = 0, dry = 0;
   while (out.length < n && dry < pool.length * DRY_PASSES) {
     dry++;
     const topic = pool[i % pool.length];
     i++;
-    for (let attempt = 0; attempt < 15; attempt++) {
-      let q;
-      try {
-        q = topic.scheduledObjectiveId && typeof topic.questions.forObjective === "function"
-          ? topic.questions.forObjective(topic.scheduledObjectiveId, rng)
-          : topic.questions(rng);
-      } catch (err) {
-        warn({ topicId: topic.id, reason: "generator threw: " + (err && err.message) });
-        break; // skip this topic this round
-      }
-      const result = validate.validateQuestion(q);
-      if (!result.ok) {
-        warn({ topicId: topic.id, reason: result.errors.join("; ") });
-        continue; // try regenerating
-      }
-      const sig = sigOf(q);
-      if (!seen.has(sig) || playsNewMusic(q)) {
-        seen.add(sig);
-        out.push({ topic, q });
-        dry = 0;
-        break;
-      }
-    }
+    const q = drawQuestion(topic, rng, isFresh, planner);
+    if (!q) continue;
+    seen.add(sigOf(q));
+    if (planner && topic.scheduledObjectiveId) planner.asked(q);
+    out.push({ topic, q });
+    dry = 0;
+  }
+  return out;
+}
+
+// The most of a session to keep for items, so that a skill with a long list comes round
+// often without crowding out the rest. No skill has more than half of it for new items.
+const ITEM_SHARE = 0.3;
+
+// A skill with this many items left can be asked for them daily, and one with fewer
+// proportionally less often, so that a last item that is rarely drawn takes few places.
+const DAILY_ITEMS = 7;
+
+/**
+ * Up to `n` skills already begun to ask again before they are due: up to half of them for
+ * an item missed on an earlier day, longest unasked first, and the rest for items never
+ * asked, most to those with the most left, at the working grade before those below. None
+ * while the working grade has skills still to begin, as those come first.
+ */
+function forItems(units, n, srsMap, now) {
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
+  const top = Math.max(...units.map((unit) => unit.grade));
+  if (!units.every((unit) => unit.grade < top || isBegun(unit))) return [];
+  const today = srs.startOfDay(now);
+  const begun = units.filter(isBegun);
+  const waiting = begun.filter((unit) => itemMemory.hasMissBefore(srsMap, cardKey(unit), today))
+    .sort((a, b) => cardOf(a).lastSeen - cardOf(b).lastSeen).slice(0, Math.ceil(n / 2));
+  const lists = begun.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
+    .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
+  const out = waiting.map((unit) => ({ ...unit, aim: "missed" }));
+  while (out.length < n) {
+    const open = lists.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)));
+    if (!open.length) break;
+    const next = open.reduce((best, x) => (x.unit.grade - best.unit.grade || x.left / (x.given + 1) - best.left / (best.given + 1)) > 0 ? x : best);
+    next.given++;
+    out.push({ ...next.unit, aim: "new" });
   }
   return out;
 }
@@ -384,6 +441,8 @@ function build(opts) {
   const grade = settings.grade;
   const all = gradeTopics(content, grade, curriculum);
   const seen = new Set();
+  const planner = itemMemory.planner(srsMap);
+  const take = (units, n) => assemble(units, n, rng, seen, qSig, planner);
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
@@ -394,8 +453,11 @@ function build(opts) {
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
       .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId))
       .sort((a, b) => waiting(a) - waiting(b)) : [];
-  const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
-  const coreLength = length - stretchPicks.length;
+  const stretchPicks = take(stretchTopics, stretchQuota).map((p) => Object.assign(p, { stretch: true }));
+  const withoutStretch = length - stretchPicks.length;
+  const itemUnits = forItems(uniqueUnits(scheduleUnits(all)), Math.floor(withoutStretch * ITEM_SHARE), srsMap, now);
+  const itemPicks = take(itemUnits, itemUnits.length);
+  const coreLength = withoutStretch - itemPicks.length;
 
   const lowerTopics = orderPool(all.filter((t) => t.grade < grade), srsMap, now);
   const currentTopics = orderPool(all.filter((t) => t.grade === grade), srsMap, now);
@@ -404,7 +466,7 @@ function build(opts) {
   // spare slots then go to the rest of the pool by urgency.
   const takeDue = (units, n) => {
     const due = units.filter((t) => srs.isDue(unitCard(srsMap, t), now));
-    return assemble(due, Math.min(n, due.length), rng, seen);
+    return take(due, Math.min(n, due.length));
   };
 
   let picks;
@@ -418,21 +480,24 @@ function build(opts) {
     picks = interleave(current, lower);
   }
   if (picks.length < coreLength) {
-    const used = new Set(picks.map((p) => cardKey(p.topic)));
-    const ranked = orderPool(all, srsMap, now);
+    const times = new Map();
+    picks.concat(itemPicks).forEach((p) => times.set(cardKey(p.topic), (times.get(cardKey(p.topic)) || 0) + 1));
+    const timesAsked = (t) => times.get(cardKey(t)) || 0;
+    const ranked = orderPool(all, srsMap, now).sort((a, b) => timesAsked(a) - timesAsked(b));
     // When the skills not yet asked can't fill the slots, those asked take turns with
     // them, so that a small pool's missed skills don't come up least.
-    const [asked, rest] = [ranked.filter((t) => used.has(cardKey(t))), ranked.filter((t) => !used.has(cardKey(t)))];
+    const rest = ranked.filter((t) => !timesAsked(t));
     const spare = coreLength - picks.length;
-    picks = picks.concat(assemble(rest.length < spare ? rest.concat(asked) : rest, spare, rng, seen));
+    picks = picks.concat(take(rest.length < spare ? ranked : rest, spare));
   }
+  if (itemPicks.length) picks = interleave(picks, itemPicks);
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return loadBalance(picks, srsMap);
 }
 
 // A session drilling only `units` (topics or objective units), round-robin.
-function buildSingle(units, rng, length) {
-  return assemble(units, length || SESSION_LEN, rng);
+function buildSingle(units, rng, length, srsMap) {
+  return assemble(units, length || SESSION_LEN, rng, new Set(), qSig, itemMemory.planner(srsMap));
 }
 
 const api = {

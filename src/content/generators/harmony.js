@@ -321,6 +321,7 @@ function secondarySeventhQuestion(rng) {
       answer: d.label,
       explanation: `Built on degree ${d.degree} (the ${d.degName}), this is <b>${d.label}</b> - ${d.make}.`,
       audio: () => audio.chord(notes),
+      meta: { chord: d.label },
     }, (c) => {
       const x = DIATONIC_SEVENTHS.find((o) => o.label === c);
       return `<b>${c}</b> is built on the ${x.degName}, ${M.spelledName(M.seventh(key, "major", x.degree, 0)[0])}.`;
@@ -332,6 +333,7 @@ function secondarySeventhQuestion(rng) {
       choices: choices(rng, d.quality, DIATONIC_SEVENTHS.map((x) => x.quality)),
       answer: d.quality,
       explanation: `<b>${d.label}</b> is ${d.make}, so it is a <b>${d.quality}</b> chord.`,
+      meta: { chord: d.label },
     }, (c) => `${cap(aOrAn(c))} <b>${c}</b> chord is ${DIATONIC_SEVENTHS.find((x) => x.quality === c).make}.`);
   }
   const inv = pick(rng, [1, 2, 3]);
@@ -342,7 +344,7 @@ function secondarySeventhQuestion(rng) {
     choices: choices(rng, figures[inv], figures),
     answer: figures[inv],
     explanation: `Any 7th chord in ${invNames[inv]} is figured <b>${figures[inv]}</b>; the figures count intervals above the bass, whatever degree the 7th is built on.`,
-    meta: { revises: true },
+    meta: { chord: d.label, revises: true },
   }, (c) => `<b>${c}</b> means ${invNames[figures.indexOf(c)]}.`);
 }
 const about = (table, name) => table.find((x) => x.name === name);
@@ -395,6 +397,7 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
       answer: c.name,
       explanation,
       audio: play,
+      meta: { chord: c.name },
     }, (c) => `${/^V7/.test(c) ? "" : "The "}<b>${c}</b> here would be ${noteList(about(chords, c).notes)}.`);
   }
   const answer = noteList(c.notes);
@@ -406,7 +409,7 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
     answer,
     explanation,
     audio: play,
-    ...(c.known && { meta: { revises: true } }),
+    meta: { chord: c.name, ...(c.known && { revises: true }) },
   }, (list) => {
     const other = chords.find((x) => noteList(x.notes) === list);
     if (other) return `Those notes form ${other.called || `a ${other.name}`}.`;

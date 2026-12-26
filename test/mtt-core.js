@@ -17,6 +17,8 @@ import midiInput from "../src/midi-input.js";
 import rhythmGrade from "../src/rhythm-grade.js";
 import singGrade from "../src/sing-grade.js";
 import srs from "../src/core/srs.js";
+import practiceItems from "../src/core/practice-items.js";
+import itemMemory from "../src/core/item-memory.js";
 import curriculum from "../src/core/curriculum-manifest.js";
 import analytics from "../src/core/analytics.js";
 import autoGrade from "../src/core/auto-grade.js";
@@ -40,7 +42,7 @@ import state from "../src/core/state.js";
 
 export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
-  audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, curriculum,
+  audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
   analytics, autoGrade, storage, practiceDays, trends, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
   practiseNext, placement, mock, auralTest, strands, state,
 };

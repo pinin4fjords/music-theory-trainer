@@ -121,6 +121,13 @@ the file that uses it (see "Adding a file").
 }
 ```
 
+Every objective also needs its kinds of item in `SKILLS` in `src/core/practice-items.js`: the
+terms, keys, metres or other things that its questions are on. Practice uses them to bring
+every one round, and to bring back those missed. Give a skill that applies a rule the
+dimensions it varies in, not every combination. Then run
+`node scripts/list-practice-items.mjs`, which takes about a minute, to list them. Run it
+again when a generator can ask something new. `test/practice-items.test.js` checks both.
+
 The staves a lesson shows live in `src/content/lesson-examples.js`, keyed by
 topic id: `example(caption, spec)` draws a stave and plays it, and a third
 argument of `null` makes it silent. Put a rule the stave shows in its caption

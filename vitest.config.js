@@ -26,6 +26,7 @@ const SECONDS = {
   "choice-tells-extracts-lower": 40,
   "example-clef": 37,
   "aural-composed": 35,
+  "item-coverage": 40,
   mock: 31,
   "session-rotation": 29,
   harmonise: 23,

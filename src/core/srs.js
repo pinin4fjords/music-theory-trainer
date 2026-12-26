@@ -17,13 +17,18 @@
  * Deterministic: callers pass `now` (ms epoch); nothing reads the clock. Day
  * boundaries follow the runtime's local timezone.
  *
+ * A card also keeps which of the skill's items have been asked (core/item-memory.js).
+ *
  * Default export: the module's API object.
  *
  * @typedef {{ box: number, seen: number, correct: number, streak: number,
  *   lapses: number, avgMs: number|null, lastSeen: number|null,
  *   dueAt: number|null, evidence: number, earned: number,
- *   promotionCredit: number, assisted: number }} Card
+ *   promotionCredit: number, assisted: number, items: Record<string, number>,
+ *   confirmedBefore?: boolean }} Card `confirmedBefore` marks a skill confirmed before its
+ *   items were recorded.
  */
+import itemMemory from "./item-memory.js";
 
 const MAX_BOX = 5;
 const DAY = 86400000;
@@ -62,6 +67,7 @@ function defaultCard() {
     avgMs: null, lastSeen: null, dueAt: null,
     evidence: 0, earned: 0, promotionCredit: 0,
     assisted: 0, // how many of `seen` were answered with help
+    items: {},
   };
 }
 
@@ -70,8 +76,9 @@ function normalizeCard(card) {
   const defaults = defaultCard();
   const c = Object.assign({}, defaults, source);
   Object.keys(defaults).forEach((k) => {
-    if (!Number.isFinite(c[k])) c[k] = defaults[k];
+    if (k !== "items" && !Number.isFinite(c[k])) c[k] = defaults[k];
   });
+  if (!c.items || typeof c.items !== "object") c.items = {};
   c.box = clampBox(Math.floor(c.box));
   if (typeof source.evidence !== "number" || source.evidence < 0 || (source.evidence === 0 && c.seen > 0)) {
     c.evidence = c.seen || 0;
@@ -134,9 +141,13 @@ function dueFrom(now, box) {
  * credit at most, which holds the card in its box, and a due card comes back by the
  * next day, whatever its box, for the skill to be shown unaided.
  *
+ * `items` (optional) are the labels of what the question was on (core/practice-items.js),
+ * and `missedItems` those of them a wrong answer missed: all of them if not given.
+ *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
- *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean }} result
+ *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
+ *   items?: string[], missedItems?: string[] }} result
  * @returns {Card}
  */
 function update(card, result) {
@@ -153,6 +164,11 @@ function update(card, result) {
 
   const responseMs = (typeof result.responseMs === "number" && result.responseMs >= 0)
     ? Math.min(result.responseMs, MAX_RESPONSE_MS) : null;
+
+  if (result.items && result.items.length) {
+    if (isConfirmed(c) && !Object.keys(c.items).length) c.confirmedBefore = true;
+    c.items = itemMemory.note(c.items, result.items, outcome === "pass" ? [] : result.missedItems || result.items, now);
+  }
 
   c.seen += 1;
   c.evidence += confidence;

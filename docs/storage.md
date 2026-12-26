@@ -42,6 +42,13 @@ grade practised, the number of answers, the credit earned, and how many skills w
 secure before and after. A level check changes only the secure skills.
 It starts empty for progress saved without it, as a skill's card holds only running totals.
 
+Each card's `items` holds when each item of the skill was last asked, in minutes since 1970,
+negative if it was missed: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names
+the items and `src/core/item-memory.js` reads them. Cards saved without `items` start with
+none, and one that already had enough answers to be secure gets `confirmedBefore` with its next
+answer, which keeps it secure whatever share of its items has come up. All the items of every
+grade together take under 200 KB.
+
 Resilience: corrupt or unreadable stored data falls back to clean defaults; imported
 backups are parsed, validated (clear error messages on a bad file) and migrated; partial
 or hand-edited state is merged onto defaults so no key is ever missing.

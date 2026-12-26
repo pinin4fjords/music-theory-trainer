@@ -18,6 +18,13 @@ What the app does for a learner, and why it works that way.
   counts more than self-report. Weak and overdue objectives come first in review, and a
   missed one alternates with new material, so it comes back within days even while a
   grade still has plenty you haven't met.
+- **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
+  and one such as key signatures is a rule to apply in every key. Motif remembers which
+  items you have met and missed, and chooses each question for the item that needs it most:
+  one you missed, then one you haven't met, then one not asked for a while. Up to 30% of a
+  session goes to missed and unmet items of skills that aren't due, once every skill in the
+  grade has been tried. Short lists are left partly to chance, so that what you haven't been asked
+  is no clue to an answer. A skill is secure only once half its items have come up.
 - **Your level** - a card on Progress shows the grade you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower

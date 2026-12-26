@@ -138,7 +138,7 @@ function render(main, ctx) {
   function skillsCard(title, strandList, curriculum, list) {
     const working = store.gradeFor(curriculum);
     const card = C.el(`<div class="card skills-card"><h2 class="card-title">${title}</h2>
-        <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers. It stays secure when a review comes round. Open a bar to see its skills.</p>
+        <p class="muted" style="margin-top:0">Secure means mostly right over at least two answers, once half of what a skill can ask has come up. It stays secure when a review comes round. Open a bar to see its skills.</p>
         <details class="by-strand"><summary>By strand, ${C.gradeSpan(working)}</summary></details></div>`);
     const byStrand = card.querySelector("details");
     const shown = [];
@@ -190,7 +190,10 @@ function render(main, ctx) {
             const single = ctx.session.unitFor(ctx.content, { topicId: objective.topicId, objectiveId: objective.id });
             ctx.router.navigate("quiz", { single });
           }, { className: "ghost", ariaLabel: `Practise ${name}` }),
-        ], assisted ? `Help used in ${assisted} of ${seen} ${seen === 1 ? "answer" : "answers"}` : "");
+        ], [
+          visuals.itemsMet(srsMap, objective.id),
+          assisted && `Help used in ${assisted} of ${seen} ${seen === 1 ? "answer" : "answers"}`,
+        ].filter(Boolean).join(". "));
       }));
       return [heading, list];
     });

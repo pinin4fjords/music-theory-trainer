@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Practice now makes sure you meet everything a skill covers, not just whatever comes up by chance (#499).
+  - It remembers which terms, signs, keys, clefs, time signatures and so on you have been asked. It asks for those you missed
+    first, then those you haven't met, then those you haven't seen for a while.
+  - Something you miss usually comes back within a few days, even if the rest of the skill isn't due.
+  - Skills with a long list, such as musical terms, come round more often until you have met it all.
+  - Progress and Learn show how far you have got, such as "34 of 79 terms met".
+  - A skill now counts as secure only once at least half of what it covers has come up. Skills that were already secure stay so.
 - The score questions for Grades 6 to 8 have far more music to read (#496).
   - There are nearly 200 new passages, from string quartets and songs by more than 50 composers, among them Brahms, Debussy,
     Fanny Hensel, Robert Schumann, Smetana and Tchaikovsky.
