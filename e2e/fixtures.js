@@ -85,6 +85,9 @@ export const ROUTES = [
   "play/scales-chords",
   "play/sing-in-tune",
   ...[...layouts.values()].map((id) => `reference/${id}`),
+  "reference/grade-4",
+  "reference/grade-6",
+  "reference/grade-4.keys",
 ];
 
 /** Opens the app at `hash` and waits for the view to render. */

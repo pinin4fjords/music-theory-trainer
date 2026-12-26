@@ -90,6 +90,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── score-reading.js   reads a passage's notes from its one written format
 │   ├── score-printing.js  lays a passage out in lines for notation.js to draw
 │   ├── reference.js       the Library's Reference look-up tables
+│   ├── reference-grades.js  the grade that first asks for each Reference entry
+│   ├── grade-summary.js   what each grade's exams ask for, topic by topic
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator
 │   │   ├── data.js        melody specs, sung-pitch tolerance, clap-back rhythms
@@ -113,6 +115,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/answer-log.js            the latest answers if the learner opts in, to judge the review rules by
 ├── src/core/strands.js               the strands skills are grouped by, and progress in each
 ├── src/core/state.js                 central state store (DOM-free)
+├── src/ui/grade-glance.js            the grade summary card on the Reference page
 ├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
 ├── src/ui/icons.js                   category glyphs for topics and strands, and marks for skill states
 ├── src/ui/components.js              reusable, accessible DOM primitives

@@ -76,7 +76,7 @@ const COVERAGE = Object.freeze({
       covered("Italian, French and German augmented 6ths", "harmony.augmented-sixths"),
       covered("Secondary dominant 7ths in major keys, in root position", "harmony.secondary-dominants"),
       covered("V9, V11 and V13 in root position", "harmony.extended-dominants"),
-      covered("Directions to horn players", "terminology.directions.g8"),
+      covered("Directions to horn players, and the bass clarinet's names in Italian, French and German", "terminology.directions.g8", "terminology.instrument-names.g8"),
       covered("Italian, French and German terms", "terminology.terms.g8"),
       covered("Continuing a trio sonata for two violins over a figured bass", "harmony.writing.trio"),
       covered("Completing a keyboard piece from an outline, one note at a time in each hand", "harmony.writing.keyboard"),

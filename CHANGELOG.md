@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.
+  - Choose a grade to leave out what comes later. What is new at that grade is marked. Search still covers everything.
+  - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.
+- The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544). A bass clarinet or double bassoon is
+  now always offered beside the plain clarinet or bassoon, so its name no longer gives it away.
 - The start pages for mock papers and aural tests are shorter, with **Start** much nearer the top. How each differs from practice, and
   a paper's sections and marks, open from below it.
 - **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.

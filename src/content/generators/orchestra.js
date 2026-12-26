@@ -89,7 +89,13 @@ const nameWhy = (i) => `<b>${cap(i.name)}</b>: ${namesIn(i)}.${i.also ? ` ${i.al
 const isGuessable = (i, lang) => i[lang].toLowerCase().slice(0, 4) === i.name.slice(0, 4);
 const HARD_SHARE = 0.75;
 
-const relatives = (rng, i, pool) => [pool.filter((x) => x.family === i.family), pool];
+// "clarinette basse" gives itself away beside no other clarinet, so an instrument named
+// after another is only ever offered with that one.
+const isKindOf = (a, b) => a.name.endsWith(` ${b.name}`);
+function relatives(i, known, pool) {
+  const others = pool.filter((x) => !known.some((y) => isKindOf(x, y)));
+  return [known.filter((x) => isKindOf(i, x) || isKindOf(x, i)), others.filter((x) => x.family === i.family), others];
+}
 
 function instrumentNameQuestion(rng, grade) {
   const lang = pick(rng, LANGUAGES);
@@ -99,7 +105,7 @@ function instrumentNameQuestion(rng, grade) {
   const toEnglish = rng.bool();
   const field = toEnglish ? "name" : lang;
   const { item: i, list } = newItemFromSet(rng, pool, addedAt(pool, grade), (x) => x[field],
-    (x) => tieredChoices(rng, x[field], relatives(rng, x, pool).map((tier) => tier.map((y) => y[field]))));
+    (x) => tieredChoices(rng, x[field], relatives(x, known, pool).map((tier) => tier.map((y) => y[field]))));
   return withNotes({
     prompt: toEnglish ? `A score in ${lang} has a part for <b>${i[lang]}</b>. Which instrument is that?`
       : `What is the <b>${i.name}</b> called in a score in ${lang}?`,
@@ -108,7 +114,7 @@ function instrumentNameQuestion(rng, grade) {
     explanation: nameWhy(i),
     meta: { about: [i.name, i[lang]], ...revision(i, grade) },
   }, (c) => {
-    const other = pool.find((x) => x[field] === c);
+    const other = known.find((x) => x[field] === c);
     return `<b>${other[lang]}</b> is ${lang} for ${other.name}.`;
   });
 }
