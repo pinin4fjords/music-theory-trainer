@@ -40,6 +40,10 @@ const DAY = 86400000;
 const BOX_DAYS = [0, 1, 2, 4, 8, 16];
 const BOX_INTERVAL = BOX_DAYS.map((d) => d * DAY);
 
+// A skill from a grade below the learner's own that they have always got right is most likely
+// known, so a promotion takes it at least this far.
+const KNOWN_BOX = 3;
+
 // Response times above this are treated as "walked away", not slow recall.
 const MAX_RESPONSE_MS = 60000;
 
@@ -68,6 +72,7 @@ function defaultCard() {
     box: 0, seen: 0, correct: 0, streak: 0, lapses: 0,
     avgMs: null, lastSeen: null, dueAt: null,
     evidence: 0, earned: 0, promotionCredit: 0,
+    skipped: 0, // boxes jumped over on the way to KNOWN_BOX, until the next promotion bears them out
     assisted: 0, // how many of `seen` were answered with help
     items: {},
   };
@@ -143,13 +148,15 @@ function dueFrom(now, box) {
  * credit at most, which holds the card in its box, and a due card comes back by the
  * next day, whatever its box, for the skill to be shown unaided.
  *
+ * `below` (optional) marks a skill of a lower grade than the learner is working at.
+ *
  * `items` (optional) are the labels of what the question was on (core/practice-items.js),
  * and `missedItems` those of them got wrong. If not given, that is all or none, by `correct`.
  *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
  *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
- *   items?: string[], missedItems?: string[] }} result
+ *   below?: boolean, items?: string[], missedItems?: string[] }} result
  * @returns {Card}
  */
 function update(card, result) {
@@ -190,6 +197,8 @@ function update(card, result) {
       if (!(unconfirmedNewCard && looksLikeGuess)) c.promotionCredit += confidence;
       if (c.promotionCredit >= 1) {
         c.box = clampBox(c.box + 1);
+        c.skipped = result.below && c.correct === c.seen ? Math.max(0, KNOWN_BOX - c.box) : 0;
+        c.box += c.skipped;
         c.promotionCredit -= 1;
       }
     }
@@ -200,7 +209,10 @@ function update(card, result) {
     c.streak = 0;
     c.lapses += 1;
     c.promotionCredit = 0;
-    if (confidence >= 1) c.box = c.box <= 1 ? 0 : clampBox(c.box - 1);
+    if (confidence >= 1) {
+      c.box = c.box <= 1 ? 0 : clampBox(c.box - 1);
+      c.skipped = 0;
+    }
   }
 
   if (responseMs != null && !result.untimed) {

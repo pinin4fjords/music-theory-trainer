@@ -15,7 +15,7 @@ const WEAKNESS_THRESHOLD = 0.34;
 
 function cardMastery(card) {
   const s = srs;
-  return 0.5 * s.accuracy(card) + 0.5 * (s.clampBox(card.box) / s.MAX_BOX);
+  return 0.5 * s.accuracy(card) + 0.5 * (s.clampBox(card.box - (card.skipped || 0)) / s.MAX_BOX);
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);

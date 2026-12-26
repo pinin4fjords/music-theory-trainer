@@ -10,7 +10,7 @@
  *
  * Default export: a factory; the app creates one instance.
  *   const store = state.create({ storage, now, gradeOf });
- * `gradeOf` finds the grade a skill belongs to (trends.gradeFinder), for the weekly results.
+ * `gradeOf` finds the grade a skill belongs to (trends.gradeFinder).
  */
 import srs from "./srs.js";
 import storage from "./storage.js";
@@ -137,10 +137,11 @@ function create(opts) {
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;
+    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
+    update.below = !!ownGrade && state.settings.gradeChosen && ownGrade.grade < gradeFor(ownGrade.curriculum);
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
-    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });

@@ -64,14 +64,14 @@ function normalize(weeks) {
 
 /**
  * Looks up the grade that a practisable objective in `content` belongs to, by its id.
- * @returns {(objectiveId: string) => { key: string, ids: string[] }|undefined} its `gradeKey`, and all the grade's objectives
+ * @returns {(objectiveId: string) => { curriculum: string, grade: number, ids: string[] }|undefined} the grade, and all its objectives
  */
 function gradeFinder(content) {
   const grades = new Map();
   CURRICULA.forEach((curriculum) => {
     const byGrade = new Map();
     analytics.uniqueObjectives(topicsApi.list(content, { curriculum, quizable: true })).forEach(({ id, grade }) => {
-      if (!byGrade.has(grade)) byGrade.set(grade, { key: gradeKey(curriculum, grade), ids: [] });
+      if (!byGrade.has(grade)) byGrade.set(grade, { curriculum, grade, ids: [] });
       byGrade.get(grade).ids.push(id);
       grades.set(id, byGrade.get(grade));
     });
@@ -82,12 +82,13 @@ function gradeFinder(content) {
 /**
  * `weeks` with one answer added to a grade from gradeFinder.
  * @param {object} weeks
- * @param {{ key: string, ids: string[] }} grade
+ * @param {{ curriculum: string, grade: number, ids: string[] }} ownGrade from gradeFinder
  * @param {object} srsMap the cards after the answer
  * @param {{ id: string, before: object|undefined, after: object, countsForAccuracy: boolean, now: number }} change the
  *   answered skill, and its card before and after
  */
-function record(weeks, { key, ids }, srsMap, { id: answered, before, after, countsForAccuracy, now }) {
+function record(weeks, { curriculum, grade, ids }, srsMap, { id: answered, before, after, countsForAccuracy, now }) {
+  const key = gradeKey(curriculum, grade);
   const secureIn = (map) => ids.filter((id) => analytics.isSecure(map, id)).length;
   const secure = secureIn(srsMap);
   const week = srs.dayKey(weekStart(now));

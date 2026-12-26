@@ -20,6 +20,10 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
   it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
   ([why](#research-behind-the-schedule)).
+- **Known skills from lower grades step aside**: from Grade 3 up, more can fall due each day than a session
+  holds. A lower-grade skill never yet missed is most likely known, so a right answer makes it wait at least four days
+  (box 3) rather than climbing there one box at a time. After a miss it climbs like any other. The boxes it skipped
+  count towards the learner's level only once it is answered right again when next due.
 - **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
   and one such as key signatures is a rule to apply in every key. Motif remembers which
   items you have met and missed, and chooses each question for the item that needs it most:
@@ -177,6 +181,10 @@ What the app does for a learner, and why it works that way.
 - **A review that runs a little late does limited harm.** In a study of over 1,350 people learning facts, a longer gap first
   raised later recall, then gradually lowered it ([Cepeda et al. 2008](https://doi.org/10.1111/j.1467-9280.2008.02209.x),
   abstract read).
+
+- **More falls due than a session holds.** In 15-minute sessions with 331 online learners, adding items too
+  fast left them stuck in the lowest box ([Reddy et al. 2016](https://arxiv.org/abs/1602.07032)). This is why known lower-grade
+  skills start higher. The four days come from our own simulations, not from a study.
 
 None of these studies is of music theory, and most are of adults learning words or facts. The next-day return is a judgement that
 fits them, not a figure taken from them. Simulations used to compare schedules show where practice time goes, not how
