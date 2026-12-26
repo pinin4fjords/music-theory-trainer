@@ -25,10 +25,11 @@ import autoGrade from "./auto-grade.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
 import answerLog from "./answer-log.js";
+import versions from "./versions.js";
 
 const KEY = "mtt.v1";
 const PROBE = "mtt.probe";
-const CURRENT_VERSION = 3;
+const CURRENT_VERSION = 4;
 const MISCONCEPTION_LOG_MAX = 40;
 // Recent-misses history is deliberately small: a glance-back list for
 // deliberate review, not a full answer log.
@@ -40,6 +41,10 @@ const NEWER_VERSION_MESSAGE = "This progress was saved by a newer version of Mot
 function defaultState() {
   return {
     stateVersion: CURRENT_VERSION,
+    // Which changes this copy holds (see core/versions.js).
+    versions: {},
+    epoch: { n: 0, id: "" },
+    changes: {},
     streak: 0,
     bestStreak: 0,
     daysPracticed: 0,
@@ -162,6 +167,8 @@ const MIGRATIONS = {
     });
     return next;
   },
+  // v4 adds `versions`, `epoch` and `changes`, which normalizing fills in.
+  3: (old) => Object.assign({}, old, { stateVersion: 4 }),
 };
 
 // Run raw stored data forward to the current version.
@@ -176,9 +183,8 @@ function migrate(raw) {
     data = step(data);
     version = data.stateVersion || version + 1;
   }
-  const out = normalizeClean(data);
-  if (!Number.isFinite(out.savedAt) && Number.isFinite(raw.savedAt)) out.savedAt = raw.savedAt;
-  return out;
+  if (!Number.isFinite(data.savedAt) && Number.isFinite(raw.savedAt)) data.savedAt = raw.savedAt;
+  return normalizeClean(data);
 }
 
 // JSON.parse keeps "__proto__" as an own key, and Object.assign would then
@@ -380,6 +386,7 @@ function normalizeClean(data) {
   out.misconceptionLog = Array.isArray(data.misconceptionLog) ? data.misconceptionLog.map(normalizeMisconception).filter(Boolean).slice(0, MISCONCEPTION_LOG_MAX) : [];
   if (!Number.isFinite(out.savedAt)) delete out.savedAt;
   if (!Number.isFinite(out.resetAt)) delete out.resetAt;
+  Object.assign(out, versions.normalize(data));
   out.stateVersion = CURRENT_VERSION;
   if (![1, 2, 3, 4, 5, 6, 7, 8].includes(out.settings.grade)) out.settings.grade = 4;
   delete out.settings.mode; // saves from versions with a practice-mode toggle carry one
@@ -424,14 +431,14 @@ function savedAtOf(s) {
   return s && Number.isFinite(s.savedAt) ? s.savedAt : 0;
 }
 
-// Should `candidate` replace `current`? A blank copy never replaces one with
-// history; otherwise the newer save wins.
-function outranks(candidate, current) {
-  if (!candidate) return false;
-  if (!current) return true;
-  const blankCandidate = isBlank(candidate);
-  if (blankCandidate !== isBlank(current)) return !blankCandidate;
-  return savedAtOf(candidate) > savedAtOf(current);
+/**
+ * How copy `a` stands to copy `b`, as versions.compare says, except that a blank copy
+ * never comes ahead of one with history.
+ */
+function compare(a, b) {
+  const blank = isBlank(a);
+  if (blank !== isBlank(b)) return blank ? "behind" : "ahead";
+  return versions.compare(a, b);
 }
 
 function versionOf(raw) {
@@ -442,12 +449,15 @@ function isFromNewerVersion(raw) {
   return versionOf(raw) > CURRENT_VERSION;
 }
 
+/** The stored copy as text, or null if there is none or it can't be read. */
+function readText(store) {
+  try { return getStore(store).getItem(KEY); } catch { return null; }
+}
+
 // The stored copy as parsed JSON, before migration (null if absent or corrupt).
 function readRaw(store) {
-  const s = getStore(store);
-  if (!s) return null;
   try {
-    const raw = JSON.parse(s.getItem(KEY));
+    const raw = JSON.parse(readText(store));
     return isPlainObject(raw) ? raw : null;
   } catch {
     return null;
@@ -508,9 +518,9 @@ function importJSON(text) {
 
 const api = {
   KEY, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
-  AURAL_TEST_LOG_MAX, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readRaw, save,
+  AURAL_TEST_LOG_MAX, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, savedAtOf, outranks, isFromNewerVersion,
+  isBlank, holdsProgress, savedAtOf, compare, isFromNewerVersion,
 };
 
 export default api;

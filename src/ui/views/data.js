@@ -232,10 +232,9 @@ function render(main, ctx) {
         try {
           const r = await ctx.persist.reconnectFile();
           if (r.needsPermission) throw new Error("Permission refused");
-          // Another device may have saved to the file meanwhile. The newest
-          // copy wins, as it does when the app opens with the file linked.
-          const tookFile = store.hydrate(r.state);
-          if (!tookFile && !ctx.storage.isFromNewerVersion(r.state)) await ctx.persist.mirror(store.get());
+          // Another device may have saved to the file meanwhile.
+          store.hydrate(r.state);
+          await ctx.persist.mirror(store.get());
           await refreshPersistence();
           say("Save file reconnected.");
         } catch {

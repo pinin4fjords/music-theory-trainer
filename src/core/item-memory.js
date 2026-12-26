@@ -9,6 +9,7 @@
  *   recentFrom(now)      -> the time (ms) from which a miss is too recent for an answer at `now` to put right
  *   missedFrom(items, time) -> labels of the items last got wrong at `time` (ms) or later
  *   normalize(items)     -> a clean copy of stored items
+ *   isTooSoon(missed, later), merge(a, b) -> for combining two devices' progress
  *   progress(srsMap, id) -> { met, total, missed: [label], unmet: [label] }
  *   isCovered(srsMap, id) -> whether enough items were right when last asked for a skill to be secure
  *   summary(srsMap, id)  -> "34 of 79 terms", by kind of item; "" if none is met or there is only one
@@ -35,6 +36,20 @@ function note(items, labels, missed, now) {
 const recentFrom = (now) => Math.min(new Date(now).setHours(0, 0, 0, 0), now - APART);
 
 const missedFrom = (items, time) => Object.keys(items).filter((label) => -items[label] * MINUTE >= time);
+
+/** Whether an answer at `later` came too soon after a miss at `missed` (both ms) to put it right, on any device's calendar. */
+const isTooSoon = (missed, later) => later - missed < APART;
+
+/** The items of two copies of a card, each with the later of its stamps. */
+function merge(a, b) {
+  const out = { ...a, ...b };
+  Object.keys(a).filter((label) => label in b).forEach((label) => {
+    const right = Math.max(a[label], b[label]), miss = Math.min(a[label], b[label]);
+    if (miss < 0 && right > 0) out[label] = isTooSoon(-miss * MINUTE, right * MINUTE) ? miss : right;
+    else out[label] = right > 0 ? right : miss;
+  });
+  return out;
+}
 
 function normalize(items) {
   if (!items || typeof items !== "object" || Array.isArray(items)) return {};
@@ -172,6 +187,6 @@ function planner(srsMap) {
 /** What `forSkill` gives when any question will do. */
 const ANY = { need: () => 1, draws: 1, enough: 1 };
 
-const api = { ANY, note, recentFrom, missedFrom, normalize, progress, isCovered, summary, missedSince, planner };
+const api = { ANY, note, recentFrom, missedFrom, normalize, isTooSoon, merge, progress, isCovered, summary, missedSince, planner };
 
 export default api;

@@ -333,6 +333,24 @@ describe("state - reconciling copies", () => {
     expect(store.get().totalAnswered).toBe(77);
   });
 
+  it("starts each change from what another tab has stored, before hearing of it", () => {
+    const shared = fakeStore();
+    const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
+    one.recordAnswer("a", { correct: true });
+    two.recordAnswer("b", { correct: true });
+    expect(Object.keys(two.srsMap()).sort()).toEqual(["a", "b"]);
+    expect(two.get().totalAnswered).toBe(2);
+  });
+
+  it("stops saving once another tab has stored progress from a newer version", () => {
+    const shared = fakeStore();
+    const store = state.create({ storage: shared, now: () => 1000 });
+    shared.setItem(S.KEY, JSON.stringify({ stateVersion: 99, totalAnswered: 7, srs: {} }));
+    store.recordAnswer("a", { correct: true });
+    expect(store.readOnly).toBe(true);
+    expect(JSON.parse(shared.getItem(S.KEY)).stateVersion).toBe(99);
+  });
+
   it("only restamps savedAt when something changed", () => {
     let t = 10;
     const store = state.create({ storage: fakeStore(), now: () => t });

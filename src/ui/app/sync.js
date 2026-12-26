@@ -8,6 +8,7 @@
  * Default export: a factory, `{ create(deps) }`.
  */
 import storage from "../../core/storage.js";
+import versions from "../../core/versions.js";
 
 // All progress is read and sent each time, so a run of answers waits to go together.
 // Leaving the page sends them at once.
@@ -49,8 +50,8 @@ function create({ doc, win, store, gist, router }) {
         }
         if (isUndecided()) {
           const local = store.get();
-          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && remote.savedAt !== local.savedAt) {
-            if (!answer || answer.remote !== remote.savedAt || answer.local !== local.savedAt) {
+          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && versions.compare(remote, local) !== "same") {
+            if (!answer || answer.remote !== versions.stamp(remote) || answer.local !== versions.stamp(local)) {
               otherCopy = { copy: remote, gistId: gist.getStatus().gistId };
               return false;
             }
@@ -85,7 +86,7 @@ function create({ doc, win, store, gist, router }) {
   function chooseCopy(useOther) {
     const other = copyToChoose();
     if (!other) return Promise.resolve(false);
-    answer = { useOther, remote: other.savedAt, local: store.get().savedAt };
+    answer = { useOther, remote: versions.stamp(other), local: versions.stamp(store.get()) };
     return syncGist();
   }
 

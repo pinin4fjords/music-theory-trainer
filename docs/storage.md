@@ -24,9 +24,38 @@ Durability without a backend (`src/core/persist.js`):
   When the Gist and this device both hold progress on connecting, nothing syncs until the
   learner has chosen, on the Data page, which copy to keep.
 
-On load, the **newest** copy across `localStorage` / IndexedDB / the linked file / GitHub
-Gist wins (each save stamps `savedAt`), reconciled after first paint so the UI stays
-instant.
+On load, the app compares its `localStorage` copy with those in IndexedDB, the linked file and the
+GitHub Gist, after first paint so the UI stays instant.
+
+## Comparing and merging copies
+
+Copies are compared by the changes they hold, not by their times, as clocks differ and two devices can
+both practise between syncs (`src/core/versions.js`). Each time the app opens it takes a new random id,
+and `versions` counts the changes saved under each id. It says nothing about the device.
+
+- If one copy includes the other's changes, it replaces it.
+- If each holds changes the other lacks, they are merged (`src/core/merge-progress.js`).
+- `epoch` goes up when the learner resets, restores a backup or chooses which copy to keep. The higher epoch
+  replaces the other copy, even one with later practice, so what was thrown away does not come back.
+- A copy with no history never replaces one with some, unless it was reset.
+- Progress saved without `versions` (v3 and before) is compared by `savedAt`.
+
+| Part | When merging |
+| --- | --- |
+| Skill cards | Whole, from the copy that asked the skill last. A miss stands over a right answer less than six hours later on another device |
+| A card's `items` | The later answer to each, with the same rule for misses |
+| Misses, misconceptions, mocks, aural tests, lessons taught, answer log | Both copies', without repeats, up to the usual limits |
+| Streak and practice days | A day practised on either device counts |
+| `totalAnswered`, `bestStreak`, `daysPracticed` | The larger. This can come out low, but counts nothing twice |
+| `weeklyResults` | For each week and grade, the tally with more answers |
+| Settings and lab notes | The latest change to each, by the counts in `changes`. The grade settings and `gradeHistory` go together |
+| `logAnswers` | The latest change, and off if there is no telling. Off deletes the log |
+
+The result is the same whichever copy is first, so devices agree without sending it back and forth.
+
+The app reads the linked file and the browser's storage again before saving to them, in case another device or tab
+has. Two devices that send to the Gist at the same moment can overwrite each other there, but each keeps its own
+copy, and the next sync merges them. A linked file in a synced folder is the same.
 
 State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
 migration pipeline to the current shape, so a returning learner never loses progress:
@@ -35,7 +64,8 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | --- | --- | --- |
 | v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
 | v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
-| **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
+| v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
+| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. An older version of the app asks to be reloaded rather than save over v4 progress |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
 grade practised, the number of answers, the credit earned, and how many skills were

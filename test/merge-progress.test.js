@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import fc from "fast-check";
+import merger from "../src/core/merge-progress.js";
+import versions from "../src/core/versions.js";
+
+const { srs, storage } = globalThis.MTT;
+const { merge } = merger;
+
+const HOUR = 3600000;
+const NOW = new Date(2026, 5, 15, 12).getTime();
+const day = (ago) => srs.dayKey(srs.startOfDay(NOW, -ago));
+const copy = (extra = {}) => storage.normalize({ stateVersion: 4, savedAt: 1, ...extra, settings: { grade: 4, gradeChosen: true, ...extra.settings } });
+const answer = (card, at, correct, items) => srs.update(card, { correct, now: at, responseMs: 4000, items });
+
+const optional = (arb) => fc.option(arb, { nil: undefined });
+const card = fc.array(fc.record({ ago: fc.integer({ min: 0, max: 40 }), correct: fc.boolean(), item: fc.constantFrom("term:a", "term:b") }), { minLength: 1, maxLength: 5 })
+  .map((answers) => answers.sort((x, y) => y.ago - x.ago).reduce((c, { ago, correct, item }) => answer(c, NOW - ago * HOUR, correct, [item]), undefined));
+const counts = (...names) => fc.dictionary(fc.constantFrom(...names), fc.integer({ min: 1, max: 3 }));
+const practised = fc.record({ ago: fc.integer({ min: 0, max: 6 }), streak: fc.integer({ min: 1, max: 30 }) })
+  .map(({ ago, streak }) => ({ lastDay: day(ago), streak, bestStreak: streak, daysPracticed: streak }));
+const miss = fc.record({ objectiveId: fc.constantFrom("a", "b"), prompt: fc.constantFrom("p", "q"), at: fc.integer({ min: 1, max: 3 }) });
+const sitting = fc.record({ seed: fc.integer({ min: 1, max: 3 }), grade: fc.constant(2), startedAt: fc.integer({ min: 1, max: 2 }), finishedAt: fc.integer({ min: 3, max: 5 }), items: fc.constant([]) });
+const progress = fc.record({
+  savedAt: fc.integer({ min: 1, max: 3 }),
+  versions: counts("x", "y", "z"),
+  changes: counts("setting:sound", "setting:grade", "setting:logAnswers", "note:lab"),
+  srs: fc.dictionary(fc.constantFrom("a", "b"), card),
+  settings: fc.record({ grade: fc.integer({ min: 1, max: 8 }), sound: fc.boolean(), logAnswers: fc.boolean() }),
+  answerLog: fc.subarray(["10|2|a|100|", "11|2|b|0|", "12|2|a|50|"]),
+  labNotes: fc.dictionary(fc.constant("lab"), fc.record({ prediction: fc.constantFrom("up", "down"), observation: fc.constant("") })),
+  gradeHistory: fc.dictionary(fc.constantFrom("3", "4"), fc.array(fc.constantFrom(0, 1), { maxLength: 4 })),
+  misses: fc.array(miss, { maxLength: 3 }),
+  misconceptionLog: fc.array(fc.record({ id: fc.constantFrom("m", "n"), objectiveId: fc.constant("a"), at: fc.integer({ min: 1, max: 3 }) }), { maxLength: 3 }),
+  mocks: fc.array(sitting, { maxLength: 3 }),
+  taught: fc.dictionary(fc.constantFrom("s", "t"), fc.integer({ min: 1, max: 5 })),
+  introsHidden: fc.uniqueArray(fc.integer({ min: 1, max: 3 })),
+  totalAnswered: fc.integer({ min: 0, max: 50 }),
+  answersToday: fc.integer({ min: 0, max: 9 }),
+  answersTodayDay: optional(fc.constantFrom(day(0), day(1))),
+  resetAt: optional(fc.integer({ min: 1, max: 3 })),
+}).chain((state) => fc.option(practised, { nil: {} }).map((run) => copy({ ...state, ...run })));
+
+// What a device stores after a merge.
+const merged = (a, b) => storage.normalize(merge(a, b));
+
+describe("merging two copies of the progress", () => {
+  it("gives the same result whichever copy is first", () => {
+    fc.assert(fc.property(progress, progress, (a, b) => { expect(merged(a, b)).toEqual(merged(b, a)); }));
+  });
+
+  it("changes nothing when either copy is merged in again", () => {
+    fc.assert(fc.property(progress, progress, (a, b) => {
+      const once = merged(a, b);
+      expect(merged(once, once)).toEqual(once);
+      [a, b].forEach((x) => expect(["ahead", "same"]).toContain(versions.compare(once, x)));
+    }));
+  });
+
+  it("comes to the same skills and histories in whatever order three devices sync", () => {
+    const settled = ({ srs: cards, misses, misconceptionLog, mocks, taught, introsHidden, versions: held, changes, totalAnswered }) =>
+      ({ cards, misses, misconceptionLog, mocks, taught, introsHidden, held, changes, totalAnswered });
+    fc.assert(fc.property(progress, progress, progress, (a, b, c) => {
+      expect(settled(merged(merged(a, b), c))).toEqual(settled(merged(a, merged(b, c))));
+    }));
+  });
+
+  it("keeps what each device practised", () => {
+    const base = copy({ srs: { a: answer(undefined, NOW - 90 * HOUR, true, ["term:x"]) } });
+    const one = { ...base, srs: { ...base.srs, b: answer(undefined, NOW, true, ["term:y"]) } };
+    const two = { ...base, srs: { a: answer(base.srs.a, NOW, false, ["term:z"]) } };
+    const { a, b } = merged(one, two).srs;
+    expect([a, b]).toEqual([srs.normalizeCard(two.srs.a), srs.normalizeCard(one.srs.b)]);
+  });
+
+  it("lets a miss stand over another device's right answer minutes later, but not the next day's", () => {
+    const missed = answer(undefined, NOW, false, ["term:x"]);
+    const kept = (hours) => merged(copy({ srs: { a: missed } }), copy({ srs: { a: answer(undefined, NOW + hours * HOUR, true, ["term:x"]) } })).srs.a;
+    expect(kept(0.1)).toMatchObject({ streak: 0, lastSeen: NOW });
+    expect(kept(0.1).items["term:x"]).toBeLessThan(0);
+    expect(kept(20)).toMatchObject({ streak: 1 });
+    expect(kept(20).items["term:x"]).toBeGreaterThan(0);
+  });
+
+  it("makes one streak of days shared out between devices, however long", () => {
+    const long = copy({ lastDay: day(1), streak: 40, bestStreak: 40, daysPracticed: 40 });
+    const today = copy({ lastDay: day(0), streak: 1, bestStreak: 1, daysPracticed: 1 });
+    expect(merged(long, today)).toMatchObject({ lastDay: day(0), streak: 41, bestStreak: 41, daysPracticed: 41 });
+    const gap = copy({ lastDay: day(3), streak: 5, bestStreak: 5, daysPracticed: 5 });
+    expect(merged(gap, today)).toMatchObject({ streak: 1, bestStreak: 5 });
+  });
+
+  it("keeps the later change to a setting or note, whatever was saved last", () => {
+    const quiet = copy({ savedAt: 1, settings: { sound: false, grade: 6 }, changes: { "setting:sound": 1, "setting:grade": 2, "note:lab": 3 } });
+    const busy = copy({ savedAt: 9, settings: { sound: true, theme: "dark" }, labNotes: { lab: { prediction: "up", observation: "" } }, changes: { "setting:theme": 1, "note:lab": 1 } });
+    const { settings, labNotes } = merged(quiet, busy);
+    expect(settings).toMatchObject({ sound: false, grade: 6, theme: "dark" });
+    expect(labNotes).toEqual({});
+  });
+
+  it("deletes the answer log everywhere once one device turns it off", () => {
+    const row = "10|2|a|100|";
+    const on = (extra) => copy({ savedAt: 9, settings: { logAnswers: true }, answerLog: [row], ...extra });
+    const off = copy({ savedAt: 1, settings: { logAnswers: false }, changes: { "setting:logAnswers": 2 } });
+    expect(merged(on({ changes: { "setting:logAnswers": 1 } }), off)).toMatchObject({ settings: { logAnswers: false }, answerLog: [] });
+    expect(merged(on(), on({ answerLog: ["11|2|b|0|"] })).answerLog).toEqual([row, "11|2|b|0|"]);
+  });
+});
+
+describe("telling which copy holds the other's changes", () => {
+  const at = (held, extra) => ({ versions: held, ...extra });
+
+  it("compares by changes, not by clocks", () => {
+    expect(versions.compare(at({ a: 2 }, { savedAt: 1 }), at({ a: 1 }, { savedAt: 9 }))).toBe("ahead");
+    expect(versions.compare(at({ a: 1 }), at({ a: 1, b: 1 }))).toBe("behind");
+    expect(versions.compare(at({ a: 2 }), at({ a: 1, b: 1 }))).toBe("diverged");
+    expect(versions.compare(at({ a: 1 }, { savedAt: 1 }), at({ a: 1 }, { savedAt: 9 }))).toBe("same");
+  });
+
+  it("puts a higher epoch ahead of any changes", () => {
+    expect(versions.compare(at({ a: 1 }, { epoch: { n: 1, id: "e" } }), at({ a: 9, b: 9 }))).toBe("ahead");
+  });
+
+  it("takes the later of two copies saved without versions, and finds one changed since apart from one built on it", () => {
+    expect(versions.compare({ savedAt: 5 }, { savedAt: 4 })).toBe("ahead");
+    const upgraded = versions.tick(versions.normalize({ savedAt: 5 }).versions, "a");
+    expect(versions.compare(at(upgraded), { savedAt: 5 })).toBe("ahead");
+    expect(versions.compare(at(upgraded), { savedAt: 6 })).toBe("diverged");
+  });
+});

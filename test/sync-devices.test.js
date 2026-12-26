@@ -1,0 +1,126 @@
+// Several devices, each with the real store, Gist client and sync code, on one fake Gist.
+import { describe, expect, it } from "vitest";
+import syncModule from "../src/ui/app/sync.js";
+
+const { gist: gistModule, state, storage } = globalThis.MTT;
+const NOW = new Date(2026, 5, 15, 12).getTime();
+
+function memory(entries = {}) {
+  const m = new Map(Object.entries(entries));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+function github(remote = null) {
+  const gh = { remote, writes: 0, beforeWrite: null };
+  const file = () => ({ files: gh.remote ? { [gistModule.GIST_FILE]: { content: JSON.stringify(gh.remote) } } : {} });
+  gh.fetch = async (_, { method = "GET", body } = {}) => {
+    if (method === "GET") { const held = file(); return { ok: true, status: 200, json: async () => held }; }
+    if (gh.beforeWrite) await gh.beforeWrite();
+    gh.writes += 1;
+    gh.remote = JSON.parse(JSON.parse(body).files[gistModule.GIST_FILE].content);
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  return gh;
+}
+
+function device(gh, { clock = 0, saved = null } = {}) {
+  let t = NOW + clock;
+  const store = state.create({ storage: memory(saved ? { [storage.KEY]: JSON.stringify(saved) } : {}), now: () => (t += 1000) });
+  const gist = gistModule.create({ storage: memory({ [gistModule.TOKEN_KEY]: "t", [gistModule.GIST_ID_KEY]: "g" }), fetch: gh.fetch });
+  const silent = { addEventListener() {} };
+  const sync = syncModule.create({ doc: silent, win: {}, store, gist, router: { getCurrent: () => "quiz" } });
+  sync.markReconciled();
+  return { store, sync: sync.syncGist, practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
+}
+
+/** Syncs every device in turn until a whole round writes nothing. */
+async function settle(gh, devices) {
+  for (let round = 1; round <= 5; round++) {
+    const before = gh.writes;
+    for (const d of devices) await d.sync();
+    if (gh.writes === before) return;
+  }
+  throw new Error("The devices never settled");
+}
+
+describe("devices sharing a Gist", () => {
+  it("keep what each practised apart, whatever their clocks say, and settle on one copy", async () => {
+    const gh = github();
+    const devices = [0, 86400000, -86400000].map((clock) => device(gh, { clock }));
+    devices[0].practise("shared");
+    await settle(gh, devices);
+    devices.forEach((d, i) => d.practise(`own-${i}`));
+    await settle(gh, devices);
+    devices.forEach((d) => {
+      expect(d.skills()).toEqual(["own-0", "own-1", "own-2", "shared"]);
+      expect(d.store.get()).toEqual(devices[0].store.get());
+    });
+  });
+
+  it("recover what one overwrote by sending at the same moment", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh)];
+    a.practise("shared");
+    await settle(gh, [a, b]);
+    a.practise("a");
+    b.practise("b");
+    let waiting = 0, open;
+    const both = new Promise((resolve) => { open = resolve; });
+    gh.beforeWrite = () => { if (++waiting === 2) open(); return both; };
+    await Promise.all([a.sync(), b.sync()]);
+    gh.beforeWrite = null;
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(["a", "b", "shared"]));
+  });
+
+  it("keep an answer given while another device's progress is on its way", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh)];
+    a.practise("a");
+    await a.sync();
+    b.practise("b");
+    const syncing = b.sync();
+    b.practise("meanwhile");
+    await syncing;
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(["a", "b", "meanwhile"]));
+  });
+
+  it.each([
+    ["reset", (d) => d.store.reset(), []],
+    ["restored backup", (d) => d.store.restore({ totalAnswered: 1, srs: { backup: {} }, settings: {} }), ["backup"]],
+  ])("all take a %s, even one that practised offline and later", async (_, replace, left) => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh, { clock: 86400000 })];
+    a.practise("shared");
+    await settle(gh, [a, b]);
+    replace(a);
+    b.practise("offline");
+    await settle(gh, [b, a]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(left));
+  });
+
+  it("hold no answer log once one turns it off", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh, { clock: 86400000 })];
+    a.store.setLogAnswers(true);
+    a.practise("shared");
+    await settle(gh, [a, b]);
+    a.store.setLogAnswers(false);
+    b.practise("offline");
+    expect(b.store.get().answerLog).toHaveLength(2);
+    await settle(gh, [a, b]);
+    [a.store.get(), b.store.get(), gh.remote].forEach((s) => { expect(s.settings.logAnswers).toBe(false); expect(s.answerLog).toEqual([]); });
+  });
+
+  it("carry over progress saved before copies recorded their changes", async () => {
+    const old = (savedAt, ids) => ({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
+    const gh = github(old(500, ["first"]));
+    const [a, b] = [device(gh, { saved: old(500, ["first"]) }), device(gh, { saved: old(500, ["first"]) })];
+    a.practise("a");
+    b.practise("b");
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(["a", "b", "first"]));
+    expect(gh.remote.stateVersion).toBe(4);
+  });
+});

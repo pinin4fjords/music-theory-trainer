@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- If you practise on two devices before they sync, the app now combines what you did on both. It used to keep only the copy saved last.
+  - This works for GitHub sync and for a linked save file in a synced folder.
+  - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.
+  - A device with an older copy of the app open will ask you to reload it before it can sync.
 - Progress you reset, restored from a backup or chose to keep now stays that way when you sync with a device whose clock is ahead. The next sync could
   bring the old progress back. A save file you reconnect is brought up to date at once too.
 - Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.

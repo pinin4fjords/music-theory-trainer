@@ -64,6 +64,7 @@ function boot(opts) {
   // file, and reconciles the newest copy on load. Injectable for tests.
   const persist = opts.persist || persistApi.create({
     serialize: (s) => storage.exportJSON(s),
+    onFound: (copy) => adopt(copy),
   });
   const win = opts.window || globalThis;
   const FILE_WRITE = persistApi.FILE_WRITE;
@@ -75,7 +76,7 @@ function boot(opts) {
     onPersist: (s) => {
       Promise.resolve(persist.mirror(s)).then((r) => {
         const fileResult = r && r.file;
-        const failed = fileResult === FILE_WRITE.NEEDS_PERMISSION || fileResult === FILE_WRITE.ERROR;
+        const failed = ![FILE_WRITE.OK, FILE_WRITE.UNLINKED].includes(fileResult);
         if (failed && saveWarning.getFileWarning() !== fileResult) refreshPersistStatus();
         saveWarning.setFileWarning(failed ? fileResult : null);
       }, () => {});
@@ -185,6 +186,13 @@ function boot(opts) {
     }).catch(() => ctx.persistStatus);
   }
 
+  // Take in progress found in another copy, and show it.
+  function adopt(copy) {
+    const changed = store.hydrate(copy);
+    if (changed) sync.afterAdopt();
+    return changed;
+  }
+
   theme.applyTheme();
   header.syncHeader();
   router.fromHash(); // open the page named in the URL hash (or home)
@@ -197,11 +205,8 @@ function boot(opts) {
   Promise.resolve().then(async () => {
     try {
       ctx.persistStatus = await persist.init();
-      const best = await persist.readBest(store.get());
-      // The learner may have reset or restored their progress while the copies were read.
-      if (best && store.replaced) store.restore(store.get(), best);
-      else if (best && store.hydrate(best)) sync.afterAdopt();
-      else paintHomeStatus();
+      const changed = (await persist.readCopies()).map((copy) => adopt(copy));
+      if (!changed.includes(true)) paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();
     sync.syncQuietly();

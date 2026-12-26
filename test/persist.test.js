@@ -46,54 +46,55 @@ function make(over) {
 // A stored copy with history, as reconciliation only adopts real progress.
 const saved = (savedAt, extra) => Object.assign({ savedAt, totalAnswered: 3, srs: {}, settings: {} }, extra);
 
-describe("persist - newest-wins reconciliation", () => {
-  it("pickBest chooses the highest savedAt among copies alike", () => {
-    expect(persist.pickBest([{ savedAt: 1 }, { savedAt: 9 }, { savedAt: 3 }])).toEqual({ savedAt: 9 });
-    expect(persist.pickBest([null, undefined])).toBeNull();
-    expect(persist.pickBest([{ x: 1 }, { savedAt: 2 }])).toEqual({ savedAt: 2 });
-  });
-
-  it("pickBest never lets a newer blank copy beat one with history", () => {
-    const fresh = { savedAt: 99, totalAnswered: 0, srs: {}, settings: { grade: 3 } };
-    const real = saved(10);
-    expect(persist.pickBest([fresh, real])).toBe(real);
-    expect(persist.pickBest([real, fresh])).toBe(real);
-  });
-
-  it("a deliberate reset outranks older history", () => {
-    const reset = { savedAt: 99, resetAt: 99, totalAnswered: 0, srs: {}, settings: {} };
-    expect(persist.pickBest([saved(10), reset])).toBe(reset);
-  });
-
-  it("returns a newer IndexedDB copy over a stale local one", async () => {
-    const idb = fakeIdb();
-    await idb.set("state", saved(9, { who: "idb" }));
-    const p = make({ idb, file: fakeFile() });
-    const best = await p.readBest(saved(1, { who: "local" }));
-    expect(best.who).toBe("idb");
-  });
-
-  it("returns null when the local copy is the newest", async () => {
-    const idb = fakeIdb();
-    await idb.set("state", { savedAt: 2 });
-    const p = make({ idb, file: fakeFile() });
-    expect(await p.readBest({ savedAt: 5 })).toBeNull();
-  });
-
-  it("prefers the linked file when it is newest", async () => {
+describe("persist - reading the other copies", () => {
+  it("gives the usable copies in IndexedDB and the linked file", async () => {
     const idb = fakeIdb();
     const file = fakeFile();
+    await idb.set("state", saved(9, { who: "idb" }));
     file.preload(JSON.stringify(saved(20, { who: "file" })));
-    const p = make({ idb, file });
-    const best = await p.readBest(saved(5));
-    expect(best.who).toBe("file");
+    expect((await make({ idb, file }).readCopies()).map((copy) => copy.who)).toEqual(["idb", "file"]);
   });
 
-  it("ignores a stored copy that isn't progress, however new", async () => {
+  it("leaves out a stored copy that isn't progress, or is from a newer version", async () => {
     const idb = fakeIdb();
+    const file = fakeFile();
     await idb.set("state", { savedAt: 1e15 });
-    const p = make({ idb, file: fakeFile() });
-    expect(await p.readBest(saved(5))).toBeNull();
+    file.preload(JSON.stringify(saved(20, { stateVersion: 99 })));
+    expect(await make({ idb, file }).readCopies()).toEqual([]);
+  });
+});
+
+describe("persist - a linked file another device also saves to", () => {
+  const copy = (versions, extra) => saved(1, { versions, ...extra });
+
+  it.each([
+    ["holds changes this device lacks", { a: 1, b: 1 }],
+    ["and this device each hold changes the other lacks", { b: 1 }],
+  ])("is not overwritten when it %s", async (_, versions) => {
+    const file = fakeFile();
+    const onFound = vi.fn();
+    file.preload(JSON.stringify(copy(versions, { who: "file" })));
+    await make({ idb: fakeIdb(), file, onFound }).mirror(copy({ a: 1 }));
+    expect(file.onDisk().who).toBe("file");
+    expect(onFound).toHaveBeenCalledWith(expect.objectContaining({ who: "file" }));
+  });
+
+  it("is not overwritten when a newer version of the app wrote it", async () => {
+    const file = fakeFile();
+    file.preload(JSON.stringify(saved(1, { stateVersion: 99 })));
+    expect(await make({ idb: fakeIdb(), file }).mirror(saved(50))).toEqual({ file: "newerVersion" });
+    expect(file.onDisk().stateVersion).toBe(99);
+  });
+
+  it("is written one save at a time, so an earlier save can't finish last", async () => {
+    const file = fakeFile();
+    file.preload("{}");
+    const write = file.write;
+    let slow = true;
+    file.write = async (text) => { if (slow) { slow = false; await new Promise((resolve) => setTimeout(resolve, 5)); } return write(text); };
+    const p = make({ idb: fakeIdb(), file });
+    await Promise.all([p.mirror(copy({ a: 1 })), p.mirror(copy({ a: 2 }))]);
+    expect(file.onDisk().versions).toEqual({ a: 2 });
   });
 });
 
@@ -138,7 +139,7 @@ describe("persist - mirroring & linking", () => {
     const noFile = { supported: () => false, read: async () => ({ state: null, linked: false }), write: async () => false, link: async () => ({}), unlink: async () => {}, getHandle: async () => null };
     const p = make({ idb: none, file: noFile });
     await expect(p.mirror({ savedAt: 1 })).resolves.toEqual({ file: "unlinked" });
-    expect(await p.readBest({ savedAt: 1 })).toBeNull();
+    expect(await p.readCopies()).toEqual([]);
   });
 });
 

@@ -12,10 +12,9 @@
  *      backups. The file handle is itself persisted in IndexedDB so the link
  *      survives reloads.
  *
- * On load, the best copy across localStorage / IndexedDB / the linked file wins
- * (see storage.outranks: a blank copy never beats one with history, otherwise
- * the newest `savedAt` wins), so a wiped localStorage recovers from IndexedDB
- * or the file. Everything degrades gracefully where an API is missing (e.g. Node,
+ * On load, the app takes in what the IndexedDB and file copies hold that localStorage
+ * lacks (see state.hydrate), so a wiped localStorage recovers from either. The file is read again
+ * before each write, as another device may have saved to it. Everything degrades gracefully where an API is missing (e.g. Node,
  * Safari for the file API), falling back to the existing local store + manual
  * backup/restore.
  *
@@ -27,16 +26,7 @@
 import storage from "./storage.js";
 
 // Results of writing the linked file.
-const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", ERROR: "error" };
-
-// Pure: choose the copy that outranks the rest (see storage.outranks).
-function pickBest(states) {
-  let best = null;
-  for (const s of states) {
-    if (s && storage.outranks(s, best)) best = s;
-  }
-  return best;
-}
+const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", ERROR: "error" };
 
 // --- Default real backends (browser) ------------------------------------
 
@@ -165,7 +155,7 @@ function makeFileBackend(idbBackend) {
 
 /**
  * Create a persistence manager.
- * @param {{ serialize?: Function, idb?, file?, persistFn? }} opts
+ * @param {{ serialize?: Function, idb?, file?, persistFn?, onFound?: (copy: object) => void }} opts `onFound` gets a copy in the linked file that holds what is being saved lacks
  */
 function create(opts) {
   opts = opts || {};
@@ -200,25 +190,38 @@ function create(opts) {
     };
   }
 
-  // Read the best stored copy across IndexedDB + linked file. Returns the
-  // candidate state if it outranks `localState`, else null.
-  async function readBest(localState) {
-    const candidates = [localState];
-    try { if (idb.available()) candidates.push(await idb.get("state")); } catch { /* ignore */ }
-    try { if (file.supported()) { const r = await file.read(false); if (r && r.state) candidates.push(r.state); } } catch { /* ignore */ }
-    const best = pickBest(candidates.filter((c) => c === localState || !storage.validateImport(c)));
-    if (best && best !== localState) return best;
-    return null;
+  /** The usable copies in IndexedDB and the linked file. */
+  async function readCopies() {
+    const copies = [];
+    try { if (idb.available()) copies.push(await idb.get("state")); } catch { /* ignore */ }
+    try { if (file.supported()) copies.push((await file.read(false)).state); } catch { /* ignore */ }
+    return copies.filter((copy) => !storage.validateImport(copy));
   }
 
-  // Write-through to the sturdy sinks (called on every save). Never throws;
-  // resolves to the linked file's FILE_WRITE result.
-  async function mirror(state) {
+  // Write-through to the sturdy sinks (called on every save), one at a time so that an earlier
+  // write can't finish last. Never throws; resolves to the linked file's FILE_WRITE result.
+  let writing = Promise.resolve();
+  function mirror(state) {
     const text = serialize(state);
-    try { if (idb.available()) await idb.set("state", state); } catch { /* ignore */ }
-    let fileResult = FILE_WRITE.UNLINKED;
-    try { if (file.supported()) fileResult = await file.write(text); } catch { fileResult = FILE_WRITE.ERROR; }
-    return { file: fileResult };
+    const snapshot = JSON.parse(text);
+    const result = writing.then(async () => {
+      try { if (idb.available()) await idb.set("state", snapshot); } catch { /* ignore */ }
+      try { return { file: file.supported() ? await writeFile(snapshot, text) : FILE_WRITE.UNLINKED }; } catch { return { file: FILE_WRITE.ERROR }; }
+    });
+    writing = result.then(() => {});
+    return result;
+  }
+
+  // A file holding what `state` lacks is not overwritten. `opts.onFound` gets that copy, and once
+  // the app has taken it in, the save that follows writes both.
+  async function writeFile(state, text) {
+    const { state: held } = await file.read(false);
+    if (storage.isFromNewerVersion(held)) return FILE_WRITE.NEWER;
+    if (!storage.validateImport(held) && ["ahead", "diverged"].includes(storage.compare(held, state))) {
+      if (opts.onFound) opts.onFound(held);
+      return FILE_WRITE.OK;
+    }
+    return file.write(text);
   }
 
   // Link a save file. When the chosen file already holds progress with
@@ -250,9 +253,9 @@ function create(opts) {
     return { supported: file.supported() };
   }
 
-  return { init, readBest, mirror, linkFile, unlinkFile, reconnectFile, fileStatus, pickBest };
+  return { init, readCopies, mirror, linkFile, unlinkFile, reconnectFile, fileStatus };
 }
 
-const api = { create, pickBest, makeIdbBackend, makeFileBackend, FILE_WRITE };
+const api = { create, makeIdbBackend, makeFileBackend, FILE_WRITE };
 
 export default api;
