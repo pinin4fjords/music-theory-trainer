@@ -135,7 +135,7 @@ LEFT_OUT = {
 }
 # The names of pieces whose own headers get them wrong, by piece folder.
 WORKS = {
-    "DvorakA/O4/dvorak-o4": "Romantic Pieces, Op. 75",
+    "DvorakA/O4/dvorak-o4/dvorak-o4": "Romantic Pieces, Op. 75",
     "SchumannR/O15/SchumannOp15No07": "Kinderscenen - Träumerei",
 }
 # A work whose composer is in doubt: an attribution, or a number from the
@@ -263,9 +263,7 @@ def survey(src):
                 for f in sorted(files)
                 if f.endswith(".ly") and f not in mains
             )
-            # One player's part adds nothing to a score of the same piece.
-            scores = [f for f in mains if re.search("score", f, re.IGNORECASE)]
-            for main in scores or mains:
+            for main in mains:
                 text = with_includes(os.path.join(dirpath, main))
                 fields = {
                     n: header_field(n, text, shared)

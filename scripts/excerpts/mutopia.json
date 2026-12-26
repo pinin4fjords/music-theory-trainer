@@ -310,6 +310,16 @@
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1017/bwv1017"
  },
  {
+  "ly": "ftp/BachJS/BWV1030/bwv1030/bwv1030-lys/flute_part.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Sonata in B minor for flute and harpsichord",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1030/bwv1030/bwv1030"
+ },
+ {
   "ly": "ftp/BachJS/BWV1030/bwv1030/bwv1030-lys/score.ly",
   "composer": "Johann Sebastian Bach",
   "born": 1685,
@@ -318,6 +328,16 @@
   "work": "Sonata in B minor for flute and harpsichord",
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1030/bwv1030/bwv1030"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/continuo.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in E major for violin and strings, BWV 1042",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
  },
  {
   "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/score.ly",
@@ -330,7 +350,107 @@
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
  },
  {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/solo_violin.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in E major for violin and strings, BWV 1042",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/viola.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in E major for violin and strings, BWV 1042",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/violin1.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in E major for violin and strings, BWV 1042",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major-lys/violin2.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in E major for violin and strings, BWV 1042",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/concerto-in-e-major"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/continuo.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
   "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/score.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/solo_violin1.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/solo_violin2.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/viola.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/violin1.ly",
+  "composer": "Johann Sebastian Bach",
+  "born": 1685,
+  "died": 1750,
+  "period": "Baroque",
+  "work": "Concerto in D minor for two violins and strings, BWV 1043",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor"
+ },
+ {
+  "ly": "ftp/BachJS/BWV1043/concerto-in-d-minor/concerto-in-d-minor-lys/violin2.ly",
   "composer": "Johann Sebastian Bach",
   "born": 1685,
   "died": 1750,
@@ -3357,12 +3477,32 @@
   "source": "https://www.mutopiaproject.org/ftp/DebussyC/L75/debussy_Ste_Bergamesq_Clair"
  },
  {
+  "ly": "ftp/DvorakA/O4/dvorak-o4/dvorak-o4-lys/piano.ly",
+  "composer": "Antonín Dvořák",
+  "born": 1841,
+  "died": 1904,
+  "period": "Romantic",
+  "work": "Romantic Pieces, Op. 75",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/DvorakA/O4/dvorak-o4/dvorak-o4"
+ },
+ {
   "ly": "ftp/DvorakA/O4/dvorak-o4/dvorak-o4-lys/score.ly",
   "composer": "Antonín Dvořák",
   "born": 1841,
   "died": 1904,
   "period": "Romantic",
-  "work": "4 Romantic Pieces, Op. 4, Op. 4, B. 150",
+  "work": "Romantic Pieces, Op. 75",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/DvorakA/O4/dvorak-o4/dvorak-o4"
+ },
+ {
+  "ly": "ftp/DvorakA/O4/dvorak-o4/dvorak-o4-lys/violin.ly",
+  "composer": "Antonín Dvořák",
+  "born": 1841,
+  "died": 1904,
+  "period": "Romantic",
+  "work": "Romantic Pieces, Op. 75",
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/DvorakA/O4/dvorak-o4/dvorak-o4"
  },
@@ -4143,7 +4283,27 @@
   "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca"
  },
  {
+  "ly": "ftp/MozartWA/KV379/k379/k379-lys/k379-piano.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "born": 1756,
+  "died": 1791,
+  "period": "Classical",
+  "work": "Sonate for Violin and Piano K 379",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV379/k379/k379"
+ },
+ {
   "ly": "ftp/MozartWA/KV379/k379/k379-lys/k379-score.ly",
+  "composer": "Wolfgang Amadeus Mozart",
+  "born": 1756,
+  "died": 1791,
+  "period": "Classical",
+  "work": "Sonate for Violin and Piano K 379",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV379/k379/k379"
+ },
+ {
+  "ly": "ftp/MozartWA/KV379/k379/k379-lys/k379-violin.ly",
   "composer": "Wolfgang Amadeus Mozart",
   "born": 1756,
   "died": 1791,
@@ -4214,7 +4374,37 @@
   "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV574/k574"
  },
  {
+  "ly": "ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A-lys/cello.ly",
+  "composer": "Niccolò Paganini",
+  "born": 1782,
+  "died": 1840,
+  "period": null,
+  "work": "Sonata No. 10 in A",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A"
+ },
+ {
   "ly": "ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A-lys/score.ly",
+  "composer": "Niccolò Paganini",
+  "born": 1782,
+  "died": 1840,
+  "period": null,
+  "work": "Sonata No. 10 in A",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A"
+ },
+ {
+  "ly": "ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A-lys/violin.ly",
+  "composer": "Niccolò Paganini",
+  "born": 1782,
+  "died": 1840,
+  "period": null,
+  "work": "Sonata No. 10 in A",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A"
+ },
+ {
+  "ly": "ftp/PaganiniN/OPosth/Sonata_10_in_A/Sonata_10_in_A-lys/violinsolo.ly",
   "composer": "Niccolò Paganini",
   "born": 1782,
   "died": 1840,
@@ -4264,7 +4454,47 @@
   "source": "https://www.mutopiaproject.org/ftp/RollaA/6_duos_for_2_violas/duet_1_BI_9/duet_1_BI_9"
  },
  {
+  "ly": "ftp/RollaA/6_duos_for_2_violas/duet_1_BI_9/duet_1_BI_9-lys/rolla_6duos_1_vla1.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "6 Duetti a Due Viole: No. 1, Duetto No.1. (BI 9)",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/6_duos_for_2_violas/duet_1_BI_9/duet_1_BI_9"
+ },
+ {
+  "ly": "ftp/RollaA/6_duos_for_2_violas/duet_1_BI_9/duet_1_BI_9-lys/rolla_6duos_1_vla2.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "6 Duetti a Due Viole: No. 1, Duetto No.1. (BI 9)",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/6_duos_for_2_violas/duet_1_BI_9/duet_1_BI_9"
+ },
+ {
   "ly": "ftp/RollaA/6_duos_for_2_violas/duet_2_BI_19/duet_2_BI_19-lys/rolla_6duos_2_score.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "6 Duetti a Due Viole: No. 2, Duetto No.2. (BI 19)",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/6_duos_for_2_violas/duet_2_BI_19/duet_2_BI_19"
+ },
+ {
+  "ly": "ftp/RollaA/6_duos_for_2_violas/duet_2_BI_19/duet_2_BI_19-lys/rolla_6duos_2_vla1.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "6 Duetti a Due Viole: No. 2, Duetto No.2. (BI 19)",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/6_duos_for_2_violas/duet_2_BI_19/duet_2_BI_19"
+ },
+ {
+  "ly": "ftp/RollaA/6_duos_for_2_violas/duet_2_BI_19/duet_2_BI_19-lys/rolla_6duos_2_vla2.ly",
   "composer": "Alessandro Rolla",
   "born": 1757,
   "died": 1841,
@@ -4284,7 +4514,47 @@
   "source": "https://www.mutopiaproject.org/ftp/RollaA/Torinesi/tor_1/tor_1"
  },
  {
+  "ly": "ftp/RollaA/Torinesi/tor_1/tor_1-lys/tor_1_vla1.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "Sei Duetti a Due Viole",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/Torinesi/tor_1/tor_1"
+ },
+ {
+  "ly": "ftp/RollaA/Torinesi/tor_1/tor_1-lys/tor_1_vla2.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "Sei Duetti a Due Viole",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/Torinesi/tor_1/tor_1"
+ },
+ {
   "ly": "ftp/RollaA/Torinesi/tor_2/tor_2-lys/tor_2_score.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "Sei Duetti a Due Viole",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/Torinesi/tor_2/tor_2"
+ },
+ {
+  "ly": "ftp/RollaA/Torinesi/tor_2/tor_2-lys/tor_2_vla1.ly",
+  "composer": "Alessandro Rolla",
+  "born": 1757,
+  "died": 1841,
+  "period": null,
+  "work": "Sei Duetti a Due Viole",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/RollaA/Torinesi/tor_2/tor_2"
+ },
+ {
+  "ly": "ftp/RollaA/Torinesi/tor_2/tor_2-lys/tor_2_vla2.ly",
   "composer": "Alessandro Rolla",
   "born": 1757,
   "died": 1841,
@@ -4654,7 +4924,77 @@
   "source": "https://www.mutopiaproject.org/ftp/TelemannGP/TelemannGP-canons-sonate2"
  },
  {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/amore.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/basso.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/cello.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/lute.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
   "ly": "ftp/VivaldiA/rv540/rv540-lys/score.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/vla.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/vln1.ly",
+  "composer": "Antonio Vivaldi",
+  "born": 1678,
+  "died": 1741,
+  "period": "Baroque",
+  "work": "Concerto con Viola d'amore e Leuto e con tutti gl'Istromenti sordini, RV 540",
+  "licence": "CC0-1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/rv540/rv540"
+ },
+ {
+  "ly": "ftp/VivaldiA/rv540/rv540-lys/vln2.ly",
   "composer": "Antonio Vivaldi",
   "born": 1678,
   "died": 1741,

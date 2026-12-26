@@ -12,6 +12,8 @@ import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
 import plainData from "../src/content/aural/excerpts-data.js";
 import analysedData from "../src/content/aural/excerpts-analysed.js";
+import extractsData from "../src/content/data/extracts.js";
+import scoresData from "../src/content/data/scores.js";
 
 const TPQ = excerpts.TPQ;
 const PLAIN = plainData.EXCERPTS;
@@ -148,11 +150,14 @@ describe("excerpt data", () => {
   });
 
   it("takes a Mutopia passage only from a listed source, as the others may be arrangements or lack a CC0 licence", () => {
-    const listed = new Set(mutopia.map((item) => item.source)
-      .concat(fullScores.map((item) => `${SITE}${item.ly.split("/").slice(0, -1).join("/").replace(/-lys$/, "")}`)));
-    const passages = ALL.concat(extractsData.EXTRACTS, scoresData.SCORES).filter((ex) => ex.provenance.corpus === "Mutopia Project");
+    const listing = (name) => JSON.parse(fs.readFileSync(new URL(`../scripts/excerpts/${name}`, import.meta.url), "utf8"));
+    const folder = ({ ly }) => `https://www.mutopiaproject.org/${ly.split("/").slice(0, 4).join("/")}`;
+    const listed = new Set(listing("mutopia.json").map((item) => item.source).concat(listing("scores.json").map(folder)));
+    const passages = ALL.concat(extractsData.EXTRACTS).filter((ex) => ex.provenance.corpus === "Mutopia Project")
+      .map((ex) => [ex.id, ex.provenance.file])
+      .concat(scoresData.SCORES.map((score) => [score.id, score.source]).filter(([, source]) => source.startsWith("https://www.mutopiaproject.org/")));
     expect(passages.length).toBeGreaterThan(50);
-    for (const ex of passages) expect(listed.has(ex.provenance.file), `${ex.id} ${ex.provenance.file}`).toBe(true);
+    for (const [id, source] of passages) expect(listed.has(source), `${id} ${source}`).toBe(true);
   });
 
   it("plays music marked fast faster than music marked slow", () => {
