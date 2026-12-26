@@ -334,7 +334,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .backlog-note { border-top: 1px solid var(--line); padding-top: 14px; font-size: var(--text-small); color: var(--ink-soft); }
 .backlog-note p { margin: 0 0 6px; }
 .backlog-note .button-row { gap: 0 20px; }
-.backlog-note .linkish { min-height: 44px; }
 .seg {
   display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; background: var(--bg-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 3px; margin-bottom: 8px;

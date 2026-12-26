@@ -4,7 +4,9 @@
 
 - Practice helps you keep up when a lot is due for review (#508).
   - Theory sessions ask fewer questions from the next grade until you have caught up. You can still move up a grade.
-  - If more has been due for a couple of weeks than your sessions can cover, Home says so once and offers longer ones.
+  - Theory and aural sessions also spend less time on new terms, keys and the like in skills that aren't due yet.
+  - If your sessions have been too short to keep up for a couple of weeks, Home says so and offers longer ones.
+- Changing the session length in Settings now updates Home straight away.
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show
   only the button, where the melody would be too long or would not match what you hear (#556).
 - High slurs, beams, triplet brackets and stacked words, such as *rit.* over *dim.*, are no longer cut off at the top of a score.

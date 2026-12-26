@@ -109,6 +109,7 @@ function merge(a, b) {
     changes: mergeMaps(a.changes, b.changes, Math.max),
     settings, answerLog, labNotes, gradeHistory,
     ...run,
+    paceSince: most("paceSince") || null,
     bestStreak: most("bestStreak", run.streak),
     daysPracticed: most("daysPracticed", run.streak),
     totalAnswered: most("totalAnswered"),

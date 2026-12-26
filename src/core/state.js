@@ -16,6 +16,7 @@ import srs from "./srs.js";
 import storage from "./storage.js";
 import autoGrade from "./auto-grade.js";
 import manifest from "./curriculum-manifest.js";
+import backlog from "./backlog.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
 import answerLog from "./answer-log.js";
@@ -25,6 +26,9 @@ import mergeProgress from "./merge-progress.js";
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
 const DAY_CREDIT_THRESHOLD = 5;
+
+// Settings that change how much is due or how much of it a session holds.
+const PACE_SETTINGS = ["sessionLength", "auralInitial"];
 
 function dayStr(ms) {
   return srs.dayKey(ms);
@@ -137,6 +141,7 @@ function create(opts) {
   function setSetting(key, value) {
     if (state.settings[key] === value) return;
     state.settings[key] = value;
+    if (PACE_SETTINGS.includes(key)) state.paceSince = clock();
     noteChange(mergeProgress.settingName(key));
     persist();
     notify();
@@ -152,7 +157,10 @@ function create(opts) {
   // them off it at the end of the next session is dropped, to build up afresh.
   function chooseGrade(grade) {
     const from = state.settings.grade;
-    if (grade !== from) state.gradeHistory = autoGrade.clear(state.gradeHistory, grade < from ? grade + 1 : grade);
+    if (grade !== from) {
+      state.gradeHistory = autoGrade.clear(state.gradeHistory, grade < from ? grade + 1 : grade);
+      state.paceSince = clock();
+    }
     Object.assign(state.settings, { grade, gradeChosen: true });
     noteChange(mergeProgress.settingName("grade"));
     persist();
@@ -219,6 +227,7 @@ function create(opts) {
     const today = dayStr(t);
     if (state.lastDay === today) return false;
     const yesterday = dayStr(srs.startOfDay(t, -1));
+    if (state.lastDay && state.lastDay <= dayStr(srs.startOfDay(t, -backlog.BREAK_DAYS))) state.paceSince = t;
     state.streak = state.lastDay === yesterday ? (state.streak || 0) + 1 : 1;
     state.bestStreak = Math.max(state.bestStreak || 0, state.streak);
     state.daysPracticed = (state.daysPracticed || 0) + 1;
@@ -336,6 +345,7 @@ function create(opts) {
   // earned again rather than fire at the end of the next session.
   function applyGradeChange(change) {
     state.settings.grade = change.to;
+    state.paceSince = clock();
     state.settings.gradeChosen = true;
     noteChange(mergeProgress.settingName("grade"));
     persist();
@@ -344,6 +354,7 @@ function create(opts) {
 
   function undoGradeChange(change) {
     state.settings.grade = change.from;
+    state.paceSince = clock();
     noteChange(mergeProgress.settingName("grade"));
     state.gradeHistory = autoGrade.clear(state.gradeHistory, change.direction === "up" ? change.to : change.from);
     persist();

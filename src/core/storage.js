@@ -53,6 +53,7 @@ function defaultState() {
     daysPracticed: 0,
     lastDay: null,
     practiceDays: [], // recent credited days, newest first (see core/practice-days.js)
+    paceSince: null, // when practice at this grade and session length began (see core/backlog.js)
     totalAnswered: 0,
     answersToday: 0,
     answersTodayDay: null,
@@ -382,6 +383,7 @@ function normalizeClean(data) {
   ["streak", "bestStreak", "daysPracticed", "totalAnswered", "answersToday"].forEach((k) => { out[k] = count(out[k]); });
   out.streak = Math.min(out.streak, LONGEST_STREAK);
   out.lastDay = dayOrNull(out.lastDay);
+  if (!Number.isFinite(out.paceSince)) out.paceSince = null;
   out.practiceDays = practiceDays.normalize(data.practiceDays, out.streak, out.lastDay);
   out.answersTodayDay = dayOrNull(out.answersTodayDay);
   out.misses = Array.isArray(data.misses) ? data.misses.map(normalizeMiss).filter(Boolean).slice(0, MISS_LOG_MAX) : [];

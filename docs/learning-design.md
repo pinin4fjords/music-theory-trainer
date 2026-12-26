@@ -29,12 +29,13 @@ What the app does for a learner, and why it works that way.
   holds. A lower-grade skill never yet missed is most likely known, so a right answer makes it wait at least four days
   (box 3) rather than climbing there one box at a time. After a miss it climbs like any other. The boxes it skipped
   count towards the learner's level only once it is answered right again when next due.
-- **Reviews come before the next grade**: once your grade is going well, 10-40% of a theory session comes from the grade
-  above. While more than two sessions' worth of reviews is due, that drops to 10% (`backlog.exists`). It never stops, as moving
-  up automatically depends on those questions.
-- **Sessions too short to keep up**: when more than two sessions' worth of theory or aural skills has waited two weeks, although
-  you practised in both, Home says that longer or extra sessions would help (`backlog.isLasting`). It offers the longer
-  lengths, and goes away for good once you choose one or decline. A break doesn't bring it up.
+- **New work eases off while reviews pile up**: a *backlog* is more than two sessions' worth of begun skills due
+  (`core/backlog.js`). During one, the next grade gets its smallest share of a theory session, 10% or one question, in place of up to 40%.
+  Theory and aural sessions also keep one place, not up to 30%, for unmet items of skills that aren't due. Neither stops: moving up
+  automatically depends on the first, and meeting every item on the second.
+- **Sessions too short to keep up**: when a backlog has waited through two weeks of steady practice, Home names the subject, says that
+  longer or extra sessions would help, and offers the longer lengths. The two weeks start again after a change of grade or
+  session length, or a week off, so a new length gets a fair try and a break isn't taken for short sessions. Declining keeps the note away for good.
 - **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
   and one such as key signatures is a rule to apply in every key. Motif remembers which
   items you have met and missed, and chooses each question for the item that needs it most:
@@ -206,11 +207,10 @@ What the app does for a learner, and why it works that way.
 - **More falls due than a session holds.** In 15-minute sessions with 331 online learners, adding items too
   fast left them stuck in the lowest box ([Reddy et al. 2016](https://arxiv.org/abs/1602.07032)). This is why known lower-grade
   skills start higher. The four days come from our own simulations, not from a study.
-- **Session length matters more than next-grade questions.** We simulated learners who practise daily and know 80% of skills well.
-  With 10 questions a day at Grade 3, known skills over a week late fell from 51% to 45% with fewer next-grade questions,
-  and to none with 20 a day. At Grade 5 with 20 a day they fell from 53% to 44%. The first move up a grade came about a week later on 10
-  questions a day, a day or two later on 5, and no later on 20. After four weeks of longer sessions in place of 5 a day at Grade 3, 88% late became 62%
-  with 10 and 8% with 20.
+- **Session length matters most.** We simulated learners who practise daily for ten weeks and know 80% of skills well. Easing off new
+  work in a backlog cut the known skills over a week late from 54% to 40% at Grade 5 with 20 questions a day, and from 52% to 45% at Grade 3
+  with 10. With 5 a day it changed almost nothing (91% at Grade 3). There, four weeks of longer sessions cut 88% late to 62% with 10 and 8%
+  with 20. The quickest learners on 10 a day moved up a grade 4 to 17 days later than without easing. About as many moved up within eight weeks.
 
 None of these studies is of music theory, and most are of adults learning words or facts. The next-day return is a judgement that
 fits them, not a figure taken from them. Simulations used to compare schedules show where practice time goes, not how

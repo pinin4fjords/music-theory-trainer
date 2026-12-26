@@ -8,6 +8,7 @@
  *
  * Default export: the module's API object.
  */
+import analytics from "../core/analytics.js";
 import autoGrade from "../core/auto-grade.js";
 import backlog from "../core/backlog.js";
 import examCoverage from "../content/exam-coverage.js";
@@ -35,8 +36,8 @@ function on(ctx) {
 function stretch(ctx) {
   const s = standing(ctx);
   if (!s) return 0;
-  const { srs: srsMap, settings } = ctx.store.get();
-  const hasBacklog = backlog.exists({ content: ctx.content, srsMap, grade: s.grade, curriculum: "written", length: settings.sessionLength, now: ctx.now() });
+  const skills = analytics.uniqueObjectives(ctx.session.gradeTopics(ctx.content, s.grade));
+  const hasBacklog = backlog.exists(ctx.store.srsMap(), skills, ctx.store.settings().sessionLength, ctx.now());
   return autoGrade.stretchShare(s.history, s.grade, s.top, s.skills, hasBacklog);
 }
 
