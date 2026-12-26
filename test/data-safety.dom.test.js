@@ -368,6 +368,24 @@ describe("data safety - choosing which progress to keep", () => {
     expect(inst.store.get().totalAnswered).toBe(40);
   });
 
+  it("keeps this device's copy over a save file from a device whose clock is ahead", async () => {
+    const existing = Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 });
+    const keep = vi.fn(async () => {});
+    const persist = Object.assign(fakePersist(), {
+      init: async () => ({ fileSupported: true, fileOpenSupported: true }),
+      linkFile: async () => ({ name: "p.json", existing, keep }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    buttonByText(/^Use another device's save file$/).click();
+    await settle();
+    choose("this");
+    await settle();
+    expect(keep.mock.lastCall[0].totalAnswered).toBe(3);
+    expect(keep.mock.lastCall[0].savedAt).toBeGreaterThan(existing.savedAt);
+    expect(inst.store.hydrate(existing)).toBe(false);
+  });
+
   it("takes newer progress from a save file when it is reconnected", async () => {
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileLinked: true, needsPermission: true }),

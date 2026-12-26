@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Progress you reset, restored from a backup or chose to keep now stays that way when you sync with a device whose clock is ahead. The next sync could
+  bring the old progress back.
 - Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.
   - Choose a grade to leave out what comes later. What is new at that grade is marked. Search still covers everything.
   - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.

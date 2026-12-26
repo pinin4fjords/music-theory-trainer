@@ -199,23 +199,28 @@ function create(opts) {
     return state.lastDay === dayStr(now != null ? now : clock());
   }
 
-  // Replace the entire state (restore from backup). Already migrated/validated.
-  function restore(newState) {
-    state = storage.normalize(newState);
+  // Put `next` in place of the state on purpose. It is stamped later than the state it
+  // replaces and any `rejected` copy, or the next sync could bring one of them back.
+  // resetAt marks a blank state as deliberate, so it isn't taken for a fresh browser's.
+  function replaceWith(next, rejected) {
+    const stamps = [next, state, rejected].map((copy) => (copy && Number.isFinite(copy.savedAt) ? copy.savedAt : 0));
+    state = Object.assign(next, { savedAt: Math.max(...stamps) });
+    if (storage.isBlank(state)) state.resetAt = clock();
     persist();
     notify();
   }
 
-  // Wipe progress back to defaults while keeping preferences (grade, theme,
-  // sound). resetAt marks the empty state as deliberate, so it outranks older
-  // copies with history instead of losing to them as a fresh browser would.
+  // Replace the entire state with a backup, or the copy the learner chose to keep over a
+  // `rejected` one. Already migrated/validated.
+  function restore(newState, rejected) {
+    replaceWith(storage.normalize(newState), rejected);
+  }
+
+  // Wipe progress back to defaults while keeping preferences (grade, theme, sound).
   function reset() {
-    const keptSettings = Object.assign({}, state.settings);
-    state = storage.defaultState();
-    state.settings = Object.assign(state.settings, keptSettings);
-    state.resetAt = clock();
-    persist();
-    notify();
+    const blank = storage.defaultState();
+    Object.assign(blank.settings, state.settings);
+    replaceWith(blank);
   }
 
   // Append one wrong-answer record to a small bounded history (newest

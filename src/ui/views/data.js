@@ -260,6 +260,7 @@ function render(main, ctx) {
           replaceVerb: "overwrite the file",
           answer: async (useOther) => {
             if (useOther) adopt(r.existing);
+            else store.restore(store.get(), r.existing);
             await r.keep(store.get());
             await fileLinked();
           },
