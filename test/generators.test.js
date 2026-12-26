@@ -264,7 +264,7 @@ describe("content generators - property/smoke tests", () => {
     expect(sawCadenceHarmony).toBe(true);
   });
 
-  it("g5-ornaments: brackets any of the six ornaments, written out for one crotchet of a melody", () => {
+  it("g5-ornaments: brackets any of the seven ornaments, written out for one crotchet of a melody", () => {
     const topic = content.grades.find((g) => g.grade === 5).topics.find((t) => t.id === "g5-ornaments");
     const seen = new Set();
     const r = rng.create("g5-ornaments");
@@ -278,7 +278,7 @@ describe("content generators - property/smoke tests", () => {
       expect(notes.length).toBeGreaterThan(to + 1);
       seen.add(q.answer);
     }
-    expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "lower mordent", "trill", "turn", "upper mordent"]);
+    expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "grace notes", "lower mordent", "trill", "turn", "upper mordent"]);
   });
 
   it("g6-chords: supertonic 7ths are asked in root position and first inversion only, beside dominant 7ths", () => {

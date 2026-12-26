@@ -117,7 +117,7 @@ function written({ instrument: { label, interval } }) {
 
 function askInterval(rng, low, high, about, ask, why) {
   const iv = M.interval(low, high);
-  if (!iv.quality || !IMPERFECT.concat("perfect").includes(iv.quality) || iv.number < 2 || (iv.number > 8 && iv.number % 7 === 1)) return null;
+  if (!iv.quality || !IMPERFECT.concat("perfect").includes(iv.quality) || (iv.number === 1 && iv.quality !== "augmented") || (iv.number > 8 && iv.number % 7 === 1)) return null;
   const choices = intervalChoices(rng, iv);
   const answer = intervalText(iv.quality, iv.number);
   return choices && {

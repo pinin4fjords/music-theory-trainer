@@ -11,8 +11,8 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, itemFromSet, newItemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
-const { buildIntervalQ, pickGradeKey, pickInScope, intervalAboveTonic, placeInAClef, KEY_FORMS } = buildTasks;
+const { pick, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
+const { buildIntervalQ, signatureFor, signatureWhy, pickGradeKey, pickInScope, intervalAboveTonic, placeInAClef, KEY_FORMS } = buildTasks;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -47,6 +47,9 @@ const qualityAndNumber = (name) => { const { quality, number } = M.parseInterval
 // Choices that cross an interval's quality with its number.
 const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng, name, pool)) => crossedChoices(rng,
   qualityAndNumber(name), pool.map(qualityAndNumber), ([quality, number]) => `${quality} ${M.ordinal(number)}`, fallback);
+
+// The interval to name and its choices, with every number as likely as the rest.
+const intervalFromSet = (rng, pool, choicesFor) => itemFromSet(rng, pool, pickByAnswer(rng, pool, numberOf), String, choicesFor);
 
 // How wide a picked interval is, to compare with the one asked about.
 function widthNote(name) {
@@ -116,7 +119,9 @@ function intervalQuestion(rng) {
 // An interval to read and name, in any clef of the grade that can hold it.
 // `nameOf` words the names it offers, and `why` ends the explanation.
 function nameIntervalQuestion(rng, grade, pair, offered, { ask = "Name this interval, by number and type.", why = intervalContrast(M.interval(...pair)), nameOf = String } = {}) {
-  const spec = placeInAClef(rng, grade, pair);
+  const placed = placeInAClef(rng, grade, pair);
+  const keySignature = grade > 4 ? signatureFor(rng, grade, pair) : undefined;
+  const spec = { ...placed, ...(keySignature && { keySignature, accidentals: "bar" }) };
   const [low, high] = spec.notes;
   const iv = M.interval(low, high);
   const answer = nameOf(iv.name);
@@ -124,7 +129,7 @@ function nameIntervalQuestion(rng, grade, pair, offered, { ask = "Name this inte
     ...asked(ask, spec),
     choices: offered.map(nameOf),
     answer,
-    explanation: `${M.spelledName(low)} up to ${M.spelledName(high)} spans ${iv.number} letter names and ${M.semitoneCount(iv.semitones)}, making it ${aOrAn(answer)} <b>${answer}</b>. ${why}`,
+    explanation: `${M.spelledName(low)} up to ${M.spelledName(high)} spans ${iv.number} letter names and ${M.semitoneCount(iv.semitones)}, making it ${aOrAn(answer)} <b>${answer}</b>. ${signatureWhy(keySignature, pair)}${why}`,
     audio: () => audio.sequence([low, high]),
     meta: { type: "interval", number: iv.number, quality: iv.quality, about: [notePair(low, high)] },
   }, widthNote);
@@ -152,7 +157,7 @@ const g4DiatonicInterval = (rng) => g4Named(rng, pickInScope(rng, 4, "intervals"
 
 function g4IntervalQuestion(rng) {
   const pool = SCOPE[4].intervals;
-  const { item, list } = newItemFromSet(rng, pool, SCOPE[4].added.intervals, String, (name) => intervalChoices(rng, name, pool));
+  const { item, list } = intervalFromSet(rng, pool, (name) => intervalChoices(rng, name, pool));
   const { low, high, iv, context, key, mode } = g4Named(rng, item);
   return inKey(nameIntervalQuestion(rng, 4, [low, high], list, { why: `Both notes belong to ${context}. ${intervalContrast(iv)}` }), key, mode);
 }
@@ -185,7 +190,7 @@ function buildG5IntervalQuestion(rng) {
 
 // Two notes of a Grade 5 interval and the four names to choose from.
 function g5IntervalFrom(rng, keep, choicesFor) {
-  const { item, list } = newItemFromSet(rng, SCOPE[5].intervals.filter(keep), SCOPE[5].added.intervals, String, choicesFor);
+  const { item, list } = intervalFromSet(rng, SCOPE[5].intervals.filter(keep), choicesFor);
   return { pair: pick(rng, G5_PAIRS.get(item)), offered: list };
 }
 

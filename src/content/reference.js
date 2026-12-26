@@ -238,7 +238,7 @@ const reference = [
     items: glossary(SIGNS, "name") },
   { id: "ornaments", group: "Tempo & expression", title: "Ornaments", type: "glossary",
     note: ORNAMENT_HISTORY,
-    items: [...ORNAMENTS, INVERTED_TURN].map((o) => ({ term: o.name, glyph: o.name, def: o.desc + (o.ety ? ` (${o.ety})` : ` (also called ${o.alias})`) })) },
+    items: [...ORNAMENTS, INVERTED_TURN].map((o) => ({ term: o.name, glyph: o.name, def: o.desc + (o.ety ? ` (${o.ety})` : o.alias ? ` (also called ${o.alias})` : "") })) },
   { id: "directions", group: "Tempo & expression", title: "Directions in orchestral parts", type: "glossary",
     items: DIRECTIONS.map((d) => ({ term: d.term, def: `${cap(d.meaning)}. ${d.note}` })) },
   // French & German

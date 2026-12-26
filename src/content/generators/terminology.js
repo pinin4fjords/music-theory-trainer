@@ -28,9 +28,10 @@ const { INSTRUMENTS, agree, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY, FAMILIES, FAMIL
   PITCH_WHY, VOICES } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
-const ornamentIs = (o) => `${cap(aOrAn(o.name))} <b>${o.name}</b> is ${o.desc}.`;
-const ornamentLooks = (o) => `The sign for ${aOrAn(o.name)} <b>${o.name}</b> is ${o.looks}.`;
-const nameOrigin = (o) => (o.ety ? `The name is ${o.ety}.` : `It is also called by its Italian name, ${o.alias}.`);
+const oneOf = (o) => (o.plural ? `<b>${o.name}</b>` : `${aOrAn(o.name)} <b>${o.name}</b>`);
+const ornamentIs = (o) => (o.plural ? `<b>${cap(o.name)}</b> are ${o.desc}.` : `${cap(oneOf(o))} is ${o.desc}.`);
+const ornamentLooks = (o) => `The sign for ${oneOf(o)} is ${o.looks}.`;
+const nameOrigin = (o) => (o.ety ? `The name is ${o.ety}. ` : o.alias ? `It is also called ${o.alias}. ` : "");
 
 const named = (list, name) => list.find((x) => x.name === name);
 
@@ -38,14 +39,15 @@ function realise(o, main, sig) { return o.shape.map((step) => M.stepInKey(main, 
 
 function withSign(o, main, sig) {
   if (o.sign.ornament) return Object.assign({}, main, { ornament: o.sign.ornament });
+  if (o.sign.several) return Object.assign({}, main, { grace: { notes: o.shape.slice(0, -1).map((step) => [M.stepInKey(main, step, sig)]) } });
   return Object.assign({}, main, { grace: { note: M.stepInKey(main, o.shape[0], sig), slash: !!o.sign.slash } });
 }
 
-// An ornament, with a grace note on either side of its main note: the side does not tell
+// An ornament, with its grace notes on either side of its main note: the side does not tell
 // an acciaccatura from an appoggiatura.
 function drawOrnament(rng, list = ORNAMENTS) {
   const o = pick(rng, list);
-  return o.sign.grace && rng.bool() ? { ...o, shape: [-o.shape[0], 0] } : o;
+  return o.sign.grace && rng.bool() ? { ...o, shape: o.shape.map((step) => -step || 0) } : o;
 }
 
 const G4_ORNAMENT_NOTES = [["E", 4], ["F", 4], ["G", 4], ["A", 4], ["B", 4], ["C", 5], ["D", 5], ["E", 5]];
@@ -65,7 +67,7 @@ function ornamentQuestion(rng) {
       a11yText: a11y("Which ornament does this sign show?", spec),
       choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
       answer: o.name,
-      explanation: `${cap(o.looks)} marks ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. ${sounds} ${nameOrigin(o)} ${ORNAMENT_HISTORY}`,
+      explanation: `${cap(o.looks)} marks ${oneOf(o)}: ${o.desc}. ${sounds} ${nameOrigin(o)}${ORNAMENT_HISTORY}`,
       audio: playIt,
       meta: { about: [o.name] },
     }, (c) => ornamentLooks(named(ORNAMENTS, c)));
@@ -75,7 +77,7 @@ function ornamentQuestion(rng) {
     a11yText: a11y("What does the ornament sign on this note tell the player to do?", spec),
     choices: choices(rng, o.desc, ORNAMENTS.map((x) => x.desc)),
     answer: o.desc,
-    explanation: `This is ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. ${sounds} ${nameOrigin(o)} ${ORNAMENT_HISTORY}`,
+    explanation: `${o.plural ? "These are" : "This is"} ${oneOf(o)}: ${o.desc}. ${sounds} ${nameOrigin(o)}${ORNAMENT_HISTORY}`,
     audio: playIt,
     meta: { about: [o.name] },
   }, (c) => ornamentLooks(ORNAMENTS.find((x) => x.desc === c)));
@@ -95,6 +97,8 @@ const WRITTEN_OUT = {
   "inverted turn": Array(4).fill(as("16")),
   acciaccatura: [DEMI, as("8", 2)],
   appoggiatura: [as("8"), as("8")],
+  "grace notes": [DEMI, DEMI, as("8", 1)],
+  "slow grace notes": [as("16"), as("16"), as("8")],
 };
 // A bar of three crotchets, then a crotchet and a minim on the key note.
 const HOST_RHYTHM = ["q", "q", "q", "q", "h"];
@@ -130,7 +134,7 @@ function ornamentSignQuestion(rng) {
     a11yText: a11y(words(k), spec),
     choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
     answer: o.name,
-    explanation: `${noteList(played)} is ${aOrAn(o.name)} <b>${o.name}</b> on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
+    explanation: `${noteList(played)} is ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
   }, (c) => ornamentIs(named(ORNAMENTS, c)));
@@ -143,7 +147,7 @@ function ornamentSignQuestion(rng) {
 const MISTAKEN_FOR = {
   trill: ["turn", "inverted turn"], turn: ["trill", "upper mordent"], "inverted turn": ["trill", "lower mordent"],
   "upper mordent": ["turn"], "lower mordent": ["inverted turn"],
-  acciaccatura: ["appoggiatura"], appoggiatura: ["acciaccatura"],
+  acciaccatura: ["appoggiatura"], appoggiatura: ["acciaccatura"], "grace notes": ["slow grace notes"],
 };
 const REALISED = [...ORNAMENTS, INVERTED_TURN];
 
@@ -173,7 +177,7 @@ const SLIP_SHARE = 0.35;
 // or flat, or put a note beside itself under another name. On the key note of a minor key
 // a raised 7th could well be played, so an unprinted accidental is not offered as wrong.
 function realisations(rng, { o, main, sig, isTonicOfMinor }, draw) {
-  const sides = [...new Set(o.shape.filter(Boolean))].map((step) => besideMain(main, step, sig));
+  const sides = [...new Set(o.shape.filter((step) => Math.abs(step) === 1))].map((step) => besideMain(main, step, sig));
   const isSign = !!o.sign.ornament;
   const tones = sides.filter((x) => x.isTone);
   const side = pick(rng, tones.length ? tones : sides);
@@ -183,8 +187,9 @@ function realisations(rng, { o, main, sig, isTonicOfMinor }, draw) {
   const flip = { note: `This ${/turn$/.test(o.name) ? "starts on" : "goes to"} the wrong side of the main note.`, change: (way) => ({ ...way, flip: true }) };
   const slip = { note: printed ? "The small sign printed with the ornament changes one of these notes." : "The note beside the main one is not as written.",
     change: (way) => ({ ...way, slip: printed ? null : side }) };
-  const mistaken = named(REALISED, pick(rng, MISTAKEN_FOR[o.name]));
-  const pattern = { note: `This is how ${aOrAn(mistaken.name)} <b>${mistaken.name}</b> would be played.`,
+  const other = pick(rng, MISTAKEN_FOR[o.name]);
+  const mistaken = named(REALISED, other) || { ...o, name: other };
+  const pattern = { note: o.plural ? "The small notes are quicker than this, and leave the main note most of its value." : `This is how ${oneOf(mistaken)} would be played.`,
     change: (way) => ({ ...way, o: isSign ? mistaken : { ...mistaken, shape: o.shape } }) };
   const pair = printed || (!isTonicOfMinor && rng.bool(SLIP_SHARE)) ? [pick(rng, [flip, pattern]), slip] : [flip, pattern];
   const play = (way) => wayToPlay(way, main, sig);
@@ -196,6 +201,7 @@ function realisations(rng, { o, main, sig, isTonicOfMinor }, draw) {
 function howKnown({ sign }, beside, where) {
   if (beside) return `The small sign ${where} the ornament's own makes the note ${where} ${M.spelledName(beside)}.`;
   if (sign.ornament) return "The notes beside the main one follow the key signature.";
+  if (sign.several) return "The small notes are played as they are written, as quickly as they fit.";
   return sign.slash ? "The stroke means the small note is over almost at once." : "With no stroke, the small note takes half of the main note's value.";
 }
 
@@ -222,7 +228,7 @@ function realiseOrnamentQuestion(rng) {
   const spec = onStave({ notes: melody.map((n, i) => ({ ...(i === at ? signed : n), duration: HOST_RHYTHM[i] })), barlines: [2], endBar: "final" });
   return staveChoices(rng, {
     ...asked(`In <b>${k}</b>, how is the first bar of this melody played?`, spec),
-    explanation: `The sign is ${aOrAn(o.name)} <b>${o.name}</b>: ${o.desc}. On ${M.spelledName(main)} that is ${noteList(played)}. ${howKnown(o, beside, where)}`,
+    explanation: `The sign is for ${oneOf(o)}: ${o.desc}. On ${M.spelledName(main)} that is ${noteList(played)}. ${howKnown(o, beside, where)}`,
     audio: () => audio.events(staffSound.soundOf(options[0].spec)),
     meta: { about: [o.name] },
   }, options);

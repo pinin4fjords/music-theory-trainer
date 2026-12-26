@@ -82,7 +82,7 @@ describe("rhythm build drills", () => {
     const wider = new Set();
     RHYTHM_BUILD.filter((f) => f.id.startsWith("rhythm.beaming.")).forEach((f) => {
       const r = rng.create("beam-why-" + f.id);
-      for (let i = 0; i < 250; i++) {
+      for (let i = 0; i < 1000; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
         const start = startModel(q.buildTask);
         expect(RM.checkBeams(start).correct, "not right before it is answered").toBe(false);
@@ -103,7 +103,7 @@ describe("rhythm build drills", () => {
   });
 
   it("beams only in metres whose grouping rules are settled", () => {
-    const allowed = { 1: ["2/4", "3/4", "4/4"], 2: ["2/2", "3/2", "4/2", "3/8"], 3: ["6/8", "9/8", "12/8"], 4: ["6/4", "9/4", "4/8", "6/16", "9/16", "12/16"], 5: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/4", "9/4", "4/8", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"] };
+    const allowed = { 1: ["2/4", "3/4", "4/4"], 2: ["2/2", "3/2", "4/2", "3/8"], 3: ["6/8", "9/8", "12/8"], 4: ["6/4", "9/4", "4/8", "6/16", "9/16", "12/16"], 5: ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "6/4", "9/4", "4/8", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/4", "7/4", "5/8", "7/8"] };
     Object.entries(allowed).forEach(([grade, sigs]) => {
       const f = RHYTHM_BUILD.find((x) => x.id === "rhythm.beaming.g" + grade);
       const r = rng.create("beam-sigs-" + grade);

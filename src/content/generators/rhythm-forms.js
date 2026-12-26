@@ -12,11 +12,11 @@ import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
 const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
-const { composeBar, flatten, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, SETTLED_BEAMING, GROUPED_PATTERNS, beamRule, soundedBeat, partNotes, listRests } = rhythmBuild;
+const { composeBar, composeGradeBar, gradeBeat, beamingDisputed, flatten, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, BEAMED_METRES, GROUPED_PATTERNS, beamRule, partNotes, listRests } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const barTicks = (sig) => RM.metre(sig).bar;
-const composed = (rng, sig, opts) => flatten([composeBar(rng, sig, pitchWalk(rng), opts)], sig);
+const composed = (rng, grade, sig, opts) => flatten([composeGradeBar(rng, grade, sig, pitchWalk(rng), opts)], sig);
 
 // Whether one bar can show which of two metres it is in: by its length, or by its beams,
 // as 3/4 and 6/8 differ only in how the notes group. In other metres of equal length,
@@ -42,7 +42,7 @@ function barTimeSignatureQuestion(rng, grade) {
   const { item: sig, list } = itemFromSet(rng, SCOPE[grade].timeSignatures, pickInScope(rng, grade, "timeSignatures"), String,
     (first) => signaturesWith(rng, grade, first));
   const twin = list.find((s) => s !== sig && barTicks(s) === barTicks(sig));
-  const flat = drawUntil(() => composed(rng, sig), (bar) => !twin || beamsRuleOut(twin, bar));
+  const flat = drawUntil(() => composed(rng, grade, sig), (bar) => !twin || beamsRuleOut(twin, bar));
   const spec = staffOf(sig, flat, { timeSignature: undefined });
   return withNotes({
     ...asked("This is one whole bar. Which <b>time signature</b> does it need?", spec),
@@ -112,13 +112,13 @@ function beamings(rng, sig, flat) {
 const MOST_GROUPED = 14;
 
 // A bar of 3/8 takes one beam, so the bar with the fewest beams would always be right.
-const CHOOSABLE_BEAMING = SETTLED_BEAMING.filter((sig) => sig !== "3/8");
+const CHOOSABLE_BEAMING = BEAMED_METRES.filter((sig) => sig !== "3/8");
 
 function groupingQuestion(rng, grade) {
   const sig = pickInScope(rng, grade, "timeSignatures", (s) => CHOOSABLE_BEAMING.includes(s));
   const { flat, options } = drawUntil(() => {
-    const bar = composed(rng, sig, { longChance: 0.1, patterns: GROUPED_PATTERNS[beatName(sig)] });
-    return { flat: bar, options: bar.beams.length && bar.events.length <= MOST_GROUPED ? beamings(rng, sig, bar) : [] };
+    const bar = composed(rng, grade, sig, { longChance: 0.1, patterns: GROUPED_PATTERNS[beatName(sig)] });
+    return { flat: bar, options: bar.beams.length && !beamingDisputed(sig, bar) && bar.events.length <= MOST_GROUPED ? beamings(rng, sig, bar) : [] };
   }, (drawn) => drawn.options.length > 0, 1000);
   return staveChoices(rng, {
     prompt: `Which bar of <b>${sig}</b> has its notes grouped correctly?`,
@@ -196,7 +196,7 @@ function barAround(rng, grade, sig, { from, to }) {
   const free = Array.from({ length: bar / beat - 1 }, (_, k) => (k + 1) * beat).filter((at) => at < down || at >= up);
   const extra = free.length && knowsRest(grade, silent) && rng.bool() ? pick(rng, free) : null;
   const restOf = (value) => [{ note: pitch(), ...value, rest: true }];
-  const beats = (a, b) => Array.from({ length: (b - a) / beat }, (_, k) => (a + k * beat === extra ? restOf(silent) : soundedBeat(rng, sig, pitch)));
+  const beats = (a, b) => Array.from({ length: (b - a) / beat }, (_, k) => (a + k * beat === extra ? restOf(silent) : gradeBeat(rng, grade, sig, pitch)));
   const before = [...beats(0, down), partNotes(sig, down, from, pitch)];
   const after = [partNotes(sig, to, up, pitch), ...beats(up, bar)];
   return { before: before.flat().length, fill: (rests) => flatten([[...before, ...rests.map(restOf), ...after]], sig) };
@@ -315,7 +315,7 @@ function valueRewriteQuestion(rng, grade) {
   let flat, options = [];
   while (!options.length || !alike(options)) {
     options = [];
-    flat = composed(rng, sig);
+    flat = composed(rng, grade, sig);
     const events = flat.events.map((e) => scaledValue(e, factor));
     if (events.length < 3 || events.length > REWRITE_NOTES || !events.every(usable)) continue;
     const swaps = rng.shuffle(RM.evenSwaps(events, target).filter((swap) => RM.swapValues(events, swap).every(usable)));

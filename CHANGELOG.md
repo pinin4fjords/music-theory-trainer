@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
+  - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
+  - Demisemiquavers and dotted semiquavers to beam, bar and fill in, in compound time too (#525).
+  - Melodies to rewrite in another clef or octave with up to three ledger lines (#524).
+  - Beaming in 5/4 and 7/4 (#531).
+  - Transposing melodies in minor keys, and with notes outside the key (#529).
+  - Grade 5 intervals under a key signature (#530).
+  - Every size of interval, about equally often, at Grades 4 and 5. Grade 5 hardly asked 2nds, 4ths, 5ths or 7ths, and Grade 4 hardly asked
+    3rds, 6ths or octaves (#533).
+  - The augmented unison (chromatic semitone) in scores from Grade 6 (#537).
+  - Grace notes as an ornament of their own. The turn also gets its other name, upper turn (#545).
+- The Grade 6 page now lists music in modern styles as something the app does not cover (#537).
 - Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
   - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
     answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).

@@ -418,7 +418,7 @@ function readFeatures(ext) {
   const hairpin = pin && { sign: SIGNS.find((s) => s.id === pin[2]), bar: ext.barOf[pin[0]] };
 
   const at = ev.findIndex((e) => e.ornament || e.grace);
-  const o = at >= 0 && ORNAMENTS.find((x) => (ev[at].ornament ? x.sign.ornament === ev[at].ornament : x.sign.grace && !!x.sign.slash === !!ev[at].grace.slash));
+  const o = at >= 0 && ORNAMENTS.find((x) => (ev[at].ornament ? x.sign.ornament === ev[at].ornament : x.sign.grace && !!x.sign.slash === !!ev[at].grace.slash && !!x.sign.several === !!ev[at].grace.notes));
   const ornament = o && placeOf(ext, at) ? { o, at } : null;
 
   const pool = termsUpTo(ext.grade);

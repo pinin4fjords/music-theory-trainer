@@ -214,7 +214,7 @@ function columnText(col, figures) {
     if (head.duration) text += " " + durationWord(head);
     if (head.stem) text += " with its stem " + head.stem;
     const graces = head.grace ? graceNotes(head.grace) : [];
-    if (graces.length) text = "small grace note" + (graces.length > 1 ? "s " : " ") + graces.map((chord) => chord.map(noteName).join(" and ")).join(", ") + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
+    if (graces.length) text = "small note" + (graces.length > 1 ? "s " : " ") + graces.map((chord) => chord.map(noteName).join(" and ")).join(", ") + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
     if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above" + signsText(head.ornamentSigns);
     if (head.tremolo) text += " with " + STROKES[head.tremolo] + " through its stem";
     if (head.tremoloPair) text += " taking turns with the next, with " + STROKES[head.tremoloPair] + " between them";
@@ -383,6 +383,7 @@ const GLYPHS = {
   "lower mordent": ["\uE56D", 0.29],
   acciaccatura: ["\uE560", 0.33, NOTE],
   appoggiatura: ["\uE562", 0.32, NOTE],
+  "grace notes": ["\uE562\uE562", 0.32, NOTE],
   segno: ["\uE047", 0.11, TALL],
   coda: ["\uE048", 0.63, TALL],
   "da capo": ["\uE046", 0.04, ACC],

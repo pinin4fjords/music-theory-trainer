@@ -52,6 +52,10 @@ describe("writing out an ornament", () => {
       const plays = (html) => {
         const notes = written(html, at);
         const steps = notes.map((n) => M.diatonic(n) - M.diatonic(main));
+        if (main.grace?.notes) {
+          return steps.length === main.grace.notes.length + 1 && steps.at(-1) === 0 && main.grace.notes.every(([g], i) => M.sameSpelling(g, notes[i]))
+            && notes.slice(0, -1).every((n) => ticks(n) < ticks(notes.at(-1)) / 4);
+        }
         if (main.grace) {
           return M.sameSpelling(main.grace.note, notes[0]) && steps[1] === 0 && notes.length === 2
             && (main.grace.slash ? ticks(notes[0]) < ticks(notes[1]) / 2 : ticks(notes[0]) === ticks(notes[1]));
@@ -74,7 +78,7 @@ describe("writing out an ornament", () => {
   });
 
   it("asks every ornament, with and without a printed accidental", () => {
-    expect(new Set(questions.map((q) => q.meta.about[0])).size).toBe(7);
+    expect(new Set(questions.map((q) => q.meta.about[0])).size).toBe(8);
     const withSign = questions.filter((q) => read(q).main.ornamentSigns).length;
     expect(withSign).toBeGreaterThan(DRAWS / 10);
     expect(withSign).toBeLessThan(DRAWS / 2);

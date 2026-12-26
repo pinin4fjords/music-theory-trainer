@@ -66,6 +66,8 @@ function clefForNoteQuestion(rng, grade) {
   }, (c) => `With the ${c}, this note is <b>${letterIn(c.split(" ")[0])}</b>.`);
 }
 
+// Steps from the middle line to a note on the third ledger line.
+const LEDGER_REACH = 10;
 const shiftOf = (steps) => OCTAVE_SHIFTS.find((s) => s.steps === steps);
 const compared = (steps) => { const { label } = shiftOf(steps); return `${label} ${label.startsWith("at") ? "as" : "than"}`; };
 const barOf = (clef, positions) => ({ clef, notes: positions.map(M.fromDiatonic), accidentals: "none" });
@@ -81,7 +83,7 @@ function drawBars(rng, clefs) {
       const steps = pick(rng, [-7, 0, 7]);
       return { clef: pick(rng, clefs), steps, positions: melody.map((p) => p + steps) };
     })]);
-  } while (bars.some((b) => !fitsClef(b.positions, b.clef, 6)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
+  } while (bars.some((b) => !fitsClef(b.positions, b.clef, LEDGER_REACH)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
     || new Set(bars.map((b) => b.clef)).size < 2);
   const [x, y] = rng.shuffle([0, 1, 2]).slice(0, 2);
   return { bars, x, y, steps: bars[x].steps - bars[y].steps };
@@ -109,7 +111,7 @@ function compareBarsQuestion(rng, grade) {
 // Which bar is the given one moved by an octave?
 function octaveCopyQuestion(rng, grade) {
   const { clefs } = SCOPE[grade];
-  const clefFor = (positions) => { const fit = clefs.filter((c) => fitsClef(positions, c, 6)); return fit.length ? pick(rng, fit) : null; };
+  const clefFor = (positions) => { const fit = clefs.filter((c) => fitsClef(positions, c, LEDGER_REACH)); return fit.length ? pick(rng, fit) : null; };
   const dir = pick(rng, [-1, 1]);
   let from, melody, copy, options;
   do {

@@ -261,7 +261,7 @@ const BY_TOPIC = {
     "harmony.primary-triads.construct": ["Build a 3rd and a 5th on degree 1, 4 or 5, giving each note its sharp or flat in the key. In a minor key, raise the 3rd of the <b>dominant</b> triad: it is the leading note.", 1],
   },
   "g4-ornaments": {
-    "terminology.ornaments.sound": [`${sign("trill")}: rapid alternation with the note above. ${sign("upper mordent")}: a single alternation with it. ${sign("lower mordent")}: with the note below. ${sign("turn")}: above, main note, below, main note. ${sign("acciaccatura")}: crushed in quickly. ${sign("appoggiatura")}: leaning, taking some of the main note's time.`, 1],
+    "terminology.ornaments.sound": [`${sign("trill")}: rapid alternation with the note above. ${sign("upper mordent")}: one alternation with it. ${sign("lower mordent")}: with the note below. ${sign("turn")}: above, main, below, main. ${sign("acciaccatura")}: crushed in quickly. ${sign("appoggiatura")}: leaning, taking some of the main note. ${sign("grace notes")}: a quick group.`, 1],
   },
   "g4-chromatic": {
     "keys.scale.chromatic": ["Check three things: every step is a <b>semitone</b>, every line and space in turn has <b>one or two</b> notes, and no pitch is written twice in a row under two names.", 0],
@@ -308,7 +308,7 @@ const BY_TOPIC = {
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
-    "terminology.ornaments.sign": ["From the main note, up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>. Just two notes: a very short first is an <b>acciaccatura</b>, a longer one an <b>appoggiatura</b>.", [0, 1]],
+    "terminology.ornaments.sign": ["From the main note, up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>. Just two notes: a very short first is an <b>acciaccatura</b>, a longer one an <b>appoggiatura</b>. Two quick notes leading in are <b>grace notes</b>.", [0, 1]],
   },
   "g5-clefs": {
     "notation.clefs.four": ["The alto and tenor clefs are the same sign, centred on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [2, 1, 0, 3]],

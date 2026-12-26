@@ -299,6 +299,20 @@ function buildNumberIntervalQuestion(rng, grade) {
     audio: () => audio.sequence([low, high]),
   });
 }
+// Half the time, a key signature of the grade that sharpens or flattens a note of `pair`
+// as it needs, so that the interval can't be read without it.
+function signatureFor(rng, grade, pair) {
+  if (rng.bool()) return undefined;
+  const fits = SCOPE[grade].majorKeys.map((key) => M.keySignature(key, "major")).filter((sig) => sig.count
+    && pair.some((n) => n.accidental && M.noteInKey(M.diatonic(n), sig).accidental === n.accidental));
+  return fits.length ? pick(rng, fits) : undefined;
+}
+function signatureWhy(sig, pair) {
+  if (!sig) return "";
+  const signed = [...new Set(pair.filter((n) => n.accidental && M.noteInKey(M.diatonic(n), sig).accidental === n.accidental).map((n) => M.spelledName(n)))];
+  return `The key signature makes ${signed.length > 1 ? "the notes" : "one note"} ${M.andList(signed)}. `;
+}
+
 // The lower note is left for the learner to read, in any clef of the grade.
 // `nameOf` words the interval's name.
 function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}) {
@@ -307,9 +321,12 @@ function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}
   const iv = M.interval(low, high);
   const name = nameOf(iv.name);
   const a = aOrAn(name);
+  const keySignature = grade > 4 ? signatureFor(rng, grade, target) : undefined;
+  const signed = keySignature && { keySignature, accidentals: "bar" };
   const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => canRead(grade, clef, [n]) && inRange(n, coverRange(EDITOR_RANGE[clef], target)));
   return buildQ({
     clef,
+    ...signed,
     prompt: `Write the note ${a} <b>${name}</b> above this one. The lower note is fixed; build the upper one.`,
     a11yText: `Write the note ${a} ${name} above ${N.noteName(low)}. The lower note is fixed; move the upper one.`,
     columns: [[low], [start]],
@@ -323,7 +340,7 @@ function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}
       return `<b>${M.spelledName(from)}</b> up to your <b>${M.spelledName(to)}</b> is ${aOrAn(built.name)} <b>${built.name}</b>.`;
     },
     meta: { type: "interval", number: iv.number, quality: iv.quality, about: [notePair(low, high)] },
-    explanation: `${cap(a)} ${name} above ${M.spelledName(low)} is <b>${M.spelledName(high)}</b>${context ? `, as in ${context}` : ""}.` + staffBlock({ clef, notes: target }),
+    explanation: `${cap(a)} ${name} above ${M.spelledName(low)} is <b>${M.spelledName(high)}</b>${context ? `, as in ${context}` : ""}. ${signatureWhy(keySignature, target)}` + staffBlock({ clef, ...signed, notes: target }),
     audio: () => audio.sequence(target),
   });
 }
@@ -349,7 +366,7 @@ function buildDominantSeventhQuestion(rng, keys) {
 }
 
 const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
-  intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
+  intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ, signatureFor, signatureWhy,
   buildDominantSeventhQuestion };
 
 export default api;

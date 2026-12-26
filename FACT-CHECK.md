@@ -251,7 +251,7 @@ Beams in the other metres (`beamUnit` and `unitLayouts` in `src/rhythm-model.js`
 Splitting the quavers of a minim or dotted-minim beat at any crotchet shows the beat, as does one
 beam over the four quavers of 4/8, a bar as long as 2/4: both are marked right. Beams in 3/8 and 4/8
 that each cover whole quaver beats show it too, so they are never offered as wrong. No source checked settles which beats quavers may be joined over in 5/4 and 7/4, so no
-question asks about beams there.
+question there has two crotchet beats in a row of plain quavers. The rest is settled by the beat, as in any simple time.
 
 ---
 
@@ -411,6 +411,20 @@ the tenor clef, which are arranged differently so that none needs a ledger line.
 Source: the diagram of signatures in four clefs under
 [Key signature](https://en.wikipedia.org/wiki/Key_signature). VexFlow engraves them the
 same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to the places drawn.
+
+---
+
+## Listed items that need questions of their own
+
+| Claim | Source |
+|---|---|
+| Grade 2 sets triplets, and triplet note groups with rests. Its values run from the semiquaver to the minim. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.16-17 |
+| Grade 3 groups and beams every value set so far, in simple and compound time, which includes the demisemiquaver and dotted semiquaver. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.16-17 |
+| Grade 5 sets the grouping of notes and rests in 5/4, 7/4, 5/8 and 7/8. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), p.12 |
+| Grace notes are listed apart from the acciaccatura at Grade 4, and again at Grade 6. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.17 and 19 |
+| The turn is also called an upper turn. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), p.17; [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), question 6.2 |
+| Grade 5 intervals are printed with or without a key signature, and a melody to transpose may have a note outside its key. | [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), questions 4.1, 4.2 and 2.3 |
+| Grade 6 lists the chromatic semitone (augmented unison), modern scores without key signatures, and melodies in more modern styles. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.19-20 |
 
 ---
 

@@ -471,7 +471,7 @@ const grades = [
         id: "g4-ornaments", title: "Ornaments", domain: "History",
         why: "An ornament sign packs a short group of decorating notes into one symbol, so the score stays readable and the player knows which decoration is meant.",
         history: ORNAMENT_HISTORY + " <i>Mordent</i> comes from Italian <i>mordente</i>, 'biting'.",
-        what: "<p>An ornament is a sign for a few quick decorating notes. The first four are signs above the note; the last two are small <b>grace notes</b> before it, with or without a stroke through the stem.</p>",
+        what: "<p>An ornament is a sign for a few quick decorating notes. The first four are signs above the note; the others are small <b>grace notes</b> before it: one with a stroke through its stem, one without, or a group.</p>",
         questions: Q("terminology.ornaments.sound", "Recognise ornament signs", "terminology", "recognise", 4, ornamentQuestion),
       },
       {
@@ -552,7 +552,7 @@ const grades = [
       {
         id: "g5-ornaments", title: "Written-out ornaments", domain: "History",
         why: "A single squiggle can stand for a whole flurry of notes. Recognising an ornament from its written-out realisation - and knowing the sign it replaces - lets you read at a glance what a composer wants decorated.",
-        what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note). An <b>acciaccatura</b> is a crushed note, over almost at once, and an <b>appoggiatura</b> leans on the main note and takes part of its value, often half. Grade 5 shows the ornament written out within a melody and asks you to name it. The notes above and below come from the key signature.</p>",
+        what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note), also called an <b>upper turn</b>. A group of small <b>grace notes</b> runs quickly to the main note. An <b>acciaccatura</b> is a crushed note, over almost at once, and an <b>appoggiatura</b> leans on the main note and takes part of its value, often half. Grade 5 shows the ornament written out within a melody and asks you to name it. The notes above and below come from the key signature.</p>",
         questions: Q("terminology.ornaments.sign", "Name ornaments written out in a melody", "terminology", "recognise", 5, ornamentSignQuestion),
       },
       {
