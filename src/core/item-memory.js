@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  *   note(items, labels, missed, now) -> `items` with an answer's labels added
+ *   recentFrom(now)      -> the time (ms) from which a miss is too recent for an answer at `now` to put right
  *   missedFrom(items, time) -> labels of the items last got wrong at `time` (ms) or later
  *   normalize(items)     -> a clean copy of stored items
  *   progress(srsMap, id) -> { met, total, missed: [label], unmet: [label] }
@@ -21,6 +22,7 @@ import practiceItems from "./practice-items.js";
 import lists from "./practice-item-lists.js";
 
 const MINUTE = 60000;
+const APART = 6 * 60 * MINUTE;
 
 const when = (stamp) => Math.abs(stamp);
 
@@ -29,7 +31,10 @@ function note(items, labels, missed, now) {
   return { ...items, ...Object.fromEntries(labels.map((label) => [label, missed.includes(label) ? -at : at])) };
 }
 
-const missedFrom = (items, time) => Object.keys(items).filter((label) => items[label] < 0 && when(items[label]) * MINUTE >= time);
+// An answer puts a miss right on a later day, and hours later, so not just after midnight.
+const recentFrom = (now) => Math.min(new Date(now).setHours(0, 0, 0, 0), now - APART);
+
+const missedFrom = (items, time) => Object.keys(items).filter((label) => -items[label] * MINUTE >= time);
 
 function normalize(items) {
   if (!items || typeof items !== "object" || Array.isArray(items)) return {};
@@ -52,8 +57,13 @@ const familyOf = (id) => FAMILY.get(id) || [id];
 
 const itemsByGrade = (srsMap, id) => familyOf(id).map((other) => srsMap && srsMap[other] && srsMap[other].items).filter(Boolean);
 
-// The latest of the stamps an item has, or 0.
-const latest = (records, label) => records.reduce((stamp, items) => (when(items[label] || 0) > when(stamp) ? items[label] : stamp), 0);
+// The latest of the stamps an item has, or 0. A miss at one grade outlasts a right answer
+// at another that came too soon to put it right.
+function latest(records, label) {
+  const stamps = records.map((items) => items[label] || 0);
+  const right = Math.max(0, ...stamps), miss = Math.min(0, ...stamps);
+  return miss && (-miss >= right || -miss * MINUTE >= recentFrom(right * MINUTE)) ? miss : right;
+}
 
 /** What is remembered of the items skill `id` can ask, from whichever grade asked last. */
 function remembered(srsMap, id) {
@@ -162,6 +172,6 @@ function planner(srsMap) {
 /** What `forSkill` gives when any question will do. */
 const ANY = { need: () => 1, draws: 1, enough: 1 };
 
-const api = { ANY, note, missedFrom, normalize, progress, isCovered, summary, missedSince, planner };
+const api = { ANY, note, recentFrom, missedFrom, normalize, progress, isCovered, summary, missedSince, planner };
 
 export default api;

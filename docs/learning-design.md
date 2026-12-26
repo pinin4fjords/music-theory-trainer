@@ -166,7 +166,8 @@ What the app does for a learner, and why it works that way.
 
 - **Practise again on another day, rather than more on the same day.** *Successive relearning* means practising until
   right, then doing so again on later days. Its advantage over learning in a single session was very large (d = 1.52 to 4.19,
-  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146), abstract read). With Swahili-English word pairs, getting an item
+  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146), abstract read, which doesn't say how much of that came from
+  the extra practice). With Swahili-English word pairs, getting an item
   right more times in the first session gave no lasting benefit once it was relearned weekly
   ([Vaughn et al. 2016](https://doi.org/10.3758/s13421-016-0606-y), abstract read). So a miss is put right on a later day, and
   a weak skill isn't asked twice in a session just for being weak.

@@ -281,6 +281,16 @@ describe("srs - due logic", () => {
     expect(after.items["sign:tie"]).toBeGreaterThan(0);
   });
 
+  it("a right answer just after midnight leaves a miss from just before it to be put right", () => {
+    const midnight = new Date(2026, 0, 11).getTime();
+    const items = ["sign:tie"];
+    const known = Object.assign(srs.defaultCard(), { box: 5, seen: 6, correct: 6, evidence: 6, earned: 6, streak: 6, lastSeen: 0, dueAt: 0 });
+    const missed = srs.update(known, { correct: false, items, now: midnight - 120000 });
+    const soon = srs.update(missed, { correct: true, items, now: midnight + 120000 });
+    expect(soon).toMatchObject({ box: missed.box, streak: 0, dueAt: srs.startOfDay(midnight, 1) });
+    expect(soon.items["sign:tie"]).toBeLessThan(0);
+  });
+
   it("a miss before the card is due demotes it", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 });
     c = srs.update(c, { correct: true, now: GAP }); // box 2
