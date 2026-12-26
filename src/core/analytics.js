@@ -45,7 +45,7 @@ function objectiveCard(srsMap, objective) {
 
 // A new skill starts in the lowest box, which is no weakness until it is missed.
 function isWeak(card) {
-  return srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
+  return srs.evidence(card) > 0 && srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
 }
 
 /** Whether the skill a card stands for is secure: enough evidence, mostly right. */
@@ -319,6 +319,7 @@ const api = {
   gradeSuggestion,
   uniqueObjectives,
   objectiveCard,
+  isWeak,
   isSecure,
   objectiveProgress,
   objectiveStatus,

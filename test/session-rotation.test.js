@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { cardStates } from "./srs-fixtures.js";
 
-const { analytics, autoGrade, content, curriculum, rng, session, srs } = globalThis.MTT;
+const { analytics, autoGrade, content, curriculum, rng, session, srs, topics: topicsApi } = globalThis.MTT;
 
 const START = new Date(2026, 0, 5, 19, 0).getTime();
 const topics = session.quizableTopics(content);
@@ -112,5 +113,37 @@ describe("rotation - moving up", () => {
     const up = moves.filter((m) => m.direction === "up");
     expect(up.length).toBeGreaterThan(2);
     up.forEach((m) => expect(m.skills.met, `leaving Grade ${m.from}`).toBe(m.skills.total));
+  });
+});
+
+describe("rotation - weak skills", () => {
+  const cases = topicsApi.CURRICULA.flatMap(({ id: curriculum }) => [1, 2, 3, 4, 5, 6, 7, 8].map((grade) => ({ curriculum, grade })));
+  const LENGTH = 20;
+
+  it.each(cases)("Grade $grade $curriculum: weak skills that are due get a second question before secure ones fill the session", ({ curriculum, grade }) => {
+    const { due, secure, weakAndDue } = cardStates(START);
+    const units = session.orderPool(session.gradeTopics(content, grade, curriculum), {}, START);
+    const own = units.filter((u) => u.grade === grade).map(session.cardKey);
+    const weak = own.slice(0, 3);
+    const srsMap = Object.fromEntries(units.map((u) => {
+      const id = session.cardKey(u);
+      return [id, weak.includes(id) ? weakAndDue : own.includes(id) ? secure : due];
+    }));
+    const asked = session.build({ content, settings: { grade }, srsMap, rng: rng.create("weak"), now: START, length: LENGTH, curriculum })
+      .map((x) => x.q.meta.objectiveId);
+    expect(asked).toHaveLength(LENGTH);
+    weak.forEach((id) => {
+      expect(asked.filter((x) => x === id).length, id).toBeGreaterThanOrEqual(2);
+      expect(asked.lastIndexOf(id) - asked.indexOf(id), `${id} twice running`).toBeGreaterThan(1);
+    });
+  });
+
+  it("asks every due skill of the grade once before asking a weak one twice", () => {
+    const { due, weakAndDue } = cardStates(START);
+    const units = session.scheduleUnits(session.gradeTopics(content, 3));
+    const srsMap = Object.fromEntries(units.map((u, i) => [session.cardKey(u), i % 2 ? due : weakAndDue]));
+    const asked = session.build({ content, settings: { grade: 3 }, srsMap, rng: rng.create("full"), now: START, length: LENGTH })
+      .map((x) => x.q.meta.objectiveId);
+    expect(new Set(asked).size).toBe(LENGTH);
   });
 });

@@ -20,6 +20,7 @@
 import topicsApi from "./topics.js";
 import validate from "./validate.js";
 import srs from "./srs.js";
+import analytics from "./analytics.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
@@ -140,6 +141,11 @@ const STAFF_ANSWER_KINDS = new Set(["construct", "transcribe"]);
 
 function answersOnStaff(unit) {
   return !!(unit.scheduledObjective && STAFF_ANSWER_KINDS.has(unit.scheduledObjective.taskKind));
+}
+
+// The items `test` holds for, then the others.
+function split(items, test) {
+  return [items.filter(test), items.filter((item) => !test(item))];
 }
 
 // One from each list in turn, `first` leading; the longer list's remainder follows.
@@ -369,8 +375,9 @@ function loadBalance(picks, srsMap) {
 /**
  * Build a full practice session from one curriculum. The current grade is
  * ranked by SRS urgency; for grade >= 2 a ~30% diagnostic slice of lower-grade
- * questions is guaranteed alongside it. The result is passed through
- * cognitive-load balancing before it's returned.
+ * questions is guaranteed alongside it. A due skill that is weak can get a second,
+ * different question, sharing spare slots with due lower-grade ones. The result is
+ * passed through cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
  * grade above the working one, taking first the skills that build on nothing unmet
  * at the working grade. Those picks carry `stretch: true` and are never enrichment,
@@ -397,34 +404,39 @@ function build(opts) {
   const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
   const coreLength = length - stretchPicks.length;
 
-  const lowerTopics = orderPool(all.filter((t) => t.grade < grade), srsMap, now);
-  const currentTopics = orderPool(all.filter((t) => t.grade === grade), srsMap, now);
+  const ranked = orderPool(all, srsMap, now);
+  const due = ranked.filter((t) => srs.isDue(unitCard(srsMap, t), now));
+  // Quotas take only objectives that are due (or new), at most once each.
+  const takeDue = (units, n) => assemble(units, Math.min(n, units.length), rng, seen);
+  const keysOf = (list) => new Set(list.map((p) => cardKey(p.topic)));
 
-  // Quotas take only objectives that are due (or new), at most once each;
-  // spare slots then go to the rest of the pool by urgency.
-  const takeDue = (units, n) => {
-    const due = units.filter((t) => srs.isDue(unitCard(srsMap, t), now));
-    return assemble(due, Math.min(n, due.length), rng, seen);
-  };
+  // With no lower grades available (Grade 1, or Initial Grade), one quota covers the session.
+  const isLower = (unit) => unit.grade < grade;
+  const lowerQuota = split(all, isLower).every((side) => side.length)
+    ? Math.min(coreLength - 1, Math.max(2, Math.round(coreLength * LOWER_GRADE_FRACTION))) : 0;
+  const [dueLower, dueOwn] = split(due, isLower);
+  const current = takeDue(dueOwn, coreLength - lowerQuota);
+  const lower = takeDue(dueLower, lowerQuota);
 
-  let picks;
-  // No lower grades available (Grade 1, or nothing seen below): single pool.
-  if (grade <= 1 || !lowerTopics.length || !currentTopics.length) {
-    picks = takeDue(orderPool(all, srsMap, now), coreLength);
-  } else {
-    const lowerQuota = Math.min(coreLength - 1, Math.max(2, Math.round(coreLength * LOWER_GRADE_FRACTION)));
-    const current = takeDue(currentTopics, coreLength - lowerQuota);
-    const lower = takeDue(lowerTopics, coreLength - current.length);
-    picks = interleave(current, lower);
-  }
+  // Slots the quotas leave go to due objectives not yet asked: the working grade's and any
+  // just missed, then the other lower-grade ones, which take turns with a second question on
+  // each weak one of the working grade, so that neither keeps the other waiting. Weak
+  // lower-grade ones get a second question last.
+  const asked = keysOf(current.concat(lower));
+  const [reviews, pressing] = split(due.filter((t) => !asked.has(cardKey(t))),
+    (t) => isLower(t) && srs.tier(unitCard(srsMap, t), now) !== "missed");
+  const [weakLower, weakOwn] = split(due.filter((t) => analytics.isWeak(unitCard(srsMap, t))), isLower);
+  takeDue([...pressing, ...alternate(weakOwn, reviews), ...weakLower], coreLength - current.length - lower.length)
+    .forEach((pick) => (isLower(pick.topic) ? lower : current).push(pick));
+
+  let picks = interleave(current, lower);
   if (picks.length < coreLength) {
-    const used = new Set(picks.map((p) => cardKey(p.topic)));
-    const ranked = orderPool(all, srsMap, now);
+    const used = keysOf(picks);
     // When the skills not yet asked can't fill the slots, those asked take turns with
     // them, so that a small pool's missed skills don't come up least.
-    const [asked, rest] = [ranked.filter((t) => used.has(cardKey(t))), ranked.filter((t) => !used.has(cardKey(t)))];
-    const spare = coreLength - picks.length;
-    picks = picks.concat(assemble(rest.length < spare ? rest.concat(asked) : rest, spare, rng, seen));
+    const [again, rest] = split(ranked, (t) => used.has(cardKey(t)));
+    const left = coreLength - picks.length;
+    picks = picks.concat(assemble(rest.length < left ? rest.concat(again) : rest, left, rng, seen));
   }
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return loadBalance(picks, srsMap);

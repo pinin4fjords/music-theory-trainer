@@ -17,7 +17,9 @@ What the app does for a learner, and why it works that way.
   cadence choice can be weak while chord recognition is strong. Measured performance
   counts more than self-report. Weak and overdue objectives come first in review, and a
   missed one alternates with new material, so it comes back within days even while a
-  grade still has plenty you haven't met.
+  grade still has plenty you haven't met. A miss brings a skill back by the next day, however
+  well it was known. A weak skill of the working grade that is due can get a second, different question later
+  in the session: these share the spare places, one for one, with lower-grade reviews.
 - **Your level** - a card on Progress shows the grade you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower

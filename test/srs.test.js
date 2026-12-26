@@ -253,6 +253,14 @@ describe("srs - due logic", () => {
     expect(held.dueAt).toBe(c.dueAt);
   });
 
+  it.each([0, 1, 2, 3, 4, 5])("a miss in box %i brings the skill back by the next day", (box) => {
+    const now = 20 * DAY;
+    [now, now + 3 * DAY].forEach((dueAt) => {
+      const card = Object.assign(srs.defaultCard(), { box, seen: 8, correct: 8, evidence: 8, earned: 8, lastSeen: 0, dueAt });
+      expect(srs.update(card, { correct: false, now }).dueAt).toBeLessThanOrEqual(srs.startOfDay(now, 1));
+    });
+  });
+
   it("a miss before the card is due demotes it", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 });
     c = srs.update(c, { correct: true, now: GAP }); // box 2
