@@ -387,7 +387,7 @@ describe("excerpt facts match the notes", () => {
     }
   });
 
-  it("character: the keyword is in the composer's own heading", () => {
+  it("character: the keyword is in the score's own words", () => {
     for (const ex of withFact("character")) {
       const c = ex.facts.character;
       expect(c.marking.toLowerCase(), ex.id).toContain(c.keyword.toLowerCase());
@@ -404,7 +404,12 @@ describe("excerpt facts match the notes", () => {
         expect(monophonic(ns), ex.id).toBe(true);
       } else if (ex.facts.texture === "twoLines") {
         expect(voices.length, ex.id).toBe(2);
-        for (const v of voices) expect(monophonic(ns.filter((n) => n.voice === v)), ex.id).toBe(true);
+        for (const v of voices) {
+          const line = ns.filter((n) => n.voice === v).sort((a, b) => a.at - b.at);
+          expect(monophonic(line), ex.id).toBe(true);
+          const moves = line.slice(1).map((n, i) => Math.abs(n.midi - line[i].midi)).filter(Boolean);
+          expect(moves.filter((m) => m <= 2).length / moves.length, `${ex.id} is a line, not a broken chord`).toBeGreaterThanOrEqual(0.3);
+        }
         const [a, b] = voices.map((v) => new Set(ns.filter((n) => n.voice === v).map((n) => n.at)));
         const union = new Set([...a, ...b]);
         const shared = [...a].filter((x) => b.has(x)).length;

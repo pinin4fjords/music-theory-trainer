@@ -143,7 +143,8 @@ def markings(score):
         (q(t.offset), t.text.strip())
         for t in flat.getElementsByClass((tempo.MetronomeMark, tempo.TempoText))
         if printed(t)
-    ] + [
+    ]
+    passages = [
         (q(t.offset), t.content.strip())
         for t in melody.flatten().getElementsByClass(expressions.TextExpression)
         if t.content and q(t.offset) in bar_lines
@@ -157,6 +158,7 @@ def markings(score):
         "hairpins": sorted(hairpins),
         "texts": sorted(texts),
         "headings": sorted(headings),
+        "passages": sorted(passages),
         "bpm": sorted(bpm),
         "slurred": slurred,
         "staccato": staccato,
@@ -332,6 +334,9 @@ class Piece:
         self.unwritten = fields.get("unwritten", set())
         self.fields = fields
         self.staves = fields.get("staves", "all")
+        texts = self.marks["texts"]
+        self.tempo_headings = rules.tempo_headings(texts, self.marks["headings"])
+        self.speeds = rules.speeds(self.marks["bpm"], texts)
 
     def piano(self):
         """The song as its piano plays it, the right hand as the melody, for
@@ -431,12 +436,9 @@ class Piece:
             "texts": [
                 [rel(a), t] for a, t in m["texts"] if start - 1e-6 <= a < end - 1e-6
             ],
-            "tempoText": value_at(
-                rules.tempo_headings(m["texts"], m["headings"]), start + 1e-6
-            ),
-            "bpm": value_at(
-                rules.speeds(m["bpm"], m["texts"]), start + 1e-6
-            ),
+            "tempoText": value_at(self.tempo_headings, start + 1e-6),
+            "opening": [t for a, t in m["passages"] if abs(a - start) < 1e-6],
+            "bpm": value_at(self.speeds, start + 1e-6),
         }
 
 
@@ -488,6 +490,13 @@ def clap_bars(piece, first, metre):
     return {"metre": metre, "bars": bars, "notes": notes}
 
 
+def by_step(line):
+    """Whether single notes make a line of their own, which moves by step some of the
+    time, and not a broken chord."""
+    moves = [abs(b[2] - a[2]) for a, b in zip(line, line[1:]) if a[2] != b[2]]
+    return sum(m <= 2 for m in moves) >= 0.3 * len(moves) > 0
+
+
 def texture_of(cut):
     """'single' when one note sounds at a time, 'accompanied' when a melody
     sits over chords, 'twoLines' for two single lines; None otherwise."""
@@ -501,7 +510,7 @@ def texture_of(cut):
         return "single"
     if len(voices) == 2:
         lines = [[e for e in cut if e[3] == v] for v in voices]
-        if all(mono(line) and len(line) >= 6 for line in lines):
+        if all(mono(line) and len(line) >= 6 and by_step(line) for line in lines):
             a, b = ({e[0] for e in line} for line in lines)
             if len(a ^ b) / len(a | b) >= 0.3:
                 return "twoLines"
@@ -543,6 +552,11 @@ def score_excerpt(piece, first, last, uses, stop=None):
         or min(e[0] for e in cut) != 0
     ):
         return None
+    if any(
+        start + 1e-6 < a < end - 1e-6 and rules.names_tempo(t)
+        for a, t in piece.marks["texts"]
+    ):
+        return None
     marks = piece.marks_in(start, end)
     facts = {}
     if "metre" in uses:
@@ -560,7 +574,8 @@ def score_excerpt(piece, first, last, uses, stop=None):
         if t:
             facts["tempoChange"] = t
     if "character" in uses:
-        c = rules.character_fact(marks["tempoText"])
+        words = [*marks["opening"], marks["tempoText"]]
+        c = next(filter(None, map(rules.character_fact, words)), None)
         if c:
             facts["character"] = c
     if "texture" in uses:

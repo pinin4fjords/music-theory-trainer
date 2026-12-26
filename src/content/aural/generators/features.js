@@ -418,7 +418,7 @@ function characterExplanation(ch) {
 }
 
 function markedCharacterExplanation(ch, marked) {
-  return `<b>${ch.name}</b>. The composer's own heading is <em>${marked.marking}</em>: <em>${marked.keyword}</em> means ${marked.meaning}. Listen for how tempo, articulation and accompaniment carry that character.`;
+  return `<b>${ch.name}</b>. The score is marked <em>${marked.marking}</em>: <em>${marked.keyword}</em> means ${marked.meaning}. Listen for how tempo, articulation and accompaniment carry that character.`;
 }
 
 const characterTempo = (rng, ch) => ({ bpm: Math.round(TEMPO_BPM[ch.tempo] * rng.int(88, 112) / 100) });

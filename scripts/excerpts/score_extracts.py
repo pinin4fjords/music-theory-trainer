@@ -17,7 +17,6 @@ import argparse
 import functools
 import json
 import os
-import re
 from multiprocessing import Pool
 from urllib.parse import quote
 
@@ -36,10 +35,6 @@ NAMES = {"quartet": ["Violino I", "Violino II", "Viola", "Violoncello"], "piano"
 def works(listing="scores.json"):
     with open(os.path.join(HERE, listing), encoding="utf-8") as f:
         return json.load(f)
-
-
-def log_name(work):
-    return mutopia.events_name(work).replace(".events", ".score")
 
 
 def entry(work, kind, movement, first, cut, names, source, **more):
@@ -144,7 +139,7 @@ def mutopia_works(folder):
     """The path of each Mutopia score in `folder`, with how to credit it."""
     out = {}
     for item in works("mutopia.json") + works():
-        path = os.path.join(folder, log_name(item))
+        path = os.path.join(folder, mutopia.log_name(item, ".score"))
         source = item.get("source") or mutopia.SITE + mutopia.piece_folder(item["ly"])
         if item.get("licence", "CC0-1.0") == "CC0-1.0" and os.path.exists(path):
             lifespan = item.get("lifespan") or f"{item['born']}-{item['died']}"
@@ -201,7 +196,7 @@ def main():
                 json.dump(found, f, ensure_ascii=False)
             print(len(found), "lines")
             return
-        cuts = pool.map(cut_one, [(w, os.path.join(args.scores, log_name(w))) for w in works()])
+        cuts = pool.map(cut_one, [(w, os.path.join(args.scores, mutopia.log_name(w, ".score"))) for w in works()])
         cuts += pool.imap(cut_openscore, openscore_works(args.corpora))  # one at a time, as some are far longer than others
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump([c for group in cuts for c in group], f, ensure_ascii=False)

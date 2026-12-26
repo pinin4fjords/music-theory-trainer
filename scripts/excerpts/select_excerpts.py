@@ -62,6 +62,7 @@ class Selector:
         only what they leave short: of a quota, of the pieces that give each answer to
         a pair of features, or of a composer's music from a corpus."""
         self.candidates = sorted(excerpts, key=lambda ex: ex["id"])
+        self.answers = {}
         if not kept:
             return self.chosen()
         self.kept = [ex for ex in self.candidates if ex["id"] in kept]
@@ -69,30 +70,28 @@ class Selector:
         for use, quota in self.quotas.items():
             self.fill(use, quota, picked)
         if self.pair_pieces:
+            claps = self.clap_extracts()
+            able = self.test_pieces(claps)
             for pair in combinations(rules.PAIR_FEATURES, 2):
-                self.cover_answers(pair, picked)
+                self.cover_answers(pair, able, claps, picked)
             self.new_composers(picked)
         return sorted(picked.values(), key=lambda ex: ex["id"])
 
-    def cover_answers(self, pair, picked):
-        """Adds test pieces until each answer to both features of `pair` is given by
-        rules.ANSWER_PIECES of them, as the app asks a pair of real music only where
-        none can be ruled out. Adds none where the candidates can't reach that."""
-        claps = self.clap_extracts()
-        able = [
+    def test_pieces(self, claps):
+        """The excerpts in simple time whose score has one to clap back."""
+        return [
             ex
             for ex in self.candidates
-            if claps.get(file_of(ex))
-            and ex["facts"].get("metre") in rules.TEST_METRES
-            and all(rules.SURE[f](ex["facts"]) for f in pair)
+            if file_of(ex) in claps and ex["facts"].get("metre") in rules.TEST_METRES
         ]
+
+    def cover_answers(self, pair, pieces, claps, picked):
+        """Adds some of the test pieces until rules.ANSWER_PIECES of them give each answer
+        to both features of `pair`, as the app asks a pair of real music only where none
+        can be ruled out. Adds none where the pieces can't reach that."""
+        able = [ex for ex in pieces if all(rules.SURE[f](ex["facts"]) for f in pair)]
         answers = lambda ex: {(f, fact_key(ex, f)) for f in pair}
-        wanted = {
-            (f, fact_key(ex, f))
-            for ex in self.candidates
-            for f in pair
-            if rules.SURE[f](ex["facts"])
-        }
+        wanted = {(f, answer) for f in pair for answer in self.answers_to(f)}
 
         def short_of(excerpts):
             files = defaultdict(set)
@@ -144,6 +143,15 @@ class Selector:
             ):
                 mine.add(file_of(ex))
                 picked[ex["id"]] = ex
+
+    def answers_to(self, feature):
+        """Every answer that some candidate gives to a feature."""
+        if feature not in self.answers:
+            sure = rules.SURE[feature]
+            self.answers[feature] = {
+                fact_key(ex, feature) for ex in self.candidates if sure(ex["facts"])
+            }
+        return self.answers[feature]
 
     def clap_extracts(self):
         """The excerpts whose rhythm can be clapped back, by their score."""

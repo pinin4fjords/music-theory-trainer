@@ -5,10 +5,12 @@
 - Listening questions play real music by many more composers, much of it for piano (#232).
   - New pieces include Joplin rags, Satie's Gymnopédies, Grieg's "In the Hall of the Mountain King", Schumann's "Träumerei" and
     studies by Czerny and Burgmüller.
-  - From Grade 1, questions on a piece's dynamics and character together can now use real music. Before, they were always on music
-    made up for the question.
-  - A few pieces have gone, as they were other people's arrangements credited to Corelli and Purcell.
-- Some real pieces now play at the speed their score gives. Several by Handel ignored a tempo word at the top of the page (#232).
+  - In the test simulation, a piece you describe by its dynamics and character together can now be real music, from Grade 4.
+  - A few pieces have gone, as they were other people's arrangements credited to Bach, Corelli, Purcell and Telemann, or not by Bach.
+- Some real pieces were played or described wrongly, and are now right (#232).
+  - Several ignored the tempo at the top of the page, or kept one tempo through a change to another.
+  - Tunes over broken chords are no longer called two independent lines.
+  - In a few, the accompaniment was taken for the tune because it started first.
 - You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
   for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
   deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.

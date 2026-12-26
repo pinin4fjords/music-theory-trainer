@@ -84,6 +84,8 @@
 #(define (dump-staff context)
    (let ((last-key #f))
      (make-engraver
+      ; Numbers the staves from the top, whichever of them plays first.
+      ((initialize engraver) (context-number context))
       ((process-music engraver)
        (let ((k (key-sharps (ly:context-property context 'keyAlterations '()))))
          (if (not (equal? k last-key))
@@ -116,6 +118,10 @@
       (listeners
        ((volta-span-event engraver ev)
         (emit context "volta" (if (eqv? (ly:event-property ev 'span-direction) START) "start" "stop")))
+       ((ad-hoc-mark-event engraver ev)
+        (emit context "mark" (clean (text-of (ly:event-property ev 'text)))))
+       ((text-mark-event engraver ev)
+        (emit context "mark" (clean (text-of (ly:event-property ev 'text)))))
        ((tempo-change-event engraver ev)
         (let ((count (ly:event-property ev 'metronome-count #f))
               (unit (ly:event-property ev 'tempo-unit #f)))
@@ -140,5 +146,16 @@
      (display (string-append "0/1\t0\t0\theader\t" (number->string header-count) "\t"
                              (clean (text-of (if piece (variable-ref piece) ""))) "\n")
               events-port)))
-#(define original-score-handler toplevel-score-handler)
-toplevel-score-handler = #(lambda (score) (emit-header score) (original-score-handler score))
+% A score with only a \midi block is never engraved, so it has no rows to head.
+#(define (printed? score)
+   (let ((defs (ly:score-output-defs score)))
+     (or (null? defs)
+         (any (lambda (def) (not (eq? (ly:output-def-lookup def 'output-def-kind) 'midi))) defs))))
+#(define (heads-first handler)
+   (lambda args
+     (let ((score (last args)))
+       (if (and (ly:score? score) (printed? score)) (emit-header score)))
+     (apply handler args)))
+toplevel-score-handler = #(heads-first toplevel-score-handler)
+book-score-handler = #(heads-first book-score-handler)
+bookpart-score-handler = #(heads-first bookpart-score-handler)
