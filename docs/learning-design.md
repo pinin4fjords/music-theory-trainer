@@ -131,7 +131,7 @@ What the app does for a learner, and why it works that way.
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
-- **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
+- **Progress tab**: your level, a checklist for moving up a grade and how to check it, overall accuracy, streaks, and how many
   skills are secure in each grade and strand. Open a grade or strand to see which they
   are and practise any one of them. "Week by week" charts each grade's accuracy and secure
   skills over 12 weeks. It compares four weeks with the four before rather than single weeks,

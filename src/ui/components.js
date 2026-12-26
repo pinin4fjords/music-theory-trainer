@@ -11,6 +11,7 @@ import music from "../music.js";
 import notationApi from "../notation.js";
 import listeners from "../core/listeners.js";
 import quizResume from "../core/quiz-resume.js";
+import icons from "./icons.js";
 
 // For any value interpolated into el(): progress is restored from files and
 // synced copies, so even fields expected to be numbers are untrusted.
@@ -456,6 +457,19 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+/**
+ * Folded text that explains what is beside it. What the learner has to act on
+ * stays out of it, where it can be seen.
+ * @param {string} question what it answers, in plain text
+ * @param {string[]} answers a plain-text paragraph each
+ */
+function help(question, answers) {
+  const box = /** @type {HTMLElement} */ (el(`<details class="help-fold"><summary>${icons.stateIconHtml("help")}<span></span></summary></details>`));
+  box.querySelector("summary span").textContent = question;
+  answers.forEach((answer) => { box.appendChild(el("<p></p>")).textContent = answer; });
+  return box;
+}
+
+const api = { el, help, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;
