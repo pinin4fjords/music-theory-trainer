@@ -7,7 +7,7 @@ an additional save method on the **Your data** page.
 ## GitHub Gist sync
 
 GitHub sync uses a classic Personal Access Token with the `gist` scope. It creates
-or updates one private Gist named `music-theory-trainer-progress`.
+or updates one secret Gist (unlisted, but open to anyone with its link) named `music-theory-trainer-progress`.
 
 The token is stored under `mtt.gh.token` in the site's `localStorage`. This is
 intentional: it lets automatic sync continue after the browser is closed and

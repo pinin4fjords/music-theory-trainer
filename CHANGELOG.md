@@ -7,6 +7,13 @@
   - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.
 - The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544). A bass clarinet or double bassoon is
   now always offered beside the plain clarinet or bassoon, so its name no longer gives it away.
+- The start pages for mock papers and aural tests are shorter, with **Start** much nearer the top. How each differs from practice, and
+  a paper's sections and marks, open from below it.
+- **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.
+  A sync that GitHub has refused is no longer shown as working.
+  It also says that the Gist is secret rather than private: anyone with its link can open it.
+- Mock papers no longer say they are marked the way the online exam is. They follow its sections, time limit and result bands, but many
+  questions are worth more marks each than in the exam (#540).
 - Practice now notices when a skill keeps catching you out, and offers help instead of asking it every day (#505).
   - This starts once you have missed a skill on five of the last seven days it came up. Only your first answer each day counts.
   - The question then offers the lesson first, and the end of the session suggests the lesson or an easier skill to practise.

@@ -513,6 +513,9 @@ describe("DOM - data settings", () => {
   it("offers the answer log on the Data page, off to start with", () => {
     instance.router.navigate("data");
     const box = document.querySelector("#log-answers");
+    const note = document.querySelector("#answer-log-note");
+    expect(note.closest("details")).toBeNull();
+    expect(note.textContent).toMatch(/GitHub if you sync.*not from backups/);
     expect(box.checked).toBe(false);
     box.click();
     expect(instance.store.settings().logAnswers).toBe(true);
@@ -528,7 +531,10 @@ describe("DOM - data settings", () => {
     };
     instance.router.navigate("data");
 
-    const text = document.querySelector("#github-sync-area").textContent;
+    const setup = document.querySelector("#github-sync-area details");
+    expect(setup.open).toBe(false);
+    expect(setup.contains(document.querySelector("#pat-input"))).toBe(true);
+    const text = setup.textContent;
     expect(text).toMatch(/every Gist in your account/);
     expect(text).toMatch(/local storage/);
     expect(text).toMatch(/site's origin/);
@@ -556,6 +562,21 @@ describe("DOM - data settings", () => {
     button.click();
     expect(disconnect).toHaveBeenCalledOnce();
     expect(document.querySelector("#pat-input")).toBeTruthy();
+  });
+
+  it("opens the setup, ready for a token, when the last one was rejected", () => {
+    let connected = true;
+    instance.ctx.gist = {
+      isConnected: () => connected,
+      isUndecided: () => false,
+      disconnect: () => { connected = false; },
+      getStatus: () => ({ connected, lastSuccess: null, error: "Token rejected.", authError: true }),
+    };
+    instance.router.navigate("data");
+    expect(document.querySelector("#github-sync-area").textContent).not.toMatch(/Syncing automatically/);
+    [...document.querySelectorAll("#github-sync-area button")].find((b) => /new token/.test(b.textContent)).click();
+    expect(document.querySelector("#github-sync-area details").open).toBe(true);
+    expect(document.activeElement.textContent).toBe("Set up GitHub sync");
   });
 });
 
