@@ -113,8 +113,8 @@ function summary(ctx, storageOK) {
       title: "Saved in this browser",
       detail: (status.persisted
         ? "The browser has granted durable storage for this progress."
-        : "A linked file or GitHub sync can add a second copy.")
-        + (isInstalled(globalThis) ? "" : " Safari and iPad browsers may clear it after 7 days without a visit; adding Motif to the Home Screen, GitHub sync or a backup file keeps it safe."),
+        : isInstalled(globalThis) ? "A linked file or GitHub sync can add a second copy."
+          : "Safari and iPad browsers may clear it after 7 days without a visit. To keep it safe, add Motif to the Home Screen, turn on GitHub sync or make a backup file."),
       tone: "local",
     };
   }
@@ -132,7 +132,6 @@ function render(main, ctx) {
       <div class="view data-view">
         <header class="page-heading data-heading">
           <h1 tabindex="-1">Your data</h1>
-          <p>Choose where your progress is kept, make a portable copy, or clear your practice history.</p>
         </header>
 
         <section class="data-status-card" aria-labelledby="data-status-title">
@@ -149,7 +148,7 @@ function render(main, ctx) {
               <h2 class="card-title" id="file-save-title">Linked save file</h2>
               <span class="data-badge">No account</span>
             </div>
-            <p>Keep a second copy in a file you choose. Put it in a synced folder to carry progress between devices.</p>
+            <p>Saves every change to a file you choose. In a synced folder, it carries progress between devices.</p>
             <div id="file-link-area" class="data-method-action"></div>
           </section>
 
@@ -158,16 +157,13 @@ function render(main, ctx) {
               <h2 class="card-title" id="github-sync-title">Private GitHub Gist</h2>
               <span class="data-badge">Advanced</span>
             </div>
-            <p>Connect once, then sync every progress change to one private Gist in your GitHub account.</p>
+            <p>Syncs every change to one private Gist in your GitHub account.</p>
             <div id="github-sync-area" class="data-method-action"></div>
           </section>
         </div>
 
         <section class="card manual-data-card" aria-labelledby="manual-data-title">
-          <div>
-            <h2 class="card-title" id="manual-data-title">Manual controls</h2>
-            <p>Download a backup, restore one you already have, or reset your learning history.</p>
-          </div>
+          <h2 class="card-title" id="manual-data-title">Backup and reset</h2>
           <div class="manual-data-actions">
             <button class="btn ghost" id="backup" type="button">Back up to a file</button>
             <button class="btn ghost" id="restore" type="button">Restore from a file</button>
@@ -177,11 +173,9 @@ function render(main, ctx) {
 
         <section class="card answer-log-card" aria-labelledby="answer-log-title">
           <h2 class="card-title" id="answer-log-title">Answer log</h2>
-          <p>Motif can keep a detailed log of your last 3,000 practice and level check answers: when, on what, and how each went. Practice works the
-            same without it. It is for checking whether reviews come at the right time, using
-            <a href="${REPORT_URL}" target="_blank" rel="noopener">a script <span aria-hidden="true">↗</span></a> you run on a backup.</p>
+          <p>A record of your last 3,000 practice and level check answers, for checking whether reviews come at the right time. Practice works the same without it.</p>
           <label class="pg-toggle"><input type="checkbox" id="log-answers" aria-describedby="answer-log-note"> Keep an answer log</label>
-          <p class="data-note" id="answer-log-note">It is saved with the rest of your progress, wherever you keep that. Turning it off deletes the log. Backups you have made, and GitHub's history of synced copies, keep what they had.</p>
+          <p class="data-note" id="answer-log-note">Turning it off deletes the log.</p>
         </section>
         <input type="file" id="restore-file" accept="application/json" hidden>
       </div>`);
@@ -216,7 +210,7 @@ function render(main, ctx) {
     C.clear(area);
 
     if (!status.fileSupported) {
-      area.appendChild(C.el(`<p class="data-note">This browser cannot keep a live link to a save file. Manual backup below still works here.</p>`));
+      area.appendChild(C.el(`<p class="data-note">This browser can't do this. You can still back up to a file below.</p>`));
       return;
     }
     if (status.fileLinked && !status.needsPermission) {
@@ -246,7 +240,6 @@ function render(main, ctx) {
       return;
     }
 
-    area.appendChild(C.el(`<p class="data-note">Create a new file, or pick the save file another device already uses. Future changes are written there automatically.</p>`));
     area.appendChild(C.button("Create a save file", () => linkFile(false)));
     if (status.fileOpenSupported) {
       area.appendChild(C.button("Use an existing save file", () => linkFile(true), { className: "ghost" }));
@@ -373,7 +366,11 @@ function render(main, ctx) {
       }, { className: "ghost" });
       if (!other) actions.appendChild(syncBtn);
       if (shownState === "rejected") {
-        actions.appendChild(C.button("Connect with a new token", () => disconnectGist()));
+        actions.appendChild(C.button("Connect with a new token", () => {
+          disconnectGist();
+          area.querySelector("details").open = true;
+          C.focus(area.querySelector("#pat-input"));
+        }));
       }
       actions.appendChild(C.button("Disconnect this device", () => {
         disconnectGist();
@@ -384,14 +381,13 @@ function render(main, ctx) {
     }
 
     const setup = C.el(`
-        <div class="github-auth-box">
+        <details class="github-setup"><summary class="btn ghost">Set up GitHub sync</summary><div class="github-auth-box">
           <div class="token-disclosure" role="note">
             <p><b>Before connecting</b></p>
             <ul>
-              <li>The GitHub <code>gist</code> scope can read and write every Gist in your account, not only Motif's private progress Gist.</li>
-              <li>The token is stored in this browser's local storage so automatic sync works when you return.</li>
-              <li>Any script running on this site's origin can read it. Connect only on a device and site version you trust.</li>
-              <li>The token is kept separate from progress and is not included in backup files.</li>
+              <li>The token can read and write every Gist in your account, not only Motif's.</li>
+              <li>It is kept in this browser's local storage, so that sync works when you return. Any script running on this site's origin can read it, so connect only on a device and site version you trust.</li>
+              <li>It is not included in backup files.</li>
             </ul>
           </div>
           <ol class="pat-steps">
@@ -404,7 +400,7 @@ function render(main, ctx) {
             <button type="button" class="btn" id="pat-connect" disabled>Connect</button>
           </div>
           <p class="pat-error" id="pat-error" role="alert" hidden></p>
-        </div>`);
+        </div></details>`);
     const input = setup.querySelector("#pat-input");
     const connectBtn = setup.querySelector("#pat-connect");
     const errorEl = setup.querySelector("#pat-error");
@@ -449,6 +445,11 @@ function render(main, ctx) {
     area.appendChild(setup);
   }
 
+  const logHelp = view.querySelector(".answer-log-card").appendChild(C.help("What does the log keep?", [
+    "When you answered, on what, and how it went. It is saved with the rest of your progress, wherever you keep that.",
+    "Backups you have made, and GitHub's history of synced copies, keep what they had after you turn it off.",
+  ]));
+  logHelp.appendChild(C.el(`<p>To read it, make a backup and run <a href="${REPORT_URL}" target="_blank" rel="noopener">this script <span aria-hidden="true">↗</span></a> on it.</p>`));
   const logAnswers = view.querySelector("#log-answers");
   const renderLogAnswers = () => { logAnswers.checked = store.settings().logAnswers; };
   logAnswers.addEventListener("change", () => {

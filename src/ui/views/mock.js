@@ -101,36 +101,24 @@ function render(main, ctx, arg) {
     const wanted = ctx.store.settings().grade;
     let grade = grades.includes(wanted) ? wanted : grades.filter((g) => g <= wanted).pop() || grades[0];
     let timed = 1;
+    const top = grades[grades.length - 1];
+    const papersStop = `Papers stop at Grade ${top}. After that the exam is mostly written harmony, composition and questions on a score.`;
 
     const view = C.el(`
       <div class="view mock-view">
         <header class="page-heading">
           <h1 tabindex="-1">Mock papers</h1>
-          <p>One sitting of a grade's written theory, set out and marked the way the online exam is.</p>
+          <p>A grade's written theory in one sitting. Nothing is marked until you hand the paper in.</p>
         </header>
-        <div class="mock-compare">
-          <div class="card"><h2 class="card-title">Practice</h2><ul>
-            <li>Marks each answer straight away and explains it.</li>
-            <li>"I don't know" shows you how.</li>
-            <li>Every answer shapes what comes up next.</li>
-          </ul></div>
-          <div class="card mock-compare-mock"><h2 class="card-title">Mock papers</h2><ul>
-            <li>Nothing is marked until you hand the paper in.</li>
-            <li>Move back and forth, change any answer, and flag questions to come back to.</li>
-            <li>Timed to the exam's limit, unless you choose untimed.</li>
-            <li>Marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands.</li>
-            <li>The result is kept on its own and never changes your practice.</li>
-          </ul></div>
-        </div>
         <div id="mock-resume"></div>
         <div class="card start-card mock-start">
           <p class="muted mock-label">Grade</p>
           <div class="grade-picker mock-grades" role="group" aria-label="Grade of the paper"></div>
-          <p class="muted text-small">Papers stop at Grade ${grades[grades.length - 1]}. After that the exam is mostly written harmony, composition and questions on a score, which the app can't set or mark yet.</p>
+          ${wanted > top ? `<p class="muted text-small">${papersStop}</p>` : ""}
           <p class="muted mock-label">Timing</p>
           <div class="seg mock-limits" role="group" aria-label="Timing"></div>
-          <div class="mock-paper-size"></div>
           <div class="start-action"></div>
+          <details class="mock-paper-size"><summary></summary><ul class="mock-sections"></ul></details>
         </div>
         <div id="mock-history"></div>
       </div>`);
@@ -162,10 +150,15 @@ function render(main, ctx, arg) {
       markPressed(gradeRow, grade);
       markPressed(limitRow, timed);
       examTime.textContent = `Exam time, ${durationText(plan.minutes)}`;
-      size.innerHTML = `<p class="muted">Grade ${grade}: ${plan.sections.length} sections, ${mock.TOTAL_MARKS} marks.</p>`
-        + `<ul class="mock-sections">${plan.sections.map((s) => `<li><span>${s.title}</span><span>${s.marks}</span></li>`).join("")}</ul>`;
+      size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} sections, ${mock.TOTAL_MARKS} marks`;
+      size.querySelector("ul").innerHTML = plan.sections.map((s) => `<li><span>${s.title}</span><span>${s.marks}</span></li>`).join("");
     }
     paint();
+    view.querySelector(".mock-start").appendChild(C.help("How is this different from practice?", [
+      "Practice marks and explains each answer straight away, and every answer shapes what comes up next. In a mock paper you can move back and forth, change any answer, and flag questions to come back to.",
+      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. The result is kept on its own and never changes your practice.`,
+      ...(wanted > top ? [] : [papersStop]),
+    ]));
     view.querySelector(".start-action").appendChild(C.button("Start the paper", () => {
       slot.clear(ctx.resumeStore);
       start(grade, ctx.seed, !!timed);

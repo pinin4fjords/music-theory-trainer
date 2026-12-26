@@ -1064,21 +1064,20 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* Mock papers. */
-.mock-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-:is(.mock-compare, .grade-coverage) ul { margin: 0; padding-left: 18px; }
-:is(.mock-compare, .grade-coverage) li { margin: 4px 0; }
-.mock-compare-mock { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.grade-coverage ul { margin: 0; padding-left: 18px; }
+.grade-coverage li { margin: 4px 0; }
 .mock-start .seg { align-self: center; }
 .mock-label { margin: 10px 0 0; }
 .mock-label:first-child { margin-top: 0; }
 .mock-review-title { margin: 6px 0 2px; }
 .mock-review-note { margin: 0; }
-.mock-paper-size { font-size: var(--text-small); margin: 8px 0 10px; }
-.mock-paper-size p { margin: 0 0 4px; text-align: center; }
+.mock-paper-size { font-size: var(--text-small); }
+.mock-paper-size > summary { padding: 10px 0; }
+.mock-start > .help-fold { margin-top: 0; }
 .mock-sections { list-style: none; margin: 0 auto; padding: 0; max-width: 320px; }
 .mock-sections li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line); }
 .mock-sections li span:last-child { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.aural-test-list { text-align: left; margin: 8px auto 0; max-width: 560px; padding-left: 1.4em; }
+.aural-test-list { margin: 8px 0 0; padding: 0; list-style: none; }
 .aural-test-list li { margin: 4px 0; }
 .aural-test-play { align-items: center; }
 .aural-test-hearings { margin: 0; }
@@ -1765,10 +1764,11 @@ nav.tabs > button {
 .data-status-card #data-status-detail { max-width: 620px; margin: 7px 0 0; color: color-mix(in srgb, var(--btn-fg) 74%, transparent); font-size: var(--text-small); }
 
 .data-method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.data-method.card { display: flex; flex-direction: column; min-height: 310px; margin: 0; }
+.data-method.card { display: flex; flex-direction: column; margin: 0; }
+.data-method-grid:has(.github-setup[open]) { align-items: start; }
 .data-method-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .data-badge { padding: 3px 7px; flex: none; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 5px; }
-.data-method > p, .manual-data-card p, .answer-log-card > p:not(.data-note) { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
+.data-method > p, .answer-log-card > p:not(.data-note) { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
 .data-method-action { margin-top: auto; padding-top: 18px; }
 .data-note { margin: 7px 0 12px; color: var(--ink-soft); font-size: var(--text-small); }
 .copy-choice { margin-bottom: 18px; }
@@ -1783,11 +1783,14 @@ nav.tabs > button {
 .github-auth-box .pat-steps { margin-top: 13px; }
 .token-revoke { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
 .manual-data-card { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 16px; }
-.manual-data-card > div:first-child { max-width: 520px; }
+.manual-data-card .card-title { margin: 0; }
 .manual-data-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .answer-log-card { margin-top: 16px; }
 .answer-log-card .pg-toggle { min-height: 44px; margin-top: 6px; }
 .answer-log-card .data-note { margin: 0; }
+.github-setup > summary { list-style: none; }
+.github-setup > summary::-webkit-details-marker { display: none; }
+.github-setup[open] > summary { margin-bottom: 12px; }
 .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 36%, var(--line)); }
 @media (hover: hover) { .btn.danger:hover { background: var(--bad-soft); border-color: var(--bad); } }
 
@@ -1931,7 +1934,6 @@ nav.tabs > button {
 
   .data-status-card::after { display: none; } /* it would cross the text */
   .data-method-grid { grid-template-columns: minmax(0, 1fr); }
-  .data-method.card { min-height: 0; }
   .manual-data-card { align-items: flex-start; flex-direction: column; }
   .manual-data-actions { justify-content: flex-start; }
 

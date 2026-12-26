@@ -114,6 +114,8 @@ describe("DOM - mock papers", () => {
     expect(text()).toContain("Nothing is marked until you hand the paper in");
     expect(text()).toContain("change any answer, and flag questions");
     expect(text()).toContain("never changes your practice");
+    expect([...main().querySelectorAll(".mock-start details")].map((fold) => fold.open)).toEqual([false, false]);
+    expect(button(/^Start the paper$/).closest("details")).toBeNull();
     expect(button(/^Exam time/).textContent).toBe("Exam time, 1 hour 30 minutes");
     expect(button(/^Exam time/).getAttribute("aria-pressed")).toBe("true");
     expect(text()).toContain("Pitch and transposition15");

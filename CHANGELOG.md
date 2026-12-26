@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The start pages for mock papers and aural tests are shorter, and **Start** no longer needs scrolling to. How each differs from practice, and
+  a paper's sections and marks, open from below it.
+- **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.
+- Mock papers no longer say they are marked the way the online exam is. They follow its sections, time limit and result bands, but many
+  questions are worth more marks each than in the exam (#540).
 - Progress is easier to take in. It says less, and shows more.
   - **Your level** has a checklist for moving up: the skills you have tried, then your score at each grade. The end of a session shows the same one.
   - Skills have a mark for secure, learning, not started and to review, and each strand has its icon.

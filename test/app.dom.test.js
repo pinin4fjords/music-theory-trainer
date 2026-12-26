@@ -528,7 +528,10 @@ describe("DOM - data settings", () => {
     };
     instance.router.navigate("data");
 
-    const text = document.querySelector("#github-sync-area").textContent;
+    const setup = document.querySelector("#github-sync-area details");
+    expect(setup.open).toBe(false);
+    expect(setup.contains(document.querySelector("#pat-input"))).toBe(true);
+    const text = setup.textContent;
     expect(text).toMatch(/every Gist in your account/);
     expect(text).toMatch(/local storage/);
     expect(text).toMatch(/site's origin/);
@@ -556,6 +559,20 @@ describe("DOM - data settings", () => {
     button.click();
     expect(disconnect).toHaveBeenCalledOnce();
     expect(document.querySelector("#pat-input")).toBeTruthy();
+  });
+
+  it("opens the setup, ready for a token, when the last one was rejected", () => {
+    let connected = true;
+    instance.ctx.gist = {
+      isConnected: () => connected,
+      isUndecided: () => false,
+      disconnect: () => { connected = false; },
+      getStatus: () => ({ connected, lastSuccess: null, error: "Token rejected.", authError: true }),
+    };
+    instance.router.navigate("data");
+    [...document.querySelectorAll("#github-sync-area button")].find((b) => /new token/.test(b.textContent)).click();
+    expect(document.querySelector("#github-sync-area details").open).toBe(true);
+    expect(document.activeElement.id).toBe("pat-input");
   });
 });
 
