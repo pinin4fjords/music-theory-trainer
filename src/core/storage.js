@@ -32,6 +32,7 @@ const OLD_KEY = "mtt.v1";
 const LONGEST_STREAK = 36500;
 const PROBE = "mtt.probe";
 const CURRENT_VERSION = 4;
+const SESSION_LENGTHS = [5, 10, 20];
 const MISCONCEPTION_LOG_MAX = 40;
 // Recent-misses history is deliberately small: a glance-back list for
 // deliberate review, not a full answer log.
@@ -76,7 +77,7 @@ function defaultState() {
     introsHidden: [],
     // gradeChosen: false marks a brand-new learner, so the home screen can show
     // a first-run grade picker instead of a cold dashboard.
-    settings: { sound: true, grade: 4, reducedMotion: false, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null },
+    settings: { sound: true, grade: 4, reducedMotion: false, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null, backlogNoteHidden: false },
   };
 }
 
@@ -394,8 +395,8 @@ function normalizeClean(data) {
   if (![1, 2, 3, 4, 5, 6, 7, 8].includes(out.settings.grade)) out.settings.grade = 4;
   delete out.settings.mode; // saves from versions with a practice-mode toggle carry one
   if (!["light", "dark", "system"].includes(out.settings.theme)) out.settings.theme = "system";
-  if (![5, 10, 20].includes(out.settings.sessionLength)) out.settings.sessionLength = 10;
-  ["sound", "reducedMotion", "midi", "autoGrade", "auralInitial", "logAnswers"].forEach((k) => {
+  if (!SESSION_LENGTHS.includes(out.settings.sessionLength)) out.settings.sessionLength = 10;
+  ["sound", "reducedMotion", "midi", "autoGrade", "auralInitial", "logAnswers", "backlogNoteHidden"].forEach((k) => {
     if (typeof out.settings[k] !== "boolean") out.settings[k] = defaultState().settings[k];
   });
   out.answerLog = out.settings.logAnswers ? answerLog.normalize(data.answerLog) : [];
@@ -521,7 +522,7 @@ function importJSON(text) {
 
 const api = {
   KEY, OLD_KEY, forgetOld, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
-  AURAL_TEST_LOG_MAX, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
+  AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
   isBlank, holdsProgress, compare, isFromNewerVersion,
 };

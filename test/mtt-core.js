@@ -22,6 +22,7 @@ import itemMemory from "../src/core/item-memory.js";
 import curriculum from "../src/core/curriculum-manifest.js";
 import analytics from "../src/core/analytics.js";
 import autoGrade from "../src/core/auto-grade.js";
+import backlog from "../src/core/backlog.js";
 import storage from "../src/core/storage.js";
 import quizResume from "../src/core/quiz-resume.js";
 import fingerprint from "../src/core/fingerprint.js";
@@ -44,6 +45,6 @@ import state from "../src/core/state.js";
 export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
   audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
-  analytics, autoGrade, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
+  analytics, autoGrade, backlog, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
   practiseNext, placement, mock, auralTest, strands, state,
 };

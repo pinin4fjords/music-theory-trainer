@@ -9,6 +9,7 @@
  * Default export: the module's API object.
  */
 import autoGrade from "../core/auto-grade.js";
+import backlog from "../core/backlog.js";
 import examCoverage from "../content/exam-coverage.js";
 import gradeIntro from "./grade-intro.js";
 import icons from "./icons.js";
@@ -23,7 +24,7 @@ function standing(ctx) {
   const topics = ctx.session.quizableTopics(ctx.content);
   const top = autoGrade.topGrade(topics);
   const skills = autoGrade.coverage(st.srs, topics, grade);
-  return { history: st.gradeHistory, grade, top, skills, stretch: autoGrade.stretchShare(st.gradeHistory, grade, top, skills) };
+  return { history: st.gradeHistory, grade, top, skills };
 }
 
 function on(ctx) {
@@ -33,7 +34,10 @@ function on(ctx) {
 /** Share of the next theory session to draw from the grade above. */
 function stretch(ctx) {
   const s = standing(ctx);
-  return s ? s.stretch : 0;
+  if (!s) return 0;
+  const { srs: srsMap, settings } = ctx.store.get();
+  const hasBacklog = backlog.exists({ content: ctx.content, srsMap, grade: s.grade, curriculum: "written", length: settings.sessionLength, now: ctx.now() });
+  return autoGrade.stretchShare(s.history, s.grade, s.top, s.skills, hasBacklog);
 }
 
 // Results at one grade against what moving up asks of them.
@@ -66,7 +70,7 @@ function moveUpHelp({ grade, skills: { extra } }) {
       + `${extra ? ` This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : ""}`,
     `Scores: how many you got right of your last ${autoGrade.WINDOW} questions at that grade in theory sessions. `
       + `You need ${pct(autoGrade.STRETCH_FROM)} at Grade ${grade}, from at least ${autoGrade.STRETCH_MIN_ANSWERS} answers, and ${pct(autoGrade.PROMOTE_ACCURACY)} at Grade ${next}, from at least ${autoGrade.PROMOTE_MIN_ANSWERS}.`,
-    `Grade ${next} questions join your theory sessions once your Grade ${grade} score reaches ${pct(autoGrade.STRETCH_FROM)}.`,
+    `Grade ${next} questions join your theory sessions once your Grade ${grade} score reaches ${pct(autoGrade.STRETCH_FROM)}. There are fewer of them while a lot is due for review.`,
   ];
 }
 
