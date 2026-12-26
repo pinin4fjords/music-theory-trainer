@@ -7,6 +7,8 @@
   - Theory and aural sessions also spend less time on new terms, keys and the like in skills that aren't due yet.
   - If your sessions have been too short to keep up for a couple of weeks, Home says so and offers longer ones.
 - Changing the session length in Settings now updates Home straight away.
+- After you answer a question on the key of a short melody, the melody is shown again with the notes that settle it in brackets: the key note at the end, the raised 7th in a
+  minor key, and the note a relative minor would have raised in a major one (#557).
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show
   only the button, where the melody would be too long or would not match what you hear (#556).
 - High slurs, beams, triplet brackets and stacked words, such as *rit.* over *dim.*, are no longer cut off at the top of a score.

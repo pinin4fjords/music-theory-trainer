@@ -1354,7 +1354,8 @@ function drawBrackets(ctx, b, stave) {
     ctx.stroke();
     if (label) {
       ctx.setFont("Academico", 14, "bold");
-      ctx.fillText(label, (x0 + x1) / 2 - ctx.measureText(label).width / 2, y - 4);
+      const { width } = ctx.measureText(label);
+      ctx.fillText(label, Math.min((x0 + x1) / 2 - width / 2, stave.getX() + stave.getWidth() - width), y - 4);
     }
     ctx.restore();
   });
