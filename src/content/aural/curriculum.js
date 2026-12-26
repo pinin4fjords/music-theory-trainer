@@ -108,7 +108,7 @@ const tree = [
         title: "Aural: pulse & time signature",
         why: "Listeners group beats by hearing which ones are stressed: a strong beat every two makes 2-time, every three makes 3-time. Clapping the pulse first gives you the beats to group.",
         exam: "The examiner starts a piece and you join in as soon as you can, clapping the pulse with a louder clap on the strong beats. Then you say whether it is in two time or three time. You are not asked for the time signature.",
-        what: "<p>Listen for the <b>strong beat</b> — the beat that sounds slightly heavier or more accented. Count how many beats pass before the next strong beat arrives: two for two time, three for three time.</p><p class=\"muted text-small\">In 2/4 the pattern feels like a <em>march</em> (ONE two, ONE two). In 3/4 it feels like a <em>waltz</em> (ONE two three, ONE two three).</p>",
+        what: "<p>Listen for the <b>strong beat</b>, the beat that sounds slightly heavier or more accented. Count how many beats pass before the next strong beat arrives: two for two time, three for three time.</p><p class=\"muted text-small\">In 2/4 the pattern feels like a <em>march</em> (ONE two, ONE two). In 3/4 it feels like a <em>waltz</em> (ONE two three, ONE two three).</p>",
         questions: QM([
           Q("aural-rhythm.pulse.perform.g1", "Tap a steady pulse with downbeats", "aural-rhythm", "perform", 1, g1PulseTapQuestion),
           Q("aural-rhythm.metre.identify.g1", "Identify two and three time", "aural-rhythm", "recognise", 1, metreQuestion(1, [2, 3])),
