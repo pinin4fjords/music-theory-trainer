@@ -24,7 +24,7 @@ LEFT_OUT = {"breath-mark", "caesura", "soft-accent", "other-articulation", "wavy
 START, STOP = -1, 1
 # A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
 METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
-PASSING = re.compile(r"(poco |un poco |molto )*(rit|rall|accel|allarg|string|riten|calando|cresc|dim|poco a poco|ad lib|colla)", re.I)
+PASSING = re.compile(r"\b(rit|rall|accel|allarg|string|riten|calando|cresc|dim|ad lib|colla|wie oben|come prima|come sopra)", re.I)
 BACK = re.compile(r"(in |a )tempo\b|tempo\W*(\(|$)", re.I)
 FIRST = re.compile(r"(1 ?[.º°o]*|primo) tempo|tempo (1|I\b|primo)", re.I)
 
@@ -37,7 +37,7 @@ def score_xml(path):
 
 def heading(words, before):
     """The tempo that `words` set, given the ones `before` it, or "" if they set none."""
-    if PASSING.match(words):
+    if PASSING.search(words):
         return ""
     if FIRST.search(words):
         return before[0] if before else ""
@@ -46,6 +46,8 @@ def heading(words, before):
     if re.search("[\ue000-\uf8ff]", words):
         words = re.split("[\ue000-\uf8ff]", words)[0]
     words = METRONOME.sub("", words).strip()
+    if words.count("(") > words.count(")"):
+        words = words[: words.rindex("(")].strip()
     return re.sub(r"^\(\s*(.*?)\s*\)$", r"\1", words).replace(" )", ")")
 
 
