@@ -23,6 +23,7 @@ import reading from "../score-reading.js";
 import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
+const { SEVENTHS_AT_6 } = chordsInKey;
 const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
 const { keyLabel, sameKey } = buildTasks;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
@@ -216,8 +217,9 @@ const chordsIn = kept((score) => {
 });
 
 // With its root over its 3rd in the bass, iii is most often V with a note leaning on its 5th.
-function chord(rng, score) {
-  const pool = chordsIn(score).filter(({ chord: c, name }) => (c.seventh == null ? c.inversion < 3 && name !== "iiib" : /^V7|^ii(?!i)/.test(name)));
+function chord(rng, score, grade) {
+  const inGrade = ({ inversion }, name) => /^V7/.test(name) || (/^ii(?!i)/.test(name) && (grade > 6 || SEVENTHS_AT_6[2].includes(inversion)));
+  const pool = chordsIn(score).filter(({ chord: c, name }) => (c.seventh == null ? c.inversion < 3 && name !== "iiib" : inGrade(c, name)));
   if (!pool.length) return null;
   // The tonic chord is the commonest of all, so it is seldom asked where there is another.
   const others = pool.filter(({ name }) => !/^[Ii][bc]?$/.test(name));
@@ -226,7 +228,10 @@ function chord(rng, score) {
   const roman = position ? name.slice(0, -1) : name;
   let choices;
   // The only 7th chords here are V7 and ii7, and V7 is much the commoner, so what is asked is the inversion.
-  if (c.seventh != null) choices = M.POSITION_LETTER.map((p) => roman + p);
+  if (c.seventh != null) {
+    choices = grade === 6 && !roman.startsWith("V") ? [roman, "V7"].flatMap((r) => SEVENTHS_AT_6[2].map((inv) => r + M.POSITION_LETTER[inv]))
+      : M.POSITION_LETTER.map((p) => roman + p);
+  }
   else {
     const numerals = chordsInKey.triadsIn(key.key, key.mode).filter((t) => t.usual).map((t) => t.roman);
     const pairs = numerals.includes(roman) && crossedPairs(rng, [roman, position], numerals.flatMap((r) => M.POSITION_LETTER.slice(0, 3).map((p) => [r, p])));
@@ -565,6 +570,8 @@ function scoreQuestion(rng, grade) {
   throw new Error(`No Grade ${grade} score set in ${MOST_TRIES} tries`);
 }
 
-const api = { scoreQuestion, printed, partsFor, stavesOf };
+const passages = (grade) => scoresFor(grade).map(readPrinted);
+
+const api = { scoreQuestion, printed, partsFor, passages, stavesOf };
 
 export default api;

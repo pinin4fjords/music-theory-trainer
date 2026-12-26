@@ -55,7 +55,7 @@ function figureFor(notes, inversion, sig) {
     if (item) item.acc = acc;
     else items.push({ n, acc, bare: n === 3 });
   });
-  return items.sort((a, b) => b.n - a.n).map((x) => (x.bare ? x.acc : x.acc + x.n));
+  return items.sort((a, b) => b.n - a.n).map((x) => (x.bare ? x.acc : x.n + x.acc));
 }
 
 function figuresGive(figures, notes, sig) {
@@ -72,6 +72,10 @@ function figuredBass(key, mode, notes, inversion) {
   return { clef: "bass", keySignature: sig, notes: placeFrom([notes[0]], BASS_FLOOR), figures: [figureFor(notes, inversion, sig)] };
 }
 
-const api = { FORMS, CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass };
+// The 7th chords of Grade 6, by degree, each with the inversions it is set in.
+/** @type {Record<string, number[]>} */
+const SEVENTHS_AT_6 = { 2: [0, 1], 5: [0, 1, 2, 3] };
+
+const api = { SEVENTHS_AT_6, FORMS, CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass };
 
 export default api;

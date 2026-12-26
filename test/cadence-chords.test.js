@@ -12,8 +12,8 @@ const ask = (id, n, seed = id) => {
   return Array.from({ length: n }, () => byId.get(id).topic.questions.forObjective(id, r));
 };
 
-const NUMERALS = ["I", "ii", "IV", "V"];
-const CADENCES = ["V-I", "IV-I", "I-V", "ii-V", "IV-V"];
+const NUMERALS = ["I", "II", "IV", "V"];
+const CADENCES = ["V-I", "IV-I", "I-V", "II-V", "IV-V"];
 const tones = (key, numeral) => M.triad(key, "major", M.romanDegree(numeral)).map((n) => n.letter);
 
 // Each phrase of a question as its bracketed groups of notes, by letter.

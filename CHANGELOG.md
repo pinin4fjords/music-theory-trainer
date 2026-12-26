@@ -11,6 +11,16 @@
   - Several ignored the tempo at the top of the page, or kept one tempo through a change to another.
   - Tunes over broken chords are no longer called two independent lines.
   - In a few, the accompaniment was taken for the tune because it started first.
+- Several questions now match what the exam asks at their grade:
+  - Chords at Grades 4 and 5 are numbered with capitals only, as the exam prints them: II and IV, not ii and iv. From Grade 6 the
+    numerals show major and minor as well (#528).
+  - At Grade 3, you say whether a minor scale is harmonic, melodic or neither, going up or coming down. The natural minor is taught
+    in the lesson, but is not an answer (#526).
+  - Transposing a note at Grade 5 uses the intervals of instruments in B♭, A and F: a major 2nd, a minor 3rd or a perfect 5th (#532).
+  - Grade 1 judges whether a rest is the right length. Whether it hides a beat starts at Grade 2 (#519).
+  - Suspensions start at Grade 7, so naming melodic decoration at Grade 6 no longer includes them (#534).
+  - At Grade 6 the supertonic 7th is asked in root position and first inversion only (#535).
+  - A sharp, flat or natural in a figured bass comes after its number, as in 6♯/4 (#538).
 - If you practise on two devices before they sync, the app now combines what you did on both. It used to keep only the copy saved last.
   - This works for GitHub sync and for a linked save file in a synced folder.
   - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.

@@ -28,12 +28,12 @@ import melodyLines from "../melody-lines.js";
 import harmony from "./harmony.js";
 
 const { pick, drawUntil, staffBlock, aOrAn, noteList, melodic } = helpers;
-const { scopeChords } = buildTasks;
+const { scopeChords, capitalNumeral: numeral } = buildTasks;
 const { FURTHEST_IN, values, degreeAt, has, byStep, sprawls, linesOver, onStaff } = melodyLines;
 const SCOPE = curriculum.WRITTEN_SCOPE[5];
 
 const CHORDS = scopeChords(5).degrees;
-const { majorNumeral: numeral, G5_CADENCE_PAIRS } = harmony;
+const { G5_CADENCE_PAIRS } = harmony;
 const cadenceOf = (a, b) => G5_CADENCE_PAIRS.find(({ chords }) => chords[0] === a && chords[1] === b);
 
 // The three chords that close a phrase, by cadence. Those listed twice are likelier,

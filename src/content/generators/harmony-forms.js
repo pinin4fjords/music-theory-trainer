@@ -16,7 +16,7 @@ import buildTasks from "../build-tasks.js";
 import harmony from "./harmony.js";
 
 const { pick, choices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
-const { keyLabel, gradeKeys, pickGradeKey, scopeChords } = buildTasks;
+const { keyLabel, gradeKeys, pickGradeKey, scopeChords, capitalNumeral } = buildTasks;
 const { positionWhy, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -103,7 +103,7 @@ function passageChordQuestion(rng, grade) {
   }
   const spelled = ({ degree, inversion }) => M.triad(key, mode, degree, inversion);
   const hasPositions = inversions.length > 1;
-  const name = ({ degree, inversion }) => M.romanNumeral(key, mode, degree) + (hasPositions ? M.CHORD_POSITIONS[inversion].letter : "");
+  const name = ({ degree, inversion }) => capitalNumeral(degree) + (hasPositions ? M.CHORD_POSITIONS[inversion].letter : "");
   const played = chords.map((c) => placeFrom(spelled(c), BASS_FLOOR));
   const sung = chords.map((c, i) => {
     const notes = onStaff(spelled(c), "treble");

@@ -119,13 +119,13 @@ describe("objectives test their own grade's scope", () => {
 describe("Grade 5 cadences", () => {
   it("names the cadence from the notation, without Roman numerals in the question", () => {
     ask("g5-chords", "harmony.cadence.identify", "g5-cadence-numerals").forEach((q) => {
-      expect(plain(q.prompt)).not.toMatch(/\b(I|ii|IV|V|vi)\b/);
-      expect(q.a11yText).not.toMatch(/\bchord (I|ii|IV|V|vi)\b/);
+      expect(plain(q.prompt)).not.toMatch(/\b(I|II|IV|V|VI)\b/i);
+      expect(q.a11yText).not.toMatch(/\bchord (I|II|IV|V|VI)\b/i);
     });
   });
 
-  it("any Grade 5 cadence pair can be the chosen chords, including IV - V and ii - V", () => {
+  it("any Grade 5 cadence pair can be the chosen chords, including IV - V and II - V", () => {
     const answers = new Set(ask("g5-chords", "harmony.cadence.choose-chords", "g5-choose", 500).map((q) => q.answer));
-    expect([...answers].sort()).toEqual(["I - V", "IV - I", "IV - V", "V - I", "ii - V"]);
+    expect([...answers].sort()).toEqual(["I - V", "II - V", "IV - I", "IV - V", "V - I"]);
   });
 });
