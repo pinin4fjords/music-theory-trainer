@@ -6,8 +6,8 @@ const NOW = new Date(2026, 0, 5, 19).getTime();
 const units = session.scheduleUnits(["written", "aural"].flatMap((curriculum) => session.quizableTopics(content, curriculum)))
   .filter((unit) => unit.scheduledObjectiveId);
 const lists = units.filter((unit) => practiceItems.isMemorised(session.cardKey(unit)));
-const isTrueOrFalse = (q) => /^(True|False)$/.test(q.answer);
-const labelsOf = (q) => practiceItems.of(q);
+const { isTrueOrFalse } = practiceItems;
+const labelsOf = practiceItems.of;
 
 const filler = (n) => ({
   topic: { id: `filler-${n}`, grade: 1, title: "Filler" },
@@ -21,7 +21,7 @@ function sessionAfter(pick, length = 10) {
   return { list, srsMap };
 }
 const plan = ({ list, srsMap }, at = 0, seed = 1) => secondGo.plan(list, at, { srsMap, now: NOW, rng: rng.create(seed) });
-const drawFrom = (unit, seed) => ({ topic: unit, q: session.generate(unit, rng.create(seed)) });
+const drawFrom = (unit, seed) => ({ topic: unit, q: session.assemble([unit], 1, rng.create(seed))[0].q });
 const terms = units.find((unit) => session.cardKey(unit) === "terminology.terms.g2");
 const missedTerm = drawFrom(terms, "what does");
 
@@ -48,7 +48,42 @@ describe("a second go at a missed item", () => {
     expect(given).toBeGreaterThan(5);
   });
 
+  const unitOf = (id) => lists.find((unit) => session.cardKey(unit) === id);
+  const missedAs = (id, isWanted) => Array.from({ length: 60 }, (_, i) => drawFrom(unitOf(id), i)).filter(({ q }) => isWanted(q));
+
+  it("asks for an instrument's name in the same language", () => {
+    missedAs("terminology.instrument-names.g7", () => true).slice(0, 15).forEach((pick) =>
+      expect(plan(sessionAfter(pick)).pick.q.meta.about).toEqual(pick.q.meta.about));
+  });
+
+  it("asks a tie again after a tie was missed, and a slur after a slur", () => {
+    const picks = missedAs("terminology.signs.g2", (q) => /tie or a slur/.test(q.prompt));
+    expect(picks.length).toBeGreaterThan(4);
+    picks.forEach((pick) => {
+      const { q } = plan(sessionAfter(pick)).pick;
+      expect(practiceItems.factOf(q)).toContain(pick.q.answer.slice(2));
+      if (q.meta.about.length === pick.q.meta.about.length && q.prompt.includes("tie or a slur")) expect(q.answer).toBe(pick.q.answer);
+    });
+  });
+
+  it.each(["terminology.instruments.passage", "terminology.instruments.percussion", "terminology.instruments-voices"])("%s: each question says which fact it is on", (id) => {
+    missedAs(id, (q) => !isTrueOrFalse(q)).forEach(({ q }) => expect(q.meta.fact, q.prompt).toBeTruthy());
+  });
+
+  it("does not ask for the closest term after a question on the meaning alone", () => {
+    missedAs("terminology.terms.g2", (q) => /^What does/.test(q.prompt)).slice(0, 15).forEach((pick) =>
+      expect(plan(sessionAfter(pick)).pick.q.prompt).not.toContain("closest in meaning"));
+  });
+
+  it("is given in a drill on a skill missed before, once all its items are met", () => {
+    const list = Array.from({ length: 10 }, (_, i) => ({ topic: terms, q: { ...filler(i).q, meta: { objectiveId: "terminology.terms.g2", about: [`word ${i}`] } } }));
+    list[0] = missedTerm;
+    const items = Object.fromEntries(practiceItems.listFor("terminology.terms.g2").map((label) => [label, 1000]));
+    expect(plan({ list, srsMap: { "terminology.terms.g2": card(0, { streak: 0, dueAt: NOW - 1, items }) } })).not.toBeNull();
+  });
+
   it("is never given for a skill that applies a rule", () => {
+    expect(practiceItems.isMemorised("terminology.ornaments.realise")).toBe(false);
     const rules = units.filter((unit) => !practiceItems.isMemorised(session.cardKey(unit)));
     expect(rules.length).toBeGreaterThan(100);
     rules.forEach((unit) => {
@@ -70,7 +105,6 @@ describe("the place a second go takes", () => {
     const five = sessionAfter(missedTerm, 5);
     expect(plan(five).at).toBe(4);
     [five.list[0], five.list[1]] = [five.list[1], five.list[0]];
-    five.srsMap["filler.1"] = card(2);
     expect(plan(five, 1)).toBeNull();
   });
 
@@ -123,23 +157,25 @@ describe("the place a second go takes", () => {
 });
 
 describe("how many second goes a session has", () => {
-  it.each([[5, 1], [10, 1], [20, 2]])("%i questions: at most %i, and none for a second go", (length, most) => {
+  it.each([[5, 1], [10, 1], [20, 2]])("%i questions: at most %i", (length, most) => {
     const s = sessionAfter(missedTerm, length);
     let given = 0;
     for (let at = 0; at < length; at++) {
-      const wasSecondGo = s.list[at].secondGo;
-      if (!wasSecondGo && at) {
-        const next = drawFrom(terms, `many-${at}`);
-        if (s.list.some(({ q }) => labelsOf(q).some((label) => labelsOf(next.q).includes(label)))) continue;
-        s.list[at] = next;
-      }
+      if (s.list[at].secondGo) continue;
+      if (at) s.list[at] = drawFrom(terms, `many-${at}`);
       const planned = plan(s, at);
       if (!planned) continue;
-      expect(wasSecondGo).toBeFalsy();
       s.list[planned.at] = planned.pick;
       given++;
     }
     expect(given).toBe(most);
     expect(s.list).toHaveLength(length);
+  });
+
+  it("gives a second go no second go of its own", () => {
+    const s = sessionAfter(missedTerm, 20);
+    const { at, pick } = plan(s);
+    s.list[at] = pick;
+    expect(plan(s, at)).toBeNull();
   });
 });

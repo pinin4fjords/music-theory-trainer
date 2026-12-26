@@ -10,11 +10,13 @@
  *
  * Default export: the module's API object.
  *   KINDS          -> each kind of item: its `noun`, and `of(q)`, a question's values
- *   kindOf(label)  -> the kind a label is of
+ *   kindOf(label), valueOf(label) -> the kind a label is of, and its value
  *   SKILLS         -> the kinds each skill has, by its id without the grade
  *   of(q)          -> the labels of a question
  *   offered(q)     -> those, and the ones it would be on if another of its choices were right
  *   formOf(q)      -> which of its skill's forms of question it is, whatever it is on
+ *   isTrueOrFalse(q) -> whether it is a statement to judge
+ *   factOf(q)      -> what has to be known to answer it, the same for each form of question on it
  *   missedIn(q, given) -> those got wrong in a set, from the answer given to each part; else undefined
  *   listFor(id)    -> every label a skill can ask
  *   isMemorised(id) -> whether a skill is a list to learn, not a rule to apply
@@ -262,10 +264,16 @@ function offered(q) {
   }));
 }
 
+const isTrueOrFalse = (q) => /^(True|False)$/.test(q.answer);
+
+// An item with several things to know about it, such as an instrument's clef and family,
+// has them told apart by meta.fact.
+const factOf = (q) => q.meta.fact || about(q).join("; ");
+
 // Its opening words, less any key or note, with how it is answered.
 function formOf(q) {
   const words = notation.plainText(q.prompt, true).replace(/\b[A-G](♯|♭|𝄪|𝄫)?( (major|minor))?(?![\w'])/g, "").match(/[a-z]+/gi) || [];
-  const answer = q.buildTask ? "build" : q.micTask ? "perform" : /^(True|False)$/.test(q.answer) ? "true or false" : "choose";
+  const answer = q.buildTask ? "build" : q.micTask ? "perform" : isTrueOrFalse(q) ? "true or false" : "choose";
   return [...words.slice(0, 2), answer].join(" ").toLowerCase();
 }
 
@@ -277,9 +285,12 @@ function missedIn(q, given) {
 
 const listFor = (id) => lists[id] || [];
 const kindOf = (label) => label.slice(0, label.indexOf(":"));
-const isMemorised = (id) => kindsOf(id).some((kind) => KINDS[kind].memorise);
+const valueOf = (label) => label.slice(label.indexOf(":") + 1);
+// These work out something new about an item from a list each time.
+const APPLY_A_RULE = new Set(["terminology.ornaments.realise"]);
+const isMemorised = (id) => !APPLY_A_RULE.has(objectives.stem(id)) && kindsOf(id).some((kind) => KINDS[kind].memorise);
 const isSlow = (id) => /^(analysis|harmony\.(compose|four-part|melody|writing))\./.test(id);
 
-const api = { KINDS, SKILLS, kindOf, of, offered, formOf, missedIn, listFor, isMemorised, isSlow };
+const api = { KINDS, SKILLS, kindOf, valueOf, of, offered, isTrueOrFalse, factOf, formOf, missedIn, listFor, isMemorised, isSlow };
 
 export default api;

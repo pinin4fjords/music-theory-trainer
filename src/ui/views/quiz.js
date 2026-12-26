@@ -110,10 +110,9 @@ function render(main, ctx, arg) {
   const secondGoes = [];
   function planSecondGo(missedAt) {
     const planned = secondGo.plan(session, missedAt, { srsMap: srsSnapshot, now, rng: ctx.rng.create(`second-go-${rng.seed}-${missedAt}`) });
-    if (!planned) return false;
+    if (!planned) return;
     session[planned.at] = planned.pick;
     secondGoes.push(missedAt);
-    return true;
   }
   if (resuming && Array.isArray(saved.secondGoes)) saved.secondGoes.filter((i) => Number.isInteger(i) && session[i]).forEach(planSecondGo);
 
@@ -223,7 +222,6 @@ function render(main, ctx, arg) {
   // recorded, pointing past it, so a reload during the reveal can't ask and
   // record the same question twice.
   let savedAs = "";
-  let fingerprintNow = fingerprint.of(questionsNow());
   function persistProgress(atIdx, helped = false, draft = null) {
     if (!draft && savedAs === `${atIdx} ${helped}`) return;
     savedAs = `${atIdx} ${helped}`;
@@ -231,7 +229,7 @@ function render(main, ctx, arg) {
       v: 1,
       savedAt: ctx.now(),
       seed: rng.seed,
-      questions: fingerprintNow,
+      questions: fingerprint.of(questionsNow()),
       drill: single ? single.map(ctx.session.unitRef) : null,
       curriculum: single ? null : curriculum,
       settings: { grade: settings.grade, sessionLength },
@@ -284,9 +282,10 @@ function render(main, ctx, arg) {
 
     const view = C.el(`<div class="view"></div>`);
 
+    const tag = isSecondGo ? "second go" : isStretch ? "stretch" : "";
     let progress = view.appendChild(C.progressRow("Question", idx, session.length));
     view.appendChild(C.el(`<div class="topic-label">${C.gradeLabel(topic.grade)} · ${topic.title}`
-      + `${isStretch ? ` <span class="stretch-tag">stretch</span>` : ""}${isSecondGo ? ` <span class="stretch-tag">second go</span>` : ""}</div>`));
+      + `${tag ? ` <span class="stretch-tag">${tag}</span>` : ""}</div>`));
     if (isSecondGo) view.appendChild(C.el(`<p class="muted text-small second-go-note">You missed this earlier. See if you can recall it now. This one doesn't count.</p>`));
 
     // A bare exam-style question is demoralising as an introduction, so the
@@ -412,7 +411,7 @@ function render(main, ctx, arg) {
           at: ctx.now(),
           misconceptions: slip.ids,
         });
-        if (planSecondGo(idx)) fingerprintNow = fingerprint.of(questionsNow());
+        planSecondGo(idx);
       }
 
       const t = tally[topic.id] || (tally[topic.id] = { title: topic.title, grade: topic.grade, correct: 0, total: 0 });
@@ -467,7 +466,7 @@ function render(main, ctx, arg) {
     const finishCard = view.appendChild(C.el(`
         <div class="card finish-card">
           <div class="finish-score"><b>${score}</b><span>/ ${counted}</span></div>
-          <h1 style="margin:6px 0 2px">${verdict.title}</h1>
+          <h1 style="margin:6px 0 2px" tabindex="-1">${verdict.title}</h1>
           <p class="finish-note">${verdict.note}</p>
           ${secondGoes.length ? `<p class="muted text-small">${secondGoes.length === 1 ? "The second go is" : "Second goes are"} left out of your score.</p>` : ""}
           <p class="muted" style="margin:0">${streakLine}</p>
@@ -496,7 +495,7 @@ function render(main, ctx, arg) {
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
-    const encore = encoreCard.card(ctx, session.map(({ q, secondGo: isSecondGo }, i) => ({ q, isSecondGo, correct: !missed.has(i) })).filter((asked) => !asked.isSecondGo), ctx.rng.create(`encore-${rng.seed}`));
+    const encore = encoreCard.card(ctx, session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick) => !pick.secondGo), ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {
@@ -514,6 +513,7 @@ function render(main, ctx, arg) {
     view.appendChild(row);
     main.appendChild(view);
     C.scrollToTop();
+    C.focus(finishCard.querySelector("h1"), { preventScroll: true });
     C.announce(`Session complete. You scored ${score} out of ${counted}.`, true);
   }
 

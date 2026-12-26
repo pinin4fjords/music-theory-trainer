@@ -185,7 +185,7 @@ function create(opts) {
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
-    logAnswer(objectiveId, ownGrade, before, now, result);
+    if (state.settings.logAnswers) logAnswer(objectiveId, before, now, result);
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });
@@ -210,8 +210,8 @@ function create(opts) {
     if (creditToday) recordSessionDay(now);
   }
 
-  function logAnswer(objectiveId, ownGrade, before, now, result) {
-    if (!state.settings.logAnswers) return;
+  function logAnswer(objectiveId, before, now, result) {
+    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
     state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
       grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
   }
@@ -220,7 +220,7 @@ function create(opts) {
   // answer log, if there is one, and changes nothing else.
   function logSecondGo(objectiveId, result) {
     if (!state.settings.logAnswers) return;
-    logAnswer(objectiveId, opts.gradeOf && opts.gradeOf(objectiveId), state.srs[objectiveId], result.now != null ? result.now : clock(), result);
+    logAnswer(objectiveId, state.srs[objectiveId], result.now, result);
     persist();
     notify();
   }

@@ -23,7 +23,7 @@ What the app does for a learner, and why it works that way.
 - **A second go at what has to be memorised**: a term, sign or name that is missed is asked once more in the same session, after at least
   three other questions and in another form where there is one (`core/second-go.js`). It asks only what the first answer's feedback
   explained, and is left out if a question in between would answer it. It replaces a question on a skill that isn't due, or failing that
-  the due one in the highest box, but never a new or missed skill, an item not met or last missed, or a stretch question. A
+  the due one in the highest box, but never another new or missed skill, an item not met or last missed, or a stretch question. A
   session of 5 or 10 has at most one and a session of 20 two. It changes no score, schedule, item record or grade, and
   the learner is told so. Rules, such as intervals and scales, get none ([why](#research-behind-the-schedule)).
 - **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven

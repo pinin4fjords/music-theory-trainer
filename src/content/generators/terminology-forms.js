@@ -82,12 +82,12 @@ function claimAbout(rng, isTrue, pool, factOf, differ = (_a, _b) => true) {
 }
 
 // Each returns { says, why, about } for a statement that is true or not as
-// asked; `about` names what it tests, and `restsOn` a skill it needs.
+// asked; `about` and `fact` say what it tests, and `restsOn` a skill it needs.
 const STATEMENTS = {
   family: (rng, isTrue, pool, grade) => {
     const { inst, claim: family } = claimAbout(rng, isTrue, pool.filter(inFamily), (i) => i.family);
     return { says: `The <b>${FAMILY_ADJECTIVE[family]}</b> family includes the <b>${inst.name}</b>.`,
-      why: `The <b>${FAMILY_ADJECTIVE[inst.family]}</b> family includes the ${inst.name}: ${FAMILY_WHY[inst.family]}.`, about: [inst.name], ...revision(grade, inst) };
+      why: `The <b>${FAMILY_ADJECTIVE[inst.family]}</b> family includes the ${inst.name}: ${FAMILY_WHY[inst.family]}.`, about: [inst.name], fact: `${inst.name} family`, ...revision(grade, inst) };
   },
   range: (rng, isTrue, pool, grade) => {
     const family = pick(rng, Object.keys(FAMILY_EXTREMES));
@@ -103,18 +103,18 @@ const STATEMENTS = {
   pitch: (rng, isTrue, pool, grade) => {
     const { inst, claim } = claimAbout(rng, isTrue, PERCUSSION.filter((i) => pool.includes(i)), (i) => i.pitch);
     return { says: `The sounds of the <b>${inst.name}</b> are of <b>${claim} pitch</b>.`,
-      why: `The sounds of the ${inst.name} are of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.`, about: [inst.name], restsOn: "terminology.instruments.percussion", ...revision(grade, inst) };
+      why: `The sounds of the ${inst.name} are of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.`, about: [inst.name], fact: `${inst.name} pitch`, restsOn: "terminology.instruments.percussion", ...revision(grade, inst) };
   },
   sound: (rng, isTrue, pool) => {
     const { inst, claim } = claimAbout(rng, isTrue, pool, soundOf, (a, b) => unlike(a).includes(b));
     return { says: `This is what produces the sound of the <b>${inst.name}</b>: <b>${claim}</b>.`,
-      why: `The sound of the ${inst.name} comes from <b>${soundOf(inst)}</b>.`, about: [inst.name] };
+      why: `The sound of the ${inst.name} comes from <b>${soundOf(inst)}</b>.`, about: [inst.name], fact: `${inst.name} sound` };
   },
   clef: (rng, isTrue, pool, grade) => {
     const { inst, claim: clef } = claimAbout(rng, isTrue, pool.filter((i) => i.clef), (i) => i.clef);
     const upper = upperClef(grade, inst);
     return { says: `Music for the <b>${inst.name}</b> is normally written in the <b>${clef} clef</b>.`,
-      why: `Music for the ${inst.name} is normally written in the <b>${inst.clef} clef</b>${upper ? `, with the ${upper} clef for its higher notes` : ""}.`, about: [inst.name], ...revision(grade, inst) };
+      why: `Music for the ${inst.name} is normally written in the <b>${inst.clef} clef</b>${upper ? `, with the ${upper} clef for its higher notes` : ""}.`, about: [inst.name], fact: `${inst.name} clef`, ...revision(grade, inst) };
   },
   voice: (rng, isTrue) => {
     const [high, low] = rng.shuffle(VOICES.map((_, i) => i)).slice(0, 2).sort((a, b) => a - b).map((i) => VOICES[i].name);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerCurrent, bootApp, buttonByText, giveUp } from "./app-harness.js";
+import { answerCurrent, bootApp, buttonByText, finishSession, giveUp } from "./app-harness.js";
 
 const { answerLog, content, practiceItems, quizResume, rng, secondGo, session, srs, storage } = globalThis.MTT;
 
@@ -32,7 +32,7 @@ const boot = (seed, from) => bootApp({ seed, now: () => NOW, state: from || stat
 const SEED = Array.from({ length: 30 }, (_, i) => `second-go-${i}`).find((seed) => {
   const picks = session.build({ content, settings: { grade: 1 }, srsMap: state().srs, rng: rng.create(seed), now: NOW, length: 10 });
   const at = picks.findIndex(({ q }) => practiceItems.isMemorised(q.meta.objectiveId));
-  return at >= 0 && at < 5 && !/^(True|False)$/.test(picks[at].q.answer);
+  return at >= 0 && at < 5 && !practiceItems.isTrueOrFalse(picks[at].q);
 });
 
 const missAndMoveOn = () => {
@@ -79,12 +79,9 @@ describe("DOM - a second go", () => {
   it("keeps the session's length and is left out of the score", () => {
     untilSecondGo();
     expect(document.querySelector(".progress-count").textContent).toMatch(/ \/ 10$/);
-    for (let n = 0; n < 10 && !summary(); n++) {
-      answerCurrent();
-      document.documentElement.scrollTop = 500;
-      next();
-    }
+    finishSession(() => { document.documentElement.scrollTop = 500; });
     expect(document.documentElement.scrollTop, "the summary opens at its top").toBe(0);
+    expect(document.activeElement).toBe(summary().querySelector("h1"));
     expect(summary().querySelector(".finish-score").textContent).toContain("/ 9");
     expect(summary().textContent).toContain("left out of your score");
     expect(inst.store.get().totalAnswered).toBe(9);
@@ -95,7 +92,7 @@ describe("DOM - a second go", () => {
     const kept = localStorage.getItem(quizResume.KEY);
     const rest = () => {
       const seen = [];
-      while (!summary()) { seen.push([label(), prompt(), isSecondGo()]); answerCurrent(); next(); }
+      finishSession(() => seen.push([label(), prompt(), isSecondGo()]));
       return seen;
     };
     const expected = rest();

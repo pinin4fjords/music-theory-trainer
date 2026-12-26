@@ -21,7 +21,6 @@ import itemMemory from "./item-memory.js";
 import practiceItems from "./practice-items.js";
 import sessionApi from "./session.js";
 import srs from "./srs.js";
-import validate from "./validate.js";
 
 const LEAST_BETWEEN = 3;
 const mostIn = (length) => (length > sessionApi.SESSION_LEN ? 2 : 1);
@@ -32,8 +31,6 @@ const MOST_DRAWS = 1000;
 const MOST_ALIKE = 6;
 
 const overlap = (a, b) => a.some((x) => b.includes(x));
-const valueOf = (label) => label.slice(label.indexOf(":") + 1);
-const isTrueOrFalse = (q) => /^(True|False)$/.test(q.answer);
 
 // The text a learner has seen once `q` is answered, less its wrong choices and the labels of its staves.
 function textOf(q) {
@@ -45,22 +42,25 @@ const KEY_NAME = /^[A-G][♯♭]? (major|minor)$/;
 // What a prompt sets in bold is what it asks about, unless it is only the key of its music.
 const askedAbout = (q) => [...q.prompt.matchAll(/<b>(.*?)<\/b>/g)].map(([, words]) => words).filter((words) => !KEY_NAME.test(words));
 
-/** Whether the text of an answered question has all it takes to answer `q`: its item, what it asks about that and the answer. */
-function teaches(text, q) {
-  const facts = [valueOf(practiceItems.of(q)[0]), ...askedAbout(q), q.answer];
-  return facts.filter((fact) => notation.plainText(fact, true)).every((answer) => givesAway.namesAnswer(text, { answer }));
+// Whether the text of an answered question may answer `q`: it has its item, what it asks
+// about that and its answer, each with or without any abbreviation in brackets.
+function mayTeach(text, q) {
+  const facts = [practiceItems.valueOf(practiceItems.of(q)[0]), ...askedAbout(q), q.answer].map((fact) => notation.plainText(fact, true).replace(/ \([^)]*\)/g, ""));
+  return facts.every((answer) => givesAway.namesAnswer(text, { answer }));
 }
 
 // The places a second go could take, the easiest to spare first: a skill not yet due, then
-// the one in the highest box, then the soonest.
+// the one in the highest box, then the soonest. A new or missed skill keeps its place,
+// unless it is the skill of the second go, which has then been asked.
 function sparePlaces(session, missedAt, srsMap, now) {
   const isNeeded = ({ q, stretch, secondGo }) => {
     const id = q.meta.objectiveId;
-    if (stretch || secondGo || ["unseen", "missed"].includes(srs.tier(srsMap[id], now))) return true;
+    if (stretch || secondGo) return true;
+    if (id !== session[missedAt].q.meta.objectiveId && ["unseen", "missed"].includes(srs.tier(srsMap[id], now))) return true;
     const { missed, unmet } = itemMemory.progress(srsMap, id);
     return overlap(practiceItems.of(q), missed.concat(unmet));
   };
-  return session.map((pick, at) => ({ pick, at, card: srsMap[pick.q.meta.objectiveId] }))
+  return session.map((pick, at) => ({ pick, at, card: srs.normalizeCard(srsMap[pick.q.meta.objectiveId]) }))
     .filter(({ pick, at }) => at > missedAt + LEAST_BETWEEN && !isNeeded(pick))
     .sort((a, b) => Number(srs.isDue(a.card, now)) - Number(srs.isDue(b.card, now)) || b.card.box - a.card.box || a.at - b.at)
     .map(({ at }) => at);
@@ -70,38 +70,37 @@ function plan(session, missedAt, { srsMap, now, rng }) {
   const { topic, q: missed, secondGo } = session[missedAt];
   const id = missed.meta.objectiveId;
   if (secondGo || !practiceItems.isMemorised(id) || session.filter((pick) => pick.secondGo).length >= mostIn(session.length)) return null;
-  const items = practiceItems.of(missed);
-  const isOnItem = (q) => q.meta.objectiveId === id && overlap(practiceItems.of(q), items);
-  if (session.some(({ q }, i) => i > missedAt && isOnItem(q))) return null;
+  const isSameFact = (q) => q.meta.objectiveId === id && practiceItems.factOf(q) === practiceItems.factOf(missed);
+  if (session.some(({ q }, i) => i > missedAt && isSameFact(q))) return null;
   const places = sparePlaces(session, missedAt, srsMap, now);
   if (!places.length) return null;
 
   const texts = session.map(({ q }) => textOf(q));
   // Nothing in between may answer it, and it may not answer anything still to come.
-  const placeFor = (q) => places.find((at) => !texts.slice(missedAt + 1, at).some((text) => teaches(text, q))
-    && !session.slice(at + 1).some((later) => practiceItems.isMemorised(later.q.meta.objectiveId) && teaches(textOf(q), later.q)));
-  const unit = sessionApi.objectiveUnit(topic, id) || topic;
-  /** @type {{ at: number, rank: number, q: any } | null} */
-  let best = null;
-  const consider = (q, rank) => {
-    if (best && best.rank >= rank) return;
-    const at = placeFor(q);
-    if (at != null) best = { at, rank, q };
+  const inPlace = (q) => {
+    const at = places.find((place) => !texts.slice(missedAt + 1, place).some((text) => mayTeach(text, q))
+      && !session.slice(place + 1).some((later) => practiceItems.isMemorised(later.q.meta.objectiveId) && mayTeach(textOf(q), later.q)));
+    return at == null ? null : { at, pick: { topic, q, secondGo: true } };
   };
-  // A true or false question is half right by luck. One on another fact about the
-  // same instrument would not be a second go at what was missed.
-  const isSuitable = (q) => isOnItem(q) && !isTrueOrFalse(q) && teaches(texts[missedAt], q) && validate.validateQuestion(q).ok;
+  // A true or false question is half right by luck.
+  const isSuitable = (q) => isSameFact(q) && !practiceItems.isTrueOrFalse(q) && givesAway.namesAnswer(texts[missedAt], q);
+  const unit = sessionApi.objectiveUnit(topic, id) || topic;
   const form = practiceItems.formOf(missed);
-  let alike = 0;
-  for (let i = 0; i < MOST_DRAWS && alike < MOST_ALIKE && !(best && best.rank === 2); i++) {
-    const q = sessionApi.generate(unit, rng);
-    if (!isSuitable(q)) continue;
-    const isAlike = practiceItems.formOf(q) === form;
-    if (isAlike) alike++;
-    consider(q, isAlike ? 1 : 2);
+  let sameForm = null;
+  for (let i = 0, alike = 0; i < MOST_DRAWS && alike < MOST_ALIKE; i++) {
+    const [drawn] = sessionApi.assemble([unit], 1, rng);
+    if (!drawn) break;
+    if (!isSuitable(drawn.q)) continue;
+    if (practiceItems.formOf(drawn.q) !== form) {
+      const found = inPlace(drawn.q);
+      if (found) return found;
+    } else {
+      alike++;
+      sameForm = sameForm || inPlace(drawn.q);
+    }
   }
-  if (!best && !isTrueOrFalse(missed)) consider({ ...missed, choices: missed.choices && rng.shuffle(missed.choices) }, 0);
-  return best && { at: best.at, pick: { topic, q: best.q, secondGo: true } };
+  if (sameForm || practiceItems.isTrueOrFalse(missed)) return sameForm;
+  return inPlace({ ...missed, choices: rng.shuffle(missed.choices) });
 }
 
 const api = { plan };
