@@ -155,7 +155,6 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     }
     if (gradeStaff) {
       gradeStaff.style.setProperty("--grade-index", String(grade - 1));
-      gradeStaff.dataset.grade = String(grade);
       // The heads climb from E4; stems turn down from the middle line.
       gradeStaff.classList.toggle("stem-down", grade >= 5);
     }

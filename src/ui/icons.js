@@ -23,7 +23,7 @@ const ICONS = {
   // Distance between two notes.
   interval: `<circle cx="6" cy="17" r="2.2" fill="currentColor" stroke="none"/><circle cx="18" cy="7" r="2.2" fill="currentColor" stroke="none"/><path d="M6 17 18 7" stroke-dasharray="1 3.2"/>`,
   // Triads and harmony: stacked noteheads.
-  chord: `<circle cx="9" cy="19" r="2.6" fill="currentColor" stroke="none"/><circle cx="9" cy="13" r="2.6" fill="currentColor" stroke="none"/><circle cx="9" cy="7" r="2.6" fill="currentColor" stroke="none"/><path d="M11.6 7V19"/>`,
+  chord: `<circle cx="10" cy="19.4" r="2.4" fill="currentColor" stroke="none"/><circle cx="10" cy="14.4" r="2.4" fill="currentColor" stroke="none"/><circle cx="10" cy="9.4" r="2.4" fill="currentColor" stroke="none"/><path d="M12.4 2.5V19.4"/>`,
   // Directions & signs: a label tag.
   terms: `<path d="M4 6h9l7 7-9 9-7-7V6Z"/><circle cx="8.5" cy="10.5" r="1.3" fill="currentColor" stroke="none"/>`,
   // Shifting pitch up or down.

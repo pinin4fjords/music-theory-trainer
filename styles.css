@@ -287,7 +287,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 
 /* A decorative five-line stave, sized by the gap between its lines. */
 .hero h1::before, .data-status-card::after, .lab-mark::before, .grade-staff::before {
-  content: ""; position: absolute; height: calc(4 * var(--stave-gap) + 1px);
+  content: ""; position: absolute; height: calc(4 * var(--stave-gap) + 2px); /* 1px to spare, as a box at a fraction of a pixel loses its edge */
   background: repeating-linear-gradient(to bottom, var(--stave-ink, var(--line-strong)) 0 1px, transparent 1px var(--stave-gap));
 }
 
@@ -295,8 +295,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .hero { text-align: center; padding: clamp(38px, 7vw, 72px) 10px clamp(10px, 2vw, 18px); position: relative; }
 .hero h1 { margin: 0 0 14px; position: relative; display: inline-block; }
 .hero h1::before {
-  --stave-gap: 22px;
-  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  --stave-gap: 18px;
+  left: -36px; top: calc(50% - 2 * var(--stave-gap));
   width: calc(100% + 72px); z-index: -1;
   -webkit-mask: radial-gradient(125% 100% at 50% 50%, #000 52%, transparent 76%);
           mask: radial-gradient(125% 100% at 50% 50%, #000 52%, transparent 76%);
@@ -555,9 +555,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   background: transparent; color: var(--ink); text-align: left; cursor: pointer;
 }
 .playable-staff .staff { color: inherit; }
-.playable-caption { display: block; color: var(--ink-soft); }
-.playable-staff.playing, .playable-staff.playing .playable-caption { color: var(--accent); }
-@media (hover: hover) { .playable-staff:hover, .playable-staff:hover .playable-caption { color: var(--accent); } }
+.playable-caption { display: block; color: var(--caption-ink, var(--ink-soft)); }
+.playable-staff.playing { color: var(--accent); --caption-ink: currentColor; }
+@media (hover: hover) { .playable-staff:hover { color: var(--accent); --caption-ink: currentColor; } }
 
 /* Interactive staff editor (src/staff-editor.js). */
 .staff-editor { margin: 8px 0; }
@@ -793,13 +793,12 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   padding-bottom: 18px; border-bottom: 1px solid var(--line);
 }
 .lab-question { margin: 7px 0 0; color: var(--ink-soft); }
-.lab-mark {
-  display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px;
-  position: relative; isolation: isolate; color: var(--accent);
-  border-left: 1px solid var(--line); border-right: 1px solid var(--line);
-  font-size: var(--text-title); font-weight: 700;
+.lab-mark { position: relative; isolation: isolate; flex: 0 0 auto; width: 46px; height: 46px; color: var(--accent); }
+.lab-mark::before {
+  --stave-gap: 8px; --stave-ink: var(--line);
+  left: 0; right: 0; top: 7px; z-index: -1; border: solid var(--line); border-width: 0 1px;
 }
-.lab-mark::before { --stave-gap: 8px; --stave-ink: var(--line); left: 0; right: 0; top: 7px; z-index: -1; }
+.lab-mark svg { display: block; }
 .lab-steps { list-style: none; margin: 0; padding: 0; }
 .lab-step {
   display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 18px;
@@ -1614,7 +1613,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 @media (max-width: 600px) {
   /* Hero: prevent the stave-line decoration from triggering horizontal scroll */
   .hero { overflow-x: hidden; }
-  .hero h1::before { width: calc(100% + 32px); }
+  .hero h1::before { left: -16px; width: calc(100% + 32px); }
 
   /* Quiz choices: larger touch target */
   .choice { padding: 16px 14px; }
@@ -1639,7 +1638,7 @@ header.appbar {
   gap: 22px;
   padding: 9px clamp(18px, 3.5vw, 44px);
 }
-.brand .note-glyph { display: inline-block; margin-right: 1px; transform: rotate(-8deg); }
+.brand .note-glyph { margin-right: 1px; }
 .brand-sub { margin-left: 3px; }
 
 nav.tabs { align-items: center; flex-wrap: nowrap; gap: 3px; }
@@ -1838,6 +1837,8 @@ nav.tabs > button {
 .onboarding-copy h1 span { display: block; }
 .onboarding-copy .playable-staff { margin-top: 18px; }
 .onboarding-copy .playable-staff .staff { width: min(300px, 100%); }
+/* The shape the motif is drawn in, so that nothing moves when it arrives. */
+.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 322 / 135; }
 .onboard-card { align-items: stretch; gap: 12px; margin: 0; padding: clamp(26px, 4vw, 38px); }
 .onboard-card > .muted { margin: 0; }
 .grade-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
@@ -1923,6 +1924,7 @@ nav.tabs > button {
 }
 
 @media (max-width: 900px) {
+  .data-status-card::after { display: none; } /* it would cross the text */
   .learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1957,7 +1959,6 @@ nav.tabs > button {
   .home-data-status { grid-template-columns: auto minmax(0, 1fr); }
   .home-data-status .linkish { grid-column: 2; justify-self: start; }
 
-  .data-status-card::after { display: none; } /* it would cross the text */
   .data-method-grid { grid-template-columns: minmax(0, 1fr); }
   .manual-data-card { align-items: flex-start; flex-direction: column; }
   .manual-data-actions { justify-content: flex-start; }
@@ -1966,7 +1967,6 @@ nav.tabs > button {
   .onboarding-shell { padding: 14px 0 28px; }
   .onboarding-copy .playable-staff { margin-top: 8px; }
   .onboarding-copy .playable-staff .staff { width: 220px; }
-  .onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 92px; }
   .onboard-card { padding: 23px 20px; }
   .onboard-placement { align-items: flex-start; flex-direction: column; }
 
