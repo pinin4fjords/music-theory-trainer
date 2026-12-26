@@ -1,7 +1,7 @@
 /* core/gist.js - optional GitHub Gist progress sync.
  *
  * A classic Personal Access Token with the `gist` scope mirrors progress to a
- * private Gist. The token and Gist identifier are stored in localStorage,
+ * secret Gist. The token and Gist identifier are stored in localStorage,
  * separate from the exported progress state. Any script running on this origin
  * can read localStorage, so the UI must explain that trust boundary before a
  * learner connects.

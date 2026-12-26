@@ -28,7 +28,7 @@ function kinds(ctx) {
       title: "Mock papers",
       blurb: `A written theory paper for any grade up to Grade ${top}, timed to the exam and marked by section.`,
       start: "Set up a paper",
-      invite: ctx.store.settings().grade > top ? `Try a mock paper. They go up to Grade ${top}.` : "Try a mock paper, timed and marked like the exam.",
+      invite: ctx.store.settings().grade > top ? `Try a mock paper. They go up to Grade ${top}.` : "Try a mock paper, timed like the exam and marked at the end.",
       last: mockView.lastResult(ctx),
       resume: resumer(mockView, "mock"),
     },

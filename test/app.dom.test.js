@@ -513,6 +513,9 @@ describe("DOM - data settings", () => {
   it("offers the answer log on the Data page, off to start with", () => {
     instance.router.navigate("data");
     const box = document.querySelector("#log-answers");
+    const note = document.querySelector("#answer-log-note");
+    expect(note.closest("details")).toBeNull();
+    expect(note.textContent).toMatch(/GitHub if you sync.*not from backups/);
     expect(box.checked).toBe(false);
     box.click();
     expect(instance.store.settings().logAnswers).toBe(true);
@@ -528,7 +531,10 @@ describe("DOM - data settings", () => {
     };
     instance.router.navigate("data");
 
-    const text = document.querySelector("#github-sync-area").textContent;
+    const setup = document.querySelector("#github-sync-area details");
+    expect(setup.open).toBe(false);
+    expect(setup.contains(document.querySelector("#pat-input"))).toBe(true);
+    const text = setup.textContent;
     expect(text).toMatch(/every Gist in your account/);
     expect(text).toMatch(/local storage/);
     expect(text).toMatch(/site's origin/);
@@ -556,6 +562,21 @@ describe("DOM - data settings", () => {
     button.click();
     expect(disconnect).toHaveBeenCalledOnce();
     expect(document.querySelector("#pat-input")).toBeTruthy();
+  });
+
+  it("opens the setup, ready for a token, when the last one was rejected", () => {
+    let connected = true;
+    instance.ctx.gist = {
+      isConnected: () => connected,
+      isUndecided: () => false,
+      disconnect: () => { connected = false; },
+      getStatus: () => ({ connected, lastSuccess: null, error: "Token rejected.", authError: true }),
+    };
+    instance.router.navigate("data");
+    expect(document.querySelector("#github-sync-area").textContent).not.toMatch(/Syncing automatically/);
+    [...document.querySelectorAll("#github-sync-area button")].find((b) => /new token/.test(b.textContent)).click();
+    expect(document.querySelector("#github-sync-area details").open).toBe(true);
+    expect(document.activeElement.textContent).toBe("Set up GitHub sync");
   });
 });
 
@@ -763,6 +784,7 @@ describe("DOM - progress view", () => {
     expect(document.querySelectorAll(".grade-row").length).toBeGreaterThanOrEqual(4); // grades 1-4
     document.querySelectorAll(".grade-row").forEach((row) => expect(row.querySelectorAll("summary .skill-bar")).toHaveLength(1));
     expect(text).toMatch(/By strand/);
+    expect(text.match(/What does secure mean\?/g)).toHaveLength(1);
     [...document.querySelectorAll("#main button")].find((b) => b.textContent === "See what to practise next").click();
     expect(inst.router.getCurrent()).toBe("home");
     expect(document.activeElement.textContent).toBe("Practise next");
@@ -960,6 +982,59 @@ describe("DOM - reference", () => {
     expect(content).toMatch(/Dolce/);
     expect(content).not.toMatch(/Allegro/); // unrelated entries filtered out
     expect(content).not.toMatch(/Relative minor/);
+  });
+
+  const visible = () => document.getElementById("ref-content").textContent;
+  const chooseGrade = (value) => {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById("ref-grade"));
+    select.value = value;
+    select.dispatchEvent(new window.Event("change"));
+  };
+
+  it("choosing a grade opens its summary, and leaves later entries out of each section", () => {
+    instance.router.navigate("reference");
+    chooseGrade("4");
+    expect(window.location.hash).toBe("#reference/grade-4");
+    expect(document.activeElement.id).toBe("ref-grade");
+    expect(visible()).toMatch(/Grade 4 at a glance/);
+    expect(visible()).toMatch(/alto clef/);
+    const menu = [...document.querySelectorAll(".ref-menu-item")];
+    expect(document.querySelector(".ref-menu-item.active").textContent).toBe("At a glance");
+    expect(menu.map((b) => b.textContent)).not.toContain("Figured bass");
+    menu.find((b) => b.textContent === "Clefs").click();
+    expect(window.location.hash).toBe("#reference/grade-4.clefs");
+    expect(visible()).toMatch(/Alto \(C\)/);
+    expect(visible()).not.toMatch(/Tenor \(C\)/);
+    expect(document.querySelector(".ref-grade.is-new .sr-only").textContent).toBe("new at Grade 4");
+  });
+
+  it("changing the grade keeps the section, where that grade has it", () => {
+    instance.router.navigate("reference", "grade-6.figured");
+    chooseGrade("7");
+    expect(window.location.hash).toBe("#reference/grade-7.figured");
+    chooseGrade("3");
+    expect(visible()).toMatch(/Grade 3 at a glance/);
+    instance.router.navigate("reference", "clefs");
+    chooseGrade("5");
+    chooseGrade("");
+    expect(window.location.hash).toBe("#reference/clefs");
+  });
+
+  it("search covers every grade, whichever is chosen", () => {
+    instance.router.navigate("reference", "grade-1");
+    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
+    input.value = "neapolitan";
+    input.dispatchEvent(new window.Event("input"));
+    expect(visible()).toMatch(/Neapolitan 6th/);
+    input.value = "";
+    input.dispatchEvent(new window.Event("input"));
+    expect(visible()).toMatch(/Grade 1 at a glance/);
+  });
+
+  it("Learn links to the summary of the grade shown", () => {
+    instance.router.navigate("learn");
+    /** @type {HTMLElement} */ (document.querySelector('.grade-intro [aria-label$="at a glance"]')).click();
+    expect(window.location.hash).toMatch(/^#reference\/grade-\d$/);
   });
 
   it("the content pane is not itself a live region (search would otherwise re-announce whole tables on every keystroke)", () => {

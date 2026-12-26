@@ -54,8 +54,7 @@ function create({ doc, win, store, gist, router }) {
               otherCopy = { copy: remote, gistId: gist.getStatus().gistId };
               return false;
             }
-            const latest = Math.max(remote.savedAt || 0, local.savedAt || 0);
-            store.restore(Object.assign({}, answer.useOther ? storage.migrate(remote) : local, { savedAt: latest }));
+            store.restore(answer.useOther ? storage.migrate(remote) : local, remote);
             if (answer.useOther) afterAdopt();
           }
           gist.settle();

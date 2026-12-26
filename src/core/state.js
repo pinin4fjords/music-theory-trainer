@@ -41,6 +41,7 @@ function create(opts) {
   // version's shape, so this tab works in memory and never writes it back.
   const readOnly = storage.isFromNewerVersion(raw);
   let saveOK = true;
+  let replaced = false;
 
   // Stamp each change so the persistence layer can reconcile copies across
   // localStorage / IndexedDB / a linked file / the Gist. `onPersist` mirrors
@@ -199,23 +200,29 @@ function create(opts) {
     return state.lastDay === dayStr(now != null ? now : clock());
   }
 
-  // Replace the entire state (restore from backup). Already migrated/validated.
-  function restore(newState) {
-    state = storage.normalize(newState);
+  // Put `next` in place of the state on purpose. It is stamped later than the state it
+  // replaces and any `rejected` copy, or the next sync could bring one of them back.
+  // resetAt marks a blank state as deliberate, so it isn't taken for a fresh browser's.
+  function replaceWith(next, rejected) {
+    next.savedAt = Math.max(...[next, state, rejected].map(storage.savedAtOf));
+    state = next;
+    replaced = true;
+    if (storage.isBlank(state)) state.resetAt = clock();
     persist();
     notify();
   }
 
-  // Wipe progress back to defaults while keeping preferences (grade, theme,
-  // sound). resetAt marks the empty state as deliberate, so it outranks older
-  // copies with history instead of losing to them as a fresh browser would.
+  // Replace the entire state with a backup, or the copy the learner chose to keep over a
+  // `rejected` one. Already migrated/validated.
+  function restore(newState, rejected) {
+    replaceWith(storage.normalize(newState), rejected);
+  }
+
+  // Wipe progress back to defaults while keeping preferences (grade, theme, sound).
   function reset() {
-    const keptSettings = Object.assign({}, state.settings);
-    state = storage.defaultState();
-    state.settings = Object.assign(state.settings, keptSettings);
-    state.resetAt = clock();
-    persist();
-    notify();
+    const blank = storage.defaultState();
+    Object.assign(blank.settings, state.settings);
+    replaceWith(blank);
   }
 
   // Append one wrong-answer record to a small bounded history (newest
@@ -315,6 +322,8 @@ function create(opts) {
     get storageOK() { return storageOK; },
     get saveOK() { return saveOK; },
     get readOnly() { return readOnly; },
+    /** Whether the learner has reset or replaced their progress since the app opened. */
+    get replaced() { return replaced; },
   };
 }
 
