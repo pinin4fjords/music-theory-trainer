@@ -1,7 +1,9 @@
 /** core/srs.js - spaced-repetition scheduling (Leitner + response signals).
  *
  * One card of state per learning-objective id. A correct answer promotes it to a
- * higher Leitner box (seen less often); a miss demotes it (resurfaces sooner).
+ * higher Leitner box (seen less often); a miss demotes it. A miss, or a due card's
+ * answer short of a full pass, brings it back by the next day, whatever its box, and
+ * only an answer on a later day puts it right (itemMemory.recentFrom).
  * Each box maps to a review interval that roughly doubles, so well-known objectives
  * fade into the background while weak ones keep coming back.
  *
@@ -165,10 +167,13 @@ function update(card, result) {
   const responseMs = (typeof result.responseMs === "number" && result.responseMs >= 0)
     ? Math.min(result.responseMs, MAX_RESPONSE_MS) : null;
 
+  const recent = itemMemory.recentFrom(now);
   if (result.items && result.items.length) {
     if (isConfirmed(c) && !Object.keys(c.items).length) c.confirmedBefore = true;
-    c.items = itemMemory.note(c.items, result.items, result.missedItems || (result.correct ? [] : result.items), now);
+    const missed = result.missedItems || (result.correct ? [] : result.items);
+    c.items = itemMemory.note(c.items, result.items, missed.concat(itemMemory.missedFrom(c.items, recent)), now);
   }
+  const justFellShort = c.seen > 0 && c.streak === 0 && c.lastSeen >= recent;
 
   c.seen += 1;
   c.evidence += confidence;
@@ -177,8 +182,8 @@ function update(card, result) {
 
   if (outcome === "pass") {
     c.correct += 1;
-    c.streak += 1;
-    if (wasDue) {
+    if (!justFellShort) c.streak += 1;
+    if (wasDue && !justFellShort) {
       const fewChoices = typeof result.choices === "number" && result.choices <= GUESS_MAX_CHOICES;
       const looksLikeGuess = (responseMs != null && responseMs < GUESS_MS) || fewChoices;
       const unconfirmedNewCard = c.box === 0 && c.streak < CONFIRM_STREAK;
@@ -203,7 +208,7 @@ function update(card, result) {
   }
 
   c.lastSeen = now;
-  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, result.assisted ? Math.min(c.box, 1) : c.box);
+  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, outcome !== "pass" ? Math.min(c.box, 1) : justFellShort ? 1 : c.box);
   return c;
 }
 

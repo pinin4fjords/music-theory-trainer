@@ -253,6 +253,44 @@ describe("srs - due logic", () => {
     expect(held.dueAt).toBe(c.dueAt);
   });
 
+  it.each([0, 1, 2, 3, 4, 5])("a miss or a partly right answer to a due card in box %i brings the skill back by the next day", (box) => {
+    const now = 20 * DAY;
+    [now, now + 3 * DAY].forEach((dueAt) => {
+      const card = Object.assign(srs.defaultCard(), { box, seen: 8, correct: 8, evidence: 8, earned: 8, lastSeen: 0, dueAt });
+      const nearMisses = dueAt === now ? [0.6, 0.79] : [];
+      [undefined, 0.2, ...nearMisses].forEach((quality) => {
+        expect(srs.update(card, { correct: false, quality, now }).dueAt, `quality ${quality}`).toBeLessThanOrEqual(srs.startOfDay(now, 1));
+      });
+    });
+  });
+
+  it.each([0, 1, 2, 3, 4, 5])("a right answer later the same day leaves a miss in box %i to be put right on another", (box) => {
+    const now = new Date(2026, 0, 10, 10).getTime();
+    const tomorrow = srs.startOfDay(now, 1);
+    const items = ["sign:tie"];
+    const known = Object.assign(srs.defaultCard(), { box, seen: 6, correct: 6, evidence: 6, earned: 6, streak: 6, lastSeen: 0, dueAt: now });
+    const missed = srs.update(known, { correct: false, items, now });
+    let card = missed;
+    for (let i = 1; i < 6; i++) card = srs.update(card, { correct: true, items, now: now + i * 60000 });
+    expect(card).toMatchObject({ box: missed.box, streak: 0, dueAt: tomorrow });
+    expect(card.items["sign:tie"]).toBeLessThan(0);
+    expect(srs.tier(card, tomorrow)).toBe("missed");
+
+    const after = srs.update(card, { correct: true, items, now: tomorrow });
+    expect(after).toMatchObject({ box: missed.box + 1, streak: 1 });
+    expect(after.items["sign:tie"]).toBeGreaterThan(0);
+  });
+
+  it("a right answer just after midnight leaves a miss from just before it to be put right", () => {
+    const midnight = new Date(2026, 0, 11).getTime();
+    const items = ["sign:tie"];
+    const known = Object.assign(srs.defaultCard(), { box: 5, seen: 6, correct: 6, evidence: 6, earned: 6, streak: 6, lastSeen: 0, dueAt: 0 });
+    const missed = srs.update(known, { correct: false, items, now: midnight - 120000 });
+    const soon = srs.update(missed, { correct: true, items, now: midnight + 120000 });
+    expect(soon).toMatchObject({ box: missed.box, streak: 0, dueAt: srs.startOfDay(midnight, 1) });
+    expect(soon.items["sign:tie"]).toBeLessThan(0);
+  });
+
   it("a miss before the card is due demotes it", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 });
     c = srs.update(c, { correct: true, now: GAP }); // box 2

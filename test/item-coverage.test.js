@@ -110,3 +110,16 @@ describe("item coverage - a learner practising daily", () => {
     expect(Math.abs(chosen - usual)).toBeLessThanOrEqual(15);
   });
 });
+
+describe("item memory - a skill shared between grades", () => {
+  it("a right answer at one grade puts a miss at another right only on a later day", () => {
+    const [g1, g2] = ["aural-features.articulation.g1", "aural-features.articulation.g2"];
+    const items = [practiceItems.listFor(g1).find((label) => practiceItems.listFor(g2).includes(label))];
+    const missed = srs.update(srs.defaultCard(), { correct: false, items, now: START });
+    const after = (now) => ({ [g1]: missed, [g2]: srs.update(srs.defaultCard(), { correct: true, items, now }) });
+    [g1, g2].forEach((id) => {
+      expect(itemMemory.progress(after(START + 60000), id).missed, id).toEqual(items);
+      expect(itemMemory.progress(after(srs.startOfDay(START, 1) + 19 * 3600000), id).missed, id).toEqual([]);
+    });
+  });
+});
