@@ -253,8 +253,8 @@ const EXAMPLES = {
   "g4-triads": [
     example("<b>C major</b>: all three are major.",
       treble(above([1, 4, 5].map((d) => M.triad("C", "major", d)), ["I", "IV", "V"]))),
-    example("<b>A minor</b>: i and iv are minor, but the raised 7th, G♯, makes V major.",
-      treble(above([1, 4, 5].map((d) => M.triad("A", "minor", d, 0, 3)), ["i", "iv", "V"]))),
+    example("<b>A minor</b>: I and IV are minor, but the raised 7th, G♯, makes V major.",
+      treble(above([1, 4, 5].map((d) => M.triad("A", "minor", d, 0, 3)), ["I", "IV", "V"]))),
     SHARED_CHORD("Both hands make the chord: C and E below, G above, so C-E-G, chord <b>I</b> of C major. The F only passes between G and E.", "C3+E3:h"),
   ],
   "g4-ornaments": ORNAMENTS.map(ornament),
@@ -281,7 +281,7 @@ const EXAMPLES = {
   ],
   "g5-chords": [
     ...CADENCES.filter((c) => c.name !== "interrupted").map(({ name, prog }) => {
-      const [a, b] = prog.map((d) => M.romanNumeral("C", "major", d));
+      const [a, b] = prog.map((d) => M.ROMAN_NUMERALS[d - 1]);
       return example(`<b>${cap(name)}</b> cadence in C major: ${a} to ${b}.`, treble(above(prog.map((d) => {
         const [root, ...rest] = M.triad("C", "major", d);
         return [Object.assign(root, { duration: "h" }), ...rest];
@@ -341,7 +341,7 @@ const EXAMPLES = {
     example("G7 in its four positions.",
       treble([0, 1, 2, 3].map((inv) => M.seventh("C", "major", 5, inv)), { figures: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] })),
     example("Va, Vb and Vc in A minor. G♯ needs a sign wherever it is above the bass. On its own, the ♯ belongs to the <b>3rd</b>.",
-      treble([0, 1, 2].map((inv) => M.triad("A", "minor", 5, inv, 3)), { figures: [["♯"], ["6"], ["♯6", "4"]] })),
+      treble([0, 1, 2].map((inv) => M.triad("A", "minor", 5, inv, 3)), { figures: [["♯"], ["6"], ["6♯", "4"]] })),
   ],
   "g6-chords": [
     example("<b>V7 to I</b> in C major: B rises to C, F falls to E.",
@@ -436,8 +436,6 @@ const EXAMPLES = {
       twoBars("G4:h F4* E4", 0, "B2+D3:h C3+G3:h")),
     example("<b>Auxiliary notes</b> (*) step away and back. A is in the key, so it is a <b>diatonic auxiliary note</b>. F♯ is not: a <b>chromatic auxiliary note</b>.",
       grand(treble(line("G4 A4* G4:h G4 F#4* G4:h"), { barlines: [1, 2, 4] }), bass(line("C3+E3:h C3+E3:h C3+E3:h C3+E3:h"), { barlines: [0, 1, 2] }))),
-    example("A <b>suspension</b> (*): C is held over chord V, then falls to B.",
-      twoBars("C5:h~ C5* B4", 0, "C3+E3:h G2+D3:h")),
     example("An <b>appoggiatura</b> (*): a leap up to C, which is not in chord V, then a step down to B.",
       twoBars("G4:h C5* B4", 0, "C3+E3:h G2+D3:h")),
     example("An <b>anticipation</b> (*): C belongs to chord I, but sounds before it.",

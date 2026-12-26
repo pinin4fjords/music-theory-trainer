@@ -413,14 +413,17 @@ function transposeInstrumentQuestion(rng) {
   }, (c) => `Written <b>${c}</b> on this instrument would sound ${M.spelledName(M.transpose(M.parseSpelled(c), inst.number, inst.quality, -1))}.`);
 }
 
-// Transpose a single note up/down by a named interval.
+// Transpose a single note up or down by the interval of one of the grade's instruments.
+const TRANSPOSED_ROOTS = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "F#", "C#"];
 function transposeIntervalQuestion(rng) {
-  const root = M.parseSpelled(pick(rng, ["C", "D", "E", "F", "G", "A", "Bb", "Eb"]), 4);
-  const [num, qual] = pick(rng, [[2, "major"], [3, "minor"], [3, "major"], [4, "perfect"], [5, "perfect"], [6, "major"]]);
-  const dir = rng.bool() ? 1 : -1;
-  const result = M.transpose(root, num, qual, dir);
+  const pool = [...TRANSPOSED_ROOTS, "Db", "G#"];
+  const { number: num, quality: qual } = pick(rng, G5_TRANSPOSERS);
+  const { root, dir, result } = drawUntil(() => {
+    const from = M.parseSpelled(pick(rng, TRANSPOSED_ROOTS), 4);
+    const way = rng.bool() ? 1 : -1;
+    return { root: from, dir: way, result: M.transpose(from, num, qual, way) };
+  }, (drawn) => pool.some((name) => M.sameName(M.parseSpelled(name), drawn.result)));
   const word = dir === 1 ? "up" : "down";
-  const pool = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "Db", "F#", "C#", "G#"];
   // Show the two notes in ascending order so the staff reads naturally.
   const [lo, hi] = dir === 1 ? [root, result] : [result, root];
   const spec = { clef: "treble", notes: [lo, hi] };

@@ -191,7 +191,7 @@ const reference = [
     note: "Building chords by stacking <b>3rds</b> is recent: medieval theory ranked 3rds as unstable <i>imperfect</i> consonances and built on open 4ths and 5ths. Only from the 15th century did the triad become the unit of harmony, and the dominant 7th's urge to resolve made it the engine of tonal music from the Baroque onward.",
     items: CHORD_TYPE_REF },
   { id: "cadences", group: "Chords & harmony", title: "Cadences", type: "glossary",
-    note: "The numerals below are for a major key. In a minor key the cadences are V-i, iv-i, ending on V, and V-VI, and V has a raised leading note.",
+    note: "The numerals below are for a major key. In a minor key the cadences are V-i, iv-i, ending on V, and V-VI, and V has a raised leading note. Small letters show minor chords. Up to Grade 5 the exam writes every numeral as a capital.",
     items: CADENCES.map((c) => ({ term: c.name + " cadence", def: cap(c.why) + ". " + c.nameNote }))
       .concat({ term: "cadential 6/4", def: "Chord Ic before V, over the same bass note: the 6th falls to a 5th and the 4th to a 3rd. It decorates a cadence that has V in it, rather than being one itself." }) },
   { id: "figured", group: "Chords & harmony", title: "Figured bass", type: "glossary",

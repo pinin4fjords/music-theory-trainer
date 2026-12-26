@@ -137,6 +137,8 @@ const REST_VERDICTS = {
   short: "it is too short for the bar",
   hidden: "it is the right length, but it hides a beat",
 };
+// The grouping of rests starts at Grade 2. Grade 1 judges only their length.
+const restVerdicts = (grade) => Object.keys(REST_VERDICTS).filter((verdict) => verdict !== "hidden" || grade > 1);
 // The next plain value longer than `ev`, and the next shorter.
 function neighbours(ev) {
   const at = BY_LENGTH.indexOf(ev.duration);
@@ -160,7 +162,7 @@ function restCasesIn(grade, sig) {
   const part = RM.partOfBeat(m);
   const bySign = {};
   const add = (verdict, silence, shown, at) => {
-    if (!knowsRest(grade, shown[at])) return;
+    if (!knowsRest(grade, shown[at]) || !restVerdicts(grade).includes(verdict)) return;
     const verdicts = (bySign[RM.valueName(shown[at])] ||= {});
     (verdicts[verdict] ||= []).push({ ...silence, shown, at });
   };
@@ -233,8 +235,8 @@ function restQuestion(rng, grade) {
   const rest = shown.events[at];
   const value = RM.valueName(rest);
   const why = {
-    right: () => `The bar adds up to ${beatWords(sig)}, and ${!inQuaverGroups(sig) && ticksOf(rest) > RM.metre(sig).beat
-      ? "one rest may cover half of a bar of four beats" : "the rest does not hide where a beat starts"}.`,
+    right: () => `The bar adds up to ${beatWords(sig)}${!restVerdicts(grade).includes("hidden") ? "" : `, and ${!inQuaverGroups(sig) && ticksOf(rest) > RM.metre(sig).beat
+      ? "one rest may cover half of a bar of four beats" : "the rest does not hide where a beat starts"}`}.`,
     long: () => `With ${aOrAn(value)} ${value} the bar would be longer than ${beatWords(sig)}.`,
     short: () => `With ${aOrAn(value)} ${value} the bar would be shorter than ${beatWords(sig)}.`,
     hidden: () => `The bar adds up, but ${RM.restFault(sig, silence.from, silence.to)}. Write ${listRests(silence.rests.map((r) => ({ ...r, rest: true })))}.`,
@@ -243,12 +245,12 @@ function restQuestion(rng, grade) {
   return withNotes({
     prompt: ask + staffBlock(spec),
     a11yText: a11y(`Look at the marked rest in this bar of ${sig}. Is it right?`, spec),
-    choices: Object.values(REST_VERDICTS),
+    choices: restVerdicts(grade).map((v) => REST_VERDICTS[v]),
     answer: REST_VERDICTS[verdict],
     explanation: why + (verdict === "right" ? "" : " Corrected:" + staffBlock(staffOf(sig, right))),
     audio: rhythmAudio(right),
     meta: { sig },
-  }, (c) => (c === REST_VERDICTS.right || c === REST_VERDICTS.hidden
+  }, (c) => (grade > 1 && (c === REST_VERDICTS.right || c === REST_VERDICTS.hidden)
     ? "Add up the bar first, then ask whether you can see where each beat starts."
     : `Add up the whole bar. It should come to ${beatWords(sig)}.`));
 }

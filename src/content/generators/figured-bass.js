@@ -133,9 +133,10 @@ function figuresInKeyQuestion(rng, named, figured) {
 }
 const triadPositions = (key, mode) => positionsOf(triadsIn(key, mode), M.keySignature(key, mode));
 const allPositions = (key, mode) => [...triadPositions(key, mode), ...positionsOf(seventhsIn(key, mode), M.keySignature(key, mode))];
-// Grade 6 has the supertonic 7th in root position and first inversion only. Its other
-// skills name the 7th chords from their figures.
-const gradeSixPositions = (key, mode) => allPositions(key, mode).filter((x) => x.notes.length === 3 || x.degree === 5 || x.inv < 2);
+// Grade 6 has the supertonic 7th in root position and first inversion only.
+const SEVENTHS_AT_6 = [{ degree: 2, positions: [0, 1] }, { degree: 5, positions: [0, 1, 2, 3] }];
+const gradeSixPositions = (key, mode) => allPositions(key, mode).filter((x) => x.notes.length === 3
+  || SEVENTHS_AT_6.some((s) => s.degree === x.degree && s.positions.includes(x.inv)));
 const figuresForChordsQuestion = (rng) => figuresInKeyQuestion(rng, triadPositions, gradeSixPositions);
 const figuredBassInKeyQuestion = (rng) => figuresInKeyQuestion(rng, allPositions, allPositions);
 
@@ -153,7 +154,7 @@ function figuredBassQuestion(rng) {
   }
   const { key, label } = pickScopeKey(rng, 6, { majorOnly: true });
   const inv = sameSize.indexOf(f);
-  const root = f.size === 4 ? M.seventh(key, "major", pick(rng, [2, 5])) : pick(rng, triadsIn(key, "major")).notes;
+  const root = f.size === 4 ? M.seventh(key, "major", pick(rng, SEVENTHS_AT_6.filter((s) => s.positions.includes(inv))).degree) : pick(rng, triadsIn(key, "major")).notes;
   const notes = placeFrom(M.invert(root, inv), TREBLE_CHORD_FLOOR);
   const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: [notes] };
   return withNotes({

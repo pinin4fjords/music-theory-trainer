@@ -239,7 +239,7 @@ describe("content generators - property/smoke tests", () => {
 
   it("g5-chords cadence-harmony: the answer harmonises both melody notes, every distractor fails", () => {
     const topic = topics.find((t) => t.id === "g5-chords");
-    const romanToDegree = { I: 1, ii: 2, IV: 4, V: 5 };
+    const romanToDegree = { I: 1, II: 2, IV: 4, V: 5 };
     const pcOfNote = (name) => music.spelledToMidi(music.parseSpelled(name)) % 12;
     const triadPcs = (key, degree) =>
       music.triad(key, "major", degree, 0).map((n) => music.spelledToMidi(n) % 12);

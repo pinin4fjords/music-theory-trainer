@@ -180,7 +180,6 @@ function relativeKeyQuestion(rng, grade) {
   }, (c) => `<b>${c}</b> has ${signature(c)}, but ${from} has ${signature(from)}. Relative keys share one signature.`);
 }
 
-const MINOR_FORMS = [["naturalMinor", "natural minor"], ["harmonicMinor", "harmonic minor"], ["melodicMinorAsc", "melodic (ascending) minor"]];
 // A melodic minor scale on the staff, either correct or with its 6th, its 7th
 // or both spelt as they would be going the other way.
 function melodicMinorQuestion(rng) {
@@ -219,31 +218,35 @@ function melodicMinorQuestion(rng) {
     meta: { about: [`${root} melodic minor scale`], shows: shownByScale(`${root} minor`) },
   }, verdictNote);
 }
-const MINOR_FORM_NOTES = {
-  "natural minor": "The natural minor keeps the key signature's own 6th and 7th.",
-  "harmonic minor": "The harmonic minor raises the 7th but not the 6th.",
-  "melodic (ascending) minor": "The ascending melodic minor raises both the 6th and the 7th.",
-};
+const NEITHER = "neither of them";
+// How a harmonic or melodic minor scale treats the 6th and 7th going up and coming
+// down, and two ways that belong to neither.
+const MINOR_FORMS = [
+  { label: "harmonic minor", raised: { up: [7], down: [7] } },
+  { label: "melodic minor", raised: { up: [6, 7], down: [] } },
+  { label: NEITHER, raised: { up: [], down: [6, 7] } },
+  { label: NEITHER, raised: { up: [6], down: [6] } },
+];
+const raisedWords = (raised) => ({ "": "neither the 6th nor the 7th is", 6: "only the 6th is", 7: "only the 7th is", "6,7": "both the 6th and the 7th are" })[raised.join()] + " raised";
 function minorFormQuestion(rng) {
   const root = keyName(pickGradeMinor(rng, 3));
-  const [type, label] = pick(rng, MINOR_FORMS);
-  const spec = placeInAClef(rng, 3, M.scale(root, type));
-  const { notes } = spec;
-  const [sixth, seventh] = [notes[5], notes[6]].map((n) => M.spelledName(n));
-  const why = {
-    naturalMinor: `<b>${sixth}</b> and <b>${seventh}</b> are the notes the key signature gives, and ${seventh} is a whole tone below the tonic, so there is no leading note.`,
-    harmonicMinor: `<b>${seventh}</b> is the leading note, a semitone below the tonic, and it makes chord V major. ${sixth} stays as the key signature gives it, which leaves an augmented 2nd between ${sixth} and ${seventh}.`,
-    melodicMinorAsc: `<b>${seventh}</b> is the leading note, a semitone below the tonic, and <b>${sixth}</b> before it avoids the augmented 2nd of the harmonic form. Coming down, both go back to the notes of the key signature.`,
-  }[type];
+  const label = pick(rng, ["harmonic minor", "melodic minor", NEITHER]);
+  const way = rng.bool() ? "up" : "down";
+  const { raised } = pick(rng, MINOR_FORMS.filter((form) => form.label === label));
+  const up = M.scale(root, "naturalMinor").map((n, i) => (raised[way].includes(i + 1) ? M.transpose(n, 1, "augmented") : n));
+  const spec = placeInAClef(rng, 3, way === "up" ? up : up.reverse());
+  const going = way === "up" ? "going up" : "coming down";
+  const [sixth, seventh] = (way === "up" ? [5, 6] : [2, 1]).map((i) => M.spelledName(spec.notes[i]));
+  const rule = (name) => `the ${name}, ${going}, has ${raisedWords(MINOR_FORMS.find((f) => f.label === name).raised[way]).replace(/ (is|are) raised$/, " raised")}`;
+  const own = raised[way].length ? "" : ` These are the notes of the key signature, which make the <b>natural minor</b>.${way === "up" ? " It has no leading note, and the exam does not ask for it by name." : ""}`;
   return withNotes({
-    prompt: `<b>${root} minor</b> - which form is this?` + staffBlock(spec),
-    a11yText: a11y(`Which form of ${root} minor is this scale?`, spec),
-    choices: choices(rng, label, MINOR_FORMS.map((f) => f[1])),
+    ...asked(`This scale starts on the key note of <b>${root} minor</b>, ${going}. Which form is it?`, spec),
+    choices: ["harmonic minor", "melodic minor", NEITHER],
     answer: label,
-    explanation: `This is <b>${root} ${label}</b>. ${why}`,
-    audio: () => audio.sequence(notes),
-    meta: { about: [`${root} ${label.replace(" (ascending)", "")} scale`], shows: shownByScale(`${root} minor`) },
-  }, (c) => MINOR_FORM_NOTES[c]);
+    explanation: `The 6th is ${sixth} and the 7th is ${seventh}, so ${raisedWords(raised[way])}. ${label === NEITHER ? `${cap(rule("harmonic minor"))}, and ${rule("melodic minor")}, so it is <b>neither</b>.` : `This is <b>${root} ${label}</b>.`}${own}`,
+    audio: () => audio.sequence(spec.notes),
+    meta: { about: [`${root} ${label === NEITHER ? "melodic minor" : label} scale`], shows: shownByScale(`${root} minor`) },
+  }, (c) => (c === NEITHER ? `Check the 6th and 7th again: ${rule("harmonic minor")}, and ${rule("melodic minor")}.` : `${cap(rule(c))}.`));
 }
 
 // Minor keys use the harmonic form, whose raised 7th is the leading note.

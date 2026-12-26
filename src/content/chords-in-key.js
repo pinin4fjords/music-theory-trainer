@@ -55,7 +55,7 @@ function figureFor(notes, inversion, sig) {
     if (item) item.acc = acc;
     else items.push({ n, acc, bare: n === 3 });
   });
-  return items.sort((a, b) => b.n - a.n).map((x) => (x.bare ? x.acc : x.acc + x.n));
+  return items.sort((a, b) => b.n - a.n).map((x) => (x.bare ? x.acc : x.n + x.acc));
 }
 
 function figuresGive(figures, notes, sig) {

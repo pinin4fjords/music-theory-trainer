@@ -173,7 +173,7 @@ const BY_TOPIC = {
   "g3-melodic": {
     "keys.scale.construct.minor.g3": ["<b>Harmonic</b>: raise the 7th, up and down. <b>Melodic</b>: raise the 6th and 7th going up, then go back to the key signature coming down.", [1, 2, 3]],
     "keys.minor-scale.melodic-descending": ["Check only the 6th and 7th. Going up, both are raised a semitone. Coming down, neither is: the notes match the key signature.", [2, 3]],
-    "keys.minor-scale.forms": ["Look at the 6th and 7th. Neither raised is <b>natural</b>, only the 7th raised is <b>harmonic</b>, and both raised is <b>melodic</b> (ascending).", [0, 1, 2]],
+    "keys.minor-scale.forms": ["Look at the 6th and 7th. Only the 7th raised is <b>harmonic</b>, in both directions. The <b>melodic</b> raises both going up and neither coming down. Anything else is neither form.", [0, 1, 2]],
   },
   "g3-keys": {
     "keys.signature.major.g3": ["With sharps, the key note is a semitone above the last sharp. With two or more flats, it is the second-to-last flat.", [0, 1]],
@@ -295,16 +295,16 @@ const BY_TOPIC = {
   "g5-chords": {
     "harmony.dominant-seventh.construct": ["Start on the <b>5th</b> degree and stack 3rds: a major triad, then a minor 7th above the root. In G major that is D-F♯-A-C.",
       example("V7 of G major: D-F♯-A-C.", treble(line("D4+F#4+A4+C5:h")))],
-    "harmony.chord.function-inversion": ["Gather the notes of both hands. Stack them in 3rds to find the <b>root</b>, and number it from the key note: <b>I, ii, IV or V</b>. Lowest note: the root is <b>a</b>, the 3rd <b>b</b> (first inversion), the 5th <b>c</b> (second inversion).", [3, 5]],
+    "harmony.chord.function-inversion": ["Gather the notes of both hands. Stack them in 3rds to find the <b>root</b>, and number it from the key note: <b>I, II, IV or V</b>. Lowest note: the root is <b>a</b>, the 3rd <b>b</b> (first inversion), the 5th <b>c</b> (second inversion).", [3, 5]],
     "harmony.cadence.identify": ["Look at the last chord. If it is V, the cadence is <b>imperfect</b>. If it is I, look one back: V makes it <b>perfect</b>, IV <b>plagal</b>. In four parts, the lowest notes give you the roots.", [0, 4]],
     "harmony.cadence.choose-chords": ["Find chords that contain each melody note, then pick a pair that makes a real cadence: <b>V-I</b>, <b>IV-I</b>, or something that ends on <b>V</b>.", [1, 2]],
-    "harmony.cadence.chords-for-melody": ["Find the chord that has a group's main notes. A <b>passing note</b>, a step between two of them, need not belong. Where two chords fit, take the one that makes a cadence. The chord before V is often <b>ii</b> or <b>IV</b>.", [
+    "harmony.cadence.chords-for-melody": ["Find the chord that has a group's main notes. A <b>passing note</b>, a step between two of them, need not belong. Where two chords fit, take the one that makes a cadence. The chord before V is often <b>II</b> or <b>IV</b>.", [
       example("In C major, B and D belong to <b>V</b>. The C between them is a passing note.",
         treble(line("F4:q A4:q B4:8 C5:8 D5:q C5:w"), { timeSignature: "4/4", barlines: [4], beams: [[2, 3]], brackets: [[0, 1, "IV"], [2, 4, "V"], [5, 5, "I"]] })),
-      example("F and A are in both <b>ii</b> and <b>IV</b>. A D as well leaves only <b>ii</b>.",
-        treble(line("F4:q A4:q D4:8 F4:8 A4:q"), { timeSignature: "4/4", beams: [[2, 3]], brackets: [[0, 1, "ii or IV"], [2, 4, "ii"]] }))]],
-    "harmony.cadence.interrupted": ["An <b>interrupted</b> cadence sets off like a perfect one, on V, but lands on <b>vi</b> instead of I.",
-      example("<b>Interrupted</b> cadence in C major: V to vi.", treble(above(line("G4+B4+D5:h A4+C5+E5:h"), ["V", "vi"])))],
+      example("F and A are in both <b>II</b> and <b>IV</b>. A D as well leaves only <b>II</b>.",
+        treble(line("F4:q A4:q D4:8 F4:8 A4:q"), { timeSignature: "4/4", beams: [[2, 3]], brackets: [[0, 1, "II or IV"], [2, 4, "II"]] }))]],
+    "harmony.cadence.interrupted": ["An <b>interrupted</b> cadence sets off like a perfect one, on V, but lands on <b>VI</b> instead of I.",
+      example("<b>Interrupted</b> cadence in C major: V to VI.", treble(above(line("G4+B4+D5:h A4+C5+E5:h"), ["V", "VI"])))],
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
@@ -396,7 +396,7 @@ const BY_TOPIC = {
     "analysis.score.g8": ["Read the staves in <b>groups</b>: woodwind, brass, strings. Parts in a group often double each other. Work out what transposing instruments sound before you name an interval or a chord, and name the <b>bar</b> whenever you describe a change.", 0],
   },
   "g6-non-chord": {
-    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Kept, then down: <b>suspension</b>. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5, 6]],
+    "harmony.non-chord-notes": ["See how the marked note is reached and left. Step on: <b>passing</b>, accented on a strong beat. Step and return: <b>auxiliary</b>, chromatic outside the key. Leap, step: <b>appoggiatura</b>. Next chord's note, early: <b>anticipation</b>. Step, leap back: <b>changing note</b>.", [0, 1, 2, 3, 4, 5]],
   },
   "g6-ornaments": {
     "terminology.ornaments.realise": ["Find the main note, then take the notes beside it from the key signature. A small sign above or below the ornament changes that note. An <b>inverted turn</b> starts below the main note. The written notes must fill the main note's value.", [0, 1, 2, 3]],
