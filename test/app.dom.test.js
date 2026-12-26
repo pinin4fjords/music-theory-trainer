@@ -763,6 +763,7 @@ describe("DOM - progress view", () => {
     expect(document.querySelectorAll(".grade-row").length).toBeGreaterThanOrEqual(4); // grades 1-4
     document.querySelectorAll(".grade-row").forEach((row) => expect(row.querySelectorAll("summary .skill-bar")).toHaveLength(1));
     expect(text).toMatch(/By strand/);
+    expect(text.match(/What does secure mean\?/g)).toHaveLength(1);
     [...document.querySelectorAll("#main button")].find((b) => b.textContent === "See what to practise next").click();
     expect(inst.router.getCurrent()).toBe("home");
     expect(document.activeElement.textContent).toBe("Practise next");

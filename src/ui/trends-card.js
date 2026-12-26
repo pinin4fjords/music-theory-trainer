@@ -37,12 +37,12 @@ function chart(title, list, top, valueOf, labelOf, isFaint = (_week) => false) {
 
 function comparison(list) {
   const { now, before, direction } = trends.compare(list);
-  const span = `this week and the ${trends.SPAN - 1} before it`;
+  const span = `the last ${trends.SPAN} weeks`;
   if (now.accuracy == null) return `No practice in ${span}.`;
-  const recent = `<b>${pct(now.accuracy)}</b> accuracy over ${span} (${plural(now.answers, "answer")})`;
-  if (!direction) return `${recent}. A comparison with the ${trends.SPAN} weeks before that needs at least ${trends.MIN_ANSWERS} answers in each.`;
+  const recent = `<b>${pct(now.accuracy)}</b> right in ${span}`;
+  if (!direction) return `${recent}, from ${plural(now.answers, "answer")}.`;
   const change = { up: "up from", down: "down from", same: "about the same as" }[direction];
-  return `${recent}, ${change} ${pct(before.accuracy)} in the ${trends.SPAN} weeks before that (${plural(before.answers, "answer")}).`;
+  return `${recent}, ${change} ${pct(before.accuracy)} in the ${trends.SPAN} before.`;
 }
 
 function table(name, list, total) {
@@ -91,11 +91,17 @@ function card(ctx) {
       return list ? [{ curriculum: id, name: `${domain}, ${C.gradeLabel(grade)}`, grade, total, list }] : [];
     });
   });
-  const view = /** @type {HTMLElement} */ (C.el(`<div class="card trends-card"><h2 class="card-title">Week by week</h2><p class="muted" style="margin-top:0">${rows.length
-    ? `Your practice over the last ${trends.WEEKS} weeks, by grade. Weeks start on Monday. Level checks count towards skills secure but not accuracy. These are not exam marks.`
-    : `No weekly results from the last ${trends.WEEKS} weeks. They build up here, grade by grade, from your next answer.`}</p></div>`));
+  const intro = rows.length ? `The last ${trends.WEEKS} weeks, by grade.`
+    : `No weekly results from the last ${trends.WEEKS} weeks. They build up here, grade by grade, from your next answer.`;
+  const view = /** @type {HTMLElement} */ (C.el(`<div class="card trends-card"><h2 class="card-title">Week by week</h2><p class="muted" style="margin-top:0">${intro}</p></div>`));
   const shown = rows.find((row) => row.grade === ctx.store.gradeFor(row.curriculum)) || rows[0];
   view.append(...rows.map((row) => gradeRow(row, row === shown)));
+  if (rows.length) {
+    view.appendChild(C.help("About these charts", [
+      `Weeks start on Monday, and the last ${trends.SPAN} include this one. They are compared with the ${trends.SPAN} before once each has ${trends.MIN_ANSWERS} answers.`,
+      "Level checks count towards skills secure but not accuracy. These are not exam marks.",
+    ]));
+  }
   return view;
 }
 

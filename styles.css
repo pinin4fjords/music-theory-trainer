@@ -121,6 +121,12 @@ b, strong { font-weight: 700; }
 small, .text-small { font-size: var(--text-small); }
 code { font-family: var(--font-utility); }
 summary { cursor: pointer; font-weight: 600; }
+.help-fold { margin-top: 8px; color: var(--ink-soft); font-size: var(--text-small); }
+.help-fold > summary { display: flex; align-items: center; gap: 7px; min-height: 44px; list-style: none; }
+.help-fold > summary::-webkit-details-marker { display: none; }
+.help-fold > summary .state-icon { width: 16px; height: 16px; }
+@media (hover: hover) { .help-fold > summary:hover span { text-decoration: underline; } }
+.help-fold > p { max-width: 62ch; margin: 0 0 8px; }
 button, input, select, textarea { font: inherit; }
 /* An iPhone zooms the page in on a field whose text is under 16px. */
 input, select, textarea { font-size: var(--text-body); font-weight: 400; }
@@ -1144,7 +1150,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .placement-skip { margin-top: 12px; }
 .placement-progress { margin: 0 0 8px; font-size: var(--text-small); }
 .level-card .card-title { margin-bottom: 12px; }
-.level-card > p { margin: 0 0 10px; font-size: var(--text-small); }
 .level-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 28px; margin: 0 0 18px; }
 .level-card dt { font-size: var(--text-small); color: var(--ink-soft); }
 .level-card dd { margin: 0; }
@@ -1304,17 +1309,29 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .skill-level { margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
 .grade-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
 .grade-row-name { position: relative; padding-left: 20px; font-weight: 600; }
-.grade-row-name + span { text-align: right; }
 .skill-bar { display: block; }
 .skill-bar-track { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
 .skill-bar-track span { flex: 0 1 0; min-width: 4px; }
 .skill-key { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; color: var(--ink-soft); font-size: var(--text-label); }
 .skill-key span { display: inline-flex; align-items: center; gap: 5px; }
-.skill-key i { width: 10px; height: 10px; border-radius: 2px; }
 .skill-secure { background: var(--good); }
 .skill-learning { border: 1px solid var(--accent); background: repeating-linear-gradient(135deg, var(--accent) 0 2px, var(--paper) 2px 5px); }
 .skill-unseen { border: 1px solid var(--line-mark); }
 .by-strand { padding-top: 12px; border-top: 1px solid var(--line); }
+.state-icon { flex: none; width: 14px; height: 14px; }
+.state-secure { color: var(--good); }
+.state-learning { color: var(--accent); }
+.state-unseen { color: var(--line-mark); }
+.strand-icon { width: 18px; height: 18px; margin-right: 7px; vertical-align: -3px; color: var(--accent); }
+.skill-level, .grade-row-name + span { display: flex; align-items: center; gap: 6px; }
+.grade-row-name + span { flex: none; gap: 5px; }
+.move-up { margin-top: 10px; font-size: var(--text-small); }
+.move-up p { margin: 0 0 4px; }
+.move-up ul { margin: 0; padding: 0; list-style: none; }
+.move-up li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; padding: 5px 0; }
+.move-up-value { font-variant-numeric: tabular-nums; }
+.move-up-bar { grid-column: 2 / -1; height: 8px; border: 1px solid var(--line-mark); border-radius: 4px; overflow: hidden; }
+.move-up-bar i { display: block; height: 100%; background: var(--accent); }
 
 /* Week by week: a column for each week, with a gap where there is nothing to show. */
 .trend-row { padding: 10px 0; border-top: 1px solid var(--line); }

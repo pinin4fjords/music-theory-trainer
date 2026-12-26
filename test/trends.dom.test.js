@@ -30,7 +30,7 @@ describe("Progress - week by week", () => {
     expect(rows(view).map((row) => row.open)).toEqual([false, true, false]);
     const row = rows(view)[1];
     expect(row.querySelector("summary").textContent).toContain("2 → 5 secure in 6 weeks");
-    expect(row.querySelector("p").textContent).toMatch(/^90% accuracy over this week and the 3 before it \(20 answers\), up from 60% in the 4 weeks before that/);
+    expect(row.querySelector("p").textContent).toMatch(/^90% right in the last 4 weeks, up from 60% in the 4 before\.$/);
     expect(cells(row).map((r) => [r[0], r[1], r[2].split(" ")[0]])).toEqual([["20", "90%", "5"], ["20", "60%", "4"]]);
     expect(row.querySelectorAll(".trend-chart")).toHaveLength(2);
     expect(view.textContent).toContain("not exam marks");
@@ -40,7 +40,7 @@ describe("Progress - week by week", () => {
     const row = rows(progress({ [week(0)]: { "written-3": tally(1, 0, 5, 5) } }))[0];
     expect(row.querySelectorAll(".trend-chart .few")).toHaveLength(1);
     expect(row.querySelector(".trend-key").textContent).toContain("fewer than 5 answers");
-    expect(row.querySelector("p").textContent).toMatch(/0% accuracy .*\(1 answer\)\. A comparison .* needs at least 20 answers/);
+    expect(row.querySelector("p").textContent).toMatch(/^0% right in the last 4 weeks, from 1 answer\.$/);
     expect(row.querySelector("summary").textContent).toMatch(/ 5 secure$/);
   });
 

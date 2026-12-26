@@ -8,6 +8,7 @@
  */
 import itemMemory from "../core/item-memory.js";
 import C from "./components.js";
+import icons from "./icons.js";
 import practiceDays from "../core/practice-days.js";
 import manifest from "../core/curriculum-manifest.js";
 
@@ -22,7 +23,7 @@ function skillBar(counts) {
       <span class="skill-bar-track" aria-hidden="true">${
     parts.map((p) => `<span class="skill-${p.level}" style="flex-grow:${counts[p.level]}"></span>`).join("")}</span>
       <span class="skill-key">${
-    parts.map((p) => `<span><i class="skill-${p.level}"></i>${p.text}</span>`).join("")}</span>
+    parts.map((p) => `<span>${icons.stateIconHtml(p.level)}${p.text}</span>`).join("")}</span>
     </span>`);
 }
 

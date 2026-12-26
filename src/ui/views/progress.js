@@ -20,6 +20,7 @@ import realMusic from "../../content/real-music.js";
 import scoreAnalysis from "../../content/generators/score-analysis.js";
 import music from "../../music.js";
 import notation from "../../notation.js";
+import icons from "../icons.js";
 
 function pct(x) { return Math.round((x || 0) * 100); }
 
@@ -103,17 +104,20 @@ function render(main, ctx) {
     const est = A.estimatedLevel(srsMap, topics);
     const automatic = autoGrade.on(ctx);
     const grade = store.settings().grade;
+    const rule = autoGrade.rule(ctx);
     const card = C.el(`
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
-            <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
+            <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="level-rule"></dd></div>
             ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}</dd></div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd>${est.level == null ? `<dd class="muted">${est.detail}</dd>` : ""}</div>
           </dl>
-          <p class="muted">A few questions will suggest which grade to practise at.</p>
         </div>`);
+    card.querySelector(".level-rule").appendChild(rule.content);
     card.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
+    const help = est.level == null ? rule.help : [...rule.help, `${est.label}: ${est.detail}`];
+    if (help.length) card.appendChild(C.help("How your level works", help));
     C.clear(levelArea);
     levelArea.appendChild(card);
     const suggestion = !automatic && gradeSuggestion.card(ctx, { onAccept: () => ctx.router.refresh() });
@@ -138,7 +142,6 @@ function render(main, ctx) {
   function skillsCard(title, strandList, curriculum, list) {
     const working = store.gradeFor(curriculum);
     const card = C.el(`<div class="card skills-card"><h2 class="card-title">${title}</h2>
-        <p class="muted" style="margin-top:0">Secure means mostly right, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round. Open a bar to see its skills.</p>
         <details class="by-strand"><summary>By strand, ${C.gradeSpan(working)}</summary></details></div>`);
     const byStrand = card.querySelector("details");
     const shown = [];
@@ -150,9 +153,14 @@ function render(main, ctx) {
         byStrand.before(skillRow(title, C.gradeLabel(g), skills, counts, (skill) => skill.title));
       }
     }
-    if (curriculum === "written" && shown.some(examCoverage.of)) byStrand.before(C.el(`<p class="muted">From Grade 6 these are only the skills practised here, not all the exam asks for. Each grade's intro lists what isn't covered yet.</p>`));
+    if (curriculum === "written" && shown.some(examCoverage.of)) byStrand.before(C.el(`<p class="muted">From Grade 6 the exam asks for more than these skills. Each grade's intro lists what isn't covered yet.</p>`));
     strands.progress(strandList, srsMap, ctx.session.gradeTopics(ctx.content, working, curriculum), now).strands
-      .forEach(({ label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade)));
+      .forEach(({ id, label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade, icons.strandIconHtml(id))));
+    if (curriculum === "written") {
+      card.appendChild(C.help("What does secure mean?", [
+        "You get it mostly right, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
+      ]));
+    }
     return card;
   }
 
@@ -161,14 +169,13 @@ function render(main, ctx) {
   }
 
   // Opens to list its skills, which are built then: there can be hundreds.
-  function skillRow(title, name, skills, counts, titleOf) {
-    const review = counts.due ? ` · ${counts.due} to review` : "";
+  function skillRow(title, name, skills, counts, titleOf, icon = "") {
+    const review = counts.due ? `<span class="muted text-small">${icons.stateIconHtml("review")}${counts.due} to review</span>` : "";
     const row = C.el(`
         <details class="grade-row">
           <summary>
             <span class="grade-row-head">
-              <span class="grade-row-name"><span class="sr-only">${title}, </span>${name}</span>
-              <span class="muted text-small">${counts.secure} of ${counts.total} secure${review}</span>
+              <span class="grade-row-name"><span class="sr-only">${title}, </span>${icon}${name}</span> ${review}
             </span>
           </summary>
         </details>`);
@@ -180,7 +187,7 @@ function render(main, ctx) {
   function skillLists(skills, titleOf) {
     const levels = A.skillLevels(srsMap, skills, now);
     return LISTED.filter((level) => levels[level].length).flatMap((level) => {
-      const heading = C.el(`<h3 class="skill-level">${music.capitalise(visuals.LEVEL_NAMES[level])} (${levels[level].length})</h3>`);
+      const heading = C.el(`<h3 class="skill-level">${icons.stateIconHtml(level)}${music.capitalise(visuals.LEVEL_NAMES[level])} (${levels[level].length})</h3>`);
       const list = C.el(`<ul class="skill-list"></ul>`);
       const dueFirst = levels[level].sort((a, b) => Number(b.due) - Number(a.due));
       list.append(...dueFirst.map(({ objective, due, weak, seen, assisted }) => {
@@ -202,7 +209,7 @@ function render(main, ctx) {
   const patterns = ctx.diagnose.patterns(st.misconceptionLog);
   const allTopics = ctx.topics.list(ctx.content, { quizable: true });
   if (patterns.length) {
-    const pc = C.el(`<div class="card patterns-card"><h2 class="card-title">Patterns in your mistakes</h2><p class="muted" style="margin-top:0">Slips that keep coming back, and the rule that fixes each.</p></div>`);
+    const pc = C.el(`<div class="card patterns-card"><h2 class="card-title">Patterns in your mistakes</h2></div>`);
     patterns.forEach((p) => {
       const row = C.el(`
           <div class="miss-row">
@@ -225,7 +232,7 @@ function render(main, ctx) {
   // wrong rather than just an aggregate accuracy number.
   const misses = st.misses || [];
   if (misses.length) {
-    const mc = C.el(`<div class="card misses-card"><h2 class="card-title">Recent misses</h2><p class="muted" style="margin-top:0">Questions you got wrong recently - worth another look.</p></div>`);
+    const mc = C.el(`<div class="card misses-card"><h2 class="card-title">Recent misses</h2></div>`);
     const list = C.el(`<div class="miss-list"></div>`);
     misses.forEach((m) => {
       const title = m.objectiveTitle || m.topicTitle;

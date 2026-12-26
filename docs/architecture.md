@@ -114,7 +114,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/strands.js               the strands skills are grouped by, and progress in each
 ├── src/core/state.js                 central state store (DOM-free)
 ├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
-├── src/ui/icons.js                   category glyphs for topic tiles
+├── src/ui/icons.js                   category glyphs for topics and strands, and marks for skill states
 ├── src/ui/components.js              reusable, accessible DOM primitives
 ├── src/ui/keyboard.js                on-screen piano keyboard
 ├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn

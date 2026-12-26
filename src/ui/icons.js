@@ -40,6 +40,32 @@ const ICONS = {
   wave: `<path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/>`,
 };
 
+// How well a skill is known, and the marks that go with it. The tick is cut
+// out of its disc, so the page shows through it in either theme.
+const STATE_ICONS = {
+  secure: `<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM6.9 11.4 3.7 8.2l1.2-1.2 2 2 4.2-4.2 1.2 1.2-5.4 5.4Z"/>`,
+  learning: `<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.6v10.8A5.4 5.4 0 0 0 8 2.6Z"/>`,
+  unseen: `<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6Z"/>`,
+  review: `<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6Z"/><path d="M7.2 4.4h1.6v3.3l2.3 1.4-.8 1.3-3.1-1.9V4.4Z"/>`,
+  help: `<path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6Z"/><path d="M5.6 6.4C5.7 5 6.7 4.2 8.05 4.2c1.4 0 2.4.8 2.4 2 0 .9-.5 1.4-1.1 1.8-.5.4-.6.6-.6 1.1H7.3c0-1 .3-1.5 1-2 .5-.4.7-.6.7-.9 0-.4-.3-.7-.9-.7-.6 0-.9.3-1 .9H5.6ZM7.2 10h1.6v1.6H7.2V10Z"/>`,
+};
+
+// The icon for each strand of core/strands.js.
+const STRAND_ICONS = {
+  notation: "notes",
+  rhythm: "rhythm",
+  keys: "keys",
+  intervals: "interval",
+  harmony: "chord",
+  terminology: "terms",
+  "pulse-rhythm": "rhythm",
+  "pitch-memory": "notes",
+  "sight-singing": "voice",
+  "ear-training": "ear",
+  "harmony-tonality": "chord",
+  "musical-features": "wave",
+};
+
 const APP_ICONS = {
   learn: `<path d="M4 5.5c3.4-.8 6-.3 8 1.5v12c-2-1.8-4.6-2.3-8-1.5v-12Z"/><path d="M20 5.5c-3.4-.8-6-.3-8 1.5v12c2-1.8 4.6-2.3 8-1.5v-12Z"/>`,
   aural: ICONS.ear,
@@ -95,6 +121,15 @@ function appIconHtml(name) {
   return `<span class="app-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
 }
 
-const api = { categoryFor, iconHtml, appIconHtml };
+/** The small mark for a state: secure, learning, unseen, review or help. */
+function stateIconHtml(state) {
+  return `<svg class="state-icon state-${state}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${STATE_ICONS[state]}</svg>`;
+}
+
+function strandIconHtml(strandId) {
+  return `<svg class="strand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[STRAND_ICONS[strandId]]}</svg>`;
+}
+
+const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, strandIconHtml, STRAND_ICONS };
 
 export default api;
