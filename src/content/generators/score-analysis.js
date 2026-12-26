@@ -29,9 +29,9 @@ const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 const MOST_PARTS = 6;
 const FEWEST_PARTS = 3;
 // How often a kind that nearly every score offers is asked, where it is not always.
-const SHARE = { crossing: 0.6, doubling: 0.7 };
-// Most of the passages drawn are Classical, or by Bach, which would make those the ones to guess.
-const COMPOSER_SHARE = { Baroque: 0.2, Classical: 0.1, Romantic: 1, "Twentieth century": 1 };
+const SHARE = { crossing: 0.6, doubling: 0.7, composer: 0.6 };
+// Entries come mostly in bar 2 of an invention and bar 3 of a page of four bars, which would be the ones to guess.
+const IMITATED_IN = { 2: 0.35, 3: 0.25 };
 
 // --- What each grade may be given and asked -------------------------------------
 
@@ -373,6 +373,7 @@ function imitation(rng, score) {
   });
   if (!pool.length) return null;
   const { x, entry } = pickByAnswer(rng, pool, (o) => o.entry.bar);
+  if (!rng.bool(IMITATED_IN[entry.bar + 1] || 1)) return null;
   return {
     kind: "imitation", about: [],
     prompt: `${cap(the(x.part))} has a figure that starts on ${beatName(score, x.at)}. In which bar does ${the(entry.part)} begin to <b>imitate</b> it?`,
@@ -400,7 +401,6 @@ function sameRhythm(rng, score) {
   };
 }
 
-// Each composer here is the answer for some passage, so that none can be struck out unread.
 const BAROQUE = ["Johann Sebastian Bach"];
 const CLASSICAL = ["Joseph Haydn", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven"];
 const ROMANTIC = { piano: ["Frédéric Chopin"], quartet: ["Antonín Dvořák"], orchestra: ["Antonín Dvořák"] };
@@ -413,12 +413,29 @@ const rivals = (kind) => [
 ];
 // What the explanation says of a twentieth-century passage, so no other is asked about.
 const outsideKeys = kept((score) => range(score.bars - 1).every((bar) => !isDiatonic(score, bar, bar + 2)));
-function composer(rng, score) {
-  if (!score.evidence || !rng.bool(COMPOSER_SHARE[score.period])) return null;
-  if (score.period === "Twentieth century" && !outsideKeys(score)) return null;
-  // Some passages could be told by habit: every song asked about is Schubert's, and only Classical quartets lack a tempo.
-  if (score.kind === "song" || (score.kind === "quartet" && !score.tempo)) return null;
-  const others = rivals(score.kind).filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, names)} (${period})`);
+// Some passages could be told by habit: every song asked about is Schubert's, and only Classical quartets lack a tempo.
+const showsComposer = (extract) => !!extract.evidence && extract.kind !== "song" && (extract.kind !== "quartet" || !!extract.tempo)
+  && (extract.period !== "Twentieth century" || outsideKeys(readPrinted(extract)));
+
+// How often to ask who composed a passage, for each composer of a kind of score. Most
+// passages are by a few composers, who would be the ones to guess, so each period is asked
+// about as often as the others, and each composer as often as others of the same period.
+const composerShares = kept((pool) => {
+  const drawn = new Map(), periods = new Map(), works = chosenFrom(pool);
+  works.forEach((passages) => passages.filter(showsComposer).forEach(({ composer: name, period }) => {
+    drawn.set(name, (drawn.get(name) || 0) + 1 / passages.length / works.size);
+    periods.set(period, (periods.get(period) || new Set()).add(name));
+  }));
+  const excess = new Map([...periods.values()].flatMap((names) => [...names].map((name) => [name, drawn.get(name) * names.size])));
+  const least = Math.min(...excess.values());
+  return new Map([...excess].map(([name, n]) => [name, least / n]));
+});
+function composer(rng, score, grade) {
+  const shares = composerShares(passagesOf(grade, score.kind));
+  if (!showsComposer(score) || !rng.bool(shares.get(score.composer))) return null;
+  // One who is never the answer could be struck out, so is offered only for a period with no other.
+  const offered = (names) => (names.some((n) => shares.has(n)) ? names.filter((n) => shares.has(n)) : names);
+  const others = rivals(score.kind).filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, offered(names))} (${period})`);
   const answer = `${score.composer} (${score.period})`;
   return {
     kind: "composer", about: [],
@@ -556,15 +573,28 @@ const PRINTED = {
 const creditOf = (s) => `<p>${s.composer} (${s.lifespan}), ${s.work}, from bar ${s.first}. Edition: <a href="${s.source}" target="_blank" rel="noopener">${s.corpus || "Mutopia Project"}</a>, CC0 1.0.</p>`;
 
 const readPrinted = kept((extract) => printed(read(extract)));
+const passagesOf = (function () {
+  const known = new Map();
+  return (grade, kind) => {
+    const id = `${grade} ${kind}`;
+    if (!known.has(id)) known.set(id, scoresFor(grade).filter((s) => s.kind === kind));
+    return known.get(id);
+  };
+}());
+// A work is drawn first, as some have many more passages than others. Composers who can't be
+// asked about are drawn by name instead, so that their many works don't crowd out the rest.
+const chosenFrom = kept((pool) => {
+  const groups = new Map();
+  pool.forEach((s) => {
+    const from = s.evidence ? s.work : s.composer;
+    groups.set(from, (groups.get(from) || []).concat(s));
+  });
+  return groups;
+});
 function drawScore(rng, grade) {
-  const all = scoresFor(grade);
   const kind = rng.bool(GRADE[grade].orchestral) ? "orchestra" : pick(rng, GRADE[grade].kinds.filter((k) => k !== "orchestra"));
-  const pool = all.filter((s) => s.kind === kind);
-  // A work first, as some have many more passages than others. Composers who can't be asked
-  // about are drawn by name instead, so that their many works don't crowd out the rest.
-  const from = (s) => (s.evidence ? s.work : s.composer);
-  const chosen = pick(rng, [...new Set(pool.map(from))]);
-  return readPrinted(pick(rng, pool.filter((s) => from(s) === chosen)));
+  const works = chosenFrom(passagesOf(grade, kind));
+  return readPrinted(pick(rng, works.get(pick(rng, [...works.keys()]))));
 }
 
 const stavesOf = (id) => allScores().filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));

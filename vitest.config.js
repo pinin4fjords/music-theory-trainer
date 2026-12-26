@@ -2,30 +2,38 @@ import { defineConfig } from "vitest/config";
 import { BaseSequencer } from "vitest/node";
 
 // Rough seconds in CI for the slowest files, to share them evenly between shards.
-// A file missing from here still runs; one that takes over 10 s is worth adding.
+// A file missing from here still runs; one that takes over 15 s is worth adding.
 const SECONDS = {
-  "statement-tells": 69,
-  "prompt-matching": 44,
-  "generators": 42,
-  "curriculum-alignment": 39,
-  "extract": 37,
-  "choice-tells-skills": 36,
-  "choice-tells-extracts-upper": 33,
-  "terms-signs": 30,
-  "axe-sweep.dom": 30,
-  "choice-tells-extracts-lower": 29,
-  "corpus-quality": 26,
-  "app.dom": 22,
-  "notation.dom": 17,
-  "teach-scope": 20,
-  "grade-scope": 14,
-  "mock": 13,
-  "diagnose": 12,
-  "exam-question-types": 12,
-  "one-press.dom": 12,
-  "mock.dom": 10,
+  "choice-tells-skills": 424,
+  "curriculum-alignment": 337,
+  "corpus-quality": 317,
+  "prompt-matching": 238,
+  "quiz-build.dom": 186,
+  generators: 176,
+  "statement-tells": 123,
+  "teach-scope": 118,
+  "one-press.dom": 102,
+  "choice-tells-extracts-upper": 93,
+  extract: 72,
+  diagnose: 72,
+  "named-key": 56,
+  "grade-scope": 54,
+  "terms-signs": 52,
+  "axe-sweep.dom": 45,
+  hints: 44,
+  "new-clefs": 42,
+  "notation.dom": 41,
+  "read-from-stave": 41,
+  "choice-tells-extracts-lower": 40,
+  "example-clef": 37,
+  "aural-composed": 35,
+  mock: 31,
+  "session-rotation": 29,
+  harmonise: 23,
+  "exam-question-types": 21,
+  "rhythm-grouping": 18,
 };
-const secondsOf = ({ moduleId }) => SECONDS[moduleId.split("/").pop().replace(".test.js", "")] ?? 1.5;
+const secondsOf = ({ moduleId }) => SECONDS[moduleId.split("/").pop().replace(".test.js", "")] ?? 4;
 const slowestFirst = (files) => [...files].sort((a, b) => secondsOf(b) - secondsOf(a) || (a.moduleId < b.moduleId ? -1 : 1));
 
 class EvenShards extends BaseSequencer {
