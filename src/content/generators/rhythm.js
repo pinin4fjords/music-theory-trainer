@@ -613,7 +613,7 @@ function wholeBarRestQuestion(rng) {
       choices: tieredChoices(rng, "a semibreve rest", [COUNTED_OUT[sig], ["a minim rest", "a crotchet rest"]]),
       answer: "a semibreve rest",
       explanation: why,
-      meta: { type: "wholeBarRest", ask: "sign", sig },
+      meta: { type: "wholeBarRest", about: ["whole-bar rest"], ask: "sign", sig },
     }, (c) => (COUNTED_OUT[sig].includes(c) ? `${cap(c)} would add up to the bar, but a silent bar is not counted out in beats.`
       : `${cap(c)} always lasts ${/minim/.test(c) ? "two crotchet beats" : "one crotchet beat"}, so it cannot fill this bar.`));
   }
@@ -627,7 +627,7 @@ function wholeBarRestQuestion(rng) {
     answer: String(beats),
     explanation: `${why} So the semibreve rest here lasts the whole bar: <b>${beats}</b> crotchet beats in ${sig}.`,
     audio,
-    meta: { type: "wholeBarRest", ask: "length", sig },
+    meta: { type: "wholeBarRest", about: ["whole-bar rest"], ask: "length", sig },
   }, (c) => ({ 1: "1 beat is a crotchet rest.", 4: "4 beats is what this rest lasts in 4/4. Alone in a bar, its length depends on the time signature." }[c]
     || `${c} beats would fill a bar of ${c}/4.`));
 }

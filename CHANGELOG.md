@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- One slip in a mock paper costs about what it should (#540).
+  - Scales, melodies, chords, bar lines and beams earn part marks. One wrong note in a scale loses one mark, not all five.
+  - Scales are written from the first note, where practice puts every note on its letter for you.
+  - Every other question in the first six sections is worth one mark. Many were worth five.
+  - Papers have more questions, about 55 instead of 30, and cover more of each section. Every rhythm section has notes to beam or bar lines to add.
 - Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
   - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
   - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.

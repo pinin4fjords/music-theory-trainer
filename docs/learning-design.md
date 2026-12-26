@@ -88,9 +88,12 @@ What the app does for a learner, and why it works that way.
   like the online exam instead. Each grade's
   paper follows the exam's blueprint: seven sections in the exam's order and with
   its titles, staff-writing and choice mixed, and a set of one-mark questions on
-  one printed extract for music in context. Choice questions on keys, intervals,
-  and terms and signs are worth one mark each, so one slip costs little; the other
-  questions in the first six sections are worth five. At Grade 5, half of the chords section is one melody
+  one printed extract for music in context. A question with one thing to answer or
+  write is worth one mark, so one slip costs little. One with several things to
+  write on the staff (a scale, a melody, a chord, bar lines or beams) is worth five,
+  shared between them: what the question gave earns nothing, and each thing added
+  wrongly costs as much as one put right, so guessing doesn't pay. A section with
+  both kinds alternates them, five marks at a time. At Grade 5, half of the chords section is one melody
   with five chords to choose, a mark for each. A topic belongs to one
   section, and is shared with the extract only when a section would otherwise have
   too few to share its one-mark questions out, about three to a topic. No question appears twice, and questions are chosen so that none gives

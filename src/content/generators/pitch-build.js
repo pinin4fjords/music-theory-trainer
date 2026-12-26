@@ -261,7 +261,8 @@ function scaleExplanation(type, descending, notes) {
 
 // One octave, up or down, written with accidentals rather than a key
 // signature. The first note is given and the rest start on their letters, so
-// the task is the sharps and flats; a scale with none would start solved.
+// the task is the sharps and flats; a scale with none would start solved. A mock
+// paper asks for it `unaided`, with only the first note given.
 function scaleBuildQuestion(rng, grade, types) {
   const type = pick(rng, types);
   const descending = rng.bool();
@@ -270,8 +271,14 @@ function scaleBuildQuestion(rng, grade, types) {
   const target = centreOn(M.scaleInDirection(key, type, descending), clef);
   const label = `${keyName(key)} ${SCALE_NAME[type]}`;
   const way = descending ? "descending" : "ascending";
+  const place = "Set each of the others with ↑ ↓ and add any sharps or flats.";
   return buildQ({
     clef,
+    unaided: {
+      prompt: `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given. ${place}`,
+      a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given. Move each of the others to its line or space and add any sharps or flats.`,
+      columns: target.map((_, i) => [i ? diatonicShift(target[0], 0) : target[0]]),
+    },
     prompt: `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given and the others are on their letters; add the sharps or flats.`,
     a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given and the others are placed without accidentals; add sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: target.map((n, i) => [i ? diatonicShift(n, 0) : n]),

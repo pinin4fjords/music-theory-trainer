@@ -518,6 +518,7 @@ function wholeBarRestBuildQuestion(rng) {
     explanation: `${WHOLE_BAR_REST_WHY} Here it lasts the ${beats} crotchet beats of a bar of ${sig}.`
       + staffBlock(staffOf(sig, flat)),
     audio,
+    meta: { about: ["whole-bar rest"] },
   });
 }
 
