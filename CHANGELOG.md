@@ -7,6 +7,13 @@
   - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.
 - The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544). A bass clarinet or double bassoon is
   now always offered beside the plain clarinet or bassoon, so its name no longer gives it away.
+- Practice now notices when a skill keeps catching you out, and offers help instead of asking it every day (#505).
+  - This starts once you have missed a skill on five of the last seven days it came up. Only your first answer each day counts.
+  - The question then offers the lesson first, and the end of the session suggests the lesson or an easier skill to practise.
+  - Practice usually leaves a day between tries, and gives the time to your other skills. One right answer on a later day puts it back to normal.
+  - **Practise next** on Home leaves the skill out on its day off. You can still practise it yourself as often as you like.
+- On a phone, a question you answer on the staff, in practice or a level check, now opens at the top of the page. It could open part-way down, hiding the lesson or note above it. In a level check, a question with
+  an empty staff also left the keyboard and screen reader with no place on the page.
 - Progress is easier to take in. It says less, and shows more.
   - **Your level** has a checklist for moving up: the skills you have tried, then your score at each grade. The end of a session shows the same one.
   - Skills have a mark for secure, learning, not started and to review, and each strand has its icon.
