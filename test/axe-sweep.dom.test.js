@@ -59,6 +59,8 @@ const routes = [
   ["teach"], ...writtenTopics.map((t) => ["teach", t.id]),
   ...content.explainers.map((e) => ["explore", e.id]),
   ...content.reference.map((s) => ["reference", s.id]),
+  ...content.grades.map((g) => ["reference", `grade-${g.grade}`]),
+  ["reference", "grade-4.keys"],
   ["play", "finish-tune"], ["play", "call-response"], ["play", "mystery-piece"], ["play", "scales-chords"], ["play", "sing-in-tune"],
 ];
 

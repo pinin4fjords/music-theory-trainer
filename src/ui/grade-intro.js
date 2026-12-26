@@ -7,7 +7,7 @@
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
  *   card(ctx, grade, { progress, inLearn }) what the intro covers, how far the
  *        learner is, and a button to start or go on. In Learn, under the grade's
- *        own heading, it adds coverage()
+ *        own heading, it adds coverage() and a way to the grade's summary
  *   coverage(ctx, grade, tag) what the app practises of a grade it covers only in
  *        part and what it doesn't, under `tag` headings; null for other grades
  *   unfinishedCard(ctx) the same for the working grade; null once it is
@@ -23,6 +23,7 @@
 import teach from "../core/teach.js";
 import music from "../music.js";
 import examCoverage from "../content/exam-coverage.js";
+import gradeGlance from "./grade-glance.js";
 
 const route = (grade) => `grade-${grade}`;
 
@@ -69,6 +70,7 @@ function card(ctx, grade, {
     + `${done ? ` You've done ${done}.` : ""}${!inLearn && examCoverage.of(grade) ? " The intro lists what isn't covered yet." : ""}</p><div class="button-row"></div></section>`);
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
     () => ctx.router.navigate("teach", route(grade)), { ariaLabel: `${verb} the Grade ${grade} intro` }));
+  if (inLearn) el.querySelector(".button-row").appendChild(gradeGlance.button(ctx, grade));
   if (lists) el.appendChild(lists);
   return el;
 }

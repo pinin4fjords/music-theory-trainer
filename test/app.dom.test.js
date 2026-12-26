@@ -963,6 +963,59 @@ describe("DOM - reference", () => {
     expect(content).not.toMatch(/Relative minor/);
   });
 
+  const visible = () => document.getElementById("ref-content").textContent;
+  const chooseGrade = (value) => {
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById("ref-grade"));
+    select.value = value;
+    select.dispatchEvent(new window.Event("change"));
+  };
+
+  it("choosing a grade opens its summary, and leaves later entries out of each section", () => {
+    instance.router.navigate("reference");
+    chooseGrade("4");
+    expect(window.location.hash).toBe("#reference/grade-4");
+    expect(document.activeElement.id).toBe("ref-grade");
+    expect(visible()).toMatch(/Grade 4 at a glance/);
+    expect(visible()).toMatch(/alto clef/);
+    const menu = [...document.querySelectorAll(".ref-menu-item")];
+    expect(document.querySelector(".ref-menu-item.active").textContent).toBe("At a glance");
+    expect(menu.map((b) => b.textContent)).not.toContain("Figured bass");
+    menu.find((b) => b.textContent === "Clefs").click();
+    expect(window.location.hash).toBe("#reference/grade-4.clefs");
+    expect(visible()).toMatch(/Alto \(C\)/);
+    expect(visible()).not.toMatch(/Tenor \(C\)/);
+    expect(document.querySelector(".ref-grade.is-new .sr-only").textContent).toBe("new at Grade 4");
+  });
+
+  it("changing the grade keeps the section, where that grade has it", () => {
+    instance.router.navigate("reference", "grade-6.figured");
+    chooseGrade("7");
+    expect(window.location.hash).toBe("#reference/grade-7.figured");
+    chooseGrade("3");
+    expect(visible()).toMatch(/Grade 3 at a glance/);
+    instance.router.navigate("reference", "clefs");
+    chooseGrade("5");
+    chooseGrade("");
+    expect(window.location.hash).toBe("#reference/clefs");
+  });
+
+  it("search covers every grade, whichever is chosen", () => {
+    instance.router.navigate("reference", "grade-1");
+    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
+    input.value = "neapolitan";
+    input.dispatchEvent(new window.Event("input"));
+    expect(visible()).toMatch(/Neapolitan 6th/);
+    input.value = "";
+    input.dispatchEvent(new window.Event("input"));
+    expect(visible()).toMatch(/Grade 1 at a glance/);
+  });
+
+  it("Learn links to the summary of the grade shown", () => {
+    instance.router.navigate("learn");
+    /** @type {HTMLElement} */ (document.querySelector('.grade-intro [aria-label$="at a glance"]')).click();
+    expect(window.location.hash).toMatch(/^#reference\/grade-\d$/);
+  });
+
   it("the content pane is not itself a live region (search would otherwise re-announce whole tables on every keystroke)", () => {
     instance.router.navigate("reference");
     expect(document.getElementById("ref-content").hasAttribute("aria-live")).toBe(false);
