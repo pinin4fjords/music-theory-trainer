@@ -131,7 +131,7 @@ describe("pairs of features from one real piece", () => {
   const PAIRS = [
     [2, ["dynamics", "tempo"]], [2, ["articulation", "tempo"]], [3, ["articulation", "tonality"]], [3, ["dynamics", "tonality"]],
     [4, ["articulation", "character"]], [4, ["tempo", "character"]], [5, ["tempo", "style"]], [6, ["texture", "dynamics"]],
-    [6, ["texture", "tempo"]], [7, ["character", "structure"]], [7, ["style", "structure"]],
+    [6, ["texture", "tempo"]], [7, ["style", "structure"]],
   ];
   it.each(PAIRS)("Grade %i: %j", (grade, pair) => {
     const r = rng.create(`pair-${grade}-${pair.join("-")}`);

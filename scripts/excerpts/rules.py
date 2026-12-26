@@ -701,6 +701,9 @@ PER_PIECE = 2
 # real music (stimulus.js MIN_PER_ANSWER), and how many to take by a composer who is new.
 ANSWER_PIECES = 3
 COMPOSER_PIECES = 4
+# Pieces in each period, so that the daily mystery piece (mystery.js) goes months without
+# repeating and none is rare in the Grade 8 description.
+PERIOD_PIECES = 32
 
 
 # --- Key from the notes ------------------------------------------------------------

@@ -10,7 +10,7 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | --- | --- |
 | `build.py` | Scans every source, cuts candidate excerpts with their facts, chooses a balanced set and writes both data files. |
 | `rules.py` | The rules that turn score markings into facts, the licence and period tables, and the quotas. |
-| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. With `--keep`, the kept excerpts come first and only what they leave short is added: quotas, pieces for each answer to a pair, and some by each composer a source has given nothing by. |
+| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. With `--keep`, the kept excerpts come first and only what they leave short is added: quotas, pieces for each answer to a pair, enough pieces in each period, and some by each composer a source has given nothing by. |
 | `mutopia.py` | Finds the Mutopia Project's CC0 sources by the composers it lists (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
 | `score_extracts.py`, `score_read.py`, `ly_score.ly`, `musicxml_rows.py` | Read whole scores from the CC0 Mutopia sources listed in `scores.json` and from OpenScore, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |

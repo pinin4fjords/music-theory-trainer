@@ -74,6 +74,7 @@ class Selector:
             able = self.test_pieces(claps)
             for pair in combinations(rules.PAIR_FEATURES, 2):
                 self.cover_answers(pair, able, claps, picked)
+            self.stock_periods(picked)
             self.new_composers(picked)
         return sorted(picked.values(), key=lambda ex: ex["id"])
 
@@ -88,7 +89,8 @@ class Selector:
     def cover_answers(self, pair, pieces, claps, picked):
         """Adds some of the test pieces until rules.ANSWER_PIECES of them give each answer
         to both features of `pair`, as the app asks a pair of real music only where none
-        can be ruled out. Adds none where the pieces can't reach that."""
+        can be ruled out. Where the pieces can't reach that it adds none, except to a pair
+        with style and period, which the app asks about the periods it has."""
         able = [ex for ex in pieces if all(rules.SURE[f](ex["facts"]) for f in pair)]
         answers = lambda ex: {(f, fact_key(ex, f)) for f in pair}
         wanted = {(f, answer) for f in pair for answer in self.answers_to(f)}
@@ -100,8 +102,10 @@ class Selector:
                     files[answer].add(file_of(ex))
             return {a for a in wanted if len(files[a]) < rules.ANSWER_PIECES}
 
-        if short_of(able):
+        beyond = short_of(able)
+        if beyond and "period" not in pair:
             return
+        wanted -= beyond
         per_composer = Counter(ex["composer"] for ex in picked.values())
         chosen = [ex for ex in able if ex["id"] in picked]
         while short := short_of(chosen):
@@ -125,6 +129,36 @@ class Selector:
                 next((c for c in extracts if c["id"] in picked), extracts[0]),
             ):
                 picked[added["id"]] = added
+
+    def stock_periods(self, picked):
+        """Adds pieces with more than one voice until each period has
+        rules.PERIOD_PIECES, those with most to ask about first, across composers."""
+        for name in sorted(self.answers_to("period")):
+            mine = [
+                ex
+                for ex in self.candidates
+                if rules.SURE["period"](ex["facts"])
+                and fact_key(ex, "period") == name
+                and len({note[3] for note in ex["n"]}) > 1
+            ]
+            files = {file_of(ex) for ex in mine if ex["id"] in picked}
+            groups = defaultdict(list)
+            for ex in mine:
+                groups[ex["composer"]].append(ex)
+
+            def take(ex, files=files):
+                if file_of(ex) in files:
+                    return False
+                files.add(file_of(ex))
+                picked[ex["id"]] = ex
+                return True
+
+            round_robin(
+                groups,
+                rules.PERIOD_PIECES - len(files),
+                take,
+                key=lambda ex: (-len(rules.sure_features(ex)), ex["id"]),
+            )
 
     def new_composers(self, picked):
         """Adds up to rules.COMPOSER_PIECES pieces by each composer a corpus has given
