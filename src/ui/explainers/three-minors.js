@@ -8,6 +8,7 @@
  * this file so the registration runs.
  */
 import explainers from "./registry.js";
+import playableStaff from "../playable-staff.js";
 
 function build(host, env) {
   const { C, M, N, A, TREBLE_RANGE, playBtn, controls, lessonCard, SE } = env;
@@ -50,11 +51,11 @@ function build(host, env) {
   forms.forEach((form) => {
     const card = C.el(`<div class="card"></div>`);
     card.appendChild(C.el(`<h2 class="card-title">${form.title}</h2>`));
-    card.appendChild(C.el(`<div class="staff-wrap">${N.staffHTML({ clef: "treble", notes: M.scale("A", form.type) })}</div>`));
     card.appendChild(C.el(`<p class="muted text-small">${form.note}</p>`));
-    const row = controls();
-    row.appendChild(playBtn("Hear it", () => A.sequence(M.scale("A", form.type))));
-    card.appendChild(row);
+    const notes = M.scale("A", form.type);
+    card.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", notes }), {
+      name: `Hear it: ${form.title}`, play: () => A.sequence(notes),
+    }));
     host.appendChild(card);
   });
 

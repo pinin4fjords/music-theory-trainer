@@ -200,7 +200,8 @@ test.describe("on a first visit", () => {
       for (let at = el; at; at = at.offsetParent) top += at.offsetTop;
       return top;
     });
-    const motif = page.getByRole("button", { name: /^Hear it: The motif/ });
+    const motif = page.locator(".playable-staff");
+    await expect(motif.getByRole("button", { name: /^Hear it: The motif/ })).toBeVisible();
     await expect(picker).toBeInViewport({ ratio: 1 });
     await expect(motif.locator("svg")).toHaveCount(0);
     const before = await layoutTop();
@@ -208,7 +209,9 @@ test.describe("on a first visit", () => {
     await expect(motif.locator("svg")).toBeVisible();
     const after = await layoutTop();
     expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
-    await motif.click();
+    // On the notes themselves, which the button's press area covers.
+    const { x, y, width, height } = await motif.locator("svg").boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
     await expect(motif).toHaveClass(/playing/);
   });
 });

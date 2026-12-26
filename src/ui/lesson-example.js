@@ -1,25 +1,30 @@
 /* ui/lesson-example.js - a lesson example (content/lesson-examples.js) on the
  * page: its stave, its keyboard ({ lit, labels }) or both under its caption, with
- * a button to hear it.
+ * a button to hear it, which the stave presses too.
  *
  * Default export: the module's API object.
  *   figure(ctx, example) -> one example
  *   list(ctx, examples)  -> several, laid out together
  */
 import notation from "../notation.js";
+import playableStaff from "./playable-staff.js";
 
 // A single line longer than this is drawn on several staves, to stay readable in half a page or on a phone.
 const MAX_COLUMNS = 14;
 const stavesOf = (spec) => notation.wrap(spec, MAX_COLUMNS).map((system) => notation.staffHTML(system.spec)).join("");
 
 function figure(ctx, { caption, spec, keys, sound, beatSec }) {
-  const node = ctx.C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption>`
-    + (spec ? `<div class="staff-wrap">${stavesOf(spec)}</div>` : "")
-    + (keys ? `<div class="kb-wrap">${notation.keyboardHTML(keys.lit, keys)}</div>` : "") + "</figure>");
-  if (sound) {
-    const play = ctx.C.playButton("Hear it", () => ctx.audio.events(sound, beatSec));
-    play.setAttribute("aria-label", `Hear it: ${notation.plainText(caption)}`);
-    node.appendChild(play);
+  const { C, audio } = ctx;
+  const node = C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption></figure>`);
+  const name = `Hear it: ${notation.plainText(caption)}`;
+  const play = () => audio.events(sound, beatSec);
+  if (spec && sound) node.appendChild(playableStaff.node(ctx, stavesOf(spec), { name, play }));
+  else if (spec) node.appendChild(C.el(`<div class="staff-wrap">${stavesOf(spec)}</div>`));
+  if (keys) node.appendChild(C.el(`<div class="kb-wrap">${notation.keyboardHTML(keys.lit, keys)}</div>`));
+  if (sound && !spec) {
+    const button = C.playButton("Hear it", play);
+    button.setAttribute("aria-label", name);
+    node.appendChild(button);
   }
   return node;
 }

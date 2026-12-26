@@ -15,6 +15,7 @@ import quizView from "./quiz.js";
 import examsView from "./exams.js";
 import auralView from "./aural.js";
 import practiseNext from "../../core/practise-next.js";
+import notation from "../../notation.js";
 import playableStaff from "../playable-staff.js";
 import welcomeMotif from "../../content/welcome-motif.js";
 
@@ -53,7 +54,10 @@ function render(main, ctx) {
           </section>
         </div>`);
     main.appendChild(view);
-    view.querySelector(".onboarding-copy").appendChild(playableStaff.button(ctx, welcomeMotif));
+    const { caption, spec, sound, beatSec } = welcomeMotif;
+    view.querySelector(".onboarding-copy").appendChild(playableStaff.node(ctx, notation.staffHTML(spec), {
+      label: caption, name: `Hear it: ${caption}`, play: () => ctx.audio.events(sound, beatSec),
+    }));
     view.querySelector("#grade-choice").appendChild(C.gradePicker(ctx.content.grades, {
       label: "Choose your grade",
       onPick: (g) => {

@@ -1,14 +1,15 @@
-/* ui/playable-staff.js - a stave that plays when it is pressed. The stave and
- * its caption are one button, coloured while the music sounds.
+/* ui/playable-staff.js - staves that play when they are pressed.
+ *
+ * The staves and their play button sit side by side, and the button's press
+ * area covers both. Inside the button the staves would lose their own
+ * descriptions, and all their notes would have to go in the button's name.
  *
  * Default export: the module's API object.
- *   button(ctx, { caption, spec, sound, beatSec, play }) -> the button, for one of
- *        the examples in content/lesson-examples.js or the like. `play` starts any
- *        other sound in place of `sound`. Not for a stave in a question: its name
- *        for screen readers tells what the notes are.
+ *   node(ctx, staves, { label, name, play }) -> the staves (HTML from
+ *        notation.staffHTML) over a "▶ label" button that calls play(). They
+ *        are coloured while it sounds. `name` is a fuller name for screen
+ *        readers, and must contain the label.
  */
-import notation from "../notation.js";
-
 function colourWhilePlaying(audio, node) {
   if (!audio.isPlaying()) return;
   node.classList.add("playing");
@@ -20,16 +21,17 @@ function colourWhilePlaying(audio, node) {
   stops.push(audio.onCut(done), audio.onPlayingChange((playing) => { if (!playing) done(); }));
 }
 
-function button({ C, audio }, { caption, spec, sound, beatSec, play = () => audio.events(sound, beatSec) }) {
-  const node = C.el(`<button type="button" class="playable-staff">${notation.staffHTML(spec)}<span class="playable-caption text-small">▶ ${caption}</span></button>`);
-  node.setAttribute("aria-label", `Hear it: ${notation.plainText(caption)}. ${notation.describe(spec)}`);
-  C.onPlayPress(node, () => {
+function node({ C, audio }, staves, { label = "Hear it", name = "", play }) {
+  const wrap = C.el(`<div class="playable-staff"><div class="staff-wrap">${staves}</div></div>`);
+  const button = C.playButton(label, () => {
     play();
-    colourWhilePlaying(audio, node);
+    colourWhilePlaying(audio, wrap);
   });
-  return node;
+  if (name) button.setAttribute("aria-label", name);
+  wrap.appendChild(button);
+  return wrap;
 }
 
-const api = { button };
+const api = { node };
 
 export default api;

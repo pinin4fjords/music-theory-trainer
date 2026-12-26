@@ -598,7 +598,7 @@ describe("DOM - first-run onboarding", () => {
   it("shows a stave to press, drawn by the notation code", () => {
     scaffold();
     app.boot({ document, storage: fakeStore(), now: () => NOW, seed: "ob-motif" });
-    expect(document.querySelector(".onboarding-copy button.playable-staff .staff[data-staff]")).toBeTruthy();
+    expect(document.querySelector(".onboarding-copy .playable-staff .staff[data-staff]")).toBeTruthy();
   });
 
   it("keeps the manual grade picker working when the placement CTA is present", () => {

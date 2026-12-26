@@ -549,15 +549,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .ref-sign { margin-left: .4em; }
 .staff-failed { font-size: var(--text-small); color: var(--ink-soft); padding: 8px 0; }
 
-/* A stave that plays when pressed (src/ui/playable-staff.js). */
-.playable-staff {
-  display: block; max-width: 100%; padding: 0 0 6px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink); text-align: left; cursor: pointer;
-}
-.playable-staff .staff { color: inherit; }
-.playable-caption { display: block; color: var(--caption-ink, var(--ink-soft)); }
-.playable-staff.playing { color: var(--accent); --caption-ink: currentColor; }
-@media (hover: hover) { .playable-staff:hover { color: var(--accent); --caption-ink: currentColor; } }
+/* Staves that play when pressed (src/ui/playable-staff.js): the button's press area covers them. */
+.playable-staff { position: relative; width: fit-content; max-width: 100%; }
+.playable-staff > .audio-btn::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.playable-staff > .sound-off-note { position: relative; z-index: 1; }
+.playable-staff.playing .staff { color: var(--accent); }
+.playable-staff.playing > .audio-btn { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) { .playable-staff:hover .staff { color: var(--accent); } }
 
 /* Interactive staff editor (src/staff-editor.js). */
 .staff-editor { margin: 8px 0; }
@@ -774,6 +772,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) { .cof-key:hover { transform: translate(-50%, -50%) scale(1.08); border-color: var(--accent); } }
 .cof-key.active { background: var(--accent); color: var(--btn-fg); border-color: var(--accent); }
 .cof-info { text-align: center; }
+.cof-info .playable-staff { margin: 0 auto; }
 .cof-info .explainer-controls { justify-content: center; }
 
 .partial-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
@@ -1835,7 +1834,9 @@ nav.tabs > button {
 .onboarding-copy > p:not(.eyebrow) { max-width: 540px; margin: 24px 0 0; color: var(--ink-soft); }
 .onboarding-copy h1 span { display: block; }
 .onboarding-copy .playable-staff { margin-top: 18px; }
-.onboarding-copy .playable-staff .staff { width: min(300px, 100%); }
+.onboarding-copy .playable-staff > .audio-btn { padding: 0 0 6px; border: 0; color: var(--ink-soft); font-size: var(--text-small); font-weight: 400; text-align: left; }
+.onboarding-copy .playable-staff:is(.playing, :hover) > .audio-btn { color: var(--accent); }
+.onboarding-copy .playable-staff .staff { width: 300px; }
 /* The shape the motif is drawn in, so that nothing moves when it arrives. */
 .onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 322 / 135; }
 .onboard-card { align-items: stretch; gap: 12px; margin: 0; padding: clamp(26px, 4vw, 38px); }
