@@ -18,7 +18,7 @@ import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
+const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, ended, noteList, phrase,
   tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
@@ -325,7 +325,7 @@ function termInContextQuestion(rng, t, pool) {
   return Object.assign(q, {
     prompt: `How should this passage be played?` + staffBlock(spec),
     a11yText: a11y("How should this passage be played?", spec),
-    explanation: termExplain(t) + (mark.toLowerCase() === t.term.toLowerCase() ? "" : ` On a score it appears as <i>${mark}</i>.`),
+    explanation: termExplain(t) + (mark.toLowerCase() === t.term.toLowerCase() ? "" : ` On a score it appears as ${ended(`<i>${mark}</i>`)}`),
   });
 }
 

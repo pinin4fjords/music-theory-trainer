@@ -79,7 +79,12 @@ describe("DOM - a second go", () => {
   it("keeps the session's length and is left out of the score", () => {
     untilSecondGo();
     expect(document.querySelector(".progress-count").textContent).toMatch(/ \/ 10$/);
-    for (let n = 0; n < 10 && !summary(); n++) { answerCurrent(); next(); }
+    for (let n = 0; n < 10 && !summary(); n++) {
+      answerCurrent();
+      document.documentElement.scrollTop = 500;
+      next();
+    }
+    expect(document.documentElement.scrollTop, "the summary opens at its top").toBe(0);
     expect(summary().querySelector(".finish-score").textContent).toContain("/ 9");
     expect(summary().textContent).toContain("left out of your score");
     expect(inst.store.get().totalAnswered).toBe(9);

@@ -428,7 +428,7 @@ function render(main, ctx, arg) {
       if (repeated.length) slipHtml += `<p class="diag-repeat">${repeated.join(" ")}</p>`;
 
       const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: isSecondGo ? "" : "This still counts as a miss, so it will come back.",
-        note: isSecondGo ? "Second goes don't count. It will come back on another day." : assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
+        note: isSecondGo ? "Second goes don't count. The skill will come back on another day." : assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic);
@@ -513,6 +513,7 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     main.appendChild(view);
+    C.scrollToTop();
     C.announce(`Session complete. You scored ${score} out of ${counted}.`, true);
   }
 
