@@ -131,7 +131,8 @@ describe("help with hearing one line", () => {
     inst.router.navigate("progress");
     await openProgressBars();
     const notes = [...document.querySelectorAll(".skill-note")].map((note) => note.textContent);
-    expect(notes).toEqual([expect.stringMatching(/^1 of \d+ starting notes met\. Help used in 1 of 1 answer$/)]);
+    // Once under its grade and once under its strand.
+    expect(notes).toEqual([1, 2].map(() => expect.stringMatching(/^1 of \d+ starting notes met\. Help used in 1 of 1 answer$/)));
   });
 
   it("is there to compare lines when reviewing a miss", () => {
