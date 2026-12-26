@@ -157,7 +157,7 @@ function render(main, ctx, arg) {
     paint();
     view.querySelector(".mock-start").appendChild(C.help("How is this different from practice?", [
       "Practice marks and explains each answer straight away, and every answer shapes what comes up next. In a mock paper you can move back and forth, change any answer, and flag questions to come back to.",
-      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. Many questions carry more marks each than in the exam, so one slip can cost more here. The result is kept on its own and never changes your practice.`,
+      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. A quick question is usually worth one mark. A longer one, such as a scale to write or a melody to beam, is worth five, with a share of them for each part you get right. The result is kept on its own and never changes your practice.`,
       "The piano that helps you write notes in practice is not there in a mock paper, on the screen or from a connected keyboard. In the online exam, any piano or picture of a keyboard in the room must be covered.",
       ...(wanted > top ? [] : [papersStop]),
     ]));
@@ -335,8 +335,8 @@ function render(main, ctx, arg) {
 
     function buildArea(box, s, item) {
       const r = responses[s.item];
-      const stopBuild = modes.byId("build").render(box, item.q, C, ctx, (correct, _, staff) => {
-        responses[s.item] = mock.respondStaff(correct, staff);
+      const stopBuild = modes.byId("build").render(box, item.q, C, ctx, (credit, _, staff) => {
+        responses[s.item] = mock.respondStaff(item, credit, staff);
         save();
       }, null, { quiet: true, restore: r && r.staff });
       const row = C.el(`<div class="mock-actions"></div>`);

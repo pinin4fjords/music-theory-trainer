@@ -72,6 +72,9 @@ const VALUE_PAIRS_DEMI = [
 const VALUE_PAIRS_BREVE = [
   ["breve", "semibreves", 2], ["breve", "minims", 4], ["breve", "crotchets", 8], ["breve", "quavers", 16],
 ];
+/** How many of one note value fill another, as a subject for meta.about. */
+const valueFact = (long, short) => `${short}s in a ${long}`;
+
 // Asked both ways round: how many short notes fill a long one, and which long
 // note a run of short ones adds up to. Wrong names and counts come from the
 // same pairs, so no grade meets a value it has not learned and any choice could
@@ -96,7 +99,7 @@ function noteValueQuestion(rng, pairs) {
         choices: choices(rng, smallSingular, set.map(([, s]) => s.replace(/s$/, ""))),
         answer: smallSingular,
         explanation,
-        meta: { type: "noteValue", ask: "short" },
+        meta: { type: "noteValue", about: [valueFact(big, smallSingular)], ask: "short" },
       }, (c) => (lengthOf(c) > lengthOf(big) ? `A <b>${c}</b> is longer than a ${big}.`
         : `<b>${plural(lengthOf(big) / lengthOf(c), c)}</b> fit into a ${big}.`));
     }
@@ -105,7 +108,7 @@ function noteValueQuestion(rng, pairs) {
       choices: list,
       answer: big,
       explanation,
-      meta: { type: "noteValue", ask: "long" },
+      meta: { type: "noteValue", about: [valueFact(big, smallSingular)], ask: "long" },
     }, (c) => valueNote(c, smallSingular));
   }
   const distractors = tagsOn(list, String(n), slips(n).map((c) => [c, "value-halving"]));
@@ -114,7 +117,7 @@ function noteValueQuestion(rng, pairs) {
     choices: list,
     answer: String(n),
     explanation,
-    meta: { type: "noteValue", ask: "count", n, big, small, distractors },
+    meta: { type: "noteValue", about: [valueFact(big, smallSingular)], ask: "count", n, big, small, distractors },
   }, (c) => countNote(Number(c), smallSingular, big));
 }
 // How long a rest lasts, from its sign alone. Each of `items` is [value, unit]; `items`
@@ -214,7 +217,7 @@ function dottedPairQuestion(rng) {
       choices: list,
       answer,
       explanation,
-      meta: { type: "dotted", ask: "name", base, plain, value: whole, distractors: tagsOn(list, answer, [[base, "dot-ignored"]]) },
+      meta: { type: "dotted", about: [valueFact(whole, small.replace(/s$/, ""))], ask: "name", base, plain, value: whole, distractors: tagsOn(list, answer, [[base, "dot-ignored"]]) },
     }, (c) => valueNote(c, small.replace(/s$/, "")));
   }
   const distractors = tagsOn(countList, String(n), slipsOf(item));
@@ -223,7 +226,7 @@ function dottedPairQuestion(rng) {
     choices: countList,
     answer: String(n),
     explanation,
-    meta: { type: "dotted", ask: "count", plain, value: whole, distractors },
+    meta: { type: "dotted", about: [valueFact(whole, small.replace(/s$/, ""))], ask: "count", plain, value: whole, distractors },
   }, (c) => countNote(Number(c), small.replace(/s$/, ""), whole.replace(" rest", "")));
 }
 // A double dot adds half and then a quarter, so a count comes out whole only in
@@ -257,7 +260,7 @@ function dottedValueQuestion(rng) {
       prompt: `Which note lasts as long as <b>${total} ${N.signValues(unit + "s")}</b>?`,
       choices: list,
       answer,
-      meta: { ...(single ? { type: "dotted", base: name, plain: base } : { type: "doubleDotted", plain: name }), ask: "name", distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
+      meta: { about: [valueFact(answer, unit)], ...(single ? { type: "dotted", base: name, plain: base } : { type: "doubleDotted", plain: name }), ask: "name", distractors: tagsOn(list, answer, [[name, "dot-ignored"]]) },
       explanation,
     }, (c) => valueNote(c, unit));
   }
@@ -341,6 +344,7 @@ function tupletQuestion(rng, kind) {
     choices: choices(rng, target, SPAN_NAMES.filter((n) => n !== v)),
     answer: target,
     explanation: tupletFillWhy(kind, fill),
+    meta: { about: [`${kind} of ${v}s`] },
   }, (c) => valueNote(c, v));
 }
 function tupletFillWhy(kind, { value, groups, target }) {
@@ -362,6 +366,7 @@ function tupletCountQuestion(rng, kind, fills) {
     choices: rng.shuffle([...[1, 2, 4].map((k) => String(t.played * k)), plainCount]),
     answer: n,
     explanation: tupletFillWhy(kind, fill),
+    meta: { about: [`${kind} of ${v}s`] },
   }, (c) => {
     const picked = Number(c);
     if (picked % t.played) return `${cap(kind)}s come in whole groups, and ${c} does not make a whole number of them.`;
@@ -522,7 +527,7 @@ function irregularTimeQuestion(rng) {
       choices: rng.shuffle(IRREGULAR_TIMES.map(says)),
       answer: says(t),
       explanation: `The top number counts the beats and the bottom number names the note value counted, so <b>${t.sig}</b> holds <b>${says(t)}</b>. Because ${t.beats} won't divide evenly into 2s or 3s, the beats clump into unequal groups (often ${t.group}) - the source of irregular metre's off-balance drive.`,
-      meta: { type: "timesig", sig: t.sig },
+      meta: { type: "timesig", about: [`bars of ${t.sig}`], sig: t.sig },
     }, (c) => `A bar of ${c} would be written <b>${IRREGULAR_TIMES.find((x) => says(x) === c).sig}</b>.`);
   }
   return withNotes({
@@ -566,6 +571,7 @@ function irregularDivisionQuestion(rng) {
         : choices(rng, answer, ["semiquaver", "quaver", "crotchet", "minim", "semibreve"]),
       answer,
       explanation: `A ${group.name} squeezes <b>${group.count}</b> ${value.name}s into the time of <b>4</b>, so the group lasts one <b>${value.whole}</b>. Note values only halve, giving groups of 2, 4 or 8; a group of 5 or 6 fits none of those, so it borrows the next value down and the small ${group.count} over it tells the player to fit them evenly into that space.`,
+      meta: { about: [`${group.name} of ${value.name}s`] },
     }, (c) => {
         if (!asCount) return valueNote(c, value.name);
         return Number(c) === group.count ? `${c} is how many are played, not how many they replace.` : countNote(Number(c), value.name, value.whole);
@@ -613,7 +619,7 @@ function wholeBarRestQuestion(rng) {
       choices: tieredChoices(rng, "a semibreve rest", [COUNTED_OUT[sig], ["a minim rest", "a crotchet rest"]]),
       answer: "a semibreve rest",
       explanation: why,
-      meta: { type: "wholeBarRest", ask: "sign", sig },
+      meta: { type: "wholeBarRest", about: ["whole-bar rest"], ask: "sign", sig },
     }, (c) => (COUNTED_OUT[sig].includes(c) ? `${cap(c)} would add up to the bar, but a silent bar is not counted out in beats.`
       : `${cap(c)} always lasts ${/minim/.test(c) ? "two crotchet beats" : "one crotchet beat"}, so it cannot fill this bar.`));
   }
@@ -627,7 +633,7 @@ function wholeBarRestQuestion(rng) {
     answer: String(beats),
     explanation: `${why} So the semibreve rest here lasts the whole bar: <b>${beats}</b> crotchet beats in ${sig}.`,
     audio,
-    meta: { type: "wholeBarRest", ask: "length", sig },
+    meta: { type: "wholeBarRest", about: ["whole-bar rest"], ask: "length", sig },
   }, (c) => ({ 1: "1 beat is a crotchet rest.", 4: "4 beats is what this rest lasts in 4/4. Alone in a bar, its length depends on the time signature." }[c]
     || `${c} beats would fill a bar of ${c}/4.`));
 }

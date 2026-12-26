@@ -336,7 +336,7 @@ describe("DOM - mock papers", () => {
     handIn();
     const item = inst.store.get().mocks[0].items[i];
     expect(item.picks).toEqual(["(written on the staff)"]);
-    expect(item.earned).toBe(right ? 1 : 0);
+    expect(item.earned === item.marks).toBe(right);
     // The review draws the answer with whatever is wrong marked, and so does a later look back.
     const written = () => main().querySelectorAll(".mock-item")[i].querySelector(".staff-editor");
     const slots = () => [...written().querySelectorAll(".note-slot")].map((n) => n.getAttribute("aria-label").replace(/, (correct|incorrect).*$/, ""));

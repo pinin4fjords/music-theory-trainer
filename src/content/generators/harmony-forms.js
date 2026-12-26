@@ -74,7 +74,7 @@ function triadKeyQuestion(rng, grade) {
     answer: label,
     explanation: `The lowest note of a tonic triad in root position is the key note, and the 3rd above it shows whether the key is major or minor. <b>${noteList(spec.notes[0])}</b> is the tonic triad of ${label}.`,
     audio: () => audio.chord(spec.notes[0]),
-    meta: { key, mode, ...(grade > 3 && { revises: true }) },
+    meta: { key, mode, about: [`${label} tonic triad`], ...(grade > 3 && { revises: true }) },
   }, (c) => `The tonic triad of <b>${c}</b> is ${noteList(tonic(byLabel.get(c)))}.`);
 }
 
@@ -140,7 +140,7 @@ function passageChordQuestion(rng, grade) {
     answer,
     explanation: `${found} ${inThirds} the ${M.degreeName(root)} triad${hasPositions ? `, ${positionWhy(position, lowest)}` : ""}: <b>${answer}</b>.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
-    meta: { key, mode },
+    meta: { key, mode, about: [`${label} ${M.degreeName(root)} triad`] },
   }, (c) => { const notes = spelled(byName.get(c)); return `<b>${c}</b> is ${noteList(notes)}, with ${M.spelledName(notes[0])} in the bass.`; });
 }
 

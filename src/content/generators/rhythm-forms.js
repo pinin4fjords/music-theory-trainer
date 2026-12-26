@@ -126,7 +126,7 @@ function groupingQuestion(rng, grade) {
       : `A bar of ${sig} has ${beatWords(sig)}. ${beamRule(sig)}`)
       + staffBlock(staffOf(sig, flat)),
     audio: rhythmAudio(flat),
-    meta: { sig },
+    meta: { sig, about: [`beaming in ${sig}`] },
   }, options);
 }
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import extractGen from "../src/content/generators/extract.js";
 import questionScope from "../src/core/question-scope.js";
+import staffCredit from "../src/staff-credit.js";
 
 const { stavesOf } = questionScope;
 
@@ -21,6 +22,11 @@ const allRight = (p) => p.items.map((item) => ({ earned: item.marks, picks: mock
 
 const gradeUnits = (grade) => session.scheduleUnits(session.quizableTopics(content).filter((t) => t.grade === grade))
   .filter((u) => !ENRICHMENT.includes(u.scheduledObjectiveId) && !u.scheduledObjectiveId.startsWith("analysis."));
+
+const inPartsUnit = (u) => {
+  const { buildTask } = u.questions.forObjective(u.scheduledObjectiveId, rng.create(1));
+  return !!buildTask && staffCredit.inParts(buildTask);
+};
 
 // What the page shows, read from the questions themselves rather than their meta.
 const text = (html) => notation.plainText(html || "", true);
@@ -142,12 +148,13 @@ describe("mock papers", () => {
       });
     });
 
-    it("asks one-mark choice questions in keys, intervals and terms, and five-mark questions elsewhere", () => {
+    it("gives five marks only to a question that can earn some of them, and one to any other", () => {
       papers.forEach((p) => {
         p.items.filter((i) => i.section !== mock.EXTRACT).forEach((i) => {
-          const oneMark = ["keys", "intervals", "terminology"].includes(i.section) && !i.q.buildTask;
-          const besideSet = plan.sections.find((s) => s.id === i.section).set && !i.q.extract && !i.q.buildTask;
-          expect(i.value, i.objectiveId).toBe(oneMark || besideSet ? 1 : 5);
+          // Grade 1 has only four tonic triads to ask about, so fewer questions share their place's marks.
+          if (grade === 1 && i.section === "harmony" && i.marks === 1) expect(i.value).toBeLessThanOrEqual(2.5);
+          else expect(i.value, i.objectiveId).toBe(i.marks);
+          expect(i.marks, i.objectiveId).toBe(i.q.extract || (i.q.buildTask && staffCredit.inParts(i.q.buildTask)) ? 5 : 1);
         });
         expect(p.items.filter((i) => i.section === "terminology")).toHaveLength(grade >= 4 ? 10 : 5);
         const extract = extractOf(p);
@@ -207,6 +214,15 @@ describe("mock papers", () => {
       expect(asked).toBeGreaterThan(papers.length / 8);
     });
 
+    it("never shows the place of a note to be written in a question about its sign", () => {
+      papers.forEach((p) => p.items.forEach((item) => {
+        const [, letter] = /^Make the last note ([A-G])/.exec(text(item.q.prompt)) || [];
+        if (!letter) return;
+        const written = new RegExp(`^(?:Build the note|Write) ${letter}[♯♭]? on the ${item.q.buildTask.clef} `);
+        expect(p.items.map((i) => text(i.q.prompt)).filter((x) => written.test(x)), `seed ${p.seed}: ${letter}`).toEqual([]);
+      }));
+    });
+
     it("never prints and names a note that another question asks to be written", () => {
       papers.forEach((p) => p.items.forEach((item) => {
         const [, name, clef] = /^(?:Build the note|Write) ([A-G][♯♭]?) on the (\w+) (?:clef|staff)/.exec(text(item.q.prompt)) || [];
@@ -225,20 +241,37 @@ describe("mock papers", () => {
       };
       papers.forEach((p) => Object.entries(subjects).forEach(([subject, pattern]) => {
         const found = p.items.map((i) => pattern.exec(text(i.q.prompt))).filter(Boolean).map((m) => m[1] || subject);
-        expect(new Set(found).size, `seed ${p.seed}: ${found}`).toBe(found.length);
+        const times = found.map((x) => found.filter((y) => y === x).length);
+        // A Grade 1 paper can use up its four keys elsewhere.
+        const most = subject === "tonic triad" && grade === 1 ? 2 : 1;
+        expect(Math.max(0, ...times), `seed ${p.seed}: ${found}`).toBeLessThanOrEqual(most);
       }));
+    });
+
+    it("never asks about a triad that is also to be written", () => {
+      papers.forEach((p) => {
+        const harmony = p.items.filter((i) => i.section === "harmony");
+        harmony.filter((i) => i.q.buildTask).forEach((written) => {
+          const others = harmony.filter((i) => i !== written).flatMap((i) => i.q.meta.about || []);
+          expect(others, `seed ${p.seed}`).not.toContain(written.q.meta.about[0]);
+        });
+      });
     });
 
     it("asks a section on enough topics to ask about each only a few times, sharing the extract's only when short", () => {
       plan.sections.filter((s) => s.id !== mock.EXTRACT && !s.set).forEach((s) => {
         const pool = new Set(units.filter((u) => u.scheduledObjective.strand === s.id).map((u) => mock.topicOf(u.scheduledObjectiveId)));
-        const wanted = s.oneMark ? Math.min(Math.ceil(s.marks / mock.MOST_ALIKE), pool.size) : 1;
+        const wanted = Math.min(Math.ceil(s.marks / mock.MOST_ALIKE), pool.size);
         papers.forEach((p) => {
           const own = [...pool].filter((t) => !claimed(p).has(t)).length;
-          const topics = new Set(p.items.filter((i) => i.section === s.id).map((i) => mock.topicOf(i.objectiveId)));
+          const asked = p.items.filter((i) => i.section === s.id);
+          const topics = new Set(asked.map((i) => mock.topicOf(i.objectiveId)));
           const shared = [...topics].filter((t) => claimed(p).has(t)).length;
           expect(shared, s.id).toBeLessThanOrEqual(Math.max(0, wanted - own));
-          expect(topics.size, s.id).toBeGreaterThanOrEqual(Math.min(wanted, own + shared));
+          const quick = asked.filter((i) => i.marks === 1).map((i) => mock.topicOf(i.objectiveId));
+          const quickPool = new Set(units.filter((u) => u.scheduledObjective.strand === s.id && !inPartsUnit(u)).map((u) => mock.topicOf(u.scheduledObjectiveId)));
+          const ownQuick = [...quickPool].filter((t) => !claimed(p).has(t)).length;
+          expect(new Set(quick).size, s.id).toBeGreaterThanOrEqual(Math.min(Math.ceil(quick.length / mock.MOST_ALIKE), ownQuick));
         });
       });
     });
@@ -273,6 +306,21 @@ describe("mock papers", () => {
       });
     });
 
+    it("asks for a written rhythm, beamed or barred, in every paper, beside quick questions", () => {
+      papers.forEach((p) => {
+        const rhythm = p.items.filter((i) => i.section === "rhythm");
+        expect(rhythm.some((i) => /beaming|barlines/.test(i.objectiveId)), `seed ${p.seed}`).toBe(true);
+        expect(rhythm.filter((i) => i.marks === 1).length, `seed ${p.seed}`).toBeGreaterThanOrEqual(5);
+      });
+    });
+
+    it.skipIf(grade === 1)("asks about each chord only once", () => {
+      papers.forEach((p) => {
+        const chords = p.items.filter((i) => i.section === "harmony").flatMap((i) => i.q.meta.about || []);
+        expect(new Set(chords).size, `seed ${p.seed}: ${chords}`).toBe(chords.length);
+      });
+    });
+
     it("stores every question of a paper", () => {
       papers.forEach((p) => {
         const rec = mock.record(p, allRight(p), { startedAt: 1, finishedAt: 2, limitMin: 0 });
@@ -285,9 +333,12 @@ describe("mock papers", () => {
     it("asks a section's free topics before repeating any of them", () => {
       papers.forEach((p) => {
         plan.sections.filter((s) => s.id !== mock.EXTRACT && !s.set).forEach((s) => {
-          const topics = p.items.filter((i) => i.section === s.id).map((i) => mock.topicOf(i.objectiveId));
-          const distinct = new Set(topics).size;
-          expect(distinct).toBeGreaterThanOrEqual(Math.min(topics.length, freeTopics(p, s.id).size));
+          const inSection = p.items.filter((i) => i.section === s.id);
+          const quick = inSection.filter((i) => i.marks === 1).map((i) => mock.topicOf(i.objectiveId));
+          const inParts = new Set(inSection.filter((i) => i.marks > 1).map((i) => mock.topicOf(i.objectiveId)));
+          expect(inParts.size, s.id).toBe(inSection.length - quick.length);
+          const free = [...freeTopics(p, s.id)].filter((t) => units.some((u) => mock.topicOf(u.scheduledObjectiveId) === t && !inPartsUnit(u)));
+          expect(new Set(quick).size, `seed ${p.seed}: ${s.id}`).toBeGreaterThanOrEqual(Math.min(quick.length, free.length));
         });
       });
     });
@@ -363,13 +414,34 @@ describe("mock marking and records", () => {
     return i % 2 ? { earned: 1, picks: [mock.answersOf(item.q)[0]] } : null;
   });
 
-  it("takes one mark for a wrong term, and five for a wrong staff answer", () => {
-    const lose = (find) => {
+  it("takes one mark for a wrong quick answer, and a slip's share for one in a longer staff answer", () => {
+    const lose = (find, credit) => {
       const k = p.items.findIndex(find);
-      return mock.score(p, allRight(p).map((r, i) => (i === k ? { earned: 0, picks: [null] } : r))).earned;
+      return mock.score(p, allRight(p).map((r, i) => (i === k ? mock.respondStaff(p.items[k], credit, null) : r))).earned;
     };
-    expect(lose((i) => i.section === "terminology")).toBe(74);
-    expect(lose((i) => i.q.buildTask)).toBe(70);
+    expect(lose((i) => i.section === "terminology", 0)).toBe(74);
+    expect(lose((i) => i.section === "rhythm" && i.marks === 1, 0)).toBe(74);
+    expect(lose((i) => i.marks === 5 && i.q.buildTask, 6 / 7)).toBe(74);
+    expect(lose((i) => i.marks === 5 && i.q.buildTask, 12 / 13), "full marks only for a right answer").toBe(74);
+    expect(lose((i) => i.marks === 5 && i.q.buildTask, 0)).toBe(70);
+  });
+
+  it("costs six marks for six slips on the quickest questions, not a pass", () => {
+    GRADES.filter((g) => g > 1).forEach((g) => {
+      const paper = mock.paper(content, g, 3);
+      const quick = new Set(paper.items.map((item, i) => (item.marks === 1 ? i : -1)).filter((i) => i >= 0).slice(0, 6));
+      expect(mock.score(paper, allRight(paper).map((r, i) => (quick.has(i) ? null : r))).earned, `Grade ${g}`).toBe(69);
+    });
+  });
+
+  it("asks for a whole scale to be written, where practice gives its letters", () => {
+    [1, 2, 3].forEach((g) => {
+      const { q } = mock.paper(content, g, 3).items.find((i) => i.objectiveId.startsWith("keys.scale.construct"));
+      expect(text(q.prompt)).not.toContain("on their letters");
+      expect(q.buildTask.unaided).toBeUndefined();
+      expect(q.buildTask.label).toBe(q.a11yText);
+      expect(staffCredit.parts(q.buildTask)).toBeGreaterThanOrEqual(6);
+    });
   });
 
   it("scores each section by the worth of its right answers, out of 75", () => {

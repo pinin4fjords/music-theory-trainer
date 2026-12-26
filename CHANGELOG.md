@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One slip in a mock paper costs about what it should (#540).
+  - Scales, melodies, chords, bar lines and beams earn part marks. One wrong note in a scale loses one mark, not all five.
+  - Scales are written from the first note, where practice puts every note on its letter for you.
+  - Melodies to add bar lines to at Grades 1 and 2 have four bars, in practice too, so there are three lines to place.
+  - Quick questions are worth one mark each. Many were worth five. At Grade 1, with only four keys, two or three questions on triads share five.
+  - Papers have more questions, about 50 instead of 30, and cover more of each section. Every rhythm section has notes to beam or bar lines to add.
 - The first screen now shows real music, the motif that opens Beethoven's Fifth. Press the stave to hear it (#558).
 - Press any stave in a lesson example, or a scale in the three minors and circle of fifths explainers, to hear it. It is coloured while it plays.
 - The small stave beside the grade menu puts its note exactly on a line or space, with an upright stem, and the staves behind some headings
