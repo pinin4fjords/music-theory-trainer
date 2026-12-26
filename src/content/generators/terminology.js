@@ -247,9 +247,12 @@ const reachOf = (t) => groupsOf(t).concat(t.near || []);
 // without its exact meaning to compare.
 const overlaps = (a, b) => synonyms(a, b) || share(reachOf(a), reachOf(b));
 
+// Whether one term's meaning is told by naming the other, as Presto's is by Allegro's.
+const names = (a, b) => a.meaning.toLowerCase().split(/\W+/).includes(b.term.toLowerCase());
+
 // Closest relatives first: French tempo words beside French tempo words.
 function relatedTerms(t, pool) {
-  const others = pool.filter((x) => !synonyms(x, t));
+  const others = pool.filter((x) => !synonyms(x, t) && !names(x, t) && !names(t, x));
   return [
     others.filter((x) => x.cat === t.cat && x.lang === t.lang),
     others.filter((x) => x.cat === t.cat),
@@ -392,6 +395,8 @@ function signQuestion(rng, maxLvl) {
   return aboutSign(rng, pick(rng, pool), pool, roll);
 }
 
+// The signs that say the same as a time signature in numbers.
+const METRE_SIGNS = { "4/4": "common", "2/2": "allabreve" };
 function aboutSign(rng, s, pool, roll) {
   if (roll < 0.45) {
     // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
@@ -405,13 +410,14 @@ function aboutSign(rng, s, pool, roll) {
     }, (c) => signIs(named(pool, c)));
   }
   const spec = s.spec(rng);
+  const shown = [...(s.shows || []), METRE_SIGNS[spec.timeSignature]];
   const byName = roll < 0.7;
   const field = byName ? "name" : "meaning";
   const ask = byName ? "What is the sign marked on this music called?" : "What does the sign marked on this music tell the player?";
   return withNotes({
     prompt: ask + staffBlock(spec),
     a11yText: a11y(ask, spec),
-    choices: choices(rng, s[field], pool.filter((x) => !(s.shows || []).includes(x.id)).map((x) => x[field])),
+    choices: choices(rng, s[field], pool.filter((x) => !shown.includes(x.id)).map((x) => x[field])),
     answer: s[field],
     explanation: signLabel(s),
     meta: { about: signSubjects(s) },

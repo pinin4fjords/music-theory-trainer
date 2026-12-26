@@ -184,7 +184,7 @@ const grades = [
       },
       {
         id: "g1-whole-bar-rest", title: "The whole-bar rest",
-        why: "A bar where nothing sounds is common, and spelling it out with rests that add up to the bar would make the player do sums for nothing. One sign that always means 'this whole bar is silent' is read at a glance, so the semibreve rest does that job in every time signature.",
+        why: "A bar where nothing sounds is common, and spelling it out with rests that add up to the bar would make the player do sums for nothing. One sign that always means 'this whole bar is silent' is read at a glance, so the semibreve rest does that job in nearly every time signature.",
         what: "<p>A <b>semibreve rest</b> hangs from the fourth line of the staff. On its own in a bar it means <b>the whole bar is silent</b>, however long the bar is: two crotchet beats in 2/4, three in 3/4, four in 4/4. It is written in the middle of the bar.</p><p>A silence that fills only part of a bar is written with ordinary rests that add up to it, beat by beat.</p>",
         questions: QM([
           Q("rhythm.whole-bar-rest.g1", "Recognise the whole-bar rest", "rhythm", "recognise", 1, wholeBarRestQuestion),
@@ -413,7 +413,7 @@ const grades = [
       },
       {
         id: "g4-double-acc", title: "Double sharps/flats & enharmonics",
-        why: "Every scale uses each letter name once, so sometimes a note that is already sharp has to be raised again. A scale with G♯ in it that needs the note just below writes F𝄪, not G, because G is taken.",
+        why: "Every major and minor scale uses each letter name once, so sometimes a note that is already sharp has to be raised again. A scale with G♯ in it that needs the note just below writes F𝄪, not G, because G is taken.",
         what: `<p>A <b>double sharp</b> ${N.glyphBeside("double sharp")} raises a note two semitones; a <b>double flat</b> ${N.glyphBeside("double flat")} lowers it two. Two notes that sound identical but are spelled differently - like F𝄪 and G, or G♯ and A♭ - are <b>enharmonic equivalents</b>. Which spelling you use depends on the key and the musical direction.</p><p>A double sharp or flat lasts until the bar line, like any other sign. One ordinary sign <b>cancels</b> it: a single ♯ turns F𝄪 back into F♯, and a single ♮ makes it F.</p>`,
         questions: QM([
           Q("notation.enharmonic.double-accidentals", "Resolve double accidentals and enharmonics", "notation", "calculate", 4, enharmonicQuestion),

@@ -161,6 +161,7 @@ SIGNS.forEach((s) => { [s.name, s.meaning].forEach((k) => index(signsBy, k, s));
 const signById = (id) => SIGNS.find((s) => s.id === id);
 
 const TIME_SIGNS = { C: "common", "C|": "allabreve" };
+const SAME_METRE = { "4/4": "common", "2/2": "allabreve" };
 const heads = (spec) => (spec.notes || []).map((c) => [].concat(c)[0]);
 
 function signsDrawn(spec) {
@@ -174,8 +175,10 @@ function signsDrawn(spec) {
   if (spec.pedal) ids.push("pedal");
   if (spec.ottava) ids.push("ottava");
   if (spec.voltas) ids.push("voltas");
-  if (spec.startBar === "repeat-begin" || spec.endBar === "repeat-end") ids.push("repeat");
-  return ids.map(signById);
+  if ((spec.slurs || []).length) ids.push("slur");
+  if (heads(spec).some((n) => n.tieToNext)) ids.push("tie");
+  if ([spec.startBar, spec.endBar, ...Object.values(spec.barStyles || {})].some((style) => /repeat/.test(style || ""))) ids.push("repeat");
+  return ids.map(signById).filter(Boolean);
 }
 
 const TERMINOLOGY_FAMILY = /^(terminology\.(terms|signs)|analysis\.extract)\.g\d$/;
@@ -271,8 +274,7 @@ const COMMON_WORDS = new Set(["a", "an", "and", "as", "at", "by", "in", "of", "o
 
 describe("two answers that are both right", () => {
   it("accepts very fast for Prestissimo, and never sets it against Presto", () => {
-    const { TERMS } = termsData;
-    const [presto, prestissimo] = ["Presto", "Prestissimo"].map((name) => TERMS.find((t) => t.term === name));
+    const [presto, prestissimo] = ["Presto", "Prestissimo"].map((name) => byTerm.get(name));
     expect(prestissimo.meaning).toMatch(/^very fast/);
     expect(terminology.synonyms(presto, prestissimo)).toBe(true);
     const r = rng.create("presto");
@@ -285,35 +287,14 @@ describe("two answers that are both right", () => {
     }
   });
 
-  // The signs a stave has on it, read from the drawing.
-  const drawnOn = (spec) => {
-    const notes = spec.notes || [];
-    const heads = notes.flat();
-    const styles = [spec.startBar, spec.endBar, ...Object.values(spec.barStyles || {})];
-    const marks = new Set(heads.flatMap((n) => [].concat(n.articulation || [])));
-    if (styles.some((s) => /repeat/.test(s || ""))) marks.add("repeat");
-    if ((spec.slurs || []).length) marks.add("slur");
-    if (heads.some((n) => n.tieToNext)) marks.add("tie");
-    (spec.hairpins || []).forEach(([, , kind]) => marks.add(kind));
-    if (spec.voltas) marks.add("voltas");
-    if (spec.ottava) marks.add("ottava");
-    if (spec.pedal) marks.add("pedal");
-    if (spec.tempo) marks.add("metronome");
-    if (spec.multiRest) marks.add("multirest");
-    if (spec.timeSignature === "C") marks.add("common");
-    if (spec.timeSignature === "C|") marks.add("allabreve");
-    return marks;
-  };
-
   it("offers no other sign that the music also shows", () => {
-    const { SIGNS } = signsData;
     const r = rng.create("signs-shown");
     SIGNS.forEach((s) => {
-      const others = [...drawnOn(s.spec(r))].filter((id) => id !== s.id && SIGNS.some((x) => x.id === id));
       for (let i = 0; i < 60; i++) {
         const q = terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.45 + 0.55 * r.next());
-        others.forEach((id) => {
-          const x = SIGNS.find((y) => y.id === id);
+        const [spec] = staves(q.prompt);
+        const metre = SAME_METRE[spec.timeSignature];
+        [...signsDrawn(spec), ...(metre ? [signById(metre)] : [])].filter((x) => x !== s).forEach((x) => {
           expect(q.choices, s.id).not.toContain(x.name);
           expect(q.choices, s.id).not.toContain(x.meaning);
         });
@@ -321,15 +302,27 @@ describe("two answers that are both right", () => {
     });
   });
 
+  it("never sets Presto against another word for quick, or a term against a meaning that names it", () => {
+    const r = rng.create("quick");
+    const quick = ["Presto", "Schnell", "Vite", "Veloce", "Tosto", "Rasch", "Geschwind"].map((name) => byTerm.get(name));
+    quick.forEach((t) => expect(terminology.synonyms(quick[0], t), t.term).toBe(true));
+    for (const [name, other] of [["Allegro", "Presto"], ["Allegro", "Allegretto"], ["Andante", "Andantino"], ["Adagio", "Adagietto"]].map((pair) => pair.map((x) => byTerm.get(x)))) {
+      expect(other.meaning).toContain(name.term.toLowerCase());
+      for (let i = 0; i < 150; i++) {
+        expect(terminology.aboutTerm(r, name, terminology.termsUpTo(8), 0.35 + 0.65 * r.next()).choices).not.toContain(other.meaning);
+        expect(terminology.aboutTerm(r, other, terminology.termsUpTo(8), 0.35 + 0.65 * r.next()).choices).not.toContain(name.term);
+      }
+    }
+  });
+
   it("draws harmonics only on notes a violin has as natural harmonics", () => {
     const { DIRECTIONS } = directionsData;
-    const midi = (n) => M.spelledToMidi(n);
-    const natural = new Set(["G3", "D4", "A4", "E5"].flatMap((s) => [12, 19, 24, 28].map((up) => midi(M.parseSpelled(s[0], Number(s[1]))) + up)));
+    const natural = new Set(["G3", "D4", "A4", "E5"].flatMap((s) => [12, 19, 24, 28].map((up) => M.spelledToMidi(M.parseSpelled(s[0], Number(s[1]))) + up)));
     const r = rng.create("harmonics");
     for (let i = 0; i < 40; i++) {
       const { notes } = DIRECTIONS.find((d) => d.term === "harmonic").spec(r);
       expect(notes).toHaveLength(4);
-      notes.forEach((n) => expect(natural.has(midi(n)), M.spelledNoteName(n)).toBe(true));
+      notes.forEach((n) => expect(natural.has(M.spelledToMidi(n)), M.spelledNoteName(n)).toBe(true));
     }
   });
 });

@@ -116,7 +116,9 @@ const SOUNDING_RANGES = {
   tuba: [["F", 1], ["C", 4]],
   "double bass": [["E", 1], ["G", 3]],
 };
-const HIGHEST_NAMED = { flute: ["F♯", 7], clarinet: ["B♭", 6], bassoon: ["G", 5], horn: ["F", 5], trombone: ["B♭", 5], tuba: ["C", 5], "double bass": ["D", 5] };
+const HIGHEST_NAMED = { flute: ["F♯", 7], clarinet: ["B♭", 6], bassoon: ["G", 5], trombone: ["B♭", 5], tuba: ["C", 5], "double bass": ["D", 5] };
+// Pedal notes lie below the lowest note given here.
+const HAS_PEDAL_NOTES = ["trombone"];
 const FAMILY_SOUND = {
   strings: "a bowed or plucked string",
   brass: "the player's lips buzzing in a cup mouthpiece",
@@ -164,7 +166,7 @@ const VOICES = [
   { name: "bass", note: "lowest male voice", why: "from Italian <i>basso</i> (low) - the foundation the harmony is built up from" },
 ];
 
-const api = { TRANSPOSERS, INSTRUMENTS, agree, INSTRUMENT_GRADES, SOUNDING_RANGES, HIGHEST_NAMED, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
+const api = { TRANSPOSERS, INSTRUMENTS, agree, INSTRUMENT_GRADES, SOUNDING_RANGES, HIGHEST_NAMED, HAS_PEDAL_NOTES, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
   FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES };
 
 export default api;

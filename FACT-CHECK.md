@@ -307,7 +307,8 @@ suits a phrase, at the same pitch or an octave away. An instrument is a wrong an
 phrase that runs more than a whole tone past its usual range, as the right one keeps within its own.
 A bar counts as one an instrument could not play only when it runs more than a whole tone below its
 lowest note or above the highest that a source names for it (`HIGHEST_NAMED`, where that is higher
-than the usual top), so a source's wider edge never flips an answer.
+than the usual top), so a source's wider edge never flips an answer. No bar is called too low for
+the trombone, whose pedal notes lie below its E2.
 
 | Range (sounding) | Source |
 |---|---|

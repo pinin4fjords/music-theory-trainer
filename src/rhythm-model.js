@@ -288,9 +288,9 @@ function checkWholeBarRest(model, col) {
   const ev = model.events[col];
   const marks = { columns: {}, boundaries: {} };
   if (!ev.rest) marks.columns[col] = "this bar is silent, so it takes a rest";
-  else if (ev.duration !== "w" || ev.dots) marks.columns[col] = "a whole bar of silence takes a semibreve rest in any time signature";
+  else if (ev.duration !== "w" || ev.dots) marks.columns[col] = "a whole bar of silence takes a semibreve rest";
   return result(marks, cap(marks.columns[col] || "") + ".",
-    { hint: ev.rest ? "A silent bar always takes the same rest, whatever the time signature." : "This bar is silent." });
+    { hint: ev.rest ? "A silent bar takes the same rest however short the bar is." : "This bar is silent." });
 }
 
 // --- Beaming ---------------------------------------------------------------

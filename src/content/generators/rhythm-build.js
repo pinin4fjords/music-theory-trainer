@@ -463,7 +463,7 @@ function wholeBarRestMelody(rng, sig, barCount) {
   return { flat, silent, col: flat.events.findIndex((e) => e.wholeBar), audio: rhythmAudio(barSounding(flat, sig)) };
 }
 
-const WHOLE_BAR_REST_WHY = "One sign that always means a whole bar's silence is quicker to read than rests that add up to the bar, so a silent bar takes a semibreve rest in any time signature, even where the bar is shorter than a semibreve.";
+const WHOLE_BAR_REST_WHY = "One sign that always means a whole bar's silence is quicker to read than rests that add up to the bar, so a silent bar takes a semibreve rest in nearly every time signature, even where the bar is shorter than a semibreve.";
 
 function wholeBarRestBuildQuestion(rng) {
   const sig = pick(rng, SCOPE[1].timeSignatures);

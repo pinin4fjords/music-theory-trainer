@@ -284,7 +284,7 @@ const BY_TOPIC = {
     "keys.signature.construct.g5": ["Work out the number of signs, going through the relative major for a minor key. Then write them in order: <b>F C G D A E</b> or <b>B E A D G C</b>. In the <b>tenor clef</b>, sharps start low, on the second line up.",
       [example("Five sharps: <b>B major</b> or <b>G♯ minor</b>. In the tenor clef, at the top, they go up a 5th and down a 4th by turns. The alto clef below it has the usual zigzag.", signature("B", ["tenor", "alto"]), null),
         example("Five flats: <b>D♭ major</b> or <b>B♭ minor</b>. Their zigzag is the same in every clef, the tenor included.", signature("Db", ["tenor", "alto"]), null)]],
-    "keys.scale.check.g5": ["With no clef given, try each one. Work out the first three notes: in a minor scale they rise by a tone and then a semitone. Then check the 6th and 7th.", 0],
+    "keys.scale.check.g5": ["With no clef given, try each one. Work out the lowest three notes: in a minor scale they go up by a tone and then a semitone. Then check the 6th and 7th.", 0],
   },
   "g5-intervals": {
     "intervals.quality.g5": ["Count letters for the number, ignoring accidentals. Then compare the upper note with the lower note's <b>major scale</b>, a semitone at a time. Above C♯, D♯ or G♯, lower both notes a semitone first: the interval stays the same.", 0],

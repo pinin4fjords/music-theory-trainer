@@ -53,6 +53,13 @@ function buildSets(grade, seed = `extract-${grade}`, count = SETS) {
   });
 }
 
+const OCTAVE_MOVE = { "at the same pitch": 0, "an octave higher": 12, "an octave lower": -12 };
+// An instrument's lowest note, its usual highest and the highest a source names.
+const reachOf = (name) => {
+  const [low, high] = instruments.SOUNDING_RANGES[name];
+  return [low, high, instruments.HIGHEST_NAMED[name] || high].map((n) => midi(M.parseSpelled(...n)));
+};
+
 // A column's notes, lowest first for a chord.
 const heads = (c) => (Array.isArray(c) ? c : [c]);
 const head = (c) => heads(c)[0];
@@ -317,17 +324,16 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
       if (p.prompt.startsWith("Which of these instruments is best suited")) return;
       asked++;
       const [, from, to, hand, name, where] = /^How many of bars (\d)-(\d) of the (right|left)-hand part could an? (.+?) play (at the same pitch|an octave higher|an octave lower)\?$/.exec(p.prompt);
-      const move = { "an octave higher": 12, "an octave lower": -12 }[where] || 0;
+      const move = OCTAVE_MOVE[where];
       const s = staves[hand === "left" ? 1 : 0];
-      const [a, b] = instruments.SOUNDING_RANGES[name].map(([n, o]) => midi(M.parseSpelled(n, o)));
-      const top = instruments.HIGHEST_NAMED[name] ? midi(M.parseSpelled(...instruments.HIGHEST_NAMED[name])) : b;
+      const [a, b, top] = reachOf(name);
       const four = bars(s).slice(from - 1, to);
       expect(four).toHaveLength(4);
       const able = four.filter((bar) => {
         const notes = sounding(s, bar).flatMap((i) => heads(s.notes[i]).map((n) => midi(n) + move));
         const [lo, hi] = [Math.min(...notes), Math.max(...notes)];
         const fits = a <= lo && hi <= b;
-        expect(fits || lo < a - 2 || hi > top + 2, p.prompt).toBe(true);
+        expect(fits || (lo < a - 2 && !instruments.HAS_PEDAL_NOTES.includes(name)) || hi > top + 2, p.prompt).toBe(true);
         return fits;
       });
       expect(p.choices.slice().sort()).toEqual(["1", "2", "3"]);
@@ -336,17 +342,17 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     expect(asked > 0).toBe(grade === 5);
   });
 
-  it("offer one instrument that suits a phrase, the rest being well out of range", () => {
+  it("offer one instrument that suits a phrase, the rest being well out of their usual range", () => {
     const answers = new Set();
     all.forEach(({ q, staves, parts }) => parts("instrument").filter((p) => p.prompt.includes("best suited")).forEach((p) => {
       expect(q.meta.kind).toBe("piano");
       const [, from, to, hand, where] = /bars (\d)-(\d) of the (right|left)-hand part (at the same pitch|an octave higher|an octave lower)\?$/.exec(p.prompt);
-      const move = { "an octave higher": 12, "an octave lower": -12 }[where] || 0;
+      const move = OCTAVE_MOVE[where];
       const s = staves[hand === "left" ? 1 : 0];
       const notes = bars(s).slice(from - 1, to).flatMap((bar) => sounding(s, bar)).flatMap((i) => heads(s.notes[i]).map((n) => midi(n) + move));
       const [lo, hi] = [Math.min(...notes), Math.max(...notes)];
       p.choices.forEach((name) => {
-        const [a, b] = instruments.SOUNDING_RANGES[name].map(([n, o]) => midi(M.parseSpelled(n, o)));
+        const [a, b] = reachOf(name);
         if (name === p.answer) expect(a <= lo && hi <= b, `${name}: ${p.prompt}`).toBe(true);
         else expect(lo < a - 2 || hi > b + 2, `${name}: ${p.prompt}`).toBe(true);
       });
@@ -357,7 +363,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
 
   it("say that no other scale has a tune's notes only where that is so", () => {
     all.forEach(({ staves, parts }) => parts("key").filter((p) => /The notes used are/.test(p.explanation)).forEach((p) => {
-      const written = new Set(staves.flatMap((s) => s.notes.filter((n) => !n.rest).flatMap((n) => heads(n).map((h) => M.spelledName(h)))));
+      const written = new Set(allNotes(staves).map(({ n }) => M.spelledName(n)));
       const own = /all in the scale of <b>(.+?)<\/b>/.exec(p.explanation)[1];
       const { majorKeys, minorKeys } = curriculum.WRITTEN_SCOPE[grade];
       const spelled = (key, type) => new Set(M.scale(key, type).map((n) => M.spelledName(n)));

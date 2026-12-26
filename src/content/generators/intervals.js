@@ -233,14 +233,13 @@ function intervalInversionQuestion(rng) {
   const exInvHigh = M.transpose(exHigh, inv.number, inv.quality);
   const spec1 = { clef: "treble", notes: [exLow, exHigh], label: `${original}: C up to ${M.spelledName(exHigh)}` };
   const spec2 = { clef: "treble", notes: [exHigh, exInvHigh], label: `${inv.name}: ${M.spelledName(exHigh)} up to ${M.spelledName(exInvHigh)}` };
-  const qualityRule = qual === inv.quality
-    ? [`a ${qual} interval stays ${qual}`, "A perfect interval and its inversion together fill the octave exactly, so neither gains or loses a semitone."]
-    : [`the quality flips (${qual} becomes ${inv.quality})`, "Quality flips because inverting turns a major interval's extra semitone into a deficit, and vice versa."];
+  const qualityRule = qual === inv.quality ? `a ${qual} interval stays ${qual}` : `the quality flips (${qual} becomes ${inv.quality})`;
+  const [size, rest] = [exHigh, exInvHigh].map((n, i) => M.spelledToMidi(n) - M.spelledToMidi([exLow, exHigh][i]));
   return notExamined(withNotes({
     prompt: `What is the <b>inversion</b> of ${aOrAn(original)} <b>${original}</b>?`,
     choices: list,
     answer: inv.name,
-    explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule[0]}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. ${qualityRule[1]}`
+    explanation: `Invert ${aOrAn(original)} ${original} and you get ${aOrAn(inv.name)} <b>${inv.name}</b>: the numbers add up to 9 (${num} + ${inv.number}), and ${qualityRule}. The sum-to-9 rule follows from the octave: both intervals together span 8 letter-names (C to C), but the shared boundary note is counted in both, so ${num} + ${inv.number} = 8 + 1 = 9. The semitones add up to 12 (${size} + ${rest}), so the wider one is, the narrower the other.`
       + `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:10px">`
       + `<div><div class="muted text-small" style="margin-bottom:2px">${original}</div>${staffBlock(spec1)}</div>`
       + `<div><div class="muted text-small" style="margin-bottom:2px">inverted → ${inv.name}</div>${staffBlock(spec2)}</div>`

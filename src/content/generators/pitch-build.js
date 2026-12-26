@@ -229,10 +229,10 @@ const STEP_WORD = { 1: "semitone", 2: "tone", 3: "tone-and-a-half" };
 const SCALE_NAME = { major: "major", harmonicMinor: "harmonic minor", melodicMinor: "melodic minor" };
 
 function scaleExplanation(type, descending, notes) {
-  const steps = () => (descending ? [...M.SCALE_STEPS[type]].reverse() : M.SCALE_STEPS[type]);
+  const going = (steps) => (descending ? [...steps].reverse() : steps);
   const lead = type === "melodicMinor"
     ? melodicMinorWhy(notes, descending)
-    : `Going ${descending ? "down" : "up"}, a ${SCALE_NAME[type]} scale steps ${steps().map((s) => STEP_WORD[s]).join(", ")}, using every letter once.`;
+    : `Going ${descending ? "down" : "up"}, a ${SCALE_NAME[type]} scale steps ${going(M.SCALE_STEPS[type]).map((s) => STEP_WORD[s]).join(", ")}, using every letter once.`;
   return `${lead} From ${M.spelledName(notes[0])} that gives <b>${notes.map(M.spelledName).join(" ")}</b>.`;
 }
 
