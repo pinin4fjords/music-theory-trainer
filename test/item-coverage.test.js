@@ -33,6 +33,16 @@ function practise({ grade, weeks, length }) {
   return { srsMap, waits: waits.sort((a, b) => a - b), mostShare: Math.max(...shares), counts };
 }
 
+// Each case's learner, practised once for all the tests that look at it.
+const learners = new Map();
+function learnerFor(c) {
+  if (!learners.has(c)) learners.set(c, practise(c));
+  return learners.get(c);
+}
+
+/** The wait that `share` of the sorted `waits` are within. */
+const within = (waits, share) => waits[Math.floor(waits.length * share)];
+
 const idsAt = (grade) => session.scheduleUnits(session.gradeTopics(content, grade)).filter((t) => t.grade === grade).map(session.cardKey);
 
 describe("item coverage - a learner practising daily", () => {
@@ -41,20 +51,27 @@ describe("item coverage - a learner practising daily", () => {
     [1, 20, 8], [2, 20, 8], [3, 20, 12], [4, 20, 14], [5, 20, 17],
   ].map(([grade, length, weeks]) => ({ grade, length, weeks }));
 
-  it.each(cases)("Grade $grade, $length a day: meets the grade's items in $weeks weeks, and misses come back", ({ grade, length, weeks }) => {
-    const { srsMap, waits, mostShare, counts } = practise({ grade, weeks, length });
+  it.each(cases)("Grade $grade, $length a day: meets the grade's items in $weeks weeks, and misses come back", (c) => {
+    const { grade, weeks } = c;
+    const { srsMap, waits, mostShare, counts } = learnerFor(c);
     const ids = idsAt(grade);
     const progress = ids.map((id) => itemMemory.progress(srsMap, id));
     const total = progress.reduce((n, p) => n + p.total, 0);
     const met = progress.reduce((n, p) => n + p.met, 0);
     expect(met / total).toBeGreaterThanOrEqual(0.95);
-    // Terms wait longest, as theirs are the longest lists.
-    expect(waits[Math.floor(waits.length / 2)]).toBeLessThanOrEqual(7);
-    expect(waits[Math.floor(waits.length * 0.9)]).toBeLessThanOrEqual(14);
+    // One learner misses only about 50 terms, so chance moves these by several days.
+    expect(within(waits, 0.5)).toBeLessThanOrEqual(10);
+    expect(within(waits, 0.9)).toBeLessThanOrEqual(21);
     expect(mostShare).toBeLessThanOrEqual(0.4);
     // Secure skills are reviewed ever less often, but the long lists crowd none of them out.
     ids.forEach((id) => expect(counts[id] || 0, id).toBeGreaterThanOrEqual(weeks / 3));
   });
+
+  it("brings most missed terms back within a week, over all the learners", () => {
+    const waits = cases.flatMap((c) => learnerFor(c).waits).sort((a, b) => a - b);
+    expect(within(waits, 0.5)).toBeLessThanOrEqual(7);
+    expect(within(waits, 0.9)).toBeLessThanOrEqual(14);
+  }, 120000);
 
   it("rebuilds a session and a drill the same from the same record", () => {
     const { srsMap } = practise({ grade: 3, weeks: 2, length: 10 });

@@ -12,6 +12,8 @@ import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
 import plainData from "../src/content/aural/excerpts-data.js";
 import analysedData from "../src/content/aural/excerpts-analysed.js";
+import extractsData from "../src/content/data/extracts.js";
+import scoresData from "../src/content/data/scores.js";
 
 const TPQ = excerpts.TPQ;
 const PLAIN = plainData.EXCERPTS;
@@ -145,6 +147,23 @@ describe("excerpt data", () => {
       expect(p.licence, ex.id).toBe("CC0-1.0");
     }
     for (const ex of ANALYSED) expect(ex.provenance.analysis, ex.id).toMatch(/CC BY-SA 4\.0/);
+  });
+
+  it("takes a Mutopia passage only from a listed source, as the others may be arrangements or lack a CC0 licence", () => {
+    const listing = (name) => JSON.parse(fs.readFileSync(new URL(`../scripts/excerpts/${name}`, import.meta.url), "utf8"));
+    const folder = ({ ly }) => `https://www.mutopiaproject.org/${ly.split("/").slice(0, 4).join("/")}`;
+    const listed = new Set(listing("mutopia.json").map((item) => item.source).concat(listing("scores.json").map(folder)));
+    const passages = ALL.concat(extractsData.EXTRACTS).filter((ex) => ex.provenance.corpus === "Mutopia Project")
+      .map((ex) => [ex.id, ex.provenance.file])
+      .concat(scoresData.SCORES.map((score) => [score.id, score.source]).filter(([, source]) => source.startsWith("https://www.mutopiaproject.org/")));
+    expect(passages.length).toBeGreaterThan(50);
+    for (const [id, source] of passages) expect(listed.has(source), `${id} ${source}`).toBe(true);
+  });
+
+  it("plays music marked fast faster than music marked slow", () => {
+    const beats = (word) => PLAIN.filter((ex) => word.test(ex.tempo.marking)).map((ex) => [ex.id, ex.tempo.bpm]);
+    for (const [id, bpm] of beats(/^(molto )?(presto|vivace)\b/i)) expect(bpm, id).toBeGreaterThanOrEqual(90);
+    for (const [id, bpm] of beats(/^(adagio|largo|lento|lent|langsam|grave)\b/i)) expect(bpm, id).toBeLessThanOrEqual(90);
   });
 
   it("uses only composers who died in 1955 or earlier", () => {
@@ -368,7 +387,7 @@ describe("excerpt facts match the notes", () => {
     }
   });
 
-  it("character: the keyword is in the composer's own heading", () => {
+  it("character: the keyword is in the score's own words", () => {
     for (const ex of withFact("character")) {
       const c = ex.facts.character;
       expect(c.marking.toLowerCase(), ex.id).toContain(c.keyword.toLowerCase());
@@ -385,7 +404,12 @@ describe("excerpt facts match the notes", () => {
         expect(monophonic(ns), ex.id).toBe(true);
       } else if (ex.facts.texture === "twoLines") {
         expect(voices.length, ex.id).toBe(2);
-        for (const v of voices) expect(monophonic(ns.filter((n) => n.voice === v)), ex.id).toBe(true);
+        for (const v of voices) {
+          const line = ns.filter((n) => n.voice === v).sort((a, b) => a.at - b.at);
+          expect(monophonic(line), ex.id).toBe(true);
+          const moves = line.slice(1).map((n, i) => Math.abs(n.midi - line[i].midi)).filter(Boolean);
+          expect(moves.filter((m) => m <= 2).length / moves.length, `${ex.id} is a line, not a broken chord`).toBeGreaterThanOrEqual(0.3);
+        }
         const [a, b] = voices.map((v) => new Set(ns.filter((n) => n.voice === v).map((n) => n.at)));
         const union = new Set([...a, ...b]);
         const shared = [...a].filter((x) => b.has(x)).length;
