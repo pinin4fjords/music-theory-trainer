@@ -102,7 +102,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     lockOnAnswer.push(checkBtn, resetBtn);
     panel.appendChild(actionRow);
   }
-  const stopPiano = task.piano === false ? function () {} : buildFromPiano(panel, editor, task, C, ctx);
+  const stopPiano = quiet || task.piano === false ? function () {} : buildFromPiano(panel, editor, task, C, ctx);
   view.appendChild(panel);
   editor.focusFirst();
 

@@ -16,6 +16,8 @@
   - Grace notes as an ornament of their own. The turn also gets its other name, upper turn (#545).
 - The Grade 6 page now lists music in modern styles as something the app does not cover (#537).
 - Bars of 3/8 and 4/8 are beamed correctly in questions on simple and compound time, and the number over a triplet is no longer cut off.
+- Mock papers no longer offer a piano for writing notes, on the screen or from a connected keyboard, as the exam allows none. The start page says
+  what you may use (#539).
 - Listening questions play real music by many more composers, much of it for piano (#232).
   - New pieces include Joplin rags, Satie's Gymnopédies, Grieg's "In the Hall of the Mountain King", Schumann's "Träumerei" and
     studies by Czerny and Burgmüller.
