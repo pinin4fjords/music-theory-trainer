@@ -145,7 +145,7 @@ instruments are in each family.
 
 A step's own question asks only about what has been taught by then. When a grade's
 scope gains a key, clef, metre or anything else in `WRITTEN_SCOPE` (below), add the
-objective that first teaches it to `FIRST_TAUGHT` beside that table. An exam form that
+objective that first teaches it to `FIRST_TAUGHT` in `src/syllabus/skills.js`. An exam form that
 asks about a rule taught under another skill goes in `FORM_SKILLS`, and a single
 question that rests on one names it in `meta.restsOn`.
 
@@ -209,14 +209,13 @@ names must sound in it: draw its notes with `keyWalk` until `settles` accepts th
 (`test/named-key.test.js` checks this). The `Q` wrapper supplies the required objective ID, task kind, strand, and
 difficulty.
 
-For written theory, also update `src/core/curriculum-manifest.js`. The
-manifest records the stage, strand, required task forms, prerequisites,
-implementation status, the specification points it covers, and review date.
-Link each implemented task form to its `Q` objective ID. `SPECIFICATION` lists
+For written theory, also update the tables in `src/syllabus/`, which hold data only.
+`objectives.js` records the stage, strand, required task forms, prerequisites, implementation status, the specification points it covers, and review date.
+Link each implemented task form to its `Q` objective ID. `specification.js` lists
 every numbered item of the written-theory specification as neutral point names,
 and each objective cites its points as `"stage.item/point"`; the tests fail if a
 point is cited by no objective. Keep source descriptions neutral and original;
-the manifest must not reproduce a publisher's syllabus wording.
+the tables must not reproduce a publisher's syllabus wording.
 
 At Grades 6 to 8, which the app covers only in part, learners see what is covered and
 what isn't. When you add a skill there or fill a gap, update the lists in
@@ -224,8 +223,8 @@ what isn't. When you add a skill there or fill a gap, update the lists in
 can't tell when a line marked `partly` has been filled, so remove those yourself.
 
 What a written topic may draw on at each grade (the major and minor keys, time
-signatures, clefs and the notes read in each) lives in `WRITTEN_SCOPE` in the same file, and nowhere
-else. Read a grade's pool from it (import `curriculum` from
+signatures, clefs and the notes read in each) lives in `src/syllabus/scope.js`, and nowhere
+else. Read a grade's pool from `WRITTEN_SCOPE` (import `curriculum` from
 `src/core/curriculum-manifest.js`, then `curriculum.WRITTEN_SCOPE[3].minorKeys`,
 or `.added.minorKeys` for only the keys new at that grade) rather than writing
 the list out. For notes, `gradeNotes(grade, clef)` in `src/content/build-tasks.js` gives the pool
@@ -237,12 +236,12 @@ if a question's key, metre, clef or notes (from its meta, its prompt or its staf
 outside its grade's scope.
 
 A skill taught again at a higher grade keeps its id apart from the trailing `.g<grade>`.
-Where the name has to change, link it to the lower grade's skill in `CARRIES_ON`, which
+Where the name has to change, link it to the lower grade's skill in `CARRIES_ON` (`src/syllabus/skills.js`), which
 "Across grades" and the grade intros' recaps follow. If it is new at its grade, add it to the
 list in `test/session.test.js`, which fails until you do one or the other. The same file
 lists the grades a skill passes over because they add nothing to it.
 
-For aural topics, add the objective to `LISTENING` in the same file with the
+For aural topics, add the objective to `LISTENING` in `src/syllabus/listening.js` with the
 parameters the practical specification fixes (phrase count, note count, range,
 metres, permitted answers or chords). `test/curriculum-alignment.test.js`
 samples each generator and holds it to those parameters. A listening skill the exam

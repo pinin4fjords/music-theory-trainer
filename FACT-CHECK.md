@@ -272,7 +272,7 @@ because it keeps their rule.
 
 ## Notes read at each grade
 
-`pitches` in `WRITTEN_SCOPE` (`src/core/curriculum-manifest.js`) holds these ranges. They are
+`pitches` in `src/syllabus/scope.js` holds these ranges. They are
 read off the staves drawn in the pitches row of the specification's content table.
 
 | Grade | Range | Source |

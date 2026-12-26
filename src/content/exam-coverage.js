@@ -2,7 +2,7 @@
  * and what it doesn't, for the grades it covers only in part.
  *
  * Each `covered` line names the question families it describes, and each
- * `missing` line the specification points (curriculum-manifest.js) it leaves
+ * `missing` line the specification points (syllabus/specification.js) it leaves
  * out. `partly` marks a missing line whose points do have some questions.
  * test/exam-coverage.test.js holds both lists to the manifest, so a new skill,
  * or first questions on a missing point, must be written here too. It cannot

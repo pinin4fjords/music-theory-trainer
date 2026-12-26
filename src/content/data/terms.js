@@ -1,5 +1,10 @@
-/* content/data/terms.js - the performance terms and the grade whose
+/** content/data/terms.js - the performance terms and the grade whose
  * specification list first names each.
+ *
+ * @typedef {{ term: string, lang: "It."|"Fr."|"Ger."|"Lat.", meaning: string, note: string,
+ *   cat: "tempo"|"tempochange"|"dynamics"|"articulation"|"technique"|"expression"|"navigation"|"qualifier",
+ *   same?: string|string[], near?: string|string[], pace?: number, loud?: number, effect?: object, written?: string,
+ *   glyph?: string, lvl?: number }} Term `lvl` is set from TERM_GRADES
  */
 import N from "../../notation.js";
 import helpers from "../helpers.js";
@@ -19,6 +24,7 @@ import helpers from "../helpers.js";
 // excerpts' facts name it (content/aural/excerpts.js).
 // `written` is how a score shows a term whose name is not the form a player
 // meets.
+/** @type {Term[]} */
 const TERMS = [
   // Tempo (Italian), broadly slow -> fast.
   { term: "Grave", lang: "It.", meaning: "very slow and solemn", cat: "tempo", same: "slow", pace: 1,

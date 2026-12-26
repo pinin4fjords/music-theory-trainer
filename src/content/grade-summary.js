@@ -1,7 +1,7 @@
 /* content/grade-summary.js - what each grade's exams ask for, at a glance.
  *
  * Grades 1 to 5 are listed topic by topic, as what the grade adds. Each line names the
- * specification points (core/curriculum-manifest.js) it covers;
+ * specification points (syllabus/specification.js) it covers;
  * test/grade-summary.test.js fails if a grade leaves one out. Keys, metres, note
  * values and the like are read from WRITTEN_SCOPE, and terms, signs and instruments
  * from their data tables. Grades 6 to 8 are described by exam-coverage.js instead.
