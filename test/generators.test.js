@@ -498,7 +498,7 @@ describe("Grade 5 written scope", () => {
       const q = g5("g5-instruments").questions(r);
       const clef = q.prompt.match(/Which clef is music for the <b>(.+)<\/b> normally written/);
       if (clef) seen["clef:" + clef[1]] = q.answer;
-      const sound = q.prompt.match(/How does the <b>(.+)<\/b> produce its sound/);
+      const sound = q.prompt.match(/How is the sound of the <b>(.+)<\/b> produced/);
       if (sound) seen["sound:" + sound[1]] = q.answer;
       if (/tenor clef/.test(q.prompt) && /Which of these/.test(q.prompt)) expect(["bassoon", "trombone", "cello"]).toContain(q.answer);
     }
