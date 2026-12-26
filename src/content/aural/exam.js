@@ -176,7 +176,7 @@ const cadenceAndChords = (grade, generator, chordsTask) => (rng) => {
   const cadenceId = `aural-harmony.cadence.identify.g${grade}`;
   const chordsId = grade === 7 ? "aural-harmony.cadence-chords.g7" : "aural-harmony.cadential-progression.g8";
   return [
-    part({ task: "Name the cadence", category: LISTENING, plays: 2, items: [tagged(cadenceId, cadence)], audio: cadence.audio }),
+    part({ task: "Name the cadence", category: LISTENING, plays: 2, lead: true, items: [tagged(cadenceId, cadence)], audio: cadence.audio }),
     part({ task: chordsTask, category: LISTENING, items: [tagged(chordsId, chords)], audio: chords.audio }),
   ];
 };
@@ -242,7 +242,7 @@ const TESTS = Object.freeze({
   6: [
     test("A", "Sing or play back the upper part", performed("Sing or play the upper part back", "aural-pitch.echo-upper.perform.g6", once(pitchGen.g6EchoTwoPartQuestion), { plays: 2, again: AGAIN.ATTEMPT, lead: true })),
     test("B", "Sight-sing with an accompaniment", performed("Sing the melody", "aural-pitch.sight-sing.perform.g6", pitchGen.g6SightSingQuestion, { again: AGAIN.ATTEMPT, lead: true, prepare: true })),
-    test("C", "Name the cadence", listened("Name the cadence", "aural-harmony.cadence.identify.g6", harmonyGen.g6CadenceQuestion, { plays: 2 })),
+    test("C", "Name the cadence", listened("Name the cadence", "aural-harmony.cadence.identify.g6", harmonyGen.g6CadenceQuestion, { plays: 2, lead: true })),
     test("D", "Features, then clap the rhythm", featureTest(6, (rng) => chooseFeatures(rng, ["texture", "structure"], ALL_FEATURES),
       { clapMetres: SIMPLE })),
   ],

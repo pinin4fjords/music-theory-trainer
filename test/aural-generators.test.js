@@ -178,7 +178,9 @@ describe("aural spot-the-change generator", () => {
       const { melody, change: c } = auralGen.generateChangedPhrase(r, MELODY_SPECS[id]);
       expect(c.modified.durations).toEqual(melody.durations);
       expect(helpers.indicesWhere(c.modified.notes, (v, k) => v !== melody.notes[k])).toEqual([c.index]);
-      expect(c.position === "beginning" ? c.index : melody.notes.length - 1 - c.index).toBeLessThanOrEqual(1);
+      const at = melody.durations.slice(0, c.index).reduce((a, b) => a + b, 0);
+      const lastBar = (melody.bars - 1) * melody.beatsPerBar;
+      expect(c.position === "beginning" ? at < melody.beatsPerBar && c.index <= 1 : at > lastBar && melody.notes.length - 1 - c.index <= 1, `${id} ${c.position} ${melody.durations}`).toBe(true);
     }
   });
 });

@@ -943,11 +943,20 @@ def work_of(parts, name):
     return name(parts[-1]) + (f" ({collection})" if collection.strip(" _") else "")
 
 
+def kochel(found):
+    digits, letter = found.group(2) + found.group(3)[:-1], found.group(3)[-1]
+    first = min((2, 3), key=lambda n: abs(int(digits[:n]) - int(digits[n:] or 0)))
+    return f"K.{digits[:first]}/{digits[first:]}{letter}"
+
+
 def pretty(segment):
     s = folder_name(segment)
     # A folder name can't hold a slash or a colon.
     s = s.replace("VWV 1133-11371176", "VWV 1133-1137 and 1176")
     s = re.sub(r"(Hob\.[IVXLab]+)(\d)", r"\1:\2", s)
+    # A number from the sixth edition of Mozart's catalogue ends in a letter, and is
+    # no longer than one digit off the number it follows (K.80/73f, K.155/134a).
+    s = re.sub(r"(K\.)(\d{2,3}?)(\d{2,3}[a-z])\b", kochel, s)
     # Hensel's works are known by their catalogue numbers, not by opus ones as high as this.
     return s.replace("Op. 277", "H-U 277").replace("Op.277", "H-U 277")
 

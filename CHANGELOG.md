@@ -11,6 +11,17 @@
   - Several ignored the tempo at the top of the page, or kept one tempo through a change to another.
   - Tunes over broken chords are no longer called two independent lines.
   - In a few, the accompaniment was taken for the tune because it started first.
+- Aural practice and the aural test simulation are fairer, and closer to the real tests:
+  - A piece to tap or name the time of now lasts long enough to find the beat, and is never too fast to clap (#510, #511). You can listen for two bars
+    before you join in, as long as you then tap to the end.
+  - When you say where a note changed, the change is always in the first bar or late in the second, not on the join (#509).
+  - Grade 3 phrases to sing back can start on any note of the key chord, not only the key note (#512).
+  - When you name a cadence's chords, you hear every note of each chord. A tune no longer hints at a 7th over a plain V (#514).
+  - Tunes to clap back are never faster than a hand can keep. A few came at more than twice the speed of the others.
+  - The key chord comes once before a cadence, not again before the second playing, and it always matches the music. So does the one before a passage that changes key (#517, #518).
+  - The **In the exam** notes now say what the tests say, including the time to prepare for sight-singing at Grades 6 to 8 (#513).
+- A cadence with an inverted chord keeps its name. The Grade 5 lesson and Reference said it did not count as perfect (#515).
+- Credits give Mozart's catalogue numbers correctly, such as K.421/417b, and name the right movements of two Bach cello suites (#516).
 - Several questions now match what the exam asks at their grade:
   - Chords at Grades 4 and 5 are numbered with capitals only, as the exam prints them: II and IV, not ii and iv. From Grade 6 the
     numerals show major and minor as well (#528).

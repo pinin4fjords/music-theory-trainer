@@ -54,6 +54,8 @@ const OCTAVE_RANGES = [{ above: 4, below: 3 }, { above: 7, below: 0 }];
 const MAJOR = { keys: MAJOR_KEYS_3, mode: "major" };
 const EITHER_MODE = { keys: MAJOR_KEYS_3, minorKeys: MINOR_KEYS_3, mode: "either" };
 const FROM_TONIC = { startsOn: "tonic", endsOn: "free" };
+// Grade 3's echoes are given a starting note, which is not said to be the tonic.
+const FROM_A_CHORD_NOTE = { startsOn: ["tonic", "mediant", "dominant"], endsOn: "free" };
 const TO_TONIC = { startsOn: ["tonic", "mediant", "dominant"], endsOn: "tonic", soundsThird: true };
 const FROM_MEMORY = { ...EITHER_MODE, ...TO_TONIC, ranges: OCTAVE_RANGES, bars: 4, maxLeap: 4 };
 
@@ -64,7 +66,7 @@ const MELODY_SPECS = {
     rhythmsByMetre: PLAIN_BARS, noteCount: [4, 6] },
   g2Echo: { ...MAJOR, ...FROM_TONIC, range: { above: 4, below: 0 }, bars: 2, maxLeap: 2,
     rhythmsByMetre: PLAIN_BARS, noteCount: [5, 7], reaches: { degree: 4, chance: 0.75 } },
-  g3Echo: { ...EITHER_MODE, ...FROM_TONIC, range: { above: 4, below: 3 }, bars: 2, maxLeap: 4,
+  g3Echo: { ...EITHER_MODE, ...FROM_A_CHORD_NOTE, range: { above: 4, below: 3 }, bars: 2, maxLeap: 4,
     rhythmsByMetre: DOTTED_BARS, noteCount: [5, 8], spans: { degrees: 4, chance: 0.5 } },
   // Melodies from memory: a step up at Grade 5 in length, time and compass.
   g4Memory: { ...FROM_MEMORY, rhythmsByMetre: { 2: DOTTED_BARS[2], 3: DOTTED_BARS[3] }, noteCount: [7, 9], spans: { degrees: 5, chance: 0.5 } },
