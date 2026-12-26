@@ -39,6 +39,27 @@ function recent(days, now) {
     .map(({ at, key }) => ({ at, practised: known.has(key) }));
 }
 
-const api = { WINDOW, normalize, recent };
+const dayNumber = (key) => Date.parse(key) / srs.DAY; // a date alone is read as UTC, where every day is as long
+
+/**
+ * The practice days of two copies of the progress together: { lastDay, streak, practiceDays }.
+ * A day practised in either counts, so days shared out between two devices make one streak.
+ */
+function mergeRuns(a, b) {
+  const lastDay = [a.lastDay, b.lastDay].filter(Boolean).sort().pop() || null;
+  const days = [...new Set([...a.practiceDays, ...b.practiceDays])];
+  let streak = 0;
+  if (lastDay) {
+    const runs = [a, b].filter((s) => s.lastDay).map((s) => [dayNumber(s.lastDay) - s.streak + 1, dayNumber(s.lastDay)])
+      .concat(days.map(dayNumber).map((n) => [n, n]));
+    const end = dayNumber(lastDay) + 1;
+    let first = end, run;
+    while ((run = runs.find(([from, to]) => from < first && to >= first - 1))) first = run[0];
+    streak = end - first;
+  }
+  return { lastDay, streak, practiceDays: normalize(days, streak, lastDay) };
+}
+
+const api = { WINDOW, normalize, recent, mergeRuns };
 
 export default api;

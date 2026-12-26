@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import versions from "../../core/versions.js";
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Motif+music+theory+trainer";
 const REPORT_URL = "https://github.com/pinin4fjords/music-theory-trainer/blob/main/scripts/answer-log.mjs";
@@ -232,10 +233,9 @@ function render(main, ctx) {
         try {
           const r = await ctx.persist.reconnectFile();
           if (r.needsPermission) throw new Error("Permission refused");
-          // Another device may have saved to the file meanwhile. The newest
-          // copy wins, as it does when the app opens with the file linked.
-          const tookFile = store.hydrate(r.state);
-          if (!tookFile && !ctx.storage.isFromNewerVersion(r.state)) await ctx.persist.mirror(store.get());
+          // Another device may have saved to the file meanwhile.
+          store.hydrate(r.state);
+          await ctx.persist.mirror(store.get());
           await refreshPersistence();
           say("Save file reconnected.");
         } catch {
@@ -265,7 +265,7 @@ function render(main, ctx) {
           replaceVerb: "overwrite the file",
           answer: async (useOther) => {
             if (useOther) adopt(r.existing);
-            else store.restore(store.get(), r.existing);
+            else store.keepOver(r.existing);
             await r.keep(store.get());
             await fileLinked();
           },
@@ -306,7 +306,7 @@ function render(main, ctx) {
     const gist = ctx.gist;
     if (!gist || !gist.isConnected()) return "off";
     const other = ctx.copyToChoose();
-    if (other) return "choose:" + other.savedAt + ":" + store.get().savedAt;
+    if (other) return "choose:" + [other, store.get()].map(versions.stamp).join();
     return gist.getStatus().authError ? "rejected" : "on";
   }
 

@@ -19,6 +19,8 @@ import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
 import answerLog from "./answer-log.js";
+import versions from "./versions.js";
+import mergeProgress from "./merge-progress.js";
 
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
@@ -34,20 +36,24 @@ function create(opts) {
   const clock = opts.now || (() => Date.now());
   const listeners = [];
 
-  const raw = storage.readRaw(store);
+  const old = storage.readRaw(store, storage.OLD_KEY);
+  const raw = storage.readRaw(store) || old;
   let state = raw ? storage.migrate(raw) : storage.defaultState();
   const storageOK = storage.probe(store);
   // Data written by a newer build can't be safely relabelled as this
   // version's shape, so this tab works in memory and never writes it back.
-  const readOnly = storage.isFromNewerVersion(raw);
+  let readOnly = storage.isFromNewerVersion(raw);
   let saveOK = true;
-  let replaced = false;
+  // What this tab last read from or wrote to the browser's storage.
+  let stored = storage.readText(store);
+  const runId = versions.newId();
 
-  // Stamp each change so the persistence layer can reconcile copies across
-  // localStorage / IndexedDB / a linked file / the Gist. `onPersist` mirrors
+  // Stamp each change so that copies in localStorage / IndexedDB / a linked file /
+  // the Gist can be compared (core/versions.js). `onPersist` mirrors
   // to the sturdy sinks (set up by the app). Each stamp is later than the last, even when that came from a device whose
-  // clock is ahead, or the next sync would undo the change.
+  // clock is ahead.
   function persist() {
+    state.versions = versions.tick(state.versions, runId);
     state.savedAt = Math.max(clock(), (state.savedAt || 0) + 1);
     writeThrough();
   }
@@ -55,24 +61,45 @@ function create(opts) {
   function writeThrough() {
     if (readOnly) return;
     saveOK = storage.save(state, store);
+    stored = storage.readText(store);
     if (opts.onPersist) {
       try { opts.onPersist(state); } catch { /* mirroring must never break a save */ }
     }
   }
 
-  // Adopt a copy from another sink, tab or device when it outranks ours (see
-  // storage.outranks). It goes through the same validation and migration as a
-  // restored backup, and keeps its own savedAt. `alreadyStored` is for a copy
-  // another tab has just written everywhere itself.
+  // Take in a copy from another sink, tab or device: whole if it includes ours, or merged with ours
+  // if each holds changes the other lacks. Returns whether ours changed. The copy goes through
+  // the same validation and migration as a restored backup. `alreadyStored` is for a copy another tab
+  // has just written everywhere itself.
   function hydrate(candidate, opts) {
     if (storage.validateImport(candidate)) return false;
-    if (candidate.savedAt === state.savedAt && candidate.resetAt === state.resetAt) return false;
+    if (!(opts && opts.alreadyStored)) catchUp();
     const next = storage.migrate(candidate);
-    if (!storage.outranks(next, state)) return false;
-    state = next;
-    if (!(opts && opts.alreadyStored)) writeThrough();
+    const standing = storage.compare(next, state);
+    if (standing === "same" || standing === "behind") return false;
+    const isMerged = standing === "diverged";
+    state = isMerged ? storage.normalize(mergeProgress.merge(next, state)) : next;
+    if (isMerged || !(opts && opts.alreadyStored)) writeThrough();
     notify();
     return true;
+  }
+
+  // Another tab may have saved since this one last did, and its message can arrive after the
+  // learner's next action here. So each change starts from what is stored.
+  function catchUp() {
+    const text = storage.readText(store);
+    if (readOnly || text === stored) return;
+    stored = text;
+    const raw = storage.readRaw(store);
+    if (storage.isFromNewerVersion(raw)) readOnly = true;
+    else hydrate(raw, { alreadyStored: true });
+  }
+  const change = (fn) => (...args) => { catchUp(); return fn(...args); };
+
+  if (old && !readOnly) {
+    hydrate(old, { alreadyStored: true });
+    if (storage.save(state, store)) storage.forgetOld(store);
+    stored = storage.readText(store);
   }
 
   function notify() {
@@ -103,9 +130,14 @@ function create(opts) {
     return curriculum === "aural" && state.settings.auralInitial ? 0 : state.settings.grade;
   }
 
+  function noteChange(name) {
+    state.changes[name] = versions.nextChange(state.changes);
+  }
+
   function setSetting(key, value) {
     if (state.settings[key] === value) return;
     state.settings[key] = value;
+    noteChange(mergeProgress.settingName(key));
     persist();
     notify();
   }
@@ -122,6 +154,7 @@ function create(opts) {
     const from = state.settings.grade;
     if (grade !== from) state.gradeHistory = autoGrade.clear(state.gradeHistory, grade < from ? grade + 1 : grade);
     Object.assign(state.settings, { grade, gradeChosen: true });
+    noteChange(mergeProgress.settingName("grade"));
     persist();
     notify();
   }
@@ -200,22 +233,26 @@ function create(opts) {
     return state.lastDay === dayStr(now != null ? now : clock());
   }
 
-  // Put `next` in place of the state on purpose. It is stamped later than the state it
-  // replaces and any `rejected` copy, or the next sync could bring one of them back.
+  // Put `next` in place of the state on purpose. Its epoch is above those of the state it
+  // replaces and any `rejected` copy, so that no copy made from either is merged back in.
   // resetAt marks a blank state as deliberate, so it isn't taken for a fresh browser's.
   function replaceWith(next, rejected) {
-    next.savedAt = Math.max(...[next, state, rejected].map(storage.savedAtOf));
+    next.epoch = versions.nextEpoch([next, state, rejected]);
     state = next;
-    replaced = true;
     if (storage.isBlank(state)) state.resetAt = clock();
     persist();
     notify();
   }
 
-  // Replace the entire state with a backup, or the copy the learner chose to keep over a
-  // `rejected` one. Already migrated/validated.
-  function restore(newState, rejected) {
-    replaceWith(storage.normalize(newState), rejected);
+  // Replace the entire state with a backup, or a copy the learner chose over this one. Already
+  // migrated/validated.
+  function restore(newState) {
+    replaceWith(storage.normalize(newState));
+  }
+
+  /** Keep this progress over a `rejected` copy, wherever that is. */
+  function keepOver(rejected) {
+    replaceWith(state, rejected);
   }
 
   // Wipe progress back to defaults while keeping preferences (grade, theme, sound).
@@ -276,6 +313,7 @@ function create(opts) {
     if (prediction || observation) labNotes[labId] = { prediction, observation };
     else delete labNotes[labId];
     state.labNotes = labNotes;
+    noteChange(mergeProgress.noteName(labId));
     persist();
     notify();
   }
@@ -299,12 +337,14 @@ function create(opts) {
   function applyGradeChange(change) {
     state.settings.grade = change.to;
     state.settings.gradeChosen = true;
+    noteChange(mergeProgress.settingName("grade"));
     persist();
     notify();
   }
 
   function undoGradeChange(change) {
     state.settings.grade = change.from;
+    noteChange(mergeProgress.settingName("grade"));
     state.gradeHistory = autoGrade.clear(state.gradeHistory, change.direction === "up" ? change.to : change.from);
     persist();
     notify();
@@ -316,14 +356,16 @@ function create(opts) {
 
   return {
     get, settings, gradeFor, srsMap, cardFor, subscribe,
-    setSetting, setLogAnswers, chooseGrade, recordAnswer, recordSessionDay, doneToday, recordMiss, recordMock, recordAuralTest, saveLabNote, markTaught, hideIntro,
-    applyGradeChange, undoGradeChange,
-    restore, reset, hydrate, exportJSON,
+    doneToday, hydrate, exportJSON,
+    setSetting: change(setSetting), setLogAnswers: change(setLogAnswers), chooseGrade: change(chooseGrade),
+    recordAnswer: change(recordAnswer), recordSessionDay: change(recordSessionDay), recordMiss: change(recordMiss),
+    recordMock: change(recordMock), recordAuralTest: change(recordAuralTest), saveLabNote: change(saveLabNote),
+    markTaught: change(markTaught), hideIntro: change(hideIntro),
+    applyGradeChange: change(applyGradeChange), undoGradeChange: change(undoGradeChange),
+    restore: change(restore), keepOver: change(keepOver), reset: change(reset),
     get storageOK() { return storageOK; },
     get saveOK() { return saveOK; },
     get readOnly() { return readOnly; },
-    /** Whether the learner has reset or replaced their progress since the app opened. */
-    get replaced() { return replaced; },
   };
 }
 
