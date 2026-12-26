@@ -108,11 +108,11 @@ def staff_text(staff, name):
     return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(token, bar)) for bar in staff["bars"])}
 
 
-def entry(work, kind, number, count, first, cut, names, source, **more):
+def entry(work, kind, movement, first, cut, names, source, **more):
     return {
         "composer": work["composer"], "lifespan": work["lifespan"], "period": work["period"],
         "evidence": work.get("evidence", ""), "source": source,
-        "work": work["work"] + (f", movement {number}" if count > 1 else ""),
+        "work": work["work"] + (f", movement {movement}" if movement else ""),
         "kind": kind, "first": first, "metre": cut["metre"], "tempo": cut["tempo"],
         "staves": [staff_text(s, n) for s, n in zip(cut["staves"], names)], **more,
     }
@@ -140,7 +140,7 @@ def cut_one(task):
         for first, cut in passages(movement, 4 if kind == "orchestra" else 8):
             names = work.get("names") or NAMES.get(kind) or [s["name"] for s in cut["staves"]]
             source = mutopia.SITE + "/".join(work["ly"].split("/")[:4])
-            out.append(entry(work, kind, number, len(movements), first, cut, names, source, ly=work["ly"]))
+            out.append(entry(work, kind, number if len(movements) > 1 else None, first, cut, names, source, ly=work["ly"]))
     return out
 
 
@@ -155,6 +155,18 @@ OPENSCORE = {"quartets": ("StringQuartets", "2614b0b2958dd1ce3f52e172a43e5f4d0e2
 EACH_MOVEMENT = 6  # passages offered for choice, spread through it, unless its century is asked about
 
 
+NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+
+
+def movement_numbers(movements):
+    """Each movement's number as printed, or else counted. An introduction printed
+    without one between two others has none."""
+    printed = [NUMERALS.index(m.numeral) + 1 if m.numeral in NUMERALS else None for m in movements]
+    counted = range(1, len(movements) + 1)
+    numbers = [p or (None if c in printed else c) for p, c in zip(printed, counted)]
+    return [None] if numbers == [1] else numbers
+
+
 def cut_openscore(task):
     path, meta = task
     repo, revision, kind = OPENSCORE[meta["corpus"]]
@@ -167,12 +179,12 @@ def cut_openscore(task):
     source = f"https://github.com/OpenScore/{repo}/tree/{revision}/" + quote(os.path.dirname(meta["file"]))
     out = []
     movements = musicxml_rows.movements(path)
-    for number, movement in enumerate(movements, 1):
+    for number, movement in zip(movement_numbers(movements), movements):
         if len(movement.staves) != STAVES[kind]:
             continue
         found = list(passages(movement, 8))
         for first, cut in found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1]:
-            out.append(entry(work, kind, number, len(movements), first, cut, NAMES[kind], source, corpus=meta["corpusName"]))
+            out.append(entry(work, kind, number, first, cut, NAMES[kind], source, corpus=meta["corpusName"]))
     return out
 
 

@@ -26,17 +26,19 @@ function pct(x) { return Math.round((x || 0) * 100); }
 // A miss's staves go under its prompt, and the learner's own staff, for a
 // written answer, under what they said.
 function addMissStaves(C, row, m) {
-  let after = row.querySelector(".miss-prompt");
-  const prompt = after;
+  const prompt = row.querySelector(".miss-prompt");
+  let after = prompt;
   const addScore = () => {
     const score = scoreAnalysis.stavesOf(m.excerpt);
-    if (!score.length) return;
+    if (!score.length) {
+      if (realMusic.failed("scores")) prompt.after(C.el(`<p class="muted">The score could not be loaded.</p>`));
+      return;
+    }
     const pane = C.el(`<div class="full-score" tabindex="0" role="region" aria-label="Score"></div>`);
     pane.append(...score.map((spec) => notation.staff(spec)));
     prompt.after(pane);
   };
-  if (m.excerpt && realMusic.settled()) addScore();
-  else if (m.excerpt) realMusic.load().then(addScore);
+  if (m.excerpt) realMusic.load().then(addScore);
   (m.staves || []).flatMap((spec) => spec.systems || [spec]).forEach((spec) => {
     const staff = notation.staff(spec);
     after.after(staff);

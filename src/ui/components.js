@@ -215,8 +215,8 @@ function offerSound(host, { needed = false, onOn = () => {} } = {}) {
   host.appendChild(notice);
 }
 
-function tunesMissing() {
-  return el(`<div class="card"><p>The tunes could not be loaded. Check your connection, then reload the page.</p></div>`);
+function musicMissing(what = "The tunes") {
+  return el(`<div class="card"><p>${what} could not be loaded. Check your connection, then reload the page.</p></div>`);
 }
 
 // A button that plays something with fn(), or with sound off offers to turn it
@@ -456,6 +456,6 @@ function gradeBeside({ title, grade }) {
   return title.includes(label) ? "" : label;
 }
 
-const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, tunesMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;

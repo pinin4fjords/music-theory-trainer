@@ -20,7 +20,7 @@ function render(view, ctx) {
   const all = excerpts.matching("period");
   const piece = mystery.pieceFor(day, all);
   if (!piece) {
-    view.appendChild(C.tunesMissing());
+    view.appendChild(C.musicMissing());
     return;
   }
   if (!work || work.day !== day) work = { day, clues: 0, wrong: [], solved: false };

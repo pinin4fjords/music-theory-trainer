@@ -275,6 +275,8 @@ node scripts/choose-scores.mjs candidates.json
 - **OpenScore works follow the licence rules in `rules.py`**, and each composer gives a few
   passages. Bartók's quartets carry `evidence`, as `WRITTEN` in
   `score_extracts.py` gives the year each was finished.
+- **Movements are numbered as printed**, where the numerals are there. A tempo heading is the
+  last in force, and "a tempo" goes back to the one played at the same speed.
 - **A passage in use is kept** by `choose-scores.mjs`, as a learner's missed questions name it.
 - **`scores.json` is written by hand.** `names` gives the staves' names where the source
   has none, or has them wrong. In Beethoven's Fifth the trumpets are labelled as horns, and

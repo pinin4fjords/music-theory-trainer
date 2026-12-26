@@ -60,7 +60,7 @@ function sounds({ interval }, note) {
 }
 
 const read = (function () {
-  const known = new Map();
+  const known = new WeakMap();
   return (extract) => {
     if (!known.has(extract)) known.set(extract, readOnce(extract));
     return known.get(extract);
@@ -120,11 +120,12 @@ const KEYS = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"].m
 const scales = new Map(KEYS.map((k) => [k, new Set(FORMS[k.mode]
   .flatMap((form) => M.scale(k.key, form).map((n) => M.spelledName(n))))]));
 
+const pitchClasses = [...scales.values()].map((names) => new Set([...names].map(M.pitchClass)));
+
 /** Whether every note heard from bar `from` up to bar `to` belongs to one major or minor key, however it is spelled. */
-const pitchClasses = new Map(KEYS.map((k) => [k, new Set(FORMS[k.mode].flatMap((form) => M.scale(k.key, form).map((n) => M.pitchClass(M.spelledName(n)))))]));
 function isDiatonic(score, from, to) {
   const heard = soundingAt(score, from * score.barTicks, to * score.barTicks).map(({ note }) => M.pitchClass(M.spelledName(note)));
-  return [...pitchClasses.values()].some((scale) => heard.every((n) => scale.has(n)));
+  return pitchClasses.some((scale) => heard.every((n) => scale.has(n)));
 }
 
 const isTonic = (roman) => /^[Ii](?![iIvV])/.test(roman);

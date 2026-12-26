@@ -1,29 +1,11 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { read, root, shipped } from "./shipped-files.js";
+import { ENTRY, importGraph, read, resolve, root, shipped, specifiers } from "./shipped-files.js";
 
 // Shipped outside the import graph: theme-boot.js is a classic script that runs
 // in <head> before first paint; the worklet is loaded by audioWorklet.addModule.
 const OUTSIDE = ["src/theme-boot.js", "src/audio-capture-worklet.js"];
-const ENTRY = "src/main.js";
-
-const IMPORT = /^\s*import\s+(?:[\w$]+\s+from\s+)?"([^"]+)";?\s*$/gm;
-const DYNAMIC_IMPORT = /\bimport\("(\.{1,2}\/[^"]+)"\)/g;
-const specifiers = (file) => [...read(file).matchAll(IMPORT), ...read(file).matchAll(DYNAMIC_IMPORT)].map((m) => m[1]);
-const resolve = (from, spec) => path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
-
-function importGraph() {
-  const graph = new Map();
-  const visit = (file) => {
-    if (graph.has(file)) return;
-    const deps = specifiers(file).map((s) => resolve(file, s));
-    graph.set(file, deps);
-    deps.forEach(visit);
-  };
-  visit(ENTRY);
-  return graph;
-}
 
 // Files a module asks for by path at runtime (vendor scripts it injects, the
 // worklet it adds), written as "src/..." relative to index.html.

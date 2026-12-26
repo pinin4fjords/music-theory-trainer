@@ -50,14 +50,16 @@ const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${t
 const VOICES = ["melody", "inner", "bass"];
 const PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 
-const { load, settled, failed } = realMusic;
+const { load, settled } = realMusic;
+const failed = () => realMusic.failed("excerpts");
 
 const all = () => /** @type {any[]} */ (realMusic.data().plain.EXCERPTS).concat(realMusic.data().analysed.EXCERPTS);
 
 function version() {
   if (!settled()) return "pending";
+  if (failed()) return "failed";
   const { plain, analysed } = realMusic.data();
-  return failed() ? "failed" : `${plain.VERSION}+${analysed.VERSION}`;
+  return `${plain.VERSION}+${analysed.VERSION}`;
 }
 
 // Excerpts with a fact under `use`, optionally narrowed by `test(excerpt)`.

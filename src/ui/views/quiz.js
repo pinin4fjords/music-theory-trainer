@@ -19,6 +19,7 @@
  *
  * Default export: the module's API object.
  */
+import realMusic from "../../content/real-music.js";
 import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
 import questionScope from "../../core/question-scope.js";
@@ -103,7 +104,7 @@ function render(main, ctx, arg) {
 
   const questions = session.map(({ q }) => q);
   if (resuming) {
-    const fit = ctx.quizResume.check(saved, questions, { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
+    const fit = ctx.quizResume.check(saved, questions, { musicFailed: ctx.excerpts.failed() || realMusic.failed(), store: ctx.resumeStore });
     if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : scheduled);
   }
 
@@ -151,6 +152,11 @@ function render(main, ctx, arg) {
 
   if (!session.length) {
     if (resuming) ctx.quizResume.clear(ctx.resumeStore);
+    if (realMusic.failed()) {
+      const view = main.appendChild(C.el(`<div class="view"><header class="page-heading"><h1 tabindex="-1">Practice</h1></header></div>`));
+      view.append(C.musicMissing("The music for these questions"), C.button("Browse lessons", () => ctx.router.navigate(studyLinks.LESSON_VIEW[curriculum])));
+      return;
+    }
     main.appendChild(C.el(`
         <div class="view center card">
           <div class="empty-icon" aria-hidden="true">🎼</div>

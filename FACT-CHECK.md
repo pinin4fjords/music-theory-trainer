@@ -187,6 +187,8 @@ parallel 5ths and octaves are marked only in the trio sonata, whose style avoids
   [list of his quartets](https://en.wikipedia.org/wiki/List_of_string_quartets_by_B%C3%A9la_Bart%C3%B3k). Janáček's
   second was [first published in 1938](https://imslp.org/wiki/String_Quartet_No.2%2C_%22Intimate_Letters%22_(Jan%C3%A1%C4%8Dek%2C_Leo%C5%A1)),
   so it is not used in scores.
+- Fanny Hensel's quartet is H-U 277 in the catalogue of her works, not an opus:
+  [Cambridge University Press](https://www.cambridge.org/core/books/hensel-string-quartet-in-e-flat/84CB341604C93A2E1DEB268C543A1340/listing).
 - Music of the twentieth century often leaves major and minor keys behind:
   [Atonality](https://en.wikipedia.org/wiki/Atonality). The bars printed are checked for this, and nothing is said of a
   passage that keeps to one key.

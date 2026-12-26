@@ -26,7 +26,8 @@ const SCARCE = { imitation: 8, chord: 4, key: 4, "sounds-as": 4, doubling: 3 }; 
 const EACH_COMPOSER = { quartet: 4, song: 2 };
 const EACH_MODERN = 10;
 const METRES = new Set(curriculum.WRITTEN_SCOPE[6].timeSignatures);
-const MOST_COMPARED = 200; // passages of one work
+const MOST_COMPARED = 200; // passages of one group
+const MOST_SHARED = 2; // bars that a passage may have in common with one already chosen
 
 function suits(score) {
   const sounding = score.parts.filter((p) => p.line.some((e) => e.notes.length));
@@ -40,10 +41,18 @@ const idOf = (c) => `${slug(c.composer)}-${slug(c.work)}-${c.first}`;
 // A passage in use stays, as a learner's missed questions name it.
 const inUse = new Set(scoresData.SCORES.map((s) => s.id));
 const candidates = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-const groupOf = (c) => (c.corpus ? `${c.kind} ${c.composer}` : c.work);
-const mostOf = (c) => (!c.corpus ? EACH[c.kind] : c.evidence ? EACH_MODERN : EACH_COMPOSER[c.kind]);
-// Music with nothing to say of its composer has many works to draw on, so gives one passage of each.
-const isApart = (a, b) => a.work !== b.work || ((!a.corpus || a.evidence) && Math.abs(a.first - b.first) >= 8);
+/** The group of passages one is chosen from, how many the group gives, and whether each must be from another work. */
+function limitsOf(c) {
+  if (!c.corpus) return { group: c.work, most: EACH[c.kind], onePerWork: false };
+  if (c.evidence) return { group: `${c.kind} ${c.composer}`, most: EACH_MODERN, onePerWork: false };
+  return { group: `${c.kind} ${c.composer}`, most: EACH_COMPOSER[c.kind], onePerWork: true };
+}
+const groupOf = (c) => limitsOf(c).group;
+const isApart = (a, b) => a.work !== b.work || (!limitsOf(a).onePerWork && Math.abs(a.first - b.first) >= 8);
+// Two editions may name one work differently, so its bars are compared by the notes of the top stave.
+const barsOf = (c) => c.staves[0].music.split(" | ").map((bar) => bar.replace(/[^A-Grwhq0-9#b/ +]/g, "")).filter((bar) => bar.split(" ").length > 2);
+const barsChosen = new Set();
+const isRepeat = (c) => c.corpus && barsOf(c).filter((bar) => barsChosen.has(`${c.composer} ${bar}`)).length > MOST_SHARED;
 const suitable = new Map();
 for (const c of candidates) if (suits(reading.read(c))) suitable.set(groupOf(c), [...(suitable.get(groupOf(c)) || []), c]);
 const works = new Map();
@@ -61,12 +70,13 @@ for (const [, list] of works) {
   const taken = [];
   const take = ({ c, answers }) => {
     answers.forEach((_, a) => seen.set(a, (seen.get(a) || 0) + 1));
+    barsOf(c).forEach((bar) => barsChosen.add(`${c.composer} ${bar}`));
     taken.push(c);
   };
   list.filter(({ c }) => inUse.has(idOf(c))).forEach(take);
   const worth = ({ answers }) => [...answers].reduce((t, [a, kind]) => t + (SCARCE[kind] || 1) / (1 + (seen.get(a) || 0)), 0);
-  while (taken.length < mostOf(list[0].c)) {
-    const free = list.filter(({ c }) => taken.every((t) => isApart(t, c)));
+  while (taken.length < limitsOf(list[0].c).most) {
+    const free = list.filter(({ c }) => taken.every((t) => isApart(t, c)) && !isRepeat(c));
     if (!free.length) break;
     take(free.reduce((a, b) => (worth(b) > worth(a) + 1e-9 ? b : a)));
   }

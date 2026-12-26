@@ -1,16 +1,18 @@
 """Reads a MusicXML score as the rows ly_score.ly logs from a LilyPond one, so that
 score_read.Movement reads both alike.
 
-movements(path) gives a score_read.Movement for each movement of a .mxl file. A
-movement starts where the bar numbers go back to 0 or 1. Moments are in semibreves
+movements(path) gives a score_read.Movement for each movement of a .mxl file, with
+the `numeral` printed over it, if any. A movement starts where the bar numbers go back
+to 0 or 1. Moments are in semibreves
 from the start of the movement. What the rows can't say is logged as "odd", with a
 reason, and no passage is cut across it."""
 
 import re
 import xml.etree.ElementTree as ET
-import zipfile
 from fractions import Fraction
 
+import build
+import rules
 import score_read
 
 LOG = {"breve": -1, "whole": 0, "half": 1, "quarter": 2, "eighth": 3, "16th": 4, "32nd": 5, "64th": 6, "128th": 7}
@@ -24,27 +26,30 @@ LEFT_OUT = {"breath-mark", "caesura", "soft-accent", "other-articulation", "wavy
 START, STOP = -1, 1
 # A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
 METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
-PASSING = re.compile(r"\b(rit|rall|accel|allarg|string|riten|calando|cresc|dim|ad lib|colla|wie oben|come prima|come sopra)", re.I)
+PASSING = re.compile(r"\b(calando|ad lib|colla)", re.I)
+SLOWER_STILL = re.compile(r"(?:rit|rall)\w*\.? (.*(?:langsamer|mosso))$", re.I)  # a passing change, then a lasting one
+TEMPORARY = re.compile(r"[a-zà-ÿ]|(Poco |Un poco )?([Pp]iù|[Mm]eno)\b")
 BACK = re.compile(r"(in |a )tempo\b|tempo\W*(\(|$)", re.I)
-FIRST = re.compile(r"(1 ?[.º°o]*|primo) tempo|tempo (1|I\b|primo)", re.I)
+FIRST = re.compile(r"(1 ?[.º°o]*|primo) tempo|tempo (1|I\b|primo)|wie oben|come (prima|sopra)", re.I)
+NUMERAL = re.compile(r"\W*([IVX]+)(?:\.|\s|$)")
 
 
-def score_xml(path):
-    """The score document inside a compressed MusicXML file."""
-    with zipfile.ZipFile(path) as z:
-        return z.read(next(n for n in z.namelist() if n.endswith((".xml", ".musicxml")) and not n.startswith("META-INF")))
-
-
-def heading(words, before):
-    """The tempo that `words` set, given the ones `before` it, or "" if they set none."""
-    if PASSING.search(words):
+def heading(words, before, speed=None):
+    """The tempo that `words` set, or "" if they set none. `before` has the (heading, speed)
+    of each earlier one, and `speed` is how fast the file plays this one: it tells which of
+    them "a tempo" goes back to."""
+    lasting = SLOWER_STILL.match(words)
+    if lasting:
+        return lasting[1]
+    if any(p.search(words) for p in (PASSING, rules.RIT_WORDS, rules.ACCEL_WORDS, rules.CRESC_WORDS)):
         return ""
     if FIRST.search(words):
-        return before[0] if before else ""
+        return before[0][0] if before else ""
     if BACK.match(words):
-        return before[-1] if before else ""
-    if re.search("[\ue000-\uf8ff]", words):
-        words = re.split("[\ue000-\uf8ff]", words)[0]
+        if speed and any(s for _, s in before):
+            return min(reversed([x for x in before if x[1]]), key=lambda x: abs(x[1] - speed))[0]
+        return next((h for h, _ in reversed(before) if not TEMPORARY.match(h)), "")
+    words = re.split("[\ue000-\uf8ff]", words)[0]
     words = METRONOME.sub("", words).strip()
     if words.count("(") > words.count(")"):
         words = words[: words.rindex("(")].strip()
@@ -74,26 +79,26 @@ class Reader:
     def log(self, at, staff, voice, kind, *fields, grace=False):
         self.rows.append([at, "grace" if grace else "-", staff, voice, kind, *fields])
 
+    def log_all(self, at, kind, value):
+        for n in range(self.staves):
+            self.log(at, str(self.first_staff + n), "0", kind, value)
+
     def begin(self, name):
         """Starts a movement, with the signatures already in force."""
         self.rows, self.tempos = [], []
-        for n in range(self.staves):
-            staff = str(self.first_staff + n)
-            self.log(Fraction(0), staff, "0", "name", name)
-            self.log(Fraction(0), staff, "0", "key", self.key)
-            if n in self.clefs:
-                self.log(Fraction(0), staff, "0", "clef", self.clefs[n])
+        self.log_all(Fraction(0), "name", name)
+        self.log_all(Fraction(0), "key", self.key)
+        for n, clef in self.clefs.items():
+            self.log(Fraction(0), str(self.first_staff + n), "0", "clef", clef)
 
     def attributes(self, element, at, name):
         self.divisions = int(element.findtext("divisions") or self.divisions)
         if element.find("staves") is not None:
             self.staves = int(element.findtext("staves"))
-            for n in range(self.staves):
-                self.log(at, str(self.first_staff + n), "0", "name", name)
+            self.log_all(at, "name", name)
         if element.find("key/fifths") is not None:
             self.key = element.findtext("key/fifths")
-            for n in range(self.staves):
-                self.log(at, str(self.first_staff + n), "0", "key", self.key)
+            self.log_all(at, "key", self.key)
         if element.find("time/beats") is not None:
             self.time = element.findtext("time/beats") + "/" + element.findtext("time/beat-type")
         for clef in element.findall("clef"):
@@ -106,10 +111,14 @@ class Reader:
         at += self.ticks(element, "offset")
         staff, voice = self.staff(element), element.findtext("voice")
         words = " ".join("".join(w.itertext()).strip() for w in element.iter("words")).strip()
+        # Two headings set one under the other.
+        headings = re.sub(r"(?<=[a-zà-ÿ])\s{1,2}(?=(Plus|Sehr)\b)", ". ", words)
         if element.find("sound[@tempo]") is not None or element.find(".//metronome") is not None:
-            tempo = heading(words, self.tempos)
+            sound = element.find("sound[@tempo]")
+            speed = float(sound.get("tempo")) if sound is not None else None
+            tempo = heading(headings, self.tempos, speed)
             if tempo:
-                self.tempos.append(tempo)
+                self.tempos.append((tempo, speed))
                 self.log(at, "0", "0", "tempo", tempo)
         elif words:
             self.log(at, staff, voice, "text", words)
@@ -117,18 +126,18 @@ class Reader:
             for level in mark:
                 self.log(at, staff, voice, "dynamic", level.text or level.tag if level.tag == "other-dynamics" else level.tag)
         for wedge in element.iter("wedge"):
-            kind = {"crescendo": "cresc", "diminuendo": "dim"}.get(wedge.get("type"))
-            if kind:
-                self.open_wedge = kind
-            if kind or wedge.get("type") == "stop":
-                self.log(at, staff, voice, kind or getattr(self, "open_wedge", "cresc"), START if kind else STOP)
+            kind = "dim" if wedge.get("type") == "diminuendo" else "cresc"
+            if wedge.get("type") != "continue":
+                self.log(at, staff, voice, kind, STOP if wedge.get("type") == "stop" else START)
 
     def note(self, element, chord, at):
-        """Logs one note or rest, and gives the row other notes of its chord go beside."""
+        """Logs one note or rest. `chord` is added whether a tie starts from the note."""
         staff, voice = self.staff(element), element.findtext("voice") or "1"
         grace = element.find("grace") is not None
         log = lambda kind, *fields: self.log(at, staff, voice, kind, *fields, grace=grace)
         hidden = element.get("print-object") == "no"
+        for notations in element.findall("notations[@print-object='no']"):
+            element.remove(notations)
         value = ""
         if element.findtext("type"):
             scale = Fraction(1)
@@ -202,27 +211,32 @@ class Reader:
 
 
 def movements(path):
-    root = ET.fromstring(score_xml(path))
+    root = ET.fromstring(build.score_xml(path))
     names = {p.get("id"): (p.findtext("part-name") or "").split("\n")[0] for p in root.iter("score-part")}
     parts = root.findall("part")
     readers, first = [], 1
     for part in parts:
         readers.append(Reader(first))
         first += max([int(s.text) for s in part.iter("staves")] or [1])
-    out, bars, at, last = [], [], Fraction(0), None
+    out, bars, at, last, numeral = [], [], Fraction(0), None, None
 
     def close():
         if bars:
             rows = bars + [row for reader in readers for row in reader.rows]
             out.append(score_read.Movement(rows))
+            out[-1].numeral = numeral
 
     for column in zip(*(part.findall("measure") for part in parts)):
         number = bar_number(column[0])
         if number in (0, 1) and last is not None and number < last:
             close()
-            bars, at, last = [], Fraction(0), None
+            bars, at, last, numeral = [], Fraction(0), None, None
             for reader, part in zip(readers, parts):
                 reader.begin(names[part.get("id")])
+        if number in (0, 1):
+            printed = [NUMERAL.match(w.text or "") for w in column[0].iter("words")]
+            # The last, as one left unfinished may be named before it.
+            numeral = next((m[1] for m in reversed(printed) if m), numeral)
         lengths = [reader.measure(m, at, names[part.get("id")]) for reader, m, part in zip(readers, column, parts)]
         length = max(lengths)
         if number is not None:

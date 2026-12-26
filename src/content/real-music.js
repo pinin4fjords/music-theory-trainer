@@ -1,39 +1,43 @@
 /* content/real-music.js - loads the real music: the aural excerpts and the scores.
  *
- * The data files are too large to load at startup, so they come in the background, all
- * together: whichever questions a session draws, its music is there or none is. Views
- * that build questions wait for load() to settle (ui/after-excerpts.js). A failed load
- * settles too, with nothing in it.
+ * The data files are too large to load at startup, so they come in the background. Views
+ * that build questions wait for load() to settle (ui/after-excerpts.js). Each collection
+ * loads whole or not at all, and a failed one settles too, with nothing in it.
  *
  * Default export: the module's API object.
  *   load() -> a Promise that settles once, loaded or not
- *   settled(), failed()
- *   data() -> { plain, analysed, scores }: the exports of the data files, each empty
- *        before the load and after a failed one
+ *   settled()
+ *   failed(collection) -> whether "excerpts" or "scores" could not be loaded; either, if not said
+ *   data() -> { plain, analysed, scores }: the exports of the data files. It throws before
+ *        the load settles, as a reader that didn't wait would find no music
  */
 
-const NOTHING = { plain: { VERSION: "", EXCERPTS: [] }, analysed: { VERSION: "", EXCERPTS: [] }, scores: { SCORES: [] } };
-
-let state = "pending";
-let loaded = NOTHING;
+const loaded = { plain: { EXCERPTS: [] }, analysed: { EXCERPTS: [] }, scores: { SCORES: [] } };
+const missing = new Set();
+let isSettled = false;
 let loading = null;
+
+const collect = (collection, files, keep) => Promise.all(files).then(keep, () => { missing.add(collection); });
 
 function load() {
   if (!loading) {
-    loading = Promise.all([import("./aural/excerpts-data.js"), import("./aural/excerpts-analysed.js"), import("./data/scores.js")]).then(
-      ([plain, analysed, scores]) => {
-        loaded = { plain: plain.default, analysed: analysed.default, scores: scores.default };
-        state = "ready";
-      },
-      () => { state = "failed"; },
-    );
+    loading = Promise.all([
+      collect("excerpts", [import("./aural/excerpts-data.js"), import("./aural/excerpts-analysed.js")], ([plain, analysed]) => {
+        loaded.plain = plain.default;
+        loaded.analysed = analysed.default;
+      }),
+      collect("scores", [import("./data/scores.js")], ([scores]) => { loaded.scores = scores.default; }),
+    ]).then(() => { isSettled = true; });
   }
   return loading;
 }
 
-const settled = () => state !== "pending";
-const failed = () => state === "failed";
-const data = () => loaded;
+const settled = () => isSettled;
+const failed = (collection) => (collection ? missing.has(collection) : missing.size > 0);
+function data() {
+  if (!isSettled) throw new Error("Real music was asked for before it had loaded");
+  return loaded;
+}
 
 const api = { load, settled, failed, data };
 

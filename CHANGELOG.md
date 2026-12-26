@@ -8,6 +8,9 @@
   - Some are from twentieth-century quartets by Bartók, Janáček and Ravel, and you may be asked to tell Bartók's music from older
     styles.
   - The composer of a passage is less often Bach, who used to be right more than half the time you were asked.
+  - Questions on imitation no longer offer bars before the tune they ask about, and a few chords named with the wrong key or as
+    iii when they were really V are no longer asked.
+  - If the scores can't be loaded, you are told so, and the rest of your practice carries on.
 - Motif opens a little faster, as the scores now load in the background with the rest of the real music (#496).
 - Grades 7 and 8 now have their writing tasks, so every topic in Learn has practice (#81).
   - Grade 7: add figures to a bass under a melody, rewrite a plain passage with suspensions and other decoration, and continue a
