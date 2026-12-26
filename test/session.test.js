@@ -563,3 +563,13 @@ describe("session - drilling one skill", () => {
     expect(session.drillLabel([topicById("g3-compound")])).toBe(topicById("g3-compound").title);
   });
 });
+
+describe("excerpts of one piece in a session", () => {
+  const { isRepeat } = globalThis.MTT.session;
+  const seen = new Set(["lieder-lang-abschied-m19-22", "What is this?"]);
+
+  it("count as repeats where they share bars, whatever facts they were cut for", () => {
+    ["lieder-lang-abschied-m19-22", "lieder-lang-abschied-m21-24", "lieder-lang-abschied-m22-25-cadence"].forEach((sig) => expect(isRepeat(sig, seen), sig).toBe(true));
+    ["lieder-lang-abschied-m23-26", "lieder-lang-lied-m19-22", "What is that?"].forEach((sig) => expect(isRepeat(sig, seen), sig).toBe(false));
+  });
+});

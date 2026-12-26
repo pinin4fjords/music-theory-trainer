@@ -24,7 +24,11 @@ function joinStave(parts) {
     if (at) out.barlines.push(at - 1);
     out.notes.push(...p.notes);
     out.barlines.push(...(p.barlines || []).map((i) => i + at));
-    ["slurs", "hairpins", "tuplets"].forEach((f) => out[f].push(...(p[f] || []).map((r) => [r[0] + at, r[1] + at].concat(r.slice(2)))));
+    (p.slurs || []).forEach(([a, b]) => {
+      if (a === null) out.slurs.find((r) => r[1] === null)[1] = b === null ? null : b + at;
+      else out.slurs.push([a + at, b === null ? null : b + at]);
+    });
+    ["hairpins", "tuplets"].forEach((f) => out[f].push(...(p[f] || []).map((r) => [r[0] + at, r[1] + at].concat(r.slice(2)))));
   });
   return out;
 }
@@ -221,9 +225,15 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
     all.forEach(({ spec, parts }) => {
       expect(spec.notes.every((n) => !Array.isArray(n))).toBe(true);
       spec.notes.forEach((n, i) => { if (n.tieToNext) expect(midi(spec.notes[i + 1])).toBe(midi(n)); });
-      (spec.slurs || []).forEach(([a, b]) => expect(midi(spec.notes[a])).not.toBe(midi(spec.notes[b])));
-      const tie = spec.notes.some((n) => n.tieToNext);
-      parts("curve").forEach((p) => checkAgainst(p, /is an? (tie|slur)\.$/, (v) => v === (tie ? "tie" : "slur")));
+      (spec.slurs || []).filter(([a, b]) => b === a + 1).forEach(([a, b]) => expect(midi(spec.notes[a])).not.toBe(midi(spec.notes[b])));
+      const barOf = bars(spec).flatMap((list, b) => list.map(() => b + 1));
+      parts("curve").forEach((p) => {
+        const from = Number(p.prompt.match(/bars (\d)/)[1]);
+        const crosses = ([a, b]) => barOf[a] <= from && barOf[b] > from;
+        const curves = (spec.slurs || []).filter(crosses).map(() => "slur").concat(spec.notes.flatMap((n, i) => (n.tieToNext && crosses([i, i + 1]) ? ["tie"] : [])));
+        expect(curves, p.prompt).toHaveLength(1);
+        checkAgainst(p, /is an? (tie|slur)\.$/, (v) => v === curves[0]);
+      });
     });
   });
 

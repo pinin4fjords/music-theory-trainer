@@ -24,8 +24,6 @@ SCRIPT = {
 # Marks that change no pitch or rhythm, which the app's scores leave out.
 LEFT_OUT = {"breath-mark", "caesura", "soft-accent", "other-articulation", "wavy-line", "up-bow", "down-bow", "fingering", "string"}
 START, STOP = -1, 1
-# A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
-METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
 PASSING = re.compile(r"\b(calando|ad lib|colla)", re.I)
 SLOWER_STILL = re.compile(r"(?:rit|rall)\w*\.? (.*(?:langsamer|mosso))$", re.I)  # a passing change, then a lasting one
 TEMPORARY = re.compile(r"[a-zà-ÿ]|(Poco |Un poco )?([Pp]iù|[Mm]eno)\b")
@@ -50,7 +48,7 @@ def heading(words, before, speed=None):
             return min(reversed([x for x in before if x[1]]), key=lambda x: abs(x[1] - speed))[0]
         return next((h for h, _ in reversed(before) if not TEMPORARY.match(h)), "")
     words = re.split("[\ue000-\uf8ff]", words)[0]
-    words = METRONOME.sub("", words).strip()
+    words = rules.METRONOME.sub("", words).strip()
     if words.count("(") > words.count(")"):
         words = words[: words.rindex("(")].strip()
     return re.sub(r"^\(\s*(.*?)\s*\)$", r"\1", words).replace(" )", ")")
@@ -67,6 +65,7 @@ class Reader:
 
     def __init__(self, first_staff):
         self.first_staff = first_staff
+        self.graces = 0
         self.divisions, self.key, self.time, self.clefs, self.staves = 1, "0", None, {}, 1
         self.rows, self.tempos = [], []
 
@@ -150,32 +149,41 @@ class Reader:
             return
         pitch = element.find("pitch")
         head = element.findtext("notehead") or "normal"
-        if hidden or pitch is None or head != "normal" or element.find("cue") is not None:
-            log("odd", "a cue, hidden or unpitched note")
+        if pitch is None or element.find("cue") is not None:
+            log("odd", "a cue or unpitched note")
             return
+        if hidden and grace:
+            return
+        if hidden or head != "normal":
+            log("odd", "hidden" if hidden else head)
         marks = []
         for kind in ("articulations", "ornaments", "technical"):
             for mark in element.findall(f"notations/{kind}/*"):
                 if mark.tag in SCRIPT:
                     marks.append(SCRIPT[mark.tag])
+                elif mark.tag == "tremolo":
+                    log("tremolo", f"{mark.get('type', 'single')} {mark.text}")
                 elif mark.tag not in LEFT_OUT:
-                    log("tremolo" if mark.tag == "tremolo" else "odd", mark.tag)
+                    log("odd", mark.tag)
         for tag in ("arpeggiate", "glissando", "slide", "non-arpeggiate"):
             if element.find(f"notations/{tag}") is not None:
                 log("odd", tag)
         if element.find("notations/fermata") is not None:
             marks.append("fermata")
         step = "CDEFGAB".index(pitch.findtext("step"))
-        log("note", f"{step} {float(pitch.findtext('alter') or 0) / 2} {int(pitch.findtext('octave')) - 4}", value, " ".join(marks))
+        tied = element.find("tie[@type='start']") is not None
+        # Grace notes share one moment, so each chord of them is numbered.
+        self.graces += grace and element.find("chord") is None
+        log("note", f"{step} {float(pitch.findtext('alter') or 0) / 2} {int(pitch.findtext('octave')) - 4}", value, " ".join(marks), "tie" if tied else "", self.graces)
         for slur in element.findall("notations/slur"):
             if slur.get("type") in ("start", "stop"):
                 log("slur", START if slur.get("type") == "start" else STOP)
-        chord.append(element.find("tie[@type='start']") is not None)
+        chord.append(tied)
 
     def end_chord(self, chord, element, at):
         """A tie is logged once for the chord, as LilyPond writes it."""
-        if any(chord):
-            self.log(at, self.staff(element), element.findtext("voice") or "1", "tie" if all(chord) else "odd", "a tie from part of a chord")
+        if all(chord) and chord:
+            self.log(at, self.staff(element), element.findtext("voice") or "1", "tie")
 
     def measure(self, element, start, name):
         """Logs a measure that starts at `start`, and gives its length."""
@@ -211,26 +219,30 @@ class Reader:
 
 
 def movements(path):
+    """A score_read.Movement for each movement, with `columns`, the (start, length) of its
+    every measure, numbered or not."""
     root = ET.fromstring(build.score_xml(path))
     names = {p.get("id"): (p.findtext("part-name") or "").split("\n")[0] for p in root.iter("score-part")}
     parts = root.findall("part")
     readers, first = [], 1
     for part in parts:
         readers.append(Reader(first))
+        readers[-1].log(Fraction(0), str(first), "0", "name", names[part.get("id")])
         first += max([int(s.text) for s in part.iter("staves")] or [1])
-    out, bars, at, last, numeral = [], [], Fraction(0), None, None
+    out, bars, columns, at, last, numeral = [], [], [], Fraction(0), None, None
 
     def close():
         if bars:
             rows = bars + [row for reader in readers for row in reader.rows]
             out.append(score_read.Movement(rows))
             out[-1].numeral = numeral
+            out[-1].columns = columns
 
     for column in zip(*(part.findall("measure") for part in parts)):
         number = bar_number(column[0])
         if number in (0, 1) and last is not None and number < last:
             close()
-            bars, at, last, numeral = [], Fraction(0), None, None
+            bars, columns, at, last, numeral = [], [], Fraction(0), None, None
             for reader, part in zip(readers, parts):
                 reader.begin(names[part.get("id")])
         if number in (0, 1):
@@ -239,6 +251,7 @@ def movements(path):
             numeral = next((m[1] for m in reversed(printed) if m), numeral)
         lengths = [reader.measure(m, at, names[part.get("id")]) for reader, m, part in zip(readers, column, parts)]
         length = max(lengths)
+        columns.append((at, length))
         if number is not None:
             bars.append([at, "-", "0", "0", "bar", number, 0, readers[0].time or "", length])
             last = number

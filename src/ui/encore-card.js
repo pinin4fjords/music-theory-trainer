@@ -16,7 +16,7 @@ function card(ctx, session, rng) {
   const { excerpt } = chosen;
   const el = C.el(`<div class="card encore-card"><h2 class="card-title">Encore</h2>
     <p>You practised <b>${chosen.practised}</b>. Here is ${chosen.passage}, from ${excerpts.kindOf(excerpt)} by ${excerpt.composer}. ${chosen.listen}</p>
-    <div class="audio-row"></div>${excerpts.credit(excerpt)}</div>`);
+    <div class="audio-row"></div>${stimulus.creditWithScore(excerpt)}</div>`);
   el.querySelector(".audio-row").appendChild(C.playButton("Hear it", stimulus.playable(stimulus.excerptStimulus(excerpt), stimulus.excerptPerf(excerpt))));
   el.appendChild(digDeeper.link("Finish a real tune yourself", () => ctx.router.navigate("play", "finish-tune")));
   return el;

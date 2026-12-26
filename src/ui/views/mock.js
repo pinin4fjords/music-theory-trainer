@@ -26,6 +26,7 @@
  */
 import studyLinks from "../study-links.js";
 import mock from "../../core/mock.js";
+import realMusic from "../../content/real-music.js";
 import fingerprint from "../../core/fingerprint.js";
 import modes from "../quiz/answer-modes.js";
 import extractView from "../quiz/extract-view.js";
@@ -213,7 +214,7 @@ function render(main, ctx, arg) {
 
   // Why a finished paper's seed does not build the questions it was sat with.
   function whyDifferent() {
-    return ctx.excerpts.failed() ? "Some of this paper's music could not be loaded" : "The questions have changed since this paper was sat";
+    return realMusic.failed() ? "Some of this paper's music could not be loaded" : "The questions have changed since this paper was sat";
   }
 
   // A button's label and action, for a new paper like `rec`.
@@ -227,7 +228,7 @@ function render(main, ctx, arg) {
     const p = mock.paper(ctx.content, rec.grade, rec.seed);
     if (mock.matches(p, rec)) { begin(p, wasTimed(rec)); return; }
     const heading = `Your Grade ${rec.grade} paper can't be sat again`;
-    const advice = ctx.excerpts.failed() ? "Check your connection, then reload the page to try again" : "You can still review your answers";
+    const advice = realMusic.failed() ? "Check your connection, then reload the page to try again" : "You can still review your answers";
     const why = `${whyDifferent()}. ${advice}, or sit a new paper.`;
     landing(C.actionNote(heading, why, [newPaperAction(rec)]));
     C.announce(`${heading}. ${why}`);
@@ -236,7 +237,7 @@ function render(main, ctx, arg) {
   // Carries on a stored sitting, if its seed still builds the paper it was on.
   function carryOn(sitting) {
     const p = mock.paper(ctx.content, sitting.grade, sitting.seed);
-    const fit = slot.check(sitting, p && mock.questionsOf(p), { musicFailed: ctx.excerpts.failed(), store: ctx.resumeStore });
+    const fit = slot.check(sitting, p && mock.questionsOf(p), { musicFailed: realMusic.failed(), store: ctx.resumeStore });
     if (fit === ctx.quizResume.FIT.SAME) sit(sitting, p);
     else landing(C.cannotResumeBox(`Your Grade ${sitting.grade} mock paper`, fit));
   }

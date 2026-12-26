@@ -602,6 +602,8 @@ def jobs(folder, listing=LISTING):
                     path,
                     {
                         "read": functools.partial(read, movement=k),
+                        "movement": k + 1,
+                        "score": os.path.basename(path).replace(".events", ".score"),
                         "corpus": "mutopia",
                         "corpusName": "Mutopia Project",
                         "file": item["source"],

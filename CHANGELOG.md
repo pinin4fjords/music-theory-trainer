@@ -10,6 +10,23 @@
   - Progress and Learn show how far you have got, such as "34 of 79 terms met".
   - A skill now counts as secure only once you have got at least half of a list right, or four different examples of a rule.
     Skills that were already secure stay so. Your suggested grade can take two or three weeks longer to rise as a result.
+- After you answer a listening question on a real piece, you can open **See the score** and read what was played (#496).
+  - It shows every part as the edition prints it, with its own clefs, spelling, slurs, dynamics and words.
+  - The piece at the end of a session, the Playground's daily piece and the tunes in "Call and response" have it too.
+- Printed extracts in Grades 1 to 5 have far more real music to draw on (#496).
+  - There are over 280 new passages by nearly 70 composers, picked for their tunes. They keep the slurs, dynamics, articulation and
+    spelling of the edition.
+  - What a set practises is now chosen first, and real music is used where it fits. Every key, time signature and clef of your grade
+    comes up regularly. Before, real music made 4/4 and the treble clef come up too often.
+  - In Grades 4 and 5, passages for a named instrument, such as the violin or cello, can come from real pieces.
+- In Grades 4 and 5, only the raised 7th of a minor key is now called the leading note. A few questions gave that name to the unraised
+  note, or counted both together (#496).
+- A listening session no longer asks about two excerpts that share the same bars, as one could give away the other (#496).
+- Some real pieces were played or described wrongly, and are now right (#496): a few had an accompaniment out of step with the tune, notes
+  doubled from a cue or an alternative version, or a tied note struck again, and nine were called smooth when the score has no
+  slurs there. A few that could not be put right have gone. Some tempo words that were not in the score have gone too.
+- Many more of the scores in Grades 6 to 8 now show their dynamics, crescendos and diminuendos (#496).
+- Slurs in printed music follow the notes more closely, and a slur or hairpin that carries on to the next line is now shown (#496).
 - The score questions for Grades 6 to 8 have far more music to read (#496).
   - There are nearly 200 new passages, from string quartets and songs by more than 50 composers, among them Brahms, Debussy,
     Fanny Hensel, Robert Schumann, Smetana and Tchaikovsky.

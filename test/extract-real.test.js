@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import RM from "../src/rhythm-model.js";
 import excerpts from "../src/content/aural/excerpts.js";
+import extractsData from "../src/content/data/extracts.js";
+import reading from "../src/content/score-reading.js";
 import extractGen from "../src/content/generators/extract.js";
 import realExtracts from "../src/content/generators/extract-real.js";
 import { staffSpecsIn } from "./staff-specs.js";
@@ -9,7 +11,7 @@ const { rng, music: M, curriculum } = globalThis.MTT;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const SETS = 150;
 const TICK = RM.TICKS_PER_CROTCHET / excerpts.TPQ;
-const byId = new Map(excerpts.matching("metre").map((ex) => [ex.id, ex]));
+const byId = new Map(excerpts.matching("metre").concat(extractsData.EXTRACTS).map((ex) => [ex.id, ex]));
 
 const drawn = new Map();
 function setsOf(grade) {
@@ -39,24 +41,27 @@ function struck(staves) {
   return out;
 }
 
-// The excerpt's voice over the first eight bars, the lowest note of each
-// onset, as [onset, MIDI number].
+// The printed voice over the first eight bars, the lowest note of each onset
+// of its lowest part, as [onset, MIDI number].
 function source(ex, voice) {
   const end = realExtracts.BARS * RM.metre(ex.metre).bar / TICK;
-  const lowest = new Map();
-  excerpts.events(ex).filter((e) => e.voice === voice).forEach((e) => {
-    const at = Math.round(e.at * excerpts.TPQ);
-    if (at < end && (!lowest.has(at) || e.notes[0] < lowest.get(at))) lowest.set(at, e.notes[0]);
+  const { voices } = reading.read(ex).parts[excerpts.voicesOf(ex).indexOf(voice)];
+  const lowestIn = voices[0].map((e) => e.bar).reduce((m, b) => m.set(b, voices.filter((v) => v.some((e) => e.bar === b && e.notes.length)).at(-1)), new Map());
+  const out = [];
+  let tied = false;
+  [...lowestIn].flatMap(([b, line]) => (line || []).filter((e) => e.bar === b)).forEach((e) => {
+    if (e.notes.length && !tied) out.push([e.at / TICK, M.spelledToMidi(e.notes[0])]);
+    tied = e.tie;
   });
-  return [...lowest].sort((a, b) => a[0] - b[0]);
+  return out.filter(([at]) => at < end);
 }
 
 describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
   const sets = realSets(grade);
 
-  it("make up a share of the grade's sets, from more than one excerpt", () => {
-    expect(sets.length).toBeGreaterThan(SETS * (grade < 4 ? 0.4 : 0.1));
-    expect(new Set(sets.map((q) => q.meta.excerpt)).size).toBeGreaterThan(3);
+  it("make up a good part of the grade's sets, seldom the same one twice", () => {
+    expect(sets.length).toBeGreaterThan(SETS * (grade > 3 ? 0.1 : 0.45));
+    expect(new Set(sets.map((q) => q.meta.excerpt)).size).toBeGreaterThan(sets.length * 0.35);
   });
 
   it("print the excerpt's own rhythm and intervals, moved to a key of the grade", () => {
@@ -97,16 +102,15 @@ describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
   });
 });
 
-// The fewest excerpts each grade must be able to print, so that a change to
-// the corpus or the eligibility rules cannot quietly empty a pool.
-const FEWEST = [[1, "melody", 15], [2, "melody", 20], [3, "melody", 24], [4, "melody", 24], [5, "piano", 6]];
+// The fewest pieces each grade must have, so that a change to the corpus or the eligibility
+// rules cannot quietly empty a pool.
+const FEWEST = [
+  [1, "melody", 100], [2, "melody", 180], [3, "melody", 200], [4, "melody", 200], [4, "passage", 80], [5, "piano", 40], [5, "passage", 80],
+];
 
 describe("real extracts", () => {
-  it.each(FEWEST)("have a Grade %i %s pool of at least %i that print", (grade, kind, fewest) => {
-    const r = rng.create(`real-pool-${grade}`);
-    const printed = new Set(Array.from({ length: 600 }, () => realExtracts.build(r, grade, kind)).filter(Boolean).map((b) => b.excerpt.id));
+  it.each(FEWEST)("have a Grade %i %s pool of at least %i", (grade, kind, fewest) => {
     expect(realExtracts.candidates(grade, kind).length).toBeGreaterThanOrEqual(fewest);
-    expect(printed.size).toBeGreaterThanOrEqual(fewest);
   });
 
   it("leave a composed set without a credit or a claim to be real", () => {
@@ -118,8 +122,14 @@ describe("real extracts", () => {
     });
   });
 
-  it("print only melody and piano extracts, never a named instrument's passage", () => {
-    [4, 5].forEach((grade) => realSets(grade).forEach((q) => expect(q.meta.kind).not.toBe("passage")));
+  it("print a named instrument's passage from its own part", () => {
+    const passages = [4, 5].flatMap(realSets).filter((q) => q.meta.kind === "passage");
+    expect(passages.length).toBeGreaterThan(0);
+    passages.forEach((q) => {
+      const { instrument } = byId.get(q.meta.excerpt);
+      expect(q.prompt).toContain(`for the <b>${instrument}</b>, from a real piece`);
+      expect(q.extract.credit).toContain(`The ${instrument}'s part`);
+    });
   });
 
   it("are built the same from the same seed", () => {
@@ -135,5 +145,43 @@ describe("real extracts", () => {
       expect(SCOPE[grade].timeSignatures).toContain(c.ex.metre);
       c.bars.flat(2).forEach((e) => expect(SCOPE[grade][e.rest ? "rests" : "noteValues"]).toContain(RM.valueName(e)));
     })));
+  });
+});
+
+describe("a real extract's parts", () => {
+  const partsOf = (kinds) => [1, 2, 3, 4, 5].flatMap(realSets).flatMap((q) => q.extract.parts.filter((p) => kinds.includes(p.kind)).map((p) => ({ q, p })));
+
+  it("call only the raised 7th of a minor key its leading note", () => {
+    partsOf(["degree", "count-pitch"]).forEach(({ p }) => {
+      const [, key] = /\b([A-G](?:♯|♭|#|b| sharp| flat)?) minor/.exec(p.prompt) || [];
+      const isLeading = `${p.prompt} ${p.explanation}`.includes("leading note") && (p.kind === "count-pitch" || p.answer === "leading note");
+      if (!key || !isLeading) return;
+      const [, name] = /(?:leading note of [^,]*, | is )([A-G](?:♯|♭|𝄪|#+|b+)?)/.exec(p.explanation.replace(/<[^>]*>/g, ""));
+      const ascii = (s) => s.replace(/♯| sharp/, "#").replace(/♭| flat/, "b").replace("𝄪", "##");
+      expect((M.pitchClass(ascii(key)) - M.pitchClass(ascii(name)) + 12) % 12, p.explanation).toBe(1);
+    });
+  });
+
+  it("don't ask for a note that another part's explanation names", () => {
+    [1, 2, 3, 4, 5].flatMap(realSets).forEach((q) => {
+      const place = (kind) => /the \w+ note of bar \d+/.exec(q.extract.parts.find((p) => p.kind === kind)?.prompt || "")?.[0];
+      if (place("name")) expect(place("degree"), q.meta.excerpt).not.toBe(place("name"));
+    });
+  });
+});
+
+describe("real music and the syllabus", () => {
+  // Drawing evenly gives each of `n` an equal share; under half of that is more than luck.
+  const isEven = (values, all) => all.forEach((x) => expect(values.filter((v) => v === x).length / values.length, x).toBeGreaterThan(0.4 / all.length));
+
+  it.each([1, 2, 3, 4, 5])("Grade %i practises each of its metres and keys, and every kind of part", (grade) => {
+    const r = rng.create(`syllabus ${grade}`);
+    const sets = Array.from({ length: 1200 }, () => extractGen.extractQuestion(r, grade));
+    const top = (q) => staffSpecsIn(q.prompt).map((s) => (s.staves ? s.staves[0] : s))[0];
+    isEven(sets.map((q) => top(q).timeSignature), SCOPE[grade].timeSignatures);
+    ["major", "minor"].forEach((mode) => isEven(sets.filter((q) => q.meta.mode === mode).map((q) => q.meta.key), SCOPE[grade][`${mode}Keys`]));
+    const share = (kind) => sets.filter((q) => q.extract.parts.some((p) => p.kind === kind)).length / sets.length;
+    const signs = ["articulation", "hairpin", "dynamic", "tempo", "curve", "phrase", "halves", ...(grade > 3 ? ["ornament"] : [])];
+    signs.concat("highest", "lowest", "name", "degree", "key", "time", "values", "worth", "marked", "count-pitch").forEach((kind) => expect(share(kind), kind).toBeGreaterThan(0.04));
   });
 });

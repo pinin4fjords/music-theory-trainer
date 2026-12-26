@@ -1,14 +1,32 @@
 /* content/score-reading.js - what can be read from a printed score.
  *
- * A score extract (content/data/scores.js) writes each stave's music as text, bars
- * divided by "|" and events by spaces: notes joined by "+", a slash, the note value.
+ * A score passage (content/data/scores.js) and an aural excerpt (content/aural/excerpts.js)
+ * write each stave's music as text: bars divided by " | ", the voices in a bar by " ; "
+ * with the upper first, and events by spaces. An event is:
+ *   C4+E4/q.   notes, a slash, the value and its dots; r/q a rest; R a bar's rest
+ *   =C4  C4~   a note tied from before the passage, and one of a chord tied to the next
+ *   /8:3       a tuplet value, 3 in the time of the usual 2; /8:3/4 gives the other number
+ *   D5,E5&     grace notes before the event's own
+ *   ~ ( )      after the value: all its notes tied to the next, a slur's start and end
+ *   '!_^"@     articulation, as in ARTICULATION
+ *   %tr %ar    an ornament, as in ORNAMENT, or an arpeggio; %t2 strokes through the stem,
+ *              and %T2 between this event and the next, which take turns
+ *   {p} < > |  a dynamic, the start of either hairpin, and the end of one
+ *   s1/8       nothing printed for that part of a semibreve
+ *   clef:bass  a change of clef
+ *
  * read() turns one into parts with their written and sounding notes. The facts below
  * come from the notes alone, and each is null where they leave more than one answer.
  *
  * Default export: the module's API object.
  *   read(extract) -> { parts, bars, barTicks, metre, ... }: each part has its
- *        `instrument`, `clef`, `sig` and `line` of events { at, ticks, bar, notes,
- *        sounding, ... }
+ *        `instrument`, `clef`, `sig` and `voices`, lists of events { at, ticks, bar, notes,
+ *        sounding, ... }, of which `line` is the first
+ *   heard(score) -> the notes heard, { at, ticks, midi, part } with `part` an index: a tie
+ *        makes one note, and one tied from before the passage is left out
+ *   slurs(events) -> a voice's slurs as [first, last], null at an end that is outside the passage
+ *   hairpins(events) -> its hairpins as [first, last, "cresc" or "dim"], `last` null where one goes
+ *        on past the passage. The next dynamic ends one that has no end of its own
  *   soundingAt(score, from, to) -> [{ part, event, note }] heard in a stretch of time
  *   chordAt(score, from, to) -> { root, quality, seventh, inversion, notes } or null
  *   isDiatonic(score, from, to) -> whether bars `from` up to `to` keep to one key's notes
@@ -24,33 +42,72 @@ const { instrumentsOf } = instrumentsData;
 const { FORMS } = chordsInKey;
 const ARTICULATION = { "'": "staccato", "!": "staccatissimo", _: "tenuto", "^": "accent", "\"": "marcato", "@": "fermata" };
 const ORNAMENT = { tr: "trill", tu: "turn", um: "upperMordent", lm: "lowerMordent" };
-const TOKEN = /^(?:([A-G][#b]*\d)&)?(R|r|[A-G][^/]*)(?:\/(breve|w|h|q|8|16|32)(\.*))?(.*)$/;
+const TOKEN = /^(?:([^&/]+)&)?(R|r|[=A-G][^/]*)(?:\/(breve|w|h|q|8|16|32|64)(\.*)(?::(\d+)(?:\/(\d+))?)?)?(.*)$/;
+const USUAL = { 3: 2, 5: 4, 7: 4, 9: 8 }; // how many a tuplet takes the time of
+const SEMIBREVE = RM.valueTicks("w", 0);
 
 const pitch = (text) => {
-  const [, letter, signs, octave] = /^([A-G])([#b]*)(\d)$/.exec(text);
+  const [, letter, signs, octave] = /^=?([A-G])([#b]*)(\d)~?$/.exec(text);
   return M.spelled(letter, signs.startsWith("#") ? signs.length : -signs.length, Number(octave));
 };
 
 function event(token, barTicks) {
-  const [, grace, what, duration, dots, rest] = TOKEN.exec(token);
+  const [, graces, what, duration, dots, inTuplet, timeOf, rest] = TOKEN.exec(token);
   const whole = what === "R";
-  const written = whole ? barTicks : RM.valueTicks(duration, dots.length);
+  const names = /^[=A-G]/.test(what) ? what.split("+") : [];
   const signs = rest.replace(/\{.*?\}|%../g, "");
   const dynamic = /\{(.*?)\}/.exec(rest);
-  const ornament = /%(..)/.exec(rest);
-  const articulation = [...signs].find((c) => ARTICULATION[c]);
+  const codes = [...rest.matchAll(/%(..)/g)].map(([, code]) => code);
+  const ornament = codes.find((code) => ORNAMENT[code]);
+  const strokes = codes.find((code) => /^t\d/.test(code));
+  const pair = codes.find((code) => /^T\d/.test(code));
+  const articulations = [...signs].filter((c) => ARTICULATION[c]).map((c) => ARTICULATION[c]);
+  const tuplet = inTuplet ? [Number(inTuplet), Number(timeOf || USUAL[inTuplet])] : null;
+  const written = whole ? barTicks : RM.valueTicks(duration, dots.length);
+  const tie = signs.includes("~");
   return {
-    whole, rest: /^[Rr]/.test(what),
-    notes: /^[A-G]/.test(what) ? what.split("+").map(pitch) : [],
+    whole, rest: !names.length,
+    notes: names.map(pitch),
     duration: whole ? "w" : duration, dots: whole ? 0 : dots.length,
-    ticks: written,
-    tie: signs.includes("~"), slurs: [...signs].filter((c) => c === "(" || c === ")"),
+    ticks: tuplet ? (written * tuplet[1]) / tuplet[0] : written,
+    tie, slurs: [...signs].filter((c) => c === "(" || c === ")"),
     pins: [...signs].filter((c) => "<>|".includes(c)),
-    ...(grace ? { grace: pitch(grace) } : {}),
-    ...(dynamic ? { dynamic: dynamic[1] } : {}),
-    ...(ornament ? { ornament: ORNAMENT[ornament[1]] } : {}),
-    ...(articulation ? { articulation: ARTICULATION[articulation] } : {}),
+    ...(names.some((n) => n.endsWith("~")) && { ties: names.flatMap((n, i) => (n.endsWith("~") ? [i] : [])) }),
+    ...(names.some((n) => n.startsWith("=")) && { carried: names.flatMap((n, i) => (n.startsWith("=") ? [i] : [])) }),
+    ...(tuplet && { tuplet }),
+    ...(graces && { graces: graces.split(",").map((chord) => chord.split("+").map(pitch)) }),
+    ...(dynamic && { dynamic: dynamic[1] }),
+    ...(ornament && { ornament: ORNAMENT[ornament] }),
+    ...(articulations.length && { articulations }),
+    ...(strokes && { tremolo: Number(strokes[1]) }),
+    ...(pair && { tremoloPair: Number(pair[1]) }),
+    ...(codes.includes("ar") && { arpeggio: true }),
   };
+}
+
+const blank = (ticks) => ({ skip: true, rest: false, notes: [], ticks, tie: false, slurs: [], pins: [] });
+const wholeTicks = (ratio) => { const [n, d] = ratio.split("/"); return (SEMIBREVE * Number(n)) / Number(d); };
+
+// Each voice's events throughout, blank in the bars it is missing from. A change of clef
+// goes on the event it comes before, and on the first of each other voice from there on.
+function voicesOf(music, barTicks) {
+  const bars = music.split(" | ").map((bar) => bar.split(" ; ").map((voice) => voice.split(" ")));
+  const count = Math.max(...bars.map((voices) => voices.length));
+  const changes = [];
+  const voices = Array.from({ length: count }, (_, v) => bars.flatMap((bar, b) => {
+    let at = 0;
+    return (bar[v] || []).flatMap((token) => {
+      if (token.startsWith("clef:")) { changes.push({ at: b * barTicks + Math.round(at), clef: token.slice(5) }); return []; }
+      const e = { ...(token.startsWith("s") ? blank(wholeTicks(token.slice(1))) : event(token, barTicks)), at: b * barTicks + Math.round(at), bar: b };
+      at += e.ticks;
+      return [e];
+    }).concat(bar[v] ? [] : [{ ...blank(barTicks), at: b * barTicks, bar: b }]);
+  }));
+  voices.forEach((line) => changes.forEach(({ at, clef }) => {
+    const next = line.find((e) => e.at >= at);
+    if (next) next.clef = clef;
+  }));
+  return voices;
 }
 
 function sounds({ interval }, note) {
@@ -59,30 +116,65 @@ function sounds({ interval }, note) {
   return M.transpose(note, number, quality, dir);
 }
 
-const read = (function () {
-  const known = new WeakMap();
-  return (extract) => {
-    if (!known.has(extract)) known.set(extract, readOnce(extract));
-    return known.get(extract);
-  };
-}());
-
-function readOnce(extract) {
+function read(extract) {
   const barTicks = RM.metre(extract.metre).bar;
-  const instruments = instrumentsOf(extract.staves.map(({ name }) => name));
-  const parts = extract.staves.map(({ clef, key, music }, i) => ({
-    clef, instrument: instruments[i], sig: key,
-    line: music.split(" | ").flatMap((bar, b) => {
-      let at = b * barTicks;
-      return bar.split(" ").map((token) => {
-        const written = event(token, barTicks);
-        const e = { ...written, at, bar: b, sounding: written.notes.map((n) => sounds(instruments[i], n)) };
-        at += e.ticks;
-        return e;
-      });
-    }),
-  }));
+  const names = extract.staves.map(({ name }) => name);
+  // An aural excerpt, which has no kind, is written at the pitch it sounds, whatever plays it.
+  const instruments = extract.kind ? instrumentsOf(names) : names.map((name) => ({ name, label: name, interval: null }));
+  const parts = extract.staves.map(({ clef, key, music }, i) => {
+    const voices = voicesOf(music, barTicks);
+    voices.flat().forEach((e) => { e.sounding = e.notes.map((n) => sounds(instruments[i], n)); });
+    return { clef, instrument: instruments[i], sig: key, voices, line: voices[0] };
+  });
   return { ...extract, parts, barTicks, bars: extract.staves[0].music.split(" | ").length };
+}
+
+function slurs(events) {
+  const out = [];
+  const open = [];
+  events.forEach((e, i) => {
+    e.slurs.filter((c) => c === ")").forEach(() => {
+      if (open.length) out.push([open.pop(), i]);
+      else if (!out.some(([a]) => a === null)) out.push([null, i]);
+    });
+    e.slurs.filter((c) => c === "(").forEach(() => open.push(i));
+  });
+  if (open.length) out.push([open.pop(), null]);
+  return out.filter(([a, b], i) => !out.slice(0, i).some(([c, d]) => a === c && b === d));
+}
+
+function hairpins(events) {
+  const out = [];
+  let open = null;
+  events.forEach((e, i) => {
+    if (open && (e.pins.length || e.dynamic)) { out.push([open[0], i, open[1]]); open = null; }
+    const sign = e.pins.find((c) => c !== "|");
+    if (sign) open = [i, sign === "<" ? "cresc" : "dim"];
+  });
+  return open ? out.concat([[open[0], null, open[1]]]) : out;
+}
+
+function heard(score) {
+  return score.parts.flatMap(({ voices }, part) => {
+    const notes = [];
+    const tiedTo = new Map(); // moment and pitch -> the notes tied on to there
+    voices.flat().filter((e) => e.notes.length).sort((a, b) => a.at - b.at).forEach((e) => {
+      const end = Math.round(e.at + e.ticks);
+      e.sounding.forEach((n, i) => {
+        if (e.carried && e.carried.includes(i)) return;
+        const midi = M.spelledToMidi(n);
+        const tied = tiedTo.get(`${e.at} ${midi}`) || [];
+        // A unison that two voices hold is one tie to both, unless each has its own.
+        let note = tied.length > 1 ? tied.pop() : tied[0];
+        if (note) note.ticks = Math.max(note.ticks, end - note.at);
+        else notes.push(note = { at: e.at, ticks: end - e.at, midi, part });
+        if (!e.tie && !(e.ties && e.ties.includes(i))) return;
+        const key = `${end} ${midi}`;
+        tiedTo.set(key, [...(tiedTo.get(key) || []), note]);
+      });
+    });
+    return notes;
+  });
 }
 
 function soundingAt(score, from, to) {
@@ -165,6 +257,6 @@ function numeral(chord, { key, mode }) {
   return null;
 }
 
-const api = { read, soundingAt, chordAt, isDiatonic, keyAround, numeral };
+const api = { read, slurs, hairpins, heard, soundingAt, chordAt, isDiatonic, keyAround, numeral };
 
 export default api;

@@ -603,6 +603,15 @@ const PASSAGE_KINDS = {
       why: `The ${inst.name} and the <b>${answer}</b> are both ${FAMILY_ADJECTIVE[inst.family]} instruments: ${FAMILY_WHY[inst.family]}. The other choices are in other families.`,
     };
   },
+  outsider: (rng, inst) => {
+    const other = pick(rng, PASSAGE_INSTRUMENTS.filter((i) => i.family !== inst.family));
+    return {
+      question: `Which of these instruments belongs to a different family from the ${inst.name}?`,
+      answer: other.name,
+      distractors: membersOf(inst.family).filter((m) => m !== inst.name),
+      why: `The ${other.name} is ${aOrAn(FAMILY_ADJECTIVE[other.family])} ${FAMILY_ADJECTIVE[other.family]} instrument: ${FAMILY_WHY[other.family]}. The ${inst.name} is in the ${inst.family} family, with the ${andList(membersOf(inst.family).filter((m) => m !== inst.name))}.`,
+    };
+  },
   extreme: (rng, inst) => {
     const end = pick(rng, ["highest", "lowest"]);
     const adj = FAMILY_ADJECTIVE[inst.family];
@@ -617,8 +626,8 @@ const PASSAGE_KINDS = {
 };
 
 // One question about a passage's instrument: { question, answer, choices, why }.
-function passageKindQuestion(rng, inst) {
-  const kind = PASSAGE_KINDS[pick(rng, Object.keys(PASSAGE_KINDS))](rng, inst);
+function passageKindQuestion(rng, inst, kinds = Object.keys(PASSAGE_KINDS)) {
+  const kind = PASSAGE_KINDS[pick(rng, kinds)](rng, inst);
   return Object.assign(kind, { choices: choices(rng, kind.answer, kind.distractors) });
 }
 

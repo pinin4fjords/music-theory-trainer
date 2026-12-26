@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { answerCurrent, bootApp, buttonByText, updateMockQuestions } from "./app-harness.js";
-import excerpts from "../src/content/aural/excerpts.js";
+import realMusic from "../src/content/real-music.js";
 
 const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
 const NOW = 1_700_000_000_000;
@@ -112,7 +112,7 @@ describe.each(KINDS)("DOM - carrying on $name", (kind) => {
     const kept = left();
     boot(kept);
     kind.update();
-    vi.spyOn(excerpts, "failed").mockReturnValue(true);
+    vi.spyOn(realMusic, "failed").mockReturnValue(true);
     kind.carryOn();
     expect(main().querySelector(kind.sitting)).toBeNull();
     expect(main().textContent).toMatch(/music could not be loaded/);
@@ -146,7 +146,7 @@ describe("DOM - aural tests whose music has not loaded", () => {
     KINDS[1].leave();
     const kept = keep(quizResume.AURAL_TEST_KEY);
     vi.spyOn(content.auralExam, "build").mockImplementation(() => { throw new Error("No piece"); });
-    vi.spyOn(excerpts, "failed").mockReturnValue(true);
+    vi.spyOn(realMusic, "failed").mockReturnValue(true);
     boot(kept);
     KINDS[1].carryOn();
     expect(main().textContent).toMatch(/can't be carried on.*music could not be loaded/s);
