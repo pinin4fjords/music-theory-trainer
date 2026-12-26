@@ -208,7 +208,8 @@ describe("grouping in the questions", () => {
             const heads = s.notes.map((n) => [].concat(n)[0]).map((n) => ({ ...n, duration: n.duration || "q" }));
             const m = { timeSignature: s.timeSignature, events: heads, barlines: s.barlines || [], beams: s.beams || [] };
             if (!RM.checkBarTotals(m).correct) return;
-            if (!RM.checkGrouping(m).correct) faults.push(`${f.id}: values in ${s.timeSignature}: ${heads.map((e) => e.duration + ".".repeat(e.dots || 0) + (e.rest ? "r" : ""))}`);
+            // A real score keeps the values its edition prints. Only the beams are the app's own.
+            if (q.meta.type !== "score" && !RM.checkGrouping(m).correct) faults.push(`${f.id}: values in ${s.timeSignature}: ${heads.map((e) => e.duration + ".".repeat(e.dots || 0) + (e.rest ? "r" : ""))}`);
             const wholeBarRest = heads.some((e) => e.rest && e.duration === "w");
             if (SETTLED_BEAMING.includes(s.timeSignature) && !wholeBarRest && !RM.checkBeams(m).correct) faults.push(`${f.id}: beams in ${s.timeSignature}`);
             staves++;
