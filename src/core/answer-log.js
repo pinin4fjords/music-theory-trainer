@@ -1,4 +1,5 @@
-/* core/answer-log.js - the learner's latest practice answers, one short text row each.
+/* core/answer-log.js - the learner's latest practice answers, one short text row each,
+ * kept only if they turn it on (settings.logAnswers).
  *
  * A skill's card (core/srs.js) keeps only running totals. This log says how each answer
  * went and how long the skill had waited, so that review rules can be judged on what

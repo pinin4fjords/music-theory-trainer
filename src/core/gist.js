@@ -190,7 +190,9 @@ function create(opts) {
   }
 
   function push(state) {
-    return tracked(() => upload(state), () => ({ syncedSavedAt: state.savedAt }));
+    // The learner can go on changing `state` during the upload.
+    const { savedAt } = state;
+    return tracked(() => upload(state), () => ({ syncedSavedAt: savedAt }));
   }
 
   async function upload(state) {

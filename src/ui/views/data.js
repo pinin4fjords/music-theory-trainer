@@ -8,6 +8,7 @@
  */
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Motif+music+theory+trainer";
+const REPORT_URL = "https://github.com/pinin4fjords/music-theory-trainer/blob/main/scripts/answer-log.mjs";
 const REVOKE_URL = "https://github.com/settings/tokens";
 
 function ago(ms, now) {
@@ -132,7 +133,6 @@ function render(main, ctx) {
         <header class="page-heading data-heading">
           <h1 tabindex="-1">Your data</h1>
           <p>Choose where your progress is kept, make a portable copy, or clear your practice history.</p>
-          <p class="data-note">Your progress includes a log of your last 3,000 practice answers. Like the rest, it is kept only where you save your progress.</p>
         </header>
 
         <section class="data-status-card" aria-labelledby="data-status-title">
@@ -173,6 +173,15 @@ function render(main, ctx) {
             <button class="btn ghost" id="restore" type="button">Restore from a file</button>
             <button class="btn ghost danger" id="reset" type="button">Reset progress</button>
           </div>
+        </section>
+
+        <section class="card answer-log-card" aria-labelledby="answer-log-title">
+          <h2 class="card-title" id="answer-log-title">Answer log</h2>
+          <p>Motif can keep a detailed log of your last 3,000 practice and level check answers: when, on what, and how each went. Practice works the
+            same without it. It is for checking whether reviews come at the right time, using
+            <a href="${REPORT_URL}" target="_blank" rel="noopener">a script <span aria-hidden="true">↗</span></a> you run on a backup.</p>
+          <label class="pg-toggle"><input type="checkbox" id="log-answers" aria-describedby="answer-log-note"> Keep an answer log</label>
+          <p class="data-note" id="answer-log-note">It is saved with the rest of your progress, wherever you keep that. Turning it off deletes the log. Backups you have made, and GitHub's history of synced copies, keep what they had.</p>
         </section>
         <input type="file" id="restore-file" accept="application/json" hidden>
       </div>`);
@@ -440,6 +449,13 @@ function render(main, ctx) {
     area.appendChild(setup);
   }
 
+  const logAnswers = view.querySelector("#log-answers");
+  const renderLogAnswers = () => { logAnswers.checked = store.settings().logAnswers; };
+  logAnswers.addEventListener("change", () => {
+    store.setLogAnswers(logAnswers.checked);
+    say(logAnswers.checked ? "Answer log on." : "Answer log off, and the log deleted.");
+  });
+
   view.querySelector("#backup").addEventListener("click", exportProgress);
   const fileInput = view.querySelector("#restore-file");
   view.querySelector("#restore").addEventListener("click", () => fileInput.click());
@@ -488,8 +504,9 @@ function render(main, ctx) {
   renderSummary();
   renderFileSave();
   renderGithubSync();
+  renderLogAnswers();
 
-  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged)];
+  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged), store.subscribe(renderLogAnswers)];
   if (ctx.gist && ctx.gist.isUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
   return () => { left = true; unsubscribes.forEach((fn) => fn()); };
 }

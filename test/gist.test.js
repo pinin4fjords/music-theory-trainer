@@ -122,6 +122,14 @@ describe("GitHub Gist sync credentials", () => {
 });
 
 describe("GitHub Gist sync status", () => {
+  it("sends a change made while an upload is under way", async () => {
+    const storage = fakeStorage({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
+    const state = { savedAt: 50 };
+    const gist = gistModule.create({ storage, fetch: async () => { state.savedAt = 60; return response({}); } });
+    await gist.push(state);
+    expect(gist.needsPush(state)).toBe(true);
+  });
+
   const CONNECTED = { "mtt.gh.token": "ghp_example_secret", "mtt.gh.gistId": "gist-7" };
 
   function gistWith(body) {

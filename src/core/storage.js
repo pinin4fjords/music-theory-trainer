@@ -60,7 +60,7 @@ function defaultState() {
     // grade -> recent scheduled-theory results, oldest first (see core/auto-grade.js).
     gradeHistory: {},
     weeklyResults: {}, // Monday -> grade -> that week's tally (see core/trends.js)
-    answerLog: [], // the latest answers, oldest first (see core/answer-log.js)
+    answerLog: [], // the latest answers, oldest first, if settings.logAnswers (see core/answer-log.js)
     legacyTopicSrs: {},
     labNotes: {},
     // Guided teaching (core/teach.js): what was taught -> when, and the
@@ -69,7 +69,7 @@ function defaultState() {
     introsHidden: [],
     // gradeChosen: false marks a brand-new learner, so the home screen can show
     // a first-run grade picker instead of a cold dashboard.
-    settings: { sound: true, grade: 4, reducedMotion: false, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, gradeSuggestionDismissed: null },
+    settings: { sound: true, grade: 4, reducedMotion: false, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null },
   };
 }
 
@@ -358,7 +358,6 @@ function normalizeClean(data) {
   out.legacyTopicSrs = isPlainObject(data.legacyTopicSrs) ? data.legacyTopicSrs : {};
   out.gradeHistory = autoGrade.normalize(data.gradeHistory);
   out.weeklyResults = trends.normalize(data.weeklyResults);
-  out.answerLog = answerLog.normalize(data.answerLog);
   out.labNotes = {};
   if (isPlainObject(data.labNotes)) {
     Object.keys(data.labNotes).forEach((id) => {
@@ -386,9 +385,10 @@ function normalizeClean(data) {
   delete out.settings.mode; // saves from versions with a practice-mode toggle carry one
   if (!["light", "dark", "system"].includes(out.settings.theme)) out.settings.theme = "system";
   if (![5, 10, 20].includes(out.settings.sessionLength)) out.settings.sessionLength = 10;
-  ["sound", "reducedMotion", "midi", "autoGrade", "auralInitial"].forEach((k) => {
+  ["sound", "reducedMotion", "midi", "autoGrade", "auralInitial", "logAnswers"].forEach((k) => {
     if (typeof out.settings[k] !== "boolean") out.settings[k] = defaultState().settings[k];
   });
+  out.answerLog = out.settings.logAnswers ? answerLog.normalize(data.answerLog) : [];
   const dismissed = out.settings.gradeSuggestionDismissed;
   const isGrade = (g) => [1, 2, 3, 4, 5, 6, 7, 8].includes(g);
   out.settings.gradeSuggestionDismissed = isPlainObject(dismissed) && isGrade(dismissed.from) && isGrade(dismissed.to)

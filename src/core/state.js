@@ -109,6 +109,12 @@ function create(opts) {
     notify();
   }
 
+  /** Start logging answers, or stop and delete the log. */
+  function setLogAnswers(on) {
+    if (!on) state.answerLog = [];
+    setSetting("logAnswers", on);
+  }
+
   // The learner's own choice of working grade outranks earlier results: evidence that would move
   // them off it at the end of the next session is dropped, to build up afresh.
   function chooseGrade(grade) {
@@ -126,7 +132,7 @@ function create(opts) {
    * grade's recent-results window (core/auto-grade.js), unless the skill is enrichment.
    * `levelCheck` keeps the answer out of the weekly accuracy: a level check records
    * all its misses but only some of its right answers.
-   * `why` and `form`, what the question was for and its kind, are only logged.
+   * `why` and `form`, what the question was for and its kind, are only for the answer log.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
    *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
    *   items?: string[], missedItems?: string[], grade?: number, levelCheck?: boolean,
@@ -145,8 +151,10 @@ function create(opts) {
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
-    state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
-      grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
+    if (state.settings.logAnswers) {
+      state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
+        grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
+    }
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });
@@ -301,7 +309,7 @@ function create(opts) {
 
   return {
     get, settings, gradeFor, srsMap, cardFor, subscribe,
-    setSetting, chooseGrade, recordAnswer, recordSessionDay, doneToday, recordMiss, recordMock, recordAuralTest, saveLabNote, markTaught, hideIntro,
+    setSetting, setLogAnswers, chooseGrade, recordAnswer, recordSessionDay, doneToday, recordMiss, recordMock, recordAuralTest, saveLabNote, markTaught, hideIntro,
     applyGradeChange, undoGradeChange,
     restore, reset, hydrate, exportJSON,
     get storageOK() { return storageOK; },

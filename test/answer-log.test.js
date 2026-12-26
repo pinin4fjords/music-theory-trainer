@@ -8,10 +8,38 @@ const { answerLog, state, storage, srs, trends, content } = globalThis.MTT;
 
 const NOW = new Date(2026, 0, 10, 10).getTime();
 const ID = "terminology.terms.g2";
-const create = (now) => state.create({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, now, gradeOf: trends.gradeFinder(content) });
+const createOff = (now) => state.create({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, now, gradeOf: trends.gradeFinder(content) });
+const create = (now) => {
+  const store = createOff(now);
+  store.setLogAnswers(true);
+  return store;
+};
 const rows = (store) => store.get().answerLog.map(answerLog.parse);
 
 describe("answer log", () => {
+  it("is kept only while the learner has it on", () => {
+    const store = createOff(() => NOW);
+    store.recordAnswer(ID, { correct: true });
+    expect(store.get().answerLog).toEqual([]);
+    store.setLogAnswers(true);
+    store.recordAnswer(ID, { correct: true });
+    expect(store.get().answerLog).toHaveLength(1);
+    store.setLogAnswers(false);
+    store.recordAnswer(ID, { correct: true });
+    expect(store.get().answerLog).toEqual([]);
+  });
+
+  it("is dropped from saved progress that doesn't have it on", () => {
+    const store = create(() => NOW);
+    store.recordAnswer(ID, { correct: true });
+    const { settings, ...saved } = JSON.parse(store.exportJSON());
+    const { logAnswers, ...older } = settings;
+    expect(logAnswers).toBe(true);
+    [older, { ...older, logAnswers: false }, { ...older, logAnswers: "yes" }].forEach((kept) =>
+      expect(storage.migrate({ ...saved, settings: kept }).answerLog).toEqual([]));
+    expect(storage.migrate({ ...saved, settings }).answerLog).toHaveLength(1);
+  });
+
   it("records how an answer went and how long the skill had waited", () => {
     let now = NOW;
     const store = create(() => now);
@@ -54,9 +82,10 @@ describe("answer log", () => {
 
   it("drops what it can't read from a restored file", () => {
     const [good] = answerLog.add([], { skill: ID, grade: 1, now: NOW, result: { correct: true } });
+    const normalize = (log) => storage.normalize({ settings: { logAnswers: true }, answerLog: log });
     const bad = [null, 5, {}, "", "<b>x</b>", "x|1|a|100|", `${good}${"y".repeat(2000)}`];
-    expect(storage.normalize({ answerLog: [...bad, good] }).answerLog).toEqual([good]);
-    [undefined, "text", { length: 3 }].forEach((log) => expect(storage.normalize({ answerLog: log }).answerLog).toEqual([]));
+    expect(normalize([...bad, good]).answerLog).toEqual([good]);
+    [undefined, "text", { length: 3 }].forEach((log) => expect(normalize(log).answerLog).toEqual([]));
   });
 
   it("the report counts only each day's first unaided answer to a skill met before", () => {
