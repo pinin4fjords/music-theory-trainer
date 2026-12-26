@@ -33,8 +33,9 @@ function fakePersist(best) {
   return {
     release: () => release(),
     init: async () => ({}),
-    readBest: async () => { await gate; return best || null; },
+    readCopies: async () => { await gate; return best ? [best] : []; },
     mirror: async () => ({ file: "unlinked" }),
+    forgetOld: async () => {},
   };
 }
 
@@ -113,7 +114,7 @@ describe("data safety - Gist sync", () => {
   });
 
   it("a background adopt updates the header without restarting a live quiz", async () => {
-    const persist = fakePersist({ savedAt: NOW + 1000, totalAnswered: 60, streak: 4, srs: {}, settings: { grade: 4, gradeChosen: true } });
+    const persist = fakePersist({ savedAt: NOW + 1000, totalAnswered: 60, streak: 4, lastDay: globalThis.MTT.srs.dayKey(NOW), srs: {}, settings: { grade: 4, gradeChosen: true } });
     const inst = boot({ storage: fakeStore(RETURNING), persist });
     inst.router.navigate("quiz");
     answerCurrent();
@@ -130,6 +131,23 @@ describe("data safety - Gist sync", () => {
 });
 
 describe("data safety - other tabs and devices", () => {
+  it("shows where progress is saved after taking in another copy", async () => {
+    const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { savedAt: 200 })), { init: async () => ({ fileSupported: true, fileLinked: true, fileName: "p.json" }) });
+    const inst = boot({ storage: fakeStore(RETURNING), persist });
+    persist.release();
+    await flush();
+    expect(inst.store.get().savedAt).toBe(200);
+    expect(document.querySelector("#home-data-title").textContent).toBe("File auto-save is on");
+  });
+
+  it("recovers the other saved copy without waiting for the browser's storage prompt", async () => {
+    const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { totalAnswered: 60 })), { init: () => new Promise(() => {}) });
+    const inst = boot({ storage: fakeStore(), persist });
+    persist.release();
+    await flush();
+    expect(inst.store.get().totalAnswered).toBe(60);
+  });
+
   it("adopts progress another tab wrote, so its next save can't overwrite it", () => {
     const inst = boot({ storage: fakeStore(RETURNING) });
     const newer = Object.assign({}, RETURNING, { savedAt: 200, totalAnswered: 23 });
@@ -382,7 +400,6 @@ describe("data safety - choosing which progress to keep", () => {
     choose("this");
     await settle();
     expect(keep.mock.lastCall[0].totalAnswered).toBe(3);
-    expect(keep.mock.lastCall[0].savedAt).toBeGreaterThan(existing.savedAt);
     expect(inst.store.hydrate(existing)).toBe(false);
   });
 

@@ -12,6 +12,10 @@
   - Suspensions start at Grade 7, so naming melodic decoration at Grade 6 no longer includes them (#534).
   - At Grade 6 the supertonic 7th is asked in root position and first inversion only (#535).
   - A sharp, flat or natural in a figured bass comes after its number, as in 6♯/4 (#538).
+- If you practise on two devices before they sync, the app now combines what you did on both. It used to keep only the copy saved last.
+  - This works for GitHub sync and for a linked save file in a synced folder.
+  - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.
+  - A device with an older copy of the app open will ask you to reload it before it can sync.
 - Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
   - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
     answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).

@@ -4,7 +4,7 @@
  */
 (function () {
   try {
-    const s = JSON.parse(localStorage.getItem("mtt.v1") || "{}");
+    const s = JSON.parse(localStorage.getItem("mtt.progress") || localStorage.getItem("mtt.v1") || "{}");
     let t = s && s.settings && s.settings.theme;
     if (t === "system" || !t) {
       t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

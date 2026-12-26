@@ -136,7 +136,7 @@ function dayKey(ms) {
 }
 
 function isDayKey(v) {
-  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 }
 
 // When a card answered at `now` into `box` next comes due: immediately for box

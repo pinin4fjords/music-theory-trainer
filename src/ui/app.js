@@ -60,10 +60,11 @@ function boot(opts) {
   const doc = opts.document || globalThis.document;
   const components = componentsApi;
 
-  // Durable persistence: mirrors every save to IndexedDB + an optional linked
-  // file, and reconciles the newest copy on load. Injectable for tests.
+  // Durable persistence: mirrors every save to IndexedDB + an optional linked file, and
+  // takes in what those copies hold that this one lacks. Injectable for tests.
   const persist = opts.persist || persistApi.create({
     serialize: (s) => storage.exportJSON(s),
+    onFound: (copy) => adopt(copy),
   });
   const win = opts.window || globalThis;
   const FILE_WRITE = persistApi.FILE_WRITE;
@@ -75,7 +76,7 @@ function boot(opts) {
     onPersist: (s) => {
       Promise.resolve(persist.mirror(s)).then((r) => {
         const fileResult = r && r.file;
-        const failed = fileResult === FILE_WRITE.NEEDS_PERMISSION || fileResult === FILE_WRITE.ERROR;
+        const failed = ![FILE_WRITE.OK, FILE_WRITE.UNLINKED].includes(fileResult);
         if (failed && saveWarning.getFileWarning() !== fileResult) refreshPersistStatus();
         saveWarning.setFileWarning(failed ? fileResult : null);
       }, () => {});
@@ -185,6 +186,11 @@ function boot(opts) {
     }).catch(() => ctx.persistStatus);
   }
 
+  // Take in progress found in another copy, and show it.
+  function adopt(copy) {
+    if (store.hydrate(copy)) sync.afterAdopt();
+  }
+
   theme.applyTheme();
   header.syncHeader();
   router.fromHash(); // open the page named in the URL hash (or home)
@@ -196,12 +202,11 @@ function boot(opts) {
   // sync with the GitHub Gist if the user is connected.
   Promise.resolve().then(async () => {
     try {
+      // Before init, which can wait on a browser prompt while the learner practises.
+      (await persist.readCopies()).forEach(adopt);
+      persist.forgetOld();
       ctx.persistStatus = await persist.init();
-      const best = await persist.readBest(store.get());
-      // The learner may have reset or restored their progress while the copies were read.
-      if (best && store.replaced) store.restore(store.get(), best);
-      else if (best && store.hydrate(best)) sync.afterAdopt();
-      else paintHomeStatus();
+      paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();
     sync.syncQuietly();
