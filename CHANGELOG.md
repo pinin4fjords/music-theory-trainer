@@ -5,7 +5,8 @@
 - Practice sessions, theory and aural, now spend more time on your weak skills.
   - When a skill you often miss at your grade is due, you can get a second, different question on it later in the same session.
     These share the session's spare places with reviews from lower grades, which used to take them all.
-  - A skill you miss comes back by the next day, however well you knew it before. It could take over a week.
+  - A skill you miss comes back by the next day, however well you knew it before. So does one that was due and you got only
+    partly right, which could take over two weeks to return.
 - The score questions for Grades 6 to 8 have far more music to read (#496).
   - There are nearly 200 new passages, from string quartets and songs by more than 50 composers, among them Brahms, Debussy,
     Fanny Hensel, Robert Schumann, Smetana and Tchaikovsky.

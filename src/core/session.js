@@ -21,6 +21,7 @@ import topicsApi from "./topics.js";
 import validate from "./validate.js";
 import srs from "./srs.js";
 import analytics from "./analytics.js";
+import givesAway from "./gives-away.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
@@ -288,8 +289,8 @@ const DRY_PASSES = 10;
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
 // the same question across pools (used when interleaving grades), and `sigOf`
-// decides which questions are the same.
-function assemble(pool, n, rng, seen, sigOf = qSig) {
+// decides which questions are the same. A question must also pass `fits(q, topic)`.
+function assemble(pool, n, rng, seen, sigOf = qSig, fits = (_q, _topic) => true) {
   if (!pool.length) return [];
   seen = seen || new Set();
   const out = [];
@@ -313,6 +314,7 @@ function assemble(pool, n, rng, seen, sigOf = qSig) {
         warn({ topicId: topic.id, reason: result.errors.join("; ") });
         continue; // try regenerating
       }
+      if (!fits(q, topic)) continue;
       const sig = sigOf(q);
       if (!seen.has(sig) || playsNewMusic(q)) {
         seen.add(sig);
@@ -372,6 +374,30 @@ function loadBalance(picks, srsMap) {
   return out;
 }
 
+// Questions on one skill have at least this many on others between them, where the
+// session has enough of those.
+const REPEAT_GAP = 2;
+
+// The same picks, with those on one skill kept apart by moving the later one back, or
+// forward when the session is about to end.
+function spaceRepeats(picks) {
+  const left = picks.slice();
+  const out = [];
+  const near = (key, i) => out.slice(Math.max(0, i - REPEAT_GAP), i + REPEAT_GAP).some((p) => cardKey(p.topic) === key);
+  while (left.length) {
+    const next = left.findIndex((p) => !near(cardKey(p.topic), out.length));
+    if (next >= 0) {
+      out.push(...left.splice(next, 1));
+      continue;
+    }
+    const pick = left.shift();
+    let at = out.length;
+    while (at > 0 && near(cardKey(pick.topic), at)) at--;
+    out.splice(at || out.length, 0, pick);
+  }
+  return out;
+}
+
 /**
  * Build a full practice session from one curriculum. The current grade is
  * ranked by SRS urgency; for grade >= 2 a ~30% diagnostic slice of lower-grade
@@ -405,28 +431,31 @@ function build(opts) {
   const coreLength = length - stretchPicks.length;
 
   const ranked = orderPool(all, srsMap, now);
-  const due = ranked.filter((t) => srs.isDue(unitCard(srsMap, t), now));
-  // Quotas take only objectives that are due (or new), at most once each.
-  const takeDue = (units, n) => assemble(units, Math.min(n, units.length), rng, seen);
+  const due = ranked.filter((t) => srs.isDue(unitCard(srsMap, t), now)); // or new
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  // One question for each entry of `units`, up to `n`.
+  const takeEach = (units, n, fits) => assemble(units, Math.min(n, units.length), rng, seen, qSig, fits);
   const keysOf = (list) => new Set(list.map((p) => cardKey(p.topic)));
 
   // With no lower grades available (Grade 1, or Initial Grade), one quota covers the session.
   const isLower = (unit) => unit.grade < grade;
-  const lowerQuota = split(all, isLower).every((side) => side.length)
+  const lowerQuota = atGrade.size && all.some(isLower)
     ? Math.min(coreLength - 1, Math.max(2, Math.round(coreLength * LOWER_GRADE_FRACTION))) : 0;
   const [dueLower, dueOwn] = split(due, isLower);
-  const current = takeDue(dueOwn, coreLength - lowerQuota);
-  const lower = takeDue(dueLower, lowerQuota);
+  const current = takeEach(dueOwn, coreLength - lowerQuota);
+  const lower = takeEach(dueLower, lowerQuota);
 
-  // Slots the quotas leave go to due objectives not yet asked: the working grade's and any
-  // just missed, then the other lower-grade ones, which take turns with a second question on
-  // each weak one of the working grade, so that neither keeps the other waiting. Weak
-  // lower-grade ones get a second question last.
+  // Slots the quotas leave. Lower-grade reviews take turns with a second question on each
+  // weak skill of the working grade, so that neither keeps the other waiting.
   const asked = keysOf(current.concat(lower));
-  const [reviews, pressing] = split(due.filter((t) => !asked.has(cardKey(t))),
-    (t) => isLower(t) && srs.tier(unitCard(srsMap, t), now) !== "missed");
-  const [weakLower, weakOwn] = split(due.filter((t) => analytics.isWeak(unitCard(srsMap, t))), isLower);
-  takeDue([...pressing, ...alternate(weakOwn, reviews), ...weakLower], coreLength - current.length - lower.length)
+  const [pressing, reviews] = split(due.filter((t) => !asked.has(cardKey(t))),
+    (t) => !isLower(t) || srs.tier(cardOf(t), now) === "missed");
+  const [weakLower, weakOwn] = split(due.filter((t) => analytics.isWeak(cardOf(t))), isLower);
+  // Asking what a term means tells the learner which term has that meaning. A question
+  // that names its own answer, as one of those to choose from, has nothing to be told.
+  const notTold = (q, unit) => givesAway.namesAnswer(q.prompt, q) || !current.concat(lower)
+    .some((p) => cardKey(p.topic) === cardKey(unit) && givesAway.namesAnswer(p.q.prompt, q));
+  takeEach([...pressing, ...alternate(weakOwn, reviews), ...weakLower], coreLength - current.length - lower.length, notTold)
     .forEach((pick) => (isLower(pick.topic) ? lower : current).push(pick));
 
   let picks = interleave(current, lower);
@@ -439,7 +468,7 @@ function build(opts) {
     picks = picks.concat(assemble(rest.length < left ? rest.concat(again) : rest, left, rng, seen));
   }
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
-  return loadBalance(picks, srsMap);
+  return spaceRepeats(loadBalance(picks, srsMap));
 }
 
 // A session drilling only `units` (topics or objective units), round-robin.
@@ -452,7 +481,7 @@ const api = {
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
-  buildSingle, qSig, wording, setWarn, isHighEffort, loadBalance,
+  buildSingle, qSig, wording, setWarn, isHighEffort, loadBalance, spaceRepeats, REPEAT_GAP,
 };
 
 export default api;
