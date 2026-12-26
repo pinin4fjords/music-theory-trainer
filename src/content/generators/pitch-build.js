@@ -17,8 +17,8 @@ import notationData from "../data/notation.js";
 import notationGen from "./notation.js";
 
 const { pick, pickAdded, pickByAnswer, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
-  melodicMinorWhy, harmonicChromatic } = helpers;
-const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+  melodicMinorWhy, harmonicChromatic, altered } = helpers;
+const { canRead, gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -141,10 +141,14 @@ const MIDDLE_C = {
 
 const SHIFT_WORDS = { "-7": "an octave lower", 0: "at the same pitch", 7: "an octave higher" };
 
-// The melody is centred between where it sits in the source clef and where
-// it lands in the target clef. Pairs further apart than this would push it
-// beyond two ledger lines in one clef or the other.
+// Pairs of clefs further apart than this leave a melody little room that is read in both.
 const MAX_REWRITE_GAP = 6;
+// Where a melody may be centred for its grade to read all of it, before and after it moves
+// `shift` steps, up to the ledger lines the grade sets.
+function rewriteCentres(grade, from, to, shift) {
+  const reads = (clef, centre) => canRead(grade, clef, [centre - MELODY_REACH, centre + MELODY_REACH].map((d) => M.fromDiatonic(d)));
+  return [...new Set(gradeNotes(grade, from).all.map(M.diatonic))].filter((c) => reads(from, c) && reads(to, c + shift));
+}
 
 // The lowest and highest notes Grade 2 reads in both treble and bass.
 const SAME_PITCH_SPAN = [0, -1].map((i) => M.diatonic(sharedNotes(2, "treble", "bass").at(i)));
@@ -170,7 +174,7 @@ function rewriteMelodyQuestion(rng, grade) {
   const [from, to, shift] = pick(rng, rewritePairs(grade));
   const { key, mode, label } = pickGradeKey(rng, grade);
   const span = grade === 2 ? SAME_PITCH_SPAN : null;
-  const melody = keyMelody(rng, key, mode, Math.round((N.middleLine(from) + N.middleLine(to) - shift) / 2), span);
+  const melody = keyMelody(rng, key, mode, span ? null : pick(rng, rewriteCentres(grade, from, to, shift)), span);
   // A key is named only where the melody can settle in it.
   const inKey = (name) => (span ? "" : ` in ${name}`);
   const target = melody.notes.map((n) => octaveShift(n, shift / 7));
@@ -188,35 +192,54 @@ function rewriteMelodyQuestion(rng, grade) {
 
 // --- Transposing instruments ----------------------------------------------
 
-// Every (instrument, concert key) whose written key has at most six sharps
-// or flats.
-const TRANSPOSITIONS = G5_TRANSPOSERS.flatMap((inst) => SCOPE[5].majorKeys.flatMap((concertKey) => {
+// Every (instrument, concert key) whose written key has at most six sharps or flats, with no
+// double sharp for the raised 7th of a minor key.
+const TRANSPOSITIONS = G5_TRANSPOSERS.flatMap((inst) => ["major", "minor"].flatMap((mode) => SCOPE[5][`${mode}Keys`].flatMap((concertKey) => {
   const writtenKey = M.spelledName(M.transpose(M.parseSpelled(concertKey, 4), inst.number, inst.quality, 1), { unicode: false });
   let writtenSig;
-  try { writtenSig = M.keySignature(writtenKey, "major"); } catch { return []; }
-  if (Math.abs(writtenSig.count) > 6) return [];
-  return [{ inst, concert: { key: concertKey, sig: M.keySignature(concertKey, "major") }, written: { key: writtenKey, sig: writtenSig } }];
-}));
+  try { writtenSig = M.keySignature(writtenKey, mode); } catch { return []; }
+  if (Math.abs(writtenSig.count) > 6 || [concertKey, writtenKey].some((key) => M.keyScale(key, mode).some((n) => Math.abs(n.accidental) > 1))) return [];
+  return [{ inst, mode, concert: { key: concertKey, sig: M.keySignature(concertKey, mode) }, written: { key: writtenKey, sig: writtenSig } }];
+})));
+
+// `notes` with one, not the first or last, raised or lowered on its way to a neighbour a
+// tone away, or as they were if none can be. `writable` says which notes may be written.
+// A note alone on its letter stays, as it may be the 3rd that shows the mode.
+function withChromaticNote(rng, notes, writable) {
+  const places = notes.slice(1, -1).flatMap((n, k) => {
+    const next = notes[k + 2];
+    const step = M.diatonic(next) - M.diatonic(n);
+    if (Math.abs(step) !== 1 || Math.abs(M.spelledToMidi(next) - M.spelledToMidi(n)) !== 2 || notes.filter((x) => x.letter === n.letter).length < 2) return [];
+    const changed = altered(n, step);
+    return writable(changed) && melodic(notes[k], changed) ? [{ at: k + 1, changed }] : [];
+  });
+  if (!places.length) return notes;
+  const { at, changed } = pick(rng, places);
+  return notes.map((n, i) => (i === at ? changed : n));
+}
 
 // A melody at concert pitch rewritten at the written pitch a transposing
 // instrument reads (up by its interval), or the reverse. The new key
-// signature is supplied. Melodies sit a step or two to the side of the
-// middle line that leaves room for the move.
+// signature is supplied.
 function transposeMelodyQuestion(rng) {
-  const { inst, concert, written } = pick(rng, TRANSPOSITIONS);
+  const { inst, mode, concert, written } = pickByAnswer(rng, TRANSPOSITIONS, (t) => t.mode);
   const toWritten = rng.bool();
   const [from, to] = toWritten ? [concert, written] : [written, concert];
-  const melody = keyMelody(rng, from.key, "major", N.middleLine("treble") + (toWritten ? -2 : 2));
-  const target = melody.notes.map((n) => M.transpose(n, inst.number, inst.quality, toWritten ? 1 : -1));
+  const drawn = keyMelody(rng, from.key, mode, pick(rng, rewriteCentres(5, "treble", "treble", (inst.number - 1) * (toWritten ? 1 : -1))));
+  const move = (n) => M.transpose(n, inst.number, inst.quality, toWritten ? 1 : -1);
+  const writable = (n) => [n, move(n)].every((x) => Math.abs(x.accidental) < 2);
+  const melody = { ...drawn, notes: rng.bool() ? withChromaticNote(rng, drawn.notes, writable) : drawn.notes };
+  const target = melody.notes.map(move);
+  const outside = [...new Set(melody.notes.flatMap((n, i) => (M.noteInKey(M.diatonic(n), from.sig).accidental === n.accidental ? [] : [`${M.spelledName(n)} becomes ${M.spelledName(target[i])}`])))];
   const source = melodySpec("treble", from.sig, melody, melody.notes);
   const interval = `${aOrAn(inst.quality)} ${inst.quality} ${M.ordinal(inst.number)}`;
   const ask = toWritten
     ? `This melody is at concert pitch. Rewrite it at the <b>written pitch</b> for <b>${inst.name}</b>, which ${inst.blurb}.`
     : `This melody is written for <b>${inst.name}</b>, which ${inst.blurb}. Rewrite it at <b>concert pitch</b>.`;
   return buildQ(Object.assign(melodyTask("treble", to.sig, melody, target), {
-    prompt: `${ask} The new key signature (${keyName(to.key)} major) is already there.` + staffBlock(source),
-    a11yText: `${ask.replace(/<[^>]+>/g, "")} The new key signature, ${keyName(to.key)} major, is already there. Melody: ${N.describe(source)}`,
-    explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} major becomes <b>${keyName(to.key)} major</b>.`
+    prompt: `${ask} The new key signature (${keyName(to.key)} ${mode}) is already there.` + staffBlock(source),
+    a11yText: `${ask.replace(/<[^>]+>/g, "")} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
+    explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} ${mode} becomes <b>${keyName(to.key)} ${mode}</b>.${outside.length ? ` A note outside the key moves by it too: ${M.andList(outside)}.` : ""}`
       + staffBlock(melodySpec("treble", to.sig, melody, target)),
     audio: rhythmAudio(melody.flat, { notes: toWritten ? melody.notes : target }),
     meta: { transposingKey: inst.key },

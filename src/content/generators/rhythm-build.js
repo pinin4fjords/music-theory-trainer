@@ -15,7 +15,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
 import helpers from "../helpers.js";
 
-const { pick, pickByAnswer, drawUntil, staffBlock } = helpers;
+const { pick, pickByAnswer, drawUntil, indicesWhere, staffBlock } = helpers;
 const { rhythmBuildQ, pickInScope, rhythmAudio, playModel } = buildTasks;
 const { describeTicks } = RM;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -36,6 +36,15 @@ const GROUPED_PATTERNS = {
   minim: [...BEAT_PATTERNS.minim, [["8"], ["8"], ["8"], ["8"]]],
   "dotted minim": [[["h", 1]], [["q"], ["q"], ["8"], ["8"]], [["8"], ["8"], ["q"], ["q"]], [["h"], ["8"], ["8"]],
     [["8"], ["8"], ["8"], ["8"], ["q"]], [["8"], ["8"], ["8"], ["8"], ["8"], ["8"]], [["h", 1, true]]],
+};
+
+// Beats that hold the demisemiquavers and dotted semiquavers of Grade 3.
+const SHORT_VALUES_FROM = 3;
+const SHORT_PATTERNS = {
+  crotchet: [[["8"], ["32"], ["32"], ["32"], ["32"]], [["16", 1], ["32"], ["8"]], [["8"], ["16", 1], ["32"]], [["16"], ["32"], ["32"], ["8"]]],
+  quaver: [[["16", 1], ["32"]], [["16"], ["32"], ["32"]]],
+  "dotted crotchet": [[["8"], ["8"], ["32"], ["32"], ["32"], ["32"]], [["16", 1], ["32"], ["8"], ["8"]], [["8"], ["16", 1], ["32"], ["8"]], [["8"], ["8"], ["16", 1], ["32"]]],
+  "dotted quaver": [[["16"], ["16", 1], ["32"]], [["8"], ["32"], ["32"]]],
 };
 
 const LONG_PATTERNS = {
@@ -117,6 +126,17 @@ function composeBar(rng, sig, pitch, opts = {}) {
   return groups;
 }
 
+const shortPatterns = (grade, sig) => (grade >= SHORT_VALUES_FROM && !inQuaverGroups(sig) && SHORT_PATTERNS[beatName(sig)]) || null;
+
+// A composed bar, half the time with one beat of its grade's shortest values.
+function composeGradeBar(rng, grade, sig, pitch, opts) {
+  const groups = composeBar(rng, sig, pitch, opts);
+  const pool = shortPatterns(grade, sig);
+  const places = indicesWhere(groups, (group) => ticksOf([group]) === RM.metre(sig).beat);
+  if (pool && places.length && rng.bool()) groups[pick(rng, places)] = toBeats(pick(rng, pool), pitch);
+  return groups;
+}
+
 // Flattens bars of groups in `sig` into editor columns, with the bar lines and the
 // beams that a correct copy shows: each group's runs of beamable notes, carried on
 // into the next group where one beam covers several beats (`beamUnit`).
@@ -177,7 +197,7 @@ function barlinesQuestion(rng, grade, sigs) {
   const sig = pick(rng, sigs || SCOPE[grade].timeSignatures);
   const pitch = pitchWalk(rng);
   const barCount = grade <= 2 ? 3 : 4;
-  const bars = Array.from({ length: barCount }, () => composeBar(rng, sig, pitch));
+  const bars = Array.from({ length: barCount }, () => composeGradeBar(rng, grade, sig, pitch));
   return barlinesTask(sig, flatten(bars, sig), {
     prompt: `Add the <b>bar lines</b> to this melody in <b>${sig}</b>. Select a note and add a bar line after it.`,
     a11yText: `Add the bar lines to this melody in ${sig}. Select a note and add a bar line after it.`,
@@ -189,12 +209,19 @@ function barlinesQuestion(rng, grade, sigs) {
 
 // --- Beam the notes -------------------------------------------------------
 
-// Engravers differ on whether quavers that set off from the middle of a beat of 3/4
-// run on under one beam, so such a bar is not asked about.
+// Engravers differ on whether quavers that set off from the middle of a beat of 3/4, 5/4 or
+// 7/4 run on under one beam, and no source checked settles which beats plain quavers may be
+// joined over in 5/4 and 7/4 (FACT-CHECK.md), so such a bar is not asked about.
+const UNSETTLED_QUAVERS = ["5/4", "7/4"];
 function beamingDisputed(sig, { events }) {
+  const isUnsettled = UNSETTLED_QUAVERS.includes(sig);
+  if (sig !== "3/4" && !isUnsettled) return false;
+  const { beat } = RM.metre(sig);
+  const spans = RM.spans({ events });
   const plain = (e) => e && e.duration === "8" && !e.dots && !e.rest;
-  return sig === "3/4" && RM.spans({ events }).some(([start], i) => start % RM.metre(sig).beat !== 0
-    && plain(events[i]) && plain(events[i + 1]) && !RM.beamable(events[i - 1]));
+  const startsPair = (i) => plain(events[i]) && plain(events[i + 1]);
+  const onBeat = (i) => spans[i][0] % beat === 0;
+  return events.some((_, i) => startsPair(i) && (onBeat(i) ? isUnsettled && startsPair(i + 2) : !RM.beamable(events[i - 1])));
 }
 
 const IN_TWOS = "The quavers of one beat may also be beamed in twos.";
@@ -203,6 +230,7 @@ const ALSO_BEAMED = {
   "3/4": "In 3/4, plain quavers that fill two or three whole beats may also share one beam.",
   "4/4": "In 4/4, plain quavers that fill the first or second half of the bar may also share one beam, but a beam never crosses the middle of the bar.",
   "4/8": "In 4/8, a whole bar of plain quavers may also share one beam.",
+  "5/4": "", "7/4": "",
   "2/2": IN_TWOS, "3/2": IN_TWOS, "4/2": IN_TWOS, "6/4": IN_TWOS, "9/4": IN_TWOS,
 };
 
@@ -210,7 +238,7 @@ const ALSO_BEAMED = {
 function beamRule(sig) {
   if (sig === "3/8") return "In 3/8 the bar is so short that its quavers and semiquavers usually share one beam.";
   if (sig === "4/8") return "In 4/8 a beam usually joins the notes of two quaver beats, so the beams show the two halves of the bar. " + ALSO_BEAMED[sig];
-  return `Notes that share a ${beatName(sig)} beat are beamed together, and the beams let you see where each beat starts. ${ALSO_BEAMED[sig] || "A beam never joins two beats."}`;
+  return `Notes that share a ${beatName(sig)} beat are beamed together, and the beams let you see where each beat starts. ${ALSO_BEAMED[sig] ?? "A beam never joins two beats."}`.trim();
 }
 
 // Why the notes of `flat` are beamed as they are, on a staff, and any wider beams
@@ -226,15 +254,15 @@ function beamingWhy(sig, flat) {
   return `${beamRule(sig)}${shown}${wider}`;
 }
 
-// The most notes that two bars stay easy to select from with.
+// The most notes that a line stays easy to select from with.
 const MOST_BEAMED = 24;
 
 function beamingQuestion(rng, grade, sigs) {
   const sig = pick(rng, sigs);
   const pitch = pitchWalk(rng);
-  const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3), patterns: GROUPED_PATTERNS[beatName(sig)] }));
-  const flat = flatten(bars, sig);
-  if (!flat.beams.length || flat.events.length > MOST_BEAMED || beamingDisputed(sig, flat)) return beamingQuestion(rng, grade, sigs);
+  const length = beatsIn(sig) > 4 ? 1 : 2;
+  const flat = drawUntil(() => flatten(Array.from({ length }, () => composeGradeBar(rng, grade, sig, pitch, { longChance: 0.1, quaversOnly: rng.bool(0.3), patterns: GROUPED_PATTERNS[beatName(sig)] })), sig),
+    (drawn) => drawn.beams.length && drawn.events.length <= MOST_BEAMED && !beamingDisputed(sig, drawn));
   const unit = RM.beamedPart(sig) || (inQuaverGroups(sig) ? "group of 2 or 3 quavers" : beatName(sig) + " beat");
   const inGroups = inQuaverGroups(sig) ? ", in groups of 2 and 3 quavers" : "";
   return rhythmBuildQ({
@@ -253,11 +281,10 @@ function beamingQuestion(rng, grade, sigs) {
   });
 }
 
-// Metres whose beaming conventions are settled (FACT-CHECK.md): all but 5/4 and 7/4.
-const SETTLED_BEAMING = ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "4/8", "6/4", "9/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/8", "7/8"];
-// A grade's settled metres, weighted toward those it adds.
+const BEAMED_METRES = ["2/4", "3/4", "4/4", "2/2", "3/2", "4/2", "3/8", "4/8", "6/4", "9/4", "6/8", "9/8", "12/8", "6/16", "9/16", "12/16", "5/4", "7/4", "5/8", "7/8"];
+// A grade's metres, weighted toward those it adds.
 function gradeBeamingQuestion(rng, grade) {
-  const sig = pickInScope(rng, grade, "timeSignatures", (s) => SETTLED_BEAMING.includes(s));
+  const sig = pickInScope(rng, grade, "timeSignatures", (s) => BEAMED_METRES.includes(s));
   return beamingQuestion(rng, grade, [sig]);
 }
 
@@ -321,6 +348,12 @@ const sounded = (unit) => BEAT_PATTERNS[unit].filter((p) => !p.some((n) => n[2])
 /** Notes that fill one beat of `sig`. */
 const soundedBeat = (rng, sig, pitch) => toBeats(pick(rng, sounded(beatName(sig))), pitch);
 
+/** The same, half the time in the shortest values a grade has. */
+function gradeBeat(rng, grade, sig, pitch) {
+  const pool = shortPatterns(grade, sig);
+  return pool && rng.bool() ? toBeats(pick(rng, pool), pitch) : soundedBeat(rng, sig, pitch);
+}
+
 /** Notes of one part of a beat each, from tick `from` to `to` of a bar. */
 function partNotes(sig, from, to, pitch) {
   const part = RM.partOfBeat(RM.metre(sig));
@@ -344,7 +377,7 @@ function completeRestsQuestion(rng, grade) {
   const from = part * rng.int(1, m.bar / part - 1);
   const pitch = pitchWalk(rng);
   const onBeat = from - (from % m.beat);
-  const notes = Array.from({ length: onBeat / m.beat }, () => soundedBeat(rng, sig, pitch));
+  const notes = Array.from({ length: onBeat / m.beat }, () => gradeBeat(rng, grade, sig, pitch));
   if (from > onBeat) notes.push(partNotes(sig, onBeat, from, pitch));
   const answer = RM.clearRests(sig, from).map((value) => ({ ...value, rest: true }));
   const bar = [...notes, ...answer.map((r) => [{ note: pitch(), ...r }])];
@@ -400,7 +433,7 @@ function upbeatMelody(rng, fullBars) {
   const pitch = pitchWalk(rng);
   const upbeat = composeUpbeat(rng, sig, pitch);
   const ticks = ticksOf(upbeat);
-  const middle = Array.from({ length: fullBars }, () => composeBar(rng, sig, pitch));
+  const middle = Array.from({ length: fullBars }, () => composeGradeBar(rng, 3, sig, pitch));
   return { sig, pitch, ticks, bars: [upbeat, ...middle, composeEnding(rng, sig, pitch, ticks)] };
 }
 
@@ -503,6 +536,12 @@ const GAP_FEATURES = {
     { unit: "q", notes: [["16", 1], ["32", 0, true], ["8"]], gaps: [1] },
     { unit: "q", notes: [["8"], ["16", 1, true], ["32"]], gaps: [1] },
     { unit: "q", notes: [["16", 1, true], ["32"], ["8"]], gaps: [0] },
+    { unit: "q.", notes: [["16", 1], ["32"], ["8"], ["8"]], gaps: [0, 1] },
+    { unit: "q.", notes: [["8"], ["16", 1], ["32"], ["8"]], gaps: [1, 2] },
+    { unit: "q.", notes: [["8"], ["8", 1], ["32"], ["32"]], gaps: [1, 2, 3] },
+    { unit: "q.", notes: [["16"], ["32"], ["32"], ["8"], ["8"]], gaps: [1, 2] },
+    { unit: "q.", notes: [["8", 1], ["32", 0, true], ["32"], ["8"]], gaps: [1] },
+    { unit: "q.", notes: [["16", 1, true], ["32"], ["8"], ["8"]], gaps: [0] },
   ],
   4: [
     { unit: "q", notes: [["8", 2], ["32"]], gaps: [0] },
@@ -519,11 +558,11 @@ const GAP_FEATURES = {
     { unit: "h", notes: [["q", 1, true], ["8"]], gaps: [0] },
   ],
 };
-const GAP_SIGS = { q: ["2/4", "3/4", "4/4"], h: ["2/2", "3/2", "4/2"] };
+const GAP_SIGS = { q: ["2/4", "3/4", "4/4"], h: ["2/2", "3/2", "4/2"], "q.": ["6/8", "9/8", "12/8"] };
 const GAP_DURATIONS = { 3: ["w", "h", "q", "8", "16", "32"] };
 GAP_DURATIONS[4] = ["breve", ...GAP_DURATIONS[3]];
 
-const spanBeats = (f) => f.notes.reduce((t, [d, dots]) => t + RM.valueTicks(d, dots || 0), 0) / RM.valueTicks(f.unit, 0);
+const spanBeats = (f) => f.notes.reduce((t, [d, dots]) => t + RM.valueTicks(d, dots || 0), 0) / RM.valueTicks(f.unit[0], f.unit.length - 1);
 const beatsIn = (sig) => { const m = RM.metre(sig); return m.bar / m.beat; };
 
 const VALUE_FACT = {
@@ -614,42 +653,78 @@ function fillGapQuestion(rng, grade) {
 
 // --- Mark the tuplets -----------------------------------------------------
 
-// Each kind fits `notes` equal values into the time of `occupied`, as one
-// beat of a metre whose beat would normally divide differently.
+// Each kind fits `notes` equal values into the time of `occupied`. `values` lists the
+// metres each may be marked in, and `gap` says what is wrong with a bar until it is.
+const SIMPLE_CROTCHET = ["2/4", "3/4", "4/4"];
 const TUPLET_KINDS = {
-  triplet: { notes: 3, occupied: 2, value: "8", sigs: ["2/4", "3/4", "4/4"], name: "triplet" },
-  duplet: { notes: 2, occupied: 3, value: "8", sigs: ["6/8", "9/8"], name: "duplet" },
-  quintuplet: { notes: 5, occupied: 4, value: "16", sigs: ["2/4", "3/4"], name: "quintuplet" },
-  sextuplet: { notes: 6, occupied: 4, value: "16", sigs: ["2/4", "3/4"], name: "sextuplet" },
+  triplet: { notes: 3, occupied: 2, name: "triplet", gap: "too many notes",
+    values: { 16: SIMPLE_CROTCHET, 8: SIMPLE_CROTCHET, q: ["3/4", "4/4", "2/2", "3/2"], h: ["4/4", "2/2", "3/2", "4/2"] } },
+  duplet: { notes: 2, occupied: 3, name: "duplet", gap: "too few notes", values: { 16: ["6/16", "9/16", "12/16"], 8: ["6/8", "9/8", "12/8"], q: ["6/4", "9/4"] } },
+  quintuplet: { notes: 5, occupied: 4, name: "quintuplet", gap: "too many notes", values: { 16: SIMPLE_CROTCHET, 8: ["4/4", "2/2", "3/2"] } },
+  sextuplet: { notes: 6, occupied: 4, name: "sextuplet", gap: "too many notes", values: { 16: SIMPLE_CROTCHET, 8: ["4/4", "2/2", "3/2"] } },
 };
+const TRIPLET_REST = 0.4;
+
+// Every run of notes that could be marked as a tuplet of `kind`: equal values that no
+// beam cuts across.
+function tupletPlaces(kind, { events, beams, barlines }) {
+  const joined = RM.joinSet(beams);
+  const isEnd = (i) => i < 0 || i >= events.length - 1 || !RM.beamable(events[i]) || !RM.beamable(events[i + 1]) || !joined.has(i);
+  return indicesWhere(events, (e, i) => {
+    const last = i + kind.notes - 1;
+    if (last >= events.length || barlines.some((b) => b >= i && b < last)) return false;
+    const run = events.slice(i, last + 1);
+    const mixed = [events[i - 1], events[last + 1]].some((x) => x && x.duration !== e.duration);
+    return run.every((x) => x.duration === e.duration && !x.dots) && ((isEnd(i - 1) && isEnd(last)) || mixed);
+  });
+}
+
+// Whether the tuplets of `target` are the only ones that make their bars add up: a run of
+// any other value would take off the wrong length.
+function marksOneWay(kind, duration, { flat, target }) {
+  const barOf = (i) => flat.barlines.filter((b) => b < i).length;
+  const bars = target.map(([first]) => barOf(first));
+  return tupletPlaces(kind, flat).filter((i) => flat.events[i].duration === duration && bars.includes(barOf(i))).length === target.length;
+}
+
+// The groups that hold a tuplet of `duration`, and how many beats they fill. One shorter
+// than a beat shares it with a plain note.
+function tupletGroup(rng, kind, sig, duration, id, pitch) {
+  const { beat } = RM.metre(sig);
+  const occupied = kind.occupied * RM.valueTicks(duration, 0);
+  const restAt = kind.name === "triplet" && rng.bool(TRIPLET_REST) ? rng.int(0, kind.notes - 1) : -1;
+  const events = Array.from({ length: kind.notes }, (_, i) => ({ note: pitch(), duration, dots: 0, rest: i === restAt, tupletId: id }));
+  if (occupied >= beat) return { events, beats: occupied / beat };
+  const plain = { note: pitch(), ...valueOf(beat - occupied), rest: false };
+  return { events: rng.bool() ? [...events, plain] : [plain, ...events], beats: 1 };
+}
+
+function drawTuplets(rng, kind, sig, duration, count) {
+  const pitch = pitchWalk(rng);
+  const beats = beatsIn(sig);
+  const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { noLong: true }));
+  const chosen = rng.shuffle([0, 1]).slice(0, count);
+  chosen.forEach((bi, k) => {
+    const { events, beats: span } = tupletGroup(rng, kind, sig, duration, k + 1, pitch);
+    const start = span > 1 ? pick(rng, longStarts(beats, span)) : rng.int(0, beats - 1);
+    bars[bi].splice(start, span, events);
+  });
+  const flat = flatten(bars, sig);
+  const firsts = indicesWhere(flat.events, (e, i) => e.tupletId && (i === 0 || flat.events[i - 1].tupletId !== e.tupletId));
+  return { flat, target: firsts.map((i) => [i, i + kind.notes - 1, kind.occupied]) };
+}
 
 function tupletBuildQuestion(rng, kindName) {
   const kind = TUPLET_KINDS[kindName];
-  const sig = pick(rng, kind.sigs);
-  const pitch = pitchWalk(rng);
-  const bars = Array.from({ length: 2 }, () => composeBar(rng, sig, pitch, { noLong: true }));
-  const slots = [];
-  bars.forEach((groups, bi) => groups.forEach((_, gi) => slots.push([bi, gi])));
-  const chosen = new Set();
+  const duration = pick(rng, Object.keys(kind.values));
+  const sig = pick(rng, kind.values[duration]);
   const count = rng.bool(0.3) ? 2 : 1;
-  while (chosen.size < count) chosen.add(pick(rng, slots).join(":"));
-  [...chosen].forEach((k, id) => {
-    const [bi, gi] = k.split(":").map(Number);
-    const withRest = kindName === "triplet" && rng.bool(0.25);
-    bars[bi][gi] = Array.from({ length: kind.notes }, (_, i) => ({
-      note: pitch(), duration: kind.value, dots: 0, rest: withRest && i === 1, tupletId: id + 1,
-    }));
-  });
-  const flat = flatten(bars, sig);
-  const target = [];
-  flat.events.forEach((e, i) => {
-    if (e.tupletId && (i === 0 || flat.events[i - 1].tupletId !== e.tupletId)) target.push([i, i + kind.notes - 1, kind.occupied]);
-  });
-  const unit = beatName(sig);
-  const what = `${kind.notes} ${RM.VALUE_NAME[kind.value]}s in the time of ${kind.occupied}`;
+  const { flat, target } = drawUntil(() => drawTuplets(rng, kind, sig, duration, count), (drawn) => marksOneWay(kind, duration, drawn));
+  const ask = (metre) => `This melody in ${metre} has ${count === 1 ? `a bar with ${kind.gap}` : `${kind.gap} in both bars`}, until you mark ${count === 1 ? `a ${kind.name}` : `the ${kind.name}s`}. Mark ${count === 1 ? "it" : "each one"}, starting from its first note${kindName === "triplet" ? " or rest" : ""}.`;
+  const value = RM.VALUE_NAME[duration];
   return rhythmBuildQ({
-    prompt: `Some beats in this <b>${sig}</b> melody hold too many or too few notes. Mark each one as a <b>${kind.name}</b>, starting from its first note.`,
-    a11yText: `Some beats in this ${sig} melody hold too many or too few notes. Mark each as a ${kind.name}, starting from its first note.`,
+    prompt: ask(`<b>${sig}</b>`),
+    a11yText: ask(sig),
     timeSignature: sig,
     ...editorFields(flat.events),
     editableCols: [],
@@ -660,16 +735,16 @@ function tupletBuildQuestion(rng, kindName) {
     tuplet: { notes: kind.notes, occupied: kind.occupied },
     check: { check: "tuplets", tuplets: target },
     answerText: `${target.length} ${kind.name}${target.length === 1 ? "" : "s"}`,
-    explanation: `A ${unit} beat normally holds ${kind.occupied} ${RM.VALUE_NAME[kind.value]}s. A ${kind.name} fits ${what}, so a beat of ${kind.notes} needs its number.`
+    explanation: `A bar of <b>${sig}</b> has ${beatWords(sig)}. A ${kind.name} fits ${kind.notes} ${value}s into the time of ${kind.occupied}${kindName === "triplet" ? ", and a rest may take the place of any of them" : ""}, which makes the bar${count === 1 ? "" : "s"} add up.`
       + staffBlock(staffOf(sig, flat, { tuplets: target })),
     audio: rhythmAudio(flat, { tuplets: target }),
   });
 }
 
 const api = {
-  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, beamRule, GROUPED_PATTERNS, soundedBeat, partNotes, listRests, completeRestsQuestion, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
+  BEAT_PATTERNS, TUPLET_KINDS, composeBar, flatten, beamRule, GROUPED_PATTERNS, partNotes, listRests, completeRestsQuestion, barlinesQuestion, beamingQuestion, gradeBeamingQuestion,
   completeBarQuestion, tupletBuildQuestion, fillGapQuestion, upbeatBarlinesQuestion, upbeatCompleteQuestion,
-  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, SETTLED_BEAMING,
+  wholeBarRestMelody, wholeBarRestBuildQuestion, WHOLE_BAR_REST_WHY, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, BEAMED_METRES, composeGradeBar, gradeBeat, beamingDisputed,
 };
 
 export default api;

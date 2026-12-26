@@ -214,7 +214,7 @@ function columnText(col, figures) {
     if (head.duration) text += " " + durationWord(head);
     if (head.stem) text += " with its stem " + head.stem;
     const graces = head.grace ? graceNotes(head.grace) : [];
-    if (graces.length) text = "small grace note" + (graces.length > 1 ? "s " : " ") + graces.map((chord) => chord.map(noteName).join(" and ")).join(", ") + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
+    if (graces.length) text = "small note" + (graces.length > 1 ? "s " : " ") + graces.map((chord) => chord.map(noteName).join(" and ")).join(", ") + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
     if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above" + signsText(head.ornamentSigns);
     if (head.tremolo) text += " with " + STROKES[head.tremolo] + " through its stem";
     if (head.tremoloPair) text += " taking turns with the next, with " + STROKES[head.tremoloPair] + " between them";
@@ -383,6 +383,7 @@ const GLYPHS = {
   "lower mordent": ["\uE56D", 0.29],
   acciaccatura: ["\uE560", 0.33, NOTE],
   appoggiatura: ["\uE562", 0.32, NOTE],
+  "grace notes": ["\uE562\uE562", 0.32, NOTE],
   segno: ["\uE047", 0.11, TALL],
   coda: ["\uE048", 0.63, TALL],
   "da capo": ["\uE046", 0.04, ACC],
@@ -1018,6 +1019,7 @@ function buildStave(VF, spec) {
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
   const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || articulationsOf(h).some((name) => ARTICULATION[name].above))
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
+  const tupletRoom = (spec.tuplets || []).length ? 2 : 0; // the number clears the stems
   const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
   const hasSlurs = columns.some((_, v) => (marksOf(spec, v).slurs || []).length);
@@ -1028,7 +1030,7 @@ function buildStave(VF, spec) {
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
   return {
     spec, clef, sig, columns, notes, voices, extras, barNotes,
-    above: Math.max(3.5, -hi + 3.5, reachAbove) + signAbove + bracketRoom,
+    above: Math.max(3.5, -hi + 3.5 + tupletRoom, reachAbove) + signAbove + bracketRoom,
     below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + stemRoom + signBelow,
   };
 }

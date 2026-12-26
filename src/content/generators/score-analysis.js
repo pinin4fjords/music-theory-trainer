@@ -99,7 +99,14 @@ const PERFECT = ["perfect", "augmented", "diminished"];
 const qualitiesOf = (number) => ([1, 4, 5].includes(M.simpleNumber(number)) || number % 7 === 1 ? PERFECT : IMPERFECT);
 const intervalText = (quality, number) => M.compoundName(`${quality} ${M.ordinal(number)}`);
 
+// The intervals nearest a chromatic semitone. A 2nd is offered with them too, so that a
+// unison among the choices does not mark the answer.
+const SMALLEST = ["augmented unison", "minor 2nd", "major 2nd"];
+const BESIDE_SMALLEST = ["perfect unison", "augmented 2nd"];
 function intervalChoices(rng, { quality, number }) {
+  const name = intervalText(quality, number);
+  if (name === "augmented 2nd") return rng.shuffle([name, ...SMALLEST]);
+  if (SMALLEST.includes(name)) return rng.shuffle([pick(rng, BESIDE_SMALLEST), ...SMALLEST]);
   const near = [number - 2, number - 1, number + 1, number + 2].filter((n) => n > 1 && (n > 8) === (number > 8));
   const isAltered = (q) => /^(augmented|diminished)$/.test(q);
   // Beside majors and minors an altered interval would stand out, so it goes with others like it.
@@ -118,7 +125,7 @@ function written({ instrument: { label, interval } }) {
 
 function askInterval(rng, low, high, about, ask, why) {
   const iv = M.interval(low, high);
-  if (!iv.quality || !IMPERFECT.concat("perfect").includes(iv.quality) || iv.number < 2 || (iv.number > 8 && iv.number % 7 === 1)) return null;
+  if (!iv.quality || !IMPERFECT.concat("perfect").includes(iv.quality) || (iv.number === 1 && iv.quality !== "augmented") || (iv.number > 8 && iv.number % 7 === 1)) return null;
   const choices = intervalChoices(rng, iv);
   const answer = intervalText(iv.quality, iv.number);
   return choices && {

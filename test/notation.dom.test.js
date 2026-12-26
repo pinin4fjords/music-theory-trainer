@@ -305,7 +305,7 @@ describe("notation - ornaments, grace notes, marks and bar accidentals", () => {
       timed("E", 0, 5, { mark: true }),
     ] });
     expect(text).toBe("Treble clef. Notes: C5 with a short zigzag with a vertical stroke above, "
-      + "small grace note C5 with a stroke through its stem, then D5, E5 (marked).");
+      + "small note C5 with a stroke through its stem, then D5, E5 (marked).");
   });
 
   it("draws ornament signs, grace notes and marks", () => {

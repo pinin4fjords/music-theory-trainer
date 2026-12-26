@@ -264,7 +264,7 @@ describe("content generators - property/smoke tests", () => {
     expect(sawCadenceHarmony).toBe(true);
   });
 
-  it("g5-ornaments: brackets any of the six ornaments, written out for one crotchet of a melody", () => {
+  it("g5-ornaments: brackets any of the seven ornaments, written out for one crotchet of a melody", () => {
     const topic = content.grades.find((g) => g.grade === 5).topics.find((t) => t.id === "g5-ornaments");
     const seen = new Set();
     const r = rng.create("g5-ornaments");
@@ -278,7 +278,7 @@ describe("content generators - property/smoke tests", () => {
       expect(notes.length).toBeGreaterThan(to + 1);
       seen.add(q.answer);
     }
-    expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "lower mordent", "trill", "turn", "upper mordent"]);
+    expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "grace notes", "lower mordent", "trill", "turn", "upper mordent"]);
   });
 
   it("g6-chords: supertonic 7ths are asked in root position and first inversion only, beside dominant 7ths", () => {
@@ -485,7 +485,8 @@ describe("Grade 5 written scope", () => {
       const shifts = new Set(from.notes.map((n, k) => steps(to.notes[k]) - steps(n)));
       expect(shifts.size).toBe(1);
       expect(q.answer).toBe(LABEL[[...shifts][0]]);
-      to.notes.forEach((n) => expect(Math.abs(steps(n) - MIDDLE[to.clef])).toBeLessThanOrEqual(6));
+      // The third ledger line is ten steps from the middle line, and a note may sit past it.
+      [from, to].forEach((spec) => spec.notes.forEach((n) => expect(Math.abs(steps(n) - MIDDLE[spec.clef])).toBeLessThanOrEqual(11)));
       answers.add(q.answer);
     }
     expect(answers.size).toBeGreaterThanOrEqual(4);

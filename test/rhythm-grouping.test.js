@@ -14,7 +14,7 @@ import rhythmBuild from "../src/content/generators/rhythm-build.js";
 import rhythmForms from "../src/content/generators/rhythm-forms.js";
 
 const { rng, content, curriculum } = globalThis.MTT;
-const { SETTLED_BEAMING } = rhythmBuild;
+const { BEAMED_METRES } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const GRADES = [1, 2, 3, 4, 5];
 
@@ -227,7 +227,7 @@ describe("grouping in the questions", () => {
             // A real score keeps the values its edition prints. Only the beams are the app's own.
             if (q.meta.type !== "score" && !RM.checkGrouping(m).correct) faults.push(`${f.id}: values in ${s.timeSignature}: ${heads.map((e) => e.duration + ".".repeat(e.dots || 0) + (e.rest ? "r" : ""))}`);
             const wholeBarRest = heads.some((e) => e.rest && e.duration === "w");
-            if (SETTLED_BEAMING.includes(s.timeSignature) && !wholeBarRest && !RM.checkBeams(m).correct) faults.push(`${f.id}: beams in ${s.timeSignature}`);
+            if (BEAMED_METRES.includes(s.timeSignature) && !wholeBarRest && !RM.checkBeams(m).correct) faults.push(`${f.id}: beams in ${s.timeSignature}`);
             staves++;
           });
       }

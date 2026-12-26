@@ -119,7 +119,6 @@ const WEIGHTED = [
   ["rhythm.metre.simple-compound.g4", "timeSignatures"],
   ["intervals.quality.identify.g4", "intervals"],
   ["intervals.quality.construct.g4", "intervals"],
-  ["intervals.quality.g5", "intervals"],
   ["intervals.compound", "intervals"],
   ["intervals.construct.g5", "intervals"],
   ["rhythm.note-values.g2", "values"],
@@ -134,6 +133,7 @@ const EXTRACT = "an extract revises the whole grade, as the paper's music-in-con
 // Drills that sample a dimension their grade adds to without leaning toward
 // the additions, by dimension, with the reason.
 const EXEMPT = {
+  "intervals.quality.g5": { intervals: "Grade 5 adds mostly augmented and diminished intervals, and its exam asks about the ordinary ones as much" },
   "keys.relative.g2": { keys: "every pair joins a major key to a minor one, and Grade 2 adds every minor key" },
   "rhythm.barlines.g2": { timeSignatures: ONLY_ADDED },
   "rhythm.barlines.g3": { timeSignatures: ONLY_ADDED },

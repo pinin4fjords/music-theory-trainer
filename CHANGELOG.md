@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
+  - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
+  - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.
+  - Demisemiquavers and dotted semiquavers to beam, bar and fill in, in compound time too (#525).
+  - Melodies to rewrite in another clef or octave with up to three ledger lines (#524).
+  - Beaming in 5/4 and 7/4 (#531).
+  - Transposing melodies in minor keys, and with notes outside the key (#529).
+  - Grade 5 intervals under a key signature (#530).
+  - Every size of interval, about equally often, at Grades 4 and 5. Grade 5 hardly asked 2nds, 4ths, 5ths or 7ths, and Grade 4 hardly asked
+    3rds, 6ths or octaves (#533).
+  - The augmented unison (chromatic semitone) in scores from Grade 6 (#537).
+  - Grace notes as an ornament of their own. The turn also gets its other name, upper turn (#545).
+- The Grade 6 page now lists music in modern styles as something the app does not cover (#537).
+- Bars of 3/8 and 4/8 are beamed correctly in questions on simple and compound time, and the number over a triplet is no longer cut off.
 - Mock papers no longer offer a piano for writing notes, on the screen or from a connected keyboard, as the exam allows none. The start page says
   what you may use (#539).
 - Listening questions play real music by many more composers, much of it for piano (#232).

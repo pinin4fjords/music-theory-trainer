@@ -134,7 +134,8 @@ describe("pitch build drills", () => {
       const sizes = new Set(source.notes.map((n, i) => M.spelledToMidi(target[i]) - M.spelledToMidi(n)));
       expect(sizes.size).toBe(1);
       expect(["major 2nd", "minor 3rd", "perfect 5th"]).toContain((M.spelledToMidi(target[0]) > M.spelledToMidi(source.notes[0]) ? iv : ivDown).name);
-      target.forEach((n) => expect(n.accidental).toBe(M.keyAccidental(q.buildTask.keySignature, n.letter)));
+      const offKey = (n, sig) => n.accidental - M.keyAccidental(sig, n.letter);
+      target.forEach((n, i) => expect(offKey(n, q.buildTask.keySignature)).toBe(offKey(source.notes[i], source.keySignature)));
     });
   });
 

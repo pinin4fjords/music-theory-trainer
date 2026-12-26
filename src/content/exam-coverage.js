@@ -36,6 +36,7 @@ const COVERAGE = Object.freeze({
       partly("In a score: extracts longer than eight bars, and marked answers on phrases and mood, which you judge for yourself here", "6.5/structure-and-style"),
       partly("Writing chords for a whole four-bar bass, or for keyboard instead of voices", "6.2/four-part-chords-over-bass"),
       partly("Writing your own figured bass for a melody, which the exam allows instead of naming chords", "6.3/melody-harmonisation"),
+      partly("Music in modern styles: scores without key signatures, and composing a melody that is not in a major or minor key", "6.5/structure-and-style", "6.4/melody-composition"),
       partly("In your own melody: writing slurs, accents and changes of loudness on the music, and choosing which instrument to write for", "6.4/melody-composition"),
       partly("Canon, short motifs, and a note respelled enharmonically in the same part", "6.5/musical-features"),
       partly("Signs for repeated bars and patterns, other than strokes through a stem", "6.5/directions-and-instrument-names"),
