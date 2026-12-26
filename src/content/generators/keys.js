@@ -266,10 +266,10 @@ function degreeNameQuestion(rng) {
     tonic: "the home note the key is named after (from Latin <i>tonus</i>, tone)",
     supertonic: "one step above the tonic (Latin <i>super</i> = above)",
     mediant: "midpoint between tonic (1) and dominant (5) - degree 3 sits exactly in the middle (Latin <i>medius</i> = middle)",
-    subdominant: "a 5th <i>below</i> the tonic - the dominant's mirror image (Latin <i>sub</i> = below/beneath). The naming scheme pairs each upper degree with a lower one: dominant ↔ subdominant, mediant ↔ submediant.",
+    subdominant: "a 5th <i>below</i> the tonic - the dominant's mirror image (Latin <i>sub</i> = below/beneath). The naming scheme pairs each upper degree with a lower one: dominant ↔ subdominant, mediant ↔ submediant",
     dominant: "a 5th above the tonic - the most powerful pull back home",
     submediant: "midpoint between the tonic and the subdominant below it, just as the mediant is the midpoint between the tonic and the dominant above it (Latin <i>sub</i> = below)",
-    "leading note": "a semitone below the tonic, leaning up into it - the 'leader' toward home. This name only applies in major and harmonic/melodic (ascending) minor, where the 7th is raised; in natural minor the 7th sits a whole tone below the tonic and is called the <i>subtonic</i> instead.",
+    "leading note": "a semitone below the tonic, leaning up into it - the 'leader' toward home. This name only applies in major and harmonic/melodic (ascending) minor, where the 7th is raised; in natural minor the 7th sits a whole tone below the tonic and is called the <i>subtonic</i> instead",
   };
   const spec = { clef, keySignature: M.keySignature(key, mode), notes: [sc[degree - 1]] };
   return withNotes({

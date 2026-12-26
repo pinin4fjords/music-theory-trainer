@@ -18,7 +18,7 @@ import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
 import auralData from "../data.js";
 
-const { pick, drawUntil } = helpers;
+const { pick, drawUntil, ended } = helpers;
 const { auralGen, auralChoices: choices, lineEvents } = auralHelpers;
 const S = stimulus;
 const { MULTI_PART_SPEC, PERIODS } = auralData;
@@ -288,7 +288,7 @@ const TEMPO_EXPLANATION = {
   steady: `The tempo stayed <b>steady</b>: the beat kept the same speed from start to finish, even where the notes were shorter or longer.`,
 };
 
-const tempoMarked = (marking) => (marking ? ` The score marks it <em>${marking}</em>.` : "");
+const tempoMarked = (marking) => (marking ? ` The score marks it ${ended(`<em>${marking}</em>`)}` : "");
 
 // What an excerpt's tempo does: the change marked in its score, or steady where
 // the score has no words at all that could ask for one. Null where it has some

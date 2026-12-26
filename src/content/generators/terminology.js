@@ -18,7 +18,7 @@ import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import buildTasks from "../build-tasks.js";
 
-const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, noteList, phrase,
+const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
   tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
@@ -246,7 +246,7 @@ const upToGrade = (list) => byGrade(list, (x, lvl) => x <= lvl);
 const termsUpTo = upToGrade(TERMS);
 const termsAt = byGrade(TERMS, (x, lvl) => x === lvl);
 const share = (a, b) => a.some((g) => b.includes(g));
-const groupsOf = (t) => [].concat(t.same || []);
+const groupsOf = kept((t) => [].concat(t.same || []));
 const synonyms = (a, b) => a === b || a.meaning === b.meaning || share(groupsOf(a), groupsOf(b));
 const reachOf = (t) => groupsOf(t).concat(t.near || []);
 // Whether two terms are too close for either to be called wrong for the other
@@ -325,7 +325,7 @@ function termInContextQuestion(rng, t, pool) {
   return Object.assign(q, {
     prompt: `How should this passage be played?` + staffBlock(spec),
     a11yText: a11y("How should this passage be played?", spec),
-    explanation: termExplain(t) + (mark.toLowerCase() === t.term.toLowerCase() ? "" : ` On a score it appears as <i>${mark}</i>.`),
+    explanation: termExplain(t) + (mark.toLowerCase() === t.term.toLowerCase() ? "" : ` On a score it appears as ${ended(`<i>${mark}</i>`)}`),
   });
 }
 
@@ -387,7 +387,7 @@ function slurOrTieQuestion(rng) {
     choices: ["a tie", "a slur"],
     answer: slur ? "a slur" : "a tie",
     explanation: `The two notes are ${slur ? "a step apart, so this is a <b>slur</b>" : "the same pitch, so this is a <b>tie</b>"}. ${s.note}`,
-    meta: { about: ["slur", "tie"] },
+    meta: { about: ["slur", "tie"], fact: signSubjects(s).join("; ") },
   };
 }
 
@@ -450,7 +450,7 @@ function instrumentClefQuestion(rng) {
       choices: choices(rng, inst.name, TREBLE_CLEF_READERS),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> normally reads the ${inst.clef} clef and moves to the tenor clef (a C clef with middle C on the fourth line) for higher passages, so they stay on the stave instead of climbing a ladder of ledger lines. The ${andList(TENOR_CLEF_USERS.map((i) => i.name))} all do this; the other choices already read the treble clef.`,
-      meta: { about: [inst.name] },
+      meta: { about: [inst.name], fact: `${inst.name} upper clef` },
     }, readsClef);
   }
   if (r < 0.4) {
@@ -460,7 +460,7 @@ function instrumentClefQuestion(rng) {
       choices: choices(rng, inst.name, CLEF_READERS.map((i) => i.name)),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> covers too wide a range for one clef, so its part sits on two staves joined by a brace: the treble clef above, the bass clef below. The ${andList(TWO_STAVE.map((i) => i.name))} all read this way; the other choices each read one clef.${aside(inst)}`,
-      meta: { about: [inst.name] },
+      meta: { about: [inst.name], fact: `${inst.name} staves` },
     }, readsClef);
   }
   return usualClefQuestion(rng, 5);
@@ -481,7 +481,7 @@ function usualClefQuestion(rng, grade) {
   const upper = upperClef(grade, inst);
   const shared = {
     explanation: `Music for the ${inst.name} is written in the <b>${inst.clef} clef</b>: ${CLEF_WHY[inst.clef]}.${upper ? ` Its higher passages switch to the ${upper} clef.` : ""} Each instrument uses the clef that keeps its usual range on the stave.`,
-    meta: { about: [inst.name], ...revision(grade, inst) },
+    meta: { about: [inst.name], fact: `${inst.name} clef`, ...revision(grade, inst) },
   };
   if (rng.bool()) {
     return withNotes({
@@ -509,7 +509,7 @@ function instrumentSoundQuestion(rng) {
     choices: sounds,
     answer: soundOf(inst),
     explanation: `The ${inst.name} ${agree(inst.name, "sounds", "sound")} by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
-    meta: { about: [inst.name] },
+    meta: { about: [inst.name], fact: `${inst.name} sound` },
   }, (c) => {
     const { name } = INSTRUMENTS.find((x) => soundOf(x) === c);
     return `That is how the <b>${name}</b> ${agree(name, "makes its", "make their")} sound.`;
@@ -528,7 +528,7 @@ function percussionPitchQuestion(rng, maxLvl) {
       choices: ["definite pitch", "indefinite pitch"],
       answer: `${inst.pitch} pitch`,
       explanation: why,
-      meta: { about: [inst.name], ...revision(maxLvl, inst) },
+      meta: { about: [inst.name], fact: `${inst.name} pitch`, ...revision(maxLvl, inst) },
     };
   }
   return withNotes({
@@ -536,7 +536,7 @@ function percussionPitchQuestion(rng, maxLvl) {
     choices: choices(rng, inst.name, pool.filter((i) => i.pitch !== inst.pitch).map((i) => i.name)),
     answer: inst.name,
     explanation: `${why} The other choices are of ${inst.pitch === "definite" ? "indefinite" : "definite"} pitch.`,
-    meta: { about: [inst.name], ...revision(maxLvl, inst) },
+    meta: { about: [inst.name], fact: `${inst.name} pitch`, ...revision(maxLvl, inst) },
   }, (c) => `The <b>${c}</b> ${agree(c, "is", "are")} of ${named(pool, c).pitch} pitch.`);
 }
 
@@ -549,7 +549,7 @@ function transposingQuestion(rng) {
     choices: choices(rng, inst.name, AT_PITCH.map((i) => i.name)),
     answer: inst.name,
     explanation: `The <b>${inst.name}</b> transposes: ${inst.transposes}. Its part is written so that the same written note always takes the same fingering. The other choices sound the notes as written.${aside(inst)}`,
-    meta: { about: [inst.name] },
+    meta: { about: [inst.name], fact: `${inst.name} transposes` },
   }, (c) => `The <b>${c}</b> sounds its notes as written.`);
 }
 
@@ -563,7 +563,7 @@ function instrumentFamilyQuestion(rng) {
     choices: choices(rng, inst.family, FAMILIES),
     answer: inst.family,
     explanation: `The ${inst.name} ${agree(inst.name, "is", "are")} in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}. ${FAMILY_RULE}.${aside(inst)}`,
-    meta: { about: [inst.name], ...revision(5, inst) },
+    meta: { about: [inst.name], fact: `${inst.name} family`, ...revision(5, inst) },
   }, familyIs);
 }
 
@@ -580,7 +580,7 @@ function voiceQuestion(rng) {
       choices: rng.shuffle(four.map((x) => x.name)),
       answer: v.name,
       explanation: `${voiceOrder(four)} The <b>${v.name}</b> is the ${v.note}: ${v.why}.`,
-      meta: { about: [v.name] },
+      meta: { about: [v.name], fact: `${VOICE_PLACES[place]} of ${four.map((x) => x.name)}` },
     }, voiceIs);
   }
   const v = pick(rng, VOICES);
@@ -589,7 +589,7 @@ function voiceQuestion(rng) {
     choices: choices(rng, v.name, VOICES.map((x) => x.name)),
     answer: v.name,
     explanation: `The <b>${v.name}</b> is the ${v.note} - ${v.why}. ${voiceOrder(VOICES)}`,
-    meta: { about: [v.name] },
+    meta: { about: [v.name], fact: `${v.name} range` },
   }, voiceIs);
 }
 
@@ -602,6 +602,7 @@ const membersOf = (family) => PASSAGE_INSTRUMENTS.filter((i) => i.family === fam
 const PASSAGE_KINDS = {
   family: (rng, inst) => ({
     question: `Which family of instruments does the ${inst.name} belong to?`,
+    fact: `${inst.name} family`,
     answer: inst.family,
     distractors: PASSAGE_INSTRUMENTS.map((i) => i.family),
     why: `The ${inst.name} is in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}.`,
@@ -648,7 +649,7 @@ function passageKindQuestion(rng, inst, kinds = Object.keys(PASSAGE_KINDS)) {
 function instrumentPassageQuestion(rng) {
   const inst = pick(rng, PASSAGE_INSTRUMENTS);
   const spec = { clef: inst.clef, notes: clefWalk(rng, inst.clef, 2, 3, 6).map(M.fromDiatonic), accidentals: "none" };
-  const { question, answer, choices: list, why } = passageKindQuestion(rng, inst);
+  const { question, answer, choices: list, why, fact = `${question} ${answer}` } = passageKindQuestion(rng, inst);
   const text = `This passage is for the <b>${inst.name}</b>. ${question}`;
   return withNotes({
     prompt: text + staffBlock(spec),
@@ -656,7 +657,7 @@ function instrumentPassageQuestion(rng) {
     choices: list,
     answer,
     explanation: `<b>${cap(answer)}.</b> ${why}`,
-    meta: { about: [inst.name] },
+    meta: { about: [inst.name], fact },
   }, (c) => {
     if (FAMILIES.includes(c)) return familyIs(c);
     const { family } = named(INSTRUMENTS, c);
