@@ -188,9 +188,7 @@ function boot(opts) {
 
   // Take in progress found in another copy, and show it.
   function adopt(copy) {
-    const changed = store.hydrate(copy);
-    if (changed) sync.afterAdopt();
-    return changed;
+    if (store.hydrate(copy)) sync.afterAdopt();
   }
 
   theme.applyTheme();
@@ -205,10 +203,10 @@ function boot(opts) {
   Promise.resolve().then(async () => {
     try {
       // Before init, which can wait on a browser prompt while the learner practises.
-      const changed = (await persist.readCopies()).map((copy) => adopt(copy));
+      (await persist.readCopies()).forEach(adopt);
       persist.forgetOld();
       ctx.persistStatus = await persist.init();
-      if (!changed.includes(true)) paintHomeStatus();
+      paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();
     sync.syncQuietly();

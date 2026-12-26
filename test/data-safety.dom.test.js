@@ -131,6 +131,15 @@ describe("data safety - Gist sync", () => {
 });
 
 describe("data safety - other tabs and devices", () => {
+  it("shows where progress is saved after taking in another copy", async () => {
+    const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { savedAt: 200 })), { init: async () => ({ fileSupported: true, fileLinked: true, fileName: "p.json" }) });
+    const inst = boot({ storage: fakeStore(RETURNING), persist });
+    persist.release();
+    await flush();
+    expect(inst.store.get().savedAt).toBe(200);
+    expect(document.querySelector("#home-data-title").textContent).toBe("File auto-save is on");
+  });
+
   it("recovers the other saved copy without waiting for the browser's storage prompt", async () => {
     const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { totalAnswered: 60 })), { init: () => new Promise(() => {}) });
     const inst = boot({ storage: fakeStore(), persist });
