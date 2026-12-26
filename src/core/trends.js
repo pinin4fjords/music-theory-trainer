@@ -64,14 +64,14 @@ function normalize(weeks) {
 
 /**
  * Looks up the grade that a practisable objective in `content` belongs to, by its id.
- * @returns {(objectiveId: string) => { key: string, ids: string[] }|undefined} its `gradeKey`, and all the grade's objectives
+ * @returns {(objectiveId: string) => { key: string, curriculum: string, grade: number, ids: string[] }|undefined} its `gradeKey`, and all the grade's objectives
  */
 function gradeFinder(content) {
   const grades = new Map();
   CURRICULA.forEach((curriculum) => {
     const byGrade = new Map();
     analytics.uniqueObjectives(topicsApi.list(content, { curriculum, quizable: true })).forEach(({ id, grade }) => {
-      if (!byGrade.has(grade)) byGrade.set(grade, { key: gradeKey(curriculum, grade), ids: [] });
+      if (!byGrade.has(grade)) byGrade.set(grade, { key: gradeKey(curriculum, grade), curriculum, grade, ids: [] });
       byGrade.get(grade).ids.push(id);
       grades.set(id, byGrade.get(grade));
     });

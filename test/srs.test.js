@@ -291,6 +291,31 @@ describe("srs - due logic", () => {
     expect(soon.items["sign:tie"]).toBeLessThan(0);
   });
 
+  describe("a skill from below the learner's grade", () => {
+    const pass = (card, now, extra) => srs.update(card, { correct: true, below: true, now, ...extra });
+
+    it("waits at least four days after a right answer if never missed", () => {
+      const first = pass(srs.defaultCard(), 0);
+      expect(first.box).toBe(3);
+      expect(srs.update(srs.defaultCard(), { correct: true, now: 0 }).box).toBe(1);
+      expect(pass(srs.update(srs.defaultCard(), { correct: true, now: 0 }), first.dueAt).box).toBe(3);
+      expect(pass(first, first.dueAt).box).toBe(4);
+    });
+
+    it("climbs one box at a time once missed or answered with help", () => {
+      const missed = srs.update(srs.defaultCard(), { correct: false, below: true, now: 0 });
+      expect(pass(missed, missed.dueAt + DAY).box).toBe(1);
+      const helped = pass(srs.defaultCard(), 0, { assisted: true });
+      expect(pass(helped, helped.dueAt + DAY).box).toBe(1);
+    });
+
+    it("needs a likely guess confirmed first", () => {
+      const once = pass(srs.defaultCard(), 0, { choices: 2 });
+      expect(once.box).toBe(0);
+      expect(pass(once, 1, { choices: 2 }).box).toBe(3);
+    });
+  });
+
   it("a miss before the card is due demotes it", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 });
     c = srs.update(c, { correct: true, now: GAP }); // box 2

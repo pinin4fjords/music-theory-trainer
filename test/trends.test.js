@@ -143,3 +143,27 @@ describe("weekly results - series and comparison", () => {
     expect(directionOf({ 1: tally(40, 34) })).toBeNull();
   });
 });
+
+describe("recordAnswer - skills from below the working grade", () => {
+  const boxAfter = (settings, key, extra) => {
+    const store = create();
+    Object.entries(settings).forEach(([name, value]) => store.setSetting(name, value));
+    const { id } = allObjectives.find((o) => o.key === key);
+    store.recordAnswer(id, { correct: true, now: NOW, ...extra });
+    return store.cardFor(id).box;
+  };
+
+  it.each([
+    ["theory below the learner's grade", { grade: 3 }, "written-2", 3],
+    ["theory at the learner's grade", { grade: 3 }, "written-3", 1],
+    ["theory above the learner's grade", { grade: 3 }, "written-4", 1],
+    ["aural below the learner's grade", { grade: 3 }, "aural-2", 3],
+    ["aural when working at Initial Grade", { grade: 3, auralInitial: true }, "aural-2", 1],
+  ])("%s", (_name, settings, key, box) => {
+    expect(boxAfter(settings, key)).toBe(box);
+  });
+
+  it("a level check leaves the skill to climb as usual", () => {
+    expect(boxAfter({ grade: 3 }, "written-2", { levelCheck: true })).toBe(1);
+  });
+});

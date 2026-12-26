@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Skills from the grades below yours that you have never got wrong now wait at least four days after a right answer, instead of
+  coming back the next day. That leaves more of your practice for what you don't know yet. One wrong answer brings a skill
+  back by the next day, as always.
 - A skill you miss now comes back by the next day, however well you knew it before. So does one that was due and you got only partly
   right. These could take one to two weeks to return.
 - Getting it right later the same day no longer cancels the miss. It is asked again on another day, as what you can

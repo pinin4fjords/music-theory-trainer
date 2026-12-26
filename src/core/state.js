@@ -137,10 +137,12 @@ function create(opts) {
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;
+    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
+    // A level check can come before the learner has chosen a grade.
+    update.below = !!ownGrade && !result.levelCheck && ownGrade.grade < gradeFor(ownGrade.curriculum);
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
-    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });

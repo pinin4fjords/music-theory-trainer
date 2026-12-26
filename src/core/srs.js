@@ -40,6 +40,10 @@ const DAY = 86400000;
 const BOX_DAYS = [0, 1, 2, 4, 8, 16];
 const BOX_INTERVAL = BOX_DAYS.map((d) => d * DAY);
 
+// A skill from a grade below the learner's own that they have never missed is most likely
+// known, so its first right answer takes it at least this far.
+const KNOWN_BOX = 3;
+
 // Response times above this are treated as "walked away", not slow recall.
 const MAX_RESPONSE_MS = 60000;
 
@@ -143,13 +147,15 @@ function dueFrom(now, box) {
  * credit at most, which holds the card in its box, and a due card comes back by the
  * next day, whatever its box, for the skill to be shown unaided.
  *
+ * `below` (optional) marks a skill of a lower grade than the learner is working at.
+ *
  * `items` (optional) are the labels of what the question was on (core/practice-items.js),
  * and `missedItems` those of them got wrong. If not given, that is all or none, by `correct`.
  *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
  *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
- *   items?: string[], missedItems?: string[] }} result
+ *   below?: boolean, items?: string[], missedItems?: string[] }} result
  * @returns {Card}
  */
 function update(card, result) {
@@ -190,6 +196,7 @@ function update(card, result) {
       if (!(unconfirmedNewCard && looksLikeGuess)) c.promotionCredit += confidence;
       if (c.promotionCredit >= 1) {
         c.box = clampBox(c.box + 1);
+        if (result.below && c.earned === c.evidence) c.box = Math.max(c.box, KNOWN_BOX);
         c.promotionCredit -= 1;
       }
     }
