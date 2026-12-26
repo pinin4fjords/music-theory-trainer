@@ -79,6 +79,9 @@ const RHYTHMS = {
   "h.": ["h q", "q q q", "h q", "q 8 8 q"],
   w: ["h q q", "q q h", "q q q q"],
 };
+// A bar of 6/8 divides in two, where a bar of 3/4 as long divides in three.
+const COMPOUND_BAR = ["h.", "q. q.", "q 8 q.", "q. q 8"];
+const rhythmsFor = (metre, length) => (length === "h." && RM.metre(metre).compound ? COMPOUND_BAR : RHYTHMS[length]);
 const METRES = {
   "4/4": { bars: [[["w"], ["h", "h"], ["h", "h"], ["w"]], [["h", "h"], ["h", "h"], ["h", "h"], ["w"]]], half: true },
   "2/4": { bars: [[["h"], ["h"], ["q", "q"], ["h"]], [["h"], ["q", "q"], ["q", "q"], ["h"]]] },
@@ -112,7 +115,7 @@ function otherRhythms(rng, metre, slots) {
   const { bar } = RM.metre(metre);
   return slots.map((slot, i) => {
     if (i === slots.length - 1) return slot;
-    const rhythm = values(rng.pick(RHYTHMS[slot.length]));
+    const rhythm = values(rng.pick(rhythmsFor(metre, slot.length)));
     return { ...slot, rhythm, weak: RM.spans({ events: rhythm }).map(([start]) => start > 0 && !(half && (slot.at + start) % (bar / 2) === 0)) };
   });
 }
