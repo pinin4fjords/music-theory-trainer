@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import RM from "../src/rhythm-model.js";
 import excerpts from "../src/content/aural/excerpts.js";
+import extractsData from "../src/content/data/extracts.js";
+import reading from "../src/content/score-reading.js";
 import extractGen from "../src/content/generators/extract.js";
 import realExtracts from "../src/content/generators/extract-real.js";
 import { staffSpecsIn } from "./staff-specs.js";
@@ -9,7 +11,7 @@ const { rng, music: M, curriculum } = globalThis.MTT;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const SETS = 150;
 const TICK = RM.TICKS_PER_CROTCHET / excerpts.TPQ;
-const byId = new Map(excerpts.matching("metre").map((ex) => [ex.id, ex]));
+const byId = new Map(excerpts.matching("metre").concat(extractsData.EXTRACTS).map((ex) => [ex.id, ex]));
 
 const drawn = new Map();
 function setsOf(grade) {
@@ -39,24 +41,27 @@ function struck(staves) {
   return out;
 }
 
-// The excerpt's voice over the first eight bars, the lowest note of each
-// onset, as [onset, MIDI number].
+// The printed voice over the first eight bars, the lowest note of each onset
+// of its lowest part, as [onset, MIDI number].
 function source(ex, voice) {
   const end = realExtracts.BARS * RM.metre(ex.metre).bar / TICK;
-  const lowest = new Map();
-  excerpts.events(ex).filter((e) => e.voice === voice).forEach((e) => {
-    const at = Math.round(e.at * excerpts.TPQ);
-    if (at < end && (!lowest.has(at) || e.notes[0] < lowest.get(at))) lowest.set(at, e.notes[0]);
+  const { voices } = reading.read(ex).parts[excerpts.voicesOf(ex).indexOf(voice)];
+  const lowestIn = voices[0].map((e) => e.bar).reduce((m, b) => m.set(b, voices.filter((v) => v.some((e) => e.bar === b && e.notes.length)).at(-1)), new Map());
+  const out = [];
+  let tied = false;
+  [...lowestIn].flatMap(([b, line]) => (line || []).filter((e) => e.bar === b)).forEach((e) => {
+    if (e.notes.length && !tied) out.push([e.at / TICK, M.spelledToMidi(e.notes[0])]);
+    tied = e.tie;
   });
-  return [...lowest].sort((a, b) => a[0] - b[0]);
+  return out.filter(([at]) => at < end);
 }
 
 describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
   const sets = realSets(grade);
 
-  it("make up a share of the grade's sets, from more than one excerpt", () => {
-    expect(sets.length).toBeGreaterThan(SETS * (grade < 4 ? 0.4 : 0.1));
-    expect(new Set(sets.map((q) => q.meta.excerpt)).size).toBeGreaterThan(3);
+  it("make up most of the grade's sets, seldom the same one twice", () => {
+    expect(sets.length).toBeGreaterThan(SETS * 0.55);
+    expect(new Set(sets.map((q) => q.meta.excerpt)).size).toBeGreaterThan(sets.length * 0.5);
   });
 
   it("print the excerpt's own rhythm and intervals, moved to a key of the grade", () => {
@@ -99,7 +104,9 @@ describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
 
 // The fewest excerpts each grade must be able to print, so that a change to
 // the corpus or the eligibility rules cannot quietly empty a pool.
-const FEWEST = [[1, "melody", 15], [2, "melody", 20], [3, "melody", 24], [4, "melody", 24], [5, "piano", 6]];
+const FEWEST = [
+  [1, "melody", 100], [2, "melody", 180], [3, "melody", 200], [4, "melody", 200], [4, "passage", 80], [5, "piano", 40], [5, "passage", 80],
+];
 
 describe("real extracts", () => {
   it.each(FEWEST)("have a Grade %i %s pool of at least %i that print", (grade, kind, fewest) => {
@@ -118,8 +125,19 @@ describe("real extracts", () => {
     });
   });
 
-  it("print only melody and piano extracts, never a named instrument's passage", () => {
-    [4, 5].forEach((grade) => realSets(grade).forEach((q) => expect(q.meta.kind).not.toBe("passage")));
+  it("print a named instrument's passage in the key, clef and octave of its own part", () => {
+    [4, 5].forEach((grade) => {
+      const passages = realSets(grade).filter((q) => q.meta.kind === "passage");
+      expect(new Set(passages.map((q) => byId.get(q.meta.excerpt).instrument)).size).toBeGreaterThan(2);
+      passages.forEach((q) => {
+        const ex = byId.get(q.meta.excerpt);
+        const [first] = staffSpecsIn(q.prompt);
+        expect(q.prompt).toContain(`for the <b>${ex.instrument}</b>, from a real piece`);
+        expect(first.clef).toBe(ex.staves[0].clef);
+        expect(struck([first])[0]).toEqual(source(ex, "melody")[0]);
+        expect(q.extract.credit).not.toContain("transposed");
+      });
+    });
   });
 
   it("are built the same from the same seed", () => {

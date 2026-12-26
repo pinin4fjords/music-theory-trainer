@@ -19,9 +19,9 @@
  * the engine fits its tune to it, and for piano its accompaniment becomes the
  * left hand. It prints as two systems of four bars.
  *
- * Some melody and piano sets print real music instead (REAL_SHARE of them,
- * when the grade has an excerpt that fits): eight bars of the real-music
- * corpus from content/generators/extract-real.js. The prompt says the music is
+ * Most sets print real music instead (REAL_SHARE of them,
+ * when the grade has a piece that fits): eight bars from
+ * content/generators/extract-real.js. The prompt says the music is
  * real; its credit, `extract.credit`, is shown once every part is answered,
  * since a work's title or a transposition can name the key.
  * Its markings are the composer's, kept where the grade knows them; the
@@ -96,7 +96,7 @@ const SECTION = {
 // how the set introduces it.
 const EXTRACT_KINDS = {
   melody: { noun: "melody", intro: (ext) => `Read this melody${ext.excerpt ? " from a real piece of music" : ""},` },
-  passage: { noun: "passage", needs: "instrument", intro: (ext) => `This passage is for the <b>${ext.player.inst.name}</b>. Read it,` },
+  passage: { noun: "passage", needs: "instrument", intro: (ext) => `This passage is for the <b>${ext.player.inst.name}</b>${ext.excerpt ? ", from a real piece" : ""}. Read it,` },
   piano: { noun: "music", line: "right-hand part", needs: "instrument", intro: (ext) => `This music is for piano${ext.excerpt ? ", arranged from a real piece" : ""}. Read it,` },
 };
 
@@ -110,7 +110,7 @@ const NUMBER_WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "
 const MAX_ATTEMPTS = 400;
 // At one real piece, as a few can never fill a set.
 const TRIES_AT_A_PIECE = 25;
-const REAL_SHARE = 0.5;
+const REAL_SHARE = 0.7;
 // The most a part asks the candidate to count.
 const MAX_COUNT = 9;
 const MOST_PER_BAR = 9;
@@ -395,8 +395,11 @@ function addOpening(rng, ext) {
 // ornament, and the opening tempo word and dynamic.
 function readFeatures(ext) {
   const ev = ext.events;
-  const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1]);
-  const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1);
+  // No other curve may cross the same bar line.
+  const alone = (i) => !ext.slurs.some(([a, b]) => a <= i && b > i && b > a + 1)
+    && !(ext.lh && ext.lh.events.some((e, j) => e.tieToNext && ext.lh.barOf[j] === ext.barOf[i] && ext.lh.barOf[j + 1] !== ext.barOf[i]));
+  const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1] && alone(i));
+  const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1 && alone(a));
   let curve = null;
   if (tieAt >= 0) curve = { tie: true, from: ext.barOf[tieAt] };
   else if (slur) curve = { tie: false, from: ext.barOf[slur[0]] };
@@ -486,13 +489,14 @@ function realExtract(rng, grade, kind, piece) {
   if (!r) return null;
   const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: flat.slurs || [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
-    player: null,
+    player: r.player,
     reach: real.REACH,
     lh: r.lh && lineOf(r.lh, "bass"),
     excerpt: r.excerpt,
   });
   if (!printable(ext)) return null;
-  const what = ext.lh ? "The melody and bass, arranged for piano" : "The melody line";
+  const { instrument } = r.excerpt;
+  const what = ext.lh ? "The melody and bass, arranged for piano" : instrument ? `The ${instrument}'s part` : "One line of the music";
   ext.credit = excerpts.credit(r.excerpt, `${what}${r.transposed ? `, transposed to ${ext.label}` : ""}.`);
   ext.features = readFeatures(ext);
   return ext;
@@ -509,7 +513,7 @@ function sliceBars(line, from, to) {
     first, last, from,
     events: line.events.slice(first, last + 1),
     barlines: line.barlines.filter((i) => i >= first && i < last).map((i) => i - first),
-    beams: shift(line.beams), slurs: shift(line.slurs), hairpins: shift(line.hairpins), tuplets: shift(line.tuplets),
+    beams: shift(line.beams), slurs: N.clipSlurs(line.slurs, first, last), hairpins: shift(line.hairpins), tuplets: shift(line.tuplets),
   };
 }
 
@@ -547,6 +551,8 @@ function systems(ext, marked) {
   return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
 }
 
+const beatUnitOf = ({ beatUnit, metre }) => beatUnit || RM.metre(metre).beat / T;
+
 // Beats a minute for each `pace` of tempo word (data/terms.js).
 const PACE_BPM = { 1: 60, 2: 84, 3: 108, 4: 116, 5: 132, 6: 176, 7: 200 };
 // The shortest a note may sound, in seconds, before the whole extract slows down.
@@ -562,7 +568,7 @@ function paceOf(term) {
 // Seconds to a crotchet for playing `events` at the extract's tempo.
 function crotchetSec(ext, events) {
   const perCrotchet = ext.excerpt
-    ? 60 / ext.excerpt.tempo.bpm / ext.excerpt.beatUnit
+    ? 60 / ext.excerpt.tempo.bpm / beatUnitOf(ext.excerpt)
     : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
@@ -1751,7 +1757,7 @@ function chooseParts(rng, ext) {
 }
 
 // Whether a set prints real music, if the grade has any for its kind.
-const isReal = (rng, grade, kind) => kind !== "passage" && real.candidates(grade, kind).length > 0 && rng.bool(REAL_SHARE);
+const isReal = (rng, grade, kind) => real.candidates(grade, kind).length > 0 && rng.bool(REAL_SHARE);
 
 // `piece` names the real one to use; any will do without it.
 const drawExtract = (rng, grade, kind, fromReal, piece) => drawUntil(() => (fromReal ? realExtract : buildExtract)(rng, grade, kind, piece), Boolean);

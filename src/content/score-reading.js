@@ -24,6 +24,7 @@
  *        sounding, ... }, of which `line` is the first
  *   heard(score) -> the notes heard, { at, ticks, midi, part } with `part` an index: a tie
  *        makes one note, and one tied from before the passage is left out
+ *   slurs(events) -> a voice's slurs as [first, last], null at an end that is outside the passage
  *   soundingAt(score, from, to) -> [{ part, event, note }] heard in a stretch of time
  *   chordAt(score, from, to) -> { root, quality, seventh, inversion, notes } or null
  *   isDiatonic(score, from, to) -> whether bars `from` up to `to` keep to one key's notes
@@ -95,9 +96,7 @@ function voicesOf(music, barTicks) {
     let at = 0;
     return (bar[v] || []).flatMap((token) => {
       if (token.startsWith("clef:")) { changes.push({ at: b * barTicks + Math.round(at), clef: token.slice(5) }); return []; }
-      const e = token.startsWith("s") ? blank(wholeTicks(token.slice(1))) : event(token, barTicks);
-      e.at = b * barTicks + Math.round(at);
-      e.bar = b;
+      const e = { ...(token.startsWith("s") ? blank(wholeTicks(token.slice(1))) : event(token, barTicks)), at: b * barTicks + Math.round(at), bar: b };
       at += e.ticks;
       return [e];
     }).concat(bar[v] ? [] : [{ ...blank(barTicks), at: b * barTicks, bar: b }]);
@@ -134,6 +133,20 @@ function readOnce(extract) {
     return { clef, instrument: instruments[i], sig: key, voices, line: voices[0] };
   });
   return { ...extract, parts, barTicks, bars: extract.staves[0].music.split(" | ").length };
+}
+
+function slurs(events) {
+  const out = [];
+  const open = [];
+  events.forEach((e, i) => {
+    e.slurs.filter((c) => c === ")").forEach(() => {
+      if (open.length) out.push([open.pop(), i]);
+      else if (!out.some(([a]) => a === null)) out.push([null, i]);
+    });
+    e.slurs.filter((c) => c === "(").forEach(() => open.push(i));
+  });
+  if (open.length) out.push([open.pop(), null]);
+  return out.filter(([a, b], i) => !out.slice(0, i).some(([c, d]) => a === c && b === d));
 }
 
 function heard(score) {
@@ -239,6 +252,6 @@ function numeral(chord, { key, mode }) {
   return null;
 }
 
-const api = { read, heard, soundingAt, chordAt, isDiatonic, keyAround, numeral };
+const api = { read, slurs, heard, soundingAt, chordAt, isDiatonic, keyAround, numeral };
 
 export default api;

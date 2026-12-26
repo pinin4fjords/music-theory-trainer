@@ -1314,10 +1314,19 @@ def scan_all(corpora, limit, analysed_only, workers):
     return plain, analysed
 
 
-def engrave_all(excerpts, corpora, scores, workers):
+def checksum(notes):
+    """A short name for (onset, length, midi, voice) rows, whatever their order."""
+    import hashlib
+
+    text = " ".join(sorted(",".join(map(str, note)) for note in set(notes)))
+    return hashlib.md5(text.encode()).hexdigest()[:8]
+
+
+def engrave_all(excerpts, corpora, scores, workers, sounds):
     """The chosen excerpts with their `staves`, the notation they are printed in, in place
-    of the notes the scan read. Any whose notation can't be written, or does not sound as
-    those notes, is named and left out."""
+    of the notes the scan read, and their articulation only if the printed marks show it.
+    The notes' checksums go in `sounds`. An excerpt whose notation can't be written, or
+    does not sound as those notes, is named and left out."""
     from multiprocessing import Pool
 
     import engrave
@@ -1333,12 +1342,15 @@ def engrave_all(excerpts, corpora, scores, workers):
             written.update(results)
     out = []
     for ex in excerpts:
-        staves, voices, fault = written[ex["id"]]
+        staves, voices, played, fault = written[ex["id"]]
         if fault:
             print("not engraved:", ex["id"], fault, file=sys.stderr)
             continue
+        sounds[ex["id"]] = checksum(unpack_notes(ex["n"]))
         ex = {k: v for k, v in ex.items() if k not in ("n", "from")}
         ex["marks"] = {k: v for k, v in ex["marks"].items() if k != "articulation"}
+        if ex["facts"].get("articulation") != played:
+            ex["facts"] = {k: v for k, v in ex["facts"].items() if k != "articulation"}
         out.append({**ex, "staves": staves, **({"voices": voices} if voices else {})})
     return out
 
@@ -1389,13 +1401,19 @@ def main():
         help="a JSON list of excerpt ids to choose first, so that a change to the"
         " rules or the readers keeps the excerpts in use that still hold",
     )
+    ap.add_argument(
+        "--sounds",
+        default=os.path.join(HERE, "..", "..", "test", "fixtures", "excerpt-sounds.json"),
+        help="where to write a checksum of the notes each excerpt sounds, for the app's tests",
+    )
     args = ap.parse_args()
     kept = set()
     if args.keep:
         with open(args.keep, encoding="utf-8") as f:
             kept = set(json.load(f))
+    sounds = {}
     plain, analysed = (
-        engrave_all(chosen, args.corpora, args.scores, args.workers)
+        engrave_all(chosen, args.corpora, args.scores, args.workers, sounds)
         for chosen in build(
             args.corpora, args.limit, args.analysed_only, args.workers, args.candidates, kept
         )
@@ -1417,6 +1435,10 @@ def main():
         " * CC BY-SA 4.0 in turn. See THIRD_PARTY_NOTICES.md. */\n\n",
         analysed,
     )
+    os.makedirs(os.path.dirname(args.sounds), exist_ok=True)
+    with open(args.sounds, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(sounds.items())), f, indent=0)
+        f.write("\n")
     print(f"{len(plain)} score excerpts, {len(analysed)} analysed excerpts")
 
 

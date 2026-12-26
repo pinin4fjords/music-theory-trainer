@@ -38,6 +38,7 @@
  *                             a voice being its { heads, columnX }
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
  *                             places, in writing order
+ *   clipSlurs(slurs, first, last) -> the part of each slur over those columns, for a line of a longer stave
  *   topLine(clef), middleLine(clef) -> the top and middle lines' diatonic steps
  *   stemWay(columns, clef) -> "up" or "down": the way the stem of a note or chord, or
  *                             of a group sharing a beam, goes in a single voice (pure)
@@ -78,7 +79,7 @@
  *   timeSignature?: string, metre?: string, beams?: number[][], tuplets?: number[][],
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
  *   brace?: boolean, scale?: number, label?: string,
- *   slurs?: number[][], hairpins?: Array<[number, number, "cresc"|"dim"]>,
+ *   slurs?: Array<[number|null, number|null]>, hairpins?: Array<[number, number, "cresc"|"dim"]>,
  *   ottava?: number[][], pedal?: number[][], glissandi?: number[][],
  *   voltas?: Array<[number, number, string, boolean?]>,
  *   brackets?: Array<[number, number, string?]>,
@@ -86,7 +87,7 @@
  *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean,
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
  *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
- * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: number[][],
+ * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: Array<[number|null, number|null]>,
  *   hairpins?: Array<[number, number, "cresc"|"dim"]> }} VoiceMarks
  * `voices` puts two voices or more on one stave (first stems up). `beams` ([first,
  * last] column indices, inclusive), `tuplets` ([first, last, notesOccupied?, number?])
@@ -96,6 +97,7 @@
  * `figures` sit under the lowest voice. Accidentals "bar" reads the bar lines
  * too, so it suits a single-voice stave or one with `lower`. `staves` stacks specs into a system,
  * braced when `brace` is set; voices across staves must have equal durations.
+ * A slur that comes from the line before, or carries on to the next, has null at that end.
  * Slurs, hairpins, ottava lines, pedal brackets, glissando lines and voltas ([first, last,
  * label, open?]) span first-voice columns. `brackets` ([first, last, label?]) mark out
  * groups of notes to ask about, above the first voice. `barStyles` styles the bar line
@@ -296,7 +298,9 @@ function describeStave(spec) {
 
 function spans(spec) {
   const out = [];
-  (spec.slurs || []).forEach(([a, b]) => out.push("A curved line joins " + span(a, b)));
+  (spec.slurs || []).forEach(([a, b]) => out.push(a == null || b == null
+    ? "A curved line " + (a == null ? "from the line before " : "") + (a == null ? (b == null ? "carries on to the next line" : "ends on note " + (b + 1)) : "runs from note " + (a + 1) + " to the next line")
+    : "A curved line joins " + span(a, b)));
   (spec.hairpins || []).forEach(([a, b, kind]) =>
     out.push((kind === "dim" ? "A closing wedge (>)" : "An opening wedge (<)") + " under " + span(a, b)));
   (spec.ottava || []).forEach(([a, b]) => out.push("8va and a dashed line over " + span(a, b)));
@@ -462,6 +466,12 @@ function systemEnds(spec, max) {
   return ends;
 }
 
+/** The part of each slur over columns first..last, counted from `first`, null at an end that is outside them. */
+function clipSlurs(slurs, first, last) {
+  return (slurs || []).map(([a, b]) => [a ?? -Infinity, b ?? Infinity]).filter(([a, b]) => a <= last && b >= first)
+    .map(([a, b]) => [a < first ? null : a - first, b > last ? null : b - first]);
+}
+
 // Columns first..last of a stave, as the stave of one system.
 function cut(spec, first, last, { isFirst, isLast }) {
   const inside = (c) => c >= first && c <= last;
@@ -469,6 +479,7 @@ function cut(spec, first, last, { isFirst, isLast }) {
   SPAN_KEYS.forEach((k) => {
     if (spec[k]) part[k] = spec[k].filter(([a, b]) => inside(a) && inside(b)).map((r) => [r[0] - first, r[1] - first].concat(r.slice(2)));
   });
+  if (spec.slurs) part.slurs = clipSlurs(spec.slurs, first, last);
   if (spec.barlines) part.barlines = spec.barlines.filter((c) => c >= first && c < last).map((c) => c - first);
   if (spec.barStyles) {
     part.barStyles = Object.fromEntries(Object.entries(spec.barStyles)
@@ -863,8 +874,10 @@ function buildStave(VF, spec) {
     // A slur over articulated notes clears the marks on the notehead side.
     const marked = (a, b) => cols.slice(a, b + 1).some(([h]) => articulationsOf(h).some((name) => !ARTICULATION[name].above));
     (slurs || []).forEach(([a, b]) => {
-      const down = notes[v][a].getStemDirection() === -1;
-      extras.push(new VF.Curve(notes[v][a], notes[v][b], Object.assign(down ? { invert: true } : {}, marked(a, b) ? { yShift: 20 } : {})));
+      const start = a == null ? undefined : notes[v][a];
+      const end = b == null && start ? undefined : notes[v][b ?? cols.length - 1];
+      const down = (start || end).getStemDirection() === -1;
+      extras.push(new VF.Curve(start, end, Object.assign(down ? { invert: true } : {}, marked(a ?? 0, b ?? cols.length) ? { yShift: 20 } : {})));
     });
     (hairpins || []).forEach(([a, b, kind]) => {
       const pin = new VF.StaveHairpin({ firstNote: notes[v][a], lastNote: notes[v][b] },
@@ -1363,7 +1376,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
 
 const api = {
   staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
-  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf,
+  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSlurs,
 };
 
 export default api;

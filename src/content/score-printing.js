@@ -7,7 +7,9 @@
  *   html(specs, label) -> the lines as one score that scrolls
  */
 import M from "../music.js";
+import N from "../notation.js";
 import RM from "../rhythm-model.js";
+import reading from "./score-reading.js";
 import helpers from "./helpers.js";
 
 const MAJOR_BY_SHARPS = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
@@ -69,7 +71,8 @@ function tupletsOf(events, beat) {
 const isTremolo = (e) => !!e.tuplet && e.tuplet[0] === 2 && e.tuplet[1] === 1;
 
 // What spans the notes of one voice, by their places in `events`.
-function marksOf(score, events) {
+function marksOf(score, events, all) {
+  const first = all.indexOf(events[0]);
   const barlines = events.flatMap((e, i) => (i < events.length - 1 && events[i + 1].bar !== e.bar ? [i] : []));
   const values = events.map(({ duration, dots, rest, skip, ticks }) => ({ duration, dots, rest: rest || skip, ticks }));
   const tuplets = tupletsOf(events, RM.metre(score.metre).beat);
@@ -77,7 +80,7 @@ function marksOf(score, events) {
     barlines,
     beams: RM.barBeams({ timeSignature: score.metre, events: values, barlines }),
     ...(tuplets.length ? { tuplets } : {}),
-    slurs: spansOf(events, (e) => e.slurs.includes("("), (e) => e.slurs.includes(")")).map(([a, b]) => [a, b]),
+    slurs: N.clipSlurs(reading.slurs(all), first, first + events.length - 1),
     hairpins: spansOf(events, (e) => (e.pins.includes("<") ? "cresc" : e.pins.includes(">") && "dim"), (e) => e.pins.length || e.dynamic),
   };
 }
@@ -119,7 +122,7 @@ function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
       text: v ? "" : textAt(e, events[i + 1] ? events[i + 1].at : to * score.barTicks),
     });
   }));
-  const [marks, ...lower] = lines.map(({ events }) => marksOf(score, events));
+  const [marks, ...lower] = lines.map(({ all, events }) => marksOf(score, events, all));
   return {
     name: part.instrument.label, clef,
     keySignature: part.sig ? M.keySignature(MAJOR_BY_SHARPS[part.sig + 7], "major") : null,

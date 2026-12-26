@@ -103,6 +103,7 @@ const SHELL = [
   "src/content/generators/score-analysis.js",
   "src/content/score-printing.js",
   "src/content/score-reading.js",
+  "src/content/data/extracts.js",
   "src/content/data/scores.js",
   "src/content/data/score-instruments.js",
   "src/content/chords-in-key.js",

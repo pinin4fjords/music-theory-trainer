@@ -13,7 +13,7 @@ import curriculum from "../src/core/curriculum-manifest.js";
 import rngApi from "../src/core/rng.js";
 import reading from "../src/content/score-reading.js";
 import analysis from "../src/content/generators/score-analysis.js";
-import scoresData from "../src/content/data/scores.js";
+import realMusic from "../src/content/real-music.js";
 
 const OUT = fileURLToPath(new URL("../src/content/data/scores.js", import.meta.url));
 const EACH = { quartet: 2, piano: 4, song: 4, orchestra: 6 };
@@ -39,7 +39,8 @@ function suits(score) {
 const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const idOf = (c) => `${slug(c.composer)}-${slug(c.work)}-${c.first}`;
 // A passage in use stays, as a learner's missed questions name it.
-const inUse = new Set(scoresData.SCORES.map((s) => s.id));
+await realMusic.load(); // which the composer questions also read
+const inUse = new Set(realMusic.data().scores.SCORES.map((s) => s.id));
 const candidates = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 /** The group of passages one is chosen from, how many the group gives, and whether each must be from another work. */
 function limitsOf(c) {

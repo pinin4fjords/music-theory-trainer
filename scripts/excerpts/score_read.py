@@ -205,8 +205,11 @@ def written_events(rows, start, length):
     high. An event of only `gap` fills a stretch the voice leaves empty."""
     by = {}
     graces = defaultdict(lambda: defaultdict(list))
+    grace_slurs = defaultdict(int)  # moment -> slurs that end on its grace notes less those that start there
     for at, grace, kind, f in rows:
         if grace:
+            if kind == "slur":
+                grace_slurs[at] += int(f[0])
             if kind == "note":
                 graces[at][f[4] if len(f) > 4 else len(graces[at])].append(pitch_of(f[0]))
             continue
@@ -245,6 +248,17 @@ def written_events(rows, start, length):
         elif kind == "text" and f and f[0].strip() and not f[0].startswith("scripts."):
             e["text"] = f[0].strip()
     timed = sorted((e for e in by.values() if "value" in e), key=lambda e: e["at"])
+    for e in timed:
+        # Only full-size notes carry slurs, so one from a grace note to its own main note is left
+        # out, and one that goes further starts on the main note.
+        for _ in range(abs(grace_slurs[e["at"]])):
+            slurs = e.setdefault("slur", [])
+            if grace_slurs[e["at"]] > 0:
+                slurs.insert(0, 1)
+            elif 1 in slurs:
+                slurs.remove(1)
+            else:
+                slurs.append(-1)
     if all(e.get("skip") for e in timed):
         return None
     out, now = [], start

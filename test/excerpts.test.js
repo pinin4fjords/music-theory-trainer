@@ -3,8 +3,11 @@
  * excerpt's own notes, so a wrong label from the build script (or a corpus
  * error) fails the suite instead of reaching a learner.
  */
+import crypto from "node:crypto";
+import fs from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
+import reading from "../src/content/score-reading.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
 import plainData from "../src/content/aural/excerpts-data.js";
@@ -31,18 +34,16 @@ const HARMONIC_MINOR = [0, 2, 3, 5, 7, 8, 11];
 const scale = (key, mode) => new Set((mode === "major" ? MAJOR : HARMONIC_MINOR).map((s) => (pcOf(key) + s) % 12));
 const tonicTriad = (key, mode) => [0, mode === "major" ? 4 : 3, 7].map((s) => (pcOf(key) + s) % 12);
 
-// [{ at, length, midi, voice }] in ticks, decoded independently of excerpts.js.
-const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
-function notes(ex) {
-  const nums = ex.n.match(/../g).map((d) => DIGITS.indexOf(d[0]) * 64 + DIGITS.indexOf(d[1]));
-  const out = [];
-  let at = 0;
-  for (let i = 0; i < nums.length; i += 3) {
-    at += nums[i];
-    out.push({ at, length: nums[i + 1], midi: nums[i + 2] % 128, voice: Math.floor(nums[i + 2] / 128) });
-  }
-  return out;
-}
+// [{ at, length, midi, voice }] in ticks, the voice as its place in VOICES.
+const VOICES = ["melody", "inner", "bass"];
+const heardNotes = new Map(ALL.map((ex) => [ex, excerpts.events(ex).map((e) => {
+  const at = Math.round(e.at * TPQ);
+  return { at, length: Math.round((e.at + e.beats) * TPQ) - at, midi: e.notes[0], voice: VOICES.indexOf(e.voice) };
+})]));
+const notes = (ex) => heardNotes.get(ex);
+const checksum = (ns) => crypto.createHash("md5")
+  .update([...new Set(ns.map((n) => [n.at, n.length, n.midi, n.voice].join()))].sort().join(" ")).digest("hex").slice(0, 8);
+
 const sounding = (ns, from, to) => ns.filter((n) => n.at < to && n.at + n.length > from);
 const overlap = (n, from, to) => Math.min(n.at + n.length, to) - Math.max(n.at, from);
 
@@ -94,6 +95,22 @@ const monophonic = (ns) => {
   return s.every((n, i) => i === 0 || s[i - 1].at + s[i - 1].length <= n.at);
 };
 
+// Whether each moment the melody strikes a note is under a slur, or has a staccato note.
+function melodyMarks(ex) {
+  const score = reading.read(ex);
+  const stop = ((ex.stop ?? Infinity) * score.barTicks) / barTicks(ex);
+  const { voices } = score.parts[excerpts.voicesOf(ex).indexOf("melody")];
+  const slurs = voices.flatMap((line) => reading.slurs(line).map(([a, b]) => [a === null ? 0 : line[a].at, b === null ? Infinity : line[b].at]));
+  const struck = new Map();
+  voices.forEach((line) => line.forEach((e, i) => {
+    if (e.at >= stop || !e.notes.length || e.carried || (i && line[i - 1].tie)) return;
+    struck.set(e.at, (struck.get(e.at) || []).concat(e.articulations || []));
+  }));
+  return [...struck].map(([at, signs]) => ({
+    isSlurred: slurs.some(([a, b]) => a <= at && at <= b), isStaccato: signs.some((a) => a.startsWith("staccat")),
+  }));
+}
+
 describe("excerpt data", () => {
   it("loads, with a version naming both files", () => {
     expect(excerpts.settled()).toBe(true);
@@ -101,29 +118,21 @@ describe("excerpt data", () => {
     for (const v of [plainData.VERSION, analysedData.VERSION]) expect(v).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("encodes notes as six base-64 digits each, in range", () => {
+  // The build works out the notes from the scores by another route.
+  it("sounds each excerpt's printed notes as the build heard them", () => {
+    const heard = JSON.parse(fs.readFileSync(new URL("./fixtures/excerpt-sounds.json", import.meta.url), "utf8"));
+    expect(Object.keys(heard).sort()).toEqual(ALL.map((ex) => ex.id).sort());
+    expect(ALL.filter((ex) => checksum(notes(ex)) !== heard[ex.id]).map((ex) => ex.id)).toEqual([]);
+  });
+
+  it("has a tune in range in every excerpt", () => {
     for (const ex of ALL) {
-      expect(ex.n, ex.id).toMatch(/^(?:[0-9A-Za-z_-]{6})+$/);
       for (const n of notes(ex)) {
         expect(n.length, ex.id).toBeGreaterThan(0);
         expect(n.midi >= 21 && n.midi <= 108, ex.id).toBe(true);
         expect([0, 1, 2], ex.id).toContain(n.voice);
       }
       expect(notes(ex).filter((n) => n.voice === 0).length, ex.id).toBeGreaterThanOrEqual(4);
-    }
-  });
-
-  it("decodes to the same notes in excerpts.js", () => {
-    for (const ex of ALL.slice(0, 50)) {
-      const mine = notes(ex);
-      const theirs = excerpts.events(ex);
-      expect(theirs.length).toBe(mine.length);
-      theirs.forEach((e, i) => {
-        expect(e.at * TPQ).toBe(mine[i].at);
-        expect(e.beats * TPQ).toBe(mine[i].length);
-        expect(e.notes).toEqual([mine[i].midi]);
-        expect(e.voice).toBe(["melody", "inner", "bass"][mine[i].voice]);
-      });
     }
   });
 
@@ -334,13 +343,9 @@ describe("excerpt facts match the notes", () => {
     for (const ex of withFact("articulation")) {
       const melody = notes(ex).filter((n) => n.voice === 0);
       expect(melody.length, ex.id).toBeGreaterThanOrEqual(6);
-      // One mark per melody onset: "~" slurred, "." staccato, "+" both, "-" neither.
-      const marks = ex.marks.articulation;
-      expect(marks, ex.id).toMatch(/^[~.+-]+$/);
-      expect(marks.length, ex.id).toBe(new Set(melody.map((n) => n.at)).size);
-      const share = (chars) => [...marks].filter((c) => chars.includes(c)).length / marks.length;
-      const slur = share("~+");
-      const stacc = share(".+");
+      const marks = melodyMarks(ex);
+      const slur = marks.filter((m) => m.isSlurred).length / marks.length;
+      const stacc = marks.filter((m) => m.isStaccato).length / marks.length;
       const heard = stacc >= 0.7 && slur <= 0.1 ? "staccato" : slur >= 0.85 && stacc === 0 ? "legato" : null;
       expect(heard, ex.id).toBe(ex.facts.articulation);
     }

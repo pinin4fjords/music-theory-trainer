@@ -6,9 +6,15 @@
       writes the printable passages of those, and of the OpenScore quartets and songs in
       CORPORA (see README.md); scripts/choose-scores.mjs picks from them
 
+  python score_extracts.py lines --scores DIR --corpora CORPORA --out candidates.json
+      writes eight-bar tunes for Grades 1 to 5 from any stave of all of those, and piano
+      music that keeps to one part a hand (written_lines.py); scripts/choose-extracts.mjs
+      picks from them. DIR also needs the scores of mutopia.json
+
 A score LilyPond reports an error in is left out, as its recovery can misread notes."""
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -23,6 +29,7 @@ import musicxml_rows
 import mutopia
 import score_read
 import score_text
+import written_lines
 
 # Page headers may use a command LilyPond 2.24 dropped. It prints no music.
 PAGE_COMMAND = re.compile(r"\\on-the-fly\s+#[\w:-]+")
@@ -144,6 +151,15 @@ def movement_numbers(movements):
     return [None] if numbers == [1] else numbers
 
 
+@functools.cache
+def in_use():
+    """The work and first bar of each passage the app has, which is offered again so that it can stay."""
+    with open(os.path.join(HERE, "..", "..", "src", "content", "data", "scores.js"), encoding="utf-8") as f:
+        text = f.read()
+    listed = json.loads(text[text.index("SCORES = ") + 9 : text.index("];")].rstrip().rstrip(",") + "]")
+    return {(s["work"], s["first"]) for s in listed}
+
+
 def cut_openscore(task):
     path, meta = task
     repo, revision, kind = OPENSCORE[meta["corpus"]]
@@ -160,8 +176,11 @@ def cut_openscore(task):
         if len(movement.staves) != STAVES[kind]:
             continue
         found = list(passages(movement, 8))
-        for first, cut in found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1]:
-            out.append(entry(work, kind, number, first, cut, NAMES[kind], source, corpus=meta["corpusName"]))
+        few = found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1]
+        for first, cut in found:
+            passage = entry(work, kind, number, first, cut, NAMES[kind], source, corpus=meta["corpusName"])
+            if (first, cut) in few or (passage["work"], first) in in_use():
+                out.append(passage)
     return out
 
 
@@ -171,9 +190,41 @@ def openscore_works(corpora):
     return list(build.quartet_pieces(root("quartets"))) + list(build.lieder_pieces(root("lieder"), None, False))
 
 
+def mutopia_works(folder):
+    """The path of each Mutopia score in `folder`, with how to credit it."""
+    out = {}
+    for item in works("mutopia.json") + works():
+        path = os.path.join(folder, log_name(item))
+        source = item.get("source") or mutopia.SITE + "/".join(item["ly"].split("/")[:-1][:4])
+        if item.get("licence", "CC0-1.0") == "CC0-1.0" and os.path.exists(path):
+            lifespan = item.get("lifespan") or f"{item['born']}-{item['died']}"
+            out[path] = {
+                "composer": item["composer"], "lifespan": lifespan, "work": item["work"],
+                "provenance": {"corpus": "Mutopia Project", "file": source, "url": source, "licence": "CC0-1.0", "publicDomain": f"composer died {lifespan[-4:]}"},
+            }
+    return out
+
+
+def lines_of_log(task):
+    path, work = task
+    movements = score_read.movements(path)
+    return [c for number, m in enumerate(movements, 1) for c in written_lines.lines(m, work, number if len(movements) > 1 else None)]
+
+
+def lines_of_xml(task):
+    path, meta = task
+    work = {
+        "composer": meta["composer"], "lifespan": f"{meta['born']}-{meta['died']}", "work": meta["work"],
+        "provenance": {"corpus": meta["corpusName"], "file": meta["file"], "licence": meta.get("licence", "CC0-1.0"), "publicDomain": meta["publicDomain"]},
+        "names": ["Violino I", "Violino II", "Viola", "Violoncello"] if meta["corpus"] == "quartets" else None,
+    }
+    movements = musicxml_rows.movements(path)
+    return [c for number, m in zip(movement_numbers(movements), movements) for c in written_lines.lines(m, work, number)]
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["dump", "cut"])
+    ap.add_argument("step", choices=["dump", "cut", "lines"])
     ap.add_argument("--listing", default="scores.json", help="the works to dump: scores.json, or mutopia.json for the aural excerpts")
     ap.add_argument("--src")
     ap.add_argument("--lilypond")
@@ -187,6 +238,14 @@ def main():
             tasks = [(w, args.src, os.path.abspath(args.lilypond), args.out) for w in works(args.listing)]
             for name, status in pool.imap_unordered(dump_one, tasks):
                 print(name, status)
+            return
+        if args.step == "lines":
+            cuts = pool.map(lines_of_log, mutopia_works(args.scores).items())
+            cuts += pool.imap_unordered(lines_of_xml, openscore_works(args.corpora))
+            found = sorted((c for group in cuts for c in group), key=lambda c: (c["composer"], c["work"], c["first"], c["part"]))
+            with open(args.out, "w", encoding="utf-8") as f:
+                json.dump(found, f, ensure_ascii=False)
+            print(len(found), "lines")
             return
         cuts = pool.map(cut_one, [(w, os.path.join(args.scores, log_name(w))) for w in works()])
         cuts += pool.imap(cut_openscore, openscore_works(args.corpora))  # one at a time, as some are far longer than others

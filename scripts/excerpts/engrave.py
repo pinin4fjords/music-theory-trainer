@@ -97,14 +97,14 @@ def main_staves(movements):
 
 def notation(movement, names, first, last, stop=None):
     """Bars first..last of the staves in `names`, as content/score-reading.js reads them,
-    and their (start, length, midi, index in `names`) heard up to `stop`, in quarter notes
-    from the start."""
+    their (start, length, midi, index in `names`) heard up to `stop`, in quarter notes from
+    the start, and how each stave is marked to be played."""
     bars = [movement.bars[n][:2] for n in range(first, last + 1)]
     start, end = bars[0][0], sum(bars[-1])
     if stop is not None:
         end = start + stop
     before = [column for column in movement.columns if column[0] < start][-1:]
-    staves, notes = [], []
+    staves, notes, played = [], [], []
     for i, name in enumerate(names):
         staff = movement.staves.get(name)
         if not staff:
@@ -118,6 +118,7 @@ def notation(movement, names, first, last, stop=None):
             raise score_read.Unprintable("clef")
         if any(start < at < sum(bars[-1]) and value != staff.at("key", start) for at, value in staff.state["key"]):
             raise score_read.Unprintable("key change")
+        played.append(rules.articulation_of(marks(found, end) or "-"))
         # A clef for the next bar is printed before its bar line.
         inside = [[(t, c) for t, c in changes if at < t <= at + length] for at, length in bars]
         staves.append({
@@ -126,7 +127,30 @@ def notation(movement, names, first, last, stop=None):
             "key": int(float(staff.at("key", start) or 0)),
             "music": " | ".join(score_text.bar_text(upper_first(bar), cs) for bar, cs in zip(found, inside)),
         })
-    return staves, sorted(notes)
+    return staves, sorted(notes), played
+
+
+def marks(bars, end):
+    """A mark (rules.ARTICULATION_MARKS) for each moment before `end` that a stave strikes a note."""
+    lines, slurs, struck = defaultdict(list), [], defaultdict(bool)
+    for bar in bars:
+        for i, events in enumerate(upper_first(bar)):
+            lines[i] += events
+    for line in lines.values():
+        open_slurs, tied = [], False
+        for e in line:
+            for way in sorted(e.get("slur", []), reverse=True):
+                if way == -1:
+                    open_slurs.append(e["at"])
+                elif open_slurs:
+                    slurs.append((open_slurs.pop(), e["at"]))
+                elif not any(start == 0 for start, _ in slurs):
+                    slurs.append((0, e["at"]))
+            if e.get("n") and not tied and not e.get("carried") and e["at"] < end:
+                struck[e["at"]] |= any(mark.startswith("staccat") for mark in e.get("art", []))
+            tied = "tie" in e
+        slurs += [(at, end) for at in open_slurs[-1:]]
+    return "".join(rules.ARTICULATION_MARKS[any(a <= at <= b for a, b in slurs), struck[at]] for at in sorted(struck))
 
 
 def printed_name(name):
@@ -161,8 +185,9 @@ def roles_by_sound(parts, wanted):
 
 
 def engrave(job):
-    """{id: (staves, voices or None, fault or None)} for the excerpts taken from one score.
-    `voices` are given only where they are not the usual ones for that many staves."""
+    """{id: (staves, voices or None, how the melody is marked to be played, fault or None)}
+    for the excerpts taken from one score. `voices` are given only where they are not the
+    usual ones for that many staves."""
     path, excerpts = job
     is_xml = path.endswith(".mxl")
     if is_xml:
@@ -184,9 +209,9 @@ def engrave(job):
             printed = printed[1:]
         stop = Fraction(ex["stop"], 48) / 4 if "stop" in ex else None
         try:
-            staves, notes = notation(movement, printed, ex["first"], ex["last"], stop)
+            staves, notes, played = notation(movement, printed, ex["first"], ex["last"], stop)
         except score_read.Unprintable as why:
-            out[ex["id"]] = None, None, str(why)
+            out[ex["id"]] = None, None, None, str(why)
             continue
         ticks = lambda m: round(float(m) * 48)
         parts = [{(ticks(a), ticks(a + b) - ticks(a), midi) for a, b, midi, i in notes if i == n} for n in range(len(printed))]
@@ -195,7 +220,7 @@ def engrave(job):
         voices = usual if is_xml else roles_by_sound(parts, wanted)
         heard = {(*note, ROLE.index(role)) for part, role in zip(parts, voices) if role for note in part}
         if heard != wanted:
-            out[ex["id"]] = None, None, f"sounds otherwise in {len(heard ^ wanted)} notes"
+            out[ex["id"]] = None, None, None, f"sounds otherwise in {len(heard ^ wanted)} notes"
             continue
-        out[ex["id"]] = staves, None if voices == usual else voices, None
+        out[ex["id"]] = staves, None if voices == usual else voices, played[voices.index("melody")], None
     return out
