@@ -674,7 +674,7 @@ def read(path, movement, tempo=""):
             if args[0] == "-1":
                 open_pins[voice] = (at, "cresc" if kind == "cresc" else "dim")
         elif kind in ("text", "tempo", "mark"):
-            if args[0].strip():
+            if args[0].strip() and not args[0].startswith("scripts."):
                 texts.append((at, args[0].strip()))
                 if level := WRITTEN_LEVEL.match(args[0].strip()):
                     dyns.append((at, level[1]))

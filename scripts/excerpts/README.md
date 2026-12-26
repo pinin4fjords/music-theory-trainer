@@ -214,10 +214,12 @@ The tests check these against the marks stored with each excerpt.
   level in force before it. A crescendo or diminuendo may pass level marks
   only in its own direction.
 - **Character (`rules.tempo_headings`).** A character word counts in a heading (a tempo
-  mark or the movement's title) until the next one, or in a text over the melody where
+  mark, the movement's title, or a text with a capital letter over the melody at the
+  start of a bar) until the next one, or in a text over the melody where
   the excerpt starts. A *scherzando* partway through a phrase, or *cantabile* in one
   inner part, describes only that line.
-- **Tempo.** An excerpt with a new tempo inside it is not used.
+- **Tempo.** An excerpt with a new tempo inside it is not used, nor one after a *Tempo I*
+  that could mean either of two tempos (`rules.first_tempo_returns`).
 - **Texture (`build.texture_of`).** Each of two independent lines must move by step at
   least 30% of the time, which a broken-chord accompaniment does not.
 - **Articulation (`build.melody_articulation`).** Each excerpt with an
@@ -318,7 +320,7 @@ node scripts/choose-scores.mjs candidates.json
 - **Transpositions come from the printed name**, not from the source, whose own values
   are for MIDI playback and are often wrong. Horns in B♭ are left out, as they may sound in
   either of two octaves.
-- **Left out:** Dvořák's Symphony No. 7, whose source LilyPond 2.24 cannot read, and any
+- **Left out:** Dvořák's Symphony No. 7, and any
   passage with a change of clef or key, a tuplet, two lines on one stave, or a horn in the
   bass clef, which older scores write an octave too low.
 

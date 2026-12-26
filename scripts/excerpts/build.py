@@ -335,8 +335,13 @@ class Piece:
         self.fields = fields
         self.staves = fields.get("staves", "all")
         texts = self.marks["texts"]
-        self.tempo_headings = rules.tempo_headings(texts, self.marks["headings"])
+        self.tempo_headings = rules.tempo_headings(
+            texts,
+            self.marks["headings"]
+            + [(a, t) for a, t in self.marks["passages"] if t[:1].isupper()],
+        )
         self.speeds = rules.speeds(self.marks["bpm"], texts)
+        self.unclear_tempo = rules.unclear_tempo(self.marks["bpm"], texts)
 
     def piano(self):
         """The song as its piano plays it, the right hand as the melody, for
@@ -408,14 +413,15 @@ class Piece:
             stop = min(at + dur, end)
             if not (on_grid(at - start) and on_grid(stop - start)):
                 return None
-            out.append(
-                [
-                    tick(at - start),
-                    tick(stop - start) - tick(at - start),
-                    midi,
-                    VOICE[role],
-                ]
-            )
+            note = [
+                tick(at - start),
+                tick(stop - start) - tick(at - start),
+                midi,
+                VOICE[role],
+            ]
+            # Parts in unison are heard as one.
+            if note not in out:
+                out.append(note)
         return out
 
     def marks_in(self, start, end):
@@ -552,8 +558,9 @@ def score_excerpt(piece, first, last, uses, stop=None):
         or min(e[0] for e in cut) != 0
     ):
         return None
-    if any(
-        start + 1e-6 < a < end - 1e-6 and rules.names_tempo(t)
+    if value_at(piece.unclear_tempo, start) or any(
+        start + 1e-6 < a < end - 1e-6
+        and rules.names_tempo(t)
         for a, t in piece.marks["texts"]
     ):
         return None
@@ -1254,7 +1261,7 @@ def scan(job):
     return plain, analysed
 
 
-def build(corpora, limit, analysed_only=False, workers=1, candidates=None, kept=()):
+def build(corpora, limit, analysed_only=False, workers=1, candidates=None):
     from select_excerpts import Selector
 
     scope = {"limit": limit, "analysedOnly": analysed_only}
@@ -1274,10 +1281,38 @@ def build(corpora, limit, analysed_only=False, workers=1, candidates=None, kept=
         if candidates:
             with open(candidates, "w", encoding="utf-8") as f:
                 json.dump({"scope": scope, "plain": plain, "analysed": analysed}, f)
-    unique = lambda items: list({ex["id"]: ex for ex in items}.values())
-    return Selector(rules.QUOTAS, rules.PAIR_PIECES, rules.RICH).choose_all(
-        unique(plain), kept
-    ), Selector(rules.ANALYSED_QUOTAS).choose_all(unique(analysed), kept)
+    return (
+        (Selector(rules.QUOTAS, rules.PAIR_PIECES, rules.RICH), plain),
+        (Selector(rules.ANALYSED_QUOTAS), analysed),
+    )
+
+
+def choose_engraved(selector, candidates, kept, engrave_some):
+    """The selector's choice from the candidates, engraved. Engraving can rule an excerpt
+    out or drop its articulation, so it chooses again until all it chose has been engraved."""
+    pool = {ex["id"]: ex for ex in candidates}
+    engraved = {}
+    while True:
+        chosen = selector.choose_all(list(pool.values()), kept)
+        new = [ex for ex in chosen if ex["id"] not in engraved]
+        if not new:
+            return [engraved[ex["id"]] for ex in chosen]
+        if engraved:
+            # The next choice is often another passage of the same piece.
+            files = {ex["provenance"]["file"] for ex in new}
+            new = [
+                ex
+                for ex in pool.values()
+                if ex["id"] not in engraved and ex["provenance"]["file"] in files
+            ]
+        print(f"engraving {len(new)} excerpts", file=sys.stderr)
+        done = {ex["id"]: ex for ex in engrave_some(new)}
+        engraved.update(done)
+        for ex in new:
+            if ex["id"] in done:
+                pool[ex["id"]] = {**ex, "facts": done[ex["id"]]["facts"]}
+            else:
+                del pool[ex["id"]]
 
 
 def scan_all(corpora, limit, analysed_only, workers):
@@ -1402,12 +1437,17 @@ def main():
         with open(args.keep, encoding="utf-8") as f:
             kept = set(json.load(f))
     sounds = {}
+    engrave_some = lambda chosen: engrave_all(
+        chosen, args.corpora, args.scores, args.workers, sounds
+    )
     plain, analysed = (
-        engrave_all(chosen, args.corpora, args.scores, args.workers, sounds)
-        for chosen in build(
-            args.corpora, args.limit, args.analysed_only, args.workers, args.candidates, kept
+        choose_engraved(selector, candidates, kept, engrave_some)
+        for selector, candidates in build(
+            args.corpora, args.limit, args.analysed_only, args.workers, args.candidates
         )
     )
+    used = {ex["id"] for ex in plain + analysed}
+    sounds = {i: sums for i, sums in sounds.items() if i in used}
     write(
         os.path.join(args.out, "excerpts-data.js"),
         "/* content/aural/excerpts-data.js - generated by scripts/excerpts/build.py; do not edit by hand.\n"

@@ -51,7 +51,10 @@ LATE_COMPOSER_WORKS = {
 
 # Works that appeared after their composer's death, and too late.
 POSTHUMOUS = {
-    ("Janáček,_Leoš", "String Quartet No.2 “Intimate Letters”"),  # 1938 (Hudební matice)
+    (
+        "Janáček,_Leoš",
+        "String Quartet No.2 “Intimate Letters”",
+    ),  # 1938 (Hudební matice)
 }
 
 
@@ -295,7 +298,11 @@ def tempo_change_fact(marks, length):
         return None
     if not (length * 0.25 <= a <= length * 0.75):
         return None
-    return {"change": kind(marking), "from": round(a / length, 3), "marking": direction(marking) or marking}
+    return {
+        "change": kind(marking),
+        "from": round(a / length, 3),
+        "marking": direction(marking) or marking,
+    }
 
 
 # Headings that name a character, with what the word means.
@@ -385,7 +392,8 @@ TEMPO_WORDS = [
 
 # Words that change the tempo there is, or go back to an earlier one, and set none.
 RELATIVE = re.compile(
-    r"\b(pi[uù]|meno|plus|moins|a tempo|tempo (i|1|primo)|(1o|primo) tempo)\b", re.IGNORECASE
+    r"\b(pi[uù]|meno|plus|moins|a tempo|tempo (i|1|primo)|(1o|primo) tempo)\b",
+    re.IGNORECASE,
 )
 
 
@@ -407,8 +415,17 @@ def unnumbered(text):
 
 HANDS = re.compile(r"[mlr]\. ?[dsgh]\.$", re.I)
 # A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
-METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?|ca\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
-SYLLABLES = {"cre", "scen", "tar", "dan", "min", "uen"}  # of a word spread under the notes, as in cre - scen - do
+METRONOME = re.compile(
+    r"\(?[^\w()]*(?:c\. ?|ca\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($"
+)
+SYLLABLES = {
+    "cre",
+    "scen",
+    "tar",
+    "dan",
+    "min",
+    "uen",
+}  # of a word spread under the notes, as in cre - scen - do
 LONGEST_WORDS = 40
 MOST_AT_ONCE = 3  # more are the verses of a song
 
@@ -416,12 +433,21 @@ MOST_AT_ONCE = 3  # more are the verses of a song
 def direction(text):
     """The words of a tempo or playing direction without its metronome mark, or "" for the other
     words of an edition: rehearsal numbers, sung syllables and editors' notes."""
-    words = METRONOME.sub("", " ".join(re.sub("[\ue000-\uf8ff]", "", text or "").split())).strip()
+    words = METRONOME.sub(
+        "", " ".join(re.sub("[\ue000-\uf8ff]", "", text or "").split())
+    ).strip()
     if words.startswith("(") and words.endswith(")"):
         words = words[1:-1].strip()
-    if not (re.search(r"[^\W\d_]{3}", words) or HANDS.match(words)) or words.lower() in SYLLABLES:
+    if (
+        not (re.search(r"[^\W\d_]{3}", words) or HANDS.match(words))
+        or words.lower() in SYLLABLES
+    ):
         return ""
-    if len(words) > LONGEST_WORDS or re.search(r"^\*|\d", words) or words.count("(") != words.count(")"):
+    if (
+        len(words) > LONGEST_WORDS
+        or re.search(r"^\*|\d", words)
+        or words.count("(") != words.count(")")
+    ):
         return ""
     return words
 
@@ -432,21 +458,49 @@ def directions(texts, bar):
     found = []
     for at, text in texts:
         words = direction(text)
-        if words and not words.isupper() and not any(w == words and at - a < bar for a, w in found):
+        if (
+            words
+            and not words.isupper()
+            and not any(w == words and at - a < bar for a, w in found)
+        ):
             found.append([at, words])
-    return [[at, w] for at, w in found if sum(a == at for a, _ in found) <= MOST_AT_ONCE]
+    return [
+        [at, w] for at, w in found if sum(a == at for a, _ in found) <= MOST_AT_ONCE
+    ]
+
+
+def first_tempo_returns(texts):
+    """Where the music goes back to its first tempo, as (position, whether it is clear
+    which that is). After a slow introduction, Tempo I may mean the introduction's or
+    the main section's."""
+    named = [(a, t) for a, t in texts if names_tempo(t)]
+    return [
+        (a, len({t for b, t in named if b < a}) == 1)
+        for a, t in texts
+        if FIRST_TEMPO.search(t) and not names_tempo(t) and any(b < a for b, _ in named)
+    ]
+
+
+def unclear_tempo(bpm, texts):
+    """(position, whether the tempo from there is unclear)."""
+    known = {a for a, _ in bpm} | {a for a, t in texts if names_tempo(t)}
+    return sorted(
+        [(a, False) for a in known]
+        + [(a, not clear) for a, clear in first_tempo_returns(texts) if a not in known]
+    )
 
 
 def tempo_headings(texts, headings):
     """The texts that set the tempo or character from where they stand: any
-    text naming a tempo, or going back to the first, and a heading (a tempo mark or
-    the movement's title) naming a character. A character word elsewhere, such as
+    text naming a tempo, or going back to the first, and a heading (a tempo mark, the
+    movement's title, or a text with a capital letter at the start of a bar of the
+    melody) naming a character. A character word elsewhere, such as
     cantabile over a phrase, describes only what it stands over."""
     named = sorted((a, t) for a, t in texts if names_tempo(t))
     return sorted(
         named
         + [(a, t) for a, t in headings if character_fact(t) and not names_tempo(t)]
-        + [(a, named[0][1]) for a, t in texts if named and FIRST_TEMPO.search(t)]
+        + [(a, named[0][1] if clear else "") for a, clear in first_tempo_returns(texts)]
     )
 
 
@@ -459,7 +513,11 @@ def speeds(bpm, texts):
     return sorted(
         bpm
         + [(a, None) for a, t in texts if names_tempo(t) and a not in marked]
-        + [(a, first) for a, t in texts if FIRST_TEMPO.search(t) and a not in marked],
+        + [
+            (a, first)
+            for a, clear in first_tempo_returns(texts)
+            if clear and a not in marked
+        ],
         key=lambda mark: mark[0],
     )
 
