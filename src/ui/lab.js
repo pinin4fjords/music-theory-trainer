@@ -23,7 +23,7 @@ function render(labOrId, ctx) {
           <h2 id="lab-title-${lab.id}">${lab.title}</h2>
           <p class="lab-question">${lab.question}</p>
         </div>
-        <span class="lab-mark" aria-hidden="true">♩</span>
+        <span class="lab-mark" aria-hidden="true"><svg viewBox="0 0 46 46" fill="currentColor"><ellipse cx="21" cy="35.5" rx="5" ry="3.6" transform="rotate(-20 21 35.5)"/><path d="M24.2 7.5h1.5V34h-1.5Z"/></svg></span>
       </header>
       <ol class="lab-steps">
         <li class="lab-step">

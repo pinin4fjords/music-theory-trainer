@@ -8,6 +8,7 @@
  * this file so the registration runs.
  */
 import explainers from "./registry.js";
+import playableStaff from "../playable-staff.js";
 
 function build(host, env) {
   const { C, M, N, A, playBtn, controls, lessonCard } = env;
@@ -54,10 +55,12 @@ function build(host, env) {
       : `${n} ${sig.type}${n > 1 ? "s" : ""} (${sig.accidentals.map((l) => l + (sig.type === "sharp" ? "♯" : "♭")).join(" ")})`;
     const relMinor = M.spelledName(M.scale(key, "major")[5]);
     infoEl.innerHTML = `<h2 class="card-title" style="margin-bottom:4px">${M.prettyAccidentals(key)} major</h2>`
-      + `<p class="muted" style="margin:0 0 10px">${desc} · relative minor: <b>${relMinor} minor</b></p>`
-      + N.staffHTML({ clef: "treble", keySignature: sig, notes: M.scale(key, "major") });
+      + `<p class="muted" style="margin:0 0 10px">${desc} · relative minor: <b>${relMinor} minor</b></p>`;
+    const notes = M.scale(key, "major");
+    infoEl.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", keySignature: sig, notes }), {
+      label: "Hear the scale", play: () => A.sequence(notes),
+    }));
     const row = controls();
-    row.appendChild(playBtn("Hear the scale", () => A.sequence(M.scale(key, "major"))));
     row.appendChild(playBtn("Hear the tonic chord", () => A.chord(M.triad(key, "major", 1))));
     infoEl.appendChild(row);
   }

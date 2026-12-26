@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The first screen now shows real music, the motif that opens Beethoven's Fifth. Press the stave to hear it (#558).
+- Press any stave in a lesson example, or a scale in the three minors and circle of fifths explainers, to hear it. It is coloured while it plays.
+- The small stave beside the grade menu puts its note exactly on a line or space, with an upright stem, and the staves behind some headings
+  now have five lines, not four, and keep clear of the text (#558).
+- The logo has the same note as the app icon, tidied up, and looks the same on every device. The notes on the labs and the chord icon have stems of the right length (#558).
 - Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
   - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
   - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.
