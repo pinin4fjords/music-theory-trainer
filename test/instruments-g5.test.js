@@ -45,10 +45,10 @@ describe("Grade 5 instruments and voices", () => {
   it("answers every kind of question correctly", () => {
     qs.forEach((q) => {
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      if (/^Which family/.test(q.prompt)) {
+      if (/^What is the family/.test(q.prompt)) {
         expect(q.answer).toBe(byName[named(q)].family);
         expect(FAMILIES).toContain(q.answer);
-      } else if (/^How do(es)? the/.test(q.prompt)) {
+      } else if (/^How is the sound/.test(q.prompt)) {
         const inst = byName[named(q)];
         expect(q.answer).toBe(inst.sound || FAMILY_SOUND[inst.family]);
         const like = LIKE_SOUNDS.filter((group) => group.includes(q.answer)).flat();
@@ -62,7 +62,7 @@ describe("Grade 5 instruments and voices", () => {
           expect(!!byName[c].transposes, c).toBe(c === q.answer);
           expect(byName[c].octave, c).toBeFalsy();
         });
-      } else if (/^Do(es)? the/.test(q.prompt)) {
+      } else if (/^Are the sounds/.test(q.prompt)) {
         expect(q.answer).toBe(`${byName[named(q)].pitch} pitch`);
       } else if (/percussion instruments/.test(q.prompt)) {
         const want = /<b>(\w+) pitch<\/b>/.exec(q.prompt)[1];
