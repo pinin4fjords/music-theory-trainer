@@ -302,10 +302,13 @@ octave may go up to four ledger lines (p.17); the app keeps to three.
 ## Instrument ranges
 
 `SOUNDING_RANGES` in `src/content/data/instruments.js` backs the extract
-question on how many bars an instrument could play, at the same pitch or an
-octave away. A bar counts as out of range only when it runs more than a
-whole tone past the instrument's limit, so a source's slightly wider or narrower
-edge never flips an answer.
+questions on how many bars an instrument could play, and which of four instruments
+suits a phrase, at the same pitch or an octave away. An instrument is a wrong answer for a
+phrase that runs more than a whole tone past its usual range, as the right one keeps within its own.
+A bar counts as one an instrument could not play only when it runs more than a whole tone below its
+lowest note or above the highest that a source names for it (`HIGHEST_NAMED`, where that is higher
+than the usual top), so a source's wider edge never flips an answer. No bar is called too low for
+the trombone, whose pedal notes lie below its E2.
 
 | Range (sounding) | Source |
 |---|---|
@@ -321,6 +324,11 @@ edge never flips an answer.
 | Cello C2 to A5, leaving out harmonics. | [Vienna Symphonic Library: Cello](https://www.vsl.co.at/academy/strings/cello) |
 | B♭ clarinet sounding D3 to B♭6, "to G6 in orchestral playing". | [Vienna Symphonic Library: Clarinet](https://www.vsl.co.at/academy/woodwinds/clarinet) |
 | Horn in F sounding B1 to F5. | [Vienna Symphonic Library: Horn in F](https://www.vsl.co.at/academy/brass/horn-f) |
+| Highest named: trombone B♭5. | [Trombone](https://en.wikipedia.org/wiki/Trombone) |
+| Highest named: bassoon G5. | [Bassoon](https://en.wikipedia.org/wiki/Bassoon) |
+| Highest named: tuba "at least C5". | [Tuba](https://en.wikipedia.org/wiki/Tuba) |
+| Highest named: flute F♯7. | [Western concert flute](https://en.wikipedia.org/wiki/Western_concert_flute) |
+| Highest named: double bass D5, near the end of the fingerboard. | [Double bass](https://en.wikipedia.org/wiki/Double_bass) |
 
 ---
 
@@ -433,6 +441,10 @@ kinds of instrument name. The app's lists in `src/content/data/directions.js` an
 - **Directions**: Wikipedia's [glossary of music terminology](https://en.wikipedia.org/wiki/Glossary_of_music_terminology),
   [tremolo](https://en.wikipedia.org/wiki/Tremolo) (each stroke stands for a beam) and
   [violin technique](https://en.wikipedia.org/wiki/Violin_technique) (0 for an open string, a small circle for a harmonic).
+- **Natural harmonics**: an octave, a twelfth, two octaves, and two octaves and a major 3rd above each open string
+  ([string harmonic](https://en.wikipedia.org/wiki/String_harmonic)).
+- **Presto and prestissimo**: presto is quicker than allegro ([LilyPond glossary](https://lilypond.org/doc/v2.27/Documentation/music-glossary/presto)).
+  A [Grade 3 sample paper](https://www.abrsm.org/sites/default/files/2023-09/music-theory-grade-3-sample-model-answers-200825.pdf) gives prestissimo as "very fast".
 - **Instrument names**: [Dolmetsch Online](https://www.dolmetsch.com/musictheory29.htm) and
   [Frans Absil's list](https://www.fransabsil.nl/htm/instrum.htm).
 - **Note names**: Wikipedia on [key signature names and translations](https://en.wikipedia.org/wiki/Key_signature_names_and_translations).

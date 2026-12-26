@@ -21,6 +21,14 @@ const TIMES = [
   { sig: "12/16", cat: "compound quadruple", why: "twelve semiquavers grouping into four dotted-quaver beats" },
 ];
 
-const api = { TIMES };
+// Metres whose beats do not all fall into equal groups.
+const IRREGULAR_TIMES = [
+  { sig: "5/4", beats: 5, unit: "crotchet", group: "2+3 or 3+2" },
+  { sig: "7/8", beats: 7, unit: "quaver", group: "2+2+3" },
+  { sig: "5/8", beats: 5, unit: "quaver", group: "3+2 or 2+3" },
+  { sig: "7/4", beats: 7, unit: "crotchet", group: "4+3 or 3+4" },
+];
+
+const api = { TIMES, IRREGULAR_TIMES };
 
 export default api;

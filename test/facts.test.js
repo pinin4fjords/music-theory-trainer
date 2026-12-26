@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-const { content, music: M } = globalThis.MTT;
+const { content, curriculum, music: M } = globalThis.MTT;
 
 const section = (id) => {
   const s = content.reference.find((r) => r.id === id);
@@ -209,6 +209,27 @@ describe("facts - chord spellings (Chords: 'chordtypes')", () => {
     const seventh = M.interval(notes[0], notes[3]);
     expect(seventh.quality).toBe(seventhQ);
     expect(seventh.number).toBe(seventhN);
+  });
+});
+
+describe("facts - the Library covers what the grades teach", () => {
+  const written = Object.values(curriculum.WRITTEN_SCOPE);
+
+  it("lists every time signature of the grades", () => {
+    const listed = section("time").rows.map(([sig]) => sig);
+    const taught = new Set(written.flatMap((s) => s.timeSignatures).filter((sig) => /^\d/.test(sig)));
+    expect([...taught].filter((sig) => !listed.includes(sig))).toEqual([]);
+  });
+
+  it("lists every note value of the grades", () => {
+    const listed = section("values").rows.map(([name]) => name.toLowerCase()).join("; ");
+    ["breve", "semibreve", "minim", "crotchet", "quaver", "semiquaver", "demisemiquaver", "dotted note", "double-dotted note"]
+      .forEach((name) => expect(listed.split("; ").some((row) => row.startsWith(name)), name).toBe(true));
+  });
+
+  it("calls no chord chromatic that is made of the notes of its key", () => {
+    const diatonic = section("diatonic7ths").items.map((x) => /on the (.+)\)/.exec(x.term)[1]);
+    expect(section("chromatic").items.map((x) => x.term).filter((name) => diatonic.some((d) => name.startsWith(d)))).toEqual([]);
   });
 });
 

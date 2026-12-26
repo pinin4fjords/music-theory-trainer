@@ -224,6 +224,24 @@ describe("pitch build drills", () => {
   });
 });
 
+describe("the steps an explanation gives for a scale", () => {
+  const WORDS = { 1: "semitone", 2: "tone", 3: "tone-and-a-half" };
+  it.each(["keys.scale.construct.major.g1", "keys.scale.construct.harmonic-minor.g2"])("%s: are those of the scale it spells", (id) => {
+    const { topic } = families(content.grades).find((f) => f.id === id);
+    const r = rng.create(id);
+    const ways = new Set();
+    for (let i = 0; i < 60; i++) {
+      const q = topic.questions.forObjective(id, r);
+      const [, way, steps] = /^Going (up|down), an? .+? scale steps (.+), using every letter once/.exec(q.explanation);
+      const midi = q.buildTask.target.map((n) => M.spelledToMidi(n));
+      expect(steps.split(", ")).toEqual(midi.slice(1).map((m, k) => WORDS[Math.abs(m - midi[k])]));
+      expect(way).toBe(midi[1] > midi[0] ? "up" : "down");
+      ways.add(way);
+    }
+    expect(ways.size).toBe(2);
+  });
+});
+
 describe("every staff-writing question", () => {
   const TASKS = ALL.flatMap((f) => {
     if (!f.topic.questions.forObjective(f.id, rng.create("probe-" + f.id))?.buildTask) return [];

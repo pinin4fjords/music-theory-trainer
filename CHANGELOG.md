@@ -6,6 +6,24 @@
   - This works for GitHub sync and for a linked save file in a synced folder.
   - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.
   - A device with an older copy of the app open will ask you to reload it before it can sync.
+- Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
+  - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
+    answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).
+  - A sign is no longer drawn with a second sign that is offered as a wrong answer. First- and second-time bars came with repeat
+    marks, semi-staccato with staccato dots and a slur, and a pause with a 4/4 that means the same as common time (#543).
+  - A bar only counts as too high for an instrument when it is past the highest note our sources give it, so a trombone or
+    bassoon is no longer said to miss notes it can reach (#527).
+  - The steps given for a descending scale now go down (#522).
+  - Where a melody's notes fit more than one scale, the explanation says so, and tells you what does settle the key (#521).
+  - A duplet spreads two notes over the time of three. It was said to squeeze them (#523).
+  - The writing tasks in Grades 7 and 8 only call a note a changing note if it is reached by step and left by leap (#536).
+  - Harmonics are drawn on notes a violin can play that way (#546).
+  - It is major and minor scales that use each letter once, not every scale. A silent bar takes a semibreve rest in nearly every
+    time signature, not all of them. The reason given for inverting an interval now holds for every kind of interval.
+- Grade 5 piano pieces can now ask which of four instruments is best suited to play a phrase, as the exam does (#527).
+- In the Library, the dominant and supertonic 7ths are no longer listed as chromatic chords. The tables now have the breve,
+  demisemiquaver, double-dotted notes and irregular time signatures (#541).
+- Questions about cymbals, castanets, timpani and tubular bells now use a plural verb (#547).
 - Progress you reset, restored from a backup or chose to keep now stays that way when you sync with a device whose clock is ahead. The next sync could
   bring the old progress back. A save file you reconnect is brought up to date at once too.
 - Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.
