@@ -3,12 +3,14 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { bootApp, buttonByText, finishSession } from "./app-harness.js";
 import { masterUpTo } from "./srs-fixtures.js";
 
-const { session, content } = globalThis.MTT;
+const { session, content, srs } = globalThis.MTT;
+
+const NOW = 1700000000000;
 
 function boot() {
   return bootApp({
     seed: "grade-suggest",
-    now: () => 1700000000000,
+    now: () => NOW,
     state: {
       stateVersion: 3,
       srs: masterUpTo(session.quizableTopics(content), 4),
@@ -73,15 +75,17 @@ describe("grade suggestion", () => {
 });
 
 const mastered = (grade) => masterUpTo(session.quizableTopics(content), grade);
+/** The same with nothing due, so that there is no backlog to hold next-grade questions back. */
+const keptUp = (grade) => Object.fromEntries(Object.entries(mastered(grade)).map(([id, card]) => [id, { ...card, lastSeen: NOW, dueAt: NOW + 5 * srs.DAY }]));
 const ones = (n) => Array(n).fill(1);
 
-function bootAuto(settings, gradeHistory, srs = {}) {
+function bootAuto(settings, gradeHistory, srsMap = {}) {
   return bootApp({
     seed: "auto-grade",
-    now: () => 1700000000000,
+    now: () => NOW,
     state: {
       stateVersion: 3,
-      srs,
+      srs: srsMap,
       gradeHistory,
       settings: Object.assign({ gradeChosen: true, sound: false, sessionLength: 5 }, settings),
     },
@@ -97,7 +101,7 @@ describe("automatic grading", () => {
   });
 
   it("mixes in tagged next-grade questions and moves up, with a way back", () => {
-    const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, mastered(2));
+    const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, keptUp(2));
     const tags = playSession(app);
     expect(tags).toHaveLength(2);
     tags.forEach((label) => expect(label).toMatch(/^Grade 3 ·.*stretch$/));

@@ -49,6 +49,7 @@ and `versions` counts the changes saved under each id. It says nothing about the
 | Misses, misconceptions, mocks, aural tests, lessons taught, answer log | Both copies', without repeats, up to the usual limits |
 | Streak and practice days | A day practised on either device counts |
 | `totalAnswered`, `bestStreak`, `daysPracticed` | The larger. This can come out low, but counts nothing twice |
+| `paceSince`, when practice at this grade and session length began | The later |
 | `weeklyResults` | For each week and grade, the tally with more answers |
 | Settings and lab notes | The latest change to each, by the counts in `changes`. The grade settings and `gradeHistory` go together |
 | `logAnswers` | The latest change, and off if there is no telling. Off deletes the log |
@@ -66,7 +67,7 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | --- | --- | --- |
 | v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
 | v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
-| v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
+| v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, paceSince, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed,backlogNoteHidden} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
 | **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. It is kept under new keys in `localStorage` (`mtt.progress`) and IndexedDB, so a tab left open with an older version can't save over it. What such a tab saves is taken in, and the old copies are then deleted. An older version of the app asks to be reloaded rather than save over v4 progress |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each

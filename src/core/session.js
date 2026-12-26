@@ -10,6 +10,8 @@
  *     writing-on-the-staff and choice objectives.
  *   - Keep a share of each session for items not yet met, or missed, in skills that
  *     are not due, and in every skill choose the question whose items need it most.
+ *   - Give most of the places for items not yet met to reviews while more are due than
+ *     sessions can hold (core/backlog.js).
  *   - Leave out stuck skills tried in the last day or so (srs.isResting).
  *   - Generate distinct questions (no repeat within a session).
  *   - Validate every generated question and SKIP invalid ones gracefully,
@@ -29,6 +31,7 @@ import manifest from "./curriculum-manifest.js";
 import itemMemory from "./item-memory.js";
 import practiceItems from "./practice-items.js";
 import analytics from "./analytics.js";
+import backlog from "./backlog.js";
 
 const SESSION_LEN = 10;
 
@@ -383,6 +386,9 @@ function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
 // often without crowding out the rest. No skill has more than half of it for new items.
 const ITEM_SHARE = 0.3;
 
+// How many of those places can go to items never asked while there is a backlog (core/backlog.js).
+const NEW_ITEMS_WITH_BACKLOG = 1;
+
 // A skill with this many items left can be asked for them daily, and one with fewer
 // proportionally less often, so that a last item that is rarely drawn takes few places.
 const DAILY_ITEMS = 7;
@@ -391,9 +397,10 @@ const DAILY_ITEMS = 7;
  * Up to `n` skills already begun to ask again before they are due: up to half of them for
  * an item missed on an earlier day, longest left first, and the rest for items never
  * asked, most to those with the most left, at the working grade before those below. None
- * while there are skills still to begin, as those come first.
+ * while there are skills still to begin, as those come first. `mostNew` limits those for items
+ * never asked.
  */
-function forItems(units, n, srsMap, now) {
+function forItems(units, n, mostNew, srsMap, now) {
   const cardOf = (unit) => unitCard(srsMap, unit);
   const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
   if (!units.every(isBegun)) return [];
@@ -406,7 +413,8 @@ function forItems(units, n, srsMap, now) {
     .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
   const claim = ({ left, given }) => left / (given + 1);
   const out = waiting.map(({ unit }) => ({ ...unit, aim: "missed" }));
-  while (out.length < n) {
+  const most = Math.min(n, waiting.length + mostNew);
+  while (out.length < most) {
     const [next] = unfinished.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)))
       .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
     if (!next) break;
@@ -508,7 +516,9 @@ function build(opts) {
   const withoutStretch = length - stretchPicks.length;
   // Skills missed and due again have first call on the session.
   const missed = all.filter((unit) => srs.tier(unitCard(srsMap, unit), now) === "missed").length;
-  const itemUnits = forItems(all, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)), srsMap, now);
+  const hasBacklog = backlog.exists(srsMap, all.map((unit) => ({ id: cardKey(unit) })), length, now);
+  const itemUnits = forItems(all, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)),
+    hasBacklog ? NEW_ITEMS_WITH_BACKLOG : Infinity, srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
   const coreLength = withoutStretch - itemPicks.length;
 
