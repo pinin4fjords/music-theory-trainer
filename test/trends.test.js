@@ -145,11 +145,12 @@ describe("weekly results - series and comparison", () => {
 });
 
 describe("recordAnswer - skills from below the working grade", () => {
-  const boxAfter = (settings, key, extra) => {
+  const boxAfter = (settings, key) => {
     const store = create();
-    Object.entries(settings).forEach(([name, value]) => store.setSetting(name, value));
+    if (settings.grade) store.chooseGrade(settings.grade);
+    store.setSetting("auralInitial", !!settings.auralInitial);
     const { id } = allObjectives.find((o) => o.key === key);
-    store.recordAnswer(id, { correct: true, now: NOW, ...extra });
+    store.recordAnswer(id, { correct: true, now: NOW });
     return store.cardFor(id).box;
   };
 
@@ -163,7 +164,24 @@ describe("recordAnswer - skills from below the working grade", () => {
     expect(boxAfter(settings, key)).toBe(box);
   });
 
-  it("a level check leaves the skill to climb as usual", () => {
-    expect(boxAfter({ grade: 3 }, "written-2", { levelCheck: true })).toBe(1);
+  it("no grade is below the learner's until they have chosen one", () => {
+    expect(boxAfter({}, "written-1")).toBe(1);
+  });
+
+  it("the boxes skipped count towards the level only once a later review is right", () => {
+    let now = NOW;
+    const store = create({ now: () => now });
+    store.chooseGrade(4);
+    const ids = allObjectives.filter((o) => o.key === "written-1").map((o) => o.id);
+    const answerAll = (times) => ids.forEach((id) => {
+      for (let i = 0; i < times; i++) store.recordAnswer(id, { correct: true, now: now += 1000 });
+    });
+    const level = () => analytics.estimatedLevel(store.srsMap(), topics.list(content, { curriculum: "written", quizable: true })).level;
+    answerAll(4);
+    expect(ids.every((id) => store.cardFor(id).box === 3)).toBe(true);
+    expect(level()).toBe(0);
+    now = globalThis.MTT.srs.startOfDay(now, 4);
+    answerAll(1);
+    expect(level()).toBe(1);
   });
 });

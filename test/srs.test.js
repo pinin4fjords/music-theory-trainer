@@ -309,6 +309,10 @@ describe("srs - due logic", () => {
       expect(pass(helped, helped.dueAt + DAY).box).toBe(1);
     });
 
+    it("allows for a sung or tapped answer that passed without being perfect", () => {
+      expect(pass(srs.defaultCard(), 0, { quality: 0.9 }).box).toBe(3);
+    });
+
     it("needs a likely guess confirmed first", () => {
       const once = pass(srs.defaultCard(), 0, { choices: 2 });
       expect(once.box).toBe(0);

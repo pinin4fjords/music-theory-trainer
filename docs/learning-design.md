@@ -22,7 +22,8 @@ What the app does for a learner, and why it works that way.
   ([why](#research-behind-the-schedule)).
 - **Known skills from lower grades step aside**: from Grade 3 up, more can fall due each day than a session
   holds. A lower-grade skill never yet missed is most likely known, so a right answer makes it wait at least four days
-  (box 3) rather than climbing there one box at a time. After a miss it climbs like any other.
+  (box 3) rather than climbing there one box at a time. After a miss it climbs like any other. The boxes it skipped
+  count towards the learner's level only once it is answered right again when next due.
 - **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
   and one such as key signatures is a rule to apply in every key. Motif remembers which
   items you have met and missed, and chooses each question for the item that needs it most:
