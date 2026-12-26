@@ -453,6 +453,23 @@ kinds of instrument name. The app's lists in `src/content/data/directions.js` an
 
 ---
 
+## Grades on the Reference page
+
+The grade beside each Reference entry (`src/content/reference-grades.js`) and the summary of each grade
+(`src/content/grade-summary.js`) follow the same specification: the requirements by grade on pp. 12-15 and the tables on
+pp. 16-21. `test/grade-summary.test.js` fails if an entry has no grade, or a summary for Grades 1 to 5 leaves out a point.
+
+- **Figures for 7th chords** are at Grade 6. The requirements on p. 14 ask for the figuring of dominant and supertonic
+  7ths there, though the table on p. 19 first lists those figures at Grade 7.
+- **Intervals and degrees** are asked by number first (Grade 1, or Grade 2 for the minor 3rd and 6th that minor scales
+  add), then intervals by type at Grade 3 and degrees by name at Grade 4.
+- **Chord types** take the grade of the first chord that has that quality: a diminished triad is chord II of a minor key
+  (Grade 5), an augmented one chord III (Grade 6), and a half-diminished 7th is ii7 of a minor key (Grade 6).
+- **Bass clarinet**: p. 20 lists it at Grade 8, and says that Grade 7 scores may include it but ask nothing about it.
+- **Background**: the natural minor scale, the modes, quadruplets, acoustics, and a few terms in no list have no grade.
+
+---
+
 ## What comes before an aural test
 
 From the [Piano Practical Grades specification 2025-26](https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf), pp. 45-52:

@@ -20,6 +20,13 @@
 - In the Library, the dominant and supertonic 7ths are no longer listed as chromatic chords. The tables now have the breve,
   demisemiquaver, double-dotted notes and irregular time signatures (#541).
 - Questions about cymbals, castanets, timpani and tubular bells now use a plural verb (#547).
+- Progress you reset, restored from a backup or chose to keep now stays that way when you sync with a device whose clock is ahead. The next sync could
+  bring the old progress back. A save file you reconnect is brought up to date at once too.
+- Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.
+  - Choose a grade to leave out what comes later. What is new at that grade is marked. Search still covers everything.
+  - Each grade has an **At a glance** summary: what its theory adds, its aural tests, and what earlier grades asked for. Learn links to it too.
+- The bass clarinet's names in Italian, French and German are now asked from Grade 8, not Grade 7, as in the exam (#544). A bass clarinet or double bassoon is
+  now always offered beside the plain clarinet or bassoon, so its name no longer gives it away.
 - The start pages for mock papers and aural tests are shorter, with **Start** much nearer the top. How each differs from practice, and
   a paper's sections and marks, open from below it.
 - **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.
