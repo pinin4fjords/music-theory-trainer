@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Practice sessions, theory and aural, now spend more time on your weak skills.
+- Practice sessions, theory and aural, now come back to your weak skills sooner.
   - When a skill you often miss at your grade is due, you can get a second, different question on it later in the same session.
-    These share the session's spare places with reviews from lower grades, which used to take them all.
+    These take turns with reviews from lower grades for the session's spare places.
   - A skill you miss comes back by the next day, however well you knew it before. So does one that was due and you got only
     partly right, which could take over two weeks to return.
 - Practice now makes sure you meet everything a skill covers, not just whatever comes up by chance (#499).
