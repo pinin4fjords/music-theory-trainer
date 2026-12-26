@@ -37,9 +37,10 @@ const CONFIRM_RESET_EDITS = 12;
 // would give the answer away. A task with a `check` spec is graded by
 // staff-check.js, which marks where each error is; one without is graded
 // note by note against `target`. `opts.quiet` (a mock paper) marks nothing
-// and has no button: `onResult(correct, null, snapshot, null, credit)` follows every edit,
-// with the editor's snapshot and the share of the answer that is right, from 0 to 1.
-// `opts.restore` takes a snapshot up again, and `opts.onDraft(snapshot)` follows every edit of an answer not yet given.
+// and has no button: `onResult(credit, null, snapshot)` follows every edit, with
+// the share of the answer that is right, from 0 to 1, and the editor's snapshot.
+// `opts.restore` takes a snapshot up again, and `opts.onDraft(snapshot)` follows every
+// edit of an answer not yet given.
 // With `opts.retry` a wrong answer can be tried again: it is marked only where
 // to look, with an answer-free hint as onResult's fourth argument, and the
 // full marks wait for the teardown.
@@ -60,7 +61,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     onChange: (notes) => {
       const snapshot = editor.snapshot();
       const { correct } = judge(task, snapshot, notes);
-      onResult(correct, null, snapshot, null, staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : Number(correct));
+      onResult(correct ? 1 : staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : 0, null, snapshot);
     },
   } : { onChange: () => { edits++; if (opts && opts.onDraft) opts.onDraft(editor.snapshot()); } }));
   panel.appendChild(editor.el);

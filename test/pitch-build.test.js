@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import SC from "../src/staff-check.js";
+import staffCredit from "../src/staff-credit.js";
 import PB from "../src/content/generators/pitch-build.js";
 import NG from "../src/content/generators/notation.js";
 import N from "../src/notation.js";
@@ -23,13 +24,7 @@ const ask = (id, seed, count = SAMPLES) => {
   return Array.from({ length: count }, () => family(id).topic.questions.forObjective(id, r));
 };
 
-function startModel(bt) {
-  return {
-    timeSignature: bt.timeSignature || null,
-    events: bt.columns.map((notes, i) => Object.assign({ notes, duration: "q", dots: 0, rest: false, tie: false }, (bt.rhythm || [])[i])),
-    barlines: bt.barlines || [], beams: bt.beams || [], tuplets: [], signature: [],
-  };
-}
+const { startModel } = staffCredit;
 
 function solved(bt) {
   const m = startModel(bt);

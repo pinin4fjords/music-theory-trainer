@@ -293,8 +293,8 @@ describe("DOM - answers written in a quiet sitting", () => {
     };
     const first = sit();
     press(first.querySelector(slot), key);
-    const [correct, detail, kept] = results.at(-1);
-    expect([correct, detail]).toEqual([false, null]);
+    const [credit, detail, kept] = results.at(-1);
+    expect([credit, detail]).toEqual([0, null]);
     expect(first.querySelectorAll(".validity-mark")).toHaveLength(0);
     expect(first.textContent).not.toContain("Check answer");
 

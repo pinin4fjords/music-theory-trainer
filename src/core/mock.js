@@ -9,12 +9,12 @@
  * things to write on the staff fills a place, with part marks (staff-credit.js). Any
  * other is worth one mark, and a place takes as many as fill it, in turn from all the
  * section's objectives of that kind, so that one slip on a quick question costs one
- * mark. If too few of them suit the paper, those that do share the place's marks. The two kinds of place alternate where the section has both. Turns go round the
- * topics, and where the syllabus allows, a section has enough topics that none need be
- * asked more than MOST_ALIKE times, sharing the extract's if its own are too few. No question prints what another
- * asks for, and none tests what another has, for as long as the generators can
- * manage it (see ledger). Music in context is a set of
- * questions on one printed extract. A section can name a `set` too, an objective
+ * mark. If too few of them suit the paper, those that do share the place's marks. The
+ * two kinds of place alternate where the section has both. Turns go round the topics,
+ * and where the syllabus allows, a section has enough topics that none need be asked
+ * more than MOST_ALIKE times, sharing the extract's if its own are too few. No question
+ * prints what another asks for, and none tests what another has, for as long as the
+ * generators can manage it (see ledger). Music in context is a set of questions on one printed extract. A section can name a `set` too, an objective
  * whose questions come several to one melody: it takes the section's first place,
  * with a mark for each, and the rest of the section goes to its other objectives.
  * Enrichment families, which a grade's level does not count, are left out.
@@ -166,8 +166,10 @@ const partTopic = (kind) => topicByPart.get(kind) || null;
 const ON_STAFF = "(written on the staff)";
 // Draws from one objective in search of a question that suits the paper.
 const QUESTION_DRAWS = 40;
-// The fewest questions, or things to write, that share out a place's marks.
+// The fewest things to write that share out a place's marks, and the fewest one-mark
+// questions, which a place takes even if they repeat something.
 const FEWEST_PARTS = 2;
+const FEWEST_QUICK = 2;
 
 const isExtractUnit = (unit) => unit.scheduledObjectiveId.startsWith("analysis.extract.");
 const unitTopic = (unit) => topicOf(unit.scheduledObjectiveId);
@@ -223,7 +225,7 @@ function asExamined(q) {
   const { unaided, ...task } = q.buildTask || {};
   if (!unaided) return q;
   const { columns, ...words } = unaided;
-  return { ...q, ...words, buildTask: { ...task, columns } };
+  return { ...q, ...words, buildTask: { ...task, columns, label: words.a11yText } };
 }
 
 // Whether a unit's questions are worth one mark. Those of one objective are all of a kind,
@@ -358,14 +360,13 @@ function paper(content, grade, seed) {
   paperLedger.add(entryOf(extract.q));
   const claimed = claimedBy(extract.q);
   const taken = new Set(claimed);
-  const item = (unit, pick, sectionId, value) => ({
+  const item = (unit, pick, sectionId) => ({
     topic: pick.topic,
     q: pick.q,
     objectiveId: unit.scheduledObjectiveId,
     objectiveTitle: unit.scheduledObjective.title,
     section: sectionId,
     marks: marksOf(pick.q),
-    value,
   });
   const sections = plan.sections.filter((s) => s.id !== EXTRACT)
     .flatMap((s) => poolsOf(s, rng.shuffle(units.filter((u) => !isExtractUnit(u) && u.scheduledObjective.strand === s.id)))).map((pool) => {
@@ -376,7 +377,7 @@ function paper(content, grade, seed) {
     const inParts = order.filter((u) => !asksOneMark(u));
     // A question in parts goes first, so it would always take a lone place.
     const quickFirst = pool.marks === MARKS_PER_PLACE && rng.int(1, order.length) <= quick.length;
-    return { pool, quick, inParts, quickFirst, places: [], dry: false };
+    return { pool, quick, inParts, quickFirst, places: [] };
   });
   // The least fault each objective could manage when last asked. A paper only
   // fills up, so there is no use in drawing longer for a better one.
@@ -404,11 +405,9 @@ function paper(content, grade, seed) {
       if (!best || found.fault < best.fault) best = found;
       if (!best.fault) break;
     }
-    if (best && best.fault > most) return null;
-    if (best) {
-      seen.add(best.pick.wording);
-      paperLedger.add(best.entry);
-    }
+    if (!best || best.fault > most) return null;
+    seen.add(best.pick.wording);
+    paperLedger.add(best.entry);
     return best;
   };
   // Takes a section's next place, questions in parts and one-mark questions by turns, or
@@ -421,22 +420,22 @@ function paper(content, grade, seed) {
       const found = ask([unit]);
       if (!found) continue;
       if (!sec.quick.length) sec.inParts.push(unit);
-      sec.places.push([item(unit, found.pick, sec.pool.id, MARKS_PER_PLACE)]);
+      sec.places.push([item(unit, found.pick, sec.pool.id)]);
       return true;
     }
-    if (sec.quick.length) sec.places.push([]);
-    else sec.dry = true;
-    return !sec.dry;
+    if (!sec.quick.length) return false;
+    sec.places.push([]);
+    return true;
   };
   let short = 0;
   sections.forEach((sec) => {
-    for (let k = 0; k < sec.pool.marks / MARKS_PER_PLACE; k++) if (sec.dry || !takePlace(sec)) short++;
+    for (let k = 0; k < sec.pool.marks / MARKS_PER_PLACE; k++) if (!takePlace(sec)) short++;
   });
   // A generator can run out of distinct questions, so a section may still
   // fall short of its places. Each spare place then goes to the section whose
   // places are worth most, keeping the paper's length.
   while (short > 0) {
-    const open = sections.filter((sec) => !sec.dry);
+    const open = sections.filter((sec) => sec.quick.length || sec.inParts.length);
     if (!open.length) break;
     const best = open.reduce((a, b) => (b.pool.marks / b.places.length > a.pool.marks / a.places.length ? b : a));
     if (takePlace(best)) short--;
@@ -447,22 +446,19 @@ function paper(content, grade, seed) {
     let quick = sec.quick;
     sec.places.filter((place) => !place.length).forEach((place) => {
       while (place.length < MARKS_PER_PLACE) {
-        const found = ask(quick, place.length < FEWEST_PARTS ? Infinity : 0);
+        const found = ask(quick, place.length < FEWEST_QUICK ? Infinity : 0);
         if (!found) break;
-        place.push(item(found.unit, found.pick, sec.pool.id, 0));
+        place.push(item(found.unit, found.pick, sec.pool.id));
         quick = lastInTurn(quick, found.unit);
       }
-      place.forEach((it) => { it.value = MARKS_PER_PLACE / place.length; });
     });
   });
-  // A section with more or fewer places than its marks allow for shares its
-  // marks out in proportion.
+  // A section's places share its marks equally, and so do the questions of a place.
   const items = sections.flatMap(({ pool, places }) => {
-    const asked = places.flat();
-    const drawn = asked.reduce((n, it) => n + it.value, 0);
-    return asked.map((it) => Object.assign(it, { value: it.value * pool.marks / drawn }));
+    const filled = places.filter((place) => place.length);
+    return filled.flatMap((place) => place.map((it) => ({ ...it, value: pool.marks / filled.length / place.length })));
   });
-  return { grade, seed: rng.seed, items: items.concat(item(extractUnit, extract, EXTRACT, sectionOf(plan, EXTRACT).marks)) };
+  return { grade, seed: rng.seed, items: items.concat({ ...item(extractUnit, extract, EXTRACT), value: sectionOf(plan, EXTRACT).marks }) };
 }
 
 /** A grade's blueprint; a grade without one is read as Grades 1-3. */
@@ -588,7 +584,10 @@ function matches(p, rec) {
  * order: { item, part, parts }, `parts` being 1 outside an extract.
  */
 function screens(p) {
-  return p.items.flatMap((item, i) => Array.from({ length: partCount(item.q) }, (_, part, parts = partCount(item.q)) => ({ item: i, part, parts })));
+  return p.items.flatMap((item, i) => {
+    const parts = partCount(item.q);
+    return Array.from({ length: parts }, (_, part) => ({ item: i, part, parts }));
+  });
 }
 
 /** True when the screen's part has an answer in `responses`. */

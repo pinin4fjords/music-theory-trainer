@@ -3,10 +3,11 @@
  * inParts(task) says whether a build task is of a kind that asks for several things, each
  * right or wrong by itself: the notes of a melody, scale or chord, bar lines, or
  * groups to beam.
+ * startModel(task) is the staff as the question sets it out.
  * parts(task) is how many things this one leaves to write.
  * share(task, model) is how much of it the editor's snapshot() or getModel() has right,
- * from 0 to 1. What the question gave earns nothing, and each thing added wrongly costs
- * as much as one put right.
+ * from 0 to 1. What the question gave earns nothing, and neither does more than was
+ * asked for: something extra costs as much as something missing.
  *
  * Default export: the module's API object.
  */
@@ -14,7 +15,6 @@ import M from "./music.js";
 import RM from "./rhythm-model.js";
 import staffCheck from "./staff-check.js";
 
-/** The answer as the question sets it out, before anything is written. */
 function startModel(task) {
   return {
     timeSignature: task.timeSignature || null,
@@ -23,35 +23,60 @@ function startModel(task) {
   };
 }
 
-const markedColumns = (task, model) => Object.keys(staffCheck.check(task.check, model).marks.columns).length;
+const count = (list, test) => list.filter(test).length;
+
+// Something in the wrong place is also missing from the right one, which is one slip.
+const slips = (missing, extra) => Math.max(missing, extra);
+
+const noteFaults = ({ check: { target } }, model) =>
+  count(model.events, ({ notes: [n] }, i) => !M.sameSpelling(n, target[i]));
+
+// The checker marks only the note that breaks a run of semitones, as those after it may be
+// right from there on. The notes of the octave that are never reached count too, or a
+// short run over and over would pass for a scale.
+function chromaticFaults({ check }, model) {
+  const { tonic, descending } = check;
+  const reached = new Set(model.events.map(({ notes: [n] }) => M.spelledToMidi(n)));
+  const octave = model.events.map((_, i) => M.spelledToMidi(tonic) + (descending ? -i : i));
+  return Math.max(Object.keys(staffCheck.check(check, model).marks.columns).length, count(octave, (midi) => !reached.has(midi)));
+}
 
 function chordFaults({ check: { target } }, model) {
   const written = model.events[0].notes.map(M.spelledName);
-  const missing = target.map(M.spelledName).filter((name) => !written.includes(name)).length;
-  return Math.max(missing, written.length - (target.length - missing));
+  const missing = count(target, (n) => !written.includes(M.spelledName(n)));
+  return missing + Math.max(0, written.length - target.length);
 }
 
-// A thing in the wrong place is also missing from the right one, which is one slip.
-const slips = (missing, extra) => Math.max(missing.length, extra.length);
-const marked = ({ marks }) => Object.keys(marks.boundaries).map(Number);
-
-function barlineFaults(task, model) {
-  const have = new Set(model.barlines);
-  const wrong = marked(RM.checkBarlines(model, task.check.upbeat));
-  return slips(wrong.filter((i) => !have.has(i)), wrong.filter((i) => have.has(i)));
+// A bar line is right in its own place, or a whole bar after the one before it, so that one
+// miscounted bar does not spoil the rest.
+function barlineFaults({ check: { upbeat = 0 } }, model) {
+  const { bar } = RM.metre(model.timeSignature);
+  const spans = RM.spans(model);
+  const want = RM.expectedBarlines(model, upbeat);
+  const have = [...model.barlines].sort((a, b) => a - b);
+  const endOf = (i) => spans[i][1];
+  const inPlace = count(have, (i) => want.includes(i));
+  const inStep = count(have, (i, k) => endOf(i) - (k ? endOf(have[k - 1]) : 0) === (k || !upbeat ? bar : upbeat));
+  const right = Math.min(want.length, Math.max(inPlace, inStep));
+  return slips(want.length - right, have.length - right);
 }
 
-// A group left with some of its notes unjoined counts once, however many they are.
+// A beam is right when it joins one group and nothing else. A bar that can be beamed in
+// several ways is held to the nearest.
 function beamFaults(_, model) {
-  const have = RM.joinSet(model.beams);
-  const wrong = marked(RM.checkBeams(model));
-  const missing = wrong.filter((i) => !have.has(i));
-  const right = [...have].filter((i) => !wrong.includes(i));
-  const groups = RM.beamsFromJoins(right.concat(missing));
-  return slips(groups.filter(([first, last]) => missing.some((i) => i >= first && i < last)), wrong.filter((i) => have.has(i)));
+  const have = model.beams.map(String);
+  const nearest = RM.beamOptions(model).map(({ ids, options }) => {
+    const inBar = count(model.beams, ([first]) => ids.includes(first));
+    return Math.min(...options.map((joins) => {
+      const want = RM.beamsFromJoins(joins).map(String);
+      const right = count(want, (beam) => have.includes(beam));
+      return slips(want.length - right, inBar - right);
+    }));
+  });
+  return nearest.reduce((a, b) => a + b, 0);
 }
 
-const FAULTS = { notes: markedColumns, chromatic: markedColumns, chord: chordFaults, beams: beamFaults, barlines: barlineFaults };
+const FAULTS = { notes: noteFaults, chromatic: chromaticFaults, chord: chordFaults, beams: beamFaults, barlines: barlineFaults };
 const faults = (task, model) => FAULTS[task.check.check](task, model);
 
 function inParts(task) {

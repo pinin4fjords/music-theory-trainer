@@ -72,6 +72,43 @@ describe("part marks for a staff answer", () => {
     });
   });
 
+  it("carry on from a miscounted bar", () => {
+    longer.filter(([, tasks]) => tasks[0].check.check === "barlines").forEach(([id, tasks]) => tasks.forEach((task) => {
+      const start = credit.startModel(task);
+      const { bar } = RM.metre(start.timeSignature);
+      const ends = RM.spans(start).map(([, end]) => end).slice(0, -1);
+      const first = RM.expectedBarlines(start, task.check.upbeat).find((i) => !start.barlines.includes(i));
+      const barlines = [...start.barlines, first - 1];
+      while (ends.includes(ends[barlines.at(-1)] + bar)) barlines.push(ends.indexOf(ends[barlines.at(-1)] + bar));
+      if (barlines.length === RM.expectedBarlines(start, task.check.upbeat).length) {
+        expect(credit.share(task, { ...start, barlines }), id).toBeCloseTo(1 - 1 / credit.parts(task), 9);
+      }
+    }));
+  });
+
+  it("are not earned by a short run over and over in a chromatic scale", () => {
+    const [, tasks] = longer.find(([id]) => id === "keys.scale.chromatic.construct");
+    tasks.forEach((task) => {
+      const right = solved(task);
+      const looped = { ...right, events: right.events.map((e, i) => right.events[i % 4]) };
+      expect(credit.share(task, looped)).toBeLessThan(0.3);
+    });
+  });
+
+  it("are not earned by a beam that joins two groups", () => {
+    longer.filter(([id]) => id.startsWith("rhythm.beaming")).forEach(([id, tasks]) => {
+      const shares = tasks.flatMap((task) => {
+        const { beams, ...rest } = solved(task);
+        const at = beams.findIndex((b, i) => i && b[0] === beams[i - 1][1] + 1);
+        if (at < 0 || credit.parts(task) < 2) return [];
+        const joined = [...beams.slice(0, at - 1), [beams[at - 1][0], beams[at][1]], ...beams.slice(at + 1)];
+        const model = { ...rest, beams: joined };
+        return staffCheck.check(task.check, model).correct ? [] : [credit.share(task, model) - (1 - 2 / credit.parts(task))];
+      });
+      shares.forEach((d) => expect(d, id).toBeLessThan(1e-9));
+    });
+  });
+
   it("count a bar line one note out as one slip", () => {
     longer.filter(([, tasks]) => tasks[0].check.check === "barlines").forEach(([id, tasks]) => tasks.forEach((task) => {
       const { barlines, ...rest } = solved(task);

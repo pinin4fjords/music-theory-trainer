@@ -214,6 +214,15 @@ describe("mock papers", () => {
       expect(asked).toBeGreaterThan(papers.length / 8);
     });
 
+    it("never shows the place of a note to be written in a question about its sign", () => {
+      papers.forEach((p) => p.items.forEach((item) => {
+        const [, letter] = /^Make the last note ([A-G])/.exec(text(item.q.prompt)) || [];
+        if (!letter) return;
+        const written = new RegExp(`^(?:Build the note|Write) ${letter}[♯♭]? on the ${item.q.buildTask.clef} `);
+        expect(p.items.map((i) => text(i.q.prompt)).filter((x) => written.test(x)), `seed ${p.seed}: ${letter}`).toEqual([]);
+      }));
+    });
+
     it("never prints and names a note that another question asks to be written", () => {
       papers.forEach((p) => p.items.forEach((item) => {
         const [, name, clef] = /^(?:Build the note|Write) ([A-G][♯♭]?) on the (\w+) (?:clef|staff)/.exec(text(item.q.prompt)) || [];
@@ -430,6 +439,7 @@ describe("mock marking and records", () => {
       const { q } = mock.paper(content, g, 3).items.find((i) => i.objectiveId.startsWith("keys.scale.construct"));
       expect(text(q.prompt)).not.toContain("on their letters");
       expect(q.buildTask.unaided).toBeUndefined();
+      expect(q.buildTask.label).toBe(q.a11yText);
       expect(staffCredit.parts(q.buildTask)).toBeGreaterThanOrEqual(6);
     });
   });

@@ -89,7 +89,8 @@ What the app does for a learner, and why it works that way.
   paper follows the exam's blueprint: seven sections in the exam's order and with
   its titles, staff-writing and choice mixed, and a set of one-mark questions on
   one printed extract for music in context. A question with one thing to answer or
-  write is worth one mark, so one slip costs little. One with several things to
+  write is worth one mark, so one slip costs little (at Grade 1, with only four keys,
+  two or three questions on tonic triads share five marks, so that none is repeated). One with several things to
   write on the staff (a scale, a melody, a chord, bar lines or beams) is worth five,
   shared between them: what the question gave earns nothing, and each thing added
   wrongly costs as much as one put right, so guessing doesn't pay. A section with

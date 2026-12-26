@@ -271,16 +271,17 @@ function scaleBuildQuestion(rng, grade, types) {
   const target = centreOn(M.scaleInDirection(key, type, descending), clef);
   const label = `${keyName(key)} ${SCALE_NAME[type]}`;
   const way = descending ? "descending" : "ascending";
-  const place = "Set each of the others with ↑ ↓ and add any sharps or flats.";
+  const opening = `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given`;
+  const spoken = `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given`;
   return buildQ({
     clef,
     unaided: {
-      prompt: `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given. ${place}`,
-      a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given. Move each of the others to its line or space and add any sharps or flats.`,
+      prompt: `${opening}. Set each of the others with ↑ ↓ and add any sharps or flats.`,
+      a11yText: `${spoken}. Move each of the others to its line or space, and add sharps or flats ${WITH_SIGN_CONTROLS}.`,
       columns: target.map((_, i) => [i ? diatonicShift(target[0], 0) : target[0]]),
     },
-    prompt: `Write one octave of the <b>${label}</b> scale, <b>${way}</b>, in the ${clef} clef. Use accidentals, not a key signature. The first note is given and the others are on their letters; add the sharps or flats.`,
-    a11yText: `Write one octave of the ${label} scale, ${way}, in the ${clef} clef, using accidentals. The first note is given and the others are placed without accidentals; add sharps or flats ${WITH_SIGN_CONTROLS}.`,
+    prompt: `${opening} and the others are on their letters; add the sharps or flats.`,
+    a11yText: `${spoken} and the others are placed without accidentals; add sharps or flats ${WITH_SIGN_CONTROLS}.`,
     columns: target.map((n, i) => [i ? diatonicShift(n, 0) : n]),
     editableCols: target.map((_, i) => i).slice(1),
     target,
@@ -419,6 +420,7 @@ function accidentalBuildQuestion(rng) {
       : `The ${sign} on the first ${letter} lasts until the bar line. With no natural sign to cancel it, the last ${letter} is ${M.spelledName(marked)} too, and needs no ${sign} of its own.`)
       + staffBlock({ clef, timeSignature: "4/4", notes: target, accidentals: "bar", endBar: "final" }),
     audio: () => audio.sequence(target),
+    meta: { about: [N.placeName(wanted, clef)], shows: [-1, 0, 1].map((sign) => N.placeName({ letter, accidental: sign }, clef)) },
   });
 }
 
