@@ -1,5 +1,4 @@
 import gist from "../src/core/gist.js";
-import storage from "../src/core/storage.js";
 import { test, expect, open, visit, learner, seedStorage, savedProgress as saved } from "./fixtures.js";
 
 const TOKEN = "ghp_e2eFakeToken0123456789";
@@ -134,14 +133,17 @@ test.describe("syncing on load", () => {
     await expect(page.getByRole("button", { name: "Connect with a new token" })).toHaveCount(0);
   });
 
-  test("combines this device's practice with another's", async ({ page }) => {
-    await seedStorage(page, { [storage.KEY]: JSON.stringify(learner({ savedAt: 1000, versions: { here: 1 }, totalAnswered: 5, taught: { here: 1 } })) });
-    await connected(page);
-    const gh = await fakeGitHub(page, { remote: learner({ savedAt: 2000, versions: { there: 1 }, totalAnswered: 9, taught: { there: 1 } }) });
-    await open(page);
-    await expect.poll(() => gh.remote.taught).toEqual({ here: 1, there: 1 });
-    expect((await saved(page)).taught).toEqual({ here: 1, there: 1 });
-    expect(gh.writes()).toHaveLength(1);
+  test.describe("after practice on both devices", () => {
+    test.use({ savedState: learner({ savedAt: 1000, versions: { here: 1 }, totalAnswered: 5, taught: { here: 1 } }) });
+
+    test("combines this device's practice with another's", async ({ page }) => {
+      await connected(page);
+      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 2000, versions: { there: 1 }, totalAnswered: 9, taught: { there: 1 } }) });
+      await open(page);
+      await expect.poll(() => gh.remote.taught).toEqual({ here: 1, there: 1 });
+      expect((await saved(page)).taught).toEqual({ here: 1, there: 1 });
+      expect(gh.writes()).toHaveLength(1);
+    });
   });
 
   test("reports an API failure and keeps local progress", async ({ page }) => {
