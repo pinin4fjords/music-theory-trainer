@@ -193,10 +193,7 @@ function create(opts) {
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
-    if (state.settings.logAnswers) {
-      state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
-        grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
-    }
+    if (state.settings.logAnswers) logAnswer(objectiveId, before, now, result);
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });
@@ -219,6 +216,21 @@ function create(opts) {
     notify();
 
     if (creditToday) recordSessionDay(now);
+  }
+
+  function logAnswer(objectiveId, before, now, result) {
+    const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
+    state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
+      grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
+  }
+
+  // A second go at a question missed in the same session (core/second-go.js) goes in the
+  // answer log, if there is one, and changes nothing else.
+  function logSecondGo(objectiveId, result) {
+    if (!state.settings.logAnswers) return;
+    logAnswer(objectiveId, state.srs[objectiveId], result.now, result);
+    persist();
+    notify();
   }
 
   // Advance the daily streak. Returns true if this is the first session today.
@@ -369,7 +381,7 @@ function create(opts) {
     get, settings, gradeFor, srsMap, cardFor, subscribe,
     doneToday, hydrate, exportJSON,
     setSetting: change(setSetting), setLogAnswers: change(setLogAnswers), chooseGrade: change(chooseGrade),
-    recordAnswer: change(recordAnswer), recordSessionDay: change(recordSessionDay), recordMiss: change(recordMiss),
+    recordAnswer: change(recordAnswer), logSecondGo: change(logSecondGo), recordSessionDay: change(recordSessionDay), recordMiss: change(recordMiss),
     recordMock: change(recordMock), recordAuralTest: change(recordAuralTest), saveLabNote: change(saveLabNote),
     markTaught: change(markTaught), hideIntro: change(hideIntro),
     applyGradeChange: change(applyGradeChange), undoGradeChange: change(undoGradeChange),

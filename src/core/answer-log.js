@@ -25,7 +25,7 @@ const COLUMNS = [
   "ms",
   "choices",
   "flags", // letters, see FLAGS
-  "why", // what the question was for: session, missed, new, stretch, drill or check
+  "why", // what the question was for: session, missed, new, stretch, drill, check or second-go (core/second-go.js)
   "form",
   "grade", // the learner's own
   "box", // before the answer, as are `since` and `late`; empty for a first answer

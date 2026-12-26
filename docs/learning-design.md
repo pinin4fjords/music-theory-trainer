@@ -20,6 +20,12 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
   it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
   ([why](#research-behind-the-schedule)).
+- **A second go at what has to be memorised**: a term, sign or name that is missed is asked once more in the same session, after at least
+  three other questions and in another form where there is one (`core/second-go.js`). It asks only what the first answer's feedback
+  explained, and is left out if a question in between would answer it. It replaces a question on a skill that isn't due, or failing that
+  the due one in the highest box, but never another new or missed skill, an item not met or last missed, or a stretch question. A
+  session of 5 or 10 has at most one and a session of 20 two. It changes no score, schedule, item record or grade, and
+  the learner is told so. Rules, such as intervals and scales, get none ([why](#research-behind-the-schedule)).
 - **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven
   days it was asked were misses, the latest among them (`srs.isStuck`). Only the first answer of each day counts, so a long drill can neither
   cause this nor hide it. A sung or clapped answer marked partly right counts as a miss, as it does on screen. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
@@ -192,7 +198,10 @@ What the app does for a learner, and why it works that way.
   the extra practice). With Swahili-English word pairs, getting an item
   right more times in the first session gave no lasting benefit once it was relearned weekly
   ([Vaughn et al. 2016](https://doi.org/10.3758/s13421-016-0606-y), abstract read). So a miss is put right on a later day, and
-  a weak skill isn't asked twice in a session just for being weak.
+  a weak skill isn't asked twice in a session just for being weak. A missed item on a list gets one second go, since practising
+  until right is the first half of the method, and no more than one, since extra right answers that day add nothing lasting. No trial was
+  found of a second go against none in a session of the same length, so its benefit is likely, not shown. In simulations, giving one to every
+  kind of skill took about 14% of questions and lowered recall, so only lists have them.
 - **Expect less of it for rules than for lists.** With a new probability problem each time, which is closer to most questions
   here, one right answer on each of three days still beat three in one day, but only a little (d = 0.28, Rawson et al. 2020, as reported in
   [Dunlosky et al.](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf)).
