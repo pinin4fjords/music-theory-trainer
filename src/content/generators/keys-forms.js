@@ -198,6 +198,14 @@ function melodyKeys(rng, grade) {
   return list;
 }
 
+// The melody with a bracket over each note that settles its key: the last, and every
+// `telling` one, if any. The labels are the names that the explanation uses.
+function markedMelody(spec, telling) {
+  const last = spec.notes.length - 1;
+  const marked = indicesWhere(spec.notes, (n, i) => i === last || (telling && M.sameName(n, telling)));
+  return staffBlock({ ...spec, brackets: marked.map((i) => [i, i, i === last ? M.spelledName(spec.notes[i]) : nameWithSign(spec.notes[i])]) });
+}
+
 // The four keys are drawn before the one to ask for, and both before the melody,
 // so that each is as likely.
 function melodyKeyQuestion(rng, grade) {
@@ -219,12 +227,13 @@ function melodyKeyQuestion(rng, grade) {
   const { key, mode: m } = found;
   const label = keyLabel(found);
   const spec = { clef, notes, accidentals: "bar", ...TWO_BARS };
+  const raised = m === "minor" ? M.keyScale(key, m)[6] : null;
   const byLabel = new Map(list.map((k) => [keyLabel(k), k]));
   return withNotes({
     ...asked("Which key is this melody in?", spec),
     choices: rng.shuffle(list.map(keyLabel)),
     answer: label,
-    explanation: `Every note belongs to the scale of <b>${label}</b>${m === "minor" ? `, whose raised 7th is ${nameWithSign(M.keyScale(key, m)[6])}` : ""}, and the melody ends on its key note.`,
+    explanation: `Every note belongs to the scale of <b>${label}</b>${raised ? `, whose raised 7th is ${nameWithSign(raised)}` : ""}, and the melody ends on its key note, ${keyName(key)}.` + markedMelody(spec, raised),
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label], ...raisedSeventh(m) },
   }, (c) => `<b>${c}</b> has no ${nameWithSign(strayFrom(byLabel.get(c), notes))}, and this melody does.`);
@@ -250,7 +259,8 @@ function relativeKeyMelodyQuestion(rng, grade) {
   const label = keyLabel(found);
   const sig = M.keySignature(key, mode);
   const raised = nameWithSign(seventh);
-  const unraised = nameWithSign(M.keyScale(major.key, "major")[4]);
+  const fifth = M.keyScale(major.key, "major")[4];
+  const unraised = nameWithSign(fifth);
   const { evidence, slip } = mode === "minor"
     ? { evidence: `${raised}, the raised 7th of ${label}`, slip: `has no ${raised}, and this melody does.` }
     : { evidence: `${unraised}, which ${keyLabel(minor)} would raise to ${raised}`, slip: `would have ${raised}, its raised 7th, and end on ${keyName(minor.key)}.` };
@@ -260,7 +270,7 @@ function relativeKeyMelodyQuestion(rng, grade) {
     ...asked("Look at the key signature and the notes. Which key is this melody in?", spec),
     choices: rng.shuffle([...byLabel.keys()]),
     answer: label,
-    explanation: `A key signature of ${signsText(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${evidence}. So it is in <b>${label}</b>.`,
+    explanation: `A key signature of ${signsText(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${evidence}. So it is in <b>${label}</b>.` + markedMelody(spec, mode === "minor" ? seventh : fifth),
     audio: () => audio.sequence(notes),
     meta: { key, mode, about: [label, `relative of ${keyLabel(major)}`], shows: [keyLabel(partner)] },
   }, (c) => {
