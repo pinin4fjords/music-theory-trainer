@@ -145,8 +145,8 @@ What the app does for a learner, and why it works that way.
 - **Grades 1-5** carry full practice drills; **Grades 6-8** carry some of the
   drillable identification items (7th chords, chromatic chords, augmented sixths, secondary
   dominants, V9 to V13), writing chords in four parts, harmonising a melody and composing one at Grade 6, score-reading skills (ornaments, sequences and pedals, directions,
-  instrument names in three languages), questions on real scores, each set ending with one the learner judges, and terms, plus clearly-flagged "coming next" topics for the open-ended
-  composition work that isn't suited to multiple-choice drilling. Learn and the
+  instrument names in three languages), questions on real scores, each set ending with one the learner judges, and terms. Grades 7 and 8 also have writing over a given harmony, marked only on what the
+  task sets, with advice and a list for judging the rest. Learn and the
   grade intros list what each of these grades covers and what it doesn't yet
   (`src/content/exam-coverage.js`).
 

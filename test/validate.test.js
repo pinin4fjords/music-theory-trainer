@@ -76,7 +76,8 @@ describe("validate - curriculum", () => {
   });
 
   it("rejects an example with no caption or no stated sound", () => {
-    const topic = (example) => ({ id: "x", title: "X", why: "w", what: "w", questions: null, examples: [example] });
+    const real = globalThis.MTT.content.grades[0].topics[0];
+    const topic = (example) => ({ ...real, examples: [example] });
     expect(validate.validateTopic(topic({ caption: "c", spec: {}, sound: null })).ok).toBe(true);
     expect(validate.validateTopic(topic({ caption: "", spec: {}, sound: null })).ok).toBe(false);
     expect(validate.validateTopic(topic({ caption: "c", spec: {} })).ok).toBe(false);

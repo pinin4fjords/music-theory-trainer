@@ -17,7 +17,9 @@
  *        says whether a melody may move between two notes
  *   METRES                 the time signatures there are phrases for
  *   plan(rng, metre, from) the chords' places in a four-bar phrase that starts at bar `from`, each with
- *        a rhythm for its notes: { rhythm, weak, duration, dots, weight, bar }
+ *        a rhythm for its notes: { rhythm, weak, duration, dots, length, at, weight, bar }, `at` being
+ *        how far into its bar it starts, in ticks
+ *   otherRhythms(rng, metre, slots)  the same places, for another part
  *   FURTHEST_IN            the furthest a group may start from the note before, in steps
  */
 import M from "../music.js";
@@ -97,13 +99,24 @@ function plan(rng, metre, from) {
       const isEnd = b === lengths.length - 1;
       const rhythm = values(isEnd ? length : rng.pick(pools[length]));
       const weak = RM.spans({ events: rhythm }).map(([start]) => start > 0 && !(half && (at + start) % (barTicks / 2) === 0));
-      const slot = { rhythm, weak, ...values(length)[0], weight: at ? 0 : 1, bar: from + b };
+      const slot = { rhythm, weak, ...values(length)[0], length, at, weight: at ? 0 : 1, bar: from + b };
       at += RM.valueTicks(slot.duration, slot.dots);
       return slot;
     });
   });
 }
 
-const api = { FURTHEST_IN, METRES, plan, values, degreeAt, has, byStep, sprawls, onStaff, linesOver, pickLine };
+/** The same places with other rhythms for their notes, apart from the last of all. */
+function otherRhythms(rng, metre, slots) {
+  const { half } = METRES[metre];
+  const { bar } = RM.metre(metre);
+  return slots.map((slot, i) => {
+    if (i === slots.length - 1) return slot;
+    const rhythm = values(rng.pick(RHYTHMS[slot.length]));
+    return { ...slot, rhythm, weak: RM.spans({ events: rhythm }).map(([start]) => start > 0 && !(half && (slot.at + start) % (bar / 2) === 0)) };
+  });
+}
+
+const api = { FURTHEST_IN, METRES, plan, otherRhythms, values, degreeAt, has, byStep, sprawls, onStaff, linesOver, pickLine };
 
 export default api;

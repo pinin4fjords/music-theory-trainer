@@ -4,6 +4,7 @@ import SC from "../src/staff-check.js";
 import partEditor from "../src/part-editor.js";
 import chordEditor from "../src/chord-editor.js";
 import melodyEditor from "../src/melody-editor.js";
+import scoreEditor from "../src/score-editor.js";
 import { families } from "./choice-checks.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
@@ -28,7 +29,7 @@ const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
 const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
 const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
-const editorOf = (task) => (task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : task.check && task.check.check === "melody" ? melodyEditor.create(task) : SE.create(task));
+const editorOf = (task) => (task.score ? scoreEditor.create(task.score) : task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : task.check && task.check.check === "melody" ? melodyEditor.create(task) : SE.create(task));
 const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
 
 const byLabel = (ed, label) => buttonsOf(ed).find((b) => b.getAttribute("aria-label") === label);
@@ -43,11 +44,26 @@ function habits(task) {
     const ed = editorOf(task);
     if (first !== null) buttonsOf(ed)[first].click();
     return Array.from({ length: MAX_PRESSES }, (_, n) => {
-      buttonsOf(ed)[i].click();
+      // A chord with fewer figures to choose from has fewer buttons.
+      if (buttonsOf(ed)[i]) buttonsOf(ed)[i].click();
       return solved(task, ed) ? [`${name}${label} x${n + 1}`] : [];
     }).flat();
   });
   const found = pressing(null, "");
+  if (task.score) return found;
+  if (task.harmony && task.check.figures) {
+    // The first choice everywhere, the second, and so on, or no figures wherever that is offered.
+    const most = Math.max(...task.check.figures.map((list) => list.length));
+    for (let nth = 0; nth < most; nth += 1) {
+      const ed = editorOf(task);
+      task.check.figures.forEach((list) => {
+        ed.el.querySelectorAll(".figure-choices button")[Math.min(nth, list.length - 1)].click();
+        byLabel(ed, "Next chord").click();
+      });
+      if (solved(task, ed)) found.push(`choice ${nth + 1} every time`);
+    }
+    return found;
+  }
   if (task.harmony) {
     // The same chord, or the same few in turn, in every place still to fill.
     const names = task.check.menu.map((c) => c.name);

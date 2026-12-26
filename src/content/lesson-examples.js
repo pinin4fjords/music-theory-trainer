@@ -394,6 +394,23 @@ const EXAMPLES = {
     example("A melody in G major that moves to D major, the dominant. C♯ is the new note, and D is the new key note.", composed("B4 D5 E5 C#5 D5:w")),
     example("A melody in G major that moves to E minor, the relative minor. D♯ is the new note, and rises to E.", composed("G4 F#4 E4 D#4 E4:w")),
   ],
+  "g7-composition": [
+    example("Figuring a bass in C major. <b>B</b> in the bass with <b>D</b> above it is chord V in first inversion, so it needs a <b>6</b>. The others make good sense in root position, which needs no figure.",
+      grand(treble(line("E5:h D5:h C5:h B4:h"), { barlines: [1] }), bass(line("C3:h B2:h A2:h G2:h"), { barlines: [1], figures: [[], ["6"], [], []] }))),
+    example("A <b>suspension</b>. The melody falls from C to B as the chord changes. Holding C (*) over the change makes it clash, and then it falls to B.",
+      twoBars("C5:h~ C5* B4", 0, "C3+E3:h G2+D3:h")),
+    example("A <b>passing note</b>, F, fills the 3rd from E to G. An <b>auxiliary note</b>, A, moves away from G and back.",
+      twoBars("E4 F4 G4:h G4 A4 G4:h", 2, "C3+E3:w C3+E3:w")),
+    example("A line over two chords, C major and G major. Notes of the chord fall on the main beats, and D and C pass between them by step.",
+      twoBars("E5 D5 C5 E5 D5 C5 B4:h", 3, "C3+G3:w B2+G3:w")),
+  ],
+  "g8-composition": [
+    example("Two violins over a bass. The first <b>holds</b> C into the next bar, where it clashes with the D below, then falls to B. The second moves while the first holds.",
+      { staves: [treble(line("C5:w~ C5:h B4:h C5:w"), { barlines: [0, 2] }), treble(line("G4:h E4:h D4:w E4:w"), { barlines: [1, 2] }), bass(line("C3:w G2:w C3:w"), { barlines: [0, 1] })] }),
+    example("A left hand that keeps its <b>pattern</b> through two chords, I and Vb. Each note moves to the nearest one in the next chord.",
+      grand(treble(line("E5:h D5:h C5:w"), { barlines: [1] }), bass(line("C3:8 G3:8 E3:8 G3:8 B2:8 G3:8 D3:8 G3:8 C3:w"), { barlines: [7], beams: [[0, 3], [4, 7]] }))),
+    example("The end of a melody. This phrase starts as the first one did, then goes higher before it closes on the key note, G.", composed("E5 D5 B4 A4 G4:w")),
+  ],
   "g6-score": [
     soundsLower("clarinet in B♭", "a major 2nd", "Bb4"),
     soundsLower("clarinet in A", "a minor 3rd", "A4"),

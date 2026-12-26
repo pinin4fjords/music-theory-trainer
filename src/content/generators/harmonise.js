@@ -1,5 +1,5 @@
 /* content/generators/harmonise.js - question generators for choosing the chords that go
- * with a melody (Grade 6).
+ * with a melody (Grade 6), and for figuring a bass that is given with one (Grade 7).
  *
  * The harmony comes first: a progression that leads to a cadence, then a melody drawn over
  * it. So every melody has at least one good answer, which is shown as a model. Answers are
@@ -21,19 +21,28 @@ import melodyLines from "../melody-lines.js";
 const { pick, drawUntil, staffBlock, melodic, keyPitches, withNotes, tieredChoices } = helpers;
 const { pickScopeKey, keyLabel } = buildTasks;
 const { figureFor, figureText, triadsIn } = chordsInKey;
+const { sameName } = M;
 const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 
 // --- Chords ---------------------------------------------------------------------
 
 // The 7th chords of the grade, and the inversions it uses each in.
+/** @type {Object<string, number[]>} */
 const SEVENTHS = { 2: [0, 1], 5: [0, 1, 2, 3] };
 
+// The 7th above the tonic falls to the 6th degree, so a minor key takes it from the key signature.
+const seventhOf = (key, mode, degree) => (degree === 1 && mode === "minor" ? M.scale(key, "naturalMinor")[6] : M.seventh(key, mode, degree)[3]);
+
 /** The chords to choose from in a key, as harmony-check.js takes them. */
-function menuOf({ key, mode }) {
+function menuOf({ key, mode }, sevenths = SEVENTHS) {
   return triadsIn(key, mode).filter(({ usual }) => usual).map(({ degree, roman, notes }) => ({
-    name: roman, degree, notes, ...(SEVENTHS[degree] && { seventh: M.seventh(key, mode, degree)[3], sevenths: SEVENTHS[degree] }),
+    name: roman, degree, notes, ...(sevenths[degree] && { seventh: seventhOf(key, mode, degree), sevenths: sevenths[degree] }),
   }));
 }
+
+// Grade 7 has a 7th on every degree but the mediant of a minor key, where the raised 7th makes it hard to use.
+const ALL_POSITIONS = [0, 1, 2, 3];
+const sevenths7 = (mode) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].filter((degree) => mode === "major" || degree !== 3).map((degree) => [degree, ALL_POSITIONS]));
 
 // A chord as degree and position, "5" or "2b", with a 7th in "57c".
 const pickOf = (menu, code) => {
@@ -49,17 +58,21 @@ const NEXT = {
   2: ["5", "57", "5b"], "2b": ["5", "57", "1c"], "27b": ["5", "1c"], 3: ["6", "4"], 4: ["5", "57", "1", "1c", "2b"],
   5: ["1", "6", "57d", "1b"], "5b": ["1"], 57: ["1", "6"], "57c": ["1", "1b"], "57d": ["1b"], 6: ["4", "2b", "27b", "2", "3"], "7b": ["1", "1b"],
 };
+const NEXT_7 = {
+  ...NEXT, 1: [...NEXT[1], "17d", "47"], "17d": ["6", "4b"], "4b": ["5", "57"], 47: ["5", "57"], 27: ["5", "57"], "27c": ["57d", "5"], 6: [...NEXT[6], "67", "67d"], 67: ["2b", "27", "27b"], "67d": ["4", "2b"],
+  2: [...NEXT[2], "27d"], "27d": ["5b", "57b"], "57b": ["1"], 4: [...NEXT[4], "27b"], "1b": [...NEXT["1b"], "27", "47"],
+};
 // A minor key's supertonic triad is diminished, so it is kept to first inversion.
-const codesIn = (mode) => Object.keys(NEXT).filter((code) => mode === "major" || code !== "2");
+const codesIn = (mode, next = NEXT) => Object.keys(next).filter((code) => mode === "major" || code !== "2");
 const CLOSES = [["5", "1"], ["57", "1"], ["57", "1"], ["4", "1"]];
 const PAUSES = [["2b", "5"], ["1", "5"], ["4", "5"], ["1c", "5"], ["5", "6"]];
 
 // A chord for each of `count` slots, ending as one of `ends`, or null if the way there is blocked.
-function progression(rng, count, ends) {
+function progression(rng, count, ends, next = NEXT) {
   const [last, end] = pick(rng, ends);
   const codes = ["1"];
-  while (codes.length < count - 2) codes.push(pick(rng, NEXT[codes[codes.length - 1]]));
-  return NEXT[codes[codes.length - 1]].includes(last) && NEXT[last].includes(end) ? [...codes, last, end] : null;
+  while (codes.length < count - 2) codes.push(pick(rng, next[codes[codes.length - 1]]));
+  return next[codes[codes.length - 1]].includes(last) && next[last].includes(end) ? [...codes, last, end] : null;
 }
 
 // --- Melody -------------------------------------------------------------------------
@@ -92,11 +105,12 @@ function sing(rng, slots, codes, { inRange, leap }, start) {
  * With `isFeatured`, one chord of the key, `wanted`, is chosen first and used between the
  * first and the last.
  */
-function compose(rng, phrases, { isFeatured = false } = {}) {
+function compose(rng, phrases, { isFeatured = false, grade = 6 } = {}) {
+  const next = grade > 6 ? NEXT_7 : NEXT;
   const { key, mode } = pickScopeKey(rng, 6);
   const wanted = isFeatured && pick(rng, codesIn(mode));
   const home = { key, mode };
-  const menu = menuOf(home);
+  const menu = grade > 6 ? menuOf(home, sevenths7(mode)) : menuOf(home);
   const timeSignature = pick(rng, Object.keys(METRES));
   const tonic = M.parseSpelled(key, 4);
   const pitches = keyPitches(key, mode);
@@ -105,10 +119,10 @@ function compose(rng, phrases, { isFeatured = false } = {}) {
   const limits = { inRange, leap: (a, b) => a === b || melodic(noteAt(a), noteAt(b)) };
   const drawn = drawUntil(() => {
     const parts = Array.from({ length: phrases }, (_, p) => plan(rng, timeSignature, p * 4));
-    const codes = parts.map((slots, p) => progression(rng, slots.length, p === phrases - 1 ? CLOSES : PAUSES));
+    const codes = parts.map((slots, p) => progression(rng, slots.length, p === phrases - 1 ? CLOSES : PAUSES, next));
     if (codes.some((list) => !list)) return null;
     const chords = codes.flat();
-    if (!chords.every((code) => codesIn(mode).includes(code)) || (wanted && !chords.slice(1, -1).includes(wanted))) return null;
+    if (!chords.every((code) => codesIn(mode, next).includes(code)) || (wanted && !chords.slice(1, -1).includes(wanted))) return null;
     const start = pick(rng, [-3, 0, 2, 4].filter((step) => inRange(step)));
     const lines = sing(rng, parts.flat(), chords, limits, start);
     if (!lines || !lines.flat().some((step) => degreeAt(step) === 3)) return null;
@@ -191,6 +205,49 @@ const cadenceQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${
 const phraseQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, to make a good accompaniment that ends with a cadence. The bass follows from your chords.`);
 const melodyQuestion = (rng) => writing(rng, 2, (k) => `This eight-bar melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, with a cadence at the end of each four-bar phrase. The bass follows from your chords.`);
 
+// --- Figuring a bass -----------------------------------------------------------------------
+
+const RICH = 2; // how many 7th chords there are at least, besides the last V7
+
+function figuringQuestion(rng) {
+  const tune = drawUntil(() => compose(rng, 2, { grade: 7 }), ({ picks }) => picks.filter(({ seventh }, i) => seventh && i < picks.length - 2).length >= RICH);
+  const { home, timeSignature, slots, picks } = tune;
+  const bass = harmonyCheck.placeBass(tune.spec, picks);
+  const { menu } = tune.spec;
+  const sig = M.keySignature(home.key, home.mode);
+  const k = keyLabel(home);
+  // Every chord that can stand on a bass note, with the figures that ask for it.
+  const figures = bass.map((low) => menu.flatMap((entry) => ALL_POSITIONS.flatMap((inversion) => [false, true].flatMap((seventh) => {
+    if (seventh ? !(entry.sevenths || []).includes(inversion) : inversion > 2) return [];
+    const chosen = { name: entry.name, inversion, seventh };
+    const notes = harmonyCheck.notesOf(menu, chosen);
+    return sameName(notes[0], low) ? [{ pick: chosen, figures: figureFor(notes, inversion, sig) }] : [];
+  }))).sort((a, b) => Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
+  const spec = { ...tune.spec, bass, figures };
+  const low = bass.map((n, i) => ({ ...n, duration: slots[i].duration, dots: slots[i].dots }));
+  const ask = `Here are a melody and its bass in <b>${k}</b>. Add <b>figures</b> to the bass, to show a chord for each bass note that fits the melody and leads to a cadence at the end of each phrase.`;
+  return {
+    prompt: ask,
+    a11yText: M.spokenAccidentals(`${helpers.plain(ask)} ${inWords(tune)} The bass: ${N.describe({ clef: "bass", notes: low })}`),
+    choices: ["Correct", "Not yet"],
+    answer: "Correct",
+    explanation: `These figures are one good answer. They stand for <b>${numerals(picks)}</b>.${shown({ ...tune, spec }).map(staffBlock).join("")}`,
+    audio: () => audio.events(staffSound.soundOf({ staves: [{ notes: slots.flatMap(({ notes }) => notes) }, { notes: low }] })),
+    meta: home,
+    buildTask: {
+      check: spec,
+      clef: "treble",
+      timeSignature,
+      harmony: { home, timeSignature, spec, picks: picks.map(() => null), label: `Figuring a bass in ${k}` },
+      piano: false,
+      playLabel: "Hear it with your chords",
+      playAttempt: ({ picks: chosen }) => audio.events(soundOf({ slots, spec }, chosen)),
+      answerText: `any that keep the rules, such as those for ${numerals(picks)}`,
+      untimed: true,
+    },
+  };
+}
+
 // --- One missing chord ------------------------------------------------------------------
 
 const allPicks = (menu) => menu.flatMap(({ name, sevenths = [] }) => [
@@ -227,6 +284,6 @@ function fitQuestion(rng) {
   }, (label) => `${harmonyCheck.explain(wrong.get(label)[0], at)}.`);
 }
 
-const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, menuOf };
+const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, figuringQuestion, menuOf };
 
 export default api;

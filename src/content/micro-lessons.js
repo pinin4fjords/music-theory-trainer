@@ -373,6 +373,16 @@ const BY_TOPIC = {
     "harmony.compose.modulation": ["Find the note the new key has and the old one <b>doesn't</b>. From a major key the dominant raises the 4th, the subdominant lowers the 7th and the relative minor raises the 5th. Use it, then close on the <b>new key note</b>.", 2],
     "harmony.compose.whole": ["Plan two phrases of <b>four bars</b>: where each comes to rest, and one <b>highest note</b>. Write both endings first. Then join them, bringing back the opening's rhythm, and show any change of key on the way there and back.", 1],
   },
+  "g7-composition": {
+    "harmony.writing.figures": ["Mark the <b>two cadences</b> first. Then, for each bass note, ask which chords have it <b>and</b> the melody's notes above it. Prefer the plain one, and use a <b>7th</b> where the melody or the next chord calls for it.", 0],
+    "harmony.writing.decoration": ["Find places where the melody <b>falls by step</b> onto a strong beat. Hold the higher note over the beat, then let it fall: that is a <b>suspension</b>. Next fill the 3rds with <b>passing notes</b>, and give repeated notes an <b>auxiliary note</b>.", [1, 2]],
+    "harmony.writing.solo": ["Name each <b>chord</b> of the piano part, and see where it changes. Put one of its notes on each main beat, then join them <b>by step</b>. Bring back a rhythm from the opening, and close on the key note.", 3],
+  },
+  "g8-composition": {
+    "harmony.writing.trio": ["Work out the chords from the <b>figures</b>. Sketch both violins in notes of the chord, mostly a <b>3rd or 6th</b> apart. Then add movement, so that one moves while the other holds, and look for a place for a <b>suspension</b>.", 0],
+    "harmony.writing.keyboard": ["See what <b>pattern</b> each hand has in bars 1 and 2, and carry it on. The lowest stave gives the <b>chord</b> for each place. Move each hand to the nearest note of the next chord, and slow down for the final bar.", 1],
+    "harmony.compose.twelve": ["Plan <b>three phrases</b> of four bars: one that moves to the new key, one that contrasts, and one that brings the opening back. Decide on the <b>highest note</b>, then write the three endings first.", 2],
+  },
   "g6-score": {
     "analysis.score.g6": ["Check each stave's <b>instrument</b>, <b>clef</b> and <b>key signature</b>. Before comparing two parts, work out what each one <b>sounds</b>. For a chord, collect the notes from every stave on that beat, and look at the lowest for its inversion.", [0, 1, 2]],
   },

@@ -17,6 +17,8 @@
  *   create({ home, timeSignature, spec, picks, onChange?, label?, restore? }) ->
  *     { el, getNotes, getModel, snapshot, restored, getStaffSpec, setMarks, play,
  *       takesChord, focusFirst, reset, destroy }
+ * Where `spec` gives the bass, its `figures` list for each slot the chords there are over its bass note, as
+ * { pick, figures }. The learner then chooses among those by their figures, or with the keys 1, 2, 3...
  * `spec` and `picks` are as in harmony-check.js, with slots as part-layout.js underMelody()
  * takes them, and the picks at `spec.given` cannot be changed. getModel() is { picks }.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
@@ -33,6 +35,7 @@ const POSITIONS = ["Root position", "First inversion", "Second inversion", "Thir
 const LETTERS = ["a", "b", "c", "d"];
 const HEAD_HALF = 6;
 const BOX = { width: 36, height: 20 };
+const FIGURE_BOX = 28; // wide, as figures are shorter than numerals
 // How many bars go on a line: the most whose notes have room.
 const BARS = [4, 2];
 const HEADER_PX = 110;
@@ -73,7 +76,9 @@ function create(options) {
 
   const el = document.createElement("div");
   el.className = "staff-editor chord-editor";
-  make("p", "staff-editor-help muted", el).textContent = "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.";
+  make("p", "staff-editor-help muted", el).textContent = options.spec.figures
+    ? "Select a numbered box, then choose the figures for the bass note under it. Keys: 1, 2, 3 and so on for the choices in turn, ← → to move."
+    : "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.";
   const stage = make("div", "staff-editor-stage", el);
   const surface = make("div", "chord-systems", stage);
   surface.setAttribute("role", "group");
@@ -81,9 +86,15 @@ function create(options) {
   const controls = make("div", "staff-editor-controls", el);
 
   const button = (text, aria, fn) => editorParts.button(controls, text, aria, fn);
-  const nameButtons = menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${degree === 1 ? "1st" : M.ordinal(degree)} degree`, () => choose(name))]);
-  const positionButtons = LETTERS.map((letter, inversion) => button(letter, POSITIONS[inversion], () => turn(inversion)));
-  const seventhButton = button("7", "Add or take away the 7th", toggleSeventh);
+  // Where the bass is given, a chord is chosen by its figures over that note.
+  const figured = spec.figures || null;
+  const figuresBox = figured ? make("div", "figure-choices", controls) : null;
+  const { textOf } = harmonyCheck;
+  const figuresAt = (i) => figured[i].find(({ pick }) => same(pick, picks[i]));
+  const markOf = (i) => (figured ? textOf(figuresAt(i)) : harmonyCheck.labelOf(picks[i]));
+  const nameButtons = figured ? [] : menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${degree === 1 ? "1st" : M.ordinal(degree)} degree`, () => choose(name))]);
+  const positionButtons = figured ? [] : LETTERS.map((letter, inversion) => button(letter, POSITIONS[inversion], () => turn(inversion)));
+  const seventhButton = figured ? null : button("7", "Add or take away the 7th", toggleSeventh);
   const moves = [button("◀", "Previous chord", () => step(-1)), button("▶", "Next chord", () => step(1))];
   button("✕", "Remove chord", () => set(null));
 
@@ -132,6 +143,11 @@ function create(options) {
   function onKeydown(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || locked) return;
     const key = e.key.toLowerCase();
+    if (figured) {
+      const nth = figured[active][Number(key) - 1];
+      if (nth) { e.preventDefault(); set(nth.pick); }
+      if (nth || !["arrowleft", "arrowright", "delete", "backspace"].includes(key)) return;
+    }
     const on = menu.filter(({ degree }) => String(degree) === key).map(({ name }) => name);
     const now = picks[active] ? on.indexOf(picks[active].name) : -1;
     const act = on.length ? () => choose(on[(now + 1) % on.length])
@@ -171,7 +187,7 @@ function create(options) {
   function slotLabel(i) {
     const over = M.spokenAccidentals(slots[i].notes.map((n) => N.noteName(n)).join(" "));
     const reason = reasonAt(i);
-    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? harmonyCheck.labelOf(picks[i]) : "empty"}${reason ? ` (${reason})` : ""}`;
+    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? (figured ? `figured ${markOf(i)}` : harmonyCheck.labelOf(picks[i])) : "empty"}${reason ? ` (${reason})` : ""}`;
   }
 
   function drawSlot(system, i) {
@@ -180,8 +196,9 @@ function create(options) {
     const y = editorParts.betweenStaves(layout.staves);
     const fixed = isGiven(i);
     const slot = svgEl("g", { class: `part-slot chord-slot${picks[i] ? "" : " empty"}${reasonAt(i) ? " wrong" : ""}${fixed ? " fixed" : ""}`, role: fixed ? "img" : "button", "aria-label": slotLabel(i), "data-at": i });
-    slot.appendChild(svgEl("rect", { class: "part-box", x: x - BOX.width / 2, y: y - BOX.height / 2, width: BOX.width, height: BOX.height, rx: 5 }));
-    slot.appendChild(svgEl("text", { class: "chord-mark", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, picks[i] ? harmonyCheck.labelOf(picks[i]) : String(i + 1)));
+    const width = figured ? FIGURE_BOX : BOX.width;
+    slot.appendChild(svgEl("rect", { class: "part-box", x: x - width / 2, y: y - BOX.height / 2, width, height: BOX.height, rx: 5 }));
+    slot.appendChild(svgEl("text", { class: "chord-mark", x, y: y + 4, "text-anchor": "middle", "aria-hidden": "true" }, picks[i] ? markOf(i) : String(i + 1)));
     if (reasonAt(i)) slot.appendChild(svgEl("text", { class: "validity-mark", x, y: y - BOX.height / 2 - 2, "text-anchor": "middle", "aria-hidden": "true" }, "✗"));
     layout.svg.appendChild(slot);
   }
@@ -212,16 +229,29 @@ function create(options) {
     });
     const pick = picks[active];
     const press = (b, on) => b.setAttribute("aria-pressed", String(on));
+    if (figured) showFigures(pick);
     nameButtons.forEach(([name, b]) => press(b, !!pick && pick.name === name));
     positionButtons.forEach((b, inversion) => {
       press(b, !!pick && pick.inversion === inversion);
       b.disabled = locked || !pick || !allows(menu, { ...pick, inversion });
     });
-    press(seventhButton, !!pick && pick.seventh);
-    seventhButton.disabled = locked || !pick || !entryIn(menu, pick.name).sevenths;
+    if (seventhButton) {
+      press(seventhButton, !!pick && pick.seventh);
+      seventhButton.disabled = locked || !pick || !entryIn(menu, pick.name).sevenths;
+    }
     const free = slots.flatMap((_, i) => (isGiven(i) ? [] : [i]));
     moves[0].disabled = locked || active === free[0];
     moves[1].disabled = locked || active === free[free.length - 1];
+  }
+
+  function showFigures(chosen) {
+    figuresBox.innerHTML = "";
+    figured[active].forEach((option) => {
+      const text = textOf(option);
+      const b = editorParts.button(figuresBox, text, option.figures.length ? `Figures ${text}` : "5 3, or no figure", () => set(option.pick));
+      b.setAttribute("aria-pressed", String(same(option.pick, chosen)));
+      b.disabled = locked;
+    });
   }
 
   function focusActive() {

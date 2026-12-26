@@ -11,6 +11,9 @@
  *          each with its duration and dots, and a slot on a stronger beat weighs more
  *   ends   the last slot of each phrase; the melody ends with the last of all
  *   given  slots whose chord the question gave, by index
+ *   bass   the bass note under each slot, where the question gives them. The learner then figures it, and each
+ *          pick has that note in the bass
+ *   figures  with a bass, the chords each slot can take over it, as { pick, figures }
  *
  * Any chords that break no rule are right. A fault has a level, "error" or, for what is
  * allowed but weaker, "advice". They are told in stages: slots left empty, then chords the
@@ -21,6 +24,7 @@
  *                            told by their place from the slot of that index
  *   labelOf(pick)            "V7b"
  *   notesOf(menu, pick)      the chord's notes from the bass up
+ *   textOf({ figures })      figures in a line, "6 4", or "5 3" where there are none to write
  *   placeBass(spec, picks)   a bass note for each slot, in the octaves that make the best line,
  *                            null where there is no chord
  */
@@ -44,6 +48,10 @@ function notesOf(menu, pick) {
   const { notes, seventh } = entryOf(menu, pick);
   return M.invert(pick.seventh ? [...notes, seventh] : notes, pick.inversion);
 }
+// Where the learner figures a bass, a chord goes by its figures first.
+const figuresOf = (spec, pick, i) => spec.figures && spec.figures[i].find((f) => labelOf(f.pick) === labelOf(pick));
+const FIVE_THREE = "5 3";
+const textOf = ({ figures }) => (figures.length ? figures.join(" ") : FIVE_THREE);
 const chordOf = (menu, pick) => pick && { ...pick, degree: entryOf(menu, pick).degree, label: labelOf(pick), notes: notesOf(menu, pick), quality: M.triadQuality(entryOf(menu, pick).notes) };
 
 const sameChord = (a, b) => !!a && !!b && a.name === b.name;
@@ -67,7 +75,8 @@ const isParallel = (from, to) => isConsecutive(from, to) && (midi(to[0]) - midi(
 const FOURTH_OR_FIFTH = [3, 4];
 const goesEitherWay = (from, to) => FOURTH_OR_FIFTH.includes(lettersUp(from, to));
 
-function placeBass({ menu, slots }, picks) {
+function placeBass({ menu, slots, bass }, picks) {
+  if (bass) return bass;
   // The best line to each octave of the latest note, as { cost, notes }.
   let lines = [{ cost: 0, notes: [] }];
   picks.forEach((pick, i) => {
@@ -209,7 +218,7 @@ function useOf({ slots, ends }, chords, bass) {
 // --- In words -------------------------------------------------------------------
 
 const names = (list) => M.andList([...new Set(list.map((n) => M.spelledName(n)))]);
-const spelt = (chord) => `${chord.label} (${chord.notes.map((n) => M.spelledName(n)).join("-")})`;
+const spelt = (chord) => `${chord.figures ? `${chord.figures} (${chord.numeral}: ` : `${chord.label} (`}${chord.notes.map((n) => M.spelledName(n)).join("-")})`;
 const FROM_HERE = { "-1": "the chord before", 0: "this chord", 1: "the next chord" };
 function numbered({ at, here }) {
   if (here !== undefined) return M.andList(at.map((i) => FROM_HERE[i - here] || `chord ${i + 1}`));
@@ -241,7 +250,11 @@ const RULES = {
 const explain = (fault, here = undefined) => M.capitalise(RULES[fault.rule][3]({ ...fault, here }));
 
 function diagnose(spec, picks) {
-  const chords = picks.map((pick) => chordOf(spec.menu, pick));
+  const chords = picks.map((pick, i) => {
+    const chord = chordOf(spec.menu, pick);
+    const figured = pick && figuresOf(spec, pick, i);
+    return figured ? { ...chord, label: `${textOf(figured)} (${chord.label})`, figures: textOf(figured), numeral: chord.label } : chord;
+  });
   return [...fitOf(spec, chords), ...useOf(spec, chords, placeBass(spec, picks))]
     .map((fault) => ({ ...fault, stage: RULES[fault.rule][0], level: RULES[fault.rule][1] }));
 }
@@ -264,6 +277,6 @@ function check(spec, model) {
   return verdict(false, own, { slots }, sentences(stage, (fault) => explain(fault), MAX_NAMED) + moreOf(stage, MAX_NAMED));
 }
 
-const api = { check, diagnose, explain, labelOf, notesOf, placeBass };
+const api = { check, diagnose, explain, labelOf, notesOf, placeBass, textOf };
 
 export default api;

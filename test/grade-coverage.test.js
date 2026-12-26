@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 const { content, curriculum, objectives, rng } = globalThis.MTT;
-const { MANIFEST, SPECIFICATION, TASK_FORMS, OPEN_ENDED_ALLOWLIST, ENRICHMENT_FAMILIES } = curriculum;
+const { MANIFEST, SPECIFICATION, TASK_FORMS, ENRICHMENT_FAMILIES } = curriculum;
 const VALID_STATUSES = new Set(["implemented", "partial", "planned", "open"]);
 const REVIEW_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -147,32 +147,8 @@ describe("curriculum manifest - implementation coverage", () => {
     }
   });
 
-  it("allows only the named open-ended objectives to remain unimplemented", () => {
-    const open = MANIFEST.filter((entry) => entry.status === "open").map((entry) => entry.id);
-    expect(open).toEqual(OPEN_ENDED_ALLOWLIST);
-    for (const id of OPEN_ENDED_ALLOWLIST) {
-      const entry = MANIFEST.find((candidate) => candidate.id === id);
-      expect(entry, `unknown open-ended objective ${id}`).toBeTruthy();
-      expect(entry.status).toBe("open");
-      expect(entry.trackingIssue).toBeGreaterThan(0);
-    }
-  });
-
-  it("implements every objective through Grade 5", () => {
-    const open = MANIFEST.filter((entry) => entry.stage <= 5 && entry.status !== "implemented").map((entry) => entry.id);
-    expect(open).toEqual([]);
-  });
-
-  it("reports intentional task-form gaps", () => {
-    const gaps = MANIFEST.map((entry) => ({
-      entry,
-      taskForms: missingTaskForms(entry),
-    })).filter((gap) => gap.taskForms.length);
-    const taskFormCount = gaps.reduce((sum, gap) => sum + gap.taskForms.length, 0);
-    const report = gaps.map((gap) =>
-      `G${gap.entry.stage} ${gap.entry.id}: ${gap.taskForms.join(", ")} (${gap.entry.status}, #${gap.entry.trackingIssue})`).join("\n");
-    console.log(`Intentional curriculum gaps (${gaps.length} objectives, ${taskFormCount} task forms):\n${report}`);
-    expect(gaps.length).toBeGreaterThan(0);
+  it("implements every objective", () => {
+    expect(MANIFEST.filter((entry) => entry.status !== "implemented").map((entry) => entry.id)).toEqual([]);
   });
 });
 

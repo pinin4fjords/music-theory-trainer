@@ -314,8 +314,24 @@ describe("DOM - answers written in a quiet sitting", () => {
     buttonByText(/^I don't know/).click();
     const [miss] = instance.store.get().misses;
     expect(miss.attempt).toBeNull();
-    expect(miss.staves.flatMap((s) => s.staves[0].notes).length).toBeGreaterThanOrEqual(8);
+    expect(miss.staves.flatMap((s) => s.systems).flatMap((s) => s.staves[0].notes).length).toBeGreaterThanOrEqual(8);
     expect(miss.correctAnswer).toMatch(/such as [iIvV]+.* - /);
+  });
+
+  it.each(["harmony.writing.decoration", "harmony.writing.solo", "harmony.writing.trio", "harmony.writing.keyboard"])("keeps every bar of %s among the recent misses", (id) => {
+    const topic = content.grades.flatMap((g) => g.topics).find((t) => t.objectives.some((o) => o.id === id));
+    const barsIn = (systems) => systems.flatMap((s) => s.staves[0].barlines).length + systems.length;
+    for (let i = 0; i < 6; i += 1) {
+      const only = { ...topic, questions: () => topic.questions.forObjective(id, rng.create(`miss-${i}`)) };
+      globalThis.MTT.ui.views.quiz.render(document.getElementById("main"), instance.ctx, { single: only });
+      const gaveUp = i % 2;
+      buttonByText(gaveUp ? /^I don't know/ : /^Check answer/).click();
+      if (!gaveUp) buttonByText(/^Show me/).click();
+      const [miss] = instance.store.get().misses;
+      expect(miss.objectiveId || id).toBe(id);
+      const kept = gaveUp ? miss.staves[0] : miss.attempt;
+      expect(barsIn(kept.systems)).toBeGreaterThanOrEqual(8);
+    }
   });
 
   it.each(["harmony.melody.cadence", "harmony.four-part.chord"])("%s does not take up an answer to another question", (id) => {

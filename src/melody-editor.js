@@ -8,11 +8,11 @@
  *
  * Default export: the module's API object.
  *   create({ ...options for staff-editor.js, plan? }) -> the staff editor, whose getModel() and
- *        snapshot() also have `plan`, { peak, middle, speed, start, second }, each "" until chosen.
+ *        snapshot() also have `plan`, { player, peak, middle, speed, start, second }, each "" until chosen.
  *        `plan` is { bars, first, middle, speeds }: the melody's length, that of its first phrase,
- *        whether how the first phrase ends is the learner's choice, and the speeds to choose from
+ *        whether how the first phrase ends is the learner's choice, the speeds, and the instruments, if there is a choice
  */
-/** @typedef {{ bars: number, first: number, middle: boolean, speeds: string[] }} PlanOptions */
+/** @typedef {{ bars: number, first: number, middle: boolean, speeds: string[], players?: string[] }} PlanOptions */
 
 import editorParts from "./editor-parts.js";
 import staffEditor from "./staff-editor.js";
@@ -23,11 +23,13 @@ const LOUDNESS = ["p", "mp", "mf", "f"].map((mark) => [mark, mark]);
 
 /** @type {{ id: string, label: (options: PlanOptions) => string, choices: (options: PlanOptions) => string[][], when?: (options: PlanOptions) => boolean }[]} */
 const FIELDS = [
+  { id: "player", label: () => "Write for", choices: ({ players }) => players.map((p) => [p, p]), when: ({ players }) => !!players },
   { id: "middle", label: ({ first }) => `Bar ${first} comes to rest`, choices: () => [["open", "open, on another note"], ["closed", "closed, on the key note"]], when: ({ middle }) => middle },
   { id: "peak", label: () => "Highest note", choices: ({ bars }) => Array.from({ length: bars }, (_, b) => [String(b + 1), `bar ${b + 1}`]) },
   { id: "speed", label: () => "Speed", choices: ({ speeds }) => speeds.map((s) => [s, s]) },
   { id: "start", label: () => "Bar 1 starts", choices: () => LOUDNESS },
   { id: "second", label: ({ first }) => `Bar ${first + 1} starts`, choices: () => LOUDNESS },
+  { id: "third", label: ({ first }) => `Bar ${2 * first + 1} starts`, choices: () => LOUDNESS, when: ({ bars, first }) => bars > 2 * first },
 ];
 
 const BLANK = Object.fromEntries(FIELDS.map(({ id }) => [id, ""]));

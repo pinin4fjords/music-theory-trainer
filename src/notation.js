@@ -27,7 +27,9 @@
  *   autoHydrate(root)      -> hydrate now and whenever staves are added
  *   load() / isReady()     -> VexFlow loading
  *   wrap(spec, maxColumns) -> the spec broken into systems of at most
- *                             maxColumns columns: [{ first, last, spec }] (pure)
+ *                             maxColumns columns: [{ first, last, spec }], or for a
+ *                             spec with single-voice `staves`, broken at bar lines, [{ ranges, spec }], with
+ *                             the [first, last] column of each stave (pure)
  *   render(host, spec)     -> draw synchronously (needs isReady()); returns
  *                             { svg, width, height, heads, columnX, topY,
  *                               signHeads, signX, diatonicAt, yForDiatonic, staves }
@@ -434,35 +436,67 @@ function systemEnds(spec, max) {
   return ends;
 }
 
+// Columns first..last of a stave, as the stave of one system.
+function cut(spec, first, last, { isFirst, isLast }) {
+  const inside = (c) => c >= first && c <= last;
+  const part = Object.assign({}, spec, { notes: spec.notes.slice(first, last + 1) });
+  SPAN_KEYS.forEach((k) => {
+    if (spec[k]) part[k] = spec[k].filter(([a, b]) => inside(a) && inside(b)).map((r) => [r[0] - first, r[1] - first].concat(r.slice(2)));
+  });
+  if (spec.barlines) part.barlines = spec.barlines.filter((c) => c >= first && c < last).map((c) => c - first);
+  if (spec.barStyles) {
+    part.barStyles = Object.fromEntries(Object.entries(spec.barStyles)
+      .filter(([c]) => +c >= first && +c < last).map(([c, style]) => [+c - first, style]));
+  }
+  if (spec.figures) part.figures = spec.figures.slice(first, last + 1);
+  if (!isFirst) ["timeSignature", "signature", "signatureRoom", "startBar", "tempo"].forEach((k) => delete part[k]);
+  if (!isLast) {
+    const style = (spec.barStyles || {})[last];
+    if (style) part.endBar = style;
+    else if ((spec.barlines || []).includes(last)) delete part.endBar;
+    else part.endBar = "none";
+  }
+  return part;
+}
+
 // A single-voice spec as systems of at most `maxColumns` columns, each with
 // its column indices re-based. The clef and key signature start every
 // system; the time signature, a written signature and the start bar belong
 // to the first, the end bar to the last. A system that stops mid-bar ends
 // without a bar line.
 function wrap(spec, maxColumns) {
+  if (spec.staves && !spec.staves.some(({ voices }) => voices)) return wrapStaves(spec, maxColumns);
   const n = columnsOf(spec.notes).length;
   if (spec.voices || spec.staves || n <= maxColumns) return [{ first: 0, last: n - 1, spec }];
   return systemEnds(spec, maxColumns).map((last, i, ends) => {
     const first = i ? ends[i - 1] + 1 : 0;
-    const inside = (c) => c >= first && c <= last;
-    const part = Object.assign({}, spec, { notes: spec.notes.slice(first, last + 1) });
-    SPAN_KEYS.forEach((k) => {
-      if (spec[k]) part[k] = spec[k].filter(([a, b]) => inside(a) && inside(b)).map((r) => [r[0] - first, r[1] - first].concat(r.slice(2)));
+    return { first, last, spec: cut(spec, first, last, { isFirst: i === 0, isLast: i === ends.length - 1 }) };
+  });
+}
+
+// Staves are broken together, and only at bar lines, by which each finds its own columns.
+function wrapStaves(spec, maxColumns) {
+  const bars = spec.staves.map(({ notes, barlines = [] }) => {
+    const ends = barlines.filter((c) => c < notes.length - 1).sort((a, b) => a - b).concat(notes.length - 1);
+    return ends.map((last, i) => [i ? ends[i - 1] + 1 : 0, last]);
+  });
+  const count = Math.max(...bars.map((list) => list.length));
+  const widthOf = (b) => Math.max(...bars.map((list) => (list[b] ? list[b][1] - list[b][0] + 1 : 0)));
+  const systems = [];
+  let room = 0;
+  for (let b = 0; b < count; b++) {
+    const width = widthOf(b);
+    if (!b || width > room) { systems.push([b, b]); room = maxColumns; } else systems[systems.length - 1][1] = b;
+    room -= width;
+  }
+  return systems.map(([from, to], i) => {
+    const ranges = bars.map((list, s) => {
+      const end = spec.staves[s].notes.length;
+      return [list[from] ? list[from][0] : end, list[to] ? list[to][1] : end - 1];
     });
-    if (spec.barlines) part.barlines = spec.barlines.filter((c) => c >= first && c < last).map((c) => c - first);
-    if (spec.barStyles) {
-      part.barStyles = Object.fromEntries(Object.entries(spec.barStyles)
-        .filter(([c]) => +c >= first && +c < last).map(([c, style]) => [+c - first, style]));
-    }
-    if (spec.figures) part.figures = spec.figures.slice(first, last + 1);
-    if (i > 0) ["timeSignature", "signature", "signatureRoom", "startBar", "tempo"].forEach((k) => delete part[k]);
-    if (i < ends.length - 1) {
-      const style = (spec.barStyles || {})[last];
-      if (style) part.endBar = style;
-      else if ((spec.barlines || []).includes(last)) delete part.endBar;
-      else part.endBar = "none";
-    }
-    return { first, last, spec: part };
+    const staves = spec.staves.map((stave, s) => Object.assign(
+      cut(stave, ranges[s][0], ranges[s][1], { isFirst: i === 0, isLast: i === systems.length - 1 }), i > 0 && s === 0 && { barNumber: from + 1 }));
+    return { ranges, spec: Object.assign({}, spec, { staves }) };
   });
 }
 
@@ -940,6 +974,8 @@ function render(host, spec) {
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
   themeSvg(svg, width, height, spec.scale || 1);
+  // One search for them all: jsdom keeps every selector it is given, with what it searched.
+  const byId = new Map([...svg.querySelectorAll("[id]")].map((e) => [e.id, e]));
   svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
 
   const layouts = built.map((b, i) => {
@@ -947,7 +983,7 @@ function render(host, spec) {
     const half = (staves[i].getYForLine(1) - top) / 2;
     return {
       voices: b.notes.map((list) => ({
-        heads: list.map((n) => (n.noteHeads || []).map((h) => svg.querySelector("#vf-" + h.getAttribute("id")))),
+        heads: list.map((n) => (n.noteHeads || []).map((h) => (byId.get("vf-" + h.getAttribute("id")) || null))),
         columnX: list.map((n) => n.getAbsoluteX()),
       })),
       topY: top,

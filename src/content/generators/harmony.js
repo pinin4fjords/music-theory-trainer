@@ -17,7 +17,7 @@ import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, misspelt, tagsOn, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
-  noteList, stack, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
+  noteList, stack, DOMINANT_7TH, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
 const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
 const { chordOf, setOnStaves } = fourParts;
@@ -345,7 +345,6 @@ function secondarySeventhQuestion(rng) {
     meta: { revises: true },
   }, (c) => `<b>${c}</b> means ${invNames[figures.indexOf(c)]}.`);
 }
-const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
 const about = (table, name) => table.find((x) => x.name === name);
 
 const namesIn = (notes) => notes.map((n) => M.spelledName(n));

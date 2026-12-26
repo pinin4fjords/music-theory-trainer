@@ -236,10 +236,9 @@ function validateTopic(t) {
   });
   (t.examples || []).forEach((x, i) => checkExample(x, errors, `topic.examples[${i}]`));
   if (t.microLessons) checkMicroLessons(t, errors);
-  if (t.questions !== null && typeof t.questions !== "function") {
-    errors.push("topic.questions must be a function or null");
-  }
-  if (typeof t.questions === "function") {
+  if (typeof t.questions !== "function") {
+    errors.push("topic.questions must be a function");
+  } else {
     if (!Array.isArray(t.objectives) || !t.objectives.length) {
       errors.push("quizable topic must declare at least one learning objective");
     } else {

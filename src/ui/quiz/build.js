@@ -17,6 +17,7 @@ import staffEditor from "../../staff-editor.js";
 import partEditor from "../../part-editor.js";
 import chordEditor from "../../chord-editor.js";
 import melodyEditor from "../../melody-editor.js";
+import scoreEditor from "../../score-editor.js";
 import staffCheck from "../../staff-check.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
@@ -113,8 +114,11 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   };
 }
 
-const editorFor = (task) => (task.parts ? partEditor : task.harmony ? chordEditor : task.check && task.check.check === "melody" ? melodyEditor : staffEditor);
-const optionsFor = (task) => task.parts || task.harmony || task;
+// The editors that take options of their own, by the field of the task that holds them.
+const EDITORS = { score: scoreEditor, parts: partEditor, harmony: chordEditor };
+const fieldOf = (task) => Object.keys(EDITORS).find((field) => task[field]);
+const editorFor = (task) => (fieldOf(task) ? EDITORS[fieldOf(task)] : task.check && task.check.check === "melody" ? melodyEditor : staffEditor);
+const optionsFor = (task) => (fieldOf(task) ? task[fieldOf(task)] : task);
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
   if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
@@ -231,20 +235,19 @@ const mode = answerModes.register({
   mount: function (view, q, C, ctx, reveal, _lockPlayback, extras) {
     let attempt = null;
     let hint = "";
-    const { rhythm, parts, harmony } = q.buildTask;
     let asked = null;
     const stop = renderBuildTask(view, q, C, ctx, function (correct, detail, staff, hinted) {
       attempt = staff;
       hint = hinted;
       reveal(correct ? "correct" : "wrong", null, detail || null);
-    }, null, { retry: true, restore: extras && extras.draft, onDraft: extras && extras.onDraft, onStart: (spec) => { if (rhythm || parts || harmony) asked = spec; } });
+    }, null, { retry: true, restore: extras && extras.draft, onDraft: extras && extras.onDraft, onStart: (spec) => { if (q.buildTask.rhythm || fieldOf(q.buildTask)) asked = spec; } });
     const idkBtn = document.createElement("button");
     idkBtn.className = "idk-btn";
     idkBtn.type = "button";
     idkBtn.textContent = "I don't know - show me";
     idkBtn.addEventListener("click", () => reveal("idk", null));
     view.appendChild(idkBtn);
-    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, asked: () => (asked ? asked.systems || [asked] : []), hint: () => hint };
+    return { stop, choiceButtons: [], idkBtn, keep: view.querySelector(".build-panel"), attempt: () => attempt, asked: () => (asked ? [asked] : []), hint: () => hint };
   },
   retry: function () { return true; },
   hint: function ({ controls, point }) { return `${controls.hint()} ${point || ""}`; },

@@ -12,7 +12,6 @@
  *   of(grade)  { covered, missing }, or null for a grade with no gaps
  */
 const covered = (text, ...families) => Object.freeze({ text, families });
-const missing = (text, ...points) => Object.freeze({ text, points, partly: false });
 const partly = (text, ...points) => Object.freeze({ text, points, partly: true });
 
 const COVERAGE = Object.freeze({
@@ -53,12 +52,14 @@ const COVERAGE = Object.freeze({
       covered("More directions to players, less common instruments, and note names in German, French and Italian", "terminology.directions.g7", "terminology.instrument-names.g7", "terminology.note-names"),
       covered("Italian, French and German terms", "terminology.terms.g7"),
       covered("Moving to an unrelated key", "harmony.modulation.unrelated"),
+      covered("Adding figures to a bass to fit its melody, with 7th chords in every position", "harmony.writing.figures"),
+      covered("Rewriting a melody with suspensions and other decoration", "harmony.writing.decoration"),
+      covered("Continuing a solo over a piano part", "harmony.writing.solo"),
       covered("Questions on a score of up to thirteen staves, with horns in E and E♭ among the instruments that transpose", "analysis.score.g7"),
     ],
     missing: [
-      missing("Adding figures to a bass to fit its melody", "7.2/figuring-a-bass"),
-      missing("Rewriting a passage with suspensions and decoration", "7.3/suspensions-and-decoration"),
-      missing("Continuing a solo line, or composing a melody", "7.4/solo-continuation"),
+      partly("Figuring a bass: figures for suspensions, such as 4 3, or for chromatic chords", "7.2/figuring-a-bass"),
+      partly("Composing a melody over given chords for an instrument you choose, which the exam sets instead of continuing a solo", "7.4/solo-continuation"),
       partly("Modulation to unrelated keys other than by a note in common", "7.1/unrelated-modulation"),
       partly("In a score: extracts longer than eight bars, and marked answers on structure and mood, which you judge for yourself here", "7.5/structure-and-style"),
       partly("In a score: parts for horns in D or G, trumpet in D or double bassoon, and alto and tenor clefs for any instrument but the viola", "7.5/intervals-and-transposition"),
@@ -77,12 +78,14 @@ const COVERAGE = Object.freeze({
       covered("V9, V11 and V13 in root position", "harmony.extended-dominants"),
       covered("Directions to horn players", "terminology.directions.g8"),
       covered("Italian, French and German terms", "terminology.terms.g8"),
+      covered("Continuing a trio sonata for two violins over a figured bass", "harmony.writing.trio"),
+      covered("Completing a keyboard piece from an outline, one note at a time in each hand", "harmony.writing.keyboard"),
+      covered("Continuing a melody to twelve bars, for either of two instruments", "harmony.compose.twelve"),
       covered("Questions on a full orchestral score, of up to thirteen staves", "analysis.score.g8"),
     ],
     missing: [
-      missing("Continuing a trio sonata passage", "8.2/trio-sonata-continuation"),
-      missing("Completing a keyboard passage from an outline", "8.3/keyboard-outline"),
-      missing("Continuing a melody", "8.4/melody-continuation"),
+      partly("Completing a keyboard passage without the chords printed, with more than one note at a time in a hand, or in a style later than Mozart's", "8.3/keyboard-outline"),
+      partly("Writing slurs, accents and changes of loudness on the music you compose", "8.4/melody-continuation"),
       partly("In a score: canon, how motifs develop at length, and naming chromatic chords or their enharmonic equivalents", "8.5/musical-features"),
       partly("In a score: extracts longer than eight bars or with more than thirteen staves, music later than the Romantic period, and marked answers on structure and style, which you judge for yourself here", "8.5/structure-and-style"),
       partly("Bass clarinet and double bassoon parts", "8.5/intervals-and-transposition"),

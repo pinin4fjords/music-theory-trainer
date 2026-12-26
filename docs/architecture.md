@@ -40,9 +40,11 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/voice-leading.js              pure four-part diagnostics, by rule, parts and chords
 ├── src/part-layout.js                four-part chords, and a melody with its bass, as a pair of staves
 ├── src/part-check.js                 marks four-part answers, in words for the learner
-├── src/chord-editor.js               choosing chords for a melody
+├── src/chord-editor.js               choosing chords for a melody, or figures for its bass
 ├── src/melody-editor.js              composing a melody, with a plan made first
 ├── src/melody-check.js               reads a composed melody: what the task set, then advice
+├── src/score-editor.js               writing one or more lines of a score, with the given parts around them
+├── src/score-check.js                reads lines written over a given harmony, and names their decoration
 ├── src/editor-parts.js               what the two-stave editors are built from
 ├── src/staged-marks.js               results that tell a few faults at a time
 ├── src/harmony-check.js              marks chosen chords on rules, with the bass they give

@@ -32,7 +32,7 @@ function addMissStaves(C, row, m) {
     pane.append(...score.map((spec) => notation.staff(spec)));
     after.after(pane);
   }
-  (m.staves || []).forEach((spec) => {
+  (m.staves || []).flatMap((spec) => spec.systems || [spec]).forEach((spec) => {
     const staff = notation.staff(spec);
     after.after(staff);
     after = staff;
@@ -96,16 +96,13 @@ function render(main, ctx) {
     const est = A.estimatedLevel(srsMap, topics);
     const automatic = autoGrade.on(ctx);
     const grade = store.settings().grade;
-    const atCap = est.level === est.cap;
-    const limit = !atCap && grade > est.cap ? ` This level goes up to Grade ${est.cap} at most.` : "";
-    const why = (atCap || limit) && examCoverage.of(est.cap + 1) ? ` Much of what the exam asks for from Grade ${est.cap + 1} has no questions here yet.` : "";
     const card = C.el(`
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
             <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd>${autoGrade.rule(ctx).map((line) => `<dd class="muted">${line}</dd>`).join("")}</div>
             ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}${limit}${why}</dd></div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd><dd class="muted">${est.detail}</dd></div>
           </dl>
           <p class="muted">A few questions will suggest which grade to practise at.</p>
         </div>`);
