@@ -33,6 +33,7 @@ import gist from "../src/core/gist.js";
 import labs from "../src/labs.js";
 import auralGen from "../src/content/aural/melody-engine.js";
 import content from "../src/content/index.js";
+import secondGo from "../src/core/second-go.js";
 import session from "../src/core/session.js";
 import practiseNext from "../src/core/practise-next.js";
 import placement from "../src/core/placement.js";
@@ -44,6 +45,6 @@ import state from "../src/core/state.js";
 export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
   audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
-  analytics, autoGrade, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
+  analytics, autoGrade, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, secondGo, session,
   practiseNext, placement, mock, auralTest, strands, state,
 };

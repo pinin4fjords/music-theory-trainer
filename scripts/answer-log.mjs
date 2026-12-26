@@ -6,8 +6,8 @@
  *   node scripts/answer-log.mjs <progress.json> --csv    every answer, for other tools
  *
  * Counts only the first answer to a skill each day, given without help, as a later one
- * shows little of what was remembered. Drills count, but not level checks, which leave
- * out some right answers.
+ * shows little of what was remembered. Drills count, but not second goes, nor level checks,
+ * which leave out some right answers.
  */
 import { readFileSync } from "node:fs";
 import answerLog from "../src/core/answer-log.js";
@@ -28,7 +28,7 @@ if (option === "--csv") {
   const cell = (value) => (/[",]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : value ?? "");
   console.log([answerLog.COLUMNS, ...answers.map(Object.values)].map((row) => row.map(cell).join(",")).join("\n"));
 } else {
-  const reviews = answers.filter(({ at, since, why, flags }) => since != null && why !== "check"
+  const reviews = answers.filter(({ at, since, why, flags }) => since != null && why !== "check" && why !== "second-go"
     && !flags.includes(answerLog.FLAGS.assisted) && srs.dayKey(at * 1000 - since * srs.DAY) < srs.dayKey(at * 1000));
   const table = (title, groupOf) => {
     console.log(`\n${title}`);

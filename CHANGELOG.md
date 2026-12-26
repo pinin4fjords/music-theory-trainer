@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Miss a term, sign or instrument in practice and you may get a second go at it later in the session, often worded another way. It is marked
+  "second go" and doesn't count towards your score, your level or when the skill comes back. It takes the place of a question that can
+  wait, so sessions stay the same length, and there is none when every question left is needed (#507).
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show
   only the button, where the melody would be too long or would not match what you hear (#556).
 - High slurs, beams, triplet brackets and stacked words, such as *rit.* over *dim.*, are no longer cut off at the top of a score.

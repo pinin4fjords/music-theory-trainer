@@ -7,6 +7,8 @@
  *   - reveals the correct choice plus an explanation, and - on a wrong answer -
  *     a DIAGNOSTIC hint about the likely confusion (core/diagnose.js),
  *   - is announced via ARIA-live for screen-reader users.
+ * A missed term, sign or name may take a later place for a second go (core/second-go.js),
+ * which is marked for the learner but recorded nowhere except the answer log.
  *
  * How a question is answered (choices, building on a staff, singing, clapping,
  * tapping) belongs to its answer mode (ui/quiz/answer-modes.js): the mode
@@ -24,6 +26,7 @@ import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
 import questionScope from "../../core/question-scope.js";
 import practiceItems from "../../core/practice-items.js";
+import secondGo from "../../core/second-go.js";
 import srs from "../../core/srs.js";
 import fingerprint from "../../core/fingerprint.js";
 import teach from "../../core/teach.js";
@@ -103,9 +106,20 @@ function render(main, ctx, arg) {
     ? ctx.session.buildSingle(single, rng, sessionLength, srsSnapshot)
     : ctx.session.build({ content: ctx.content, settings, srsMap: srsSnapshot, rng, now, length: sessionLength, stretch, curriculum });
 
-  const questions = session.map(({ q }) => q);
+  // The missed questions, by index, given a second go, in the order they were missed.
+  const secondGoes = [];
+  function planSecondGo(missedAt) {
+    const planned = secondGo.plan(session, missedAt, { srsMap: srsSnapshot, now, rng: ctx.rng.create(`second-go-${rng.seed}-${missedAt}`) });
+    if (!planned) return false;
+    session[planned.at] = planned.pick;
+    secondGoes.push(missedAt);
+    return true;
+  }
+  if (resuming && Array.isArray(saved.secondGoes)) saved.secondGoes.filter((i) => Number.isInteger(i) && session[i]).forEach(planSecondGo);
+
+  const questionsNow = () => session.map(({ q }) => q);
   if (resuming) {
-    const fit = ctx.quizResume.check(saved, questions, { musicFailed: ctx.excerpts.failed() || realMusic.failed(), store: ctx.resumeStore });
+    const fit = ctx.quizResume.check(saved, questionsNow(), { musicFailed: ctx.excerpts.failed() || realMusic.failed(), store: ctx.resumeStore });
     if (fit !== ctx.quizResume.FIT.SAME) return cannotResume(fit, single ? { single } : scheduled);
   }
 
@@ -209,7 +223,7 @@ function render(main, ctx, arg) {
   // recorded, pointing past it, so a reload during the reveal can't ask and
   // record the same question twice.
   let savedAs = "";
-  const fingerprintNow = fingerprint.of(questions);
+  let fingerprintNow = fingerprint.of(questionsNow());
   function persistProgress(atIdx, helped = false, draft = null) {
     if (!draft && savedAs === `${atIdx} ${helped}`) return;
     savedAs = `${atIdx} ${helped}`;
@@ -230,6 +244,7 @@ function render(main, ctx, arg) {
       score,
       tally,
       missedQuestions,
+      secondGoes,
       label: sessionLabel,
       total: session.length,
     }, ctx.resumeStore);
@@ -260,7 +275,7 @@ function render(main, ctx, arg) {
     let draft = (isResumed && saved.draft) || null;
     persistProgress(idx, helped, draft);
     clearScreen();
-    const { topic, q, stretch: isStretch } = session[idx];
+    const { topic, q, stretch: isStretch, secondGo: isSecondGo } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
     let withLesson = false; // whether any teaching has been on show with the question
     const clock = answerClock.start(ctx);
@@ -271,7 +286,8 @@ function render(main, ctx, arg) {
 
     let progress = view.appendChild(C.progressRow("Question", idx, session.length));
     view.appendChild(C.el(`<div class="topic-label">${C.gradeLabel(topic.grade)} · ${topic.title}`
-      + `${isStretch ? ` <span class="stretch-tag">stretch</span>` : ""}</div>`));
+      + `${isStretch ? ` <span class="stretch-tag">stretch</span>` : ""}${isSecondGo ? ` <span class="stretch-tag">second go</span>` : ""}</div>`));
+    if (isSecondGo) view.appendChild(C.el(`<p class="muted text-small second-go-note">You missed this earlier. See if you can recall it now. This one doesn't count.</p>`));
 
     // A bare exam-style question is demoralising as an introduction, so the
     // first meeting teaches first: a written skill with its own short lesson,
@@ -279,7 +295,7 @@ function render(main, ctx, arg) {
     // recall is still tested.
     const lesson = (topic.microLessons || {})[q.meta.objectiveId];
     const isNew = lesson ? newSkill(topic, q.meta.objectiveId) : topicUnseen(topic, q);
-    const offersHelp = !isNew && isStuck(q) && !offeredHelp.has(q.meta.objectiveId);
+    const offersHelp = !isNew && !isSecondGo && isStuck(q) && !offeredHelp.has(q.meta.objectiveId);
     if (isNew || offersHelp) {
       if (offersHelp) {
         offeredHelp.add(q.meta.objectiveId);
@@ -355,22 +371,25 @@ function render(main, ctx, arg) {
       const correct = kind === "correct";
       answered = true;
       assisted = asked.assisted(typeof quality === "number");
-      const credit = correct ? (assisted ? 0.5 : 1) : 0;
-      score += credit;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
       const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead || !!(q.buildTask && q.buildTask.untimed), assisted, now: ctx.now(),
         items: practiceItems.of(q), missedItems: practiceItems.missedIn(q, scoreDetail && scoreDetail.given),
-        why: single ? "drill" : isStretch ? "stretch" : topic.aim || "session", form: q.meta.examForm || practiceItems.formOf(q) };
+        why: isSecondGo ? "second-go" : single ? "drill" : isStretch ? "stretch" : topic.aim || "session", form: q.meta.examForm || practiceItems.formOf(q) };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;
+      slip = question.slip(ctx, q, kind === "wrong" && pickedBtn ? pickedBtn._choice : null);
+      if (isSecondGo) {
+        ctx.store.logSecondGo(q.meta.objectiveId, answerRecord);
+        return persistProgress(idx + 1);
+      }
+      const credit = correct ? (assisted ? 0.5 : 1) : 0;
+      score += credit;
       if (movesGrade) answerRecord.grade = topic.grade;
       ctx.store.recordAnswer(q.meta.objectiveId, answerRecord);
 
       // Log a miss for the Progress view's "recent misses" review list.
-      const picked = kind === "wrong" && pickedBtn ? pickedBtn._choice : null;
-      slip = question.slip(ctx, q, picked);
       if (!correct) {
         const yourAnswer = mode.yourAnswer(kind, pickedBtn, scoreDetail);
         const correctAnswerText = mode.correctAnswer(q);
@@ -393,6 +412,7 @@ function render(main, ctx, arg) {
           at: ctx.now(),
           misconceptions: slip.ids,
         });
+        if (planSecondGo(idx)) fingerprintNow = fingerprint.of(questionsNow());
       }
 
       const t = tally[topic.id] || (tally[topic.id] = { title: topic.title, grade: topic.grade, correct: 0, total: 0 });
@@ -407,8 +427,8 @@ function render(main, ctx, arg) {
       const repeated = slip.ids.map((id) => ctx.diagnose.repeatNote(id, missCounts[id] || 0)).filter(Boolean);
       if (repeated.length) slipHtml += `<p class="diag-repeat">${repeated.join(" ")}</p>`;
 
-      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: "This still counts as a miss, so it will come back.",
-        note: assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
+      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: isSecondGo ? "" : "This still counts as a miss, so it will come back.",
+        note: isSecondGo ? "Second goes don't count. It will come back on another day." : assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
       // the topic's Learn page when this is a drillable theory topic.
       const dig = makeDigDeeperButton(topic);
@@ -442,12 +462,14 @@ function render(main, ctx, arg) {
     const streakLine = `🔥 ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
     const view = C.el(`<div class="view"></div>`);
-    const verdict = finishVerdict(score, session.length);
+    const counted = session.length - secondGoes.length;
+    const verdict = finishVerdict(score, counted);
     const finishCard = view.appendChild(C.el(`
         <div class="card finish-card">
-          <div class="finish-score"><b>${score}</b><span>/ ${session.length}</span></div>
+          <div class="finish-score"><b>${score}</b><span>/ ${counted}</span></div>
           <h1 style="margin:6px 0 2px">${verdict.title}</h1>
           <p class="finish-note">${verdict.note}</p>
+          ${secondGoes.length ? `<p class="muted text-small">${secondGoes.length === 1 ? "The second go is" : "Second goes are"} left out of your score.</p>` : ""}
           <p class="muted" style="margin:0">${streakLine}</p>
         </div>`));
     const review = missedQuestions.length ? missReview() : null;
@@ -474,7 +496,7 @@ function render(main, ctx, arg) {
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
-    const encore = encoreCard.card(ctx, session.map(({ q }, i) => ({ q, correct: !missed.has(i) })), ctx.rng.create(`encore-${rng.seed}`));
+    const encore = encoreCard.card(ctx, session.map(({ q, secondGo: isSecondGo }, i) => ({ q, isSecondGo, correct: !missed.has(i) })).filter((asked) => !asked.isSecondGo), ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {
@@ -482,7 +504,7 @@ function render(main, ctx, arg) {
         ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length)
         : gradeSuggestion.card(ctx, { respectDismissal: true });
       if (gradeCard) view.appendChild(gradeCard);
-      const intro = score < session.length / 2 && gradeIntro.unfinishedCard(ctx);
+      const intro = score < counted / 2 && gradeIntro.unfinishedCard(ctx);
       if (intro) finishCard.after(intro);
     }
 
@@ -491,7 +513,7 @@ function render(main, ctx, arg) {
     row.appendChild(C.button("Back home", () => ctx.router.navigate("home"), { className: "ghost" }));
     view.appendChild(row);
     main.appendChild(view);
-    C.announce(`Session complete. You scored ${score} out of ${session.length}.`, true);
+    C.announce(`Session complete. You scored ${score} out of ${counted}.`, true);
   }
 
   // The skills missed in this session that keep being missed, each with its lesson and any
@@ -521,7 +543,7 @@ function render(main, ctx, arg) {
       + `<h2 class="card-title" id="miss-review-heading" tabindex="-1">Questions you missed</h2>`
       + `<p class="muted text-small">These skills will come back in your next few sessions.</p></section>`);
     // A session on one skill is drilled again by its own button.
-    const oneSkill = new Set(questions.map((q) => q.meta.objectiveId)).size === 1;
+    const oneSkill = new Set(questionsNow().map((q) => q.meta.objectiveId)).size === 1;
     missedQuestions.forEach((m) => {
       const { topic, q } = session[m.idx];
       const grade = C.gradeLabel(topic.grade);

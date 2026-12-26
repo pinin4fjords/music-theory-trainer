@@ -161,6 +161,7 @@ const SHELL = [
   "src/content/aural/exam.js",
   "src/content/aural/describe.js",
   "src/content/index.js",
+  "src/core/second-go.js",
   "src/core/session.js",
   "src/core/encore.js",
   "src/core/practise-next.js",

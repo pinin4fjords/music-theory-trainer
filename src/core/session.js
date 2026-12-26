@@ -555,7 +555,7 @@ function buildSingle(units, rng, length, srsMap) {
 const api = {
   SESSION_LEN, DOMAINS, HIGH_EFFORT_MS,
   allTopics, quizableTopics, auralTopics, gradeTopics,
-  objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, easierUnit, drillLabel, cardKey, unitCard, answersOnStaff, spread,
+  objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, easierUnit, drillLabel, cardKey, unitCard, answersOnStaff, spread, generate,
   alternate, orderPool, assemble, build,
   buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance,
 };
