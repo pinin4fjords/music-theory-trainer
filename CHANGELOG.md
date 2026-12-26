@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mock papers no longer offer a piano for writing notes, on the screen or from a connected keyboard, as the exam allows none. The start page says
+  what you may use (#539).
 - Listening questions play real music by many more composers, much of it for piano (#232).
   - New pieces include Joplin rags, Satie's Gymnopédies, Grieg's "In the Hall of the Mountain King", Schumann's "Träumerei" and
     studies by Czerny and Burgmüller.

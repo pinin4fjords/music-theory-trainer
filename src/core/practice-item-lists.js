@@ -4,7 +4,7 @@
  * Default export: { objectiveId: [label] }.
  */
 export default {
-  "analysis.extract.g1": ["part:articulation","part:count-pitch","part:curve","part:degree","part:dynamic","part:hairpin","part:halves","part:highest","part:key","part:lowest","part:marked","part:name","part:phrase","part:rhythm","part:tempo","part:time","part:value","part:values","part:worth"],
+  "analysis.extract.g1": ["part:articulation","part:count-pitch","part:curve","part:degree","part:dynamic","part:hairpin","part:halves","part:highest","part:key","part:lowest","part:marked","part:name","part:phrase","part:repeat","part:rhythm","part:tempo","part:time","part:value","part:values","part:worth"],
   "analysis.extract.g2": ["part:articulation","part:count-pitch","part:curve","part:degree","part:dynamic","part:hairpin","part:halves","part:highest","part:key","part:lowest","part:marked","part:name","part:phrase","part:repeat","part:rhythm","part:tempo","part:time","part:value","part:values","part:worth"],
   "analysis.extract.g3": ["part:articulation","part:count-pitch","part:curve","part:degree","part:dynamic","part:hairpin","part:halves","part:highest","part:key","part:lowest","part:marked","part:name","part:phrase","part:repeat","part:rhythm","part:tempo","part:time","part:value","part:values","part:worth"],
   "analysis.extract.g4": ["part:articulation","part:count-pitch","part:curve","part:degree","part:dynamic","part:hairpin","part:halves","part:highest","part:instrument","part:interval-count","part:key","part:lowest","part:marked","part:name","part:octave","part:ornament","part:phrase","part:repeat","part:rhythm","part:same-sound","part:scaled-rhythm","part:tempo","part:time","part:value","part:values","part:worth"],

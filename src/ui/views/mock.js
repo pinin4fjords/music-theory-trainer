@@ -117,6 +117,7 @@ function render(main, ctx, arg) {
           ${wanted > top ? `<p class="muted text-small">${papersStop}</p>` : ""}
           <p class="muted mock-label">Timing</p>
           <div class="seg mock-limits" role="group" aria-label="Timing"></div>
+          <p class="muted text-small mock-rules">As in the exam, work without a piano, notes or books. You may use blank paper for rough working.</p>
           <div class="start-action"></div>
           <details class="mock-paper-size"><summary></summary><ul class="mock-sections"></ul></details>
         </div>
@@ -157,6 +158,7 @@ function render(main, ctx, arg) {
     view.querySelector(".mock-start").appendChild(C.help("How is this different from practice?", [
       "Practice marks and explains each answer straight away, and every answer shapes what comes up next. In a mock paper you can move back and forth, change any answer, and flag questions to come back to.",
       `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. Many questions carry more marks each than in the exam, so one slip can cost more here. The result is kept on its own and never changes your practice.`,
+      "The piano that helps you write notes in practice is not there in a mock paper, on the screen or from a connected keyboard. In the online exam, any piano or picture of a keyboard in the room must be covered.",
       ...(wanted > top ? [] : [papersStop]),
     ]));
     view.querySelector(".start-action").appendChild(C.button("Start the paper", () => {

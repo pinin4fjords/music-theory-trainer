@@ -94,7 +94,7 @@ What the app does for a learner, and why it works that way.
   with five chords to choose, a mark for each. A topic belongs to one
   section, and is shared with the extract only when a section would otherwise have
   too few to share its one-mark questions out, about three to a topic. No question appears twice, and questions are chosen so that none gives
-  away what another asks you to write. The paper is timed to
+  away what another asks you to write. Staff-writing has no piano to help, as the exam allows none. The paper is timed to
   the exam's limit (1 hour 30 minutes for Grades 1-3, 2 hours for Grades 4-5)
   with a countdown on every screen, or sat untimed. Move back and forth, change
   any answer, flag questions, and check the overview of answered, blank and
