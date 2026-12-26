@@ -309,7 +309,8 @@ describe("DOM - answers written in a quiet sitting", () => {
 
   it("keeps the music in the list of recent misses when the learner gives up", () => {
     const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
-    const only = { ...topic, questions: () => topic.questions.forObjective("harmony.melody.whole", rng.create("miss")) };
+    const question = topic.questions.forObjective("harmony.melody.whole", rng.create("miss"));
+    const only = { ...topic, questions: () => question };
     globalThis.MTT.ui.views.quiz.render(document.getElementById("main"), instance.ctx, { single: only });
     buttonByText(/^I don't know/).click();
     const [miss] = instance.store.get().misses;
@@ -322,7 +323,8 @@ describe("DOM - answers written in a quiet sitting", () => {
     const topic = content.grades.flatMap((g) => g.topics).find((t) => t.objectives.some((o) => o.id === id));
     const barsIn = (systems) => systems.flatMap((s) => s.staves[0].barlines).length + systems.length;
     for (let i = 0; i < 6; i += 1) {
-      const only = { ...topic, questions: () => topic.questions.forObjective(id, rng.create(`miss-${i}`)) };
+      const question = topic.questions.forObjective(id, rng.create(`miss-${i}`));
+      const only = { ...topic, questions: () => question };
       globalThis.MTT.ui.views.quiz.render(document.getElementById("main"), instance.ctx, { single: only });
       const gaveUp = i % 2;
       buttonByText(gaveUp ? /^I don't know/ : /^Check answer/).click();

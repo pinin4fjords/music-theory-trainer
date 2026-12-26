@@ -8,7 +8,6 @@ const SECONDS = {
   "curriculum-alignment": 337,
   "corpus-quality": 317,
   "prompt-matching": 238,
-  "quiz-build.dom": 186,
   generators: 176,
   "statement-tells": 123,
   "teach-scope": 118,
