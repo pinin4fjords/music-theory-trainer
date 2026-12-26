@@ -347,7 +347,7 @@ describe("data safety - choosing which progress to keep", () => {
     });
     const inst = await start(github(), { persist });
     inst.router.navigate("data");
-    const open = () => buttonByText(/^Use an existing save file$/).click();
+    const open = () => buttonByText(/^Use another device's save file$/).click();
     open();
     inst.router.navigate("quiz");
     picked();
