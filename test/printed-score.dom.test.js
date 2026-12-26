@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";
+import M from "../src/music.js";
 import N from "../src/notation.js";
 import RM from "../src/rhythm-model.js";
 import printedScore from "../src/ui/printed-score.js";
@@ -97,5 +98,62 @@ describe("a staff drawn from an excerpt", () => {
         expect(Math.max(...columnX), ex.id).toBeLessThan(layout.width);
       }));
     }));
+  });
+});
+
+describe("the melody of an excerpt alone", () => {
+  const printed = ALL.map((ex) => [ex, printedScore.melodySpecs(ex)]).filter(([, specs]) => specs);
+
+  it("is there for most pieces", () => {
+    expect(printed.length / ALL.length).toBeGreaterThan(0.7);
+  });
+
+  it("has every bar, in up to four lines that fit a phone, closed by a bar line", () => {
+    printed.forEach(([ex, specs]) => {
+      expect(specs.length, ex.id).toBeLessThanOrEqual(4);
+      expect(specs.reduce((bars, s) => bars + s.barlines.length + 1, 0), ex.id).toBe(excerpts.bars(ex));
+      specs.forEach((s) => {
+        expect(s.staves, ex.id).toBeUndefined();
+        expect(linesOf(s)[0].length, ex.id).toBeLessThanOrEqual(12);
+        expect(s.endBar, ex.id).toBeUndefined();
+      });
+    });
+  });
+
+  it("is left out where it would not match what is heard", () => {
+    const shown = new Set(printed.map(([ex]) => ex));
+    const fits = (test) => ALL.filter((ex) => test(ex) && shown.has(ex)).map((ex) => ex.id);
+    expect(ALL.some((ex) => ex.stop)).toBe(true);
+    expect(fits((ex) => ex.stop)).toEqual([]);
+    expect(fits((ex) => ex.facts.texture === "twoLines")).toEqual([]);
+    // The tune is below a tremolo in one of these and a repeated chord in the other.
+    expect(fits((ex) => /smetana-string-quartet-no-1-m10-13$|op-17-sz-67-m2-m417-424$/.test(ex.id))).toEqual([]);
+  });
+
+  it("prints every pitch heard in the melody", () => {
+    printed.forEach(([ex, specs]) => {
+      const pitches = new Set(specs.flatMap(linesOf).flat(2).filter((n) => !n.rest && !n.gap).map(M.spelledToMidi));
+      expect(excerpts.melody(ex).flatMap((e) => e.notes).filter((midi) => !pitches.has(midi)), ex.id).toEqual([]);
+    });
+  });
+});
+
+describe("the room above a stave", () => {
+  const drawn = (spec) => {
+    const host = document.createElement("div");
+    const layout = N.render(host, spec);
+    const [, top, , height] = host.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+    return { layout, top, height };
+  };
+
+  it("grows for a beam that rises past it, and the layout says by how much", () => {
+    const all = printedScore.melodySpecs(excerpts.byId("mutopia-george-frideric-handel-sonatina-aylesford-pieces-m49-52")).map(drawn);
+    expect(Math.max(...all.map(({ layout }) => layout.rise))).toBeGreaterThan(5);
+    all.forEach(({ layout, top, height }) => expect([top, height]).toEqual([0 - layout.rise, layout.height]));
+  });
+
+  it("is the usual amount otherwise", () => {
+    const { layout, top } = drawn({ clef: "treble", notes: [{ ...M.spelled("C", 0, 5), duration: "q" }] });
+    expect([layout.rise, top]).toEqual([0, 0]);
   });
 });

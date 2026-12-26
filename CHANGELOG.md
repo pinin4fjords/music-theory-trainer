@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show
+  only the button, where the melody would be too long or would not match what you hear (#556).
+- High slurs, beams, triplet brackets and stacked words, such as *rit.* over *dim.*, are no longer cut off at the top of a score.
 - One slip in a mock paper costs about what it should (#540).
   - Scales, melodies, chords, bar lines and beams earn part marks. One wrong note in a scale loses one mark, not all five.
   - Scales are written from the first note, where practice puts every note on its letter for you.

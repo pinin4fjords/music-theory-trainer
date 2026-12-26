@@ -1,9 +1,11 @@
 /* content/score-printing.js - prints music that content/score-reading.js has read.
  *
  * Default export: the module's API object.
- *   systems(score, { marked, texts }) -> a StaffSpec for each line of the score (notation.js),
- *        with an asterisk over each event of `marked`. `texts` is a list of
- *        { at, text } to print over the top stave.
+ *   systems(score, { marked, texts, columns }) -> a StaffSpec for each line of the score
+ *        (notation.js), with an asterisk over each event of `marked`. `texts` is a list of
+ *        { at, text } to print over the top stave. Lines have an even number of bars or, given
+ *        `columns`, as many as start notes in that many places.
+ *   placesPerBar(score) -> in how many places each bar has notes starting, grace notes too
  *   html(specs, label) -> the lines as one score that scrolls
  */
 import M from "../music.js";
@@ -19,9 +21,32 @@ const MOST_COLUMNS = 20; // places where a note starts, beyond which a line is t
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const inBars = (line, from, to) => line.filter((e) => e.bar >= from && e.bar < to);
 
+const placesIn = (score, from, to) => new Set(score.parts.flatMap((p) => p.voices.flatMap((v) => inBars(v, from, to).map((e) => e.at)))).size;
+const gracesIn = (line, bar) => inBars(line, bar, bar + 1).reduce((n, e) => n + (e.graces || []).length, 0);
+const placesPerBar = (score) => range(score.bars).map((bar) => placesIn(score, bar, bar + 1)
+  + Math.max(...score.parts.flatMap((p) => p.voices.map((v) => gracesIn(v, bar)))));
+
 function barsPerLine(score) {
-  const startsIn = (from) => new Set(score.parts.flatMap((p) => p.voices.flatMap((v) => inBars(v, from, from + BARS_PER_LINE).map((e) => e.at)))).size;
-  return range(Math.ceil(score.bars / BARS_PER_LINE)).some((i) => startsIn(i * BARS_PER_LINE) > MOST_COLUMNS) ? BARS_PER_LINE / 2 : BARS_PER_LINE;
+  const isLong = (i) => placesIn(score, i * BARS_PER_LINE, (i + 1) * BARS_PER_LINE) > MOST_COLUMNS;
+  return range(Math.ceil(score.bars / BARS_PER_LINE)).some(isLong) ? BARS_PER_LINE / 2 : BARS_PER_LINE;
+}
+
+// The bar each line starts on.
+function lineStarts(score, columns) {
+  if (!columns) {
+    const size = barsPerLine(score);
+    return range(Math.ceil(score.bars / size)).map((i) => i * size);
+  }
+  const starts = [0];
+  let used = 0;
+  placesPerBar(score).forEach((places, bar) => {
+    if (used && used + places > columns) {
+      starts.push(bar);
+      used = 0;
+    }
+    used += places;
+  });
+  return starts;
 }
 
 const sameTuplet = (a, b) => a.bar === b.bar && !!a.tuplet && !!b.tuplet && a.tuplet.join() === b.tuplet.join();
@@ -125,16 +150,16 @@ function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
 }
 
 function systems(score, options = {}) {
-  const size = barsPerLine(score);
+  const starts = lineStarts(score, options.columns);
   const isKeyboard = score.parts.length === 2 && score.parts[0].instrument.label === score.parts[1].instrument.label;
-  return range(Math.ceil(score.bars / size)).map((i) => ({
-    staves: score.parts.map((p) => staveSpec(score, p, i * size, Math.min((i + 1) * size, score.bars), options)),
+  return starts.map((from, i) => ({
+    staves: score.parts.map((p) => staveSpec(score, p, from, starts[i + 1] ?? score.bars, options)),
     ...(score.kind === "piano" || isKeyboard ? { brace: true } : {}),
   }));
 }
 
 const html = (specs, label = "Score") => `<div class="full-score" tabindex="0" role="region" aria-label="${label}">${specs.map(helpers.staffBlock).join("")}</div>`;
 
-const api = { systems, html };
+const api = { systems, placesPerBar, html };
 
 export default api;
