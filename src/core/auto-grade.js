@@ -4,7 +4,8 @@
  * grade of its topic in a short rolling window per grade. From those windows:
  *   - stretchShare: once the working grade is going well, a growing share of
  *     each session is drawn from the grade above it, held at STRETCH_MIN while
- *     the working grade has skills that have never come up;
+ *     the working grade has skills that have never come up, or while more reviews
+ *     are due than sessions can hold (core/backlog.js);
  *   - decide: enough reliable answers at that next grade, with the working
  *     grade solid and all its skills met, moves the learner up; a run of poor
  *     answers at the working grade moves them down one.
@@ -97,12 +98,13 @@ const covered = ({ met, total }) => met >= total;
  * Share of a theory session (0..STRETCH_MAX) to draw from grade + 1.
  * @param {number} topGrade the highest grade with practice questions
  * @param {{ met: number, total: number }} skills the working grade's coverage
+ * @param {boolean} [hasBacklog] whether more theory is due than sessions can hold
  */
-function stretchShare(history, grade, topGrade, skills) {
+function stretchShare(history, grade, topGrade, skills, hasBacklog = false) {
   if (grade >= topGrade) return 0;
   const here = recent(history, grade);
   if (here.answers < STRETCH_MIN_ANSWERS || here.accuracy < STRETCH_FROM) return 0;
-  if (!covered(skills)) return STRETCH_MIN;
+  if (hasBacklog || !covered(skills)) return STRETCH_MIN;
   const t = Math.min(1, (here.accuracy - STRETCH_FROM) / (STRETCH_FULL - STRETCH_FROM));
   return STRETCH_MIN + t * (STRETCH_MAX - STRETCH_MIN);
 }

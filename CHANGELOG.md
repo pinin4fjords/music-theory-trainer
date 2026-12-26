@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Practice helps you keep up when a lot is due for review (#508).
+  - Theory sessions ask fewer questions from the next grade until you have caught up. You can still move up a grade.
+  - Theory and aural sessions also spend less time on new terms, keys and the like in skills that aren't due yet.
+  - If your sessions have been too short to keep up for a couple of weeks, Home says so and offers longer ones.
+- Changing the session length in Settings now updates Home straight away.
 - "Needs work" now depends on how you are answering lately, not on every answer you have ever given (#504).
   - Early mistakes no longer count against a skill for months. However many there were, several right answers in a row on different days clear it.
   - A skill you knew well is marked after two misses in a row, even with a long good record. One slip isn't enough.

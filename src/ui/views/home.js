@@ -10,6 +10,7 @@
 import icons from "../icons.js";
 import visuals from "../progress-visuals.js";
 import gradeIntro from "../grade-intro.js";
+import backlogNote from "../backlog-note.js";
 import dataView from "./data.js";
 import quizView from "./quiz.js";
 import examsView from "./exams.js";
@@ -130,6 +131,9 @@ function render(main, ctx) {
     change.className = "linkish";
     view.querySelector('.practice-start[data-practice="aural"]').appendChild(change);
   }
+
+  const note = backlogNote.note(ctx);
+  if (note) view.querySelector(".start-card").appendChild(note);
 
   const introArea = view.querySelector("#intro-area");
   if (intro) introArea.appendChild(intro);

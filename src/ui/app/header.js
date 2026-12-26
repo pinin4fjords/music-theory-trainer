@@ -126,6 +126,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     sessionLengthSelect.value = String(store.settings().sessionLength || 10);
     sessionLengthSelect.addEventListener("change", () => {
       store.setSetting("sessionLength", parseInt(sessionLengthSelect.value, 10));
+      if (router.getCurrent() === "home") router.refresh({ quiet: true });
     });
   }
 
