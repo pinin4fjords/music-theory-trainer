@@ -45,8 +45,10 @@ It starts empty for progress saved without it, as a skill's card holds only runn
 `answerLog` (`src/core/answer-log.js`) is empty unless the learner turns on `settings.logAnswers`, under "Your data". It then keeps the last 3,000 practice and level check answers, oldest first, one text row each: when,
 which skill and items, how it went, and the skill's box and wait beforehand. Practice
 never reads it. It is there to judge the review rules by, with `node scripts/answer-log.mjs <backup.json>`.
-When full it takes about 300 KB. Turning the setting off deletes it, and a log found in saved progress without the setting is
-dropped on loading. Backups already made, and earlier revisions of a Gist, are not changed.
+When full it takes about 300 KB. Turning the setting off deletes it. A log in saved progress without the setting is
+ignored on loading, and removed at the next save. Backups already made, and earlier revisions of a Gist, are not changed.
+Like every setting, this one comes with whichever copy of the progress is kept, so restoring a backup made with it on, or syncing
+a newer copy from a device where it was on, turns it back on with that copy's log.
 
 Each card's `items` holds when each item of the skill was last asked, in minutes since 1970,
 negative if it was got wrong: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names

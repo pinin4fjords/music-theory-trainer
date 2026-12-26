@@ -177,11 +177,11 @@ function render(main, ctx) {
 
         <section class="card answer-log-card" aria-labelledby="answer-log-title">
           <h2 class="card-title" id="answer-log-title">Answer log</h2>
-          <p>Motif can keep a detailed log of your last 3,000 practice answers: when, on what, and how each went. Practice works the
+          <p>Motif can keep a detailed log of your last 3,000 practice and level check answers: when, on what, and how each went. Practice works the
             same without it. It is for checking whether reviews come at the right time, using
             <a href="${REPORT_URL}" target="_blank" rel="noopener">a script <span aria-hidden="true">↗</span></a> you run on a backup.</p>
           <label class="pg-toggle"><input type="checkbox" id="log-answers" aria-describedby="answer-log-note"> Keep an answer log</label>
-          <p class="data-note" id="answer-log-note">It is saved with the rest of your progress, wherever you keep that. Turning it off deletes the log.</p>
+          <p class="data-note" id="answer-log-note">It is saved with the rest of your progress, wherever you keep that. Turning it off deletes the log. Backups you have made, and GitHub's history of synced copies, keep what they had.</p>
         </section>
         <input type="file" id="restore-file" accept="application/json" hidden>
       </div>`);
