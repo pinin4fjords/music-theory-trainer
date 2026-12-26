@@ -198,7 +198,9 @@ function boot(opts) {
     try {
       ctx.persistStatus = await persist.init();
       const best = await persist.readBest(store.get());
-      if (best && store.hydrate(best)) sync.afterAdopt();
+      // The learner may have reset or restored their progress while the copies were read.
+      if (best && store.replaced) store.restore(store.get(), best);
+      else if (best && store.hydrate(best)) sync.afterAdopt();
       else paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();
