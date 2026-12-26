@@ -331,6 +331,14 @@ function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
   return best;
 }
 
+// `topic` itself if it is a unit for one skill, or the unit for one of its skills, drawn as
+// often as its questions are on it.
+function skillUnit(topic, rng) {
+  if (topic.scheduledObjectiveId || !topic.objectives) return topic;
+  const { objectiveId } = topic.questions(rng).meta;
+  return objectiveUnit(topic, objectiveId) || topic;
+}
+
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
 // the same question across pools (used when interleaving grades), and `sigOf`
@@ -345,11 +353,11 @@ function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
     dry++;
     const topic = pool[i % pool.length];
     i++;
-    const plans = planner && topic.scheduledObjectiveId;
-    const q = drawQuestion(topic, rng, isFresh, plans ? planner.forSkill(topic.scheduledObjectiveId, topic.aim) : itemMemory.ANY);
+    const unit = planner ? skillUnit(topic, rng) : topic;
+    const q = drawQuestion(unit, rng, isFresh, planner ? planner.forSkill(unit.scheduledObjectiveId, unit.aim) : itemMemory.ANY);
     if (!q) continue;
     seen.add(sigOf(q));
-    if (plans) planner.asked(q);
+    if (planner) planner.asked(q);
     out.push({ topic, q });
     dry = 0;
   }
@@ -514,13 +522,9 @@ function build(opts) {
   return loadBalance(picks, srsMap);
 }
 
-// A session drilling only `units` (topics or objective units), round-robin. When a topic has
-// more skills than there are questions, those not asked for longest are drilled.
-function buildSingle(units, rng, length = SESSION_LEN, srsMap = {}) {
-  const lastAsked = (unit) => (unitCard(srsMap, unit) || { lastSeen: 0 }).lastSeen;
-  const skills = scheduleUnits(units);
-  const drilled = skills.length > length ? skills.sort((a, b) => lastAsked(a) - lastAsked(b)).slice(0, length) : skills;
-  return assemble(drilled, length, rng, new Set(), qSig, itemMemory.planner(srsMap));
+// A session drilling only `units` (topics or objective units), round-robin.
+function buildSingle(units, rng, length, srsMap) {
+  return assemble(units, length || SESSION_LEN, rng, new Set(), qSig, itemMemory.planner(srsMap));
 }
 
 const api = {
