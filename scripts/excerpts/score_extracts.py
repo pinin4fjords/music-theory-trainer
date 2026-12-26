@@ -18,9 +18,6 @@ import functools
 import json
 import os
 import re
-import shutil
-import subprocess
-import tempfile
 from multiprocessing import Pool
 from urllib.parse import quote
 
@@ -30,9 +27,6 @@ import mutopia
 import score_read
 import score_text
 import written_lines
-
-# Page headers may use a command LilyPond 2.24 dropped. It prints no music.
-PAGE_COMMAND = re.compile(r"\\on-the-fly\s+#[\w:-]+")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STAVES = {"quartet": 4, "piano": 2, "song": 3}
@@ -46,50 +40,6 @@ def works(listing="scores.json"):
 
 def log_name(work):
     return mutopia.events_name(work).replace(".events", ".score")
-
-
-def update_commands(folder):
-    for root, _, files in os.walk(folder):
-        for name in files:
-            if name.endswith((".ly", ".ily")):
-                path = os.path.join(root, name)
-                with open(path, encoding="utf-8", errors="surrogateescape") as f:
-                    text = f.read()
-                new = PAGE_COMMAND.sub("", text)
-                if new != text:
-                    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
-                        f.write(new)
-
-
-def piece_folder(work):
-    return "/".join(work["ly"].split("/")[:-1][:4])
-
-
-def dump_one(task):
-    work, src, lilypond, out = task
-    target = os.path.join(out, log_name(work))
-    if os.path.exists(target):
-        return work["ly"], "already read"
-    # A piece's files may include others from anywhere in its own folder.
-    piece = piece_folder(work)
-    folder = os.path.join(src, piece)
-    if mutopia.folder_licence(folder) != "CC0-1.0":
-        return work["ly"], "left out: not CC0"
-    with tempfile.TemporaryDirectory() as tmp:
-        copy = os.path.join(tmp, "src")
-        shutil.copytree(folder, copy)
-        mutopia.modernise(copy, os.path.join(os.path.dirname(lilypond), "convert-ly"))
-        update_commands(copy)
-        made = os.path.join(tmp, "out")
-        run = subprocess.run(
-            [lilypond, "-dinclude-settings=" + os.path.join(HERE, "ly_score.ly"), "-dno-print-pages", "-dbackend=null", "-o", made, os.path.basename(work["ly"])],
-            cwd=os.path.join(copy, os.path.dirname(os.path.relpath(work["ly"], piece))), capture_output=True, text=True, errors="replace", check=False,
-        )
-        errors = [line for line in run.stderr.splitlines() if "error:" in line]
-        if run.returncode or errors or not os.path.exists(made + ".score"):
-            return work["ly"], "left out: " + (errors or [f"exit {run.returncode}"])[0]
-        shutil.move(made + ".score", target)
-    return work["ly"], "read"
 
 
 def entry(work, kind, movement, first, cut, names, source, **more):
@@ -123,7 +73,7 @@ def cut_one(task):
             continue
         for first, cut in passages(movement, 4 if kind == "orchestra" else 8):
             names = work.get("names") or NAMES.get(kind) or [s["name"] for s in cut["staves"]]
-            source = mutopia.SITE + piece_folder(work)
+            source = mutopia.SITE + mutopia.piece_folder(work["ly"])
             out.append(entry(work, kind, number if len(movements) > 1 else None, first, cut, names, source, ly=work["ly"]))
     return out
 
@@ -195,7 +145,7 @@ def mutopia_works(folder):
     out = {}
     for item in works("mutopia.json") + works():
         path = os.path.join(folder, log_name(item))
-        source = item.get("source") or mutopia.SITE + piece_folder(item)
+        source = item.get("source") or mutopia.SITE + mutopia.piece_folder(item["ly"])
         if item.get("licence", "CC0-1.0") == "CC0-1.0" and os.path.exists(path):
             lifespan = item.get("lifespan") or f"{item['born']}-{item['died']}"
             out[path] = {
@@ -234,9 +184,13 @@ def main():
     args = ap.parse_args()
     with Pool() as pool:
         if args.step == "dump":
-            os.makedirs(args.out, exist_ok=True)
-            tasks = [(w, args.src, os.path.abspath(args.lilypond), args.out) for w in works(args.listing)]
-            for name, status in pool.imap_unordered(dump_one, tasks):
+            free = []
+            for work in works(args.listing):
+                if mutopia.folder_licence(os.path.join(args.src, mutopia.piece_folder(work["ly"]))) == "CC0-1.0":
+                    free.append(work)
+                else:
+                    print(work["ly"], "left out: not CC0")
+            for name, status in mutopia.compile_all(pool, args.src, args.lilypond, "ly_score.ly", ".score", args.out, free):
                 print(name, status)
             return
         if args.step == "lines":

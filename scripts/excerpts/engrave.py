@@ -97,6 +97,8 @@ def notation(movement, names, first, last, stop=None):
     """Bars first..last of the staves in `names`, as content/score-reading.js reads them,
     their (start, length, midi, index in `names`) heard up to `stop`, in quarter notes from
     the start, and how each stave is marked to be played."""
+    if last not in movement.bars:
+        raise score_read.Unprintable("its printed score has fewer bars")
     bars = [movement.bars[n][:2] for n in range(first, last + 1)]
     start, end = bars[0][0], sum(bars[-1])
     if stop is not None:

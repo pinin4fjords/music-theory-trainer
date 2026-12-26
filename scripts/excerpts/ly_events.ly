@@ -73,6 +73,8 @@
      ((decrescendo-event engraver ev)
       (emit context "decresc" (ly:event-property ev 'span-direction)))
      ((text-script-event engraver ev)
+      (emit context "text" (clean (text-of (ly:event-property ev 'text)))))
+     ((multi-measure-text-event engraver ev)
       (emit context "text" (clean (text-of (ly:event-property ev 'text))))))))
 
 #(define (key-sharps alterations)
@@ -120,7 +122,7 @@
           (emit context "tempo"
                 (clean (text-of (ly:event-property ev 'text "")))
                 (if (and (number? count) unit)
-                    (ly:format "~a" (* 1.0 (/ count (* 4 (ly:moment-main (ly:duration-length unit))))))
+                    (ly:format "~a" (* 1.0 count 4 (ly:moment-main (ly:duration-length unit))))
                     ""))))))))
 
 \layout {

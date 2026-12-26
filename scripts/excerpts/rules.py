@@ -146,11 +146,15 @@ PERIOD_OF_WORK = {
 }
 
 
+def labelled(period):
+    return period and {"name": period, "evidence": PERIOD_EVIDENCE[period]}
+
+
 def period_of(composer_path, work=None):
     period = PERIOD_OF_WORK.get((composer_path, work)) or next(
         (p for prefix, p in PERIOD.items() if composer_path.startswith(prefix)), None
     )
-    return period and {"name": period, "evidence": PERIOD_EVIDENCE[period]}
+    return labelled(period)
 
 
 # --- Dynamics, tempo and character -------------------------------------------
@@ -363,7 +367,11 @@ TEMPO_WORDS = [
     (r"\banim[ée]\b", 126),
     (r"\bmod[ée]r[ée]\b", 100),
     (r"\blent\b", 56),
+    (r"\bcon moto\b", 108),
 ]
+
+
+RELATIVE = re.compile(r"\b(pi[uù]|meno|poco|plus|moins|peu|etwas|a tempo|tempo i|primo)\b", re.IGNORECASE)
 
 
 def names_tempo(text):
@@ -411,6 +419,16 @@ def tempo_headings(texts, headings):
     return sorted(
         [(a, t) for a, t in texts if names_tempo(t)]
         + [(a, t) for a, t in headings if character_fact(t) and not names_tempo(t)]
+    )
+
+
+def speeds(bpm, texts):
+    """The metronome marks, (position, crotchets a minute), with None where a later text
+    sets a tempo of its own. One that only bends the tempo, as più lento does, leaves it."""
+    marked = {a for a, _ in bpm}
+    return sorted(
+        bpm + [(a, None) for a, t in texts if names_tempo(t) and a not in marked and not RELATIVE.search(t)],
+        key=lambda mark: mark[0],
     )
 
 
@@ -588,6 +606,11 @@ RICH = 48
 RICH_FEATURES = 4
 
 PER_PIECE = 2
+
+# How many pieces must give each answer to a pair of features before the app asks it of
+# real music (stimulus.js MIN_PER_ANSWER), and how many to take by a composer who is new.
+ANSWER_PIECES = 3
+COMPOSER_PIECES = 4
 
 
 # --- Key from the notes ------------------------------------------------------------

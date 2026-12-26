@@ -43,7 +43,8 @@
      ((absolute-dynamic-event engraver ev) (log-row context "dynamic" (words (ly:event-property ev 'text))))
      ((crescendo-event engraver ev) (log-row context "cresc" (ly:event-property ev 'span-direction)))
      ((decrescendo-event engraver ev) (log-row context "dim" (ly:event-property ev 'span-direction)))
-     ((text-script-event engraver ev) (log-row context "text" (words (ly:event-property ev 'text)))))))
+     ((text-script-event engraver ev) (log-row context "text" (words (ly:event-property ev 'text))))
+     ((multi-measure-text-event engraver ev) (log-row context "text" (words (ly:event-property ev 'text)))))))
 
 #(define (score-staff context)
    (let ((last '()))

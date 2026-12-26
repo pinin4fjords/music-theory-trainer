@@ -1,4 +1,4 @@
-"""Baroque scores from the Mutopia Project's LilyPond sources.
+"""Scores from the Mutopia Project's LilyPond sources.
 
 music21 cannot read LilyPond, and Mutopia's MIDI files drop the dynamics,
 articulation and tempo headings, so LilyPond itself reads each source:
@@ -38,21 +38,58 @@ import rules
 LISTING = os.path.join(HERE, "mutopia.json")
 SITE = "https://www.mutopiaproject.org/"
 
-# Mutopia's composer folders for composers whose music sits squarely in the
-# Baroque period, with their names, dates and a pattern their name matches in
-# a source's composer header (accents removed).
+# Mutopia's composer folders, with each composer's name, dates, a pattern the name
+# matches in a source's composer header (accents removed), and the period all of
+# their music sits squarely in, or None (see rules.PERIOD).
 COMPOSERS = {
-    "BachJS": ("Johann Sebastian Bach", 1685, 1750, r"\bbach\b"),
-    "HandelGF": ("George Frideric Handel", 1685, 1759, r"\bhae?ndel\b"),
-    "ScarlattiD": ("Domenico Scarlatti", 1685, 1757, r"\bscarlatti\b"),
-    "VivaldiA": ("Antonio Vivaldi", 1678, 1741, r"\bvivaldi\b"),
-    "CorelliA": ("Arcangelo Corelli", 1653, 1713, r"\bcorelli\b"),
-    "TelemannGP": ("Georg Philipp Telemann", 1681, 1767, r"\btelemann\b"),
-    "PurcellH": ("Henry Purcell", 1659, 1695, r"\bpurcell\b"),
-    "CouperinF": ("François Couperin", 1668, 1733, r"\bcouperin\b"),
-    "RameauJP": ("Jean-Philippe Rameau", 1683, 1764, r"\brameau\b"),
-    "BuxtehudeD": ("Dieterich Buxtehude", 1637, 1707, r"\bbuxtehude\b"),
-    "PachelbelJ": ("Johann Pachelbel", 1653, 1706, r"\bpachelbel\b"),
+    "BachJS": ("Johann Sebastian Bach", 1685, 1750, r"\bbach\b", "Baroque"),
+    "HandelGF": ("George Frideric Handel", 1685, 1759, r"\bhae?ndel\b", "Baroque"),
+    "ScarlattiD": ("Domenico Scarlatti", 1685, 1757, r"\bscarlatti\b", "Baroque"),
+    "VivaldiA": ("Antonio Vivaldi", 1678, 1741, r"\bvivaldi\b", "Baroque"),
+    "CorelliA": ("Arcangelo Corelli", 1653, 1713, r"\bcorelli\b", "Baroque"),
+    "TelemannGP": ("Georg Philipp Telemann", 1681, 1767, r"\btelemann\b", "Baroque"),
+    "PurcellH": ("Henry Purcell", 1659, 1695, r"\bpurcell\b", "Baroque"),
+    "CouperinF": ("François Couperin", 1668, 1733, r"\bcouperin\b", "Baroque"),
+    "RameauJP": ("Jean-Philippe Rameau", 1683, 1764, r"\brameau\b", "Baroque"),
+    "BuxtehudeD": ("Dieterich Buxtehude", 1637, 1707, r"\bbuxtehude\b", "Baroque"),
+    "PachelbelJ": ("Johann Pachelbel", 1653, 1706, r"\bpachelbel\b", "Baroque"),
+    "HaydnFJ": ("Joseph Haydn", 1732, 1809, r"haydn\b", "Classical"),
+    "MozartWA": ("Wolfgang Amadeus Mozart", 1756, 1791, r"mozart\b", "Classical"),
+    "ClementiM": ("Muzio Clementi", 1752, 1832, r"\bclementi\b", None),
+    "BeethovenLv": ("Ludwig van Beethoven", 1770, 1827, r"\bbeethoven\b", None),
+    "RollaA": ("Alessandro Rolla", 1757, 1841, r"\brolla\b", None),
+    "PaganiniN": ("Niccolò Paganini", 1782, 1840, r"\bpaganini\b", None),
+    "KuhlauF": ("Friedrich Kuhlau", 1786, 1832, r"\bkuhlau\b", None),
+    "CzernyC": ("Carl Czerny", 1791, 1857, r"\bczerny\b", None),
+    "SchubertF": ("Franz Schubert", 1797, 1828, r"\bschubert\b", None),
+    "BurgmullerJFF": ("Friedrich Burgmüller", 1806, 1874, r"\bburgmuller\b", None),
+    "Mendelssohn-BartholdyF": (
+        "Felix Mendelssohn",
+        1809,
+        1847,
+        r"\bmendelssohn\b",
+        "Romantic",
+    ),
+    "ChopinFF": ("Frédéric Chopin", 1810, 1849, r"\bchopin\b", "Romantic"),
+    "SchumannR": ("Robert Schumann", 1810, 1856, r"\bschumann\b", "Romantic"),
+    "LisztF": ("Franz Liszt", 1811, 1886, r"\bliszt\b", None),
+    "FranckC": ("César Franck", 1822, 1890, r"\bfranck\b", "Romantic"),
+    "BrahmsJ": ("Johannes Brahms", 1833, 1897, r"\bbrahms\b", "Romantic"),
+    "TchaikovskyPI": (
+        "Pyotr Ilyich Tchaikovsky",
+        1840,
+        1893,
+        r"\btchaikovsk",
+        "Romantic",
+    ),
+    "DvorakA": ("Antonín Dvořák", 1841, 1904, r"\bdvorak\b", "Romantic"),
+    "GriegE": ("Edvard Grieg", 1843, 1907, r"\bgrieg\b", "Romantic"),
+    "FaureG": ("Gabriel Fauré", 1845, 1924, r"\bfaure\b", None),
+    "AlbenizIMF": ("Isaac Albéniz", 1860, 1909, r"\balbeniz\b", None),
+    "DebussyC": ("Claude Debussy", 1862, 1918, r"\bdebussy\b", None),
+    "SatieE": ("Erik Satie", 1866, 1925, r"\bsatie\b", None),
+    "JoplinS": ("Scott Joplin", 1868, 1917, r"\bjoplin\b", None),
+    "ScriabinA": ("Alexander Scriabin", 1872, 1915, r"\bscriabin\b", None),
 }
 
 DYNAMICS = set(rules.LEVELS) | rules.MID_LEVELS | {"sf", "sfz", "fp", "rfz"}
@@ -62,10 +99,45 @@ STACCATO = {"staccato", "staccatissimo"}
 # --- Survey --------------------------------------------------------------------
 
 # A transposition, transcription, arrangement or reconstruction (BWV 1056R,
-# say) is not the composer's own version.
+# say) is not the composer's own version. Nor is anything for guitar, which none of
+# COMPOSERS wrote for alone or with one other player, unless it was for the lute.
 TRANSCRIBED = re.compile(
-    r"transpos|xpose|transcri|arrang|\barr\b|reconstr|\d+R\b", re.IGNORECASE
+    r"transpos|xpose|transcri|trascri|arrang|\barr\b|arreglo|bearbeit|\bobr\b|reconstr|\d+R\b"
+    r"|^(?!.*\b(lute|luth|laute)\b).*(guitar|gitar|chitarr)",
+    re.IGNORECASE,
 )
+# What an arranger header may hold in the composer's own version: nothing, the word
+# itself from a template, an editor or an opus number.
+NO_ARRANGER = re.compile(r"(arranger$|ed\b|opus\b|op\b|$)", re.IGNORECASE)
+# These sound at another pitch than their part is written at, which an excerpt can't say.
+TRANSPOSING = re.compile(
+    r"\b(horns?|corn[oi]|cors?|clarinets?|clarinett[eio]|trumpets?|tromb[ae]|saxo?\w*|piccolo|basset)\b",
+    re.IGNORECASE,
+)
+# From the time of Haydn on, OpenScore has the songs and quartets, with more marks,
+# and an orchestra has players whose parts are written at another pitch.
+NOT_AFTER_BAROQUE = re.compile(
+    r"\b(voice|soprano|alto|satb|choir|string quartet)\b|orchest|symphon|concerto|ensemble",
+    re.IGNORECASE,
+)
+# By piece folder: music another composer finished or wrote the tunes of, a hymn
+# tune, and pieces whose own instrument the source does not have.
+LEFT_OUT = {
+    "K6deest",
+    "KV153",
+    "KV154",
+    "KV397",
+    "KV401",
+    "KV594",
+    "ploermel",
+    "Austria",
+    "WoO29",
+}
+# The names of pieces whose own headers get them wrong, by piece folder.
+WORKS = {
+    "DvorakA/O4/dvorak-o4": "Romantic Pieces, Op. 75",
+    "SchumannR/O15/SchumannOp15No07": "Kinderscenen - Träumerei",
+}
 # A work whose composer is in doubt: an attribution, or a number from the
 # appendix (Anhang) of a catalogue, where doubtful and spurious works go, or
 # one of the songs and arias of Anna Magdalena Bach's 1725 notebook (BWV
@@ -80,11 +152,18 @@ def unaccented(text):
 
 
 def not_only_by(credited, pattern):
-    """Whether a composer header credits someone else, alone or alongside."""
-    return bool(credited) and (
+    """Whether a composer header (accents removed) credits someone else, alone or
+    alongside. One in another alphabet has no letters left to compare, so its folder
+    is trusted, as it is for an empty header."""
+    return bool(re.search("[a-z]", credited)) and (
         not re.search(pattern, credited)
-        or bool(re.search(r"&|\band\b|\barr", credited))
+        or bool(re.search(r"&|\b(and|und|et)\b|\barr", credited))
     )
+
+
+def arranged_by_another(arranger, pattern):
+    arranger = unaccented(arranger).strip()
+    return not NO_ARRANGER.match(arranger) and not re.search(pattern, arranger)
 
 
 def header_field(name, *texts):
@@ -94,6 +173,26 @@ def header_field(name, *texts):
         if m and m.group(1).strip():
             return m.group(1).strip()
     return ""
+
+
+def named(title, opus):
+    """A work's title with its opus number, unless the title already gives it."""
+    title, opus = (
+        re.sub(r"\bOpus (?=KV|WoO|Hob)", "", " ".join(t.replace("~", " ").split()))
+        for t in (title, opus)
+    )
+    numbers = re.findall(r"\d+", opus)
+    given = re.findall(r"\d+", title)
+    if not numbers or all(n in given for n in numbers):
+        return title
+    return f"{title}, {opus.rstrip('.')}"
+
+
+def stated_tempo(text):
+    """The tempo in a source's `meter` header, which holds other things too, without
+    the number of the movement before it."""
+    words = re.sub(r"^[IVX]+\s*-\s*", "", text)
+    return words if rules.names_tempo(words) or rules.character_fact(words) else ""
 
 
 INCLUDE = re.compile(r"\\include\s+\"([^\"]+)\"")
@@ -151,7 +250,7 @@ def folder_licence(folder):
 
 def survey(src):
     items = []
-    for folder_name, (name, born, died, pattern) in sorted(COMPOSERS.items()):
+    for folder_name, (name, born, died, pattern, period) in sorted(COMPOSERS.items()):
         base = os.path.join(src, "ftp", folder_name)
         for dirpath, _, files in sorted(os.walk(base)):
             mains = main_files(dirpath) if any(f.endswith(".ly") for f in files) else []
@@ -164,7 +263,9 @@ def survey(src):
                 for f in sorted(files)
                 if f.endswith(".ly") and f not in mains
             )
-            for main in mains:
+            # One player's part adds nothing to a score of the same piece.
+            scores = [f for f in mains if re.search("score", f, re.IGNORECASE)]
+            for main in scores or mains:
                 text = with_includes(os.path.join(dirpath, main))
                 fields = {
                     n: header_field(n, text, shared)
@@ -175,11 +276,13 @@ def survey(src):
                         "opus",
                         "composer",
                         "mutopiainstrument",
+                        "arranger",
+                        "meter",
                     )
                 }
                 title = fields["mutopiatitle"] or fields["title"]
                 opus = fields["opus"]
-                if not title:
+                if not title or LEFT_OUT & set(rel.split(os.sep)):
                     continue
                 if TRANSCRIBED.search(
                     " ".join(
@@ -198,6 +301,16 @@ def survey(src):
                     unaccented(fields["composer"]), pattern
                 ):
                     continue
+                if arranged_by_another(fields["arranger"], pattern):
+                    continue
+                scoring = f"{fields['mutopiainstrument']} {main}"
+                if TRANSPOSING.search(scoring.replace("_", " ").replace("-", " ")):
+                    continue
+                if period != "Baroque" and NOT_AFTER_BAROQUE.search(
+                    f"{scoring} {title} {rel}"
+                ):
+                    continue
+                tempo = stated_tempo(fields["meter"])
                 collection = re.match(r"from (the )?(.+)", fields["subtitle"])
                 if collection and collection.group(2) not in title:
                     title += f" ({collection.group(2)})"
@@ -207,8 +320,10 @@ def survey(src):
                         "composer": name,
                         "born": born,
                         "died": died,
-                        "work": title
-                        + (f", {opus}" if opus and opus not in title else ""),
+                        "period": period,
+                        "work": WORKS.get(piece_dir.split(os.sep, 1)[1])
+                        or named(title, opus),
+                        **({"tempo": tempo} if tempo else {}),
                         "licence": "CC0-1.0",
                         "source": SITE + piece_dir.replace(os.sep, "/"),
                     }
@@ -223,29 +338,69 @@ def events_name(item):
     return re.sub(r"[^A-Za-z0-9]+", "-", item["ly"].removesuffix(".ly")) + ".events"
 
 
+# A Scheme expression with no LilyPond music inside it.
+SCHEME = r"\((?:[^(){}]|\((?:[^(){}]|\([^(){}]*\))*\))*\)"
+
 # Syntax that LilyPond 2.24 dropped and its convert-ly leaves alone.
 FIXES = [
-    (re.compile(r"(?<=[a-z0-9',!?~>)\]])-\|"), "-!"),
-    (re.compile(r"\\partcombine\b"), r"\\partCombine"),
-    (
-        re.compile(r"\\override\s+([A-Za-z.]+)\s+#'([\w-]+)\s+#'([\w-]+)\s*="),
-        r"\\override \1.\2.\3 =",
-    ),
-    (re.compile(r"\\fermataMarkup\b"), r"\\fermata"),
-    (re.compile(r"\\compressFullBarRests\b"), r"\\compressEmptyMeasures"),
+    (re.compile(pattern), repl)
+    for pattern, repl in (
+        # The wedge mark, after a note or another mark.
+        (r"(?<=[a-z0-9',.!?~>()\[\]])([-^_])\|", r"\1!"),
+        (r"\\(?:applyMusic|apply)\s+#unfold-repeats", r"\\unfoldRepeats"),
+        (r"#\(set-octavation\s+(-?\d+)\s*\)", r"\\ottava #\1 "),
+        (r"#\(ly:export\s", "$(identity "),
+        # `q` came to mean the last chord again.
+        (r"(?m)^q(?=\s*=)", "qq"),
+        (r"\\q(?![A-Za-z])", r"\\qq"),
+        # Layout, which holds no music.
+        (
+            r"#(?=\((?:override-auto-beam-setting|revert-auto-beam-setting"
+            rf"|set-script-property|if \(equal\? paper-width)\b){SCHEME}",
+            "",
+        ),
+        (r"\\(?:set|override)\s+[\w.]*tupletNumberFormatFunction\s*=\s*#\S+", ""),
+        (r"\\on-the-fly\s+#[\w:-]+", ""),
+        # A music function's own arguments, as Scheme inside its music reads them.
+        (
+            rf"#(?:\$[a-z][\w-]*|{SCHEME})",
+            lambda m: re.sub(r"(?<![\w-])\$(?=[a-z])", "", m[0]),
+        ),
+    )
 ]
+
+# LilyPond says "programming error" of trouble in its own page layout and MIDI
+# output, which has no bearing on the notes it read.
+OWN_TROUBLE = "programming error:"
+
+
+VERSION = re.compile(r"^[^%\n]*\\version\s+\"([\d.]+)\"", re.MULTILINE)
 
 
 def modernise(folder, convert):
-    """Brings every LilyPond file under folder up to date, in place."""
+    """Brings every LilyPond file under folder up to date, in place. One that names no
+    version, as an included file may not, was written for the oldest the others name."""
+    unversioned, versions = [], []
     for dirpath, _, files in os.walk(folder):
         lys = [f for f in files if f.endswith((".ly", ".ily", ".lyi"))]
-        if not lys:
-            continue
-        subprocess.run(
-            [convert, "-e", "-q", *lys], cwd=dirpath, capture_output=True, check=False
-        )
+        named = []
         for f in lys:
+            found = VERSION.search(read_text(os.path.join(dirpath, f)))
+            if found:
+                named.append(f)
+                versions.append(found[1])
+        update(convert, dirpath, named)
+        unversioned.append((dirpath, [f for f in lys if f not in named]))
+    oldest = min(
+        versions, key=lambda v: [int(n) for n in v.split(".") if n], default=None
+    )
+    for dirpath, lys in unversioned:
+        if oldest:
+            update(convert, dirpath, lys, f"--from={oldest}")
+    for dirpath, _, files in os.walk(folder):
+        for f in files:
+            if not f.endswith((".ly", ".ily", ".lyi")):
+                continue
             path = os.path.join(dirpath, f)
             with open(path, encoding="utf-8", errors="surrogateescape") as fh:
                 text = fh.read()
@@ -255,76 +410,114 @@ def modernise(folder, convert):
                 fh.write(text)
 
 
-def dump_folder(task):
-    """Runs LilyPond with ly_events.ly over the listed sources of one folder,
-    on an up-to-date copy of it. A source LilyPond reports any error in is
-    left out, since its recovery can drop or misread notes."""
-    folder, lilypond, targets = task
-    results = []
+def update(convert, folder, files, *options):
+    """Runs convert-ly on files in place. It stops at a rule that fails on a file, and
+    says so, but takes no notice of a wrong option other than to do nothing."""
+    if files:
+        run = subprocess.run(
+            [convert, "-e", *options, *files],
+            cwd=folder,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        if "Usage:" in run.stderr:
+            raise RuntimeError(run.stderr)
+
+
+def piece_folder(ly):
+    """The folder of the whole piece a source belongs to. Its files may include
+    others from anywhere in it."""
+    return "/".join(ly.split("/")[:-1][:4])
+
+
+TIMEOUT = 300  # seconds, as LilyPond never finishes laying out a few sources
+
+
+def compile_piece(src, piece, lilypond, settings, suffix, targets):
+    """Runs LilyPond with the logger `settings` over sources of one piece, on an
+    up-to-date copy of it, and moves the log of each to its target: {ly: "read",
+    or why it was left out}. A source LilyPond reports any error in is left out,
+    since its recovery can drop or misread notes."""
+    results = {}
     with tempfile.TemporaryDirectory() as tmp:
-        work = os.path.join(tmp, "src")
-        shutil.copytree(folder, work)
-        modernise(work, os.path.join(os.path.dirname(lilypond), "convert-ly"))
-        for main, target in targets:
+        copy = os.path.join(tmp, "src")
+        shutil.copytree(os.path.join(src, piece), copy)
+        modernise(copy, os.path.join(os.path.dirname(lilypond), "convert-ly"))
+        for ly, target in targets:
             out = os.path.join(tmp, "out")
-            run = subprocess.run(
-                [
-                    lilypond,
-                    f"-dinclude-settings={os.path.join(HERE, 'ly_events.ly')}",
-                    "-dno-print-pages",
-                    "-dbackend=null",
-                    "-o",
-                    out,
-                    main,
-                ],
-                cwd=work,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            made = out + ".events"
-            errors = [line for line in run.stderr.splitlines() if "error:" in line]
-            if (
-                run.returncode == 0
-                and not errors
-                and os.path.exists(made)
-                and os.path.getsize(made) > 0
-            ):
-                shutil.move(made, target)
-                results.append((main, "ok"))
-            else:
-                if os.path.exists(made):
-                    os.remove(made)
-                results.append(
-                    (
-                        main,
-                        "left out: "
-                        + (errors[0] if errors else f"exit {run.returncode}"),
-                    )
+            made = out + suffix
+            if os.path.exists(made):
+                os.remove(made)
+            try:
+                run = subprocess.run(
+                    [
+                        lilypond,
+                        f"-dinclude-settings={os.path.join(HERE, settings)}",
+                        "-dno-print-pages",
+                        "-dbackend=null",
+                        "-o",
+                        out,
+                        os.path.basename(ly),
+                    ],
+                    cwd=os.path.join(copy, os.path.dirname(os.path.relpath(ly, piece))),
+                    capture_output=True,
+                    text=True,
+                    errors="replace",
+                    check=False,
+                    timeout=TIMEOUT,
                 )
-    return folder, results
+            except subprocess.TimeoutExpired:
+                results[ly] = "left out: LilyPond did not finish"
+                continue
+            errors = [
+                line
+                for line in run.stderr.splitlines()
+                if "error:" in line and OWN_TROUBLE not in line
+            ]
+            if (
+                run.returncode
+                or errors
+                or not os.path.exists(made)
+                or not os.path.getsize(made)
+            ):
+                results[ly] = "left out: " + (errors or [f"exit {run.returncode}"])[0]
+            else:
+                shutil.move(made, target)
+                results[ly] = "read"
+    return results
+
+
+def compile_task(task):
+    return compile_piece(*task)
+
+
+def compile_all(pool, src, lilypond, settings, suffix, out, items):
+    """Logs each source in the listing `items` that has no log in `out` yet, and
+    yields (ly, what came of it)."""
+    os.makedirs(out, exist_ok=True)
+    by_piece = defaultdict(list)
+    for item in items:
+        target = os.path.join(out, events_name(item).removesuffix(".events") + suffix)
+        if not os.path.exists(target):
+            by_piece[piece_folder(item["ly"])].append((item["ly"], target))
+    tasks = [
+        (src, piece, os.path.abspath(lilypond), settings, suffix, targets)
+        for piece, targets in sorted(by_piece.items())
+    ]
+    for results in pool.imap_unordered(compile_task, tasks):
+        yield from results.items()
 
 
 def dump(src, lilypond, out, items, workers):
     from multiprocessing import Pool
 
-    os.makedirs(out, exist_ok=True)
-    by_folder = defaultdict(list)
-    for item in items:
-        target = os.path.join(out, events_name(item))
-        if not os.path.exists(target):
-            path = os.path.join(src, item["ly"])
-            by_folder[os.path.dirname(path)].append((os.path.basename(path), target))
-    tasks = [
-        (folder, lilypond, targets) for folder, targets in sorted(by_folder.items())
-    ]
     with Pool(workers) as pool:
-        for i, (folder, results) in enumerate(pool.imap_unordered(dump_folder, tasks)):
-            for main, status in results:
-                print(
-                    f"{i + 1}/{len(tasks)} {os.path.relpath(folder, src)}/{main}: {status}",
-                    file=sys.stderr,
-                )
+        for ly, status in compile_all(
+            pool, src, lilypond, "ly_events.ly", ".events", out, items
+        ):
+            print(f"{ly}: {status}", file=sys.stderr)
 
 
 # --- Reading a dump ----------------------------------------------------------------
@@ -376,9 +569,9 @@ def bar_starts(samples, end):
     return out
 
 
-def read(path, movement):
+def read(path, movement, tempo=""):
     """build.py's Piece fields for one movement of a dump, as the only
-    movement of the job."""
+    movement of the job. `tempo` is the one its header states."""
     heading, rows = movements(path)[movement]
     notes = defaultdict(list)  # voice -> [start, length, midi, staff]
     ties = defaultdict(set)
@@ -500,9 +693,11 @@ def read(path, movement):
     headings = [(at, t) for at, t, _ in tempo_marks] + [
         (at, t) for at, t, staff in staff_texts if staff == keep[0] and at in bar_lines
     ]
-    if heading:
-        texts.append((Fraction(0), heading))
-        headings.append((Fraction(0), heading))
+    if tempo and any(at == 0 and rules.names_tempo(t) for at, t in texts):
+        tempo = ""
+    for words in filter(None, (heading, tempo)):
+        texts.append((Fraction(0), words))
+        headings.append((Fraction(0), words))
 
     spans = {n: (ql(s), ql(length)) for n, (s, length) in starts.items()}
     return [
@@ -601,7 +796,11 @@ def jobs(folder, listing=LISTING):
                 (
                     path,
                     {
-                        "read": functools.partial(read, movement=k),
+                        "read": functools.partial(
+                            read,
+                            movement=k,
+                            tempo=item.get("tempo", "") if len(parts) == 1 else "",
+                        ),
                         "movement": k + 1,
                         "score": os.path.basename(path).replace(".events", ".score"),
                         "corpus": "mutopia",
@@ -615,10 +814,7 @@ def jobs(folder, listing=LISTING):
                         "idName": f"{label} {item['work']}",
                         "publicDomain": f"composer died {item['died']}",
                         "licence": item["licence"],
-                        "period": {
-                            "name": "Baroque",
-                            "evidence": rules.PERIOD_EVIDENCE["Baroque"],
-                        },
+                        "period": rules.labelled(item["period"]),
                     },
                 )
             )

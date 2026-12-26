@@ -434,7 +434,9 @@ class Piece:
             "tempoText": value_at(
                 rules.tempo_headings(m["texts"], m["headings"]), start + 1e-6
             ),
-            "bpm": value_at(m["bpm"], start + 1e-6),
+            "bpm": value_at(
+                rules.speeds(m["bpm"], m["texts"]), start + 1e-6
+            ),
         }
 
 

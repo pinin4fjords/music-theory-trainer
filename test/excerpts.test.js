@@ -147,6 +147,20 @@ describe("excerpt data", () => {
     for (const ex of ANALYSED) expect(ex.provenance.analysis, ex.id).toMatch(/CC BY-SA 4\.0/);
   });
 
+  it("takes a Mutopia passage only from a listed source, as the others may be arrangements or lack a CC0 licence", () => {
+    const listed = new Set(mutopia.map((item) => item.source)
+      .concat(fullScores.map((item) => `${SITE}${item.ly.split("/").slice(0, -1).join("/").replace(/-lys$/, "")}`)));
+    const passages = ALL.concat(extractsData.EXTRACTS, scoresData.SCORES).filter((ex) => ex.provenance.corpus === "Mutopia Project");
+    expect(passages.length).toBeGreaterThan(50);
+    for (const ex of passages) expect(listed.has(ex.provenance.file), `${ex.id} ${ex.provenance.file}`).toBe(true);
+  });
+
+  it("plays music marked fast faster than music marked slow", () => {
+    const beats = (word) => PLAIN.filter((ex) => word.test(ex.tempo.marking)).map((ex) => [ex.id, ex.tempo.bpm]);
+    for (const [id, bpm] of beats(/^(molto )?(presto|vivace)\b/i)) expect(bpm, id).toBeGreaterThanOrEqual(90);
+    for (const [id, bpm] of beats(/^(adagio|largo|lento|lent|langsam|grave)\b/i)) expect(bpm, id).toBeLessThanOrEqual(90);
+  });
+
   it("uses only composers who died in 1955 or earlier", () => {
     for (const ex of ALL) expect(Number(ex.lifespan.split("-")[1]), ex.id).toBeLessThanOrEqual(1955);
   });

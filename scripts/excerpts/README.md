@@ -10,8 +10,8 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | --- | --- |
 | `build.py` | Scans every source, cuts candidate excerpts with their facts, chooses a balanced set and writes both data files. |
 | `rules.py` | The rules that turn score markings into facts, the licence and period tables, and the quotas. |
-| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. |
-| `mutopia.py` | Finds the Mutopia Project's CC0 Baroque sources (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
+| `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. Last come enough pieces to give every answer to a pair, and some by each composer a source has given nothing by. |
+| `mutopia.py` | Finds the Mutopia Project's CC0 sources by the composers it lists (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
 | `score_extracts.py`, `score_read.py`, `ly_score.ly`, `musicxml_rows.py` | Read whole scores from the CC0 Mutopia sources listed in `scores.json` and from OpenScore, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
 | `engrave.py`, `score_text.py` | Write an excerpt's bars, and a score passage's, in the format that `src/content/score-reading.js` reads, and check the notes against those heard. |
@@ -25,7 +25,7 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | [OpenScore Lieder](https://github.com/OpenScore/Lieder) | `38c5db51` | CC0 1.0 | Songs (MusicXML) |
 | [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets) | `2614b0b2` | CC0 1.0 | String quartets (MusicXML) |
 | [When in Rome](https://github.com/MarkGotham/When-in-Rome) | `1c61fe41` | CC BY-SA 4.0 | Roman-numeral analyses of the songs, the source of the cadence, key and modulation facts |
-| [Mutopia Project](https://github.com/MutopiaProject/MutopiaProject) | `ced93cfb` | CC0 1.0, per source | Baroque pieces (LilyPond) |
+| [Mutopia Project](https://github.com/MutopiaProject/MutopiaProject) | `ced93cfb` | CC0 1.0, per source | Pieces from Buxtehude to Joplin, mostly for keyboard (LilyPond) |
 
 The full revisions and credits are in `THIRD_PARTY_NOTICES.md`. Learners see
 the credits in two places: each excerpt's explanation names and links its
@@ -51,7 +51,13 @@ Credits page lists the sources.
   as a whole.
 - **The composer's own version.** `mutopia.py` leaves out transpositions,
   transcriptions, arrangements and reconstructions. It checks the path, title,
-  subtitle, opus and instrument fields (`TRANSCRIBED`).
+  subtitle, opus and instrument fields (`TRANSCRIBED`), and the `arranger`
+  header, which is often the only sign (`arranged_by_another`). Anything for
+  guitar is an arrangement unless it was written for the lute. `LEFT_OUT` names
+  the pieces that the headers don't give away, such as those another composer finished.
+- **Written pitch.** `ly_events.ly` logs notes as written, so a source with a
+  transposing instrument is left out (`TRANSPOSING`). From Haydn on, songs, string
+  quartets and orchestral music are too, as OpenScore has the first two with more marks.
 - **No doubtful attributions.** It also leaves out catalogue appendix (Anh.)
   numbers, works marked "attributed", the Anna Magdalena notebook songs BWV
   508-518, and any source whose composer header names someone other than the
@@ -102,12 +108,14 @@ drop the slurs, staccatos and tempo headings, so an excerpt taken from MIDI
 can't answer questions about those. python-ly's MusicXML export lost most of
 a test sonata. So LilyPond itself reads each source.
 
-`mutopia.py dump` copies the source folder, updates it with LilyPond's
-`convert-ly`, and applies `FIXES`: syntax that LilyPond 2.24 dropped and
-`convert-ly` misses (`-|` for staccatissimo, `\partcombine`,
-`\fermataMarkup`, `\compressFullBarRests`, nested `#'a #'b` override paths).
+`mutopia.py dump` copies the whole piece folder, as parts include files from the
+folders beside them. It updates the copy with LilyPond's `convert-ly`, taking a file that
+names no version to be as old as the oldest in its folder, and applies `FIXES`: syntax
+that LilyPond 2.24 dropped and `convert-ly` leaves alone, such as old Scheme functions.
 It then runs LilyPond with `-dinclude-settings=ly_events.ly`, so no source is
-edited by hand.
+edited by hand. `score_extracts.py dump` uses the same steps (`compile_all`) with
+`ly_score.ly`. If `convert-ly` rejects its own options the dump stops, as without it
+about four in ten sources fail.
 
 **A source LilyPond reports any error in is left out**, because LilyPond's
 error recovery can drop or misread notes.
@@ -124,6 +132,11 @@ heading, or only a number, is called "movement N", as is a heading that
 repeats within the source. Where Mutopia has several sources for one
 movement, `jobs` keeps the original instrument, then the full score over a
 single part, then the shorter path.
+
+**Tempo.** A source may give its tempo as a `\tempo` mark, as text over a note or a
+whole-bar rest, or only in its `meter` header, and all are read. A tempo word after a
+metronome mark ends that mark (`rules.speeds`), as many sources open with one meant only
+for their MIDI file.
 
 ## Rebuilding
 
@@ -255,10 +268,10 @@ Issue #219 tracks sources that could fill these.
   quartets, Lili Boulanger's and Webern's songs, and the Debussy and Satie
   sets labelled by work. Few other composers are both public domain and
   squarely twentieth century (see the period rule above).
-  Mutopia's CC0 twentieth-century sources add only early Debussy and the
-  Gymnopédies.
+  Mutopia's CC0 twentieth-century sources add only early Debussy, Satie,
+  Joplin and Scriabin, none of them labelled.
 - **Baroque marks.** Few Mutopia Baroque sources mark dynamics or
-  articulation. Those that do include Corelli's Op. 6 No. 8, Bach's violin
+  articulation. Those that do include Bach's violin
   concertos and cello suites, Vivaldi's RV 540 and Telemann's duets. Most
   Baroque marks are editorial anyway.
 - **Analysed excerpts.** Interrupted and plagal cadences and modulations
