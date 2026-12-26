@@ -414,6 +414,20 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 
 ---
 
+## Where the grades draw the line
+
+| Claim | Source |
+|---|---|
+| Grade 1 groups notes in a bar. The grouping of rests starts at Grade 2. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grade 3 asks for the harmonic and melodic forms of a minor scale, and does not name the natural minor. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grade 5 transposes for instruments in B♭, A and F, so by a major 2nd, minor 3rd or perfect 5th. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grades 4 and 5 number chords with capitals (I, II, IV and V), whether they are major, minor or diminished. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>); [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), 5.1 and 5.3 |
+| Grade 6 has the supertonic 7th in root position and first inversion. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), pp.14 and 19 |
+| Suspensions are first listed at Grade 7. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
+| A sign in a figured bass is printed after its number, as in 6♯/4. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
+
+---
+
 ## What Grades 6 to 8 ask for
 
 The lists of what is covered and what isn't (`src/content/exam-coverage.js`) follow the

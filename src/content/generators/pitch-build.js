@@ -18,7 +18,7 @@ import notationGen from "./notation.js";
 
 const { pick, pickAdded, pickByAnswer, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic } = helpers;
-const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -278,7 +278,7 @@ function triadBuildQuestion(rng, grade) {
   const triad = M.triad(key, mode, degree, 0);
   const [root, third] = triad;
   const { clef, notes: target } = placeInAClef(rng, grade, M.triad(key, mode, degree, inversion));
-  const numeral = M.romanNumeral(key, mode, degree);
+  const numeral = capitalNumeral(degree);
   const position = M.CHORD_POSITIONS[inversion];
   const name = inversions.length === 1
     ? `the ${M.degreeName(degree)} triad (${numeral})`

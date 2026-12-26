@@ -51,9 +51,9 @@ describe("the figures of a chord", () => {
     }));
 
   it("put a sign on any note the key signature does not give, alone where it is the 3rd", () => {
-    const expected = { "A minor V": "♯", "A minor Vb": "6", "A minor Vc": "♯6/4", "A minor IV": "♯", "A minor III+b": "6/♯", "A minor vii°b": "♯6",
+    const expected = { "A minor V": "♯", "A minor Vb": "6", "A minor Vc": "6♯/4", "A minor IV": "♯", "A minor III+b": "6/♯", "A minor vii°b": "6♯",
       "C minor V": "♮", "G# minor V": "𝄪", "C major I": "", "C major iiib": "6", "C major vii°": "",
-      "A minor V7": "7/♯", "A minor V7c": "♯6/4/3", "A minor V7d": "♯4/2", "C major V7b": "6/5", "A minor ii7b": "6/5" };
+      "A minor V7": "7/♯", "A minor V7c": "6♯/4/3", "A minor V7d": "4♯/2", "C major V7b": "6/5", "A minor ii7b": "6/5" };
     for (const [name_, figure] of Object.entries(expected)) {
       const [key, mode, label] = name_.split(" ");
       expect(figureText(chordsIn(key, mode).find((c) => c.label === label).figures), name_).toBe(figure);
@@ -96,8 +96,8 @@ describe.each(["harmony.figured-bass.in-key", "harmony.figured-bass.g7"])("figur
         const figures = c.startsWith("5/3") ? [] : c.split("/");
         const intervals = notes.map((n) => String(M.diatonic(n) - M.diatonic(notes[0]) + 1));
         const plain = { 3: [[], ["6"], ["6", "4"]], 4: [["7"], ["6", "5"], ["4", "3"], ["4", "2"]] }[notes.length][inv];
-        const fits = plain.every((n) => figures.some((f) => f.endsWith(n))) && figures.every((f) => plain.includes(f)
-          || (/^\D/.test(f) && intervals.includes(/\d/.exec(f)?.[0] || "3")));
+        const fits = plain.every((n) => figures.some((f) => f.startsWith(n))) && figures.every((f) => plain.includes(f)
+          || (/\D$/.test(f) && intervals.includes(/\d/.exec(f)?.[0] || "3")));
         return fits && chordsInKey.figuresGive(figures, notes, sig);
       });
       expect(right, askText(q)).toContain(q.answer);
@@ -112,6 +112,18 @@ describe.each(["harmony.figured-bass.in-key", "harmony.figured-bass.g7"])("figur
 
   it("covers every key", () => {
     expect(keysOf(qs).size).toBe(scope.majorKeys.length + scope.minorKeys.length);
+  });
+});
+
+describe("figured bass: harmony.figured-bass.positions", () => {
+  it("asks for the supertonic 7th in root position and first inversion only", () => {
+    const seen = new Set();
+    for (const q of ask("harmony.figured-bass.positions").filter((x) => x.meta.key)) {
+      const [chord] = specOf(q).notes;
+      const degree = [2, 5].find((d) => letters(M.seventh(q.meta.key, "major", d)).join() === letters(chord).join());
+      if (degree) seen.add(`${degree} ${M.seventh(q.meta.key, "major", degree).findIndex((n) => name(n) === name(chord[0]))}`);
+    }
+    expect([...seen].sort()).toEqual(["2 0", "2 1", "5 0", "5 1", "5 2", "5 3"]);
   });
 });
 
