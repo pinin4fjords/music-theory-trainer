@@ -213,7 +213,7 @@ function progressionQuestion(id) {
     const degrees = degreesOf(name);
     const stim = S.phrase(rng, {
       keys: STEPWISE_KEYS, mode: "major", metre: "2/4", plan: degrees, rhythms: degrees.map(() => [2]),
-      accompaniment: "block", cadence: CADENCE_ONTO[degrees.at(-1)] || "imperfect",
+      accompaniment: "block", chordsNamed: true, cadence: CADENCE_ONTO[degrees.at(-1)] || "imperfect",
     });
     const { key, mode, chords } = stim.facts;
     const bassLine = chords.map((c) => phraseEngine.spellNote(c.bass, key, mode));

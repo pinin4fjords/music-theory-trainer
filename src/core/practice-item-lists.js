@@ -72,7 +72,7 @@ export default {
   "aural-pitch.echo.perform.g0": ["start:A","start:B♭","start:C","start:D","start:E♭","start:F","start:G"],
   "aural-pitch.echo.perform.g1": ["start:A","start:B♭","start:C","start:D","start:E♭","start:F","start:G"],
   "aural-pitch.echo.perform.g2": ["start:A","start:B♭","start:C","start:D","start:E♭","start:F","start:G"],
-  "aural-pitch.echo.perform.g3": ["start:A","start:B","start:B♭","start:C","start:D","start:E","start:E♭","start:F","start:F♯","start:G"],
+  "aural-pitch.echo.perform.g3": ["start:A","start:B","start:B♭","start:C","start:C♯","start:D","start:E","start:E♭","start:F","start:F♯","start:G"],
   "aural-pitch.interval.identify.g2": ["answer:2nd","answer:3rd","answer:5th","answer:octave"],
   "aural-pitch.interval.identify.g3": ["answer:major 3rd","answer:minor 3rd","answer:perfect 4th","answer:perfect 5th","answer:perfect octave"],
   "aural-pitch.interval.identify.g4": ["answer:major 2nd","answer:major 3rd","answer:major 6th","answer:major 7th","answer:minor 2nd","answer:minor 3rd","answer:minor 6th","answer:minor 7th","answer:perfect 4th","answer:perfect 5th","answer:perfect octave"],

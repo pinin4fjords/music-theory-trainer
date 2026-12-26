@@ -168,7 +168,8 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
       targetBeatMs: beatMs,
       startMs: audio.START_LEAD_SEC * 1000,
       totalBeats: task.totalBeats,
-      beatsPerBar: gradeAccents ? task.beatsPerBar : null,
+      lastNoteBeat: task.lastNoteBeat,
+      beatsPerBar: task.beatsPerBar,
     }));
   }
 

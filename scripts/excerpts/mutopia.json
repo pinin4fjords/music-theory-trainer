@@ -248,6 +248,7 @@
   "born": 1685,
   "died": 1750,
   "work": "Suite 4 for Cello Solo, BWV 1010",
+  "movements": { "6": "Bourrée II" },
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/bwv1010"
  },
@@ -257,6 +258,7 @@
   "born": 1685,
   "died": 1750,
   "work": "Suite 5 for Cello Solo, BWV 1011",
+  "movements": { "4": "Sarabande", "6": "Gavotte II" },
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1011/bwv1011/bwv1011"
  },
