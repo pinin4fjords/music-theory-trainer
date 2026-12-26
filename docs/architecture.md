@@ -110,6 +110,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/mock.js                  mock papers: per-grade exam blueprint, seeded papers
 ├── src/core/practice-days.js         the last fortnight of credited practice days
 ├── src/core/trends.js                weekly results in each grade, and how they compare
+├── src/core/answer-log.js            the latest answers, to judge the review rules by
 ├── src/core/strands.js               the strands skills are grouped by, and progress in each
 ├── src/core/state.js                 central state store (DOM-free)
 ├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)

@@ -27,6 +27,7 @@ import quizResume from "../src/core/quiz-resume.js";
 import fingerprint from "../src/core/fingerprint.js";
 import practiceDays from "../src/core/practice-days.js";
 import trends from "../src/core/trends.js";
+import answerLog from "../src/core/answer-log.js";
 import persist from "../src/core/persist.js";
 import gist from "../src/core/gist.js";
 import labs from "../src/labs.js";
@@ -43,6 +44,6 @@ import state from "../src/core/state.js";
 export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
   audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
-  analytics, autoGrade, storage, practiceDays, trends, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
+  analytics, autoGrade, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, session,
   practiseNext, placement, mock, auralTest, strands, state,
 };

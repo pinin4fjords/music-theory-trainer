@@ -35,12 +35,17 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | --- | --- | --- |
 | v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
 | v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
-| **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
+| **v3 (current)** | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
 grade practised, the number of answers, the credit earned, and how many skills were
 secure before and after. A level check changes only the secure skills.
 It starts empty for progress saved without it, as a skill's card holds only running totals.
+
+`answerLog` (`src/core/answer-log.js`) keeps the last 3,000 practice and level check answers, oldest first, one text row each: when,
+which skill and items, how it went, and the skill's box and wait beforehand. Practice
+never reads it. It is there to judge the review rules by, with `node scripts/answer-log.mjs <backup.json>`.
+When full it takes about 300 KB.
 
 Each card's `items` holds when each item of the skill was last asked, in minutes since 1970,
 negative if it was got wrong: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names

@@ -132,6 +132,7 @@ function render(main, ctx) {
         <header class="page-heading data-heading">
           <h1 tabindex="-1">Your data</h1>
           <p>Choose where your progress is kept, make a portable copy, or clear your practice history.</p>
+          <p class="data-note">Your progress includes a log of your last 3,000 practice answers. Like the rest, it is kept only where you save your progress.</p>
         </header>
 
         <section class="data-status-card" aria-labelledby="data-status-title">

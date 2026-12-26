@@ -27,6 +27,7 @@ const SHELL = [
   "src/core/validate.js",
   "src/core/practice-days.js",
   "src/core/trends.js",
+  "src/core/answer-log.js",
   "src/core/gives-away.js",
   "src/core/question-scope.js",
   "src/core/diagnose.js",
