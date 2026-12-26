@@ -6,6 +6,8 @@
   - **Your level** has a checklist for moving up: the skills you have tried, then your score at each grade. The end of a session shows the same one.
   - Skills have a mark for secure, learning, not started and to review, and each strand has its icon.
   - What "secure" means, how moving up works and how the weekly charts are counted open from a question beside them.
+  - It now says when a run of low scores would move you down a grade.
+- The end of a session no longer calls skills "secure" because of one good score. Progress says which ones are.
 - You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
   for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
   deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.

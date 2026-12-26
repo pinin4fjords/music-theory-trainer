@@ -111,13 +111,16 @@ function render(main, ctx) {
           <dl>
             <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="level-rule"></dd></div>
             ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd>${est.level == null ? `<dd class="muted">${est.detail}</dd>` : ""}</div>
+            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd>${est.detail ? `<dd class="muted">${est.detail}</dd>` : ""}</div>
           </dl>
         </div>`);
     card.querySelector(".level-rule").appendChild(rule.content);
     card.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
-    const help = est.level == null ? rule.help : [...rule.help, `${est.label}: ${est.detail}`];
-    if (help.length) card.appendChild(C.help("How your level works", help));
+    card.appendChild(C.help("How your level works", [
+      ...rule.help,
+      "Your results suggest a grade from all your theory answers. A grade is solid once you're secure in most of its skills and those of every grade below.",
+      "Check my level asks a few questions, then suggests which grade to practise at.",
+    ]));
     C.clear(levelArea);
     levelArea.appendChild(card);
     const suggestion = !automatic && gradeSuggestion.card(ctx, { onAccept: () => ctx.router.refresh() });
@@ -158,7 +161,7 @@ function render(main, ctx) {
       .forEach(({ id, label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade, icons.strandIconHtml(id))));
     if (curriculum === "written") {
       card.appendChild(C.help("What does secure mean?", [
-        "You get it mostly right, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
+        "You have answered it more than once and got it mostly right, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
       ]));
     }
     return card;
@@ -170,12 +173,12 @@ function render(main, ctx) {
 
   // Opens to list its skills, which are built then: there can be hundreds.
   function skillRow(title, name, skills, counts, titleOf, icon = "") {
-    const review = counts.due ? `<span class="muted text-small">${icons.stateIconHtml("review")}${counts.due} to review</span>` : "";
+    const review = counts.due ? `<span class="muted text-small"><span class="sr-only">, </span>${icons.stateIconHtml("review")}${counts.due} to review</span>` : "";
     const row = C.el(`
         <details class="grade-row">
           <summary>
             <span class="grade-row-head">
-              <span class="grade-row-name"><span class="sr-only">${title}, </span>${icon}${name}</span> ${review}
+              <span class="grade-row-name"><span class="sr-only">${title}, </span>${icon}${name}</span>${review}
             </span>
           </summary>
         </details>`);

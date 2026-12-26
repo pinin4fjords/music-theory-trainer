@@ -1306,9 +1306,10 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 }
 .grade-row[open] > summary .grade-row-name::before { transform: rotate(45deg); }
 @media (hover: hover) { .grade-row > summary:hover .grade-row-name { text-decoration: underline; } }
-.skill-level { margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
+.skill-level { display: flex; align-items: center; gap: 6px; margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
 .grade-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
 .grade-row-name { position: relative; padding-left: 20px; font-weight: 600; }
+.grade-row-name + span { display: flex; flex: none; align-items: center; gap: 5px; }
 .skill-bar { display: block; }
 .skill-bar-track { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
 .skill-bar-track span { flex: 0 1 0; min-width: 4px; }
@@ -1323,13 +1324,11 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .state-learning { color: var(--accent); }
 .state-unseen { color: var(--line-mark); }
 .strand-icon { width: 18px; height: 18px; margin-right: 7px; vertical-align: -3px; color: var(--accent); }
-.skill-level, .grade-row-name + span { display: flex; align-items: center; gap: 6px; }
-.grade-row-name + span { flex: none; gap: 5px; }
 .move-up { margin-top: 10px; font-size: var(--text-small); }
 .move-up p { margin: 0 0 4px; }
 .move-up ul { margin: 0; padding: 0; list-style: none; }
-.move-up li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; padding: 5px 0; }
-.move-up-value { font-variant-numeric: tabular-nums; }
+.move-up li { display: grid; grid-template-columns: auto minmax(max-content, 1fr) auto; align-items: center; gap: 4px 8px; padding: 5px 0; }
+.move-up-value { text-align: right; font-variant-numeric: tabular-nums; }
 .move-up-bar { grid-column: 2 / -1; height: 8px; border: 1px solid var(--line-mark); border-radius: 4px; overflow: hidden; }
 .move-up-bar i { display: block; height: 100%; background: var(--accent); }
 

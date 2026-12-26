@@ -139,7 +139,7 @@ describe("automatic grading", () => {
     playSession(app);
     expect(app.store.settings().grade).toBe(2);
     const [skills, , next] = steps(document.querySelector(".grade-change"));
-    expect(skills).toMatch(/^Theory skills tried: \d+ of \d+$/);
+    expect(skills).toMatch(/^Grade 2 theory skills tried: \d+ of \d+$/);
     expect(next).toMatch(/^Grade 3 score, done: \d+%$/);
   });
 
@@ -192,16 +192,16 @@ describe("Your level card on Progress", () => {
 
   it.each([
     ["no answers", {}, "needs 75%", "needs 80%"],
-    ["too few answers", { 4: ones(4) }, "4 of 4 right, needs 10 answers", "needs 80%"],
+    ["too few answers", { 4: ones(4) }, "4 of 4 right, needs 75% over 10 answers", "needs 80%"],
     ["a stretch just starting", { 4: ones(20) }, "done: 100%", "needs 80%"],
-    ["a stretch under way", { 4: ones(20), 5: [1, 0] }, "done: 100%", "1 of 2 right, needs 12 answers"],
+    ["a stretch under way", { 4: ones(20), 5: [1, 0] }, "done: 100%", "1 of 2 right, needs 80% over 12 answers"],
     ["a stretch going well", { 4: ones(20), 5: ones(20) }, "done: 100%", "done: 100%"],
     ["a stretch going badly", { 4: ones(20), 5: [...ones(6), ...Array(6).fill(0)] }, "done: 100%", "50%, needs 80%"],
     ["results that have slipped", { 4: Array(20).fill(0), 5: ones(20) }, "0%, needs 75%", "done: 100%"],
   ])("puts the skills tried first and each score apart, with %s", (_, history, here, next) => {
     bootAuto({ grade: 4 }, history).router.navigate("progress");
     const score = (grade, value) => `Grade ${grade} score${value.startsWith("done") ? ", " : ": "}${value}`;
-    expect(steps()).toEqual(["Theory skills tried: 0 of 30", score(4, here), score(5, next)]);
+    expect(steps()).toEqual(["Grade 4 theory skills tried: 0 of 30", score(4, here), score(5, next)]);
     expect(document.querySelector(".move-up").textContent).not.toMatch(/All done/);
   });
 
@@ -213,6 +213,13 @@ describe("Your level card on Progress", () => {
     expect(help.textContent).toContain("right or wrong");
   });
 
+  it("tells only a learner who can move down how that happens", () => {
+    [[1, false], [2, true]].forEach(([grade, can]) => {
+      bootAuto({ grade }, {}).router.navigate("progress");
+      expect(/moves you down/.test(document.querySelector(".level-card .help-fold").textContent)).toBe(can);
+    });
+  });
+
   it.each([[1, "1 extra skill the"], [5, "3 extra skills the"]])("says how many extras Grade %i leaves out", (grade, words) => {
     bootAuto({ grade }, {}).router.navigate("progress");
     expect(document.querySelector(".level-card .help-fold").textContent).toContain(`This leaves out ${words} exam doesn't ask about.`);
@@ -221,7 +228,7 @@ describe("Your level card on Progress", () => {
   it("matches the bar's count for every grade, once skills that go past the grade are allowed for", () => {
     for (let grade = 1; grade < 8; grade++) {
       bootAuto({ grade }, {}, mastered(1)).router.navigate("progress");
-      const [, total] = steps()[0].match(/of (\d+)/);
+      const [, total] = steps()[0].match(/of (\d+)$/);
       const [, extra] = document.querySelector(".level-card .help-fold").textContent.match(/leaves out (\d+) extra/) || [0, 0];
       const row = [...document.querySelectorAll(".grade-row")].find((r) => r.textContent.includes(`Grade ${grade}`));
       const counted = [...row.querySelectorAll(".skill-key > span")].reduce((sum, part) => sum + parseInt(part.textContent, 10), 0);
@@ -231,14 +238,15 @@ describe("Your level card on Progress", () => {
 
   it("says a move is one session away when everything is in place", () => {
     bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, mastered(2)).router.navigate("progress");
-    expect(steps()).toEqual(["Theory skills tried, done: 23 of 23", "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
+    expect(steps()).toEqual(["Grade 2 theory skills tried, done: 23 of 23", "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
     expect(document.querySelector(".move-up").textContent).toContain("All done. Keep it up in your next theory session to move up.");
   });
 
   it("says there is nowhere higher to go at the top grade", () => {
     bootAuto({ grade: 8 }, {}).router.navigate("progress");
-    expect(lines()[0].slice(2)).toEqual([expect.stringMatching(/^There is no higher grade/)]);
+    expect(lines()[0].slice(2)).toEqual(["This is the highest grade."]);
     expect(steps()).toEqual([]);
+    expect(document.querySelector(".level-card .help-fold").textContent).toContain("under 50% at Grade 8, from at least 12 answers, moves you down to Grade 7");
   });
 
   it("follows the automatic grading switch while the page is open", () => {

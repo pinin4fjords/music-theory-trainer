@@ -39,7 +39,7 @@ function comparison(list) {
   const { now, before, direction } = trends.compare(list);
   const span = `the last ${trends.SPAN} weeks`;
   if (now.accuracy == null) return `No practice in ${span}.`;
-  const recent = `<b>${pct(now.accuracy)}</b> right in ${span}`;
+  const recent = `<b>${pct(now.accuracy)}</b> accuracy in ${span}`;
   if (!direction) return `${recent}, from ${plural(now.answers, "answer")}.`;
   const change = { up: "up from", down: "down from", same: "about the same as" }[direction];
   return `${recent}, ${change} ${pct(before.accuracy)} in the ${trends.SPAN} before.`;

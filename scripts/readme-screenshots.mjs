@@ -64,7 +64,8 @@ const alignTop = (target) => target.evaluate((el) => {
 });
 
 // The shots of a question look for the words its alt text in README.md describes,
-// so a retake that draws another question fails: update both together.
+// so a retake that draws another question fails: update both together. `draw` is
+// the value Math.random gives, which decides the question.
 
 const SHOTS = [
   { name: "home", view: LAPTOP, go: (page) => open(page) },
@@ -74,16 +75,16 @@ const SHOTS = [
     async go(page) {
       await practise(page, "learn", "g3-keys");
       await staff(page);
-      await main(page).locator(".choice", { hasText: /F.? minor/ }).click();
+      await main(page).locator(".choice", { hasText: /C.? minor/ }).click();
       await main(page).getByText("Not quite.").waitFor();
     },
   },
   {
-    name: "real-music", view: { width: 1180, height: 560 },
+    name: "real-music", view: { width: 1180, height: 560 }, draw: 0.44,
     async go(page) {
       await practise(page, "learn", "g3-melody");
       await staff(page);
-      await main(page).getByText("In A major").waitFor();
+      await main(page).getByText("from a real piece").waitFor();
     },
   },
   {
@@ -95,11 +96,11 @@ const SHOTS = [
     },
   },
   {
-    name: "mock-paper", view: { width: 1180, height: 700 },
+    name: "mock-paper", view: { width: 1180, height: 700 }, draw: 0.44,
     async go(page) {
       await startMock(page);
       await staff(page);
-      await main(page).getByText("Beam these notes").waitFor();
+      await main(page).getByText("Beam these notes correctly for 9/8").waitFor();
     },
   },
   {
@@ -118,14 +119,14 @@ try {
   if (!started) throw new Error(`Could not serve the app on port ${PORT}`);
   browser = await chromium.launch();
   await fs.mkdir(OUT, { recursive: true });
-  await Promise.all(SHOTS.map(async ({ name, view, go }) => {
+  await Promise.all(SHOTS.map(async ({ name, view, draw = 0.4, go }) => {
     const page = await browser.newPage({
       baseURL: `http://127.0.0.1:${PORT}/`, viewport: view, deviceScaleFactor: 1.5,
       reducedMotion: "reduce", serviceWorkers: "block",
     });
     page.setDefaultTimeout(10000);
     await page.clock.setFixedTime(NOW);
-    await page.addInitScript(() => { Math.random = () => 0.4; });
+    await page.addInitScript((value) => { Math.random = () => value; }, draw);
     await seedStorage(page, { [storage.KEY]: JSON.stringify(savedState) });
     await go(page);
     const file = path.join(OUT, name + ".png");

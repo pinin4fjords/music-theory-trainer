@@ -39,18 +39,21 @@ function stretch(ctx) {
 // Results at one grade against what moving up asks of them.
 function scoreStep(history, grade, share, min) {
   const { answers, correct, accuracy } = autoGrade.recent(history, grade);
-  const enough = answers >= min;
-  const target = enough || !answers ? pct(share) : `${min} answers`;
-  const sofar = enough ? pct(accuracy) : answers ? `${correct} of ${answers} right` : "";
-  const done = enough && accuracy >= share;
-  return { label: `Grade ${grade} score`, value: done ? sofar : [sofar, `needs ${target}`].filter(Boolean).join(", "), done };
+  const step = { label: `Grade ${grade} score`, started: answers > 0, done: answers >= min && accuracy >= share };
+  if (step.done) return { ...step, value: pct(accuracy) };
+  if (!answers) return { ...step, value: `needs ${pct(share)}` };
+  if (answers < min) return { ...step, value: `${correct} of ${answers} right, needs ${pct(share)} over ${min} answers` };
+  return { ...step, value: `${pct(accuracy)}, needs ${pct(share)}` };
 }
 
-// What moving up takes, a step for each condition with how far along it is.
+/**
+ * What moving up takes, a step for each condition with how far along it is.
+ * @returns {{ label: string, value: string, share?: number, started: boolean, done: boolean }[]}
+ */
 function moveUpSteps({ history, grade, skills }) {
   const { met, total } = skills;
   return [
-    { label: "Theory skills tried", value: `${met} of ${total}`, share: met / total, done: autoGrade.covered(skills) },
+    { label: `Grade ${grade} theory skills tried`, value: `${met} of ${total}`, share: met / total, started: met > 0, done: autoGrade.covered(skills) },
     scoreStep(history, grade, autoGrade.STRETCH_FROM, autoGrade.STRETCH_MIN_ANSWERS),
     scoreStep(history, grade + 1, autoGrade.PROMOTE_ACCURACY, autoGrade.PROMOTE_MIN_ANSWERS),
   ];
@@ -59,19 +62,24 @@ function moveUpSteps({ history, grade, skills }) {
 function moveUpHelp({ grade, skills: { extra } }) {
   const next = grade + 1;
   return [
-    `Theory skills tried: each Grade ${grade} skill practised here counts once you have answered it, right or wrong.`
+    `Skills tried: each Grade ${grade} theory skill practised here counts once you have answered it, right or wrong.`
       + `${extra ? ` This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : ""}`,
     `Scores: how many you got right of your last ${autoGrade.WINDOW} questions at that grade in theory sessions. `
-      + `Grade ${grade} needs at least ${autoGrade.STRETCH_MIN_ANSWERS} answers and Grade ${next} at least ${autoGrade.PROMOTE_MIN_ANSWERS}.`,
+      + `You need ${pct(autoGrade.STRETCH_FROM)} at Grade ${grade}, from at least ${autoGrade.STRETCH_MIN_ANSWERS} answers, and ${pct(autoGrade.PROMOTE_ACCURACY)} at Grade ${next}, from at least ${autoGrade.PROMOTE_MIN_ANSWERS}.`,
     `Grade ${next} questions join your theory sessions once your Grade ${grade} score reaches ${pct(autoGrade.STRETCH_FROM)}.`,
   ];
+}
+
+function moveDownHelp({ grade }) {
+  if (grade === 1) return [];
+  return [`A score under ${pct(autoGrade.DEMOTE_ACCURACY)} at Grade ${grade}, from at least ${autoGrade.DEMOTE_MIN_ANSWERS} answers, moves you down to Grade ${grade - 1}.`];
 }
 
 /** The steps as a checklist. */
 function checklist(C, s) {
   const steps = moveUpSteps(s);
-  const el = C.el(`<div class="move-up"><p class="muted">To reach Grade ${s.grade + 1}</p><ul>${steps.map(({ label, value, share, done }) => `<li>
-      ${icons.stateIconHtml(done ? "secure" : "unseen")}<span>${label}${done ? `<span class="sr-only">, done</span>` : ""}</span><span class="move-up-value">${value}</span>
+  const el = C.el(`<div class="move-up"><p class="muted">To reach Grade ${s.grade + 1}</p><ul>${steps.map(({ label, value, share, started, done }) => `<li>
+      ${icons.stateIconHtml(done ? "secure" : started ? "learning" : "unseen")}<span>${label}${done ? `<span class="sr-only">, done</span>` : ""}</span><span class="move-up-value">${value}</span>
       ${share == null ? "" : `<span class="move-up-bar" aria-hidden="true"><i style="width:${(share * 100).toFixed(1)}%"></i></span>`}</li>`).join("")}</ul></div>`);
   if (steps.every((step) => step.done)) el.appendChild(C.el(`<p>All done. Keep it up in your next theory session to move up.</p>`));
   return el;
@@ -142,10 +150,10 @@ function afterSession(ctx, stretchAsked) {
  */
 function rule(ctx) {
   const s = standing(ctx);
-  const line = (text) => ({ content: ctx.C.el(`<p class="muted">${text}</p>`), help: [] });
-  if (!s) return line("Your grade changes only when you change it.");
-  if (s.grade >= s.top) return line(`There is no higher grade, but getting under ${pct(autoGrade.DEMOTE_ACCURACY)} of at least ${autoGrade.DEMOTE_MIN_ANSWERS} questions right in theory sessions moves you down.`);
-  return { content: checklist(ctx.C, s), help: moveUpHelp(s) };
+  const line = (text) => ctx.C.el(`<p class="muted">${text}</p>`);
+  if (!s) return { content: line("Your grade changes only when you change it."), help: [] };
+  if (s.grade >= s.top) return { content: line("This is the highest grade."), help: moveDownHelp(s) };
+  return { content: checklist(ctx.C, s), help: [...moveUpHelp(s), ...moveDownHelp(s)] };
 }
 
 const api = { on, stretch, afterSession, rule };
