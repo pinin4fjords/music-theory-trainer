@@ -92,7 +92,7 @@ function kindOf(chords, line, i, metre) {
   if (isInChord(circled)) return "auxiliary note";
   if (isStep(into) && isStep(out)) return M.sameSpelling(after.note, next.note) || into !== out ? "auxiliary note" : melodyCheck.isStrong(first, metre) ? "accented passing note" : "passing note";
   if (out === 0 && isInChord(next)) return "anticipation";
-  if (resolves && into !== 0) return first.start % metre.beat === 0 && (!after || fits(chordAt(chords, after.to - 1), after.note)) ? "appoggiatura" : "changing note";
+  if (resolves && into !== 0) return first.start % metre.beat === 0 && (!after || fits(chordAt(chords, after.to - 1), after.note)) ? "appoggiatura" : "decorating note";
   // Left by leap the other way, or the same way with a step back.
   const turnsBack = later && isStep(moveOf(next.note, later.note)) && moveOf(next.note, later.note) * into < 0;
   if (isStep(into) && isInChord(next) && (into * out < 0 || turnsBack)) return "changing note";

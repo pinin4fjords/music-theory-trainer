@@ -15,7 +15,7 @@ import timeSignaturesData from "../data/time-signatures.js";
 
 const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, asked, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
-const { TIMES } = timeSignaturesData;
+const { TIMES, IRREGULAR_TIMES } = timeSignaturesData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // Lengths by value name, longest first.
@@ -294,7 +294,7 @@ const TUPLETS = {
       "2 notes in the time of 4": "Two quavers in the time of four would last longer than one dotted-crotchet beat. A quaver duplet fills exactly one.",
       "3 notes in the time of 4": "A duplet is named for how many notes it has.",
     },
-    why: "it squeezes two equal notes into a space that normally holds three, so it appears in compound time",
+    why: "it spreads two equal notes over a space that normally holds three, so it appears in compound time",
     values: ["semiquaver", "quaver", "crotchet"],
   },
 };
@@ -513,12 +513,6 @@ function barCompletionQuestion(rng) {
 // Grade 5: irregular (asymmetric) metre. A prime top number won't split into
 // equal 2s or 3s, so the bar falls into unequal groups - the lopsided lilt of
 // Balkan folk dance and a lot of 20th-century music.
-const IRREGULAR_TIMES = [
-  { sig: "5/4", beats: 5, unit: "crotchet", group: "2+3 or 3+2" },
-  { sig: "7/8", beats: 7, unit: "quaver", group: "2+2+3" },
-  { sig: "5/8", beats: 5, unit: "quaver", group: "3+2 or 2+3" },
-  { sig: "7/4", beats: 7, unit: "crotchet", group: "4+3 or 3+4" },
-];
 function irregularTimeQuestion(rng) {
   const t = pick(rng, IRREGULAR_TIMES);
   if (rng.bool(2 / 3)) {

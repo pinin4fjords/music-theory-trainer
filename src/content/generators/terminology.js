@@ -24,7 +24,7 @@ const { pickScopeKey } = buildTasks;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
 const { SIGNS } = signsData;
-const { INSTRUMENTS, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY, FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY,
+const { INSTRUMENTS, agree, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY, FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY,
   PITCH_WHY, VOICES } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -392,6 +392,8 @@ function signQuestion(rng, maxLvl) {
   return aboutSign(rng, pick(rng, pool), pool, roll);
 }
 
+// The signs that say the same as a time signature in numbers.
+const METRE_SIGNS = { "4/4": "common", "2/2": "allabreve" };
 function aboutSign(rng, s, pool, roll) {
   if (roll < 0.45) {
     // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
@@ -405,13 +407,14 @@ function aboutSign(rng, s, pool, roll) {
     }, (c) => signIs(named(pool, c)));
   }
   const spec = s.spec(rng);
+  const shown = [...(s.shows || []), METRE_SIGNS[spec.timeSignature]];
   const byName = roll < 0.7;
   const field = byName ? "name" : "meaning";
   const ask = byName ? "What is the sign marked on this music called?" : "What does the sign marked on this music tell the player?";
   return withNotes({
     prompt: ask + staffBlock(spec),
     a11yText: a11y(ask, spec),
-    choices: choices(rng, s[field], pool.map((x) => x[field])),
+    choices: choices(rng, s[field], pool.filter((x) => !shown.includes(x.id)).map((x) => x[field])),
     answer: s[field],
     explanation: signLabel(s),
     meta: { about: signSubjects(s) },
@@ -431,7 +434,7 @@ const TENOR_CLEF_USERS = INSTRUMENTS.filter((i) => i.upper);
 const TREBLE_CLEF_READERS = INSTRUMENTS.filter((i) => i.clef === "treble").map((i) => i.name);
 const CLEF_READERS = INSTRUMENTS.filter((i) => i.clef);
 const TWO_STAVE = INSTRUMENTS.filter((i) => i.staves);
-const readsClef = (c) => `The <b>${c}</b> normally reads the ${named(INSTRUMENTS, c).clef} clef.`;
+const readsClef = (c) => `The <b>${c}</b> normally ${agree(c, "reads", "read")} the ${named(INSTRUMENTS, c).clef} clef.`;
 function instrumentClefQuestion(rng) {
   const r = rng.next();
   if (r < 0.2) {
@@ -496,12 +499,15 @@ function instrumentSoundQuestion(rng) {
   const saxophone = inst.family === "woodwind" ? ": the metal saxophone is woodwind because it uses a reed" : "";
   const family = inFamily(inst) ? `, which places it in the ${inst.family} family. ${FAMILY_RULE}${saxophone}` : "";
   return withNotes({
-    prompt: `How does the <b>${inst.name}</b> produce its sound?`,
+    prompt: `How is the sound of the <b>${inst.name}</b> produced?`,
     choices: sounds,
     answer: soundOf(inst),
-    explanation: `The ${inst.name} sounds by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
+    explanation: `The ${inst.name} ${agree(inst.name, "sounds", "sound")} by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
     meta: { about: [inst.name] },
-  }, (c) => `That is how the <b>${INSTRUMENTS.find((x) => soundOf(x) === c).name}</b> makes its sound.`);
+  }, (c) => {
+    const { name } = INSTRUMENTS.find((x) => soundOf(x) === c);
+    return `That is how the <b>${name}</b> ${agree(name, "makes its", "make their")} sound.`;
+  });
 }
 
 const PERCUSSION = INSTRUMENTS.filter((i) => i.pitch);
@@ -509,10 +515,10 @@ const PERCUSSION = INSTRUMENTS.filter((i) => i.pitch);
 function percussionPitchQuestion(rng, maxLvl) {
   const pool = PERCUSSION.filter((i) => i.lvl <= maxLvl);
   const inst = pickByAnswer(rng, pool, (i) => i.pitch);
-  const why = `The <b>${inst.name}</b> is of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.${aside(inst)}`;
+  const why = `The <b>${inst.name}</b> ${agree(inst.name, "is", "are")} of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.${aside(inst)}`;
   if (rng.bool()) {
     return {
-      prompt: `Does the <b>${inst.name}</b> play sounds of definite or indefinite pitch?`,
+      prompt: `Are the sounds of the <b>${inst.name}</b> of definite or indefinite pitch?`,
       choices: ["definite pitch", "indefinite pitch"],
       answer: `${inst.pitch} pitch`,
       explanation: why,
@@ -525,7 +531,7 @@ function percussionPitchQuestion(rng, maxLvl) {
     answer: inst.name,
     explanation: `${why} The other choices are of ${inst.pitch === "definite" ? "indefinite" : "definite"} pitch.`,
     meta: { about: [inst.name], ...revision(maxLvl, inst) },
-  }, (c) => `The <b>${c}</b> is of ${named(pool, c).pitch} pitch.`);
+  }, (c) => `The <b>${c}</b> ${agree(c, "is", "are")} of ${named(pool, c).pitch} pitch.`);
 }
 
 const TRANSPOSING = INSTRUMENTS.filter((i) => i.transposes);
@@ -547,10 +553,10 @@ const revision = (grade, inst) => (grade > 4 && inst.lvl <= 4 ? { revises: true 
 function instrumentFamilyQuestion(rng) {
   const inst = pickByAnswer(rng, FAMILY_MEMBERS, (i) => i.family);
   return withNotes({
-    prompt: `Which family does the <b>${inst.name}</b> belong to?`,
+    prompt: `What is the family of the <b>${inst.name}</b>?`,
     choices: choices(rng, inst.family, FAMILIES),
     answer: inst.family,
-    explanation: `The ${inst.name} is ${aOrAn(FAMILY_ADJECTIVE[inst.family])} <b>${FAMILY_ADJECTIVE[inst.family]}</b> instrument: ${FAMILY_WHY[inst.family]}. ${FAMILY_RULE}.${aside(inst)}`,
+    explanation: `The ${inst.name} ${agree(inst.name, "is", "are")} in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}. ${FAMILY_RULE}.${aside(inst)}`,
     meta: { about: [inst.name], ...revision(5, inst) },
   }, familyIs);
 }
