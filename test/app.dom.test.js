@@ -510,6 +510,16 @@ describe("DOM - data settings", () => {
     expect(document.querySelector("#reset")).toBeTruthy();
   });
 
+  it("offers the answer log on the Data page, off to start with", () => {
+    instance.router.navigate("data");
+    const box = document.querySelector("#log-answers");
+    expect(box.checked).toBe(false);
+    box.click();
+    expect(instance.store.settings().logAnswers).toBe(true);
+    box.click();
+    expect(instance.store.settings().logAnswers).toBe(false);
+  });
+
   it("explains GitHub scope, token storage and the trusted-origin boundary before connection", () => {
     instance.ctx.gist = {
       isConnected: () => false,

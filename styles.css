@@ -1752,7 +1752,7 @@ nav.tabs > button {
 .data-method.card { display: flex; flex-direction: column; min-height: 310px; margin: 0; }
 .data-method-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .data-badge { padding: 3px 7px; flex: none; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 5px; }
-.data-method > p, .manual-data-card p { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
+.data-method > p, .manual-data-card p, .answer-log-card > p:not(.data-note) { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
 .data-method-action { margin-top: auto; padding-top: 18px; }
 .data-note { margin: 7px 0 12px; color: var(--ink-soft); font-size: var(--text-small); }
 .copy-choice { margin-bottom: 18px; }
@@ -1769,6 +1769,9 @@ nav.tabs > button {
 .manual-data-card { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 16px; }
 .manual-data-card > div:first-child { max-width: 520px; }
 .manual-data-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.answer-log-card { margin-top: 16px; }
+.answer-log-card .pg-toggle { min-height: 44px; margin-top: 6px; }
+.answer-log-card .data-note { margin: 0; }
 .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 36%, var(--line)); }
 @media (hover: hover) { .btn.danger:hover { background: var(--bad-soft); border-color: var(--bad); } }
 
