@@ -88,12 +88,13 @@ function gradeFinder(content) {
  *   answered skill, and its card before and after
  */
 function record(weeks, { key, ids }, srsMap, { id: answered, before, after, countsForAccuracy, now }) {
-  const secure = ids.filter((id) => analytics.isSecure(srsMap, id)).length;
+  const secureIn = (map) => ids.filter((id) => analytics.isSecure(map, id)).length;
+  const secure = secureIn(srsMap);
   const week = srs.dayKey(weekStart(now));
   const tallies = (weeks && weeks[week]) || {};
   const tally = { ...(tallies[key] || {
     answers: 0, evidence: 0, earned: 0,
-    secureBefore: secure - Number(analytics.isSecure(srsMap, answered)) + Number(analytics.isSecure({ ...srsMap, [answered]: before }, answered)),
+    secureBefore: secureIn({ ...srsMap, [answered]: before }),
   }), secure };
   if (countsForAccuracy) {
     const was = srs.normalizeCard(before);

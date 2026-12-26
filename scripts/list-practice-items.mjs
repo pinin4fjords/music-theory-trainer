@@ -16,8 +16,7 @@ import topics from "../src/core/topics.js";
 
 // A term from a lower grade is asked far less often than one the grade adds. The slowest
 // tasks to compose vary only in key, which is drawn evenly.
-const isSlow = (id) => /^(analysis|harmony\.(compose|four-part|melody|writing))\./.test(id);
-const dryDraws = (id, found) => (isSlow(id) ? Math.max(60, 9 * found) : Math.max(400, 40 * found));
+const dryDraws = (id, found) => (practiceItems.isSlow(id) ? Math.max(60, 9 * found) : Math.max(400, 40 * found));
 
 const drillable = topics.list(content, { quizable: true });
 const topicOf = new Map(drillable.flatMap((topic) => topic.objectives.map(({ id }) => [id, topic])));
@@ -35,7 +34,7 @@ function itemsOf(id) {
 if (isMainThread) {
   const ids = [...topicOf.keys()].sort();
   // Taken from the end, so the slowest start first.
-  const waiting = ids.filter((id) => !isSlow(id)).concat(ids.filter(isSlow));
+  const waiting = ids.filter((id) => !practiceItems.isSlow(id)).concat(ids.filter(practiceItems.isSlow));
   const lists = {};
   await Promise.all(Array.from({ length: Math.max(1, Math.floor(availableParallelism() / 2)) }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url));

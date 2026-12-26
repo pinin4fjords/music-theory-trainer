@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const { content, itemMemory, practiceItems, rng, session, srs } = globalThis.MTT;
+const { content, itemMemory, practiceItems, rng, session, srs, topics } = globalThis.MTT;
 
 const START = new Date(2026, 0, 5, 19).getTime();
 
@@ -47,10 +47,10 @@ describe("item coverage - a learner practising daily", () => {
     const progress = ids.map((id) => itemMemory.progress(srsMap, id));
     const total = progress.reduce((n, p) => n + p.total, 0);
     const met = progress.reduce((n, p) => n + p.met, 0);
-    expect(met / total).toBeGreaterThanOrEqual(0.97);
-    expect(itemMemory.progress(srsMap, `terminology.terms.g${grade}`).unmet).toEqual([]);
-    expect(waits[Math.floor(waits.length / 2)]).toBeLessThanOrEqual(3);
-    expect(waits[Math.floor(waits.length * 0.9)]).toBeLessThanOrEqual(7);
+    expect(met / total).toBeGreaterThanOrEqual(0.95);
+    // Terms wait longest, as theirs are the longest lists.
+    expect(waits[Math.floor(waits.length / 2)]).toBeLessThanOrEqual(7);
+    expect(waits[Math.floor(waits.length * 0.9)]).toBeLessThanOrEqual(14);
     expect(mostShare).toBeLessThanOrEqual(0.4);
     // Secure skills are reviewed ever less often, but the long lists crowd none of them out.
     ids.forEach((id) => expect(counts[id] || 0, id).toBeGreaterThanOrEqual(weeks / 3));
@@ -66,13 +66,47 @@ describe("item coverage - a learner practising daily", () => {
     expect(drill()).toEqual(drill());
   });
 
-  it("drills the items missed, then those never asked", () => {
+  // Terms are the longest lists, and a whole topic is drilled by its skills.
+  it.each([["a skill", session.scheduleUnits], ["a topic", (topics) => topics]])("brings missed items back in a drill on %s", (_, unitsOf) => {
     const id = "terminology.terms.g3";
+    const topic = session.gradeTopics(content, 3).filter((t) => t.objectives.some((o) => o.id === id));
     const labels = practiceItems.listFor(id);
-    const items = itemMemory.note(itemMemory.note({}, labels.slice(0, 40), [], START), labels.slice(0, 2), labels.slice(0, 2), START);
-    const unit = session.scheduleUnits(session.gradeTopics(content, 3)).filter((t) => session.cardKey(t) === id);
-    const asked = session.buildSingle(unit, rng.create("drill"), 10, { [id]: { ...srs.defaultCard(), items } }).map(({ q }) => practiceItems.of(q)[0]);
-    expect(asked.slice(0, 2).sort()).toEqual(labels.slice(0, 2));
-    expect(asked.slice(2).filter((label) => labels.indexOf(label) < 40)).toEqual([]);
+    const missed = labels.slice(0, 5);
+    const srsMap = { [id]: { ...srs.defaultCard(), items: itemMemory.note(itemMemory.note({}, labels, [], START), missed, missed, START) } };
+    const back = [1, 2, 3, 4, 5, 6].map((seed) => {
+      const asked = session.buildSingle(unitsOf(topic), rng.create(`drill-${seed}`), 10, srsMap).flatMap(({ q }) => practiceItems.of(q));
+      return missed.filter((label) => asked.includes(label)).length;
+    });
+    expect(back.reduce((n, x) => n + x) / back.length).toBeGreaterThanOrEqual(4);
+  });
+
+  // A learner who picks whatever they last got wrong should do no better than by chance.
+  it.each(["harmony.triad-respelling", "intervals.quality.g5", "harmony.figured-bass.positions", "harmony.tune-devices.g6"])("does not give away the next answer after a miss in %s", (id) => {
+    const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id));
+    const unit = session.unitFor(content, { topicId: topic.id, objectiveId: id });
+    let offered = 0, right = 0;
+    for (let i = 0; i < 150; i++) {
+      const first = topic.questions.forObjective(id, rng.create(`miss-${i}`));
+      const srsMap = { [id]: srs.update(undefined, { correct: false, items: practiceItems.of(first), now: START }) };
+      const [{ q }] = session.buildSingle([unit], rng.create(`next-${i}`), 1, srsMap);
+      if (!q.choices || !q.choices.includes(first.answer)) continue;
+      offered++;
+      if (q.answer === first.answer) right++;
+    }
+    expect(offered).toBeGreaterThan(20);
+    expect(right / offered).toBeLessThan(0.45);
+  });
+
+  it("keeps a skill's forms of question in their usual mix", () => {
+    const id = "keys.signature.major.g3";
+    const isMelody = (q) => /melody/.test(q.prompt);
+    const unit = session.scheduleUnits(session.gradeTopics(content, 3)).find((t) => session.cardKey(t) === id);
+    const items = itemMemory.note({}, practiceItems.listFor(id).filter((label) => /major/.test(label)), [], START);
+    let usual = 0, chosen = 0;
+    for (let i = 0; i < 150; i++) {
+      if (isMelody(unit.questions.forObjective(id, rng.create(`form-${i}`)))) usual++;
+      if (isMelody(session.buildSingle([unit], rng.create(`form-${i}`), 1, { [id]: { ...srs.defaultCard(), items } })[0].q)) chosen++;
+    }
+    expect(Math.abs(chosen - usual)).toBeLessThanOrEqual(15);
   });
 });

@@ -404,6 +404,7 @@ describe("session - spaced repetition across days", () => {
     const secure = g5[0];
     srsMap[secure] = Object.assign(srs.defaultCard(), {
       box: 5, seen: 6, correct: 6, evidence: 6, earned: 6, lastSeen: now - DAY, dueAt: now + 15 * DAY,
+      items: Object.fromEntries(practiceItems.listFor(secure).map((label) => [label, 1])),
     });
     g5.slice(1).forEach((id) => {
       srsMap[id] = Object.assign(srs.defaultCard(), {

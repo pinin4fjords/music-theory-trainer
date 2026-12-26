@@ -8,7 +8,8 @@
   - Something you miss usually comes back within a few days, even if the rest of the skill isn't due.
   - Skills with a long list, such as musical terms, come round more often until you have met it all.
   - Progress and Learn show how far you have got, such as "34 of 79 terms met".
-  - A skill now counts as secure only once at least half of what it covers has come up. Skills that were already secure stay so.
+  - A skill now counts as secure only once you have got at least half of a list right, or four different examples of a rule.
+    Skills that were already secure stay so. Your suggested grade can take two or three weeks longer to rise as a result.
 - The score questions for Grades 6 to 8 have far more music to read (#496).
   - There are nearly 200 new passages, from string quartets and songs by more than 50 composers, among them Brahms, Debussy,
     Fanny Hensel, Robert Schumann, Smetana and Tchaikovsky.

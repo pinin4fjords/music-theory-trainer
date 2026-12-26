@@ -26,6 +26,7 @@ import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
 import itemMemory from "./item-memory.js";
+import practiceItems from "./practice-items.js";
 
 const SESSION_LEN = 10;
 
@@ -291,13 +292,12 @@ function generate(topic, rng) {
     : topic.questions(rng);
 }
 
-// A valid question from `topic` that `isFresh` allows, or null: the first drawn or, with a
-// `planner` (core/item-memory.js), the one of several whose items most need asking.
-function drawQuestion(topic, rng, isFresh, planner) {
-  const { draws, need } = planner && topic.scheduledObjectiveId ? planner.forSkill(topic.scheduledObjectiveId, rng, topic.aim)
-    : { draws: 1, need: () => 1 };
-  let best = null, most = -1;
-  for (let i = 0; best ? i < draws && most < 1 : i < MOST_TRIES; i++) {
+// A valid question from `topic` that `isFresh` allows, or null. It is the one that `plan`
+// (core/item-memory.js) needs most of several of the form first drawn: a search across
+// forms would ask mostly the one with the most to look for.
+function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
+  let best = null, most = -1, form;
+  for (let i = 0; best ? i < draws && most < enough : i < MOST_TRIES; i++) {
     let q;
     try {
       q = generate(topic, rng);
@@ -310,8 +310,10 @@ function drawQuestion(topic, rng, isFresh, planner) {
       warn({ topicId: topic.id, reason: result.errors.join("; ") });
       continue; // try regenerating
     }
+    if (!isFresh(q) || (best && practiceItems.formOf(q) !== form)) continue;
     const needed = need(q);
-    if (needed > most && isFresh(q)) [best, most] = [q, needed];
+    if (needed > most) [best, most] = [q, needed];
+    form ??= draws > 1 && practiceItems.formOf(q);
   }
   return best;
 }
@@ -330,10 +332,11 @@ function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
     dry++;
     const topic = pool[i % pool.length];
     i++;
-    const q = drawQuestion(topic, rng, isFresh, planner);
+    const plans = planner && topic.scheduledObjectiveId;
+    const q = drawQuestion(topic, rng, isFresh, plans ? planner.forSkill(topic.scheduledObjectiveId, topic.aim) : itemMemory.ANY);
     if (!q) continue;
     seen.add(sigOf(q));
-    if (planner && topic.scheduledObjectiveId) planner.asked(q);
+    if (plans) planner.asked(q);
     out.push({ topic, q });
     dry = 0;
   }
@@ -350,26 +353,27 @@ const DAILY_ITEMS = 7;
 
 /**
  * Up to `n` skills already begun to ask again before they are due: up to half of them for
- * an item missed on an earlier day, longest unasked first, and the rest for items never
+ * an item missed on an earlier day, longest left first, and the rest for items never
  * asked, most to those with the most left, at the working grade before those below. None
- * while the working grade has skills still to begin, as those come first.
+ * while there are skills still to begin, as those come first.
  */
 function forItems(units, n, srsMap, now) {
   const cardOf = (unit) => unitCard(srsMap, unit);
   const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
-  const top = Math.max(...units.map((unit) => unit.grade));
-  if (!units.every((unit) => unit.grade < top || isBegun(unit))) return [];
+  if (!units.every(isBegun)) return [];
   const today = srs.startOfDay(now);
-  const begun = units.filter(isBegun);
-  const waiting = begun.filter((unit) => itemMemory.hasMissBefore(srsMap, cardKey(unit), today))
-    .sort((a, b) => cardOf(a).lastSeen - cardOf(b).lastSeen).slice(0, Math.ceil(n / 2));
-  const lists = begun.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
+  const early = units.filter((unit) => !srs.isDue(cardOf(unit), now));
+  const waiting = early.map((unit) => ({ unit, since: itemMemory.missedSince(srsMap, cardKey(unit)) }))
+    .filter(({ since }) => since != null && since < today)
+    .sort((a, b) => a.since - b.since).slice(0, Math.ceil(n / 2));
+  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
     .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
-  const out = waiting.map((unit) => ({ ...unit, aim: "missed" }));
+  const claim = ({ left, given }) => left / (given + 1);
+  const out = waiting.map(({ unit }) => ({ ...unit, aim: "missed" }));
   while (out.length < n) {
-    const open = lists.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)));
-    if (!open.length) break;
-    const next = open.reduce((best, x) => (x.unit.grade - best.unit.grade || x.left / (x.given + 1) - best.left / (best.given + 1)) > 0 ? x : best);
+    const [next] = unfinished.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)))
+      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
+    if (!next) break;
     next.given++;
     out.push({ ...next.unit, aim: "new" });
   }
@@ -455,7 +459,10 @@ function build(opts) {
       .sort((a, b) => waiting(a) - waiting(b)) : [];
   const stretchPicks = take(stretchTopics, stretchQuota).map((p) => Object.assign(p, { stretch: true }));
   const withoutStretch = length - stretchPicks.length;
-  const itemUnits = forItems(uniqueUnits(scheduleUnits(all)), Math.floor(withoutStretch * ITEM_SHARE), srsMap, now);
+  const units = uniqueUnits(scheduleUnits(all));
+  // Skills missed and due again have first call on the session.
+  const missed = units.filter((unit) => srs.tier(unitCard(srsMap, unit), now) === "missed").length;
+  const itemUnits = forItems(units, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)), srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
   const coreLength = withoutStretch - itemPicks.length;
 
@@ -480,9 +487,8 @@ function build(opts) {
     picks = interleave(current, lower);
   }
   if (picks.length < coreLength) {
-    const times = new Map();
-    picks.concat(itemPicks).forEach((p) => times.set(cardKey(p.topic), (times.get(cardKey(p.topic)) || 0) + 1));
-    const timesAsked = (t) => times.get(cardKey(t)) || 0;
+    const asked = picks.concat(itemPicks).map((p) => cardKey(p.topic));
+    const timesAsked = (t) => asked.filter((key) => key === cardKey(t)).length;
     const ranked = orderPool(all, srsMap, now).sort((a, b) => timesAsked(a) - timesAsked(b));
     // When the skills not yet asked can't fill the slots, those asked take turns with
     // them, so that a small pool's missed skills don't come up least.
@@ -495,9 +501,13 @@ function build(opts) {
   return loadBalance(picks, srsMap);
 }
 
-// A session drilling only `units` (topics or objective units), round-robin.
-function buildSingle(units, rng, length, srsMap) {
-  return assemble(units, length || SESSION_LEN, rng, new Set(), qSig, itemMemory.planner(srsMap));
+// A session drilling only `units` (topics or objective units), round-robin. When a topic has
+// more skills than there are questions, those not asked for longest are drilled.
+function buildSingle(units, rng, length = SESSION_LEN, srsMap = {}) {
+  const lastAsked = (unit) => (unitCard(srsMap, unit) || { lastSeen: 0 }).lastSeen;
+  const skills = scheduleUnits(units);
+  const drilled = skills.length > length ? skills.sort((a, b) => lastAsked(a) - lastAsked(b)).slice(0, length) : skills;
+  return assemble(drilled, length, rng, new Set(), qSig, itemMemory.planner(srsMap));
 }
 
 const api = {

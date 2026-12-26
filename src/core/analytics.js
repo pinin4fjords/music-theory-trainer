@@ -104,7 +104,7 @@ function skillLevels(srsMap, objectives, now = Date.now()) {
   const levels = { secure: [], learning: [], unseen: [] };
   objectives.forEach((objective) => {
     const progress = objectiveProgress(srsMap, objective, null, now);
-    levels[!progress.attempted ? "unseen" : isSecure(srsMap, objective.id) ? "secure" : "learning"].push(progress);
+    levels[!progress.attempted ? "unseen" : progress.secure && !progress.weak ? "secure" : "learning"].push(progress);
   });
   return levels;
 }

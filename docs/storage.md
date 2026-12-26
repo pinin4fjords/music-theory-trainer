@@ -43,7 +43,7 @@ secure before and after. A level check changes only the secure skills.
 It starts empty for progress saved without it, as a skill's card holds only running totals.
 
 Each card's `items` holds when each item of the skill was last asked, in minutes since 1970,
-negative if it was missed: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names
+negative if it was got wrong: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names
 the items and `src/core/item-memory.js` reads them. Cards saved without `items` start with
 none, and one that already had enough answers to be secure gets `confirmedBefore` with its next
 answer, which keeps it secure whatever share of its items has come up. All the items of every

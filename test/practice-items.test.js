@@ -35,7 +35,9 @@ describe("practice items - every skill says what its questions are on", () => {
     const { parts } = q.extract;
     const given = parts.map((part, i) => (i ? part.answer : "wrong"));
     expect(practiceItems.missedIn(q, given)).toEqual([`part:${parts[0].kind}`]);
-    expect(practiceItems.missedIn(q, undefined)).toEqual(practiceItems.of(q));
+    const card = srs.update(undefined, { correct: true, quality: 0.9, now: NOW, items: practiceItems.of(q), missedItems: practiceItems.missedIn(q, given) });
+    expect(card.items[`part:${parts[0].kind}`]).toBeLessThan(0);
+    expect(practiceItems.missedIn(q, undefined)).toBeUndefined();
   });
 });
 
@@ -45,7 +47,7 @@ describe("item memory", () => {
     card = answer(card, ["term:largo"], false, NOW);
     const progress = itemMemory.progress({ [TERMS]: card }, TERMS);
     expect(progress).toMatchObject({ met: 2, total: practiceItems.listFor(TERMS).length, missed: ["term:largo"] });
-    expect(itemMemory.hasMissBefore({ [TERMS]: card }, TERMS, NOW + DAY)).toBe(true);
+    expect(itemMemory.missedSince({ [TERMS]: card }, TERMS)).toBe(NOW);
     card = answer(card, ["term:largo"], true, NOW + DAY);
     expect(itemMemory.progress({ [TERMS]: card }, TERMS).missed).toEqual([]);
   });
@@ -59,7 +61,28 @@ describe("item memory", () => {
     expect(itemMemory.progress(map, "terminology.terms.g4").met).toBe(1);
   });
 
-  it("holds a skill back from secure until half its items are met", () => {
+  it("counts a right answer given with help as met, not missed", () => {
+    const card = answer(undefined, ["term:adagio"], true, NOW, { quality: 1, assisted: true });
+    expect(itemMemory.progress({ [TERMS]: card }, TERMS)).toMatchObject({ met: 1, missed: [] });
+  });
+
+  it("carries what was met on to the same skill under another name", () => {
+    const map = { "keys.signature.minor.g3": answer(undefined, ["key:C minor"], true, NOW) };
+    expect(itemMemory.progress(map, "keys.signature.g4").met).toBe(1);
+    expect(itemMemory.progress(map, "harmony.tonic-triad.identify.g3").met).toBe(0);
+  });
+
+  it("asks four different cases, last answered right, of a skill that applies a rule", () => {
+    const id = "keys.signature.minor.g3";
+    const [a, b, c, d] = practiceItems.listFor(id);
+    const items = itemMemory.note({}, [a, b, c, d], [d], NOW);
+    const map = { [id]: { ...srs.defaultCard(), items } };
+    expect(itemMemory.isCovered(map, id)).toBe(false);
+    items[d] = items[c];
+    expect(itemMemory.isCovered(map, id)).toBe(true);
+  });
+
+  it("holds a list to learn back from secure until half its items are right", () => {
     const listed = practiceItems.listFor(TERMS);
     const half = Math.ceil(listed.length / 2);
     const meet = (n) => ({ [TERMS]: listed.slice(0, n).reduce((card, label, i) => answer(card, [label], true, NOW + i * DAY), undefined) });

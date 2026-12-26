@@ -13,8 +13,12 @@
  *   kindOf(label)  -> the kind a label is of
  *   SKILLS         -> the kinds each skill has, by its id without the grade
  *   of(q)          -> the labels of a question
- *   missedIn(q, given) -> those a wrong answer missed, given the answer to each part of a set
+ *   offered(q)     -> those, and the ones it would be on if another of its choices were right
+ *   formOf(q)      -> which of its skill's forms of question it is, whatever it is on
+ *   missedIn(q, given) -> those got wrong in a set, from the answer given to each part; else undefined
  *   listFor(id)    -> every label a skill can ask
+ *   isMemorised(id) -> whether a skill is a list to learn, not a rule to apply
+ *   isSlow(id)     -> whether its questions are music that takes a while to compose
  */
 import M from "../music.js";
 import notation from "../notation.js";
@@ -25,22 +29,24 @@ import lists from "./practice-item-lists.js";
 const about = (q) => q.meta.about || [];
 // An answer without its glosses, and only the first of several points.
 const LONGEST = 60;
-const plainAnswer = (q) => notation.plainText(String(q.answer), true).split(";")[0].replace(/ \([^)]*\)/g, "").trim().slice(0, LONGEST);
+const plain = (choice) => notation.plainText(String(choice), true).split(";")[0].replace(/ \([^)]*\)/g, "").trim().slice(0, LONGEST);
+const plainAnswer = (q) => plain(q.answer);
 const used = (q, fact) => questionScope.valuesUsed(q)[fact];
 const sharpOrFlat = (name) => (/♯|𝄪/.test(name) ? "sharp" : /♭|𝄫/.test(name) ? "flat" : "natural");
 // The note to write, which is the last of the ones that can be changed.
 function noteWritten({ target, editableCols }) {
   return [target[editableCols[editableCols.length - 1]] || target[target.length - 1]].flat()[0];
 }
-const notesOn = (staves) => staves.flatMap(({ clef, notes }) => notes.flat().filter((n) => n.letter).map((n) => `${n.letter} on the ${clef} clef`));
+const notesOn = (staves) => staves.flatMap(({ clef, notes }) => notes.flat().filter((n) => n.letter).map(({ letter }) => notation.placeName({ letter, accidental: 0 }, clef)));
 const firstSung = ({ targets, phrases }) => (targets || phrases[0].targets)[0];
 
-/** @type {Record<string, { noun: string, of: (q: any) => string[] }>} */
+// `memorise` marks a kind whose items each have to be learnt.
+/** @type {Record<string, { noun: string, memorise?: boolean, of: (q: any) => string[] }>} */
 const KINDS = {
-  term: { noun: "term", of: (q) => about(q).slice(0, 1) },
+  term: { noun: "term", memorise: true, of: (q) => about(q).slice(0, 1) },
   // The one question on telling a slur from a tie is on both.
-  sign: { noun: "sign", of: (q) => (about(q)[1] === "tie" ? ["slur", "tie"] : about(q).slice(0, 1)) },
-  name: { noun: "name", of: (q) => about(q).slice(0, 1) },
+  sign: { noun: "sign", memorise: true, of: (q) => (about(q)[1] === "tie" ? ["slur", "tie"] : about(q).slice(0, 1)) },
+  name: { noun: "name", memorise: true, of: (q) => about(q).slice(0, 1) },
   language: { noun: "language", of: (q) => /Italian|French|German/.exec(q.prompt) || [] },
   // Questions that compare notes, or ask for the clef, are on every note they print.
   note: { noun: "note", of: (q) => (about(q).length ? about(q) : notesOn(questionScope.stavesOf(q))) },
@@ -242,18 +248,38 @@ const labelled = (q, kinds) => kinds.flatMap((kind) => [...KINDS[kind].of(q)].ma
 function of(q) {
   const kinds = kindsOf(q.meta.objectiveId);
   const labels = labelled(q, kinds.filter((kind) => kind !== "fact"));
-  return [...new Set(labels.length ? labels : labelled(q, kinds.filter((kind) => kind === "fact")))];
+  if (!labels.length && kinds.includes("fact")) labels.push(...labelled(q, ["fact"]));
+  return [...new Set(labels)];
+}
+
+function offered(q) {
+  const labels = of(q);
+  if (!q.choices) return labels;
+  const answer = plainAnswer(q).toLowerCase();
+  return labels.concat(labels.flatMap((label) => {
+    const start = label.toLowerCase().indexOf(answer, label.indexOf(":") + 1);
+    return start < 0 ? [] : q.choices.map((choice) => label.slice(0, start) + plain(choice) + label.slice(start + answer.length));
+  }));
+}
+
+// Its opening words, less any key or note, with how it is answered.
+function formOf(q) {
+  const words = notation.plainText(q.prompt, true).replace(/\b[A-G](♯|♭|𝄪|𝄫)?( (major|minor))?(?![\w'])/g, "").match(/[a-z]+/gi) || [];
+  const answer = q.buildTask ? "build" : q.micTask ? "perform" : /^(True|False)$/.test(q.answer) ? "true or false" : "choose";
+  return [...words.slice(0, 2), answer].join(" ").toLowerCase();
 }
 
 function missedIn(q, given) {
-  if (!given || !q.extract) return of(q);
+  if (!given || !q.extract) return undefined;
   const wrong = q.extract.parts.filter((part, i) => given[i] !== part.answer);
   return of({ ...q, extract: { ...q.extract, parts: wrong } });
 }
 
 const listFor = (id) => lists[id] || [];
 const kindOf = (label) => label.slice(0, label.indexOf(":"));
+const isMemorised = (id) => kindsOf(id).some((kind) => KINDS[kind].memorise);
+const isSlow = (id) => /^(analysis|harmony\.(compose|four-part|melody|writing))\./.test(id);
 
-const api = { KINDS, SKILLS, kindOf, of, missedIn, listFor };
+const api = { KINDS, SKILLS, kindOf, of, offered, formOf, missedIn, listFor, isMemorised, isSlow };
 
 export default api;

@@ -1,25 +1,25 @@
 /* core/item-memory.js - which items of a skill have been asked, and which to ask next.
  *
  * A skill's card (core/srs.js) keeps, for each item met (core/practice-items.js), when it
- * was last asked, in minutes, negative if that answer was a miss. A skill taught again at
- * a higher grade shares what was met below, as most of its items are the same.
+ * was last asked, in minutes, negative if it was got wrong. A skill that carries on at
+ * another grade shares what was met there, as most of its items are the same.
  *
  * Default export: the module's API object.
  *   note(items, labels, missed, now) -> `items` with an answer's labels added
  *   normalize(items)     -> a clean copy of stored items
  *   progress(srsMap, id) -> { met, total, missed: [label], unmet: [label] }
- *   isCovered(srsMap, id) -> whether enough of a skill's items are met to call it secure
- *   summary(srsMap, id)  -> "34 of 79 terms", by kind of item, or "" for a skill with one item
- *   hasMissBefore(srsMap, id, before) -> whether an item missed before then is still to be put right
+ *   isCovered(srsMap, id) -> whether enough items were right when last asked for a skill to be secure
+ *   summary(srsMap, id)  -> "34 of 79 terms", by kind of item; "" if none is met or there is only one
+ *   missedSince(srsMap, id) -> when the miss longest left to put right was made, in ms, or null
  *   planner(srsMap)      -> chooses between questions while a session is built
  */
 import music from "../music.js";
+import manifest from "./curriculum-manifest.js";
 import objectives from "./objectives.js";
 import practiceItems from "./practice-items.js";
 import lists from "./practice-item-lists.js";
 
 const MINUTE = 60000;
-const SECURE_SHARE = 0.5;
 
 const when = (stamp) => Math.abs(stamp);
 
@@ -33,23 +33,30 @@ function normalize(items) {
   return Object.fromEntries(Object.entries(items).filter(([, at]) => Number.isInteger(at) && at !== 0));
 }
 
-// The ids of one skill at every grade that has it.
-const GRADES_OF = new Map();
+// Each skill's ids at every grade, as one shared list. Ids are linked as in session.gradeLadder.
+const FAMILY = new Map();
+function join(a, b) {
+  const [to, from] = [FAMILY.get(a) || [a], FAMILY.get(b) || [b]];
+  if (to !== from) to.push(...from);
+  to.forEach((id) => FAMILY.set(id, to));
+}
+const firstWith = {};
 Object.keys(lists).forEach((id) => {
-  const stem = objectives.stem(id);
-  GRADES_OF.set(stem, (GRADES_OF.get(stem) || []).concat(id));
+  join(firstWith[objectives.stem(id)] ??= id, id);
+  (manifest.CARRIES_ON[id] || []).forEach((below) => join(id, below));
 });
+const familyOf = (id) => FAMILY.get(id) || [id];
+
+const itemsByGrade = (srsMap, id) => familyOf(id).map((other) => srsMap && srsMap[other] && srsMap[other].items).filter(Boolean);
+
+// The latest of the stamps an item has, or 0.
+const latest = (records, label) => records.reduce((stamp, items) => (when(items[label] || 0) > when(stamp) ? items[label] : stamp), 0);
 
 /** What is remembered of the items skill `id` can ask, from whichever grade asked last. */
 function remembered(srsMap, id) {
-  const latest = {};
-  (GRADES_OF.get(objectives.stem(id)) || [id]).forEach((other) => {
-    const { items = {} } = (srsMap && srsMap[other]) || {};
-    Object.entries(items).forEach(([label, at]) => {
-      if (!(label in latest) || when(at) > when(latest[label])) latest[label] = at;
-    });
-  });
-  return Object.fromEntries(practiceItems.listFor(id).filter((label) => label in latest).map((label) => [label, latest[label]]));
+  const records = itemsByGrade(srsMap, id);
+  if (!records.length) return {};
+  return Object.fromEntries(practiceItems.listFor(id).map((label) => [label, latest(records, label)]).filter(([, at]) => at));
 }
 
 function progress(srsMap, id) {
@@ -63,74 +70,66 @@ function progress(srsMap, id) {
   };
 }
 
+// A list to learn needs half its items right, and a rule this many different cases.
+const RULE_CASES = 4;
+
 // A skill confirmed before its items were recorded keeps that standing.
 function isCovered(srsMap, id) {
   const card = srsMap && srsMap[id];
   if (!card || card.confirmedBefore || !Object.keys(card.items || {}).length) return true;
-  const { met, total } = progress(srsMap, id);
-  return met >= total * SECURE_SHARE;
+  const all = practiceItems.listFor(id);
+  const half = Math.ceil(all.length / 2);
+  let needed = practiceItems.isMemorised(id) ? half : Math.min(half, RULE_CASES);
+  const records = itemsByGrade(srsMap, id);
+  return !needed || all.some((label) => latest(records, label) > 0 && --needed === 0);
 }
 
 function summary(srsMap, id) {
-  const { unmet, total } = progress(srsMap, id);
-  if (total < 2) return "";
-  const kinds = new Map();
-  practiceItems.listFor(id).forEach((label) => {
-    const { noun } = practiceItems.KINDS[practiceItems.kindOf(label)];
-    const count = kinds.get(noun) || { met: 0, all: 0 };
-    count.all++;
-    if (!unmet.includes(label)) count.met++;
-    kinds.set(noun, count);
-  });
-  const plural = (noun) => (noun.startsWith("kind of ") ? noun.replace("kind", "kinds") : noun.endsWith("s") ? noun : `${noun}s`);
-  return music.andList([...kinds].map(([noun, { met, all }]) => `${met} of ${all} ${all === 1 ? noun : plural(noun)}`));
+  const known = remembered(srsMap, id);
+  const all = practiceItems.listFor(id);
+  if (all.length < 2 || !Object.keys(known).length) return "";
+  const plural = (noun) => (noun.startsWith("kind of ") ? noun.replace("kind", "kinds") : `${noun}s`);
+  return music.andList([...new Set(all.map(practiceItems.kindOf))].map((kind) => {
+    const labels = all.filter((label) => practiceItems.kindOf(label) === kind);
+    const { noun } = practiceItems.KINDS[kind];
+    return `${labels.filter((label) => label in known).length} of ${labels.length} ${labels.length === 1 ? noun : plural(noun)}`;
+  }));
 }
 
 // What a set on one piece of music asks depends on the music, so a miss there can't be
 // brought back at will.
-function hasMissBefore(srsMap, id, before) {
+function missedSince(srsMap, id) {
   const known = remembered(srsMap, id);
-  return Object.keys(known).some((label) => known[label] < 0 && when(known[label]) * MINUTE < before && practiceItems.kindOf(label) !== "part");
+  const misses = Object.keys(known).filter((label) => known[label] < 0 && practiceItems.kindOf(label) !== "part");
+  return misses.length ? Math.min(...misses.map((label) => when(known[label]))) * MINUTE : null;
 }
 
-// How many questions to draw in search of the one most needed. A skill with a long list
-// needs many, and its questions are quick to make; the slowest vary only in their key.
-const MOST_DRAWS = 400;
-const drawsFor = (id) => (/^(analysis|harmony\.(compose|four-part|melody|writing))\./.test(id)
-  ? 8 : Math.min(MOST_DRAWS, Math.max(20, 5 * practiceItems.listFor(id).length)));
-
-// A learner could guess at what they last missed, or have not yet met, from a short list, as
-// the item is often the answer. So a kind of item with this few is left to chance, which soon
-// brings them all round, and one with rather more steers the choice only half the time.
+// A kind with this few items is left to chance, which soon brings them all round. The
+// answer often follows from the item, so seeking one of so few would give it away.
 const LEFT_TO_CHANCE = 3;
-const HALF_THE_TIME = 12;
-
-// Whether each of skill `id`'s kinds of item steers the choice of one question.
-function steering(id, rng) {
-  const counts = {};
-  practiceItems.listFor(id).forEach((label) => { const kind = practiceItems.kindOf(label); counts[kind] = (counts[kind] || 0) + 1; });
-  const steers = Object.fromEntries(Object.entries(counts)
-    .map(([kind, n]) => [kind, n > HALF_THE_TIME || (n > LEFT_TO_CHANCE && rng.bool())]));
-  return (label) => !!steers[practiceItems.kindOf(label)];
-}
 
 /**
- * Judges the questions drawn for a session. `forSkill(id, rng, aim)` gives what to look for in
- * one question: `draws`, the most to draw, and `need(q)`, from 0 to 1, where 1 ends the search.
- * Wanted first is an item last missed, then one never asked, then one not asked lately;
- * an `aim` of "new" puts items never asked first. `asked(q)` keeps later questions off its items.
+ * Judges the questions drawn for a session. `forSkill(id, aim)` gives what to look for in one
+ * question: `need(q)`, from 0 to 1; `enough`, the need that ends the search; and `draws`, the
+ * most to draw, which is few where a question takes long to compose. Wanted first is an item last
+ * missed, then one never asked, then one not asked lately; an `aim` of "new" puts items
+ * never asked first. `asked(q)` keeps later questions off its items.
+ *
+ * Where the answer names the item, any question that offers it will do. If only one it
+ * answered would, a learner could pick whichever choice they last missed.
  */
 function planner(srsMap) {
   const memory = new Map();
-  const memoryOf = (id) => {
-    const stem = objectives.stem(id);
-    if (!memory.has(stem)) memory.set(stem, {});
-    return memory.get(stem);
+  const askedIn = (id) => {
+    const family = familyOf(id);
+    if (!memory.has(family)) memory.set(family, {});
+    return memory.get(family);
   };
-  function forSkill(id, rng, aim) {
-    const steers = steering(id, rng);
-    const known = { ...remembered(srsMap, id), ...memoryOf(id) };
-    const listed = practiceItems.listFor(id).filter(steers);
+  function forSkill(id, aim) {
+    const known = { ...remembered(srsMap, id), ...askedIn(id) };
+    const all = practiceItems.listFor(id);
+    const kinds = all.map(practiceItems.kindOf);
+    const listed = all.filter((label, i) => kinds.filter((kind) => kind === kinds[i]).length > LEFT_TO_CHANCE);
     // The half of `labels` asked longest ago. Not strictly the oldest, which could be foreseen.
     const oldest = (labels) => {
       const times = labels.map((label) => when(known[label])).sort((x, y) => x - y);
@@ -140,20 +139,26 @@ function planner(srsMap) {
     const unmet = listed.filter((label) => !(label in known));
     const wanted = (aim === "new" ? [unmet, missed] : [missed, unmet]).filter((labels) => labels.length);
     if (!wanted.length) wanted.push(oldest(listed));
+    const groups = wanted.map((labels) => new Set(labels.map((label) => label.toLowerCase())));
     const need = (q) => {
-      const labels = practiceItems.of(q).filter(steers);
-      const at = wanted.findIndex((group) => labels.some((label) => group.includes(label)));
+      const offered = practiceItems.offered(q).map((label) => label.toLowerCase());
+      const at = groups.findIndex((group) => offered.some((label) => group.has(label)));
       return at < 0 ? 0 : 1 / (at + 1);
     };
-    return listed.length ? { draws: drawsFor(id), need } : { draws: 1, need: () => 1 };
+    if (!listed.length) return ANY;
+    return practiceItems.isSlow(id) ? { need, draws: 4, enough: 0.5 }
+      : { need, draws: Math.min(400, Math.max(20, 5 * all.length)), enough: 1 };
   }
   function asked(q) {
-    const known = memoryOf(q.meta.objectiveId);
+    const known = askedIn(q.meta.objectiveId);
     practiceItems.of(q).forEach((label) => { known[label] = Infinity; });
   }
   return { forSkill, asked };
 }
 
-const api = { SECURE_SHARE, note, normalize, progress, isCovered, summary, hasMissBefore, planner };
+/** What `forSkill` gives when any question will do. */
+const ANY = { need: () => 1, draws: 1, enough: 1 };
+
+const api = { ANY, note, normalize, progress, isCovered, summary, missedSince, planner };
 
 export default api;

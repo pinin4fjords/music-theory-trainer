@@ -67,7 +67,7 @@ function dayGrid(days, now) {
 
 /** What has come up of the items a practised skill asks, as "34 of 79 terms met", or "". */
 function itemsMet(srsMap, id) {
-  const summary = itemMemory.progress(srsMap, id).met ? itemMemory.summary(srsMap, id) : "";
+  const summary = itemMemory.summary(srsMap, id);
   return summary && `${summary} met`;
 }
 

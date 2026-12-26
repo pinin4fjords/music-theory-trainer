@@ -142,7 +142,7 @@ function dueFrom(now, box) {
  * next day, whatever its box, for the skill to be shown unaided.
  *
  * `items` (optional) are the labels of what the question was on (core/practice-items.js),
- * and `missedItems` those of them a wrong answer missed: all of them if not given.
+ * and `missedItems` those of them got wrong. If not given, that is all or none, by `correct`.
  *
  * @param {Card} card
  * @param {{ correct: boolean, responseMs?: number, now: number,
@@ -167,7 +167,7 @@ function update(card, result) {
 
   if (result.items && result.items.length) {
     if (isConfirmed(c) && !Object.keys(c.items).length) c.confirmedBefore = true;
-    c.items = itemMemory.note(c.items, result.items, outcome === "pass" ? [] : result.missedItems || result.items, now);
+    c.items = itemMemory.note(c.items, result.items, result.missedItems || (result.correct ? [] : result.items), now);
   }
 
   c.seen += 1;
