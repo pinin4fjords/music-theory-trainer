@@ -2,7 +2,7 @@
  * src/content/data/extracts.js.
  *   node scripts/choose-extracts.mjs lines.json
  * (the candidates come from scripts/excerpts/score_extracts.py lines). Each grade needs so
- * many in each of its metres, keys, clefs and kinds, printed as their edition has them
+ * many in each of its metres, keys, clefs and kinds, and with a leap of a 6th, printed as their edition has them
  * where that can be found. The scarcest need is met first, by the most tuneful passage that
  * brings a composer and a piece the others lack.
  */
@@ -17,7 +17,7 @@ import real from "../src/content/generators/extract-real.js";
 const OUT = fileURLToPath(new URL("../src/content/data/extracts.js", import.meta.url));
 const GRADES = [1, 2, 3, 4, 5];
 const KINDS = { 1: ["melody"], 2: ["melody"], 3: ["melody"], 4: ["melody", "passage"], 5: ["piano", "passage"] };
-const WANTED = { metre: 16, key: 8, clef: 48, instrument: 40, piano: 60 };
+const WANTED = { metre: 16, key: 8, clef: 48, instrument: 40, piano: 60, sixth: 24 };
 const MOST_OF_A_WORK = 2;
 const MOST_OF_A_COMPOSER = 30;
 const LEAST_TUNEFUL = 0.65;
@@ -45,6 +45,11 @@ function tunefulness(c) {
 }
 
 const clefOf = (c) => c.ex.staves[0].clef;
+// Whether two neighbours are a 6th apart, which smooth tunes seldom have. Up to Grade 3 the lower must be the key note.
+function hasSixth(c, grade) {
+  const all = pitches(c);
+  return all.slice(1).some((p, i) => [8, 9].includes(Math.abs(p - all[i])) && (grade > 3 || (Math.min(p, all[i]) - c.tonicPc) % 12 === 0));
+}
 /** What a passage gives each grade that can read it, as { need: how many are wanted }. */
 function needsOf(c) {
   const out = {};
@@ -53,6 +58,7 @@ function needsOf(c) {
       if ((c.ex.staves.length > 1) !== (kind === "piano") || !real.suits(c, grade, kind)) continue;
       const asPrinted = real.asPrinted(c, grade);
       out[`${grade} ${kind} metre ${c.ex.metre}`] = WANTED.metre;
+      if (hasSixth(c, grade)) out[`${grade} ${kind} 6th`] = WANTED.sixth;
       if (kind === "piano") out[`${grade} piano`] = WANTED.piano;
       if (asPrinted) {
         out[`${grade} ${kind} key ${c.tonic} ${c.mode}`] = WANTED.key;

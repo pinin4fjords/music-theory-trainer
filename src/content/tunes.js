@@ -31,7 +31,7 @@ const TOP_GRADE = 5;
 const pieces = (grade) => real.candidates(Math.min(grade, TOP_GRADE), "melody").map((c) => c.ex).filter((ex) => excerpts.bars(ex) === BARS);
 
 function build(rng, grade, piece) {
-  const ext = extract.realExtract(rng, Math.min(grade, TOP_GRADE), "melody", piece);
+  const ext = extract.realExtract(rng, Math.min(grade, TOP_GRADE), "melody", { piece });
   if (!ext) return null;
   const before = ext.events.slice(0, ext.starts[BREAK]);
   if (before[before.length - 1].tieToNext) return null;

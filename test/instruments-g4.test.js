@@ -9,7 +9,7 @@ const { INSTRUMENTS, FAMILY_EXTREMES } = data;
 const byName = Object.fromEntries(INSTRUMENTS.map((i) => [i.name, i]));
 
 const instOf = (q) => byName[/for the <b>([^<]+)<\/b>/.exec(q.prompt)[1]];
-const kindOf = (q) => (/Which family/.test(q.prompt) ? "family" : /same family/.test(q.prompt) ? "relative" : "extreme");
+const kindOf = (q) => (/Which family/.test(q.prompt) ? "family" : /same family/.test(q.prompt) ? "relative" : /different family/.test(q.prompt) ? "outsider" : "extreme");
 
 describe("Grade 4 instrument questions", () => {
   const id = "terminology.instruments.passage";
@@ -34,6 +34,10 @@ describe("Grade 4 instrument questions", () => {
           expect(q.answer).not.toBe(inst.name);
           others.forEach((c) => expect(byName[c].family).not.toBe(inst.family));
           break;
+        case "outsider":
+          expect(byName[q.answer].family).not.toBe(inst.family);
+          others.forEach((c) => expect(byName[c].family).toBe(inst.family));
+          break;
         default:
           expect(q.answer).toBe(FAMILY_EXTREMES[inst.family][/sounds <b>(highest|lowest)<\/b>/.exec(q.prompt)[1]]);
           q.choices.forEach((c) => expect(byName[c].family).toBe(inst.family));
@@ -42,7 +46,7 @@ describe("Grade 4 instrument questions", () => {
   });
 
   it("covers every kind of question and every family but percussion", () => {
-    expect(new Set(qs.map(kindOf))).toEqual(new Set(["family", "relative", "extreme"]));
+    expect(new Set(qs.map(kindOf))).toEqual(new Set(["family", "relative", "outsider", "extreme"]));
     expect(new Set(qs.map((q) => instOf(q).family))).toEqual(new Set(["strings", "woodwind", "brass"]));
   });
 

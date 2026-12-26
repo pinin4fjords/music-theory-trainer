@@ -318,6 +318,6 @@ node scripts/choose-extracts.mjs lines.json
 - **A passage is a whole phrase**: it starts one, keeps to the notes of its key and closes on the
   key note.
 - **`choose-extracts.mjs` fills each grade's metres, keys, clefs and instruments**, the scarcest
-  first, with at most two passages from one piece. It prints what it could not fill.
+  first, and some tunes with a leap of a 6th, with at most two passages from one piece. It prints what it could not fill.
 - **It scores how like a tune a line is**, as an inner part is often accompaniment.
 - **A passage in use is kept.** To choose afresh, empty the list in `extracts.js` first.

@@ -283,7 +283,7 @@ def tempo_change_fact(marks, length):
         return None
     if not (length * 0.25 <= a <= length * 0.75):
         return None
-    return {"change": kind(marking), "from": round(a / length, 3), "marking": marking}
+    return {"change": kind(marking), "from": round(a / length, 3), "marking": direction(marking) or marking}
 
 
 # Headings that name a character, with what the word means.

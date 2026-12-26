@@ -19,9 +19,9 @@
  * the engine fits its tune to it, and for piano its accompaniment becomes the
  * left hand. It prints as two systems of four bars.
  *
- * Most sets print real music instead (REAL_SHARE of them,
- * when the grade has a piece that fits): eight bars from
- * content/generators/extract-real.js. The prompt says the music is
+ * What a set practises (briefFor: its key, metre, clef and instrument) is drawn from the
+ * syllabus first. Where a real piece fits that and has a mark to read, the set usually
+ * prints it instead of composed music: eight bars from content/generators/extract-real.js. The prompt says the music is
  * real; its credit, `extract.credit`, is shown once every part is answered,
  * since a work's title or a transposition can name the key.
  * Its markings are the composer's, kept where the grade knows them; the
@@ -108,9 +108,13 @@ const HALF = BARS / 2;
 const ORDINAL_POSITION = ["first", "second", "third"];
 const NUMBER_WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 9: "nine", 12: "twelve" };
 const MAX_ATTEMPTS = 400;
-// At one real piece, as a few can never fill a set.
-const TRIES_AT_A_PIECE = 25;
-const REAL_SHARE = 0.7;
+// At one brief and piece, as a few can never fill a set.
+const TRIES_AT_A_BRIEF = 25;
+// How often a brief that real music fits is given it. Nearly every Grade 1 brief is one, and
+// real music has no phrase plan to ask about and few marks that the grade knows.
+const REAL_SHARE = { 1: 0.6, 2: 0.75, 3: 0.75, 4: 0.85, 5: 0.85 };
+// How often the brief is one that real music fits. Grades 4 and 5 have many metres that it seldom uses.
+const FOR_REAL = { 1: 0, 2: 0, 3: 0, 4: 0.25, 5: 0.25 };
 // The most a part asks the candidate to count.
 const MAX_COUNT = 9;
 const MOST_PER_BAR = 9;
@@ -430,17 +434,24 @@ function instrumentFor(rng, grade) {
   return { inst, clef };
 }
 
-function buildExtract(rng, grade, kind) {
+// What a set practises, drawn from the grade's syllabus before any music is chosen for it.
+function briefFor(rng, grade, kind) {
   const scope = SCOPE[grade];
   const piano = kind === "piano";
-  const inCadenceKey = piano && scope.cadenceKeys.length > 0 && rng.bool(0.4);
-  const { key, mode, label } = inCadenceKey
+  // Only a composed extract can be asked for its cadence.
+  const hasCadence = piano && scope.cadenceKeys.length > 0 && rng.bool(0.4);
+  const { key, mode, label } = hasCadence
     ? { key: pick(rng, scope.cadenceKeys), mode: "major", label: null }
     : pickScopeKey(rng, grade);
   const player = kind === "passage" ? instrumentFor(rng, grade) : null;
-  let clef = piano ? "treble" : pick(rng, scope.clefs);
-  if (player) clef = player.clef;
-  const timeSignature = pick(rng, scope.timeSignatures);
+  const clef = player ? player.clef : piano ? "treble" : pick(rng, scope.clefs);
+  return { key, mode, label, player, clef, timeSignature: pick(rng, scope.timeSignatures), hasCadence };
+}
+
+function buildExtract(rng, grade, kind, brief) {
+  const scope = SCOPE[grade];
+  const piano = kind === "piano";
+  const { key, mode, label, clef, player, timeSignature } = brief;
   const ext = Object.assign(extractBase(grade, kind, { key, mode, label, clef, timeSignature }), {
     player,
     reach: REACH,
@@ -484,8 +495,8 @@ function printable(ext) {
 }
 
 // An extract of real music, marked as its composer marked it.
-function realExtract(rng, grade, kind, piece) {
-  const r = real.build(rng, grade, kind, piece);
+function realExtract(rng, grade, kind, choice) {
+  const r = real.build(rng, grade, kind, choice);
   if (!r) return null;
   const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: flat.slurs || [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
@@ -493,7 +504,6 @@ function realExtract(rng, grade, kind, piece) {
     reach: real.REACH,
     lh: r.lh && lineOf(r.lh, "bass"),
     excerpt: r.excerpt,
-    tempi: { words: r.tempi.words, isAsked: rng.bool(r.tempi.share) },
   });
   if (!printable(ext)) return null;
   const { instrument } = r.excerpt;
@@ -712,10 +722,9 @@ function timeFact(rng, ext) {
 
 function termFact(rng, ext, which) {
   const opening = ext.features.opening;
-  if (!opening[which] || (which === "tempo" && ext.tempi && !ext.tempi.isAsked)) return null;
-  // Words that no real piece has would be safe to rule out.
-  const pool = which === "tempo" && ext.tempi ? opening.pool.filter((t) => t.cat !== "tempo" || ext.tempi.words.includes(writtenForm(t))) : opening.pool;
-  const q = termMeaningQuestion(rng, opening[which], pool);
+  // A few tempo words are on most real pieces, and would be a safe guess.
+  if (!opening[which] || (which === "tempo" && ext.excerpt)) return null;
+  const q = termMeaningQuestion(rng, opening[which], opening.pool);
   // Another level of loudness is the likeliest slip, and is worded alike.
   const offer = which === "dynamic" ? { wrong: opening.pool.filter((t) => t.loud).map((t) => t.meaning) } : { choices: q.choices };
   const word = `<i>${writtenForm(opening[which])}</i>`;
@@ -1765,24 +1774,50 @@ function chooseParts(rng, ext) {
   return chosen;
 }
 
-// Whether a set prints real music, if the grade has any for its kind.
-const isReal = (rng, grade, kind) => real.candidates(grade, kind).length > 0 && rng.bool(REAL_SHARE);
+// Whether a set of real music has a mark to ask about.
+const hasMark = ({ curve, articulation, hairpin, ornament, opening }) => !!(curve || articulation || hairpin || ornament || opening.dynamic);
 
-// `piece` names the real one to use; any will do without it.
-const drawExtract = (rng, grade, kind, fromReal, piece) => drawUntil(() => (fromReal ? realExtract : buildExtract)(rng, grade, kind, piece), Boolean);
+const suited = new Map();
+let suitedFrom = null;
+/** The real pieces that give a brief what a composed extract would: its key, clef and metre, and a mark to read. */
+function realFor(grade, kind, brief) {
+  if (brief.hasCadence) return [];
+  if (suitedFrom !== excerpts.version()) { suited.clear(); suitedFrom = excerpts.version(); }
+  const id = [grade, kind, brief.key, brief.mode, brief.clef, brief.timeSignature, brief.player && brief.player.inst.name].join("|");
+  if (!suited.has(id)) {
+    suited.set(id, real.fitting(grade, kind, brief).map((c) => c.ex).filter((piece) => {
+      const ext = realExtract(rngApi.create(id), grade, kind, { piece, brief });
+      return ext && hasMark(ext.features);
+    }));
+  }
+  return suited.get(id);
+}
+
+const realBrief = (rng, grade, kind) => drawUntil(() => briefFor(rng, grade, kind), (brief) => realFor(grade, kind, brief).length > 0);
+
+// An extract for a brief of its own, of real music or composed.
+function drawExtract(rng, grade, kind, fromReal) {
+  if (!fromReal) return drawUntil(() => buildExtract(rng, grade, kind, briefFor(rng, grade, kind)), Boolean);
+  const brief = realBrief(rng, grade, kind);
+  return realExtract(rng, grade, kind, { piece: pick(rng, realFor(grade, kind, brief)), brief });
+}
 
 function extractQuestion(rng, grade) {
   const section = SECTION[grade];
   // Chosen once, as some kinds of extract fill a set less often than others.
   const kind = pick(rng, section.kinds);
-  const fromReal = isReal(rng, grade, kind);
-  let piece;
+  let brief, piece;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    if (attempt % TRIES_AT_A_PIECE === 0) piece = undefined;
-    const ext = drawExtract(rng, grade, kind, fromReal, piece);
-    // Kept for the same reason. A grade has few real pieces of some kinds, so the
-    // easiest to fill would otherwise be met most, and its answers learnt.
-    piece = ext.excerpt;
+    // Kept for the same reason: the easiest to fill would otherwise be met most, and its answers learnt.
+    if (attempt % TRIES_AT_A_BRIEF === 0) {
+      // A passage's brief names an instrument, and nearly all the real ones are for strings.
+      const isForReal = kind !== "passage" && real.candidates(grade, kind).length > 0 && rng.bool(FOR_REAL[grade]);
+      brief = isForReal ? realBrief(rng, grade, kind) : briefFor(rng, grade, kind);
+      const pieces = isForReal || rng.bool(REAL_SHARE[grade]) ? realFor(grade, kind, brief) : [];
+      piece = pieces.length ? pick(rng, pieces) : null;
+    }
+    const ext = piece ? realExtract(rng, grade, kind, { piece, brief }) : buildExtract(rng, grade, kind, brief);
+    if (!ext) continue;
     const chosen = chooseParts(rng, ext);
     if (!chosen) continue;
     const withMarks = chosen.find((c) => c.fact.marked);
