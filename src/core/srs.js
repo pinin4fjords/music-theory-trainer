@@ -32,6 +32,10 @@
  */
 import itemMemory from "./item-memory.js";
 
+// Goes up by one with any change to when skills come due, so that answers logged under
+// different rules can be told apart (core/answer-log.js).
+const SCHEDULE = 1;
+
 const MAX_BOX = 5;
 const DAY = 86400000;
 
@@ -294,7 +298,7 @@ function weakness(card) {
 }
 
 const api = {
-  MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
+  SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
   defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, evidence, isConfirmed,
   isDue, tier, priority, weakness, clampBox,
 };

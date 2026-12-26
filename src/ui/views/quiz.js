@@ -349,7 +349,8 @@ function render(main, ctx, arg) {
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
       const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead || !!(q.buildTask && q.buildTask.untimed), assisted, now: ctx.now(),
-        items: practiceItems.of(q), missedItems: practiceItems.missedIn(q, scoreDetail && scoreDetail.given) };
+        items: practiceItems.of(q), missedItems: practiceItems.missedIn(q, scoreDetail && scoreDetail.given),
+        why: single ? "drill" : isStretch ? "stretch" : topic.aim || "session", form: q.meta.examForm || practiceItems.formOf(q) };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;

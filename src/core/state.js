@@ -18,6 +18,7 @@ import autoGrade from "./auto-grade.js";
 import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
+import answerLog from "./answer-log.js";
 
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
@@ -125,9 +126,11 @@ function create(opts) {
    * grade's recent-results window (core/auto-grade.js), unless the skill is enrichment.
    * `levelCheck` keeps the answer out of the weekly accuracy: a level check records
    * all its misses but only some of its right answers.
+   * `why` and `form`, what the question was for and its kind, are only logged.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
    *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
-   *   items?: string[], missedItems?: string[], grade?: number, levelCheck?: boolean }} result
+   *   items?: string[], missedItems?: string[], grade?: number, levelCheck?: boolean,
+   *   why?: string, form?: string }} result
    */
   function recordAnswer(objectiveId, result) {
     const now = result.now != null ? result.now : clock();
@@ -142,6 +145,8 @@ function create(opts) {
     const before = state.srs[objectiveId];
     const after = srs.update(before, update);
     state.srs[objectiveId] = after;
+    state.answerLog = answerLog.add(state.answerLog, { skill: objectiveId, before, now, result,
+      grade: ownGrade ? gradeFor(ownGrade.curriculum) : state.settings.grade });
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
         { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });

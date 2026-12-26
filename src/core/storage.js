@@ -24,6 +24,7 @@ import auralTest from "./aural-test.js";
 import autoGrade from "./auto-grade.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
+import answerLog from "./answer-log.js";
 
 const KEY = "mtt.v1";
 const PROBE = "mtt.probe";
@@ -59,6 +60,7 @@ function defaultState() {
     // grade -> recent scheduled-theory results, oldest first (see core/auto-grade.js).
     gradeHistory: {},
     weeklyResults: {}, // Monday -> grade -> that week's tally (see core/trends.js)
+    answerLog: [], // the latest answers, oldest first (see core/answer-log.js)
     legacyTopicSrs: {},
     labNotes: {},
     // Guided teaching (core/teach.js): what was taught -> when, and the
@@ -356,6 +358,7 @@ function normalizeClean(data) {
   out.legacyTopicSrs = isPlainObject(data.legacyTopicSrs) ? data.legacyTopicSrs : {};
   out.gradeHistory = autoGrade.normalize(data.gradeHistory);
   out.weeklyResults = trends.normalize(data.weeklyResults);
+  out.answerLog = answerLog.normalize(data.answerLog);
   out.labNotes = {};
   if (isPlainObject(data.labNotes)) {
     Object.keys(data.labNotes).forEach((id) => {

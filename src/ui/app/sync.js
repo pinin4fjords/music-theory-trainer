@@ -9,6 +9,10 @@
  */
 import storage from "../../core/storage.js";
 
+// All progress is read and sent each time, so a run of answers waits to go together.
+// Leaving the page sends them at once.
+const PUSH_DELAY = 30000;
+
 function create({ doc, win, store, gist, router }) {
   // Gist sync always pulls before it pushes, so a stale tab can't overwrite
   // newer progress from another device, and it pushes only a change the Gist
@@ -91,7 +95,7 @@ function create({ doc, win, store, gist, router }) {
     store.subscribe(() => {
       if (!gist.isConnected() || !gist.needsPush(store.get())) return;
       clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => { if (gist.needsPush(store.get())) syncQuietly(); }, 5000);
+      pushTimer = setTimeout(() => { if (gist.needsPush(store.get())) syncQuietly(); }, PUSH_DELAY);
     });
     // Leaving: flush a pending change now, as the page may be frozen next.
     // Returning: pick up whatever other devices synced meanwhile.
