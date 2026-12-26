@@ -1267,6 +1267,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   }
   .new-topic-actions .btn { padding: 7px 12px; font-size: var(--text-small); }
 }
+.stuck-note .new-topic-actions { margin-top: 10px; }
+.stuck-skill { font-size: var(--text-body); letter-spacing: normal; margin-top: 16px; }
 .finish-score { font-variant-numeric: tabular-nums; }
 .finish-score b { font-size: var(--text-numeral); letter-spacing: -0.03em; }
 .finish-score span { font-size: var(--text-question); color: var(--ink-soft); margin-left: 6px; }

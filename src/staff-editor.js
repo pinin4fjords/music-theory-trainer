@@ -277,7 +277,8 @@ function create(options) {
   let marks = null; // the last setMarks(), re-applied after re-render
   let drawn = []; // one { first, last, layout } per system, columns first..last
   let wrapAt = 0;
-  let focusWhenDrawn = false;
+  /** @type {FocusOptions | null} */
+  let focusWhenDrawn = null;
   let coarsePointer = prefersTouch();
   let locked = false;
 
@@ -1020,7 +1021,7 @@ function create(options) {
     // The stave takes focus itself only while it has no slot to take it.
     if (tools.has("keysig")) surface.setAttribute("tabindex", locked || navSlots().length ? "-1" : "0");
     showActive();
-    if (focusWhenDrawn) { focusWhenDrawn = false; focusActive(); }
+    if (focusWhenDrawn) { const options = focusWhenDrawn; focusWhenDrawn = null; focusActive(options); }
   }
 
   function noteName(n) { return M.spokenAccidentals(N.noteName(n)); }
@@ -1070,13 +1071,14 @@ function create(options) {
     return /** @type {HTMLElement | null} */ (surface.querySelector(`.note-slot[data-col="${s.col}"][data-note="${s.note}"]`));
   }
 
-  function focusActive() {
+  /** @param {FocusOptions} [options] */
+  function focusActive(options) {
     if (!active) return;
-    if (!drawn.length) { focusWhenDrawn = true; return; }
+    if (!drawn.length) { focusWhenDrawn = options || {}; return; }
     showActive();
     const node = slotEl(active);
     if (node) {
-      try { node.focus(); } catch { /* detached */ }
+      try { node.focus(options); } catch { /* detached */ }
     }
   }
 
@@ -1222,9 +1224,10 @@ function create(options) {
     status.textContent = noteName(columns[active.col][active.note]) + ", " + VALIDITY_LABEL[arr[i]];
   }
 
+  // Leaves the page where it is, so that what is above the staff can be read first.
   function focusFirst() {
     const first = firstSlot();
-    if (first) { active = first; focusActive(); } else if (tools.has("keysig")) surface.focus();
+    if (first) { active = first; focusActive({ preventScroll: true }); } else if (tools.has("keysig")) surface.focus({ preventScroll: true });
   }
 
   function reset() {

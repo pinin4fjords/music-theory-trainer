@@ -4,7 +4,7 @@
  * A skill is listed when it is due for review or weak. Due counts for 2 and weak
  * for 1, since a weak skill that is not due has just been practised, and each
  * grade between the skill and the learner's own takes 1 away. Skills more than a
- * grade above the learner's are left out. The learner's grade is `auralGrade` for
+ * grade above the learner's are left out, as are stuck ones tried lately (srs.isResting). The learner's grade is `auralGrade` for
  * an aural skill, which can be Initial Grade (0), and `grade` for a theory one.
  *
  * At least OWN_PLACES of the list are due, weak or new skills of the learner's
@@ -16,6 +16,7 @@
  */
 import analytics from "./analytics.js";
 import session from "./session.js";
+import srs from "./srs.js";
 import topics from "./topics.js";
 
 const LIMIT = 5;
@@ -41,7 +42,7 @@ function list({ content, srsMap, grade, auralGrade = grade, now }) {
   const seen = new Set();
   const ranked = topics.CURRICULA
     .flatMap(({ id, domain }) => session.scheduleUnits(session.quizableTopics(content, id)).map((unit) => entry(unit, domain)))
-    .filter((x) => (x.due || x.weak) && x.grade <= ownGrade(x.subject) + 1)
+    .filter((x) => (x.due || x.weak) && x.grade <= ownGrade(x.subject) + 1 && !srs.isResting(session.unitCard(srsMap, x.unit), now))
     .sort((a, b) => need(b) - need(a) || away(a) - away(b) || b.weakness - a.weakness)
     .filter((x) => !seen.has(x.id) && seen.add(x.id));
 
