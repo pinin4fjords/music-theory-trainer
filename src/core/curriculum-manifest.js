@@ -7,6 +7,7 @@
  *   MANIFEST       each written objective (syllabus/objectives.js)
  *   WRITTEN_SCOPE  by stage, what written theory may draw on (syllabus/scope.js): the whole of each
  *                  list, with what the stage adds in `added`. The content generators read their pools from it
+ *   TUPLET_VALUES, SEVENTHS  the note values of tuplets, and the 7th chords, that a stage sets
  *   FIRST_TAUGHT, CARRIES_ON, FORM_SKILLS, ENRICHMENT_FAMILIES  how skills relate (syllabus/skills.js)
  *   LISTENING, EAR_TRAINING  the listening skills (syllabus/listening.js)
  *
@@ -38,6 +39,8 @@
  *   chords?: ("I"|"II"|"III"|"IV"|"V"|"VI"|"VII")[], inversions?: ("a"|"b"|"c")[],
  *   cadences?: ("perfect"|"plagal"|"imperfect"|"interrupted")[], cadenceKeys?: KeyName[], transposingKeys?: KeyName[] }} StageScope
  *
+ * @typedef {{ triplet?: NoteValue[], duplet?: NoteValue[] }} TupletValues
+ * @typedef {{ [Numeral in StageScope["chords"][number]]?: ("a"|"b"|"c"|"d")[] }} SeventhChords
  * @typedef {Exclude<keyof StageScope, "compoundIntervals">} WrittenFact
  * @typedef {{ [F in WrittenFact]?: "all"|"simple"|"compound"|StageScope[F] }} FirstTaught
  *
@@ -52,7 +55,7 @@ import M from "../music.js";
 import objectives from "./objectives.js";
 import SPECIFICATION_POINTS from "../syllabus/specification.js";
 import OBJECTIVES from "../syllabus/objectives.js";
-import SCOPE from "../syllabus/scope.js";
+import scopeTables from "../syllabus/scope.js";
 import skills from "../syllabus/skills.js";
 import listeningSkills from "../syllabus/listening.js";
 
@@ -120,7 +123,13 @@ function compound(name) {
 }
 const isCompound = (name) => parseInt(name.split(" ")[1], 10) > 8;
 
-const WRITTEN_SCOPE = writtenScope(SCOPE);
+const WRITTEN_SCOPE = writtenScope(scopeTables.SCOPE);
+const TUPLET_VALUES = Object.freeze(scopeTables.TUPLET_VALUES);
+
+// { stage: { degree: [inversion] } }, with degrees from 1 and inversions from 0.
+const SEVENTHS = Object.freeze(Object.fromEntries(Object.entries(scopeTables.SEVENTHS).map(([stage, chords]) =>
+  [stage, Object.fromEntries(Object.entries(chords).map(([numeral, letters]) =>
+    [M.romanDegree(numeral), letters.map((letter) => "abcd".indexOf(letter))]))])));
 
 const STAGE_OF = new Map(MANIFEST.flatMap((entry) => entry.implementations.map((x) => [x.objectiveId, entry.stage])));
 
@@ -189,6 +198,8 @@ const api = {
   isEarTraining,
   WRITTEN_FACTS,
   WRITTEN_SCOPE,
+  TUPLET_VALUES,
+  SEVENTHS,
   FIRST_TAUGHT,
   firstTaughtBy,
   practisedBy,

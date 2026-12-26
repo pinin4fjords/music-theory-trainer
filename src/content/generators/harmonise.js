@@ -9,6 +9,7 @@
  */
 import M from "../../music.js";
 import N from "../../notation.js";
+import curriculum from "../../core/curriculum-manifest.js";
 import harmonyCheck from "../../harmony-check.js";
 import partLayout from "../../part-layout.js";
 import audio from "../../audio.js";
@@ -22,6 +23,7 @@ const { pick, drawUntil, staffBlock, melodic, keyPitches, withNotes, tieredChoic
 const { pickScopeKey, keyLabel } = buildTasks;
 const { figureFor, figureText, triadsIn } = chordsInKey;
 const { sameName } = M;
+const { SEVENTHS } = curriculum;
 const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 
 // --- Chords ---------------------------------------------------------------------
@@ -30,15 +32,15 @@ const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 const seventhOf = (key, mode, degree) => (degree === 1 && mode === "minor" ? M.scale(key, "naturalMinor")[6] : M.seventh(key, mode, degree)[3]);
 
 /** The chords to choose from in a key, as harmony-check.js takes them. */
-function menuOf({ key, mode }, sevenths = chordsInKey.SEVENTHS_AT_6) {
+function menuOf({ key, mode }, sevenths = SEVENTHS[6]) {
   return triadsIn(key, mode).filter(({ usual }) => usual).map(({ degree, roman, notes }) => ({
     name: roman, degree, notes, ...(sevenths[degree] && { seventh: seventhOf(key, mode, degree), sevenths: sevenths[degree] }),
   }));
 }
 
-// Grade 7 has a 7th on every degree but the mediant of a minor key, where the raised 7th makes it hard to use.
 const ALL_POSITIONS = [0, 1, 2, 3];
-const sevenths7 = (mode) => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].filter((degree) => mode === "major" || degree !== 3).map((degree) => [degree, ALL_POSITIONS]));
+// The mediant of a minor key is left without its 7th, as the raised 7th makes it hard to use.
+const sevenths7 = (mode) => (mode === "major" ? SEVENTHS[7] : { ...SEVENTHS[7], 3: undefined });
 
 // A chord as degree and position, "5" or "2b", with a 7th in "57c".
 const pickOf = (menu, code) => {

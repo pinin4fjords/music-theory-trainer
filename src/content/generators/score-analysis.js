@@ -15,6 +15,7 @@
 import audio from "../../audio.js";
 import M from "../../music.js";
 import RM from "../../rhythm-model.js";
+import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
@@ -23,7 +24,6 @@ import reading from "../score-reading.js";
 import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
-const { SEVENTHS_AT_6 } = chordsInKey;
 const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
 const { keyLabel, sameKey } = buildTasks;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
@@ -225,7 +225,7 @@ const chordsIn = kept((score) => {
 
 // With its root over its 3rd in the bass, iii is most often V with a note leaning on its 5th.
 function chord(rng, score, grade) {
-  const inGrade = ({ inversion }, name) => /^V7/.test(name) || (/^ii(?!i)/.test(name) && (grade > 6 || SEVENTHS_AT_6[2].includes(inversion)));
+  const inGrade = ({ inversion }, name) => /^V7/.test(name) || (/^ii(?!i)/.test(name) && (grade > 6 || curriculum.SEVENTHS[6][2].includes(inversion)));
   const pool = chordsIn(score).filter(({ chord: c, name }) => (c.seventh == null ? c.inversion < 3 && name !== "iiib" : inGrade(c, name)));
   if (!pool.length) return null;
   // The tonic chord is the commonest of all, so it is seldom asked where there is another.
@@ -236,7 +236,7 @@ function chord(rng, score, grade) {
   let choices;
   // The only 7th chords here are V7 and ii7, and V7 is much the commoner, so what is asked is the inversion.
   if (c.seventh != null) {
-    choices = grade === 6 && !roman.startsWith("V") ? [roman, "V7"].flatMap((r) => SEVENTHS_AT_6[2].map((inv) => r + M.POSITION_LETTER[inv]))
+    choices = grade === 6 && !roman.startsWith("V") ? [roman, "V7"].flatMap((r) => curriculum.SEVENTHS[6][2].map((inv) => r + M.POSITION_LETTER[inv]))
       : M.POSITION_LETTER.map((p) => roman + p);
   }
   else {
