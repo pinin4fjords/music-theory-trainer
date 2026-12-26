@@ -7,7 +7,12 @@
   - Scales are written from the first note, where practice puts every note on its letter for you.
   - Melodies to add bar lines to at Grades 1 and 2 have four bars, in practice too, so there are three lines to place.
   - Quick questions are worth one mark each. Many were worth five. At Grade 1, with only four keys, two or three questions on triads share five.
-  - Papers have more questions, about 55 instead of 30, and cover more of each section. Every rhythm section has notes to beam or bar lines to add.
+  - Papers have more questions, about 50 instead of 30, and cover more of each section. Every rhythm section has notes to beam or bar lines to add.
+- The first screen now shows real music, the motif that opens Beethoven's Fifth. Press the stave to hear it (#558).
+- Press any stave in a lesson example, or a scale in the three minors and circle of fifths explainers, to hear it. It is coloured while it plays.
+- The small stave beside the grade menu puts its note exactly on a line or space, with an upright stem, and the staves behind some headings
+  now have five lines, not four, and keep clear of the text (#558).
+- The logo has the same note as the app icon, tidied up, and looks the same on every device. The notes on the labs and the chord icon have stems of the right length (#558).
 - Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
   - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
   - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.

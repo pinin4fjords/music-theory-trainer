@@ -160,3 +160,58 @@ test("the on-screen piano's black keys lie over the joins between white keys", a
   expect(d.x - (c.x + c.width)).toBeCloseTo(f.x - (e.x + e.width), 1);
   expect(cSharp.height).toBeLessThan(c.height);
 });
+
+test("the note by the grade menu climbs a step a grade, its stem upright and turning at the middle line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  for (let grade = 1; grade <= 8; grade++) {
+    await page.locator("#grade-select").selectOption(String(grade));
+    // Half a gap is one step; 0 is the bottom line.
+    await expect.poll(() => page.evaluate(() => {
+      const staff = document.getElementById("grade-staff");
+      const lines = getComputedStyle(staff, "::before");
+      const gap = parseFloat(lines.getPropertyValue("--stave-gap"));
+      const bottomLine = staff.getBoundingClientRect().top + parseFloat(lines.top) + 4 * gap + 0.5;
+      const head = staff.firstElementChild;
+      const box = head.getBoundingClientRect();
+      return {
+        step: (bottomLine - (box.top + box.height / 2)) / (gap / 2),
+        tilt: getComputedStyle(head).transform,
+        stemUp: getComputedStyle(head, "::after").bottom === "3px",
+      };
+    }), `grade ${grade}`).toEqual({ step: grade - 1, tilt: "none", stemUp: grade < 5 });
+  }
+});
+
+test.describe("on a first visit", () => {
+  test.use({ savedState: null });
+  test("the motif is drawn without moving the grade picker, and plays when pressed", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route("**/vexflow-bravura.js", async (route) => { await held; await route.continue(); });
+    // The load event waits for the notation library.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".grade-pick")).toHaveCount(8);
+    const picker = page.locator(".grade-pick").first();
+    // offsetTop leaves out the page's entrance animation.
+    const layoutTop = () => picker.evaluate((el) => {
+      let top = 0;
+      for (let at = el; at; at = at.offsetParent) top += at.offsetTop;
+      return top;
+    });
+    const motif = page.locator(".playable-staff");
+    await expect(motif.getByRole("button", { name: /^Hear it: The motif/ })).toBeVisible();
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    await expect(motif.locator("svg")).toHaveCount(0);
+    const before = await layoutTop();
+    release();
+    await expect(motif.locator("svg")).toBeVisible();
+    const after = await layoutTop();
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+    // On the notes themselves, which the button's press area covers.
+    const { x, y, width, height } = await motif.locator("svg").boundingBox();
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(motif).toHaveClass(/playing/);
+  });
+});
