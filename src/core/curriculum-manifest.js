@@ -1,7 +1,7 @@
 /** core/curriculum-manifest.js - reads the syllabus (src/syllabus/) for the rest of the app.
  *
- * The tables hold only what the specification sets. This works out what follows from them: what a
- * grade keeps from the ones before and what it adds, what each skill is the first to teach, and which
+ * The tables hold data only: what the specification sets, and how the app's skills relate to
+ * it. This works out what follows from them: what a grade keeps from the ones before and what it adds, what each skill is the first to teach, and which
  * skills build on which. Code reads the syllabus through here, never from the tables.
  *
  *   MANIFEST       each written objective (syllabus/objectives.js)
@@ -38,9 +38,8 @@
  *   chords?: ("I"|"II"|"III"|"IV"|"V"|"VI"|"VII")[], inversions?: ("a"|"b"|"c")[],
  *   cadences?: ("perfect"|"plagal"|"imperfect"|"interrupted")[], cadenceKeys?: KeyName[], transposingKeys?: KeyName[] }} StageScope
  *
- * @typedef {"majorKeys"|"minorKeys"|"minorScaleForms"|"timeSignatures"|"metreTypes"|"clefs"|"pitches"|"noteValues"|"rests"
- *   |"tuplets"|"doubleAccidentals"|"intervalNumbers"|"intervals"|"chords"|"inversions"|"cadences"|"cadenceKeys"|"transposingKeys"} WrittenFact
- * @typedef {Partial<Record<WrittenFact, "all"|"simple"|"compound"|string[]>>} FirstTaught
+ * @typedef {Exclude<keyof StageScope, "compoundIntervals">} WrittenFact
+ * @typedef {{ [F in WrittenFact]?: "all"|"simple"|"compound"|StageScope[F] }} FirstTaught
  *
  * @typedef {`${0|Stage}/${"A"|"B"|"C"|"D"}`} AuralTest
  * @typedef {{ phrases?: number, notes?: number, maxRange?: number, metres?: Metre[], clefs?: Clef[], modes?: ("major"|"minor")[],
@@ -76,6 +75,7 @@ const FORM_SKILLS = Object.freeze(skills.FORM_SKILLS);
 const CARRIES_ON = Object.freeze(skills.CARRIES_ON);
 const { ABOUT_ADDED } = skills;
 
+/** @type {WrittenFact[]} */
 const WRITTEN_FACTS = ["majorKeys", "minorKeys", "minorScaleForms", "timeSignatures", "metreTypes", "clefs", "pitches", "noteValues", "rests", "tuplets",
   "doubleAccidentals", "intervalNumbers", "intervals", "chords", "inversions", "cadences", "cadenceKeys", "transposingKeys"];
 

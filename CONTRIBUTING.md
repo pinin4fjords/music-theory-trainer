@@ -210,7 +210,9 @@ names must sound in it: draw its notes with `keyWalk` until `settles` accepts th
 difficulty.
 
 For written theory, also update the tables in `src/syllabus/`, which hold data only.
-`objectives.js` records the stage, strand, required task forms, prerequisites, implementation status, the specification points it covers, and review date.
+`objectives.js` records the stage, strand, required task forms, prerequisites,
+implementation status and the specification points it covers. `REVIEW_DATE` in
+`src/core/curriculum-manifest.js` says when they were last reviewed.
 Link each implemented task form to its `Q` objective ID. `specification.js` lists
 every numbered item of the written-theory specification as neutral point names,
 and each objective cites its points as `"stage.item/point"`; the tests fail if a

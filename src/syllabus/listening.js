@@ -4,23 +4,6 @@
  * each. EAR_TRAINING lists the skills the exam doesn't ask for, with what each may ask.
  */
 
-// Practical listening tasks, from the aural-test requirements shared by every
-// instrument's practical syllabus, 2027-2028 edition. `test` is
-// "grade/letter". Optional `params`:
-//   phrases   number of echo phrases sung in one task
-//   notes     number of notes in a sung sequence
-//   maxRange  widest span, in semitones, of any sung line
-//   metres    the clap-back or sight-singing metres, all of which must occur
-//   clefs     the clefs the singer may choose between
-//   modes     the key modes, all of which must occur
-//   maxAccidentals  most sharps or flats in the key
-//   startsOnTonic / endsOnTonic  the first sung line begins / ends on the tonic
-//   maxInterval  widest step, in semitones, between adjacent sung notes
-//   risingFourthToTonic  also allows a rising perfect 4th onto the tonic
-//   answers   the permitted answers, all of which must occur; each choice is
-//             compared lower-cased, without markup, parentheses or a leading
-//             "modulates to the"
-//   chords    the chord symbols an answer may name, compared case-insensitively
 const DYNAMICS_G1_3 = ["loud", "quiet", "sudden", "gradual"];
 const DYNAMICS = ["loud", "quiet", "getting louder", "getting quieter", "sudden", "gradual"];
 const ARTICULATION = ["smooth", "detached"];
@@ -41,6 +24,23 @@ const MAJOR = ["major"];
 const MAJOR_FROM_TONIC = { modes: MAJOR, startsOnTonic: true };
 const THIRD = 4;
 
+// Practical listening tasks, from the aural-test requirements shared by every
+// instrument's practical syllabus, 2027-2028 edition. `test` is
+// "grade/letter". Optional `params`:
+//   phrases   number of echo phrases sung in one task
+//   notes     number of notes in a sung sequence
+//   maxRange  widest span, in semitones, of any sung line
+//   metres    the clap-back or sight-singing metres, all of which must occur
+//   clefs     the clefs the singer may choose between
+//   modes     the key modes, all of which must occur
+//   maxAccidentals  most sharps or flats in the key
+//   startsOnTonic / endsOnTonic  the first sung line begins / ends on the tonic
+//   maxInterval  widest step, in semitones, between adjacent sung notes
+//   risingFourthToTonic  also allows a rising perfect 4th onto the tonic
+//   answers   the permitted answers, all of which must occur; each choice is
+//             compared lower-cased, without markup, parentheses or a leading
+//             "modulates to the"
+//   chords    the chord symbols an answer may name, compared case-insensitively
 /** @type {import("../core/curriculum-manifest.js").ListeningEntry[]} */
 const LISTENING = [
   { id: "aural-rhythm.pulse.perform.g0", test: "0/A" },
@@ -133,11 +133,11 @@ const LISTENING = [
   { id: "aural-features.describe-multiple.g8", test: "8/D" },
 ];
 
+const PRIMARY_PROGRESSIONS = ["I - V - V - I", "I - IV - V - I", "I - IV - IV - I", "I - IV - I - V", "I - V - I - V", "I - I - IV - V"];
+
 // Naming intervals, chords and progressions by ear, a grade or so after written
 // theory names them. `answers` runs from narrow to wide, or from like to unlike, as
 // neighbours are offered together.
-const PRIMARY_PROGRESSIONS = ["I - V - V - I", "I - IV - V - I", "I - IV - IV - I", "I - IV - I - V", "I - V - I - V", "I - I - IV - V"];
-
 /** @type {import("../core/curriculum-manifest.js").EarTrainingEntry[]} */
 const EAR_TRAINING = [
   { id: "aural-pitch.interval.identify.g2", grade: 2, answers: ["2nd", "3rd", "5th", "octave"] },

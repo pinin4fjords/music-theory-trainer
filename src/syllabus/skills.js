@@ -1,7 +1,8 @@
 /* syllabus/skills.js - how the skills (question families, by objective id) stand to the syllabus and each other.
  */
 
-// Skills that go past what their grade asks for.
+// Skills that go past what their grade asks for. They map to no objective, and answers to
+// them never move the working grade or the level estimate.
 /** @type {string[]} */
 const ENRICHMENT_FAMILIES = [
   "notation.stem-direction.g1",

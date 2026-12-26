@@ -2,7 +2,7 @@
  * chord progressions from sound alone.
  *
  * These go past what the practical exam asks. What each grade may ask is
- * EAR_TRAINING in core/curriculum-manifest.js. The notes are written out only
+ * EAR_TRAINING in syllabus/listening.js. The notes are written out only
  * in the explanation, so nothing before the answer shows them.
  *
  * A generator takes the seeded rng and returns a fresh Question (see

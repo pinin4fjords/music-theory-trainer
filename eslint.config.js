@@ -35,7 +35,7 @@ export default [
   {
     files: ["src/syllabus/**/*.js"],
     rules: {
-      "no-restricted-syntax": ["error", ...["ImportDeclaration", "ImportExpression", ":function", "CallExpression", "NewExpression", "MemberExpression",
+      "no-restricted-syntax": ["error", ...["ImportDeclaration", "ImportExpression", "ExportNamedDeclaration[source]", "ExportAllDeclaration", ":function", "CallExpression", "NewExpression", "MemberExpression",
         "TemplateLiteral", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "AssignmentExpression", "VariableDeclaration[kind!='const']"]
         .map((selector) => ({ selector, message: "Syllabus files hold data only." }))],
     },

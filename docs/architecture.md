@@ -168,11 +168,11 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 3. A matter of taste or our own editorial decision, such as a weight or a phrase shape: the generator that uses it.
 4. Anything that can be worked out from another value: a function, not a second list.
 
-A misspelt value or field in the tables of 1 and 2 fails `npm run typecheck`.
+A misspelt field or scope value fails `npm run typecheck`, and tests check the skill ids and point names.
 
 **Responsibilities are kept separate:** theory maths lives only in `music.js`, notation
 rendering only in `notation.js`, the audio engine only in `audio.js`, and the curriculum
-only in `src/content/`. The quiz engine is content-agnostic - growing `src/content/` grows
+in `src/content/`, within what `src/syllabus/` sets. The quiz engine is content-agnostic - growing `src/content/` grows
 the app with no changes elsewhere. The content files import what they need from each other directly: each
 default-exports the names it contributes (a data table, a strand's generators, a topic
 tree), and only `content/index.js` assembles the content tree the rest of the app reads.
