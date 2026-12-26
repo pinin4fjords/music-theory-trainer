@@ -67,7 +67,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/persist.js               durable: persist()+IndexedDB+linked file
 ├── src/core/gives-away.js            whether a worked example would answer a question
 ├── src/core/question-scope.js        the keys, clefs, metres and so on a question uses
-├── src/core/gist.js                  optional private GitHub Gist sync
+├── src/core/gist.js                  optional sync to a secret GitHub Gist
 ├── src/labs.js                       deterministic music-lab models + evidence
 ├── src/content/                      written and aural curricula, split by kind
 │   ├── helpers.js         Q/QM objective wiring; rng-threaded choice, staff, a11y helpers
@@ -114,7 +114,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/strands.js               the strands skills are grouped by, and progress in each
 ├── src/core/state.js                 central state store (DOM-free)
 ├── src/ui/grade-intro.js             ways into a grade intro (Home, Learn, moving up)
-├── src/ui/icons.js                   category glyphs for topic tiles
+├── src/ui/icons.js                   category glyphs for topics and strands, and marks for skill states
 ├── src/ui/components.js              reusable, accessible DOM primitives
 ├── src/ui/keyboard.js                on-screen piano keyboard
 ├── src/ui/curriculum-dashboard.js    topic browser on both sides of Learn

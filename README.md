@@ -29,14 +29,14 @@ music works the way it does, as well as what to remember.
 A wrong answer gets a hint about what went wrong, then another try. You can listen to the
 music in a question, and many questions ask you to write on the staff yourself.
 
-<img src="docs/images/feedback.png" width="700" alt="A question asking which key a melody is in. F sharp minor is marked wrong, with a hint that the melody has a C natural and that key does not.">
+<img src="docs/images/feedback.png" width="700" alt="A question asking which key a melody is in. C sharp minor is marked wrong, with a hint that the melody has an E sharp and that key does not.">
 
 ### Read real music
 
 Many printed extracts are from real pieces. Play them, slow them down, and answer
 questions on what you see. After a listening question on a real piece, you can open its score.
 
-<img src="docs/images/real-music.png" width="700" alt="A printed melody in A major beside a numbered set of five questions about it, with buttons to hear it at full speed or slower.">
+<img src="docs/images/real-music.png" width="700" alt="A printed melody from a real piece, with four flats, slurs and dynamics, beside a numbered set of five questions about it.">
 
 ### Find out why
 

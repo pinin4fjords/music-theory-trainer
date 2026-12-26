@@ -17,7 +17,7 @@ Durability without a backend (`src/core/persist.js`):
   across devices - no accounts, no server. Chromium-only; other browsers fall back to the
   manual **Back up / Restore** file (still available everywhere).
 - Optional **GitHub Gist sync**: connect once with a token carrying the `gist` scope and
-  every change syncs to one private progress Gist. The token stays in this browser's
+  every change syncs to one secret progress Gist (unlisted, but open to anyone with its link). The token stays in this browser's
   `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
   account, and any script on the app's origin can read local storage, so the Data page
   explains the trade-off before connection. See [SECURITY.md](../SECURITY.md).
@@ -56,6 +56,10 @@ the items and `src/core/item-memory.js` reads them. Cards saved without `items` 
 none, and one that already had enough answers to be secure gets `confirmedBefore` with its next
 answer, which keeps it secure whatever share of its items has come up. All the items of every
 grade together take under 200 KB.
+
+Each card's `recent` has a digit for each of the last seven days the skill was asked: 1 if that day's first answer
+was right, 0 if it was a miss. A day whose first answer was right only with help is left out. `srs.isStuck` reads it. Cards saved
+without it start with none.
 
 Resilience: corrupt or unreadable stored data falls back to clean defaults; imported
 backups are parsed, validated (clear error messages on a bad file) and migrated; partial

@@ -20,6 +20,26 @@
 - In the Library, the dominant and supertonic 7ths are no longer listed as chromatic chords. The tables now have the breve,
   demisemiquaver, double-dotted notes and irregular time signatures (#541).
 - Questions about cymbals, castanets, timpani and tubular bells now use a plural verb (#547).
+- The start pages for mock papers and aural tests are shorter, with **Start** much nearer the top. How each differs from practice, and
+  a paper's sections and marks, open from below it.
+- **Your data** is shorter too. The GitHub steps open from **Set up GitHub sync**, with what to know about the token shown before you enter one.
+  A sync that GitHub has refused is no longer shown as working.
+  It also says that the Gist is secret rather than private: anyone with its link can open it.
+- Mock papers no longer say they are marked the way the online exam is. They follow its sections, time limit and result bands, but many
+  questions are worth more marks each than in the exam (#540).
+- Practice now notices when a skill keeps catching you out, and offers help instead of asking it every day (#505).
+  - This starts once you have missed a skill on five of the last seven days it came up. Only your first answer each day counts.
+  - The question then offers the lesson first, and the end of the session suggests the lesson or an easier skill to practise.
+  - Practice usually leaves a day between tries, and gives the time to your other skills. One right answer on a later day puts it back to normal.
+  - **Practise next** on Home leaves the skill out on its day off. You can still practise it yourself as often as you like.
+- On a phone, a question you answer on the staff, in practice or a level check, now opens at the top of the page. It could open part-way down, hiding the lesson or note above it. In a level check, a question with
+  an empty staff also left the keyboard and screen reader with no place on the page.
+- Progress is easier to take in. It says less, and shows more.
+  - **Your level** has a checklist for moving up: the skills you have tried, then your score at each grade. The end of a session shows the same one.
+  - Skills have a mark for secure, learning, not started and to review, and each strand has its icon.
+  - What "secure" means, how moving up works and how the weekly charts are counted open from a question beside them.
+  - It now says when a run of low scores would move you down a grade.
+- The end of a session no longer calls skills "secure" because of one good score. Progress says which ones are.
 - You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
   for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
   deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.

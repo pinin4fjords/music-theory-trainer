@@ -20,6 +20,11 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
   it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
   ([why](#research-behind-the-schedule)).
+- **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven
+  days it was asked were misses, the latest among them (`srs.isStuck`). Only the first answer of each day counts, so a long drill can neither
+  cause this nor hide it. A sung or clapped answer marked partly right counts as a miss, as it does on screen. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
+  suggests the lesson and an easier skill: one it builds on, or the same skill at a lower grade, that isn't secure
+  yet or stuck too. With fewer than three other skills, as Initial Grade can have, the stuck one tried longest ago comes back early. A right answer on a later day ends it. Drills the learner chooses are never limited.
 - **Known skills from lower grades step aside**: from Grade 3 up, more can fall due each day than a session
   holds. A lower-grade skill never yet missed is most likely known, so a right answer makes it wait at least four days
   (box 3) rather than climbing there one box at a time. After a miss it climbs like any other. The boxes it skipped
@@ -131,7 +136,7 @@ What the app does for a learner, and why it works that way.
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
-- **Progress tab**: your level and how to check it, overall accuracy, streaks, and how many
+- **Progress tab**: your level, a checklist for moving up a grade and how to check it, overall accuracy, streaks, and how many
   skills are secure in each grade and strand. Open a grade or strand to see which they
   are and practise any one of them. "Week by week" charts each grade's accuracy and secure
   skills over 12 weeks. It compares four weeks with the four before rather than single weeks,
@@ -181,7 +186,11 @@ What the app does for a learner, and why it works that way.
 - **A review that runs a little late does limited harm.** In a study of over 1,350 people learning facts, a longer gap first
   raised later recall, then gradually lowered it ([Cepeda et al. 2008](https://doi.org/10.1111/j.1467-9280.2008.02209.x),
   abstract read).
-
+- **Practising a skill without getting anywhere is worth noticing.** [Beck and Gong (2013)](https://doi.org/10.1007/978-3-642-39112-5_44)
+  call it *wheel-spinning*. Later work describes their test as
+  [failing to get three right in a row within ten attempts](https://files.eric.ed.gov/fulltext/ED594575.pdf). That supports looking for it, but
+  five misses in seven days is our own choice. In simulations it found every skill answered right one time in five, usually on the fifth or sixth
+  day it was asked. It also caught 14 of 96 skills that were slowly improving, where four misses in six caught 34.
 - **More falls due than a session holds.** In 15-minute sessions with 331 online learners, adding items too
   fast left them stuck in the lowest box ([Reddy et al. 2016](https://arxiv.org/abs/1602.07032)). This is why known lower-grade
   skills start higher. The four days come from our own simulations, not from a study.
