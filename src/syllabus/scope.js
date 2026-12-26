@@ -142,4 +142,24 @@ const SCOPE = {
   8: {},
 };
 
-export default SCOPE;
+// The note values each stage adds for a tuplet. The specification names none for quintuplets and sextuplets.
+/** @type {Partial<Record<import("../core/curriculum-manifest.js").Stage, import("../core/curriculum-manifest.js").TupletValues>>} */
+const TUPLET_VALUES = {
+  2: { triplet: ["semiquaver", "quaver", "crotchet", "minim"] },
+  3: { triplet: ["demisemiquaver"] },
+  4: { duplet: ["semiquaver", "quaver", "crotchet"] },
+};
+
+// The 7th chords each stage sets, by degree, with the inversions each comes in.
+/** @type {Partial<Record<import("../core/curriculum-manifest.js").Stage, import("../core/curriculum-manifest.js").SeventhChords>>} */
+const SEVENTHS = {
+  6: { II: ["a", "b"], V: ["a", "b", "c", "d"] },
+  7: {
+    I: ["a", "b", "c", "d"], II: ["a", "b", "c", "d"], III: ["a", "b", "c", "d"], IV: ["a", "b", "c", "d"],
+    V: ["a", "b", "c", "d"], VI: ["a", "b", "c", "d"], VII: ["a", "b", "c", "d"],
+  },
+};
+
+const scope = { SCOPE, TUPLET_VALUES, SEVENTHS };
+
+export default scope;

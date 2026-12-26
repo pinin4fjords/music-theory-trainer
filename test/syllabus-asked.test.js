@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import curriculum from "../src/core/curriculum-manifest.js";
 import scoreAnalysis from "../src/content/generators/score-analysis.js";
 import realMusic from "../src/content/real-music.js";
+import rhythmBuild from "../src/content/generators/rhythm-build.js";
 import RM from "../src/rhythm-model.js";
 import { staffSpecsIn } from "./staff-specs.js";
 import { families } from "./choice-checks.js";
@@ -134,6 +135,13 @@ describe("naming intervals", () => {
     // Offered beside 2nds as well, so seeing it does not give the answer.
     expect(share(offered("augmented unison"), (p) => p.answer === "augmented unison")).toBeLessThan(0.6);
   });
+});
+
+it("triplets and duplets are marked in every value the syllabus gives them", () => {
+  for (const [stage, kind] of [[2, "triplet"], [4, "duplet"]]) {
+    const values = Object.keys(rhythmBuild.TUPLET_KINDS[kind].values).map((duration) => RM.VALUE_NAME[duration]);
+    expect(values.sort()).toEqual([...curriculum.TUPLET_VALUES[stage][kind]].sort());
+  }
 });
 
 it("duplets come in semiquavers, quavers and crotchets, and irregular groups in semiquavers and quavers", () => {

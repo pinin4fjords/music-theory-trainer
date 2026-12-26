@@ -16,7 +16,7 @@ import timeSignaturesData from "../data/time-signatures.js";
 const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, asked, a11y, cap } = helpers;
 const { pickInScope } = buildTasks;
 const { TIMES, IRREGULAR_TIMES } = timeSignaturesData;
-const SCOPE = curriculum.WRITTEN_SCOPE;
+const { WRITTEN_SCOPE: SCOPE, TUPLET_VALUES } = curriculum;
 
 // Lengths by value name, longest first.
 const LENGTH = Object.fromEntries(Object.keys(RM.VALUE_NAME).sort((a, b) => RM.valueTicks(b, 0) - RM.valueTicks(a, 0))
@@ -285,7 +285,7 @@ const TUPLETS = {
       "3 notes in the time of 1": "Three quavers in the time of one would fill half a crotchet beat. A quaver triplet fills a whole one.",
     },
     why: "it fits three equal notes into the time of two, so it appears in simple time",
-    values: ["semiquaver", "quaver", "crotchet", "minim"],
+    values: TUPLET_VALUES[2].triplet,
   },
   duplet: {
     played: 2, normal: 3,
@@ -295,7 +295,7 @@ const TUPLETS = {
       "3 notes in the time of 4": "A duplet is named for how many notes it has.",
     },
     why: "it spreads two equal notes over a space that normally holds three, so it appears in compound time",
-    values: ["semiquaver", "quaver", "crotchet"],
+    values: TUPLET_VALUES[4].duplet,
   },
 };
 // Every { value, groups, target } in which one, two or four tuplets of a value
@@ -305,7 +305,7 @@ const tupletFills = ({ values, normal }) => values
   .filter(({ ticks }) => ticks <= lengthOf("dotted semibreve") && nameOfLength(ticks))
   .map(({ value, groups, ticks }) => ({ value, groups, target: nameOfLength(ticks) }));
 const TUPLET_FILLS = Object.fromEntries(Object.entries(TUPLETS).map(([kind, t]) => [kind, tupletFills(t)]));
-const DEMI_TRIPLETS = tupletFills({ ...TUPLETS.triplet, values: ["demisemiquaver"] });
+const DEMI_TRIPLETS = tupletFills({ ...TUPLETS.triplet, values: TUPLET_VALUES[3].triplet });
 const GROUPS_WORD = { 2: "Two", 4: "Four" };
 // `groups` tuplets of the named value on one line, beamed where it beams.
 function tupletSpec(value, played, normal, groups = 1) {

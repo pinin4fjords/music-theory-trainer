@@ -5,6 +5,7 @@
  */
 import M from "../../music.js";
 import audio from "../../audio.js";
+import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
 import buildTasks from "../build-tasks.js";
@@ -12,8 +13,9 @@ import chordsInKey from "../chords-in-key.js";
 
 const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, asked, aOrAn, cap, noteList, placeFrom, keyPitches, triadDegrees, TREBLE_CHORD_FLOOR, withNotes } = helpers;
 const { pickScopeKey, pickGradeKey, pickGradeMinor, keyLabel, placeInAClef } = buildTasks;
-const { SEVENTHS_AT_6, CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass } = chordsInKey;
+const { CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass } = chordsInKey;
 const { FIGURED } = chordsData;
+const SEVENTHS = curriculum.SEVENTHS[6];
 
 const PLAIN = "5/3 (or no figure)";
 
@@ -134,7 +136,7 @@ function figuresInKeyQuestion(rng, named, figured) {
 const triadPositions = (key, mode) => positionsOf(triadsIn(key, mode), M.keySignature(key, mode));
 const allPositions = (key, mode) => [...triadPositions(key, mode), ...positionsOf(seventhsIn(key, mode), M.keySignature(key, mode))];
 const gradeSixPositions = (key, mode) => allPositions(key, mode).filter((x) => x.notes.length === 3
-  || SEVENTHS_AT_6[x.degree]?.includes(x.inv));
+  || SEVENTHS[x.degree]?.includes(x.inv));
 const figuresForChordsQuestion = (rng) => figuresInKeyQuestion(rng, triadPositions, gradeSixPositions);
 const figuredBassInKeyQuestion = (rng) => figuresInKeyQuestion(rng, allPositions, allPositions);
 
@@ -152,7 +154,7 @@ function figuredBassQuestion(rng) {
   }
   const { key, label } = pickScopeKey(rng, 6, { majorOnly: true });
   const inv = sameSize.indexOf(f);
-  const root = f.size === 4 ? M.seventh(key, "major", pick(rng, [2, 5].filter((degree) => SEVENTHS_AT_6[degree].includes(inv)))) : pick(rng, triadsIn(key, "major")).notes;
+  const root = f.size === 4 ? M.seventh(key, "major", pick(rng, [2, 5].filter((degree) => SEVENTHS[degree].includes(inv)))) : pick(rng, triadsIn(key, "major")).notes;
   const notes = placeFrom(M.invert(root, inv), TREBLE_CHORD_FLOOR);
   const spec = { clef: "treble", keySignature: M.keySignature(key, "major"), notes: [notes] };
   return withNotes({
