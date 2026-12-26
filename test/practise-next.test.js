@@ -97,12 +97,13 @@ describe("what counts as needing work", () => {
     expect(label(srs.update(srs.defaultCard(), { correct: false, now: NOW }))).toBe("Due, needs work");
   });
 
+  const isWeak = (card) => analytics.objectiveProgress({ a: card }, objective, null, NOW).weak;
+
   // Answers on each later day the skill is due, from `start`, until its label changes.
   function untilItChanges(start, correct) {
-    const isWeak = (card) => analytics.objectiveStatus({ a: card }, objective, card.lastSeen).status === "needs-work";
     let card = start, answers = 0;
-    const was = isWeak({ ...card, dueAt: Infinity });
-    while (answers < 50 && isWeak({ ...card, dueAt: Infinity }) === was) {
+    const was = isWeak(card);
+    while (answers < 50 && isWeak(card) === was) {
       card = srs.update(card, { correct, now: Math.max(card.dueAt, srs.startOfDay(card.lastSeen, 1)) });
       answers++;
     }
@@ -117,6 +118,11 @@ describe("what counts as needing work", () => {
 
   it.each([5, 10, 40, 100])("takes two misses, not one, however many right answers came first (%i)", (right) => {
     expect(untilItChanges(after(right, true), false)).toEqual({ was: false, answers: 2 });
+  });
+
+  it.each([3, 4, 5])("doesn't count one slip on a skill always answered right, from box %i up", (box) => {
+    const known = { ...srs.defaultCard(), box, seen: 40, correct: 40, streak: 40, evidence: 40, earned: 40, lastSeen: NOW - srs.DAY, dueAt: NOW };
+    expect(isWeak(srs.update(known, { correct: false, now: NOW }))).toBe(false);
   });
 
   it("goes by accuracy for evidence carried over from an old save, which has no answer count", () => {

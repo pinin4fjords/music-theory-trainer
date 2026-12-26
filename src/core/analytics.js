@@ -11,9 +11,8 @@ import srs from "./srs.js";
 import itemMemory from "./item-memory.js";
 import curriculum from "./curriculum-manifest.js";
 
-// Recent accuracy moves by up to a fifth with one answer. Below this, a slip on a skill known well
-// would often count as weakness. Much above it, two misses in a row would not.
-const WEAKNESS_THRESHOLD = 0.36;
+// After a long run of right answers, one miss scores at most 0.36 from box 3 up, and two in a row at least 0.376.
+const WEAKNESS_THRESHOLD = 0.37;
 
 function cardMastery(card) {
   const s = srs;
@@ -56,7 +55,7 @@ function isDemonstrated(srsMap, id) {
   return srs.isConfirmed(srsMap[id]) && itemMemory.isCovered(srsMap, id);
 }
 
-/** Whether a skill is secure: enough answers, on enough of its items, and mostly right. */
+/** Whether a skill is secure: enough answers, on enough of its items, and mostly right lately. */
 function isSecure(srsMap, id) {
   return isDemonstrated(srsMap, id) && !isWeak(srsMap[id]);
 }
@@ -177,7 +176,7 @@ function overall(srsMap) {
   return { seen, correct, evidence, earned, accuracy: evidence ? earned / evidence : null };
 }
 
-/** Answers at each grade, and recent accuracy over its skills, leaving out enrichment. */
+/** Recent accuracy at each grade, and the evidence behind it, leaving out enrichment. Each skill counts for a few answers at most. */
 function byGrade(srsMap, topics) {
   const map = srsMap || {};
   const out = {};
@@ -186,14 +185,13 @@ function byGrade(srsMap, topics) {
     const c = objectiveCard(map, objective);
     if (!c || !c.seen) return;
     const g = (out[objective.grade] = out[objective.grade] || {
-      evidence: 0, recentEvidence: 0, recentEarned: 0,
+      evidence: 0, earned: 0,
     });
     const card = srs.normalizeCard(c);
-    g.evidence += card.evidence;
-    g.recentEvidence += card.recentEvidence;
-    g.recentEarned += card.recentEarned;
+    g.evidence += card.recentEvidence;
+    g.earned += card.recentEarned;
   });
-  Object.values(out).forEach((g) => { g.accuracy = g.recentEvidence ? g.recentEarned / g.recentEvidence : null; });
+  Object.values(out).forEach((g) => { g.accuracy = g.evidence ? g.earned / g.evidence : null; });
   return out;
 }
 

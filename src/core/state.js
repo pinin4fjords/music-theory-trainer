@@ -19,6 +19,7 @@ import manifest from "./curriculum-manifest.js";
 import practiceDays from "./practice-days.js";
 import trends from "./trends.js";
 import answerLog from "./answer-log.js";
+import diagnose from "./diagnose.js";
 import versions from "./versions.js";
 import mergeProgress from "./merge-progress.js";
 
@@ -265,7 +266,7 @@ function create(opts) {
   // Append one wrong-answer record to a small bounded history (newest
   // first), for the Progress view's "recent misses" review list. Diagnosed
   // misconceptions go to their own longer log; returns how often each of
-  // this answer's now appears there.
+  // this answer's has come up there recently.
   function recordMiss(entry) {
     const record = storage.normalizeMiss(Object.assign({}, entry, { at: entry.at != null ? entry.at : clock() }));
     state.misses = [record].concat(state.misses || []).slice(0, storage.MISS_LOG_MAX);
@@ -274,7 +275,7 @@ function create(opts) {
     if (ids.length) {
       const logged = ids.map((id) => ({ id, objectiveId: record.objectiveId || "", at: record.at }));
       state.misconceptionLog = logged.concat(state.misconceptionLog || []).slice(0, storage.MISCONCEPTION_LOG_MAX);
-      state.misconceptionLog.forEach((e) => { if (ids.includes(e.id)) counts[e.id] = (counts[e.id] || 0) + 1; });
+      diagnose.patterns(state.misconceptionLog, record.at, { min: 1 }).forEach(({ id, count }) => { if (ids.includes(id)) counts[id] = count; });
     }
     persist();
     notify();

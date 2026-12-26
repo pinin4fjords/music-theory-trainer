@@ -29,11 +29,12 @@
  * @typedef {{ box: number, seen: number, correct: number, streak: number,
  *   lapses: number, avgMs: number|null, lastSeen: number|null,
  *   dueAt: number|null, evidence: number, earned: number,
- *   recentEvidence?: number, recentEarned?: number,
+ *   recentEvidence?: number, recentEarned?: number, recentAsOf?: number,
  *   promotionCredit: number, assisted: number, items: Record<string, number>, recent: string,
  *   confirmedBefore?: boolean }} Card `recent` has a digit for each of the last days
  *   asked, latest last: 1 if that day's first answer was right, 0 if it was a miss.
- *   `recentEvidence` and `recentEarned` are `evidence` and `earned` with older answers fading out.
+ *   `recentEvidence` and `recentEarned` are `evidence` and `earned` with older answers fading out,
+ *   and `recentAsOf` is what `evidence` was when they were worked out.
  *   `confirmedBefore` marks a skill confirmed before its items were recorded.
  */
 import itemMemory from "./item-memory.js";
@@ -92,7 +93,7 @@ function defaultCard() {
   return {
     box: 0, seen: 0, correct: 0, streak: 0, lapses: 0,
     avgMs: null, lastSeen: null, dueAt: null,
-    evidence: 0, earned: 0, recentEvidence: 0, recentEarned: 0, promotionCredit: 0,
+    evidence: 0, earned: 0, recentEvidence: 0, recentEarned: 0, recentAsOf: 0, promotionCredit: 0,
     skipped: 0, // boxes jumped over on the way to KNOWN_BOX, until the next promotion bears them out
     assisted: 0, // how many of `seen` were answered with help
     items: {},
@@ -117,10 +118,12 @@ function normalizeCard(card) {
   if (typeof source.earned !== "number" || source.earned < 0 || (source.earned === 0 && c.correct > 0)) {
     c.earned = c.correct || 0;
   }
-  // A card saved with only its totals starts from the accuracy they give.
-  if (c.recentEvidence <= 0 || c.recentEarned < 0 || c.recentEarned > c.recentEvidence) {
+  // An older copy of the app adds to the totals alone, so recent sums that don't go with them
+  // start again from the accuracy they give.
+  if (c.recentAsOf !== c.evidence) {
     c.recentEvidence = Math.min(c.evidence, RECENT_WEIGHT);
     c.recentEarned = c.evidence ? c.recentEvidence * Math.min(1, c.earned / c.evidence) : 0;
+    c.recentAsOf = c.evidence;
   }
   // A whole credit is always spent on a promotion, so only a fraction can carry over.
   if (c.promotionCredit < 0 || c.promotionCredit >= 1) c.promotionCredit = 0;
@@ -221,6 +224,7 @@ function update(card, result) {
   const fade = RECENT_DECAY ** confidence;
   c.recentEvidence = c.recentEvidence * fade + confidence;
   c.recentEarned = c.recentEarned * fade + confidence * quality;
+  c.recentAsOf = c.evidence;
   if (result.assisted) c.assisted += 1;
 
   if (outcome === "pass") {
@@ -263,15 +267,7 @@ function update(card, result) {
   return c;
 }
 
-/** The share of every answer ever given that was right, which says little of how the skill stands now. */
-function accuracy(card) {
-  if (!card) return null;
-  const c = normalizeCard(card);
-  if (!c.evidence) return null;
-  return c.earned / c.evidence;
-}
-
-/** The share right lately, by which a skill is judged weak or known. */
+/** The share of answers right, with older ones counting for less, or null if there are none. */
 function recentAccuracy(card) {
   const c = normalizeCard(card);
   return c.recentEvidence ? c.recentEarned / c.recentEvidence : null;
@@ -355,7 +351,7 @@ function weakness(card) {
 
 const api = {
   SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
-  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, recentAccuracy, evidence, isConfirmed,
+  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, recentAccuracy, evidence, isConfirmed,
   isDue, isStuck, isResting, tier, priority, weakness, clampBox,
 };
 

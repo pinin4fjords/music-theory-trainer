@@ -3,9 +3,10 @@
 ## Unreleased
 
 - "Needs work" now depends on how you are answering lately, not on every answer you have ever given (#504).
-  - Early mistakes no longer count against a skill for months. After several right answers in a row, on different days, it stops being marked.
-  - A skill you knew well is marked after two misses, even with a long good record. One slip isn't enough.
+  - Early mistakes no longer count against a skill for months. However many there were, several right answers in a row on different days clear it.
+  - A skill you knew well is marked after two misses in a row, even with a long good record. One slip isn't enough.
   - Your estimated level, the order of "Practise next" and the suggestion to step back a grade follow recent answers too.
+  - "Patterns in your mistakes" lists only slips from the last four weeks. Old ones used to stay however long ago they were.
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show
   only the button, where the melody would be too long or would not match what you hear (#556).
 - High slurs, beams, triplet brackets and stacked words, such as *rit.* over *dim.*, are no longer cut off at the top of a score.
