@@ -274,7 +274,6 @@ function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
   const label = level ? `Solid through Grade ${level}` : "No grade solid yet";
   const parts = [];
   if (level && level === cap) parts.push("That is the highest level this app can currently assess.");
-  else parts.push("This uses all your theory answers: a grade is solid once you're secure in most of its skills and those of every grade below.");
   const partial = grades.filter((g) => g.grade <= level).reduce((sum, g) => sum + g.partialSecure, 0);
   if (partial) {
     parts.push(`${partial} of the objectives counted have no writing drill yet.`);

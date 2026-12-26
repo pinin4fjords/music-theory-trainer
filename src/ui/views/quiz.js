@@ -587,8 +587,8 @@ function render(main, ctx, arg) {
 function finishVerdict(score, total) {
   const ratio = total ? score / total : 0;
   if (ratio === 1) return { title: "Full marks", note: "Every answer right." };
-  if (ratio >= 0.8) return { title: "Strong session", note: "Most of this is secure." };
-  if (ratio >= 0.5) return { title: "Getting there", note: "Some of this is secure and some needs more work." };
+  if (ratio >= 0.8) return { title: "Strong session", note: "Most of these were right." };
+  if (ratio >= 0.5) return { title: "Getting there", note: "Some of these were right and some need more work." };
   return { title: "A tough session", note: "Most of these need more work, which is what practice is for." };
 }
 
