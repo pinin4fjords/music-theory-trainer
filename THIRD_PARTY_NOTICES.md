@@ -143,8 +143,8 @@ Every excerpt records its source file in its `provenance` field.
 
 Thanks to OpenScore and its volunteer transcribers. Only works whose composers
 died in 1955 or earlier are used. Many of the quartets and songs in
-`src/content/data/scores.js` also come from these editions, and each links its
-folder in them.
+`src/content/data/scores.js`, and passages in `src/content/data/extracts.js`,
+also come from these editions, and each links its folder in them.
 
 ### When in Rome harmonic analyses
 
@@ -184,5 +184,5 @@ Baroque music by `scripts/excerpts/mutopia.py`, which runs
 [LilyPond](https://lilypond.org/) 2.24 with the event logger in
 `scripts/excerpts/ly_events.ly`. The sources are listed in
 `scripts/excerpts/mutopia.json`, and each excerpt links its Mutopia page.
-The other scores in `src/content/data/scores.js` are read from the sources listed in
+The other passages in `src/content/data/scores.js` and `src/content/data/extracts.js` are read from the sources listed in
 `scripts/excerpts/scores.json`, and each links its folder on the Mutopia site.

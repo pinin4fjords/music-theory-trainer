@@ -14,6 +14,8 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | `mutopia.py` | Finds the Mutopia Project's CC0 Baroque sources (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
 | `score_extracts.py`, `score_read.py`, `ly_score.ly`, `musicxml_rows.py` | Read whole scores from the CC0 Mutopia sources listed in `scores.json` and from OpenScore, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
+| `engrave.py`, `score_text.py` | Write an excerpt's bars, and a score passage's, in the format that `src/content/score-reading.js` reads, and check the notes against those heard. |
+| `written_lines.py` | Finds the eight-bar tunes that Grade 1 to 5 written extracts can print. `scripts/choose-extracts.mjs` picks from those. |
 | `mutopia.json` | The Mutopia sources `survey` accepted. It is generated, but kept in the repo so changes to it show up in review. |
 
 ## Sources
@@ -145,16 +147,29 @@ python scripts/excerpts/mutopia.py survey --src $MUTOPIA
 python scripts/excerpts/mutopia.py dump --src $MUTOPIA \
   --lilypond $LILYPOND/bin/lilypond --out $CORPORA/mutopia
 
+#    Then log the same sources as printed scores.
+python scripts/excerpts/score_extracts.py dump --listing mutopia.json --src $MUTOPIA \
+  --lilypond $LILYPOND/bin/lilypond --out $CORPORA/engraved
+
 # 4. Scan everything and write the data files (about 8 minutes on 8 cores).
 #    --candidates caches the scan, so the selection can be retuned without
 #    scanning again; delete the cache after changing what a scan finds.
-python scripts/excerpts/build.py --corpora $CORPORA --candidates candidates.json
+python scripts/excerpts/build.py --corpora $CORPORA --scores $CORPORA/engraved --candidates candidates.json
 
 # 5. Check.
 npm run check
 ```
 
 Selection is deterministic: candidates are sorted by id before choosing.
+`--keep` takes a JSON list of ids and chooses only from those.
+
+## The notation
+
+An excerpt holds its bars as the edition prints them, and what is heard is read from them,
+in the same format as the scores for Grades 6 to 8. `build.py` compares the two before it
+writes an excerpt, and leaves out one whose notes can't be printed as they sound. It also
+writes `test/fixtures/excerpt-sounds.json`, a checksum of the notes heard in each excerpt,
+so the tests show it if a change to the reader changes what is played.
 
 ## Reading the OpenScore scores
 
@@ -288,3 +303,21 @@ node scripts/choose-scores.mjs candidates.json
 - **Left out:** Dvořák's Symphony No. 7, whose source LilyPond 2.24 cannot read, and any
   passage with a change of clef or key, a tuplet, two lines on one stave, or a horn in the
   bass clef, which older scores write an octave too low.
+
+## Written extracts (`src/content/data/extracts.js`)
+
+Grades 1 to 5 print eight bars of a tune, a tune over a bass, or a passage for one instrument.
+They choose from the aural excerpts that fit and from these, which may come from any part.
+
+```
+mkdir all-logs && ln -s $CORPORA/scores/* $CORPORA/engraved/* all-logs/
+python scripts/excerpts/score_extracts.py lines --scores all-logs --corpora $CORPORA --out lines.json
+node scripts/choose-extracts.mjs lines.json
+```
+
+- **A passage is a whole phrase**: it starts one, keeps to the notes of its key and closes on the
+  key note.
+- **`choose-extracts.mjs` fills each grade's metres, keys, clefs and instruments**, the scarcest
+  first, with at most two passages from one piece. It prints what it could not fill.
+- **It scores how like a tune a line is**, as an inner part is often accompaniment.
+- **A passage in use is kept.** To choose afresh, empty the list in `extracts.js` first.
