@@ -514,7 +514,7 @@ function sliceBars(line, from, to) {
     first, last, from,
     events: line.events.slice(first, last + 1),
     barlines: line.barlines.filter((i) => i >= first && i < last).map((i) => i - first),
-    beams: shift(line.beams), slurs: N.clipSlurs(line.slurs, first, last), hairpins: shift(line.hairpins), tuplets: shift(line.tuplets),
+    beams: shift(line.beams), slurs: N.clipSpans(line.slurs, first, last), hairpins: N.clipSpans(line.hairpins, first, last), tuplets: shift(line.tuplets),
   };
 }
 
@@ -552,8 +552,6 @@ function systems(ext, marked) {
   return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
 }
 
-const beatUnitOf = ({ beatUnit, metre }) => beatUnit || RM.metre(metre).beat / T;
-
 // Beats a minute for each `pace` of tempo word (data/terms.js).
 const PACE_BPM = { 1: 60, 2: 84, 3: 108, 4: 116, 5: 132, 6: 176, 7: 200 };
 // The shortest a note may sound, in seconds, before the whole extract slows down.
@@ -568,9 +566,8 @@ function paceOf(term) {
 
 // Seconds to a crotchet for playing `events` at the extract's tempo.
 function crotchetSec(ext, events) {
-  const perCrotchet = ext.excerpt
-    ? 60 / ext.excerpt.tempo.bpm / beatUnitOf(ext.excerpt)
-    : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
+  const bpm = ext.excerpt ? ext.excerpt.tempo.bpm : PACE_BPM[paceOf(ext.features.opening.tempo)];
+  const perCrotchet = 60 / bpm / (RM.metre(ext.timeSignature).beat / T);
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
 
@@ -770,7 +767,7 @@ function signFacts(rng, ext, feature, topic) {
       about,
       ask: `How many notes are marked ${sign.name}?`,
       sentence: `The number of notes marked ${sign.name} is {}.`,
-      why: `Every note of bar ${feature.bar}, <b>${n}</b> notes, carries the ${sign.name} sign. ${what}`,
+      why: `${n === notesIn(ext, feature.bar).length ? `Every note of bar ${feature.bar}` : `In bar ${feature.bar}`}, <b>${n}</b> notes, carr${n === notesIn(ext, feature.bar).length ? "ies" : "y"} the ${sign.name} sign. ${what}`,
     }));
   }
   return out;
@@ -832,6 +829,8 @@ function nameFact(rng, ext) {
   }
   return {
     topic: "name",
+    noteAt: i,
+    namesKey: n.accidental !== sigAcc,
     ask: `Name ${place}.`,
     sentence: `${cap(place)} is {}.`,
     answer,
@@ -844,14 +843,18 @@ function nameFact(rng, ext) {
   };
 }
 
+// In a minor key only the raised 7th is the leading note, which Grades 4 and 5 name.
+const isNamed = (ext, note) => ext.grade < 4 || ext.mode !== "minor" || ext.pitches.degree(M.diatonic(note)) !== 7
+  || note.accidental > M.keyAccidental(ext.sig, note.letter);
+
 function degreeFact(rng, ext) {
-  const positions = nameablePositions(ext).filter((i) => ext.pitches.degree(M.diatonic(ext.events[i].note)) > 1);
+  const positions = nameablePositions(ext).filter((i) => ext.pitches.degree(M.diatonic(ext.events[i].note)) > 1 && isNamed(ext, ext.events[i].note));
   if (!positions.length) return null;
   const i = pick(rng, positions);
   const place = placeOf(ext, i);
   const n = ext.events[i].note;
   const degree = ext.pitches.degree(M.diatonic(n));
-  const base = { topic: "degree", namesKey: true, about: [degreeOf(degree, ext.label)] };
+  const base = { topic: "degree", noteAt: i, namesKey: true, about: [degreeOf(degree, ext.label)] };
   if (ext.grade >= 4) {
     const answer = M.degreeName(degree);
     return Object.assign(base, {
@@ -1091,7 +1094,9 @@ function countPitchFact(rng, ext) {
   const tied = new Set(heads.filter(({ i }) => part.events[i].tieToNext).map(({ h }) => keyOf(h)));
   const groups = new Map();
   heads.forEach((x) => groups.set(keyOf(x.h), (groups.get(keyOf(x.h)) || []).concat(x)));
-  const usable = [...groups].filter(([k, list]) => list.length >= 2 && list.length <= MAX_COUNT && !tied.has(k));
+  // A degree that comes both raised and not could be counted either way.
+  const isOneNote = (list) => new Set(list.map(({ h }) => h.accidental)).size === 1 && isNamed(ext, list[0].h);
+  const usable = [...groups].filter(([k, list]) => list.length >= 2 && list.length <= MAX_COUNT && !tied.has(k) && (!byDegree || isOneNote(list)));
   if (!usable.length) return null;
   const [k, list] = pick(rng, usable);
   const n = list.length;
@@ -1106,7 +1111,7 @@ function countPitchFact(rng, ext) {
     namesKey,
     ask: `How many times does ${what} appear in the ${part.name}?`,
     sentence: `The number of times ${what} appears in the ${part.name} is {}.`,
-    why: `${cap(what)}${byDegree ? `, ${M.spelledName(list[0].h)},` : ""} appears <b>${n}</b> times in the ${part.name}, in bar ${M.andList(bars.map(String))}.`,
+    why: `${cap(what)}${byDegree ? `, ${M.spelledName(list[0].h)},` : ""} appears <b>${n}</b> times in the ${part.name}, in bar${bars.length > 1 ? "s" : ""} ${M.andList(bars.map(String))}.`,
   });
 }
 
@@ -1729,7 +1734,7 @@ function chooseParts(rng, ext) {
   const chosen = new Array(slots.length).fill(null);
   const taken = () => chosen.filter(Boolean).map((c) => c.fact);
   const group = (f) => f.group || f.topic;
-  const fits = (f) => taken().every((c) => group(c) !== group(f) && !(c.marked && f.marked)
+  const fits = (f) => taken().every((c) => group(c) !== group(f) && !(c.marked && f.marked) && (f.noteAt === undefined || c.noteAt !== f.noteAt)
     && !(c.asksKey && f.namesKey) && !(c.namesKey && f.asksKey));
   // Wrong answers are drawn with an rng of their own, so that how many draws it
   // takes leaves the rest of the set alone.

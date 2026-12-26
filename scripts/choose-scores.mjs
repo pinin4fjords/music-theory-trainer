@@ -13,6 +13,7 @@ import curriculum from "../src/core/curriculum-manifest.js";
 import rngApi from "../src/core/rng.js";
 import reading from "../src/content/score-reading.js";
 import analysis from "../src/content/generators/score-analysis.js";
+import { slug } from "./slug.mjs";
 import realMusic from "../src/content/real-music.js";
 
 const OUT = fileURLToPath(new URL("../src/content/data/scores.js", import.meta.url));
@@ -36,7 +37,6 @@ function suits(score) {
       && p.line.every((e) => e.duration !== "32" && e.duration !== "breve" && e.notes.every((n) => PLACES.has(`${p.clef} ${n.letter}${n.octave}`))));
 }
 
-const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const idOf = (c) => `${slug(c.composer)}-${slug(c.work)}-${c.first}`;
 // A passage in use stays, as a learner's missed questions name it.
 await realMusic.load(); // which the composer questions also read

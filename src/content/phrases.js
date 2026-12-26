@@ -16,6 +16,7 @@
  */
 import M from "../music.js";
 import excerpts from "./aural/excerpts.js";
+import stimulus from "./aural/stimulus.js";
 import helpers from "./aural/helpers.js";
 import melodyEngine from "./aural/melody-engine.js";
 import phraseEngine from "./aural/phrase-engine.js";
@@ -38,7 +39,7 @@ const LOWEST = 57;
 const crotchetSec = (ex) => 60 / ex.tempo.bpm / ex.beatUnit;
 
 function opening(ex) {
-  return excerpts.events(ex).filter((e) => e.voice === "melody").slice(0, LENGTH)
+  return excerpts.melody(ex).slice(0, LENGTH)
     .map((e, i, all) => ({ midi: e.notes[0], at: e.at - all[0].at, beats: e.beats }));
 }
 
@@ -99,7 +100,7 @@ function build(grade, piece) {
   const notes = raw.map((n) => ({ ...n, midi: n.midi + shift, note: phraseEngine.spellNote(n.midi + shift, key, mode) }));
   return {
     key, mode, notes,
-    credit: excerpts.credit(piece, key === from.key ? "The melody line." : `The melody line, written here in ${M.prettyAccidentals(helpers.keyModeLabel({ key, mode }))}.`),
+    credit: stimulus.creditWithScore(piece, key === from.key ? "The melody line." : `The melody line, written here in ${M.prettyAccidentals(helpers.keyModeLabel({ key, mode }))}.`),
     chord: M.triad(key, mode, 1, 0, 4).map(M.spelledToMidi),
     beatSec: paceOf(piece, raw),
   };

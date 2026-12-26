@@ -155,3 +155,25 @@ describe("real extracts", () => {
     })));
   });
 });
+
+describe("a real extract's parts", () => {
+  const partsOf = (kinds) => [1, 2, 3, 4, 5].flatMap(realSets).flatMap((q) => q.extract.parts.filter((p) => kinds.includes(p.kind)).map((p) => ({ q, p })));
+
+  it("call only the raised 7th of a minor key its leading note", () => {
+    partsOf(["degree", "count-pitch"]).forEach(({ p }) => {
+      const [, key] = /\b([A-G](?:♯|♭|#|b| sharp| flat)?) minor/.exec(p.prompt) || [];
+      const isLeading = `${p.prompt} ${p.explanation}`.includes("leading note") && (p.kind === "count-pitch" || p.answer === "leading note");
+      if (!key || !isLeading) return;
+      const [, name] = /(?:leading note of [^,]*, | is )([A-G](?:♯|♭|𝄪|#+|b+)?)/.exec(p.explanation.replace(/<[^>]*>/g, ""));
+      const ascii = (s) => s.replace(/♯| sharp/, "#").replace(/♭| flat/, "b").replace("𝄪", "##");
+      expect((M.pitchClass(ascii(key)) - M.pitchClass(ascii(name)) + 12) % 12, p.explanation).toBe(1);
+    });
+  });
+
+  it("don't ask for a note that another part's explanation names", () => {
+    [1, 2, 3, 4, 5].flatMap(realSets).forEach((q) => {
+      const place = (kind) => /the \w+ note of bar \d+/.exec(q.extract.parts.find((p) => p.kind === kind)?.prompt || "")?.[0];
+      if (place("name")) expect(place("degree"), q.meta.excerpt).not.toBe(place("name"));
+    });
+  });
+});

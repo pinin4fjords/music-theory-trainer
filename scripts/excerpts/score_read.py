@@ -4,7 +4,7 @@ movements(path) gives each movement as a Movement: its staves in score order and
 its bars. passage(first, last) gives those bars as the app prints them, or raises
 Unprintable with the reason when the app's notation can't show them exactly."""
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from fractions import Fraction
 
@@ -49,6 +49,46 @@ def clef_of(logged):
     return name + "8" if name == "treble" and octave == "-7" else name if octave == "0" else None
 
 
+def place_marks(staff):
+    """Gives the dynamics and hairpins that name no voice, as MusicXML's don't, to a voice of
+    the stave: a dynamic to the note it is under or the next, and a hairpin to the note it
+    starts under and the last it reaches, or the next if it is all under one."""
+    loose = [r for r in staff.voices.pop(None, []) if r[2] in ("cresc", "dim") or r[2] == "dynamic" and r[3][0] in DYNAMICS]
+    moments = lambda kinds: {v: sorted({r[0] for r in rows if not r[1] and r[2] in kinds}) for v, rows in staff.voices.items()}
+    notes, events = moments({"note"}), moments({"note", "rest"})
+
+    def following(at, among):
+        """The first (moment, voice) at or after `at`."""
+        found = [(times[i], n, v) for n, (v, times) in enumerate(among.items()) if (i := bisect_left(times, at)) < len(times)]
+        return min(found)[::2] if found else None
+
+    def add(place, kind, f):
+        staff.voices[place[1]].append((place[0], False, kind, f))
+
+    opened = None
+    for at, _, kind, f in sorted(loose, key=lambda r: (r[0], r[3][0] != 1)):
+        if kind == "dynamic":
+            place = following(at, notes)
+            if place:
+                add(place, kind, f)
+        elif f[0] == 1:
+            if opened:
+                start, opening = opened
+                times = events[start[1]]
+                i = bisect_left(times, at)
+                last = times[i - 1] if i and times[i - 1] > start[0] else times[i] if i < len(times) else None
+                if last and last > start[0]:
+                    add(start, *opening)
+                    add((last, start[1]), kind, f)
+                opened = None
+        else:
+            held = [(times[i - 1], v) for v, times in notes.items() if (i := bisect_right(times, at))]
+            place = following(at, notes)
+            if held and (not place or place[0] > at):
+                place = max(held, key=lambda h: h[0])
+            opened = (place, (kind, f)) if place else None
+
+
 class Movement:
     def __init__(self, rows):
         self.staves, self.tempos, bars = {}, [], []
@@ -68,6 +108,8 @@ class Movement:
                 else:
                     s.voices[voice].append((at, grace == "grace", kind, f))
         self.staves = {k: s for k, s in self.staves.items() if any(r[2] == "note" for v in s.voices.values() for r in v)}
+        for s in self.staves.values():
+            place_marks(s)
         self.bars = {}
         for at, n, metre, length, _ in bars:
             self.bars.setdefault(n, (at, length, metre))
@@ -84,7 +126,8 @@ class Movement:
         words = [t for m, t in self.tempos if m <= at and t]
         return words[-1] if words else ""
 
-    def passage(self, first, last):
+    def span(self, first, last):
+        """The starts of bars first..last, the length of each and their metre."""
         bars = [self.bars.get(n) for n in range(first, last + 1)]
         if None in bars:
             raise Unprintable("bars")
@@ -97,11 +140,15 @@ class Movement:
         start, end = bars[0][0], bars[-1][0] + length
         if any(start < v < end for v in self.voltas):
             raise Unprintable("volta")
+        return [b[0] for b in bars], length, metres.pop()
+
+    def passage(self, first, last):
+        starts, length, metre = self.span(first, last)
         return {
-            "metre": metres.pop(),
-            "bars": len(bars),
-            "tempo": self.tempo(start),
-            "staves": [self.staff_bars(s, [b[0] for b in bars], length) for s in self.staves.values()],
+            "metre": metre,
+            "bars": len(starts),
+            "tempo": self.tempo(starts[0]),
+            "staves": [self.staff_bars(s, starts, length) for s in self.staves.values()],
         }
 
     def staff_bars(self, staff, starts, length):
@@ -112,7 +159,7 @@ class Movement:
             if len({v for m, v in staff.state[what] if starts[0] < m < end}):
                 raise Unprintable(what + " change")
         clef = clef_of(staff.at("clef", starts[0]))
-        if not clef or clef not in CLEFS.values():
+        if clef not in CLEFS.values():
             raise Unprintable("clef")
         bars = [self.bar_voices(staff, at, length) for at in starts]
         return {
@@ -164,6 +211,11 @@ def voice_events(rows, start, length):
     return timed
 
 
+def length_of(log, dots, scale):
+    """A note value's length in semibreves."""
+    return (Fraction(1, 2**log) if log >= 0 else Fraction(2)) * (2 - Fraction(1, 2**dots)) * scale
+
+
 def lanes(rows):
     """A voice's rows shared out between voices that each have one value at a time, for
     music written as one voice that holds one note while others move."""
@@ -177,12 +229,11 @@ def lanes(rows):
             if kind != "note" and any(moment == at for moment, _ in placed):
                 continue
             log, dots, scale = value.split()
-            length = Fraction(2) if int(log) < 0 else Fraction(1, 2 ** int(log))
             i = next((i for i, end in enumerate(free) if end <= at), len(free))
             if i == len(free):
                 free.append(at)
                 out.append([])
-            free[i] = at + length * (2 - Fraction(1, 2 ** int(dots))) * Fraction(scale)
+            free[i] = at + length_of(int(log), int(dots), Fraction(scale))
             placed[at, value] = i
         out[placed[at, value]].append(row)
     for row in rows:
@@ -268,8 +319,7 @@ def written_events(rows, start, length):
         if e["at"] > now:
             out.append({"at": now, "gap": e["at"] - now, "ticks": e["at"] - now})
         log, dots, scale = e["value"]
-        ticks = Fraction(1, 2**log) if log >= 0 else Fraction(2)
-        ticks *= (2 - Fraction(1, 2**dots)) * scale
+        ticks = length_of(log, dots, scale)
         now = e["at"] + ticks
         item = {"at": e["at"], "ticks": ticks, "v": VALUES.get(log, str(2**log) if log >= 0 else "?")}
         if dots:

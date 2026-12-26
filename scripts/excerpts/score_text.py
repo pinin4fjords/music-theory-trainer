@@ -2,8 +2,6 @@
 
 from fractions import Fraction
 
-import score_read
-
 ACCIDENTAL = {-2: "bb", -1: "b", 0: "", 1: "#", 2: "##"}
 ARTICULATION = {"staccato": "'", "staccatissimo": "!", "tenuto": "_", "accent": "^", "marcato": '"', "fermata": "@"}
 ORNAMENT = {"trill": "tr", "turn": "tu", "upperMordent": "um", "lowerMordent": "lm"}
@@ -49,6 +47,11 @@ def token(e):
     if "dyn" in e:
         text += "{" + e["dyn"] + "}"
     return text + "".join("|" if way == 1 else "<" if kind == "cresc" else ">" for kind, way in e.get("pin", []))
+
+
+def staff_text(staff, name=""):
+    """A stave of a Movement's passage, as the app's data holds it."""
+    return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(token, bar)) for bar in staff["bars"])}
 
 
 def bar_text(voices, clefs=()):

@@ -61,13 +61,17 @@ def update_commands(folder):
                         f.write(new)
 
 
+def piece_folder(work):
+    return "/".join(work["ly"].split("/")[:-1][:4])
+
+
 def dump_one(task):
     work, src, lilypond, out = task
     target = os.path.join(out, log_name(work))
     if os.path.exists(target):
         return work["ly"], "already read"
     # A piece's files may include others from anywhere in its own folder.
-    piece = os.path.join(*work["ly"].split("/")[:-1][:4])
+    piece = piece_folder(work)
     folder = os.path.join(src, piece)
     if mutopia.folder_licence(folder) != "CC0-1.0":
         return work["ly"], "left out: not CC0"
@@ -88,17 +92,13 @@ def dump_one(task):
     return work["ly"], "read"
 
 
-def staff_text(staff, name):
-    return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(score_text.token, bar)) for bar in staff["bars"])}
-
-
 def entry(work, kind, movement, first, cut, names, source, **more):
     return {
         "composer": work["composer"], "lifespan": work["lifespan"], "period": work["period"],
         "evidence": work.get("evidence", ""), "source": source,
         "work": work["work"] + (f", movement {movement}" if movement else ""),
         "kind": kind, "first": first, "metre": cut["metre"], "tempo": cut["tempo"],
-        "staves": [staff_text(s, n) for s, n in zip(cut["staves"], names)], **more,
+        "staves": [score_text.staff_text(s, n) for s, n in zip(cut["staves"], names)], **more,
     }
 
 
@@ -123,7 +123,7 @@ def cut_one(task):
             continue
         for first, cut in passages(movement, 4 if kind == "orchestra" else 8):
             names = work.get("names") or NAMES.get(kind) or [s["name"] for s in cut["staves"]]
-            source = mutopia.SITE + "/".join(work["ly"].split("/")[:4])
+            source = mutopia.SITE + piece_folder(work)
             out.append(entry(work, kind, number if len(movements) > 1 else None, first, cut, names, source, ly=work["ly"]))
     return out
 
@@ -176,10 +176,10 @@ def cut_openscore(task):
         if len(movement.staves) != STAVES[kind]:
             continue
         found = list(passages(movement, 8))
-        few = found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1]
+        few = {first for first, _ in (found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1])}
         for first, cut in found:
             passage = entry(work, kind, number, first, cut, NAMES[kind], source, corpus=meta["corpusName"])
-            if (first, cut) in few or (passage["work"], first) in in_use():
+            if first in few or (passage["work"], first) in in_use():
                 out.append(passage)
     return out
 
@@ -195,7 +195,7 @@ def mutopia_works(folder):
     out = {}
     for item in works("mutopia.json") + works():
         path = os.path.join(folder, log_name(item))
-        source = item.get("source") or mutopia.SITE + "/".join(item["ly"].split("/")[:-1][:4])
+        source = item.get("source") or mutopia.SITE + piece_folder(item)
         if item.get("licence", "CC0-1.0") == "CC0-1.0" and os.path.exists(path):
             lifespan = item.get("lifespan") or f"{item['born']}-{item['died']}"
             out[path] = {
@@ -216,7 +216,7 @@ def lines_of_xml(task):
     work = {
         "composer": meta["composer"], "lifespan": f"{meta['born']}-{meta['died']}", "work": meta["work"],
         "provenance": {"corpus": meta["corpusName"], "file": meta["file"], "licence": meta.get("licence", "CC0-1.0"), "publicDomain": meta["publicDomain"]},
-        "names": ["Violino I", "Violino II", "Viola", "Violoncello"] if meta["corpus"] == "quartets" else None,
+        "names": NAMES["quartet"] if meta["corpus"] == "quartets" else None,
     }
     movements = musicxml_rows.movements(path)
     return [c for number, m in zip(movement_numbers(movements), movements) for c in written_lines.lines(m, work, number)]

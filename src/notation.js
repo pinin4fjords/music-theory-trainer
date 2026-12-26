@@ -38,7 +38,7 @@
  *                             a voice being its { heads, columnX }
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
  *                             places, in writing order
- *   clipSlurs(slurs, first, last) -> the part of each slur over those columns, for a line of a longer stave
+ *   clipSpans(slurs, first, last) -> the part of each slur over those columns, for a line of a longer stave
  *   topLine(clef), middleLine(clef) -> the top and middle lines' diatonic steps
  *   stemWay(columns, clef) -> "up" or "down": the way the stem of a note or chord, or
  *                             of a group sharing a beam, goes in a single voice (pure)
@@ -79,7 +79,7 @@
  *   timeSignature?: string, metre?: string, beams?: number[][], tuplets?: number[][],
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
  *   brace?: boolean, scale?: number, label?: string,
- *   slurs?: Array<[number|null, number|null]>, hairpins?: Array<[number, number, "cresc"|"dim"]>,
+ *   slurs?: Array<[number|null, number|null]>, hairpins?: Array<[number|null, number|null, "cresc"|"dim"]>,
  *   ottava?: number[][], pedal?: number[][], glissandi?: number[][],
  *   voltas?: Array<[number, number, string, boolean?]>,
  *   brackets?: Array<[number, number, string?]>,
@@ -88,7 +88,7 @@
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
  *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
  * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: Array<[number|null, number|null]>,
- *   hairpins?: Array<[number, number, "cresc"|"dim"]> }} VoiceMarks
+ *   hairpins?: Array<[number|null, number|null, "cresc"|"dim"]> }} VoiceMarks
  * `voices` puts two voices or more on one stave (first stems up). `beams` ([first,
  * last] column indices, inclusive), `tuplets` ([first, last, notesOccupied?, number?])
  * and `barlines` (a bar line after each listed column) index the first voice. `lower` gives
@@ -136,9 +136,7 @@ const CLEF_NAME = { treble8: "treble clef with an 8 below" };
 const clefName = (clef) => CLEF_NAME[clef] || clef + " clef";
 const vexClef = (clef) => (clef === "treble8" ? "treble" : clef);
 const clefSign = (clef) => (clef === "treble8" ? "8vb" : undefined);
-const DURATION_NAME = {
-  breve: "breve", w: "semibreve", h: "minim", q: "crotchet", 8: "quaver", 16: "semiquaver", 32: "demisemiquaver", 64: "hemidemisemiquaver",
-};
+const DURATION_NAME = { ...RM.VALUE_NAME, 64: "hemidemisemiquaver" };
 
 // `looks` describes the sign without naming it, so the text alternative of a
 // "which ornament is this?" prompt does not give the answer away.
@@ -298,11 +296,11 @@ function describeStave(spec) {
 
 function spans(spec) {
   const out = [];
-  (spec.slurs || []).forEach(([a, b]) => out.push(a == null || b == null
-    ? "A curved line " + (a == null ? "from the line before " : "") + (a == null ? (b == null ? "carries on to the next line" : "ends on note " + (b + 1)) : "runs from note " + (a + 1) + " to the next line")
-    : "A curved line joins " + span(a, b)));
+  const broken = (a, b) => (a == null ? " from the line before " + (b == null ? "carries on to the next line" : "ends on note " + (b + 1))
+    : " runs from note " + (a + 1) + " to the next line");
+  (spec.slurs || []).forEach(([a, b]) => out.push("A curved line" + (a == null || b == null ? broken(a, b) : " joins " + span(a, b))));
   (spec.hairpins || []).forEach(([a, b, kind]) =>
-    out.push((kind === "dim" ? "A closing wedge (>)" : "An opening wedge (<)") + " under " + span(a, b)));
+    out.push((kind === "dim" ? "A closing wedge (>)" : "An opening wedge (<)") + (a == null || b == null ? broken(a, b) : " under " + span(a, b))));
   (spec.ottava || []).forEach(([a, b]) => out.push("8va and a dashed line over " + span(a, b)));
   (spec.pedal || []).forEach(([a, b]) => out.push("Ped. and a bracket under " + span(a, b)));
   (spec.glissandi || []).forEach(([a, b]) => out.push("A straight line runs from note " + (a + 1) + " to note " + (b + 1)));
@@ -466,10 +464,10 @@ function systemEnds(spec, max) {
   return ends;
 }
 
-/** The part of each slur over columns first..last, counted from `first`, null at an end that is outside them. */
-function clipSlurs(slurs, first, last) {
-  return (slurs || []).map(([a, b]) => [a ?? -Infinity, b ?? Infinity]).filter(([a, b]) => a <= last && b >= first)
-    .map(([a, b]) => [a < first ? null : a - first, b > last ? null : b - first]);
+/** The part of each slur or hairpin over columns first..last, counted from `first`, null at an end that is outside them. */
+function clipSpans(spans, first, last) {
+  return (spans || []).map(([a, b, ...rest]) => [a ?? -Infinity, b ?? Infinity, ...rest]).filter(([a, b]) => a <= last && b >= first)
+    .map(([a, b, ...rest]) => [a < first ? null : a - first, b > last ? null : b - first, ...rest]);
 }
 
 // Columns first..last of a stave, as the stave of one system.
@@ -479,7 +477,7 @@ function cut(spec, first, last, { isFirst, isLast }) {
   SPAN_KEYS.forEach((k) => {
     if (spec[k]) part[k] = spec[k].filter(([a, b]) => inside(a) && inside(b)).map((r) => [r[0] - first, r[1] - first].concat(r.slice(2)));
   });
-  if (spec.slurs) part.slurs = clipSlurs(spec.slurs, first, last);
+  ["slurs", "hairpins"].forEach((k) => { if (spec[k]) part[k] = clipSpans(spec[k], first, last); });
   if (spec.barlines) part.barlines = spec.barlines.filter((c) => c >= first && c < last).map((c) => c - first);
   if (spec.barStyles) {
     part.barStyles = Object.fromEntries(Object.entries(spec.barStyles)
@@ -953,12 +951,18 @@ function buildStave(VF, spec) {
       if (under.some(({ head }) => !head.rest)) extras.push(slurOver(under, v, { isOpen: a == null, isUnfinished: b == null, arcs }));
     });
     (hairpins || []).forEach(([a, b, kind]) => {
-      const pin = new VF.StaveHairpin({ firstNote: notes[v][a], lastNote: notes[v][b] },
-        kind === "dim" ? VF.StaveHairpin.type.DECRESC : VF.StaveHairpin.type.CRESC);
+      const from = notes[v][a ?? 0];
+      const to = notes[v][b ?? cols.length - 1];
       const inset = (c) => (cols[c][0].dynamic ? 16 : 0);
-      pin.setPosition(VF.Modifier.Position.BELOW)
-        .setRenderOptions({ height: 10, yShift: 0, leftShiftPx: inset(a), rightShiftPx: -inset(b) });
-      extras.push(pin);
+      extras.push(drawnLater((ctx) => {
+        const stave = from.checkStave();
+        // An end on another line is at the edge of the stave.
+        const left = a == null ? stave.getNoteStartX() - 8 - from.getModifierStartXY(VF.Modifier.Position.BELOW, 0).x : inset(a);
+        const right = b == null ? stave.getX() + stave.getWidth() - 4 - to.getModifierStartXY(VF.Modifier.Position.BELOW, 0).x : -inset(b);
+        new VF.StaveHairpin({ firstNote: from, lastNote: to }, kind === "dim" ? VF.StaveHairpin.type.DECRESC : VF.StaveHairpin.type.CRESC)
+          .setPosition(VF.Modifier.Position.BELOW).setRenderOptions({ height: 10, yShift: 0, leftShiftPx: left, rightShiftPx: right })
+          .setContext(ctx).draw();
+      }));
     });
   });
   (spec.ottava || []).forEach(([a, b]) => {
@@ -1484,7 +1488,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
 
 const api = {
   staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
-  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSlurs,
+  noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSpans,
 };
 
 export default api;

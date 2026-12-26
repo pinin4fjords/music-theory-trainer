@@ -267,6 +267,19 @@ function qSig(q) {
   return work || excerptId || excerpt || [wording(q), heard, ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
 }
 
+// The bars an excerpt's signature names, as in "lieder-josephine-lang-abschied-m19-22".
+const BARS = /^(.*)-m(\d+)-(\d+)(?:-[a-z]+)?$/;
+
+/** Whether `sig` is in `seen`, or is an excerpt that shares bars with one that is: its score would show them. */
+function isRepeat(sig, seen) {
+  if (seen.has(sig)) return true;
+  const [, piece, first, last] = BARS.exec(sig) || [];
+  return !!piece && [...seen].some((other) => {
+    const [, otherPiece, from, to] = BARS.exec(other) || [];
+    return otherPiece === piece && +from <= +last && +to >= +first;
+  });
+}
+
 // Whether a question plays a phrase composed for it that its signature does not
 // show. A scaffolded stimulus is one of a fixed few, and a line or rhythm to
 // perform is in the signature, but the music for a tapped pulse is not.
@@ -308,7 +321,7 @@ function assemble(pool, n, rng, seen, sigOf = qSig) {
         continue; // try regenerating
       }
       const sig = sigOf(q);
-      if (!seen.has(sig) || playsNewMusic(q)) {
+      if (!isRepeat(sig, seen) || playsNewMusic(q)) {
         seen.add(sig);
         out.push({ topic, q });
         dry = 0;
@@ -440,7 +453,7 @@ const api = {
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
-  buildSingle, qSig, wording, setWarn, isHighEffort, loadBalance,
+  buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance,
 };
 
 export default api;

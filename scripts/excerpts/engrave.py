@@ -9,11 +9,9 @@ import rules
 import score_read
 import score_text
 
-STEPS = [0, 2, 4, 5, 7, 9, 11]
-
 
 def midi(n):
-    return 12 * (n[2] + 1) + STEPS[n[0]] + n[1]
+    return 12 * (n[2] + 1) + rules.MAJOR_STEPS[n[0]] + n[1]
 
 
 def staff_bars(movement, staff, bars):
@@ -165,7 +163,7 @@ def upper_first(voices):
     return sorted(voices.values(), key=height, reverse=True)
 
 
-ROLE = ["melody", "inner", "bass"]  # by the number build.pack_notes gives each voice
+ROLE = list(build.VOICE)  # by the number the scan gives each voice
 
 
 def roles_by_sound(parts, wanted):
@@ -207,15 +205,14 @@ def engrave(job):
         printed = names if is_xml else main_staves([movement])
         if ex["from"]["staves"] == "piano":
             printed = printed[1:]
-        stop = Fraction(ex["stop"], 48) / 4 if "stop" in ex else None
+        stop = Fraction(ex["stop"], 4 * build.TPQ) if "stop" in ex else None
         try:
             staves, notes, played = notation(movement, printed, ex["first"], ex["last"], stop)
         except score_read.Unprintable as why:
             out[ex["id"]] = None, None, None, str(why)
             continue
-        ticks = lambda m: round(float(m) * 48)
-        parts = [{(ticks(a), ticks(a + b) - ticks(a), midi) for a, b, midi, i in notes if i == n} for n in range(len(printed))]
-        wanted = set(build.unpack_notes(ex["n"]))
+        parts = [{(build.tick(a), build.tick(a + b) - build.tick(a), midi) for a, b, midi, i in notes if i == n} for n in range(len(printed))]
+        wanted = {tuple(note) for note in ex["n"]}
         usual = rules.roles(len(printed))
         voices = usual if is_xml else roles_by_sound(parts, wanted)
         heard = {(*note, ROLE.index(role)) for part, role in zip(parts, voices) if role for note in part}

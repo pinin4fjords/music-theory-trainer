@@ -23,7 +23,7 @@ import reading from "../score-reading.js";
 import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
-const { pick, pickByAnswer, crossedPairs, cap, aOrAn } = helpers;
+const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
 const { keyLabel, sameKey } = buildTasks;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
@@ -79,14 +79,6 @@ const inScope = (part, grade) => !transposes(part) || GRADE[grade].transposing.i
 const onePitch = (part) => part.instrument.name !== "cello and double bass";
 const inBar = (part, bar) => part.line.filter((e) => e.bar === bar);
 const midi = M.spelledToMidi;
-/** `work(of)`, done once for each object, as a set reads the same few passages many times over. */
-function kept(work) {
-  const known = new WeakMap();
-  return (of) => {
-    if (!known.has(of)) known.set(of, work(of));
-    return known.get(of);
-  };
-}
 const keysIn = kept((score) => range(score.bars - 1).map((bar) => keyAround(score, bar)));
 const nameOf = (part) => cap(part.instrument.label);
 const barName = (bar) => `Bar ${bar + 1}`;

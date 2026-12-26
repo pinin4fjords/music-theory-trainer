@@ -49,7 +49,6 @@ const SCOPE = curriculum.WRITTEN_SCOPE;
 const BARS = 8;
 // A melody silent for more than this share of the extract is mostly rests.
 const MOST_REST = 0.25;
-const TICK = RM.TICKS_PER_CROTCHET / excerpts.TPQ;
 const IN_KEY = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 9, 10, 11] };
 
 // --- Lines -----------------------------------------------------------------------
@@ -57,10 +56,11 @@ const IN_KEY = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 9, 10,
 // The first BARS bars of the printed melody or bass as { at, ticks, notes, p, ... }, `p`
 // the lowest note's MIDI number or null, or null where it can't be written as one line. A
 // bass is the lowest voice of its stave, chords and all.
-function lineOf(score, voice) {
-  const part = score.parts[score.roles.indexOf(voice)];
-  if (!part) return null;
-  const inside = part.voices.map((events) => events.filter((e) => e.bar < BARS));
+function lineOf(ex, voice) {
+  const stave = ex.staves[excerpts.voicesOf(ex).indexOf(voice)];
+  if (!stave) return null;
+  const music = stave.music.split(" | ").slice(0, BARS).join(" | ");
+  const inside = reading.read({ ...ex, staves: [{ ...stave, music }] }).parts[0].voices;
   const hasNotes = (events) => events.some((e) => e.notes.length);
   if (voice === "melody" && inside.slice(1).some(hasNotes)) return null;
   const line = Array.from({ length: BARS }, (_, b) => inside.map((events) => events.filter((e) => e.bar === b)).filter(hasNotes).at(-1)
@@ -130,8 +130,7 @@ function prepare() {
 /** A piece with its lines, or null if it doesn't qualify. */
 function qualify(ex) {
   const m = RM.metre(ex.metre);
-  const score = { ...reading.read(ex), roles: excerpts.voicesOf(ex) };
-  const melody = lineOf(score, "melody");
+  const melody = lineOf(ex, "melody");
   if (!melody) return null;
   const notes = notesOf(melody).filter((n, i, all) => !i || !all[i - 1].isTied);
   if (notes.length < 2 * BARS) return null;
@@ -146,23 +145,22 @@ function qualify(ex) {
   const printable = (bars) => silentBarHeld(bars) && wellGrouped(bars, ex.metre);
   const bars = grouped(melody, m);
   if (!printable(bars)) return null;
-  const bass = lineOf(score, "bass");
+  const bass = lineOf(ex, "bass");
   const bassFits = bass && inKey(bass, tonicPc, mode) && spelledIn(bass, tonic, mode) && pcOf(notesOf(bass).at(-1).p) === tonicPc;
-  const lhBars = bassFits ? grouped(bass, m) : null;
-  const lh = lhBars && printable(lhBars);
-  return { ex, mode, tonic, tonicPc, melody, bass: lh ? bass : null, bars, lhBars: lh ? lhBars : null };
+  const lh = bassFits ? grouped(bass, m) : null;
+  return { ex, mode, tonic, tonicPc, melody, bass, bars, lhBars: lh && printable(lh) ? lh : null };
 }
 
-const known = (scope, bars) => bars.flat(2).every((e) => (e.rest ? scope.rests : scope.noteValues).includes(RM.valueName(e)));
+const readsValues = (scope, bars) => bars.flat(2).every((e) => (e.rest ? scope.rests : scope.noteValues).includes(RM.valueName(e)));
 const instrumentOf = (c) => PASSAGE_INSTRUMENTS.find((i) => i.name === c.ex.instrument);
 
 // Whether a piece can be an extract of `kind` for the grade, in some key.
 const READS = {
   melody: (c, scope) => scope[c.mode === "major" ? "majorKeys" : "minorKeys"].length > 0,
-  piano: (c, scope) => READS.melody(c, scope) && !!c.lhBars && known(scope, c.lhBars),
+  piano: (c, scope) => READS.melody(c, scope) && !!c.lhBars && readsValues(scope, c.lhBars),
   passage: (c, scope, grade) => !!instrumentOf(c) && asPrinted(c, grade),
 };
-const suits = (c, grade, kind) => SCOPE[grade].timeSignatures.includes(c.ex.metre) && known(SCOPE[grade], c.bars) && READS[kind](c, SCOPE[grade], grade);
+const suits = (c, grade, kind) => SCOPE[grade].timeSignatures.includes(c.ex.metre) && readsValues(SCOPE[grade], c.bars) && READS[kind](c, SCOPE[grade], grade);
 
 /** The grade's pieces for an extract kind: "melody", "piano" (which needs a bass in the key) or "passage". */
 function candidates(grade, kind) {
@@ -196,80 +194,53 @@ function asPrinted(c, grade) {
   return ownKey && SCOPE[grade].clefs.includes(clef) && shiftsFor(c.melody, c.tonic, c.mode, clef, c.tonicPc, grade).includes(0);
 }
 
-// A chosen passage's marks, from its own stave.
-function marksOf({ ex, melody }) {
-  if (ex.marks) return ex.marks;
-  const hairpins = [];
-  let from = null;
-  melody.forEach((e) => {
-    const at = e.at / TICK;
-    if (from && (e.pins.length || e.dynamic)) { hairpins.push([from[0], at + e.ticks / TICK, from[1]]); from = null; }
-    if (e.pins.includes("<") || e.pins.includes(">")) from = [at, e.pins.includes("<") ? "cresc" : "dim"];
-  });
-  return { texts: [[0, ex.tempo.marking]], dynamics: melody.filter((e) => e.dynamic).map((e) => [e.at / TICK, e.dynamic]), hairpins };
+// The tempo words the grade knows that a piece may start with.
+function tempoOf({ ex }, words) {
+  const opening = [ex.tempo.marking, ...(ex.marks ? ex.marks.texts : []).filter(([tick]) => tick === 0).map(([, text]) => text)];
+  return opening.find((text) => words.includes(text)) || null;
 }
 
-// The tempo word a piece starts with, if the grade knows it.
-function tempoOf(c, grade) {
-  const known = termsUpTo(grade).filter((t) => t.cat === "tempo").map(writtenForm);
-  const mark = (marksOf(c).texts || []).find(([tick, text]) => tick === 0 && known.includes(text));
-  return mark ? mark[1] : null;
-}
-
-/** The tempo words the grade's pieces have, and how often to ask about this piece's: a common one
- * less, so that it isn't a safe guess. */
-function tempoChoice(c, grade, kind) {
-  const counts = {};
-  candidates(grade, kind).forEach((o) => { const w = tempoOf(o, grade); if (w) counts[w] = (counts[w] || 0) + 1; });
-  const sorted = Object.values(counts).sort((a, b) => a - b);
-  return { words: Object.keys(counts), share: Math.min(1, sorted[Math.floor(sorted.length / 2)] / (counts[tempoOf(c, grade)] || Infinity)) };
+/** The tempo words of the grade's pieces, as { of: how many have each, words, middle }, `middle` the usual number. */
+function temposOf(grade, kind) {
+  const id = `tempi ${grade}|${kind}`;
+  if (!index.has(id)) {
+    const words = termsUpTo(grade).filter((t) => t.cat === "tempo").map(writtenForm);
+    const of = {};
+    candidates(grade, kind).forEach((c) => { const word = tempoOf(c, words); if (word) of[word] = (of[word] || 0) + 1; });
+    const sorted = Object.values(of).sort((a, b) => a - b);
+    index.set(id, { of, words: Object.keys(of), middle: sorted[Math.floor(sorted.length / 2)] });
+  }
+  return index.get(id);
 }
 
 const ARTICULATIONS = ["staccato", "accent", "tenuto", "staccatissimo", "marcato"];
 const ORNAMENTS_FROM = 4; // the first grade to know an ornament's sign
 
-// The excerpt's markings that the grade knows, on the line's events: a tempo
-// word and dynamics on the note they fall on or after, hairpins over the notes
-// they span, and the melody stave's own slurs, articulation and ornaments. The
-// corpus gathers dynamics and hairpins from every stave, so a hairpin that overlaps
-// an earlier one is the same swell written again and is dropped.
-function markings(c, grade, flat) {
-  const pool = termsUpTo(grade);
-  const term = (cat, text) => pool.find((t) => t.cat === cat && writtenForm(t) === text);
+// The markings of the melody's own stave that the grade knows, on the line's events, and the
+// piece's tempo word.
+function markings(c, grade, flat, tempo) {
+  const levels = termsUpTo(grade).filter((t) => t.cat === "dynamics").map(writtenForm);
   const signIds = new Set(signsUpTo(grade).map((s) => s.id));
-  const marks = marksOf(c);
-  const startOf = (i) => flat.events[i].src.at / TICK;
-  const noteFrom = (tick) => flat.events.findIndex((e, i) => !e.rest && startOf(i) >= tick);
-  const tempo = tempoOf(c, grade);
   if (tempo) flat.events[0].text = tempo;
+  const line = flat.events.map((e) => e.src);
   let level = null;
-  (marks.dynamics || []).forEach(([tick, text]) => {
-    const i = noteFrom(tick);
-    if (i < 0 || !term("dynamics", text) || text === level || flat.events[i].dynamic) return;
-    flat.events[i].dynamic = text;
-    level = text;
-  });
   flat.events.forEach((e) => {
     const { src } = e;
     if (e.rest) return;
+    if (levels.includes(src.dynamic) && src.dynamic !== level) e.dynamic = level = src.dynamic;
     const articulation = (src.articulations || []).find((id) => ARTICULATIONS.includes(id) && signIds.has(id));
     if (articulation) e.articulation = articulation;
     if (grade >= ORNAMENTS_FROM && ORNAMENTS.some(({ sign }) => sign.ornament && sign.ornament === src.ornament)) e.ornament = src.ornament;
   });
-  // Between two notes of one pitch a slur would look like a tie.
-  const line = flat.events.map((e) => e.src);
+  const slurs = reading.slurs(line);
   // Dots under a slur are a sign of their own.
   if (!signIds.has("semistaccato")) {
-    reading.slurs(line).forEach(([a, b]) => flat.events.slice(a ?? 0, (b ?? line.length) + 1).forEach((e) => { if (e.articulation === "staccato") delete e.articulation; }));
+    slurs.forEach(([a, b]) => flat.events.slice(a ?? 0, (b ?? line.length) + 1).forEach((e) => { if (e.articulation === "staccato") delete e.articulation; }));
   }
-  flat.slurs = reading.slurs(line).filter(([a, b]) => a !== null && b !== null && (b > a + 1 || line[a].p !== line[b].p));
-  const hairpins = [];
-  (marks.hairpins || []).forEach(([from, to, kind]) => {
-    const a = noteFrom(from);
-    const b = flat.events.reduce((last, e, i) => (!e.rest && startOf(i) < to ? i : last), -1);
-    if (signIds.has(kind) && a >= 0 && b > a && hairpins.every(([x, y]) => b < x || a > y)) hairpins.push([a, b, kind]);
-  });
-  flat.hairpins = hairpins;
+  const isWhole = ([a, b]) => a !== null && b !== null;
+  // Between two notes of one pitch a slur would look like a tie.
+  flat.slurs = slurs.filter(isWhole).filter(([a, b]) => b > a + 1 || line[a].p !== line[b].p);
+  flat.hairpins = reading.hairpins(line).filter(isWhole).filter(([, , kind]) => signIds.has(kind));
 }
 
 const sounding = (e, spelled, clef) => {
@@ -302,7 +273,9 @@ function build(rng, grade, kind, piece) {
     ...sounding(e, (n) => spellNote(M.spelledToMidi(n) + s, key, mode), onClef), duration: e.duration, dots: e.dots, rest: e.rest, tieToNext: e.tieToNext, src: e.src,
   }))));
   const melody = flatten(spell(c.bars, shift, clef), c.ex.metre);
-  markings(c, grade, melody);
+  const tempi = temposOf(grade, kind);
+  const tempo = tempoOf(c, tempi.words);
+  markings(c, grade, melody, tempo);
   let lh = null;
   if (piano) {
     const lhShift = shiftsFor(c.bass, key, mode, "bass", c.tonicPc, grade).sort((a, b) => Math.abs(a - shift) - Math.abs(b - shift))[0];
@@ -311,7 +284,8 @@ function build(rng, grade, kind, piece) {
   }
   return {
     excerpt: c.ex, player: inst && { inst, clef }, key, mode, clef, timeSignature: c.ex.metre, melody, lh,
-    transposed: pcOf(shift) !== 0, tempi: tempoChoice(c, grade, kind),
+    transposed: pcOf(shift) !== 0, // A common tempo word is asked about less, so that it isn't a safe guess.
+    tempi: { words: tempi.words, share: tempo ? Math.min(1, tempi.middle / tempi.of[tempo]) : 0 },
   };
 }
 

@@ -92,6 +92,12 @@ def slurs_and_staccatos(part):
     return slurred, staccato
 
 
+def printed(mark):
+    """Whether a tempo mark's words are the edition's. music21 names a bare metronome
+    number, 66 as "adagietto"."""
+    return mark.text and not getattr(mark, "textImplicit", False)
+
+
 def markings(score):
     """Dynamics, hairpins, text expressions, headings (rules.tempo_headings)
     and the slurs and staccatos of the melody and of the staff below it,
@@ -119,7 +125,7 @@ def markings(score):
     texts += [
         (q(t.offset), t.text.strip())
         for t in flat.getElementsByClass(tempo.MetronomeMark)
-        if t.text
+        if printed(t)
     ]
     texts += [
         (q(t.offset), t.text.strip())
@@ -136,7 +142,7 @@ def markings(score):
     headings = [
         (q(t.offset), t.text.strip())
         for t in flat.getElementsByClass((tempo.MetronomeMark, tempo.TempoText))
-        if t.text
+        if printed(t)
     ] + [
         (q(t.offset), t.content.strip())
         for t in melody.flatten().getElementsByClass(expressions.TextExpression)
@@ -436,9 +442,8 @@ class Piece:
 
 
 def melody_articulation(piece, start, end):
-    """The melody's marks (rules.ARTICULATION_MARKS) from start to end, one
-    per onset, and the articulation they make, or None for a melody of
-    under six notes."""
+    """The articulation that the melody's marks (rules.ARTICULATION_MARKS) from
+    start to end make, or None, as for a melody of under six notes."""
     notes = piece.between(start, end, melody_only=True)
     if len(notes) < 6:
         return None
@@ -447,8 +452,7 @@ def melody_articulation(piece, start, end):
         rules.ARTICULATION_MARKS[(o in m["slurred"], o in m["staccato"])]
         for o in sorted({e[0] for e in notes})
     )
-    kind = rules.articulation_of(marks)
-    return (kind, marks) if kind else None
+    return rules.articulation_of(marks)
 
 
 def clap_bars(piece, first, metre):
@@ -548,7 +552,7 @@ def score_excerpt(piece, first, last, uses, stop=None):
     if "articulation" in uses:
         art = melody_articulation(piece, start, end)
         if art:
-            facts["articulation"], marks["articulation"] = art
+            facts["articulation"] = art
     if "tempoChange" in uses:
         t = rules.tempo_change_fact(marks, tick(end - start))
         if t:
@@ -584,11 +588,10 @@ def score_excerpt(piece, first, last, uses, stop=None):
         "metre": metre,
         "beatsPerBar": beats,
         "beatUnit": unit,
-        "tempo": rules.tempo_of(marks["tempoText"], marks["bpm"]),
+        "tempo": rules.tempo_of(rules.direction(marks["tempoText"]), marks["bpm"]),
         "marks": {
-            k: marks[k]
-            for k in ("dynamics", "hairpins", "texts", "before", "articulation")
-            if k in marks
+            **{k: marks[k] for k in ("dynamics", "hairpins", "before")},
+            "texts": rules.directions(marks["texts"], tick(METRES[metre][0] * METRES[metre][1])),
         },
         **({"stop": tick(end - start)} if end < w[1] - 1e-6 else {}),
         "n": cut,
@@ -925,38 +928,9 @@ def pretty(segment):
     return s.replace("Op. 277", "H-U 277").replace("Op.277", "H-U 277")
 
 
-PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
-
-
-def pack_notes(notes):
-    """[onset, length, midi, voice] rows as one string of six characters a
-    note: the gap since the previous note's onset, the length, and the MIDI
-    number plus 128 times the voice, each as two base-64 digits."""
-    out = []
-    prev = 0
-    for at, length, midi, voice in sorted(notes):
-        for v in (at - prev, length, midi + 128 * voice):
-            if not 0 <= v < 64 * 64:
-                raise ValueError(f"{v} does not fit two base-64 digits")
-            out.append(PACK[v >> 6] + PACK[v & 63])
-        prev = at
-    return "".join(out)
-
-
-def unpack_notes(text):
-    """The (onset, length, midi, voice) rows pack_notes packed."""
-    digits = [PACK.index(c) for c in text]
-    numbers = [a * 64 + b for a, b in zip(digits[::2], digits[1::2])]
-    at, out = 0, []
-    for gap, length, pitch in zip(numbers[::3], numbers[1::3], numbers[2::3]):
-        at += gap
-        out.append((at, length, pitch % 128, pitch >> 7))
-    return out
-
-
 def finish(ex, piece):
     meta = piece.meta
-    ex["n"] = pack_notes(ex["n"])
+    ex["n"] = sorted(ex["n"])
     ex["id"] = (
         f"{meta['corpus']}-{rules.slug(meta['composer'])}-{rules.slug(meta.get('idName', meta['work']))}"
         f"-m{ex['first']}-{ex['last']}" + (f"-{ex.pop('kind')}" if "kind" in ex else "")
@@ -1318,7 +1292,7 @@ def checksum(notes):
     """A short name for (onset, length, midi, voice) rows, whatever their order."""
     import hashlib
 
-    text = " ".join(sorted(",".join(map(str, note)) for note in set(notes)))
+    text = " ".join(sorted(",".join(map(str, note)) for note in set(map(tuple, notes))))
     return hashlib.md5(text.encode()).hexdigest()[:8]
 
 
@@ -1346,9 +1320,8 @@ def engrave_all(excerpts, corpora, scores, workers, sounds):
         if fault:
             print("not engraved:", ex["id"], fault, file=sys.stderr)
             continue
-        sounds[ex["id"]] = checksum(unpack_notes(ex["n"]))
+        sounds[ex["id"]] = checksum(ex["n"])
         ex = {k: v for k, v in ex.items() if k not in ("n", "from")}
-        ex["marks"] = {k: v for k, v in ex["marks"].items() if k != "articulation"}
         if ex["facts"].get("articulation") != played:
             ex["facts"] = {k: v for k, v in ex["facts"].items() if k != "articulation"}
         out.append({**ex, "staves": staves, **({"voices": voices} if voices else {})})

@@ -214,8 +214,8 @@ function credit(stimulus) {
 }
 
 // An excerpt's credit with its printed score, folded away, which ui/printed-score.js draws.
-function creditWithScore(ex) {
-  return `${excerpts.credit(ex)}<details class="printed-score" data-excerpt="${ex.id}"><summary>See the score</summary></details>`;
+function creditWithScore(ex, note) {
+  return `${excerpts.credit(ex, note)}<details class="printed-score" data-excerpt="${ex.id}"><summary>See the score</summary></details>`;
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, changeTarget,

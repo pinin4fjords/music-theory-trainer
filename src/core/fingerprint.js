@@ -7,10 +7,10 @@
  * back only while the fingerprint agrees.
  *
  * It covers what the learner is asked and what counts as right, so while it
- * agrees a saved answer keeps its mark. Explanations are left out, and so is
- * the music of an aural question, which is in functions: other music with the
- * same question and the same answer does not change a mark. A question that
- * belongs to a part of a test gives its `place` there.
+ * agrees a saved answer keeps its mark. It also names the real piece an aural
+ * question plays, which its credit and score show when it is looked back on.
+ * Explanations are left out, and so is composed music, which is in functions. A
+ * question that belongs to a part of a test gives its `place` there.
  *
  * Default export: the module's API object.
  */
@@ -22,7 +22,7 @@ function essence(q) {
   const { buildTask, micTask, describe, extract, place, meta } = q;
   return Object.assign(asked(q), {
     objectiveId: meta.objectiveId, buildTask, micTask, describe, place,
-    parts: extract && extract.parts.map(asked),
+    parts: extract && extract.parts.map(asked), excerpt: meta.stimulus?.excerptId,
   });
 }
 

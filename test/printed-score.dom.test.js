@@ -32,9 +32,19 @@ describe("the printed score of an excerpt", () => {
 
   it("prints only words that are directions, and none twice at once", () => {
     ALL.forEach((ex) => {
-      const words = printedScore.specsOf(ex).flatMap(({ staves }) => linesOf(staves[0])[0].map((c) => (Array.isArray(c) ? c[0] : c).text)).filter(Boolean);
-      words.forEach((w) => expect(w, ex.id).not.toMatch(/undefined|[0-9]|\($|[\uE000-\uF8FF]/));
+      const texts = ex.marks.texts.map(([at, text]) => `${at} ${text}`);
+      expect(new Set(texts).size, ex.id).toBe(texts.length);
+      ex.marks.texts.map(([, text]) => text).concat(ex.tempo.marking).forEach((w) => expect(w, ex.id).not.toMatch(/[0-9]|\($|[\uE000-\uF8FF]/));
     });
+  });
+
+  it("prints the dynamics and hairpins that its questions are about", () => {
+    const hasSign = (ex, sign) => ex.staves.some(({ music }) => sign.test(music));
+    const without = (of, sign) => ALL.filter((ex) => ex.marks[of].length && !hasSign(ex, sign)).map((ex) => ex.id);
+    // A few dynamics stand after a stave's last note.
+    expect(without("dynamics", /\{/).length).toBeLessThan(10);
+    expect(without("hairpins", /[<>]/).length).toBeLessThan(5);
+    ALL.filter((ex) => ex.facts.dynamics?.change === "sudden").forEach((ex) => expect(hasSign(ex, /\{/), ex.id).toBe(true));
   });
 });
 

@@ -25,6 +25,8 @@
  *   heard(score) -> the notes heard, { at, ticks, midi, part } with `part` an index: a tie
  *        makes one note, and one tied from before the passage is left out
  *   slurs(events) -> a voice's slurs as [first, last], null at an end that is outside the passage
+ *   hairpins(events) -> its hairpins as [first, last, "cresc" or "dim"], `last` null where one goes
+ *        on past the passage. The next dynamic ends one that has no end of its own
  *   soundingAt(score, from, to) -> [{ part, event, note }] heard in a stretch of time
  *   chordAt(score, from, to) -> { root, quality, seventh, inversion, notes } or null
  *   isDiatonic(score, from, to) -> whether bars `from` up to `to` keep to one key's notes
@@ -114,15 +116,7 @@ function sounds({ interval }, note) {
   return M.transpose(note, number, quality, dir);
 }
 
-const read = (function () {
-  const known = new WeakMap();
-  return (extract) => {
-    if (!known.has(extract)) known.set(extract, readOnce(extract));
-    return known.get(extract);
-  };
-}());
-
-function readOnce(extract) {
+function read(extract) {
   const barTicks = RM.metre(extract.metre).bar;
   const names = extract.staves.map(({ name }) => name);
   // An aural excerpt, which has no kind, is written at the pitch it sounds, whatever plays it.
@@ -147,6 +141,17 @@ function slurs(events) {
   });
   if (open.length) out.push([open.pop(), null]);
   return out.filter(([a, b], i) => !out.slice(0, i).some(([c, d]) => a === c && b === d));
+}
+
+function hairpins(events) {
+  const out = [];
+  let open = null;
+  events.forEach((e, i) => {
+    if (open && (e.pins.length || e.dynamic)) { out.push([open[0], i, open[1]]); open = null; }
+    const sign = e.pins.find((c) => c !== "|");
+    if (sign) open = [i, sign === "<" ? "cresc" : "dim"];
+  });
+  return open ? out.concat([[open[0], null, open[1]]]) : out;
 }
 
 function heard(score) {
@@ -252,6 +257,6 @@ function numeral(chord, { key, mode }) {
   return null;
 }
 
-const api = { read, slurs, heard, soundingAt, chordAt, isDiatonic, keyAround, numeral };
+const api = { read, slurs, hairpins, heard, soundingAt, chordAt, isDiatonic, keyAround, numeral };
 
 export default api;

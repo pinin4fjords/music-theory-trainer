@@ -24,8 +24,6 @@ SCRIPT = {
 # Marks that change no pitch or rhythm, which the app's scores leave out.
 LEFT_OUT = {"breath-mark", "caesura", "soft-accent", "other-articulation", "wavy-line", "up-bow", "down-bow", "fingering", "string"}
 START, STOP = -1, 1
-# A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
-METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
 PASSING = re.compile(r"\b(calando|ad lib|colla)", re.I)
 SLOWER_STILL = re.compile(r"(?:rit|rall)\w*\.? (.*(?:langsamer|mosso))$", re.I)  # a passing change, then a lasting one
 TEMPORARY = re.compile(r"[a-zà-ÿ]|(Poco |Un poco )?([Pp]iù|[Mm]eno)\b")
@@ -50,7 +48,7 @@ def heading(words, before, speed=None):
             return min(reversed([x for x in before if x[1]]), key=lambda x: abs(x[1] - speed))[0]
         return next((h for h, _ in reversed(before) if not TEMPORARY.match(h)), "")
     words = re.split("[\ue000-\uf8ff]", words)[0]
-    words = METRONOME.sub("", words).strip()
+    words = rules.METRONOME.sub("", words).strip()
     if words.count("(") > words.count(")"):
         words = words[: words.rindex("(")].strip()
     return re.sub(r"^\(\s*(.*?)\s*\)$", r"\1", words).replace(" )", ")")

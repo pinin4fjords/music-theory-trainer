@@ -67,15 +67,12 @@ def lines(movement, work, number):
             tune = [e for n in span for e in bar(k, n)]
             if not is_tune(tune, bar(k, first - 1) if first - 1 in movement.bars else []):
                 continue
-            bars = [movement.bars[n] for n in span]
-            starts, length, metre = [b[0] for b in bars], bars[0][1], bars[0][2]
-            if metre not in METRES or any(b[1:3] != (length, metre) for b in bars) or any(b - a != length for a, b in zip(starts, starts[1:])):
-                continue
-            if any(starts[0] < v < starts[-1] + length for v in movement.voltas):
-                continue
             try:
+                starts, length, metre = movement.span(first, first + BARS - 1)
                 printed = [movement.staff_bars(staff, starts, length)]
             except score_read.Unprintable:
+                continue
+            if metre not in METRES:
                 continue
             mode = close([e["n"][0] for e in tune if e.get("n")], printed[0]["key"])
             if not mode:
@@ -85,10 +82,10 @@ def lines(movement, work, number):
             entry = {
                 **{f: work[f] for f in ("composer", "lifespan", "provenance")},
                 "work": work["work"] + (f", movement {number}" if number else ""),
-                "part": k, "mode": mode, "first": first, "last": first + BARS - 1, "metre": metre,
-                "tempo": rules.tempo_of(movement.tempo(starts[0]), None),
+                "part": k, "first": first, "metre": metre,
+                "tempo": rules.tempo_of(rules.direction(movement.tempo(starts[0])), None),
             }
-            found.append({**entry, **({"instrument": instrument} if instrument else {}), "staves": [stave_text(printed[0])]})
+            found.append({**entry, **({"instrument": instrument} if instrument else {}), "staves": [score_text.staff_text(printed[0])]})
             low = len(staves) - 1
             if k or not low or any(bar(low, n) is None for n in span):
                 continue
@@ -98,12 +95,8 @@ def lines(movement, work, number):
                 continue
             notes = [e["n"][0] for n in span for e in bar(low, n) if e.get("n")]
             if bass["clef"] == "bass" and bass["key"] == printed[0]["key"] and len(notes) >= BARS and close(notes, bass["key"]) == mode:
-                found.append({**entry, "staves": [stave_text(printed[0]), stave_text(bass)]})
+                found.append({**entry, "staves": [score_text.staff_text(printed[0]), score_text.staff_text(bass)]})
     return found
-
-
-def stave_text(staff):
-    return {"name": "", "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(score_text.token, bar)) for bar in staff["bars"])}
 
 
 def is_tune(events, before):

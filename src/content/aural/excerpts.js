@@ -38,6 +38,7 @@
 import RM from "../../rhythm-model.js";
 import realMusic from "../real-music.js";
 import reading from "../score-reading.js";
+import helpers from "../helpers.js";
 
 const TPQ = 48;
 
@@ -79,14 +80,9 @@ const voicesOf = (ex) => ex.voices
 const byId = (id) => all().find((ex) => ex.id === id);
 
 // The excerpt's notes as events for content/aural/performance.js, with
-// times in quarter notes.
-const events = (function () {
-  const known = new WeakMap();
-  return (ex) => {
-    if (!known.has(ex)) known.set(ex, heardIn(ex));
-    return known.get(ex);
-  };
-}());
+// times in quarter notes, and those of its melody alone, which are quicker to find.
+const events = helpers.kept(heardIn);
+const melody = helpers.kept((ex) => heardIn({ ...ex, staves: ex.staves.filter((_, i) => voicesOf(ex)[i] === "melody"), voices: ["melody"] }));
 
 function heardIn(ex) {
   const voices = voicesOf(ex);
@@ -109,7 +105,7 @@ function score(ex) {
 // What sort of piece the excerpt is from, as in "a song".
 const kindOf = (ex) => SOURCES.find((s) => s.name === ex.provenance.corpus)?.one || "a piece";
 
-const bars = (ex) => ex.last - ex.first + 1;
+const bars = (ex) => ex.staves[0].music.split(" | ").length;
 
 // Learner-facing credit for an excerpt: composer, dates and work, `note`
 // (what was changed for printing, if anything), and the edition and analysis
@@ -127,6 +123,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, score, bars, kindOf, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, melody, score, bars, kindOf, credit };
 
 export default api;

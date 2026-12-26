@@ -24,17 +24,6 @@ function barsPerLine(score) {
   return range(Math.ceil(score.bars / BARS_PER_LINE)).some((i) => startsIn(i * BARS_PER_LINE) > MOST_COLUMNS) ? BARS_PER_LINE / 2 : BARS_PER_LINE;
 }
 
-// Runs of notes from one that opens to the next that closes, as [first, last, what opens it].
-function spansOf(events, open, close) {
-  const out = [];
-  let start = null;
-  events.forEach((e, i) => {
-    if (close(e) && start != null && start.i !== i) { out.push([start.i, i, start.what]); start = null; }
-    if (open(e)) start = { i, what: open(e) };
-  });
-  return out;
-}
-
 const sameTuplet = (a, b) => a.bar === b.bar && !!a.tuplet && !!b.tuplet && a.tuplet.join() === b.tuplet.join();
 
 // The tuplets of a voice, as [first, last, the time they take, the number over them], the
@@ -73,15 +62,16 @@ const isTremolo = (e) => !!e.tuplet && e.tuplet[0] === 2 && e.tuplet[1] === 1;
 // What spans the notes of one voice, by their places in `events`.
 function marksOf(score, events, all) {
   const first = all.indexOf(events[0]);
-  const barlines = events.flatMap((e, i) => (i < events.length - 1 && events[i + 1].bar !== e.bar ? [i] : []));
+  const inside = (spans) => N.clipSpans(spans, first, first + events.length - 1);
+  const barlines = helpers.indicesWhere(events, (e, i) => i < events.length - 1 && events[i + 1].bar !== e.bar);
   const values = events.map(({ duration, dots, rest, skip, ticks }) => ({ duration, dots, rest: rest || skip, ticks }));
   const tuplets = tupletsOf(events, RM.metre(score.metre).beat);
   return {
     barlines,
     beams: RM.barBeams({ timeSignature: score.metre, events: values, barlines }),
     ...(tuplets.length ? { tuplets } : {}),
-    slurs: N.clipSlurs(reading.slurs(all), first, first + events.length - 1),
-    hairpins: spansOf(events, (e) => (e.pins.includes("<") ? "cresc" : e.pins.includes(">") && "dim"), (e) => e.pins.length || e.dynamic),
+    slurs: inside(reading.slurs(all)),
+    hairpins: inside(reading.hairpins(all)),
   };
 }
 
@@ -91,8 +81,8 @@ function columnOf(e, { before, marked, text, isTimed }) {
   const [head] = column;
   if (e.rest) head.rest = true;
   ["ornament", "dynamic", "tremolo", "tremoloPair", "arpeggio", "clef"].forEach((f) => { if (e[f]) head[f] = e[f]; });
-  if (e.articulations) head.articulation = e.articulations.length > 1 ? e.articulations : e.articulations[0];
-  if (e.graces) head.grace = e.graces.length === 1 && e.graces[0].length === 1 ? { note: e.graces[0][0] } : { notes: e.graces };
+  if (e.articulations) head.articulation = e.articulations;
+  if (e.graces) head.grace = { notes: e.graces };
   if (e.tie) column.forEach((n) => { n.tieToNext = true; });
   else if (e.ties) Object.assign(head, { tieToNext: true, ties: e.ties });
   const carried = e.carried || (before && before.bar < e.bar && tiedInto(before, e));
@@ -105,8 +95,8 @@ function columnOf(e, { before, marked, text, isTimed }) {
 }
 
 // Which notes of an event are tied to it from the one before.
-const tiedInto = (before, e) => e.notes.flatMap((n, i) =>
-  (before.notes.some((m, k) => (before.tie || (before.ties && before.ties.includes(k))) && M.sameSpelling(m, n)) ? [i] : []));
+const tiedInto = (before, e) => helpers.indicesWhere(e.notes, (n) =>
+  before.notes.some((m, k) => (before.tie || (before.ties && before.ties.includes(k))) && M.sameSpelling(m, n)));
 
 function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
   const lines = part.voices.map((all) => ({ all, events: inBars(all, from, to) }))

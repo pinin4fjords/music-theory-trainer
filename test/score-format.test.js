@@ -64,7 +64,25 @@ describe("a slur", () => {
     expect(N.describe(systems[after])).toContain("from the line before");
   });
 
-  it("is cut to the columns of a line", () => {
-    expect(N.clipSlurs([[0, 2], [3, 6], [null, 1], [5, null]], 2, 4)).toEqual([[null, 0], [1, null]]);
+  it("is cut to the columns of a line, as a hairpin is", () => {
+    expect(N.clipSpans([[3, 6, "dim"]], 2, 4)).toEqual([[1, null, "dim"]]);
+    expect(N.clipSpans([[0, 2], [3, 6], [null, 1], [5, null]], 2, 4)).toEqual([[null, 0], [1, null]]);
+  });
+});
+
+describe("a hairpin", () => {
+  const hairpins = (music) => reading.hairpins(line(music));
+
+  it("runs to its end, or to the next dynamic", () => {
+    expect(hairpins("C4/q< D4/q E4/q| F4/q")).toEqual([[0, 2, "cresc"]]);
+    expect(hairpins("C4/q> D4/q E4/q{p} F4/q")).toEqual([[0, 2, "dim"]]);
+    expect(hairpins("C4/q< D4/q E4/q|> F4/q|")).toEqual([[0, 2, "cresc"], [2, 3, "dim"]]);
+  });
+
+  it("goes on past the passage, or to the next line of the score", () => {
+    expect(hairpins("C4/q D4/q E4/q< F4/q")).toEqual([[2, null, "cresc"]]);
+    const bars = Array.from({ length: 8 }, (_, i) => (i === 3 ? "C4/q D4/q E4/q< F4/q" : i === 4 ? "G4/q| F4/q E4/q D4/q" : "C4/q D4/q E4/q F4/q"));
+    const lines = printing.systems(read(bars.join(" | "))).flatMap(({ staves }) => staves[0].hairpins);
+    expect(lines).toEqual([[expect.any(Number), null, "cresc"], [null, 0, "cresc"]]);
   });
 });
