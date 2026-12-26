@@ -17,7 +17,9 @@ What the app does for a learner, and why it works that way.
   cadence choice can be weak while chord recognition is strong. Measured performance
   counts more than self-report. Weak and overdue objectives come first in review, and a
   missed one alternates with new material, so it comes back within days even while a
-  grade still has plenty you haven't met.
+  grade still has plenty you haven't met. A wrong or partly right answer makes a skill due again
+  by the next day, however well it was known. A weak skill of the working grade that is due can get a second, different question later
+  in the session: these share the spare places, one for one, with lower-grade reviews.
 - **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
   and one such as key signatures is a rule to apply in every key. Motif remembers which
   items you have met and missed, and chooses each question for the item that needs it most:

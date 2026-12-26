@@ -1,7 +1,8 @@
 /** core/srs.js - spaced-repetition scheduling (Leitner + response signals).
  *
  * One card of state per learning-objective id. A correct answer promotes it to a
- * higher Leitner box (seen less often); a miss demotes it (resurfaces sooner).
+ * higher Leitner box (seen less often); a miss demotes it. A miss, or a due card's
+ * answer short of a full pass, brings it back by the next day, whatever its box.
  * Each box maps to a review interval that roughly doubles, so well-known objectives
  * fade into the background while weak ones keep coming back.
  *
@@ -203,7 +204,7 @@ function update(card, result) {
   }
 
   c.lastSeen = now;
-  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, result.assisted ? Math.min(c.box, 1) : c.box);
+  if (wasDue || outcome === "miss") c.dueAt = dueFrom(now, outcome === "pass" ? c.box : Math.min(c.box, 1));
   return c;
 }
 

@@ -22,6 +22,8 @@
 import topicsApi from "./topics.js";
 import validate from "./validate.js";
 import srs from "./srs.js";
+import analytics from "./analytics.js";
+import givesAway from "./gives-away.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
@@ -144,6 +146,11 @@ const STAFF_ANSWER_KINDS = new Set(["construct", "transcribe"]);
 
 function answersOnStaff(unit) {
   return !!(unit.scheduledObjective && STAFF_ANSWER_KINDS.has(unit.scheduledObjective.taskKind));
+}
+
+// The items `test` holds for, then the others.
+function split(items, test) {
+  return [items.filter(test), items.filter((item) => !test(item))];
 }
 
 // One from each list in turn, `first` leading; the longer list's remainder follows.
@@ -342,11 +349,11 @@ function skillUnit(topic, rng) {
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
 // the same question across pools (used when interleaving grades), and `sigOf`
-// decides which questions are the same. `planner` chooses questions by their items.
-function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
+// decides which questions are the same. `planner` chooses questions by their items, and a
+// question must also pass `fits(q, topic)`.
+function assemble(pool, n, rng, seen, sigOf = qSig, planner = null, fits = (_q, _topic) => true) {
   if (!pool.length) return [];
   seen = seen || new Set();
-  const isFresh = (q) => !isRepeat(sigOf(q), seen) || playsNewMusic(q);
   const out = [];
   let i = 0, dry = 0;
   while (out.length < n && dry < pool.length * DRY_PASSES) {
@@ -354,6 +361,7 @@ function assemble(pool, n, rng, seen, sigOf = qSig, planner = null) {
     const topic = pool[i % pool.length];
     i++;
     const unit = planner ? skillUnit(topic, rng) : topic;
+    const isFresh = (q) => (!isRepeat(sigOf(q), seen) || playsNewMusic(q)) && fits(q, unit);
     const q = drawQuestion(unit, rng, isFresh, planner ? planner.forSkill(unit.scheduledObjectiveId, unit.aim) : itemMemory.ANY);
     if (!q) continue;
     seen.add(sigOf(q));
@@ -448,11 +456,36 @@ function loadBalance(picks, srsMap) {
   return out;
 }
 
+// Questions on one skill have at least this many on others between them, where the
+// session has enough of those.
+const REPEAT_GAP = 2;
+
+// The same picks, with those on one skill kept apart by moving the later one back, or
+// forward when the session is about to end.
+function spaceRepeats(picks) {
+  const left = picks.slice();
+  const out = [];
+  const near = (key, i) => out.slice(Math.max(0, i - REPEAT_GAP), i + REPEAT_GAP).some((p) => cardKey(p.topic) === key);
+  while (left.length) {
+    const next = left.findIndex((p) => !near(cardKey(p.topic), out.length));
+    if (next >= 0) {
+      out.push(...left.splice(next, 1));
+      continue;
+    }
+    const pick = left.shift();
+    let at = out.length;
+    while (at > 0 && near(cardKey(pick.topic), at)) at--;
+    out.splice(at || out.length, 0, pick);
+  }
+  return out;
+}
+
 /**
  * Build a full practice session from one curriculum. The current grade is
  * ranked by SRS urgency; for grade >= 2 a ~30% diagnostic slice of lower-grade
- * questions is guaranteed alongside it. The result is passed through
- * cognitive-load balancing before it's returned.
+ * questions is guaranteed alongside it. A due skill that is weak can get a second,
+ * different question, sharing spare slots with due lower-grade ones. The result is
+ * passed through cognitive-load balancing before it's returned.
  * `stretch` (0..1, default 0) is the share of the session to draw from the
  * grade above the working one, taking first the skills that build on nothing unmet
  * at the working grade. Those picks carry `stretch: true` and are never enrichment,
@@ -467,7 +500,7 @@ function build(opts) {
   const all = gradeTopics(content, grade, curriculum);
   const seen = new Set();
   const planner = itemMemory.planner(srsMap);
-  const take = (units, n) => assemble(units, n, rng, seen, qSig, planner);
+  const take = (units, n, fits) => assemble(units, n, rng, seen, qSig, planner, fits);
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
@@ -487,39 +520,47 @@ function build(opts) {
   const itemPicks = take(itemUnits, itemUnits.length);
   const coreLength = withoutStretch - itemPicks.length;
 
-  const lowerTopics = orderPool(all.filter((t) => t.grade < grade), srsMap, now);
-  const currentTopics = orderPool(all.filter((t) => t.grade === grade), srsMap, now);
+  const ranked = orderPool(all, srsMap, now);
+  const due = ranked.filter((t) => srs.isDue(unitCard(srsMap, t), now)); // or new
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  // One question for each entry of `units`, up to `n`.
+  const takeEach = (units, n, fits) => take(units, Math.min(n, units.length), fits);
 
-  // Quotas take only objectives that are due (or new), at most once each;
-  // spare slots then go to the rest of the pool by urgency.
-  const takeDue = (units, n) => {
-    const due = units.filter((t) => srs.isDue(unitCard(srsMap, t), now));
-    return take(due, Math.min(n, due.length));
-  };
+  // With no lower grades available (Grade 1, or Initial Grade), one quota covers the session.
+  const isLower = (unit) => unit.grade < grade;
+  const lowerQuota = atGrade.size && all.some(isLower)
+    ? Math.min(coreLength - 1, Math.max(2, Math.round(coreLength * LOWER_GRADE_FRACTION))) : 0;
+  const [dueLower, dueOwn] = split(due, isLower);
+  const current = takeEach(dueOwn, coreLength - lowerQuota);
+  const lower = takeEach(dueLower, lowerQuota);
 
-  let picks;
-  // No lower grades available (Grade 1, or nothing seen below): single pool.
-  if (grade <= 1 || !lowerTopics.length || !currentTopics.length) {
-    picks = takeDue(orderPool(all, srsMap, now), coreLength);
-  } else {
-    const lowerQuota = Math.min(coreLength - 1, Math.max(2, Math.round(coreLength * LOWER_GRADE_FRACTION)));
-    const current = takeDue(currentTopics, coreLength - lowerQuota);
-    const lower = takeDue(lowerTopics, coreLength - current.length);
-    picks = interleave(current, lower);
-  }
+  // Slots the quotas leave. Lower-grade reviews take turns with a second question on each
+  // weak skill of the working grade, so that neither keeps the other waiting.
+  const asked = new Set(current.concat(lower).map((p) => cardKey(p.topic)));
+  const [pressing, reviews] = split(due.filter((t) => !asked.has(cardKey(t))),
+    (t) => !isLower(t) || srs.tier(cardOf(t), now) === "missed");
+  const [weakLower, weakOwn] = split(due.filter((t) => analytics.isWeak(cardOf(t))), isLower);
+  // Asking what a term means tells the learner which term has that meaning. A question
+  // that names its own answer, as one of those to choose from, has nothing to be told.
+  const notTold = (q, unit) => givesAway.namesAnswer(q.prompt, q) || !current.concat(lower)
+    .some((p) => cardKey(p.topic) === cardKey(unit) && givesAway.namesAnswer(p.q.prompt, q));
+  takeEach([...pressing, ...alternate(weakOwn, reviews), ...weakLower], coreLength - current.length - lower.length, notTold)
+    .forEach((pick) => (isLower(pick.topic) ? lower : current).push(pick));
+
+  let picks = interleave(current, lower);
   if (picks.length < coreLength) {
-    const asked = picks.concat(itemPicks).map((p) => cardKey(p.topic));
-    const timesAsked = (t) => asked.filter((key) => key === cardKey(t)).length;
-    const ranked = orderPool(all, srsMap, now).sort((a, b) => timesAsked(a) - timesAsked(b));
+    const keysAsked = picks.concat(itemPicks).map((p) => cardKey(p.topic));
+    const timesAsked = (t) => keysAsked.filter((key) => key === cardKey(t)).length;
+    const byTurn = ranked.slice().sort((a, b) => timesAsked(a) - timesAsked(b));
     // When the skills not yet asked can't fill the slots, those asked take turns with
     // them, so that a small pool's missed skills don't come up least.
-    const rest = ranked.filter((t) => !timesAsked(t));
+    const rest = byTurn.filter((t) => !timesAsked(t));
     const spare = coreLength - picks.length;
-    picks = picks.concat(take(rest.length < spare ? ranked : rest, spare));
+    picks = picks.concat(take(rest.length < spare ? byTurn : rest, spare));
   }
   if (itemPicks.length) picks = interleave(picks, itemPicks);
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
-  return loadBalance(picks, srsMap);
+  return spaceRepeats(loadBalance(picks, srsMap));
 }
 
 // A session drilling only `units` (topics or objective units), round-robin.
@@ -532,7 +573,7 @@ const api = {
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
-  buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance,
+  buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance, spaceRepeats, REPEAT_GAP,
 };
 
 export default api;
