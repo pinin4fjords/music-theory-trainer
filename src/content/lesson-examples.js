@@ -11,6 +11,7 @@
 import M from "../music.js";
 import staffSound from "../staff-sound.js";
 import helpers from "./helpers.js";
+import buildTasks from "./build-tasks.js";
 import shorthand from "./example-shorthand.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
@@ -281,7 +282,7 @@ const EXAMPLES = {
   ],
   "g5-chords": [
     ...CADENCES.filter((c) => c.name !== "interrupted").map(({ name, prog }) => {
-      const [a, b] = prog.map((d) => M.ROMAN_NUMERALS[d - 1]);
+      const [a, b] = prog.map(buildTasks.capitalNumeral);
       return example(`<b>${cap(name)}</b> cadence in C major: ${a} to ${b}.`, treble(above(prog.map((d) => {
         const [root, ...rest] = M.triad("C", "major", d);
         return [Object.assign(root, { duration: "h" }), ...rest];

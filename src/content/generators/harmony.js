@@ -92,26 +92,25 @@ const G5_CHORDS = scopeChords(5);
 function chordIdQuestion(rng) {
   const { key, mode, label: k } = pickGradeKey(rng, 5);
   const { degrees, inversions } = G5_CHORDS;
-  const roman = Object.fromEntries(degrees.map((d) => [d, capitalNumeral(d)]));
   const degree = pick(rng, degrees);
   const inv = pick(rng, inversions);
   const { clef, notes } = placeInAClef(rng, 5, M.triad(key, mode, degree, inv));
-  const label = (d, iv) => roman[d] + M.CHORD_POSITIONS[iv].letter;
+  const label = (d, iv) => capitalNumeral(d) + M.CHORD_POSITIONS[iv].letter;
   const all = degrees.flatMap((d) => inversions.map((iv) => [d, iv]));
   const correct = label(degree, inv);
   const spec = { clef, keySignature: M.keySignature(key, mode), notes: [notes] };
   const bass = M.spelledName(notes[0]);
   const bassDegree = triadDegrees(degree)[inv];
   const tagged = inversions.filter((iv) => iv !== inv).map((iv) => [label(degree, iv), "inversion-bass"]);
-  if (inv > 0 && roman[bassDegree]) tagged.unshift([label(bassDegree, 0), "root-vs-bass"]);
+  if (inv > 0 && degrees.includes(bassDegree)) tagged.unshift([label(bassDegree, 0), "root-vs-bass"]);
   const list = crossedChoices(rng, [degree, inv], all, ([d, iv]) => label(d, iv), () => choices(rng, correct, all.map(([d, iv]) => label(d, iv))));
   return withNotes({
     prompt: `In <b>${k}</b>, name this chord by its Roman numeral and its position, <b>a</b>, <b>b</b> or <b>c</b>.` + staffBlock(spec),
     a11yText: a11y(`In ${k}, name this chord by its Roman numeral and its position, a, b or c.`, spec),
     choices: list,
     answer: correct,
-    meta: { type: "chordId", numeral: roman[degree], inversion: inv, bassNumeral: roman[bassDegree] || null, distractors: tagsOn(list, correct, tagged) },
-    explanation: `It is the triad on degree ${degree} (<b>${roman[degree]}</b>) ${positionWhy(inv, bass)}: <b>${correct}</b>.`,
+    meta: { type: "chordId", numeral: capitalNumeral(degree), inversion: inv, bassNumeral: degrees.includes(bassDegree) ? capitalNumeral(bassDegree) : null, distractors: tagsOn(list, correct, tagged) },
+    explanation: `It is the triad on degree ${degree} (<b>${capitalNumeral(degree)}</b>) ${positionWhy(inv, bass)}: <b>${correct}</b>.`,
     audio: () => audio.chord(notes),
   }, (c) => {
     const chord = M.triad(key, mode, ...all.find(([d, iv]) => label(d, iv) === c));

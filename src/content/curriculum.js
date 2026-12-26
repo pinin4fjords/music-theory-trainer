@@ -185,7 +185,7 @@ const grades = [
       {
         id: "g1-whole-bar-rest", title: "The whole-bar rest",
         why: "A bar where nothing sounds is common, and spelling it out with rests that add up to the bar would make the player do sums for nothing. One sign that always means 'this whole bar is silent' is read at a glance, so the semibreve rest does that job in every time signature.",
-        what: "<p>A <b>semibreve rest</b> hangs from the fourth line of the staff. On its own in a bar it means <b>the whole bar is silent</b>, however long the bar is: two crotchet beats in 2/4, three in 3/4, four in 4/4. It is written in the middle of the bar.</p><p>A silence that fills only part of a bar is written with ordinary rests that add up to it, beat by beat.</p>",
+        what: "<p>A <b>semibreve rest</b> hangs from the fourth line of the staff. On its own in a bar it means <b>the whole bar is silent</b>, however long the bar is: two crotchet beats in 2/4, three in 3/4, four in 4/4. It is written in the middle of the bar.</p><p>A silence that fills only part of a bar is written with ordinary rests that add up to it.</p>",
         questions: QM([
           Q("rhythm.whole-bar-rest.g1", "Recognise the whole-bar rest", "rhythm", "recognise", 1, wholeBarRestQuestion),
           Q("rhythm.whole-bar-rest.construct.g1", "Write a whole-bar rest", "rhythm", "construct", 1, wholeBarRestBuildQuestion),
@@ -626,7 +626,7 @@ const grades = [
         id: "g6-figured-bass", title: "Figured bass & inversions", domain: "History",
         why: "The figures count intervals above the bass, so a bass line plus a few numbers fixes the whole chord and its inversion without writing out every part.",
         history: "It comes from Baroque continuo practice (c.1600-1750): keyboard and lute players improvised the harmony from a bass line and these figures, while the composer wrote out the melody and the bass.",
-        what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p><p>Each interval follows the key signature unless the figure has a sign. A ♯, ♭ or ♮ beside a number changes that note. A sign <b>on its own</b>, with no number, belongs to the <b>3rd</b> above the bass, so V in a minor key usually carries a lone ♯ or ♮ for its raised leading note.</p>",
+        what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p><p>Each interval follows the key signature unless the figure has a sign. A ♯, ♭ or ♮ after a number, as in 6♯, changes that note. A sign <b>on its own</b>, with no number, belongs to the <b>3rd</b> above the bass, so V in a minor key usually carries a lone ♯ or ♮ for its raised leading note.</p>",
         questions: QM([
           Q("harmony.figured-bass.positions", "Decode figured-bass positions", "harmony", "calculate", 6, figuredBassQuestion),
           Q("harmony.figured-bass.in-key", "Match figures, with their signs, to chords in a key", "harmony", "calculate", 6, figuresForChordsQuestion),

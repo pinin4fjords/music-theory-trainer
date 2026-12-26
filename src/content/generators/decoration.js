@@ -133,10 +133,9 @@ function melodyOf(rng, name, { tonic, mode, sig }, shape) {
   const line = [...bar, ...next].map(([role, duration, dots = 0]) => notes[role] && { ...notes[role], role, duration, dots });
   if (line.some((n) => !n)) return null;
   if (!shape.chromatic && !(melodic(notes.from, notes.mark) && melodic(notes.mark, notes.to))) return null;
-  const placed = centreOn(line, "treble").map((n, i) => ({ ...line[i], octave: n.octave }));
   // An anticipation is struck again with its chord. A tie would give it away, as no other kind has one.
-  const flagged = placed.map((n) => ({ ...n, ...(n.role === "mark" && { mark: true }) }));
-  return [flagged.slice(0, bar.length), flagged.slice(bar.length)];
+  const placed = centreOn(line, "treble").map((n, i) => ({ ...line[i], octave: n.octave, ...(line[i].role === "mark" && { mark: true }) }));
+  return [placed.slice(0, bar.length), placed.slice(bar.length)];
 }
 
 const LOWEST = midi(M.spelled("E", 0, 2));

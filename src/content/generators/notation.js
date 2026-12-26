@@ -414,6 +414,7 @@ function transposeInstrumentQuestion(rng) {
 }
 
 // Transpose a single note up or down by the interval of one of the grade's instruments.
+const ODD_NAMES = ["E#", "B#", "Cb", "Fb"];
 const TRANSPOSED_ROOTS = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "F#", "C#"];
 function transposeIntervalQuestion(rng) {
   const pool = [...TRANSPOSED_ROOTS, "Db", "G#"];
@@ -424,12 +425,20 @@ function transposeIntervalQuestion(rng) {
     return { root: from, dir: way, result: M.transpose(from, num, qual, way) };
   }, (drawn) => pool.some((name) => M.sameName(M.parseSpelled(name), drawn.result)));
   const word = dir === 1 ? "up" : "down";
+  // Two letters, each with the same two signs, so that neither counting letters nor
+  // judging the size by ear is enough alone.
+  const grids = [1, -1].flatMap((alter) => [1, -1].map((step) => {
+    const letters = [result, M.fromDiatonic(M.diatonic(result) + step)];
+    return letters.flatMap((n) => [result.accidental, result.accidental + alter].map((sign) => M.spelled(n.letter, sign, n.octave)));
+  })).filter((grid) => grid.every((n, i) => Math.abs(n.accidental) < 2 && !ODD_NAMES.includes(M.spelledName(n, { unicode: false }))
+    && grid.every((other, j) => i === j || !M.soundsAs(n, other))));
   // Show the two notes in ascending order so the staff reads naturally.
   const [lo, hi] = dir === 1 ? [root, result] : [result, root];
   const spec = { clef: "treble", notes: [lo, hi] };
   return withNotes({
     prompt: `Transpose <b>${M.spelledName(root)}</b> <b>${word}</b> by ${aOrAn(qual)} <b>${qual} ${M.ordinal(num)}</b>. What is the new note?`,
-    choices: choices(rng, M.spelledName(result), pool, 4, { excludeEnharmonic: true }),
+    choices: grids.length ? rng.shuffle(pick(rng, grids).map((n) => M.spelledName(n)))
+      : choices(rng, M.spelledName(result), pool, 4, { excludeEnharmonic: true }),
     answer: M.spelledName(result),
     explanation: `A ${qual} ${M.ordinal(num)} ${word} from ${M.spelledName(root)} is <b>${M.spelledName(result)}</b> - count ${num} letter names ${word}, then adjust the accidental for the exact quality.` + staffBlock(spec),
   }, (c) => {

@@ -97,7 +97,7 @@ const BY_TOPIC = {
   "g1-time": {
     "rhythm.time-signature.simple.g1": ["The <b>top</b> number says how many beats are in a bar. The <b>bottom</b> number says what kind: 4 means crotchets.", 0],
     "rhythm.bar-completion.g1": ["Add up what is written, in crotchet beats, and take it from the top number. What is left is the length of the missing note or rest.", 0],
-    "rhythm.bar-completion.construct.g1": ["Work out how many beats are still empty, then fill them with any values that add up to exactly that. Finish one beat before starting the next, so that no rest hides where a beat starts.", 0],
+    "rhythm.bar-completion.construct.g1": ["Work out how many beats are still empty, then fill them with any values that add up to exactly that.", 0],
     "rhythm.barlines.g1": ["Count the notes in beats. Each time you reach the top number, draw a bar line and start again from 1.", 0],
     "rhythm.beaming.g1": ["A beam shows the beat. Join quavers and semiquavers that share a crotchet beat, then start a new beam. Quavers alone may also share one beam across two beats, or all of 3/4, but never across the middle of 4/4.",
       example("Each crotchet beat has its own beam.",
@@ -345,7 +345,7 @@ const BY_TOPIC = {
   "g6-figured-bass": {
     "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for first, second and third inversion.", [0, 1]],
     "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d). In a minor key, the leading note above the bass needs a sign.", 1],
-    "harmony.figured-bass.in-key": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign beside a number changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
+    "harmony.figured-bass.in-key": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign after a number, as in 6♯, changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
   },
   "g6-chords": {
     "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", [EXAMPLES["g6-figured-bass"][1], 0]],
