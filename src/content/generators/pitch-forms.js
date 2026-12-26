@@ -14,8 +14,8 @@ import buildTasks from "../build-tasks.js";
 import notation from "./notation.js";
 
 const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
-const { gradeNotes, sharedNotes } = buildTasks;
-const { placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS } = notation;
+const { canRead, gradeNotes, sharedNotes } = buildTasks;
+const { placeWords, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // The grades that ask only about notes on ledger lines, as those are what they add.
@@ -66,15 +66,15 @@ function clefForNoteQuestion(rng, grade) {
   }, (c) => `With the ${c}, this note is <b>${letterIn(c.split(" ")[0])}</b>.`);
 }
 
-// Steps from the middle line to a note on the third ledger line.
-const LEDGER_REACH = 10;
+const reads = (grade, clef, positions) => canRead(grade, clef, positions.map(M.fromDiatonic));
 const shiftOf = (steps) => OCTAVE_SHIFTS.find((s) => s.steps === steps);
 const compared = (steps) => { const { label } = shiftOf(steps); return `${label} ${label.startsWith("at") ? "as" : "than"}`; };
 const barOf = (clef, positions) => ({ clef, notes: positions.map(M.fromDiatonic), accidentals: "none" });
 
 // Three bars of one melody in different clefs and octaves, the two of them to
 // compare, and how many steps the first of the two is above the second.
-function drawBars(rng, clefs) {
+function drawBars(rng, grade) {
+  const { clefs } = SCOPE[grade];
   let bars;
   do {
     const clef = pick(rng, clefs);
@@ -83,7 +83,7 @@ function drawBars(rng, clefs) {
       const steps = pick(rng, [-7, 0, 7]);
       return { clef: pick(rng, clefs), steps, positions: melody.map((p) => p + steps) };
     })]);
-  } while (bars.some((b) => !fitsClef(b.positions, b.clef, LEDGER_REACH)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
+  } while (bars.some((b) => !reads(grade, b.clef, b.positions)) || new Set(bars.map((b) => b.clef + b.steps)).size < 3
     || new Set(bars.map((b) => b.clef)).size < 2);
   const [x, y] = rng.shuffle([0, 1, 2]).slice(0, 2);
   return { bars, x, y, steps: bars[x].steps - bars[y].steps };
@@ -92,11 +92,10 @@ function drawBars(rng, clefs) {
 // A statement about how two of three bars compare. A false one is true of
 // another three, so that no claim is always true or never.
 function compareBarsQuestion(rng, grade) {
-  const { clefs } = SCOPE[grade];
-  const { bars, x, y, steps } = drawBars(rng, clefs);
+  const { bars, x, y, steps } = drawBars(rng, grade);
   const isTrue = rng.bool();
   let claim = steps;
-  while (!isTrue && claim === steps) claim = drawBars(rng, clefs).steps;
+  while (!isTrue && claim === steps) claim = drawBars(rng, grade).steps;
   const name = (i) => `<b>${"ABC"[i]}</b>`;
   const first = (i) => N.noteName(M.fromDiatonic(bars[i].positions[0]));
   const specs = bars.map((b, i) => ({ ...barOf(b.clef, b.positions), label: `Bar ${"ABC"[i]}: ${N.describe(barOf(b.clef, b.positions))}` }));
@@ -111,7 +110,7 @@ function compareBarsQuestion(rng, grade) {
 // Which bar is the given one moved by an octave?
 function octaveCopyQuestion(rng, grade) {
   const { clefs } = SCOPE[grade];
-  const clefFor = (positions) => { const fit = clefs.filter((c) => fitsClef(positions, c, LEDGER_REACH)); return fit.length ? pick(rng, fit) : null; };
+  const clefFor = (positions) => { const fit = clefs.filter((c) => reads(grade, c, positions)); return fit.length ? pick(rng, fit) : null; };
   const dir = pick(rng, [-1, 1]);
   let from, melody, copy, options;
   do {

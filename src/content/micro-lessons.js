@@ -308,7 +308,7 @@ const BY_TOPIC = {
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
-    "terminology.ornaments.sign": ["From the main note, up and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations make a <b>trill</b>. Just two notes: a very short first is an <b>acciaccatura</b>, a longer one an <b>appoggiatura</b>. Two quick notes leading in are <b>grace notes</b>.", [0, 1]],
+    "terminology.ornaments.sign": ["Up from the main note and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations, a <b>trill</b>. One note first: very short, an <b>acciaccatura</b>; longer, an <b>appoggiatura</b>. Two, <b>grace notes</b>.", [0, 1]],
   },
   "g5-clefs": {
     "notation.clefs.four": ["The alto and tenor clefs are the same sign, centred on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [2, 1, 0, 3]],

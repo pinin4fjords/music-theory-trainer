@@ -315,7 +315,7 @@ function valueRewriteQuestion(rng, grade) {
   let flat, options = [];
   while (!options.length || !alike(options)) {
     options = [];
-    flat = composed(rng, grade, sig);
+    flat = flatten([composeBar(rng, sig, pitchWalk(rng))], sig);
     const events = flat.events.map((e) => scaledValue(e, factor));
     if (events.length < 3 || events.length > REWRITE_NOTES || !events.every(usable)) continue;
     const swaps = rng.shuffle(RM.evenSwaps(events, target).filter((swap) => RM.swapValues(events, swap).every(usable)));

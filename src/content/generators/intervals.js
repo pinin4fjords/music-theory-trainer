@@ -48,8 +48,14 @@ const qualityAndNumber = (name) => { const { quality, number } = M.parseInterval
 const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng, name, pool)) => crossedChoices(rng,
   qualityAndNumber(name), pool.map(qualityAndNumber), ([quality, number]) => `${quality} ${M.ordinal(number)}`, fallback);
 
-// The interval to name and its choices, with every number as likely as the rest.
-const intervalFromSet = (rng, pool, choicesFor) => itemFromSet(rng, pool, pickByAnswer(rng, pool, numberOf), String, choicesFor);
+// The interval to name and its choices. Every number is as likely as the rest, and choices
+// with two or more intervals the grade adds lean a little toward those.
+const NEW_LEAN = 0.25;
+function intervalFromSet(rng, pool, added, choicesFor) {
+  const list = choicesFor(pickByAnswer(rng, pool, numberOf));
+  const fresh = list.filter((name) => added.includes(name));
+  return { item: pick(rng, fresh.length > 1 && rng.bool(NEW_LEAN) ? fresh : list.filter((name) => pool.includes(name))), list };
+}
 
 // How wide a picked interval is, to compare with the one asked about.
 function widthNote(name) {
@@ -157,7 +163,7 @@ const g4DiatonicInterval = (rng) => g4Named(rng, pickInScope(rng, 4, "intervals"
 
 function g4IntervalQuestion(rng) {
   const pool = SCOPE[4].intervals;
-  const { item, list } = intervalFromSet(rng, pool, (name) => intervalChoices(rng, name, pool));
+  const { item, list } = intervalFromSet(rng, pool, SCOPE[4].added.intervals, (name) => intervalChoices(rng, name, pool));
   const { low, high, iv, context, key, mode } = g4Named(rng, item);
   return inKey(nameIntervalQuestion(rng, 4, [low, high], list, { why: `Both notes belong to ${context}. ${intervalContrast(iv)}` }), key, mode);
 }
@@ -190,7 +196,7 @@ function buildG5IntervalQuestion(rng) {
 
 // Two notes of a Grade 5 interval and the four names to choose from.
 function g5IntervalFrom(rng, keep, choicesFor) {
-  const { item, list } = intervalFromSet(rng, SCOPE[5].intervals.filter(keep), choicesFor);
+  const { item, list } = intervalFromSet(rng, SCOPE[5].intervals.filter(keep), SCOPE[5].added.intervals, choicesFor);
   return { pair: pick(rng, G5_PAIRS.get(item)), offered: list };
 }
 
