@@ -1,7 +1,7 @@
 /* content/generators/score-analysis.js - linked questions on one passage of a real
  * score, for Grades 6 to 8: a string quartet, a piano piece, a song or an orchestra.
  *
- * The passages are in content/data/scores.js. Each builder asks one thing the notes
+ * The passages are in content/data/scores.js, which content/real-music.js loads. Each builder asks one thing the notes
  * settle (content/score-reading.js), or gives null. `extract.review` adds a question with
  * no one right answer, which the learner answers in their own words and then judges
  * against points read from the same notes.
@@ -19,20 +19,19 @@ import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
 import reading from "../score-reading.js";
-import scoresData from "../data/scores.js";
+import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
 const { pick, pickByAnswer, crossedPairs, staffBlock, cap, aOrAn } = helpers;
 const { keyLabel, sameKey } = buildTasks;
-const { SCORES } = scoresData;
-const { read, soundingAt, chordAt, keyAround, numeral } = reading;
+const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
 const MOST_PARTS = 6;
 const FEWEST_PARTS = 3;
 // How often a kind that nearly every score offers is asked, where it is not always.
-const SHARE = { crossing: 0.6, doubling: 0.7 };
-// Most of the passages are Classical, which would make that the period to guess.
-const COMPOSER_SHARE = { Baroque: 1, Classical: 0.1, Romantic: 1 };
+const SHARE = { crossing: 0.6, doubling: 0.7, composer: 0.6 };
+// Entries come mostly in bar 2 of an invention and bar 3 of a page of four bars, which would be the ones to guess.
+const IMITATED_IN = { 2: 0.35, 3: 0.25 };
 
 // --- What each grade may be given and asked -------------------------------------
 
@@ -51,12 +50,15 @@ function printed(score) {
   return { ...score, parts: score.parts.filter((p) => p.line.some((e) => e.notes.length)) };
 }
 
+// How many staves printed() keeps, counted without reading the music, which is slow for hundreds of scores.
+const sounding = (extract) => extract.staves.filter(({ music }) => /(^|[ &])[A-G][#b]*\d[+/]/.test(music)).length;
+
+const allScores = () => realMusic.data().scores.SCORES;
 const scoresFor = (function () {
   const known = new Map();
   return (grade) => {
     if (!known.has(grade)) {
-      known.set(grade, SCORES.filter((s) => GRADE[grade].kinds.includes(s.kind)).map((s) => printed(read(s)))
-        .filter((s) => s.parts.length <= GRADE[grade].staves));
+      known.set(grade, allScores().filter((s) => GRADE[grade].kinds.includes(s.kind) && sounding(s) <= GRADE[grade].staves));
     }
     return known.get(grade);
   };
@@ -87,8 +89,9 @@ function kept(work) {
 const keysIn = kept((score) => range(score.bars - 1).map((bar) => keyAround(score, bar)));
 const nameOf = (part) => cap(part.instrument.label);
 const barName = (bar) => `Bar ${bar + 1}`;
-const barChoices = (rng, score, bar, except = []) => ({
-  choices: [bar, ...rng.shuffle(range(score.bars).filter((b) => b !== bar && !except.includes(b))).slice(0, 3)].sort((a, b) => a - b).map(barName),
+// `likely` says which bars a learner could not rule out unread, and these are offered first.
+const barChoices = (rng, score, bar, except = [], likely = (_bar) => true) => ({
+  choices: [bar, ...rng.shuffle(range(score.bars).filter((b) => b !== bar && !except.includes(b))).sort((a, b) => Number(likely(b)) - Number(likely(a))).slice(0, 3)].sort((a, b) => a - b).map(barName),
   answer: barName(bar),
 });
 
@@ -189,11 +192,19 @@ function soundsAs(rng, score, grade) {
   };
 }
 
+const hasLeadingNote = (score, bar, { key, mode }) => {
+  const leading = M.scale(key, mode === "major" ? "major" : "harmonicMinor")[6];
+  return soundingAt(score, bar * score.barTicks, (bar + 1) * score.barTicks).some(({ note }) => M.spelledName(note) === M.spelledName(leading));
+};
 // The key a bar is in: its own, or that of the bars on both sides if they agree.
 function keyOf(score, bar) {
   const keys = keysIn(score);
-  const own = keys[Math.min(bar, score.bars - 2)];
-  if (own) return own;
+  const last = bar === score.bars - 1;
+  const own = keys[last ? bar - 1 : bar];
+  const earlier = keys[bar - 1];
+  // A key may be shown only by the second of its two bars, with the first still in another.
+  const shown = own && (last || bar === 0 || (earlier && sameKey(earlier, own)) || hasLeadingNote(score, bar, own));
+  if (shown) return own;
   const [before, after] = [keys[bar - 2], keys[bar + 1]];
   return before && after && sameKey(before, after) ? before : null;
 }
@@ -211,8 +222,9 @@ const chordsIn = kept((score) => {
   });
 });
 
+// With its root over its 3rd in the bass, iii is most often V with a note leaning on its 5th.
 function chord(rng, score) {
-  const pool = chordsIn(score).filter(({ chord: c, name }) => (c.seventh == null ? c.inversion < 3 : /^V7|^ii/.test(name)));
+  const pool = chordsIn(score).filter(({ chord: c, name }) => (c.seventh == null ? c.inversion < 3 && name !== "iiib" : /^V7|^ii(?!i)/.test(name)));
   if (!pool.length) return null;
   // The tonic chord is the commonest of all, so it is seldom asked where there is another.
   const others = pool.filter(({ name }) => !/^[Ii][bc]?$/.test(name));
@@ -349,7 +361,8 @@ const figuresOf = kept((part) => {
 });
 function imitation(rng, score) {
   const all = score.parts.flatMap(figuresOf);
-  const pool = all.filter((x) => x.shape && x.starts && onBeat(score, x.at)).flatMap((x) => {
+  // An imitation can only follow its figure, so a late figure would leave too few bars to choose from.
+  const pool = all.filter((x) => x.shape && x.starts && onBeat(score, x.at) && x.bar <= score.bars - 3).flatMap((x) => {
     const alike = all.filter((y) => y.outline === x.outline);
     const owners = [...new Set(alike.map((y) => y.part))].filter((p) => p !== x.part);
     // A figure that keeps coming back is an accompaniment, and the first to have it is the one imitated.
@@ -360,10 +373,11 @@ function imitation(rng, score) {
   });
   if (!pool.length) return null;
   const { x, entry } = pickByAnswer(rng, pool, (o) => o.entry.bar);
+  if (!rng.bool(IMITATED_IN[entry.bar + 1] || 1)) return null;
   return {
     kind: "imitation", about: [],
     prompt: `${cap(the(x.part))} has a figure that starts on ${beatName(score, x.at)}. In which bar does ${the(entry.part)} begin to <b>imitate</b> it?`,
-    ...barChoices(rng, score, entry.bar),
+    ...barChoices(rng, score, entry.bar, [], (b) => b >= x.bar),
     explanation: `${cap(the(entry.part))} takes it up on ${beatName(score, entry.at)}, with the same rhythm and the same rises and falls.`,
   };
 }
@@ -387,15 +401,41 @@ function sameRhythm(rng, score) {
   };
 }
 
-// Each composer here is the answer for some passage, so that none can be struck out unread.
-// Beethoven is not set against Schubert, whose songs overlap with his in style and date.
 const BAROQUE = ["Johann Sebastian Bach"];
 const CLASSICAL = ["Joseph Haydn", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven"];
-const ROMANTIC = { piano: ["Frédéric Chopin"], song: ["Franz Schubert"], quartet: ["Antonín Dvořák"], orchestra: ["Antonín Dvořák"] };
-function composer(rng, score) {
-  if (!score.evidence || !rng.bool(COMPOSER_SHARE[score.period])) return null;
-  const others = [["Baroque", BAROQUE], ["Classical", CLASSICAL.filter((c) => c !== "Ludwig van Beethoven" || score.kind !== "song")], ["Romantic", ROMANTIC[score.kind]]]
-    .filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, names)} (${period})`);
+const ROMANTIC = { piano: ["Frédéric Chopin"], quartet: ["Antonín Dvořák"], orchestra: ["Antonín Dvořák"] };
+const MODERN = ["Béla Bartók"];
+// The composers a passage of each period might be by. Bach wrote no string quartets.
+const rivals = (kind) => [
+  ...(kind === "quartet" ? [["Twentieth century", MODERN]] : [["Baroque", BAROQUE]]),
+  ["Classical", CLASSICAL],
+  ["Romantic", ROMANTIC[kind]],
+];
+// What the explanation says of a twentieth-century passage, so no other is asked about.
+const outsideKeys = kept((score) => range(score.bars - 1).every((bar) => !isDiatonic(score, bar, bar + 2)));
+// Some passages could be told by habit: every song asked about is Schubert's, and only Classical quartets lack a tempo.
+const showsComposer = (extract) => !!extract.evidence && extract.kind !== "song" && (extract.kind !== "quartet" || !!extract.tempo)
+  && (extract.period !== "Twentieth century" || outsideKeys(readPrinted(extract)));
+
+// How often to ask who composed a passage, for each composer of a kind of score. Most
+// passages are by a few composers, who would be the ones to guess, so each period is asked
+// about as often as the others, and each composer as often as others of the same period.
+const composerShares = kept((pool) => {
+  const drawn = new Map(), periods = new Map(), works = chosenFrom(pool);
+  works.forEach((passages) => passages.filter(showsComposer).forEach(({ composer: name, period }) => {
+    drawn.set(name, (drawn.get(name) || 0) + 1 / passages.length / works.size);
+    periods.set(period, (periods.get(period) || new Set()).add(name));
+  }));
+  const excess = new Map([...periods.values()].flatMap((names) => [...names].map((name) => [name, drawn.get(name) * names.size])));
+  const least = Math.min(...excess.values());
+  return new Map([...excess].map(([name, n]) => [name, least / n]));
+});
+function composer(rng, score, grade) {
+  const shares = composerShares(passagesOf(grade, score.kind));
+  if (!showsComposer(score) || !rng.bool(shares.get(score.composer))) return null;
+  // One who is never the answer could be struck out, so is offered only for a period with no other.
+  const offered = (names) => (names.some((n) => shares.has(n)) ? names.filter((n) => shares.has(n)) : names);
+  const others = rivals(score.kind).filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, offered(names))} (${period})`);
   const answer = `${score.composer} (${score.period})`;
   return {
     kind: "composer", about: [],
@@ -530,21 +570,38 @@ function soundOf(score) {
 const PRINTED = {
   quartet: "a string quartet", piano: "a piano piece", song: "a song with piano", orchestra: "an orchestral score",
 };
-const creditOf = (s) => `<p>${s.composer} (${s.lifespan}), ${s.work}, from bar ${s.first}. Edition: <a href="${s.source}" target="_blank" rel="noopener">Mutopia Project</a>, CC0 1.0.</p>`;
+const creditOf = (s) => `<p>${s.composer} (${s.lifespan}), ${s.work}, from bar ${s.first}. Edition: <a href="${s.source}" target="_blank" rel="noopener">${s.corpus || "Mutopia Project"}</a>, CC0 1.0.</p>`;
 
+const readPrinted = kept((extract) => printed(read(extract)));
+const passagesOf = (function () {
+  const known = new Map();
+  return (grade, kind) => {
+    const id = `${grade} ${kind}`;
+    if (!known.has(id)) known.set(id, scoresFor(grade).filter((s) => s.kind === kind));
+    return known.get(id);
+  };
+}());
+// A work is drawn first, as some have many more passages than others. Composers who can't be
+// asked about are drawn by name instead, so that their many works don't crowd out the rest.
+const chosenFrom = kept((pool) => {
+  const groups = new Map();
+  pool.forEach((s) => {
+    const from = s.evidence ? s.work : s.composer;
+    groups.set(from, (groups.get(from) || []).concat(s));
+  });
+  return groups;
+});
 function drawScore(rng, grade) {
-  const all = scoresFor(grade);
-  const orchestral = rng.bool(GRADE[grade].orchestral);
-  const pool = all.filter((s) => (s.kind === "orchestra") === orchestral);
-  // A work first, as some have many more passages than others.
-  const work = pick(rng, [...new Set(pool.map((s) => s.work))]);
-  return pick(rng, pool.filter((s) => s.work === work));
+  const kind = rng.bool(GRADE[grade].orchestral) ? "orchestra" : pick(rng, GRADE[grade].kinds.filter((k) => k !== "orchestra"));
+  const works = chosenFrom(passagesOf(grade, kind));
+  return readPrinted(pick(rng, works.get(pick(rng, [...works.keys()]))));
 }
 
-const stavesOf = (id) => SCORES.filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));
+const stavesOf = (id) => allScores().filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));
 
 const MOST_TRIES = 60;
 function scoreQuestion(rng, grade) {
+  if (!scoresFor(grade).length) throw new Error("The scores could not be loaded");
   for (let i = 0; i < MOST_TRIES; i++) {
     const score = drawScore(rng, grade);
     const parts = [];

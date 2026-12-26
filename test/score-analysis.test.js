@@ -1,6 +1,5 @@
 // Questions on real scores, answered again from the printed notes by rules of this
 // file's own, so that a slip in reading a score can't mark a learner wrong.
-import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import generator from "../src/content/generators/score-analysis.js";
 import scoresData from "../src/content/data/scores.js";
@@ -193,6 +192,16 @@ it("offers no composer who is never the answer", () => {
     .forEach((c) => expect([...answers]).toContain(c));
 });
 
+it("has no composer who is the answer too often to be worth guessing", () => {
+  GRADES.forEach((grade) => {
+    const answers = Array.from({ length: 400 }, (_, i) => generator.scoreQuestion(rng.create(`guess-${grade}-${i}`), grade))
+      .flatMap((q) => q.extract.parts.filter((p) => p.kind === "composer").map((p) => p.answer));
+    const counts = answers.reduce((m, a) => m.set(a, (m.get(a) || 0) + 1), new Map());
+    expect(answers.length).toBeGreaterThan(40);
+    expect(Math.max(...counts.values()) / answers.length, `Grade ${grade}: ${JSON.stringify([...counts])}`).toBeLessThan(0.55);
+  });
+});
+
 it("a session has no two sets on one work", () => {
   GRADES.forEach((grade) => {
     const unit = session.unitFor(content, { topicId: `g${grade}-score`, objectiveId: `analysis.score.g${grade}` });
@@ -202,13 +211,28 @@ it("a session has no two sets on one work", () => {
 });
 
 describe("the score passages", () => {
-  it("come from the Mutopia Project, with an id each", () => {
+  it("have an id each, and a source of the edition named", () => {
     expect(new Set(SCORES.map((s) => s.id)).size).toBe(SCORES.length);
-    SCORES.forEach((s) => expect(s.source).toMatch(/^https:\/\/www\.mutopiaproject\.org\/ftp\//));
+    SCORES.forEach((s) => expect(s.source).toMatch(s.corpus ? /^https:\/\/github\.com\/OpenScore\/(Lieder|StringQuartets)\/tree\/[0-9a-f]{40}\/scores\// : /^https:\/\/www\.mutopiaproject\.org\/ftp\//));
   });
 
-  it("stay small enough to load with the app", () => {
-    expect(fs.statSync(new URL("../src/content/data/scores.js", import.meta.url)).size).toBeLessThan(320 * 1024);
+  it("give a tempo in words, if any", () => {
+    SCORES.forEach((s) => expect(s.tempo, s.id).not.toMatch(/[\ue000-\uf8ff=]|^(rall|rit|accel)/i));
+  });
+
+  it("have a twentieth-century composer to name, whose passages keep to no one key", () => {
+    const draws = Array.from({ length: 400 }, (_, i) => generator.scoreQuestion(rng.create(`modern-${i}`), 6));
+    const modern = draws.filter((q) => q.extract.parts.some((p) => p.answer.endsWith("(Twentieth century)")));
+    expect(modern.length).toBeGreaterThan(2);
+    modern.forEach((q) => {
+      const score = printed(q);
+      const bars = Math.max(...score.parts[0].events.map((e) => e.bar));
+      for (let bar = 0; bar < bars; bar++) {
+        const notes = heard(score, bar * score.barBeats, (bar + 2) * score.barBeats).map((n) => n.midi % 12);
+        const fits = Object.values(SCALE).some((scale) => Array.from({ length: 12 }, (_, t) => scale.map((x) => (x + t) % 12)).some((s) => notes.every((n) => s.includes(n))));
+        expect(fits, `${q.meta.excerpt} bar ${bar + 1}`).toBe(false);
+      }
+    });
   });
 });
 

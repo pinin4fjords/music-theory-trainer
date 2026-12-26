@@ -2,8 +2,9 @@
 
   python score_extracts.py dump --src MUTOPIA --lilypond BIN --out DIR
       logs each score through LilyPond (ly_score.ly) to DIR
-  python score_extracts.py cut --scores DIR --out candidates.json
-      writes every printable passage; scripts/choose-scores.mjs picks from them
+  python score_extracts.py cut --scores DIR --corpora CORPORA --out candidates.json
+      writes the printable passages of those, and of the OpenScore quartets and songs in
+      CORPORA (see README.md); scripts/choose-scores.mjs picks from them
 
 A score LilyPond reports an error in is left out, as its recovery can misread notes."""
 
@@ -15,7 +16,10 @@ import shutil
 import subprocess
 import tempfile
 from multiprocessing import Pool
+from urllib.parse import quote
 
+import build
+import musicxml_rows
 import mutopia
 import score_read
 
@@ -104,31 +108,90 @@ def staff_text(staff, name):
     return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(token, bar)) for bar in staff["bars"])}
 
 
+def entry(work, kind, movement, first, cut, names, source, **more):
+    return {
+        "composer": work["composer"], "lifespan": work["lifespan"], "period": work["period"],
+        "evidence": work.get("evidence", ""), "source": source,
+        "work": work["work"] + (f", movement {movement}" if movement else ""),
+        "kind": kind, "first": first, "metre": cut["metre"], "tempo": cut["tempo"],
+        "staves": [staff_text(s, n) for s, n in zip(cut["staves"], names)], **more,
+    }
+
+
+def passages(movement, length):
+    for first in sorted(movement.bars):
+        try:
+            yield first, movement.passage(first, first + length - 1)
+        except score_read.Unprintable:
+            continue
+
+
 def cut_one(task):
     work, path = task
     if not os.path.exists(path):
+        print("not dumped:", work["ly"])
         return []
     out = []
     movements = score_read.movements(path)
+    kind = work["kind"]
     for number, movement in enumerate(movements, 1):
-        kind = work["kind"]
         if len(movement.staves) != STAVES.get(kind, len(movement.staves)):
             continue
-        length = 4 if kind == "orchestra" else 8
-        for first in sorted(movement.bars):
-            try:
-                cut = movement.passage(first, first + length - 1)
-            except score_read.Unprintable:
-                continue
+        for first, cut in passages(movement, 4 if kind == "orchestra" else 8):
             names = work.get("names") or NAMES.get(kind) or [s["name"] for s in cut["staves"]]
-            out.append({
-                "ly": work["ly"], "composer": work["composer"], "lifespan": work["lifespan"], "period": work["period"],
-                "evidence": work.get("evidence", ""), "source": mutopia.SITE + "/".join(work["ly"].split("/")[:4]),
-                "work": work["work"] + (f", movement {number}" if len(movements) > 1 else ""),
-                "kind": kind, "first": first, "metre": cut["metre"], "tempo": cut["tempo"],
-                "staves": [staff_text(s, n) for s, n in zip(cut["staves"], names)],
-            })
+            source = mutopia.SITE + "/".join(work["ly"].split("/")[:4])
+            out.append(entry(work, kind, number if len(movements) > 1 else None, first, cut, names, source, ly=work["ly"]))
     return out
+
+
+# When a quartet of the twentieth century was finished, for the question on its composer.
+# Ravel's and Janáček's keep to one key often enough that it would not be a fair question.
+WRITTEN = {
+    ("Bartók,_Béla", "String Quartet No.1, Op.7 (Sz.40)"): 1909,
+    ("Bartók,_Béla", "String Quartet No.2, Op.17 (Sz.67)"): 1917,
+}
+MODERN = "It was finished in {}. No two neighbouring bars here keep to the notes of one major or minor key, which is far more usual in the twentieth century than before it."
+OPENSCORE = {"quartets": ("StringQuartets", "2614b0b2958dd1ce3f52e172a43e5f4d0e29570f", "quartet"), "lieder": ("Lieder", "38c5db510224d9facdc4b08d741fc788cfb58ea8", "song")}
+EACH_MOVEMENT = 6  # passages offered for choice, spread through it, unless its century is asked about
+
+
+NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+
+
+def movement_numbers(movements):
+    """Each movement's number as printed, or else counted. An introduction printed
+    without one between two others has none."""
+    printed = [NUMERALS.index(m.numeral) + 1 if m.numeral in NUMERALS else None for m in movements]
+    counted = range(1, len(movements) + 1)
+    numbers = [p or (None if c in printed else c) for p, c in zip(printed, counted)]
+    return [None] if numbers == [1] else numbers
+
+
+def cut_openscore(task):
+    path, meta = task
+    repo, revision, kind = OPENSCORE[meta["corpus"]]
+    folder = meta["file"].split("/")[1]
+    year = WRITTEN.get((folder, meta["work"]))
+    work = {
+        "composer": meta["composer"], "lifespan": f"{meta['born']}-{meta['died']}", "work": meta["work"],
+        "period": (meta["period"] or {}).get("name", ""), "evidence": MODERN.format(year) if year else "",
+    }
+    source = f"https://github.com/OpenScore/{repo}/tree/{revision}/" + quote(os.path.dirname(meta["file"]))
+    out = []
+    movements = musicxml_rows.movements(path)
+    for number, movement in zip(movement_numbers(movements), movements):
+        if len(movement.staves) != STAVES[kind]:
+            continue
+        found = list(passages(movement, 8))
+        for first, cut in found if year else found[:: -(-len(found) // EACH_MOVEMENT) or 1]:
+            out.append(entry(work, kind, number, first, cut, NAMES[kind], source, corpus=meta["corpusName"]))
+    return out
+
+
+def openscore_works(corpora):
+    """Quartets, then songs for one voice and piano, by the licence rules in rules.py."""
+    root = lambda corpus: os.path.join(corpora, OPENSCORE[corpus][0])
+    return list(build.quartet_pieces(root("quartets"))) + list(build.lieder_pieces(root("lieder"), None, False))
 
 
 def main():
@@ -137,6 +200,7 @@ def main():
     ap.add_argument("--src")
     ap.add_argument("--lilypond")
     ap.add_argument("--scores")
+    ap.add_argument("--corpora")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     with Pool() as pool:
@@ -147,6 +211,7 @@ def main():
                 print(name, status)
             return
         cuts = pool.map(cut_one, [(w, os.path.join(args.scores, log_name(w))) for w in works()])
+        cuts += pool.imap(cut_openscore, openscore_works(args.corpora))  # one at a time, as some are far longer than others
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump([c for group in cuts for c in group], f, ensure_ascii=False)
     print(sum(map(len, cuts)), "passages")

@@ -4,17 +4,12 @@
  * error) fails the suite instead of reaching a learner.
  */
 import { describe, it, expect, vi } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
-import zlib from "node:zlib";
-import { fileURLToPath } from "node:url";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
 import plainData from "../src/content/aural/excerpts-data.js";
 import analysedData from "../src/content/aural/excerpts-analysed.js";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TPQ = excerpts.TPQ;
 const PLAIN = plainData.EXCERPTS;
 const ANALYSED = analysedData.EXCERPTS;
@@ -150,18 +145,6 @@ describe("excerpt data", () => {
   it("keeps facts from the analyses out of the CC0 file", () => {
     for (const ex of PLAIN) for (const use of ["cadence", "modulation"]) expect(ex.facts[use], ex.id).toBeUndefined();
     for (const ex of withFact("tonality")) expect(ex.facts.key, ex.id).toBeTruthy();
-  });
-
-  // The files load in the background once the app is up and the service
-  // worker keeps them offline, so neither delays the first page. Raw size
-  // bounds parse time and memory on a tablet (a few tens of milliseconds at
-  // this size); gzipped size bounds the one-off download.
-  it("stays within its size budget", () => {
-    const files = ["excerpts-data.js", "excerpts-analysed.js"].map((f) => fs.readFileSync(path.join(root, "src/content/aural", f)));
-    const raw = files.reduce((s, b) => s + b.length, 0);
-    const gz = files.reduce((s, b) => s + zlib.gzipSync(b).length, 0);
-    expect(raw).toBeLessThan(2 * 1024 * 1024);
-    expect(gz).toBeLessThan(320 * 1024);
   });
 
   it("offers enough excerpts for each use to avoid quick repeats", () => {

@@ -8,6 +8,7 @@
  *
  * Default export: the module's API object.
  */
+import realMusic from "../../content/real-music.js";
 import teach from "../../core/teach.js";
 import notation from "../../notation.js";
 import gradeIntro from "../grade-intro.js";
@@ -143,15 +144,32 @@ function renderChapter(main, ctx, chapter) {
     show(heading);
   }
 
+  // Null if the question needs music that could not be loaded.
+  function drawCheck(step) {
+    try {
+      return step.check(rng);
+    } catch (err) {
+      if (realMusic.failed()) return null;
+      throw err;
+    }
+  }
+
   function showCheck(at) {
     const step = steps[at];
-    const q = step.check(rng);
+    const q = drawCheck(step);
     const view = screen(at);
     const heading = view.appendChild(C.el(`<h1 class="teach-title" tabindex="-1">Try it: ${step.title}</h1>`));
     const folded = view.appendChild(C.el(`<details class="teach-recap"><summary>Show the lesson again</summary></details>`));
     folded.addEventListener("toggle", () => {
       if (folded.open && !folded.querySelector(".teach-lesson")) folded.appendChild(lessonBody(ctx, step));
     });
+    if (!q) {
+      const row = C.el(`<div class="button-row"></div>`);
+      row.appendChild(C.button("Skip the question", () => goOn(at)));
+      view.append(C.musicMissing("The music for this question"), row);
+      show(heading);
+      return;
+    }
     const area = view.appendChild(C.el(`<div></div>`));
     const actions = C.el(`<div class="button-row teach-check-actions"></div>`);
     let slip = null;

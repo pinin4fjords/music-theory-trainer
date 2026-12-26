@@ -935,7 +935,11 @@ def composer_dates(tsv_or_yaml_root, corpus):
 def pretty(segment):
     s = segment.replace("_", " ")
     s = re.sub(r"^\d+\s+", "", s)
-    return s
+    # A folder name can't hold a slash or a colon.
+    s = s.replace("VWV 1133-11371176", "VWV 1133-1137 and 1176")
+    s = re.sub(r"(Hob\.[IVXLab]+)(\d)", r"\1:\2", s)
+    # Hensel's works are known by their catalogue numbers, not by opus ones as high as this.
+    return s.replace("Op. 277", "H-U 277").replace("Op.277", "H-U 277")
 
 
 PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"

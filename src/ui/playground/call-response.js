@@ -50,7 +50,7 @@ function render(view, ctx) {
   const { C, audio, notation: N } = ctx;
   const phrase = nextPhrase(ctx);
   if (!phrase) {
-    view.appendChild(C.tunesMissing());
+    view.appendChild(C.musicMissing());
     return;
   }
   const midis = phrase.notes.map((n) => n.midi);

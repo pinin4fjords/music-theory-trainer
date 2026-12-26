@@ -13,7 +13,7 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | `select_excerpts.py` | Chooses the excerpts: whole test pieces for each pair of features first, then rich excerpts, then each use's quota. |
 | `mutopia.py` | Finds the Mutopia Project's CC0 Baroque sources (`survey`), reads them through LilyPond (`dump`), and turns LilyPond's output into what `build.py` reads (`read`, `jobs`). |
 | `ly_events.ly` | A LilyPond engraver that logs every note, slur, articulation, dynamic, hairpin, text, tempo, bar line, repeat sign, first- and second-time bracket, key and movement heading, with its moment, to a `.events` file. |
-| `score_extracts.py`, `score_read.py`, `ly_score.ly` | Read whole scores from the CC0 Mutopia sources listed in `scores.json`, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
+| `score_extracts.py`, `score_read.py`, `ly_score.ly`, `musicxml_rows.py` | Read whole scores from the CC0 Mutopia sources listed in `scores.json` and from OpenScore, and cut the passages that can be printed. `scripts/choose-scores.mjs` picks from those. |
 | `mutopia.json` | The Mutopia sources `survey` accepted. It is generated, but kept in the repo so changes to it show up in review. |
 
 ## Sources
@@ -265,10 +265,19 @@ dynamic as printed, so they are read separately from the excerpts above.
 ```
 python scripts/excerpts/score_extracts.py dump --src $MUTOPIA \
   --lilypond $LILYPOND/bin/lilypond --out $CORPORA/scores
-python scripts/excerpts/score_extracts.py cut --scores $CORPORA/scores --out candidates.json
+python scripts/excerpts/score_extracts.py cut --scores $CORPORA/scores --corpora $CORPORA --out candidates.json
 node scripts/choose-scores.mjs candidates.json
 ```
 
+- **Two sources, one set of rows.** `ly_score.ly` logs a LilyPond score and
+  `musicxml_rows.py` an OpenScore one, and `score_read.py` reads both. What the rows can't
+  say, such as a harmonic or a cue note, is logged as `odd`, and no passage is cut across it.
+- **OpenScore works follow the licence rules in `rules.py`**, and each composer gives a few
+  passages. Bartók's quartets carry `evidence`, as `WRITTEN` in
+  `score_extracts.py` gives the year each was finished.
+- **Movements are numbered as printed**, where the numerals are there. A tempo heading is the
+  last in force, and "a tempo" goes back to the one played at the same speed.
+- **A passage in use is kept** by `choose-scores.mjs`, as a learner's missed questions name it.
 - **`scores.json` is written by hand.** `names` gives the staves' names where the source
   has none, or has them wrong. In Beethoven's Fifth the trumpets are labelled as horns, and
   in *Coriolan* the horns in E♭ are labelled as horns in E. Both were found by comparing
