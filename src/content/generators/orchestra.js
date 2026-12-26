@@ -12,6 +12,7 @@ import M from "../../music.js";
 import rngApi from "../../core/rng.js";
 import helpers from "../helpers.js";
 import directionsData from "../data/directions.js";
+import instrumentsData from "../data/instruments.js";
 import foreignNames from "../data/foreign-names.js";
 
 const { pick, asked, cap, revision, phrase, tieredChoices, newItemFromSet, withNotes, keyName } = helpers;
@@ -102,7 +103,7 @@ function instrumentNameQuestion(rng, grade) {
     (x) => tieredChoices(rng, x[field], relatives(rng, x, pool).map((tier) => tier.map((y) => y[field]))));
   return withNotes({
     prompt: toEnglish ? `A score in ${lang} has a part for <b>${i[lang]}</b>. Which instrument is that?`
-      : `What is the <b>${i.name}</b> called in a score in ${lang}?`,
+      : `What ${instrumentsData.agree(i.name, "is", "are")} the <b>${i.name}</b> called in a score in ${lang}?`,
     choices: list,
     answer: i[field],
     explanation: nameWhy(i),

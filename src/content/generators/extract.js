@@ -67,7 +67,7 @@ const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
-const { SOUNDING_RANGES } = instrumentsData;
+const { SOUNDING_RANGES, HIGHEST_NAMED } = instrumentsData;
 const { generatePhrase, melodicFaults, spellNote } = phraseEngine;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -679,6 +679,9 @@ function scaleFact(rng, ext) {
   const wrong = gradeKeys(ext.grade).filter((k) => misses(k).length);
   if (!wrong.length || misses(own).length) return null;
   const answer = scaleName(own);
+  const alsoFit = gradeKeys(ext.grade).filter((k) => !misses(k).length).map(scaleName).filter((name) => name !== answer);
+  const others = !alsoFit.length ? `No other ${SCOPE[ext.grade].minorKeys.length ? "major or harmonic minor" : "major"} scale of this grade has them all.`
+    : `The scale${alsoFit.length > 1 ? "s" : ""} of ${M.andList(alsoFit)} ${alsoFit.length > 1 ? "have" : "has"} them all too, so the notes alone do not settle the key: look at the key signature and at the note the music comes to rest on.`;
   return {
     topic: "key",
     asksKey: true,
@@ -687,7 +690,7 @@ function scaleFact(rng, ext) {
     answer,
     wrong: wrong.map(scaleName),
     key: (s) => keySound(s.replace(" harmonic", "")),
-    why: `The notes used are ${M.andList([...written])}, all in the scale of <b>${answer}</b>, the key of the ${ext.noun}. Any other scale leaves at least one of them out.`,
+    why: `The notes used are ${M.andList([...written])}, all in the scale of <b>${answer}</b>, the key of the ${ext.noun}. ${others}`,
   };
 }
 
@@ -1225,25 +1228,72 @@ const rangeOf = (name) => SOUNDING_RANGES[name].map(([n, octave]) => M.parseSpel
 
 const OCTAVE_MOVES = [{ by: 0, where: "at the same pitch" }, { by: 1, where: "an octave higher" }, { by: -1, where: "an octave lower" }];
 
+// The lowest and highest notes of some bars of a part, moved by octaves, or [] if it rests.
+function endsOf(part, bars, move) {
+  const notes = M.byPitch(bars.flatMap((bar) => notesIn(part, bar)).flatMap((i) => headsOf(part.events[i])))
+    .map((n) => M.spelled(n.letter, n.accidental, n.octave + move.by));
+  return notes.length ? [notes[0], notes[notes.length - 1]] : [];
+}
+
+// Which of four instruments suits four bars of one hand. Where some instruments do not go
+// low enough and some not high enough, there is one of each, so that neither the hand nor the
+// highest or lowest name in the list gives the answer away.
+function suitedFact(rng, ext) {
+  if (!ext.lh) return null;
+  const pool = partsOf(ext).flatMap((part) => OCTAVE_MOVES.flatMap((move) => [1, HALF + 1].flatMap((from) => {
+    const ends = endsOf(part, range(from, from + HALF - 1), move);
+    if (!ends.length) return [];
+    const [low, high] = ends.map(M.spelledToMidi);
+    const kinds = { able: [], tooHigh: [], tooLow: [] };
+    Object.keys(SOUNDING_RANGES).forEach((name) => {
+      const [floor, ceiling] = rangeOf(name).map(M.spelledToMidi);
+      if (floor <= low && high <= ceiling) kinds.able.push(name);
+      else if (low < floor - 2) kinds.tooHigh.push(name);
+      else if (high > ceiling + 2) kinds.tooLow.push(name);
+    });
+    if (kinds.tooHigh.length + kinds.tooLow.length < 3) return [];
+    return kinds.able.map((name) => ({ name, from, part, move, ends, ...kinds }));
+  })));
+  if (!pool.length) return null;
+  const { name, from, part, move, ends, tooHigh, tooLow } = pickByAnswer(rng, pool, (x) => x.name);
+  const [high, low] = [rng.shuffle(tooHigh), rng.shuffle(tooLow)];
+  const wrong = [...high.slice(0, 1), ...low.slice(0, 1), ...rng.shuffle([...high.slice(1), ...low.slice(1)])].slice(0, 3);
+  const [bottom, top] = ends.map(M.spelledNoteName);
+  const [lo, hi] = rangeOf(name).map(M.spelledNoteName);
+  const listed = (list) => wrong.filter((x) => list.includes(x)).map((x) => `the ${x}`);
+  const [above, below] = [listed(tooHigh), listed(tooLow)];
+  const why = [above.length && `${M.andList(above)} cannot go low enough`, below.length && `the music goes too high for ${M.andList(below)}`].filter(Boolean);
+  return {
+    topic: "instrument",
+    about: [name],
+    ask: `Which of these instruments is best suited to play bars ${from}-${from + HALF - 1} of the ${part.name} ${move.where}?`,
+    answer: name,
+    choices: rng.shuffle([name, ...wrong]),
+    why: `${move.by ? `Moved ${move.where}, these bars run` : "These bars run"} from ${bottom} to ${top} (middle C is C4). The <b>${name}</b> plays from ${lo} to about ${hi}. `
+      + `${cap(why.join(", and "))}.`,
+  };
+}
+
 // How many of four bars of one hand an instrument could play, at the same pitch or
 // an octave away. It asks for a number because the hand alone settles which
 // instruments suit it, and which end of a range its bars run past, so neither an
 // instrument nor a bar could be picked out without knowing the range. At least one
 // bar fits and one does not. No bar rests on a disputed edge: one that does not fit
-// runs more than a whole tone past the instrument's usual range.
+// runs more than a whole tone past the highest note a source gives the instrument, or
+// below its lowest.
 function rangeFact(rng, ext) {
   if (!ext.lh) return null;
   const pool = partsOf(ext).flatMap((part) => OCTAVE_MOVES.flatMap((move) => {
     const bars = barNumbers(ext).map((bar) => {
-      const notes = M.byPitch(notesIn(part, bar).flatMap((i) => headsOf(part.events[i]))).map((n) => M.spelled(n.letter, n.accidental, n.octave + move.by));
-      const ends = notes.length ? [notes[0], notes[notes.length - 1]] : [];
+      const ends = endsOf(part, [bar], move);
       const [low, high] = ends.map(M.spelledToMidi);
       return { bar, ends, low, high };
     });
     return Object.keys(SOUNDING_RANGES).flatMap((name) => {
       const [floor, ceiling] = rangeOf(name).map(M.spelledToMidi);
+      const top = HIGHEST_NAMED[name] ? M.spelledToMidi(M.parseSpelled(...HIGHEST_NAMED[name])) : ceiling;
       const fits = ({ low, high }) => floor <= low && high <= ceiling;
-      const fails = ({ low, high }) => low < floor - 2 || high > ceiling + 2;
+      const fails = ({ low, high }) => low < floor - 2 || high > top + 2;
       return range(0, bars.length - HALF).map((from) => bars.slice(from, from + HALF))
         .filter((four) => four.every((b) => fits(b) || fails(b)))
         .map((four) => ({ line: part.name, move, name, four, able: four.filter(fits) }));
@@ -1587,7 +1637,7 @@ const BUILDERS = [
   (rng, ext) => extremeFacts(rng, ext, "highest"),
   (rng, ext) => extremeFacts(rng, ext, "lowest"),
   sameRhythmFact, countPitchFact, valuesFact, intervalCountFact,
-  instrumentFact, handFact, rangeFact,
+  instrumentFact, handFact, rangeFact, suitedFact,
   planned(phraseFact), planned(cadenceFact), repeatFact, planned(halvesFact),
   sameSoundFact, octaveFact, scaledRhythmFact,
 ];

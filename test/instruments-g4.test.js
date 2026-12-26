@@ -69,7 +69,7 @@ describe("Grade 4 percussion pitch", () => {
     const g4 = new Set(INSTRUMENTS.filter((i) => i.lvl === 4 && i.family === "percussion").map((i) => i.name));
     qs.forEach((q) => {
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      if (q.prompt.startsWith("Does the")) {
+      if (/^Do(es)? the/.test(q.prompt)) {
         expect(g4.has(named(q).name)).toBe(true);
         expect(q.answer).toBe(`${named(q).pitch} pitch`);
       } else {

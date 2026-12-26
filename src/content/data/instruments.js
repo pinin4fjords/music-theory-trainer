@@ -33,6 +33,7 @@ function transposes(name, usually = false) {
 // says how a transposing instrument's sound differs from its written notes;
 // `octave` marks one written an octave or two away from its sound, which the
 // transposing question leaves out of both its answers and its distractors.
+// `plural` marks a name that takes a plural verb.
 const INSTRUMENTS = [
   { name: "oboe", family: "woodwind", clef: "treble", sound: "a double reed" },
   { name: "clarinet", family: "woodwind", clef: "treble", sound: "a single reed",
@@ -47,13 +48,13 @@ const INSTRUMENTS = [
   { name: "viola", family: "strings", clef: "alto" },
   { name: "cello", family: "strings", clef: "bass", upper: "tenor" },
   { name: "double bass", family: "strings", clef: "bass", octave: true },
-  { name: "timpani", family: "percussion", clef: "bass", pitch: "definite",
+  { name: "timpani", plural: true, family: "percussion", clef: "bass", pitch: "definite",
     note: "Kettle-shaped drums, each tuned to a note; pedals let the player retune them while the music goes on." },
   { name: "side drum", family: "percussion", pitch: "indefinite",
     note: "Also called the snare drum, after the wires (snares) stretched across its lower head that give it a crisp rattle." },
   { name: "bass drum", family: "percussion", pitch: "indefinite",
     note: "The orchestra's biggest drum, struck with a soft beater for a deep boom on no particular note." },
-  { name: "cymbals", family: "percussion", pitch: "indefinite",
+  { name: "cymbals", plural: true, family: "percussion", pitch: "indefinite",
     note: "A pair of thin brass plates clashed together, or a single one hung up and struck with a stick." },
   { name: "harp", family: "strings", staves: ["treble", "bass"], sound: "a plucked string",
     note: "Its strings are tuned to one scale, and seven pedals at its foot each retune every string of one letter name, so a harpist changes key with the feet." },
@@ -68,7 +69,7 @@ const INSTRUMENTS = [
     note: "A steel rod bent into a triangle and struck with a metal beater: a bright ring with no clear note." },
   { name: "tambourine", family: "percussion", pitch: "indefinite",
     note: "A small hand drum with pairs of metal jingles set into its frame, struck or shaken." },
-  { name: "castanets", family: "percussion", pitch: "indefinite",
+  { name: "castanets", plural: true, family: "percussion", pitch: "indefinite",
     note: "Two cupped pieces of hard wood clicked together, a sound bound up with Spanish dance." },
   { name: "tam-tam", family: "percussion", pitch: "indefinite",
     note: "A large hanging gong of no fixed note, whose roar keeps swelling after it is struck." },
@@ -82,9 +83,12 @@ const INSTRUMENTS = [
     note: "Metal bars over tubes in which turning discs give the sound a gentle throb; a pedal lets the notes ring on." },
   { name: "celesta", family: "percussion", staves: ["treble", "bass"], pitch: "definite", octave: true,
     note: "It looks like a small upright piano, but its hammers strike metal plates: the tinkling sound of the Sugar Plum Fairy in Tchaikovsky's <i>Nutcracker</i>. It sounds an octave higher than written." },
-  { name: "tubular bells", family: "percussion", clef: "treble", pitch: "definite",
+  { name: "tubular bells", plural: true, family: "percussion", clef: "treble", pitch: "definite",
     note: "Tuned metal tubes hung in a frame and struck with a mallet, standing in for church bells." },
 ];
+// A verb with an instrument, given its singular and plural forms: "is" or "are".
+const isPlural = (name) => INSTRUMENTS.some((i) => i.name === name && i.plural);
+const agree = (name, singular, plural) => (isPlural(name) ? plural : singular);
 // The grade whose specification lists each instrument.
 const INSTRUMENT_GRADES = {
   4: ["violin", "viola", "cello", "double bass", "flute", "oboe", "clarinet", "bassoon", "trumpet", "horn",
@@ -97,7 +101,7 @@ helpers.stampGrades(INSTRUMENTS, INSTRUMENT_GRADES, (i) => i.name);
 // [note, octave]. Each top is the conservative usual limit rather than the
 // furthest a virtuoso reaches; the B♭ trumpet's is its written F♯3-C6 a
 // major 2nd lower, and the clarinet's is the B♭ clarinet's. Sources are in
-// FACT-CHECK.md.
+// FACT-CHECK.md. HIGHEST_NAMED is for the instruments that sources take further.
 const SOUNDING_RANGES = {
   violin: [["G", 3], ["E", 7]],
   viola: [["C", 3], ["A", 6]],
@@ -112,6 +116,7 @@ const SOUNDING_RANGES = {
   tuba: [["F", 1], ["C", 4]],
   "double bass": [["E", 1], ["G", 3]],
 };
+const HIGHEST_NAMED = { flute: ["F♯", 7], clarinet: ["B♭", 6], bassoon: ["G", 5], horn: ["F", 5], trombone: ["B♭", 5], tuba: ["C", 5], "double bass": ["D", 5] };
 const FAMILY_SOUND = {
   strings: "a bowed or plucked string",
   brass: "the player's lips buzzing in a cup mouthpiece",
@@ -159,7 +164,7 @@ const VOICES = [
   { name: "bass", note: "lowest male voice", why: "from Italian <i>basso</i> (low) - the foundation the harmony is built up from" },
 ];
 
-const api = { TRANSPOSERS, INSTRUMENTS, INSTRUMENT_GRADES, SOUNDING_RANGES, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
+const api = { TRANSPOSERS, INSTRUMENTS, agree, INSTRUMENT_GRADES, SOUNDING_RANGES, HIGHEST_NAMED, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
   FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES };
 
 export default api;

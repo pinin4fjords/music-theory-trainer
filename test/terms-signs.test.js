@@ -4,10 +4,11 @@ import { answerable, families, ownForm } from "./choice-checks.js";
 import givesAway from "../src/core/gives-away.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
+import directionsData from "../src/content/data/directions.js";
 import terminology from "../src/content/generators/terminology.js";
 import terminologyForms from "../src/content/generators/terminology-forms.js";
 
-const { content, rng } = globalThis.MTT;
+const { content, rng, music: M } = globalThis.MTT;
 const { terms: TERMS, signs: SIGNS, synonyms } = content.helpers;
 const { TERM_GRADES, UNLISTED } = termsData;
 const { SIGN_GRADES } = signsData;
@@ -267,6 +268,71 @@ const quality = (t) => t.meaning.toLowerCase().split(/[,:]| than /)[0];
 // Words that opposites and unrelated meanings share.
 const COMMON_WORDS = new Set(["a", "an", "and", "as", "at", "by", "in", "of", "on", "or", "the", "to", "with", "without",
   "very", "fairly", "gradually", "getting", "movement", "style", "back", "not", "section", "little", "mute", "mutes"]);
+
+describe("two answers that are both right", () => {
+  it("accepts very fast for Prestissimo, and never sets it against Presto", () => {
+    const { TERMS } = termsData;
+    const [presto, prestissimo] = ["Presto", "Prestissimo"].map((name) => TERMS.find((t) => t.term === name));
+    expect(prestissimo.meaning).toMatch(/^very fast/);
+    expect(terminology.synonyms(presto, prestissimo)).toBe(true);
+    const r = rng.create("presto");
+    for (let i = 0; i < 300; i++) {
+      [presto, prestissimo].forEach((t) => {
+        const other = t === presto ? prestissimo : presto;
+        const q = terminology.aboutTerm(r, t, terminology.termsUpTo(8), 0.35 + 0.65 * r.next());
+        [other.term, other.meaning, "fast", "very fast"].forEach((wrong) => expect(q.choices, q.prompt).not.toContain(wrong));
+      });
+    }
+  });
+
+  // The signs a stave has on it, read from the drawing.
+  const drawnOn = (spec) => {
+    const notes = spec.notes || [];
+    const heads = notes.flat();
+    const styles = [spec.startBar, spec.endBar, ...Object.values(spec.barStyles || {})];
+    const marks = new Set(heads.flatMap((n) => [].concat(n.articulation || [])));
+    if (styles.some((s) => /repeat/.test(s || ""))) marks.add("repeat");
+    if ((spec.slurs || []).length) marks.add("slur");
+    if (heads.some((n) => n.tieToNext)) marks.add("tie");
+    (spec.hairpins || []).forEach(([, , kind]) => marks.add(kind));
+    if (spec.voltas) marks.add("voltas");
+    if (spec.ottava) marks.add("ottava");
+    if (spec.pedal) marks.add("pedal");
+    if (spec.tempo) marks.add("metronome");
+    if (spec.multiRest) marks.add("multirest");
+    if (spec.timeSignature === "C") marks.add("common");
+    if (spec.timeSignature === "C|") marks.add("allabreve");
+    return marks;
+  };
+
+  it("offers no other sign that the music also shows", () => {
+    const { SIGNS } = signsData;
+    const r = rng.create("signs-shown");
+    SIGNS.forEach((s) => {
+      const others = [...drawnOn(s.spec(r))].filter((id) => id !== s.id && SIGNS.some((x) => x.id === id));
+      for (let i = 0; i < 60; i++) {
+        const q = terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.45 + 0.55 * r.next());
+        others.forEach((id) => {
+          const x = SIGNS.find((y) => y.id === id);
+          expect(q.choices, s.id).not.toContain(x.name);
+          expect(q.choices, s.id).not.toContain(x.meaning);
+        });
+      }
+    });
+  });
+
+  it("draws harmonics only on notes a violin has as natural harmonics", () => {
+    const { DIRECTIONS } = directionsData;
+    const midi = (n) => M.spelledToMidi(n);
+    const natural = new Set(["G3", "D4", "A4", "E5"].flatMap((s) => [12, 19, 24, 28].map((up) => midi(M.parseSpelled(s[0], Number(s[1]))) + up)));
+    const r = rng.create("harmonics");
+    for (let i = 0; i < 40; i++) {
+      const { notes } = DIRECTIONS.find((d) => d.term === "harmonic").spec(r);
+      expect(notes).toHaveLength(4);
+      notes.forEach((n) => expect(natural.has(midi(n)), M.spelledNoteName(n)).toBe(true));
+    }
+  });
+});
 
 describe("terms - closest in meaning", () => {
   it("relates every term to those of its kind that name the same quality", () => {

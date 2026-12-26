@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
+  - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
+    answer for the other (#542).
+  - A sign is no longer drawn with a second sign that is offered as a wrong answer. First- and second-time bars came with repeat
+    marks, and semi-staccato with staccato dots and a slur (#543).
+  - A bar only counts as too high for an instrument when it is past the highest note our sources give it, so a trombone or
+    bassoon is no longer said to miss notes it can reach (#527).
+  - The steps given for a descending scale now go down (#522).
+  - Where a melody's notes fit more than one scale, the explanation says so, and tells you what does settle the key (#521).
+  - A duplet spreads two notes over the time of three. It was said to squeeze them (#523).
+  - The writing tasks in Grades 7 and 8 only call a note a changing note if it is reached by step and left by leap (#536).
+  - Harmonics are drawn on notes a violin can play that way (#546).
+- Grade 5 piano pieces can now ask which of four instruments is best suited to play a phrase, as the exam does (#527).
+- In the Library, the dominant and supertonic 7ths are no longer listed as chromatic chords. The tables now have the breve,
+  demisemiquaver, double-dotted notes and irregular time signatures (#541).
+- Questions about cymbals, castanets, timpani and tubular bells now use a plural verb (#547).
 - You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
   for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
   deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.

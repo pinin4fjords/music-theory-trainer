@@ -46,14 +46,15 @@ describe("decoration in a line over given chords", () => {
     ["E5:h C5:h | G4 B4 D5 C5 | C5:w", ["anticipation"]],
     ["E5:h E5 C5 | B4 D5 D5 E5 | C5:w", ["changing note"]],
     ["E5:h E5 C5 | B4:h C♯5 D5 | C5:w", ["accented passing note"]],
-    ["E5:h C5:h~ | C5 A4:8 B4:8 D5:h | C5:w", ["suspension", "changing note"]],
+    ["E5:h C5:h~ | C5 A4:8 B4:8 D5:h | C5:w", ["suspension", "decorating note"]],
     ["E5:h C5:h~ | C5 D5:8 B4:8 D5:h | C5:w", ["suspension"]],
     ["E5:h C5:h | C5:8 C5:8 B4 D5:h | C5:w", ["suspension"]],
     ["E5:h F5:8 F5:8 G5 | D5:h B4:h | C5:w", ["accented passing note"]],
     ["C5 B4 G4 A4 | B4:h D5:h | C5:w", ["changing note", "passing note"]],
     ["E5 F5 D5 E5 | D5:h B4:h | C5:w", ["auxiliary note", "auxiliary note"]],
     ["E5:h F5 G5 | D5:h B4:h | C5:w", ["accented passing note"]],
-    ["C5:q. A4:8 G4:h | D5:h B4:h | C5:w", ["changing note"]],
+    ["C5:q. A4:8 G4:h | D5:h B4:h | C5:w", ["decorating note"]],
+    ["E5:q. F5:8 C5:h | D5:h B4:h | C5:w", ["changing note"]],
   ])("names it in %s", (text, expected) => {
     expect(mark(over, text)).toMatchObject({ correct: true });
     expect(kinds(over, text)).toEqual(expected);
