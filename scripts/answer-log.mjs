@@ -1,5 +1,7 @@
 /* Sums up the answer log in a progress backup, to judge the review rules on real answers.
  *
+ * The log is kept only if "Keep an answer log" is on, under "Your data".
+ *
  *   node scripts/answer-log.mjs <progress.json>          how reviews went, by box and lateness
  *   node scripts/answer-log.mjs <progress.json> --csv    every answer, for other tools
  *
@@ -17,6 +19,10 @@ if (!file) {
   process.exit(1);
 }
 const answers = answerLog.normalize(JSON.parse(readFileSync(file, "utf8")).answerLog).map(answerLog.parse);
+if (!answers.length) {
+  console.error("This backup has no logged answers. Turn on \"Keep an answer log\" under \"Your data\", then practise.");
+  process.exit(1);
+}
 
 if (option === "--csv") {
   const cell = (value) => (/[",]/.test(String(value)) ? `"${String(value).replace(/"/g, '""')}"` : value ?? "");

@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Your saved progress now includes a log of your last 3,000 practice answers: when, on what, how it went, and how long the skill had
-  waited. It will show whether reviews come at the right time. It is kept only where your progress is, and resetting your
-  progress clears it.
+- You can now keep a log of your last 3,000 practice and level check answers: when, on what, how each went, and how long the skill had waited. It is
+  for checking whether reviews come at the right time. It is off unless you turn it on under **Your data**, and turning it off
+  deletes it. Backups you have made, and GitHub's history of synced copies, keep what they had.
+- A change made while GitHub sync was uploading could be left out of the synced copy until your next change. It now syncs like any other change.
 - GitHub sync now waits for a 30-second pause instead of 5, to use less data. Leaving or hiding the page still syncs straight away.
 - Once you have chosen your grade, skills from the grades below it that you have never got wrong wait at least four days after a
   right answer to a review, instead of coming back the next day. That leaves more of your practice for what you don't know yet. One wrong answer brings a skill
