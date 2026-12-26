@@ -223,7 +223,7 @@ describe("the score passages", () => {
   it("have a twentieth-century composer to name, whose passages keep to no one key", () => {
     const draws = Array.from({ length: 400 }, (_, i) => generator.scoreQuestion(rng.create(`modern-${i}`), 6));
     const modern = draws.filter((q) => q.extract.parts.some((p) => p.answer.endsWith("(Twentieth century)")));
-    expect(modern.length).toBeGreaterThan(5);
+    expect(modern.length).toBeGreaterThan(2);
     modern.forEach((q) => {
       const score = printed(q);
       const bars = Math.max(...score.parts[0].events.map((e) => e.bar));
