@@ -17,7 +17,7 @@ const ORNAMENTS = [
     shape: [-1, 0], sign: { grace: true, slash: true }, looks: "a small grace note with a stroke through its stem" },
   { name: "appoggiatura", desc: "a leaning grace note that takes part of the main note's value", ety: "from Italian <i>appoggiare</i>, to lean",
     shape: [1, 0], sign: { grace: true }, looks: "a small grace note with no stroke" },
-  { name: "grace notes", plural: true, desc: "two or more small notes played quickly, leading to the main note",
+  { name: "grace notes", plural: true, desc: "quick notes that run into the main note",
     shape: [-2, -1, 0], sign: { grace: true, several: true }, looks: "a group of small notes joined by a beam" },
 ];
 // Asked about from Grade 6 only.

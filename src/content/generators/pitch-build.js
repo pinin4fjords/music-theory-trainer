@@ -143,12 +143,11 @@ const SHIFT_WORDS = { "-7": "an octave lower", 0: "at the same pitch", 7: "an oc
 
 // Pairs of clefs further apart than this leave a melody little room that is read in both.
 const MAX_REWRITE_GAP = 6;
-// Where a melody may be centred for its grade to read all of it in both clefs, up to the
-// ledger lines the grade sets.
+// Where a melody may be centred for its grade to read all of it, before and after it moves
+// `shift` steps, up to the ledger lines the grade sets.
 function rewriteCentres(grade, from, to, shift) {
-  const middle = N.middleLine(from);
   const reads = (clef, centre) => canRead(grade, clef, [centre - MELODY_REACH, centre + MELODY_REACH].map((d) => M.fromDiatonic(d)));
-  return Array.from({ length: 21 }, (_, i) => middle - 10 + i).filter((c) => reads(from, c) && reads(to, c + shift));
+  return [...new Set(gradeNotes(grade, from).all.map(M.diatonic))].filter((c) => reads(from, c) && reads(to, c + shift));
 }
 
 // The lowest and highest notes Grade 2 reads in both treble and bass.
@@ -220,18 +219,17 @@ function withChromaticNote(rng, notes, writable) {
 
 // A melody at concert pitch rewritten at the written pitch a transposing
 // instrument reads (up by its interval), or the reverse. The new key
-// signature is supplied. Melodies sit a step or two to the side of the
-// middle line that leaves room for the move.
+// signature is supplied.
 function transposeMelodyQuestion(rng) {
   const { inst, mode, concert, written } = pickByAnswer(rng, TRANSPOSITIONS, (t) => t.mode);
   const toWritten = rng.bool();
   const [from, to] = toWritten ? [concert, written] : [written, concert];
-  const drawn = keyMelody(rng, from.key, mode, N.middleLine("treble") + (toWritten ? -2 : 2));
+  const drawn = keyMelody(rng, from.key, mode, pick(rng, rewriteCentres(5, "treble", "treble", (inst.number - 1) * (toWritten ? 1 : -1))));
   const move = (n) => M.transpose(n, inst.number, inst.quality, toWritten ? 1 : -1);
   const writable = (n) => [n, move(n)].every((x) => Math.abs(x.accidental) < 2);
   const melody = { ...drawn, notes: rng.bool() ? withChromaticNote(rng, drawn.notes, writable) : drawn.notes };
   const target = melody.notes.map(move);
-  const outside = melody.notes.findIndex((n) => M.noteInKey(M.diatonic(n), from.sig).accidental !== n.accidental);
+  const outside = [...new Set(melody.notes.flatMap((n, i) => (M.noteInKey(M.diatonic(n), from.sig).accidental === n.accidental ? [] : [`${M.spelledName(n)} becomes ${M.spelledName(target[i])}`])))];
   const source = melodySpec("treble", from.sig, melody, melody.notes);
   const interval = `${aOrAn(inst.quality)} ${inst.quality} ${M.ordinal(inst.number)}`;
   const ask = toWritten
@@ -240,7 +238,7 @@ function transposeMelodyQuestion(rng) {
   return buildQ(Object.assign(melodyTask("treble", to.sig, melody, target), {
     prompt: `${ask} The new key signature (${keyName(to.key)} ${mode}) is already there.` + staffBlock(source),
     a11yText: `${ask.replace(/<[^>]+>/g, "")} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
-    explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} ${mode} becomes <b>${keyName(to.key)} ${mode}</b>.${outside < 0 ? "" : ` So does a sign outside the key: ${M.spelledName(melody.notes[outside])} becomes ${M.spelledName(target[outside])}.`}`
+    explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} ${mode} becomes <b>${keyName(to.key)} ${mode}</b>.${outside.length ? ` A note outside the key moves by it too: ${M.andList(outside)}.` : ""}`
       + staffBlock(melodySpec("treble", to.sig, melody, target)),
     audio: rhythmAudio(melody.flat, { notes: toWritten ? melody.notes : target }),
     meta: { transposingKey: inst.key },

@@ -142,7 +142,7 @@ const BY_TOPIC = {
     "rhythm.bar-completion.construct.g2": ["Finish the beat the notes stop in, then give each silent beat <b>its own rest</b>. In 4/2, as in 4/4, one rest may cover beats 3 and 4, but no rest crosses the middle of the bar.",
       example("3/2: a crotchet rest finishes beat 1. Beats 2 and 3 then have a minim rest each, not one semibreve rest.",
         treble(above(line("A4 -:q -:h -:h"), [1, null, 2, 3]), { timeSignature: "3/2" }))],
-    "rhythm.tuplet.construct.triplet": ["Look for a beat that holds three equal notes where two would fit. Mark those three with a <b>3</b>.", 1],
+    "rhythm.tuplet.construct.triplet": ["Find three equal notes, or notes and rests, in a bar that is too long. Marked with a <b>3</b>, they take the time of two.", 1],
   },
   "g2-intervals": {
     "intervals.number.g2": ["Count letter names, starting with the lower note as <b>1</b>. Ignore sharps and flats: they never change the number.", 0],
@@ -287,7 +287,7 @@ const BY_TOPIC = {
     "keys.scale.check.g5": ["With no clef given, try each one. Work out the lowest three notes: in a minor scale they go up by a tone and then a semitone. Then check the 6th and 7th.", 0],
   },
   "g5-intervals": {
-    "intervals.quality.g5": ["Count letters for the number, ignoring accidentals. Then compare the upper note with the lower note's <b>major scale</b>, a semitone at a time. Above C♯, D♯ or G♯, lower both notes a semitone first: the interval stays the same.", 0],
+    "intervals.quality.g5": ["Read the key signature first. Count letters for the number, ignoring accidentals. Then compare the upper note with the lower note's <b>major scale</b>, a semitone at a time. Above C♯, D♯ or G♯, lower both notes a semitone first: the interval stays the same.", 0],
     "intervals.inversion": ["The two numbers add up to <b>9</b>. Major swaps with minor and augmented with diminished, while perfect stays perfect.", 1],
     "intervals.compound": ["Bring the upper note down an octave and name that interval. Then put <b>compound</b> in front, or add <b>7</b> to its number: a compound major 3rd is a major 10th.", 0],
     "intervals.construct.g5": ["For an interval above an octave, take 7 from the number and find the smaller interval. Move that note up an octave, keeping its accidental.", 0],
@@ -319,7 +319,7 @@ const BY_TOPIC = {
     "notation.transpose.instrument": ["These instruments sound <b>lower</b> than written, so write <b>higher</b>: a major 2nd for B♭, a minor 3rd for A, a perfect 5th for F.", 0],
     "notation.transpose.interval": ["Count letters to the new note first, then choose the accidental that makes the interval the right quality.",
       example("G up a <b>minor 3rd</b>: three letters, G-A-B, then B♭ for three semitones.", treble(line("G4:h Bb4:h")))],
-    "notation.transpose.melody": ["Decide the direction: concert pitch to written goes <b>up</b>, written to concert goes <b>down</b>. Move every note by the same interval, then match any accidentals to the new key.", 0],
+    "notation.transpose.melody": ["Decide the direction: concert pitch to written goes <b>up</b>, written to concert goes <b>down</b>. Move every note by the same interval. The new key signature covers most sharps and flats; a note outside the key still needs its own sign.", 0],
   },
   "g5-terms": {
     "terminology.terms.g5": ["Three words for dying away look different but nearly match: <i>morendo, smorzando, perdendosi</i>. In German, <i>langsam</i> is slow, <i>schnell</i> fast and <i>ruhig</i> calm. <i>Una corda</i> means the soft pedal."],
@@ -332,7 +332,7 @@ const BY_TOPIC = {
     "rhythm.metre.irregular": ["A top number of <b>5 or 7</b> won't divide into equal twos or threes, so the bar falls into unequal groups. The bottom number still names the note you count.", 0],
     "rhythm.tuplet.irregular": ["<b>Five</b> (quintuplet) or <b>six</b> (sextuplet) notes take the time of <b>four</b> of the same value. So five or six semiquavers last one crotchet.", 1],
     "rhythm.barlines.g5": ["Count every beat, five or seven to a bar, in the value the bottom number names. The groups inside may be uneven, but each bar has the same total.", 0],
-    "rhythm.beaming.g5": ["In 5/8 and 7/8, beam in groups of <b>2 and 3</b> quavers that add up to the bar. In regular time, beam by the beat as usual.", 0],
+    "rhythm.beaming.g5": ["In 5/8 and 7/8, beam in groups of <b>2 and 3</b> quavers that add up to the bar. In 5/4, 7/4 and regular time, beam by the beat as usual.", 0],
     "rhythm.tuplet.construct.irregular": ["Find the beat with five or six equal notes where four would fit, and mark the whole group with its number.", 1],
   },
   "g5-passage": {

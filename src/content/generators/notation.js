@@ -305,9 +305,7 @@ function fourClefQuestion(rng) {
 }
 
 // Recognise a melody rewritten in another clef at the same pitch or a whole
-// number of octaves away. Positions are diatonic steps (octave * 7 + letter);
-// each clef's middle line anchors the range a melody may use on that stave.
-const fitsClef = (positions, clef, reach) => positions.every((p) => Math.abs(p - N.middleLine(clef)) <= reach);
+// number of octaves away. Positions are diatonic steps (octave * 7 + letter).
 const OCTAVE_SHIFTS = [
   { steps: -14, label: "two octaves lower" },
   { steps: -7, label: "an octave lower" },
@@ -322,9 +320,9 @@ function clefRewriteQuestion(rng) {
   let shifts;
   // A 4-note walk spans at most 6 steps, so some octave shift always fits.
   do {
-    positions = clefWalk(rng, from, 3, 4);
-    shifts = OCTAVE_SHIFTS.filter((s) => fitsClef(positions.map((q) => q + s.steps), to, 6));
-  } while (!shifts.length);
+    positions = clefWalk(rng, from, 6, 9);
+    shifts = OCTAVE_SHIFTS.filter((s) => canRead(5, to, positions.map((q) => M.fromDiatonic(q + s.steps))));
+  } while (!shifts.length || !canRead(5, from, positions.map(M.fromDiatonic)));
   const shift = pick(rng, shifts);
   const original = positions.map(M.fromDiatonic);
   const rewritten = positions.map((q) => M.fromDiatonic(q + shift.steps));
@@ -486,7 +484,7 @@ function stemQuestion(rng) {
   }))));
 }
 
-const api = { stemQuestion, placeWords, fitsClef, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, cancelDoubleQuestion,
+const api = { stemQuestion, placeWords, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS, readNotesQuestion, ledgerReadQuestion, accidentalReadQuestion, cancelDoubleQuestion,
   ledgerPlace, ledgerWords, ledgerExplanation, altoClefQuestion, enharmonicQuestion, octaveTransposeQuestion, fourClefQuestion, clefRewriteQuestion,
   transposeInstrumentQuestion, transposeIntervalQuestion };
 

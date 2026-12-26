@@ -544,7 +544,7 @@ function checkTuplets(model, target) {
     marks.wholes[t[0]] = "this group needs a tuplet sign";
     missing.push(t[0]);
   });
-  const message = "Some notes are grouped wrongly: check which beat holds too many or too few notes.";
+  const message = "Some notes are grouped wrongly: check which equal notes make their bar too long or too short.";
   return result(marks, message, { hint: message, missing: { wholes: missing } });
 }
 

@@ -299,18 +299,20 @@ function buildNumberIntervalQuestion(rng, grade) {
     audio: () => audio.sequence([low, high]),
   });
 }
-// Half the time, a key signature of the grade that sharpens or flattens a note of `pair`
-// as it needs, so that the interval can't be read without it.
+// Whether a key signature makes `n` the sharp or flat it is.
+const isSigned = (n, sig) => !!n.accidental && M.noteInKey(M.diatonic(n), sig).accidental === n.accidental;
+// Half the time, a key signature of the grade that sharpens or flattens the letter of either
+// note, whether or not the interval keeps that sign.
 function signatureFor(rng, grade, pair) {
   if (rng.bool()) return undefined;
-  const fits = SCOPE[grade].majorKeys.map((key) => M.keySignature(key, "major")).filter((sig) => sig.count
-    && pair.some((n) => n.accidental && M.noteInKey(M.diatonic(n), sig).accidental === n.accidental));
+  const fits = SCOPE[grade].majorKeys.map((key) => M.keySignature(key, "major"))
+    .filter((sig) => pair.some((n) => M.noteInKey(M.diatonic(n), sig).accidental) && pair.every((n) => n.accidental * sig.count >= 0));
   return fits.length ? pick(rng, fits) : undefined;
 }
 function signatureWhy(sig, pair) {
-  if (!sig) return "";
-  const signed = [...new Set(pair.filter((n) => n.accidental && M.noteInKey(M.diatonic(n), sig).accidental === n.accidental).map((n) => M.spelledName(n)))];
-  return `The key signature makes ${signed.length > 1 ? "the notes" : "one note"} ${M.andList(signed)}. `;
+  if (!sig || !pair.some((n) => isSigned(n, sig))) return "";
+  const signed = [...new Set(pair.filter((n) => isSigned(n, sig)).map((n) => M.spelledName(n)))];
+  return `The key signature gives ${M.andList(signed)}. `;
 }
 
 // The lower note is left for the learner to read, in any clef of the grade.
@@ -323,7 +325,8 @@ function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}
   const a = aOrAn(name);
   const keySignature = grade > 4 ? signatureFor(rng, grade, target) : undefined;
   const signed = keySignature && { keySignature, accidentals: "bar" };
-  const start = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => canRead(grade, clef, [n]) && inRange(n, coverRange(EDITOR_RANGE[clef], target)));
+  const seed = seedNote(high, pick(rng, [-2, -1, 1, 2]), (n) => canRead(grade, clef, [n]) && inRange(n, coverRange(EDITOR_RANGE[clef], target)));
+  const start = keySignature ? M.noteInKey(M.diatonic(seed), keySignature) : seed;
   return buildQ({
     clef,
     ...signed,

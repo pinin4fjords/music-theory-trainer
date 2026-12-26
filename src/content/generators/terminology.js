@@ -98,7 +98,7 @@ const WRITTEN_OUT = {
   acciaccatura: [DEMI, as("8", 2)],
   appoggiatura: [as("8"), as("8")],
   "grace notes": [DEMI, DEMI, as("8", 1)],
-  "slow grace notes": [as("16"), as("16"), as("8")],
+  "slow grace notes": [as("8"), as("16"), as("16")],
 };
 // A bar of three crotchets, then a crotchet and a minim on the key note.
 const HOST_RHYTHM = ["q", "q", "q", "q", "h"];
@@ -134,7 +134,7 @@ function ornamentSignQuestion(rng) {
     a11yText: a11y(words(k), spec),
     choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
     answer: o.name,
-    explanation: `${noteList(played)} is ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
+    explanation: `${noteList(played)} ${o.plural ? "shows" : "is"} ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
   }, (c) => ornamentIs(named(ORNAMENTS, c)));

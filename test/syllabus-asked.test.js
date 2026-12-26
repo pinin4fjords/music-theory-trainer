@@ -75,13 +75,14 @@ describe("beaming in 5/4 and 7/4", () => {
       const spans = RM.spans({ events: rhythm });
       const quaverBeats = spans.flatMap(([from], i) => (from % beat === 0 && isPlain(rhythm[i]) && rhythm[i + 1] && isPlain(rhythm[i + 1]) ? [from] : []));
       expect(quaverBeats.filter((from) => quaverBeats.includes(from + beat))).toEqual([]);
+      spans.forEach(([from], i) => { if (from % beat && isPlain(rhythm[i]) && i + 1 < rhythm.length && isPlain(rhythm[i + 1])) expect(RM.beamable(rhythm[i - 1])).toBe(true); });
     }
   });
 });
 
 describe("rewriting a melody", () => {
   const ledgers = (n, clef) => Math.max(0, Math.floor((Math.abs(M.diatonic(n) - N.middleLine(clef)) - 4) / 2));
-  it.each([["notation.rewrite.octave.g3", 3], ["notation.rewrite.clef.g4", 4]])("%s goes past one ledger line, and never past three", (id) => {
+  it.each([["notation.rewrite.octave.g3", 3], ["notation.rewrite.clef.g4", 4], ["notation.transpose.melody", 5]])("%s goes past one ledger line, and never past three", (id) => {
     const most = drawn(id, 300).filter((q) => q.buildTask).map(({ buildTask: t }) => Math.max(...t.target.flat().map((n) => ledgers(n, t.clef))));
     expect(share(most, (x) => x > 1)).toBeGreaterThan(0.08);
     expect(Math.max(...most)).toBeLessThanOrEqual(3);
@@ -109,16 +110,34 @@ describe("naming intervals", () => {
     const signed = drawn(id, 300).map((q) => staffSpecsIn(q.prompt)[0]).filter((s) => s.keySignature);
     expect(signed.length).toBeGreaterThan(60);
     for (const { keySignature, notes } of signed) {
-      expect(notes.some((n) => n.accidental && M.noteInKey(M.diatonic(n), keySignature).accidental === n.accidental)).toBe(true);
+      expect(notes.some((n) => M.noteInKey(M.diatonic(n), keySignature).accidental)).toBe(true);
       expect(SCOPE[5].majorKeys.map((k) => M.keySignature(k, "major").count)).toContain(keySignature.count);
     }
   });
 
+  it("does not let the key signature give the accidental to write", () => {
+    const signed = drawn("intervals.construct.g5", 500).map((q) => q.buildTask).filter((t) => t.keySignature);
+    const needsOwnSign = ({ target, keySignature }) => { const [n] = target[1] instanceof Array ? target[1] : [target[1]]; return M.noteInKey(M.diatonic(n), keySignature).accidental !== n.accidental; };
+    expect(share(signed, needsOwnSign)).toBeGreaterThan(0.2);
+  });
+
+  it("asks about compound intervals only above an octave", () => {
+    for (const q of drawn("intervals.compound", 400)) expect(q.meta.number).toBeGreaterThan(8);
+  });
+
   it("includes the augmented unison in a score", () => {
     const r = rng.create("chromatic-semitones");
-    const answers = Array.from({ length: 150 }, () => scoreAnalysis.scoreQuestion(r, 6)).flatMap((q) => q.extract.parts.map((p) => p.answer));
+    const answers = Array.from({ length: 150 }, () => scoreAnalysis.scoreQuestion(r, 6)).flatMap((q) => q.extract.parts.flatMap((p) => p.choices || []));
     expect(answers).toContain("augmented unison");
+    expect(answers).not.toContain("diminished unison");
   });
+});
+
+it("duplets come in quavers and crotchets, and irregular groups in semiquavers and quavers", () => {
+  for (const [kind, values] of [["duplet", ["8", "q"]], ["irregular", ["16", "8"]]]) {
+    const first = drawn(`rhythm.tuplet.construct.${kind}`, 200).map(({ buildTask: t }) => t.rhythm[t.check.tuplets[0][0]].duration);
+    for (const value of values) expect(share(first, (d) => d === value), `${kind} ${value}`).toBeGreaterThan(0.2);
+  }
 });
 
 it("grace notes are an ornament of their own, and a turn has its other name", () => {

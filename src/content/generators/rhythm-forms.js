@@ -351,17 +351,17 @@ function writeBeats(sig, kinds, pitches, slips = []) {
   const small = RM.valueOfTicks(unit);
   const events = [];
   const tuplets = [];
-  const beams = [];
   kinds.forEach((kind) => {
     const first = events.length;
     const value = kind !== "whole" ? small : RM.valueOfTicks(compound === slips.includes("dots") ? 2 * unit : 3 * unit);
     for (let k = 0; k < BEAT_KINDS[kind]; k++) events.push({ note: pitches[events.length], dots: 0, rest: false, ...value });
     const last = events.length - 1;
     if (kind === "whole") return;
-    if (RM.beamable(events[first])) beams.push([first, last]);
     const needsTuplet = (kind === "halves") === compound;
     if (needsTuplet !== slips.includes("tuplets")) tuplets.push([first, last, kind === "halves" ? 3 : 2]);
   });
+  // Every kind fills one beat, whatever a slip makes its notes look like.
+  const beams = RM.beamsIn(kinds.flatMap((kind) => Array.from({ length: BEAT_KINDS[kind] }, () => m.beat / BEAT_KINDS[kind])).map((ticks, i) => ({ ...events[i], ticks })), sig);
   return { events, tuplets, beams, barlines: [] };
 }
 

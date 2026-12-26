@@ -1019,6 +1019,7 @@ function buildStave(VF, spec) {
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
   const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || articulationsOf(h).some((name) => ARTICULATION[name].above))
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
+  const tupletRoom = (spec.tuplets || []).length ? 2 : 0; // the number clears the stems
   const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
   const hasSlurs = columns.some((_, v) => (marksOf(spec, v).slurs || []).length);
@@ -1029,7 +1030,7 @@ function buildStave(VF, spec) {
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
   return {
     spec, clef, sig, columns, notes, voices, extras, barNotes,
-    above: Math.max(3.5, -hi + 3.5, reachAbove) + signAbove + bracketRoom,
+    above: Math.max(3.5, -hi + 3.5 + tupletRoom, reachAbove) + signAbove + bracketRoom,
     below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + stemRoom + signBelow,
   };
 }

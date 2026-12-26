@@ -95,14 +95,15 @@ const barChoices = (rng, score, bar, except = [], likely = (_bar) => true) => ({
 
 const IMPERFECT = ["major", "minor", "augmented", "diminished"];
 const PERFECT = ["perfect", "augmented", "diminished"];
-const qualitiesOf = (number) => ([1, 4, 5].includes(M.simpleNumber(number)) || number % 7 === 1 ? PERFECT : IMPERFECT);
+const UNISON = ["perfect", "augmented"];
+const qualitiesOf = (number) => (number === 1 ? UNISON : [1, 4, 5].includes(M.simpleNumber(number)) || number % 7 === 1 ? PERFECT : IMPERFECT);
 const intervalText = (quality, number) => M.compoundName(`${quality} ${M.ordinal(number)}`);
 
 function intervalChoices(rng, { quality, number }) {
   const near = [number - 2, number - 1, number + 1, number + 2].filter((n) => n > 1 && (n > 8) === (number > 8));
   const isAltered = (q) => /^(augmented|diminished)$/.test(q);
   // Beside majors and minors an altered interval would stand out, so it goes with others like it.
-  const suits = (q, n) => qualitiesOf(n) === PERFECT || isAltered(q) === isAltered(quality);
+  const suits = (q, n) => qualitiesOf(n) !== IMPERFECT || isAltered(q) === isAltered(quality);
   const pool = [number, ...near].flatMap((n) => qualitiesOf(n).filter((q) => suits(q, n)).map((q) => [q, n]));
   const pairs = crossedPairs(rng, [quality, number], pool);
   return pairs && rng.shuffle(pairs.map(([q, n]) => intervalText(q, n)));

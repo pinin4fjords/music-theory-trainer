@@ -50,11 +50,12 @@ const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng,
 
 // The interval to name and its choices. Every number is as likely as the rest, and choices
 // with two or more intervals the grade adds lean a little toward those.
-const NEW_LEAN = 0.25;
+const INTERVAL_LEAN = 0.4;
 function intervalFromSet(rng, pool, added, choicesFor) {
   const list = choicesFor(pickByAnswer(rng, pool, numberOf));
-  const fresh = list.filter((name) => added.includes(name));
-  return { item: pick(rng, fresh.length > 1 && rng.bool(NEW_LEAN) ? fresh : list.filter((name) => pool.includes(name))), list };
+  const asked = list.filter((name) => pool.includes(name));
+  const fresh = asked.filter((name) => added.includes(name));
+  return { item: pick(rng, fresh.length > 1 && rng.bool(INTERVAL_LEAN) ? fresh : asked), list };
 }
 
 // How wide a picked interval is, to compare with the one asked about.
