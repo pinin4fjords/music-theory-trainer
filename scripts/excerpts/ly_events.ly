@@ -24,7 +24,8 @@
 #(define (emit ctx . fields)
    (ensure-port)
    (let ((now (ly:context-current-moment ctx)))
-     (if (not (grace? now))
+     ; A score can begin with a grace note, before its first moment.
+     (if (or (not (grace? now)) (equal? (car fields) "score"))
          (begin
            (display
             (string-join

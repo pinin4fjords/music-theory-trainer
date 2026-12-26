@@ -537,10 +537,10 @@ def compile_piece(src, piece, lilypond, settings, suffix, targets):
                 run.returncode
                 or errors
                 or not os.path.exists(made)
-                or not os.path.getsize(made)
+                or "\tscore" not in read_text(made)
             ):
                 # Without the folder, which is a different one each time.
-                why = (errors or [f"exit {run.returncode}"])[0]
+                why = (errors or [f"no score, exit {run.returncode}"])[0]
                 results[ly] = "LilyPond: " + re.sub(r"\S*/", "", why)
             else:
                 shutil.move(made, target)
