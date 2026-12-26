@@ -41,6 +41,7 @@ function create(opts) {
   // version's shape, so this tab works in memory and never writes it back.
   const readOnly = storage.isFromNewerVersion(raw);
   let saveOK = true;
+  let replaced = false;
 
   // Stamp each change so the persistence layer can reconcile copies across
   // localStorage / IndexedDB / a linked file / the Gist. `onPersist` mirrors
@@ -203,8 +204,9 @@ function create(opts) {
   // replaces and any `rejected` copy, or the next sync could bring one of them back.
   // resetAt marks a blank state as deliberate, so it isn't taken for a fresh browser's.
   function replaceWith(next, rejected) {
-    const stamps = [next, state, rejected].map((copy) => (copy && Number.isFinite(copy.savedAt) ? copy.savedAt : 0));
-    state = Object.assign(next, { savedAt: Math.max(...stamps) });
+    next.savedAt = Math.max(...[next, state, rejected].map(storage.savedAtOf));
+    state = next;
+    replaced = true;
     if (storage.isBlank(state)) state.resetAt = clock();
     persist();
     notify();
@@ -320,6 +322,8 @@ function create(opts) {
     get storageOK() { return storageOK; },
     get saveOK() { return saveOK; },
     get readOnly() { return readOnly; },
+    /** Whether the learner has reset or replaced their progress since the app opened. */
+    get replaced() { return replaced; },
   };
 }
 

@@ -209,6 +209,10 @@ function render(main, ctx) {
     const area = view.querySelector("#file-link-area");
     C.clear(area);
 
+    if (store.readOnly) {
+      area.appendChild(C.el(`<p class="data-note">${ctx.storage.NEWER_VERSION_MESSAGE}</p>`));
+      return;
+    }
     if (!status.fileSupported) {
       area.appendChild(C.el(`<p class="data-note">This browser can't do this. You can still back up to a file below.</p>`));
       return;
@@ -230,7 +234,8 @@ function render(main, ctx) {
           if (r.needsPermission) throw new Error("Permission refused");
           // Another device may have saved to the file meanwhile. The newest
           // copy wins, as it does when the app opens with the file linked.
-          store.hydrate(r.state);
+          const tookFile = store.hydrate(r.state);
+          if (!tookFile && !ctx.storage.isFromNewerVersion(r.state)) await ctx.persist.mirror(store.get());
           await refreshPersistence();
           say("Save file reconnected.");
         } catch {
