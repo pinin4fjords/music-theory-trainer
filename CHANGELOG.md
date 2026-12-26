@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- After you answer "Which key is this melody in?", the melody is shown again with the notes that settle it in brackets: the key note at the end, the raised 7th in a
+- After you answer a question on the key of a short melody, the melody is shown again with the notes that settle it in brackets: the key note at the end, the raised 7th in a
   minor key, and the note a relative minor would have raised in a major one (#557).
 - One slip in a mock paper costs about what it should (#540).
   - Scales, melodies, chords, bar lines and beams earn part marks. One wrong note in a scale loses one mark, not all five.

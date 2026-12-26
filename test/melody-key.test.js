@@ -27,7 +27,7 @@ describe("the marked melody in an answer on its key", () => {
         expect(raised.length).toBeGreaterThan(0);
         expect(at).toEqual([...raised, last]);
       }
-      const words = N.plainText(q.explanation.replace(/<div class="staff-wrap">.*/, ""));
+      const words = N.plainText(q.explanation, true);
       brackets.forEach(([, , label]) => expect(words).toContain(label));
       expect(q.explanation).toContain(`over note ${last + 1}.`);
     }
