@@ -6,12 +6,30 @@
   - Chords at Grades 4 and 5 are numbered with capitals only, as the exam prints them: II and IV, not ii and iv. From Grade 6 the
     numerals show major and minor as well (#528).
   - At Grade 3, you say whether a minor scale is harmonic, melodic or neither, going up or coming down. The natural minor is taught
-    in the lesson, but is no longer an answer (#526).
+    in the lesson, but is not an answer (#526).
   - Transposing a note at Grade 5 uses the intervals of instruments in B♭, A and F: a major 2nd, a minor 3rd or a perfect 5th (#532).
   - Grade 1 judges whether a rest is the right length. Whether it hides a beat starts at Grade 2 (#519).
   - Suspensions start at Grade 7, so naming melodic decoration at Grade 6 no longer includes them (#534).
   - At Grade 6 the supertonic 7th is asked in root position and first inversion only (#535).
   - A sharp, flat or natural in a figured bass comes after its number, as in 6♯/4 (#538).
+- Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
+  - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
+    answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).
+  - A sign is no longer drawn with a second sign that is offered as a wrong answer. First- and second-time bars came with repeat
+    marks, semi-staccato with staccato dots and a slur, and a pause with a 4/4 that means the same as common time (#543).
+  - A bar only counts as too high for an instrument when it is past the highest note our sources give it, so a trombone or
+    bassoon is no longer said to miss notes it can reach (#527).
+  - The steps given for a descending scale now go down (#522).
+  - Where a melody's notes fit more than one scale, the explanation says so, and tells you what does settle the key (#521).
+  - A duplet spreads two notes over the time of three. It was said to squeeze them (#523).
+  - The writing tasks in Grades 7 and 8 only call a note a changing note if it is reached by step and left by leap (#536).
+  - Harmonics are drawn on notes a violin can play that way (#546).
+  - It is major and minor scales that use each letter once, not every scale. A silent bar takes a semibreve rest in nearly every
+    time signature, not all of them. The reason given for inverting an interval now holds for every kind of interval.
+- Grade 5 piano pieces can now ask which of four instruments is best suited to play a phrase, as the exam does (#527).
+- In the Library, the dominant and supertonic 7ths are no longer listed as chromatic chords. The tables now have the breve,
+  demisemiquaver, double-dotted notes and irregular time signatures (#541).
+- Questions about cymbals, castanets, timpani and tubular bells now use a plural verb (#547).
 - Progress you reset, restored from a backup or chose to keep now stays that way when you sync with a device whose clock is ahead. The next sync could
   bring the old progress back. A save file you reconnect is brought up to date at once too.
 - Reference now shows the grade that first asks for each entry, such as G4 beside the alto clef.

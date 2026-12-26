@@ -52,7 +52,8 @@ function statementsOf(q, p) {
   const at = text.lastIndexOf(p.claim);
   const around = `${p.kind}: ${text.slice(0, at)}…${text.slice(at + p.claim.length)}`;
   const wordsAlone = bare(around).replace(/\d+/g, "").replace(/\b(first|second|third|last)\b/gi, "");
-  return [{ group: wordsAlone, claim: p.claim, isTrue }, { group: around, claim: p.claim, isTrue }];
+  // A statement in one group twice would be in both halves, and so teach its own answer.
+  return [...new Set([wordsAlone, around])].map((group) => ({ group, claim: p.claim, isTrue }));
 }
 
 // What a learner scores by calling a claim true if it has mostly been true. Each half

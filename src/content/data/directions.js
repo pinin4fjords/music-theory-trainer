@@ -8,12 +8,16 @@
  *
  * Default export: { DIRECTIONS }.
  */
+import M from "../../music.js";
 import helpers from "../helpers.js";
 
 const { phrase, diatonicShift, stampGrades } = helpers;
 
 const minims = (extra, rng) => ({ clef: "treble", timeSignature: "4/4", barlines: [1], notes: phrase(rng, 4, () => ({ duration: "h", ...extra })) });
 const strokes = (tremolo) => (rng) => minims({ tremolo }, rng);
+
+// Notes a violin can play as natural harmonics, which are written where they sound.
+const VIOLIN_HARMONICS = [["G", 4], ["D", 5], ["G", 5], ["A", 5], ["B", 5]].map(([letter, octave]) => M.spelled(letter, 0, octave));
 
 const DIRECTIONS = [
   { term: "a2", full: "a due", group: "sharing", meaning: "both players play this line together",
@@ -55,7 +59,7 @@ const DIRECTIONS = [
     near: ["harmonic"], note: "A <b>0</b> above the note. A violin's four are G, D, A and E." },
 
   { term: "harmonic", group: "sign", meaning: "touch the string lightly for a high, flute-like sound",
-    spec: (rng) => minims({ articulation: "harmonic" }, rng),
+    spec: (rng) => ({ ...minims({}, rng), notes: rng.shuffle(VIOLIN_HARMONICS).slice(0, 4).map((n) => ({ ...n, duration: "h", articulation: "harmonic" })) }),
     near: ["open string"], note: "A small circle above the note. The finger rests on the string without pressing it down." },
   { term: "sul tasto", group: "bowing", meaning: "bow over the fingerboard",
     note: "'On the fingerboard'. The sound is dull and gentle." },

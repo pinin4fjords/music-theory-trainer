@@ -19,7 +19,7 @@ import scoreDevices from "./generators/score-devices.js";
 
 const { cap, keyName, sigCount, sigOrder } = helpers;
 const { ENHARM } = notationData;
-const { TIMES } = timeSignaturesData;
+const { TIMES, IRREGULAR_TIMES } = timeSignaturesData;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { DIRECTIONS } = directionsData;
 const { INSTRUMENT_NAMES, NOTE_NAMES, LANGUAGES } = foreignNames;
@@ -57,12 +57,15 @@ const DEGREE_REF = [
 ];
 
 const VALUE_REF = [
+  ["Breve (double whole note)", "8 beats", "= 2 semibreves"],
   ["Semibreve (whole note)", "4 beats", "= 2 minims = 4 crotchets"],
   ["Minim (half note)", "2 beats", "= 2 crotchets"],
   ["Crotchet (quarter note)", "1 beat", "= 2 quavers"],
   ["Quaver (eighth note)", "½ beat", "= 2 semiquavers"],
   ["Semiquaver (sixteenth)", "¼ beat", "= 2 demisemiquavers"],
+  ["Demisemiquaver (thirty-second)", "⅛ beat", "= half a semiquaver"],
   ["Dotted note", "1½ × its value", "a dot adds half the note's value again"],
+  ["Double-dotted note", "1¾ × its value", "the second dot adds half of what the first one did"],
 ];
 
 const CLEF_REF = [
@@ -214,9 +217,9 @@ const reference = [
       "Quaver (eighth note)": "quaver", "Semiquaver (sixteenth)": "semiquaver", "Dotted note": "dotted crotchet" } },
   { id: "time", group: "Rhythm & metre", title: "Time signatures", type: "table",
     note: "Medieval notation called triple time <i>tempus perfectum</i> - 'perfect', drawn as a full circle - because three stood for the Holy Trinity; duple time was <i>imperfect</i>, a broken circle. That broken circle survives as the <b>C</b> we still write for 4/4 (it is not an abbreviation for 'common'). Compound metres like 6/8 carry the swing of sung and danced music - the jig, the barcarolle.",
-    columns: ["Signature", "Type", "Feel"], rows: TIMES.map((t) => [t.sig, t.cat, t.why]) },
+    columns: ["Signature", "Type", "Feel"], rows: TIMES.map((t) => [t.sig, t.cat, t.why]).concat(IRREGULAR_TIMES.map((t) => [t.sig, "irregular", `${t.beats} ${t.unit} beats, often grouped ${t.group}`])) },
   { id: "tuplets", group: "Rhythm & metre", title: "Tuplets", type: "glossary",
-    note: "A tuplet borrows time from the prevailing beat: a triplet squeezes three notes where two belong (simple time), a duplet two where three belong (compound time). They let a composer cut across the metre's natural division without changing the time signature.",
+    note: "A tuplet borrows time from the prevailing beat: a triplet squeezes three notes where two belong (simple time), and a duplet spreads two notes over the time of three (compound time). They let a composer cut across the metre's natural division without changing the time signature.",
     items: TUPLET_REF },
   // Tempo, dynamics & expression
   { id: "tempo", group: "Tempo & expression", title: "Tempo", type: "glossary",

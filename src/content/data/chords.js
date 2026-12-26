@@ -44,8 +44,11 @@ const DIATONIC_SEVENTHS = [
 const CHROMATIC_CHORDS = [
   { name: "diminished 7th", desc: "four notes stacked in minor 3rds, often built on the leading note (vii°7), very tense", why: "stacking equal minor 3rds makes it symmetrical - it divides the octave into four equal parts, so it has no clear root and the same four notes can resolve to several different keys, which is exactly why composers use it to pivot between distant keys" },
   { name: "Neapolitan 6th", desc: "a major triad on the flattened supertonic (♭II), usually in first inversion, with a pre-dominant function", why: "flattening the supertonic puts a strong major chord a semitone above the tonic; in first inversion its bass (the subdominant) rises a step to the dominant while the flattened supertonic sinks toward the leading note, giving the dark colour and the pull toward V" },
-  { name: "supertonic 7th", desc: "a 7th chord built on the second degree (ii7), often leading to V", why: "its notes overlap heavily with IV but its root lies a 5th above V, so it sets up the dominant with an even stronger root-motion pull" },
-  { name: "dominant 7th", desc: "a major triad on the dominant with a minor 7th added (V7), resolving to the tonic", why: "the added 7th forms a tritone with the chord's 3rd, and that tritone's inward resolution is what drives the chord home to the tonic" },
+];
+// Why composers use the two 7th chords most often met.
+const COMMON_SEVENTHS = [
+  { name: "supertonic 7th", why: "its notes overlap heavily with IV but its root lies a 5th above V, so it sets up the dominant with an even stronger root-motion pull" },
+  { name: "dominant 7th", why: "the added 7th forms a tritone with the chord's 3rd, and that tritone's inward resolution is what drives the chord home to the tonic" },
 ];
 
 const AUG_SIXTHS = [
@@ -58,6 +61,6 @@ const AUG_SIXTHS = [
 const CADENCE_PAIRS = CADENCES.flatMap(({ name, prog, approaches = [prog[0]] }) =>
   approaches.map((first) => ({ name, chords: [first, prog[1]] })));
 
-const api = { CADENCES, CADENCE_PAIRS, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS };
+const api = { CADENCES, CADENCE_PAIRS, FIGURED, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, COMMON_SEVENTHS, AUG_SIXTHS };
 
 export default api;
