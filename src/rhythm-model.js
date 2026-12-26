@@ -20,7 +20,7 @@
  */
 
 const TICKS_PER_CROTCHET = 10080;
-const CROTCHETS = { breve: 8, w: 4, h: 2, q: 1, 8: 0.5, 16: 0.25, 32: 0.125 };
+const CROTCHETS = { breve: 8, w: 4, h: 2, q: 1, 8: 0.5, 16: 0.25, 32: 0.125, 64: 0.0625 };
 const VALUE_NAME = {
   breve: "breve", w: "semibreve", h: "minim", q: "crotchet", 8: "quaver", 16: "semiquaver", 32: "demisemiquaver",
 };
@@ -376,7 +376,8 @@ function beamsIn(evs, timeSignature) {
   let at = 0;
   const close = () => { if (run.length > 1) beams.push([run[0], run[run.length - 1]]); run = []; };
   evs.forEach((e, k) => {
-    const end = at + valueTicks(e.duration, e.dots);
+    // A note of a tuplet gives its own length.
+    const end = at + (e.ticks ?? valueTicks(e.duration, e.dots));
     const b = Math.floor(at / beat);
     at = end;
     if (!beamable(e) || b !== Math.floor((end - 1) / beat)) return close();

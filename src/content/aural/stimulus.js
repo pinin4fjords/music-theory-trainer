@@ -206,15 +206,20 @@ function playableSequence(parts, gapSec) {
   return function () { audio.events(all, 1); };
 }
 
-// The excerpt's credit, in explanations only, never a prompt, where a
+// The excerpt's credit and score, in explanations only, never a prompt, where a
 // composer's name could give away a style or period answer.
 function credit(stimulus) {
   if (!stimulus || stimulus.source.kind !== "excerpt") return "";
-  return excerpts.credit(stimulus.source.excerpt);
+  return creditWithScore(stimulus.source.excerpt);
+}
+
+// An excerpt's credit with its printed score, folded away, which ui/printed-score.js draws.
+function creditWithScore(ex, note) {
+  return `${excerpts.credit(ex, note)}<details class="printed-score" data-excerpt="${ex.id}"><summary>See the score</summary></details>`;
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, changeTarget,
   excerptDynamics, excerptPerf, twins, excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, melodyOf,
-  excerpts, playable, playableSequence, credit };
+  excerpts, playable, playableSequence, credit, creditWithScore };
 
 export default api;

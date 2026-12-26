@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import realMusic from "../src/content/real-music.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText, fakeStore, updateMockQuestions } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
@@ -632,7 +633,7 @@ describe("DOM - mock papers", () => {
     it("puts it down to the music when that has not loaded", () => {
       bootWithPast();
       updateMockQuestions();
-      vi.spyOn(inst.ctx.excerpts, "failed").mockReturnValue(true);
+      vi.spyOn(realMusic, "failed").mockReturnValue(true);
       button(/^Sit again$/).click();
       expect(main().querySelector(".resume-box").textContent).toContain("music could not be loaded");
     });

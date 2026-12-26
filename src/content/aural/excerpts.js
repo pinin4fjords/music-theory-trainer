@@ -17,22 +17,28 @@
  * Each excerpt carries:
  *   id, composer, lifespan, work
  *   metre, beatsPerBar, beatUnit, tempo: { marking, bpm }
- *   n:          its notes as a string of six characters each: three numbers
- *               of two base-64 digits (PACK), namely the gap in ticks since
- *               the previous note's onset, the length in ticks, and the MIDI
- *               number plus 128 times the voice (0 melody, 1 inner, 2 bass);
- *               TPQ ticks to the quarter note
- *   marks:      dynamics, hairpins and texts with tick positions
+ *   staves:     the music as its edition prints it, { name, clef, key, music } for each
+ *               stave from the top, in the form content/score-reading.js reads. What is
+ *               heard is worked out from it.
+ *   voices:     "melody", "inner" or "bass" for each stave, or null for one that only
+ *               copies another, where they are not the usual: the top stave the melody,
+ *               the lowest the bass
+ *   stop:       where the excerpt ends, if that is before the end of its last bar
+ *   marks:      dynamics, hairpins and texts with their positions
  *   facts:      what questions may ask about it, each checked against the
  *               notes by test/excerpts.test.js; a tonality comes with its
  *               key, { key, mode, chords }, the chords being the perfect
  *               cadence that confirms it (read from the notes, or named by
  *               a harmonic analysis)
  *   provenance: source corpus, file, licence and public-domain reason
+ * Positions are in ticks from the excerpt's start, TPQ to the quarter note.
  *
  * Default export: the module's API object.
  */
+import RM from "../../rhythm-model.js";
 import realMusic from "../real-music.js";
+import reading from "../score-reading.js";
+import helpers from "../helpers.js";
 
 const TPQ = 48;
 
@@ -48,7 +54,7 @@ const SOURCES = [
 
 const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
 const VOICES = ["melody", "inner", "bass"];
-const PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+const TICK = RM.TICKS_PER_CROTCHET / TPQ;
 
 const { load, settled } = realMusic;
 const failed = () => realMusic.failed("excerpts");
@@ -68,18 +74,27 @@ function matching(use, test) {
   return all().filter((ex) => ex.facts && ex.facts[use] != null && (!test || test(ex)));
 }
 
+const voicesOf = (ex) => ex.voices
+  || ex.staves.map((_, i) => (i === 0 ? "melody" : i === ex.staves.length - 1 ? "bass" : "inner"));
+
+const byId = (id) => all().find((ex) => ex.id === id);
+
 // The excerpt's notes as events for content/aural/performance.js, with
-// times in quarter notes.
-function events(ex) {
-  const out = [];
-  const num = (i) => PACK.indexOf(ex.n[i]) * 64 + PACK.indexOf(ex.n[i + 1]);
-  let at = 0;
-  for (let i = 0; i < ex.n.length; i += 6) {
-    at += num(i);
-    const pitch = num(i + 4);
-    out.push({ at: at / TPQ, beats: num(i + 2) / TPQ, notes: [pitch % 128], voice: VOICES[pitch >> 7] });
-  }
-  return out;
+// times in quarter notes, and those of its melody alone, which are quicker to find.
+const events = helpers.kept(heardIn);
+const melody = helpers.kept((ex) => heardIn({ ...ex, staves: ex.staves.filter((_, i) => voicesOf(ex)[i] === "melody"), voices: ["melody"] }));
+
+function heardIn(ex) {
+  const voices = voicesOf(ex);
+  const stop = ex.stop ? ex.stop * TICK : Infinity;
+  const out = new Map(); // two voices of a stave that meet on a note sound it once
+  reading.heard(reading.read(ex)).filter((n) => voices[n.part] && n.at < stop).forEach(({ at, ticks, midi, part }) => {
+    const length = Math.min(ticks, stop - at);
+    out.set([at, length, midi, voices[part]].join(), { at, length, midi, voice: voices[part] });
+  });
+  return [...out.values()]
+    .sort((a, b) => a.at - b.at || a.length - b.length || a.midi - b.midi || VOICES.indexOf(a.voice) - VOICES.indexOf(b.voice))
+    .map(({ at, length, midi, voice }) => ({ at: at / RM.TICKS_PER_CROTCHET, beats: length / RM.TICKS_PER_CROTCHET, notes: [midi], voice }));
 }
 
 // The excerpt as a score for content/aural/performance.js.
@@ -90,7 +105,7 @@ function score(ex) {
 // What sort of piece the excerpt is from, as in "a song".
 const kindOf = (ex) => SOURCES.find((s) => s.name === ex.provenance.corpus)?.one || "a piece";
 
-const bars = (ex) => ex.last - ex.first + 1;
+const bars = (ex) => ex.staves[0].music.split(" | ").length;
 
 // Learner-facing credit for an excerpt: composer, dates and work, `note`
 // (what was changed for printing, if anything), and the edition and analysis
@@ -108,6 +123,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, events, score, bars, kindOf, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, melody, score, bars, kindOf, credit };
 
 export default api;

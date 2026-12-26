@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
 import audio from "../src/audio.js";
 import excerpts from "../src/content/aural/excerpts.js";
+import realExtracts from "../src/content/generators/extract-real.js";
 import playground from "../src/ui/views/playground.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -117,8 +118,7 @@ describe("Finish the tune", () => {
   });
 
   it("says so when the music could not load", () => {
-    vi.spyOn(excerpts, "matching").mockReturnValue([]);
-    vi.spyOn(excerpts, "version").mockReturnValue("failed");
+    vi.spyOn(realExtracts, "candidates").mockReturnValue([]);
     const inst = bootApp();
     inst.store.chooseGrade(6);
     inst.router.navigate("play", "finish-tune");

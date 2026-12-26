@@ -1,4 +1,4 @@
-/* content/real-music.js - loads the real music: the aural excerpts and the scores.
+/* content/real-music.js - loads the real music: the aural excerpts, the scores and the written extracts.
  *
  * The data files are too large to load at startup, so they come in the background. Views
  * that build questions wait for load() to settle (ui/after-excerpts.js). Each collection
@@ -7,12 +7,12 @@
  * Default export: the module's API object.
  *   load() -> a Promise that settles once, loaded or not
  *   settled()
- *   failed(collection) -> whether "excerpts" or "scores" could not be loaded; either, if not said
- *   data() -> { plain, analysed, scores }: the exports of the data files. It throws before
+ *   failed(collection) -> whether "excerpts", "scores" or "extracts" could not be loaded; either, if not said
+ *   data() -> { plain, analysed, scores, extracts }: the exports of the data files. It throws before
  *        the load settles, as a reader that didn't wait would find no music
  */
 
-const loaded = { plain: { EXCERPTS: [] }, analysed: { EXCERPTS: [] }, scores: { SCORES: [] } };
+const loaded = { plain: { EXCERPTS: [] }, analysed: { EXCERPTS: [] }, scores: { SCORES: [] }, extracts: { VERSION: "none", EXTRACTS: [] } };
 const missing = new Set();
 let isSettled = false;
 let loading = null;
@@ -27,6 +27,7 @@ function load() {
         loaded.analysed = analysed.default;
       }),
       collect("scores", [import("./data/scores.js")], ([scores]) => { loaded.scores = scores.default; }),
+      collect("extracts", [import("./data/extracts.js")], ([extracts]) => { loaded.extracts = extracts.default; }),
     ]).then(() => { isSettled = true; });
   }
   return loading;

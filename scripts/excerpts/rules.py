@@ -283,7 +283,7 @@ def tempo_change_fact(marks, length):
         return None
     if not (length * 0.25 <= a <= length * 0.75):
         return None
-    return {"change": kind(marking), "from": round(a / length, 3), "marking": marking}
+    return {"change": kind(marking), "from": round(a / length, 3), "marking": direction(marking) or marking}
 
 
 # Headings that name a character, with what the word means.
@@ -368,6 +368,38 @@ TEMPO_WORDS = [
 
 def names_tempo(text):
     return any(re.search(p, text, re.IGNORECASE) for p, _ in TEMPO_WORDS)
+
+
+HANDS = re.compile(r"[mlr]\. ?[dsgh]\.$", re.I)
+# A metronome mark, which the words around it may hold in part, as in "Moderato ( = 150)".
+METRONOME = re.compile(r"\(?[^\w()]*(?:c\. ?|ca\. ?)?\d[\d\s-]*\)?\s*$|\([^\w()]*\)|\s*\($")
+SYLLABLES = {"cre", "scen", "tar", "dan", "min", "uen"}  # of a word spread under the notes, as in cre - scen - do
+LONGEST_WORDS = 40
+MOST_AT_ONCE = 3  # more are the verses of a song
+
+
+def direction(text):
+    """The words of a tempo or playing direction without its metronome mark, or "" for the other
+    words of an edition: rehearsal numbers, sung syllables and editors' notes."""
+    words = METRONOME.sub("", " ".join(re.sub("[\ue000-\uf8ff]", "", text or "").split())).strip()
+    if words.startswith("(") and words.endswith(")"):
+        words = words[1:-1].strip()
+    if not (re.search(r"[^\W\d_]{3}", words) or HANDS.match(words)) or words.lower() in SYLLABLES:
+        return ""
+    if len(words) > LONGEST_WORDS or re.search(r"^\*|\d", words) or words.count("(") != words.count(")"):
+        return ""
+    return words
+
+
+def directions(texts, bar):
+    """The directions among (position, text) pairs. An edition prints one over each stave that
+    follows it, so one is given once in the time of a bar. Singers' names are in capitals."""
+    found = []
+    for at, text in texts:
+        words = direction(text)
+        if words and not words.isupper() and not any(w == words and at - a < bar for a, w in found):
+            found.append([at, words])
+    return [[at, w] for at, w in found if sum(a == at for a, _ in found) <= MOST_AT_ONCE]
 
 
 def tempo_headings(texts, headings):
