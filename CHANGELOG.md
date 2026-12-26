@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- "Needs work" now depends on how you are answering lately, not on every answer you have ever given (#504).
+  - Early mistakes no longer count against a skill for months. However many there were, several right answers in a row on different days clear it.
+  - A skill you knew well is marked after two misses in a row, even with a long good record. One slip isn't enough.
+  - Your estimated level, the order of "Practise next" and the suggestion to step back a grade follow recent answers too.
+  - "Patterns in your mistakes" lists only slips from the last four weeks. Old ones used to stay however long ago they were.
 - Miss a term, sign or instrument in practice and you may get a second go at it later in the session, often worded another way. It is marked
   "second go" and doesn't count towards your score, your level or when the skill comes back. It takes the place of a question that can
   wait, so sessions stay the same length, and there is none when every question left is needed (#507).

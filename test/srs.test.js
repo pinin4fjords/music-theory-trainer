@@ -11,7 +11,7 @@ describe("answers given with help", () => {
   it("earn half credit, are counted, and leave the skill where it was", () => {
     const c = srs.update(srs.defaultCard(), answer());
     expect(c).toMatchObject({ box: 0, seen: 1, assisted: 1, streak: 0, lapses: 0 });
-    expect(srs.accuracy(c)).toBe(0.5);
+    expect(srs.recentAccuracy(c)).toBe(0.5);
     expect(srs.update(srs.defaultCard(), answer({ quality: undefined, confidence: 0.5 }))).toMatchObject({ box: 0, lapses: 0, earned: 0.25 });
   });
 
@@ -19,7 +19,7 @@ describe("answers given with help", () => {
     let c = srs.defaultCard();
     for (let day = 0; day < 20; day++) c = srs.update(c, answer({ now: day * srs.DAY }));
     expect(c.box).toBe(0);
-    expect(srs.accuracy(c)).toBe(0.5);
+    expect(srs.recentAccuracy(c)).toBeCloseTo(0.5);
   });
 
   it("bring a due skill back by the next day, however well it was known", () => {
@@ -335,6 +335,48 @@ describe("srs - due logic", () => {
     expect(c.avgMs).toBeLessThan(4000);
     const walked = srs.update(srs.defaultCard(), { correct: true, responseMs: 10 * 60 * 1000, now: 0 });
     expect(walked.avgMs).toBeLessThanOrEqual(60000);
+  });
+});
+
+describe("srs - recent accuracy", () => {
+  const answers = (card, n, result) => Array.from({ length: n }).reduce((c, _, i) => srs.update(c, { now: i * 30 * DAY, ...result }), card);
+
+  it("weighs each answer 0.8 times the one after it, however many came before", () => {
+    const once = srs.update(srs.update(srs.defaultCard(), { correct: false, now: 0 }), { correct: true, now: DAY });
+    expect(srs.recentAccuracy(once)).toBeCloseTo(1 / 1.8);
+    const late = srs.update(answers(srs.defaultCard(), 40, { correct: true }), { correct: false, now: 2000 * DAY });
+    expect(srs.recentAccuracy(late)).toBeCloseTo(0.8, 3);
+  });
+
+  it("is exact for a skill never missed, and unknown for one never asked", () => {
+    expect(srs.recentAccuracy(answers(srs.defaultCard(), 30, { correct: true, confidence: 0.5 }))).toBe(1);
+    expect(srs.recentAccuracy(srs.defaultCard())).toBeNull();
+    expect(srs.recentAccuracy(undefined)).toBeNull();
+  });
+
+  it("counts partial credit and help as the lifetime figure does, and an unsure answer for less", () => {
+    const known = answers(srs.defaultCard(), 40, { correct: true });
+    const drop = (result) => 1 - srs.recentAccuracy(srs.update(known, { now: 2000 * DAY, ...result }));
+    expect(drop({ correct: true, quality: 0.6 })).toBeCloseTo(0.4 * 0.2, 3);
+    expect(drop({ correct: true, assisted: true })).toBeCloseTo(0.5 * 0.2, 3);
+    expect(drop({ correct: false, confidence: 0.5 })).toBeCloseTo(0.1, 1);
+    expect(drop({ correct: false, confidence: 0 })).toBe(0);
+  });
+
+  it("starts a saved card from its lifetime accuracy, worth five answers at most", () => {
+    const saved = { ...answers(srs.defaultCard(), 40, { correct: true }), recentEvidence: undefined, recentEarned: undefined, recentAsOf: undefined };
+    const old = srs.normalizeCard({ ...saved, earned: 10 });
+    expect(old.recentEvidence).toBeCloseTo(5);
+    expect(srs.recentAccuracy(old)).toBeCloseTo(0.25);
+    expect(srs.normalizeCard({ ...saved, evidence: 2, earned: 1 })).toMatchObject({ recentEvidence: 2, recentEarned: 1 });
+  });
+
+  it("starts again from the totals once an older copy of the app has added to them alone", () => {
+    const known = answers(srs.defaultCard(), 20, { correct: true });
+    const { recentEvidence, recentEarned, recentAsOf } = known;
+    const slid = { ...answers(known, 5, { correct: false }), recentEvidence, recentEarned, recentAsOf };
+    expect(srs.recentAccuracy(slid)).toBeCloseTo(0.8);
+    expect(srs.recentAccuracy(JSON.parse(JSON.stringify(known)))).toBe(1);
   });
 });
 
