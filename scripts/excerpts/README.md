@@ -161,7 +161,7 @@ npm run check
 ```
 
 Selection is deterministic: candidates are sorted by id before choosing.
-`--keep` takes a JSON list of ids and chooses only from those.
+`--keep` takes a JSON list of ids to choose first, so that the excerpts in use stay in use.
 
 ## The notation
 
