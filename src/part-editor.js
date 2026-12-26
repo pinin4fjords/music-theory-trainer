@@ -173,7 +173,7 @@ function create(options) {
     const box = layout.svg.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const x = (e.clientX - box.left) * (layout.width / box.width);
-    const y = (e.clientY - box.top) * (layout.height / box.height);
+    const y = (e.clientY - box.top) * (layout.height / box.height) - layout.rise;
     const nearest = (list, distance) => list.reduce((a, b) => (distance(b) < distance(a) ? b : a));
     const at = nearest(chords.map((_, i) => i), (i) => Math.abs(xOf(i) - x));
     if (at < given) return;

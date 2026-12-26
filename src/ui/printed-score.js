@@ -31,17 +31,30 @@ const overlaps = (a, b) => a.at < b.at + b.beats && b.at < a.at + a.beats;
 const isMost = (count, all) => count > all / 2;
 
 // Whether the melody alone is a fair picture of what is heard. It is not if the music is two
-// tunes or stops before the printed bars do, or if the melody mostly rests. The melody is taken to be
-// the top stave, which is doubtful for an instrument, though not a singer, mostly below another part.
+// tunes or stops before the printed bars do, or if the melody mostly rests or starts with a held note
+// whose start is not heard. The melody is taken to be the top stave, which is doubtful for an
+// instrument, though not a singer, if it is mostly below another part or hardly moves.
 function canPrintMelody(ex, part, score) {
   if (ex.stop || ex.facts.texture === "twoLines") return false;
-  const [melody, others] = [true, false].map((is) => excerpts.events(ex).filter((e) => (e.voice === "melody") === is));
+  if (part.line.some((e) => e.carried)) return false;
+  const melody = excerpts.melody(ex);
+  const others = excerpts.events(ex).filter((e) => e.voice !== "melody");
   const barBeats = score.barTicks / RM.TICKS_PER_CROTCHET;
   const sounding = Array.from({ length: score.bars }, (_, bar) => ({ at: bar * barBeats, beats: barBeats }))
     .filter((bar) => melody.some((e) => overlaps(e, bar)));
   if (!isMost(sounding.length, score.bars)) return false;
+  if (SINGER.test(part.instrument.name || "")) return true;
   const under = melody.filter((e) => others.some((o) => overlaps(e, o) && o.notes[0] > e.notes[0]));
-  return SINGER.test(part.instrument.name || "") || !isMost(under.length, melody.length);
+  return !isMost(under.length, melody.length) && !isAccompaniment(melody, part, score);
+}
+
+// Whether a line hardly moves while another part has far more of a tune.
+function isAccompaniment(line, part, score) {
+  const pitches = score.parts.map(() => new Set());
+  reading.heard(score).forEach((n) => pitches[n.part].add(n.midi));
+  const own = pitches[score.parts.indexOf(part)].size;
+  const repeats = line.filter((e, i) => i && e.notes[0] === line[i - 1].notes[0]).length;
+  return (own <= 3 || repeats > 0.6 * (line.length - 1)) && pitches.some((p) => p.size >= 2 * own);
 }
 
 function melodySpecs(ex) {
@@ -50,8 +63,8 @@ function melodySpecs(ex) {
   if (!part || !canPrintMelody(ex, part, score)) return null;
   const alone = { ...score, parts: [part] };
   if (Math.max(...printing.placesPerBar(alone)) > MELODY_COLUMNS) return null;
-  const lines = printing.systems(alone, { texts: textsOf(ex), columns: MELODY_COLUMNS, closed: true });
-  return lines.length > MELODY_LINES ? null : lines.map(({ staves: [{ name: _name, ...stave }] }) => stave);
+  const lines = printing.systems(alone, { texts: textsOf(ex), columns: MELODY_COLUMNS });
+  return lines.length > MELODY_LINES ? null : lines.map(({ staves: [{ name: _name, endBar: _endBar, ...stave }] }) => stave);
 }
 
 const melodyHtml = (specs) => `<div class="full-score melody-lines">${specs.map(notation.staffHTML).join("")}</div>`;

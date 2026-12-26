@@ -1,10 +1,10 @@
 /* content/score-printing.js - prints music that content/score-reading.js has read.
  *
  * Default export: the module's API object.
- *   systems(score, { marked, texts, columns, closed }) -> a StaffSpec for each line of the score
+ *   systems(score, { marked, texts, columns }) -> a StaffSpec for each line of the score
  *        (notation.js), with an asterisk over each event of `marked`. `texts` is a list of
  *        { at, text } to print over the top stave. Lines have an even number of bars or, given
- *        `columns`, as many as start notes in that many places. `closed` ends the last with a bar line.
+ *        `columns`, as many as start notes in that many places.
  *   placesPerBar(score) -> in how many places each bar has notes starting, grace notes too
  *   html(specs, label) -> the lines as one score that scrolls
  */
@@ -123,7 +123,7 @@ function columnOf(e, { before, marked, text, isTimed }) {
 const tiedInto = (before, e) => helpers.indicesWhere(e.notes, (n) =>
   before.notes.some((m, k) => (before.tie || (before.ties && before.ties.includes(k))) && M.sameSpelling(m, n)));
 
-function staveSpec(score, part, from, to, { marked = [], texts = [], closed = false }) {
+function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
   const lines = part.voices.map((all) => ({ all, events: inBars(all, from, to) }))
     .filter(({ events }, v) => !v || events.some((e) => !e.skip));
   const isTop = part === score.parts[0];
@@ -144,7 +144,7 @@ function staveSpec(score, part, from, to, { marked = [], texts = [], closed = fa
     ...(from ? { metre: score.metre, ...(isTop && { barNumber: from + 1 }) } : { timeSignature: score.metre }),
     accidentals: "bar",
     ...marks,
-    ...(to === score.bars && !closed ? { endBar: "none" } : {}),
+    ...(to === score.bars ? { endBar: "none" } : {}),
     ...(lower.length ? { voices, lower } : { notes: voices[0] }),
   };
 }

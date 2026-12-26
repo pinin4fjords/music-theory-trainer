@@ -31,9 +31,10 @@
  *                             spec with single-voice `staves`, broken at bar lines, [{ ranges, spec }], with
  *                             the [first, last] column of each stave (pure)
  *   render(host, spec)     -> draw synchronously (needs isReady()); returns
- *                             { svg, width, height, heads, columnX, topY,
+ *                             { svg, width, height, rise, heads, columnX, topY,
  *                               signHeads, signX, diatonicAt, yForDiatonic, staves }
- *                             for the first stave, in viewBox units. `staves` has
+ *                             for the first stave, in viewBox units, which start at
+ *                             y = -rise. `staves` has
  *                             { voices, topY, diatonicAt, yForDiatonic } for each stave,
  *                             a voice being its { heads, columnX }
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
@@ -832,7 +833,7 @@ function drawnLater(draw) {
 
 // A slur from the first of `under` to the last, clear of those between: above them, unless
 // every stem points up or they are the lower voice of a shared stave.
-function slurOver(under, voice, { isOpen, isUnfinished, arcs }) {
+function slurOver(under, voice, { isOpen, isUnfinished, arcs, tops }) {
   return drawnLater((ctx) => {
     const sounding = under.filter(({ head }) => !head.rest);
     const isShared = under.some((u) => !u.isAlone);
@@ -855,7 +856,11 @@ function slurOver(under, voice, { isOpen, isUnfinished, arcs }) {
       lift = Math.max(lift, need - 3 * t * (1 - t) * height);
     });
     const [y1, y2] = [from.y + way * lift, to.y + way * lift];
-    if (isAbove) arcs.push({ from: from.x, to: to.x, y: Math.min(y1, y2) - height * 0.75 });
+    if (isAbove) {
+      const y = Math.min(y1, y2) - height * 0.75;
+      arcs.push({ from: from.x, to: to.x, y });
+      tops.push(y - 2);
+    }
     const curve = (bow) => [from.x + width * 0.25, y1 + way * bow, to.x - width * 0.25, y2 + way * bow];
     const [a, b, c, d] = curve(height);
     const [e, f, g, h] = curve(height + 2.5);
@@ -870,7 +875,7 @@ function slurOver(under, voice, { isOpen, isUnfinished, arcs }) {
 const HEAD_WIDTH = 12;
 
 // The words of a stave in italics over their columns, clear of the notes and slurs below
-// them and of the words before. The top of each is added to `tops`.
+// them and of the words before.
 function wordsOver(notes, columns, arcs, tops) {
   return drawnLater((ctx) => {
     const all = columns.flatMap((cols, v) => cols.flatMap(([head], c) => (head.gap ? [] : [{ note: notes[v][c], head }])));
@@ -921,6 +926,7 @@ function buildStave(VF, spec) {
     if (cols[c][0].isHalved) notes[v][c].applyTickMultiplier(1, 2);
   });
   const extras = [];
+  const tops = []; // of the slurs, words and tuplet signs above the stave, once drawn
 
   columns.forEach((cols, v) => {
     const { tuplets, beams } = marksOf(spec, v);
@@ -929,6 +935,7 @@ function buildStave(VF, spec) {
       const tuplet = new VF.Tuplet(notes[v].slice(a, b + 1), options);
       if (v) tuplet.setTupletLocation(VF.Tuplet.LOCATION_BOTTOM);
       extras.push(tuplet);
+      if (!v) extras.push(drawnLater(() => tops.push(tuplet.getYPosition() - 10)));
     });
     (beams || []).forEach(([a, b]) => {
       const group = notes[v].slice(a, b + 1);
@@ -945,13 +952,12 @@ function buildStave(VF, spec) {
   columns.forEach((cols, v) => cols.forEach((col, c) => extras.push(...tiesOf(VF, col, notes[v][c], cols[c + 1], notes[v][c + 1]))));
   const first = notes[0];
   const arcs = []; // where each slur above the stave is, for the words to clear
-  const wordTops = [];
   columns.forEach((cols, v) => {
     const { slurs, hairpins } = marksOf(spec, v);
     (slurs || []).forEach(([a, b]) => {
       const under = cols.flatMap((col, c) => (c >= (a ?? 0) && c <= (b ?? cols.length) && !col[0].gap && !(col[0].rest && (c === a || c === b))
         ? [{ note: notes[v][c], head: col[0], isAlone: isAlone(v, c) }] : []));
-      if (under.some(({ head }) => !head.rest)) extras.push(slurOver(under, v, { isOpen: a == null, isUnfinished: b == null, arcs }));
+      if (under.some(({ head }) => !head.rest)) extras.push(slurOver(under, v, { isOpen: a == null, isUnfinished: b == null, arcs, tops }));
     });
     (hairpins || []).forEach(([a, b, kind]) => {
       const from = notes[v][a ?? 0];
@@ -974,7 +980,7 @@ function buildStave(VF, spec) {
   (spec.pedal || []).forEach(([a, b]) => {
     extras.push(new VF.PedalMarking([first[a], first[b]]).setType(VF.PedalMarking.type.MIXED));
   });
-  if (columns[0].some(([head]) => head.text)) extras.push(wordsOver(notes, columns, arcs, wordTops));
+  if (columns[0].some(([head]) => head.text)) extras.push(wordsOver(notes, columns, arcs, tops));
   const lowest = notes[notes.length - 1];
   (spec.figures || []).forEach((figs, c) => {
     if (!lowest[c] || !figs) return;
@@ -1031,7 +1037,7 @@ function buildStave(VF, spec) {
   const reachAbove = spec.reach ? (M.diatonic(M.midiToSpelled(spec.reach.maxMidi, true)) - topLine(clef)) / 2 + 0.5 : 0;
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
   return {
-    spec, clef, sig, columns, notes, voices, extras, barNotes, wordTops,
+    spec, clef, sig, columns, notes, voices, extras, barNotes, tops,
     above: Math.max(3.5, -hi + 3.5 + tupletRoom, reachAbove) + signAbove + bracketRoom,
     below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + stemRoom + signBelow,
   };
@@ -1190,8 +1196,9 @@ function render(host, spec) {
   host.style.width = "";
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
-  // Words piled over each other can rise past the room left above the stave.
-  const rise = Math.ceil(Math.max(0, ...built[0].wordTops.map((top) => -top)));
+  // Slurs, words, tuplet signs and slanted beams can rise past the room left above the stave.
+  const stemTips = built[0].notes.flat().filter((n) => !n.isRest() && n.hasStem()).map((n) => n.getStemExtents().topY - 1);
+  const rise = Math.ceil(Math.max(0, ...[...built[0].tops, ...stemTips].map((top) => -top)));
   themeSvg(svg, width, height, spec.scale || 1, rise);
   // One search for them all: jsdom keeps every selector it is given, with what it searched.
   const byId = new Map([...svg.querySelectorAll("[id]")].map((e) => [e.id, e]));
@@ -1212,7 +1219,7 @@ function render(host, spec) {
   });
   const { voices: [firstVoice], ...first } = layouts[0];
   return {
-    svg, width, height, ...first, ...firstVoice,
+    svg, width, height: height + rise, rise, ...first, ...firstVoice,
     signHeads,
     signX: signHeads.map((_, i) => sigX[0] + i * SIG_STEP),
     staves: layouts,

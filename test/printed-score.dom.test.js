@@ -126,6 +126,8 @@ describe("the melody of an excerpt alone", () => {
     expect(ALL.some((ex) => ex.stop)).toBe(true);
     expect(fits((ex) => ex.stop)).toEqual([]);
     expect(fits((ex) => ex.facts.texture === "twoLines")).toEqual([]);
+    // The tune is below a tremolo in one of these and a repeated chord in the other.
+    expect(fits((ex) => /smetana-string-quartet-no-1-m10-13$|op-17-sz-67-m2-m417-424$/.test(ex.id))).toEqual([]);
   });
 
   it("prints every pitch heard in the melody", () => {
@@ -133,5 +135,25 @@ describe("the melody of an excerpt alone", () => {
       const pitches = new Set(specs.flatMap(linesOf).flat(2).filter((n) => !n.rest && !n.gap).map(M.spelledToMidi));
       expect(excerpts.melody(ex).flatMap((e) => e.notes).filter((midi) => !pitches.has(midi)), ex.id).toEqual([]);
     });
+  });
+});
+
+describe("the room above a stave", () => {
+  const drawn = (spec) => {
+    const host = document.createElement("div");
+    const layout = N.render(host, spec);
+    const [, top, , height] = host.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+    return { layout, top, height };
+  };
+
+  it("grows for a beam that rises past it, and the layout says by how much", () => {
+    const all = printedScore.melodySpecs(excerpts.byId("mutopia-george-frideric-handel-sonatina-aylesford-pieces-m49-52")).map(drawn);
+    expect(Math.max(...all.map(({ layout }) => layout.rise))).toBeGreaterThan(5);
+    all.forEach(({ layout, top, height }) => expect([top, height]).toEqual([0 - layout.rise, layout.height]));
+  });
+
+  it("is the usual amount otherwise", () => {
+    const { layout, top } = drawn({ clef: "treble", notes: [{ ...M.spelled("C", 0, 5), duration: "q" }] });
+    expect([layout.rise, top]).toEqual([0, 0]);
   });
 });

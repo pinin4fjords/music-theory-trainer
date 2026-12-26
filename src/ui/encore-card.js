@@ -24,7 +24,7 @@ function card(ctx, session, rng) {
   const melody = printedScore.melodySpecs(excerpt);
   if (melody) {
     row.appendChild(playableStaff.node(ctx, printedScore.melodyHtml(melody), { play }));
-    if (excerpt.staves.length > 1) row.after(C.el(`<p class="muted text-small">This is the melody. You will hear the other parts with it.</p>`));
+    if (excerpts.events(excerpt).some((e) => e.voice !== "melody")) row.after(C.el(`<p class="muted text-small">This is the melody. You will hear the other parts with it.</p>`));
   } else row.appendChild(C.playButton("Hear it", play));
   el.appendChild(digDeeper.link("Finish a real tune yourself", () => ctx.router.navigate("play", "finish-tune")));
   return el;

@@ -537,7 +537,7 @@ function create(options) {
     const box = boxes[at];
     if (!box.width || !box.height) return;
     const x = (e.clientX - box.left) * (layout.width / box.width);
-    const y = (e.clientY - box.top) * (layout.height / box.height);
+    const y = (e.clientY - box.top) * (layout.height / box.height) - layout.rise;
     if (at === 0 && signature.length && (!columns.length || x < layout.columnX[0] - 8)) {
       const near = layout.signX.reduce((b, sx, i) => (Math.abs(sx - x) < Math.abs(layout.signX[b] - x) ? i : b), 0);
       active = { sign: near };
