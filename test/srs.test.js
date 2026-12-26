@@ -264,6 +264,23 @@ describe("srs - due logic", () => {
     });
   });
 
+  it.each([0, 1, 2, 3, 4, 5])("a right answer later the same day leaves a miss in box %i to be put right on another", (box) => {
+    const now = new Date(2026, 0, 10, 10).getTime();
+    const tomorrow = srs.startOfDay(now, 1);
+    const items = ["sign:tie"];
+    const known = Object.assign(srs.defaultCard(), { box, seen: 6, correct: 6, evidence: 6, earned: 6, streak: 6, lastSeen: 0, dueAt: now });
+    const missed = srs.update(known, { correct: false, items, now });
+    let card = missed;
+    for (let i = 1; i < 6; i++) card = srs.update(card, { correct: true, items, now: now + i * 60000 });
+    expect(card).toMatchObject({ box: missed.box, streak: 0, dueAt: tomorrow });
+    expect(card.items["sign:tie"]).toBeLessThan(0);
+    expect(srs.tier(card, tomorrow)).toBe("missed");
+
+    const after = srs.update(card, { correct: true, items, now: tomorrow });
+    expect(after).toMatchObject({ box: missed.box + 1, streak: 1 });
+    expect(after.items["sign:tie"]).toBeGreaterThan(0);
+  });
+
   it("a miss before the card is due demotes it", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 });
     c = srs.update(c, { correct: true, now: GAP }); // box 2

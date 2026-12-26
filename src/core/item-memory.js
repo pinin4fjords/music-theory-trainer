@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  *   note(items, labels, missed, now) -> `items` with an answer's labels added
+ *   missedFrom(items, time) -> labels of the items last got wrong at `time` (ms) or later
  *   normalize(items)     -> a clean copy of stored items
  *   progress(srsMap, id) -> { met, total, missed: [label], unmet: [label] }
  *   isCovered(srsMap, id) -> whether enough items were right when last asked for a skill to be secure
@@ -27,6 +28,8 @@ function note(items, labels, missed, now) {
   const at = Math.max(1, Math.floor(now / MINUTE));
   return { ...items, ...Object.fromEntries(labels.map((label) => [label, missed.includes(label) ? -at : at])) };
 }
+
+const missedFrom = (items, time) => Object.keys(items).filter((label) => items[label] < 0 && when(items[label]) * MINUTE >= time);
 
 function normalize(items) {
   if (!items || typeof items !== "object" || Array.isArray(items)) return {};
@@ -159,6 +162,6 @@ function planner(srsMap) {
 /** What `forSkill` gives when any question will do. */
 const ANY = { need: () => 1, draws: 1, enough: 1 };
 
-const api = { ANY, note, normalize, progress, isCovered, summary, missedSince, planner };
+const api = { ANY, note, missedFrom, normalize, progress, isCovered, summary, missedSince, planner };
 
 export default api;

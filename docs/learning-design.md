@@ -17,9 +17,9 @@ What the app does for a learner, and why it works that way.
   cadence choice can be weak while chord recognition is strong. Measured performance
   counts more than self-report. Weak and overdue objectives come first in review, and a
   missed one alternates with new material, so it comes back within days even while a
-  grade still has plenty you haven't met. A wrong or partly right answer makes a skill due again
-  by the next day, however well it was known. A weak skill of the working grade that is due can get a second, different question later
-  in the session: these share the spare places, one for one, with lower-grade reviews.
+  grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
+  it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
+  ([why](#research-behind-the-schedule)).
 - **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
   and one such as key signatures is a rule to apply in every key. Motif remembers which
   items you have met and missed, and chooses each question for the item that needs it most:
@@ -161,6 +161,25 @@ What the app does for a learner, and why it works that way.
   task sets, with advice and a list for judging the rest. Learn and the
   grade intros list what each of these grades covers and what it doesn't yet
   (`src/content/exam-coverage.js`).
+
+## Research behind the schedule
+
+- **Practise again on another day, rather than more on the same day.** *Successive relearning* means practising until
+  right, then doing so again on later days. Its advantage over learning in a single session was very large (d = 1.52 to 4.19,
+  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146), abstract read). With Swahili-English word pairs, getting an item
+  right more times in the first session gave no lasting benefit once it was relearned weekly
+  ([Vaughn et al. 2016](https://doi.org/10.3758/s13421-016-0606-y), abstract read). So a miss is put right on a later day, and
+  a weak skill isn't asked twice in a session just for being weak.
+- **Expect less of it for rules than for lists.** With a new probability problem each time, which is closer to most questions
+  here, one right answer on each of three days still beat three in one day, but only a little (d = 0.28, Rawson et al. 2020, as reported in
+  [Dunlosky et al.](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf)).
+- **A review that runs a little late does limited harm.** In a study of over 1,350 people learning facts, a longer gap first
+  raised later recall, then gradually lowered it ([Cepeda et al. 2008](https://doi.org/10.1111/j.1467-9280.2008.02209.x),
+  abstract read).
+
+None of these studies is of music theory, and most are of adults learning words or facts. The next-day return is a judgement that
+fits them, not a figure taken from them. Simulations used to compare schedules show where practice time goes, not how
+much anyone learns.
 
 ## Marking a melody the learner composed
 

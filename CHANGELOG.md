@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-- Practice sessions, theory and aural, now come back to your weak skills sooner.
-  - When a skill you often miss at your grade is due, you can get a second, different question on it later in the same session.
-    These take turns with reviews from lower grades for the session's spare places.
-  - A skill you miss comes back by the next day, however well you knew it before. So does one that was due and you got only
-    partly right, which could take over two weeks to return.
+- A skill you miss now comes back by the next day, however well you knew it before. So does one that was due and you got only partly
+  right. These could take one to two weeks to return.
+- Getting it right later the same day no longer counts as having learned it. It is asked again on another day, as what you can
+  still do then shows better what you will remember.
 - Practice now makes sure you meet everything a skill covers, not just whatever comes up by chance (#499).
   - It remembers which terms, signs, keys, clefs, time signatures and so on you have been asked. It asks for those you missed
     first, then those you haven't met, then those you haven't seen for a while.
