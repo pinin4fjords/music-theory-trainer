@@ -15,6 +15,8 @@ const auralTopics = (content.auralGrades || []).flatMap(function (ag) {
 });
 const allTopicCases = topics.concat(auralTopics).map((t) => [t.id, t]);
 
+const DOUBLED_STOP = /(?<!\.)\.\.(?!\.)/;
+
 describe("content generators - property/smoke tests", () => {
   it("there are generators across all eight grades", () => {
     const grades = new Set(topics.map((t) => t.grade));
@@ -31,6 +33,7 @@ describe("content generators - property/smoke tests", () => {
       if (!result.ok) {
         throw new Error(`${id} #${i}: ${result.errors.join("; ")}\n${JSON.stringify(q)}`);
       }
+      expect(notation.plainText([q.prompt, q.a11yText, q.explanation].join(" "), true)).not.toMatch(DOUBLED_STOP);
     }
   });
 
@@ -56,6 +59,7 @@ describe("content generators - property/smoke tests", () => {
       if (!result.ok) {
         throw new Error(`${id} #${i}: ${result.errors.join("; ")}\n${JSON.stringify(q)}`);
       }
+      expect(notation.plainText([q.prompt, q.a11yText, q.explanation].join(" "), true)).not.toMatch(DOUBLED_STOP);
     }
   });
 

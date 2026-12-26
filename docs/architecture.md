@@ -105,6 +105,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   │   ├── listening-notes.js  what each wrong pick would sound like
 │   │   └── curriculum.js  the aural topic tree
 │   └── index.js           assembles the content tree the rest of the app reads
+├── src/core/second-go.js             asks a missed term or sign once more in a session, uncounted
 ├── src/core/session.js               session assembly (filter, order, validate)
 ├── src/core/echo-game.js             the rounds of the Playground's "Call and response"
 ├── src/core/pitch-guide.js           follows a voice through a line of notes, for "Sing in tune"

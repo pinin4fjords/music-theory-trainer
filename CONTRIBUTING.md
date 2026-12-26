@@ -199,7 +199,8 @@ the *likely confusion* behind a wrong answer - add it where it applies.
 tests one thing twice nor prints what another question asks for. `meta.needs` names
 the key whose sharps or flats the learner has to write, so that no other question
 on the paper prints them; one that prints only some of them, such as a scale with
-gaps, names the key in `meta.partlyShows`. Set them when
+gaps, names the key in `meta.partlyShows`. `meta.fact` tells apart the things to know about one subject, such as an
+instrument's clef and its family, so that a second go at a missed question asks the same one. Set them when
 differently worded questions could test the same thing. Name a key as `keyLabel`
 does ("E♭ major") and a note as `N.placeName` does ("C on the treble clef"), and
 list `shownByScale(label)` for a scale printed in full. A key named beside its
