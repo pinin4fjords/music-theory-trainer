@@ -8,6 +8,11 @@ export function masteredCard() {
   return c; // box 5, 100% accuracy
 }
 
+/** A card missed on each of the five days up to `last`, which makes it stuck. */
+export function stuckCard(last) {
+  return [4, 3, 2, 1, 0].reduce((card, ago) => srs.update(card, { correct: false, now: last - ago * srs.DAY }), srs.defaultCard());
+}
+
 /** One card for each state a practised skill can be in at `now`. */
 export function cardStates(now) {
   const secure = { ...masteredCard(), lastSeen: now, dueAt: now + 5 * srs.DAY };

@@ -10,6 +10,7 @@
  *     writing-on-the-staff and choice objectives.
  *   - Keep a share of each session for items not yet met, or missed, in skills that
  *     are not due, and in every skill choose the question whose items need it most.
+ *   - Leave out stuck skills tried in the last day or so (srs.isResting).
  *   - Generate distinct questions (no repeat within a session).
  *   - Validate every generated question and SKIP invalid ones gracefully,
  *     logging a structured warning, so one bad generator never crashes practice.
@@ -27,6 +28,7 @@ import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
 import itemMemory from "./item-memory.js";
 import practiceItems from "./practice-items.js";
+import analytics from "./analytics.js";
 
 const SESSION_LEN = 10;
 
@@ -104,13 +106,13 @@ function scheduleUnits(topics) {
 }
 
 /**
- * `unit` preceded by the units for the same skill at lower grades, up to
- * `maxGrade`, lowest grade first. Initial Grade is left out, as it is from
+ * `unit` preceded by the units for the same skill at lower grades, from `minGrade` up to
+ * `maxGrade`, lowest grade first. Initial Grade is left out by default, as it is from
  * the other grades' sessions. A skill is the same at another grade if its id differs
  * only in the grade, or the manifest's CARRIES_ON says so.
  */
-function gradeLadder(content, unit, maxGrade) {
-  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade > 0 && t.grade < unit.grade));
+function gradeLadder(content, unit, maxGrade, minGrade = 1) {
+  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade >= minGrade && t.grade < unit.grade));
   const stems = new Set();
   const linked = new Set();
   const follow = (id) => {
@@ -130,6 +132,19 @@ function gradeLadder(content, unit, maxGrade) {
   });
   const within = [...rungs.values()].filter((u) => u.grade <= maxGrade);
   return [...within.sort((a, b) => a.grade - b.grade), unit];
+}
+
+/**
+ * An easier skill to practise when `unit` is too hard: the first of those it builds on, then of
+ * the same skill at lower grades, nearest first, that is neither secure nor stuck itself. Writing
+ * on the staff is not easier than choosing. Null if there is none.
+ */
+function easierUnit(content, unit, srsMap) {
+  const needed = manifest.prerequisitesOf(cardKey(unit));
+  const builtOn = scheduleUnits(quizableTopics(content)).filter((u) => needed.includes(cardKey(u)));
+  const lower = gradeLadder(content, unit, unit.grade, 0).slice(0, -1).reverse();
+  return builtOn.concat(lower).find((u) => !analytics.isSecure(srsMap, cardKey(u)) && !srs.isStuck(srsMap[cardKey(u)])
+    && (answersOnStaff(unit) || !answersOnStaff(u))) || null;
 }
 
 /** A session heading for drilling `units`: the skill, and its grade span when there are several. */
@@ -448,6 +463,17 @@ function loadBalance(picks, srsMap) {
   return out;
 }
 
+// With fewer skills than this left, a session would repeat them too much.
+const LEAST_SKILLS = 3;
+
+/** `units` without the stuck skills tried lately, or with only those tried longest ago if that leaves too few. */
+function withoutResting(units, srsMap, now) {
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  const resting = units.filter((unit) => srs.isResting(cardOf(unit), now)).sort((a, b) => cardOf(a).lastSeen - cardOf(b).lastSeen);
+  const left = new Set(resting.slice(Math.max(0, LEAST_SKILLS - (units.length - resting.length))));
+  return units.filter((unit) => !left.has(unit));
+}
+
 /**
  * Build a full practice session from one curriculum. The current grade is
  * ranked by SRS urgency; for grade >= 2 a ~30% diagnostic slice of lower-grade
@@ -464,26 +490,25 @@ function build(opts) {
   const { content, settings, srsMap, rng, now, curriculum } = opts;
   const length = opts.length || SESSION_LEN;
   const grade = settings.grade;
-  const all = gradeTopics(content, grade, curriculum);
+  const all = withoutResting(uniqueUnits(scheduleUnits(gradeTopics(content, grade, curriculum))), srsMap, now);
   const seen = new Set();
   const planner = itemMemory.planner(srsMap);
   const take = (units, n) => assemble(units, n, rng, seen, qSig, planner);
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
-  const atGrade = new Set(scheduleUnits(all.filter((t) => t.grade === grade)).map(cardKey));
+  const atGrade = new Set(all.filter((t) => t.grade === grade).map(cardKey));
   const unmet = (id) => atGrade.has(id) && !srs.evidence((srsMap || {})[id]);
   const waiting = (unit) => Number(manifest.prerequisitesOf(cardKey(unit)).some(unmet));
   const stretchTopics = stretchQuota > 0
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
-      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId))
+      .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId) && !srs.isResting(unitCard(srsMap, unit), now))
       .sort((a, b) => waiting(a) - waiting(b)) : [];
   const stretchPicks = take(stretchTopics, stretchQuota).map((p) => Object.assign(p, { stretch: true }));
   const withoutStretch = length - stretchPicks.length;
-  const units = uniqueUnits(scheduleUnits(all));
   // Skills missed and due again have first call on the session.
-  const missed = units.filter((unit) => srs.tier(unitCard(srsMap, unit), now) === "missed").length;
-  const itemUnits = forItems(units, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)), srsMap, now);
+  const missed = all.filter((unit) => srs.tier(unitCard(srsMap, unit), now) === "missed").length;
+  const itemUnits = forItems(all, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)), srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
   const coreLength = withoutStretch - itemPicks.length;
 
@@ -530,7 +555,7 @@ function buildSingle(units, rng, length, srsMap) {
 const api = {
   SESSION_LEN, DOMAINS, HIGH_EFFORT_MS,
   allTopics, quizableTopics, auralTopics, gradeTopics,
-  objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
+  objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, easierUnit, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
   buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance,
 };

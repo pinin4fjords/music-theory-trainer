@@ -156,7 +156,7 @@ function render(main, ctx) {
     const area = view.querySelector("#practise-next");
     const next = practiseNext.list({ content: ctx.content, srsMap: store.srsMap(), grade, auralGrade, now: ctx.now() });
     if (!next.length) {
-      area.appendChild(C.el(`<p class="muted">Nothing is due and nothing needs work. Skills come back here when it is time to review them.</p>`));
+      area.appendChild(C.el(`<p class="muted">Nothing is due today. Skills come back here when it is time to review them.</p>`));
       return;
     }
     const list = area.appendChild(C.el(`<ul class="next-list"></ul>`));

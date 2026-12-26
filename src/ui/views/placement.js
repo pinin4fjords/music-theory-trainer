@@ -117,7 +117,8 @@ function render(main, ctx) {
     view.appendChild(skipBtn);
 
     main.appendChild(view);
-    if (!q.buildTask) C.focus(view.querySelector("h1"));
+    C.focus(view.querySelector("h1"), { preventScroll: true });
+    C.scrollToTop();
 
     if (choiceButtons.length) activeKeyHandler = answerModes.numberKeys(choiceButtons, (b) => pick(b._choice, b));
 
