@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The first screen now shows real music, the motif that opens Beethoven's Fifth. Press the stave to hear it (#558).
+- The small stave beside the grade menu puts its note exactly on a line or space, with an upright stem, and the staves behind some headings
+  now have five lines, not four (#558).
 - Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
   - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
   - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.

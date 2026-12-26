@@ -700,6 +700,11 @@ The prelude BWV 999 is in C minor in its one 18th-century manuscript, and the so
 [its article](https://en.wikipedia.org/wiki/Prelude_in_C_minor,_BWV_999). Dvořák's *Romantic Pieces* are Op. 75, not Op. 4:
 [the Dvořák site](https://www.antonin-dvorak.cz/en/work/romantic-pieces-for-violin-and-piano-op-75-b150/).
 
+**The motif on the first screen.** The opening of Beethoven's Fifth Symphony is in C minor and 2/4, *Allegro con brio*,
+minim = 108: a quaver rest, three quaver Gs and a minim E flat under a pause, as printed in the score extract in
+[its article](https://en.wikipedia.org/wiki/Symphony_No._5_(Beethoven)); the first edition was not consulted. The app leaves out
+the *ff*, and the length of the pause is ours.
+
 ---
 
 ## How to verify

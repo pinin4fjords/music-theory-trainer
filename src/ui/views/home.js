@@ -15,6 +15,8 @@ import quizView from "./quiz.js";
 import examsView from "./exams.js";
 import auralView from "./aural.js";
 import practiseNext from "../../core/practise-next.js";
+import playableStaff from "../playable-staff.js";
+import welcomeMotif from "../../content/welcome-motif.js";
 
 function render(main, ctx) {
   const C = ctx.C;
@@ -40,7 +42,6 @@ function render(main, ctx) {
               <p class="eyebrow">Daily music theory, Grades 1–8</p>
               <h1 tabindex="-1"><span>Read what you hear.</span> <span>Hear what you read.</span></h1>
               <p>Motif turns a few spare minutes into focused theory practice, connecting the mark on the page with the reason it sounds that way.</p>
-              <div class="onboarding-staff" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
             <div class="card onboard-card">
               <h2>What grade are you working towards?</h2>
@@ -52,6 +53,7 @@ function render(main, ctx) {
           </section>
         </div>`);
     main.appendChild(view);
+    view.querySelector(".onboarding-copy").appendChild(playableStaff.button(ctx, welcomeMotif));
     view.querySelector("#grade-choice").appendChild(C.gradePicker(ctx.content.grades, {
       label: "Choose your grade",
       onPick: (g) => {
