@@ -140,8 +140,12 @@ describe("telling which copy holds the other's changes", () => {
     expect(versions.compare(at({ a: 1 }, { epoch: { n: 1, id: "e" } }), at({ a: 9, b: 9 }))).toBe("ahead");
   });
 
-  it("takes a reset made before copies had epochs for one", () => {
-    expect(versions.compare({ savedAt: 9, resetAt: 8 }, at({ saved: 5, a: 1 }))).toBe("ahead");
+  it("lets a reset made before copies had epochs replace what was saved before it, but not later practice", () => {
+    const reset = { savedAt: 9, resetAt: 8 };
+    expect(versions.compare(reset, at({ saved: 5, a: 1 }, { savedAt: 7 }))).toBe("ahead");
+    expect(versions.compare(at({ saved: 5, a: 1 }, { savedAt: 7 }), reset)).toBe("behind");
+    expect(versions.compare(reset, { savedAt: 50 })).toBe("behind");
+    expect(versions.compare(reset, at({ saved: 5, a: 1 }, { savedAt: 50 }))).toBe("diverged");
   });
 
   it("drops the oldest run only when the app opens again, so a full list doesn't diverge on every change", () => {

@@ -189,6 +189,14 @@ describe("persist - linking a file that already holds progress", () => {
     expect((await file.read(false)).linked).toBe(false);
   });
 
+  it("asks before linking a file to an old backup restored over what it holds", async () => {
+    const run = { versions: { r: 1 } };
+    const file = fakeFile(saved(40, { versions: { r: 5 } }));
+    const p = make({ idb: fakeIdb(), file });
+    expect((await p.linkFile(saved(50, { ...run, epoch: { n: 1, id: "e" } }))).existing).toBeTruthy();
+    expect((await p.linkFile(saved(50, run))).existing).toBeUndefined();
+  });
+
   it("reports a linked file whose permission has lapsed", async () => {
     const file = fakeFile();
     file.preload("{}");

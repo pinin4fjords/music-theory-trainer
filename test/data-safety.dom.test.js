@@ -131,6 +131,14 @@ describe("data safety - Gist sync", () => {
 });
 
 describe("data safety - other tabs and devices", () => {
+  it("recovers the other saved copy without waiting for the browser's storage prompt", async () => {
+    const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { totalAnswered: 60 })), { init: () => new Promise(() => {}) });
+    const inst = boot({ storage: fakeStore(), persist });
+    persist.release();
+    await flush();
+    expect(inst.store.get().totalAnswered).toBe(60);
+  });
+
   it("adopts progress another tab wrote, so its next save can't overwrite it", () => {
     const inst = boot({ storage: fakeStore(RETURNING) });
     const newer = Object.assign({}, RETURNING, { savedAt: 200, totalAnswered: 23 });

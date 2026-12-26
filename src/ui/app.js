@@ -204,9 +204,10 @@ function boot(opts) {
   // sync with the GitHub Gist if the user is connected.
   Promise.resolve().then(async () => {
     try {
-      ctx.persistStatus = await persist.init();
+      // Before init, which can wait on a browser prompt while the learner practises.
       const changed = (await persist.readCopies()).map((copy) => adopt(copy));
       persist.forgetOld();
+      ctx.persistStatus = await persist.init();
       if (!changed.includes(true)) paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();

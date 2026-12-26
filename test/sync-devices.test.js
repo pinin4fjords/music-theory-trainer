@@ -31,7 +31,7 @@ function device(gh, { clock = 0, saved = null } = {}) {
   const silent = { addEventListener() {} };
   const sync = syncModule.create({ doc: silent, win: {}, store, gist, router: { getCurrent: () => "quiz" } });
   sync.markReconciled();
-  return { store, sync: sync.syncGist, reconnect: () => tokens.setItem("mtt.gh.sync", JSON.stringify({ undecided: true })), practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
+  return { store, sync: sync.syncGist, choice: sync.copyToChoose, reconnect: () => tokens.setItem("mtt.gh.sync", JSON.stringify({ undecided: true })), practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
 }
 
 /** Syncs every device in turn until a whole round writes nothing. */
@@ -111,6 +111,32 @@ describe("devices sharing a Gist", () => {
     a.reconnect();
     await settle(gh, [a, c]);
     [a, c].forEach((d) => expect(d.skills()).toEqual(["a", "offline", "shared"]));
+  });
+
+  it("are asked which copy to keep on connecting after restoring an old backup", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh)];
+    a.practise("month-1");
+    await a.sync();
+    const backup = structuredClone(a.store.get());
+    a.practise("month-2");
+    await a.sync();
+    b.store.restore(backup);
+    b.reconnect();
+    await b.sync();
+    expect(b.choice()).toBeTruthy();
+    expect(Object.keys(gh.remote.srs).sort()).toEqual(["month-1", "month-2"]);
+  });
+
+  it("keep later practice when one was reset long ago with an older version of the app", async () => {
+    const DAY = 86400000;
+    const old = (savedAt, ids, extra) => ({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {}, ...extra });
+    const practised = old(NOW - DAY, ["m1", "m2"]);
+    const gh = github(practised);
+    const [a, b] = [device(gh, { saved: old(NOW - 90 * DAY, ["one"], { resetAt: NOW - 91 * DAY }) }), device(gh, { saved: practised })];
+    a.practise("back");
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(expect.arrayContaining(["back", "m1", "m2"])));
   });
 
   it("hold no answer log once one turns it off", async () => {

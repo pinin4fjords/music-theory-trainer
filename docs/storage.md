@@ -38,9 +38,9 @@ and `versions` counts the changes saved under each id. It says nothing about the
 - `epoch` goes up when the learner resets, restores a backup or chooses which copy to keep. The higher epoch
   replaces the other copy, even one with later practice, so what was thrown away does not come back.
 - A copy with no history never replaces one with some, unless it was reset.
-- Progress saved without `versions` (v3 and before) is compared by `savedAt`, and its last reset counts as its epoch.
-- On connecting to a Gist or linking a file that holds progress, the learner chooses which copy to keep, unless the two share
-  an earlier sync or reset. Then they are compared and merged like any others.
+- Progress saved without `versions` (v3 and before) is compared by `savedAt`. A reset made then replaces only copies last saved before it.
+- On connecting to a Gist or linking a file that holds progress, the learner chooses which copy to keep, unless one was
+  made from the other and neither has been reset, restored or chosen since. Then they are compared and merged like any others.
 
 | Part | When merging |
 | --- | --- |
