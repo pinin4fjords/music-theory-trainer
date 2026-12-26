@@ -101,6 +101,7 @@ const SHELL = [
   "src/content/generators/part-writing.js",
   "src/content/generators/modulation.js",
   "src/content/generators/score-analysis.js",
+  "src/content/score-printing.js",
   "src/content/score-reading.js",
   "src/content/data/scores.js",
   "src/content/data/score-instruments.js",

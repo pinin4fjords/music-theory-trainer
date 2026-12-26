@@ -18,11 +18,12 @@ import RM from "../../rhythm-model.js";
 import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
+import printing from "../score-printing.js";
 import reading from "../score-reading.js";
 import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
-const { pick, pickByAnswer, crossedPairs, staffBlock, cap, aOrAn } = helpers;
+const { pick, pickByAnswer, crossedPairs, cap, aOrAn } = helpers;
 const { keyLabel, sameKey } = buildTasks;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
@@ -478,60 +479,7 @@ function reviewOf(rng, score) {
   return { ask, intro: "More than one answer can be right, so this isn't marked. Tick what yours covered:", items: items(score) };
 }
 
-// --- Printing and playing -------------------------------------------------------------------
-
-const BARS_PER_LINE = 4;
-const MOST_COLUMNS = 20; // places where a note starts, beyond which a line is too long to read on a tablet
-function barsPerLine(score) {
-  const startsIn = (from) => new Set(score.parts.flatMap((p) => p.line.filter((e) => e.bar >= from && e.bar < from + BARS_PER_LINE).map((e) => e.at))).size;
-  return range(Math.ceil(score.bars / BARS_PER_LINE)).some((i) => startsIn(i * BARS_PER_LINE) > MOST_COLUMNS) ? BARS_PER_LINE / 2 : BARS_PER_LINE;
-}
-
-function staveSpec(score, part, from, to, marked) {
-  const all = part.line.filter((e) => e.bar >= from && e.bar < to);
-  const next = part.line[part.line.indexOf(all[all.length - 1]) + 1];
-  const spans = (open, close) => {
-    const out = [];
-    let start = null;
-    all.forEach((e, i) => {
-      if (close(e) && start != null && start.i !== i) { out.push([start.i, i, start.what]); start = null; }
-      if (open(e)) start = { i, what: open(e) };
-    });
-    return out;
-  };
-  const barlines = all.flatMap((e, i) => (i < all.length - 1 && all[i + 1].bar !== e.bar ? [i] : []));
-  const values = all.map((e) => ({ duration: e.duration, dots: e.dots, rest: e.rest }));
-  return {
-    name: part.instrument.label, clef: part.clef,
-    keySignature: part.sig ? M.keySignature(MAJOR_BY_SHARPS[part.sig + 7], "major") : null,
-    ...(from ? { metre: score.metre, ...(part === score.parts[0] && { barNumber: from + 1 }) } : { timeSignature: score.metre }),
-    accidentals: "bar", barlines,
-    beams: RM.barBeams({ timeSignature: score.metre, events: values, barlines }),
-    slurs: spans((e) => e.slurs.includes("("), (e) => e.slurs.includes(")")).map(([a, b]) => [a, b]),
-    hairpins: spans((e) => (e.pins.includes("<") ? "cresc" : e.pins.includes(">") && "dim"), (e) => e.pins.length || e.dynamic),
-    ...(to === score.bars ? { endBar: "none" } : {}),
-    notes: all.map((e) => {
-      const column = (e.notes.length ? e.notes : [M.spelled("B", 0, 4)]).map((n) => ({ ...n, duration: e.duration, dots: e.dots }));
-      const [head] = column;
-      if (e.rest) head.rest = true;
-      ["articulation", "ornament", "dynamic"].forEach((f) => { if (e[f]) head[f] = e[f]; });
-      if (e.grace) head.grace = { note: e.grace };
-      if (e.tie && (e !== all[all.length - 1] || !next)) column.forEach((n) => { n.tieToNext = true; });
-      if (marked.includes(e)) head.mark = true;
-      return column.length === 1 ? head : column;
-    }),
-  };
-}
-
-const MAJOR_BY_SHARPS = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
-
-function systems(score, marked = []) {
-  const size = barsPerLine(score);
-  return range(Math.ceil(score.bars / size)).map((i) => ({
-    staves: score.parts.map((p) => staveSpec(score, p, i * size, Math.min((i + 1) * size, score.bars), marked)),
-    ...(score.kind === "piano" ? { brace: true } : {}),
-  }));
-}
+// --- Playing -------------------------------------------------------------------
 
 // Seconds to a crotchet, from the speed the tempo heading suggests.
 /** @type {[RegExp, number][]} */
@@ -539,12 +487,8 @@ const PACE = [[/prest|vivace/i, 0.42], [/allegr/i, 0.5], [/andant|moderat|menuet
 function soundOf(score) {
   const beatSec = (PACE.find(([word]) => word.test(score.tempo)) || [/./, 0.65])[1];
   const T = RM.valueTicks("q");
-  const events = score.parts.flatMap(({ line }) => line.flatMap((e, i) => {
-    if (!e.notes.length || (line[i - 1] && line[i - 1].tie)) return [];
-    let ticks = e.ticks;
-    for (let k = i; line[k].tie && line[k + 1]; k++) ticks += line[k + 1].ticks;
-    return [{ at: e.at / T, beats: ticks / T, notes: e.sounding }];
-  })).sort((a, b) => a.at - b.at);
+  const events = reading.heard(score).map(({ at, ticks, midi }) => ({ at: at / T, beats: ticks / T, notes: [midi] }))
+    .sort((a, b) => a.at - b.at);
   return () => audio.events(events, beatSec);
 }
 
@@ -567,7 +511,7 @@ function drawScore(rng, grade) {
   return readPrinted(pick(rng, pool.filter((s) => from(s) === chosen)));
 }
 
-const stavesOf = (id) => allScores().filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));
+const stavesOf = (id) => allScores().filter((s) => s.id === id).flatMap((s) => printing.systems(printed(read(s))));
 
 const MOST_TRIES = 60;
 function scoreQuestion(rng, grade) {
@@ -584,12 +528,12 @@ function scoreQuestion(rng, grade) {
     });
     if (parts.length < FEWEST_PARTS) continue;
     const marks = parts.flatMap((p) => p.marks || []);
-    const specs = systems(score, marks);
+    const specs = printing.systems(score, { marked: marks });
     const heading = score.tempo ? ` It is headed <i>${score.tempo.replace(/\./g, "").replace(/[A-Z]{2,}/g, (w) => cap(w.toLowerCase()))}</i>.` : "";
     const text = `Read these ${score.bars} bars from ${PRINTED[score.kind]}, then answer the questions about them.${heading}`;
     const asked = parts.map(({ marks: notes, tells: _t, ...p }) => ({ format: "pick", ...p, ...(notes && { isMarked: true }) }));
     return {
-      prompt: `${text}<div class="full-score" tabindex="0" role="region" aria-label="Score">${specs.map(staffBlock).join("")}</div>`,
+      prompt: `${text}${printing.html(specs)}`,
       a11yText: `${helpers.plain(text)} The parts are ${M.andList(score.parts.map((p) => p.instrument.label))}.`,
       extract: { parts: asked, review: reviewOf(rng, score), credit: creditOf(score) },
       audio: soundOf(score),

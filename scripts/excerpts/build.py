@@ -64,54 +64,12 @@ def on_grid(x):
 # --- Reading a score --------------------------------------------------------
 
 
-def part_roles(score):
-    """Voice role of every part: the sung line (or first violin) is the
-    melody, the lowest staff the bass, everything else inner."""
-    return rules.roles(len(score.parts))
-
-
-def movement_spans(part):
-    """[{number: (start, length)}] for the part's measures, one table per
-    movement, in quarter lengths from the start of the score. A movement
-    starts where the bar numbers go back to 0 or 1. A measure's length runs
-    to the start of the next one, since a part's written contents can fall
-    short of the bar."""
-    bars, seen, movement = [], set(), 0  # bars: (number, start, written, movement)
-    for m in part.getElementsByClass("Measure"):
-        if bars and m.number in (0, 1) and m.number < bars[-1][0]:
-            movement += 1
-            seen = set()
-        if m.number not in seen:
-            seen.add(m.number)
-            bars.append((m.number, q(m.offset), q(m.duration.quarterLength), movement))
-    tables = [{} for _ in range(movement + 1)]
-    for i, (number, start, written, k) in enumerate(bars):
-        tables[k][number] = (
-            start,
-            q(bars[i + 1][1] - start) if i + 1 < len(bars) else written,
-        )
-    return tables
-
-
-def note_events(score, roles):
-    """Every sounding note as (start, length, midi, role), ties merged."""
-    events = []
-    for p, role in zip(score.parts, roles):
-        flat = p.stripTies().flatten()
-        for el in flat.notes:
-            if el.duration.isGrace or el.duration.quarterLength == 0:
-                continue
-            for sounded in el.pitches:
-                events.append(
-                    (
-                        q(el.offset),
-                        q(el.duration.quarterLength),
-                        int(sounded.midi),
-                        role,
-                    )
-                )
-    events.sort()
-    return events
+def in_step(score, starts):
+    """Sets every part's measures at `starts`. music21 places a measure by the length of
+    the part's own music before it, so a part with a short bar would run ahead."""
+    for part in score.parts:
+        for measure, start in zip(list(part.getElementsByClass("Measure")), starts):
+            part.setElementOffset(measure, start)
 
 
 def slurs_and_staccatos(part):
@@ -299,27 +257,39 @@ def volta_bars(score):
 
 
 def read_score(path):
-    """A Piece's fields for each movement of a score music21 reads. Each
-    movement keeps only its own notes and marks, so a lookup of what was in
-    force before a point never reaches into the previous movement."""
+    """A Piece's fields for each movement of a MusicXML score: its notes as
+    musicxml_rows reads them and its marks as music21 does. Each movement keeps only
+    its own notes and marks, so a lookup of what was in force before a point never
+    reaches into the previous movement."""
+    import engrave
+    import musicxml_rows
+
+    movements = musicxml_rows.movements(path)
+    names = engrave.main_staves(movements)
+    roles = rules.roles(len(names))
     score = converter.parse(readable_xml(score_xml(path)), format="musicxml")
     counts = [len(part.recurse().notes) for part in score.parts]
     for part, count in zip(list(score.parts), counts):
         if count < max(counts) / 100:  # a divisi or ossia staff, not a voice
             score.remove(part)
-    roles = part_roles(score)
+    begins, begin = [], 0
+    for m in movements:
+        begins.append(begin)
+        begin += sum(m.columns[-1])
+    in_step(score, [q(4 * (b + at)) for b, m in zip(begins, movements) for at, _ in m.columns])
     ts, ks = signatures(score)
-    events, marks = note_events(score, roles), markings(score)
+    marks = markings(score)
     voltas = volta_bars(score)
     out = []
-    for spans in movement_spans(score.parts[0]):
-        start = min(s for s, _ in spans.values())
-        end = max(s + length for s, length in spans.values())
+    for begin, m in zip(begins, movements):
+        start, end = q(4 * begin), q(4 * (begin + sum(m.columns[-1])))
+        notes, unwritten = engrave.heard(m, names)
         out.append(
             {
                 "roles": roles,
-                "spans": spans,
-                "events": within(events, start, end),
+                "spans": {n: (q(4 * (begin + b[0])), q(4 * b[1])) for n, b in m.bars.items()},
+                "events": sorted((q(4 * (begin + at)), q(4 * length), midi, roles[i]) for at, length, midi, i in notes),
+                "unwritten": unwritten,
                 "marks": {
                     **{
                         k: within(v, start, end)
@@ -353,7 +323,9 @@ class Piece:
         self.marks = fields["marks"]
         self.ts, self.ks = fields["ts"], fields["ks"]
         self.voltas = fields.get("voltas")
+        self.unwritten = fields.get("unwritten", set())
         self.fields = fields
+        self.staves = fields.get("staves", "all")
 
     def piano(self):
         """The song as its piano plays it, the right hand as the melody, for
@@ -369,6 +341,7 @@ class Piece:
             self.meta,
             dict(
                 self.fields,
+                staves="piano",
                 events=[
                     (a, d, m, "melody" if r == "inner" else r)
                     for a, d, m, r in self.events
@@ -390,7 +363,7 @@ class Piece:
 
     def window(self, first, last):
         """(start, end) offsets of measures first..last, or None."""
-        if first not in self.spans or last not in self.spans:
+        if first not in self.spans or last not in self.spans or self.unwritten & set(range(first, last + 1)):
             return None
         start = self.spans[first][0]
         end = self.spans[last][0] + self.spans[last][1]
@@ -617,6 +590,7 @@ def score_excerpt(piece, first, last, uses, stop=None):
             for k in ("dynamics", "hairpins", "texts", "before", "articulation")
             if k in marks
         },
+        **({"stop": tick(end - start)} if end < w[1] - 1e-6 else {}),
         "n": cut,
         "facts": facts,
     }
@@ -932,9 +906,18 @@ def composer_dates(tsv_or_yaml_root, corpus):
     return out
 
 
+def folder_name(segment):
+    return re.sub(r"^\d+\s+", "", segment.replace("_", " "))
+
+
+def work_of(parts, name):
+    """A song's title, with its set in brackets, from its folders; `name` reads a folder."""
+    collection = name(parts[1]) if len(parts) > 2 else ""
+    return name(parts[-1]) + (f" ({collection})" if collection.strip(" _") else "")
+
+
 def pretty(segment):
-    s = segment.replace("_", " ")
-    s = re.sub(r"^\d+\s+", "", s)
+    s = folder_name(segment)
     # A folder name can't hold a slash or a colon.
     s = s.replace("VWV 1133-11371176", "VWV 1133-1137 and 1176")
     s = re.sub(r"(Hob\.[IVXLab]+)(\d)", r"\1:\2", s)
@@ -960,6 +943,17 @@ def pack_notes(notes):
     return "".join(out)
 
 
+def unpack_notes(text):
+    """The (onset, length, midi, voice) rows pack_notes packed."""
+    digits = [PACK.index(c) for c in text]
+    numbers = [a * 64 + b for a, b in zip(digits[::2], digits[1::2])]
+    at, out = 0, []
+    for gap, length, pitch in zip(numbers[::3], numbers[1::3], numbers[2::3]):
+        at += gap
+        out.append((at, length, pitch % 128, pitch >> 7))
+    return out
+
+
 def finish(ex, piece):
     meta = piece.meta
     ex["n"] = pack_notes(ex["n"])
@@ -967,6 +961,7 @@ def finish(ex, piece):
         f"{meta['corpus']}-{rules.slug(meta['composer'])}-{rules.slug(meta.get('idName', meta['work']))}"
         f"-m{ex['first']}-{ex['last']}" + (f"-{ex.pop('kind')}" if "kind" in ex else "")
     )
+    ex["from"] = {"movement": meta.get("movement", 1), "staves": ex.pop("staves", piece.staves), **({"score": meta["score"]} if "score" in meta else {})}
     ex["composer"] = meta["composer"]
     ex["lifespan"] = f"{meta['born']}-{meta['died']}"
     ex["work"] = meta["work"]
@@ -1017,12 +1012,8 @@ def lieder_pieces(root, wir_root, analysed_only):
                 "composer": c["name"],
                 "born": c["born"],
                 "died": c["died"],
-                "work": pretty(parts[-1])
-                + (
-                    f" ({pretty(parts[1])})"
-                    if len(parts) > 2 and pretty(parts[1]).strip(" _")
-                    else ""
-                ),
+                "work": work_of(parts, pretty),
+                "idName": work_of(parts, folder_name),
                 "publicDomain": f"composer died {c['died']}"
                 + rules.publication_note(parts[0], work),
                 "period": rules.period_of(parts[0], work),
@@ -1088,6 +1079,7 @@ def quartet_pieces(root, wir_root=None):
                 "born": c["born"],
                 "died": c["died"],
                 "work": pretty(parts[1]),
+                "idName": folder_name(parts[1]),
                 "publicDomain": f"composer died {c['died']}"
                 + rules.publication_note(parts[0], pretty(parts[1])),
                 "period": rules.period_of(parts[0], pretty(parts[1])),
@@ -1233,8 +1225,9 @@ def scan(job):
             if len(movements) == 1
             else dict(
                 meta,
+                movement=k,
                 work=f"{meta['work']}: movement {k}",
-                idName=meta["work"] + (f" m{k}" if k > 1 else ""),
+                idName=meta.get("idName", meta["work"]) + (f" m{k}" if k > 1 else ""),
             )
         )
         piece = Piece(path, meta_k, fields)
@@ -1256,6 +1249,8 @@ def scan(job):
                 ex = score_excerpt(piece, first, last, USES_SCORE)
                 if not ex and piano and piece.rests(first, last):
                     ex = score_excerpt(piano, first, last, USES_SCORE)
+                    if ex:
+                        ex["staves"] = piano.staves
                 if ex and ex["facts"]:
                     windows[(ex["first"], ex["last"])] = ex
         for ex in structure_excerpts(piece):
@@ -1268,7 +1263,7 @@ def scan(job):
     return plain, analysed
 
 
-def build(corpora, limit, analysed_only=False, workers=1, candidates=None):
+def build(corpora, limit, analysed_only=False, workers=1, candidates=None, kept=()):
     from select_excerpts import Selector
 
     scope = {"limit": limit, "analysedOnly": analysed_only}
@@ -1290,8 +1285,8 @@ def build(corpora, limit, analysed_only=False, workers=1, candidates=None):
                 json.dump({"scope": scope, "plain": plain, "analysed": analysed}, f)
     unique = lambda items: list({ex["id"]: ex for ex in items}.values())
     return Selector(rules.QUOTAS, rules.PAIR_PIECES, rules.RICH).choose_all(
-        unique(plain)
-    ), Selector(rules.ANALYSED_QUOTAS).choose_all(unique(analysed))
+        unique(plain), kept
+    ), Selector(rules.ANALYSED_QUOTAS).choose_all(unique(analysed), kept)
 
 
 def scan_all(corpora, limit, analysed_only, workers):
@@ -1317,6 +1312,35 @@ def scan_all(corpora, limit, analysed_only, workers):
             if i % 25 == 0:
                 print(f"{i + 1}/{len(jobs)} pieces", file=sys.stderr)
     return plain, analysed
+
+
+def engrave_all(excerpts, corpora, scores, workers):
+    """The chosen excerpts with their `staves`, the notation they are printed in, in place
+    of the notes the scan read. Any whose notation can't be written, or does not sound as
+    those notes, is named and left out."""
+    from multiprocessing import Pool
+
+    import engrave
+
+    folders = {"OpenScore Lieder": os.path.join(corpora, "Lieder"), "OpenScore String Quartets": os.path.join(corpora, "StringQuartets")}
+    by_source = defaultdict(list)
+    for ex in excerpts:
+        source = ex["provenance"]
+        by_source[os.path.join(folders.get(source["corpus"], scores), ex["from"].get("score", source["file"]))].append(ex)
+    written = {}
+    with Pool(workers) as pool:
+        for results in pool.imap_unordered(engrave.engrave, by_source.items()):
+            written.update(results)
+    out = []
+    for ex in excerpts:
+        staves, voices, fault = written[ex["id"]]
+        if fault:
+            print("not engraved:", ex["id"], fault, file=sys.stderr)
+            continue
+        ex = {k: v for k, v in ex.items() if k not in ("n", "from")}
+        ex["marks"] = {k: v for k, v in ex["marks"].items() if k != "articulation"}
+        out.append({**ex, "staves": staves, **({"voices": voices} if voices else {})})
+    return out
 
 
 def write(path, header, excerpts):
@@ -1354,9 +1378,27 @@ def main():
         help="a JSON file of scanned candidates: read if it exists, else written"
         " after scanning (to retune the selection without scanning again)",
     )
+    ap.add_argument(
+        "--scores",
+        required=True,
+        help="the .score files of the Mutopia sources (score_extracts.py dump"
+        " --listing mutopia.json)",
+    )
+    ap.add_argument(
+        "--keep",
+        help="a JSON list of excerpt ids to choose first, so that a change to the"
+        " rules or the readers keeps the excerpts in use that still hold",
+    )
     args = ap.parse_args()
-    plain, analysed = build(
-        args.corpora, args.limit, args.analysed_only, args.workers, args.candidates
+    kept = set()
+    if args.keep:
+        with open(args.keep, encoding="utf-8") as f:
+            kept = set(json.load(f))
+    plain, analysed = (
+        engrave_all(chosen, args.corpora, args.scores, args.workers)
+        for chosen in build(
+            args.corpora, args.limit, args.analysed_only, args.workers, args.candidates, kept
+        )
     )
     write(
         os.path.join(args.out, "excerpts-data.js"),

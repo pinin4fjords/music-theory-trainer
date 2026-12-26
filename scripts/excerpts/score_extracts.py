@@ -22,6 +22,7 @@ import build
 import musicxml_rows
 import mutopia
 import score_read
+import score_text
 
 # Page headers may use a command LilyPond 2.24 dropped. It prints no music.
 PAGE_COMMAND = re.compile(r"\\on-the-fly\s+#[\w:-]+")
@@ -29,13 +30,10 @@ PAGE_COMMAND = re.compile(r"\\on-the-fly\s+#[\w:-]+")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STAVES = {"quartet": 4, "piano": 2, "song": 3}
 NAMES = {"quartet": ["Violino I", "Violino II", "Viola", "Violoncello"], "piano": ["Piano RH", "Piano LH"], "song": ["Voice", "Piano RH", "Piano LH"]}
-ACCIDENTAL = {-2: "bb", -1: "b", 0: "", 1: "#", 2: "##"}
-ARTICULATION = {"staccato": "'", "staccatissimo": "!", "tenuto": "_", "accent": "^", "marcato": '"', "fermata": "@"}
-ORNAMENT = {"trill": "tr", "turn": "tu", "upperMordent": "um", "lowerMordent": "lm"}
 
 
-def works():
-    with open(os.path.join(HERE, "scores.json"), encoding="utf-8") as f:
+def works(listing="scores.json"):
+    with open(os.path.join(HERE, listing), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -62,7 +60,7 @@ def dump_one(task):
     if os.path.exists(target):
         return work["ly"], "already read"
     # A piece's files may include others from anywhere in its own folder.
-    piece = os.path.join(*work["ly"].split("/")[:4])
+    piece = os.path.join(*work["ly"].split("/")[:-1][:4])
     folder = os.path.join(src, piece)
     if mutopia.folder_licence(folder) != "CC0-1.0":
         return work["ly"], "left out: not CC0"
@@ -83,29 +81,8 @@ def dump_one(task):
     return work["ly"], "read"
 
 
-def note_name(n):
-    return "CDEFGAB"[n[0]] + ACCIDENTAL[n[1]] + str(n[2])
-
-
-def token(e):
-    if e["v"] is None:
-        return "R"
-    text = "+".join(map(note_name, e["n"])) if e.get("n") else "r"
-    text += "/" + e["v"] + "." * e.get("d", 0)
-    if "grace" in e:
-        text = note_name(e["grace"]) + "&" + text
-    text += "~" * ("tie" in e) + "".join("(" if s == -1 else ")" for s in e.get("slur", []))
-    if "art" in e:
-        text += ARTICULATION[e["art"]]
-    if "orn" in e:
-        text += "%" + ORNAMENT[e["orn"]]
-    if "dyn" in e:
-        text += "{" + e["dyn"] + "}"
-    return text + "".join("|" if way == 1 else "<" if kind == "cresc" else ">" for kind, way in e.get("pin", []))
-
-
 def staff_text(staff, name):
-    return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(token, bar)) for bar in staff["bars"])}
+    return {"name": name, "clef": staff["clef"], "key": staff["key"], "music": " | ".join(" ".join(map(score_text.token, bar)) for bar in staff["bars"])}
 
 
 def entry(work, kind, movement, first, cut, names, source, **more):
@@ -197,6 +174,7 @@ def openscore_works(corpora):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["dump", "cut"])
+    ap.add_argument("--listing", default="scores.json", help="the works to dump: scores.json, or mutopia.json for the aural excerpts")
     ap.add_argument("--src")
     ap.add_argument("--lilypond")
     ap.add_argument("--scores")
@@ -206,7 +184,7 @@ def main():
     with Pool() as pool:
         if args.step == "dump":
             os.makedirs(args.out, exist_ok=True)
-            tasks = [(w, args.src, os.path.abspath(args.lilypond), args.out) for w in works()]
+            tasks = [(w, args.src, os.path.abspath(args.lilypond), args.out) for w in works(args.listing)]
             for name, status in pool.imap_unordered(dump_one, tasks):
                 print(name, status)
             return

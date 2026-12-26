@@ -484,7 +484,7 @@ function printable(ext) {
 function realExtract(rng, grade, kind, piece) {
   const r = real.build(rng, grade, kind, piece);
   if (!r) return null;
-  const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: [], hairpins: flat.hairpins || [], tuplets: [] });
+  const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: flat.slurs || [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
     player: null,
     reach: real.REACH,

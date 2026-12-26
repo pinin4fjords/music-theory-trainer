@@ -42,6 +42,13 @@ class Staff:
         return changes[i - 1][1] if i else None
 
 
+def clef_of(logged):
+    """A clef's name, with "8" after a treble clef that sounds an octave lower, or None."""
+    glyph, place, octave = (logged or "x 0 0").split()
+    name = CLEFS.get((glyph, int(place)))
+    return name + "8" if name == "treble" and octave == "-7" else name if octave == "0" else None
+
+
 class Movement:
     def __init__(self, rows):
         self.staves, self.tempos, bars = {}, [], []
@@ -49,7 +56,7 @@ class Movement:
         for at, grace, staff, voice, kind, *f in rows:
             at = Fraction(at)
             if kind == "bar":
-                bars.append((at - Fraction(f[1]) if at else at, int(f[0]), f[2].rstrip("/ "), Fraction(f[3]), Fraction(f[1])))
+                bars.append((at - Fraction(f[1]), int(f[0]), f[2].rstrip("/ "), Fraction(f[3]), Fraction(f[1])))
             elif kind == "tempo":
                 self.tempos.append((at, f[0].strip()))
             elif kind == "volta":
@@ -64,6 +71,10 @@ class Movement:
         self.bars = {}
         for at, n, metre, length, _ in bars:
             self.bars.setdefault(n, (at, length, metre))
+        starts = sorted({b[0] for b in bars})
+        # The upbeat comes before bar 1 and has no number of its own.
+        self.columns = [(Fraction(0), starts[0])] if starts and starts[0] > 0 else []
+        self.columns += [(at, following - at) for at, following in zip(starts, starts[1:])] + [(at, length) for at, _, _, length, _ in bars if at == starts[-1]][-1:]
         for s in self.staves.values():
             for rows in s.voices.values():
                 rows.sort(key=lambda r: r[0])
@@ -100,9 +111,8 @@ class Movement:
                 raise Unprintable(what + " change")
             if len({v for m, v in staff.state[what] if starts[0] < m < end}):
                 raise Unprintable(what + " change")
-        glyph, place, octave = (staff.at("clef", starts[0]) or "x 0 0").split()
-        clef = CLEFS.get((glyph, int(place)))
-        if not clef or octave != "0":
+        clef = clef_of(staff.at("clef", starts[0]))
+        if not clef or clef not in CLEFS.values():
             raise Unprintable("clef")
         bars = [self.bar_voices(staff, at, length) for at in starts]
         return {
@@ -113,14 +123,15 @@ class Movement:
             "bars": bars,
         }
 
-    def bar_voices(self, staff, at, length):
-        out = []
+    def bar_rows(self, staff, at, length):
+        """Each voice's rows from `at` up to `at + length`."""
         for voice, rows in staff.voices.items():
             i = bisect_right(staff.starts[voice], at - Fraction(1, 10**6))
             j = bisect_right(staff.starts[voice], at + length - Fraction(1, 10**6))
-            events = voice_events(rows[i:j], at, length)
-            if events:
-                out.append(events)
+            yield voice, rows[i:j]
+
+    def bar_voices(self, staff, at, length):
+        out = [v for v in (voice_events(rows, at, length) for _, rows in self.bar_rows(staff, at, length)) if v]
         if not out:
             return [{"v": None}]
         sounding = [v for v in out if any(e.get("n") for e in v)]
@@ -132,36 +143,95 @@ class Movement:
 
 
 def voice_events(rows, start, length):
-    """One voice's bar as [{v, d, t, n, ...}] or None if it has nothing there.
-    v is a note value (None for a whole bar's rest), d its dots and n its written notes [step, alteration, octave], low to high."""
+    """One voice's bar as written_events gives it, in the few kinds of event a score
+    question can read, or None if it has nothing there."""
+    timed = written_events(rows, start, length)
+    if not timed:
+        return None
+    for e in timed:
+        for key, reason in (("odd", None), ("trem", "tremolo"), ("gap", "gap"), ("scale", "tuplet")):
+            if key in e:
+                raise Unprintable(reason or e[key])
+        if sum(map(len, e.get("graces", ()))) > 1:
+            raise Unprintable("grace notes")
+        if e["v"] not in VALUES.values() or e.get("d", 0) > 2:
+            raise Unprintable("value")
+        for key in ("art", "orn"):
+            if key in e:
+                e[key] = e[key][-1:]
+        if e.get("tied") and "tie" not in e:
+            raise Unprintable("a tie from part of a chord")
+    return timed
+
+
+def lanes(rows):
+    """A voice's rows shared out between voices that each have one value at a time, for
+    music written as one voice that holds one note while others move."""
+    out, free = [], []
+    placed = {}  # (moment, value) -> lane
+    timed = [r for r in rows if not r[1] and r[2] in ("note", "rest", "skip")]
+    for row in sorted(timed, key=lambda r: (r[0], r[2] != "note")):
+        at, _, kind, f = row
+        value = f[1 if kind == "note" else 0]
+        if (at, value) not in placed:
+            if kind != "note" and any(moment == at for moment, _ in placed):
+                continue
+            log, dots, scale = value.split()
+            length = Fraction(2) if int(log) < 0 else Fraction(1, 2 ** int(log))
+            i = next((i for i, end in enumerate(free) if end <= at), len(free))
+            if i == len(free):
+                free.append(at)
+                out.append([])
+            free[i] = at + length * (2 - Fraction(1, 2 ** int(dots))) * Fraction(scale)
+            placed[at, value] = i
+        out[placed[at, value]].append(row)
+    for row in rows:
+        if row[1] or row[2] not in ("note", "rest", "skip"):
+            i = next((i for (at, _), i in placed.items() if at == row[0]), None)
+            if i is not None:
+                out[i].append(row)
+    return out
+
+
+def pitch_of(text):
+    step, alter, octave = text.split()
+    return [int(step), int(round(float(alter) * 2)), int(octave) + 4]
+
+
+def written_events(rows, start, length):
+    """One voice's bar as [{at, ticks, v, d, scale, n, ...}] in order, or None if it has no note or
+    rest there. v is a note value (None for a whole bar's rest), d its dots, scale what a
+    tuplet multiplies it by and n its written notes [step, alteration, octave], low to
+    high. An event of only `gap` fills a stretch the voice leaves empty."""
     by = {}
-    graces = defaultdict(list)
+    graces = defaultdict(lambda: defaultdict(list))
     for at, grace, kind, f in rows:
         if grace:
             if kind == "note":
-                graces[at].append(f)
+                graces[at][f[4] if len(f) > 4 else len(graces[at])].append(pitch_of(f[0]))
             continue
         e = by.setdefault(at, {"at": at, "n": [], "marks": []})
         if kind in ("note", "rest", "skip") and not f[1 if kind == "note" else 0]:
             raise Unprintable("no value")
         if kind in ("note", "rest", "skip"):
             log, dots, scale = f[1 if kind == "note" else 0].split()
-            value = (int(log), int(dots), Fraction(scale))
+            value = (int(log), int(dots), Fraction(scale).limit_denominator(100))
             if e.get("value") not in (None, value):
                 raise Unprintable("chord values")
             e["value"] = value
             if kind == "note":
-                step, alter, octave = f[0].split()
-                e["n"].append([int(step), int(round(float(alter) * 2)), int(octave) + 4])
+                e["n"].append(pitch_of(f[0]))
                 e["marks"] += f[2].split() if len(f) > 2 else []
+                if len(f) > 3 and f[3]:
+                    e.setdefault("tied", []).append(e["n"][-1])
             elif kind == "skip":
                 e["skip"] = True
         elif kind == "bar-rest":
             e["bar"] = True
         elif kind == "tremolo":
-            raise Unprintable("tremolo")
+            e["trem"] = f[0] if f else ""
         elif kind == "odd":
-            raise Unprintable(f[0])
+            e["odd"] = f[0]
         elif kind == "script":
             e["marks"].append(f[0])
         elif kind == "dynamic":
@@ -175,47 +245,43 @@ def voice_events(rows, start, length):
         elif kind == "text" and f and f[0].strip() and not f[0].startswith("scripts."):
             e["text"] = f[0].strip()
     timed = sorted((e for e in by.values() if "value" in e), key=lambda e: e["at"])
-    if not timed:
-        return None
     if all(e.get("skip") for e in timed):
         return None
     out, now = [], start
     for e in timed:
-        if e["at"] != now:
-            raise Unprintable("gap")
+        if e["at"] < now:
+            raise Unprintable("overlap")
+        if e["at"] > now:
+            out.append({"at": now, "gap": e["at"] - now, "ticks": e["at"] - now})
         log, dots, scale = e["value"]
-        if log not in VALUES or dots > 2:
-            raise Unprintable("value")
         ticks = Fraction(1, 2**log) if log >= 0 else Fraction(2)
-        ticks *= 2 - Fraction(1, 2**dots)
-        if scale != 1:
-            raise Unprintable("tuplet")
-        now += ticks
-        item = {"v": VALUES[log]}
+        ticks *= (2 - Fraction(1, 2**dots)) * scale
+        now = e["at"] + ticks
+        item = {"at": e["at"], "ticks": ticks, "v": VALUES.get(log, str(2**log) if log >= 0 else "?")}
         if dots:
             item["d"] = dots
+        if scale != 1:
+            item["scale"] = scale
         if e["n"]:
             item["n"] = sorted(e["n"], key=lambda n: (n[2] * 7 + n[0], n[1]))
         if e.get("skip"):
             item["skip"] = 1
-        for mark in e["marks"]:
-            if mark in ARTICULATIONS:
-                item["art"] = ARTICULATIONS[mark]
-            elif mark in ORNAMENTS:
-                item["orn"] = ORNAMENTS[mark]
+        for key, table in (("art", ARTICULATIONS), ("orn", ORNAMENTS)):
+            found = [table[mark] for mark in e["marks"] if mark in table]
+            if found:
+                item[key] = found
         if e.get("dyn") in DYNAMICS:
             item["dyn"] = e["dyn"]
-        for key in ("slur", "tie", "pin", "text"):
+        for key in ("slur", "tie", "tied", "pin", "text", "trem", "odd"):
             if key in e:
                 item[key] = e[key]
         if e["at"] in graces:
-            if len(graces[e["at"]]) > 1:
-                raise Unprintable("grace notes")
-            step, alter, octave = graces[e["at"]][0][0].split()
-            item["grace"] = [int(step), int(round(float(alter) * 2)), int(octave) + 4]
+            item["graces"] = list(graces[e["at"]].values())
         out.append(item)
     if now != start + length:
-        raise Unprintable("gap")
+        if now > start + length:
+            raise Unprintable("overlap")
+        out.append({"at": now, "gap": start + length - now, "ticks": start + length - now})
     return out
 
 

@@ -48,27 +48,33 @@
  *        `labels` ({ midi: text }) on its white keys
  *
  * @typedef {{ letter: string, accidental: number, octave: number,
- *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"breve", dots?: number, rest?: boolean,
- *   gap?: boolean|"blank", tieToNext?: boolean, mark?: boolean,
+ *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"64"|"breve", dots?: number, rest?: boolean,
+ *   gap?: boolean|"blank", ticks?: number, tieToNext?: boolean, ties?: number[], tiedFrom?: number[], mark?: boolean,
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
  *   ornamentSigns?: { above?: number, below?: number },
- *   grace?: { note: StaffNote, slash?: boolean },
- *   articulation?: "staccato"|"staccatissimo"|"tenuto"|"accent"|"marcato"|"fermata"|"upBow"|"downBow"|"harmonic",
- *   tremolo?: 1|2|3, fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
+ *   grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
+ *   articulation?: Articulation|Articulation[],
+ *   tremolo?: 1|2|3, tremoloPair?: 1|2|3, isHalved?: boolean, clef?: Clef, at?: number,
+ *   fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
+ * @typedef {"staccato"|"staccatissimo"|"tenuto"|"accent"|"marcato"|"fermata"|"upBow"|"downBow"|"harmonic"} Articulation
+ * @typedef {"treble"|"treble8"|"bass"|"alto"|"tenor"} Clef "treble8" is the treble clef that sounds an octave lower.
  * A column is one StaffNote or an array of them (a chord); rhythm, mark,
  * ornament and grace fields are read from the column's first note. `gap` takes
  * the time without drawing a note and marks the space with "?", or with nothing if it is
- * "blank". `mark` puts an
+ * "blank", when `ticks` can give a length that no value has (rhythm-model.js). `mark` puts an
  * asterisk above the column; `grace` draws a small note before it, slashed for
- * an acciaccatura; `arpeggio` puts a wavy line before it. `ornamentSigns` prints an
+ * an acciaccatura, or several notes and chords (`notes`); `ties` lists the notes of a chord that
+ * `tieToNext` ties, if not all, and `tiedFrom` those tied to a note before the stave begins;
+ * `clef` changes the clef before the column; `tremoloPair` puts strokes between it and
+ * the next column, both `isHalved`: written with the length they fill together; `arpeggio` puts a wavy line before it. `ornamentSigns` prints an
  * accidental above or below the ornament sign, and `tremolo` that many strokes through
  * the stem. `fingering` is a number above the column. `dynamic` is printed
  * below the column (p, sfz), `text` above it in italics (rit., pizz.). `stem`
  * points a single voice's stem that way, right or wrong, to ask about; under a
  * beam the first note's holds for the group. Without `duration` a column is a crotchet.
  *
- * @typedef {{ clef?: "treble"|"bass"|"alto"|"tenor", keySignature?: object|null,
- *   notes?: Array, voices?: Array<Array>, accidentals?: "auto"|"all"|"bar"|"none",
+ * @typedef {{ clef?: Clef, keySignature?: object|null,
+ *   notes?: Array, voices?: Array<Array>, lower?: VoiceMarks[], accidentals?: "auto"|"all"|"bar"|"none",
  *   timeSignature?: string, metre?: string, beams?: number[][], tuplets?: number[][],
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
  *   brace?: boolean, scale?: number, label?: string,
@@ -80,11 +86,15 @@
  *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean,
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
  *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
- * `voices` puts two voices on one stave (first stems up). `beams` ([first,
- * last] column indices, inclusive), `tuplets` ([first, last, notesOccupied?])
- * and `barlines` (a bar line after each listed column) index the first voice.
+ * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: number[][],
+ *   hairpins?: Array<[number, number, "cresc"|"dim"]> }} VoiceMarks
+ * `voices` puts two voices or more on one stave (first stems up). `beams` ([first,
+ * last] column indices, inclusive), `tuplets` ([first, last, notesOccupied?, number?])
+ * and `barlines` (a bar line after each listed column) index the first voice. `lower` gives
+ * them for each of the others, whose columns each need `at`, the tick they start on; a voice
+ * alone in its bar then has its stems either way.
  * `figures` sit under the lowest voice. Accidentals "bar" reads the bar lines
- * too, so it suits a single-voice stave. `staves` stacks specs into a system,
+ * too, so it suits a single-voice stave or one with `lower`. `staves` stacks specs into a system,
  * braced when `brace` is set; voices across staves must have equal durations.
  * Slurs, hairpins, ottava lines, pedal brackets, glissando lines and voltas ([first, last,
  * label, open?]) span first-voice columns. `brackets` ([first, last, label?]) mark out
@@ -109,6 +119,7 @@
  * by default; `html.music-font` swaps the sign in.
  */
 import M from "./music.js";
+import RM from "./rhythm-model.js";
 
 const VENDOR_SRC = "src/vendor/vexflow-bravura.js";
 const FONTS = ["Bravura", "Academico"];
@@ -118,9 +129,13 @@ const ACC_CODE = { "-2": "bb", "-1": "b", "0": "n", "1": "#", "2": "##" };
 const ACC_KEY = { "-2": "bb", "-1": "b", "0": "", "1": "#", "2": "##" };
 const SHARP_KEYS = ["C", "G", "D", "A", "E", "B", "F#", "C#"];
 const FLAT_KEYS = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"];
-const TOP_LINE = { treble: M.spelled("F", 0, 5), bass: M.spelled("A", 0, 3), alto: M.spelled("G", 0, 4), tenor: M.spelled("E", 0, 4) };
+const TOP_LINE = { treble: M.spelled("F", 0, 5), bass: M.spelled("A", 0, 3), alto: M.spelled("G", 0, 4), tenor: M.spelled("E", 0, 4), treble8: M.spelled("F", 0, 4) };
+const CLEF_NAME = { treble8: "treble clef with an 8 below" };
+const clefName = (clef) => CLEF_NAME[clef] || clef + " clef";
+const vexClef = (clef) => (clef === "treble8" ? "treble" : clef);
+const clefSign = (clef) => (clef === "treble8" ? "8vb" : undefined);
 const DURATION_NAME = {
-  breve: "breve", w: "semibreve", h: "minim", q: "crotchet", 8: "quaver", 16: "semiquaver", 32: "demisemiquaver",
+  breve: "breve", w: "semibreve", h: "minim", q: "crotchet", 8: "quaver", 16: "semiquaver", 32: "demisemiquaver", 64: "hemidemisemiquaver",
 };
 
 // `looks` describes the sign without naming it, so the text alternative of a
@@ -166,6 +181,8 @@ const TUPLET_NAME = { 2: "duplet", 3: "triplet", 4: "quadruplet", 5: "quintuplet
 
 function asColumn(c) { return Array.isArray(c) ? c : [c]; }
 function columnsOf(list) { return (list || []).map(asColumn); }
+const marksOf = (spec, v) => (v ? (spec.lower || [])[v - 1] : spec) || {};
+const articulationsOf = ({ articulation }) => [].concat(articulation || []);
 function voicesOf(spec) { return spec.voices ? spec.voices.map(columnsOf) : [columnsOf(spec.notes)]; }
 
 function escapeAttr(s) {
@@ -189,33 +206,40 @@ const signsText = (signs = {}) => ["above", "below"].filter((side) => side in si
 function columnText(col, figures) {
   const head = col[0];
   let text;
+  if (head.gap && head.ticks) return "";
   if (head.gap) text = "a gap";
   else if (head.rest) text = durationWord(head) + " rest";
   else {
     text = col.map(noteName).join(" and ");
     if (head.duration) text += " " + durationWord(head);
     if (head.stem) text += " with its stem " + head.stem;
-    if (head.grace) text = "small grace note " + noteName(head.grace.note) + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
+    const graces = head.grace ? graceNotes(head.grace) : [];
+    if (graces.length) text = "small grace note" + (graces.length > 1 ? "s " : " ") + graces.map((chord) => chord.map(noteName).join(" and ")).join(", ") + (head.grace.slash ? " with a stroke through its stem" : "") + ", then " + text;
     if (head.ornament) text += " with " + ORNAMENT[head.ornament].looks + " above" + signsText(head.ornamentSigns);
     if (head.tremolo) text += " with " + STROKES[head.tremolo] + " through its stem";
-    if (head.articulation) text += " with " + ARTICULATION[head.articulation].looks;
+    if (head.tremoloPair) text += " taking turns with the next, with " + STROKES[head.tremoloPair] + " between them";
+    articulationsOf(head).forEach((a) => { text += " with " + ARTICULATION[a].looks; });
     if (head.arpeggio) text += " with a wavy vertical line before it";
   }
   if (head.fingering != null) text += " with the number " + head.fingering + " above";
   if (head.text) text += " with the word " + head.text + " above";
   if (head.dynamic) text += " marked " + head.dynamic;
   if (head.mark) text += " (marked)";
-  if (head.tieToNext) text += " tied to the next";
+  if (head.tiedFrom) text += " tied from the note before";
+  if (head.tieToNext) text += head.ties ? " (" + head.ties.map((i) => noteName(col[i])).join(" and ") + " tied to the next)" : " tied to the next";
+  if (head.clef) text = "change to the " + clefName(head.clef) + ", " + text;
   if (figures && figures.length) text += " (figures " + figures.join(" ") + ")";
   return text;
 }
 
-// Bar lines and tuplets belong to the first voice, figures to the lowest.
-function voiceText(columns, spec, first, lowest) {
-  const bars = new Set(first ? spec.barlines || [] : []);
+// Bar lines and tuplets are those of the voice, figures the lowest's.
+function voiceText(columns, spec, v, lowest) {
+  const first = v === 0;
+  const { barlines, tuplets } = marksOf(spec, v);
+  const bars = new Set(barlines || []);
   const tupletCols = new Map();
-  (first ? spec.tuplets || [] : []).forEach(([a, b]) => {
-    const word = TUPLET_NAME[b - a + 1] || (b - a + 1) + "-note tuplet";
+  (tuplets || []).forEach(([a, b, , number = b - a + 1]) => {
+    const word = TUPLET_NAME[number] || number + "-note tuplet";
     for (let i = a; i <= b; i++) tupletCols.set(i, word);
   });
   const items = [];
@@ -223,7 +247,7 @@ function voiceText(columns, spec, first, lowest) {
   if (first && spec.startBar) items.push(BAR_STYLE[spec.startBar].looks);
   columns.forEach((col, i) => {
     let t = columnText(col, lowest && spec.figures ? spec.figures[i] : null);
-    if (tupletCols.has(i)) t += " (" + tupletCols.get(i) + ")";
+    if (t && tupletCols.has(i)) t += " (" + tupletCols.get(i) + ")";
     items.push(t);
     if (i === columns.length - 1) return;
     if (styles[i]) items.push(BAR_STYLE[styles[i]].looks);
@@ -239,7 +263,7 @@ const isDynamicLetters = (text) => /^[pmfrsz]+$/.test(text);
 // "Treble clef, key signature 2 sharps. Notes: D4, F#4, A4."
 function describeStave(spec) {
   const clef = spec.clef || "treble";
-  let head = clef.charAt(0).toUpperCase() + clef.slice(1) + " clef";
+  let head = M.capitalise(clefName(clef));
   const sig = spec.keySignature;
   if (sig && typeof sig.count === "number" && sig.count !== 0) {
     const n = Math.abs(sig.count);
@@ -256,15 +280,17 @@ function describeStave(spec) {
       let which = "Voice " + (i + 1);
       if (i === 0) which = "Upper voice";
       else if (i === voices.length - 1) which = "Lower voice";
-      parts.push(which + ": " + voiceText(v, spec, i === 0, i === voices.length - 1));
+      parts.push(which + ": " + voiceText(v, spec, i, i === voices.length - 1));
     });
   } else if (voices[0].length) {
-    parts.push("Notes: " + voiceText(voices[0], spec, true, true));
+    parts.push("Notes: " + voiceText(voices[0], spec, 0, true));
   }
-  if (spec.beams && spec.beams.length) {
-    parts.push("Beamed groups: " + spec.beams.map(([a, b]) => span(a, b)).join(", "));
-  }
-  spans(spec).forEach((s) => parts.push(s));
+  voices.forEach((_, i) => {
+    const marks = marksOf(spec, i);
+    const found = (marks.beams && marks.beams.length ? ["Beamed groups: " + marks.beams.map(([a, b]) => span(a, b)).join(", ")] : []).concat(spans(marks));
+    if (i && found.length) found[0] = "In voice " + (i + 1) + ": " + found[0];
+    parts.push(...found);
+  });
   return parts.join(". ") + ".";
 }
 
@@ -591,7 +617,7 @@ function vfKey(n) { return n.letter.toLowerCase() + ACC_KEY[String(n.accidental)
 // the other clefs shift the treble pattern, and tenor-clef sharps start low
 // to keep the sharps inside the stave.
 const SIG_LINES = { sharp: [0, 1.5, -0.5, 1, 2.5, 0.5, 2], flat: [2, 0.5, 2.5, 1, 3, 1.5, 3.5] };
-const SIG_SHIFT = { treble: 0, alto: 0.5, bass: 1, tenor: -0.5 };
+const SIG_SHIFT = { treble: 0, treble8: 0, alto: 0.5, bass: 1, tenor: -0.5 };
 const TENOR_SHARP_LINES = [3, 1, 2.5, 0.5, 2, 0, 1.5];
 const SIG_STEP = 11; // horizontal room for one sign, in VexFlow units
 const SIG_CODE = { 1: GLYPHS.sharp[0], "-1": GLYPHS.flat[0], 0: GLYPHS.natural[0] };
@@ -640,6 +666,9 @@ function accidentalTracker(sig, mode) {
   };
 }
 
+// How VexFlow places a note on a stave with `clef`.
+const vexStave = (clef) => ({ clef: vexClef(clef), ...(clef === "treble8" && { octaveShift: -1 }) });
+
 function vexDuration(head) {
   const d = head.duration === "breve" ? "1/2" : (head.duration || "q");
   return d + "d".repeat(head.dots || 0);
@@ -653,11 +682,20 @@ function withDots(VF, note, head) {
 // The text font has no double sharp, and its fallback is too small to read.
 const figureGlyphs = (figure) => String(figure).replace("𝄪", "×");
 
+const graceNotes = (grace) => grace.notes || [[grace.note]];
+
 function graceGroup(VF, grace, clef, accidentals) {
-  const g = new VF.GraceNote({ keys: [vfKey(grace.note)], duration: "8", slash: !!grace.slash, clef });
-  const acc = accidentals.of(grace.note);
-  if (acc) g.addModifier(new VF.Accidental(acc), 0);
-  return new VF.GraceNoteGroup([g], true);
+  const chords = graceNotes(grace);
+  const notes = chords.map((chord) => {
+    const g = new VF.GraceNote({ keys: chord.map(vfKey), duration: chords.length > 1 ? "16" : "8", slash: !!grace.slash, ...vexStave(clef) });
+    chord.forEach((n, i) => {
+      const acc = accidentals.of(n);
+      if (acc) g.addModifier(new VF.Accidental(acc), i);
+    });
+    return g;
+  });
+  const group = new VF.GraceNoteGroup(notes, true);
+  return notes.length > 1 ? group.beamNotes() : group;
 }
 
 function ornamentSign(VF, { ornament, ornamentSigns }) {
@@ -668,6 +706,7 @@ function ornamentSign(VF, { ornament, ornamentSigns }) {
   return sign;
 }
 
+const SEMIBREVE = RM.valueTicks("w", 0);
 const STEM = { up: 1, down: -1 };
 const stemSign = (columns, clef) => STEM[columns[0][0].stem || stemWay(columns, clef)];
 
@@ -676,9 +715,9 @@ const stemSign = (columns, clef) => STEM[columns[0][0].stem || stemWay(columns, 
 function buildNote(VF, col, clef, accidentals, stem, barLength) {
   const head = col[0];
   const duration = vexDuration(head);
-  if (head.gap) return new VF.GhostNote({ duration });
-  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", clef, durationOverride: barLength }), head), head), head);
-  const note = new VF.StaveNote({ keys: col.map(vfKey), duration, clef, stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
+  if (head.gap) return new VF.GhostNote({ duration, ...(head.ticks && { durationOverride: new VF.Fraction(Math.round(head.ticks), SEMIBREVE) }) });
+  if (head.rest) return withDots(VF, withMark(VF, withText(VF, new VF.StaveNote({ keys: [restKey(head, clef)], duration: duration + "r", ...vexStave(clef), durationOverride: barLength }), head), head), head);
+  const note = new VF.StaveNote({ keys: col.map(vfKey), duration, ...vexStave(clef), stemDirection: stem ? STEM[stem] : stemSign([col], clef) });
   if (head.grace) note.addModifier(graceGroup(VF, head.grace, clef, accidentals), 0);
   col.forEach((n, i) => {
     const acc = accidentals.of(n);
@@ -724,15 +763,50 @@ function withMark(VF, note, head) {
 
 // Goes on after any beam has settled the stem: a mark sits on the notehead side.
 function addArticulation(VF, note, head) {
-  const art = ARTICULATION[head.articulation];
-  const below = !art.above && note.getStemDirection() === 1;
-  note.addModifier(new VF.Articulation(art.code).setPosition(below ? VF.Modifier.Position.BELOW : VF.Modifier.Position.ABOVE), 0);
+  articulationsOf(head).forEach((name) => {
+    const art = ARTICULATION[name];
+    if (head.rest && !art.above) return;
+    const below = !art.above && note.getStemDirection() === 1;
+    note.addModifier(new VF.Articulation(art.code).setPosition(below ? VF.Modifier.Position.BELOW : VF.Modifier.Position.ABOVE), 0);
+  });
 }
 
 function timeSig({ timeSignature, metre = timeSignature }) {
   if (TIME_SIGN[metre]) return TIME_SIGN[metre].ts;
   const m = /^(\d+)\/(\d+)$/.exec(metre || "");
   return m ? { numBeats: +m[1], beatValue: +m[2] } : { numBeats: 4, beatValue: 4 };
+}
+
+// Every [voice, column], in the order they sound where the columns say when that is.
+function columnOrder(columns, spec) {
+  const all = columns.flatMap((cols, v) => cols.map((_, c) => [v, c]));
+  return spec.lower ? all.sort(([v, c], [w, d]) => columns[v][c][0].at - columns[w][d][0].at || v - w) : all;
+}
+
+// Whether a voice has a bar of its stave to itself, so that its stems may go either way.
+function aloneIn(spec, columns, barsOf) {
+  if (columns.length === 1) return () => true;
+  if (!spec.lower) return () => false;
+  const barAt = columns.map((cols, v) => { let bar = 0; return cols.map((_, c) => (barsOf[v].has(c - 1) ? ++bar : bar)); });
+  const sounding = columns.map((cols, v) => new Set(cols.flatMap(([head], c) => (head.gap ? [] : [barAt[v][c]]))));
+  return (v, c) => sounding.every((bars, w) => w === v || !bars.has(barAt[v][c]));
+}
+
+// The ties from a column to the next, one that ends or begins outside the stave hanging open.
+function tiesOf(VF, col, note, next, nextNote) {
+  const [head] = col;
+  if (head.gap || head.rest) return [];
+  const tie = (firstNote, lastNote, from, to) => new VF.StaveTie({ firstNote, lastNote, firstIndexes: from, lastIndexes: to });
+  const out = head.tiedFrom ? [tie(null, note, head.tiedFrom, head.tiedFrom)] : [];
+  if (!head.tieToNext) return out;
+  const isBlank = !next || !!next[0].ticks;
+  (head.ties || col.map((_, i) => i)).forEach((i) => {
+    const same = isBlank ? -1 : next.findIndex((n) => n.letter && M.sameSpelling(n, col[i]));
+    const to = same < 0 && !isBlank && !head.ties && i < next.length ? i : same;
+    if (to >= 0) out.push(tie(note, nextNote, [i], [to]));
+    else if (isBlank || head.ties) out.push(tie(note, null, [i], [i]));
+  });
+  return out;
 }
 
 const isSemibreveRest = ({ rest, gap, duration, dots }) => !!rest && !gap && duration === "w" && !dots;
@@ -743,56 +817,63 @@ function buildStave(VF, spec) {
   const sig = spec.keySignature || null;
   const mode = spec.accidentals || "auto";
   const columns = voicesOf(spec);
-  const alone = columns.length === 1;
-  const stemFor = (v) => (alone ? null : v === 0 ? "up" : "down");
-  const bars = new Set(spec.barlines || []);
+  const barsOf = columns.map((_, v) => new Set((spec.lower ? marksOf(spec, v) : spec).barlines || []));
+  const clefs = columns.map((cols) => { let now = clef; return cols.map(([head]) => (now = head.clef || now)); });
+  const isAlone = aloneIn(spec, columns, barsOf);
   const metred = !!(spec.timeSignature || spec.metre);
   const { numBeats, beatValue } = timeSig(spec);
-  const notes = columns.map((cols, v) => {
-    const accidentals = accidentalTracker(sig, mode);
-    return cols.map((col, c) => {
-      const fillsBar = metred && isSemibreveRest(col[0]) && (!c || bars.has(c - 1)) && (c === cols.length - 1 || bars.has(c));
-      const note = buildNote(VF, col, clef, accidentals, stemFor(v), fillsBar ? new VF.Fraction(numBeats, beatValue) : undefined);
-      if (bars.has(c)) accidentals.newBar();
-      return note;
-    });
+  const notes = columns.map(() => []);
+  const accidentals = columns.map(() => accidentalTracker(sig, mode));
+  columnOrder(columns, spec).forEach(([v, c]) => {
+    const cols = columns[v], bars = barsOf[v];
+    // An accidental counts for every voice of the stave.
+    const inForce = accidentals[spec.lower ? 0 : v];
+    if (bars.has(c - 1) && (v === 0 || !spec.lower)) inForce.newBar();
+    const fillsBar = metred && isSemibreveRest(cols[c][0]) && (!c || bars.has(c - 1)) && (c === cols.length - 1 || bars.has(c));
+    const stem = isAlone(v, c) ? null : v === 0 ? "up" : "down";
+    notes[v][c] = buildNote(VF, cols[c], clefs[v][c], inForce, stem, fillsBar ? new VF.Fraction(numBeats, beatValue) : undefined);
+    if (cols[c][0].isHalved) notes[v][c].applyTickMultiplier(1, 2);
   });
   const extras = [];
 
-  (spec.tuplets || []).forEach(([a, b, occupied]) => {
-    extras.push(new VF.Tuplet(notes[0].slice(a, b + 1), occupied ? { notesOccupied: occupied } : undefined));
-  });
-  (spec.beams || []).forEach(([a, b]) => {
-    const group = notes[0].slice(a, b + 1);
-    if (alone) {
-      const way = stemSign(columns[0].slice(a, b + 1), clef);
-      group.forEach((note) => note.setStemDirection(way));
-    }
-    extras.push(new VF.Beam(group));
+  columns.forEach((cols, v) => {
+    const { tuplets, beams } = marksOf(spec, v);
+    (tuplets || []).forEach(([a, b, occupied, number]) => {
+      const options = { ...(occupied && { notesOccupied: occupied }), ...(number && { numNotes: number, ratioed: false }) };
+      const tuplet = new VF.Tuplet(notes[v].slice(a, b + 1), options);
+      if (v) tuplet.setTupletLocation(VF.Tuplet.LOCATION_BOTTOM);
+      extras.push(tuplet);
+    });
+    (beams || []).forEach(([a, b]) => {
+      const group = notes[v].slice(a, b + 1);
+      if (isAlone(v, a)) {
+        const way = stemSign(cols.slice(a, b + 1), clefs[v][a]);
+        group.forEach((note) => note.setStemDirection(way));
+      }
+      extras.push(new VF.Beam(group));
+    });
   });
   columns.forEach((cols, v) => cols.forEach((col, c) => {
-    if (col[0].articulation && !col[0].rest && !col[0].gap) addArticulation(VF, notes[v][c], col[0]);
+    if (col[0].articulation && !col[0].gap) addArticulation(VF, notes[v][c], col[0]);
   }));
-  columns.forEach((cols, v) => cols.forEach((col, c) => {
-    if (!col[0].tieToNext || !notes[v][c + 1]) return;
-    const count = Math.min(col.length, columns[v][c + 1].length);
-    const idx = Array.from({ length: count }, (_, i) => i);
-    extras.push(new VF.StaveTie({ firstNote: notes[v][c], lastNote: notes[v][c + 1], firstIndexes: idx, lastIndexes: idx }));
-  }));
+  columns.forEach((cols, v) => cols.forEach((col, c) => extras.push(...tiesOf(VF, col, notes[v][c], cols[c + 1], notes[v][c + 1]))));
   const first = notes[0];
-  // A slur over articulated notes clears the marks on the notehead side.
-  const marked = (a, b) => columns[0].slice(a, b + 1).some(([h]) => h.articulation && !ARTICULATION[h.articulation].above);
-  (spec.slurs || []).forEach(([a, b]) => {
-    const down = first[a].getStemDirection() === -1;
-    extras.push(new VF.Curve(first[a], first[b], Object.assign(down ? { invert: true } : {}, marked(a, b) ? { yShift: 20 } : {})));
-  });
-  (spec.hairpins || []).forEach(([a, b, kind]) => {
-    const pin = new VF.StaveHairpin({ firstNote: first[a], lastNote: first[b] },
-      kind === "dim" ? VF.StaveHairpin.type.DECRESC : VF.StaveHairpin.type.CRESC);
-    const inset = (c) => (columns[0][c][0].dynamic ? 16 : 0);
-    pin.setPosition(VF.Modifier.Position.BELOW)
-      .setRenderOptions({ height: 10, yShift: 0, leftShiftPx: inset(a), rightShiftPx: -inset(b) });
-    extras.push(pin);
+  columns.forEach((cols, v) => {
+    const { slurs, hairpins } = marksOf(spec, v);
+    // A slur over articulated notes clears the marks on the notehead side.
+    const marked = (a, b) => cols.slice(a, b + 1).some(([h]) => articulationsOf(h).some((name) => !ARTICULATION[name].above));
+    (slurs || []).forEach(([a, b]) => {
+      const down = notes[v][a].getStemDirection() === -1;
+      extras.push(new VF.Curve(notes[v][a], notes[v][b], Object.assign(down ? { invert: true } : {}, marked(a, b) ? { yShift: 20 } : {})));
+    });
+    (hairpins || []).forEach(([a, b, kind]) => {
+      const pin = new VF.StaveHairpin({ firstNote: notes[v][a], lastNote: notes[v][b] },
+        kind === "dim" ? VF.StaveHairpin.type.DECRESC : VF.StaveHairpin.type.CRESC);
+      const inset = (c) => (cols[c][0].dynamic ? 16 : 0);
+      pin.setPosition(VF.Modifier.Position.BELOW)
+        .setRenderOptions({ height: 10, yShift: 0, leftShiftPx: inset(a), rightShiftPx: -inset(b) });
+      extras.push(pin);
+    });
   });
   (spec.ottava || []).forEach(([a, b]) => {
     extras.push(new VF.TextBracket({ start: first[a], stop: first[b], text: "8", superscript: "va", position: VF.TextBracketPosition.TOP }));
@@ -811,7 +892,13 @@ function buildStave(VF, spec) {
   const barNotes = {}; // first-voice column -> the bar line drawn after it
   const voices = notes.filter((list) => list.length).map((list, v) => {
     const tickables = [];
+    const bars = barsOf[v];
     list.forEach((n, c) => {
+      const clefBefore = v === 0 && c && columns[0][c][0].clef;
+      const change = clefBefore && new VF.ClefNote(vexClef(clefBefore), "small", clefSign(clefBefore));
+      // A clef for a new bar is printed before its bar line.
+      if (change && barNotes[c - 1]) tickables.splice(-1, 0, change);
+      else if (change) tickables.push(change);
       tickables.push(n);
       if (c >= list.length - 1) return;
       const style = (spec.barStyles || {})[c];
@@ -828,9 +915,9 @@ function buildStave(VF, spec) {
 
   // Vertical room: the highest and lowest pitch, in stave spaces from the top line.
   let hi = 0, lo = 4;
-  columns.forEach((cols) => cols.forEach((col) => col.forEach((n) => {
+  columns.forEach((cols, v) => cols.forEach((col, c) => col.forEach((n) => {
     if (col[0].rest || col[0].gap || !n.letter) return;
-    const steps = (topLine(clef) - M.diatonic(n)) / 2;
+    const steps = (topLine(clefs[v][c]) - M.diatonic(n)) / 2;
     hi = Math.min(hi, steps);
     lo = Math.max(lo, steps);
   })));
@@ -838,7 +925,7 @@ function buildStave(VF, spec) {
   const stemRoom = columns.length > 1 && spec.figures ? 1.5 : 0;
   const figureRows = Math.max(0, ...(spec.figures || []).map((f) => (f ? f.length : 0)));
   const heads = columns.flatMap((cols) => cols.map((col) => col[0]));
-  const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || (h.articulation && ARTICULATION[h.articulation].above))
+  const hasAbove = heads.some((h) => h.ornament || h.mark || h.text || h.fingering != null || articulationsOf(h).some((name) => ARTICULATION[name].above))
     || !!(spec.ottava || []).length || !!(spec.voltas || []).length || !!spec.tempo;
   const bracketRoom = (spec.brackets || []).length ? BRACKET_ROOM : 0;
   const hasBelow = heads.some((h) => h.dynamic) || !!(spec.hairpins || []).length || !!(spec.pedal || []).length;
@@ -908,7 +995,7 @@ function render(host, spec) {
     const stave = new VF.Stave(left, top, 200);
     if (b.spec.startBar) stave.setBegBarType(VF.BarlineType[BAR_STYLE[b.spec.startBar].type]);
     if (b.spec.endBar) stave.setEndBarType(VF.BarlineType[BAR_STYLE[b.spec.endBar].type]);
-    if (!b.spec.hideClef) stave.addClef(b.clef);
+    if (!b.spec.hideClef) stave.addClef(vexClef(b.clef), "default", clefSign(b.clef));
     const key = vexKeySignature(b.sig);
     if (key) stave.addKeySignature(key);
     if (b.spec.timeSignature) stave.addTimeSignature(b.spec.timeSignature);
@@ -964,6 +1051,7 @@ function render(host, spec) {
       ctx.fillText("?", n.getAbsoluteX() + 2, staves[i].getYForLine(2) + 7);
       ctx.restore();
     }));
+    drawTremolos(ctx, b);
     drawVoltas(ctx, b, staves[i]);
     drawGlissandi(ctx, b);
     drawBrackets(ctx, b, staves[i]);
@@ -1063,6 +1151,34 @@ function drawVoltas(ctx, b, stave) {
     ctx.fillText(label, x0 + 4, y + 11);
     ctx.restore();
   });
+}
+
+// The strokes between two notes that take turns, from one stem's end to the other's, or
+// between the noteheads of two semibreves.
+function drawTremolos(ctx, b) {
+  b.columns.forEach((cols, v) => cols.forEach(([{ tremoloPair: strokes }], c) => {
+    const [from, to] = [b.notes[v][c], b.notes[v][c + 1]];
+    if (!strokes || !to || to.isRest()) return;
+    const isStemmed = from.hasStem() && to.hasStem();
+    const up = from.getStemDirection() === 1;
+    const end = (note) => {
+      if (!isStemmed) return note.getYs().reduce((a, y) => a + y, 0) / note.getYs().length;
+      const { topY, baseY } = note.getStemExtents();
+      return (up ? Math.min(topY, baseY) + 8 : Math.max(topY, baseY) - 8);
+    };
+    const x0 = (isStemmed ? from.getStemX() : from.getNoteHeadEndX()) + 6;
+    const x1 = (isStemmed ? to.getStemX() : to.getNoteHeadBeginX()) - 6;
+    ctx.save();
+    ctx.setLineWidth(4);
+    for (let i = 0; i < strokes; i++) {
+      const shift = (isStemmed && !up ? -7 : 7) * i;
+      ctx.beginPath();
+      ctx.moveTo(x0, end(from) + shift);
+      ctx.lineTo(x1, end(to) + shift);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }));
 }
 
 function drawGlissandi(ctx, b) {

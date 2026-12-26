@@ -1,0 +1,147 @@
+/* content/score-printing.js - prints music that content/score-reading.js has read.
+ *
+ * Default export: the module's API object.
+ *   systems(score, { marked, texts }) -> a StaffSpec for each line of the score (notation.js),
+ *        with an asterisk over each event of `marked`. `texts` is a list of
+ *        { at, text } to print over the top stave.
+ *   html(specs, label) -> the lines as one score that scrolls
+ */
+import M from "../music.js";
+import RM from "../rhythm-model.js";
+import helpers from "./helpers.js";
+
+const MAJOR_BY_SHARPS = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
+const BARS_PER_LINE = 4;
+const MOST_COLUMNS = 20; // places where a note starts, beyond which a line is too long to read on a tablet
+
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const inBars = (line, from, to) => line.filter((e) => e.bar >= from && e.bar < to);
+
+function barsPerLine(score) {
+  const startsIn = (from) => new Set(score.parts.flatMap((p) => p.voices.flatMap((v) => inBars(v, from, from + BARS_PER_LINE).map((e) => e.at)))).size;
+  return range(Math.ceil(score.bars / BARS_PER_LINE)).some((i) => startsIn(i * BARS_PER_LINE) > MOST_COLUMNS) ? BARS_PER_LINE / 2 : BARS_PER_LINE;
+}
+
+// Runs of notes from one that opens to the next that closes, as [first, last, what opens it].
+function spansOf(events, open, close) {
+  const out = [];
+  let start = null;
+  events.forEach((e, i) => {
+    if (close(e) && start != null && start.i !== i) { out.push([start.i, i, start.what]); start = null; }
+    if (open(e)) start = { i, what: open(e) };
+  });
+  return out;
+}
+
+const sameTuplet = (a, b) => a.bar === b.bar && !!a.tuplet && !!b.tuplet && a.tuplet.join() === b.tuplet.join();
+
+// The tuplets of a voice, as [first, last, the time they take, the number over them], the
+// last two counted in the tuplet's shortest value. Only each note's length is known, so a
+// tuplet fills the beat it starts in if notes of its kind reach that far, and otherwise
+// ends as soon as it can.
+function tupletsOf(events, beat) {
+  const out = [];
+  for (let i = 0; i < events.length; i++) {
+    const { tuplet, at } = events[i];
+    if (!tuplet || !tuplet[1] || tuplet[0] < 2 || isTremolo(events[i])) continue;
+    const beatEnd = (Math.floor(at / beat) + 1) * beat;
+    let shortest = Infinity;
+    let best = null;
+    for (let k = i; k < events.length && (k === i || sameTuplet(events[k - 1], events[k])); k++) {
+      const end = Math.round(events[k].at + events[k].ticks);
+      shortest = Math.min(shortest, RM.valueTicks(events[k].duration, 0));
+      const written = Math.round(((end - at) * tuplet[0]) / tuplet[1]);
+      const count = written / shortest;
+      const isWhole = Number.isInteger(count) && count % tuplet[0] === 0;
+      if (isWhole && (!best || end <= beatEnd)) best = { last: k, count };
+      if (end >= beatEnd && best) break;
+    }
+    if (!best) continue;
+    const allSame = events.slice(i, best.last + 1).every((e) => !e.dots && e.duration === events[i].duration);
+    const number = allSame ? best.count : tuplet[0];
+    out.push([i, best.last, (number * tuplet[1]) / tuplet[0], number]);
+    i = best.last;
+  }
+  return out;
+}
+
+// Two notes that take turns are each written with the length of both.
+const isTremolo = (e) => !!e.tuplet && e.tuplet[0] === 2 && e.tuplet[1] === 1;
+
+// What spans the notes of one voice, by their places in `events`.
+function marksOf(score, events) {
+  const barlines = events.flatMap((e, i) => (i < events.length - 1 && events[i + 1].bar !== e.bar ? [i] : []));
+  const values = events.map(({ duration, dots, rest, skip, ticks }) => ({ duration, dots, rest: rest || skip, ticks }));
+  const tuplets = tupletsOf(events, RM.metre(score.metre).beat);
+  return {
+    barlines,
+    beams: RM.barBeams({ timeSignature: score.metre, events: values, barlines }),
+    ...(tuplets.length ? { tuplets } : {}),
+    slurs: spansOf(events, (e) => e.slurs.includes("("), (e) => e.slurs.includes(")")).map(([a, b]) => [a, b]),
+    hairpins: spansOf(events, (e) => (e.pins.includes("<") ? "cresc" : e.pins.includes(">") && "dim"), (e) => e.pins.length || e.dynamic),
+  };
+}
+
+function columnOf(e, { before, marked, text, isTimed }) {
+  if (e.skip) return { gap: "blank", ticks: e.ticks, ...(isTimed && { at: e.at }), ...(e.clef && { clef: e.clef }) };
+  const column = (e.notes.length ? e.notes : [M.spelled("B", 0, 4)]).map((n) => ({ ...n, duration: e.duration, dots: e.dots }));
+  const [head] = column;
+  if (e.rest) head.rest = true;
+  ["ornament", "dynamic", "tremolo", "tremoloPair", "arpeggio", "clef"].forEach((f) => { if (e[f]) head[f] = e[f]; });
+  if (e.articulations) head.articulation = e.articulations.length > 1 ? e.articulations : e.articulations[0];
+  if (e.graces) head.grace = e.graces.length === 1 && e.graces[0].length === 1 ? { note: e.graces[0][0] } : { notes: e.graces };
+  if (e.tie) column.forEach((n) => { n.tieToNext = true; });
+  else if (e.ties) Object.assign(head, { tieToNext: true, ties: e.ties });
+  const carried = e.carried || (before && before.bar < e.bar && tiedInto(before, e));
+  if (carried && carried.length) head.tiedFrom = carried;
+  if (isTremolo(e)) head.isHalved = true;
+  if (isTimed) head.at = e.at;
+  if (marked) head.mark = true;
+  if (text) head.text = text;
+  return column.length === 1 ? head : column;
+}
+
+// Which notes of an event are tied to it from the one before.
+const tiedInto = (before, e) => e.notes.flatMap((n, i) =>
+  (before.notes.some((m, k) => (before.tie || (before.ties && before.ties.includes(k))) && M.sameSpelling(m, n)) ? [i] : []));
+
+function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
+  const lines = part.voices.map((all) => ({ all, events: inBars(all, from, to) }))
+    .filter(({ events }, v) => !v || events.some((e) => !e.skip));
+  const isTop = part === score.parts[0];
+  const start = from * score.barTicks;
+  const clef = part.line.reduce((now, e) => (e.clef && e.at <= start ? e.clef : now), part.clef);
+  const textAt = (e, next) => (isTop ? texts.filter((t) => t.at >= e.at && t.at < next).map((t) => t.text).join(" ") : "");
+  const voices = lines.map(({ all, events }, v) => events.map((e, i) => {
+    const { clef: change, ...rest } = e;
+    return columnOf(i || !change ? e : rest, {
+      before: i ? null : all[all.indexOf(e) - 1], marked: marked.includes(e), isTimed: lines.length > 1,
+      text: v ? "" : textAt(e, events[i + 1] ? events[i + 1].at : to * score.barTicks),
+    });
+  }));
+  const [marks, ...lower] = lines.map(({ events }) => marksOf(score, events));
+  return {
+    name: part.instrument.label, clef,
+    keySignature: part.sig ? M.keySignature(MAJOR_BY_SHARPS[part.sig + 7], "major") : null,
+    ...(from ? { metre: score.metre, ...(isTop && { barNumber: from + 1 }) } : { timeSignature: score.metre }),
+    accidentals: "bar",
+    ...marks,
+    ...(to === score.bars ? { endBar: "none" } : {}),
+    ...(lower.length ? { voices, lower } : { notes: voices[0] }),
+  };
+}
+
+function systems(score, options = {}) {
+  const size = barsPerLine(score);
+  const isKeyboard = score.parts.length === 2 && score.parts[0].instrument.label === score.parts[1].instrument.label;
+  return range(Math.ceil(score.bars / size)).map((i) => ({
+    staves: score.parts.map((p) => staveSpec(score, p, i * size, Math.min((i + 1) * size, score.bars), options)),
+    ...(score.kind === "piano" || isKeyboard ? { brace: true } : {}),
+  }));
+}
+
+const html = (specs, label = "Score") => `<div class="full-score" tabindex="0" role="region" aria-label="${label}">${specs.map(helpers.staffBlock).join("")}</div>`;
+
+const api = { systems, html };
+
+export default api;
