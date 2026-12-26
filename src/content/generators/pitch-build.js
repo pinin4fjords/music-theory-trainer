@@ -204,11 +204,12 @@ const TRANSPOSITIONS = G5_TRANSPOSERS.flatMap((inst) => ["major", "minor"].flatM
 
 // `notes` with one, not the first or last, raised or lowered on its way to a neighbour a
 // tone away, or as they were if none can be. `writable` says which notes may be written.
+// A note alone on its letter stays, as it may be the 3rd that shows the mode.
 function withChromaticNote(rng, notes, writable) {
   const places = notes.slice(1, -1).flatMap((n, k) => {
     const next = notes[k + 2];
     const step = M.diatonic(next) - M.diatonic(n);
-    if (Math.abs(step) !== 1 || Math.abs(M.spelledToMidi(next) - M.spelledToMidi(n)) !== 2) return [];
+    if (Math.abs(step) !== 1 || Math.abs(M.spelledToMidi(next) - M.spelledToMidi(n)) !== 2 || notes.filter((x) => x.letter === n.letter).length < 2) return [];
     const changed = altered(n, step);
     return writable(changed) && melodic(notes[k], changed) ? [{ at: k + 1, changed }] : [];
   });

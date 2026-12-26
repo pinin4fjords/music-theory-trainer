@@ -485,7 +485,8 @@ describe("Grade 5 written scope", () => {
       const shifts = new Set(from.notes.map((n, k) => steps(to.notes[k]) - steps(n)));
       expect(shifts.size).toBe(1);
       expect(q.answer).toBe(LABEL[[...shifts][0]]);
-      to.notes.forEach((n) => expect(Math.abs(steps(n) - MIDDLE[to.clef])).toBeLessThanOrEqual(6));
+      // The third ledger line is ten steps from the middle line, and a note may sit past it.
+      [from, to].forEach((spec) => spec.notes.forEach((n) => expect(Math.abs(steps(n) - MIDDLE[spec.clef])).toBeLessThanOrEqual(11)));
       answers.add(q.answer);
     }
     expect(answers.size).toBeGreaterThanOrEqual(4);
