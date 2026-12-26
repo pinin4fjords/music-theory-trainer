@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mock papers no longer offer a piano for writing notes, on the screen or from a connected keyboard, as the exam allows none. The start page says
+  what you may use (#539).
 - Aural practice and the aural test simulation are fairer, and closer to the real tests:
   - A piece to tap or name the time of now lasts long enough to find the beat, and is never too fast to clap (#510, #511). You can listen for two bars
     before you join in, as long as you then tap to the end.

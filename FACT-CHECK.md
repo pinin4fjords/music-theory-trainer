@@ -443,6 +443,7 @@ The specification gives no length or speed for the pulse passages. Ours have at 
 | Grade 6 has the supertonic 7th in root position and first inversion. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), pp.14 and 19 |
 | Suspensions are first listed at Grade 7. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
 | A sign in a figured bass is printed after its number, as in 6♯/4. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
+| In the online exam, any piano or picture of a keyboard in the room must be covered, notes and books are not allowed, and blank paper may be used for working. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), "Conduct of the exam" |
 
 ---
 

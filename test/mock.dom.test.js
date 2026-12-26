@@ -144,6 +144,32 @@ describe("DOM - mock papers", () => {
     expect(main().querySelector(".mock-review")).toBeTruthy();
   });
 
+  it.each([1, 2, 3, 4, 5])("says a piano is not allowed, and offers none in a Grade %i paper", async (grade) => {
+    const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
+    const midi = midiInput.create({ navigator: { requestMIDIAccess: () => Promise.resolve({ inputs: new Map([["kbd", port]]), onstatechange: null }) } });
+    boot({ ...START, settings: { ...START.settings, grade } });
+    const onScreen = inst.ctx.midi;
+    inst.router.navigate("mock");
+    expect(main().querySelector(".mock-start").textContent).toContain("without a piano, notes or books");
+    startPaper();
+    await midi.connect();
+    const screens = mock.screens(paper()).length;
+    let written = 0;
+    for (let k = 0; k < screens; k++) {
+      // Alternately with a connected keyboard and without one.
+      inst.ctx.midi = k % 2 ? midi : onScreen;
+      if (main().querySelector(".build-panel")) {
+        written++;
+        const before = staffSlots();
+        [60, 64, 67].forEach((m) => port.onmidimessage({ data: Uint8Array.from([0x90, m, 70]), timeStamp: 1000 }));
+        expect(staffSlots()).toEqual(before);
+      }
+      expect(main().querySelector(".build-piano, .kb, .piano-kb, .piano-kb-host")).toBeNull();
+      main().querySelector(".mock-next").click();
+    }
+    expect(written).toBeGreaterThan(0);
+  });
+
   it("moves back and forth and keeps a changed answer, by click or number key", () => {
     boot();
     startPaper();
