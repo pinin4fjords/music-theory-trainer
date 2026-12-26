@@ -659,7 +659,7 @@ const SIMPLE_CROTCHET = ["2/4", "3/4", "4/4"];
 const TUPLET_KINDS = {
   triplet: { notes: 3, occupied: 2, name: "triplet", gap: "too many notes",
     values: { 16: SIMPLE_CROTCHET, 8: SIMPLE_CROTCHET, q: ["3/4", "4/4", "2/2", "3/2"], h: ["4/4", "2/2", "3/2", "4/2"] } },
-  duplet: { notes: 2, occupied: 3, name: "duplet", gap: "too few notes", values: { 8: ["6/8", "9/8", "12/8"], q: ["6/4", "9/4"] } },
+  duplet: { notes: 2, occupied: 3, name: "duplet", gap: "too few notes", values: { 16: ["6/16", "9/16", "12/16"], 8: ["6/8", "9/8", "12/8"], q: ["6/4", "9/4"] } },
   quintuplet: { notes: 5, occupied: 4, name: "quintuplet", gap: "too many notes", values: { 16: SIMPLE_CROTCHET, 8: ["4/4", "2/2", "3/2"] } },
   sextuplet: { notes: 6, occupied: 4, name: "sextuplet", gap: "too many notes", values: { 16: SIMPLE_CROTCHET, 8: ["4/4", "2/2", "3/2"] } },
 };

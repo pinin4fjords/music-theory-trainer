@@ -180,6 +180,10 @@ function pickScopeKey(rng, grade, { majorOnly = false, minorOnly = false } = {})
   return pickKeyAndMode(rng, SCOPE[grade].majorKeys, majorOnly ? [] : SCOPE[grade].minorKeys);
 }
 
+// A chord's numeral at Grades 4 and 5, where the exam prints capitals whatever the
+// quality of the chord. From Grade 6, M.romanNumeral shows the quality as well.
+const capitalNumeral = (degree) => M.ROMAN_NUMERALS[degree - 1];
+
 // The chord degrees and inversions (0 root position, 1 first, 2 second) a
 // grade sets, from its Roman numerals and a/b/c inversion letters.
 function scopeChords(grade) {
@@ -368,7 +372,7 @@ function buildDominantSeventhQuestion(rng, keys) {
   });
 }
 
-const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
+const api = { gradeNotes, canRead, placeOnStaff, placeInAClef, sharedNotes, EDITOR_RANGE, WITH_SIGN_CONTROLS, inRange, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, buildNoteQuestion, keyLabel, degreeOf, shownByScale, gradeKeys, sameKey, relativeKey, parallelKey, pickScopeKey, pickInScope, othersInScope, keysByScope, pickGradeKey, pickGradeMinor, capitalNumeral, scopeChords, KEY_FORMS, buildTonicTriadQuestion,
   intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ, signatureFor, signatureWhy,
   buildDominantSeventhQuestion };
 

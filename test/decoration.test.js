@@ -27,7 +27,7 @@ function kindOf({ notes, end, at, keySignature }) {
   const [into, away] = [M.diatonic(mark) - M.diatonic(from), M.diatonic(to) - M.diatonic(mark)];
   const [up, on] = [midi(mark) - midi(from), midi(to) - midi(mark)];
   const strong = at === end + 1;
-  if (up === 0) return strong && away === -1 ? "suspension" : "?";
+  if (up === 0) return "?";
   if (on === 0) return strong ? "?" : "anticipation";
   if (midi(from) === midi(to)) return Math.abs(into) !== 1 || strong ? "?" : `${mark.accidental === M.keyAccidental(keySignature, mark.letter) ? "diatonic" : "chromatic"} auxiliary note`;
   if (Math.abs(up) <= 2 && Math.abs(on) <= 2 && up * on > 0) return `${strong ? "accented" : "unaccented"} passing note`;
@@ -71,9 +71,8 @@ describe("melodic decoration", () => {
   });
 
   it("can't be told from the rhythm, a tie or an accidental", () => {
-    for (const [rhythm, kinds] of kindsBy(drawn, rhythmOf)) expect(kinds.size, rhythm).toBeGreaterThanOrEqual(3);
-    expect(kindsBy(drawn.filter((d) => d.notes.some((n) => n.tieToNext)), () => "tied").get("tied").size).toBe(2);
-    expect(drawn.some((d) => d.q.answer === "suspension" && !d.notes.some((n) => n.tieToNext))).toBe(true);
+    for (const [rhythm, kinds] of kindsBy(drawn, rhythmOf)) expect(kinds.size, rhythm).toBeGreaterThanOrEqual(2);
+    expect(drawn.some((d) => d.notes.some((n) => n.tieToNext))).toBe(false);
     const signed = drawn.filter((d) => d.notes[d.at].accidental !== M.keyAccidental(d.keySignature, d.notes[d.at].letter));
     expect([...kindsBy(signed, () => "signed").get("signed")].sort()).toEqual(["chromatic auxiliary note", "unaccented passing note"]);
     const share = signed.filter((d) => d.q.answer === "chromatic auxiliary note").length / signed.length;
@@ -82,7 +81,8 @@ describe("melodic decoration", () => {
 
   it("offers others that fall on the same beat", () => {
     const strong = (name) => decoration.KINDS.find((k) => k.name === name).strong;
-    for (const { q } of drawn) expect(q.choices.filter((c) => strong(c) === strong(q.answer)).length).toBeGreaterThanOrEqual(3);
+    const alike = (name) => decoration.KINDS.filter((k) => k.strong === strong(name)).length;
+    for (const { q } of drawn) expect(q.choices.filter((c) => strong(c) === strong(q.answer)).length).toBeGreaterThanOrEqual(Math.min(3, alike(q.answer)));
   });
 
   it("sets whole chords in root position, two notes or more to a hand, with no consecutive 5ths or octaves", () => {

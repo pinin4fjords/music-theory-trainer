@@ -26,15 +26,11 @@ const { METRES, plan, degreeAt, onStaff, linesOver, pickLine } = melodyLines;
 
 // --- Chords ---------------------------------------------------------------------
 
-// The 7th chords of the grade, and the inversions it uses each in.
-/** @type {Object<string, number[]>} */
-const SEVENTHS = { 2: [0, 1], 5: [0, 1, 2, 3] };
-
 // The 7th above the tonic falls to the 6th degree, so a minor key takes it from the key signature.
 const seventhOf = (key, mode, degree) => (degree === 1 && mode === "minor" ? M.scale(key, "naturalMinor")[6] : M.seventh(key, mode, degree)[3]);
 
 /** The chords to choose from in a key, as harmony-check.js takes them. */
-function menuOf({ key, mode }, sevenths = SEVENTHS) {
+function menuOf({ key, mode }, sevenths = chordsInKey.SEVENTHS_AT_6) {
   return triadsIn(key, mode).filter(({ usual }) => usual).map(({ degree, roman, notes }) => ({
     name: roman, degree, notes, ...(sevenths[degree] && { seventh: seventhOf(key, mode, degree), sevenths: sevenths[degree] }),
   }));

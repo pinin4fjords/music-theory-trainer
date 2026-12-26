@@ -420,11 +420,44 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 |---|---|
 | Grade 2 sets triplets, and triplet note groups with rests. Its values run from the semiquaver to the minim. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.16-17 |
 | Grade 3 groups and beams every value set so far, in simple and compound time, which includes the demisemiquaver and dotted semiquaver. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.16-17 |
+| Grade 4 sets semiquaver, quaver and crotchet duplets, and Grade 5 quintuplets and sextuplets. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), p.16 |
 | Grade 5 sets the grouping of notes and rests in 5/4, 7/4, 5/8 and 7/8. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), p.12 |
 | Grace notes are listed apart from the acciaccatura at Grade 4, and again at Grade 6. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.17 and 19 |
 | The turn is also called an upper turn. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), p.17; [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), question 6.2 |
 | Grade 5 intervals are printed with or without a key signature, and a melody to transpose may have a note outside its key. | [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), questions 4.1, 4.2 and 2.3 |
 | Grade 6 lists the chromatic semitone (augmented unison), modern scores without key signatures, and melodies in more modern styles. | [Theory specification](https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20%5B2023%20rebrand%5D.pdf), pp.19-20 |
+
+---
+
+## What the aural tests say
+
+| Claim | Source |
+|---|---|
+| At Grades 1 to 3 the pulse is clapped with a louder clap on the strong beats, and the time signature is not asked for. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.46-47 |
+| At Grade 1 one note changes, near the beginning or near the end. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), p.46 |
+| Up to Grade 2 the starting note of the echoes is the tonic. Grade 3 says only "the starting note". | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.46-47 |
+| The second feature is always character at Grade 4, and style and period at Grade 5. At Grade 6 the first is texture or structure. Grade 7 may ask about any two of eight. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.48-51 |
+| Sight-singing at Grades 6 to 8 has a brief preparation, when the candidate may sing aloud, and a second attempt if necessary. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.50-52 |
+| The key chord of a cadence is played before the first playing only. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.50-52 |
+| A cadence keeps its name with a chord inverted: Grade 8 lists inversions among the chords that form one. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), p.52 |
+| Mozart's quartets have two catalogue numbers, as in K.80/73f and K.421/417b. | [List of string quartets](https://en.wikipedia.org/wiki/List_of_string_quartets_by_Wolfgang_Amadeus_Mozart) |
+| The sixth section of the cello suites' edition is Bourrée II in Suite 4 and Gavotte II in Suite 5, whose fourth is the Sarabande. | [Suite 4](https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/) and [Suite 5](https://www.mutopiaproject.org/ftp/BachJS/BWV1011/bwv1011/) |
+
+The specification gives no length or speed for the pulse passages. Ours have at least 12 beats and four bars, at 60 to 120 beats a minute.
+
+---
+
+## Where the grades draw the line
+
+| Claim | Source |
+|---|---|
+| Grade 1 groups notes in a bar. The grouping of rests starts at Grade 2. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grade 3 asks for the harmonic and melodic forms of a minor scale, and does not name the natural minor. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grade 5 transposes for instruments in B♭, A and F, so by a major 2nd, minor 3rd or perfect 5th. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>) |
+| Grades 4 and 5 number chords with capitals (I, II, IV and V), whether they are major, minor or diminished. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>); [Grade 5 sample paper](http://web.archive.org/web/20240611060151/https://www.stjosephs.uk.net/wp-content/uploads/2023/08/music-theory-grade-5-sample-paper-200722.pdf), 5.1 and 5.3 |
+| Grade 6 has the supertonic 7th in root position and first inversion. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), pp.14 and 19 |
+| Suspensions are first listed at Grade 7. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
+| A sign in a figured bass is printed after its number, as in 6♯/4. | [Specification](<https://www.abrsm.org/sites/default/files/2023-09/Music%20Theory%20Qual%20Spec%20April%202023%20[2023%20rebrand].pdf>), p.19 |
 
 ---
 

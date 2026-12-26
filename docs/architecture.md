@@ -61,6 +61,8 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/core/item-memory.js           items met and missed, and which to ask next
 ├── src/core/curriculum-manifest.js   written and listening objectives by stage
 ├── src/core/analytics.js             local-only analytics: skill progress, level estimate
+├── src/core/versions.js              which copy of the progress holds the other's changes
+├── src/core/merge-progress.js        one copy from two that each hold changes the other lacks
 ├── src/core/storage.js               versioned persistence + migration + backup
 ├── src/core/quiz-resume.js           snapshot for resuming an interrupted quiz
 ├── src/core/fingerprint.js           tells whether a stored seed still builds the same questions

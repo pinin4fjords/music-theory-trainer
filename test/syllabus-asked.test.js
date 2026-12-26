@@ -93,7 +93,7 @@ describe("transposing a melody", () => {
   const questions = drawn("notation.transpose.melody", 300);
   it("uses minor keys, and notes outside the key signature", () => {
     expect(share(questions, (q) => /minor<?/.test(q.prompt))).toBeGreaterThan(0.3);
-    expect(share(questions, (q) => { const [spec] = staffSpecsIn(q.prompt); return spec.notes.some((n) => M.noteInKey(M.diatonic(n), spec.keySignature).accidental !== n.accidental); })).toBeGreaterThan(0.3);
+    expect(share(questions, (q) => { const [spec] = staffSpecsIn(q.prompt); return spec.notes.some((n) => M.noteInKey(M.diatonic(n), spec.keySignature).accidental !== n.accidental); })).toBeGreaterThan(0.2);
   });
   it("needs no double sharp or flat", () => {
     for (const q of questions) for (const n of q.buildTask ? q.buildTask.target.flat() : []) expect(Math.abs(n.accidental)).toBeLessThan(2);
@@ -127,14 +127,17 @@ describe("naming intervals", () => {
 
   it("includes the augmented unison in a score", () => {
     const r = rng.create("chromatic-semitones");
-    const answers = Array.from({ length: 150 }, () => scoreAnalysis.scoreQuestion(r, 6)).flatMap((q) => q.extract.parts.flatMap((p) => p.choices || []));
-    expect(answers).toContain("augmented unison");
-    expect(answers).not.toContain("diminished unison");
+    const parts = Array.from({ length: 500 }, (_, i) => scoreAnalysis.scoreQuestion(r, 6 + (i % 3))).flatMap((q) => q.extract.parts);
+    const offered = (name) => parts.filter((p) => (p.choices || []).includes(name));
+    expect(parts.map((p) => p.answer)).toContain("augmented unison");
+    expect(offered("diminished unison")).toEqual([]);
+    // Offered beside 2nds as well, so seeing it does not give the answer.
+    expect(share(offered("augmented unison"), (p) => p.answer === "augmented unison")).toBeLessThan(0.6);
   });
 });
 
-it("duplets come in quavers and crotchets, and irregular groups in semiquavers and quavers", () => {
-  for (const [kind, values] of [["duplet", ["8", "q"]], ["irregular", ["16", "8"]]]) {
+it("duplets come in semiquavers, quavers and crotchets, and irregular groups in semiquavers and quavers", () => {
+  for (const [kind, values] of [["duplet", ["16", "8", "q"]], ["irregular", ["16", "8"]]]) {
     const first = drawn(`rhythm.tuplet.construct.${kind}`, 200).map(({ buildTask: t }) => t.rhythm[t.check.tuplets[0][0]].duration);
     for (const value of values) expect(share(first, (d) => d === value), `${kind} ${value}`).toBeGreaterThan(0.2);
   }

@@ -114,7 +114,7 @@ const A_MINOR = inKey("A", "minor");
 const LEAD_A = { chord: "A4+C5+E5", note: "A4", bars: 2 };
 const ECHO_3 = [
   echo(`In a <b>minor</b> key. ${FIRST_HEARD}`, "A4 B4 C5 E5 D5 B4 A4:h", LEAD_A, A_MINOR),
-  played("A <b>leap of a 5th</b> down and back up, the widest you will meet.", treble(line("E5 A4 E5 D5 C5 B4 A4:h"), time(COMMON, A_MINOR))),
+  played("A <b>leap of a 5th</b> down and back up. This phrase starts on the 5th of the scale, not on the key note.", treble(line("E5 A4 E5 D5 C5 B4 A4:h"), time(COMMON, A_MINOR))),
 ];
 
 // --- What changed? -----------------------------------------------------------

@@ -4,6 +4,7 @@
 
 - Some parts of the syllabus counted as covered but were hardly ever asked. They now come up in practice:
   - Triplets of semiquavers, crotchets and minims as well as quavers, with a rest in any place (#520).
+  - Duplets of semiquavers and crotchets as well as quavers, and quintuplets and sextuplets of quavers as well as semiquavers.
   - Demisemiquavers and dotted semiquavers to beam, bar and fill in, in compound time too (#525).
   - Melodies to rewrite in another clef or octave with up to three ledger lines (#524).
   - Beaming in 5/4 and 7/4 (#531).
@@ -14,6 +15,32 @@
   - The augmented unison (chromatic semitone) in scores from Grade 6 (#537).
   - Grace notes as an ornament of their own. The turn also gets its other name, upper turn (#545).
 - The Grade 6 page now lists music in modern styles as something the app does not cover (#537).
+- Bars of 3/8 and 4/8 are beamed correctly in questions on simple and compound time, and the number over a triplet is no longer cut off.
+- Aural practice and the aural test simulation are fairer, and closer to the real tests:
+  - A piece to tap or name the time of now lasts long enough to find the beat, and is never too fast to clap (#510, #511). You can listen for two bars
+    before you join in, as long as you then tap to the end.
+  - When you say where a note changed, the change is always in the first bar or late in the second, not on the join (#509).
+  - Grade 3 phrases to sing back can start on any note of the key chord, not only the key note (#512).
+  - When you name a cadence's chords, you hear every note of each chord. A tune no longer hints at a 7th over a plain V (#514).
+  - Tunes to clap back are never faster than a hand can keep. A few came at more than twice the speed of the others.
+  - The key chord comes once before a cadence, not again before the second playing, and it always matches the music. So does the one before a passage that changes key (#517, #518).
+  - The **In the exam** notes now say what the tests say, including the time to prepare for sight-singing at Grades 6 to 8 (#513).
+- A cadence with an inverted chord keeps its name. The Grade 5 lesson and Reference said it did not count as perfect (#515).
+- Credits give Mozart's catalogue numbers correctly, such as K.421/417b, and name the right movements of two Bach cello suites (#516).
+- Several questions now match what the exam asks at their grade:
+  - Chords at Grades 4 and 5 are numbered with capitals only, as the exam prints them: II and IV, not ii and iv. From Grade 6 the
+    numerals show major and minor as well (#528).
+  - At Grade 3, you say whether a minor scale is harmonic, melodic or neither, going up or coming down. The natural minor is taught
+    in the lesson, but is not an answer (#526).
+  - Transposing a note at Grade 5 uses the intervals of instruments in B♭, A and F: a major 2nd, a minor 3rd or a perfect 5th (#532).
+  - Grade 1 judges whether a rest is the right length. Whether it hides a beat starts at Grade 2 (#519).
+  - Suspensions start at Grade 7, so naming melodic decoration at Grade 6 no longer includes them (#534).
+  - At Grade 6 the supertonic 7th is asked in root position and first inversion only (#535).
+  - A sharp, flat or natural in a figured bass comes after its number, as in 6♯/4 (#538).
+- If you practise on two devices before they sync, the app now combines what you did on both. It used to keep only the copy saved last.
+  - This works for GitHub sync and for a linked save file in a synced folder.
+  - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.
+  - A device with an older copy of the app open will ask you to reload it before it can sync.
 - Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
   - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
     answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).

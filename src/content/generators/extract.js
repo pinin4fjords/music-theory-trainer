@@ -62,7 +62,7 @@ import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
 const { byOctaves, drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { canRead, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
+const { canRead, capitalNumeral, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
 const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
@@ -1374,7 +1374,7 @@ function cadenceFact(rng, ext) {
   const [a, b] = atEnd ? [BARS - 1, BARS] : [HALF - 1, HALF];
   const chord = (bar) => {
     const c = ext.harmony.chords[bar - 1];
-    return `${c.roman} (${M.spelledName(M.keyScale(ext.key, ext.mode)[c.degree - 1])})`;
+    return `${capitalNumeral(c.degree)} (${M.spelledName(M.keyScale(ext.key, ext.mode)[c.degree - 1])})`;
   };
   const answer = `${name} cadence`;
   return {

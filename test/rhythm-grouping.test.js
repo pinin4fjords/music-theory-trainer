@@ -106,7 +106,7 @@ describe("beams that show the beats", () => {
 describe("grouping in the questions", () => {
   const METRES = { 1: "rhythm.time-signature.simple.g1", 2: "rhythm.time-signature.simple.g2", 3: "rhythm.metre.simple-compound", 4: "rhythm.metre.simple-compound.g4", 5: "rhythm.metre.irregular" };
 
-  it.each(GRADES)("Grade %i asks about a rest that hides a beat in every time signature it can", (grade) => {
+  it.each(GRADES.filter((grade) => grade > 1))("Grade %i asks about a rest that hides a beat in every time signature it can", (grade) => {
     const r = rng.create(`rests-${grade}`);
     const seen = new Set();
     const answers = { side: 0 };
@@ -178,6 +178,22 @@ describe("grouping in the questions", () => {
     expect(givesAway.givesAway({ spec: { ...spec, timeSignature: "2/2" } }, q)).toBe(false);
     const otherNotes = spec.notes.map((n) => (n.rest ? n : { ...n, duration: "32" }));
     expect(givesAway.givesAway({ spec: { ...spec, notes: otherNotes } }, q), "the same rests").toBe(true);
+  });
+
+  it("judges only the length of a rest at Grade 1, whose syllabus groups notes and not rests", () => {
+    const r = rng.create("rests-1");
+    const seen = new Set();
+    for (let i = 0; i < 600; i++) {
+      const q = examForms.FORMS[METRES[1]].rests(r);
+      const [spec] = staffSpecsIn(q.prompt);
+      const model = { timeSignature: spec.timeSignature, events: spec.notes, barlines: [] };
+      const texts = [q.explanation, ...q.choices, ...Object.values(q.meta.choiceNotes)].join(" ");
+      expect(texts).not.toMatch(/hide|where (each|a) beat starts/);
+      if (RM.checkBarTotals(model).correct) expect(RM.checkGrouping(model).correct).toBe(true);
+      expect(q.answer === "it is correct").toBe(RM.checkBarTotals(model).correct);
+      seen.add(q.answer);
+    }
+    expect(seen.size).toBe(3);
   });
 
   it("gives the same hint for calling a rest correct, whatever is wrong with it", () => {

@@ -31,8 +31,6 @@ const KINDS = [
   { name: "accented passing note", strong: true, fits: passing, desc: "fills the gap between two different chord notes by step, and falls on the strong beat", why: "it arrives with the new chord, so the clash is heard before the chord note is" },
   { name: "diatonic auxiliary note", strong: false, fits: auxiliary, desc: "steps to a neighbouring note of the key and back to the same chord note", why: "it adds shape to a repeated note without changing the harmony" },
   { name: "chromatic auxiliary note", strong: false, fits: auxiliary, desc: "steps to a note from outside the key, a semitone away, and back to the same chord note", why: "it colours a repeated note without changing the harmony" },
-  { name: "suspension", strong: true, fits: (from, mark, to) => mark === from && to === mark - 1,
-    desc: "a note kept from the previous chord, tied or struck again, that clashes and then resolves down by step", why: "the note fits the old chord but clashes with the new one, and the step down releases that tension" },
   { name: "appoggiatura", strong: true, fits: (from, mark, to) => [2, 3, 4].includes(Math.abs(mark - from)) && Math.abs(to - mark) === 1 && leapsBack(from, mark, to),
     desc: "a leaning accented non-chord note approached by leap and resolved by step", why: "it falls on the beat and delays the real chord note, so the dissonance is exposed and expressive (Italian <i>appoggiare</i>, to lean)" },
   { name: "anticipation", strong: false, fits: (from, mark, to) => Math.abs(mark - from) === 1 && to === mark,
@@ -135,12 +133,9 @@ function melodyOf(rng, name, { tonic, mode, sig }, shape) {
   const line = [...bar, ...next].map(([role, duration, dots = 0]) => notes[role] && { ...notes[role], role, duration, dots });
   if (line.some((n) => !n)) return null;
   if (!shape.chromatic && !(melodic(notes.from, notes.mark) && melodic(notes.mark, notes.to))) return null;
-  const placed = centreOn(line, "treble").map((n, i) => ({ ...line[i], octave: n.octave }));
-  // A held note is tied or sounded again, and a note sounded early may be tied on.
-  const held = { suspension: "from", anticipation: "mark" }[name];
-  const tied = held && rng.bool(name === "suspension" ? 0.6 : 0.4);
-  const flagged = placed.map((n) => ({ ...n, ...(n.role === "mark" && { mark: true }), ...(tied && n.role === held && { tieToNext: true }) }));
-  return [flagged.slice(0, bar.length), flagged.slice(bar.length)];
+  // An anticipation is struck again with its chord. A tie would give it away, as no other kind has one.
+  const placed = centreOn(line, "treble").map((n, i) => ({ ...line[i], octave: n.octave, ...(line[i].role === "mark" && { mark: true }) }));
+  return [placed.slice(0, bar.length), placed.slice(bar.length)];
 }
 
 const LOWEST = midi(M.spelled("E", 0, 2));
