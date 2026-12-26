@@ -247,12 +247,9 @@ const reachOf = (t) => groupsOf(t).concat(t.near || []);
 // without its exact meaning to compare.
 const overlaps = (a, b) => synonyms(a, b) || share(reachOf(a), reachOf(b));
 
-// Whether one term's meaning is told by naming the other, as Presto's is by Allegro's.
-const names = (a, b) => a.meaning.toLowerCase().split(/\W+/).includes(b.term.toLowerCase());
-
 // Closest relatives first: French tempo words beside French tempo words.
 function relatedTerms(t, pool) {
-  const others = pool.filter((x) => !synonyms(x, t) && !names(x, t) && !names(t, x));
+  const others = pool.filter((x) => !synonyms(x, t));
   return [
     others.filter((x) => x.cat === t.cat && x.lang === t.lang),
     others.filter((x) => x.cat === t.cat),
@@ -502,7 +499,7 @@ function instrumentSoundQuestion(rng) {
   const saxophone = inst.family === "woodwind" ? ": the metal saxophone is woodwind because it uses a reed" : "";
   const family = inFamily(inst) ? `, which places it in the ${inst.family} family. ${FAMILY_RULE}${saxophone}` : "";
   return withNotes({
-    prompt: `How ${agree(inst.name, "does", "do")} the <b>${inst.name}</b> produce ${agree(inst.name, "its", "their")} sound?`,
+    prompt: `How is the sound of the <b>${inst.name}</b> produced?`,
     choices: sounds,
     answer: soundOf(inst),
     explanation: `The ${inst.name} ${agree(inst.name, "sounds", "sound")} by <b>${soundOf(inst)}</b>${family}.${aside(inst)}`,
@@ -521,7 +518,7 @@ function percussionPitchQuestion(rng, maxLvl) {
   const why = `The <b>${inst.name}</b> ${agree(inst.name, "is", "are")} of <b>${inst.pitch} pitch</b>: ${PITCH_WHY[inst.pitch]}.${aside(inst)}`;
   if (rng.bool()) {
     return {
-      prompt: `${agree(inst.name, "Does", "Do")} the <b>${inst.name}</b> play sounds of definite or indefinite pitch?`,
+      prompt: `Are the sounds of the <b>${inst.name}</b> of definite or indefinite pitch?`,
       choices: ["definite pitch", "indefinite pitch"],
       answer: `${inst.pitch} pitch`,
       explanation: why,
@@ -556,7 +553,7 @@ const revision = (grade, inst) => (grade > 4 && inst.lvl <= 4 ? { revises: true 
 function instrumentFamilyQuestion(rng) {
   const inst = pickByAnswer(rng, FAMILY_MEMBERS, (i) => i.family);
   return withNotes({
-    prompt: `Which family ${agree(inst.name, "does", "do")} the <b>${inst.name}</b> belong to?`,
+    prompt: `What is the family of the <b>${inst.name}</b>?`,
     choices: choices(rng, inst.family, FAMILIES),
     answer: inst.family,
     explanation: `The ${inst.name} ${agree(inst.name, "is", "are")} in the <b>${inst.family}</b> family: ${FAMILY_WHY[inst.family]}. ${FAMILY_RULE}.${aside(inst)}`,

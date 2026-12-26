@@ -103,7 +103,7 @@ function instrumentNameQuestion(rng, grade) {
     (x) => tieredChoices(rng, x[field], relatives(rng, x, pool).map((tier) => tier.map((y) => y[field]))));
   return withNotes({
     prompt: toEnglish ? `A score in ${lang} has a part for <b>${i[lang]}</b>. Which instrument is that?`
-      : `What ${instrumentsData.agree(i.name, "is", "are")} the <b>${i.name}</b> called in a score in ${lang}?`,
+      : `In a score in ${lang}, what is the name for the <b>${i.name}</b>?`,
     choices: list,
     answer: i[field],
     explanation: nameWhy(i),

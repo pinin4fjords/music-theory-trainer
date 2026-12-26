@@ -302,17 +302,9 @@ describe("two answers that are both right", () => {
     });
   });
 
-  it("never sets Presto against another word for quick, or a term against a meaning that names it", () => {
-    const r = rng.create("quick");
+  it("never sets Presto against another word for quick", () => {
     const quick = ["Presto", "Schnell", "Vite", "Veloce", "Tosto", "Rasch", "Geschwind"].map((name) => byTerm.get(name));
     quick.forEach((t) => expect(terminology.synonyms(quick[0], t), t.term).toBe(true));
-    for (const [name, other] of [["Allegro", "Presto"], ["Allegro", "Allegretto"], ["Andante", "Andantino"], ["Adagio", "Adagietto"]].map((pair) => pair.map((x) => byTerm.get(x)))) {
-      expect(other.meaning).toContain(name.term.toLowerCase());
-      for (let i = 0; i < 150; i++) {
-        expect(terminology.aboutTerm(r, name, terminology.termsUpTo(8), 0.35 + 0.65 * r.next()).choices).not.toContain(other.meaning);
-        expect(terminology.aboutTerm(r, other, terminology.termsUpTo(8), 0.35 + 0.65 * r.next()).choices).not.toContain(name.term);
-      }
-    }
   });
 
   it("draws harmonics only on notes a violin has as natural harmonics", () => {
