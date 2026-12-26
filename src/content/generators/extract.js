@@ -1251,34 +1251,41 @@ function reachOf(name, ends) {
 // hand an octave down only the lowest, so neither is asked about.
 const suitableMoves = ({ name }) => OCTAVE_MOVES.filter(({ by }) => by !== (name === "right-hand part" ? 1 : -1));
 
-// Which of four instruments suits four bars of one hand. The instrument is settled first,
-// then how many of the others the music is too high for, so that no instrument is always
-// wrong and the answer is as often the lowest of the four, the highest or one between.
+const INSTRUMENT_NAMES = Object.keys(SOUNDING_RANGES);
+const foursOf = (list) => list.flatMap((a, i) => list.slice(i + 1).flatMap((b, j) => list.slice(i + j + 2)
+  .flatMap((c, k) => list.slice(i + j + k + 3).map((d) => [a, b, c, d]))));
+const FOURS = foursOf(INSTRUMENT_NAMES);
+
+// Which of four instruments suits four bars of one hand. Some instruments could play nearly
+// any piano part, so the four are settled first, where different bars suit different ones
+// of them, and then which of those is the answer. That stops the first kind being right
+// whenever it is offered.
 function suitedFact(rng, ext) {
   if (!ext.lh) return null;
-  const pool = partsOf(ext).flatMap((part) => suitableMoves(part).flatMap((move) => [1, HALF + 1].flatMap((from) => {
-    const ends = endsOf(part, range(from, from + HALF - 1), move);
-    if (!ends.length) return [];
-    const at = (kind) => Object.keys(SOUNDING_RANGES).filter((name) => reachOf(name, ends).place === kind);
+  const phrases = partsOf(ext).flatMap((part) => suitableMoves(part).flatMap((move) => [1, HALF + 1].map((from) => ({
+    part, move, from, ends: endsOf(part, range(from, from + HALF - 1), move),
+  })))).filter(({ ends }) => ends.length)
+    .map((phrase) => ({ ...phrase, places: Object.fromEntries(INSTRUMENT_NAMES.map((name) => [name, reachOf(name, phrase.ends).place])) }));
+  const askable = (four) => phrases.flatMap((phrase) => {
+    const at = (kind) => four.filter((name) => phrase.places[name] === kind);
     const [able, below, above] = ["able", "below", "above"].map(at);
-    return able.flatMap((name) => range(0, 3).filter((lower) => lower <= above.length && 3 - lower <= below.length)
-      .map((lower) => ({ name, from, part, move, ends, above, below, lower })));
-  })));
-  if (!pool.length) return null;
-  const answer = pickByAnswer(rng, pool, (x) => x.name).name;
-  const { name, from, part, move, ends, above, below, lower } = pickByAnswer(rng, pool.filter((x) => x.name === answer), (x) => x.lower);
-  const tooHighFor = rng.shuffle(above).slice(0, lower);
-  const tooLowFor = rng.shuffle(below).slice(0, 3 - lower);
+    return able.length === 1 && below.length + above.length === 3 ? [{ ...phrase, name: able[0], below, above }] : [];
+  });
+  const sets = FOURS.map(askable).filter((items) => new Set(items.map((x) => x.name)).size > 1);
+  if (!sets.length) return null;
+  const items = pick(rng, sets);
+  const answer = pickByAnswer(rng, items, (x) => x.name).name;
+  const { name, from, part, move, ends, above, below } = pickByAnswer(rng, items.filter((x) => x.name === answer), (x) => x.above.length);
   const [bottom, top] = ends.map(M.spelledNoteName);
   const [lo, hi] = rangeOf(name).map(M.spelledNoteName);
   const listed = (list) => M.andList(list.map((x) => `the ${x}`));
-  const why = [tooLowFor.length && `below the usual range of ${listed(tooLowFor)}`, tooHighFor.length && `above the usual range of ${listed(tooHighFor)}`].filter(Boolean);
+  const why = [below.length && `below the usual range of ${listed(below)}`, above.length && `above the usual range of ${listed(above)}`].filter(Boolean);
   return {
     topic: "instrument",
     about: [name],
     ask: `Which of these instruments is best suited to play bars ${from}-${from + HALF - 1} of the ${part.name} ${move.where}?`,
     answer: name,
-    choices: rng.shuffle([name, ...tooHighFor, ...tooLowFor]),
+    choices: rng.shuffle([name, ...above, ...below]),
     why: `${move.by ? `Moved ${move.where}, these bars run` : "These bars run"} from ${bottom} to ${top} (middle C is C4). The <b>${name}</b> plays from ${lo} to about ${hi}. `
       + `The music goes ${why.join(", and ")}.`,
   };

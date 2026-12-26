@@ -63,7 +63,7 @@ const SIGNS = {
   "5.4/cadence-chord-choice": inSkill("harmony.cadence.choose-chords"),
   "5.4/cadences": inSkill("harmony.cadence.identify"),
   "5.5/voices-and-instruments": says(/Which of these voices/),
-  "5.5/instrument-clefs-and-sound": says(/produce its sound/),
+  "5.5/instrument-clefs-and-sound": says(/How is the sound of/),
 };
 const points = Object.entries(SPECIFICATION).filter(([item]) => Number(item[0]) <= LAST_WRITTEN_GRADE)
   .flatMap(([item, names]) => names.map((name) => `${item}/${name}`));
