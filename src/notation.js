@@ -974,6 +974,8 @@ function render(host, spec) {
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
   themeSvg(svg, width, height, spec.scale || 1);
+  // One search for them all: jsdom keeps every selector it is given, with what it searched.
+  const byId = new Map([...svg.querySelectorAll("[id]")].map((e) => [e.id, e]));
   svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
 
   const layouts = built.map((b, i) => {
@@ -981,7 +983,7 @@ function render(host, spec) {
     const half = (staves[i].getYForLine(1) - top) / 2;
     return {
       voices: b.notes.map((list) => ({
-        heads: list.map((n) => (n.noteHeads || []).map((h) => svg.querySelector("#vf-" + h.getAttribute("id")))),
+        heads: list.map((n) => (n.noteHeads || []).map((h) => (byId.get("vf-" + h.getAttribute("id")) || null))),
         columnX: list.map((n) => n.getAbsoluteX()),
       })),
       topY: top,
