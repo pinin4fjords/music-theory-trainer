@@ -10,7 +10,7 @@
  * A skill missed on most of its last few days is stuck (isStuck). Asking it daily teaches
  * nothing, so it waits an extra day between tries until it is right again.
  *
- * Beyond pass/fail, cards track accuracy and a rolling response time, so the
+ * Beyond pass/fail, cards track accuracy, over all answers and over recent ones, and a rolling response time, so the
  * session builder can resurface genuinely weak or hesitant objectives first - not
  * just whatever is nominally "due".
  *
@@ -29,9 +29,11 @@
  * @typedef {{ box: number, seen: number, correct: number, streak: number,
  *   lapses: number, avgMs: number|null, lastSeen: number|null,
  *   dueAt: number|null, evidence: number, earned: number,
+ *   recentEvidence?: number, recentEarned?: number,
  *   promotionCredit: number, assisted: number, items: Record<string, number>, recent: string,
  *   confirmedBefore?: boolean }} Card `recent` has a digit for each of the last days
  *   asked, latest last: 1 if that day's first answer was right, 0 if it was a miss.
+ *   `recentEvidence` and `recentEarned` are `evidence` and `earned` with older answers fading out.
  *   `confirmedBefore` marks a skill confirmed before its items were recorded.
  */
 import itemMemory from "./item-memory.js";
@@ -71,6 +73,11 @@ const QUALITY_PASS = 0.8;
 const QUALITY_HOLD = 0.5;
 const CONFIRMED_EVIDENCE = 2;
 
+// Recent accuracy counts each answer this much for every full-confidence one given after it.
+// The counts then add up to RECENT_WEIGHT at most.
+const RECENT_DECAY = 0.8;
+const RECENT_WEIGHT = 1 / (1 - RECENT_DECAY);
+
 // A skill is stuck once this many of its last RECENT_DAYS days were misses, the latest
 // among them. Asking for fewer misses would catch many learners who are slowly improving.
 const RECENT_DAYS = 7;
@@ -85,7 +92,7 @@ function defaultCard() {
   return {
     box: 0, seen: 0, correct: 0, streak: 0, lapses: 0,
     avgMs: null, lastSeen: null, dueAt: null,
-    evidence: 0, earned: 0, promotionCredit: 0,
+    evidence: 0, earned: 0, recentEvidence: 0, recentEarned: 0, promotionCredit: 0,
     skipped: 0, // boxes jumped over on the way to KNOWN_BOX, until the next promotion bears them out
     assisted: 0, // how many of `seen` were answered with help
     items: {},
@@ -109,6 +116,11 @@ function normalizeCard(card) {
   }
   if (typeof source.earned !== "number" || source.earned < 0 || (source.earned === 0 && c.correct > 0)) {
     c.earned = c.correct || 0;
+  }
+  // A card saved with only its totals starts from the accuracy they give.
+  if (c.recentEvidence <= 0 || c.recentEarned < 0 || c.recentEarned > c.recentEvidence) {
+    c.recentEvidence = Math.min(c.evidence, RECENT_WEIGHT);
+    c.recentEarned = c.evidence ? c.recentEvidence * Math.min(1, c.earned / c.evidence) : 0;
   }
   // A whole credit is always spent on a promotion, so only a fraction can carry over.
   if (c.promotionCredit < 0 || c.promotionCredit >= 1) c.promotionCredit = 0;
@@ -206,6 +218,9 @@ function update(card, result) {
   c.seen += 1;
   c.evidence += confidence;
   c.earned += confidence * quality;
+  const fade = RECENT_DECAY ** confidence;
+  c.recentEvidence = c.recentEvidence * fade + confidence;
+  c.recentEarned = c.recentEarned * fade + confidence * quality;
   if (result.assisted) c.assisted += 1;
 
   if (outcome === "pass") {
@@ -248,11 +263,18 @@ function update(card, result) {
   return c;
 }
 
+/** The share of every answer ever given that was right, which says little of how the skill stands now. */
 function accuracy(card) {
   if (!card) return null;
   const c = normalizeCard(card);
   if (!c.evidence) return null;
   return c.earned / c.evidence;
+}
+
+/** The share right lately, by which a skill is judged weak or known. */
+function recentAccuracy(card) {
+  const c = normalizeCard(card);
+  return c.recentEvidence ? c.recentEarned / c.recentEvidence : null;
 }
 
 function evidence(card) {
@@ -297,9 +319,9 @@ function tier(card, now) {
 /**
  * Urgency score: higher means "practise sooner". Tiers, in order:
  *   never-seen  >  due (missed or not)  >  not yet due.
- * Due cards rank by  low box  >  poor accuracy  >  overdue  >  slow/hesitant.
+ * Due cards rank by  low box  >  poor recent accuracy  >  overdue  >  slow/hesitant.
  * Not-yet-due cards rank by how far through their interval they are (the
- * least recently practised for their box first), then poor accuracy, so the
+ * least recently practised for their box first), then poor recent accuracy, so the
  * spare slots they fill rotate rather than repeating the same few.
  */
 function priority(card, now) {
@@ -307,7 +329,7 @@ function priority(card, now) {
   const at = tier(c, now);
   if (at === "unseen") return 1e12;
   const box = clampBox(c.box);
-  const acc = accuracy(c);
+  const acc = recentAccuracy(c);
   const slow = c.avgMs != null ? Math.min(c.avgMs, MAX_RESPONSE_MS) / MAX_RESPONSE_MS : 0;
   const tail = (1 - acc) * 1e6 + slow * 100;
   if (at === "later") {
@@ -326,14 +348,14 @@ function priority(card, now) {
 function weakness(card) {
   const c = normalizeCard(card);
   if (!c.evidence) return 0.5; // unknown: neutral-high
-  const acc = accuracy(c);
+  const acc = recentAccuracy(c);
   const boxFactor = 1 - clampBox(c.box) / MAX_BOX;
   return Math.max(0, Math.min(1, 0.6 * (1 - acc) + 0.4 * boxFactor));
 }
 
 const api = {
   SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
-  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, evidence, isConfirmed,
+  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, accuracy, recentAccuracy, evidence, isConfirmed,
   isDue, isStuck, isResting, tier, priority, weakness, clampBox,
 };
 

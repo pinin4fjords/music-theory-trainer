@@ -294,6 +294,24 @@ describe("analytics - grade suggestion", () => {
     expect(analytics.gradeSuggestion(failingAt(4, masterUpTo(3)), topics, 4)).toBeNull();
   });
 
+  it("does not suggest stepping down for early misses since put right", () => {
+    const map = failingAt(5);
+    Object.keys(map).forEach((id) => {
+      for (let i = 4; i < 7; i++) map[id] = srs.update(map[id], { correct: true, now: i * 30 * srs.DAY });
+    });
+    expect(analytics.overall(map).accuracy).toBeLessThan(analytics.STRUGGLE_ACCURACY);
+    expect(analytics.gradeSuggestion(map, topics, 5)).toBeNull();
+  });
+
+  it("suggests stepping down after a run of misses, whatever the record before it", () => {
+    const map = failingAt(5);
+    Object.keys(map).forEach((id) => {
+      map[id] = Array.from({ length: 24 }).reduce((c, _, i) => srs.update(c, { correct: i < 20, now: i * 30 * srs.DAY }), srs.defaultCard());
+    });
+    expect(analytics.overall(map).accuracy).toBeGreaterThan(0.8);
+    expect(analytics.gradeSuggestion(map, topics, 5)).toMatchObject({ direction: "down", grade: 4 });
+  });
+
   it("does not suggest stepping down on thin evidence", () => {
     const map = {};
     const g5 = analytics.uniqueObjectives(topics).filter((objective) => objective.grade === 5);

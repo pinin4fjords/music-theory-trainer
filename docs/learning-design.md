@@ -20,6 +20,11 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
   it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
   ([why](#research-behind-the-schedule)).
+- **What needs work is judged on recent answers** (`srs.recentAccuracy`). Each answer counts 0.8 times as much as the one after
+  it, so early mistakes stop counting against a skill, and a long good record doesn't hide a slide. A skill missed many times stops
+  being marked "Needs work" after about four right answers in a row, each when next due. One known well is marked after two misses, not one. The
+  order of "Practise next", the estimated level and the suggestion to step back a grade use the same figure
+  ([why](#research-behind-the-schedule)).
 - **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven
   days it was asked were misses, the latest among them (`srs.isStuck`). Only the first answer of each day counts, so a long drill can neither
   cause this nor hide it. A sung or clapped answer marked partly right counts as a miss, as it does on screen. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
@@ -197,6 +202,10 @@ What the app does for a learner, and why it works that way.
   [failing to get three right in a row within ten attempts](https://files.eric.ed.gov/fulltext/ED594575.pdf). That supports looking for it, but
   five misses in seven days is our own choice. In simulations it found every skill answered right one time in five, usually on the fifth or sixth
   day it was asked. It also caught 14 of 96 skills that were slowly improving, where four misses in six caught 34.
+- **Recent answers say more about the next one.** [Galyardt and Goldin (2015)](https://jedm.educationaldatamining.org/index.php/JEDM/article/view/100)
+  found that models giving recent answers more weight predicted performance in tutoring software better than models counting all past answers equally
+  (abstract read). The 0.8 is our own starting point. The score that counts as weak, 0.36, was chosen with simulated learners, so that a slip on a well-known
+  skill doesn't mark it and about as many skills are marked as when every answer counted equally.
 - **More falls due than a session holds.** In 15-minute sessions with 331 online learners, adding items too
   fast left them stuck in the lowest box ([Reddy et al. 2016](https://arxiv.org/abs/1602.07032)). This is why known lower-grade
   skills start higher. The four days come from our own simulations, not from a study.

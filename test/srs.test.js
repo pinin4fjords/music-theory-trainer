@@ -338,6 +338,43 @@ describe("srs - due logic", () => {
   });
 });
 
+describe("srs - recent accuracy", () => {
+  const answers = (card, n, result) => Array.from({ length: n }).reduce((c, _, i) => srs.update(c, { now: i * 30 * DAY, ...result }), card);
+
+  it("weighs each answer 0.8 times the one after it, however many came before", () => {
+    const once = srs.update(srs.update(srs.defaultCard(), { correct: false, now: 0 }), { correct: true, now: DAY });
+    expect(srs.recentAccuracy(once)).toBeCloseTo(1 / 1.8);
+    const late = srs.update(answers(srs.defaultCard(), 40, { correct: true }), { correct: false, now: 2000 * DAY });
+    expect(srs.recentAccuracy(late)).toBeCloseTo(0.8, 3);
+    expect(srs.accuracy(late)).toBeCloseTo(40 / 41);
+  });
+
+  it("is exact for a skill never missed, and unknown for one never asked", () => {
+    expect(srs.recentAccuracy(answers(srs.defaultCard(), 30, { correct: true, confidence: 0.5 }))).toBe(1);
+    expect(srs.recentAccuracy(srs.defaultCard())).toBeNull();
+    expect(srs.recentAccuracy(undefined)).toBeNull();
+  });
+
+  it("counts partial credit and help as the lifetime figure does, and an unsure answer for less", () => {
+    const known = answers(srs.defaultCard(), 40, { correct: true });
+    const drop = (result) => 1 - srs.recentAccuracy(srs.update(known, { now: 2000 * DAY, ...result }));
+    expect(drop({ correct: true, quality: 0.6 })).toBeCloseTo(0.4 * 0.2, 3);
+    expect(drop({ correct: true, assisted: true })).toBeCloseTo(0.5 * 0.2, 3);
+    expect(drop({ correct: false, confidence: 0.5 })).toBeCloseTo(0.1, 1);
+    expect(drop({ correct: false, confidence: 0 })).toBe(0);
+  });
+
+  it("starts a saved card from its lifetime accuracy, worth five answers at most", () => {
+    const saved = { ...answers(srs.defaultCard(), 40, { correct: true }), recentEvidence: undefined, recentEarned: undefined };
+    const old = { ...saved, earned: 10 };
+    expect(srs.recentAccuracy(old)).toBeCloseTo(0.25);
+    expect(srs.normalizeCard(old).recentEvidence).toBeCloseTo(5);
+    expect(srs.normalizeCard({ ...saved, evidence: 2, earned: 1 })).toMatchObject({ recentEvidence: 2, recentEarned: 1 });
+    expect(srs.normalizeCard({ ...saved, recentEvidence: 1, recentEarned: 9 }).recentEarned).toBeCloseTo(5);
+    expect(srs.normalizeCard({ ...saved, recentEvidence: "x", recentEarned: null }).recentEarned).toBeCloseTo(5);
+  });
+});
+
 describe("srs - priority & weakness ordering", () => {
   it("unseen topics outrank seen ones", () => {
     const unseen = srs.priority(srs.defaultCard(), 1e6);

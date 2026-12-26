@@ -11,11 +11,13 @@ import srs from "./srs.js";
 import itemMemory from "./item-memory.js";
 import curriculum from "./curriculum-manifest.js";
 
-const WEAKNESS_THRESHOLD = 0.34;
+// Recent accuracy moves by up to a fifth with one answer. Below this, a slip on a skill known well
+// would often count as weakness. Much above it, two misses in a row would not.
+const WEAKNESS_THRESHOLD = 0.36;
 
 function cardMastery(card) {
   const s = srs;
-  return 0.5 * s.accuracy(card) + 0.5 * (s.clampBox(card.box - (card.skipped || 0)) / s.MAX_BOX);
+  return 0.5 * s.recentAccuracy(card) + 0.5 * (s.clampBox(card.box - (card.skipped || 0)) / s.MAX_BOX);
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);
@@ -46,7 +48,7 @@ function objectiveCard(srsMap, objective) {
 
 // A new skill starts in the lowest box, which is no weakness until it is missed.
 function isWeak(card) {
-  return srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
+  return srs.recentAccuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
 }
 
 // Enough answers, on enough of what the skill asks.
@@ -175,7 +177,7 @@ function overall(srsMap) {
   return { seen, correct, evidence, earned, accuracy: evidence ? earned / evidence : null };
 }
 
-/** Answers and accuracy at each grade, leaving out enrichment. */
+/** Answers at each grade, and recent accuracy over its skills, leaving out enrichment. */
 function byGrade(srsMap, topics) {
   const map = srsMap || {};
   const out = {};
@@ -184,16 +186,14 @@ function byGrade(srsMap, topics) {
     const c = objectiveCard(map, objective);
     if (!c || !c.seen) return;
     const g = (out[objective.grade] = out[objective.grade] || {
-      seen: 0, correct: 0, evidence: 0, earned: 0,
+      evidence: 0, recentEvidence: 0, recentEarned: 0,
     });
-    g.seen += c.seen;
-    g.correct += c.correct;
-    g.evidence += srs.evidence(c);
-    g.earned += srs.normalizeCard(c).earned;
+    const card = srs.normalizeCard(c);
+    g.evidence += card.evidence;
+    g.recentEvidence += card.recentEvidence;
+    g.recentEarned += card.recentEarned;
   });
-  Object.keys(out).forEach((g) => {
-    out[g].accuracy = out[g].evidence ? out[g].earned / out[g].evidence : null;
-  });
+  Object.values(out).forEach((g) => { g.accuracy = g.recentEvidence ? g.recentEarned / g.recentEvidence : null; });
   return out;
 }
 
@@ -292,7 +292,7 @@ const STRUGGLE_ACCURACY = 0.5;
 /**
  * Whether the learner's working grade looks out of step with their practice.
  * Up: every grade through the working grade is demonstrated (see
- * estimatedLevel), so suggest the grade after the estimate. Down: accuracy at
+ * estimatedLevel), so suggest the grade after the estimate. Down: recent accuracy at
  * the working grade is poor over enough answers AND the grade below is not
  * demonstrated, so suggest one grade lower. One step at a time, so a long run
  * of misses never drops a learner several grades on one reading.
