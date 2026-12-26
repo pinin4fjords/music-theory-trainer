@@ -328,9 +328,56 @@ describe("state - reconciling copies", () => {
     const store = state.create({ storage: fakeStore(), now: () => 1000 });
     store.restore(withHistory(5, 77));
     const rejected = withHistory(9000, 9);
-    store.restore(store.get(), rejected);
+    store.keepOver(rejected);
     expect(store.hydrate(rejected)).toBe(false);
     expect(store.get().totalAnswered).toBe(77);
+  });
+
+  it("starts each change from what another tab has stored, before hearing of it", () => {
+    const shared = fakeStore();
+    const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
+    one.recordAnswer("a", { correct: true });
+    two.recordAnswer("b", { correct: true });
+    expect(Object.keys(two.srsMap()).sort()).toEqual(["a", "b"]);
+    expect(two.get().totalAnswered).toBe(2);
+  });
+
+  it("takes in what another tab stored before saving a copy from elsewhere", () => {
+    const shared = fakeStore();
+    const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
+    one.recordAnswer("a", { correct: true });
+    two.hydrate({ stateVersion: 4, versions: { other: 1 }, savedAt: 5, srs: { remote: { seen: 1 } }, settings: {} });
+    expect(Object.keys(state.create({ storage: shared }).srsMap()).sort()).toEqual(["a", "remote"]);
+  });
+
+  it("keeps what another tab stored when this device's progress is chosen", () => {
+    const shared = fakeStore();
+    const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
+    one.recordAnswer("a", { correct: true });
+    two.keepOver(withHistory(9000, 9));
+    expect(Object.keys(two.srsMap())).toEqual(["a"]);
+  });
+
+  it("takes in what a tab with an older version of the app goes on saving, and leaves no old copy behind", () => {
+    const shared = fakeStore();
+    const v3 = (savedAt, ids) => JSON.stringify({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
+    shared.setItem(S.OLD_KEY, v3(100, ["first"]));
+    const store = state.create({ storage: shared, now: () => 1000 });
+    expect(shared.getItem(S.OLD_KEY)).toBeNull();
+    store.recordAnswer("new", { correct: true });
+    shared.setItem(S.OLD_KEY, v3(2000, ["first", "old-tab"]));
+    const reopened = state.create({ storage: shared, now: () => 3000 });
+    expect(Object.keys(reopened.srsMap()).sort()).toEqual(["first", "new", "old-tab"]);
+    expect(shared.getItem(S.OLD_KEY)).toBeNull();
+  });
+
+  it("stops saving once another tab has stored progress from a newer version", () => {
+    const shared = fakeStore();
+    const store = state.create({ storage: shared, now: () => 1000 });
+    shared.setItem(S.KEY, JSON.stringify({ stateVersion: 99, totalAnswered: 7, srs: {} }));
+    store.recordAnswer("a", { correct: true });
+    expect(store.readOnly).toBe(true);
+    expect(JSON.parse(shared.getItem(S.KEY)).stateVersion).toBe(99);
   });
 
   it("only restamps savedAt when something changed", () => {

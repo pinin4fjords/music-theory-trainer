@@ -8,6 +8,7 @@
  * Default export: a factory, `{ create(deps) }`.
  */
 import storage from "../../core/storage.js";
+import versions from "../../core/versions.js";
 
 // All progress is read and sent each time, so a run of answers waits to go together.
 // Leaving the page sends them at once.
@@ -15,7 +16,7 @@ const PUSH_DELAY = 30000;
 
 function create({ doc, win, store, gist, router }) {
   // Gist sync always pulls before it pushes, so a stale tab can't overwrite
-  // newer progress from another device, and it pushes only a change the Gist
+  // progress from another device, and it pushes only a change the Gist
   // doesn't already hold. It waits for the boot reconcile, so a fresh or
   // evicted browser never pushes its empty state over a real backup.
   let reconciled = false;
@@ -49,13 +50,13 @@ function create({ doc, win, store, gist, router }) {
         }
         if (isUndecided()) {
           const local = store.get();
-          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && remote.savedAt !== local.savedAt) {
-            if (!answer || answer.remote !== remote.savedAt || answer.local !== local.savedAt) {
+          const [theirs, ours] = [remote, local].map(versions.stamp);
+          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && theirs !== ours && !versions.related(remote, local)) {
+            if (!answer || answer.remote !== theirs || answer.local !== ours) {
               otherCopy = { copy: remote, gistId: gist.getStatus().gistId };
               return false;
             }
-            store.restore(answer.useOther ? storage.migrate(remote) : local, remote);
-            if (answer.useOther) afterAdopt();
+            if (answer.useOther) { store.restore(storage.migrate(remote)); afterAdopt(); } else store.keepOver(remote);
           }
           gist.settle();
         }
@@ -85,7 +86,7 @@ function create({ doc, win, store, gist, router }) {
   function chooseCopy(useOther) {
     const other = copyToChoose();
     if (!other) return Promise.resolve(false);
-    answer = { useOther, remote: other.savedAt, local: store.get().savedAt };
+    answer = { useOther, remote: versions.stamp(other), local: versions.stamp(store.get()) };
     return syncGist();
   }
 
@@ -110,10 +111,10 @@ function create({ doc, win, store, gist, router }) {
   // wrote progress: adopt it so this tab's next save doesn't overwrite it.
   if (win.addEventListener) {
     win.addEventListener("storage", (e) => {
-      if (e.key !== storage.KEY || !e.newValue) return;
+      if (![storage.KEY, storage.OLD_KEY].includes(e.key) || !e.newValue) return;
       let incoming = null;
       try { incoming = JSON.parse(e.newValue); } catch { return; }
-      if (store.hydrate(incoming, { alreadyStored: true })) afterAdopt();
+      if (store.hydrate(incoming, { alreadyStored: e.key === storage.KEY })) afterAdopt();
     });
   }
 
