@@ -27,9 +27,12 @@ describe("tapping the pulse", () => {
       expect(60000 / t.beatMs).toBeGreaterThanOrEqual(60);
       expect(60000 / t.beatMs).toBeLessThanOrEqual(120.001);
       const beats = Array.from({ length: t.totalBeats - 2 * t.beatsPerBar }, (_, i) => i + 2 * t.beatsPerBar);
-      const result = RG.gradeTaps({ taps: beats.map((b) => b * t.beatMs), targetBeatMs: t.beatMs, startMs: 0, totalBeats: t.totalBeats, beatsPerBar: t.beatsPerBar,
-        accents: beats.map((b) => b % t.beatsPerBar === 0) });
-      expect(result.pass, `${t.totalBeats} beats of ${t.beatsPerBar}: ${result.feedback}`).toBe(true);
+      const toLastNote = Array.from({ length: t.lastNoteBeat + 1 }, (_, i) => i).slice(t.beatsPerBar);
+      for (const tapped of [beats, beats.slice(0, -1), toLastNote]) {
+        const result = RG.gradeTaps({ taps: tapped.map((b) => b * t.beatMs), targetBeatMs: t.beatMs, startMs: 0, totalBeats: t.totalBeats, lastNoteBeat: t.lastNoteBeat, beatsPerBar: t.beatsPerBar,
+          accents: t.gradeAccents === false ? null : tapped.map((b) => b % t.beatsPerBar === 0) });
+        if (tapped.length >= 4) expect(result.pass, `${tapped.length} of ${t.totalBeats} beats of ${t.beatsPerBar}: ${result.feedback}`).toBe(true);
+      }
     }
   });
 
@@ -39,7 +42,23 @@ describe("tapping the pulse", () => {
   });
 });
 
+it("a tune to clap back is never faster than a hand can keep", () => {
+  // A semiquaver at 120 crotchets a minute.
+  for (const { micTask } of draw("aural-rhythm.clap-metre.perform.g4", 1500)) expect(Math.min(...micTask.targetIOIs)).toBeGreaterThanOrEqual(124.9);
+});
+
 describe("the metre of a passage", () => {
+  it("is not given away by a short piece in 6/8", () => {
+    const r = rng.create("metre-seconds");
+    for (let i = 0; i < 800; i++) {
+      const id = rhythmGen.g7TimeSigQuestion(r).meta.stimulus.excerptId;
+      if (!id) continue;
+      const ex = excerpts.byId(id);
+      const seconds = (excerpts.bars(ex) * ex.beatsPerBar * 60) / Math.min(120, Math.max(60, ex.tempo.bpm));
+      expect(seconds, id).toBeGreaterThanOrEqual(6);
+    }
+  });
+
   it.each([[1, [2, 3]], [3, [2, 3, 4]]])("Grade %i plays real music long enough to find the beat, at a speed that can be clapped", (grade, options) => {
     const r = rng.create(`metre-${grade}`);
     const real = Array.from({ length: 400 }, () => rhythmGen.metreQuestion(grade, options)(r)).filter((q) => q.meta.stimulus.excerptId);
@@ -65,12 +84,13 @@ describe("chords to be named by ear", () => {
     const r = rng.create(`chords-${mode}`);
     for (let i = 0; i < 400; i++) {
       const seventh = r.bool();
-      const p = phraseEngine.generatePhrase(r, { key: r.pick(KEYS[mode]), mode, metre: "4/4", accompaniment: "block", namesDominant: true,
+      const p = phraseEngine.generatePhrase(r, { key: r.pick(KEYS[mode]), mode, metre: "4/4", accompaniment: "block", chordsNamed: true,
         cadence: "perfect", plan: [{ degree: 1 }, { degree: 4 }, { degree: 5, seventh, inversion: seventh ? 0 : r.int(0, 2) }, { degree: 1 }] });
       p.chords.forEach((chord, bar) => {
         const inBar = (melody) => p.events.filter((e) => (e.voice === "melody") === melody && Math.floor(e.at / 4) === bar).flatMap((e) => e.notes.map(pcOf));
         expect(inBar(false)).toEqual(expect.arrayContaining(chord.pcs));
         if (chord.degree === 5 && !chord.seventh) expect(inBar(true)).not.toContain(pcOf(M.pitchClass(p.key) + 5));
+        if (chord.degree === 4) expect(inBar(true)).not.toContain(pcOf(M.pitchClass(p.key) + 2));
       });
     }
   });
@@ -94,6 +114,15 @@ describe("the key chord of a cadence", () => {
       }
     }
   });
+});
+
+it("a modulation starts in the mode of the key chord", () => {
+  const r = rng.create("modulation-modes");
+  const ids = new Set();
+  const { topic } = families(content.auralGrades).find((f) => f.id.startsWith("aural-harmony.modulation"));
+  for (let i = 0; i < 600; i++) ids.add(topic.questions(r).meta?.stimulus?.excerptId);
+  expect(ids.size).toBeGreaterThan(3);
+  expect([...ids].filter((id) => /t-uschung/.test(id))).toEqual([]);
 });
 
 it("a credit writes both of Mozart's catalogue numbers apart", () => {

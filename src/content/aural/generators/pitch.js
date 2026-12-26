@@ -81,8 +81,8 @@ function multiEchoMelodyQuestion(rng, specKey, copy) {
   const beatSec = 0.55;
   const phrases = [];
   const phraseCount = copy.phraseCount || ECHO_PHRASE_COUNT;
-  // The examiner plays the key chord and the tonic before the first phrase,
-  // which starts on that tonic. Every phrase is in that key, and in the time
+  // The examiner plays the key chord and then the first phrase's starting
+  // note. Every phrase is in that key, and in the time
   // counted in.
   const wanted = MELODY_SPECS[specKey];
   const first = auralGen().generateMelody(rng, wanted);
@@ -168,7 +168,7 @@ function g2EchoMelodyQuestion(rng) {
 function g3EchoMelodyQuestion(rng) {
   return multiEchoMelodyQuestion(rng, "g3Echo", {
     prompt: `Listen to each phrase (it may be major or minor), then <strong>sing it back immediately</strong>. Three phrases in turn — notes hidden until you're done.`,
-    explanation: `Grade 3 echo singing: three phrases within a single octave, major or minor. The first note may not be the key note, so listen for the starting note you are given, and hum the shape in your head before you sing.`,
+    explanation: `Grade 3 echo singing: three phrases within a single octave, major or minor. A phrase may not start on the key note, so listen for its first note as well as its shape, and hum it in your head before you sing.`,
   });
 }
 

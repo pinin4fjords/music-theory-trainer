@@ -340,8 +340,6 @@ function changeRhythm(rng, melody, direction) {
   return { kind: "rhythm", ...way, modified: { notes: melody.notes.slice(), durations } };
 }
 
-// Moves one of the first or last two notes by a step. A phrase too short for the
-// two places to be apart throws.
 // The first or last two notes that may change: those that start in the first bar, or in
 // the last bar after its first beat, so that a change is clearly near the beginning or
 // near the end and not where the two halves meet.
@@ -352,6 +350,7 @@ function notesNear({ durations, bars, beatsPerBar }, position) {
   return position === "beginning" ? near.slice(0, 2) : near.slice(-2);
 }
 
+// Moves one of the first or last two notes by a step.
 function changePitch(rng, melody, position) {
   const { notes, durations, mode } = melody;
   const tonicPc = M.pitchClass(melody.key);

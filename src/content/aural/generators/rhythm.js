@@ -40,14 +40,17 @@ const METRE_BARS = { "2/4": [6, 8], "3/4": [4, 6], "4/4": [4], "6/8": [4, 6] };
 
 // The specification sets no length or speed. These leave time to hear the beat for two
 // bars and then tap it, at a speed a hand can keep, so that quick music in three is not
-// felt as one beat to a bar. A beat in 6/8 is a dotted crotchet.
-const LEAST_BEATS = 12;
-const LEAST_BARS = 4;
+// felt as one beat to a bar. Every metre has the same least time, as a shorter one would
+// be known by its length.
+const FEWEST_BARS = { "2/4": 6, "3/4": 4, "4/4": 4, "6/8": 4 };
+const LEAST_SEC = 6;
 const TAPPED_BPM = [60, 120];
-const beatsIn = (metre, bars) => bars * (metre === "6/8" ? 2 : Number(metre[0]));
-const longEnough = (ex) => S.excerpts.bars(ex) >= LEAST_BARS
-  && beatsIn(ex.facts.metre, S.excerpts.bars(ex)) >= (ex.facts.metre === "6/8" ? LEAST_BEATS / 2 : LEAST_BEATS);
 const tappable = (bpm) => Math.min(TAPPED_BPM[1], Math.max(TAPPED_BPM[0], bpm));
+const longEnough = (ex) => {
+  const bars = S.excerpts.bars(ex);
+  const beats = ex.facts.metre === "6/8" ? 2 : Number(ex.facts.metre[0]);
+  return bars >= FEWEST_BARS[ex.facts.metre] && (bars * beats * 60) / tappable(ex.tempo.bpm) >= LEAST_SEC;
+};
 
 // A phrase or excerpt in one of `metres`, for a question about its metre.
 function metreStimulus(rng, grade, metres) {
@@ -125,7 +128,7 @@ function pulseTapQuestion(rng, grade, beatOptions, gradeAccents) {
     prompt: accentsRequired
       ? `Tap along with the music: a steady <strong>tap on every beat</strong>, and a firmer <strong>accent tap on the first beat of each bar</strong>. Keep the gaps even.`
       : `Tap along with the <strong>steady pulse</strong> of the music. Tap every beat and keep the gaps even.`,
-    micTask: { type: "pulse", beatsPerBar: beats, totalBeats: beats * bars, beatMs: 60000 / bpm, gradeAccents: accentsRequired,
+    micTask: { type: "pulse", beatsPerBar: beats, totalBeats: beats * bars, lastNoteBeat: Math.floor(Math.max(...stim.score.events.map((e) => e.at))), beatMs: 60000 / bpm, gradeAccents: accentsRequired,
       playFn: S.playable(stim, { tempo: { bpm }, articulation: "detached", dynamics: { level: "mf" } }) },
     choices: ["I tapped the pulse", "I lost the pulse"],
     answer: "I tapped the pulse",
@@ -215,7 +218,7 @@ function clapBackQuestion(rng, grade, allowCompound) {
 
 function excerptClap(rng, ex, stage, opts) {
   return clapQuestion(rng, { signature: ex.facts.clap.metre, bars: ex.facts.clap.bars, notes: ex.facts.clap.notes,
-    crotchetSec: 60 / ex.tempo.bpm, stage, stim: S.excerptStimulus(ex), ...opts });
+    crotchetSec: 60 / tappable(ex.tempo.bpm), stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
 const staffBlock = (signature, bars, namesTime = true) => `<div class="staff-wrap">${rhythmStaff(signature, bars, namesTime)}</div>`;

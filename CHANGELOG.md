@@ -8,7 +8,8 @@
   - When you say where a note changed, the change is always in the first bar or late in the second, not on the join (#509).
   - Grade 3 phrases to sing back can start on any note of the key chord, not only the key note (#512).
   - When you name a cadence's chords, you hear every note of each chord. A tune no longer hints at a 7th over a plain V (#514).
-  - The key chord comes once before a cadence, not again before the second playing, and it always matches the music (#517, #518).
+  - Tunes to clap back are never faster than a hand can keep. A few came at more than twice the speed of the others.
+  - The key chord comes once before a cadence, not again before the second playing, and it always matches the music. So does the one before a passage that changes key (#517, #518).
   - The **In the exam** notes now say what the tests say, including the time to prepare for sight-singing at Grades 6 to 8 (#513).
 - A cadence with an inverted chord keeps its name. The Grade 5 lesson and Reference said it did not count as perfect (#515).
 - Credits give Mozart's catalogue numbers correctly, such as K.421/417b, and name the right movements of two Bach cello suites (#516).

@@ -120,16 +120,28 @@ function cadencesIn(key, mode) {
   });
 }
 
+// Whether an excerpt sounds in the mode of the key chord played before it. Music in a major key
+// may borrow so much from the minor, or the reverse, that the chord would mislead. `until` is in ticks.
+function matchesKeyChord(ex, { key, mode }, until = Infinity) {
+  const tonicPc = M.pitchClass(key);
+  const heard = (semitones) => S.excerpts.events(ex).filter((e) => e.at * S.excerpts.TPQ < until && (e.notes[0] - tonicPc) % 12 === semitones)
+    .reduce((beats, e) => beats + e.beats, 0);
+  return mode === "minor" ? heard(3) >= heard(4) : heard(4) >= heard(3);
+}
+const cadenceMatches = ({ mode, romans }) => romans.every((r) => M.romanDegree(r) !== 1 || /^i/.test(r) === (mode === "minor"));
+const fitsKeyChord = helpers.kept((ex) => {
+  const { cadence, modulation } = ex.facts;
+  return cadence ? cadenceMatches(cadence) && matchesKeyChord(ex, cadence) : matchesKeyChord(ex, modulation.from, modulation.changeAt);
+});
+
 // Whether a real cadence keeps to the chords the exam allows: root position
 // at Grades 6 and 7; at Grade 8, the chord tokens of the listening manifest
 // ("IIb", "V7a"). Positions come from each chord's sounding bass.
 const G8_PARAMS = /** @type {{ chords: string[] }} */ (curriculum.LISTENING.find((t) => t.id === "aural-harmony.cadential-progression.g8").params);
 const G8_CHORDS = new Set(G8_PARAMS.chords);
 const DEGREE_NUMERAL = ["I", "II", "III", "IV", "V", "VI", "VII"];
-// A borrowed tonic, such as a minor one in a major key, contradicts the key chord.
-const matchesKeyChord = ({ mode, romans }) => romans.every((r) => M.romanDegree(r) !== 1 || /^i/.test(r) === (mode === "minor"));
 function cadenceInSyllabus(cadence, grade) {
-  return matchesKeyChord(cadence) && cadence.chords.every((c, i) => {
+  return cadence.chords.every((c, i) => {
     if (grade < 8) return c.inversion === 0;
     const numeral = DEGREE_NUMERAL[M.romanDegree(cadence.romans[i]) - 1] + (c.pcs.length === 4 ? "7" : "");
     return c.pcs.length <= 4 && G8_CHORDS.has(numeral + "abc"[c.inversion]);
@@ -148,7 +160,7 @@ const INVERTIBLE = [1, 2, 5];
 function auralCadenceQuestion(rng, count, grade) {
   const types = AURAL_CADENCES.slice(0, count).map((c) => c.type);
   const excerpts = S.excerpts.matching("cadence",
-    (ex) => types.includes(ex.facts.cadence.type) && cadenceInSyllabus(ex.facts.cadence, grade));
+    (ex) => types.includes(ex.facts.cadence.type) && cadenceInSyllabus(ex.facts.cadence, grade) && fitsKeyChord(ex));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.cadence.type);
@@ -166,7 +178,7 @@ function auralCadenceQuestion(rng, count, grade) {
     const at = pick(rng, [1, 2, 3].filter((bar) => INVERTIBLE.includes(plan[bar].degree)));
     if (at) plan[at] = Object.assign({}, plan[at], { inversion: 1 });
   }
-  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block" });
+  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", chordsNamed: true });
   return cadenceAsked(rng, stim, key, mode, type, count);
 }
 
@@ -229,7 +241,7 @@ function g7Cadence(rng) {
   const key = pick(rng, mode === "minor" ? MINOR_KEYS : MAJOR_KEYS);
   const chosen = pick(rng, G7_CADENCE_PAIRS);
   const romans = romansIn(key, mode, chosen.pair);
-  const stim = S.phrase(rng, { key, mode, plan: planEnding(rng, romans), cadence: cadenceOf(romans), metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", namesDominant: true });
+  const stim = S.phrase(rng, { key, mode, plan: planEnding(rng, romans), cadence: cadenceOf(romans), metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", chordsNamed: true });
   return { key, mode, chosen, stim };
 }
 
@@ -320,7 +332,7 @@ function modulationsForKey(key) {
 // be major or minor.
 const FEWEST_MODULATING = 2;
 function modulationStimulus(rng, grade, mode, homeKeys, movesFor) {
-  const excerpts = S.excerpts.matching("modulation", (ex) => ex.facts.modulation.from.mode === mode);
+  const excerpts = S.excerpts.matching("modulation", (ex) => ex.facts.modulation.from.mode === mode && fitsKeyChord(ex));
   const relationOf = (ex) => ex.facts.modulation.relation;
   const relations = movesFor(homeKeys[0]).map((move) => move.relation);
   // Only two pieces move to the subdominant from a major key, so half the questions
@@ -468,7 +480,7 @@ function g8Progression(rng) {
   const romans = romansIn(key, mode, chosen.seq);
   const type = cadenceOf(romans);
   const plan = [{ degree: 1 }].concat(romans.map((r, i) => chordFromRoman(r, chosen.positions[i])));
-  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", namesDominant: true });
+  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", chordsNamed: true });
   return { key, mode, chosen, romans, type, stim };
 }
 

@@ -17,6 +17,7 @@
  *     range: [62, 79],                  // the tune's lowest and highest MIDI notes
  *     repeatOpening: true,              // the answering phrase opens like the first
  *     innerCeiling: 67,                 // the highest inner chord note
+ *     chordsNamed: true,                // every chord has all its notes, and the tune makes no other chord of it
  *     cadence: "perfect" | "imperfect" | "interrupted" | "plagal",
  *     accompaniment: "block" | "waltz" | "march" | "alberti" | "compound" | "none",
  *     plan: [1, 4, { degree: 5, seventh: true }, { degree: 1, inversion: 1 }],
@@ -40,6 +41,7 @@
 import M from "../../music.js";
 import melodyEngine from "./melody-engine.js";
 import RM from "../../rhythm-model.js";
+import helpers from "../helpers.js";
 
 const { pcOf, melodicFaults, DEGREE_OF } = melodyEngine;
 
@@ -249,8 +251,10 @@ function voiceChord(tonicPc, mode, chord, below, innerCeiling) {
 // named by ear. A low tune can leave too little room under it.
 const isComplete = ({ bass, inner, pcs }) => pcs.every((pc) => [bass, ...inner].some((n) => pcOf(n) === pc));
 
-// Whether a tune sounds the 4th of the scale over a plain V, which then sounds like V7.
-const hintsAt7th = ({ degree, seventh }, notes, tonicPc) => degree === 5 && !seventh && notes.some((n) => pcOf(n - tonicPc) === 5);
+// Whether a tune turns its chord into one with another name: the 4th of the scale over a plain V
+// makes V7, and the 2nd over IV makes the notes of ii7.
+const EXTRA_NOTE = { 4: 2, 5: 5 };
+const soundsLikeAnother = ({ degree, seventh }, notes, tonicPc) => !seventh && notes.some((n) => pcOf(n - tonicPc) === EXTRA_NOTE[degree]);
 
 function accompanimentEvents(pattern, voicing, barStart, metre) {
   const { beatsPerBar, beatUnit } = metreShape(metre);
@@ -318,21 +322,13 @@ function generatePhrase(rng, spec) {
   const notesOfBar = ({ notes }, b) => notes.slice(firsts[b], firsts[b] + rhythms[b].length);
   const drawTune = () => {
     const tune = composeMelody(rng, tonicPc, mode, chords, rhythms, metre, cadence, opts);
-    tune.notes = melodicMinor(tune.notes, tune.chordPcs, tonicPc, mode);
-    return tune;
+    const notes = melodicMinor(tune.notes, tune.chordPcs, tonicPc, mode);
+    const voicings = chords.map((c, b) => voiceChord(tonicPc, mode, c, Math.min(...notesOfBar({ notes }, b)), spec.innerCeiling || INNER_CEILING));
+    return { tune: { ...tune, notes }, voicings, sound: !melodicFaults(notes, tonicPc, mode).length };
   };
-  const voicingsUnder = (tune) => chords.map((c, b) => voiceChord(tonicPc, mode, c, Math.min(...notesOfBar(tune, b)), spec.innerCeiling || INNER_CEILING));
-  const chordsAreClear = (tune) => (pattern === "none" || voicingsUnder(tune).every(isComplete))
-    && !(spec.namesDominant && chords.some((c, b) => hintsAt7th(c, notesOfBar(tune, b), tonicPc)));
-  // A low range can leave no room for full chords, so a sound tune is kept in case none is better.
-  let tune = null;
-  for (let attempt = 0; attempt < MOST_TUNES; attempt++) {
-    const drawn = drawTune();
-    const sound = !melodicFaults(drawn.notes, tonicPc, mode).length;
-    if (sound || !tune) tune = drawn;
-    if (sound && chordsAreClear(drawn)) break;
-  }
-  const voicings = voicingsUnder(tune);
+  const chordsAreClear = ({ tune, voicings }) => voicings.every(isComplete)
+    && !chords.some((c, b) => soundsLikeAnother(c, notesOfBar(tune, b), tonicPc));
+  const { tune, voicings } = helpers.drawUntil(drawTune, (drawn) => drawn.sound && (!spec.chordsNamed || chordsAreClear(drawn)), MOST_TUNES);
 
   const events = [];
   let at = 0;
