@@ -721,6 +721,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .hides-marks .staff-mark { visibility: hidden; }
 .full-score .staff-wrap { overflow: visible; width: min(var(--natural, 100%), max(100%, calc(var(--natural, 620px) * .6))); }
 .full-score .staff { max-width: none; }
+/* A melody alone is short enough to shrink to fit, so it has nothing to scroll. */
+.melody-lines { max-height: none; overflow: visible; background: none; width: min(var(--natural, 100%), 100%); }
 .extract-music .full-score .staff svg { max-height: none; }
 .extract-side { padding-top: 4px; }
 .extract-tabs {

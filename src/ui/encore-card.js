@@ -8,6 +8,8 @@
 import digDeeper from "./dig-deeper.js";
 import encore from "../core/encore.js";
 import stimulus from "../content/aural/stimulus.js";
+import playableStaff from "./playable-staff.js";
+import printedScore from "./printed-score.js";
 
 function card(ctx, session, rng) {
   const { C, excerpts } = ctx;
@@ -17,7 +19,13 @@ function card(ctx, session, rng) {
   const el = C.el(`<div class="card encore-card"><h2 class="card-title">Encore</h2>
     <p>You practised <b>${chosen.practised}</b>. Here is ${chosen.passage}, from ${excerpts.kindOf(excerpt)} by ${excerpt.composer}. ${chosen.listen}</p>
     <div class="audio-row"></div>${stimulus.creditWithScore(excerpt)}</div>`);
-  el.querySelector(".audio-row").appendChild(C.playButton("Hear it", stimulus.playable(stimulus.excerptStimulus(excerpt), stimulus.excerptPerf(excerpt))));
+  const play = stimulus.playable(stimulus.excerptStimulus(excerpt), stimulus.excerptPerf(excerpt));
+  const row = el.querySelector(".audio-row");
+  const melody = printedScore.melodySpecs(excerpt);
+  if (melody) {
+    row.appendChild(playableStaff.node(ctx, printedScore.melodyHtml(melody), { play }));
+    if (excerpt.staves.length > 1) row.after(C.el(`<p class="muted text-small">This is the melody. You will hear the other parts with it.</p>`));
+  } else row.appendChild(C.playButton("Hear it", play));
   el.appendChild(digDeeper.link("Finish a real tune yourself", () => ctx.router.navigate("play", "finish-tune")));
   return el;
 }

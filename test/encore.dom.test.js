@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { bootApp, finishSession, buttonByText } from "./app-harness.js";
 import audio from "../src/audio.js";
 import excerpts from "../src/content/aural/excerpts.js";
+import printedScore from "../src/ui/printed-score.js";
 
 afterEach(() => vi.restoreAllMocks());
 const card = () => document.querySelector("#main .encore-card");
@@ -24,6 +25,15 @@ describe("the encore at the end of a session", () => {
     expect(events.mock.calls.length).toBe(before + 1);
   });
 
+  it("shows the melody beside the button, or the button alone where there is no melody to show", () => {
+    finish();
+    expect(card().querySelector(".playable-staff .melody-lines .staff")).toBeTruthy();
+    vi.spyOn(printedScore, "melodySpecs").mockReturnValue(null);
+    finish();
+    expect(card().querySelector(".melody-lines")).toBeNull();
+    expect(card().querySelector(".audio-row > .audio-btn")).toBeTruthy();
+  });
+
   it("leads to finishing a tune in the Playground", () => {
     finish();
     card().querySelector(".dig-deeper").click();
@@ -35,7 +45,7 @@ describe("the encore at the end of a session", () => {
     finish({ sound: false });
     card().querySelector(".audio-btn").click();
     expect(events).not.toHaveBeenCalled();
-    expect(card().querySelector(".audio-row").children.length).toBeGreaterThan(1);
+    expect(card().querySelector(".sound-off-note")).toBeTruthy();
   });
 
   it("is missing, and the summary complete, when the music could not load", () => {

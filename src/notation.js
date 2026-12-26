@@ -870,8 +870,8 @@ function slurOver(under, voice, { isOpen, isUnfinished, arcs }) {
 const HEAD_WIDTH = 12;
 
 // The words of a stave in italics over their columns, clear of the notes and slurs below
-// them and of the words before.
-function wordsOver(notes, columns, arcs) {
+// them and of the words before. The top of each is added to `tops`.
+function wordsOver(notes, columns, arcs, tops) {
   return drawnLater((ctx) => {
     const all = columns.flatMap((cols, v) => cols.flatMap(([head], c) => (head.gap ? [] : [{ note: notes[v][c], head }])));
     const drawn = [];
@@ -888,6 +888,7 @@ function wordsOver(notes, columns, arcs) {
       let y = Math.min(stave.getYForLine(0) - 15, ...arcs.filter((a) => a.to > x && a.from < end).map((a) => a.y - 5), ...below.map((u) => edges(u).top - 5 - (u.head.mark || u.head.fingering != null ? 14 : 0)));
       drawn.filter((d) => d.end + 6 > x && Math.abs(d.y - y) < 14).forEach((d) => { y = Math.min(y, d.y - 14); });
       drawn.push({ end, y });
+      tops.push(y - 14);
       ctx.fillText(head.text, x, y);
     });
     ctx.restore();
@@ -944,6 +945,7 @@ function buildStave(VF, spec) {
   columns.forEach((cols, v) => cols.forEach((col, c) => extras.push(...tiesOf(VF, col, notes[v][c], cols[c + 1], notes[v][c + 1]))));
   const first = notes[0];
   const arcs = []; // where each slur above the stave is, for the words to clear
+  const wordTops = [];
   columns.forEach((cols, v) => {
     const { slurs, hairpins } = marksOf(spec, v);
     (slurs || []).forEach(([a, b]) => {
@@ -972,7 +974,7 @@ function buildStave(VF, spec) {
   (spec.pedal || []).forEach(([a, b]) => {
     extras.push(new VF.PedalMarking([first[a], first[b]]).setType(VF.PedalMarking.type.MIXED));
   });
-  if (columns[0].some(([head]) => head.text)) extras.push(wordsOver(notes, columns, arcs));
+  if (columns[0].some(([head]) => head.text)) extras.push(wordsOver(notes, columns, arcs, wordTops));
   const lowest = notes[notes.length - 1];
   (spec.figures || []).forEach((figs, c) => {
     if (!lowest[c] || !figs) return;
@@ -1029,7 +1031,7 @@ function buildStave(VF, spec) {
   const reachAbove = spec.reach ? (M.diatonic(M.midiToSpelled(spec.reach.maxMidi, true)) - topLine(clef)) / 2 + 0.5 : 0;
   const reachBelow = spec.reach ? (topLine(clef) - M.diatonic(M.midiToSpelled(spec.reach.minMidi, false))) / 2 - 3.5 : 0;
   return {
-    spec, clef, sig, columns, notes, voices, extras, barNotes,
+    spec, clef, sig, columns, notes, voices, extras, barNotes, wordTops,
     above: Math.max(3.5, -hi + 3.5 + tupletRoom, reachAbove) + signAbove + bracketRoom,
     below: Math.max(3.5, lo - 4 + 3.5, reachBelow) + figureRows * 1.6 + stemRoom + signBelow,
   };
@@ -1188,7 +1190,9 @@ function render(host, spec) {
   host.style.width = "";
   host.style.height = "";
   if (!host.getAttribute("style")) host.removeAttribute("style");
-  themeSvg(svg, width, height, spec.scale || 1);
+  // Words piled over each other can rise past the room left above the stave.
+  const rise = Math.ceil(Math.max(0, ...built[0].wordTops.map((top) => -top)));
+  themeSvg(svg, width, height, spec.scale || 1, rise);
   // One search for them all: jsdom keeps every selector it is given, with what it searched.
   const byId = new Map([...svg.querySelectorAll("[id]")].map((e) => [e.id, e]));
   svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
@@ -1352,17 +1356,17 @@ function drawBrackets(ctx, b, stave) {
 // VexFlow hard-codes black on the root and stems and grey on ledger lines;
 // the staff should take the surrounding text colour so both themes work.
 const FIXED_INK = ["black", "#444"];
-function themeSvg(svg, width, height, scale) {
+function themeSvg(svg, width, height, scale, rise) {
   [svg, ...svg.querySelectorAll("[fill], [stroke]")].forEach((e) => {
     ["fill", "stroke"].forEach((a) => {
       if (FIXED_INK.indexOf(e.getAttribute(a)) !== -1) e.setAttribute(a, "currentColor");
     });
   });
   svg.removeAttribute("style");
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("viewBox", `0 ${-rise} ${width} ${height + rise}`);
   svg.setAttribute("preserveAspectRatio", "xMinYMid meet");
   svg.setAttribute("width", String(Math.round(width * DISPLAY_SCALE * scale)));
-  svg.setAttribute("height", String(Math.round(height * DISPLAY_SCALE * scale)));
+  svg.setAttribute("height", String(Math.round((height + rise) * DISPLAY_SCALE * scale)));
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
 }
@@ -1388,7 +1392,7 @@ function drawPlaceholder(el) {
 // Gives the systems of a full score one size of notehead, however wide each is.
 function matchSizes(score) {
   const drawn = [...score.querySelectorAll(".staff svg")];
-  const widthOf = (svg) => svg.viewBox.baseVal.width;
+  const widthOf = (svg) => Number(svg.getAttribute("viewBox").split(" ")[2]);
   const widest = Math.max(...drawn.map(widthOf));
   score.style.setProperty("--natural", `${Math.round(widest * DISPLAY_SCALE)}px`);
   drawn.forEach((svg) => { svg.style.width = `${(100 * widthOf(svg)) / widest}%`; });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. A few pieces still show
+  only the button, where the melody would be too long or would not match what you hear (#556).
+- Words printed one above another in a score, such as *rit.* over *dim.*, are no longer cut off at the top.
 - The first screen now shows real music, the motif that opens Beethoven's Fifth. Press the stave to hear it (#558).
 - Press any stave in a lesson example, or a scale in the three minors and circle of fifths explainers, to hear it. It is coloured while it plays.
 - The small stave beside the grade menu puts its note exactly on a line or space, with an upright stem, and the staves behind some headings

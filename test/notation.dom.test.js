@@ -576,3 +576,14 @@ describe("notation - staves that sound together", () => {
     expect(words).toEqual(expect.arrayContaining(["viola", "clarinet", "in B♭"]));
   });
 });
+
+describe("notation - words over a stave", () => {
+  it("leaves room for words piled above each other", () => {
+    const words = ["colla voce", "ritardando", "diminuendo", "morendo"];
+    const { host } = draw({ clef: "treble", notes: words.map((text) => timed("C", 0, 6, { text, duration: "16" })) });
+    const [, top] = host.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+    const ys = [...host.querySelectorAll("text")].filter((t) => words.includes(t.textContent)).map((t) => Number(t.getAttribute("y")));
+    expect(ys).toHaveLength(4);
+    expect(Math.min(...ys) - 14).toBeGreaterThanOrEqual(top);
+  });
+});

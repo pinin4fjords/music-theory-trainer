@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";
+import M from "../src/music.js";
 import N from "../src/notation.js";
 import RM from "../src/rhythm-model.js";
 import printedScore from "../src/ui/printed-score.js";
@@ -97,5 +98,40 @@ describe("a staff drawn from an excerpt", () => {
         expect(Math.max(...columnX), ex.id).toBeLessThan(layout.width);
       }));
     }));
+  });
+});
+
+describe("the melody of an excerpt alone", () => {
+  const printed = ALL.map((ex) => [ex, printedScore.melodySpecs(ex)]).filter(([, specs]) => specs);
+
+  it("is there for most pieces", () => {
+    expect(printed.length / ALL.length).toBeGreaterThan(0.7);
+  });
+
+  it("has every bar, in up to four lines that fit a phone, closed by a bar line", () => {
+    printed.forEach(([ex, specs]) => {
+      expect(specs.length, ex.id).toBeLessThanOrEqual(4);
+      expect(specs.reduce((bars, s) => bars + s.barlines.length + 1, 0), ex.id).toBe(excerpts.bars(ex));
+      specs.forEach((s) => {
+        expect(s.staves, ex.id).toBeUndefined();
+        expect(linesOf(s)[0].length, ex.id).toBeLessThanOrEqual(12);
+        expect(s.endBar, ex.id).toBeUndefined();
+      });
+    });
+  });
+
+  it("is left out where it would not match what is heard", () => {
+    const shown = new Set(printed.map(([ex]) => ex));
+    const fits = (test) => ALL.filter((ex) => test(ex) && shown.has(ex)).map((ex) => ex.id);
+    expect(ALL.some((ex) => ex.stop)).toBe(true);
+    expect(fits((ex) => ex.stop)).toEqual([]);
+    expect(fits((ex) => ex.facts.texture === "twoLines")).toEqual([]);
+  });
+
+  it("prints every pitch heard in the melody", () => {
+    printed.forEach(([ex, specs]) => {
+      const pitches = new Set(specs.flatMap(linesOf).flat(2).filter((n) => !n.rest && !n.gap).map(M.spelledToMidi));
+      expect(excerpts.melody(ex).flatMap((e) => e.notes).filter((midi) => !pitches.has(midi)), ex.id).toEqual([]);
+    });
   });
 });
