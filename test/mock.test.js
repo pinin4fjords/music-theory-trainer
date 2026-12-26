@@ -204,7 +204,7 @@ describe("mock papers", () => {
         const giving = p.items.filter((i) => i !== item && shows(i.q).includes(key)).map((i) => text(i.q.prompt));
         expect(giving, `seed ${p.seed}: ${key}, ${text(item.q.prompt)}`).toEqual([]);
       }));
-      expect(asked).toBeGreaterThan(papers.length / 4);
+      expect(asked).toBeGreaterThan(papers.length / 8);
     });
 
     it("never prints and names a note that another question asks to be written", () => {

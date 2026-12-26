@@ -55,10 +55,19 @@ class Selector:
         self.pair_pieces = pair_pieces
         self.rich = rich
         self.candidates = []
+        self.kept = []
 
-    def choose_all(self, excerpts):
+    def choose_all(self, excerpts, kept=()):
+        """The chosen excerpts. Those with an id in `kept` are chosen first, and then
+        only what they leave short of a quota is added."""
         self.candidates = sorted(excerpts, key=lambda ex: ex["id"])
-        return self.chosen()
+        if not kept:
+            return self.chosen()
+        self.kept = [ex for ex in self.candidates if ex["id"] in kept]
+        picked = {ex["id"]: ex for ex in self.kept}
+        for use, quota in self.quotas.items():
+            self.fill(use, quota, picked)
+        return sorted(picked.values(), key=lambda ex: ex["id"])
 
     def whole_pieces(self, picked):
         """For each pair of rules.PAIR_FEATURES, up to `pair_pieces` scores,
@@ -142,7 +151,8 @@ class Selector:
 
     def fill(self, use, quota, picked):
         """Up to `quota` excerpts for `use`, round-robin across answers and
-        then across composers, at most rules.PER_PIECE from one piece."""
+        then across composers, at most rules.PER_PIECE from one piece. Kept excerpts
+        count towards them."""
         by_answer = defaultdict(list)
         for ex in self.candidates:
             if use in ex["facts"]:
@@ -150,6 +160,12 @@ class Selector:
         per_piece = Counter()
         per_composer = Counter()
         seen_ids = set()
+        for ex in self.kept:
+            if use in ex["facts"]:
+                quota -= 1
+                seen_ids.add(ex["id"])
+                per_piece[file_of(ex)] += 1
+                per_composer[ex["composer"]] += 1
 
         def take(ex):
             if per_piece[file_of(ex)] >= rules.PER_PIECE or ex["id"] in seen_ids:

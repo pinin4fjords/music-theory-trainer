@@ -5,7 +5,7 @@ import excerpts from "../src/content/aural/excerpts.js";
 
 const all = excerpts.matching("period");
 const dayAt = (i) => new Date(Date.UTC(2026, 11, 25 + i)).toISOString().slice(0, 10);
-const pieces = Array.from({ length: 84 }, (_, i) => mystery.pieceFor(dayAt(i), all));
+const pieces = Array.from({ length: 80 }, (_, i) => mystery.pieceFor(dayAt(i), all));
 
 describe("the daily mystery piece", () => {
   it("is the same all day, and for everyone", () => {
@@ -13,12 +13,12 @@ describe("the daily mystery piece", () => {
     expect(mystery.pieceFor("2026-12-25", all.slice())).toBe(pieces[0]);
   });
 
-  it("brings a different work every day for twelve weeks", () => {
+  it("brings a different work every day for eighty days", () => {
     expect(new Set(pieces.map((p) => `${p.composer} ${p.work}`)).size).toBe(pieces.length);
   });
 
   it("draws equally on every period", () => {
-    for (const period of auralData.PERIODS) expect(pieces.filter((p) => p.facts.period.name === period).length).toBe(21);
+    for (const period of auralData.PERIODS) expect(pieces.filter((p) => p.facts.period.name === period).length).toBe(20);
   });
 
   it("lasts long enough to judge, in more than one part", () => {

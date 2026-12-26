@@ -19,9 +19,9 @@
  * the engine fits its tune to it, and for piano its accompaniment becomes the
  * left hand. It prints as two systems of four bars.
  *
- * Some melody and piano sets print real music instead (REAL_SHARE of them,
- * when the grade has an excerpt that fits): eight bars of the real-music
- * corpus from content/generators/extract-real.js. The prompt says the music is
+ * What a set practises (briefFor: its key, metre, clef and instrument) is drawn from the
+ * syllabus first. Where a real piece fits that and has a mark to read, the set usually
+ * prints it instead of composed music: eight bars from content/generators/extract-real.js. The prompt says the music is
  * real; its credit, `extract.credit`, is shown once every part is answered,
  * since a work's title or a transposition can name the key.
  * Its markings are the composer's, kept where the grade knows them; the
@@ -96,7 +96,7 @@ const SECTION = {
 // how the set introduces it.
 const EXTRACT_KINDS = {
   melody: { noun: "melody", intro: (ext) => `Read this melody${ext.excerpt ? " from a real piece of music" : ""},` },
-  passage: { noun: "passage", needs: "instrument", intro: (ext) => `This passage is for the <b>${ext.player.inst.name}</b>. Read it,` },
+  passage: { noun: "passage", needs: "instrument", intro: (ext) => `This passage is for the <b>${ext.player.inst.name}</b>${ext.excerpt ? ", from a real piece" : ""}. Read it,` },
   piano: { noun: "music", line: "right-hand part", needs: "instrument", intro: (ext) => `This music is for piano${ext.excerpt ? ", arranged from a real piece" : ""}. Read it,` },
 };
 
@@ -108,9 +108,13 @@ const HALF = BARS / 2;
 const ORDINAL_POSITION = ["first", "second", "third"];
 const NUMBER_WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 9: "nine", 12: "twelve" };
 const MAX_ATTEMPTS = 400;
-// At one real piece, as a few can never fill a set.
-const TRIES_AT_A_PIECE = 25;
-const REAL_SHARE = 0.5;
+// At one brief and piece, as a few can never fill a set.
+const TRIES_AT_A_BRIEF = 25;
+// How often a brief that real music fits is given it. Nearly every Grade 1 brief is one, and
+// real music has no phrase plan to ask about and few marks that the grade knows.
+const REAL_SHARE = { 1: 0.6, 2: 0.75, 3: 0.75, 4: 0.85, 5: 0.85 };
+// How often the brief is one that real music fits. Grades 4 and 5 have many metres that it seldom uses.
+const FOR_REAL = { 1: 0, 2: 0, 3: 0, 4: 0.25, 5: 0.25 };
 // The most a part asks the candidate to count.
 const MAX_COUNT = 9;
 const MOST_PER_BAR = 9;
@@ -395,8 +399,11 @@ function addOpening(rng, ext) {
 // ornament, and the opening tempo word and dynamic.
 function readFeatures(ext) {
   const ev = ext.events;
-  const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1]);
-  const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1);
+  // No other curve may cross the same bar line.
+  const alone = (i) => !ext.slurs.some(([a, b]) => a <= i && b > i && b > a + 1)
+    && !(ext.lh && ext.lh.events.some((e, j) => e.tieToNext && ext.lh.barOf[j] === ext.barOf[i] && ext.lh.barOf[j + 1] !== ext.barOf[i]));
+  const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1] && alone(i));
+  const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1 && alone(a));
   let curve = null;
   if (tieAt >= 0) curve = { tie: true, from: ext.barOf[tieAt] };
   else if (slur) curve = { tie: false, from: ext.barOf[slur[0]] };
@@ -427,17 +434,24 @@ function instrumentFor(rng, grade) {
   return { inst, clef };
 }
 
-function buildExtract(rng, grade, kind) {
+// What a set practises, drawn from the grade's syllabus before any music is chosen for it.
+function briefFor(rng, grade, kind) {
   const scope = SCOPE[grade];
   const piano = kind === "piano";
-  const inCadenceKey = piano && scope.cadenceKeys.length > 0 && rng.bool(0.4);
-  const { key, mode, label } = inCadenceKey
+  // Only a composed extract can be asked for its cadence.
+  const hasCadence = piano && scope.cadenceKeys.length > 0 && rng.bool(0.4);
+  const { key, mode, label } = hasCadence
     ? { key: pick(rng, scope.cadenceKeys), mode: "major", label: null }
     : pickScopeKey(rng, grade);
   const player = kind === "passage" ? instrumentFor(rng, grade) : null;
-  let clef = piano ? "treble" : pick(rng, scope.clefs);
-  if (player) clef = player.clef;
-  const timeSignature = pick(rng, scope.timeSignatures);
+  const clef = player ? player.clef : piano ? "treble" : pick(rng, scope.clefs);
+  return { key, mode, label, player, clef, timeSignature: pick(rng, scope.timeSignatures), hasCadence };
+}
+
+function buildExtract(rng, grade, kind, brief) {
+  const scope = SCOPE[grade];
+  const piano = kind === "piano";
+  const { key, mode, label, clef, player, timeSignature } = brief;
   const ext = Object.assign(extractBase(grade, kind, { key, mode, label, clef, timeSignature }), {
     player,
     reach: REACH,
@@ -481,18 +495,19 @@ function printable(ext) {
 }
 
 // An extract of real music, marked as its composer marked it.
-function realExtract(rng, grade, kind, piece) {
-  const r = real.build(rng, grade, kind, piece);
+function realExtract(rng, grade, kind, choice) {
+  const r = real.build(rng, grade, kind, choice);
   if (!r) return null;
-  const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: [], hairpins: flat.hairpins || [], tuplets: [] });
+  const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: flat.slurs || [], hairpins: flat.hairpins || [], tuplets: [] });
   const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
-    player: null,
+    player: r.player,
     reach: real.REACH,
     lh: r.lh && lineOf(r.lh, "bass"),
     excerpt: r.excerpt,
   });
   if (!printable(ext)) return null;
-  const what = ext.lh ? "The melody and bass, arranged for piano" : "The melody line";
+  const { instrument } = r.excerpt;
+  const what = ext.lh ? "The melody and bass, arranged for piano" : instrument ? `The ${instrument}'s part` : "One line of the music";
   ext.credit = excerpts.credit(r.excerpt, `${what}${r.transposed ? `, transposed to ${ext.label}` : ""}.`);
   ext.features = readFeatures(ext);
   return ext;
@@ -509,7 +524,7 @@ function sliceBars(line, from, to) {
     first, last, from,
     events: line.events.slice(first, last + 1),
     barlines: line.barlines.filter((i) => i >= first && i < last).map((i) => i - first),
-    beams: shift(line.beams), slurs: shift(line.slurs), hairpins: shift(line.hairpins), tuplets: shift(line.tuplets),
+    beams: shift(line.beams), slurs: N.clipSpans(line.slurs, first, last), hairpins: N.clipSpans(line.hairpins, first, last), tuplets: shift(line.tuplets),
   };
 }
 
@@ -561,9 +576,8 @@ function paceOf(term) {
 
 // Seconds to a crotchet for playing `events` at the extract's tempo.
 function crotchetSec(ext, events) {
-  const perCrotchet = ext.excerpt
-    ? 60 / ext.excerpt.tempo.bpm / ext.excerpt.beatUnit
-    : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
+  const bpm = ext.excerpt ? ext.excerpt.tempo.bpm : PACE_BPM[paceOf(ext.features.opening.tempo)];
+  const perCrotchet = 60 / bpm / (RM.metre(ext.timeSignature).beat / T);
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
 
@@ -708,7 +722,8 @@ function timeFact(rng, ext) {
 
 function termFact(rng, ext, which) {
   const opening = ext.features.opening;
-  if (!opening[which]) return null;
+  // A few tempo words are on most real pieces, and would be a safe guess.
+  if (!opening[which] || (which === "tempo" && ext.excerpt)) return null;
   const q = termMeaningQuestion(rng, opening[which], opening.pool);
   // Another level of loudness is the likeliest slip, and is worded alike.
   const offer = which === "dynamic" ? { wrong: opening.pool.filter((t) => t.loud).map((t) => t.meaning) } : { choices: q.choices };
@@ -761,7 +776,7 @@ function signFacts(rng, ext, feature, topic) {
       about,
       ask: `How many notes are marked ${sign.name}?`,
       sentence: `The number of notes marked ${sign.name} is {}.`,
-      why: `Every note of bar ${feature.bar}, <b>${n}</b> notes, carries the ${sign.name} sign. ${what}`,
+      why: `${n === notesIn(ext, feature.bar).length ? `Every note of bar ${feature.bar}` : `In bar ${feature.bar}`}, <b>${n}</b> notes, carr${n === notesIn(ext, feature.bar).length ? "ies" : "y"} the ${sign.name} sign. ${what}`,
     }));
   }
   return out;
@@ -823,6 +838,8 @@ function nameFact(rng, ext) {
   }
   return {
     topic: "name",
+    noteAt: i,
+    namesKey: n.accidental !== sigAcc,
     ask: `Name ${place}.`,
     sentence: `${cap(place)} is {}.`,
     answer,
@@ -835,14 +852,18 @@ function nameFact(rng, ext) {
   };
 }
 
+// In a minor key only the raised 7th is the leading note, which Grades 4 and 5 name.
+const isNamed = (ext, note) => ext.grade < 4 || ext.mode !== "minor" || ext.pitches.degree(M.diatonic(note)) !== 7
+  || note.accidental > M.keyAccidental(ext.sig, note.letter);
+
 function degreeFact(rng, ext) {
-  const positions = nameablePositions(ext).filter((i) => ext.pitches.degree(M.diatonic(ext.events[i].note)) > 1);
+  const positions = nameablePositions(ext).filter((i) => ext.pitches.degree(M.diatonic(ext.events[i].note)) > 1 && isNamed(ext, ext.events[i].note));
   if (!positions.length) return null;
   const i = pick(rng, positions);
   const place = placeOf(ext, i);
   const n = ext.events[i].note;
   const degree = ext.pitches.degree(M.diatonic(n));
-  const base = { topic: "degree", namesKey: true, about: [degreeOf(degree, ext.label)] };
+  const base = { topic: "degree", noteAt: i, namesKey: true, about: [degreeOf(degree, ext.label)] };
   if (ext.grade >= 4) {
     const answer = M.degreeName(degree);
     return Object.assign(base, {
@@ -1082,7 +1103,9 @@ function countPitchFact(rng, ext) {
   const tied = new Set(heads.filter(({ i }) => part.events[i].tieToNext).map(({ h }) => keyOf(h)));
   const groups = new Map();
   heads.forEach((x) => groups.set(keyOf(x.h), (groups.get(keyOf(x.h)) || []).concat(x)));
-  const usable = [...groups].filter(([k, list]) => list.length >= 2 && list.length <= MAX_COUNT && !tied.has(k));
+  // A degree that comes both raised and not could be counted either way.
+  const isOneNote = (list) => new Set(list.map(({ h }) => h.accidental)).size === 1 && isNamed(ext, list[0].h);
+  const usable = [...groups].filter(([k, list]) => list.length >= 2 && list.length <= MAX_COUNT && !tied.has(k) && (!byDegree || isOneNote(list)));
   if (!usable.length) return null;
   const [k, list] = pick(rng, usable);
   const n = list.length;
@@ -1097,7 +1120,7 @@ function countPitchFact(rng, ext) {
     namesKey,
     ask: `How many times does ${what} appear in the ${part.name}?`,
     sentence: `The number of times ${what} appears in the ${part.name} is {}.`,
-    why: `${cap(what)}${byDegree ? `, ${M.spelledName(list[0].h)},` : ""} appears <b>${n}</b> times in the ${part.name}, in bar ${M.andList(bars.map(String))}.`,
+    why: `${cap(what)}${byDegree ? `, ${M.spelledName(list[0].h)},` : ""} appears <b>${n}</b> times in the ${part.name}, in bar${bars.length > 1 ? "s" : ""} ${M.andList(bars.map(String))}.`,
   });
 }
 
@@ -1156,7 +1179,8 @@ function intervalCountFact(rng, ext) {
 
 function instrumentFact(rng, ext) {
   if (!ext.player) return null;
-  const kind = passageKindQuestion(rng, ext.player.inst);
+  // Real passages are nearly all for strings, which would then be a safe guess.
+  const kind = passageKindQuestion(rng, ext.player.inst, ext.excerpt ? ["outsider", "relative", "extreme"] : undefined);
   return { topic: "instrument", about: [ext.player.inst.name], ask: kind.question, answer: kind.answer, choices: kind.choices, why: kind.why };
 }
 
@@ -1719,7 +1743,7 @@ function chooseParts(rng, ext) {
   const chosen = new Array(slots.length).fill(null);
   const taken = () => chosen.filter(Boolean).map((c) => c.fact);
   const group = (f) => f.group || f.topic;
-  const fits = (f) => taken().every((c) => group(c) !== group(f) && !(c.marked && f.marked)
+  const fits = (f) => taken().every((c) => group(c) !== group(f) && !(c.marked && f.marked) && (f.noteAt === undefined || c.noteAt !== f.noteAt)
     && !(c.asksKey && f.namesKey) && !(c.namesKey && f.asksKey));
   // Wrong answers are drawn with an rng of their own, so that how many draws it
   // takes leaves the rest of the set alone.
@@ -1750,24 +1774,50 @@ function chooseParts(rng, ext) {
   return chosen;
 }
 
-// Whether a set prints real music, if the grade has any for its kind.
-const isReal = (rng, grade, kind) => kind !== "passage" && real.candidates(grade, kind).length > 0 && rng.bool(REAL_SHARE);
+// Whether a set of real music has a mark to ask about.
+const hasMark = ({ curve, articulation, hairpin, ornament, opening }) => !!(curve || articulation || hairpin || ornament || opening.dynamic);
 
-// `piece` names the real one to use; any will do without it.
-const drawExtract = (rng, grade, kind, fromReal, piece) => drawUntil(() => (fromReal ? realExtract : buildExtract)(rng, grade, kind, piece), Boolean);
+const suited = new Map();
+let suitedFrom = null;
+/** The real pieces that give a brief what a composed extract would: its key, clef and metre, and a mark to read. */
+function realFor(grade, kind, brief) {
+  if (brief.hasCadence) return [];
+  if (suitedFrom !== excerpts.version()) { suited.clear(); suitedFrom = excerpts.version(); }
+  const id = [grade, kind, brief.key, brief.mode, brief.clef, brief.timeSignature, brief.player && brief.player.inst.name].join("|");
+  if (!suited.has(id)) {
+    suited.set(id, real.fitting(grade, kind, brief).map((c) => c.ex).filter((piece) => {
+      const ext = realExtract(rngApi.create(id), grade, kind, { piece, brief });
+      return ext && hasMark(ext.features);
+    }));
+  }
+  return suited.get(id);
+}
+
+const realBrief = (rng, grade, kind) => drawUntil(() => briefFor(rng, grade, kind), (brief) => realFor(grade, kind, brief).length > 0);
+
+// An extract for a brief of its own, of real music or composed.
+function drawExtract(rng, grade, kind, fromReal) {
+  if (!fromReal) return drawUntil(() => buildExtract(rng, grade, kind, briefFor(rng, grade, kind)), Boolean);
+  const brief = realBrief(rng, grade, kind);
+  return realExtract(rng, grade, kind, { piece: pick(rng, realFor(grade, kind, brief)), brief });
+}
 
 function extractQuestion(rng, grade) {
   const section = SECTION[grade];
   // Chosen once, as some kinds of extract fill a set less often than others.
   const kind = pick(rng, section.kinds);
-  const fromReal = isReal(rng, grade, kind);
-  let piece;
+  let brief, piece;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    if (attempt % TRIES_AT_A_PIECE === 0) piece = undefined;
-    const ext = drawExtract(rng, grade, kind, fromReal, piece);
-    // Kept for the same reason. A grade has few real pieces of some kinds, so the
-    // easiest to fill would otherwise be met most, and its answers learnt.
-    piece = ext.excerpt;
+    // Kept for the same reason: the easiest to fill would otherwise be met most, and its answers learnt.
+    if (attempt % TRIES_AT_A_BRIEF === 0) {
+      // A passage's brief names an instrument, and nearly all the real ones are for strings.
+      const isForReal = kind !== "passage" && real.candidates(grade, kind).length > 0 && rng.bool(FOR_REAL[grade]);
+      brief = isForReal ? realBrief(rng, grade, kind) : briefFor(rng, grade, kind);
+      const pieces = isForReal || rng.bool(REAL_SHARE[grade]) ? realFor(grade, kind, brief) : [];
+      piece = pieces.length ? pick(rng, pieces) : null;
+    }
+    const ext = piece ? realExtract(rng, grade, kind, { piece, brief }) : buildExtract(rng, grade, kind, brief);
+    if (!ext) continue;
     const chosen = chooseParts(rng, ext);
     if (!chosen) continue;
     const withMarks = chosen.find((c) => c.fact.marked);

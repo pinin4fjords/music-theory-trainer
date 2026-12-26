@@ -8,6 +8,8 @@
  *   - Order the candidate pool by SRS urgency (unseen, then weak / overdue), and
  *     where urgency ties, spread it over the strands and alternate
  *     writing-on-the-staff and choice objectives.
+ *   - Keep a share of each session for items not yet met, or missed, in skills that
+ *     are not due, and in every skill choose the question whose items need it most.
  *   - Generate distinct questions (no repeat within a session).
  *   - Validate every generated question and SKIP invalid ones gracefully,
  *     logging a structured warning, so one bad generator never crashes practice.
@@ -25,6 +27,8 @@ import givesAway from "./gives-away.js";
 import objectivesApi from "./objectives.js";
 import strands from "./strands.js";
 import manifest from "./curriculum-manifest.js";
+import itemMemory from "./item-memory.js";
+import practiceItems from "./practice-items.js";
 
 const SESSION_LEN = 10;
 
@@ -274,6 +278,19 @@ function qSig(q) {
   return work || excerptId || excerpt || [wording(q), heard, ...[q.buildTask, q.micTask].map((x) => JSON.stringify(x) || "")].join("¦");
 }
 
+// The bars an excerpt's signature names, as in "lieder-josephine-lang-abschied-m19-22".
+const BARS = /^(.*)-m(\d+)-(\d+)(?:-[a-z]+)?$/;
+
+/** Whether `sig` is in `seen`, or is an excerpt that shares bars with one that is: its score would show them. */
+function isRepeat(sig, seen) {
+  if (seen.has(sig)) return true;
+  const [, piece, first, last] = BARS.exec(sig) || [];
+  return !!piece && [...seen].some((other) => {
+    const [, otherPiece, from, to] = BARS.exec(other) || [];
+    return otherPiece === piece && +from <= +last && +to >= +first;
+  });
+}
+
 // Whether a question plays a phrase composed for it that its signature does not
 // show. A scaffolded stimulus is one of a fixed few, and a line or rhythm to
 // perform is in the signature, but the music for a tapped pulse is not.
@@ -286,11 +303,55 @@ function playsNewMusic(q) {
 // taking it to have run out.
 const DRY_PASSES = 10;
 
+// How many times to try a topic for one valid question the session hasn't had.
+const MOST_TRIES = 15;
+
+function generate(topic, rng) {
+  return topic.scheduledObjectiveId && typeof topic.questions.forObjective === "function"
+    ? topic.questions.forObjective(topic.scheduledObjectiveId, rng)
+    : topic.questions(rng);
+}
+
+// A valid question from `topic` that `isFresh` allows, or null. It is the one that `plan`
+// (core/item-memory.js) needs most of several of the form first drawn: a search across
+// forms would ask mostly the one with the most to look for.
+function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
+  let best = null, most = -1, form;
+  for (let i = 0; best ? i < draws && most < enough : i < MOST_TRIES; i++) {
+    let q;
+    try {
+      q = generate(topic, rng);
+    } catch (err) {
+      warn({ topicId: topic.id, reason: "generator threw: " + (err && err.message) });
+      break; // skip this topic this round
+    }
+    const result = validate.validateQuestion(q);
+    if (!result.ok) {
+      warn({ topicId: topic.id, reason: result.errors.join("; ") });
+      continue; // try regenerating
+    }
+    if (!isFresh(q) || (best && practiceItems.formOf(q) !== form)) continue;
+    const needed = need(q);
+    if (needed > most) [best, most] = [q, needed];
+    form ??= draws > 1 && practiceItems.formOf(q);
+  }
+  return best;
+}
+
+// `topic` itself if it is a unit for one skill, or the unit for one of its skills, drawn as
+// often as its questions are on it.
+function skillUnit(topic, rng) {
+  if (topic.scheduledObjectiveId || !topic.objectives) return topic;
+  const { objectiveId } = topic.questions(rng).meta;
+  return objectiveUnit(topic, objectiveId) || topic;
+}
+
 // Build distinct, valid questions by drawing topics round-robin from `pool`.
 // An optional shared `seen` set lets several assemble() calls avoid producing
 // the same question across pools (used when interleaving grades), and `sigOf`
-// decides which questions are the same. A question must also pass `fits(q, topic)`.
-function assemble(pool, n, rng, seen, sigOf = qSig, fits = (_q, _topic) => true) {
+// decides which questions are the same. `planner` chooses questions by their items, and a
+// question must also pass `fits(q, topic)`.
+function assemble(pool, n, rng, seen, sigOf = qSig, planner = null, fits = (_q, _topic) => true) {
   if (!pool.length) return [];
   seen = seen || new Set();
   const out = [];
@@ -299,30 +360,51 @@ function assemble(pool, n, rng, seen, sigOf = qSig, fits = (_q, _topic) => true)
     dry++;
     const topic = pool[i % pool.length];
     i++;
-    for (let attempt = 0; attempt < 15; attempt++) {
-      let q;
-      try {
-        q = topic.scheduledObjectiveId && typeof topic.questions.forObjective === "function"
-          ? topic.questions.forObjective(topic.scheduledObjectiveId, rng)
-          : topic.questions(rng);
-      } catch (err) {
-        warn({ topicId: topic.id, reason: "generator threw: " + (err && err.message) });
-        break; // skip this topic this round
-      }
-      const result = validate.validateQuestion(q);
-      if (!result.ok) {
-        warn({ topicId: topic.id, reason: result.errors.join("; ") });
-        continue; // try regenerating
-      }
-      if (!fits(q, topic)) continue;
-      const sig = sigOf(q);
-      if (!seen.has(sig) || playsNewMusic(q)) {
-        seen.add(sig);
-        out.push({ topic, q });
-        dry = 0;
-        break;
-      }
-    }
+    const unit = planner ? skillUnit(topic, rng) : topic;
+    const isFresh = (q) => (!isRepeat(sigOf(q), seen) || playsNewMusic(q)) && fits(q, unit);
+    const q = drawQuestion(unit, rng, isFresh, planner ? planner.forSkill(unit.scheduledObjectiveId, unit.aim) : itemMemory.ANY);
+    if (!q) continue;
+    seen.add(sigOf(q));
+    if (planner) planner.asked(q);
+    out.push({ topic, q });
+    dry = 0;
+  }
+  return out;
+}
+
+// The most of a session to keep for items, so that a skill with a long list comes round
+// often without crowding out the rest. No skill has more than half of it for new items.
+const ITEM_SHARE = 0.3;
+
+// A skill with this many items left can be asked for them daily, and one with fewer
+// proportionally less often, so that a last item that is rarely drawn takes few places.
+const DAILY_ITEMS = 7;
+
+/**
+ * Up to `n` skills already begun to ask again before they are due: up to half of them for
+ * an item missed on an earlier day, longest left first, and the rest for items never
+ * asked, most to those with the most left, at the working grade before those below. None
+ * while there are skills still to begin, as those come first.
+ */
+function forItems(units, n, srsMap, now) {
+  const cardOf = (unit) => unitCard(srsMap, unit);
+  const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
+  if (!units.every(isBegun)) return [];
+  const today = srs.startOfDay(now);
+  const early = units.filter((unit) => !srs.isDue(cardOf(unit), now));
+  const waiting = early.map((unit) => ({ unit, since: itemMemory.missedSince(srsMap, cardKey(unit)) }))
+    .filter(({ since }) => since != null && since < today)
+    .sort((a, b) => a.since - b.since).slice(0, Math.ceil(n / 2));
+  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
+    .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
+  const claim = ({ left, given }) => left / (given + 1);
+  const out = waiting.map(({ unit }) => ({ ...unit, aim: "missed" }));
+  while (out.length < n) {
+    const [next] = unfinished.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)))
+      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
+    if (!next) break;
+    next.given++;
+    out.push({ ...next.unit, aim: "new" });
   }
   return out;
 }
@@ -417,6 +499,8 @@ function build(opts) {
   const grade = settings.grade;
   const all = gradeTopics(content, grade, curriculum);
   const seen = new Set();
+  const planner = itemMemory.planner(srsMap);
+  const take = (units, n, fits) => assemble(units, n, rng, seen, qSig, planner, fits);
 
   // At least one slot stays for the working grade.
   const stretchQuota = Math.min(length - 1, Math.round(length * (opts.stretch || 0)));
@@ -427,15 +511,20 @@ function build(opts) {
     ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
       .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId))
       .sort((a, b) => waiting(a) - waiting(b)) : [];
-  const stretchPicks = assemble(stretchTopics, stretchQuota, rng, seen).map((p) => Object.assign(p, { stretch: true }));
-  const coreLength = length - stretchPicks.length;
+  const stretchPicks = take(stretchTopics, stretchQuota).map((p) => Object.assign(p, { stretch: true }));
+  const withoutStretch = length - stretchPicks.length;
+  const units = uniqueUnits(scheduleUnits(all));
+  // Skills missed and due again have first call on the session.
+  const missed = units.filter((unit) => srs.tier(unitCard(srsMap, unit), now) === "missed").length;
+  const itemUnits = forItems(units, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)), srsMap, now);
+  const itemPicks = take(itemUnits, itemUnits.length);
+  const coreLength = withoutStretch - itemPicks.length;
 
   const ranked = orderPool(all, srsMap, now);
   const due = ranked.filter((t) => srs.isDue(unitCard(srsMap, t), now)); // or new
   const cardOf = (unit) => unitCard(srsMap, unit);
   // One question for each entry of `units`, up to `n`.
-  const takeEach = (units, n, fits) => assemble(units, Math.min(n, units.length), rng, seen, qSig, fits);
-  const keysOf = (list) => new Set(list.map((p) => cardKey(p.topic)));
+  const takeEach = (units, n, fits) => take(units, Math.min(n, units.length), fits);
 
   // With no lower grades available (Grade 1, or Initial Grade), one quota covers the session.
   const isLower = (unit) => unit.grade < grade;
@@ -447,7 +536,7 @@ function build(opts) {
 
   // Slots the quotas leave. Lower-grade reviews take turns with a second question on each
   // weak skill of the working grade, so that neither keeps the other waiting.
-  const asked = keysOf(current.concat(lower));
+  const asked = new Set(current.concat(lower).map((p) => cardKey(p.topic)));
   const [pressing, reviews] = split(due.filter((t) => !asked.has(cardKey(t))),
     (t) => !isLower(t) || srs.tier(cardOf(t), now) === "missed");
   const [weakLower, weakOwn] = split(due.filter((t) => analytics.isWeak(cardOf(t))), isLower);
@@ -460,20 +549,23 @@ function build(opts) {
 
   let picks = interleave(current, lower);
   if (picks.length < coreLength) {
-    const used = keysOf(picks);
+    const keysAsked = picks.concat(itemPicks).map((p) => cardKey(p.topic));
+    const timesAsked = (t) => keysAsked.filter((key) => key === cardKey(t)).length;
+    const byTurn = ranked.slice().sort((a, b) => timesAsked(a) - timesAsked(b));
     // When the skills not yet asked can't fill the slots, those asked take turns with
     // them, so that a small pool's missed skills don't come up least.
-    const [again, rest] = split(ranked, (t) => used.has(cardKey(t)));
-    const left = coreLength - picks.length;
-    picks = picks.concat(assemble(rest.length < left ? rest.concat(again) : rest, left, rng, seen));
+    const rest = byTurn.filter((t) => !timesAsked(t));
+    const spare = coreLength - picks.length;
+    picks = picks.concat(take(rest.length < spare ? byTurn : rest, spare));
   }
+  if (itemPicks.length) picks = interleave(picks, itemPicks);
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return spaceRepeats(loadBalance(picks, srsMap));
 }
 
 // A session drilling only `units` (topics or objective units), round-robin.
-function buildSingle(units, rng, length) {
-  return assemble(units, length || SESSION_LEN, rng);
+function buildSingle(units, rng, length, srsMap) {
+  return assemble(units, length || SESSION_LEN, rng, new Set(), qSig, itemMemory.planner(srsMap));
 }
 
 const api = {
@@ -481,7 +573,7 @@ const api = {
   allTopics, quizableTopics, auralTopics, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
-  buildSingle, qSig, wording, setWarn, isHighEffort, loadBalance, spaceRepeats, REPEAT_GAP,
+  buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance, spaceRepeats, REPEAT_GAP,
 };
 
 export default api;

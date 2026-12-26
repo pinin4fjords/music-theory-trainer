@@ -33,8 +33,8 @@ music in a question, and many questions ask you to write on the staff yourself.
 
 ### Read real music
 
-Some questions use melodies from real pieces. Play them, slow them down, and answer
-questions on what you see.
+Many printed extracts are from real pieces. Play them, slow them down, and answer
+questions on what you see. After a listening question on a real piece, you can open its score.
 
 <img src="docs/images/real-music.png" width="700" alt="A printed melody in A major beside a numbered set of five questions about it, with buttons to hear it at full speed or slower.">
 

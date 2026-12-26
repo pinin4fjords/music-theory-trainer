@@ -17,6 +17,7 @@
  * Default export: the module's API object.
  */
 import srs from "./srs.js";
+import itemMemory from "./item-memory.js";
 import legacyTopicObjectives from "./legacy-topic-objectives.js";
 import mock from "./mock.js";
 import auralTest from "./aural-test.js";
@@ -348,7 +349,10 @@ function normalizeClean(data) {
   const settings = isPlainObject(data.settings) ? data.settings : {};
   out.settings = Object.assign(defaultState().settings, settings);
   out.srs = isPlainObject(data.srs) ? data.srs : {};
-  Object.keys(out.srs).forEach((id) => { out.srs[id] = srs.normalizeCard(isPlainObject(out.srs[id]) ? out.srs[id] : {}); });
+  Object.keys(out.srs).forEach((id) => {
+    const card = srs.normalizeCard(isPlainObject(out.srs[id]) ? out.srs[id] : {});
+    out.srs[id] = Object.assign(card, { items: itemMemory.normalize(card.items) });
+  });
   out.legacyTopicSrs = isPlainObject(data.legacyTopicSrs) ? data.legacyTopicSrs : {};
   out.gradeHistory = autoGrade.normalize(data.gradeHistory);
   out.weeklyResults = trends.normalize(data.weeklyResults);

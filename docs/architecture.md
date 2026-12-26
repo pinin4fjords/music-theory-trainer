@@ -56,6 +56,9 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/rhythm-grade.js               pure timing analysis for pulse and clap tasks
 ├── src/sing-grade.js                 pure analysis of a sung phrase
 ├── src/core/srs.js                   Leitner spaced repetition + response signals
+├── src/core/practice-items.js        what each question is on within its skill
+├── src/core/practice-item-lists.js   every item each skill can ask (generated)
+├── src/core/item-memory.js           items met and missed, and which to ask next
 ├── src/core/curriculum-manifest.js   written and listening objectives by stage
 ├── src/core/analytics.js             local-only analytics: skill progress, level estimate
 ├── src/core/storage.js               versioned persistence + migration + backup
@@ -83,7 +86,9 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── phrases.js         openings of real melodies to play back by ear, for the Playground
 │   ├── tunes.js           real tunes with the ending taken off, for the Playground
 │   ├── vocal-ladder.js    the singing exercises of the Playground's "Sing in tune"
-│   ├── real-music.js      loads the real music (excerpts and scores) after startup
+│   ├── real-music.js      loads the real music (excerpts, scores and written extracts) after startup
+│   ├── score-reading.js   reads a passage's notes from its one written format
+│   ├── score-printing.js  lays a passage out in lines for notation.js to draw
 │   ├── reference.js       the Library's Reference look-up tables
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator
@@ -116,6 +121,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/ui/progress-visuals.js        skill bars, secure rings and the practice-day grid
 ├── src/ui/trends-card.js             "Week by week" charts on Progress
 ├── src/ui/after-excerpts.js          holds a view back until the real music has loaded
+├── src/ui/printed-score.js           draws an excerpt's score when "See the score" is opened
 ├── src/ui/encore-card.js             the "Encore" card (quiz end)
 ├── src/ui/grade-suggestion.js        "move to Grade N?" prompt (quiz end, Progress)
 ├── src/ui/lab-visuals.js             responsive diagrams for music-lab results

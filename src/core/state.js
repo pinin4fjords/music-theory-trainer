@@ -126,12 +126,14 @@ function create(opts) {
    * `levelCheck` keeps the answer out of the weekly accuracy: a level check records
    * all its misses but only some of its right answers.
    * @param {{ correct: boolean, responseMs?: number, now?: number,
-   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean, grade?: number, levelCheck?: boolean }} result
+   *   quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean,
+   *   items?: string[], missedItems?: string[], grade?: number, levelCheck?: boolean }} result
    */
   function recordAnswer(objectiveId, result) {
     const now = result.now != null ? result.now : clock();
-    /** @type {{ correct: boolean, responseMs?: number, now: number, quality?: number, choices?: number, confidence?: number, untimed?: boolean, assisted?: boolean }} */
-    const update = { correct: result.correct, responseMs: result.responseMs, untimed: result.untimed, assisted: result.assisted, now };
+    /** @type {Parameters<typeof srs.update>[1]} */
+    const update = { correct: result.correct, responseMs: result.responseMs, untimed: result.untimed, assisted: result.assisted,
+      items: result.items, missedItems: result.missedItems, now };
     if (typeof result.quality === "number") update.quality = result.quality;
     if (typeof result.choices === "number") update.choices = result.choices;
     if (typeof result.confidence === "number") update.confidence = result.confidence;
@@ -141,7 +143,7 @@ function create(opts) {
     const ownGrade = opts.gradeOf && opts.gradeOf(objectiveId);
     if (ownGrade) {
       state.weeklyResults = trends.record(state.weeklyResults, ownGrade, state.srs,
-        { before, after, countsForAccuracy: !result.levelCheck, now });
+        { id: objectiveId, before, after, countsForAccuracy: !result.levelCheck, now });
     }
     state.totalAnswered = (state.totalAnswered || 0) + 1;
     if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {

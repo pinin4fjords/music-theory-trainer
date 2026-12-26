@@ -51,7 +51,7 @@ function render(view, ctx) {
   const reveal = view.appendChild(C.el(`<div class="card mystery-reveal" hidden><h2 class="card-title" tabindex="-1"></h2>
     <p>${answer} music often has ${piece.facts.period.evidence}. Listen again: can you hear any of that here?</p>
     <ul>${clues.map((clue) => `<li>${clue}</li>`).join("")}</ul><p class="muted">There is another piece tomorrow.</p></div>`));
-  extractView.addCredit(C, reveal, { extract: { credit: excerpts.credit(piece) } });
+  extractView.addCredit(C, reveal, { extract: { credit: stimulus.creditWithScore(piece) } });
 
   function addClue(text) { list.appendChild(C.el(`<li tabindex="-1">${text}</li>`)); }
 

@@ -20,6 +20,16 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A wrong or partly right answer makes a skill due again
   by the next day, however well it was known. A weak skill of the working grade that is due can get a second, different question later
   in the session: these share the spare places, one for one, with lower-grade reviews.
+- **Every item of a skill comes round**: a skill such as musical terms is a list to learn,
+  and one such as key signatures is a rule to apply in every key. Motif remembers which
+  items you have met and missed, and chooses each question for the item that needs it most:
+  one you missed, then one you haven't met, then one not asked for a while. Up to 30% of a
+  session goes to missed and unmet items of skills that aren't due, once every skill in the
+  grade has been tried. Short lists are left partly to chance, so that what you haven't been asked
+  is no clue to an answer. Where the answer names the item, any question that offers it as a
+  choice will do, and each form of question keeps its usual share, for the same reason. A
+  list such as terms is secure only once half its items were right when last asked, and a
+  rule once four different cases were.
 - **Your level** - a card on Progress shows the grade you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower

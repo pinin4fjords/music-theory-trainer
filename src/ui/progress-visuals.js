@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import itemMemory from "../core/item-memory.js";
 import C from "./components.js";
 import practiceDays from "../core/practice-days.js";
 import manifest from "../core/curriculum-manifest.js";
@@ -64,6 +65,12 @@ function dayGrid(days, now) {
     </div>`);
 }
 
-const api = { extraPill, LEVEL_NAMES, skillBar, skillItem, secureRing, dayGrid };
+/** What has come up of the items a practised skill asks, as "34 of 79 terms met", or "". */
+function itemsMet(srsMap, id) {
+  const summary = srsMap[id] ? itemMemory.summary(srsMap, id) : "";
+  return summary && `${summary} met`;
+}
+
+const api = { itemsMet, extraPill, LEVEL_NAMES, skillBar, skillItem, secureRing, dayGrid };
 
 export default api;
