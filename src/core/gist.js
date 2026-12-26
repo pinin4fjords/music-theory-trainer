@@ -8,6 +8,7 @@
  *
  * Default export: the app's shared sync client, plus `create(opts)` for tests.
  */
+import versions from "./versions.js";
 
 const TOKEN_KEY = "mtt.gh.token";
 const GIST_ID_KEY = "mtt.gh.gistId";
@@ -134,7 +135,7 @@ function create(opts) {
   }
 
   // Bookkeeping for the Data page and for skipping redundant pushes:
-  // lastSuccess (ms), syncedSavedAt (the savedAt the Gist is known to hold),
+  // lastSuccess (ms), held (the versions.stamp of the copy the Gist is known to hold),
   // the last error, if the most recent attempt failed, and `undecided` from
   // connecting to an existing Gist until it is settled which copy to keep.
   function syncRecord() {
@@ -164,12 +165,12 @@ function create(opts) {
   function settle() { updateSyncRecord({ undecided: false }); }
 
   function needsPush(state) {
-    return !!state && state.savedAt !== syncRecord().syncedSavedAt;
+    return !!state && versions.stamp(state) !== syncRecord().held;
   }
 
   function pull() {
     return tracked(fetchRemote, (remote) => ({
-      syncedSavedAt: remote && Number.isFinite(remote.savedAt) ? remote.savedAt : null,
+      held: remote ? versions.stamp(remote) : null,
     }));
   }
 
@@ -191,8 +192,8 @@ function create(opts) {
 
   function push(state) {
     // The learner can go on changing `state` during the upload.
-    const { savedAt } = state;
-    return tracked(() => upload(state), () => ({ syncedSavedAt: savedAt }));
+    const held = versions.stamp(state);
+    return tracked(() => upload(state), () => ({ held }));
   }
 
   async function upload(state) {

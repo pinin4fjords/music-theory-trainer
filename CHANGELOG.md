@@ -13,6 +13,10 @@
   - The **In the exam** notes now say what the tests say, including the time to prepare for sight-singing at Grades 6 to 8 (#513).
 - A cadence with an inverted chord keeps its name. The Grade 5 lesson and Reference said it did not count as perfect (#515).
 - Credits give Mozart's catalogue numbers correctly, such as K.421/417b, and name the right movements of two Bach cello suites (#516).
+- If you practise on two devices before they sync, the app now combines what you did on both. It used to keep only the copy saved last.
+  - This works for GitHub sync and for a linked save file in a synced folder.
+  - Resetting, restoring a backup or choosing which copy to keep now applies on all your devices, even one that has practised since.
+  - A device with an older copy of the app open will ask you to reload it before it can sync.
 - Some questions and explanations said things that were not quite true, or marked a fair answer wrong. These are now right:
   - Prestissimo means "very fast, as fast as possible" and Presto "fast, quicker than allegro", and neither is offered as a wrong
     answer for the other. Nor is Presto for other words that mean quick, such as Vite and Tosto (#542).
