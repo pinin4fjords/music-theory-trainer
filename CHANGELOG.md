@@ -16,6 +16,15 @@
   - Grace notes as an ornament of their own. The turn also gets its other name, upper turn (#545).
 - The Grade 6 page now lists music in modern styles as something the app does not cover (#537).
 - Bars of 3/8 and 4/8 are beamed correctly in questions on simple and compound time, and the number over a triplet is no longer cut off.
+- Listening questions play real music by many more composers, much of it for piano (#232).
+  - New pieces include Joplin rags, Satie's Gymnopédies, Grieg's "In the Hall of the Mountain King", Schumann's "Träumerei" and
+    studies by Czerny and Burgmüller.
+  - In the test simulation, a piece you describe by its dynamics and character together can now be real music, from Grade 4.
+  - A few pieces have gone, as they were other people's arrangements credited to Bach, Corelli, Purcell and Telemann, or not by Bach.
+- Some real pieces were played or described wrongly, and are now right (#232).
+  - Several ignored the tempo at the top of the page, or kept one tempo through a change to another.
+  - Tunes over broken chords are no longer called two independent lines.
+  - In a few, the accompaniment was taken for the tune because it started first.
 - Aural practice and the aural test simulation are fairer, and closer to the real tests:
   - A piece to tap or name the time of now lasts long enough to find the beat, and is never too fast to clap (#510, #511). You can listen for two bars
     before you join in, as long as you then tap to the end.

@@ -143,7 +143,8 @@ def markings(score):
         (q(t.offset), t.text.strip())
         for t in flat.getElementsByClass((tempo.MetronomeMark, tempo.TempoText))
         if printed(t)
-    ] + [
+    ]
+    passages = [
         (q(t.offset), t.content.strip())
         for t in melody.flatten().getElementsByClass(expressions.TextExpression)
         if t.content and q(t.offset) in bar_lines
@@ -157,6 +158,7 @@ def markings(score):
         "hairpins": sorted(hairpins),
         "texts": sorted(texts),
         "headings": sorted(headings),
+        "passages": sorted(passages),
         "bpm": sorted(bpm),
         "slurred": slurred,
         "staccato": staccato,
@@ -332,6 +334,14 @@ class Piece:
         self.unwritten = fields.get("unwritten", set())
         self.fields = fields
         self.staves = fields.get("staves", "all")
+        texts = self.marks["texts"]
+        self.tempo_headings = rules.tempo_headings(
+            texts,
+            self.marks["headings"]
+            + [(a, t) for a, t in self.marks["passages"] if t[:1].isupper()],
+        )
+        self.speeds = rules.speeds(self.marks["bpm"], texts)
+        self.unclear_tempo = rules.unclear_tempo(self.marks["bpm"], texts)
 
     def piano(self):
         """The song as its piano plays it, the right hand as the melody, for
@@ -403,14 +413,15 @@ class Piece:
             stop = min(at + dur, end)
             if not (on_grid(at - start) and on_grid(stop - start)):
                 return None
-            out.append(
-                [
-                    tick(at - start),
-                    tick(stop - start) - tick(at - start),
-                    midi,
-                    VOICE[role],
-                ]
-            )
+            note = [
+                tick(at - start),
+                tick(stop - start) - tick(at - start),
+                midi,
+                VOICE[role],
+            ]
+            # Parts in unison are heard as one.
+            if note not in out:
+                out.append(note)
         return out
 
     def marks_in(self, start, end):
@@ -431,10 +442,9 @@ class Piece:
             "texts": [
                 [rel(a), t] for a, t in m["texts"] if start - 1e-6 <= a < end - 1e-6
             ],
-            "tempoText": value_at(
-                rules.tempo_headings(m["texts"], m["headings"]), start + 1e-6
-            ),
-            "bpm": value_at(m["bpm"], start + 1e-6),
+            "tempoText": value_at(self.tempo_headings, start + 1e-6),
+            "opening": [t for a, t in m["passages"] if abs(a - start) < 1e-6],
+            "bpm": value_at(self.speeds, start + 1e-6),
         }
 
 
@@ -486,6 +496,13 @@ def clap_bars(piece, first, metre):
     return {"metre": metre, "bars": bars, "notes": notes}
 
 
+def by_step(line):
+    """Whether single notes make a line of their own, which moves by step some of the
+    time, and not a broken chord."""
+    moves = [abs(b[2] - a[2]) for a, b in zip(line, line[1:]) if a[2] != b[2]]
+    return sum(m <= 2 for m in moves) >= 0.3 * len(moves) > 0
+
+
 def texture_of(cut):
     """'single' when one note sounds at a time, 'accompanied' when a melody
     sits over chords, 'twoLines' for two single lines; None otherwise."""
@@ -499,7 +516,7 @@ def texture_of(cut):
         return "single"
     if len(voices) == 2:
         lines = [[e for e in cut if e[3] == v] for v in voices]
-        if all(mono(line) and len(line) >= 6 for line in lines):
+        if all(mono(line) and len(line) >= 6 and by_step(line) for line in lines):
             a, b = ({e[0] for e in line} for line in lines)
             if len(a ^ b) / len(a | b) >= 0.3:
                 return "twoLines"
@@ -541,6 +558,12 @@ def score_excerpt(piece, first, last, uses, stop=None):
         or min(e[0] for e in cut) != 0
     ):
         return None
+    if value_at(piece.unclear_tempo, start) or any(
+        start + 1e-6 < a < end - 1e-6
+        and rules.names_tempo(t)
+        for a, t in piece.marks["texts"]
+    ):
+        return None
     marks = piece.marks_in(start, end)
     facts = {}
     if "metre" in uses:
@@ -558,7 +581,8 @@ def score_excerpt(piece, first, last, uses, stop=None):
         if t:
             facts["tempoChange"] = t
     if "character" in uses:
-        c = rules.character_fact(marks["tempoText"])
+        words = [*marks["opening"], marks["tempoText"]]
+        c = next(filter(None, map(rules.character_fact, words)), None)
         if c:
             facts["character"] = c
     if "texture" in uses:
@@ -1209,7 +1233,7 @@ def scan(job):
             else dict(
                 meta,
                 movement=k,
-                work=f"{meta['work']}: {meta.get('movements', {}).get(str(k), f'movement {k}')}",
+                work=f"{meta['work']}: movement {k}",
                 idName=meta.get("idName", meta["work"]) + (f" m{k}" if k > 1 else ""),
             )
         )
@@ -1246,7 +1270,7 @@ def scan(job):
     return plain, analysed
 
 
-def build(corpora, limit, analysed_only=False, workers=1, candidates=None, kept=()):
+def build(corpora, limit, analysed_only=False, workers=1, candidates=None):
     from select_excerpts import Selector
 
     scope = {"limit": limit, "analysedOnly": analysed_only}
@@ -1266,10 +1290,38 @@ def build(corpora, limit, analysed_only=False, workers=1, candidates=None, kept=
         if candidates:
             with open(candidates, "w", encoding="utf-8") as f:
                 json.dump({"scope": scope, "plain": plain, "analysed": analysed}, f)
-    unique = lambda items: list({ex["id"]: ex for ex in items}.values())
-    return Selector(rules.QUOTAS, rules.PAIR_PIECES, rules.RICH).choose_all(
-        unique(plain), kept
-    ), Selector(rules.ANALYSED_QUOTAS).choose_all(unique(analysed), kept)
+    return (
+        (Selector(rules.QUOTAS, rules.PAIR_PIECES, rules.RICH), plain),
+        (Selector(rules.ANALYSED_QUOTAS), analysed),
+    )
+
+
+def choose_engraved(selector, candidates, kept, engrave_some):
+    """The selector's choice from the candidates, engraved. Engraving can rule an excerpt
+    out or drop its articulation, so it chooses again until all it chose has been engraved."""
+    pool = {ex["id"]: ex for ex in candidates}
+    engraved = {}
+    while True:
+        chosen = selector.choose_all(list(pool.values()), kept)
+        new = [ex for ex in chosen if ex["id"] not in engraved]
+        if not new:
+            return [engraved[ex["id"]] for ex in chosen]
+        if engraved:
+            # The next choice is often another passage of the same piece.
+            files = {ex["provenance"]["file"] for ex in new}
+            new = [
+                ex
+                for ex in pool.values()
+                if ex["id"] not in engraved and ex["provenance"]["file"] in files
+            ]
+        print(f"engraving {len(new)} excerpts", file=sys.stderr)
+        done = {ex["id"]: ex for ex in engrave_some(new)}
+        engraved.update(done)
+        for ex in new:
+            if ex["id"] in done:
+                pool[ex["id"]] = {**ex, "facts": done[ex["id"]]["facts"]}
+            else:
+                del pool[ex["id"]]
 
 
 def scan_all(corpora, limit, analysed_only, workers):
@@ -1394,12 +1446,17 @@ def main():
         with open(args.keep, encoding="utf-8") as f:
             kept = set(json.load(f))
     sounds = {}
+    engrave_some = lambda chosen: engrave_all(
+        chosen, args.corpora, args.scores, args.workers, sounds
+    )
     plain, analysed = (
-        engrave_all(chosen, args.corpora, args.scores, args.workers, sounds)
-        for chosen in build(
-            args.corpora, args.limit, args.analysed_only, args.workers, args.candidates, kept
+        choose_engraved(selector, candidates, kept, engrave_some)
+        for selector, candidates in build(
+            args.corpora, args.limit, args.analysed_only, args.workers, args.candidates
         )
     )
+    used = {ex["id"] for ex in plain + analysed}
+    sounds = {i: sums for i, sums in sounds.items() if i in used}
     write(
         os.path.join(args.out, "excerpts-data.js"),
         "/* content/aural/excerpts-data.js - generated by scripts/excerpts/build.py; do not edit by hand.\n"

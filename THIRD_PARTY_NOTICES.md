@@ -179,8 +179,7 @@ modified here: only cadence types, keys and modulations are kept.
   CC0 are used
 
 Thanks to the Mutopia Project and its volunteer typesetters. Notes, dynamics,
-articulation and tempo headings are read from Mutopia's LilyPond editions of
-Baroque music by `scripts/excerpts/mutopia.py`, which runs
+articulation and tempo headings are read from Mutopia's LilyPond editions by `scripts/excerpts/mutopia.py`, which runs
 [LilyPond](https://lilypond.org/) 2.24 with the event logger in
 `scripts/excerpts/ly_events.ly`. The sources are listed in
 `scripts/excerpts/mutopia.json`, and each excerpt links its Mutopia page.

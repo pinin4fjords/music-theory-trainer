@@ -28,7 +28,7 @@ const ARTICULATION = {
   legato: "The tune is marked to be played smoothly.",
   staccato: "The tune is marked to be played detached.",
 };
-// A Baroque source is named for its period, which would give the answer away.
+// The kinds that say something about the piece.
 const KINDS = ["a song", "a string quartet"];
 
 function heard(ex) {

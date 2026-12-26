@@ -182,6 +182,7 @@ describe("real music and the syllabus", () => {
     ["major", "minor"].forEach((mode) => isEven(sets.filter((q) => q.meta.mode === mode).map((q) => q.meta.key), SCOPE[grade][`${mode}Keys`]));
     const share = (kind) => sets.filter((q) => q.extract.parts.some((p) => p.kind === kind)).length / sets.length;
     const signs = ["articulation", "hairpin", "dynamic", "tempo", "curve", "phrase", "halves", ...(grade > 3 ? ["ornament"] : [])];
-    signs.concat("highest", "lowest", "name", "degree", "key", "time", "values", "worth", "marked", "count-pitch").forEach((kind) => expect(share(kind), kind).toBeGreaterThan(0.04));
+    // The rarest kinds come up in about 5% of sets, and 1,200 draws vary by 0.6% either way.
+    signs.concat("highest", "lowest", "name", "degree", "key", "time", "values", "worth", "marked", "count-pitch").forEach((kind) => expect(share(kind), kind).toBeGreaterThan(0.03));
   });
 });

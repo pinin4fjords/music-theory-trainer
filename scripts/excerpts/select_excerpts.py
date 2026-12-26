@@ -59,15 +59,142 @@ class Selector:
 
     def choose_all(self, excerpts, kept=()):
         """The chosen excerpts. Those with an id in `kept` are chosen first, and then
-        only what they leave short of a quota is added."""
+        only what they leave short: of a quota, of the pieces that give each answer to
+        a pair of features, or of a composer's music from a corpus."""
         self.candidates = sorted(excerpts, key=lambda ex: ex["id"])
+        self.answers = {}
         if not kept:
             return self.chosen()
         self.kept = [ex for ex in self.candidates if ex["id"] in kept]
         picked = {ex["id"]: ex for ex in self.kept}
         for use, quota in self.quotas.items():
             self.fill(use, quota, picked)
+        if self.pair_pieces:
+            claps = self.clap_extracts()
+            able = self.test_pieces(claps)
+            for pair in combinations(rules.PAIR_FEATURES, 2):
+                self.cover_answers(pair, able, claps, picked)
+            self.stock_periods(picked)
+            self.new_composers(picked)
         return sorted(picked.values(), key=lambda ex: ex["id"])
+
+    def test_pieces(self, claps):
+        """The excerpts in simple time whose score has one to clap back."""
+        return [
+            ex
+            for ex in self.candidates
+            if file_of(ex) in claps and ex["facts"].get("metre") in rules.TEST_METRES
+        ]
+
+    def cover_answers(self, pair, pieces, claps, picked):
+        """Adds some of the test pieces until rules.ANSWER_PIECES of them give each answer
+        to both features of `pair`, as the app asks a pair of real music only where none
+        can be ruled out. Where the pieces can't reach that it adds none, except to a pair
+        with style and period, which the app asks about the periods it has."""
+        able = [ex for ex in pieces if all(rules.SURE[f](ex["facts"]) for f in pair)]
+        answers = lambda ex: {(f, fact_key(ex, f)) for f in pair}
+        wanted = {(f, answer) for f in pair for answer in self.answers_to(f)}
+
+        def short_of(excerpts):
+            files = defaultdict(set)
+            for ex in excerpts:
+                for answer in answers(ex):
+                    files[answer].add(file_of(ex))
+            return {a for a in wanted if len(files[a]) < rules.ANSWER_PIECES}
+
+        beyond = short_of(able)
+        if beyond and "period" not in pair:
+            return
+        wanted -= beyond
+        per_composer = Counter(ex["composer"] for ex in picked.values())
+        chosen = [ex for ex in able if ex["id"] in picked]
+        while short := short_of(chosen):
+            used = {file_of(ex) for ex in chosen}
+            ex = min(
+                (ex for ex in able if file_of(ex) not in used and answers(ex) & short),
+                key=lambda ex: (
+                    -len(answers(ex) & short),
+                    per_composer[ex["composer"]],
+                    ex["id"],
+                ),
+                default=None,
+            )
+            if not ex:
+                return
+            chosen.append(ex)
+            per_composer[ex["composer"]] += 1
+            extracts = claps[file_of(ex)]
+            for added in (
+                ex,
+                next((c for c in extracts if c["id"] in picked), extracts[0]),
+            ):
+                picked[added["id"]] = added
+
+    def stock_periods(self, picked):
+        """Adds pieces with more than one voice until each period has
+        rules.PERIOD_PIECES, those with most to ask about first, across composers."""
+        for name in sorted(self.answers_to("period")):
+            mine = [
+                ex
+                for ex in self.candidates
+                if rules.SURE["period"](ex["facts"])
+                and fact_key(ex, "period") == name
+                and len({note[3] for note in ex["n"]}) > 1
+            ]
+            files = {file_of(ex) for ex in mine if ex["id"] in picked}
+            groups = defaultdict(list)
+            for ex in mine:
+                groups[ex["composer"]].append(ex)
+
+            def take(ex, files=files):
+                if file_of(ex) in files:
+                    return False
+                files.add(file_of(ex))
+                picked[ex["id"]] = ex
+                return True
+
+            round_robin(
+                groups,
+                rules.PERIOD_PIECES - len(files),
+                take,
+                key=lambda ex: (-len(rules.sure_features(ex)), ex["id"]),
+            )
+
+    def new_composers(self, picked):
+        """Adds up to rules.COMPOSER_PIECES pieces by each composer a corpus has given
+        nothing by, those with most to ask about first."""
+        source = lambda ex: (ex["provenance"]["corpus"], ex["composer"])
+        heard = {source(ex) for ex in picked.values()}
+        files = defaultdict(set)
+        for ex in sorted(
+            self.candidates, key=lambda ex: (-len(rules.sure_features(ex)), ex["id"])
+        ):
+            mine = files[source(ex)]
+            if (
+                source(ex) not in heard
+                and len(mine) < rules.COMPOSER_PIECES
+                and file_of(ex) not in mine
+            ):
+                mine.add(file_of(ex))
+                picked[ex["id"]] = ex
+
+    def answers_to(self, feature):
+        """Every answer that some candidate gives to a feature."""
+        if feature not in self.answers:
+            sure = rules.SURE[feature]
+            self.answers[feature] = {
+                fact_key(ex, feature) for ex in self.candidates if sure(ex["facts"])
+            }
+        return self.answers[feature]
+
+    def clap_extracts(self):
+        """The excerpts whose rhythm can be clapped back, by their score."""
+        by_file = defaultdict(list)
+        for ex in self.candidates:
+            clap = ex["facts"].get("clap")
+            if clap and clap["metre"] in rules.TEST_METRES and rules.clappable(clap):
+                by_file[file_of(ex)].append(ex)
+        return by_file
 
     def whole_pieces(self, picked):
         """For each pair of rules.PAIR_FEATURES, up to `pair_pieces` scores,
@@ -77,16 +204,7 @@ class Selector:
         by_file = defaultdict(list)
         for ex in self.candidates:
             by_file[file_of(ex)].append(ex)
-        claps = {
-            f: [
-                ex
-                for ex in items
-                if "clap" in ex["facts"]
-                and ex["facts"]["clap"]["metre"] in rules.TEST_METRES
-                and rules.clappable(ex["facts"]["clap"])
-            ]
-            for f, items in by_file.items()
-        }
+        claps = self.clap_extracts()
         per_composer = Counter()
         for pair in combinations(rules.PAIR_FEATURES, 2):
             self.pair_of(pair, by_file, claps, per_composer, picked)
@@ -108,7 +226,7 @@ class Selector:
 
         groups = defaultdict(list)
         for f, items in by_file.items():
-            if not claps[f]:
+            if f not in claps:
                 continue
             for ex in items:
                 facts = ex["facts"]

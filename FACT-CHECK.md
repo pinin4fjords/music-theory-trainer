@@ -690,6 +690,15 @@ the leading note rises to the key note, and at a cadence it may fall to the 5th 
 begins with parallel 5ths: [its article](https://en.wikipedia.org/wiki/La_cath%C3%A9drale_engloutie).
 The four chords are ours, and `test/labs.test.js` checks that each version has only the fault it names.
 
+**Credits of Mutopia's pieces.** Some sources name the wrong composer, work or key, and
+`scripts/excerpts/mutopia.py` corrects them or leaves them out. The chorale preludes BWV 692 and 693
+are by J. G. Walther: [Bach Cantatas](https://bach-cantatas.com/CM/Ach-Gott-und-Herr.htm) and the
+[notes on BWV 690-713 at IMSLP](https://imslp.org/wiki/Chorale_Preludes,_BWV_690-713_(Bach,_Johann_Sebastian)),
+though IMSLP's own list of works says only "probably" for 693. BWV 751 is called spurious in its source.
+The prelude BWV 999 is in C minor in its one 18th-century manuscript, and the source has it in D minor, as guitarists play it:
+[its article](https://en.wikipedia.org/wiki/Prelude_in_C_minor,_BWV_999). Dvořák's *Romantic Pieces* are Op. 75, not Op. 4:
+[the Dvořák site](https://www.antonin-dvorak.cz/en/work/romantic-pieces-for-violin-and-piano-op-75-b150/).
+
 ---
 
 ## How to verify
