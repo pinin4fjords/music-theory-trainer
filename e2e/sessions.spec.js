@@ -120,7 +120,7 @@ test("a mock paper keeps a staff answer from its first edit", async ({ page }) =
   // selection moves along until some tool changes the answer.
   for (let n = 0; n < 16 && (await unchanged()); n++) {
     for (let i = 0; i < (await tools.count()) && (await unchanged()); i++) await tools.nth(i).click();
-    if (await unchanged()) await panel.getByRole("button", { name: "Next note" }).click();
+    if (await unchanged()) await panel.getByRole("button", { name: "Next note", exact: true }).click();
   }
   const edited = await labels();
   expect(edited).not.toEqual(before);

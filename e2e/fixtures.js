@@ -157,7 +157,9 @@ export async function startMock(page) {
 
 /** Moves on through a mock paper until `target` shows. */
 export async function mockUntil(page, target) {
-  for (let i = 0; i < 60 && !(await target.count()); i++) await page.locator("#main .mock-next").click();
+  const next = page.locator("#main .mock-next");
+  // The overview, after the last question, has no next button.
+  while (!(await target.count()) && await next.count()) await next.click();
   await expect(target.first()).toBeVisible();
 }
 
