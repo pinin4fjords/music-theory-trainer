@@ -7,7 +7,7 @@ import notation from "../src/notation.js";
 import playableStaff from "../src/ui/playable-staff.js";
 import motif from "../src/content/welcome-motif.js";
 
-function mount(playing = true) {
+function mount(playing = true, options = {}) {
   const listeners = { cut: [], playing: [] };
   const fake = {
     isPlaying: () => playing,
@@ -15,7 +15,7 @@ function mount(playing = true) {
     onPlayingChange: (fn) => { listeners.playing.push(fn); return () => {}; },
   };
   const play = vi.fn();
-  const node = playableStaff.node({ C, audio: fake }, notation.staffHTML(motif.spec), { name: "Hear it: the motif", play });
+  const node = playableStaff.node({ C, audio: fake }, notation.staffHTML(motif.spec), { name: "Hear it: the motif", play, ...options });
   document.body.replaceChildren(node);
   return { node, play, listeners, press: () => node.querySelector(".audio-btn").click() };
 }
@@ -41,6 +41,14 @@ describe("a stave that plays when pressed", () => {
     press();
     listeners.cut.at(-1)();
     expect(node.classList.contains("playing")).toBe(false);
+  });
+
+  it("can show the staves alone, with a named button over them", () => {
+    const { node, play, press } = mount(true, { bare: true });
+    expect(node.querySelector("button").textContent).toBe("");
+    expect(node.querySelector("button").getAttribute("aria-label")).toBe("Hear it: the motif");
+    press();
+    expect(play).toHaveBeenCalledOnce();
   });
 
   it("is not coloured where nothing can play", () => {

@@ -550,8 +550,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff-failed { font-size: var(--text-small); color: var(--ink-soft); padding: 8px 0; }
 
 /* Staves that play when pressed (src/ui/playable-staff.js): the button's press area covers them. */
-.playable-staff { position: relative; width: fit-content; max-width: 100%; }
+.playable-staff { position: relative; isolation: isolate; width: fit-content; max-width: 100%; }
 .playable-staff > .audio-btn::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.playable-staff.bare > .audio-btn { position: absolute; inset: 0; border: 0; }
 .playable-staff > .sound-off-note { position: relative; z-index: 1; }
 .playable-staff.playing .staff { color: var(--accent); }
 .playable-staff.playing > .audio-btn { border-color: var(--accent); color: var(--accent); }
@@ -1834,8 +1835,6 @@ nav.tabs > button {
 .onboarding-copy > p:not(.eyebrow) { max-width: 540px; margin: 24px 0 0; color: var(--ink-soft); }
 .onboarding-copy h1 span { display: block; }
 .onboarding-copy .playable-staff { margin-top: 18px; }
-.onboarding-copy .playable-staff > .audio-btn { padding: 0 0 6px; border: 0; color: var(--ink-soft); font-size: var(--text-small); font-weight: 400; text-align: left; }
-.onboarding-copy .playable-staff:is(.playing, :hover) > .audio-btn { color: var(--accent); }
 .onboarding-copy .playable-staff .staff { width: 300px; }
 /* The shape the motif is drawn in, so that nothing moves when it arrives. */
 .onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 322 / 135; }

@@ -5,10 +5,12 @@
  * descriptions, and all their notes would have to go in the button's name.
  *
  * Default export: the module's API object.
- *   node(ctx, staves, { label, name, play }) -> the staves (HTML from
+ *   node(ctx, staves, { label, name, bare, play }) -> the staves (HTML from
  *        notation.staffHTML) over a "▶ label" button that calls play(). They
  *        are coloured while it sounds. `name` is a fuller name for screen
- *        readers, and must contain the label.
+ *        readers, and must contain the label. `bare` shows the staves alone, with
+ *        the button invisible over them, where they are there to decorate a page;
+ *        it needs a `name`.
  */
 function colourWhilePlaying(audio, node) {
   if (!audio.isPlaying()) return;
@@ -21,13 +23,17 @@ function colourWhilePlaying(audio, node) {
   stops.push(audio.onCut(done), audio.onPlayingChange((playing) => { if (!playing) done(); }));
 }
 
-function node({ C, audio }, staves, { label = "Hear it", name = "", play }) {
+function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, play }) {
   const wrap = C.el(`<div class="playable-staff"><div class="staff-wrap">${staves}</div></div>`);
   const button = C.playButton(label, () => {
     play();
     colourWhilePlaying(audio, wrap);
   });
   if (name) button.setAttribute("aria-label", name);
+  if (bare) {
+    wrap.classList.add("bare");
+    button.textContent = "";
+  }
   wrap.appendChild(button);
   return wrap;
 }
