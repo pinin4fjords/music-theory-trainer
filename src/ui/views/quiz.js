@@ -23,6 +23,7 @@ import realMusic from "../../content/real-music.js";
 import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
 import questionScope from "../../core/question-scope.js";
+import practiceItems from "../../core/practice-items.js";
 import srs from "../../core/srs.js";
 import fingerprint from "../../core/fingerprint.js";
 import teach from "../../core/teach.js";
@@ -95,11 +96,11 @@ function render(main, ctx, arg) {
   if (single) single = single.slice(-sessionLength);
   // Frozen at session start (or restored from the snapshot) so answers
   // recorded mid-session - which update the live SRS map immediately - can't
-  // change topic selection if the session is rebuilt here on resume.
+  // change what is asked if the session is rebuilt here on resume.
   const stretch = !movesGrade ? 0 : resuming ? (Number(saved.stretch) || 0) : autoGrade.stretch(ctx);
   const srsSnapshot = resuming ? (saved.srsMap || {}) : JSON.parse(JSON.stringify(ctx.store.srsMap()));
   const session = single
-    ? ctx.session.buildSingle(single, rng, sessionLength)
+    ? ctx.session.buildSingle(single, rng, sessionLength, srsSnapshot)
     : ctx.session.build({ content: ctx.content, settings, srsMap: srsSnapshot, rng, now, length: sessionLength, stretch, curriculum });
 
   const questions = session.map(({ q }) => q);
@@ -219,7 +220,7 @@ function render(main, ctx, arg) {
       drill: single ? single.map(ctx.session.unitRef) : null,
       curriculum: single ? null : curriculum,
       settings: { grade: settings.grade, sessionLength },
-      srsMap: single ? null : srsSnapshot,
+      srsMap: srsSnapshot,
       stretch,
       now,
       idx: atIdx,
@@ -347,7 +348,8 @@ function render(main, ctx, arg) {
       score += credit;
       // `quality` (sung takes) grades a partial attempt; `choices` feeds the
       // guess guard so a lucky answer on a two-way question is treated warily.
-      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead || !!(q.buildTask && q.buildTask.untimed), assisted, now: ctx.now() };
+      const answerRecord = { correct, responseMs: clock.elapsed(), untimed: withLesson || !!mode.untimed || !!q.lead || !!(q.buildTask && q.buildTask.untimed), assisted, now: ctx.now(),
+        items: practiceItems.of(q), missedItems: practiceItems.missedIn(q, scoreDetail && scoreDetail.given) };
       if (mode.countsChoices && q.choices) answerRecord.choices = q.choices.length;
       if (typeof quality === "number") answerRecord.quality = quality;
       if (mode.unscoredConfidence != null && typeof quality !== "number") answerRecord.confidence = mode.unscoredConfidence;

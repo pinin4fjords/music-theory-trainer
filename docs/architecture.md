@@ -56,6 +56,9 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/rhythm-grade.js               pure timing analysis for pulse and clap tasks
 ├── src/sing-grade.js                 pure analysis of a sung phrase
 ├── src/core/srs.js                   Leitner spaced repetition + response signals
+├── src/core/practice-items.js        what each question is on within its skill
+├── src/core/practice-item-lists.js   every item each skill can ask (generated)
+├── src/core/item-memory.js           items met and missed, and which to ask next
 ├── src/core/curriculum-manifest.js   written and listening objectives by stage
 ├── src/core/analytics.js             local-only analytics: skill progress, level estimate
 ├── src/core/storage.js               versioned persistence + migration + backup

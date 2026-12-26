@@ -8,6 +8,7 @@
  */
 import music from "../music.js";
 import srs from "./srs.js";
+import itemMemory from "./item-memory.js";
 import curriculum from "./curriculum-manifest.js";
 
 const WEAKNESS_THRESHOLD = 0.34;
@@ -48,9 +49,14 @@ function isWeak(card) {
   return srs.accuracy(card) < 1 && srs.weakness(card) >= WEAKNESS_THRESHOLD;
 }
 
-/** Whether the skill a card stands for is secure: enough evidence, mostly right. */
-function isSecure(card) {
-  return srs.isConfirmed(card) && !isWeak(card);
+// Enough answers, on enough of what the skill asks.
+function isDemonstrated(srsMap, id) {
+  return srs.isConfirmed(srsMap[id]) && itemMemory.isCovered(srsMap, id);
+}
+
+/** Whether a skill is secure: enough answers, on enough of its items, and mostly right. */
+function isSecure(srsMap, id) {
+  return isDemonstrated(srsMap, id) && !isWeak(srsMap[id]);
 }
 
 function objectiveProgress(srsMap, objective, topicId, now) {
@@ -63,7 +69,7 @@ function objectiveProgress(srsMap, objective, topicId, now) {
   return {
     objective,
     attempted: true,
-    secure: srs.isConfirmed(card),
+    secure: isDemonstrated(map, objective.id),
     due: card.dueAt != null && card.dueAt <= now,
     weak: isWeak(card),
     weakness,
@@ -98,7 +104,7 @@ function skillLevels(srsMap, objectives, now = Date.now()) {
   const levels = { secure: [], learning: [], unseen: [] };
   objectives.forEach((objective) => {
     const progress = objectiveProgress(srsMap, objective, null, now);
-    levels[!progress.attempted ? "unseen" : isSecure(srsMap[objective.id]) ? "secure" : "learning"].push(progress);
+    levels[!progress.attempted ? "unseen" : progress.secure && !progress.weak ? "secure" : "learning"].push(progress);
   });
   return levels;
 }
@@ -204,7 +210,7 @@ const DEMO_MASTERY = 0.75;
 /**
  * Per-grade demonstration state against the curriculum manifest. An objective
  * is assessable when at least one question family implements it, and secure
- * when every implementing family has a confirmed card. A "partial" objective
+ * when every implementing family has a confirmed card and enough of its items met. A "partial" objective
  * can be secured without its missing task forms; `partialSecure` counts those
  * so the level detail can say so. `topics` only resolves
  * cards keyed by a topic id rather than an objective id; every manifest
@@ -228,6 +234,7 @@ function manifestGrades(srsMap, topics, manifest) {
     g.assessable++;
     if (cards.some((card) => S.evidence(card) > 0)) g.attempted++;
     if (!cards.every((card) => S.isConfirmed(card))) return;
+    if (!entry.implementations.every((family) => itemMemory.isCovered(map, family.objectiveId))) return;
     g.secure++;
     if (entry.status === "partial") g.partialSecure++;
     (secureCards[g.grade] = secureCards[g.grade] || []).push(...cards);

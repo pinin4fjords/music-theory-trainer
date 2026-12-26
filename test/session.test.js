@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { cardStates } from "./srs-fixtures.js";
 
-const { content, session, rng, srs, topics, curriculum: manifest } = globalThis.MTT;
+const { practiceItems, content, session, rng, srs, topics, curriculum: manifest } = globalThis.MTT;
 
 afterEach(() => session.setWarn(() => {})); // reset the warn sink between tests
 
@@ -354,7 +354,7 @@ describe("session - spaced repetition across days", () => {
       picks.forEach(({ q }, i) => {
         const id = q.meta.objectiveId;
         exposures[id] = (exposures[id] || 0) + 1;
-        srsMap[id] = srs.update(srsMap[id], { correct: true, responseMs: 4000, now: now + i * 60000 });
+        srsMap[id] = srs.update(srsMap[id], { correct: true, responseMs: 4000, now: now + i * 60000, items: practiceItems.of(q) });
       });
       Object.entries(srsMap).forEach(([k, c]) => {
         maxDailyGain = Math.max(maxDailyGain, c.box - (boxesBefore[k] || 0));
@@ -366,11 +366,13 @@ describe("session - spaced repetition across days", () => {
   const objectivesAt = (grade) => session.scheduleUnits(session.gradeTopics(content, grade))
     .filter((t) => t.grade === grade).map(session.cardKey);
 
-  it("spreads a month of daily Grade 5 practice evenly over the grade's objectives", () => {
+  it("spreads a month of daily Grade 5 practice evenly over the grade's objectives, but for the longest lists", () => {
     const { exposures, maxDailyGain } = simulate({ grade: 5, days: 30, length: 10 });
     const counts = objectivesAt(5).map((id) => exposures[id] || 0);
     expect(Math.min(...counts)).toBeGreaterThan(0);
-    expect(Math.max(...counts)).toBeLessThanOrEqual(3 * Math.min(...counts));
+    const long = (id) => practiceItems.listFor(id).length > 30;
+    const others = objectivesAt(5).filter((id) => !long(id)).map((id) => exposures[id]);
+    expect(Math.max(...others)).toBeLessThanOrEqual(3 * Math.min(...others));
     expect(maxDailyGain).toBeLessThanOrEqual(1);
   });
 
@@ -402,6 +404,7 @@ describe("session - spaced repetition across days", () => {
     const secure = g5[0];
     srsMap[secure] = Object.assign(srs.defaultCard(), {
       box: 5, seen: 6, correct: 6, evidence: 6, earned: 6, lastSeen: now - DAY, dueAt: now + 15 * DAY,
+      items: Object.fromEntries(practiceItems.listFor(secure).map((label) => [label, 1])),
     });
     g5.slice(1).forEach((id) => {
       srsMap[id] = Object.assign(srs.defaultCard(), {

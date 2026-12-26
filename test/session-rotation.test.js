@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const { analytics, autoGrade, content, curriculum, rng, session, srs } = globalThis.MTT;
+const { analytics, autoGrade, content, curriculum, practiceItems, rng, session, srs } = globalThis.MTT;
 
 const START = new Date(2026, 0, 5, 19, 0).getTime();
 const topics = session.quizableTopics(content);
@@ -22,7 +22,7 @@ function practise({ grade, days, length, accuracy, autoMove = false }) {
         const id = q.meta.objectiveId;
         const correct = answers.next() < accuracy;
         (asked[id] = asked[id] || []).push(day);
-        srsMap[id] = srs.update(srsMap[id], { correct, responseMs: 4000, now: now + i * 60000 });
+        srsMap[id] = srs.update(srsMap[id], { correct, items: practiceItems.of(q), responseMs: 4000, now: now + i * 60000 });
         if (!curriculum.isEnrichment(id)) history = autoGrade.record(history, topic.grade, correct);
       });
     const skills = autoGrade.coverage(srsMap, topics, grade);

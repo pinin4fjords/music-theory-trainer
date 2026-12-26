@@ -52,6 +52,7 @@ function enharmonicTriadQuestion(rng) {
     explanation: `This is <b>${nameOf(chord)}</b>, ${noteList(notesOf(chord))}. Give each note its other name and it is ${noteList(notesOf(answer))}, <b>${nameOf(answer)}</b>: the same sound, spelled another way.`
       + staffBlock({ clef: "treble", notes: [right] }),
     audio: () => audio.chord(notes),
+    meta: { chord: nameOf(answer) },
   }, (c) => {
     if (c === nameOf(chord)) return "That is the name of the chord as it is written. Now give its root another name.";
     const [root, quality] = c.split(" ");
@@ -111,6 +112,7 @@ function extendedDominantQuestion(rng) {
     answer: c.name,
     explanation: why + staffBlock(onStaves(sig, [chord, next])),
     audio: () => audio.events(resolving(chord, next)),
+    meta: { chord: c.name },
   }, (name) => {
     const { number } = EXTENDED.find((x) => x.name === name);
     return `<b>${name}</b> would have ${M.spelledName(degree(number))}, the ${M.ordinal(number)} above the root${number === 7 ? ", and nothing beyond it" : ""}.`;
@@ -127,6 +129,7 @@ function addedNoteQuestion(rng, k, degree) {
     choices: rng.shuffle(EXTENDED.map((x) => nameAt(x.number))),
     answer: nameAt(c.number),
     explanation: `Count up from the root of V, ${nameAt(1)}. ${nameAt(c.number)} is the ${nth} above it: an octave and a ${M.ordinal(c.number - 7)}.`,
+    meta: { chord: c.name },
   }, (name) => `${name} is the ${M.ordinal(EXTENDED.find((x) => nameAt(x.number) === name).number)} above the root.`);
 }
 

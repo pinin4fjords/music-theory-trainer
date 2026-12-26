@@ -12,6 +12,7 @@
 import staffEditor from "../../staff-editor.js";
 import examCoverage from "../../content/exam-coverage.js";
 import placement from "../../core/placement.js";
+import practiceItems from "../../core/practice-items.js";
 import quizViewApi from "./quiz.js";
 import answerClock from "../quiz/answer-clock.js";
 import answerModes from "../quiz/answer-modes.js";
@@ -125,7 +126,7 @@ function render(main, ctx) {
       answered = true;
       const responseMs = clock.elapsed();
       detach();
-      const extra = { objectiveId: q.meta.objectiveId, responseMs, now: ctx.now() };
+      const extra = { objectiveId: q.meta.objectiveId, items: practiceItems.of(q), responseMs, now: ctx.now() };
       if (!q.buildTask) extra.choices = q.choices.length;
       answers.push(P.answerFor(step, outcome, extra));
 
@@ -151,7 +152,7 @@ function render(main, ctx) {
 
   function recordEvidence(res) {
     P.recordable(answers, res).forEach((a) => {
-      const record = { correct: a.outcome === "correct", responseMs: a.responseMs, now: a.now, levelCheck: true };
+      const record = { correct: a.outcome === "correct", items: a.items, responseMs: a.responseMs, now: a.now, levelCheck: true };
       if (typeof a.choices === "number") record.choices = a.choices;
       store.recordAnswer(a.objectiveId, record);
     });

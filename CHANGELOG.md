@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Practice now makes sure you meet everything a skill covers, not just whatever comes up by chance (#499).
+  - It remembers which terms, signs, keys, clefs, time signatures and so on you have been asked. It asks for those you missed
+    first, then those you haven't met, then those you haven't seen for a while.
+  - Something you miss usually comes back within a few days, even if the rest of the skill isn't due.
+  - Skills with a long list, such as musical terms, come round more often until you have met it all.
+  - Progress and Learn show how far you have got, such as "34 of 79 terms met".
+  - A skill now counts as secure only once you have got at least half of a list right, or four different examples of a rule.
+    Skills that were already secure stay so. Your suggested grade can take two or three weeks longer to rise as a result.
 - After you answer a listening question on a real piece, you can open **See the score** and read what was played (#496).
   - It shows every part as the edition prints it, with its own clefs, spelling, slurs, dynamics and words.
   - The piece at the end of a session, the Playground's daily piece and the tunes in "Call and response" have it too.

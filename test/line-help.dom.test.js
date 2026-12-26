@@ -130,7 +130,9 @@ describe("help with hearing one line", () => {
     selfReport(0);
     inst.router.navigate("progress");
     await openProgressBars();
-    expect(document.querySelector(".skill-note").textContent).toBe("Help used in 1 of 1 answer");
+    const notes = [...document.querySelectorAll(".skill-note")].map((note) => note.textContent);
+    // Once under its grade and once under its strand.
+    expect(notes).toEqual([1, 2].map(() => expect.stringMatching(/^1 of \d+ starting notes met\. Help used in 1 of 1 answer$/)));
   });
 
   it("is there to compare lines when reviewing a miss", () => {

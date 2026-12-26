@@ -84,16 +84,17 @@ function gradeFinder(content) {
  * @param {object} weeks
  * @param {{ key: string, ids: string[] }} grade
  * @param {object} srsMap the cards after the answer
- * @param {{ before: object|undefined, after: object, countsForAccuracy: boolean, now: number }} change the
- *   answered skill's card before and after
+ * @param {{ id: string, before: object|undefined, after: object, countsForAccuracy: boolean, now: number }} change the
+ *   answered skill, and its card before and after
  */
-function record(weeks, { key, ids }, srsMap, { before, after, countsForAccuracy, now }) {
-  const secure = ids.filter((id) => analytics.isSecure(srsMap[id])).length;
+function record(weeks, { key, ids }, srsMap, { id: answered, before, after, countsForAccuracy, now }) {
+  const secureIn = (map) => ids.filter((id) => analytics.isSecure(map, id)).length;
+  const secure = secureIn(srsMap);
   const week = srs.dayKey(weekStart(now));
   const tallies = (weeks && weeks[week]) || {};
   const tally = { ...(tallies[key] || {
     answers: 0, evidence: 0, earned: 0,
-    secureBefore: secure - Number(analytics.isSecure(after)) + Number(analytics.isSecure(before)),
+    secureBefore: secureIn({ ...srsMap, [answered]: before }),
   }), secure };
   if (countsForAccuracy) {
     const was = srs.normalizeCard(before);
