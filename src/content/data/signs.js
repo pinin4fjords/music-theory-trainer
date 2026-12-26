@@ -1,5 +1,6 @@
 /* content/data/signs.js - the notation signs, each with a recipe for drawing it
- * in a short phrase.
+ * in a short phrase. `shows` lists any other signs the drawing has in it, which would
+ * be right names for it too, so none is offered as a wrong answer beside it.
  */
 import M from "../../music.js";
 import helpers from "../helpers.js";
@@ -56,7 +57,7 @@ const SIGNS = [
       notes[3] = Object.assign({}, notes[3], { duration: "h", articulation: "fermata" });
       return { clef: "treble", timeSignature: "4/4", notes };
     } },
-  { id: "voltas", name: "first- and second-time bars", meaning: "take a different ending when the passage is played again",
+  { id: "voltas", shows: ["repeat"], name: "first- and second-time bars", meaning: "take a different ending when the passage is played again",
     note: "From Italian <i>prima volta</i> and <i>seconda volta</i>, 'first time' and 'second time': two endings for one repeated passage.",
     spec: (rng) => {
       const n = phrase(rng, 4);
@@ -82,7 +83,7 @@ const SIGNS = [
   { id: "common", name: "common time", glyph: "common time", meaning: "count four crotchet beats in each bar",
     note: "It means the same as 4/4. The C is not short for 'common'. Medieval notation drew a full circle for triple time and a broken one for duple time, and the broken circle survives as this sign.",
     spec: (rng) => ({ clef: "treble", timeSignature: "C", notes: phrase(rng, 4) }) },
-  { id: "semistaccato", name: "semi-staccato", meaning: "play the notes slightly detached, longer than with dots alone",
+  { id: "semistaccato", shows: ["staccato", "slur"], name: "semi-staccato", meaning: "play the notes slightly detached, longer than with dots alone",
     note: "Staccato dots under a slur: each note is gently separated from the next, halfway between smooth and short. Also called <i>mezzo-staccato</i>; a string player takes the group in one bow, stopping it slightly between notes.",
     spec: (rng) => ({ clef: "treble", notes: lowPhrase(rng, { articulation: "staccato" }), slurs: [[0, 3]] }) },
   { id: "allabreve", name: "alla breve sign", glyph: "alla breve", meaning: "count two minim beats in each bar",

@@ -45,10 +45,10 @@ describe("Grade 5 instruments and voices", () => {
   it("answers every kind of question correctly", () => {
     qs.forEach((q) => {
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      if (q.prompt.startsWith("Which family")) {
+      if (/^What is the family/.test(q.prompt)) {
         expect(q.answer).toBe(byName[named(q)].family);
         expect(FAMILIES).toContain(q.answer);
-      } else if (q.prompt.startsWith("How does")) {
+      } else if (/^How is the sound/.test(q.prompt)) {
         const inst = byName[named(q)];
         expect(q.answer).toBe(inst.sound || FAMILY_SOUND[inst.family]);
         const like = LIKE_SOUNDS.filter((group) => group.includes(q.answer)).flat();
@@ -62,7 +62,7 @@ describe("Grade 5 instruments and voices", () => {
           expect(!!byName[c].transposes, c).toBe(c === q.answer);
           expect(byName[c].octave, c).toBeFalsy();
         });
-      } else if (/^Does the/.test(q.prompt)) {
+      } else if (/^Are the sounds/.test(q.prompt)) {
         expect(q.answer).toBe(`${byName[named(q)].pitch} pitch`);
       } else if (/percussion instruments/.test(q.prompt)) {
         const want = /<b>(\w+) pitch<\/b>/.exec(q.prompt)[1];
@@ -73,6 +73,25 @@ describe("Grade 5 instruments and voices", () => {
         expect(rank(q.answer)).toBe(ranks[place]);
       }
     });
+  });
+
+  it("gives a plural name a plural verb, and any other a singular one", () => {
+    const names = INSTRUMENTS.map((i) => i.name).join("|");
+    const verbs = { singular: /^(does|is|sounds|makes|reads|normally reads)$/, plural: /^(do|are|sound|make|read|normally read)$/ };
+    const verb = `(do|does|is|are|sounds?|makes?|normally reads?)`;
+    const uses = new RegExp(`${verb} the (${names})(?= (?:produce|play|belong|called))|(?<!(?:for|of|and) )the (${names}) ${verb}\\b`, "gi");
+    const more = ["terminology.instruments.percussion", "terminology.instrument-names.g6", "terminology.instrument-names.g7", "terminology.instruments.passage"]
+      .flatMap((other) => { const f = families(content.grades).find((x) => x.id === other); return f ? Array.from({ length: 300 }, () => f.topic.questions.forObjective(other, r)) : []; });
+    const plural = new Set();
+    [...qs, ...more].forEach((q) => {
+      const said = [q.prompt, q.explanation, ...Object.values(q.meta.choiceNotes || {})].join(" ").replace(/<[^>]+>/g, "");
+      [...said.matchAll(uses)].forEach(([text, before, a, b, after]) => {
+        const name = (a || b).toLowerCase();
+        expect((before || after).toLowerCase(), text).toMatch(verbs[byName[name].plural ? "plural" : "singular"]);
+        if (byName[name].plural) plural.add(name);
+      });
+    });
+    expect(sorted([...plural])).toEqual(["castanets", "cymbals", "timpani", "tubular bells"]);
   });
 
   it("reaches every Grade 5 instrument and every voice type", () => {

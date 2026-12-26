@@ -203,6 +203,7 @@ const FEW_ANSWERS = [
   ["rhythm.metre.", "simple-compound", 0.55, "the skill is to split each beat as the printed bar does and to fill the new one, and a slip in either is wrong for only one of the two"],
   ["rhythm.metre.irregular", "Which of these is a", 1, "the skill is knowing which time signatures are irregular"],
   ["analysis.extract.g5", "highest number, real music", 0.55, "few real pieces fit the grade, so the same bars come round again"],
+  ["analysis.extract.g5", "instrument", 0.55, "the skill is knowing how high and low each instrument plays, and those in the middle can play most piano parts"],
   ["analysis.score.", "sounds-as", 0.8, "real horn and clarinet parts keep to a few notes, so the same ones come round again"],
   ["analysis.score.", "key", 0.65, "few real passages stay clearly in one key, so the same ones come round again"],
   ["analysis.score.", "chord", 0.65, "dominant 7ths are mostly in root position or first inversion"],

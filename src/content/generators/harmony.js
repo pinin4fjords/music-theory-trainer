@@ -23,7 +23,7 @@ const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef } = buildTasks;
 const { chordOf, setOnStaves } = fourParts;
 const { figureFor, figureText, figuredBass, CHORD_MEMBER, POSITION_LETTER, V7_LABELS } = chordsInKey;
 const SCOPE = curriculum.WRITTEN_SCOPE;
-const { CADENCES, CADENCE_PAIRS, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, AUG_SIXTHS } = chordsData;
+const { CADENCES, CADENCE_PAIRS, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, COMMON_SEVENTHS, AUG_SIXTHS } = chordsData;
 
 const majorNumeral = (degree) => M.romanNumeral("C", "major", degree);
 const G4_CHORDS = scopeChords(4);
@@ -348,6 +348,7 @@ function secondarySeventhQuestion(rng) {
   }, (c) => `<b>${c}</b> means ${invNames[figures.indexOf(c)]}.`);
 }
 const about = (table, name) => table.find((x) => x.name === name);
+const NAMED_CHORDS = [...CHROMATIC_CHORDS, ...COMMON_SEVENTHS];
 
 const namesIn = (notes) => notes.map((n) => M.spelledName(n));
 const strays = (a, b) => a.filter((n) => !b.includes(n));
@@ -428,7 +429,7 @@ function chromaticChordsIn(key, mode) {
   const [dom, sup] = [M.seventh(key, mode, 5), M.seventh(key, mode, 2)];
   const name = M.spelledName;
   const chord = (title, label, notes, how, extra) =>
-    Object.assign({ name: title, called: `the ${title} (${label})`, label, notes, how, why: about(CHROMATIC_CHORDS, title).why }, extra);
+    Object.assign({ name: title, called: `the ${title} (${label})`, label, notes, how, why: about(NAMED_CHORDS, title).why }, extra);
   return [
     chord("diminished 7th", "vii°7", stack(lead, [[3, "minor"], [5, "diminished"], [7, "diminished"]]),
       `four notes stacked in minor 3rds on the leading note, ${name(lead)}`),
