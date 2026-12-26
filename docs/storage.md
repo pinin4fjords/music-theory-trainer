@@ -21,7 +21,7 @@ Durability without a backend (`src/core/persist.js`):
   `localStorage` so sync continues across visits. GitHub's scope covers every Gist in the
   account, and any script on the app's origin can read local storage, so the Data page
   explains the trade-off before connection. See [SECURITY.md](../SECURITY.md).
-  When the Gist and this device both hold progress on connecting, nothing syncs until the
+  When the Gist and this device hold unrelated progress on connecting, nothing syncs until the
   learner has chosen, on the Data page, which copy to keep.
 
 On load, the app compares its `localStorage` copy with those in IndexedDB, the linked file and the
@@ -38,7 +38,9 @@ and `versions` counts the changes saved under each id. It says nothing about the
 - `epoch` goes up when the learner resets, restores a backup or chooses which copy to keep. The higher epoch
   replaces the other copy, even one with later practice, so what was thrown away does not come back.
 - A copy with no history never replaces one with some, unless it was reset.
-- Progress saved without `versions` (v3 and before) is compared by `savedAt`.
+- Progress saved without `versions` (v3 and before) is compared by `savedAt`, and its last reset counts as its epoch.
+- On connecting to a Gist or linking a file that holds progress, the learner chooses which copy to keep, unless the two share
+  an earlier sync or reset. Then they are compared and merged like any others.
 
 | Part | When merging |
 | --- | --- |
@@ -65,7 +67,7 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
 | v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
 | v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
-| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. An older version of the app asks to be reloaded rather than save over v4 progress |
+| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. It is kept under new keys in `localStorage` (`mtt.progress`) and IndexedDB, so a tab left open with an older version can't save over it. What such a tab saves is taken in, and the old copies are then deleted. An older version of the app asks to be reloaded rather than save over v4 progress |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
 grade practised, the number of answers, the credit earned, and how many skills were

@@ -12,7 +12,6 @@
  */
 import itemMemory from "./item-memory.js";
 import practiceDays from "./practice-days.js";
-import versions from "./versions.js";
 
 // JSON with its keys in order, so equal content gives equal text.
 function canonical(value) {
@@ -32,7 +31,8 @@ function higher(a, b, ...ranks) {
 /** `pick` for what both maps hold, and whatever only one does. */
 function mergeMaps(a, b, pick) {
   const out = { ...a, ...b };
-  Object.keys(a).filter((key) => key in b).forEach((key) => { out[key] = pick(a[key], b[key], key); });
+  const inB = new Set(Object.keys(b));
+  Object.keys(a).filter((key) => inB.has(key)).forEach((key) => { out[key] = pick(a[key], b[key]); });
   return out;
 }
 
@@ -63,7 +63,7 @@ function mergeCards(a, b) {
 
 const mergeWeeks = (a, b) => mergeMaps(a, b, (x, y) => mergeMaps(x, y, (p, q) => higher(p, q, (t) => t.answers, (t) => t.evidence)));
 
-const GRADE_SETTINGS = ["grade", "gradeChosen", "gradeSuggestionDismissed", "auralInitial"];
+const GRADE_SETTINGS = ["grade", "gradeChosen", "auralInitial"];
 /** The name in `changes` that a setting's changes are counted under. */
 const settingName = (key) => `setting:${GRADE_SETTINGS.includes(key) ? "grade" : key}`;
 const noteName = (labId) => `note:${labId}`;
@@ -72,20 +72,27 @@ function merge(a, b) {
   // For what no change has been counted for, the copy saved last.
   const newer = higher(a, b, (s) => s.savedAt);
   const older = newer === a ? b : a;
-  const lastToChange = (name) => ((older.changes[name] || 0) > (newer.changes[name] || 0) ? older : newer);
-  const isTied = (name) => (a.changes[name] || 0) === (b.changes[name] || 0);
+  const changesTo = (copy, name) => copy.changes[name] || 0;
+  const isTied = (name) => changesTo(a, name) === changesTo(b, name);
+  // The value `of` the copy that changed it last.
+  const latest = (name, of) => {
+    if (!isTied(name)) return of(changesTo(a, name) > changesTo(b, name) ? a : b);
+    return changesTo(a, name) ? higher(of(a), of(b)) : of(newer);
+  };
 
-  const settings = Object.fromEntries(Object.keys({ ...older.settings, ...newer.settings })
-    .map((key) => [key, lastToChange(settingName(key)).settings[key]]));
+  const settings = {};
+  Object.keys(newer.settings).forEach((key) => { settings[key] = latest(settingName(key), (s) => s.settings[key]); });
+  const gradeName = settingName("grade");
+  Object.assign(settings, latest(gradeName, (s) => Object.fromEntries(GRADE_SETTINGS.map((key) => [key, s.settings[key]]))));
   const logName = settingName("logAnswers");
   if (isTied(logName)) settings.logAnswers = a.settings.logAnswers && b.settings.logAnswers;
   const seconds = (row) => parseInt(row, 10);
   const answerLog = !settings.logAnswers ? []
-    : isTied(logName) ? mergeLogs(a.answerLog, b.answerLog, { at: seconds }).reverse() : lastToChange(logName).answerLog;
+    : isTied(logName) ? mergeLogs(a.answerLog, b.answerLog, { at: seconds }).reverse() : latest(logName, (s) => s.answerLog);
 
   const labNotes = {};
   Object.keys({ ...a.labNotes, ...b.labNotes }).forEach((id) => {
-    const note = lastToChange(noteName(id)).labNotes[id] || (isTied(noteName(id)) && older.labNotes[id]);
+    const note = latest(noteName(id), (s) => s.labNotes[id]) || (isTied(noteName(id)) && older.labNotes[id]);
     if (note) labNotes[id] = note;
   });
 
@@ -93,13 +100,13 @@ function merge(a, b) {
   const sitting = { key: (x) => canonical([x.seed, x.grade, x.startedAt]), at: (x) => x.finishedAt };
   const run = practiceDays.mergeRuns(a, b);
   const most = (key, ...more) => Math.max(a[key], b[key], ...more);
-  const gradeHistory = isTied(settingName("grade"))
-    ? mergeMaps(a.gradeHistory, b.gradeHistory, (x, y) => higher(x, y, (list) => list.length)) : lastToChange(settingName("grade")).gradeHistory;
+  const gradeHistory = isTied(gradeName)
+    ? mergeMaps(a.gradeHistory, b.gradeHistory, (x, y) => higher(x, y, (list) => list.length)) : latest(gradeName, (s) => s.gradeHistory);
 
   const out = {
     ...older, ...newer,
-    versions: versions.join(a.versions, b.versions),
-    changes: versions.join(a.changes, b.changes),
+    versions: mergeMaps(a.versions, b.versions, Math.max),
+    changes: mergeMaps(a.changes, b.changes, Math.max),
     settings, answerLog, labNotes, gradeHistory,
     ...run,
     bestStreak: most("bestStreak", run.streak),
@@ -114,7 +121,7 @@ function merge(a, b) {
     misconceptionLog: mergeLogs(a.misconceptionLog, b.misconceptionLog, {}),
     mocks: mergeLogs(a.mocks, b.mocks, sitting),
     auralTests: mergeLogs(a.auralTests, b.auralTests, sitting),
-    taught: mergeMaps(a.taught, b.taught, (x, y) => Math.max(x, y)),
+    taught: mergeMaps(a.taught, b.taught, Math.max),
     introsHidden: [...new Set([...a.introsHidden, ...b.introsHidden])].sort(),
   };
   const resets = [a.resetAt, b.resetAt].filter(Number.isFinite);

@@ -6,6 +6,7 @@
  *
  * Default export: the module's API object.
  */
+import versions from "../../core/versions.js";
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Motif+music+theory+trainer";
 const REPORT_URL = "https://github.com/pinin4fjords/music-theory-trainer/blob/main/scripts/answer-log.mjs";
@@ -264,7 +265,7 @@ function render(main, ctx) {
           replaceVerb: "overwrite the file",
           answer: async (useOther) => {
             if (useOther) adopt(r.existing);
-            else store.restore(store.get(), r.existing);
+            else store.keepOver(r.existing);
             await r.keep(store.get());
             await fileLinked();
           },
@@ -305,7 +306,7 @@ function render(main, ctx) {
     const gist = ctx.gist;
     if (!gist || !gist.isConnected()) return "off";
     const other = ctx.copyToChoose();
-    if (other) return "choose:" + other.savedAt + ":" + store.get().savedAt;
+    if (other) return "choose:" + [other, store.get()].map(versions.stamp).join();
     return gist.getStatus().authError ? "rejected" : "on";
   }
 

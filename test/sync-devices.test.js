@@ -26,11 +26,12 @@ function github(remote = null) {
 function device(gh, { clock = 0, saved = null } = {}) {
   let t = NOW + clock;
   const store = state.create({ storage: memory(saved ? { [storage.KEY]: JSON.stringify(saved) } : {}), now: () => (t += 1000) });
-  const gist = gistModule.create({ storage: memory({ [gistModule.TOKEN_KEY]: "t", [gistModule.GIST_ID_KEY]: "g" }), fetch: gh.fetch });
+  const tokens = memory({ [gistModule.TOKEN_KEY]: "t", [gistModule.GIST_ID_KEY]: "g" });
+  const gist = gistModule.create({ storage: tokens, fetch: gh.fetch });
   const silent = { addEventListener() {} };
   const sync = syncModule.create({ doc: silent, win: {}, store, gist, router: { getCurrent: () => "quiz" } });
   sync.markReconciled();
-  return { store, sync: sync.syncGist, practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
+  return { store, sync: sync.syncGist, reconnect: () => tokens.setItem("mtt.gh.sync", JSON.stringify({ undecided: true })), practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
 }
 
 /** Syncs every device in turn until a whole round writes nothing. */
@@ -98,6 +99,18 @@ describe("devices sharing a Gist", () => {
     b.practise("offline");
     await settle(gh, [b, a]);
     [a, b].forEach((d) => expect(d.skills()).toEqual(left));
+  });
+
+  it("lose nothing when one connects again after its token ran out", async () => {
+    const gh = github();
+    const [a, c] = [device(gh), device(gh)];
+    a.practise("shared");
+    await settle(gh, [a, c]);
+    c.practise("offline");
+    a.practise("a");
+    a.reconnect();
+    await settle(gh, [a, c]);
+    [a, c].forEach((d) => expect(d.skills()).toEqual(["a", "offline", "shared"]));
   });
 
   it("hold no answer log once one turns it off", async () => {

@@ -36,7 +36,8 @@ function create(opts) {
   const clock = opts.now || (() => Date.now());
   const listeners = [];
 
-  const raw = storage.readRaw(store);
+  const old = storage.readRaw(store, storage.OLD_KEY);
+  const raw = storage.readRaw(store) || old;
   let state = raw ? storage.migrate(raw) : storage.defaultState();
   const storageOK = storage.probe(store);
   // Data written by a newer build can't be safely relabelled as this
@@ -72,6 +73,7 @@ function create(opts) {
   // has just written everywhere itself.
   function hydrate(candidate, opts) {
     if (storage.validateImport(candidate)) return false;
+    if (!(opts && opts.alreadyStored)) catchUp();
     const next = storage.migrate(candidate);
     const standing = storage.compare(next, state);
     if (standing === "same" || standing === "behind") return false;
@@ -93,6 +95,12 @@ function create(opts) {
     else hydrate(raw, { alreadyStored: true });
   }
   const change = (fn) => (...args) => { catchUp(); return fn(...args); };
+
+  if (old && !readOnly) {
+    hydrate(old, { alreadyStored: true });
+    if (storage.save(state, store)) storage.forgetOld(store);
+    stored = storage.readText(store);
+  }
 
   function notify() {
     listeners.forEach((fn) => {
@@ -229,19 +237,22 @@ function create(opts) {
   // replaces and any `rejected` copy, so that no copy made from either is merged back in.
   // resetAt marks a blank state as deliberate, so it isn't taken for a fresh browser's.
   function replaceWith(next, rejected) {
-    const copies = [next, state, rejected].filter(Boolean);
-    next.savedAt = Math.max(...copies.map(storage.savedAtOf));
-    next.epoch = versions.nextEpoch(copies);
+    next.epoch = versions.nextEpoch([next, state, rejected]);
     state = next;
     if (storage.isBlank(state)) state.resetAt = clock();
     persist();
     notify();
   }
 
-  // Replace the entire state with a backup, or the copy the learner chose to keep over a
-  // `rejected` one. Already migrated/validated.
-  function restore(newState, rejected) {
-    replaceWith(storage.normalize(newState), rejected);
+  // Replace the entire state with a backup, or a copy the learner chose over this one. Already
+  // migrated/validated.
+  function restore(newState) {
+    replaceWith(storage.normalize(newState));
+  }
+
+  /** Keep this progress over a `rejected` copy, wherever that is. */
+  function keepOver(rejected) {
+    replaceWith(state, rejected);
   }
 
   // Wipe progress back to defaults while keeping preferences (grade, theme, sound).
@@ -351,7 +362,7 @@ function create(opts) {
     recordMock: change(recordMock), recordAuralTest: change(recordAuralTest), saveLabNote: change(saveLabNote),
     markTaught: change(markTaught), hideIntro: change(hideIntro),
     applyGradeChange: change(applyGradeChange), undoGradeChange: change(undoGradeChange),
-    restore: change(restore), reset: change(reset),
+    restore: change(restore), keepOver: change(keepOver), reset: change(reset),
     get storageOK() { return storageOK; },
     get saveOK() { return saveOK; },
     get readOnly() { return readOnly; },

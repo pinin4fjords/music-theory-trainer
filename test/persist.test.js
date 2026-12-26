@@ -55,6 +55,25 @@ describe("persist - reading the other copies", () => {
     expect((await make({ idb, file }).readCopies()).map((copy) => copy.who)).toEqual(["idb", "file"]);
   });
 
+  it("gives what IndexedDB held as the app opened, even if a blank copy is saved first", async () => {
+    const idb = fakeIdb();
+    await idb.set("progress", saved(9));
+    const p = make({ idb, file: fakeFile() });
+    await p.mirror({ savedAt: 10, srs: {}, settings: {} });
+    expect((await p.readCopies()).map((copy) => copy.savedAt)).toEqual([9]);
+  });
+
+  it("deletes an older version's copy only once there is a current one", async () => {
+    const idb = fakeIdb();
+    await idb.set("state", saved(9));
+    const p = make({ idb, file: fakeFile() });
+    await p.forgetOld();
+    expect(await idb.get("state")).toBeTruthy();
+    await p.mirror(saved(10));
+    await p.forgetOld();
+    expect(await idb.get("state")).toBeNull();
+  });
+
   it("leaves out a stored copy that isn't progress, or is from a newer version", async () => {
     const idb = fakeIdb();
     const file = fakeFile();
@@ -105,7 +124,7 @@ describe("persist - mirroring & linking", () => {
     file.preload("{}");
     const p = make({ idb, file });
     expect(await p.mirror({ savedAt: 100, n: 7 })).toEqual({ file: "ok" });
-    expect(await idb.get("state")).toEqual({ savedAt: 100, n: 7 });
+    expect(await idb.get("progress")).toEqual({ savedAt: 100, n: 7 });
     const fromFile = await file.read(false);
     expect(fromFile.state.n).toBe(7);
   });

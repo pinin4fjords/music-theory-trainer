@@ -60,8 +60,8 @@ function boot(opts) {
   const doc = opts.document || globalThis.document;
   const components = componentsApi;
 
-  // Durable persistence: mirrors every save to IndexedDB + an optional linked
-  // file, and reconciles the newest copy on load. Injectable for tests.
+  // Durable persistence: mirrors every save to IndexedDB + an optional linked file, and
+  // takes in what those copies hold that this one lacks. Injectable for tests.
   const persist = opts.persist || persistApi.create({
     serialize: (s) => storage.exportJSON(s),
     onFound: (copy) => adopt(copy),
@@ -206,6 +206,7 @@ function boot(opts) {
     try {
       ctx.persistStatus = await persist.init();
       const changed = (await persist.readCopies()).map((copy) => adopt(copy));
+      persist.forgetOld();
       if (!changed.includes(true)) paintHomeStatus();
     } catch { /* persistence is best-effort */ }
     sync.markReconciled();

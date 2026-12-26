@@ -39,8 +39,7 @@ function recent(days, now) {
     .map(({ at, key }) => ({ at, practised: known.has(key) }));
 }
 
-const DAY = 86400000;
-const dayNumber = (key) => Date.parse(key) / DAY; // a date alone is read as UTC, where every day is as long
+const dayNumber = (key) => Date.parse(key) / srs.DAY; // a date alone is read as UTC, where every day is as long
 
 /**
  * The practice days of two copies of the progress together: { lastDay, streak, practiceDays }.
@@ -48,21 +47,15 @@ const dayNumber = (key) => Date.parse(key) / DAY; // a date alone is read as UTC
  */
 function mergeRuns(a, b) {
   const lastDay = [a.lastDay, b.lastDay].filter(Boolean).sort().pop() || null;
-  const days = [...new Set([...a.practiceDays, ...b.practiceDays])].sort().reverse();
+  const days = [...new Set([...a.practiceDays, ...b.practiceDays])];
   let streak = 0;
   if (lastDay) {
-    const last = dayNumber(lastDay);
-    const runs = [a, b].filter((s) => s.lastDay).map((s) => [dayNumber(s.lastDay) - s.streak + 1, dayNumber(s.lastDay)]);
-    const single = new Set(days.map(dayNumber));
-    // Days in a run are taken together, as a streak can be of any length.
-    let first = last + 1;
-    for (let before = first - 1; ; before = first - 1) {
-      const run = runs.find(([from, to]) => from <= before && before <= to);
-      if (run) first = run[0];
-      else if (single.has(before)) first = before;
-      else break;
-    }
-    streak = last - first + 1;
+    const runs = [a, b].filter((s) => s.lastDay).map((s) => [dayNumber(s.lastDay) - s.streak + 1, dayNumber(s.lastDay)])
+      .concat(days.map(dayNumber).map((n) => [n, n]));
+    const end = dayNumber(lastDay) + 1;
+    let first = end, run;
+    while ((run = runs.find(([from, to]) => from < first && to >= first - 1))) first = run[0];
+    streak = end - first;
   }
   return { lastDay, streak, practiceDays: normalize(days, streak, lastDay) };
 }

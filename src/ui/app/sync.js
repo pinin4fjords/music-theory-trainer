@@ -16,7 +16,7 @@ const PUSH_DELAY = 30000;
 
 function create({ doc, win, store, gist, router }) {
   // Gist sync always pulls before it pushes, so a stale tab can't overwrite
-  // newer progress from another device, and it pushes only a change the Gist
+  // progress from another device, and it pushes only a change the Gist
   // doesn't already hold. It waits for the boot reconcile, so a fresh or
   // evicted browser never pushes its empty state over a real backup.
   let reconciled = false;
@@ -50,13 +50,13 @@ function create({ doc, win, store, gist, router }) {
         }
         if (isUndecided()) {
           const local = store.get();
-          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && versions.compare(remote, local) !== "same") {
-            if (!answer || answer.remote !== versions.stamp(remote) || answer.local !== versions.stamp(local)) {
+          const [theirs, ours] = [remote, local].map(versions.stamp);
+          if (storage.holdsProgress(remote) && storage.holdsProgress(local) && theirs !== ours && !versions.related(remote, local)) {
+            if (!answer || answer.remote !== theirs || answer.local !== ours) {
               otherCopy = { copy: remote, gistId: gist.getStatus().gistId };
               return false;
             }
-            store.restore(answer.useOther ? storage.migrate(remote) : local, remote);
-            if (answer.useOther) afterAdopt();
+            if (answer.useOther) { store.restore(storage.migrate(remote)); afterAdopt(); } else store.keepOver(remote);
           }
           gist.settle();
         }
@@ -111,10 +111,10 @@ function create({ doc, win, store, gist, router }) {
   // wrote progress: adopt it so this tab's next save doesn't overwrite it.
   if (win.addEventListener) {
     win.addEventListener("storage", (e) => {
-      if (e.key !== storage.KEY || !e.newValue) return;
+      if (![storage.KEY, storage.OLD_KEY].includes(e.key) || !e.newValue) return;
       let incoming = null;
       try { incoming = JSON.parse(e.newValue); } catch { return; }
-      if (store.hydrate(incoming, { alreadyStored: true })) afterAdopt();
+      if (store.hydrate(incoming, { alreadyStored: e.key === storage.KEY })) afterAdopt();
     });
   }
 

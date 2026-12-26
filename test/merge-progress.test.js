@@ -21,6 +21,7 @@ const practised = fc.record({ ago: fc.integer({ min: 0, max: 6 }), streak: fc.in
 const miss = fc.record({ objectiveId: fc.constantFrom("a", "b"), prompt: fc.constantFrom("p", "q"), at: fc.integer({ min: 1, max: 3 }) });
 const sitting = fc.record({ seed: fc.integer({ min: 1, max: 3 }), grade: fc.constant(2), startedAt: fc.integer({ min: 1, max: 2 }), finishedAt: fc.integer({ min: 3, max: 5 }), items: fc.constant([]) });
 const progress = fc.record({
+  epoch: fc.constant({ n: 1, id: "e" }),
   savedAt: fc.integer({ min: 1, max: 3 }),
   versions: counts("x", "y", "z"),
   changes: counts("setting:sound", "setting:grade", "setting:logAnswers", "note:lab"),
@@ -97,6 +98,25 @@ describe("merging two copies of the progress", () => {
     expect(labNotes).toEqual({});
   });
 
+  it("does not take turning down a grade suggestion for a change of grade", () => {
+    const moved = copy({ settings: { grade: 5 }, changes: { "setting:grade": 1 } });
+    const dismissed = copy({ savedAt: 9, settings: { gradeSuggestionDismissed: { from: 4, to: 5 } }, changes: { "setting:gradeSuggestionDismissed": 2 } });
+    expect(merged(moved, dismissed).settings).toMatchObject({ grade: 5, gradeSuggestionDismissed: { from: 4, to: 5 } });
+  });
+
+  it.each([
+    ["an endless streak", { lastDay: day(0), streak: 1e17 }],
+    ["a day that doesn't exist", { lastDay: "2026-99-99", practiceDays: ["2026-99-99"], streak: 3 }],
+    ["counts too large to go on from", { versions: { x: Number.MAX_SAFE_INTEGER }, epoch: { n: Number.MAX_SAFE_INTEGER, id: "e" }, changes: { "setting:sound": 1e300 } }],
+    ["a skill named like a built-in", { srs: { toString: { seen: 1 }, a: { items: { valueOf: 5 } } } }],
+  ])("copes with %s in a damaged copy", (_, damage) => {
+    const good = copy({ srs: { a: answer(undefined, NOW, true, ["term:x"]) } });
+    const out = merged(copy(damage), good);
+    expect(out.srs.a.seen).toBe(1);
+    expect(out.streak).toBeLessThan(1e6);
+    expect(versions.nextEpoch([out]).n).toBeLessThan(1e6);
+  });
+
   it("deletes the answer log everywhere once one device turns it off", () => {
     const row = "10|2|a|100|";
     const on = (extra) => copy({ savedAt: 9, settings: { logAnswers: true }, answerLog: [row], ...extra });
@@ -118,6 +138,18 @@ describe("telling which copy holds the other's changes", () => {
 
   it("puts a higher epoch ahead of any changes", () => {
     expect(versions.compare(at({ a: 1 }, { epoch: { n: 1, id: "e" } }), at({ a: 9, b: 9 }))).toBe("ahead");
+  });
+
+  it("takes a reset made before copies had epochs for one", () => {
+    expect(versions.compare({ savedAt: 9, resetAt: 8 }, at({ saved: 5, a: 1 }))).toBe("ahead");
+  });
+
+  it("drops the oldest run only when the app opens again, so a full list doesn't diverge on every change", () => {
+    let full = {};
+    for (let i = 0; i < 1005; i++) full = versions.tick(full, `run-${i}`);
+    expect(Object.keys(full)).toHaveLength(1000);
+    const over = { "run-0": 1, ...full };
+    expect(versions.compare(at(versions.tick(over, "run-1004")), at(over))).toBe("ahead");
   });
 
   it("takes the later of two copies saved without versions, and finds one changed since apart from one built on it", () => {

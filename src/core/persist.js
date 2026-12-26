@@ -24,6 +24,11 @@
  * Default export: the module's API object.
  */
 import storage from "./storage.js";
+import versions from "./versions.js";
+
+// IndexedDB keys. Versions 1 to 3 of the saved progress are under the old one.
+const STATE_KEY = "progress";
+const OLD_STATE_KEY = "state";
 
 // Results of writing the linked file.
 const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", ERROR: "error" };
@@ -190,26 +195,47 @@ function create(opts) {
     };
   }
 
-  /** The usable copies in IndexedDB and the linked file. */
+  // Read before anything can be written, as a browser that lost its localStorage starts blank.
+  const kept = Promise.all([STATE_KEY, OLD_STATE_KEY].map(async (key) => {
+    try { return idb.available() ? await idb.get(key) : null; } catch { return null; }
+  }));
+
+  /** The usable copies in IndexedDB, as the app opened, and the linked file. */
   async function readCopies() {
-    const copies = [];
-    try { if (idb.available()) copies.push(await idb.get("state")); } catch { /* ignore */ }
+    const copies = [...await kept];
     try { if (file.supported()) copies.push((await file.read(false)).state); } catch { /* ignore */ }
     return copies.filter((copy) => !storage.validateImport(copy));
   }
 
   // Write-through to the sturdy sinks (called on every save), one at a time so that an earlier
-  // write can't finish last. Never throws; resolves to the linked file's FILE_WRITE result.
-  let writing = Promise.resolve();
+  // write can't finish last. A save made while one is waiting to start goes with it. Never
+  // throws; resolves to the linked file's FILE_WRITE result.
+  let writing = kept.then(() => {});
+  let waiting = null;
   function mirror(state) {
-    const text = serialize(state);
-    const snapshot = JSON.parse(text);
-    const result = writing.then(async () => {
-      try { if (idb.available()) await idb.set("state", snapshot); } catch { /* ignore */ }
+    if (waiting) {
+      waiting.state = state;
+      return waiting.result;
+    }
+    const job = { state, result: null };
+    waiting = job;
+    job.result = writing.then(async () => {
+      waiting = null;
+      const text = serialize(job.state);
+      const snapshot = JSON.parse(text);
+      try { if (idb.available()) await idb.set(STATE_KEY, snapshot); } catch { /* ignore */ }
       try { return { file: file.supported() ? await writeFile(snapshot, text) : FILE_WRITE.UNLINKED }; } catch { return { file: FILE_WRITE.ERROR }; }
     });
-    writing = result.then(() => {});
-    return result;
+    writing = job.result.then(() => {});
+    return job.result;
+  }
+
+  /** Delete the copy an older version kept in IndexedDB, once what it held is saved in the current one. */
+  function forgetOld() {
+    writing = writing.then(async () => {
+      try { if (idb.available() && await idb.get(STATE_KEY)) await idb.del(OLD_STATE_KEY); } catch { /* ignore */ }
+    });
+    return writing;
   }
 
   // A file holding what `state` lacks is not overwritten. `opts.onFound` gets that copy, and once
@@ -224,7 +250,7 @@ function create(opts) {
     return file.write(text);
   }
 
-  // Link a save file. When the chosen file already holds progress with
+  // Link a save file. When the chosen file already holds unrelated progress with
   // history, it is returned as `existing` and is not linked until the caller
   // has asked which copy to keep and calls `keep` with it; otherwise the file is linked
   // and `state` is written to it at once.
@@ -235,7 +261,7 @@ function create(opts) {
     if (storage.isFromNewerVersion(content)) {
       throw new Error(storage.NEWER_VERSION_MESSAGE);
     }
-    if (content && storage.holdsProgress(content)) {
+    if (content && storage.holdsProgress(content) && !versions.related(content, state)) {
       return { name: r.name, existing: content, keep };
     }
     await keep(state);
@@ -249,11 +275,7 @@ function create(opts) {
     return file.read(true);
   }
 
-  function fileStatus() {
-    return { supported: file.supported() };
-  }
-
-  return { init, readCopies, mirror, linkFile, unlinkFile, reconnectFile, fileStatus };
+  return { init, readCopies, mirror, forgetOld, linkFile, unlinkFile, reconnectFile };
 }
 
 const api = { create, makeIdbBackend, makeFileBackend, FILE_WRITE };

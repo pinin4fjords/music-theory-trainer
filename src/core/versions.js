@@ -13,15 +13,15 @@
  * higher count is the later change.
  *
  * A copy saved without `versions` counts as one run whose count is when it was saved, so
- * the newest of several such copies includes the rest.
+ * the newest of several such copies includes the rest. Its last reset, if any, is its epoch.
  *
  * Default export: the module's API object.
  *   newId()              -> an id for one run of the app
  *   normalize(copy)      -> { versions, epoch, changes }, clean, for any stored copy
  *   compare(a, b)        -> "same", "ahead" (a includes b), "behind" or "diverged"
+ *   related(a, b)        -> whether both hold changes from the same run, or the same reset or choice
  *   stamp(copy)          -> text that is equal for copies that compare as "same"
  *   tick(versions, id)   -> `versions` with one more change by `id`
- *   join(a, b)           -> the higher of each count
  *   nextEpoch(copies)    -> an epoch above those of all `copies`
  *   nextChange(changes)  -> a count later than all of `changes`
  */
@@ -29,11 +29,15 @@ const UNVERSIONED = "saved";
 // Leaving out the oldest runs is safe: a copy that has one is taken to have diverged, and is merged.
 const MOST_RUNS = 1000;
 
+// Far more than any count or time (ms) can come to, and small enough to go on counting exactly.
+const LIMIT = 2 ** 50;
+const isCount = (n) => Number.isInteger(n) && n > 0 && n < LIMIT;
+
 const newId = () => "r" + Math.random().toString(36).slice(2, 12);
 
 function counts(map) {
   if (!map || typeof map !== "object" || Array.isArray(map)) return {};
-  return Object.fromEntries(Object.entries(map).filter(([, n]) => Number.isSafeInteger(n) && n > 0));
+  return Object.fromEntries(Object.entries(map).filter(([, n]) => isCount(n)));
 }
 
 function versionsOf(copy) {
@@ -43,7 +47,8 @@ function versionsOf(copy) {
 
 function epochOf(copy) {
   const { n, id } = (copy && copy.epoch) || {};
-  return Number.isSafeInteger(n) && n > 0 && typeof id === "string" ? { n, id } : { n: 0, id: "" };
+  if (isCount(n) && typeof id === "string") return { n, id };
+  return copy && isCount(copy.resetAt) ? { n: 1, id: String(copy.resetAt) } : { n: 0, id: "" };
 }
 
 const normalize = (copy) => ({ versions: versionsOf(copy), epoch: epochOf(copy), changes: counts(copy && copy.changes) });
@@ -59,25 +64,25 @@ function compare(a, b) {
   return ahead ? "ahead" : behind ? "behind" : "same";
 }
 
+function related(a, b) {
+  const [va, vb] = [versionsOf(a), versionsOf(b)];
+  const { id } = epochOf(a);
+  return Object.keys(va).some((run) => run !== UNVERSIONED && vb[run]) || (!!id && id === epochOf(b).id);
+}
+
 function stamp(copy) {
   const { n, id } = epochOf(copy);
   return JSON.stringify([n, id, Object.entries(versionsOf(copy)).sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 function tick(versions, id) {
-  const next = { ...versions, [id]: (versions[id] || 0) + 1 };
-  return Object.fromEntries(Object.entries(next).slice(-MOST_RUNS));
-}
-
-function join(a, b) {
-  const out = { ...a };
-  Object.keys(b).forEach((id) => { out[id] = Math.max(out[id] || 0, b[id]); });
-  return out;
+  if (versions[id]) return { ...versions, [id]: versions[id] + 1 };
+  return Object.fromEntries([...Object.entries(versions), [id, 1]].slice(-MOST_RUNS));
 }
 
 const nextEpoch = (copies) => ({ n: Math.max(...copies.map((copy) => epochOf(copy).n)) + 1, id: newId() });
 const nextChange = (changes) => Math.max(0, ...Object.values(changes)) + 1;
 
-const api = { newId, normalize, compare, stamp, tick, join, nextEpoch, nextChange };
+const api = { newId, normalize, compare, related, stamp, tick, nextEpoch, nextChange };
 
 export default api;

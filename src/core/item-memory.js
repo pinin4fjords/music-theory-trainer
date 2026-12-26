@@ -43,7 +43,8 @@ const isTooSoon = (missed, later) => later - missed < APART;
 /** The items of two copies of a card, each with the later of its stamps. */
 function merge(a, b) {
   const out = { ...a, ...b };
-  Object.keys(a).filter((label) => label in b).forEach((label) => {
+  const inB = new Set(Object.keys(b));
+  Object.keys(a).filter((label) => inB.has(label)).forEach((label) => {
     const right = Math.max(a[label], b[label]), miss = Math.min(a[label], b[label]);
     if (miss < 0 && right > 0) out[label] = isTooSoon(-miss * MINUTE, right * MINUTE) ? miss : right;
     else out[label] = right > 0 ? right : miss;

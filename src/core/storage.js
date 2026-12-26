@@ -9,8 +9,8 @@
  * Backup/restore is local-file based (no server): exportJSON serialises state;
  * importJSON validates and migrates an uploaded file, with clear errors.
  *
- * The localStorage key is intentionally unchanged from v1 ("mtt.v1") so existing
- * users' saved progress is found and migrated, not orphaned.
+ * Versions 1 to 3 were saved under OLD_KEY. A tab left open with one of them goes on saving there,
+ * so it can't write over newer progress, and what it saves is taken in (see core/state.js).
  *
  * `localStorage` is injected (defaults to the global) so tests can use a fake.
  *
@@ -27,7 +27,9 @@ import trends from "./trends.js";
 import answerLog from "./answer-log.js";
 import versions from "./versions.js";
 
-const KEY = "mtt.v1";
+const KEY = "mtt.progress"; // read by src/theme-boot.js too, as is OLD_KEY
+const OLD_KEY = "mtt.v1";
+const LONGEST_STREAK = 36500;
 const PROBE = "mtt.probe";
 const CURRENT_VERSION = 4;
 const MISCONCEPTION_LOG_MAX = 40;
@@ -377,6 +379,7 @@ function normalizeClean(data) {
   }
   out.introsHidden = Array.isArray(data.introsHidden) ? [...new Set(data.introsHidden.filter((g) => gradeOrNull(g)))] : [];
   ["streak", "bestStreak", "daysPracticed", "totalAnswered", "answersToday"].forEach((k) => { out[k] = count(out[k]); });
+  out.streak = Math.min(out.streak, LONGEST_STREAK);
   out.lastDay = dayOrNull(out.lastDay);
   out.practiceDays = practiceDays.normalize(data.practiceDays, out.streak, out.lastDay);
   out.answersTodayDay = dayOrNull(out.answersTodayDay);
@@ -417,7 +420,7 @@ function hasHistory(s) {
 }
 
 // A copy with no history that was never deliberately reset is what a fresh
-// or evicted browser starts from; its savedAt says nothing about progress.
+// or evicted browser starts from, so it never replaces progress.
 function isBlank(s) {
   return !hasHistory(s) && !Number.isFinite(s && s.resetAt);
 }
@@ -425,10 +428,6 @@ function isBlank(s) {
 // Valid progress worth asking about before it is overwritten.
 function holdsProgress(s) {
   return !validateImport(s) && !isBlank(s);
-}
-
-function savedAtOf(s) {
-  return s && Number.isFinite(s.savedAt) ? s.savedAt : 0;
 }
 
 /**
@@ -450,14 +449,18 @@ function isFromNewerVersion(raw) {
 }
 
 /** The stored copy as text, or null if there is none or it can't be read. */
-function readText(store) {
-  try { return getStore(store).getItem(KEY); } catch { return null; }
+function readText(store, key = KEY) {
+  try { return getStore(store).getItem(key); } catch { return null; }
+}
+
+function forgetOld(store) {
+  try { getStore(store).removeItem(OLD_KEY); } catch { /* blocked storage */ }
 }
 
 // The stored copy as parsed JSON, before migration (null if absent or corrupt).
-function readRaw(store) {
+function readRaw(store, key = KEY) {
   try {
-    const raw = JSON.parse(readText(store));
+    const raw = JSON.parse(readText(store, key));
     return isPlainObject(raw) ? raw : null;
   } catch {
     return null;
@@ -517,10 +520,10 @@ function importJSON(text) {
 }
 
 const api = {
-  KEY, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
+  KEY, OLD_KEY, forgetOld, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
   AURAL_TEST_LOG_MAX, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, savedAtOf, compare, isFromNewerVersion,
+  isBlank, holdsProgress, compare, isFromNewerVersion,
 };
 
 export default api;

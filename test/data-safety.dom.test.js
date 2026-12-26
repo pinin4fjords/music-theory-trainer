@@ -35,6 +35,7 @@ function fakePersist(best) {
     init: async () => ({}),
     readCopies: async () => { await gate; return best ? [best] : []; },
     mirror: async () => ({ file: "unlinked" }),
+    forgetOld: async () => {},
   };
 }
 
@@ -382,7 +383,6 @@ describe("data safety - choosing which progress to keep", () => {
     choose("this");
     await settle();
     expect(keep.mock.lastCall[0].totalAnswered).toBe(3);
-    expect(keep.mock.lastCall[0].savedAt).toBeGreaterThan(existing.savedAt);
     expect(inst.store.hydrate(existing)).toBe(false);
   });
 
