@@ -118,7 +118,7 @@ function render(main, ctx) {
     card.appendChild(C.button("Check my level", () => ctx.router.navigate("placement"), { className: "ghost" }));
     card.appendChild(C.help("How your level works", [
       ...rule.help,
-      "Your results suggest a grade from all your theory answers. A grade is solid once you're secure in most of its skills and those of every grade below.",
+      "Your results suggest a grade from your theory answers, recent ones most. A grade is solid once you're secure in most of its skills and those of every grade below.",
       "Check my level asks a few questions, then suggests which grade to practise at.",
     ]));
     C.clear(levelArea);
@@ -161,7 +161,7 @@ function render(main, ctx) {
       .forEach(({ id, label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade, icons.strandIconHtml(id))));
     if (curriculum === "written") {
       card.appendChild(C.help("What does secure mean?", [
-        "You have answered it more than once and got it mostly right, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
+        "You have answered it more than once and got it mostly right lately, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
       ]));
     }
     return card;
@@ -209,7 +209,7 @@ function render(main, ctx) {
     });
   }
 
-  const patterns = ctx.diagnose.patterns(st.misconceptionLog);
+  const patterns = ctx.diagnose.patterns(st.misconceptionLog, now);
   const allTopics = ctx.topics.list(ctx.content, { quizable: true });
   if (patterns.length) {
     const pc = C.el(`<div class="card patterns-card"><h2 class="card-title">Patterns in your mistakes</h2></div>`);

@@ -16,6 +16,8 @@ import M from "../music.js";
 
 // Pattern log entries at or above this count show as a repeated slip.
 const REPEAT_THRESHOLD = 2;
+// How long a slip counts as recent: four weeks.
+const RECENT_MS = 28 * 86400000;
 
 const withArticle = (word) => M.aOrAn(word) + " " + word;
 const withArticleBold = (word) => M.aOrAn(word) + " <b>" + word + "</b>";
@@ -439,12 +441,12 @@ function repeatNote(id, count) {
   return `<b>This has come up ${count} times recently.</b> ${m.rule}`;
 }
 
-// Repeated misconceptions in a pattern log (newest first), most frequent
-// first, each with the objective it last appeared in.
-function patterns(log, { min = REPEAT_THRESHOLD } = {}) {
+// Repeated misconceptions in a pattern log (newest first) from the RECENT_MS up to `now`,
+// most frequent first, each with the objective it last appeared in.
+function patterns(log, now, { min = REPEAT_THRESHOLD } = {}) {
   const byId = new Map();
   (log || []).forEach((e) => {
-    if (!e || !MISCONCEPTIONS[e.id]) return;
+    if (!e || !MISCONCEPTIONS[e.id] || now - e.at > RECENT_MS) return;
     const p = byId.get(e.id) || { id: e.id, label: MISCONCEPTIONS[e.id].label, rule: MISCONCEPTIONS[e.id].rule, count: 0, objectiveId: e.objectiveId };
     p.count++;
     byId.set(e.id, p);

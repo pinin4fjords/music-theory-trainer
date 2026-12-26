@@ -93,6 +93,15 @@ describe("analytics - grade coverage threshold", () => {
     expect(est.level).toBe(1);
   });
 
+  it("lowers the level when most of a grade's skills slide, however good their record", () => {
+    const grade1 = fiveTopics(1);
+    const slide = (card) => [400, 430, 460].reduce((c, day) => srs.update(c, { correct: false, now: day * srs.DAY }), card);
+    const long = Array.from({ length: 40 }).reduce((c, _, i) => srs.update(c, { correct: true, now: i * 10 * srs.DAY }), srs.defaultCard());
+    const level = (card) => analytics.estimatedLevel(Object.fromEntries(grade1.map((t) => [t.id, card])), grade1, manifest).level;
+    expect(level(long)).toBe(1);
+    expect(level(slide(long))).toBe(0);
+  });
+
   it("does not count an objective as covered after one observation", () => {
     const grade1 = fiveTopics(1);
     const map = {};
@@ -250,11 +259,14 @@ describe("analytics - grade suggestion", () => {
     for (let i = 0; i < 4; i++) c = srs.update(c, { correct: false, now: i * 30 * srs.DAY });
     return c;
   }
-  // Every objective at `grade` answered wrong repeatedly, on top of `base`.
-  function failingAt(grade, base = {}) {
+  function slidCard() {
+    return Array.from({ length: 24 }).reduce((c, _, i) => srs.update(c, { correct: i < 20, now: i * 30 * srs.DAY }), srs.defaultCard());
+  }
+  // Every objective at `grade` with `card`, by default one answered wrong repeatedly, on top of `base`.
+  function failingAt(grade, base = {}, card = failedCard()) {
     const map = Object.assign({}, base);
     analytics.uniqueObjectives(topics).forEach((objective) => {
-      if (objective.grade === grade) map[objective.id] = failedCard();
+      if (objective.grade === grade) map[objective.id] = card;
     });
     return map;
   }
@@ -292,6 +304,23 @@ describe("analytics - grade suggestion", () => {
 
   it("does not suggest stepping down when the grade below is secure", () => {
     expect(analytics.gradeSuggestion(failingAt(4, masterUpTo(3)), topics, 4)).toBeNull();
+  });
+
+  it("does not suggest stepping down for early misses since put right", () => {
+    const map = failingAt(5, {}, [4, 5, 6].reduce((c, i) => srs.update(c, { correct: true, now: i * 30 * srs.DAY }), failedCard()));
+    expect(analytics.overall(map).accuracy).toBeLessThan(analytics.STRUGGLE_ACCURACY);
+    expect(analytics.gradeSuggestion(map, topics, 5)).toBeNull();
+  });
+
+  it("suggests stepping down after a run of misses, whatever the record before it", () => {
+    const map = failingAt(5, {}, slidCard());
+    expect(analytics.overall(map).accuracy).toBeGreaterThan(0.8);
+    expect(analytics.gradeSuggestion(map, topics, 5)).toMatchObject({ direction: "down", grade: 4 });
+  });
+
+  it("does not suggest stepping down for one skill, however often it was asked", () => {
+    const { id } = analytics.uniqueObjectives(topics).find((objective) => objective.grade === 5);
+    expect(analytics.gradeSuggestion({ [id]: slidCard() }, topics, 5)).toBeNull();
   });
 
   it("does not suggest stepping down on thin evidence", () => {

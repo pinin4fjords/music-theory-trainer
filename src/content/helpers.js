@@ -291,6 +291,8 @@ function keyName(key) { return M.spelledName(M.parseSpelled(key)); }
 const aOrAn = M.aOrAn;
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+// The end of a sentence whose last words are `html`, which may be an abbreviation with a full stop of its own.
+const ended = (html) => (/\.$/.test(N.plainText(html, true)) ? html : `${html}.`);
 
 const sigCount = M.sigCount;
 // A key signature's size in words, for a sentence that may be about any key.
@@ -440,7 +442,7 @@ function melodicMinorWhy(notes, descending) {
 }
 
 const api = { drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 

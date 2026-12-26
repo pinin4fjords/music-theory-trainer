@@ -155,7 +155,7 @@ const MIGRATIONS = {
       }
       if (objectives.length > 1 && card.seen > 0) {
         const sharedEvidence = Math.min(0.5, S.evidence(card) / objectives.length);
-        const accuracy = S.accuracy(card) || 0;
+        const accuracy = S.recentAccuracy(card) || 0;
         objectives.forEach((objectiveId) => {
           next.srs[objectiveId] = Object.assign(S.defaultCard(), {
             evidence: sharedEvidence,

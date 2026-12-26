@@ -8,6 +8,16 @@
   - Long answers earn part marks, by the note, the chord or the bar. The review says what cost marks and plays your answer back.
   - The app can check that your music does what was asked, but not how good it is, so the review gives you points to judge that by yourself.
 - The model answers for Grade 8 trio sonatas in 6/8 show both beats of every bar.
+- "Needs work" now depends on how you are answering lately, not on every answer you have ever given (#504).
+  - Early mistakes no longer count against a skill for months. However many there were, several right answers in a row on different days clear it.
+  - A skill you knew well is marked after two misses in a row, even with a long good record. One slip isn't enough.
+  - Your estimated level, the order of "Practise next" and the suggestion to step back a grade follow recent answers too.
+  - "Patterns in your mistakes" lists only slips from the last four weeks. Old ones used to stay however long ago they were.
+- Miss a term, sign or instrument in practice and you may get a second go at it later in the session, often worded another way. It is marked
+  "second go" and doesn't count towards your score, your level or when the skill comes back. It takes the place of a question that can
+  wait, so sessions stay the same length, and there is none when every question left is needed (#507).
+- The summary at the end of a session opens at the top, on your score, not part-way down.
+- Explanations that end in an abbreviation, such as *rall.*, no longer have two full stops.
 - After you answer a question on the key of a short melody, the melody is shown again with the notes that settle it in brackets: the key note at the end, the raised 7th in a
   minor key, and the note a relative minor would have raised in a major one (#557).
 - The piece at the end of a session now shows its melody, so you can follow it as you listen. Press the stave to play it. Some pieces show

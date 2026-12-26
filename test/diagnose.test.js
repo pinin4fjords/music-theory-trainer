@@ -103,18 +103,24 @@ describe("diagnose - wording", () => {
 });
 
 describe("diagnose - repeated slips", () => {
+  const DAY = 86400000, NOW = 100 * DAY;
   const log = [
-    { id: "dot-ignored", objectiveId: "rhythm.note-values.g2" },
-    { id: "clef-anchor", objectiveId: "notation.note.read" },
-    { id: "dot-ignored", objectiveId: "rhythm.note-values.double-dotted" },
-    { id: "unknown-id", objectiveId: "x" },
-    { id: "unknown-id", objectiveId: "x" },
+    { id: "dot-ignored", objectiveId: "rhythm.note-values.g2", at: NOW },
+    { id: "clef-anchor", objectiveId: "notation.note.read", at: NOW },
+    { id: "dot-ignored", objectiveId: "rhythm.note-values.double-dotted", at: NOW },
+    { id: "unknown-id", objectiveId: "x", at: NOW },
+    { id: "unknown-id", objectiveId: "x", at: NOW },
   ];
 
   it("lists only known misconceptions seen at least twice, with the newest objective", () => {
-    const p = diagnose.patterns(log);
+    const p = diagnose.patterns(log, NOW);
     expect(p.map((x) => [x.id, x.count, x.objectiveId])).toEqual([["dot-ignored", 2, "rhythm.note-values.g2"]]);
     expect(p[0].label).toBe(diagnose.MISCONCEPTIONS["dot-ignored"].label);
+  });
+
+  it("leaves out slips more than four weeks old", () => {
+    expect(diagnose.patterns(log, NOW + 27 * DAY)).toHaveLength(1);
+    expect(diagnose.patterns(log, NOW + 29 * DAY)).toEqual([]);
   });
 
   it("adds the general rule once a slip repeats", () => {

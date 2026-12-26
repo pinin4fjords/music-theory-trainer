@@ -20,6 +20,17 @@ What the app does for a learner, and why it works that way.
   grade still has plenty you haven't met. A miss, or a partly right answer to a skill that was due, brings
   it back by the next day, however well it was known. Only a right answer on a later day puts a miss right
   ([why](#research-behind-the-schedule)).
+- **What needs work is judged on recent answers** (`srs.recentAccuracy`). Each answer counts 0.8 times as much as the one after
+  it, so early mistakes stop counting against a skill, and a long good record doesn't hide a slide. However often a skill was missed, about four right answers in a row,
+  each on a day it is due, stop it being marked "Needs work" (more if the learner marks their own). One known well is marked after two misses in a row, not one. The
+  order of "Practise next", the estimated level and the suggestion to step back a grade use the same figure
+  ([why](#research-behind-the-schedule)). "Overall accuracy" on Progress is over every answer, and "Patterns in your mistakes" covers four weeks.
+- **A second go at what has to be memorised**: a term, sign or name that is missed is asked once more in the same session, after at least
+  three other questions and in another form where there is one (`core/second-go.js`). It asks only what the first answer's feedback
+  explained, and is left out if a question in between would answer it. It replaces a question on a skill that isn't due, or failing that
+  the due one in the highest box, but never another new or missed skill, an item not met or last missed, or a stretch question. A
+  session of 5 or 10 has at most one and a session of 20 two. It changes no score, schedule, item record or grade, and
+  the learner is told so. Rules, such as intervals and scales, get none ([why](#research-behind-the-schedule)).
 - **A skill that keeps being missed gets help, not more of the same.** A skill is *stuck* once five of the last seven
   days it was asked were misses, the latest among them (`srs.isStuck`). Only the first answer of each day counts, so a long drill can neither
   cause this nor hide it. A sung or clapped answer marked partly right counts as a miss, as it does on screen. Practice then leaves a day between tries, offers the lesson above the question, and at the end of the session
@@ -195,7 +206,10 @@ What the app does for a learner, and why it works that way.
   the extra practice). With Swahili-English word pairs, getting an item
   right more times in the first session gave no lasting benefit once it was relearned weekly
   ([Vaughn et al. 2016](https://doi.org/10.3758/s13421-016-0606-y), abstract read). So a miss is put right on a later day, and
-  a weak skill isn't asked twice in a session just for being weak.
+  a weak skill isn't asked twice in a session just for being weak. A missed item on a list gets one second go, since practising
+  until right is the first half of the method, and no more than one, since extra right answers that day add nothing lasting. No trial was
+  found of a second go against none in a session of the same length, so its benefit is likely, not shown. In simulations, giving one to every
+  kind of skill took about 14% of questions and lowered recall, so only lists have them.
 - **Expect less of it for rules than for lists.** With a new probability problem each time, which is closer to most questions
   here, one right answer on each of three days still beat three in one day, but only a little (d = 0.28, Rawson et al. 2020, as reported in
   [Dunlosky et al.](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-successive-relearning-dunlosky-greve-badali-wissman-rawson.pdf)).
@@ -207,6 +221,10 @@ What the app does for a learner, and why it works that way.
   [failing to get three right in a row within ten attempts](https://files.eric.ed.gov/fulltext/ED594575.pdf). That supports looking for it, but
   five misses in seven days is our own choice. In simulations it found every skill answered right one time in five, usually on the fifth or sixth
   day it was asked. It also caught 14 of 96 skills that were slowly improving, where four misses in six caught 34.
+- **Recent answers say more about the next one.** [Galyardt and Goldin (2015)](https://jedm.educationaldatamining.org/index.php/JEDM/article/view/100)
+  found that models giving recent answers more weight predicted performance in tutoring software better than models counting all past answers equally
+  (abstract read). The 0.8 is our own starting point. The score that counts as weak, 0.37, is set so that one slip on a well-known skill doesn't mark
+  it and two in a row do. The cost is that the label comes and goes more often: in simulations, about one and a half to two times as often as when every answer counted equally.
 - **More falls due than a session holds.** In 15-minute sessions with 331 online learners, adding items too
   fast left them stuck in the lowest box ([Reddy et al. 2016](https://arxiv.org/abs/1602.07032)). This is why known lower-grade
   skills start higher. The four days come from our own simulations, not from a study.

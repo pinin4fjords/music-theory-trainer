@@ -74,7 +74,7 @@ grade practised, the number of answers, the credit earned, and how many skills w
 secure before and after. A level check changes only the secure skills.
 It starts empty for progress saved without it, as a skill's card holds only running totals.
 
-`answerLog` (`src/core/answer-log.js`) is empty unless the learner turns on `settings.logAnswers`, under "Your data". It then keeps the last 3,000 practice and level check answers, oldest first, one text row each: when,
+`answerLog` (`src/core/answer-log.js`) is empty unless the learner turns on `settings.logAnswers`, under "Your data". It then keeps the last 3,000 practice and level check answers, oldest first, one text row each, with second goes marked as such: when,
 which skill and items, how it went, and the skill's box and wait beforehand. Practice
 never reads it. It is there to judge the review rules by, with `node scripts/answer-log.mjs <backup.json>`.
 When full it takes about 300 KB. Turning the setting off deletes it. A log in saved progress without the setting is
@@ -88,6 +88,10 @@ the items and `src/core/item-memory.js` reads them. Cards saved without `items` 
 none, and one that already had enough answers to be secure gets `confirmedBefore` with its next
 answer, which keeps it secure whatever share of its items has come up. All the items of every
 grade together take under 200 KB.
+
+Each card's `evidence` and `earned` are totals over every answer. `recentEvidence` and `recentEarned` are the same sums with older answers
+fading out, and `srs.recentAccuracy` reads them. `recentAsOf` is the `evidence` they go with. If it differs, because the card was saved without them or
+answered in an older copy of the app, they start again from the lifetime accuracy, with the weight of five answers at most.
 
 Each card's `recent` has a digit for each of the last seven days the skill was asked: 1 if that day's first answer
 was right, 0 if it was a miss. A day whose first answer was right only with help is left out. `srs.isStuck` reads it. Cards saved
