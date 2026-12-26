@@ -11,6 +11,7 @@
  *        sounding, ... }
  *   soundingAt(score, from, to) -> [{ part, event, note }] heard in a stretch of time
  *   chordAt(score, from, to) -> { root, quality, seventh, inversion, notes } or null
+ *   isDiatonic(score, from, to) -> whether bars `from` up to `to` keep to one key's notes
  *   keyAround(score, bar) -> the { key, mode } bars `bar` and the next are clearly in, or null
  *   numeral(chord, key) -> "Vb", "V7c" and so on, or null outside the key
  */
@@ -119,6 +120,13 @@ const KEYS = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"].m
 const scales = new Map(KEYS.map((k) => [k, new Set(FORMS[k.mode]
   .flatMap((form) => M.scale(k.key, form).map((n) => M.spelledName(n))))]));
 
+/** Whether every note heard from bar `from` up to bar `to` belongs to one major or minor key, however it is spelled. */
+const pitchClasses = new Map(KEYS.map((k) => [k, new Set(FORMS[k.mode].flatMap((form) => M.scale(k.key, form).map((n) => M.pitchClass(M.spelledName(n)))))]));
+function isDiatonic(score, from, to) {
+  const heard = soundingAt(score, from * score.barTicks, to * score.barTicks).map(({ note }) => M.pitchClass(M.spelledName(note)));
+  return [...pitchClasses.values()].some((scale) => heard.every((n) => scale.has(n)));
+}
+
 const isTonic = (roman) => /^[Ii](?![iIvV])/.test(roman);
 const isDominant = (roman) => /^(V(?!I)|vii)/.test(roman);
 
@@ -156,6 +164,6 @@ function numeral(chord, { key, mode }) {
   return null;
 }
 
-const api = { read, soundingAt, chordAt, keyAround, numeral };
+const api = { read, soundingAt, chordAt, isDiatonic, keyAround, numeral };
 
 export default api;

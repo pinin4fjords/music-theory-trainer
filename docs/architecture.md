@@ -83,6 +83,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── phrases.js         openings of real melodies to play back by ear, for the Playground
 │   ├── tunes.js           real tunes with the ending taken off, for the Playground
 │   ├── vocal-ladder.js    the singing exercises of the Playground's "Sing in tune"
+│   ├── real-music.js      loads the real music (excerpts and scores) after startup
 │   ├── reference.js       the Library's Reference look-up tables
 │   ├── aural/             the aural curriculum (Initial Grade to Grade 8)
 │   │   ├── melody-engine.js  seeded, spec-constrained melody generator

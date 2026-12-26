@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The score questions for Grades 6 to 8 have far more music to read (#496).
+  - There are nearly 200 new passages, from string quartets and songs by more than 50 composers, among them Brahms, Debussy,
+    Fanny Hensel, Robert Schumann, Smetana and Tchaikovsky.
+  - Some are from twentieth-century quartets by Bartók, Janáček and Ravel, and you may be asked to tell Bartók's music from older
+    styles.
+  - The composer of a passage is less often Bach, who used to be right more than half the time you were asked.
+- Motif opens a little faster, as the scores now load in the background with the rest of the real music (#496).
 - Grades 7 and 8 now have their writing tasks, so every topic in Learn has practice (#81).
   - Grade 7: add figures to a bass under a melody, rewrite a plain passage with suspensions and other decoration, and continue a
     solo over a piano part.

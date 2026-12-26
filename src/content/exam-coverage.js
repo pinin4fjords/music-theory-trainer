@@ -87,7 +87,7 @@ const COVERAGE = Object.freeze({
       partly("Completing a keyboard passage without the chords printed, with more than one note at a time in a hand, or in a style later than Mozart's", "8.3/keyboard-outline"),
       partly("Writing slurs, accents and changes of loudness on the music you compose", "8.4/melody-continuation"),
       partly("In a score: canon, how motifs develop at length, and naming chromatic chords or their enharmonic equivalents", "8.5/musical-features"),
-      partly("In a score: extracts longer than eight bars or with more than thirteen staves, music later than the Romantic period, and marked answers on structure and style, which you judge for yourself here", "8.5/structure-and-style"),
+      partly("In a score: extracts longer than eight bars or with more than thirteen staves, orchestral music later than the Romantic period, and marked answers on structure and style, which you judge for yourself here", "8.5/structure-and-style"),
       partly("Bass clarinet and double bassoon parts", "8.5/intervals-and-transposition"),
       partly("Secondary dominants in minor keys or in inversion", "8.1/all-chords"),
       partly("V9, V11 and V13 in inversion, and other chromatic chords", "8.1/all-chords"),

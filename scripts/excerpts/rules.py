@@ -49,8 +49,14 @@ LATE_COMPOSER_WORKS = {
 }
 
 
+# Works that appeared after their composer's death, and too late.
+POSTHUMOUS = {
+    ("Janáček,_Leoš", "String Quartet No.2 “Intimate Letters”"),  # 1938 (Hudební matice)
+}
+
+
 def public_domain(died, composer_path, work=None):
-    if died > 1955:
+    if died > 1955 or (composer_path, work) in POSTHUMOUS:
         return False
     if died <= 1930:
         return True

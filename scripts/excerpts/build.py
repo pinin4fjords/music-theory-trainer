@@ -935,7 +935,7 @@ def composer_dates(tsv_or_yaml_root, corpus):
 def pretty(segment):
     s = segment.replace("_", " ")
     s = re.sub(r"^\d+\s+", "", s)
-    return s
+    return s.replace("VWV 1133-11371176", "VWV 1133-1137 and 1176")  # a folder name can't hold the slash
 
 
 PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"

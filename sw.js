@@ -132,6 +132,7 @@ const SHELL = [
   "src/content/aural/listening-notes.js",
   "src/content/aural/performance.js",
   "src/content/aural/phrase-engine.js",
+  "src/content/real-music.js",
   "src/content/aural/excerpts-data.js",
   "src/content/aural/excerpts-analysed.js",
   "src/content/aural/excerpts.js",

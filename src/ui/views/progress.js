@@ -16,6 +16,7 @@ import strands from "../../core/strands.js";
 import visuals from "../progress-visuals.js";
 import trendsCard from "../trends-card.js";
 import examCoverage from "../../content/exam-coverage.js";
+import realMusic from "../../content/real-music.js";
 import scoreAnalysis from "../../content/generators/score-analysis.js";
 import music from "../../music.js";
 import notation from "../../notation.js";
@@ -26,12 +27,16 @@ function pct(x) { return Math.round((x || 0) * 100); }
 // written answer, under what they said.
 function addMissStaves(C, row, m) {
   let after = row.querySelector(".miss-prompt");
-  const score = m.excerpt ? scoreAnalysis.stavesOf(m.excerpt) : [];
-  if (score.length) {
+  const prompt = after;
+  const addScore = () => {
+    const score = scoreAnalysis.stavesOf(m.excerpt);
+    if (!score.length) return;
     const pane = C.el(`<div class="full-score" tabindex="0" role="region" aria-label="Score"></div>`);
     pane.append(...score.map((spec) => notation.staff(spec)));
-    after.after(pane);
-  }
+    prompt.after(pane);
+  };
+  if (m.excerpt && realMusic.settled()) addScore();
+  else if (m.excerpt) realMusic.load().then(addScore);
   (m.staves || []).flatMap((spec) => spec.systems || [spec]).forEach((spec) => {
     const staff = notation.staff(spec);
     after.after(staff);

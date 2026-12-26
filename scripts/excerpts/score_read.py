@@ -160,6 +160,8 @@ def voice_events(rows, start, length):
             e["bar"] = True
         elif kind == "tremolo":
             raise Unprintable("tremolo")
+        elif kind == "odd":
+            raise Unprintable(f[0])
         elif kind == "script":
             e["marks"].append(f[0])
         elif kind == "dynamic":

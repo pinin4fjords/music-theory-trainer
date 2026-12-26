@@ -1,7 +1,7 @@
 /* content/generators/score-analysis.js - linked questions on one passage of a real
  * score, for Grades 6 to 8: a string quartet, a piano piece, a song or an orchestra.
  *
- * The passages are in content/data/scores.js. Each builder asks one thing the notes
+ * The passages are in content/data/scores.js, which content/real-music.js loads. Each builder asks one thing the notes
  * settle (content/score-reading.js), or gives null. `extract.review` adds a question with
  * no one right answer, which the learner answers in their own words and then judges
  * against points read from the same notes.
@@ -19,20 +19,19 @@ import buildTasks from "../build-tasks.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
 import reading from "../score-reading.js";
-import scoresData from "../data/scores.js";
+import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
 const { pick, pickByAnswer, crossedPairs, staffBlock, cap, aOrAn } = helpers;
 const { keyLabel, sameKey } = buildTasks;
-const { SCORES } = scoresData;
-const { read, soundingAt, chordAt, keyAround, numeral } = reading;
+const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
 const MOST_PARTS = 6;
 const FEWEST_PARTS = 3;
 // How often a kind that nearly every score offers is asked, where it is not always.
 const SHARE = { crossing: 0.6, doubling: 0.7 };
-// Most of the passages are Classical, which would make that the period to guess.
-const COMPOSER_SHARE = { Baroque: 1, Classical: 0.1, Romantic: 1 };
+// Most of the passages drawn are Classical, or by Bach, which would make those the ones to guess.
+const COMPOSER_SHARE = { Baroque: 0.3, Classical: 0.1, Romantic: 1, "Twentieth century": 1 };
 
 // --- What each grade may be given and asked -------------------------------------
 
@@ -51,11 +50,13 @@ function printed(score) {
   return { ...score, parts: score.parts.filter((p) => p.line.some((e) => e.notes.length)) };
 }
 
+const allScores = () => realMusic.data().scores.SCORES;
 const scoresFor = (function () {
   const known = new Map();
   return (grade) => {
+    if (!realMusic.settled()) throw new Error("A score was asked for before the music had loaded");
     if (!known.has(grade)) {
-      known.set(grade, SCORES.filter((s) => GRADE[grade].kinds.includes(s.kind)).map((s) => printed(read(s)))
+      known.set(grade, allScores().filter((s) => GRADE[grade].kinds.includes(s.kind)).map((s) => printed(read(s)))
         .filter((s) => s.parts.length <= GRADE[grade].staves));
     }
     return known.get(grade);
@@ -392,10 +393,19 @@ function sameRhythm(rng, score) {
 const BAROQUE = ["Johann Sebastian Bach"];
 const CLASSICAL = ["Joseph Haydn", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven"];
 const ROMANTIC = { piano: ["Frédéric Chopin"], song: ["Franz Schubert"], quartet: ["Antonín Dvořák"], orchestra: ["Antonín Dvořák"] };
+const MODERN = ["Béla Bartók"];
+// The composers a passage of each period might be by. Bach wrote no string quartets.
+const rivals = (kind) => [
+  ...(kind === "quartet" ? [["Twentieth century", MODERN]] : [["Baroque", BAROQUE]]),
+  ["Classical", CLASSICAL.filter((c) => c !== "Ludwig van Beethoven" || kind !== "song")],
+  ["Romantic", ROMANTIC[kind]],
+];
+// What the explanation says of a twentieth-century passage, so no other is asked about.
+const outsideKeys = kept((score) => range(score.bars - 1).every((bar) => !isDiatonic(score, bar, bar + 2)));
 function composer(rng, score) {
   if (!score.evidence || !rng.bool(COMPOSER_SHARE[score.period])) return null;
-  const others = [["Baroque", BAROQUE], ["Classical", CLASSICAL.filter((c) => c !== "Ludwig van Beethoven" || score.kind !== "song")], ["Romantic", ROMANTIC[score.kind]]]
-    .filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, names)} (${period})`);
+  if (score.period === "Twentieth century" && !outsideKeys(score)) return null;
+  const others = rivals(score.kind).filter(([period]) => period !== score.period).map(([period, names]) => `${pick(rng, names)} (${period})`);
   const answer = `${score.composer} (${score.period})`;
   return {
     kind: "composer", about: [],
@@ -530,21 +540,24 @@ function soundOf(score) {
 const PRINTED = {
   quartet: "a string quartet", piano: "a piano piece", song: "a song with piano", orchestra: "an orchestral score",
 };
-const creditOf = (s) => `<p>${s.composer} (${s.lifespan}), ${s.work}, from bar ${s.first}. Edition: <a href="${s.source}" target="_blank" rel="noopener">Mutopia Project</a>, CC0 1.0.</p>`;
+const creditOf = (s) => `<p>${s.composer} (${s.lifespan}), ${s.work}, from bar ${s.first}. Edition: <a href="${s.source}" target="_blank" rel="noopener">${s.corpus || "Mutopia Project"}</a>, CC0 1.0.</p>`;
 
 function drawScore(rng, grade) {
   const all = scoresFor(grade);
-  const orchestral = rng.bool(GRADE[grade].orchestral);
-  const pool = all.filter((s) => (s.kind === "orchestra") === orchestral);
-  // A work first, as some have many more passages than others.
-  const work = pick(rng, [...new Set(pool.map((s) => s.work))]);
-  return pick(rng, pool.filter((s) => s.work === work));
+  const kind = rng.bool(GRADE[grade].orchestral) ? "orchestra" : pick(rng, GRADE[grade].kinds.filter((k) => k !== "orchestra"));
+  const pool = all.filter((s) => s.kind === kind);
+  // A work first, as some have many more passages than others. Composers who can't be asked
+  // about are drawn by name instead, so that their many works don't crowd out the rest.
+  const from = (s) => (s.evidence ? s.work : s.composer);
+  const chosen = pick(rng, [...new Set(pool.map(from))]);
+  return pick(rng, pool.filter((s) => from(s) === chosen));
 }
 
-const stavesOf = (id) => SCORES.filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));
+const stavesOf = (id) => allScores().filter((s) => s.id === id).flatMap((s) => systems(printed(read(s))));
 
 const MOST_TRIES = 60;
 function scoreQuestion(rng, grade) {
+  if (!scoresFor(grade).length) throw new Error("The scores could not be loaded");
   for (let i = 0; i < MOST_TRIES; i++) {
     const score = drawScore(rng, grade);
     const parts = [];

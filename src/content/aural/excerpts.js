@@ -6,7 +6,7 @@
  * (facts read from the scores) and excerpts-analysed.js (cadence, modulation
  * and key facts from human harmonic analyses, under their own licence).
  *
- * The files load in the background with load(). Question generators are
+ * The files load in the background with load() (content/real-music.js). Question generators are
  * synchronous and seeded, so whether excerpts are available must not change
  * while a session runs: views that build sessions wait for load() to settle
  * first, matching() refuses to answer before then, and a failed load settles
@@ -32,6 +32,7 @@
  *
  * Default export: the module's API object.
  */
+import realMusic from "../real-music.js";
 
 const TPQ = 48;
 
@@ -49,36 +50,20 @@ const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${t
 const VOICES = ["melody", "inner", "bass"];
 const PACK = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 
-let state = "pending";
-let all = [];
-let loadedVersion = "none";
-let loading = null;
+const { load, settled, failed } = realMusic;
 
-function load() {
-  if (!loading) {
-    loading = Promise.all([import("./excerpts-data.js"), import("./excerpts-analysed.js")]).then(
-      ([plain, analysed]) => {
-        all = /** @type {any[]} */ (plain.default.EXCERPTS).concat(analysed.default.EXCERPTS);
-        loadedVersion = `${plain.default.VERSION}+${analysed.default.VERSION}`;
-        state = "ready";
-      },
-      () => { state = "failed"; },
-    );
-  }
-  return loading;
+const all = () => /** @type {any[]} */ (realMusic.data().plain.EXCERPTS).concat(realMusic.data().analysed.EXCERPTS);
+
+function version() {
+  if (!settled()) return "pending";
+  const { plain, analysed } = realMusic.data();
+  return failed() ? "failed" : `${plain.VERSION}+${analysed.VERSION}`;
 }
-
-function settled() { return state !== "pending"; }
-
-function version() { return state === "ready" ? loadedVersion : state; }
-
-/** True when the excerpts could not be loaded, so questions do without them. */
-function failed() { return state === "failed"; }
 
 // Excerpts with a fact under `use`, optionally narrowed by `test(excerpt)`.
 function matching(use, test) {
-  if (state === "pending") throw new Error("excerpts.matching() called before excerpts.load() settled");
-  return all.filter((ex) => ex.facts && ex.facts[use] != null && (!test || test(ex)));
+  if (!settled()) throw new Error("excerpts.matching() called before excerpts.load() settled");
+  return all().filter((ex) => ex.facts && ex.facts[use] != null && (!test || test(ex)));
 }
 
 // The excerpt's notes as events for content/aural/performance.js, with
