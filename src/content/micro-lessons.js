@@ -345,7 +345,7 @@ const BY_TOPIC = {
   "g6-figured-bass": {
     "harmony.figured-bass.positions": ["Figures count up from the <b>bass</b>. Triads: 5/3 root position, 6 first inversion, 6/4 second. Sevenths: 7, then 6/5, 4/3 and 4/2 for first, second and third inversion.", [0, 1]],
     "harmony.dominant-seventh.positions": ["V7 has four notes, so four positions: <b>7</b> has the root in the bass, <b>6/5</b> the 3rd (V7b), <b>4/3</b> the 5th (V7c) and <b>4/2</b> the 7th (V7d). In a minor key, the leading note above the bass needs a sign.", 1],
-    "harmony.figured-bass.in-key": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign after a number, as in 6♯, changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
+    "harmony.figured-bass.in-key": ["No figure means a 3rd and a 5th above the bass, <b>6</b> a 3rd and a 6th. Each note follows the key signature unless it has a sign. A sign after a number (6♯) changes that note. A sign <b>on its own</b> changes the <b>3rd</b>.", 2],
   },
   "g6-chords": {
     "harmony.dominant-seventh.identify": ["If two notes sit a step apart, the upper is the <b>root</b> and the lower the <b>7th</b>; if none do, the chord is in root position. Then see which chord note is in the bass.", [EXAMPLES["g6-figured-bass"][1], 0]],
