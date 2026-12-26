@@ -160,6 +160,8 @@ What the app does for a learner, and why it works that way.
   large tempo/dynamics/articulation/expression glossary incl. French & German,
   instruments & transposing) - a grouped menu plus a search box that filters across
   all of it, for finding things directly, not only via practice.
+  Each entry shows the grade that first asks for it. Choosing a grade leaves out what comes
+  later and opens a summary of what that grade asks for (`#reference/grade-4`).
 - **Linkable pages**: hash routing (`#reference/keys`, `#explore/harmonic-series`,
   `#learn/g4-key-signatures`) makes individual pages bookmarkable/shareable and the
   back/forward buttons work - with no server-side routing (fine on GitHub Pages).

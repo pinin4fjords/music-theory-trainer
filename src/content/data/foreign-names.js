@@ -33,7 +33,6 @@ const INSTRUMENT_NAMES = [
   ...[
     ["piccolo", "woodwind", "ottavino", "petite flûte", "kleine Flöte", "An Italian score may also say <i>flauto piccolo</i>: <i>piccolo</i> only means 'small'."],
     ["cor anglais", "woodwind", "corno inglese", "cor anglais", "Englischhorn"],
-    ["bass clarinet", "woodwind", "clarinetto basso", "clarinette basse", "Bassklarinette"],
     ["double bassoon", "woodwind", "contrafagotto", "contrebasson", "Kontrafagott"],
     ["triangle", "percussion", "triangolo", "triangle", "Triangel"],
     ["tambourine", "percussion", "tamburello", "tambour de basque", "Schellentrommel", "<i>Tambour de basque</i> is a tambourine; <i>tambour</i> alone is a side drum."],
@@ -45,6 +44,9 @@ const INSTRUMENT_NAMES = [
     ["organ", "keyboard", "organo", "orgue", "Orgel"],
     ["piano", "keyboard", "pianoforte", "piano", "Klavier"],
   ].map(named(7)),
+  ...[
+    ["bass clarinet", "woodwind", "clarinetto basso", "clarinette basse", "Bassklarinette"],
+  ].map(named(8)),
 ];
 
 const SYLLABLE = { C: "do", D: "re", E: "mi", F: "fa", G: "sol", A: "la", B: "si" };

@@ -347,7 +347,7 @@ describe("data safety - choosing which progress to keep", () => {
     });
     const inst = await start(github(), { persist });
     inst.router.navigate("data");
-    const open = () => buttonByText(/^Use an existing save file$/).click();
+    const open = () => buttonByText(/^Use another device's save file$/).click();
     open();
     inst.router.navigate("quiz");
     picked();
@@ -368,6 +368,24 @@ describe("data safety - choosing which progress to keep", () => {
     expect(inst.store.get().totalAnswered).toBe(40);
   });
 
+  it("keeps this device's copy over a save file from a device whose clock is ahead", async () => {
+    const existing = Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 });
+    const keep = vi.fn(async () => {});
+    const persist = Object.assign(fakePersist(), {
+      init: async () => ({ fileSupported: true, fileOpenSupported: true }),
+      linkFile: async () => ({ name: "p.json", existing, keep }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    buttonByText(/^Use another device's save file$/).click();
+    await settle();
+    choose("this");
+    await settle();
+    expect(keep.mock.lastCall[0].totalAnswered).toBe(3);
+    expect(keep.mock.lastCall[0].savedAt).toBeGreaterThan(existing.savedAt);
+    expect(inst.store.hydrate(existing)).toBe(false);
+  });
+
   it("takes newer progress from a save file when it is reconnected", async () => {
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileLinked: true, needsPermission: true }),
@@ -378,6 +396,37 @@ describe("data safety - choosing which progress to keep", () => {
     buttonByText(/^Reconnect save file$/).click();
     await settle();
     expect(inst.store.get().totalAnswered).toBe(40);
+  });
+
+  it("writes this device's progress to a reconnected save file that holds an older copy", async () => {
+    const mirror = vi.fn(async () => ({ file: "ok" }));
+    const persist = Object.assign(fakePersist(), {
+      init: async () => ({ fileSupported: true, fileLinked: true, needsPermission: true }),
+      reconnectFile: async () => ({ linked: true, state: Object.assign({}, REMOTE, { savedAt: 1 }) }),
+      mirror,
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    buttonByText(/^Reconnect save file$/).click();
+    await settle();
+    expect(mirror.mock.lastCall[0].totalAnswered).toBe(3);
+  });
+
+  it("offers no save file while the stored progress is from a newer version", async () => {
+    const persist = Object.assign(fakePersist(), { init: async () => ({ fileSupported: true, fileOpenSupported: true }) });
+    const inst = await start(github(), { persist, local: Object.assign({}, RETURNING, { stateVersion: 99 }) });
+    inst.router.navigate("data");
+    expect(document.querySelector("#file-link-area").textContent).toContain(storage.NEWER_VERSION_MESSAGE);
+    expect(document.querySelector("#file-link-area button")).toBeNull();
+  });
+
+  it("keeps a reset made while the other saved copies are being read", async () => {
+    const persist = fakePersist(Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 }));
+    const inst = boot({ storage: fakeStore(RETURNING), persist, gist: null });
+    inst.store.reset();
+    persist.release();
+    await settle();
+    expect(inst.store.get().totalAnswered).toBe(0);
   });
 
   it("leaves an open dialog and focus alone when progress arrives in the background", async () => {

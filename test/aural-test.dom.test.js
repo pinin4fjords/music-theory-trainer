@@ -75,7 +75,10 @@ describe("DOM - aural test simulation", () => {
     boot();
     inst.router.navigate("aural-test");
     expect(heading()).toBe("Aural tests");
-    expect(main().querySelector(".mock-compare").textContent).toMatch(/Aural practice[\s\S]*Aural tests/);
+    const help = main().querySelector(".mock-start .help-fold");
+    expect(help.open).toBe(false);
+    expect(help.textContent).toMatch(/different from practice[\s\S]*never changes your Aural practice/);
+    expect(button(/^Start the tests$/).closest("details")).toBeNull();
     const grade1 = main().querySelector('.mock-grades button[aria-pressed="true"]');
     expect(grade1.textContent).toBe("1");
     expect(main().querySelectorAll(".aural-test-list li")).toHaveLength(4);

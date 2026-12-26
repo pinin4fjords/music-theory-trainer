@@ -311,6 +311,28 @@ describe("state - reconciling copies", () => {
     expect(store.hydrate(withHistory(500, 3))).toBe(false);
   });
 
+  it.each([
+    ["a reset", (store) => store.reset(), 0],
+    ["a restored backup", (store) => store.restore(withHistory(5, 77)), 77],
+    ["a restored backup with no history", (store) => store.restore(withHistory(5, 0)), 0],
+  ])("keeps %s when the copy it replaced came from a device whose clock is ahead", (_, replace, total) => {
+    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    const synced = withHistory(9000, 9);
+    store.hydrate(synced);
+    replace(store);
+    expect(store.hydrate(synced)).toBe(false);
+    expect(store.get().totalAnswered).toBe(total);
+  });
+
+  it("keeps the copy chosen over one from a device whose clock is ahead", () => {
+    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    store.restore(withHistory(5, 77));
+    const rejected = withHistory(9000, 9);
+    store.restore(store.get(), rejected);
+    expect(store.hydrate(rejected)).toBe(false);
+    expect(store.get().totalAnswered).toBe(77);
+  });
+
   it("only restamps savedAt when something changed", () => {
     let t = 10;
     const store = state.create({ storage: fakeStore(), now: () => t });

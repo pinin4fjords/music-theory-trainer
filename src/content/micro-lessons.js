@@ -453,6 +453,7 @@ const BY_TOPIC = {
   },
   "g8-instruments": {
     "terminology.directions.g8": ["Three of these mean the same, in French, Italian and German. The odd one out is <i>cuivré</i>, which is about how hard to blow, not about the hand.", [], directionFacts(8)],
+    "terminology.instrument-names.g8": ["The bass clarinet is a clarinet with <i>basso</i>, <i>basse</i> or <i>Bass-</i> added. Don't take it for the bassoon, which is <i>fagotto</i>, <i>basson</i> or <i>Fagott</i>.", [], nameFacts(8)],
   },
   "g8-terms": {
     "terminology.terms.g8": ["Look inside the word. German <b>-er</b> means more, as in <i>schneller</i>, faster. Italian <b>-issimo</b> means as much as possible, as in <i>legatissimo</i>. <i>Loco</i> cancels an octave sign."],

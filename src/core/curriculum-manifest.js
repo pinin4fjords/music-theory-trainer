@@ -1390,10 +1390,10 @@ const MANIFEST = Object.freeze([
     stage: 8,
     sourceReferences: ["8.5/directions-and-instrument-names"],
     strand: "terminology",
-    objective: "Read directions to brass players",
+    objective: "Read directions to brass players, and the bass clarinet's names",
     requiredTaskForms: ["recognise"],
     prerequisiteIds: ["terminology.orchestral-score.g7"],
-    implementations: [family("terminology.directions.g8", "recognise")],
+    implementations: [family("terminology.directions.g8", "recognise"), family("terminology.instrument-names.g8", "recognise")],
     status: "implemented",
   }),
   objective({

@@ -373,6 +373,7 @@ test.describe("text contrast in both themes", () => {
   test("connecting to GitHub", async ({ page }) => {
     await page.route("https://api.github.com/**", () => {}); // never answers
     await open(page, "data");
+    await page.getByText("Set up GitHub sync").click();
     await page.getByLabel("GitHub token").fill("ghp_e2eFakeToken0123456789");
     await page.getByRole("button", { name: "Connect", exact: true }).click();
     await expect(page.getByRole("button", { name: "Connecting…" })).toBeVisible();

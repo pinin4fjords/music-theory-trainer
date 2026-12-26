@@ -510,7 +510,7 @@ const api = {
   KEY, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
   AURAL_TEST_LOG_MAX, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, outranks, isFromNewerVersion,
+  isBlank, holdsProgress, savedAtOf, outranks, isFromNewerVersion,
 };
 
 export default api;

@@ -417,7 +417,7 @@ function transposeInstrumentQuestion(rng) {
 const TRANSPOSED_ROOTS = ["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "Ab", "F#", "C#"];
 function transposeIntervalQuestion(rng) {
   const pool = [...TRANSPOSED_ROOTS, "Db", "G#"];
-  const { number: num, quality: qual } = pick(rng, G5_TRANSPOSERS);
+  const { number: num, quality: qual } = pickByAnswer(rng, G5_TRANSPOSERS, (x) => x.number);
   const { root, dir, result } = drawUntil(() => {
     const from = M.parseSpelled(pick(rng, TRANSPOSED_ROOTS), 4);
     const way = rng.bool() ? 1 : -1;
