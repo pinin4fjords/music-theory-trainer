@@ -38,13 +38,24 @@ const { meta } = S;
 // about as long as one in another.
 const METRE_BARS = { "2/4": [6, 8], "3/4": [4, 6], "4/4": [4], "6/8": [4, 6] };
 
+// The specification sets no length or speed. These leave time to hear the beat for two
+// bars and then tap it, at a speed a hand can keep, so that quick music in three is not
+// felt as one beat to a bar. A beat in 6/8 is a dotted crotchet.
+const LEAST_BEATS = 12;
+const LEAST_BARS = 4;
+const TAPPED_BPM = [60, 120];
+const beatsIn = (metre, bars) => bars * (metre === "6/8" ? 2 : Number(metre[0]));
+const longEnough = (ex) => S.excerpts.bars(ex) >= LEAST_BARS
+  && beatsIn(ex.facts.metre, S.excerpts.bars(ex)) >= (ex.facts.metre === "6/8" ? LEAST_BEATS / 2 : LEAST_BEATS);
+const tappable = (bpm) => Math.min(TAPPED_BPM[1], Math.max(TAPPED_BPM[0], bpm));
+
 // A phrase or excerpt in one of `metres`, for a question about its metre.
 function metreStimulus(rng, grade, metres) {
-  const excerpts = S.excerpts.matching("metre", (ex) => metres.indexOf(ex.facts.metre) !== -1);
+  const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && longEnough(ex));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.metre);
-    return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: ex.tempo.bpm, bars: S.excerpts.bars(ex) };
+    return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: tappable(ex.tempo.bpm), bars: S.excerpts.bars(ex) };
   }
   const metre = pick(rng, metres);
   const bars = pick(rng, METRE_BARS[metre]);
@@ -108,15 +119,14 @@ function metreAskedQuestion(rng, metre, options) {
 function pulseTapQuestion(rng, grade, beatOptions, gradeAccents) {
   const { stage, stim, metre, bpm, bars } = metreStimulus(rng, grade, beatOptions.map((b) => `${b}/4`));
   const beats = Number(metre.split("/")[0]);
-  const tapBpm = Math.min(120, Math.max(60, bpm));
   const count = beats === 2 ? "ONE two" : (beats === 3 ? "ONE two three" : "ONE two THREE four");
   const accentsRequired = gradeAccents !== false;
   return {
     prompt: accentsRequired
       ? `Tap along with the music: a steady <strong>tap on every beat</strong>, and a firmer <strong>accent tap on the first beat of each bar</strong>. Keep the gaps even.`
       : `Tap along with the <strong>steady pulse</strong> of the music. Tap every beat and keep the gaps even.`,
-    micTask: { type: "pulse", beatsPerBar: beats, totalBeats: beats * bars, beatMs: 60000 / tapBpm, gradeAccents: accentsRequired,
-      playFn: S.playable(stim, { tempo: { bpm: tapBpm }, articulation: "detached", dynamics: { level: "mf" } }) },
+    micTask: { type: "pulse", beatsPerBar: beats, totalBeats: beats * bars, beatMs: 60000 / bpm, gradeAccents: accentsRequired,
+      playFn: S.playable(stim, { tempo: { bpm }, articulation: "detached", dynamics: { level: "mf" } }) },
     choices: ["I tapped the pulse", "I lost the pulse"],
     answer: "I tapped the pulse",
     explanation: (accentsRequired

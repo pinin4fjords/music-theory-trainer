@@ -414,6 +414,8 @@ const BEATS_PER_SLIP_STEADY = 4;
 // The share of the pulse that taps must span. It leaves room to join in once the beat
 // is clear, and to stop on a long last note.
 const PULSE_SPAN = 0.6;
+// Someone who listens to this many bars first, then taps to the end, has also done enough.
+const BARS_TO_LISTEN = 2;
 
 // Read taps as a pulse with slips in it. Each beat takes the
 // tap nearest to where it is due, and any others before that tap are extra. If
@@ -573,7 +575,8 @@ function gradeTaps(input, opts) {
   ok.phase = result.phase == null || Math.abs(result.phase) <= phaseTol;
   ok.accent = result.accent == null || result.accent >= passAccent;
   const totalBeats = input.totalBeats || beatCount;
-  ok.span = beatCount >= PULSE_SPAN * totalBeats;
+  const toTheEnd = anchored && beatsPerBar && beats[0] <= BARS_TO_LISTEN * beatsPerBar && beats[beats.length - 1] >= totalBeats - 2;
+  ok.span = beatCount >= PULSE_SPAN * totalBeats || !!toTheEnd;
   const withPulse = isSteady && ok.tempo && ok.phase && ok.accent;
   result.pass = withPulse && ok.stability && ok.span;
   result.quality = qualityFor(result.pass, withPulse ? Math.max(0, beatCount - slips) / (ok.span ? beatCount : totalBeats) : 0);

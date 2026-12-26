@@ -342,16 +342,26 @@ function changeRhythm(rng, melody, direction) {
 
 // Moves one of the first or last two notes by a step. A phrase too short for the
 // two places to be apart throws.
+// The first or last two notes that may change: those that start in the first bar, or in
+// the last bar after its first beat, so that a change is clearly near the beginning or
+// near the end and not where the two halves meet.
+function notesNear({ durations, bars, beatsPerBar }, position) {
+  let at = 0;
+  const starts = durations.map((d) => { at += d; return at - d; });
+  const near = starts.map((_, i) => i).filter((i) => (position === "beginning" ? starts[i] < beatsPerBar : starts[i] > (bars - 1) * beatsPerBar));
+  return position === "beginning" ? near.slice(0, 2) : near.slice(-2);
+}
+
 function changePitch(rng, melody, position) {
   const { notes, durations, mode } = melody;
   const tonicPc = M.pitchClass(melody.key);
+  const near = notesNear(melody, position);
   // The changed note moves by a step, and leaves no 7th climbing to the tonic unraised.
   const wellFormed = ({ modified, index }) => Math.abs(modified.notes[index] - notes[index]) <= 2
     && !melodicFaults(modified.notes, tonicPc, mode).length
     && raiseLeadingNotes(modified.notes, tonicPc, mode).every((n, i) => n === modified.notes[i]);
   return drawUntil(() => {
-    const fromEdge = rng.int(0, Math.min(2, Math.floor(notes.length / 2)) - 1);
-    const index = position === "beginning" ? fromEdge : notes.length - 1 - fromEdge;
+    const index = rng.pick(near);
     const dir = rng.bool() ? 1 : -1;
     const degree = melody.degrees[index];
     const raisedBy = pcOf(notes[index] - melody.tonicMidi - degreeSemitone(degree, mode));
@@ -366,13 +376,14 @@ function changePitch(rng, melody, position) {
 // or with `allowRhythm` as often a "rhythm" change in one `bar`. What changes is
 // settled before the melody is drawn, and with `allowRhythm` every melody has both
 // a note that could be lengthened and one that could be shortened, so the first
-// playing gives nothing away.
+// playing gives nothing away. Every melody has notes that could change at either end.
 function generateChangedPhrase(rng, spec, { allowRhythm = false } = {}) {
   const kind = allowRhythm && rng.bool() ? "rhythm" : "pitch";
   const direction = rng.bool() ? "longer" : "shorter";
   const position = rng.bool() ? "beginning" : "end";
   const melody = drawUntil(() => generateMelody(rng, spec),
-    (m) => !allowRhythm || new Set(rhythmChanges(m).map((w) => w.direction)).size === 2);
+    (m) => ["beginning", "end"].every((place) => notesNear(m, place).length)
+      && (!allowRhythm || new Set(rhythmChanges(m).map((w) => w.direction)).size === 2));
   return { melody, change: kind === "rhythm" ? changeRhythm(rng, melody, direction) : changePitch(rng, melody, position) };
 }
 

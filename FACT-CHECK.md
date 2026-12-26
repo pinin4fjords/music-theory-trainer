@@ -406,6 +406,24 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 
 ---
 
+## What the aural tests say
+
+| Claim | Source |
+|---|---|
+| At Grades 1 to 3 the pulse is clapped with a louder clap on the strong beats, and the time signature is not asked for. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.46-47 |
+| At Grade 1 one note changes, near the beginning or near the end. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), p.46 |
+| Up to Grade 2 the starting note of the echoes is the tonic. Grade 3 says only "the starting note". | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.46-47 |
+| The second feature is always character at Grade 4, and style and period at Grade 5. At Grade 6 the first is texture or structure. Grade 7 may ask about any two of eight. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.48-51 |
+| Sight-singing at Grades 6 to 8 has a brief preparation, when the candidate may sing aloud, and a second attempt if necessary. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.50-52 |
+| The key chord of a cadence is played before the first playing only. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.50-52 |
+| A cadence keeps its name with a chord inverted: Grade 8 lists inversions among the chords that form one. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), p.52 |
+| Mozart's quartets have two catalogue numbers, as in K.80/73f and K.421/417b. | [List of string quartets](https://en.wikipedia.org/wiki/List_of_string_quartets_by_Wolfgang_Amadeus_Mozart) |
+| The sixth section of the cello suites' edition is Bourrée II in Suite 4 and Gavotte II in Suite 5, whose fourth is the Sarabande. | [Suite 4](https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/) and [Suite 5](https://www.mutopiaproject.org/ftp/BachJS/BWV1011/bwv1011/) |
+
+The specification gives no length or speed for the pulse passages. Ours have at least 12 beats and four bars, at 60 to 120 beats a minute.
+
+---
+
 ## What Grades 6 to 8 ask for
 
 The lists of what is covered and what isn't (`src/content/exam-coverage.js`) follow the

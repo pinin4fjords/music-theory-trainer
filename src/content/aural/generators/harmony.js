@@ -11,7 +11,6 @@ import helpers from "../../helpers.js";
 import chordsData from "../../data/chords.js";
 import auralHelpers from "../helpers.js";
 import stimulus from "../stimulus.js";
-import performance from "../performance.js";
 import curriculum from "../../../core/curriculum-manifest.js";
 
 const { pick, placeFrom } = helpers;
@@ -20,15 +19,6 @@ const { CADENCES } = chordsData;
 const S = stimulus;
 
 const { meta } = S;
-
-// The key chord, a pause, then the passage: the order in which a cadence
-// question is presented, so the key is set before the phrase begins.
-function withKeyChord(tonicChord, stim, perf) {
-  const rendered = performance.render(stim.score, perf);
-  const lead = [{ at: 0, beats: 1.1, notes: tonicChord, vel: 0.6, sound: 1 }];
-  const all = lead.concat(rendered.map((e) => Object.assign({}, e, { at: e.at + 1.8 })));
-  return function () { audio.events(all, 1); };
-}
 
 const PHRASE_PERF = { tempo: { bpm: 88 }, articulation: "legato", dynamics: { level: "mf" } };
 const POSITION_INVERSION = { a: 0, b: 1, c: 2 };
@@ -136,8 +126,10 @@ function cadencesIn(key, mode) {
 const G8_PARAMS = /** @type {{ chords: string[] }} */ (curriculum.LISTENING.find((t) => t.id === "aural-harmony.cadential-progression.g8").params);
 const G8_CHORDS = new Set(G8_PARAMS.chords);
 const DEGREE_NUMERAL = ["I", "II", "III", "IV", "V", "VI", "VII"];
+// A borrowed tonic, such as a minor one in a major key, contradicts the key chord.
+const matchesKeyChord = ({ mode, romans }) => romans.every((r) => M.romanDegree(r) !== 1 || /^i/.test(r) === (mode === "minor"));
 function cadenceInSyllabus(cadence, grade) {
-  return cadence.chords.every((c, i) => {
+  return matchesKeyChord(cadence) && cadence.chords.every((c, i) => {
     if (grade < 8) return c.inversion === 0;
     const numeral = DEGREE_NUMERAL[M.romanDegree(cadence.romans[i]) - 1] + (c.pcs.length === 4 ? "7" : "");
     return c.pcs.length <= 4 && G8_CHORDS.has(numeral + "abc"[c.inversion]);
@@ -220,7 +212,8 @@ function g7ChordCadenceQuestion(rng) {
   const distractors = G7_CADENCE_PAIRS.filter((p) => p !== chosen).map((p) => pairLabel(romansIn(key, mode, p.pair)));
   return {
     prompt: `Listen: the key chord of <b>${key} ${mode}</b> sounds first, then a phrase. Which two chords form the cadence at its end, in order?`,
-    audio: withKeyChord(tonicOf(key, mode), stim, PHRASE_PERF),
+    audio: S.playable(stim, PHRASE_PERF),
+    lead: { chord: tonicOf(key, mode) },
     meta: meta("generalise", stim),
     choices: choices(rng, ans, distractors, 4),
     answer: ans,
@@ -236,7 +229,7 @@ function g7Cadence(rng) {
   const key = pick(rng, mode === "minor" ? MINOR_KEYS : MAJOR_KEYS);
   const chosen = pick(rng, G7_CADENCE_PAIRS);
   const romans = romansIn(key, mode, chosen.pair);
-  const stim = S.phrase(rng, { key, mode, plan: planEnding(rng, romans), cadence: cadenceOf(romans), metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block" });
+  const stim = S.phrase(rng, { key, mode, plan: planEnding(rng, romans), cadence: cadenceOf(romans), metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", namesDominant: true });
   return { key, mode, chosen, stim };
 }
 
@@ -271,7 +264,8 @@ function cadenceAsked(rng, stim, key, mode, type, count) {
   const stage = real ? "transfer" : "generalise";
   return {
     prompt: `Listen: the key chord of <b>${key} ${mode}</b> sounds first, then a phrase. Which <strong>cadence</strong> ends it?`,
-    audio: withKeyChord(tonicOf(key, mode), stim, real ? { tempo: S.excerptTempo(stim.score) } : PHRASE_PERF),
+    audio: S.playable(stim, real ? { tempo: S.excerptTempo(stim.score) } : PHRASE_PERF),
+    lead: { chord: tonicOf(key, mode) },
     choices: choices(rng, c.label, pool.map((x) => x.label), count),
     answer: c.label,
     explanation: c.explanation + S.credit(stim),
@@ -474,7 +468,7 @@ function g8Progression(rng) {
   const romans = romansIn(key, mode, chosen.seq);
   const type = cadenceOf(romans);
   const plan = [{ degree: 1 }].concat(romans.map((r, i) => chordFromRoman(r, chosen.positions[i])));
-  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block" });
+  const stim = S.phrase(rng, { key, mode, plan, cadence: type, metre: pick(rng, ["3/4", "4/4"]), accompaniment: "block", namesDominant: true });
   return { key, mode, chosen, romans, type, stim };
 }
 
@@ -502,7 +496,8 @@ function g8ChordProgressionQuestion(rng) {
   const prog = g8Progression(rng);
   return Object.assign({
     prompt: `Listen: the key chord of <b>${prog.key} ${prog.mode}</b> sounds first, then a phrase. Name the <strong>last three chords</strong> in order, including each chord's position (root position, or first/second inversion).`,
-    audio: withKeyChord(tonicOf(prog.key, prog.mode), prog.stim, PHRASE_PERF),
+    audio: S.playable(prog.stim, PHRASE_PERF),
+    lead: { chord: tonicOf(prog.key, prog.mode) },
     meta: meta("generalise", prog.stim),
   }, progressionNamed(rng, prog));
 }

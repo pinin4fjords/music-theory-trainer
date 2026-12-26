@@ -245,6 +245,13 @@ function voiceChord(tonicPc, mode, chord, below, innerCeiling) {
   return { bass, inner, pcs };
 }
 
+// Whether a bar's accompaniment sounds every note of its chord, so that the chord can be
+// named by ear. A low tune can leave too little room under it.
+const isComplete = ({ bass, inner, pcs }) => pcs.every((pc) => [bass, ...inner].some((n) => pcOf(n) === pc));
+
+// Whether a tune sounds the 4th of the scale over a plain V, which then sounds like V7.
+const hintsAt7th = ({ degree, seventh }, notes, tonicPc) => degree === 5 && !seventh && notes.some((n) => pcOf(n - tonicPc) === 5);
+
 function accompanimentEvents(pattern, voicing, barStart, metre) {
   const { beatsPerBar, beatUnit } = metreShape(metre);
   const barLen = beatsPerBar * beatUnit;
@@ -290,6 +297,8 @@ function chooseKey(rng, spec) {
   return { key: rng.pick(list), mode };
 }
 
+const MOST_TUNES = 200;
+
 function generatePhrase(rng, spec) {
   const { key, mode } = chooseKey(rng, spec);
   const metre = spec.metre || "4/4";
@@ -305,12 +314,25 @@ function generatePhrase(rng, spec) {
   const chords = (spec.plan || plannedChords(rng, cadence, bars, mode)).map(asChord);
   const rhythms = spec.rhythms || barRhythms(rng, metre, bars);
   const opts = { range: spec.range || MELODY_RANGE, startNear: spec.startNear, repeatOpening: !!spec.repeatOpening };
-  let tune;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    tune = composeMelody(rng, tonicPc, mode, chords, rhythms, metre, cadence, opts);
+  const firsts = rhythms.map((_, b) => rhythms.slice(0, b).reduce((n, r) => n + r.length, 0));
+  const notesOfBar = ({ notes }, b) => notes.slice(firsts[b], firsts[b] + rhythms[b].length);
+  const drawTune = () => {
+    const tune = composeMelody(rng, tonicPc, mode, chords, rhythms, metre, cadence, opts);
     tune.notes = melodicMinor(tune.notes, tune.chordPcs, tonicPc, mode);
-    if (!melodicFaults(tune.notes, tonicPc, mode).length) break;
+    return tune;
+  };
+  const voicingsUnder = (tune) => chords.map((c, b) => voiceChord(tonicPc, mode, c, Math.min(...notesOfBar(tune, b)), spec.innerCeiling || INNER_CEILING));
+  const chordsAreClear = (tune) => (pattern === "none" || voicingsUnder(tune).every(isComplete))
+    && !(spec.namesDominant && chords.some((c, b) => hintsAt7th(c, notesOfBar(tune, b), tonicPc)));
+  // A low range can leave no room for full chords, so a sound tune is kept in case none is better.
+  let tune = null;
+  for (let attempt = 0; attempt < MOST_TUNES; attempt++) {
+    const drawn = drawTune();
+    const sound = !melodicFaults(drawn.notes, tonicPc, mode).length;
+    if (sound || !tune) tune = drawn;
+    if (sound && chordsAreClear(drawn)) break;
   }
+  const voicings = voicingsUnder(tune);
 
   const events = [];
   let at = 0;
@@ -318,13 +340,6 @@ function generatePhrase(rng, spec) {
     events.push({ at, beats: tune.durations[i], notes: [n], voice: "melody" });
     at += tune.durations[i];
   });
-  const lowestByBar = [];
-  let first = 0;
-  rhythms.forEach(function (r, b) {
-    lowestByBar[b] = Math.min(...tune.notes.slice(first, first + r.length));
-    first += r.length;
-  });
-  const voicings = chords.map((c, b) => voiceChord(tonicPc, mode, c, lowestByBar[b], spec.innerCeiling || INNER_CEILING));
   voicings.forEach(function (v, b) {
     const barPattern = b === bars - 1 && pattern !== "none" ? "block" : pattern;
     events.push(...accompanimentEvents(barPattern, v, b * barLen, metre));

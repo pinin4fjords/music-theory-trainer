@@ -168,7 +168,7 @@ function g2EchoMelodyQuestion(rng) {
 function g3EchoMelodyQuestion(rng) {
   return multiEchoMelodyQuestion(rng, "g3Echo", {
     prompt: `Listen to each phrase (it may be major or minor), then <strong>sing it back immediately</strong>. Three phrases in turn — notes hidden until you're done.`,
-    explanation: `Grade 3 echo singing: three phrases within a single octave, major or minor. Mostly stepwise, with the occasional leap of up to a 5th — hum the shape internally before you sing.`,
+    explanation: `Grade 3 echo singing: three phrases within a single octave, major or minor. The first note may not be the key note, so listen for the starting note you are given, and hum the shape in your head before you sing.`,
   });
 }
 
