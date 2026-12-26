@@ -9,8 +9,8 @@
  *
  * Default export: the registered mode. Its marked(q, staff) gives a staff answer
  * kept from a quiet sitting, as the editor's snapshot, drawn with its mistakes
- * marked, or unmarked when its question is gone and `q` is null: { el, message, fit },
- * or null if it cannot be read. Call fit() once `el` is on the page, to break it into
+ * marked, or unmarked when its question is gone and `q` is null: { el, message, fit, credit },
+ * or null if it cannot be read. `credit` is writing-credit.js's account of a longer piece of writing. Call fit() once `el` is on the page, to break it into
  * lines that fit.
  */
 import staffEditor from "../../staff-editor.js";
@@ -19,7 +19,9 @@ import chordEditor from "../../chord-editor.js";
 import melodyEditor from "../../melody-editor.js";
 import scoreEditor from "../../score-editor.js";
 import staffCheck from "../../staff-check.js";
+import harmonyCheck from "../../harmony-check.js";
 import staffCredit from "../../staff-credit.js";
+import writingCredit from "../../writing-credit.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
 
@@ -60,8 +62,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: opts && opts.restore }, quiet ? {
     onChange: (notes) => {
       const snapshot = editor.snapshot();
-      const { correct } = judge(task, snapshot, notes);
-      onResult(correct ? 1 : staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : 0, null, snapshot);
+      onResult(staffCredit.inParts(task) ? staffCredit.share(task, snapshot) : Number(judge(task, snapshot, notes).correct), null, snapshot);
     },
   } : { onChange: () => { edits++; if (opts && opts.onDraft) opts.onDraft(editor.snapshot()); } }));
   panel.appendChild(editor.el);
@@ -129,13 +130,39 @@ function markStaff(editor, task, { notes, verdict }, asHint) {
   else editor.setMarks(verdict.correct ? null : verdict.marks, verdict.message);
 }
 
+const drawnAs = (editor) => editor && { el: editor.el, message: "", fit: editor.destroy };
+
+// A snapshot drawn by itself, or null. Each line of several is on a staff of its own, chords in
+// four parts have no key signature, and chords chosen for a melody are named.
+function withoutQuestion(staff, label) {
+  if (Array.isArray(staff.lines)) {
+    const editors = staff.lines.map((line, l) => staffEditor.fromSnapshot(line, { label: `${label}, line ${l + 1}` }));
+    if (!editors.length || !editors.every(Boolean)) return null;
+    const el = document.createElement("div");
+    el.append(...editors.map((editor) => editor.el));
+    return { el, message: "", fit: () => editors.forEach((editor) => editor.destroy()) };
+  }
+  if (Array.isArray(staff.chords)) {
+    const bass = staff.chords.map(([low]) => [low, null, null, null]);
+    const editor = partEditor.create({ home: { key: "C", mode: "major" }, chords: bass, given: 0, lengths: bass.map(() => "q"), restore: staff, label });
+    if (editor.restored) return drawnAs(editor);
+    editor.destroy();
+    return null;
+  }
+  if (Array.isArray(staff.picks)) {
+    const el = document.createElement("p");
+    el.textContent = staff.picks.map((pick) => (pick ? harmonyCheck.labelOf(pick) : "-")).join("  ");
+    return { el, message: "", fit() {} };
+  }
+  return drawnAs(staffEditor.fromSnapshot(staff, { label }));
+}
+
 function markedStaff(q, staff) {
   const label = "Your answer";
   // A saved copy may be corrupt in ways that only show once it is drawn.
   try {
     if (!q) {
-      const editor = staffEditor.fromSnapshot(staff, { label });
-      return editor && { el: editor.el, message: "", fit: editor.destroy };
+      return withoutQuestion(staff, label);
     }
     const task = q.buildTask;
     const editor = editorFor(task).create(Object.assign({}, optionsFor(task), { restore: staff, label }));
@@ -143,7 +170,8 @@ function markedStaff(q, staff) {
     const notes = editor.getNotes();
     const verdict = judge(task, editor.getModel(), notes);
     markStaff(editor, task, { notes, verdict }, false);
-    return { el: editor.el, message: (!verdict.correct && verdict.message) || "", fit: editor.destroy };
+    const credit = writingCredit.covers(task) ? writingCredit.assess(task, staff) : null;
+    return { el: editor.el, message: (!verdict.correct && !credit && verdict.message) || "", fit: editor.destroy, credit };
   } catch { return null; }
 }
 

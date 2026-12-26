@@ -101,8 +101,6 @@ function render(main, ctx, arg) {
     const wanted = ctx.store.settings().grade;
     let grade = grades.includes(wanted) ? wanted : grades.filter((g) => g <= wanted).pop() || grades[0];
     let timed = 1;
-    const top = grades[grades.length - 1];
-    const papersStop = `Papers stop at Grade ${top}. After that the exam is mostly written harmony, composition and questions on a score.`;
 
     const view = C.el(`
       <div class="view mock-view">
@@ -114,10 +112,9 @@ function render(main, ctx, arg) {
         <div class="card start-card mock-start">
           <p class="muted mock-label">Grade</p>
           <div class="grade-picker mock-grades" role="group" aria-label="Grade of the paper"></div>
-          ${wanted > top ? `<p class="muted text-small">${papersStop}</p>` : ""}
           <p class="muted mock-label">Timing</p>
           <div class="seg mock-limits" role="group" aria-label="Timing"></div>
-          <p class="muted text-small mock-rules">As in the exam, work without a piano, notes or books. You may use blank paper for rough working.</p>
+          <p class="muted text-small mock-rules"></p>
           <div class="start-action"></div>
           <details class="mock-paper-size"><summary></summary><ul class="mock-sections"></ul></details>
         </div>
@@ -151,15 +148,18 @@ function render(main, ctx, arg) {
       markPressed(gradeRow, grade);
       markPressed(limitRow, timed);
       examTime.textContent = `Exam time, ${durationText(plan.minutes)}`;
-      size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} sections, ${mock.TOTAL_MARKS} marks`;
+      size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} ${plan.isWritten ? "questions" : "sections"}, ${mock.totalOf(grade)} marks`;
+      view.querySelector(".mock-rules").textContent = `As in the exam, work without a piano, notes or books. ${plan.isWritten
+        ? "The exam is written by hand, and you can't bring paper of your own."
+        : "You may use blank paper for rough working."}`;
       size.querySelector("ul").innerHTML = plan.sections.map((s) => `<li><span>${s.title}</span><span>${s.marks}</span></li>`).join("");
     }
     paint();
     view.querySelector(".mock-start").appendChild(C.help("How is this different from practice?", [
       "Practice marks and explains each answer straight away, and every answer shapes what comes up next. In a mock paper you can move back and forth, change any answer, and flag questions to come back to.",
-      `The paper is marked out of ${mock.TOTAL_MARKS} by section, with the exam's result bands. A quick question is usually worth one mark. A longer one, such as a scale to write or a melody to beam, is worth five, with a share of them for each part you get right. The result is kept on its own and never changes your practice.`,
-      "The piano that helps you write notes in practice is not there in a mock paper, on the screen or from a connected keyboard. In the online exam, any piano or picture of a keyboard in the room must be covered.",
-      ...(wanted > top ? [] : [papersStop]),
+      `The paper is marked by section, with the exam's result bands: out of ${mock.totalOf(1)} for Grades 1 to 5, and out of ${mock.totalOf(6)} for Grades 6 to 8. A quick question is usually worth one mark. A longer one, such as a scale to write or a melody to beam, is worth five, with a share of them for each part you get right. The result is kept on its own and never changes your practice.`,
+      "At Grades 6 to 8, half the marks are for writing chords and melodies, with a share for each note, chord or bar that does what was asked. An examiner also judges how well your music is shaped, and the app can't, so the review gives you points to judge it by yourself.",
+      "The piano that helps you write notes in practice is not there in a mock paper, on the screen or from a connected keyboard. Grades 1 to 5 are taken online, where any piano or picture of a keyboard in the room must be covered. Grades 6 to 8 are taken on paper.",
     ]));
     view.querySelector(".start-action").appendChild(C.button("Start the paper", () => {
       slot.clear(ctx.resumeStore);
@@ -196,8 +196,11 @@ function render(main, ctx, arg) {
 
   function start(grade, seed, timed) {
     const p = mock.paper(ctx.content, grade, seed);
-    if (p) begin(p, timed);
-    else landing();
+    if (p) { begin(p, timed); return; }
+    const heading = `The Grade ${grade} paper can't be made just now`;
+    const why = "Its scores could not be loaded. Check your connection, then reload the page to try again.";
+    landing(C.actionNote(heading, why, []));
+    C.announce(`${heading}. ${why}`);
   }
 
   function begin(p, timed) {
@@ -516,6 +519,15 @@ function render(main, ctx, arg) {
     return modes.pickHtml(C, pick, choices);
   }
 
+  // What is said of a longer piece of writing: a way to hear it, what cost marks, and what could be better.
+  function writingNotes(task, staff, { lost, advice }) {
+    const play = task.playAttempt && C.playButton(task.playLabel || "Hear your answer", () => {
+      try { task.playAttempt(staff); } catch { /* audio unavailable */ }
+    });
+    const list = (title, lines) => lines.length && C.el(`<div class="mock-remarks"><p><b>${title}</b></p><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul></div>`);
+    return [play, list("What cost marks", lost), list("Worth a thought, with no marks lost", advice)].filter(Boolean);
+  }
+
   // `q` is the rebuilt question, or null when it does not match the record. Returns
   // the item's `box` and, when it draws a staff answer, that as `written`.
   function reviewItem(i, stored, q, banded) {
@@ -525,7 +537,8 @@ function render(main, ctx, arg) {
     const title = objective ? objective.title : stored.objectiveId;
     const got = banded && stored.marks
       ? `${tenths(mock.worth(stored))}/${tenths(stored.value)}` : `${stored.earned}/${stored.marks}`;
-    const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : "bad"}"></section>`);
+    const isPartly = stored.answers.length === 1 && stored.earned > 0 && stored.earned < stored.marks;
+    const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : isPartly ? "part" : "bad"}"></section>`);
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Question ${i + 1} · ${C.escapeHtml(title)}</span>`
       + `<span class="breakdown-score">${got}</span></h3>`));
     if (q) {
@@ -548,13 +561,16 @@ function render(main, ctx, arg) {
       const pick = stored.picks[k];
       const right = rightParts[k];
       const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
-      box.appendChild(extractView.answerLine(C, { ask, right, yours: yoursHtml(pick, part.choices), answer: modes.choiceHtml(answer), why: part.explanation }));
+      box.appendChild(extractView.answerLine(C, { ask, right, partly: isPartly, yours: yoursHtml(pick, part.choices), answer: written && written.credit ? "" : modes.choiceHtml(answer), why: part.explanation }));
     });
     if (written) {
       box.appendChild(written.el);
       if (written.message) box.appendChild(C.el(`<p class="muted">${written.message}</p>`));
+      if (written.credit) box.append(...writingNotes(q.buildTask, stored.staff, written.credit));
     }
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
+    const toJudge = q && (q.extract ? q.extract.review : written && q.buildTask.review);
+    if (toJudge) box.appendChild(C.el(modes.selfReview(toJudge)));
     if (q) extractView.addCredit(C, box, q);
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks.row(ctx, found, objective && ctx.session.objectiveUnit(found.topic, objective.id)));
     return { box, written };

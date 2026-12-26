@@ -7,8 +7,9 @@ import harmonyCheck from "../src/harmony-check.js";
 import scoreCheck from "../src/score-check.js";
 import scoreWriting from "../src/content/generators/score-writing.js";
 import RM from "../src/rhythm-model.js";
+import { eventOf, modelAnswer, startOf } from "./written-answers.js";
 
-const { rng, music: M, notation: N } = globalThis.MTT;
+const { rng, music: M } = globalThis.MTT;
 const pitch = (text) => M.parseSpelled(text.slice(0, -1), Number(text.at(-1)));
 
 // "G4 A4:8 D5:h.~ | ..." as an editor's model, in 4/4. A note in brackets was given.
@@ -80,6 +81,21 @@ describe("decoration in a line over given chords", () => {
   });
 });
 
+describe("notes that overlap no chord they clash with", () => {
+  it("reads a line that runs on past the last chord", () => {
+    const over = spec([I(0, 1), V(1, 2), I(2, 3)]);
+    const long = { timeSignature: "4/4", lines: [model("E5:h E5:h | D5:h B4:h | C5:w D5 A4")] };
+    expect(() => scoreCheck.diagnose(over, long)).not.toThrow();
+  });
+
+  it("names the chord that a note repeated into it clashes with", () => {
+    const over = spec([I(0, 1), V(1, 2), I(2, 3)]);
+    const text = "E5 G4 C5 E5 | G5 B4 A5 A5 | A5 D5 C5:h";
+    expect(() => mark(over, text)).not.toThrow();
+    expect(() => mark(over, "E5:h G4 C5 | C5 F5 D5:h | C5:w")).not.toThrow();
+  });
+});
+
 describe("what lines of music must do", () => {
   const over = spec([I(0, 1), V(1, 2), I(2, 3)]);
   it("has its bars, then its notes, then a close", () => {
@@ -132,19 +148,11 @@ describe.each(Object.keys(GENERATORS))("%s", (name) => {
     drawn(GENERATORS[name]).forEach((q) => {
       const { check, score } = q.buildTask;
       if (!score) { expect(check.bars).toBe(12); return; }
-      const specs = N.staffSpecs(q.explanation);
-      const first = (score.given.above || []).length;
-      const lines = score.lines.map((_, l) => {
-        const staves = specs.map(({ staves: all }) => all[first + l]);
-        const events = staves.flatMap(({ notes }) => notes.map(([head, ...rest]) => ({ notes: [head, ...rest], duration: head.duration, dots: head.dots || 0, rest: !!head.rest, tie: !!head.tieToNext })));
-        return { timeSignature: check.lines && q.buildTask.timeSignature, events, barlines: RM.expectedBarlines({ timeSignature: q.buildTask.timeSignature, events }), tuplets: [], editable: events.map(() => true) };
-      });
-      const result = scoreCheck.check(check, { lines, timeSignature: q.buildTask.timeSignature });
+      const result = scoreCheck.check(check, modelAnswer(q));
       expect({ message: result.correct ? "" : result.message, prompt: q.prompt }).toEqual({ message: "", prompt: q.prompt });
       // Something is left to write in each line, and the start is not an answer already.
       score.lines.forEach((l) => expect(l.editableCols.length).toBeGreaterThan(0));
-      const start = score.lines.map((l) => ({ timeSignature: l.timeSignature, events: l.columns.map((notes, i) => ({ notes, ...l.rhythm[i] })), barlines: l.barlines, tuplets: [], editable: l.columns.map((_c, i) => l.editableCols.includes(i)) }));
-      expect(scoreCheck.check(check, { lines: start, timeSignature: q.buildTask.timeSignature }).correct).toBe(false);
+      expect(scoreCheck.check(check, startOf(q.buildTask)).correct).toBe(false);
     });
   });
 
@@ -171,7 +179,7 @@ describe("the harmony of the questions", () => {
     const spans = RM.spans({ events });
     return chords.map(({ from, to }) => events.filter((e, i) => !e.rest && spans[i][0] < to && spans[i][1] > from).flatMap(({ notes }) => notes));
   };
-  const eventsOf = ({ notes }) => notes.map(([head, ...rest]) => ({ notes: [head, ...rest], duration: head.duration, dots: head.dots || 0, rest: !!head.rest, tie: !!head.tieToNext }));
+  const eventsOf = ({ notes }) => notes.map(eventOf);
 
   it("never sets a note against a chord that has the same letter with another sign", () => {
     all.forEach(({ q: { buildTask: { check, score } } }) => {

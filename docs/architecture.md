@@ -44,6 +44,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 ├── src/melody-editor.js              composing a melody, with a plan made first
 ├── src/melody-check.js               reads a composed melody: what the task set, then advice
 ├── src/score-editor.js               writing one or more lines of a score, with the given parts around them
+├── src/writing-credit.js             part marks in a mock paper for a longer piece of writing
 ├── src/score-check.js                reads lines written over a given harmony, and names their decoration
 ├── src/editor-parts.js               what the two-stave editors are built from
 ├── src/staged-marks.js               results that tell a few faults at a time

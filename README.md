@@ -58,7 +58,7 @@ toward it as you sing.
 
 ### Try a mock paper
 
-Sit a full paper for Grades 1 to 5, timed or untimed. Afterwards, go over every answer, with
+Sit a full paper for any grade, timed or untimed. Afterwards, go over every answer, with
 a link to the right lesson for each mark you lost.
 
 <img src="docs/images/mock-paper.png" width="700" alt="The first question of a timed Grade 3 mock paper, which asks for notes in 9/8 to be beamed correctly.">
@@ -86,7 +86,7 @@ like an app. After your first visit it also works offline.
 
 ## Good to know
 
-**Which grades are covered?** Grades 1 to 5 are the most complete, and have mock papers.
+**Which grades are covered?** Every grade has mock papers. Grades 1 to 5 are the most complete.
 Grades 6 to 8 cover much of what can be asked as short questions, such as naming chords,
 working out ornaments and recognising a sequence or a pedal point. Grade 6 also has writing
 chords in four parts, choosing chords for a melody and composing a melody. Grade 7 adds figuring a bass, decorating a

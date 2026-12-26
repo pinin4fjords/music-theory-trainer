@@ -265,7 +265,7 @@ function normalizeMisconception(m) {
   return { id: m.id, objectiveId: str(m.objectiveId), at: Number.isFinite(m.at) ? m.at : null };
 }
 
-const MOCK_ITEMS_MAX = mock.TOTAL_MARKS;
+const MOCK_ITEMS_MAX = Math.max(...Object.keys(mock.BLUEPRINT).map((g) => mock.totalOf(Number(g))));
 const MOCK_PARTS_MAX = 12;
 
 function texts(list) {
@@ -297,7 +297,7 @@ function normalizeMock(m) {
       objectiveId: str(it.objectiveId),
       topicId: str(it.topicId),
       section: str(it.section),
-      value: Number.isFinite(it.value) && it.value > 0 ? Math.min(it.value, mock.TOTAL_MARKS) : 0,
+      value: Number.isFinite(it.value) && it.value > 0 ? Math.min(it.value, mock.totalOf(grade)) : 0,
       marks: count(it.marks),
       earned: Math.min(count(it.earned), count(it.marks)),
       picks: picks(it.picks),

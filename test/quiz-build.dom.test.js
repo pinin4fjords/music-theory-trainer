@@ -294,7 +294,8 @@ describe("DOM - answers written in a quiet sitting", () => {
     const first = sit();
     press(first.querySelector(slot), key);
     const [credit, detail, kept] = results.at(-1);
-    expect([credit, detail]).toEqual([0, null]);
+    expect(credit).toBeLessThan(1);
+    expect(detail).toBeNull();
     expect(first.querySelectorAll(".validity-mark")).toHaveLength(0);
     expect(first.textContent).not.toContain("Check answer");
 
@@ -303,7 +304,8 @@ describe("DOM - answers written in a quiet sitting", () => {
     expect(labels(sit(saved))).toEqual(labels(first));
     const marked = build.marked(q, saved);
     expect(labels(marked.el)).toEqual(labels(first));
-    expect(marked.message).not.toBe("");
+    expect(marked.credit.share).toBe(credit);
+    expect(marked.credit.lost).not.toEqual([]);
     expect(marked.el.querySelectorAll(".validity-mark").length).toBeGreaterThan(0);
   });
 

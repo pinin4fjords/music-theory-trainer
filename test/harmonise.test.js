@@ -4,8 +4,9 @@ import harmonyCheck from "../src/harmony-check.js";
 import harmonise from "../src/content/generators/harmonise.js";
 import audio from "../src/audio.js";
 import RM from "../src/rhythm-model.js";
+import { modelAnswer } from "./written-answers.js";
 
-const { content, curriculum, rng, music: M, notation: N } = globalThis.MTT;
+const { content, curriculum, rng, music: M } = globalThis.MTT;
 const pitch = (text) => M.parseSpelled(text.slice(0, -1), Number(text.at(-1)));
 const line = (text) => text.split(" ").map((t) => { const [name, duration = "q"] = t.split(":"); return { ...pitch(name), duration, dots: 0 }; });
 
@@ -149,7 +150,7 @@ describe("questions on harmonising a melody", () => {
     return Array.from({ length: n }, () => topic.questions.forObjective(`harmony.melody.${id}`, r));
   };
   const BUILT = ["cadence", "phrase", "whole"];
-  const modelOf = (q) => picks(N.plainText(q.explanation, true).split(": ")[1].split(".")[0].replaceAll(" - ", " "));
+  const modelOf = (q) => modelAnswer(q).picks;
 
   it.each(BUILT)("%s starts unsolved, and its model breaks no rule and draws no advice", (id) => {
     for (const q of ask(id, 150)) {
