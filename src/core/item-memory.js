@@ -170,6 +170,7 @@ function planner(srsMap) {
     const all = practiceItems.listFor(id);
     const kinds = all.map(practiceItems.kindOf);
     const listed = all.filter((label, i) => kinds.filter((kind) => kind === kinds[i]).length > LEFT_TO_CHANCE);
+    if (!listed.length) return ANY;
     // The half of `labels` asked longest ago. Not strictly the oldest, which could be foreseen.
     const oldest = (labels) => {
       const times = labels.map((label) => when(known[label])).sort((x, y) => x - y);
@@ -188,7 +189,6 @@ function planner(srsMap) {
       const at = groups.findIndex((group) => offered.some((label) => group.has(label)));
       return at < 0 ? 0 : 1 / (at + 1);
     };
-    if (!listed.length) return ANY;
     return practiceItems.isSlow(id) ? { need, draws: 4, enough: 0.5 }
       : { need, draws: Math.min(400, Math.max(20, 5 * all.length)), enough: 1 };
   }
