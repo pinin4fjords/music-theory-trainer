@@ -10,6 +10,7 @@
  *
  * Default export: the module's API object.
  */
+import autoGrade from "./auto-grade.js";
 import itemMemory from "./item-memory.js";
 import practiceDays from "./practice-days.js";
 
@@ -100,14 +101,15 @@ function merge(a, b) {
   const sitting = { key: (x) => canonical([x.seed, x.grade, x.startedAt]), at: (x) => x.finishedAt };
   const run = practiceDays.mergeRuns(a, b);
   const most = (key, ...more) => Math.max(a[key], b[key], ...more);
-  const gradeHistory = isTied(gradeName)
-    ? mergeMaps(a.gradeHistory, b.gradeHistory, (x, y) => higher(x, y, (list) => list.length)) : latest(gradeName, (s) => s.gradeHistory);
+  const gradeResults = (s) => ({ history: s.gradeHistory, times: s.gradeHistoryTimes });
+  const { history: gradeHistory, times: gradeHistoryTimes } = isTied(gradeName)
+    ? autoGrade.merge(gradeResults(newer), gradeResults(older)) : latest(gradeName, gradeResults);
 
   const out = {
     ...older, ...newer,
     versions: mergeMaps(a.versions, b.versions, Math.max),
     changes: mergeMaps(a.changes, b.changes, Math.max),
-    settings, answerLog, labNotes, gradeHistory,
+    settings, answerLog, labNotes, gradeHistory, gradeHistoryTimes,
     ...run,
     paceSince: most("paceSince") || null,
     bestStreak: most("bestStreak", run.streak),

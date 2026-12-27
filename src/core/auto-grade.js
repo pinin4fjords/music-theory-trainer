@@ -15,7 +15,9 @@
  * can fire, which keeps the grade from bouncing between sessions.
  *
  * DOM-free and pure: the history is a plain object (grade -> array of 0/1,
- * oldest first) that core/state.js persists.
+ * oldest first) that core/state.js persists. Beside it, the times (grade -> array of
+ * ms, oldest first, negative for a wrong answer) say when the latest of those answers were
+ * given, so that merge can put together what two devices hold.
  *
  * Default export: the module's API object.
  */
@@ -51,6 +53,24 @@ function normalize(h) {
   return out;
 }
 
+/**
+ * A clean copy of stored times. A grade's are dropped if they don't match the end of its
+ * `history`, as after an answer in a version of the app that doesn't record them.
+ */
+function normalizeTimes(times, history) {
+  const out = {};
+  if (!times || typeof times !== "object") return out;
+  Object.keys(history).forEach((grade) => {
+    const list = times[grade];
+    if (!Array.isArray(list) || !list.length || list.length > history[grade].length) return;
+    const results = history[grade].slice(-list.length);
+    const isSound = list.every((at, i) => Number.isSafeInteger(at) && at !== 0 && (at > 0) === (results[i] === 1)
+      && (i === 0 || Math.abs(at) > Math.abs(list[i - 1])));
+    if (isSound) out[grade] = list.slice();
+  });
+  return out;
+}
+
 /** The highest grade with practice questions. */
 function topGrade(topics) {
   return topics.reduce((top, t) => Math.max(top, t.grade), 0);
@@ -67,6 +87,38 @@ function record(history, grade, correct) {
   return next;
 }
 
+/** The `times` with an answer's added, later than the last even if the clock has gone back. */
+function recordTime(times, grade, correct, now) {
+  const list = windowFor(times, grade);
+  const at = Math.max(Math.floor(now), Math.abs(list[list.length - 1] || 0) + 1);
+  return { ...times, [grade]: list.concat(correct ? at : -at).slice(-WINDOW) };
+}
+
+/**
+ * The latest answers of two copies, each `{ history, times }`. Those without a time come before
+ * the rest, from the copy that holds more of them, or else from `a`.
+ */
+function merge(a, b) {
+  const out = { history: {}, times: {} };
+  Object.keys({ ...a.history, ...b.history }).forEach((grade) => {
+    const timed = new Map();
+    [a, b].forEach(({ times }) => windowFor(times, grade).forEach((at) => {
+      const key = Math.abs(at);
+      timed.set(key, Math.min(at, timed.get(key) ?? at));
+    }));
+    const times = [...timed.keys()].sort((x, y) => x - y).slice(-WINDOW).map((key) => timed.get(key));
+    const [ofA, ofB] = [a, b].map((copy) => {
+      const list = windowFor(copy.history, grade);
+      return list.slice(0, list.length - windowFor(copy.times, grade).length);
+    });
+    const untimed = ofB.length > ofA.length ? ofB : ofA;
+    out.history[grade] = untimed.concat(times.map((at) => (at > 0 ? 1 : 0))).slice(-WINDOW);
+    if (times.length) out.times[grade] = times;
+  });
+  return out;
+}
+
+/** The `history`, or the times, without those of `grade`. */
 function clear(history, grade) {
   const next = Object.assign({}, history || {});
   delete next[grade];
@@ -139,7 +191,7 @@ function decide(history, grade, topGrade, skills) {
 
 const api = {
   WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
-  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, decide, pct,
+  normalize, normalizeTimes, topGrade, record, recordTime, merge, clear, recent, coverage, covered, stretchShare, decide, pct,
 };
 
 export default api;

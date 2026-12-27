@@ -3,7 +3,7 @@ import fc from "fast-check";
 import merger from "../src/core/merge-progress.js";
 import versions from "../src/core/versions.js";
 
-const { srs, storage } = globalThis.MTT;
+const { autoGrade, srs, storage } = globalThis.MTT;
 const { merge } = merger;
 
 const HOUR = 3600000;
@@ -88,6 +88,46 @@ describe("merging two copies of the progress", () => {
     expect(merged(long, today)).toMatchObject({ lastDay: day(0), streak: 41, bestStreak: 41, daysPracticed: 41 });
     const gap = copy({ lastDay: day(3), streak: 5, bestStreak: 5, daysPracticed: 5 });
     expect(merged(gap, today)).toMatchObject({ streak: 1, bestStreak: 5 });
+  });
+
+  describe("the recent results at a grade", () => {
+    const practise = (state, grade, answers) => answers.reduce((s, [at, correct]) => ({ ...s,
+      gradeHistory: autoGrade.record(s.gradeHistory, grade, correct),
+      gradeHistoryTimes: autoGrade.recordTime(s.gradeHistoryTimes, grade, correct, at) }), state);
+    const full = Array.from({ length: autoGrade.WINDOW }, (_, i) => [NOW - (100 - i) * HOUR, true]);
+    const base = practise(copy(), 4, full);
+
+    it("are the latest from both devices when each has a full list", () => {
+      const one = practise(base, 4, [[NOW - 3 * HOUR, false], [NOW - HOUR, false]]);
+      const two = practise(base, 4, [[NOW - 2 * HOUR, true]]);
+      const out = merged(one, two);
+      expect(out.gradeHistory[4]).toEqual([...Array(17).fill(1), 0, 1, 0]);
+      expect(out.gradeHistoryTimes[4].slice(-3)).toEqual([-(NOW - 3 * HOUR), NOW - 2 * HOUR, -(NOW - HOUR)]);
+    });
+
+    it("never lose a device's latest answers to another's older ones", () => {
+      const answers = fc.array(fc.tuple(fc.integer({ min: 1, max: 60 }), fc.boolean()), { maxLength: 25 });
+      fc.assert(fc.property(answers, answers, (x, y) => {
+        // Odd minutes on one device and even ones on the other.
+        const on = (list, odd) => practise(base, 4, [...new Map(list)].sort((p, q) => p[0] - q[0]).map(([m, ok]) => [NOW + (2 * m + odd) * 60000, ok]));
+        const [a, b] = [on(x, 0), on(y, 1)];
+        const all = [...new Set([...a.gradeHistoryTimes[4], ...b.gradeHistoryTimes[4]])].sort((p, q) => Math.abs(p) - Math.abs(q));
+        expect(merged(a, b).gradeHistoryTimes[4]).toEqual(all.slice(-autoGrade.WINDOW));
+      }));
+    });
+
+    it("come after any saved without times, which are taken from the copy saved last", () => {
+      const untimed = (first, savedAt) => copy({ savedAt, gradeHistory: { 4: [first, ...Array(19).fill(1 - first)] } });
+      expect(merged(untimed(1, 1), untimed(0, 2)).gradeHistory[4]).toEqual(untimed(0, 2).gradeHistory[4]);
+      const since = practise(untimed(1, 1), 4, [[NOW, false], [NOW + 1, false]]);
+      expect(merged(since, untimed(1, 9)).gradeHistory[4]).toEqual(since.gradeHistory[4]);
+    });
+
+    it("lose their times once a version that doesn't keep them has added an answer", () => {
+      const older = { ...base, gradeHistory: autoGrade.record(base.gradeHistory, 4, false) };
+      expect(storage.normalize(older).gradeHistoryTimes).toEqual({});
+      expect(storage.normalize(base).gradeHistoryTimes).toEqual(base.gradeHistoryTimes);
+    });
   });
 
   it("keeps the later change to a setting or note, whatever was saved last", () => {
