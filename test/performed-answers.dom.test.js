@@ -498,7 +498,7 @@ describe("DOM - slower replay for singing/memory tasks", () => {
 describe("DOM - slower replay on the piano", () => {
   it("stretches the timing once", () => {
     const steps = [];
-    const undo = readyPiano({ sequence: (notes, step) => { steps.push(step); } });
+    const undo = readyPiano({ events: (list) => { steps.push(list[1].at - list[0].at); } });
     try {
       const base = instance.ctx.content.auralGrades.flatMap((ag) => ag.topics)[0];
       instance.router.navigate("quiz", { single: Object.assign({}, base, {

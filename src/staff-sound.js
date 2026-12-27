@@ -11,14 +11,16 @@ import RM from "./rhythm-model.js";
 
 const crotchets = (ticks) => ticks / RM.TICKS_PER_CROTCHET;
 
-function voiceEvents(voice, stave, first) {
+function voiceEvents(voice, stave, v) {
+  // The first voice's marks are the stave's own; a stave without `lower` shares its bar lines.
+  const { tuplets, barlines = stave.barlines } = (v ? (stave.lower || [])[v - 1] : stave) || {};
   const columns = voice.map((c) => (Array.isArray(c) ? c : [c]));
   const heads = columns.map(([head]) => head);
   const spans = RM.spans({
     events: heads.map((h) => ({ duration: h.duration || "q", dots: h.dots || 0 })),
-    tuplets: first ? stave.tuplets : [],
+    tuplets,
   });
-  const barEnds = new Set([-1, ...(stave.barlines || []), columns.length - 1]);
+  const barEnds = new Set([-1, ...(barlines || []), columns.length - 1]);
   // A semibreve rest alone in a bar lasts the bar, whatever the metre.
   const fillsBar = (i) => stave.timeSignature && heads[i].rest && heads[i].duration === "w" && barEnds.has(i - 1) && barEnds.has(i);
   const out = [];
@@ -36,7 +38,7 @@ function voiceEvents(voice, stave, first) {
 
 function soundOf(spec) {
   return (spec.staves || [spec]).flatMap((stave) => (stave.voices || [stave.notes || []])
-    .flatMap((voice, v) => voiceEvents(voice, stave, v === 0)));
+    .flatMap((voice, v) => voiceEvents(voice, stave, v)));
 }
 
 const api = { soundOf };

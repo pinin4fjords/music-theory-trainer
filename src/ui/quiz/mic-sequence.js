@@ -6,7 +6,7 @@
  * or, where micTask.mayPlay says the exam lets the phrase be played back, a
  * piano take scored the same way as a sung one.
  *
- * Registers answer mode "sequence" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "sequence" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

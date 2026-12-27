@@ -3,7 +3,7 @@
  * Answers a q.micTask of type "pulse" by tapping along with a played pulse on
  * buttons, the keyboard, or a connected piano. Needs no microphone.
  *
- * Registers answer mode "pulse" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "pulse" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

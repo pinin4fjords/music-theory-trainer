@@ -24,7 +24,7 @@ export function standIn(target, fake) {
 export function readyPiano(overrides) {
   const quiet = () => {};
   const restore = standIn(globalThis.MTT.audioPiano, Object.assign({ preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
-    note: quiet, chord: quiet, sequence: quiet, sequenceRhythm: quiet, sequencePair: quiet, sequenceAt: quiet, events: quiet }, overrides));
+    note: quiet, events: quiet }, overrides));
   globalThis.AudioContext = class {};
   return function undo() {
     globalThis.MTT.audio.cancel();

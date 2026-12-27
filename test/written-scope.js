@@ -2,9 +2,10 @@
 // for its grade. Split between test files by grade, as the samples take minutes.
 import { describe, expect, it } from "vitest";
 import questionScope from "../src/core/question-scope.js";
+import RM from "../src/rhythm-model.js";
 import { families, isOwnForm } from "./question-families.js";
 
-const { clefsOf, keyOf, metreOf, pitchesUsed, stavesOf, METRE_OF_SIGN } = questionScope;
+const { clefsOf, keyOf, metreOf, pitchesUsed, stavesOf } = questionScope;
 
 const { content, curriculum: { WRITTEN_SCOPE }, rng, music } = globalThis.MTT;
 const WRITTEN_SAMPLES = 450;
@@ -143,7 +144,7 @@ export function testWrittenScope(grades) {
         (q.extract ? [q, ...q.extract.parts] : [q]).flatMap((part) => [...pitchesUsed(part), ...pitchesUsed({ prompt: part.explanation || "" })])
           .forEach((pitch) => { if (!scope.pitches.includes(pitch)) expect.fail(`${pitch} is outside Grade ${family.grade}`); });
         stavesOf(q).forEach((staff) => {
-          if (staff.timeSignature) expect(scope.timeSignatures).toContain(METRE_OF_SIGN[staff.timeSignature] || staff.timeSignature);
+          if (staff.timeSignature) expect(scope.timeSignatures).toContain(RM.metreOfSign(staff.timeSignature));
           if (staff.keySignature) expect(signatures.has(staff.keySignature.count), `signature ${staff.keySignature.count}`).toBe(true);
         });
       });

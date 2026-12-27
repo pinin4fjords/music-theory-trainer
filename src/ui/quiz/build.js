@@ -4,7 +4,7 @@
  * staff, placed with the mouse, the keyboard, or a piano. The placement
  * diagnostic reuses the staff panel through `renderBuildTask` in ui/views/quiz.js.
  *
- * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode. Its marked(q, staff) gives a staff answer

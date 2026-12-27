@@ -12,8 +12,7 @@ const fakePiano = {
   isReady: () => ready,
   hasFailed: () => failed,
   note: (n) => played.push(n),
-  sequence: (notes) => played.push(notes),
-  events: (list) => played.push(list.map((e) => e.notes)),
+  events: (list) => played.push(list.flatMap((e) => e.notes)),
   cancel() { stopped++; },
 };
 
@@ -75,7 +74,6 @@ describe("one sound at a time", () => {
     sequence: () => audio.sequence([60, 62]),
     sequenceRhythm: () => audio.sequenceRhythm([60, 62], [1, 1]),
     sequencePair: () => audio.sequencePair([60], [62]),
-    sequenceAt: () => audio.sequenceAt([60, 62], 0.5),
     chord: () => audio.chord([60, 64]),
     events: () => audio.events([{ at: 0, beats: 1, notes: [60] }]),
     freqSequence: () => audio.freqSequence([220, 440]),
@@ -180,7 +178,7 @@ describe("audio waits for the sampled piano", () => {
     audio.events([{ at: 0, beats: 2, notes: [48, 55] }, { at: 0, beats: 1, notes: [64] }, { at: 2, beats: 2, notes: [43, 50] }]);
     ready = true;
     await vi.advanceTimersByTimeAsync(150);
-    expect(played).toEqual([[[48, 55], [64], [43, 50]]]);
+    expect(played).toEqual([[48, 55, 64, 43, 50]]);
   });
 
   it("does not wait for the piano where there is no Web Audio to play it", async () => {

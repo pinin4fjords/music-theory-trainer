@@ -9,7 +9,7 @@
  * answer's quality. A set may end with `extract.review`, a question the learner
  * answers in their own words and judges, which counts for nothing.
  *
- * Registers answer mode "extract" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "extract" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

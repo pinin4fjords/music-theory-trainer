@@ -63,8 +63,7 @@ beforeEach(() => {
   const record = (name) => () => { played.push(name); };
   restorePiano = standIn(audioPiano, {
     preload() {}, isReady: () => loaded, hasFailed: () => false, cancel() { played.push("cancel"); },
-    note: record("note"), chord: record("chord"), sequence: record("sequence"), sequenceRhythm: record("sequenceRhythm"),
-    sequencePair: record("sequencePair"), sequenceAt: record("sequenceAt"), events: record("events"),
+    note: record("note"), events: record("events"),
   });
 });
 afterEach(() => {

@@ -112,6 +112,23 @@ describe("GitHub Gist sync credentials", () => {
   });
 });
 
+describe("GitHub Gist lookups", () => {
+  it("doesn't connect when the list of Gists can't be read, as it may hold one already", async () => {
+    const storage = memoryStore();
+    const fetch = vi.fn().mockResolvedValueOnce(response({ login: "learner" })).mockResolvedValue(response({}));
+    const gist = gistModule.create({ storage, fetch });
+    await expect(gist.connect("ghp_example_secret")).rejects.toThrow("Could not read");
+    expect(gist.isConnected()).toBe(false);
+  });
+
+  it("reads the Gist afresh, not from the browser's cache", async () => {
+    const storage = memoryStore({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
+    const fetch = vi.fn().mockResolvedValue(response({ files: {} }));
+    await gistModule.create({ storage, fetch }).pull();
+    expect(fetch.mock.lastCall[1].cache).toBe("no-store");
+  });
+});
+
 describe("GitHub Gist sync status", () => {
   it("sends a change made while an upload is under way", async () => {
     const storage = memoryStore({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
@@ -129,7 +146,7 @@ describe("GitHub Gist sync status", () => {
 
   it("records the last success and skips a push the Gist already holds", async () => {
     const storage = memoryStore(CONNECTED);
-    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ savedAt: 50 })).mockResolvedValue(response({}));
+    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ savedAt: 50, srs: {} })).mockResolvedValue(response({}));
     const gist = gistModule.create({ storage, fetch, now: () => 1234 });
 
     await gist.pull();

@@ -11,8 +11,8 @@
  * climbs to the tonic: there it is raised, and so is a 6th leading into it, as
  * in the melodic minor.
  *
- * Everything is threaded through the passed rng, so validate-content and the
- * generator tests keep their determinism guarantees.
+ * Everything is threaded through the passed rng, so a fixed seed always gives
+ * the same melody.
  *
  * A `spec` looks like:
  *   {

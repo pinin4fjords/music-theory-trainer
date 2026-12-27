@@ -14,7 +14,7 @@ function openQuestion(inst, topicId, objectiveId) {
 
 const replayButtons = () => [...document.querySelectorAll(".audio-btn")];
 
-const piano = { cancelled: 0, preload() {}, isReady: () => true, note() {}, sequence() {}, sequenceRhythm() {}, events() {}, cancel() { this.cancelled++; } };
+const piano = { cancelled: 0, preload() {}, isReady: () => true, note() {}, events() {}, cancel() { this.cancelled++; } };
 
 let mic;
 let restorePiano;

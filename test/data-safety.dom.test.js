@@ -335,7 +335,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("leaves a save file and this device alone when the page is left while the file is read", async () => {
     let picked;
-    const keep = vi.fn(async () => {});
+    const keep = vi.fn(async () => ({ file: "ok" }));
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileOpenSupported: true }),
       linkFile: () => new Promise((resolve) => { picked = () => resolve({ name: "p.json", existing: REMOTE, keep }); }),
@@ -365,7 +365,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("keeps this device's copy over a save file from a device whose clock is ahead", async () => {
     const existing = Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 });
-    const keep = vi.fn(async () => {});
+    const keep = vi.fn(async () => ({ file: "ok" }));
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileOpenSupported: true }),
       linkFile: async () => ({ name: "p.json", existing, keep }),
@@ -404,6 +404,50 @@ describe("data safety - choosing which progress to keep", () => {
     buttonByText(/^Reconnect save file$/).click();
     await settle();
     expect(mirror.mock.lastCall[0].totalAnswered).toBe(3);
+  });
+
+  it("says when a reconnected save file can't be saved to, until another is chosen", async () => {
+    let status = { fileSupported: true, fileLinked: true, needsPermission: true };
+    const persist = Object.assign(fakePersist(), {
+      init: async () => status,
+      reconnectFile: async () => { status = { fileSupported: true, fileLinked: true }; return { linked: true, state: null }; },
+      unlinkFile: async () => { status = { fileSupported: true }; },
+      linkFile: async () => { status = { fileSupported: true, fileLinked: true }; return { name: "p.json", file: "ok" }; },
+      mirror: async () => ({ file: "unreadable" }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    const banner = document.querySelector(".save-warning");
+    const live = () => ["a11y-live", "a11y-live-assertive"].map((id) => (document.getElementById(id) || {}).textContent).join();
+    buttonByText(/^Reconnect save file$/).click();
+    await settle();
+    expect(live()).not.toMatch(/reconnected/);
+    expect(banner.textContent).toMatch(/isn't progress Motif can read/);
+    buttonByText(/^Stop auto-saving$/).click();
+    await settle();
+    expect(banner.hidden).toBe(true);
+    buttonByText(/^Create a save file$/).click();
+    await settle();
+    expect(banner.hidden).toBe(true);
+  });
+
+  it("doesn't say the Gist is syncing while sync is failing", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+    choose("other");
+    await settle();
+    const line = () => document.querySelector("#github-sync-area .ok-line");
+    expect(line().hidden).toBe(false);
+    gh.online = false;
+    buttonByText(/^Sync now$/).click();
+    await settle();
+    expect(line().hidden).toBe(true);
+    gh.online = true;
+    buttonByText(/^Sync now$/).click();
+    await settle();
+    expect(line().hidden).toBe(false);
   });
 
   it("offers no save file while the stored progress is from a newer version", async () => {

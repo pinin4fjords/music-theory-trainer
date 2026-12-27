@@ -86,4 +86,22 @@ describe("figures in the chord editor", () => {
     ed.el.querySelector(".chord-slot.active").dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));
     expect(ed.getModel().picks[0]).toEqual(harmony.spec.figures[0][0].pick);
   });
+
+  it("offer a suspension by name, take 0 for the tenth choice, and come back from a saved answer", () => {
+    const { harmony } = harmonise.figuringQuestion(rng.create("figures")).buildTask;
+    const at = harmony.spec.figures.findIndex((list) => list.length > 9);
+    const ed = chordEditor.create(harmony);
+    document.body.replaceChildren(ed.el);
+    for (let i = 0; i < at; i++) ed.el.querySelector('button[aria-label="Next chord"]').click();
+    const held = harmony.spec.figures[at].find((option) => option.held);
+    expect(ed.el.querySelector(`.figure-choices button[aria-label="Suspension ${held.figures.join(" ")}"]`)).not.toBeNull();
+    ed.el.querySelector(".chord-slot.active").dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true }));
+    expect(ed.getModel().picks[at]).toEqual(harmony.spec.figures[at][9].pick);
+    ed.el.querySelector(`.figure-choices button[aria-label="Suspension ${held.figures.join(" ")}"]`).click();
+    expect(ed.getModel().picks[at]).toEqual(held.pick);
+    expect(ed.el.querySelector(".chord-slot.active").getAttribute("aria-label")).toContain(`figured ${held.figures.join(" ")}`);
+    expect(chordEditor.create({ ...harmony, restore: ed.snapshot() })).toMatchObject({ restored: true });
+    const elsewhere = { picks: ed.snapshot().picks.map((_, i) => (i ? null : held.pick)) };
+    expect(chordEditor.create({ ...harmony, restore: elsewhere })).toMatchObject({ restored: false });
+  });
 });

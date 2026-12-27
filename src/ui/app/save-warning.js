@@ -32,7 +32,8 @@ function create({ doc, store, gist, router, subscribeSync, notifySync }) {
     if (store.storageOK && !store.saveOK) return "Your latest progress couldn't be saved in this browser (storage may be full or blocked). Make a backup before you close the app.";
     if (fileWarning === FILE_WRITE.NEEDS_PERMISSION) return "Your linked save file needs permission again before it can be updated.";
     if (fileWarning === FILE_WRITE.NEWER) return "Your linked save file is from a newer version of Motif. Reload the app to go on saving to it.";
-    if (fileWarning === FILE_WRITE.ERROR) return "Your linked save file couldn't be updated.";
+    if (fileWarning === FILE_WRITE.UNREADABLE) return "Your linked save file isn't progress Motif can read, so it isn't being updated. In Your data, stop auto-saving to it and choose another file.";
+    if (fileWarning === FILE_WRITE.ERROR) return "Your linked save file couldn't be updated. If it was moved or deleted, stop auto-saving in Your data, then link it again.";
     if (gist && gist.isConnected() && gist.getStatus().authError) return "GitHub sync has stopped: the token was rejected. Connect again with a new token.";
     return "";
   }

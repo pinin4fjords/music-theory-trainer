@@ -39,12 +39,23 @@ function fakeFile(onDisk) {
   };
 }
 
+// A file handle, as the browser's pickers give, for `disk.text`.
+function diskHandle(disk) {
+  return {
+    name: "progress.json",
+    getFile: async () => { if (disk.isLocked) throw new DOMException("", "NotReadableError"); return { text: async () => disk.text }; },
+    createWritable: async () => ({ write: async (text) => { disk.text = text; }, close: async () => {} }),
+  };
+}
+
 function make(over) {
   return persist.create(Object.assign({ persistFn: async () => true }, over));
 }
 
 // A stored copy with history, as reconciliation only adopts real progress.
 const saved = (savedAt, extra) => Object.assign({ savedAt, totalAnswered: 3, srs: {}, settings: {} }, extra);
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("persist - reading the other copies", () => {
   it("gives the usable copies in IndexedDB and the linked file", async () => {
@@ -103,6 +114,44 @@ describe("persist - a linked file another device also saves to", () => {
     file.preload(JSON.stringify(saved(1, { stateVersion: 99 })));
     expect(await make({ idb: fakeIdb(), file }).mirror(saved(50))).toEqual({ file: "newerVersion" });
     expect(file.onDisk().stateVersion).toBe(99);
+  });
+
+  it.each([["another kind of JSON", '{"notes":["mine"]}'], ["another app's settings", '{"settings":{"editor.fontSize":14},"extensions":["x"]}'], ["text that isn't JSON", '{"srs":{']])("is not overwritten when it holds %s", async (_, text) => {
+    vi.stubGlobal("showSaveFilePicker", () => {});
+    const disk = { text };
+    const idb = fakeIdb();
+    await idb.set("fileHandle", diskHandle(disk));
+    const p = make({ idb, file: persist.makeFileBackend(idb) });
+    expect(await p.mirror(saved(50))).toEqual({ file: "unreadable" });
+    expect(disk.text).toBe(text);
+    vi.stubGlobal("showOpenFilePicker", async () => [diskHandle(disk)]);
+    await expect(p.linkFile(saved(50), { existing: true })).rejects.toThrow(/other than Motif progress/);
+    expect(disk.text).toBe(text);
+  });
+
+  it("is not overwritten unread when permission comes back just after the read was refused", async () => {
+    vi.stubGlobal("showSaveFilePicker", () => {});
+    const disk = { text: JSON.stringify(copy({ a: 1, b: 1 })) };
+    const held = disk.text;
+    const idb = fakeIdb();
+    const answers = ["prompt", "granted"];
+    await idb.set("fileHandle", Object.assign(diskHandle(disk), { queryPermission: async () => answers.shift() || "granted" }));
+    const p = make({ idb, file: persist.makeFileBackend(idb) });
+    expect(await p.mirror(copy({ a: 1 }))).toEqual({ file: "needsPermission" });
+    expect(disk.text).toBe(held);
+  });
+
+  it("is not overwritten when it can't be read just now, and is once empty", async () => {
+    vi.stubGlobal("showSaveFilePicker", () => {});
+    const disk = { text: "", isLocked: true };
+    const idb = fakeIdb();
+    await idb.set("fileHandle", diskHandle(disk));
+    const p = make({ idb, file: persist.makeFileBackend(idb) });
+    expect(await p.mirror(saved(50))).toEqual({ file: "error" });
+    expect(disk.text).toBe("");
+    disk.isLocked = false;
+    expect(await p.mirror(saved(50))).toEqual({ file: "ok" });
+    expect(JSON.parse(disk.text).savedAt).toBe(50);
   });
 
   it("is written one save at a time, so an earlier save can't finish last", async () => {
@@ -236,7 +285,6 @@ describe("persist - IndexedDB backend", () => {
     return { indexedDB, opened };
   }
 
-  afterEach(() => vi.unstubAllGlobals());
 
   it("reuses one connection across reads and writes", async () => {
     const stub = stubIndexedDB();
