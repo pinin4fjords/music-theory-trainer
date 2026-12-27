@@ -158,9 +158,38 @@ describe("the four-part editor", () => {
     button(ed, "Write for voices").click();
     expect(written(ed, 0)).toBe("C3 - - E5");
     const again = create({ ...options, restore: saved });
-    expect([again.restored, again.getModel()]).toEqual([true, saved]);
+    expect([again.restored, again.snapshot()]).toEqual([true, saved]);
     expect(create({ ...options, styles: ["voices"], restore: saved }).restored).toBe(false);
     expect(create().el.querySelector(".part-styles")).toBeNull();
+  });
+
+  it("never loses an answer to a look at the other layout, a reload or a reset there", () => {
+    const onChange = vi.fn();
+    const options = { styles: ["voices", "keyboard"], chords: [chord("C3 - - -")], given: 0, lengths: ["w"], onChange };
+    const ed = create(options);
+    ed.play([55, 64, 72]);
+    onChange.mockClear();
+    button(ed, "Write for keyboard").click();
+    expect(onChange).not.toHaveBeenCalled();
+    ed.play([79]);
+    ed.reset();
+    const again = create({ ...options, restore: JSON.parse(JSON.stringify(ed.snapshot())) });
+    button(again, "Write for voices").click();
+    expect(onChange).toHaveBeenCalled();
+    expect(written(again, 0)).toBe("C3 G3 E4 C5");
+    expect(create({ ...options, restore: { ...ed.snapshot(), others: { voices: [[1]], other: [] } } }).snapshot().others).toBeUndefined();
+  });
+
+  it("keeps the right hand's parts in order whatever is played on a piano", () => {
+    const shapes = [52, 55, 60, 62, 65, 70, 74, 77, 82].flatMap((low) => [[0, 3, 7], [0, 4, 9], [0, 5, 9]].map((shape) => shape.map((x) => low + x)));
+    for (const midis of shapes) {
+      for (const strikes of [[midis], midis.map((m) => [m]), midis.toReversed().map((m) => [m])]) {
+        const ed = create({ styles: ["keyboard"], chords: [chord("C3 - - -")], given: 0, lengths: ["w"] });
+        strikes.forEach((strike) => ed.play(strike));
+        const [, lower, middle, top] = ed.getModel().chords[0].map(M.diatonic);
+        expect(lower <= middle && middle <= top, midis.join()).toBe(true);
+      }
+    }
   });
 
   it("breaks four bars into two lines where they don't fit, and writes in both", () => {
@@ -172,7 +201,7 @@ describe("the four-part editor", () => {
       expect(ed.el.querySelectorAll(".part-systems svg")).toHaveLength(2);
       ed.el.querySelector('.part-slot[data-at="4"][data-part="3"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
       for (let i = 0; i < 6; i++) press(ed, "ArrowRight");
-      expect(selected(ed)).toBe("Soprano, chord 7: empty");
+      expect(selected(ed)).toBe("Soprano, chord 7 (bar 4): empty");
       press(ed, "ArrowUp");
       expect(written(ed, 6)).toBe("C3 - - C5");
       ed.setMarks({ parts: { "3-0": "parallel 5ths", "4-0": "parallel 5ths" }, links: [[3, 0], [4, 0]] });

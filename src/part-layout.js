@@ -11,6 +11,7 @@
  *        alone on the lower stave, and the upper has the top part over a chord of the other two
  *   inSystems(home, chords, lengths, extra, bars) -> the same broken into lines of at most
  *        `bars` bars: [{ first, last, spec }], by chord
+ *   barOf(barlines, at) -> the bar, from 1, of a chord; barsPerLine(barlines) -> how many to print on a line
  *   underMelody({ home, timeSignature, slots }, bass, { bars, texts?, figures? }) -> the
  *        systems of a melody with a bass note under each slot, at most `bars` bars long:
  *        [{ first, last, spec }], by slot. A slot is { notes, duration, dots, bar }: the
@@ -20,7 +21,6 @@
 import M from "./music.js";
 import RM from "./rhythm-model.js";
 
-const lengthOf = (text) => ({ duration: text.replace(".", ""), ...(text.endsWith(".") && { dots: 1 }) });
 // The parts in each voice of each stave, the highest first.
 const VOICES = { voices: [[[3], [2]], [[1], [0]]], keyboard: [[[3], [2, 1]], [[0]]] };
 
@@ -31,7 +31,7 @@ const together = (notes, parts) => parts.flatMap((p) => (notes[p] ? [[p, notes[p
 function inVoices({ key, mode }, chords, lengths, extra = /** @type {any} */ ({})) {
   const { texts = [], figures, barNumber, style = "voices", ...shared } = extra;
   const voice = (parts, printed = []) => chords.map((notes, i) => {
-    const more = { ...lengthOf(lengths[i]), ...(printed[i] && { text: printed[i] }) };
+    const more = { ...RM.parseValue(lengths[i]), ...(printed[i] && { text: printed[i] }) };
     const column = together(notes, parts).map(([, n]) => ({ ...n, ...more }));
     return column.length > 1 ? column : column[0] || { gap: "blank", ...more };
   });
@@ -42,6 +42,11 @@ function inVoices({ key, mode }, chords, lengths, extra = /** @type {any} */ ({}
     stave("bass", lower.map((parts) => voice(parts)), figures && { figures }),
   ] };
 }
+
+/** The bar that a chord is in, from 1. */
+const barOf = (barlines, at) => barlines.filter((c) => c < at).length + 1;
+/** How many bars to print on a line: up to three together, and longer music by twos. */
+const barsPerLine = (barlines = []) => (barlines.length < 3 ? 3 : 2);
 
 function inSystems(home, chords, lengths, { texts = [], figures = undefined, barlines = [], timeSignature = undefined, endBar = undefined, ...extra }, bars) {
   const ends = [...barlines, chords.length - 1];
@@ -73,6 +78,6 @@ function underMelody({ home, timeSignature, slots }, bass, { bars, texts = [], f
   });
 }
 
-const api = { VOICES, together, inVoices, inSystems, underMelody };
+const api = { VOICES, together, barOf, barsPerLine, inVoices, inSystems, underMelody };
 
 export default api;

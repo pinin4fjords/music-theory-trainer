@@ -61,7 +61,7 @@ for (const [width, lines] of [[390, 2], [820, 1]]) {
     expect((await keyboard.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await keyboard.click();
     const slot = (part) => page.locator(`#main .part-slot[data-part="${part}"]`).last();
-    await expect(slot(3)).toHaveAttribute("aria-label", /^Top part, chord \d: empty$/);
+    await expect(slot(3)).toHaveAttribute("aria-label", /^Top part, chord \d \(bar 4\): empty$/);
     // Taps on the last chord, which is on the last line, between its boxes.
     const last = staves.last();
     await last.scrollIntoViewIfNeeded();
@@ -69,7 +69,7 @@ for (const [width, lines] of [[390, 2], [820, 1]]) {
     const x = high.x + high.width / 2 - box.x;
     await last.click({ position: { x, y: (high.y + low.y + high.height) / 2 - box.y } });
     await page.getByRole("button", { name: "Move up a line or space" }).click();
-    await expect(slot(2)).toHaveAttribute("aria-label", /^Middle part, chord \d: [A-G]/);
+    await expect(slot(2)).toHaveAttribute("aria-label", /^Middle part, chord \d \(bar 4\): [A-G]/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

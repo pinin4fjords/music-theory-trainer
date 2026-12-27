@@ -8,6 +8,7 @@
  * Each takes the seeded rng and returns a fresh Question (see core/validate.js).
  */
 import M from "../../music.js";
+import RM from "../../rhythm-model.js";
 import VL from "../../voice-leading.js";
 import partCheck from "../../part-check.js";
 import audio from "../../audio.js";
@@ -22,7 +23,7 @@ const { pick, asked, noteList, staffBlock, withNotes } = helpers;
 const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText } = chordsInKey;
 const { chordOf, setChords, inPart } = fourParts;
-const { inVoices, inSystems } = partLayout;
+const { inVoices, inSystems, barsPerLine } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 const soundOf = (spec) => () => audio.events(staffSound.soundOf(spec));
@@ -59,23 +60,24 @@ const WHOLES = [
 const MAJOR_WHOLES = { "4/4": ["1:h 3:h | 4:h 1:h"], "3/4": ["1:h 3:q | 4:h 1:q"] };
 const LEADS_TO = { "1": ["2b", "4", "6"], "1b": ["2b", "4"], "2b": ["1c", "5"], "4": ["1b", "1c", "2b"] };
 
-const barsOf = (text) => text.split(" | ").map((bar) => bar.split(" ").map((x) => x.split(":")));
-const nameOf = ([name]) => name;
-function readWhole(timeSignature, text) {
-  const bars = barsOf(text);
-  const list = bars.flat();
+const readHalf = (text) => text.replace(" | ", " ").split(" ").map((x) => {
+  const [name, length] = x.split(":");
+  return { name, length };
+});
+function asWhole(timeSignature, list) {
+  const lengths = list.map(({ length }) => length);
   return {
     timeSignature,
-    degrees: list.map(([name]) => [Number(name[0]), Math.max(0, "abc".indexOf(name[1] || "a"))]),
-    lengths: list.map(([, length]) => length),
-    barlines: bars.slice(0, -1).map((_, i) => bars.slice(0, i + 1).flat().length - 1),
+    degrees: list.map(({ name }) => [Number(name[0]), M.POSITION_LETTER.indexOf(name.slice(1))]),
+    lengths,
+    barlines: RM.expectedBarlines({ timeSignature, events: lengths.map(RM.parseValue) }),
   };
 }
 /** Every four-bar bass there is in `mode`, by its time signature. */
 const wholesIn = (mode) => WHOLES.map(({ timeSignature, openings, closes }) =>
-  openings.concat(mode === "major" ? MAJOR_WHOLES[timeSignature] : []).flatMap((opening) => closes
-    .filter((close) => LEADS_TO[nameOf(barsOf(opening).flat().pop())].includes(nameOf(barsOf(close)[0][0])))
-    .map((close) => readWhole(timeSignature, `${opening} | ${close}`))));
+  openings.concat(mode === "major" ? MAJOR_WHOLES[timeSignature] : []).map(readHalf).flatMap((opening) => closes.map(readHalf)
+    .filter(([first]) => LEADS_TO[opening[opening.length - 1].name].includes(first.name))
+    .map((close) => asWhole(timeSignature, [...opening, ...close]))));
 
 const isSixFour = (c) => c.degree === 1 && c.inversion === 2;
 // The figures under each chord. The 5/3 a 6/4 falls to is written out.
@@ -87,6 +89,14 @@ function figuresOf(home, chords) {
   });
 }
 
+// How often a bass leaps by more than a 6th, or twice the same way to span a 7th or more.
+const SIXTH = 5;
+const awkwardLeaps = (bass) => bass.slice(1).filter((n, i) => {
+  const [move, before] = [VL.steps(bass[i], n), i ? VL.steps(bass[i - 1], bass[i]) : 0];
+  const isSprawl = move * before > 0 && Math.min(Math.abs(move), Math.abs(before)) > 1 && Math.abs(move + before) > SIXTH;
+  return Math.abs(move) > SIXTH || isSprawl;
+}).length;
+
 // A setting to show as a model: the one with least to advise against, of the first few.
 const MODEL_TRIES = 12;
 function modelSetting(rng, chords, { style = "voices", bass = undefined } = {}) {
@@ -94,34 +104,31 @@ function modelSetting(rng, chords, { style = "voices", bass = undefined } = {}) 
   let best = null;
   for (let i = 0; i < MODEL_TRIES && !(best && !best.faults); i++) {
     const set = setChords(rng, chords, { style, bass });
-    const faults = VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] })), { profile }).length;
+    const faults = VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] })), { profile }).length + awkwardLeaps(set.map(([low]) => low));
     if (!best || faults < best.faults) best = { set, faults };
   }
   return best.set;
 }
 
-const FOR_STYLE = { voices: "for voices", keyboard: "for keyboard" };
-const MODEL_BARS = 2; // on a line
 
 function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, styles = ["voices"], ask }) {
   const set = modelSetting(rng, chords, { style: styles[0] });
   const bass = set.map(([low]) => low);
-  const settings = styles.map((style, i) => (i ? modelSetting(rng, chords, { style, bass }) : set));
+  const models = [{ style: styles[0], set }, ...styles.slice(1).map((style) => ({ style, set: modelSetting(rng, chords, { style, bass }) }))];
   const k = keyLabel(home);
   const figures = figuresOf(home, chords);
   const start = set.map((notes, i) => (i < given ? notes : [notes[0], null, null, null]));
   const { barlines = [] } = /** @type {{ barlines?: number[] }} */ (extra);
-  const perLine = barlines.length > MODEL_BARS ? MODEL_BARS : barlines.length + 1;
-  const modelOf = (style, i) => (styles.length > 1 ? `<p><b>${M.capitalise(FOR_STYLE[style])}</b></p>` : "")
-    + inSystems(home, settings[i], lengths, { ...extra, style, figures, texts: chords.map((c) => c.roman) }, perLine).map(({ spec }) => staffBlock(spec)).join("");
+  const shown = (model) => (styles.length > 1 ? `<p><b>For ${model.style}</b></p>` : "")
+    + inSystems(home, model.set, lengths, { ...extra, style: model.style, figures, texts: chords.map((c) => c.roman) }, barsPerLine(barlines)).map(({ spec }) => staffBlock(spec)).join("");
   const figureWords = figures.map((f, i) => `${barlines.includes(i - 1) ? "bar line, " : ""}${M.spelledNoteName(set[i][0])}${f.length ? ` figured ${figureText(f)}` : ""}`).join(", ");
-  const spec = { check: "parts", chords, given };
+  const spec = { check: "parts", chords, given, ...(barlines.length && { barlines }) };
   return {
     prompt: ask(k),
     a11yText: M.spokenAccidentals(`${helpers.plain(ask(k))} The bass is ${figureWords}.${given ? ` The first chord, from the bass up, is ${set[0].map(M.spelledNoteName).join(", ")}.` : ""}`),
     choices: ["Correct", "Not yet"],
     answer: "Correct",
-    explanation: `${chords.length > 1 ? `The chords are <b>${numerals(chords)}</b>` : `The chord is <b>${chords[0].roman}</b>, ${noteList(chords[0].notes)}`}. ${styles.length > 1 ? "Here is a good answer of each kind, out of many:" : "This is one good answer of many:"}${styles.map(modelOf).join("")}`,
+    explanation: `${chords.length > 1 ? `The chords are <b>${numerals(chords)}</b>` : `The chord is <b>${chords[0].roman}</b>, ${noteList(chords[0].notes)}`}. ${styles.length > 1 ? "Here is a good answer of each kind, out of many:" : "This is one good answer of many:"}${models.map(shown).join("")}`,
     audio: soundOf(inVoices(home, start, lengths, { style: styles[0] })),
     meta: home,
     buildTask: {

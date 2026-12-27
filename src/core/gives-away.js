@@ -4,7 +4,8 @@
  *   givesAway(example, question) -> true if the example's music is the
  *        question's music, or the answer the learner has to write. Octaves and
  *        note order are ignored. Where notes are to be beamed or a bar finished, it
- *        is the rhythm of one bar that counts, and where four parts are to be written, the bass.
+ *        is the rhythm of one bar that counts, and where four parts are to be written, the bass,
+ *        all of it or a run of three notes or more that is the whole of the example's.
  *   showsAnswer(example, question) -> true if givesAway, or if one part of the
  *        example can be copied: the key signature asked for or about, or the
  *        asked note with its letter, on the same clef.
@@ -60,10 +61,13 @@ function showsBar(stave, question) {
 const GROUPING_CHECKS = ["beams", "bar-total"];
 
 // Whether a stave has, in a voice of its own, the bass that a four-part task gives, in its key.
+const FEWEST_SHARED = 3;
 function setsBass(stave, { parts: { home, chords } }) {
   if (stave.clef !== "bass" || !stave.voices) return false;
   const names = (notes) => ` ${notes.map((n) => M.spelledName(n)).join(" ")} `;
-  return stave.keySignature.count === M.keySignature(home.key, home.mode).count && names(stave.voices.at(-1)).includes(names(chords.map(([bass]) => bass)));
+  const [shown, asked] = [stave.voices.at(-1), chords.map(([bass]) => bass)];
+  return stave.keySignature.count === M.keySignature(home.key, home.mode).count
+    && (names(shown).includes(names(asked)) || (shown.length >= FEWEST_SHARED && names(asked).includes(names(shown))));
 }
 
 function givesAway(example, question) {

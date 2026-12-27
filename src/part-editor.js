@@ -25,7 +25,8 @@
  * and the first `given` chords cannot be changed. `home` is { key, mode }, and `lengths`
  * and `extra` are as part-layout.js inVoices() takes them. `styles` lists what the chords may be
  * written for (voice-leading.js STYLES), "voices" if it is left out. Where there are two, buttons above
- * the stave choose, and what is written for each is kept. getModel() is { chords, style }.
+ * the stave choose, and what is written for each is kept. getModel() is { chords, style }, and snapshot()
+ * has what is written for the other in `others` too.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
  * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
@@ -54,23 +55,25 @@ const HEAD_HALF = 6;
 // The width a line of music needs: its clefs and signatures, and each chord.
 const HEADER_PX = 130;
 const CHORD_PX = 46;
-// Music no longer than this is never broken into lines.
-const ONE_LINE = 3; // bars
-const SHORT_LINE = 2; // bars, for the answer as it is shown afterwards
+// The parts of each stave, the highest first, and where each part is drawn: its stave, its voice there,
+// and the parts it shares that voice with.
+const PLACES = Object.fromEntries(Object.entries(partLayout.VOICES).map(([style, staves]) => [style,
+  Object.fromEntries(staves.flatMap((voices, stave) => voices.flatMap((sharing, voice) => sharing.map((part) => [part, { stave, voice, sharing }]))))]));
 
 const DEFAULT_STYLES = ["voices"];
 const copy = (n) => n && M.spelled(n.letter, n.accidental, n.octave);
 
 const isNote = (n) => !!n && M.LETTERS.includes(n.letter) && Number.isInteger(n.accidental) && Math.abs(n.accidental) <= 2 && Number.isInteger(n.octave);
 
-// A snapshot as { chords, style }, or null if it is not an answer to this question.
+// A snapshot as { chords, style, others }, or null if it is not an answer to this question. `others` has the
+// chords written for each style that was not showing.
 function restorable({ chords, given = 0, restore, styles = DEFAULT_STYLES }) {
-  const saved = restore && restore.chords;
   const isGiven = (at, part) => part === BASS || at < given;
-  const fits = Array.isArray(saved) && saved.length === chords.length && saved.every((notes, at) => Array.isArray(notes) && notes.length === chords[at].length
+  const fits = (saved) => Array.isArray(saved) && saved.length === chords.length && saved.every((notes, at) => Array.isArray(notes) && notes.length === chords[at].length
     && notes.every((n, part) => (isGiven(at, part) ? isNote(n) && M.sameSpelling(n, chords[at][part]) : n === null || isNote(n))));
   const style = (restore && restore.style) || styles[0];
-  return fits && styles.includes(style) ? { chords: saved, style } : null;
+  if (!restore || !fits(restore.chords) || !styles.includes(style)) return null;
+  return { chords: restore.chords, style, others: Object.fromEntries(Object.entries(restore.others || {}).filter(([s, list]) => styles.includes(s) && fits(list))) };
 }
 
 function create(options) {
@@ -81,7 +84,7 @@ function create(options) {
   let chords = saved ? saved.chords.map((notes) => notes.map(copy)) : seed();
   let style = saved ? saved.style : styles[0];
   // What is written for each style that is not showing.
-  let kept = {};
+  const kept = saved ? { ...saved.others } : {};
   let active = { at: given, part: SOPRANO };
   let marks = null;
   let drawn = []; // each line of music, as { first, last, host, layout }
@@ -146,10 +149,14 @@ function create(options) {
   function writeFor(next) {
     if (locked || next === style) return;
     kept[style] = chords;
-    chords = kept[next] || seed();
+    chords = (kept[next] || seed()).map((notes) => notes.map(copy));
+    delete kept[next];
     style = next;
-    changed({ focus: false });
+    redraw();
+    // A look at the other layout is not yet an answer in it.
+    if (onChange && isBegun(chords)) onChange(getNotes());
   }
+  const isBegun = (list) => list.some((notes, at) => at >= given && WRITTEN.some((part) => notes[part]));
 
   function fits(d, part) {
     const { low, high } = rangeOf(part);
@@ -162,10 +169,14 @@ function create(options) {
     changed();
   }
 
-  function changed({ focus = true } = {}) {
+  function redraw() {
     marks = null; // they describe the answer that was checked, not this edit
     render();
-    if (focus) focusActive();
+  }
+
+  function changed() {
+    redraw();
+    focusActive();
     if (onChange) onChange(getNotes());
   }
 
@@ -197,9 +208,8 @@ function create(options) {
     act();
   }
 
-  // Where each part is drawn: its stave, its voice there, and the parts it shares that voice with.
-  const placeOf = (part) => partLayout.VOICES[style].flatMap((voices, stave) =>
-    voices.flatMap((sharing, voice) => (sharing.includes(part) ? [{ stave, voice, sharing }] : [])))[0];
+  const placeOf = (part) => PLACES[style][part];
+  const partsOn = (stave) => WRITTEN.filter((p) => placeOf(p).stave === stave);
   const systemOf = (at) => drawn.find(({ first, last }) => first <= at && at <= last);
   // Voices on one stave are drawn side by side where their notes would collide.
   function xOf(at, part = SOPRANO) {
@@ -209,6 +219,13 @@ function create(options) {
   }
   const yOf = (at, part, n) => systemOf(at).layout.staves[placeOf(part).stave].yForDiatonic(M.diatonic(n));
   const slotY = (at, part) => yOf(at, part, chords[at][part] || STYLES[style].box[part]);
+
+  // Gives the notes that some of a chord's parts have to those parts by height.
+  function putInOrder(at, parts) {
+    const filled = parts.filter((p) => chords[at][p]);
+    const byHeight = filled.map((p) => chords[at][p]).sort((a, b) => M.diatonic(b) - M.diatonic(a));
+    filled.forEach((p, i) => { chords[at][p] = byHeight[i]; });
+  }
 
   function onClick(e) {
     const system = drawn.find(({ host }) => host.contains(e.target));
@@ -230,7 +247,7 @@ function create(options) {
     }
     const [upper, lower] = layout.staves;
     const isUpper = y < editorParts.betweenStaves(layout.staves);
-    const onStave = WRITTEN.filter((p) => placeOf(p).stave === (isUpper ? UPPER_STAVE : LOWER_STAVE));
+    const onStave = partsOn(isUpper ? UPPER_STAVE : LOWER_STAVE);
     if (!onStave.length) return;
     const free = onStave.filter((p) => !chords[at][p]);
     const wanted = onStave.includes(active.part) ? active.part : onStave[0];
@@ -241,10 +258,8 @@ function create(options) {
     if (!fits(M.diatonic(n), part)) { focusActive(); return; }
     chords[at][part] = n;
     if (isNew) {
-      const filled = onStave.filter((p) => chords[at][p]);
-      const byHeight = filled.map((p) => chords[at][p]).sort((a, b) => M.diatonic(b) - M.diatonic(a));
-      filled.forEach((p, i) => { chords[at][p] = byHeight[i]; });
-      active = { at, part: filled[byHeight.indexOf(n)] };
+      putInOrder(at, onStave);
+      active = { at, part: onStave.find((p) => chords[at][p] === n) };
     }
     changed();
   }
@@ -268,6 +283,8 @@ function create(options) {
     const played = [...new Set(midis)].sort((a, b) => b - a).slice(0, WRITTEN.length);
     const from = Math.min(WRITTEN.indexOf(active.part), WRITTEN.length - played.length);
     played.forEach((midi, i) => { chords[active.at][WRITTEN[from + i]] = spell(midi, WRITTEN[from + i]); });
+    // Moved by octaves into reach, the notes of one hand may have changed places.
+    if (style === "keyboard") putInOrder(active.at, WRITTEN);
     active = nextEmpty() || active;
     changed();
   }
@@ -282,21 +299,21 @@ function create(options) {
   // --- Drawing ------------------------------------------------------------------
 
   const systemsOf = (perLine) => partLayout.inSystems(home, chords, lengths, { ...extra, style }, perLine);
-  const isShort = ((extra && extra.barlines) || []).length < ONE_LINE;
-  const barsThatFit = () => (isShort ? ONE_LINE : editorParts.barsThatFit(stage, (perLine) =>
-    HEADER_PX + CHORD_PX * Math.max(...systemsOf(perLine).map(({ first, last }) => last - first + 1))));
+  const barlines = (extra && extra.barlines) || [];
+  const barsThatFit = () => editorParts.barsThatFit(stage, (perLine) =>
+    HEADER_PX + CHORD_PX * Math.max(...systemsOf(perLine).map(({ first, last }) => last - first + 1)));
   const reasonAt = (at, part) => (marks && marks.parts[`${at}-${part}`]) || "";
-  const heads = (at, part) => {
+  function headOf(at, part) {
     const { stave, voice, sharing } = placeOf(part);
     const { first, layout } = systemOf(at);
     const nth = partLayout.together(chords[at], sharing).findIndex(([p]) => p === part);
-    return layout.staves[stave].voices[voice].heads[at - first].slice(nth, nth + 1);
-  };
+    return layout.staves[stave].voices[voice].heads[at - first][nth];
+  }
 
   function slotLabel(at, part) {
     const n = chords[at][part];
     const reason = reasonAt(at, part);
-    return `${label(part)}, chord ${at + 1}: ${n ? M.spokenAccidentals(N.noteName(n)) : "empty"}${reason ? ` (${reason})` : ""}`;
+    return `${label(part)}, chord ${at + 1}${barlines.length ? ` (bar ${partLayout.barOf(barlines, at)})` : ""}: ${n ? M.spokenAccidentals(N.noteName(n)) : "empty"}${reason ? ` (${reason})` : ""}`;
   }
 
   function drawSlot(at, part) {
@@ -316,7 +333,8 @@ function create(options) {
     });
     Object.keys(marks.parts).forEach((k) => {
       const [at, part] = k.split("-").map(Number);
-      heads(at, part).forEach((head) => head && head.classList.add("part-wrong"));
+      const head = headOf(at, part);
+      if (head) head.classList.add("part-wrong");
       systemOf(at).layout.svg.appendChild(svgEl("text", { class: "validity-mark", x: xOf(at, part) + 10, y: slotY(at, part) + 4, "aria-hidden": "true" }, "✗"));
     });
   }
@@ -333,7 +351,7 @@ function create(options) {
     });
     chords.forEach((_, at) => WRITTEN.concat(BASS).forEach((part) => {
       if (at >= given && part !== BASS) drawSlot(at, part);
-      else heads(at, part).forEach((head) => head && head.closest(".vf-stavenote").classList.add("fixed-note"));
+      else if (headOf(at, part)) headOf(at, part).closest(".vf-stavenote").classList.add("fixed-note");
     }));
     if (marks) drawMarks();
     showActive();
@@ -378,9 +396,9 @@ function create(options) {
     el,
     getNotes,
     getModel,
-    snapshot: getModel,
+    snapshot: () => ({ ...getModel(), ...(Object.values(kept).some(isBegun) && { others: kept }) }),
     restored: !!saved,
-    getStaffSpec: () => ({ systems: systemsOf(isShort ? ONE_LINE : SHORT_LINE).map(({ spec }) => spec) }),
+    getStaffSpec: () => ({ systems: systemsOf(partLayout.barsPerLine(barlines)).map(({ spec }) => spec) }),
     play,
     takesChord: false,
     setMarks(next) {
@@ -395,7 +413,6 @@ function create(options) {
     reset() {
       if (locked) return;
       chords = seed();
-      kept = {};
       active = { at: given, part: SOPRANO };
       changed();
     },

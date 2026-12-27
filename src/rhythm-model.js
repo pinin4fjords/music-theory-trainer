@@ -30,6 +30,9 @@ function valueTicks(duration, dots) {
   return base * (2 - 1 / 2 ** (dots || 0));
 }
 
+/** A written value from its short form, "h." for a dotted minim. */
+const parseValue = (text) => ({ duration: text.replace(".", ""), ...(text.endsWith(".") && { dots: 1 }) });
+
 function valueName(ev) {
   return ["", "dotted ", "double-dotted "][ev.dots || 0] + VALUE_NAME[ev.duration] + (ev.rest ? " rest" : "");
 }
@@ -568,7 +571,7 @@ function check(spec, model) {
 }
 
 const api = {
-  TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, metreOfSign, totalTicks,
+  TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, parseValue, valueName, valueOfTicks, describeTicks, beamable, spans, metre, metreOfSign, totalTicks,
   expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 

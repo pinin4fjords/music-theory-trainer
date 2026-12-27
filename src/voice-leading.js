@@ -93,7 +93,7 @@ const PROFILES = Object.freeze({
     "no-fifth": "advice", "doubled-third": "advice", "doubled-six-four": "advice", "edge-of-range": "advice", "leading-note-falls": "advice", exposed: "advice", overlap: "advice", "wide-leap": "advice",
   },
   // A figured bass realised at a keyboard, where the hand need not keep to voices' ranges.
-  keyboard: { ...TONAL, "hand-span": "error", "no-fifth": "advice", "leading-note-falls": "advice", exposed: "advice" },
+  keyboard: { ...TONAL, "hand-span": "error", "no-fifth": "advice", "doubled-third": "advice", "doubled-six-four": "advice", "leading-note-falls": "advice", exposed: "advice", "wide-leap": "advice" },
 });
 
 const OCTAVE = 12;

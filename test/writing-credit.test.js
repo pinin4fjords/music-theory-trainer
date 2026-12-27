@@ -36,11 +36,11 @@ describe("what a slip costs", () => {
   // Applies `change` to the line of music in a melody's answer, or to the first of several.
   const inFirstLine = (answer, change) => (answer.lines ? { ...answer, lines: answer.lines.map((line, l) => (l ? line : change(line))) } : { ...answer, ...change(answer) });
 
-  it("is one note's share for a note left out of four-part writing", () => {
+  it("is one note and the moves on each side of it for a note left out of four-part writing", () => {
     of("harmony.four-part.whole").forEach((q) => {
       const answer = modelAnswer(q);
       const chords = answer.chords.map((notes, i) => (i === 2 ? notes.with(2, null) : notes));
-      expect(share(q, { chords })).toBeCloseTo(1 - 1 / (3 * chords.length), 9);
+      expect(share(q, { chords })).toBeCloseTo(1 - 0.5 / (3 * chords.length) - 0.5 * 2 / (chords.length - 1), 9);
     });
   });
 
@@ -108,6 +108,23 @@ describe("answers that take no thought", () => {
   const PASS = 0.66;
   const of = (id) => drawn.get(id);
   const share = (q, answer) => writingCredit.assess(q.buildTask, answer).share;
+
+  it("are no pass in four parts with one chord copied, or the bass in every part, and seldom with one shape moved in parallel", () => {
+    const above = (n, low) => [2, 3, 4, 5, 6].map((octave) => ({ ...n, octave })).find((x) => M.spelledToMidi(x) >= low);
+    const stacked = (names, low) => names.reduce((list, n) => [...list, above(n, list.length ? M.spelledToMidi(list.at(-1)) + 1 : low)], []);
+    for (const [style, low] of [["voices", 50], ["keyboard", 59]]) {
+      const parallel = of("harmony.four-part.whole").map((q) => {
+        const { chords: given } = q.buildTask.parts;
+        const { chords: asked } = q.buildTask.check;
+        const shapeOf = ({ notes, inversion }) => { const [root, third, fifth] = M.invert(notes, (3 - inversion) % 3); return [third, fifth, root]; };
+        const answers = (upper) => share(q, { style, chords: given.map(([bass], i) => [bass, ...upper(bass, i)]) });
+        expect(answers(() => stacked(shapeOf(asked[0]), low)), q.a11yText).toBeLessThan(PASS);
+        expect(answers((bass) => [above(bass, 52), above(bass, 60), above(bass, 60)]), q.a11yText).toBeLessThan(PASS);
+        return answers((_, i) => stacked(shapeOf(asked[i]), low));
+      });
+      expect(parallel.filter((x) => x >= PASS).length, style).toBeLessThan(parallel.length / 3);
+    }
+  });
 
   it("are no pass with the tonic chord throughout, or a bass with no figures", () => {
     of("harmony.melody.whole").forEach((q) => {

@@ -42,11 +42,12 @@ function chordOf(key, mode, degree, inversion = 0, seventh = false) {
 // The compass of each part from the bass up, and how far apart neighbours may be.
 // The alto is kept a tone below its highest, where it would crowd the soprano.
 const ALTO = 2;
-const compassOf = (parts, isShort) => parts.map(({ low, high }, i) => [midi(low), midi(high) - (isShort(i) ? 2 : 0)]);
+const compassOf = (parts) => parts.map(({ low, high }) => [midi(low), midi(high)]);
+const belowTop = ([low, high]) => [low, high - 2];
 // `span` is the most between the lowest and highest of the upper three parts.
 const LIMITS = {
-  voices: { compass: compassOf(VL.PARTS, (i) => i === ALTO), gaps: [19, 12, 12], span: 24 },
-  keyboard: { compass: compassOf(VL.STYLES.keyboard.parts, () => false), gaps: [26, 12, 12], span: 12 },
+  voices: { compass: compassOf(VL.PARTS).map((ends, i) => (i === ALTO ? belowTop(ends) : ends)), gaps: [19, 12, 12], span: 24 },
+  keyboard: { compass: compassOf(VL.STYLES.keyboard.parts), gaps: [26, 12, 12], span: 12 },
 };
 // The furthest a part may move, in semitones: an octave in the bass, a 4th above it.
 const FURTHEST = [12, 5, 5, 5];

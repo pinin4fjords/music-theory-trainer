@@ -241,6 +241,10 @@ describe("four-part questions", () => {
     expect(givesAway.givesAway(own, on("G", "G3"))).toBe(true);
     expect(givesAway.givesAway(own, on("G", "D3"))).toBe(false);
     expect(givesAway.givesAway(own, on("C", "G3"))).toBe(false);
+    // The bass of a whole example, G G C, inside a longer one.
+    const long = { ...q, buildTask: { ...q.buildTask, parts: { ...q.buildTask.parts, home: { key: "C", mode: "major" }, chords: ["C3", "F3", "G3", "G3", "C3"].map((b) => chord(`${b} - - -`)) } } };
+    expect(givesAway.givesAway(topic.examples[4], long)).toBe(true);
+    expect(givesAway.givesAway(own, long)).toBe(false);
   });
 
   it("set only triads, as the grade writes no 7ths", () => {
@@ -306,6 +310,11 @@ describe("marking", () => {
     expect(mark("F2 C5 F5 A5", "G2 B4 D5 G5", 0).correct).toBe(false);
     expect(keyboard("F2 A3 F4 C5", "G2 B3 G4 D5").message).toContain("In chord 1, the right hand's notes stretch over more than an octave");
     expect(keyboard("F2 A4 C5 F5", "G2 B4 D5 G5").message).toContain("the bass and top part make parallel (consecutive) octaves");
+  });
+
+  it("names the bar as well where there are bar lines", () => {
+    const { message } = partCheck.check({ chords, given: 0, barlines: [0] }, { chords: [chord("F2 C3 C4 A4"), chord("G2 D3 B3 G4")] });
+    expect(message).toContain("From chord 1 (bar 1) to chord 2 (bar 2), the bass and tenor make parallel");
   });
 
   it("does not mark the learner on notes the question wrote", () => {

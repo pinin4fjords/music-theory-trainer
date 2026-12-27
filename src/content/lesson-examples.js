@@ -375,7 +375,7 @@ const EXAMPLES = {
       voices("C", ["G2 G3 C4 E4", "G2 G3 B3 D4", "C3 G3 C4 E4"], ["Ic", "V", "I"], { figures: [["6", "4"], ["5", "3"], null] })),
     example("I - IV - V in G major <b>for keyboard</b>. The right hand has three notes within an octave. They move down when the bass goes up from C to D.",
       voices("G", ["G2 B4 D5 G5", "C3 C5 E5 G5", "D3 A4 D5 F#5"], ["I", "IV", "V"], { style: "keyboard" })),
-    example("Two bars in F major that end on V. Look ahead to the last chord: F and D fall to E and C while the bass rises to C.",
+    example("Two bars in F major that end on V. C is in every chord, so the tenor keeps it. The soprano moves by step all the way: F, G, F, E.",
       voices("F", ["F2 C4 A4 F5", "E3 C4 G4 G5", "F3 C4 A4 F5", "C3 C4 G4 E5"], ["I", "Vb", "I", "V"], { timeSignature: "4/4", barlines: [1] })),
   ],
   "g6-harmony-write": [

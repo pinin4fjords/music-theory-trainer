@@ -56,7 +56,7 @@ const TUNE_DEVICES = [
 const FIGURE_RHYTHMS = [["q", "8", "8", "h"], ["8", "8", "q", "h"], ["q.", "8", "q", "q"], ["q", "q", "8", "8", "q"]];
 const DOUBLED = { 8: "q", q: "h", "q.": "h.", h: "w" };
 const SYNCOPATED = ["8", "q", "q", "q", "8"];
-const value = (v) => ({ duration: v.replace(".", ""), ...(v.endsWith(".") && { dots: 1 }) });
+const value = RM.parseValue;
 
 // A figure's notes, in steps from its first. It moves both ways, by steps and 3rds, and
 // comes to rest on a note of the chord whose 3rd it starts on.

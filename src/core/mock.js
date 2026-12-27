@@ -100,9 +100,9 @@ const GRADE_5 = Object.freeze({ ...UPPER, sections: Object.freeze(UPPER.sections
 
 // Grades 6 to 8, from the same specification: the five questions (pp. 14-15), their marks and
 // the result bands (p. 25), and the time allowed (p. 11). A question to write names the skill
-// it sets in `write`, once for each entry of `shares`, the marks they are worth. One on scores
+// it sets in `write`. One on scores
 // says in `scores` which kind it prints.
-const writing = (id, title, write, ...shares) => Object.freeze({ id, title, marks: shares.reduce((a, b) => a + b, 0), write, shares: Object.freeze(shares) });
+const writing = (id, title, write, marks) => Object.freeze({ id, title, marks, write });
 const SMALL = "small";
 const FULL = "full";
 const written = (...questions) => Object.freeze({
@@ -480,16 +480,14 @@ function writtenPaper(content, grade, seed) {
   const ask = asker(rng, ledger(), new Set(), (q, unit) => {
     const entry = entryOf(q);
     if (q.extract) return { ...entry, about: entry.about.concat(q.extract.parts.filter(({ kind }) => kind === "composer").map(({ answer }) => `composer: ${answer}`)) };
-    if (q.buildTask) return { ...entry, about: entry.about.concat(q.buildTask.parts ? `passage: ${q.buildTask.check.chords.map(({ degree, inversion }) => `${degree}/${inversion}`)}` : []) };
+    if (q.buildTask) return entry;
     return { ...entry, about: entry.about.concat(`${unitTopic(unit)}: ${q.answer}`, q.prompt) };
   });
 
-  const write = ({ id, write: skill, shares }) => {
+  const write = ({ id, write: skill, marks }) => {
     const unit = unitsAt(grade).find((u) => u.scheduledObjectiveId === skill);
-    return shares.map((marks) => {
-      const found = unit && ask([unit]);
-      return found && { ...itemFrom(unit, found.pick, id, marks), value: marks };
-    });
+    const found = unit && ask([unit]);
+    return [found && { ...itemFrom(unit, found.pick, id, marks), value: marks }];
   };
   const readScores = ({ id, scores }) => Array.from({ length: SCORES_EACH }, () => {
     const found = ask([scoreUnit], { suits: (q) => (q.meta.kind === "orchestra") === (scores === FULL), draws: SCORE_DRAWS, sigOf: session.qSig });
