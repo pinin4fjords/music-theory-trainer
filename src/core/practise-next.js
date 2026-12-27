@@ -41,7 +41,7 @@ function list({ content, srsMap, grade, auralGrade = grade, now }) {
   // Some objectives are shared by two topics; the better placed one stays.
   const seen = new Set();
   const ranked = topics.CURRICULA
-    .flatMap(({ id, domain }) => session.scheduleUnits(session.quizableTopics(content, id)).map((unit) => entry(unit, domain)))
+    .flatMap(({ id, domain }) => session.scheduleUnits(topics.list(content, { curriculum: id })).map((unit) => entry(unit, domain)))
     .filter((x) => (x.due || x.weak) && x.grade <= ownGrade(x.subject) + 1 && !srs.isResting(session.unitCard(srsMap, x.unit), now))
     .sort((a, b) => need(b) - need(a) || away(a) - away(b) || b.weakness - a.weakness)
     .filter((x) => !seen.has(x.id) && seen.add(x.id));

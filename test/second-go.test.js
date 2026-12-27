@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-const { content, itemMemory, notation, practiceItems, rng, secondGo, session, srs } = globalThis.MTT;
+const { content, itemMemory, notation, practiceItems, rng, secondGo, session, srs, topics: topicsApi } = globalThis.MTT;
 
 const NOW = new Date(2026, 0, 5, 19).getTime();
-const units = session.scheduleUnits(["written", "aural"].flatMap((curriculum) => session.quizableTopics(content, curriculum)))
+const units = session.scheduleUnits(["written", "aural"].flatMap((curriculum) => topicsApi.list(content, { curriculum })))
   .filter((unit) => unit.scheduledObjectiveId);
 const lists = units.filter((unit) => practiceItems.isMemorised(session.cardKey(unit)));
 const { isTrueOrFalse } = practiceItems;

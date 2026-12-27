@@ -37,12 +37,6 @@ import backlog from "./backlog.js";
 
 const SESSION_LEN = 10;
 
-// Topic domains. Untagged written topics default to
-// Theory and aural topics are always Aural (see core/topics.js).
-// Physics/History are hand-tagged on the handful of existing topics whose
-// content is genuinely acoustics or historical-fact flavour, not invented.
-const DOMAINS = ["Theory", "Aural", "Physics", "History"];
-
 // avgMs at/above this reads as "the learner visibly struggled or thought
 // hard", not just normal recall time. srs.MAX_RESPONSE_MS (60s) is the
 // outlier cap for the whole scale; this is a third of that.
@@ -56,29 +50,14 @@ let warn = function (info) {
 };
 function setWarn(fn) { warn = fn; }
 
-// Written-theory topics; code that wants every topic across both curricula
-// uses topics.js's list instead.
-function allTopics(content) {
-  return topicsApi.list(content, { curriculum: "written" });
-}
-
-/** @param {"written"|"aural"} [curriculum] defaults to written */
-function quizableTopics(content, curriculum) {
-  return topicsApi.list(content, { curriculum: curriculum || "written", quizable: true });
-}
-
-function auralTopics(content) {
-  return quizableTopics(content, "aural");
-}
-
 /**
- * The practice pool for a grade: one curriculum's quizable topics at that grade
+ * The practice pool for a grade: one curriculum's topics at that grade
  * and below. Initial Grade (aural grade 0) is a standalone entry section, not
  * foundation review, so it has a pool of its own and is in no other.
  * @param {"written"|"aural"} [curriculum] defaults to written
  */
-function gradeTopics(content, grade, curriculum) {
-  return quizableTopics(content, curriculum)
+function gradeTopics(content, grade, curriculum = "written") {
+  return topicsApi.list(content, { curriculum })
     .filter((t) => (grade === 0 ? t.grade === 0 : t.grade > 0 && t.grade <= (grade || 4)));
 }
 
@@ -97,15 +76,15 @@ function unitRef(unit) {
   return { topicId: unit.id, objectiveId: unit.scheduledObjectiveId || null };
 }
 
-/** The quizable topic, or objective unit, that `ref` names; null if content no longer has it. */
+/** The topic, or objective unit, that `ref` names; null if content no longer has it. */
 function unitFor(content, ref) {
-  const topic = topicsApi.find(content, ref.topicId, { quizable: true });
+  const topic = topicsApi.find(content, ref.topicId);
   return topic && ref.objectiveId ? objectiveUnit(topic, ref.objectiveId) : topic;
 }
 
 function scheduleUnits(topics) {
   return (topics || []).flatMap((topic) => {
-    if (topic.scheduledObjectiveId || !Array.isArray(topic.objectives) || !topic.objectives.length) return [topic];
+    if (topic.scheduledObjectiveId) return [topic];
     return topic.objectives.map((objective) => unitOf(topic, objective));
   });
 }
@@ -117,7 +96,7 @@ function scheduleUnits(topics) {
  * only in the grade, or the manifest's CARRIES_ON says so.
  */
 function gradeLadder(content, unit, maxGrade, minGrade = 1) {
-  const lower = scheduleUnits(topicsApi.list(content, { quizable: true }).filter((t) => t.grade >= minGrade && t.grade < unit.grade));
+  const lower = scheduleUnits(topicsApi.list(content).filter((t) => t.grade >= minGrade && t.grade < unit.grade));
   const stems = new Set();
   const linked = new Set();
   const follow = (id) => {
@@ -146,7 +125,7 @@ function gradeLadder(content, unit, maxGrade, minGrade = 1) {
  */
 function easierUnit(content, unit, srsMap) {
   const needed = manifest.prerequisitesOf(cardKey(unit));
-  const builtOn = scheduleUnits(quizableTopics(content)).filter((u) => needed.includes(cardKey(u)));
+  const builtOn = scheduleUnits(topicsApi.list(content, { curriculum: "written" })).filter((u) => needed.includes(cardKey(u)));
   const lower = gradeLadder(content, unit, unit.grade, 0).slice(0, -1).reverse();
   return builtOn.concat(lower).find((u) => !analytics.isSecure(srsMap, cardKey(u)) && !srs.isStuck(srsMap[cardKey(u)])
     && (answersOnStaff(unit) || !answersOnStaff(u))) || null;
@@ -234,8 +213,7 @@ function cardKey(topic) {
 }
 
 function unitCard(srsMap, topic) {
-  const map = srsMap || {};
-  return map[cardKey(topic)] || map[topic.id];
+  return (srsMap || {})[cardKey(topic)];
 }
 
 // One unit per card: some objectives are shared by two topics. The higher
@@ -539,7 +517,7 @@ function withoutResting(units, srsMap, now) {
  * @returns {Array<{ topic, q, stretch?: boolean, learning?: boolean }>}
  */
 function build(opts) {
-  const { content, settings, srsMap, rng, now, curriculum } = opts;
+  const { content, settings, srsMap, rng, now, curriculum = "written" } = opts;
   const length = opts.length || SESSION_LEN;
   const grade = settings.grade;
   const all = withoutResting(uniqueUnits(scheduleUnits(gradeTopics(content, grade, curriculum))), srsMap, now);
@@ -553,7 +531,7 @@ function build(opts) {
   const unmet = (id) => atGrade.has(id) && !srs.evidence((srsMap || {})[id]);
   const waiting = (unit) => Number(manifest.prerequisitesOf(cardKey(unit)).some(unmet));
   const stretchTopics = stretchQuota > 0
-    ? orderPool(quizableTopics(content, curriculum).filter((t) => t.grade === grade + 1), srsMap, now)
+    ? orderPool(topicsApi.list(content, { curriculum }).filter((t) => t.grade === grade + 1), srsMap, now)
       .filter((unit) => !manifest.isEnrichment(unit.scheduledObjectiveId) && !srs.isResting(unitCard(srsMap, unit), now))
       .sort((a, b) => waiting(a) - waiting(b)) : [];
   const stretchPicks = take(stretchTopics, stretchQuota).map((p) => Object.assign(p, { stretch: true }));
@@ -612,8 +590,7 @@ function buildSingle(units, rng, length, srsMap) {
 }
 
 const api = {
-  SESSION_LEN, DOMAINS, HIGH_EFFORT_MS,
-  allTopics, quizableTopics, auralTopics, gradeTopics,
+  SESSION_LEN, HIGH_EFFORT_MS, gradeTopics,
   objectiveUnit, unitRef, unitFor, scheduleUnits, gradeLadder, easierUnit, drillLabel, cardKey, unitCard, answersOnStaff, spread,
   alternate, orderPool, assemble, build,
   buildSingle, qSig, isRepeat, wording, setWarn, isHighEffort, loadBalance,

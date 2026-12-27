@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { answerable, ownForm } from "./question-families.js";
 import rhythmModel from "../src/rhythm-model.js";
 
-const { content, session, validate, rng } = globalThis.MTT;
+const { content, validate, rng, topics: topicsApi } = globalThis.MTT;
 const { music, notation } = globalThis.MTT;
 
-const topics = session.quizableTopics(content);
+const topics = topicsApi.list(content, { curriculum: "written" });
 
 // Aural topics live outside content.grades so they need separate coverage.
 const auralTopics = (content.auralGrades || []).flatMap(function (ag) {

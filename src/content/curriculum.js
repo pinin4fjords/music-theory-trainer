@@ -124,7 +124,7 @@ const MELODY_WHY = "A melody is where keys, rhythms and signs meet. Reading them
 
 const grades = [
   {
-    grade: 1, title: "Grade 1", role: "practice", opening: firstSteps.opening,
+    grade: 1, title: "Grade 1", opening: firstSteps.opening,
     topics: [
       {
         id: "g1-notes", title: "Reading notes & accidentals",
@@ -218,7 +218,7 @@ const grades = [
     ],
   },
   {
-    grade: 2, title: "Grade 2", role: "practice",
+    grade: 2, title: "Grade 2",
     topics: [
       {
         id: "g2-keys", title: "More keys, major & minor",
@@ -305,7 +305,7 @@ const grades = [
     ],
   },
   {
-    grade: 3, title: "Grade 3", role: "practice",
+    grade: 3, title: "Grade 3",
     topics: [
       {
         id: "g3-melodic", title: "The three minor scales",
@@ -353,7 +353,7 @@ const grades = [
         ], [50, 50]),
       },
       {
-        id: "g3-quality", title: "Interval quality", domain: "Physics",
+        id: "g3-quality", title: "Interval quality",
         why: "Interval numbers count letters, so two 3rds can differ by a semitone: C-E spans four semitones (major), C-E♭ three (minor). Quality names the exact size. 4ths, 5ths and octaves don't come in a major and minor pair the way 3rds do; their usual size is called perfect.",
         history: "'Perfect' and 'imperfect' come from medieval classifications of consonance: the unison, 4th, 5th and octave were the perfect consonances, 3rds and 6ths imperfect. Simple frequency ratios help explain how some of these intervals sound, but how they feel in music also depends on style, timbre, context and learned convention.",
         what: "<p>2nds, 3rds, 6ths and 7ths are major or minor; unisons, 4ths, 5ths and octaves are perfect. A semitone larger than major or perfect is <b>augmented</b>; a semitone smaller than minor or perfect is <b>diminished</b>.</p><p>At this grade every interval is measured up from the key note, in a major key or in the harmonic or melodic form of a minor key. Above a major key note every interval is major or perfect; above a minor one the 3rd is minor, and the 6th and 7th are minor or major depending on the form.</p><p>You can always check by counting semitones. A major 2nd has 2, a minor 3rd 3, a major 3rd 4, a perfect 4th 5, a perfect 5th 7, a minor 6th 8, a major 6th 9, a minor 7th 10, a major 7th 11 and an octave 12.</p>",
@@ -393,7 +393,7 @@ const grades = [
     ],
   },
   {
-    grade: 4, title: "Grade 4", role: "practice",
+    grade: 4, title: "Grade 4",
     topics: [
       {
         id: "g4-degree-names", title: "Technical names of scale degrees",
@@ -432,7 +432,7 @@ const grades = [
         ], [40, 25, 35]),
       },
       {
-        id: "g4-alto-clef", title: "The alto (C) clef", domain: "History",
+        id: "g4-alto-clef", title: "The alto (C) clef",
         why: "The viola's range sits between the treble and bass staves, so either of those clefs would need many ledger lines. The alto clef puts middle C on the middle line, which keeps most viola notes on the staff.",
         history: "The clef sign is a stylised letter C. Medieval scribes fixed the pitch of a staff by writing a letter on one of its lines; the treble clef is a stylised G and the bass clef an F. The C clef could sit on different lines for different voices, which is why alto and tenor versions both survive.",
         what: "<p>The alto clef is a <b>C clef</b>: its centre marks <b>middle C (C4)</b>. From there, read up and down in line/space steps just like any clef.</p>",
@@ -468,7 +468,7 @@ const grades = [
         ], (rng) => rng.bool(0.6) ? 0 : 1),
       },
       {
-        id: "g4-ornaments", title: "Ornaments", domain: "History",
+        id: "g4-ornaments", title: "Ornaments",
         why: "An ornament sign packs a short group of decorating notes into one symbol, so the score stays readable and the player knows which decoration is meant.",
         history: ORNAMENT_HISTORY + " <i>Mordent</i> comes from Italian <i>mordente</i>, 'biting'.",
         what: "<p>An ornament is a sign for a few quick decorating notes. The first four are signs above the note; the others are small <b>grace notes</b> before it: one with a stroke through its stem, one without, or a group.</p>",
@@ -510,7 +510,7 @@ const grades = [
     ],
   },
   {
-    grade: 5, title: "Grade 5", role: "practice",
+    grade: 5, title: "Grade 5",
     topics: [
       {
         id: "g5-key-id", title: "All keys & key identification",
@@ -550,13 +550,13 @@ const grades = [
         ], [22, 14, 18, 12, 18, 6, 10]),
       },
       {
-        id: "g5-ornaments", title: "Written-out ornaments", domain: "History",
+        id: "g5-ornaments", title: "Written-out ornaments",
         why: "A single squiggle can stand for a whole flurry of notes. Recognising an ornament from its written-out realisation - and knowing the sign it replaces - lets you read at a glance what a composer wants decorated.",
         what: "<p>The common signs and their realisations: the <b>trill</b> (a long alternation with the note above), the <b>upper</b> and <b>lower mordent</b> (one quick alternation above or below), and the <b>turn</b> (above, main note, below, main note), also called an <b>upper turn</b>. A group of small <b>grace notes</b> runs quickly to the main note. An <b>acciaccatura</b> is a crushed note, over almost at once, and an <b>appoggiatura</b> leans on the main note and takes part of its value, often half. Grade 5 shows the ornament written out within a melody and asks you to name it. The notes above and below come from the key signature.</p>",
         questions: Q("terminology.ornaments.sign", "Name ornaments written out in a melody", "terminology", "recognise", 5, ornamentSignQuestion),
       },
       {
-        id: "g5-clefs", title: "The four clefs", domain: "History",
+        id: "g5-clefs", title: "The four clefs",
         why: "Each clef puts a different part of the pitch range on the five lines, so each instrument can use the one that keeps its usual notes on the staff. The tenor clef serves the higher notes of the cello, bassoon and trombone, which would otherwise need ledger lines above the bass staff.",
         history: "All four come from one idea: medieval scribes wrote a letter on a staff line to fix its pitch, and the G, F and C clefs are those letters stylised over centuries. The C clef could be placed on whichever line suited a voice, which is why it survives in two positions, alto and tenor.",
         what: "<p>The <b>tenor clef</b> is a C clef centring middle C on the <b>fourth line up</b> (used for higher cello, bassoon and trombone passages). With the alto clef (middle C on the centre line) you can now read all four common clefs, and compare a melody rewritten from one clef to another at the same pitch or an octave or two away.</p>",
@@ -567,7 +567,7 @@ const grades = [
         ], [45, 25, 30]),
       },
       {
-        id: "g5-transposition", title: "Transposition", domain: "History",
+        id: "g5-transposition", title: "Transposition",
         why: "A transposing part is written so that the same written note always takes the same fingering, whatever size the instrument is. A player can switch between B♭ and A clarinets, or between different saxophones, without relearning; working out the gap between written and sounding pitch is the composer's or arranger's job.",
         history: "18th-century natural horns and trumpets had no valves and could play only the notes of one harmonic series. To change key the player swapped a crook, a length of tubing that changed the instrument's pitch, and the part was written as if in C. Clarinettists did the same job by switching between instruments in C, B♭ and A. Valves and keywork removed most of the need, but the notation stayed.",
         what: "<p>Transpose a melody by a named interval, up or down. Know the common transposing instruments: instruments <b>in B♭</b> sound a major 2nd lower than written, <b>in A</b> a minor 3rd lower, <b>in F</b> a perfect 5th lower. To sound a given concert pitch you write that interval <i>higher</i>.</p>",
@@ -614,7 +614,7 @@ const grades = [
     ],
   },
   {
-    grade: 6, title: "Grade 6", role: "practice",
+    grade: 6, title: "Grade 6",
     topics: [
       {
         id: "g6-triads", title: "Triads on every degree",
@@ -623,7 +623,7 @@ const grades = [
         questions: Q("harmony.chord.function-inversion.g6", "Identify a triad on any degree", "harmony", "calculate", 6, triadInKeyQuestion),
       },
       {
-        id: "g6-figured-bass", title: "Figured bass & inversions", domain: "History",
+        id: "g6-figured-bass", title: "Figured bass & inversions",
         why: "The figures count intervals above the bass, so a bass line plus a few numbers fixes the whole chord and its inversion without writing out every part.",
         history: "It comes from Baroque continuo practice (c.1600-1750): keyboard and lute players improvised the harmony from a bass line and these figures, while the composer wrote out the melody and the bass.",
         what: "<p>The figures count intervals above the bass. A triad: <b>5/3</b> (root), <b>6</b> (first inversion), <b>6/4</b> (second inversion). A 7th chord: <b>7</b>, <b>6/5</b>, <b>4/3</b>, <b>4/2</b> for its four positions.</p><p>Each interval follows the key signature unless the figure has a sign. A ♯, ♭ or ♮ after a number, as in 6♯, changes that note. A sign <b>on its own</b>, with no number, belongs to the <b>3rd</b> above the bass, so V in a minor key usually carries a lone ♯ or ♮ for its raised leading note.</p>",
@@ -750,7 +750,7 @@ const grades = [
     ],
   },
   {
-    grade: 7, title: "Grade 7", role: "practice",
+    grade: 7, title: "Grade 7",
     topics: [
       {
         id: "g7-chromatic", title: "Chromatic chords",
@@ -836,7 +836,7 @@ const grades = [
     ],
   },
   {
-    grade: 8, title: "Grade 8", role: "practice",
+    grade: 8, title: "Grade 8",
     topics: [
       {
         id: "g8-aug-sixth", title: "Augmented 6th chords",

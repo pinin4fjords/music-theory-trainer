@@ -122,7 +122,7 @@ describe("item coverage - a learner practising daily", () => {
 
   // A learner who picks whatever they last got wrong should do no better than by chance.
   it.each(["harmony.triad-respelling", "intervals.quality.g5", "harmony.figured-bass.positions", "harmony.tune-devices.g6"])("does not give away the next answer after a miss in %s", (id) => {
-    const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id));
+    const topic = topics.list(content).find((t) => t.objectives.some((o) => o.id === id));
     const unit = session.unitFor(content, { topicId: topic.id, objectiveId: id });
     let offered = 0, right = 0;
     for (let i = 0; i < 150; i++) {

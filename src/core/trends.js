@@ -70,7 +70,7 @@ function gradeFinder(content) {
   const grades = new Map();
   CURRICULA.forEach((curriculum) => {
     const byGrade = new Map();
-    analytics.uniqueObjectives(topicsApi.list(content, { curriculum, quizable: true })).forEach(({ id, grade }) => {
+    analytics.uniqueObjectives(topicsApi.list(content, { curriculum })).forEach(({ id, grade }) => {
       if (!byGrade.has(grade)) byGrade.set(grade, { curriculum, grade, ids: [] });
       byGrade.get(grade).ids.push(id);
       grades.set(id, byGrade.get(grade));

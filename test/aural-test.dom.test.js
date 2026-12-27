@@ -218,8 +218,8 @@ describe("DOM - aural test simulation", () => {
     vi.useFakeTimers();
     button(/Hear & respond/).click();
     for (let waited = 0; !hear && waited < 30; waited++) await vi.advanceTimersByTimeAsync(1000);
-    phrase.targets.forEach((t) => { for (let i = 0; i < 6; i++) hear({ midi: t.midi, cents: 0, clarity: 0.95 }); });
-    for (let i = 0; i < 18; i++) hear({ midi: null, cents: 0, clarity: 0 });
+    phrase.targets.forEach((t) => { for (let i = 0; i < 6; i++) hear({ midi: t.midi, cents: 0, exact: t.midi, clarity: 0.95 }); });
+    for (let i = 0; i < 18; i++) hear({ midi: null, cents: 0, exact: null, clarity: 0 });
     vi.useRealTimers();
     expect(main().textContent).toMatch(/Phrase 2 of 3/);
   }

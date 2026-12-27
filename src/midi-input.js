@@ -31,6 +31,10 @@
  * Default export: the app's shared MIDI input, plus `create(opts)` for another.
  */
 
+import listeners from "./core/listeners.js";
+
+const { listenerList } = listeners;
+
 const DUPLICATE_WINDOW_MS = 100;
 const PEDAL_THRESHOLD = 64;
 const SUSTAIN_CC = 64;
@@ -45,7 +49,7 @@ function create(opts) {
 
   let access = null;
   let connecting = null;
-  const listeners = [];
+  const { add: subscribe, emit } = listenerList();
   const keysDown = new Set();
   let pedalDown = false;
   const recentNoteOns = [];
@@ -56,20 +60,6 @@ function create(opts) {
 
   function isConnected() {
     return !!access;
-  }
-
-  function emit(event) {
-    listeners.slice().forEach((fn) => {
-      try { fn(event); } catch { /* one bad listener must not starve the others */ }
-    });
-  }
-
-  function subscribe(fn) {
-    listeners.push(fn);
-    return () => {
-      const i = listeners.indexOf(fn);
-      if (i >= 0) listeners.splice(i, 1);
-    };
   }
 
   function inputs() {

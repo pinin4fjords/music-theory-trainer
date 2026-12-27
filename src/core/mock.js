@@ -46,6 +46,7 @@
  * Default export: the module's API object.
  */
 import session from "./session.js";
+import topicsApi from "./topics.js";
 import manifest from "./curriculum-manifest.js";
 import rngApi from "./rng.js";
 import fingerprint from "./fingerprint.js";
@@ -254,8 +255,8 @@ function gradeUnits(content, grade) {
   if (!unitsByContent.has(content)) unitsByContent.set(content, new Map());
   const byGrade = unitsByContent.get(content);
   if (!byGrade.has(grade)) {
-    byGrade.set(grade, session.scheduleUnits(session.quizableTopics(content).filter((t) => t.grade === grade))
-      .filter((u) => u.scheduledObjectiveId && !manifest.isEnrichment(u.scheduledObjectiveId)));
+    byGrade.set(grade, session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade))
+      .filter((u) => !manifest.isEnrichment(u.scheduledObjectiveId)));
   }
   return byGrade.get(grade);
 }
@@ -740,7 +741,7 @@ function answered(screen, responses) {
 
 const api = {
   BLUEPRINT, MOST_ALIKE, TOPICS, SCORE_TOPICS, CONTEXT_PARTS, EXTRACT, totalOf,
-  grades, paper, questionsOf, planOf, sectionTitle, answersOf, marksOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
+  grades, paper, questionsOf, planOf, sectionTitle, answersOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
   partsRight, score, record, isBanded, matches, screens, answered,
 };
 

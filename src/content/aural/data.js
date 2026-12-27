@@ -1,9 +1,9 @@
 /* content/aural/data.js - shared tables for the aural tasks: the per-grade melody
  * specs the melody engine (content/aural/melody-engine.js) generates from, the
- * sung-pitch tolerance, MIDI pitch constants and the clap-back rhythm patterns.
+ * sung-pitch tolerance and the clap-back rhythm patterns.
  */
 
-// Per-grade melody specs (see content/aural/melody-engine.js). These encode the exam-board
+// Per-grade melody specs (see content/aural/melody-engine.js). These encode the syllabus
 // constraints for each task so echo/memory/spot-change stimuli are generated
 // fresh each time instead of being drawn from a memorisable fixed bank.
 
@@ -87,14 +87,6 @@ const MELODY_SPECS = {
   g8SightSing: SIGHT_SING_78,
 };
 
-// --- Musical constants ---------------------------------------------------
-
-const MIDI = {
-  C3: 48, D3: 50, E3: 52, F3: 53, G3: 55, A3: 57, B3: 59,
-  C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, A4: 69, B4: 71,
-  C5: 72, D5: 74, E5: 76, F5: 77, G5: 79, A5: 81, B5: 83,
-};
-
 // --- Rhythm (note values) -----------------------------------------------
 // Durations are in beats (1 = crotchet, 0.5 = quaver, 1.5 = dotted
 // crotchet, 2 = minim). Used anywhere a phrase needs real mixed note
@@ -129,7 +121,7 @@ const UNDER_LEVEL = 0.35;
 // Periods of music, in order of time.
 const PERIODS = ["Baroque", "Classical", "Romantic", "Twentieth century"];
 
-const api = { PERIODS, SING_TOLERANCE_ADVANCED, MELODY_SPECS, MIDI, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,
+const api = { PERIODS, SING_TOLERANCE_ADVANCED, MELODY_SPECS, BEAT_NAMES, CLAP_RHYTHM_PATTERNS,
   CLAP_RHYTHM_PATTERNS_68, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL };
 
 export default api;

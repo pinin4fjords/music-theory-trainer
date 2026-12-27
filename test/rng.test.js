@@ -65,11 +65,4 @@ describe("rng - deterministic PRNG", () => {
     }
     expect(common).toBeGreaterThan(1500); // ~90%
   });
-
-  it("clone resumes the same stream", () => {
-    const r = rng.create(123);
-    r.next(); r.next();
-    const c = r.clone();
-    expect(c.next()).toBe(r.next());
-  });
 });

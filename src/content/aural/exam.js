@@ -277,6 +277,6 @@ function build(grade, seed) {
   return { seed: rng.seed, tests: tests.map((t) => ({ id: t.id, title: t.title, parts: t.build(rng) })) };
 }
 
-const api = { TESTS, CATEGORIES, AGAIN, LISTENING, PERFORMING, DESCRIBING, FEATURE_NAMES, featureObjective, grades, build };
+const api = { TESTS, CATEGORIES, AGAIN, FEATURE_NAMES, featureObjective, grades, build };
 
 export default api;

@@ -74,8 +74,8 @@ describe("help with hearing one line", () => {
       buttonByText(/Hear & respond/).click();
       await vi.waitFor(() => expect(buttonByText(/Sing now/)).toBeTruthy());
       q.micTask.targets.forEach((t, i) => {
-        for (let n = 0; n < 6 * q.micTask.durations[i]; n++) hear({ midi: t.midi, cents: 0, clarity: 0.95 });
-        hear({ midi: null, cents: 0, clarity: 0 });
+        for (let n = 0; n < 6 * q.micTask.durations[i]; n++) hear({ midi: t.midi, cents: 0, exact: t.midi, clarity: 0.95 });
+        hear({ midi: null, cents: 0, exact: null, clarity: 0 });
       });
       document.querySelector(".mic-sequence-panel > .take-done").click();
     };

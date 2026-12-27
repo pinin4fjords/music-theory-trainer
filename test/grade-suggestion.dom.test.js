@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { bootApp, buttonByText, finishSession } from "./app-harness.js";
 import { masterUpTo } from "./srs-fixtures.js";
 
-const { session, content, srs } = globalThis.MTT;
+const { content, srs, topics: topicsApi } = globalThis.MTT;
 
 const NOW = 1700000000000;
 
@@ -13,7 +13,7 @@ function boot() {
     now: () => NOW,
     state: {
       stateVersion: 3,
-      srs: masterUpTo(session.quizableTopics(content), 4),
+      srs: masterUpTo(topicsApi.list(content, { curriculum: "written" }), 4),
       settings: { grade: 2, gradeChosen: true, sound: false, sessionLength: 5, autoGrade: false },
     },
   });
@@ -76,7 +76,7 @@ describe("grade suggestion", () => {
   });
 });
 
-const mastered = (grade) => masterUpTo(session.quizableTopics(content), grade);
+const mastered = (grade) => masterUpTo(topicsApi.list(content, { curriculum: "written" }), grade);
 /** The same with nothing due, so that there is no backlog to hold next-grade questions back. */
 const keptUp = (grade) => Object.fromEntries(Object.entries(mastered(grade)).map(([id, card]) => [id, { ...card, lastSeen: NOW, dueAt: NOW + 5 * srs.DAY }]));
 const ones = (n) => Array(n).fill(1);

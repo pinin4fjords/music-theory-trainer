@@ -73,7 +73,7 @@ default-exports the names it contributes (a data table, a strand's generators, a
 tree), and only `content/index.js` assembles the content tree the rest of the app reads.
 That tree carries the written and aural topic trees as `grades` and `auralGrades`; code
 that lists topics or finds one by id uses `core/topics.js` (`list`, `find`, `locate`),
-which walks both and gives each topic its grade and session domain.
+which walks both and gives each topic its grade.
 
 The practice loop (`ui/views/quiz.js`) is likewise
 agnostic about how a question is answered: it asks the answer-mode registry

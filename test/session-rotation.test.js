@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-const { analytics, autoGrade, content, curriculum, practiceItems, rng, session, srs } = globalThis.MTT;
+const { analytics, autoGrade, content, curriculum, practiceItems, rng, session, srs, topics: topicsApi } = globalThis.MTT;
 
 const START = new Date(2026, 0, 5, 19, 0).getTime();
-const topics = session.quizableTopics(content);
+const topics = topicsApi.list(content, { curriculum: "written" });
 const top = autoGrade.topGrade(topics);
 const skillsAt = (grade) => analytics.uniqueObjectives(topics.filter((t) => t.grade === grade));
 

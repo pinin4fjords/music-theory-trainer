@@ -16,8 +16,7 @@ import curriculum from "./curriculum-manifest.js";
 const WEAKNESS_THRESHOLD = 0.37;
 
 function cardMastery(card) {
-  const s = srs;
-  return 0.5 * s.recentAccuracy(card) + 0.5 * (s.clampBox(card.box - (card.skipped || 0)) / s.MAX_BOX);
+  return 0.5 * srs.recentAccuracy(card) + 0.5 * (srs.clampBox(card.box - (card.skipped || 0)) / srs.MAX_BOX);
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);
@@ -25,11 +24,8 @@ const mean = (xs) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0)
 function uniqueObjectives(topics) {
   const seen = new Set();
   const out = [];
-  (topics || []).forEach((topic) => {
-    const objectives = topic.objectives && topic.objectives.length
-      ? topic.objectives
-      : [{ id: topic.id, title: topic.title, strand: topic.domain || "notation", taskKind: "recognise", difficulty: topic.grade }];
-    objectives.forEach((objective) => {
+  topics.forEach((topic) => {
+    topic.objectives.forEach((objective) => {
       if (seen.has(objective.id)) return;
       seen.add(objective.id);
       out.push(Object.assign({}, objective, {
@@ -39,11 +35,6 @@ function uniqueObjectives(topics) {
     });
   });
   return out;
-}
-
-function objectiveCard(srsMap, objective) {
-  const map = srsMap || {};
-  return map[objective.id] || map[objective.topicId];
 }
 
 // A new skill starts in the lowest box, which is no weakness until it is missed.
@@ -121,30 +112,17 @@ function skillCounts(srsMap, objectives, now = Date.now()) {
   };
 }
 
-/**
- * Objective-level progress for one curriculum topic. Legacy topic-level cards
- * can make a topic due or weak, but cannot certify every objective in a broad
- * topic because they do not identify which skill supplied the evidence.
- */
+/** Objective-level progress for one curriculum topic. */
 function topicProgress(srsMap, topic, now = Date.now()) {
-  const map = srsMap || {};
-  const objectives = topic && topic.objectives && topic.objectives.length
-    ? topic.objectives
-    : [{ id: topic.id, title: topic.title }];
-  const states = objectives.map((objective) => objectiveProgress(map, objective, topic.id, now));
-  const exactAttempted = states.filter((state) => state.attempted);
-  const legacy = exactAttempted.length ? null : map[topic.id];
-  const legacyAttempted = !!(legacy && srs.evidence(legacy) > 0);
+  const { objectives } = topic;
+  const states = objectives.map((objective) => objectiveProgress(srsMap, objective, topic.id, now));
   const dueStates = states.filter((state) => state.due);
   const weakStates = states.filter((state) => state.weak).sort((a, b) => b.weakness - a.weakness);
-  const legacyDue = legacyAttempted && legacy.dueAt != null && legacy.dueAt <= now;
-  const legacyWeak = legacyAttempted && isWeak(legacy);
-  const secure = states.filter((state) => state.secure).length
-    + (objectives.length === 1 && legacyAttempted && srs.isConfirmed(legacy) ? 1 : 0);
-  const attempted = exactAttempted.length + (legacyAttempted ? 1 : 0);
-  const due = dueStates.length + (legacyDue ? 1 : 0);
-  const weak = weakStates.length + (legacyWeak ? 1 : 0);
-  const status = statusOf({ due, weak, secure: objectives.length > 0 && secure === objectives.length, attempted });
+  const secure = states.filter((state) => state.secure).length;
+  const attempted = states.filter((state) => state.attempted).length;
+  const due = dueStates.length;
+  const weak = weakStates.length;
+  const status = statusOf({ due, weak, secure: secure === objectives.length, attempted });
 
   let label = "New";
   if (status === "due") label = due === 1 ? "1 skill due" : `${due} skills due`;
@@ -183,7 +161,7 @@ function byGrade(srsMap, topics) {
   const out = {};
   uniqueObjectives(topics).forEach((objective) => {
     if (curriculum.isEnrichment(objective.id)) return;
-    const c = objectiveCard(map, objective);
+    const c = map[objective.id];
     if (!c || !c.seen) return;
     const g = (out[objective.grade] = out[objective.grade] || {
       evidence: 0, earned: 0,
@@ -211,15 +189,10 @@ const DEMO_MASTERY = 0.75;
  * is assessable when at least one question family implements it, and secure
  * when every implementing family has a confirmed card and enough of its items met. A "partial" objective
  * can be secured without its missing task forms; `partialSecure` counts those
- * so the level detail can say so. `topics` only resolves
- * cards keyed by a topic id rather than an objective id; every manifest
- * objective counts whether or not its topic is passed.
+ * so the level detail can say so.
  */
-function manifestGrades(srsMap, topics, manifest) {
-  const S = srs;
+function manifestGrades(srsMap, manifest) {
   const map = srsMap || {};
-  const units = new Map(uniqueObjectives(topics).map((unit) => [unit.id, unit]));
-  const cardFor = (id) => objectiveCard(map, units.get(id) || { id });
   const out = {};
   const secureCards = {};
   manifest.forEach((entry) => {
@@ -228,11 +201,11 @@ function manifestGrades(srsMap, topics, manifest) {
     });
     g.total++;
     if (entry.status === "open") g.open = true;
-    const cards = entry.implementations.map((family) => cardFor(family.objectiveId));
+    const cards = entry.implementations.map((family) => map[family.objectiveId]);
     if (!cards.length) return;
     g.assessable++;
-    if (cards.some((card) => S.evidence(card) > 0)) g.attempted++;
-    if (!cards.every((card) => S.isConfirmed(card))) return;
+    if (cards.some((card) => srs.evidence(card) > 0)) g.attempted++;
+    if (!cards.every((card) => srs.isConfirmed(card))) return;
     if (!entry.implementations.every((family) => itemMemory.isCovered(map, family.objectiveId))) return;
     g.secure++;
     if (entry.status === "partial") g.partialSecure++;
@@ -254,8 +227,8 @@ function manifestGrades(srsMap, topics, manifest) {
  * @returns {{ level: number|null, cap: number, label: string, detail: string,
  *   grades: object }}
  */
-function estimatedLevel(srsMap, topics, manifest = curriculum.MANIFEST) {
-  const gm = manifestGrades(srsMap, topics, manifest);
+function estimatedLevel(srsMap, manifest = curriculum.MANIFEST) {
+  const gm = manifestGrades(srsMap, manifest);
   const grades = Object.values(gm).sort((a, b) => a.grade - b.grade);
   let cap = 0;
   for (const g of grades) {
@@ -311,7 +284,7 @@ function listsLearnt(srsMap, topics, grade) {
  * @returns {{ direction: "up"|"down", from: number, grade: number, reason: string }|null}
  */
 function gradeSuggestion(srsMap, topics, currentGrade, manifest = curriculum.MANIFEST) {
-  const est = estimatedLevel(srsMap, topics, manifest);
+  const est = estimatedLevel(srsMap, manifest);
   if (est.level == null) return null;
   const top = Math.max(...manifest.map((entry) => entry.stage));
   const make = (direction, grade, reason) => ({ direction, from: currentGrade, grade, reason });
@@ -337,13 +310,11 @@ function gradeSuggestion(srsMap, topics, currentGrade, manifest = curriculum.MAN
 }
 
 const api = {
-  WEAKNESS_THRESHOLD,
   STRUGGLE_MIN_EVIDENCE,
   STRUGGLE_ACCURACY,
   gradeSuggestion,
   listsLearnt,
   uniqueObjectives,
-  objectiveCard,
   isSecure,
   objectiveProgress,
   objectiveStatus,

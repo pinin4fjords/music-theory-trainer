@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-const { autoGrade: A, analytics, content, curriculum, itemMemory, practiceItems, session, srs } = globalThis.MTT;
+const { autoGrade: A, analytics, content, curriculum, itemMemory, practiceItems, srs, topics: topicsApi } = globalThis.MTT;
 
 const ALL = { met: 20, total: 20, known: 40, toKnow: 40 };
 const MOST = { ...ALL, met: 19 };
@@ -33,7 +33,7 @@ describe("auto-grade - top grade", () => {
 });
 
 describe("auto-grade - coverage", () => {
-  const topics = session.quizableTopics(content);
+  const topics = topicsApi.list(content, { curriculum: "written" });
   const skills = analytics.uniqueObjectives(topics.filter((t) => t.grade === 5)).map((o) => o.id);
   const seen = (ids) => Object.fromEntries(ids.map((id) => [id, { ...srs.defaultCard(), seen: 1 }]));
 

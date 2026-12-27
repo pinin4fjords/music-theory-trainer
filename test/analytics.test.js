@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import curriculum from "../src/core/curriculum-manifest.js";
 import { masteredCard, masterUpTo as masterTopicsUpTo } from "./srs-fixtures.js";
 
-const { analytics, session, content, srs } = globalThis.MTT;
+const { analytics, content, srs, topics: topicsApi } = globalThis.MTT;
 
-const topics = session.quizableTopics(content);
+const topics = topicsApi.list(content, { curriculum: "written" });
 
 function shakyCard() {
   let c = srs.defaultCard();
@@ -16,13 +16,13 @@ const masterUpTo = (upto) => masterTopicsUpTo(topics, upto);
 
 describe("analytics - estimated level", () => {
   it("asks for theory answers with no data", () => {
-    const est = analytics.estimatedLevel({}, topics);
+    const est = analytics.estimatedLevel({});
     expect(est.level).toBeNull();
     expect(est.label).toBe("No theory answers yet");
   });
 
   it("estimates the highest fully-demonstrated grade", () => {
-    const est = analytics.estimatedLevel(masterUpTo(3), topics);
+    const est = analytics.estimatedLevel(masterUpTo(3));
     expect(est.level).toBe(3);
     expect(est.label).toBe("Solid through Grade 3");
   });
@@ -32,7 +32,7 @@ describe("analytics - estimated level", () => {
     // Start (shakily) on grade 3 without mastering it.
     const topic = topics.find((candidate) => candidate.grade === 3);
     topic.objectives.forEach((objective) => { map[objective.id] = shakyCard(); });
-    const est = analytics.estimatedLevel(map, topics);
+    const est = analytics.estimatedLevel(map);
     expect(est.level).toBe(2);
     expect(est.detail).toContain("You've started Grade 3.");
   });
@@ -42,7 +42,7 @@ describe("analytics - estimated level", () => {
     const map = masterUpTo(1);
     analytics.uniqueObjectives(topics).filter((objective) => objective.grade === 2)
       .forEach((objective) => { map[objective.id] = shakyCard(); });
-    const est = analytics.estimatedLevel(map, topics);
+    const est = analytics.estimatedLevel(map);
     expect(est.level).toBe(1);
   });
 
@@ -51,17 +51,17 @@ describe("analytics - estimated level", () => {
     const counted = real.filter((e) => e.stage <= 3 && e.status === "implemented" && e.implementations.length);
     const marked = new Set(counted.slice(0, 2).map((e) => e.id));
     const manifest = real.map((e) => (marked.has(e.id) ? Object.assign({}, e, { status: "partial" }) : e));
-    const est = analytics.estimatedLevel(masterUpTo(3), topics, manifest);
+    const est = analytics.estimatedLevel(masterUpTo(3), manifest);
     expect(est.level).toBe(3);
     expect(est.detail).toContain("2 of the objectives counted have no writing drill yet.");
-    expect(analytics.estimatedLevel(masterUpTo(3), topics).detail).not.toContain("no writing drill");
+    expect(analytics.estimatedLevel(masterUpTo(3)).detail).not.toContain("no writing drill");
   });
 
   it("a little weak practice reads as no grade solid yet", () => {
     const map = {};
     const topic = topics.find((candidate) => candidate.grade === 1);
     topic.objectives.forEach((objective) => { map[objective.id] = shakyCard(); });
-    const est = analytics.estimatedLevel(map, topics);
+    const est = analytics.estimatedLevel(map);
     expect(est.level).toBe(0);
     expect(est.label).toBe("No grade solid yet");
   });
@@ -81,7 +81,7 @@ describe("analytics - grade coverage threshold", () => {
     const grade1 = fiveTopics(1);
     const map = {};
     grade1.slice(0, 3).forEach((t) => { map[t.id] = masteredCard(); }); // 3/5 = 60%
-    const est = analytics.estimatedLevel(map, grade1, manifest);
+    const est = analytics.estimatedLevel(map, manifest);
     expect(est.level).toBe(0);
   });
 
@@ -89,7 +89,7 @@ describe("analytics - grade coverage threshold", () => {
     const grade1 = fiveTopics(1);
     const map = {};
     grade1.slice(0, 4).forEach((t) => { map[t.id] = masteredCard(); }); // 4/5 = 80%
-    const est = analytics.estimatedLevel(map, grade1, manifest);
+    const est = analytics.estimatedLevel(map, manifest);
     expect(est.level).toBe(1);
   });
 
@@ -97,7 +97,7 @@ describe("analytics - grade coverage threshold", () => {
     const grade1 = fiveTopics(1);
     const slide = (card) => [400, 430, 460].reduce((c, day) => srs.update(c, { correct: false, now: day * srs.DAY }), card);
     const long = Array.from({ length: 40 }).reduce((c, _, i) => srs.update(c, { correct: true, now: i * 10 * srs.DAY }), srs.defaultCard());
-    const level = (card) => analytics.estimatedLevel(Object.fromEntries(grade1.map((t) => [t.id, card])), grade1, manifest).level;
+    const level = (card) => analytics.estimatedLevel(Object.fromEntries(grade1.map((t) => [t.id, card])), manifest).level;
     expect(level(long)).toBe(1);
     expect(level(slide(long))).toBe(0);
   });
@@ -106,18 +106,16 @@ describe("analytics - grade coverage threshold", () => {
     const grade1 = fiveTopics(1);
     const map = {};
     grade1.forEach((t) => { map[t.id] = srs.update(srs.defaultCard(), { correct: true, now: 0 }); });
-    const g1 = analytics.manifestGrades(map, grade1, manifest)[1];
+    const g1 = analytics.manifestGrades(map, manifest)[1];
     expect(g1.attempted).toBe(5);
     expect(g1.secure).toBe(0);
-    expect(analytics.estimatedLevel(map, grade1, manifest).level).toBe(0);
+    expect(analytics.estimatedLevel(map, manifest).level).toBe(0);
   });
 });
 
 describe("analytics - level capped by curriculum coverage", () => {
-  const grade1 = [{ id: "t-a", title: "a", grade: 1 }, { id: "t-b", title: "b", grade: 1 }];
-
   it("caps the badge at the highest grade the app can assess", () => {
-    const est = analytics.estimatedLevel(masterUpTo(Infinity), topics);
+    const est = analytics.estimatedLevel(masterUpTo(Infinity));
     // Moves when curriculum coverage changes; update it alongside the manifest.
     expect(est.cap).toBe(8);
     expect(est.level).toBe(8);
@@ -127,7 +125,7 @@ describe("analytics - level capped by curriculum coverage", () => {
 
   it("reports progress above the cap without a count or a level", () => {
     const essay = { id: "essay", stage: 7, status: "open", implementations: [] };
-    const est = analytics.estimatedLevel(masterUpTo(Infinity), topics, [...curriculum.MANIFEST, essay]);
+    const est = analytics.estimatedLevel(masterUpTo(Infinity), [...curriculum.MANIFEST, essay]);
     expect(est).toMatchObject({ cap: 6, level: 6 });
     expect(est.detail).toContain("You've started Grades 7 and 8.");
     expect(est.detail).not.toMatch(/\d of \d/);
@@ -136,16 +134,15 @@ describe("analytics - level capped by curriculum coverage", () => {
   it("names every grade started above the level", () => {
     const { detail } = analytics.estimatedLevel(Object.fromEntries(
       analytics.uniqueObjectives(topics).map((o) => [o.id, { ...srs.defaultCard(), box: 1, seen: 1, evidence: 1 }]),
-    ), topics);
+    ));
     expect(detail).toContain("You've started Grades 1, 2, 3, 4, 5, 6, 7 and 8.");
   });
 
   it("stops below a grade with written work the app cannot mark, however many skills it has", () => {
     const implemented = ["t-a", "t-b", "t-c", "t-d"].map((id) => ({ id, stage: 1, status: "implemented", implementations: [{ objectiveId: id, taskForm: "recognise" }] }));
-    const four = implemented.map(({ id }) => ({ id, title: id, grade: 1 }));
     const essay = { id: "essay", stage: 1, status: "open", implementations: [] };
-    expect(analytics.estimatedLevel({}, four, implemented).cap).toBe(1);
-    expect(analytics.estimatedLevel({}, four, [...implemented, essay]).cap).toBe(0);
+    expect(analytics.estimatedLevel({}, implemented).cap).toBe(1);
+    expect(analytics.estimatedLevel({}, [...implemented, essay]).cap).toBe(0);
   });
 
   it("counts objectives with no questions against a grade's coverage", () => {
@@ -155,7 +152,7 @@ describe("analytics - level capped by curriculum coverage", () => {
       { id: "c", stage: 1, implementations: [] },
     ];
     const map = { "t-a": masteredCard(), "t-b": masteredCard() };
-    const est = analytics.estimatedLevel(map, grade1, manifest);
+    const est = analytics.estimatedLevel(map, manifest);
     expect(est.cap).toBe(0);
     expect(est.level).toBe(0);
     expect(est.detail).toContain("You've started Grade 1.");
@@ -166,7 +163,7 @@ describe("analytics - level capped by curriculum coverage", () => {
       id: "a", stage: 1,
       implementations: [{ objectiveId: "t-a", taskForm: "recognise" }, { objectiveId: "t-b", taskForm: "construct" }],
     }];
-    const g1 = analytics.manifestGrades({ "t-a": masteredCard() }, grade1, manifest)[1];
+    const g1 = analytics.manifestGrades({ "t-a": masteredCard() }, manifest)[1];
     expect(g1.attempted).toBe(1);
     expect(g1.secure).toBe(0);
   });
@@ -181,12 +178,6 @@ describe("analytics - curriculum topic progress", () => {
       { id: "broad.two", title: "Second skill" },
     ],
   };
-
-  it("does not treat one legacy topic card as mastery of every objective", () => {
-    const progress = analytics.topicProgress({ [topic.id]: masteredCard() }, topic, 10);
-    expect(progress.status).toBe("in-progress");
-    expect(progress.secure).toBe(0);
-  });
 
   it("only calls a broad topic secure when every objective is confirmed", () => {
     const progress = analytics.topicProgress({
@@ -227,13 +218,12 @@ describe("analytics - curriculum topic progress", () => {
   });
 
   it("gives one objective the status its topic would get from it alone", () => {
-    const [one, two] = topic.objectives;
+    const [one] = topic.objectives;
     const status = (card) => analytics.objectiveStatus({ "broad.one": card }, one, 10);
     expect(status(undefined)).toEqual({ status: "new", label: "New" });
     expect(status(masteredCard())).toEqual({ status: "secure", label: "Secure" });
     expect(status(Object.assign({}, shakyCard(), { dueAt: 0 })).status).toBe("due");
     expect(status(Object.assign({}, shakyCard(), { dueAt: 1000 }))).toEqual({ status: "needs-work", label: "Needs work" });
-    expect(analytics.objectiveStatus({ [topic.id]: masteredCard() }, two, 10).status).toBe("new");
   });
 });
 
@@ -247,8 +237,8 @@ describe("analytics - confidence-weighted accuracy", () => {
 
     expect(analytics.overall(map).accuracy).toBeCloseTo(1 / 3);
     expect(analytics.byGrade(map, [
-      { id: "measured", title: "Measured", grade: 1 },
-      { id: "reported", title: "Reported", grade: 1 },
+      { id: "a", grade: 1, objectives: [{ id: "measured" }] },
+      { id: "b", grade: 1, objectives: [{ id: "reported" }] },
     ])[1].accuracy).toBeCloseTo(1 / 3);
   });
 });

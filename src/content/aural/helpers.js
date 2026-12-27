@@ -13,14 +13,12 @@ import auralData from "./data.js";
 
 const { BEAT_NAMES, MULTI_BEAT } = auralData;
 
-function auralGen() { return melodyEngine; }
-
 // A melody for a spec with `metres`: one metre is chosen and the rhythm drawn
 // bar by bar from the phrase engine's tune rhythms.
 function metredMelody(rng, spec) {
   const metre = rng.pick(spec.metres);
   const rhythms = phraseEngine.barRhythms(rng, metre, spec.bars);
-  const { beatsPerBar } = phraseEngine.METRES[metre];
+  const { beatsPerBar } = phraseEngine.metreShape(metre);
   return Object.assign(melodyEngine.generateMelody(rng, Object.assign({}, spec, { rhythms, beatsPerBar })), { metre });
 }
 
@@ -186,32 +184,19 @@ function rhythmStaff(timeSignature, bars, namesTime = true) {
 }
 
 // Per-note loudness for a clapped rhythm so the bar-lines are audible: the
-// first note of each bar is accented, and four-time gets a lighter secondary
-// accent on beat 3. `durations` is the flat (already bar-repeated) array.
-function rhythmAccents(durations, beatsPerBar) {
-  const vel = [];
-  let beatPos = 0;
-  for (let i = 0; i < durations.length; i++) {
-    const inBar = ((beatPos % beatsPerBar) + beatsPerBar) % beatsPerBar;
-    if (inBar < 1e-6) vel.push(1.0);
-    else if (beatsPerBar === 4 && Math.abs(inBar - 2) < 1e-6) vel.push(0.66);
-    else vel.push(0.4);
-    beatPos += durations[i];
-  }
-  return vel;
-}
-
-function compoundRhythmAccents(durations) {
-  const velocities = [];
-  let beatPos = 0;
-  durations.forEach(function (duration) {
-    const inBar = ((beatPos % 3) + 3) % 3;
-    if (inBar < 1e-6) velocities.push(1.0);
-    else if (Math.abs(inBar - 1.5) < 1e-6) velocities.push(0.66);
-    else velocities.push(0.4);
-    beatPos += duration;
+// first note of each bar is accented, and a bar of four beats or of two dotted
+// beats gets a lighter accent halfway through. `durations` is the flat (already
+// bar-repeated) array, in crotchets.
+function rhythmAccents(durations, beatsPerBar, compound = false) {
+  const bar = compound ? 3 : beatsPerBar;
+  const halfway = compound || beatsPerBar === 4 ? bar / 2 : null;
+  let at = 0;
+  return durations.map((duration) => {
+    const inBar = at % bar;
+    at += duration;
+    if (inBar < 1e-6) return 1.0;
+    return halfway != null && Math.abs(inBar - halfway) < 1e-6 ? 0.66 : 0.4;
   });
-  return velocities;
 }
 
 // Milliseconds a rhythmic phrase sounds for.
@@ -262,9 +247,8 @@ function playParts(lines, durations, levels, beatSec = MULTI_BEAT) {
   };
 }
 
-const api = { auralGen, metredMelody, sequenceStaff, spellMelody,
-  clefReadings, readingLead, keyModeLabel, tonicChordOf, leadFor, leadSound, writtenRhythm, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
-  rhythmStaff, rhythmAccents,
-  compoundRhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, lineEvents, playParts };
+const api = { metredMelody, sequenceStaff, spellMelody,
+  clefReadings, readingLead, keyModeLabel, leadFor, leadSound, writtenRhythm, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
+  rhythmStaff, rhythmAccents, phraseMs, echoRespondMs, buildClapMicTask, lineEvents, playParts };
 
 export default api;

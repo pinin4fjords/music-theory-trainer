@@ -4,7 +4,7 @@
  * The aural tasks that sing, compare or describe a phrase draw it from here
  * rather than from a fixed bank, which learners would memorise long before
  * the skill is trained: seeded RNG in, a schema-valid melody out, constrained
- * by a per-grade spec that mirrors the exam-board requirements (key set, mode, range in scale
+ * by a per-grade spec that mirrors the syllabus requirements (key set, mode, range in scale
  * degrees, rhythm palette, maximum leap, start/end anchoring).
  *
  * Minor melodies and companion lines are natural minor except where the 7th
@@ -93,8 +93,6 @@ function startDegree(startsOn, rng, min, max) {
   return START_DEGREE[choice] != null ? START_DEGREE[choice] : 0;
 }
 
-function pcOf(midi) { return ((midi % 12) + 12) % 12; }
-
 // Scale-degree number (tonic 0, counting up through octaves) of an in-key
 // note, or null for a note outside the key. A minor key accepts both forms
 // of its 6th and 7th.
@@ -106,7 +104,7 @@ const INTERVAL_SEMIS = { 0: [0], 1: [1, 2], 2: [3, 4], 3: [5], 4: [7], 5: [8, 9]
 
 function absoluteDegree(midi, tonicPc, mode) {
   const rel = midi - tonicPc;
-  const deg = DEGREE_OF[mode][pcOf(rel)];
+  const deg = DEGREE_OF[mode][M.pcOf(rel)];
   return deg == null ? null : Math.floor(rel / 12) * 7 + deg;
 }
 
@@ -144,7 +142,7 @@ function raiseLeadingNotes(notes, tonicPc, mode) {
   if (mode !== "minor") return notes;
   const out = notes.slice();
   for (let i = out.length - 2; i >= 0; i--) {
-    const rel = pcOf(out[i] - tonicPc);
+    const rel = M.pcOf(out[i] - tonicPc);
     const climb = out[i + 1] - out[i];
     if ((rel === 10 && climb === 2) || (rel === 8 && climb === 3)) out[i] += 1;
   }
@@ -160,7 +158,7 @@ function raiseLeadingNotes(notes, tonicPc, mode) {
 // spec.leap adds a single named exception to maxLeap: whenever the walk is
 // sitting exactly on degree `leap.from`, the next note may jump straight to
 // `leap.to` instead of moving by the usual step/leap rule (e.g. the rising
-// dominant-to-tonic 4th permitted in exam-board grade 5+ sight-singing, where
+// dominant-to-tonic 4th the syllabus permits in sight-singing from Grade 5, where
 // every other interval must be a step).
 function walkDegrees(rng, n, spec, mode) {
   const below = (spec.range && spec.range.below) || 0;
@@ -363,7 +361,7 @@ function changePitch(rng, melody, position) {
     const index = rng.pick(near);
     const dir = rng.bool() ? 1 : -1;
     const degree = melody.degrees[index];
-    const raisedBy = pcOf(notes[index] - melody.tonicMidi - degreeSemitone(degree, mode));
+    const raisedBy = M.pcOf(notes[index] - melody.tonicMidi - degreeSemitone(degree, mode));
     const moved = notes.slice();
     moved[index] += degreeSemitone(degree + dir, mode) - degreeSemitone(degree, mode) - raisedBy;
     return { kind: "pitch", position, index, direction: dir > 0 ? "up" : "down", modified: { notes: moved, durations: durations.slice() } };
@@ -474,7 +472,7 @@ function drawCompanion(rng, melody, opts) {
   const { mode } = melody;
   const tonicPc = M.pitchClass(melody.key);
   const pcs = scalePcSet(melody.key, mode);
-  const endPcs = opts.endsOn && opts.endsOn.map((name) => pcOf(tonicPc + degreeSemitone(START_DEGREE[name], mode)));
+  const endPcs = opts.endsOn && opts.endsOn.map((name) => M.pcOf(tonicPc + degreeSemitone(START_DEGREE[name], mode)));
   const others = opts.others || [melody.notes];
   let line = [];
   for (let i = 0; i < melody.notes.length; i++) {
@@ -486,7 +484,7 @@ function drawCompanion(rng, melody, opts) {
     const cands = [];
     for (const s of closes ? [0, ...CONSONANT_SEMIS] : CONSONANT_SEMIS) {
       const c = below ? t - s : t + s;
-      if (closes ? !endPcs.includes(pcOf(c)) : !pcs.has(pcOf(c))) continue;
+      if (closes ? !endPcs.includes(M.pcOf(c)) : !pcs.has(M.pcOf(c))) continue;
       if (opts.maxRange != null && Math.max(c, ...line) - Math.min(c, ...line) > opts.maxRange) continue;
       const soFar = extended(c);
       if (melodicFaults(soFar, tonicPc, mode).length) continue;
@@ -519,9 +517,8 @@ const api = {
   generateCompanion: generateCompanion,
   generateParts: generateParts,
   parallelPerfects: parallelPerfects,
-  fitRegister: fitRegister,
   degreeSemitone: degreeSemitone,
-  pcOf, DEGREE_OF, melodicFaults,
+  DEGREE_OF, melodicFaults,
 };
 
 export default api;

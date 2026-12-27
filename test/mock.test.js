@@ -6,7 +6,7 @@ import { memoryStore } from "./memory-store.js";
 
 const { stavesOf } = questionScope;
 
-const { mock, content, notation, session, storage, state, quizResume, rng } = globalThis.MTT;
+const { mock, content, notation, session, storage, state, quizResume, rng, topics: topicsApi } = globalThis.MTT;
 const ENRICHMENT = globalThis.MTT.curriculum.ENRICHMENT_FAMILIES;
 
 const GRADES = [1, 2, 3, 4, 5];
@@ -18,7 +18,7 @@ const claimed = (p) => new Set(extractOf(p).q.extract.parts.map((x) => mock.part
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const allRight = (p) => p.items.map((item) => ({ earned: item.marks, picks: mock.answersOf(item.q) }));
 
-const gradeUnits = (grade) => session.scheduleUnits(session.quizableTopics(content).filter((t) => t.grade === grade))
+const gradeUnits = (grade) => session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade))
   .filter((u) => !ENRICHMENT.includes(u.scheduledObjectiveId) && !u.scheduledObjectiveId.startsWith("analysis."));
 
 const inPartsUnit = (u) => {
@@ -99,7 +99,7 @@ describe("mock blueprint", () => {
   });
 
   it("names only question families and extract part kinds that exist, and classifies every part kind", () => {
-    const units = session.scheduleUnits(session.quizableTopics(content));
+    const units = session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }));
     const families = new Set(units.map((u) => u.scheduledObjectiveId));
     const kinds = new Set();
     units.filter((u) => u.scheduledObjectiveId.startsWith("analysis.extract.")).forEach((u) => {

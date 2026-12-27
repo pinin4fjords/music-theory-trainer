@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 const { content, curriculum, objectives, rng } = globalThis.MTT;
-const { MANIFEST, SPECIFICATION, TASK_FORMS, ENRICHMENT_FAMILIES } = curriculum;
+const { MANIFEST, SPECIFICATION, ENRICHMENT_FAMILIES } = curriculum;
 const VALID_STATUSES = new Set(["implemented", "partial", "planned", "open"]);
 const REVIEW_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,7 +25,6 @@ function missingTaskForms(entry) {
 
 describe("curriculum manifest - schema and provenance", () => {
   it("uses unique neutral IDs and complete audit metadata", () => {
-    expect([...TASK_FORMS].sort()).toEqual([...objectives.TASK_KINDS].sort());
     const seen = new Set();
     for (const entry of MANIFEST) {
       expect(entry.id).toMatch(/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/);
@@ -37,7 +36,7 @@ describe("curriculum manifest - schema and provenance", () => {
       expect(entry.objective.trim().length).toBeGreaterThan(0);
       expect(entry.requiredTaskForms.length).toBeGreaterThan(0);
       expect(new Set(entry.requiredTaskForms).size).toBe(entry.requiredTaskForms.length);
-      entry.requiredTaskForms.forEach((taskForm) => expect(TASK_FORMS).toContain(taskForm));
+      entry.requiredTaskForms.forEach((taskForm) => expect(objectives.TASK_KINDS).toContain(taskForm));
       expect(VALID_STATUSES.has(entry.status)).toBe(true);
       expect(entry.sourceReferences.length, `${entry.id} cites no specification point`).toBeGreaterThan(0);
       expect(entry.lastReviewed).toMatch(REVIEW_DATE_PATTERN);

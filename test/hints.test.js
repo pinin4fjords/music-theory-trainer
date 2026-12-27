@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import RM from "../src/rhythm-model.js";
 import staffCheck from "../src/staff-check.js";
 
-const { content, session, rng, validate, music: M } = globalThis.MTT;
+const { content, session, rng, validate, music: M, topics: topicsApi } = globalThis.MTT;
 
 const events = (durations) => durations.map((duration) => ({ duration, dots: 0, rest: false, notes: [{ letter: "G", accidental: 0, octave: 4 }] }));
 const n = (name) => M.parseSpelled(name.slice(0, -1), Number(name.slice(-1)));
@@ -11,7 +11,7 @@ const { diagnose } = globalThis.MTT;
 
 describe("what a wrong choice really is", () => {
   it("is explained for nearly every wrong choice of every skill", () => {
-    const written = session.scheduleUnits(session.quizableTopics(content));
+    const written = session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }));
     const aural = session.scheduleUnits(content.auralGrades.flatMap((g) => g.topics.map((t) => ({ ...t, grade: g.grade }))).filter((t) => t.questions));
     const thin = [];
     written.concat(aural).forEach((unit) => {
@@ -33,7 +33,7 @@ describe("what a wrong choice really is", () => {
   });
 
   it("is noted for terms, signs, ornaments and instruments", () => {
-    const units = session.scheduleUnits(session.quizableTopics(content)).filter((u) => /^terminology\./.test(u.scheduledObjectiveId));
+    const units = session.scheduleUnits(topicsApi.list(content, { curriculum: "written" })).filter((u) => /^terminology\./.test(u.scheduledObjectiveId));
     units.forEach((unit) => {
       const r = rng.create("notes-" + unit.scheduledObjectiveId);
       let notes = 0;
