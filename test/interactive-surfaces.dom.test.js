@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const { app } = globalThis.MTT;
+const { app, audio } = globalThis.MTT;
 
 function scaffold() {
   document.body.innerHTML = `
@@ -54,6 +54,16 @@ describe("DOM - interactive editors in explainers", () => {
     const main = document.getElementById("main");
     expect(main.querySelector(".staff-editor")).toBeTruthy();
     expect(main.textContent).toMatch(/build it on the staff/i);
+  });
+
+  it("the keyboard (intervals) explainer sounds each key as it is pressed", () => {
+    const key = vi.spyOn(audio, "key").mockImplementation(() => {});
+    instance.router.navigate("explore", "keyboard");
+    const keys = document.querySelectorAll("#main .kb-key");
+    keys[0].click();
+    keys[7].click();
+    expect(key.mock.calls).toEqual([[60], [67]]);
+    key.mockRestore();
   });
 
   it("the interval builder names C up to D double-flat a diminished 2nd, not a unison", () => {
