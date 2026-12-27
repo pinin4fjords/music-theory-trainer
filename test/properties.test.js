@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { families, pcOf, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import staffCheck from "../src/staff-check.js";
+import { pcOf, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
-const { music: M, staffEditor, srs, rng, validate, content } = globalThis.MTT;
+const { music: M, srs, rng, validate, content } = globalThis.MTT;
 
 const SEED = Number(process.env.FC_SEED) || 20261219;
 const check = (prop, numRuns = 2000) => fc.assert(prop, { seed: SEED, numRuns });
@@ -92,16 +94,15 @@ describe("properties - scales and triads", () => {
   });
 });
 
-describe("properties - staff editor grading", () => {
+describe("properties - staff answer grading", () => {
   const POLICIES = [
-    {}, { ordered: true }, { spelling: "pitch" }, { ignoreOctave: true },
-    { spelling: "pitch", ignoreOctave: true }, { spelling: "pitch", ordered: true },
+    {}, { ordered: true }, { ignoreOctave: true }, { ignoreOctave: true, ordered: true },
   ];
   const target = fc.array(note(), { minLength: 1, maxLength: 5 });
 
   it("a target always matches itself", () => {
     check(fc.property(target, fc.constantFrom(...POLICIES), (notes, policy) => {
-      expect(staffEditor.grade(notes, notes, policy)).toBe(true);
+      expect(staffCheck.grade(notes, notes, policy)).toBe(true);
     }));
   });
 
@@ -112,7 +113,7 @@ describe("properties - staff editor grading", () => {
         const moved = Object.assign({}, notes[i], { accidental: notes[i].accidental + shift });
         fc.pre(!notes.some((n) => pcOf(n) === pcOf(moved)));
         const changed = notes.map((n, j) => (j === i ? moved : n));
-        expect(staffEditor.grade(changed, notes, policy)).toBe(false);
+        expect(staffCheck.grade(changed, notes, policy)).toBe(false);
       }));
   });
 });

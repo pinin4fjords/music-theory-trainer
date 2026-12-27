@@ -13,12 +13,12 @@ import M from "../../music.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, itemFromSet, choices, taggedChoices, asked, noteList, placeFrom, TREBLE_CHORD_FLOOR, nameWithSign, withNotes } = helpers;
-const { keyLabel, gradeKeys, relativeKey, sameKey } = buildTasks;
+const { keyLabel, gradeKeys, relativeKey, sameKey } = gradeScope;
 const { triadsIn } = chordsInKey;
 const { chordOf, setOnStaves } = fourParts;
 

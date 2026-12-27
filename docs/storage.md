@@ -60,6 +60,11 @@ The app reads the linked file and the browser's storage again before saving to t
 has. Two devices that send to the Gist at the same moment can overwrite each other there, but each keeps its own
 copy, and the next sync merges them. A linked file in a synced folder is the same.
 
+The app never saves over a Gist or linked file it can't read: one that isn't JSON, holds something other than
+progress (no `srs` or `boxes`), or was saved by a newer version, or an answer from GitHub that is incomplete.
+Syncing or saving to that file stops, the learner is told what to do, and progress goes on being saved in the browser.
+A Gist or file with nothing in it is filled.
+
 State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
 migration pipeline to the current shape, so a returning learner never loses progress:
 

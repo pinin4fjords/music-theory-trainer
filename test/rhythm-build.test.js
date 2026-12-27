@@ -6,10 +6,9 @@ import RB from "../src/content/generators/rhythm-build.js";
 import BT from "../src/content/build-tasks.js";
 import audio from "../src/audio.js";
 
-import { families } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families } from "./question-families.js";
 
-const { rng, validate, content, curriculum } = globalThis.MTT;
+const { rng, validate, content, curriculum, notation } = globalThis.MTT;
 const SAMPLES = 80;
 
 const RHYTHM_BUILD = families(content.grades).filter((f) => /^rhythm\.(barlines|beaming|bar-completion\.construct|tuplet\.construct|note-values\.construct|upbeat)\./.test(f.id));
@@ -18,7 +17,7 @@ const { startModel } = staffCredit;
 
 // The worked answer each explanation draws, as a model.
 function answerModel(q) {
-  const spec = staffSpecsIn(q.explanation)[0];
+  const spec = notation.staffSpecs(q.explanation)[0];
   return {
     timeSignature: spec.timeSignature,
     events: spec.notes.map((n) => ({ notes: [n], duration: n.duration, dots: n.dots || 0, rest: !!n.rest, tie: false })),
@@ -81,7 +80,7 @@ describe("rhythm build drills", () => {
         const q = f.topic.questions.forObjective(f.id, r);
         const start = startModel(q.buildTask);
         expect(RM.checkBeams(start).correct, "not right before it is answered").toBe(false);
-        const shown = staffSpecsIn(q.explanation);
+        const shown = notation.staffSpecs(q.explanation);
         shown.forEach((spec) => expect(RM.checkBeams({ ...start, beams: spec.beams }).correct, "every staff shown is right").toBe(true));
         const sig = start.timeSignature;
         const beats = RM.metre(sig).beat;

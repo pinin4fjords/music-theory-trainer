@@ -8,6 +8,7 @@
  *
  * Default export: the app's shared sync client, plus `create(opts)` for tests.
  */
+import storage from "./storage.js";
 import versions from "./versions.js";
 
 const TOKEN_KEY = "mtt.gh.token";
@@ -16,6 +17,8 @@ const SYNC_KEY = "mtt.gh.sync";
 const MAX_GIST_PAGES = 30;
 const GIST_DESC = "music-theory-trainer-progress";
 const GIST_FILE = "progress.json";
+const UNREADABLE_MESSAGE = "The file on GitHub isn't progress Motif can read, so syncing has stopped and the file is unchanged. To recover it, open the Gist's revisions on GitHub, copy the text of an earlier one and paste it over the file. To start again instead, delete the Gist, then disconnect and reconnect each device you use.";
+const NO_ANSWER_MESSAGE = "Could not read synced progress from GitHub.";
 
 function browserStore() {
   try { return globalThis.localStorage || null; } catch { return null; }
@@ -63,7 +66,8 @@ function create(opts) {
 
     let res;
     try {
-      res = await request("https://api.github.com" + path, Object.assign({}, requestOpts, { headers }));
+      // GitHub lets a browser reuse an answer for a minute, which could hide what another device just sent.
+      res = await request("https://api.github.com" + path, Object.assign({}, requestOpts, { headers, cache: "no-store" }));
     } catch {
       throw new Error("Could not reach GitHub. Check your connection and try again.");
     }
@@ -109,7 +113,7 @@ function create(opts) {
     let existing = null;
     for (let page = 1; page <= MAX_GIST_PAGES && !existing; page++) {
       const gists = await ghApiWithToken("/gists?per_page=100&page=" + page, token);
-      if (!Array.isArray(gists)) break;
+      if (!Array.isArray(gists)) throw new Error(NO_ANSWER_MESSAGE);
       existing = gists.find((gist) => gist.description === GIST_DESC) || null;
       if (gists.length < 100) break;
     }
@@ -174,20 +178,27 @@ function create(opts) {
     }));
   }
 
+  // Null only when there is nothing there to lose. A copy that can't be read is an
+  // error, as the push that follows a pull would replace it.
   async function fetchRemote() {
     const gistId = getGistId();
     if (!gistId) return null;
     const gist = await ghApi("/gists/" + encodeURIComponent(gistId));
-    const file = gist && gist.files && gist.files[GIST_FILE];
+    if (!gist || !gist.files) throw new Error(NO_ANSWER_MESSAGE);
+    const file = gist.files[GIST_FILE];
     if (!file) return null;
     let text = file.content;
     if (file.truncated) {
       let res;
-      try { res = await request(file.raw_url); } catch { throw new Error("Could not download synced progress."); }
+      try { res = await request(file.raw_url, { cache: "no-store" }); } catch { throw new Error("Could not download synced progress."); }
       if (!res.ok) throw new Error("Could not download synced progress.");
       text = await res.text();
     }
-    return text ? JSON.parse(text) : null;
+    if (typeof text !== "string" || (file.truncated && !text)) throw new Error(NO_ANSWER_MESSAGE);
+    const remote = storage.parseCopy(text);
+    if (storage.isFromNewerVersion(remote)) throw new Error(storage.NEWER_VERSION_MESSAGE);
+    if (storage.isUnreadable(remote)) throw new Error(UNREADABLE_MESSAGE);
+    return remote;
   }
 
   function push(state) {

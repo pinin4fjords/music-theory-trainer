@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import chordsInKey from "../src/content/chords-in-key.js";
 import modulation from "../src/content/generators/modulation.js";
-import { staffSpecsIn } from "./staff-specs.js";
 
 const { rng, content, curriculum, music: M, notation: N } = globalThis.MTT;
 const topics = content.grades.flatMap((g) => g.topics);
@@ -18,7 +17,7 @@ const ask = (objective, n = 2000) => {
 };
 const plain = (html) => N.plainText(html).trim();
 const askText = (q) => plain(q.prompt.split('<div class="staff-wrap">')[0]);
-const specOf = (q) => staffSpecsIn(q.prompt)[0];
+const specOf = (q) => N.staffSpecs(q.prompt)[0];
 const keysOf = (qs) => new Set(qs.filter((q) => q.meta.key).map((q) => `${q.meta.key} ${q.meta.mode}`));
 const name = (n) => M.spelledName(n);
 const scope = curriculum.WRITTEN_SCOPE[6];

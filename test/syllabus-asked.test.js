@@ -5,8 +5,7 @@ import scoreAnalysis from "../src/content/generators/score-analysis.js";
 import realMusic from "../src/content/real-music.js";
 import rhythmBuild from "../src/content/generators/rhythm-build.js";
 import RM from "../src/rhythm-model.js";
-import { staffSpecsIn } from "./staff-specs.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, content, notation: N, music: M } = globalThis.MTT;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -60,7 +59,7 @@ describe("the shortest values of Grade 3", () => {
   });
 
   it("are grouped in the exam's own form", () => {
-    const bars = drawn("rhythm.metre.simple-compound", 200).flatMap((q) => staffSpecsIn(q.prompt + q.choices.join("")));
+    const bars = drawn("rhythm.metre.simple-compound", 200).flatMap((q) => N.staffSpecs(q.prompt + q.choices.join("")));
     expect(bars.some((spec) => spec.notes.some((n) => n.duration === "32"))).toBe(true);
   });
 });
@@ -94,7 +93,7 @@ describe("transposing a melody", () => {
   const questions = drawn("notation.transpose.melody", 300);
   it("uses minor keys, and notes outside the key signature", () => {
     expect(share(questions, (q) => /minor<?/.test(q.prompt))).toBeGreaterThan(0.3);
-    expect(share(questions, (q) => { const [spec] = staffSpecsIn(q.prompt); return spec.notes.some((n) => M.noteInKey(M.diatonic(n), spec.keySignature).accidental !== n.accidental); })).toBeGreaterThan(0.2);
+    expect(share(questions, (q) => { const [spec] = N.staffSpecs(q.prompt); return spec.notes.some((n) => M.noteInKey(M.diatonic(n), spec.keySignature).accidental !== n.accidental); })).toBeGreaterThan(0.2);
   });
   it("needs no double sharp or flat", () => {
     for (const q of questions) for (const n of q.buildTask ? q.buildTask.target.flat() : []) expect(Math.abs(n.accidental)).toBeLessThan(2);
@@ -108,7 +107,7 @@ describe("naming intervals", () => {
   });
 
   it.each(["intervals.quality.g5", "intervals.compound"])("%s often needs its key signature", (id) => {
-    const signed = drawn(id, 300).map((q) => staffSpecsIn(q.prompt)[0]).filter((s) => s.keySignature);
+    const signed = drawn(id, 300).map((q) => N.staffSpecs(q.prompt)[0]).filter((s) => s.keySignature);
     expect(signed.length).toBeGreaterThan(60);
     for (const { keySignature, notes } of signed) {
       expect(notes.some((n) => M.noteInKey(M.diatonic(n), keySignature).accidental)).toBe(true);

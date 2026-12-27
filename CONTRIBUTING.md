@@ -18,7 +18,7 @@ storage format and learning design.
 
 ```bash
 npm install
-npm run check     # lint + type check + content validation + tests (CI adds the browser tests)
+npm run check     # lint + type check + tests (CI adds the browser tests)
 ```
 
 `npm start` serves the app at http://127.0.0.1:8000/. [docs/development.md](docs/development.md)
@@ -78,8 +78,8 @@ Every file under `src/` (apart from `theme-boot.js`, the audio worklet and
 - Import the new file from the module that uses it. A file nothing imports is
   never loaded; `test/modules.test.js` fails if a file under `src/` is not
   reachable from `src/main.js`.
-- Add it to the `SHELL` list in `sw.js` so it works offline; the same test fails
-  until it is there.
+- Add it to the `SHELL` list in `sw.js` so it works offline; `test/offline.test.js`
+  fails until it is there.
 - Shipped code runs untranspiled on Safari 15, so `npm run lint` rejects newer
   syntax such as top-level `await` and regex lookbehind.
 
@@ -117,7 +117,7 @@ the file that uses it (see "Adding a file").
   questions: Q(
     "strand.objective.operation.g5", "Objective title", "strand",
     "recognise", 5, (rng) => myGenerator(rng),
-  ),                                           // or null for a non-drillable topic
+  ),
 }
 ```
 
@@ -131,7 +131,7 @@ again when a generator can ask something new. `test/practice-items.test.js` chec
 The staves a lesson shows live in `src/content/lesson-examples.js`, keyed by
 topic id: `example(caption, spec)` draws a stave and plays it, and a third
 argument of `null` makes it silent. Put a rule the stave shows in its caption
-rather than in `what`. Every drillable written topic needs at least one, apart
+rather than in `what`. Every written topic needs at least one, apart
 from the terms and instruments lists; `test/lesson-examples.test.js` checks this.
 
 Every written objective also needs a point in `src/content/micro-lessons.js`,
@@ -230,12 +230,12 @@ signatures, clefs and the notes read in each) lives in `src/syllabus/scope.js`, 
 else. Read a grade's pool from `WRITTEN_SCOPE` (import `curriculum` from
 `src/core/curriculum-manifest.js`, then `curriculum.WRITTEN_SCOPE[3].minorKeys`,
 or `.added.minorKeys` for only the keys new at that grade) rather than writing
-the list out. For notes, `gradeNotes(grade, clef)` in `src/content/build-tasks.js` gives the pool
+the list out. For notes, `gradeNotes(grade, clef)` in `src/content/grade-scope.js` gives the pool
 and `canRead(grade, clef, notes)` checks a drawn one. A topic that deliberately drills less than its grade's scope, or
 in a different order, keeps its own named pool next to its use. Generators draw
 by index with a seeded rng, so a list's order is part of its behaviour.
-`test/curriculum-alignment.test.js` samples every written generator and fails
-if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
+`test/written-scope.js` samples every written generator, split between the
+`test/written-scope-*.test.js` files by grade, and fails if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
 outside its grade's scope.
 
 A skill taught again at a higher grade keeps its id apart from the trailing `.g<grade>`.
@@ -250,9 +250,9 @@ metres, permitted answers or chords). `test/curriculum-alignment.test.js`
 samples each generator and holds it to those parameters. A listening skill the exam
 doesn't ask for goes in `EAR_TRAINING` instead, with the answers it may offer.
 
-Non-drillable, open-ended topics (composition, harmonisation) should set
-`questions: null` and `tags: ["comingNext"]`; the UI shows a clear "coming next"
-note instead of a broken practice button.
+Every topic needs a question generator, including open-ended ones such as
+composition and harmonisation, whose questions take the learner through checkable
+steps. `test/validate.test.js` fails on a topic without one.
 
 ## Adding an answer mode
 
@@ -262,9 +262,9 @@ An answer mode is a file in `src/ui/quiz/` that imports the registry
 the top of `answer-modes.js`) and default-exports the registered mode. Modes for
 sung or played answers wrap their definition in `performedMode(def)` from
 `performed.js`. Nothing imports a mode for its exports, so add a side-effect
-import to `src/ui/views/quiz.js` (`import "../quiz/my-mode.js";`) next to the
+import to `src/ui/quiz/question.js` (`import "./my-mode.js";`) next to the
 others. Modes are asked in ascending `rank`, and modes with equal rank in the
-order `quiz.js` imports them, so put the import where that order is right.
+order `question.js` imports them, so put the import where that order is right.
 
 ## Adding an explainer page
 
@@ -278,17 +278,14 @@ others, and list the explainer in the `explainers` index in
 
 ## Testing your topic
 
-Content is validated automatically:
-
 ```bash
-npm run validate-content   # 60 generated questions per generator + schema checks
 npm test                   # full suite
 npm test -- test/grade-coverage.test.js # curriculum objective and task-form audit
 node scripts/sample-questions.mjs harmony.tonic-triad.identify.g1   # 300 questions as JSON lines
 ```
 
-`test/generators.test.js` already checks every generator produces 60 valid,
-deterministic questions, and `test/properties.test.js` checks each objective from
+`test/generators.test.js` draws 60 questions from every generator under a fixed
+seed and checks that each is valid, and `test/properties.test.js` checks each objective from
 arbitrary seeds, so a new generator is covered the moment it's added. Add
 focused unit tests for any new music theory in `test/music.test.js`.
 

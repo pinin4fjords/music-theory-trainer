@@ -31,10 +31,9 @@
  *                             spec with single-voice `staves`, broken at bar lines, [{ ranges, spec }], with
  *                             the [first, last] column of each stave (pure)
  *   render(host, spec)     -> draw synchronously (needs isReady()); returns
- *                             { svg, width, height, rise, heads, columnX, topY,
- *                               signHeads, signX, diatonicAt, yForDiatonic, staves }
- *                             for the first stave, in viewBox units, which start at
- *                             y = -rise. `staves` has
+ *                             { svg, width, height, rise, signHeads, signX, staves },
+ *                             in viewBox units, which start at y = -rise. The signs
+ *                             are the first stave's `signature`, and `staves` has
  *                             { voices, topY, diatonicAt, yForDiatonic } for each stave,
  *                             a voice being its { heads, columnX }
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
@@ -76,10 +75,10 @@
  * beam the first note's holds for the group. Without `duration` a column is a crotchet.
  *
  * @typedef {{ clef?: Clef, keySignature?: object|null,
- *   notes?: Array, voices?: Array<Array>, lower?: VoiceMarks[], accidentals?: "auto"|"all"|"bar"|"none",
+ *   notes?: Array, voices?: Array<Array>, lower?: VoiceMarks[], accidentals?: "auto"|"all"|"bar"|"each"|"none",
  *   timeSignature?: string, metre?: string, beams?: number[][], tuplets?: number[][],
  *   barlines?: number[], figures?: string[][], staves?: StaffSpec[],
- *   brace?: boolean, scale?: number, label?: string,
+ *   brace?: boolean, label?: string,
  *   slurs?: Array<[number|null, number|null]>, hairpins?: Array<[number|null, number|null, "cresc"|"dim"]>,
  *   ottava?: number[][], pedal?: number[][], glissandi?: number[][],
  *   voltas?: Array<[number, number, string, boolean?]>,
@@ -275,8 +274,7 @@ function describeStave(spec) {
   let head = M.capitalise(clefName(clef));
   const sig = spec.keySignature;
   if (sig && typeof sig.count === "number" && sig.count !== 0) {
-    const n = Math.abs(sig.count);
-    head += ", key signature " + n + " " + sig.type + (n > 1 ? "s" : "");
+    head += ", key signature " + M.sigCount(sig);
   }
   if (spec.timeSignature) head += ", time signature " + (TIME_SIGN[spec.timeSignature] ? TIME_SIGN[spec.timeSignature].looks : spec.timeSignature);
   if (spec.barNumber) head += ", from bar " + spec.barNumber;
@@ -699,7 +697,8 @@ function withDots(VF, note, head) {
 }
 
 // The text font has no double sharp, and its fallback is too small to read.
-const figureGlyphs = (figure) => String(figure).replace("𝄪", "×");
+// A suspension's two figures, "4-3", are printed side by side.
+const figureGlyphs = (figure) => String(figure).replace("𝄪", "×").replace("-", " ");
 
 const graceNotes = (grace) => grace.notes || [[grace.note]];
 
@@ -1208,7 +1207,7 @@ function render(host, spec) {
   // Slurs, words, tuplet signs and slanted beams can rise past the room left above the stave.
   const stemTips = built[0].notes.flat().filter((n) => !n.isRest() && n.hasStem()).map((n) => n.getStemExtents().topY - 1);
   const rise = Math.ceil(Math.max(0, ...[...built[0].tops, ...stemTips].map((top) => -top)));
-  themeSvg(svg, width, height, spec.scale || 1, rise);
+  themeSvg(svg, width, height, rise);
   // One search for them all: jsdom keeps every selector it is given, with what it searched.
   const byId = new Map([...svg.querySelectorAll("[id]")].map((e) => [e.id, e]));
   svg.querySelectorAll("text").forEach((t) => { if (t.textContent === MARK) t.classList.add("staff-mark"); });
@@ -1226,10 +1225,10 @@ function render(host, spec) {
       yForDiatonic: (d) => top + (topLine(b.clef) - d) * half,
     };
   });
-  const { voices: [firstVoice], ...first } = layouts[0];
-  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width, notes: built[0].notes[0] });
+  const { voices: [{ heads }], topY } = layouts[0];
+  if (spec.display) drawForDisplay(host, svg, spec, { heads, topY, left, width, notes: built[0].notes[0] });
   return {
-    svg, width, height: height + rise, rise, ...first, ...firstVoice,
+    svg, width, height: height + rise, rise,
     signHeads,
     signX: signHeads.map((_, i) => sigX[0] + i * SIG_STEP),
     staves: layouts,
@@ -1374,7 +1373,7 @@ function drawBrackets(ctx, b, stave) {
 // VexFlow hard-codes black on the root and stems and grey on ledger lines;
 // the staff should take the surrounding text colour so both themes work.
 const FIXED_INK = ["black", "#444"];
-function themeSvg(svg, width, height, scale, rise) {
+function themeSvg(svg, width, height, rise) {
   [svg, ...svg.querySelectorAll("[fill], [stroke]")].forEach((e) => {
     ["fill", "stroke"].forEach((a) => {
       if (FIXED_INK.indexOf(e.getAttribute(a)) !== -1) e.setAttribute(a, "currentColor");
@@ -1383,8 +1382,8 @@ function themeSvg(svg, width, height, scale, rise) {
   svg.removeAttribute("style");
   svg.setAttribute("viewBox", `0 ${-rise} ${width} ${height + rise}`);
   svg.setAttribute("preserveAspectRatio", "xMinYMid meet");
-  svg.setAttribute("width", String(Math.round(width * DISPLAY_SCALE * scale)));
-  svg.setAttribute("height", String(Math.round((height + rise) * DISPLAY_SCALE * scale)));
+  svg.setAttribute("width", String(Math.round(width * DISPLAY_SCALE)));
+  svg.setAttribute("height", String(Math.round((height + rise) * DISPLAY_SCALE)));
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
 }
@@ -1411,7 +1410,7 @@ function drawForDisplay(host, svg, spec, { heads, topY, left, width, notes }) {
   const box = { width: width + 2 * RUN, height: 2 * reach };
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.setAttribute("viewBox", `${-RUN} ${middle - reach} ${box.width} ${box.height}`);
-  ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE * (spec.scale || 1)))));
+  ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE))));
   host.classList.add("staff-display");
   groups.forEach((group, i) => {
     if (!group) return;

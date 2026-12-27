@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { button, fakeStore, scaffold } from "./app-harness.js";
-
-const { app } = globalThis.MTT;
+import { bootApp, button } from "./app-harness.js";
 
 const RUNNING = { id: "aaaaaaa", date: "2026-12-27T08:00:00Z" };
 
 function openData({ running = RUNNING, latest = async () => running } = {}) {
-  scaffold();
   const update = { running, latest: vi.fn(latest), refresh: vi.fn() };
-  const { router } = app.boot({ document, storage: fakeStore(), update });
+  const { router } = bootApp({ update });
   router.navigate("data");
   return { ...update, router };
 }

@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import realMusic from "../src/content/real-music.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, button, buttonByText, handInMock as handIn, fakeStore, updateMockQuestions } from "./app-harness.js";
+import { bootApp, button, buttonByText, fakeStore, handInMock as handIn, main, updateMockQuestions } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
 
-const { app, midiInput, mock, notation, staffEditor } = globalThis.MTT;
+const { app, midiInput, mock, notation } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
 const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
-const main = () => document.getElementById("main");
 const where = () => main().querySelector(".mock-where").textContent;
 const onOverview = () => !!main().querySelector(".mock-overview");
 const choices = () => [...main().querySelectorAll(".mock-choice")];
@@ -321,7 +320,7 @@ describe("DOM - mock papers", () => {
     const { staff } = savedResponses()[i];
     const task = paper().items[i].q.buildTask;
     const right = task.check ? staffCheck.check(task.check, staff).correct
-      : staffEditor.grade(staff.events.flatMap((e) => (e.rest ? e.notes.slice(0, 1) : e.notes)), task.target, task);
+      : staffCheck.grade(staff.events.flatMap((e) => (e.rest ? e.notes.slice(0, 1) : e.notes)), task.target, task);
     button(/^Overview$/).click();
     handIn();
     const item = inst.store.get().mocks[0].items[i];

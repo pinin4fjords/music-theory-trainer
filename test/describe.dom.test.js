@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, main } from "./app-harness.js";
 
 const OBJECTIVE = "aural-features.describe-multiple.g8";
 const LOUD = "Loud (forte)";
@@ -31,7 +31,6 @@ function describeTopic() {
   };
 }
 
-const main = () => document.getElementById("main");
 const field = (label) => [...main().querySelectorAll(".describe-cat")].find((f) => f.querySelector("legend").textContent === label);
 const chip = (label, value) => [...field(label).querySelectorAll(".describe-value")].find((b) => b.textContent === value);
 function type(label, text) {

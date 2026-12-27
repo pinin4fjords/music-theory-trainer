@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { answerable, families, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import { plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import { answerable, families } from "./question-families.js";
 
 const { content, rng } = globalThis.MTT;
 

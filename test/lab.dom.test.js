@@ -1,33 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { answerCurrent } from "./app-harness.js";
+import { answerCurrent, openPage } from "./app-harness.js";
 
-const { app, content } = globalThis.MTT;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar"><nav class="tabs">
-      <button type="button" data-tab="learn">Learn</button>
-      <button type="button" data-tab="explore">Explainers</button>
-    </nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select"><option value="10">10</option></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seed) {
-  const data = new Map();
-  if (seed) data.set("mtt.v1", JSON.stringify(seed));
-  return {
-    getItem: (key) => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => data.set(key, String(value)),
-    removeItem: (key) => data.delete(key),
-  };
-}
+const { content } = globalThis.MTT;
 
 const RETURNING = {
   stateVersion: 3,
@@ -39,8 +14,7 @@ const RETURNING = {
 let instance;
 beforeEach(() => {
   window.location.hash = "";
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(RETURNING), now: () => 1700000000000, seed: "lab-dom" });
+  instance = openPage({ state: RETURNING, seed: "lab-dom" });
 });
 
 describe("DOM - shared music labs", () => {

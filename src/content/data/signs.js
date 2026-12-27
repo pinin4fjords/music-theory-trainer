@@ -117,6 +117,8 @@ const SIGN_GRADES = {
 };
 helpers.stampGrades(SIGNS, SIGN_GRADES, (s) => s.id);
 
+Object.freeze(SIGNS);
+
 const api = { SIGNS, SIGN_GRADES };
 
 export default api;

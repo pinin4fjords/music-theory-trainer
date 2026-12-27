@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from "vitest";
 import answerModes from "../src/ui/quiz/answer-modes.js";
-import { bootApp, buttonByText, finishSession } from "./app-harness.js";
+import { bootApp, buttonByText, finishSession, main } from "./app-harness.js";
 
 const OBJECTIVE = "analysis.extract.g1";
 const { music: M, notation: N } = globalThis.MTT;
@@ -30,7 +30,6 @@ function extractTopic() {
   };
 }
 
-const main = () => document.getElementById("main");
 const enabledChoices = () => [...main().querySelectorAll(".extract-part .choice:not(:disabled)")];
 const pick = (text) => enabledChoices().find((b) => b._choice === text).click();
 const place = () => main().querySelector(".progress-count").textContent;

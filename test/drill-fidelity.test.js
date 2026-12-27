@@ -1,6 +1,6 @@
 import RM from "../src/rhythm-model.js";
 import { describe, it, expect } from "vitest";
-import { families, ownForm } from "./choice-checks.js";
+import { families, ownForm } from "./question-families.js";
 
 const { content, session, rng, music } = globalThis.MTT;
 

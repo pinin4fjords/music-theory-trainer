@@ -1,6 +1,5 @@
 {
   "name": "music-theory-trainer",
-  "version": "2.0.0",
   "description": "A self-contained, no-build music theory trainer (Grades 1-8) grounded in why as well as what.",
   "private": true,
   "type": "module",
@@ -13,8 +12,7 @@
     "lint": "eslint src test e2e scripts sw.js",
     "lint:fix": "eslint src test e2e scripts sw.js --fix",
     "screenshots": "node scripts/readme-screenshots.mjs",
-    "validate-content": "node scripts/validate-content.mjs",
-    "check": "npm run lint && npm run typecheck && npm run validate-content && npm run test",
+    "check": "npm run lint && npm run typecheck && npm run test",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {

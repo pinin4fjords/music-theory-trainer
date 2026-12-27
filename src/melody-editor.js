@@ -8,7 +8,7 @@
  *
  * Default export: the module's API object.
  *   create({ ...options for staff-editor.js, plan? }) -> the staff editor, whose getModel() and
- *        snapshot() also have `plan`, { player, peak, middle, speed, start, second }, each "" until chosen.
+ *        snapshot() also have `plan`, { player, peak, middle, speed, start, second, third }, each "" until chosen.
  *        `plan` is { bars, first, middle, speeds }: the melody's length, that of its first phrase,
  *        whether how the first phrase ends is the learner's choice, the speeds, and the instruments, if there is a choice
  */

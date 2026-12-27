@@ -290,7 +290,7 @@ function keyName(key) { return M.spelledName(M.parseSpelled(key)); }
 
 const aOrAn = M.aOrAn;
 
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const cap = M.capitalise;
 // The end of a sentence whose last words are `html`, which may be an abbreviation with a full stop of its own.
 const ended = (html) => (/\.$/.test(N.plainText(html, true)) ? html : `${html}.`);
 
@@ -441,7 +441,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { NEW_LEAN, drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

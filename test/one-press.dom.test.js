@@ -5,7 +5,7 @@ import partEditor from "../src/part-editor.js";
 import chordEditor from "../src/chord-editor.js";
 import melodyEditor from "../src/melody-editor.js";
 import scoreEditor from "../src/score-editor.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
 const DRAWS = 80;
@@ -28,7 +28,7 @@ const BUILDS = families(content.grades).flatMap(({ id, topic }) => {
 // A silent bar takes a semibreve rest in every metre, so the one answer is the rule being learnt.
 const ALWAYS_THE_ANSWER = { "rhythm.whole-bar-rest.construct.g1": /Make it a semibreve/ };
 
-const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SE.grade(ed.getNotes(), task.target, task));
+const solved = (task, ed) => (task.check ? SC.check(task.check, ed.getModel()).correct : SC.grade(ed.getNotes(), task.target, task));
 const editorOf = (task) => (task.score ? scoreEditor.create(task.score) : task.parts ? partEditor.create(task.parts) : task.harmony ? chordEditor.create(task.harmony) : task.check && task.check.check === "melody" ? melodyEditor.create(task) : SE.create(task));
 const buttonsOf = (ed) => [...ed.el.querySelectorAll(".staff-editor-btn")];
 

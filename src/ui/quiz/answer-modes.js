@@ -6,7 +6,7 @@
  * the learner answers. A mode is an object with:
  *
  *   id         unique name: "choice", "build", "sequence", "multiEcho",
- *              "pulse", "clap"
+ *              "pulse", "clap", "extract", "describe"
  *   rank       modes are asked in ascending rank, so a narrow mode claims a
  *              question ahead of a broader one
  *   claims(q)  true if this mode answers q

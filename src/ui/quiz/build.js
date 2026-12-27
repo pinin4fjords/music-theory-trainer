@@ -4,7 +4,7 @@
  * staff, placed with the mouse, the keyboard, or a piano. The placement
  * diagnostic reuses the staff panel through `renderBuildTask` in ui/views/quiz.js.
  *
- * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode. Its marked(q, staff) gives a staff answer
@@ -126,7 +126,7 @@ const editorFor = (task) => (fieldOf(task) ? EDITORS[fieldOf(task)] : task.check
 const optionsFor = (task) => (fieldOf(task) ? task[fieldOf(task)] : task);
 
 function markStaff(editor, task, { notes, verdict }, asHint) {
-  if (!task.check) editor.setValidity(staffEditor.slotValidity(notes, task.target, gradeOptions(task)));
+  if (!task.check) editor.setValidity(staffCheck.slotValidity(notes, task.target, task));
   else if (asHint) editor.setMarks(verdict.hintMarks);
   else editor.setMarks(verdict.correct ? null : verdict.marks, verdict.message);
 }
@@ -176,20 +176,16 @@ function markedStaff(q, staff) {
   } catch { return null; }
 }
 
-function gradeOptions(task) {
-  return { spelling: task.spelling, ignoreOctave: task.ignoreOctave, ordered: task.ordered };
-}
-
 // Grades a staff answer from the editor's getModel() (or snapshot()) and
 // getNotes(). A task with a `check` spec gives staff-check.js's result; one
 // without gives { correct, hint }.
 function judge(task, model, notes) {
   if (task.check) return staffCheck.check(task.check, model);
-  const validity = staffEditor.slotValidity(notes, task.target, gradeOptions(task));
+  const validity = staffCheck.slotValidity(notes, task.target, task);
   const wrong = notes.filter((_, i) => validity[i] === "error");
   const wanted = (n) => task.target.find((t) => t.letter === n.letter);
   return {
-    correct: staffEditor.grade(notes, task.target, gradeOptions(task)),
+    correct: staffCheck.grade(notes, task.target, task),
     hint: wrong.length ? (task.readBack && task.readBack(notes)) || staffCheck.whyWrong(wrong.map((n) => [n, wanted(n)])) : `There are too ${notes.length < task.target.length ? "few" : "many"} notes.`,
   };
 }

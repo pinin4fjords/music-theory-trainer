@@ -226,9 +226,53 @@ describe("figuring a bass", () => {
         const texts = list.map(({ figures: f }) => f.join(" "));
         expect(new Set(texts).size).toBe(texts.length);
       });
-      const names = /<b>(.+?)<\/b>/.exec(q.explanation)[1].split(" - ");
-      const answer = names.map((label, i) => figures[i].map(({ pick }) => pick).find((p) => harmonyCheck.labelOf(p) === label));
-      expect(harmonyCheck.check(s, { picks: answer })).toMatchObject({ correct: true, message: "" });
+      expect(harmonyCheck.check(s, modelAnswer(q))).toMatchObject({ correct: true, message: "" });
     });
+  });
+
+  const asked = drawn(harmonise.figuringQuestion, 150).map((q) => ({ q, spec: q.buildTask.check, picks: modelAnswer(q).picks }));
+  const swapped = (picks, at, other) => picks.map((p, i) => (i === at ? other : p));
+
+  it("has a suspension in every melody, which a bass note's plain figures do not answer", () => {
+    asked.forEach(({ spec, picks }) => {
+      const held = picks.flatMap((p, i) => (p.suspension ? [i] : []));
+      expect(held.length).toBeGreaterThan(0);
+      held.forEach((i) => {
+        const plain = harmonyCheck.check(spec, { picks: swapped(picks, i, { ...picks[i], suspension: undefined }) });
+        expect(plain).toMatchObject({ correct: false, message: expect.stringContaining("That is a suspension") });
+      });
+    });
+    expect(new Set(asked.flatMap(({ picks }) => picks.flatMap((p) => p.suspension || []))).size).toBe(3);
+  });
+
+  it("needs the Neapolitan 6th or a diminished 7th in some, in major and minor keys", () => {
+    const isDiminished = (spec, p) => harmonyCheck.labelOf({ ...p, inversion: 0 }, spec.menu) === "vii°7";
+    const withChord = (isIt) => asked.flatMap(({ q, spec, picks }) => picks.flatMap((p, i) => (isIt(spec, p) ? [{ mode: q.meta.mode, spec, picks, i }] : [])));
+    const neapolitan = withChord((_, p) => p.name === "♭II");
+    for (const found of [neapolitan, withChord(isDiminished)]) expect(new Set(found.map(({ mode }) => mode)).size).toBe(2);
+    neapolitan.forEach(({ spec, picks, i }) => spec.figures[i].filter(({ pick }) => pick.name !== "♭II")
+      .forEach(({ pick }) => expect(harmonyCheck.check(spec, { picks: swapped(picks, i, pick) }).correct).toBe(false)));
+    const share = asked.filter(({ spec, picks }) => picks.some((p) => p.name === "♭II" || isDiminished(spec, p))).length / asked.length;
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.6);
+  });
+
+  it("plays a suspension in another part as the held note and then its resolution", () => {
+    const heard = vi.spyOn(audio, "events").mockImplementation(() => {});
+    const names = (e) => [e.notes].flat().map((n) => M.spelledName(n));
+    asked.slice(0, 40).forEach(({ q, spec, picks }) => {
+      q.buildTask.playAttempt({ picks });
+      const all = heard.mock.lastCall[0].flatMap(names);
+      picks.forEach((p) => harmonyCheck.notesOf(spec.menu, p).forEach((n) => expect(all).toContain(M.spelledName(n))));
+    });
+    // The first inner suspension that the marking accepts, in place of the plain chord.
+    const inner = asked.flatMap(({ q, spec, picks }) => picks.flatMap((p, i) => spec.figures[i]
+      .filter((option) => option.held && !M.sameName(spec.slots[i].notes[0], option.held) && harmonyCheck.check(spec, { picks: swapped(picks, i, option.pick) }).correct)
+      .map((option) => ({ q, spec, picks: swapped(picks, i, option.pick), option, i }))))[0];
+    inner.q.buildTask.playAttempt({ picks: inner.picks });
+    const chords = heard.mock.lastCall[0].map(names);
+    const [held, to] = [inner.option.held, inner.option.to].map((n) => M.spelledName(n));
+    expect(chords.some((c) => c.length > 1 && c.includes(held) && !c.includes(to))).toBe(true);
+    heard.mockRestore();
   });
 });

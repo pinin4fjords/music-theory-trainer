@@ -2,12 +2,11 @@
 // Whatever a screen or question starts (number keys, timers, sound, the
 // microphone) stops when it is left, replaced or covered.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, connectedPiano, finishSession, openQuestion, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, connectedPiano, finishSession, main, openQuestion } from "./app-harness.js";
 import { standIn } from "./stand-in.js";
 
 const { audio, audioInput, audioPiano, rng, quizResume } = globalThis.MTT;
 
-const main = () => document.getElementById("main");
 const pressKey = (key) => {
   const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
   document.body.dispatchEvent(e);
@@ -64,8 +63,7 @@ beforeEach(() => {
   const record = (name) => () => { played.push(name); };
   restorePiano = standIn(audioPiano, {
     preload() {}, isReady: () => loaded, hasFailed: () => false, cancel() { played.push("cancel"); },
-    note: record("note"), chord: record("chord"), sequence: record("sequence"), sequenceRhythm: record("sequenceRhythm"),
-    sequencePair: record("sequencePair"), sequenceAt: record("sequenceAt"), events: record("events"),
+    note: record("note"), events: record("events"),
   });
 });
 afterEach(() => {
@@ -132,7 +130,7 @@ describe("moving on inside a session", () => {
 
 describe("a header menu opened over a question", () => {
   it("keeps the number keys off the question", () => {
-    const inst = bootApp({ seed: "leaving", body: pageBody });
+    const inst = bootApp({ seed: "leaving" });
     inst.router.navigate("quiz", { single: topicOf(() => question()) });
     document.getElementById("settings-toggle").click();
     const press = (el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));

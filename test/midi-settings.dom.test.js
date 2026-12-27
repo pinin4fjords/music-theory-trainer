@@ -1,23 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
+import { openPage } from "./app-harness.js";
 
-const { app, midiInput } = globalThis.MTT;
+const { midiInput } = globalThis.MTT;
 
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar">
-      <nav class="tabs"><button type="button" data-tab="home" class="active">Home</button></nav>
-      <select id="grade-select"></select>
-      <div id="midi-row" hidden><span>Piano (MIDI)</span><button type="button" id="midi-toggle">Connect</button></div>
-      <p id="midi-status" hidden></p>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(settings) {
-  const m = new Map([["mtt.v1", JSON.stringify({ stateVersion: 2, srs: {}, settings: Object.assign({ grade: 4, gradeChosen: true }, settings) })]]);
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
+const learner = (settings) => ({ stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } });
 
 function fakeMidi(ports) {
   const port = { id: "kbd", name: "ATX4 Bluetooth", manufacturer: "Kawai", state: "connected", onmidimessage: null };
@@ -29,16 +16,16 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const $ = (id) => document.getElementById(id);
 
 describe("settings: MIDI keyboard", () => {
-  beforeEach(() => { window.location.hash = ""; scaffold(); });
+  beforeEach(() => { window.location.hash = ""; });
 
   it("stays hidden in a browser without Web MIDI", () => {
-    app.boot({ document, storage: fakeStore(), midi: midiInput.create({ navigator: {} }), seed: "s" });
+    openPage({ state: learner(), midi: midiInput.create({ navigator: {} }), seed: "s" });
     expect($("midi-row").hidden).toBe(true);
   });
 
   it("connects on request, names the input and shows the notes played", async () => {
     const { midi, port } = fakeMidi();
-    const { store } = app.boot({ document, storage: fakeStore(), midi, seed: "s" });
+    const { store } = openPage({ state: learner(), midi, seed: "s" });
     expect($("midi-row").hidden).toBe(false);
     expect($("midi-status").hidden).toBe(true);
 
@@ -59,7 +46,7 @@ describe("settings: MIDI keyboard", () => {
 
   it("reconnects at start-up when the learner connected last time", async () => {
     const { midi } = fakeMidi();
-    app.boot({ document, storage: fakeStore({ midi: true }), midi, seed: "s" });
+    openPage({ state: learner({ midi: true }), midi, seed: "s" });
     await flush();
     expect(midi.isConnected()).toBe(true);
     expect($("midi-toggle").textContent).toBe("Disconnect");
@@ -67,7 +54,7 @@ describe("settings: MIDI keyboard", () => {
 
   it("disconnects and remembers the choice", async () => {
     const { midi } = fakeMidi();
-    const { store } = app.boot({ document, storage: fakeStore({ midi: true }), midi, seed: "s" });
+    const { store } = openPage({ state: learner({ midi: true }), midi, seed: "s" });
     await flush();
     $("midi-toggle").click();
     expect(midi.isConnected()).toBe(false);
@@ -77,7 +64,7 @@ describe("settings: MIDI keyboard", () => {
 
   it("explains a refused request and does not retry at the next start-up", async () => {
     const midi = midiInput.create({ navigator: { requestMIDIAccess: () => Promise.reject(new Error("Permission denied")) } });
-    const { store } = app.boot({ document, storage: fakeStore(), midi, seed: "s" });
+    const { store } = openPage({ state: learner(), midi, seed: "s" });
     $("midi-toggle").click();
     await flush();
     expect($("midi-status").textContent).toBe("Could not connect: Permission denied");

@@ -55,7 +55,8 @@ function spans(model) {
   });
 }
 
-function metre(sig) {
+function metre(sign) {
+  const sig = metreOfSign(sign);
   const [num, den] = sig.split("/").map(Number);
   const unit = (4 / den) * TICKS_PER_CROTCHET;
   const compound = num > 3 && num % 3 === 0;
@@ -67,6 +68,10 @@ function metre(sig) {
 // Beams in a metre whose beat is a quaver join several beats, this many at a time:
 // the whole bar of 3/8 and each half of 4/8 (FACT-CHECK.md).
 const QUAVER_BEAT_UNITS = { "3/8": 3, "4/8": 2 };
+
+// The common-time and alla breve signs written in place of their metres.
+const METRE_OF_SIGN = { C: "4/4", "C|": "2/2" };
+const metreOfSign = (ts) => METRE_OF_SIGN[ts] || ts;
 
 function totalTicks(model) {
   const s = spans(model);
@@ -563,8 +568,8 @@ function check(spec, model) {
 }
 
 const api = {
-  TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
+  TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, metreOfSign, totalTicks,
+  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;

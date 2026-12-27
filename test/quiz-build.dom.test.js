@@ -1,31 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buttonByText, giveUp } from "./app-harness.js";
+import { buttonByText, giveUp, openPage } from "./app-harness.js";
+import buildTasks from "../src/content/build-tasks.js";
 import build from "../src/ui/quiz/build.js";
 
-const { app, content, rng } = globalThis.MTT;
+const { content, rng } = globalThis.MTT;
 const M = globalThis.MTT.music;
 
 const note = (letter, accidental, octave) => ({ letter, accidental, octave });
 const press = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar"><nav class="tabs"></nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select"><option value="5">5</option><option value="10">10</option></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seed) {
-  const m = new Map();
-  if (seed) m.set("mtt.v1", JSON.stringify(seed));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
 
 const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true, theme: "system" } };
 
@@ -58,12 +41,11 @@ let instance;
 beforeEach(() => {
   window.location.hash = "";
   localStorage.removeItem(globalThis.MTT.quizResume.KEY);
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(RETURNING), now: () => 1700000000000, seed: "build-seed" });
+  instance = openPage({ state: RETURNING, seed: "build-seed" });
 });
 
-describe("DOM - build-task quiz questions (issue #21)", () => {
-  const base = { clef: "treble", editableCols: [0], spelling: "exact", ignoreOctave: true, range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") } };
+describe("DOM - build-task quiz questions", () => {
+  const base = { clef: "treble", editableCols: [0], ignoreOctave: true, range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") } };
 
   it("renders an interactive staff editor and a Check button instead of choices", () => {
     const main = renderBuild(instance, Object.assign({ columns: [[note("C", 0, 4)]], target: [note("C", 0, 4)] }, base));
@@ -149,7 +131,7 @@ describe("DOM - build-task quiz questions (issue #21)", () => {
 
 describe("DOM - build tasks answered on a piano", () => {
   const triad = {
-    clef: "treble", editableCols: [0], spelling: "exact", ignoreOctave: true,
+    clef: "treble", editableCols: [0], ignoreOctave: true,
     range: { minMidi: M.noteToMidi("A3"), maxMidi: M.noteToMidi("C6") },
     columns: [[note("C", 0, 4), note("E", 0, 4), note("G", 0, 4)]],
     target: [note("F", 0, 4), note("A", 0, 4), note("C", 0, 5)],
@@ -198,7 +180,7 @@ describe("DOM - build tasks answered on a piano", () => {
   });
 
   it("keeps a single-note answer to one note however many keys are tapped", async () => {
-    const q = content.helpers.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
+    const q = buildTasks.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
     const main = renderBuild(instance, q.buildTask);
     const kb = await showPiano(main);
     [72, 74, 76].forEach((m) => tap(kb, m));

@@ -10,11 +10,11 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import notation from "./notation.js";
 
 const { pick, choices, withNotes, staveChoices, crossedStaves, trueOrFalse, notesAt, staffBlock, aOrAn, clefWalk, keyPitches, keyWalk, plain, asked } = helpers;
-const { canRead, gradeNotes, sharedNotes } = buildTasks;
+const { canRead, gradeNotes, sharedNotes } = gradeScope;
 const { placeWords, OCTAVE_SHIFTS, G5_TRANSPOSERS, BLACK_KEY_SKIPS } = notation;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 

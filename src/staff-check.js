@@ -31,6 +31,11 @@
  * as [note, the note wanted there or null, its index], naming only notes they wrote.
  * One spelled like any of `right`, the notes that are not wrong, is told apart by place.
  *
+ * A task without a `check` spec is graded by comparing its notes with a target. In both of
+ * these, opts.ignoreOctave accepts any octave, and opts.ordered wants the notes in order:
+ *   grade(notes, target, opts) -> boolean
+ *   slotValidity(notes, target, opts) -> ("ok"|"error")[], one for each of `notes`
+ *
  * Default export: the module's API object.
  */
 import M from "./music.js";
@@ -78,7 +83,7 @@ function whyWrong(pairs, right = []) {
     const each = [...new Set(names)];
     if (!each.length) return "";
     const who = each.length > MAX_NAMED ? `${names.length} notes` : M.andList(each);
-    return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${SLIPS[i][each.length > 1 ? 2 : 1]}.`;
+    return `${M.capitalise(who)} ${SLIPS[i][each.length > 1 ? 2 : 1]}.`;
   }).filter(Boolean).join(" ");
 }
 
@@ -204,6 +209,39 @@ function check(spec, model) {
   return RM.check(spec, model);
 }
 
-const api = { check, whyWrong };
+// --- Notes against a target ------------------------------------------------
+
+const keyFor = (opts) => (n) => (opts && opts.ignoreOctave ? M.spelledName(n) : M.spelledNoteName(n));
+
+// True when the built notes match the target. Order-insensitive by default (a
+// triad is a set of pitches); pass opts.ordered for melodic answers where the
+// sequence matters.
+function grade(notes, target, opts) {
+  if (!Array.isArray(notes) || notes.length !== target.length) return false;
+  const key = keyFor(opts);
+  if (opts && opts.ordered) return notes.every((n, i) => key(n) === key(target[i]));
+  const a = notes.map(key).sort();
+  const b = target.map(key).sort();
+  return a.every((k, i) => k === b[i]);
+}
+
+// Per-note "ok"/"error" aligned to `notes`, for live feedback. With
+// opts.ordered a note is ok when it matches the target at its position;
+// otherwise when its key appears in the (multiset of) target keys, consuming
+// each target slot once so duplicates aren't over-credited.
+function slotValidity(notes, target, opts) {
+  const key = keyFor(opts);
+  if (opts && opts.ordered) return notes.map((n, i) => (target[i] && key(n) === key(target[i]) ? "ok" : "error"));
+  const remaining = target.map(key);
+  return notes.map((n) => {
+    const k = key(n);
+    const at = remaining.indexOf(k);
+    if (at === -1) return "error";
+    remaining.splice(at, 1);
+    return "ok";
+  });
+}
+
+const api = { check, whyWrong, grade, slotValidity };
 
 export default api;

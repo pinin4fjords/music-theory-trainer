@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { bootApp, buttonByText, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText } from "./app-harness.js";
 
 const { analytics, autoGrade, content, quizResume, session, srs } = globalThis.MTT;
 
 const NOW = new Date(2026, 5, 15, 18).getTime();
 
 // Every Grade 3 theory skill met, `waiting` of them due for three weeks, and practice on most days.
-function boot({ waiting = 60, body, sessionLength = 5 } = {}) {
+function boot({ waiting = 60, sessionLength = 5 } = {}) {
   const skills = analytics.uniqueObjectives(session.gradeTopics(content, 3, "written"));
   const cards = skills.map(({ id }, i) => {
     const asked = i < waiting ? -28 : -1 - (i % 13);
@@ -16,7 +16,6 @@ function boot({ waiting = 60, body, sessionLength = 5 } = {}) {
   });
   return bootApp({
     seed: "backlog",
-    body,
     now: () => NOW,
     state: {
       stateVersion: 3, srs: Object.fromEntries(cards), gradeHistory: { 3: Array(autoGrade.WINDOW).fill(1) },
@@ -69,7 +68,7 @@ describe("the note on Home", () => {
   });
 
   it("goes, with the old length, when the length is changed in Settings", () => {
-    boot({ body: pageBody });
+    boot();
     const select = /** @type {HTMLSelectElement} */ (document.getElementById("session-length-select"));
     select.value = "20";
     select.dispatchEvent(new window.Event("change"));

@@ -10,9 +10,11 @@ import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
-const { buildIntervalQ, signatureFor, signatureWhy, pickGradeKey, pickInScope, intervalAboveTonic, placeInAClef, KEY_FORMS } = buildTasks;
+const { buildIntervalQ, signatureFor, signatureWhy, intervalAboveTonic, KEY_FORMS } = buildTasks;
+const { pickGradeKey, pickInScope, placeInAClef } = gradeScope;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
 

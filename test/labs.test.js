@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { counterpointFaults } from "./choice-checks.js";
+import { counterpointFaults } from "./melody-faults.js";
 
 const { labs, content, music } = globalThis.MTT;
 

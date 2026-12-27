@@ -24,11 +24,30 @@ export function standIn(target, fake) {
 export function readyPiano(overrides) {
   const quiet = () => {};
   const restore = standIn(globalThis.MTT.audioPiano, Object.assign({ preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
-    note: quiet, chord: quiet, sequence: quiet, sequenceRhythm: quiet, sequencePair: quiet, sequenceAt: quiet, events: quiet }, overrides));
+    note: quiet, events: quiet }, overrides));
   globalThis.AudioContext = class {};
   return function undo() {
     globalThis.MTT.audio.cancel();
     restore();
     delete globalThis.AudioContext;
   };
+}
+
+const { audioInput } = globalThis.MTT;
+const realMic = { isAvailable: audioInput.isAvailable, startPitchDetection: audioInput.startPitchDetection, startOnsetDetection: audioInput.startOnsetDetection };
+
+/**
+ * Puts a microphone in place that hears only what a test passes to `onPitch`
+ * (singing) or `onFrame` (claps), set once the app opens it. It counts the
+ * times it is `opened` and `stopped`; `restore` puts the real one back.
+ */
+export function fakeMic() {
+  const mic = { onPitch: null, onFrame: null, opened: 0, stopped: 0, restore: () => { Object.assign(audioInput, realMic); } };
+  const openInto = (listener) => async (hear) => {
+    mic.opened++;
+    mic[listener] = hear;
+    return () => { mic.stopped++; };
+  };
+  Object.assign(audioInput, { isAvailable: () => true, startPitchDetection: openInto("onPitch"), startOnsetDetection: openInto("onFrame") });
+  return mic;
 }

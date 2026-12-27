@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { families, isOwnForm } from "./choice-checks.js";
+import { families, isOwnForm } from "./question-families.js";
 import questionScope from "../src/core/question-scope.js";
 
 const { FACTS, keyOf, metreOf, namedValues, valuesUsed } = questionScope;

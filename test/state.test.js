@@ -1,17 +1,13 @@
 import { describe, it, expect } from "vitest";
+import { memoryStore } from "./memory-store.js";
 
 const { state } = globalThis.MTT;
-
-function fakeStore() {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
 
 const DAY = 86400000;
 
 describe("state - store", () => {
   it("records answers into SRS cards and totals, and persists", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("g1-notes", { correct: true, responseMs: 1200, now: 0 });
     expect(store.get().totalAnswered).toBe(1);
     expect(store.cardFor("g1-notes").box).toBe(1);
@@ -19,7 +15,7 @@ describe("state - store", () => {
   });
 
   it("feeds an answer's grade into that grade's recent results", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("g1-notes", { correct: true, now: 0 });
     expect(store.get().gradeHistory).toEqual({});
     store.recordAnswer("g1-notes", { correct: true, now: 0, grade: 2 });
@@ -28,14 +24,14 @@ describe("state - store", () => {
   });
 
   it.each(globalThis.MTT.curriculum.ENRICHMENT_FAMILIES)("records %s without feeding its grade's recent results", (id) => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer(id, { correct: true, now: 0, grade: 2 });
     expect(store.cardFor(id).seen).toBe(1);
     expect(store.get().gradeHistory).toEqual({});
   });
 
   it("applies a grade change and undoes it by wiping the evidence behind it", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.restore({ gradeHistory: { 2: [1], 3: [1] }, settings: { grade: 2, gradeChosen: false } });
     const up = { direction: "up", from: 2, to: 3 };
     store.applyGradeChange(up);
@@ -48,20 +44,20 @@ describe("state - store", () => {
   });
 
   it("forwards graded quality to the SRS card: a partial take holds the box instead of promoting", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("g1-notes", { correct: true, quality: 0.6, now: 0 });
     expect(store.cardFor("g1-notes").box).toBe(0);
   });
 
   it("forwards confidence so self-reported aural evidence is weighted conservatively", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("aural-pitch.echo.perform.g1", { correct: true, confidence: 0.5, now: 0 });
     expect(store.cardFor("aural-pitch.echo.perform.g1").evidence).toBe(0.5);
     expect(store.cardFor("aural-pitch.echo.perform.g1").box).toBe(0);
   });
 
   it("forwards the choice count so a two-choice first correct can't be promoted on a lucky guess", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("g1-notes", { correct: true, responseMs: 1200, choices: 2, now: 0 });
     expect(store.cardFor("g1-notes").box).toBe(0);
     store.recordAnswer("g1-notes", { correct: true, responseMs: 1200, choices: 2, now: 0 });
@@ -69,7 +65,7 @@ describe("state - store", () => {
   });
 
   it("advances the streak across consecutive days only once per day", () => {
-    const store = state.create({ storage: fakeStore() });
+    const store = state.create({ storage: memoryStore() });
     expect(store.recordSessionDay(0)).toBe(true);
     expect(store.get().streak).toBe(1);
     expect(store.recordSessionDay(1000)).toBe(false); // same day
@@ -82,7 +78,7 @@ describe("state - store", () => {
   });
 
   it("notifies subscribers on change", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     let calls = 0;
     store.subscribe(() => calls++);
     store.recordAnswer("x", { correct: true, now: 0 });
@@ -90,7 +86,7 @@ describe("state - store", () => {
   });
 
   it("restore replaces state and normalizes it", () => {
-    const store = state.create({ storage: fakeStore() });
+    const store = state.create({ storage: memoryStore() });
     store.restore({ streak: 9, settings: { grade: 3 }, srs: {} });
     expect(store.get().streak).toBe(9);
     expect(store.settings().grade).toBe(3);
@@ -98,7 +94,7 @@ describe("state - store", () => {
   });
 
   it("persisted state survives a reload through the same store", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const a = state.create({ storage: shared, now: () => 0 });
     a.recordAnswer("g1-notes", { correct: true, now: 0 });
     a.recordSessionDay(0);
@@ -109,7 +105,7 @@ describe("state - store", () => {
   });
 
   it("never replaces newer local progress with an older synced copy", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 100 });
+    const store = state.create({ storage: memoryStore(), now: () => 100 });
     store.restore({ totalAnswered: 12, settings: { grade: 4 }, srs: {} });
 
     const changed = store.hydrate({ savedAt: 99, totalAnswered: 3, settings: { grade: 2 }, srs: {} });
@@ -119,8 +115,8 @@ describe("state - store", () => {
     expect(store.settings().grade).toBe(4);
   });
 
-  it("credits the day once 5 answers are recorded, even without finish() ever running (issue #52)", () => {
-    const store = state.create({ storage: fakeStore() });
+  it("credits the day once 5 answers are recorded, even without finish() ever running", () => {
+    const store = state.create({ storage: memoryStore() });
     for (let i = 0; i < 4; i++) store.recordAnswer("g1-notes", { correct: true, now: 0 });
     expect(store.get().streak).toBe(0); // not yet - only 4 recorded
     expect(store.get().lastDay).toBeNull();
@@ -133,7 +129,7 @@ describe("state - store", () => {
   });
 
   it("a session that finishes after the day was already credited by recorded answers does not double-count", () => {
-    const store = state.create({ storage: fakeStore() });
+    const store = state.create({ storage: memoryStore() });
     for (let i = 0; i < 5; i++) store.recordAnswer("g1-notes", { correct: true, now: 0 });
     expect(store.get().streak).toBe(1); // credited by the 5th recorded answer
     // finish() calls recordSessionDay directly; it must be a no-op for a day
@@ -144,7 +140,7 @@ describe("state - store", () => {
   });
 
   it("resets the daily answer count on a new day so the next day needs its own 5 answers", () => {
-    const store = state.create({ storage: fakeStore() });
+    const store = state.create({ storage: memoryStore() });
     for (let i = 0; i < 5; i++) store.recordAnswer("g1-notes", { correct: true, now: 0 });
     expect(store.get().streak).toBe(1);
     for (let i = 0; i < 4; i++) store.recordAnswer("g1-notes", { correct: true, now: DAY });
@@ -166,7 +162,7 @@ describe("state - local calendar days", () => {
   });
 
   it("credits a streak for a late evening then an earlier evening the next local day", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     practiseDay(store, at(2026, 5, 11, 21));
     practiseDay(store, at(2026, 5, 12, 18));
     expect(store.get().streak).toBe(2);
@@ -174,7 +170,7 @@ describe("state - local calendar days", () => {
   });
 
   it("treats two sessions on the same local day as one, even across UTC midnight", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     practiseDay(store, at(2026, 5, 12, 9));
     practiseDay(store, at(2026, 5, 12, 22));
     expect(store.get().daysPracticed).toBe(1);
@@ -183,16 +179,16 @@ describe("state - local calendar days", () => {
   });
 
   it("keeps the streak across the short day of a DST change", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     practiseDay(store, at(2026, 3, 8, 12));
     practiseDay(store, at(2026, 3, 9, 0, 30));
     expect(store.get().streak).toBe(2);
   });
 });
 
-describe("state - recent misses log (issue #54)", () => {
+describe("state - recent misses log", () => {
   it("starts empty and records a miss newest-first", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     expect(store.get().misses).toEqual([]);
     store.recordMiss({ topicId: "g1-notes", topicTitle: "Notes", grade: 1, prompt: "Name this note", yourAnswer: "D", correctAnswer: "C", at: 0 });
     store.recordMiss({ topicId: "g1-keys", topicTitle: "Keys", grade: 1, prompt: "Name this key", yourAnswer: "G major", correctAnswer: "F major", at: 1 });
@@ -205,7 +201,7 @@ describe("state - recent misses log (issue #54)", () => {
   });
 
   it("caps the log at 20 entries, dropping the oldest", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     for (let i = 0; i < 25; i++) {
       store.recordMiss({ topicId: "t" + i, topicTitle: "T", grade: 1, prompt: "p", yourAnswer: "a", correctAnswer: "b", at: i });
     }
@@ -216,7 +212,7 @@ describe("state - recent misses log (issue #54)", () => {
   });
 
   it("survives a reload through the same underlying store", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const a = state.create({ storage: shared, now: () => 0 });
     a.recordMiss({ topicId: "g1-notes", topicTitle: "Notes", grade: 1, prompt: "p", yourAnswer: "D", correctAnswer: "C", at: 0 });
     const b = state.create({ storage: shared, now: () => 0 });
@@ -225,7 +221,7 @@ describe("state - recent misses log (issue #54)", () => {
   });
 
   it("reset() clears the miss log along with the rest of progress", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordMiss({ topicId: "g1-notes", topicTitle: "Notes", grade: 1, prompt: "p", yourAnswer: "D", correctAnswer: "C", at: 0 });
     store.reset();
     expect(store.get().misses).toEqual([]);
@@ -234,7 +230,7 @@ describe("state - recent misses log (issue #54)", () => {
 
 describe("state - lab notes", () => {
   it("saves one note per lab without changing answers or SRS mastery", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const store = state.create({ storage: shared, now: () => 1234 });
     store.saveLabNote("beating", {
       prediction: "Four pulses",
@@ -249,7 +245,7 @@ describe("state - lab notes", () => {
   });
 
   it("updates a lab note in place and keeps notes for other labs", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 0 });
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.saveLabNote("beating", { prediction: "first", observation: "" });
     store.saveLabNote("metre", { prediction: "three", observation: "grouped" });
     store.saveLabNote("beating", { prediction: "second", observation: "slower" });
@@ -259,7 +255,7 @@ describe("state - lab notes", () => {
   });
 
   it("leaves unchanged notes alone and removes an empty note", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const store = state.create({ storage: shared, now: () => 0 });
     store.saveLabNote("beating", { prediction: "first", observation: "" });
     const savedNotes = store.get().labNotes;
@@ -275,7 +271,7 @@ describe("state - reconciling copies", () => {
   const withHistory = (savedAt, n) => ({ savedAt, totalAnswered: n, srs: {}, settings: { grade: 5 } });
 
   it("migrates a v2 copy and rejects one that isn't progress", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 1 });
+    const store = state.create({ storage: memoryStore(), now: () => 1 });
     expect(store.hydrate({ savedAt: 2 })).toBe(false);
     expect(store.hydrate({ stateVersion: 2, savedAt: 5, totalAnswered: 4, srs: {}, settings: {} })).toBe(true);
     expect(store.get().stateVersion).toBe(S.CURRENT_VERSION);
@@ -283,15 +279,21 @@ describe("state - reconciling copies", () => {
     expect(store.get().savedAt).toBe(5);
   });
 
+  it("opens progress saved only under the old key", () => {
+    const old = { stateVersion: 2, srs: {}, settings: { grade: 6, gradeChosen: true } };
+    const store = state.create({ storage: memoryStore({ [S.OLD_KEY]: JSON.stringify(old) }), now: () => 1 });
+    expect(store.settings()).toMatchObject({ grade: 6, gradeChosen: true });
+  });
+
   it("a fresh browser's newer save never beats a copy with history", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    const store = state.create({ storage: memoryStore(), now: () => 1000 });
     store.setSetting("grade", 3); // picked on the first-run screen before reconcile
     expect(store.hydrate(withHistory(10, 50))).toBe(true);
     expect(store.get().totalAnswered).toBe(50);
   });
 
   it("an older copy with history never replaces a deliberate reset", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    const store = state.create({ storage: memoryStore(), now: () => 1000 });
     store.restore(withHistory(0, 9));
     store.reset();
     expect(store.hydrate(withHistory(500, 9))).toBe(false);
@@ -299,12 +301,12 @@ describe("state - reconciling copies", () => {
   });
 
   it("rejects a copy written by a newer version", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 1 });
+    const store = state.create({ storage: memoryStore(), now: () => 1 });
     expect(store.hydrate(Object.assign(withHistory(5, 3), { stateVersion: 99 }))).toBe(false);
   });
 
   it("stamps a change after adopting a copy from a device whose clock is ahead", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 10 });
+    const store = state.create({ storage: memoryStore(), now: () => 10 });
     store.hydrate(withHistory(500, 3));
     store.setSetting("sound", false);
     expect(store.get().savedAt).toBeGreaterThan(500);
@@ -316,7 +318,7 @@ describe("state - reconciling copies", () => {
     ["a restored backup", (store) => store.restore(withHistory(5, 77)), 77],
     ["a restored backup with no history", (store) => store.restore(withHistory(5, 0)), 0],
   ])("keeps %s when the copy it replaced came from a device whose clock is ahead", (_, replace, total) => {
-    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    const store = state.create({ storage: memoryStore(), now: () => 1000 });
     const synced = withHistory(9000, 9);
     store.hydrate(synced);
     replace(store);
@@ -325,7 +327,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("keeps the copy chosen over one from a device whose clock is ahead", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 1000 });
+    const store = state.create({ storage: memoryStore(), now: () => 1000 });
     store.restore(withHistory(5, 77));
     const rejected = withHistory(9000, 9);
     store.keepOver(rejected);
@@ -334,7 +336,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("starts each change from what another tab has stored, before hearing of it", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
     one.recordAnswer("a", { correct: true });
     two.recordAnswer("b", { correct: true });
@@ -343,7 +345,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("takes in what another tab stored before saving a copy from elsewhere", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
     one.recordAnswer("a", { correct: true });
     two.hydrate({ stateVersion: 4, versions: { other: 1 }, savedAt: 5, srs: { remote: { seen: 1 } }, settings: {} });
@@ -351,7 +353,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("keeps what another tab stored when this device's progress is chosen", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const [one, two] = [1, 2].map(() => state.create({ storage: shared, now: () => 1000 }));
     one.recordAnswer("a", { correct: true });
     two.keepOver(withHistory(9000, 9));
@@ -359,7 +361,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("takes in what a tab with an older version of the app goes on saving, and leaves no old copy behind", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const v3 = (savedAt, ids) => JSON.stringify({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
     shared.setItem(S.OLD_KEY, v3(100, ["first"]));
     const store = state.create({ storage: shared, now: () => 1000 });
@@ -372,7 +374,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("stops saving once another tab has stored progress from a newer version", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const store = state.create({ storage: shared, now: () => 1000 });
     shared.setItem(S.KEY, JSON.stringify({ stateVersion: 99, totalAnswered: 7, srs: {} }));
     store.recordAnswer("a", { correct: true });
@@ -382,7 +384,7 @@ describe("state - reconciling copies", () => {
 
   it("only restamps savedAt when something changed", () => {
     let t = 10;
-    const store = state.create({ storage: fakeStore(), now: () => t });
+    const store = state.create({ storage: memoryStore(), now: () => t });
     store.setSetting("sound", false);
     t = 20;
     store.setSetting("sound", false);
@@ -390,7 +392,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("opens data from a newer version read-only and never writes it back", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     shared.setItem(S.KEY, JSON.stringify({ stateVersion: 99, totalAnswered: 7, srs: {} }));
     const store = state.create({ storage: shared, now: () => 1 });
     store.recordAnswer("g1-notes", { correct: true, now: 0 });
@@ -399,7 +401,7 @@ describe("state - reconciling copies", () => {
   });
 
   it("reports a save that fails after startup", () => {
-    const shared = fakeStore();
+    const shared = memoryStore();
     const store = state.create({ storage: shared, now: () => 1 });
     expect(store.saveOK).toBe(true);
     shared.setItem = () => { throw new Error("QuotaExceededError"); };

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import signsData from "../src/content/data/signs.js";
 
 const { content, session, rng, validate, music: M, notation: N } = globalThis.MTT;
 const sp = M.spelled;
@@ -10,7 +11,7 @@ const timed = (letter, accidental, octave, extra) => Object.assign(sp(letter, ac
 function draw(spec) {
   const host = document.createElement("div");
   const layout = N.render(host, spec);
-  return { host, layout, count: (sel) => host.querySelectorAll(sel).length };
+  return { host, layout: { ...layout, ...layout.staves[0].voices[0] }, count: (sel) => host.querySelectorAll(sel).length };
 }
 
 // x of each drawn notehead glyph, in the order the column lists its notes.
@@ -416,7 +417,7 @@ describe("notation - performance signs", () => {
 
   it("draws every sign the terms topics can show", () => {
     const r = rng.create("draw-signs");
-    for (const s of content.helpers.signs) {
+    for (const s of signsData.SIGNS) {
       const { host } = draw(s.spec(r));
       expect(host.querySelector("svg .vf-stave"), s.id).toBeTruthy();
     }

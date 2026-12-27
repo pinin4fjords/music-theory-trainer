@@ -599,6 +599,8 @@ helpers.stampGrades(TERMS, TERM_GRADES, (t) => t.term);
 
 const LANG_NAME = { "It.": "Italian", "Fr.": "French", "Ger.": "German", "Lat.": "Latin" };
 
+Object.freeze(TERMS);
+
 const api = { TERMS, TERM_GRADES, UNLISTED, LANG_NAME };
 
 export default api;

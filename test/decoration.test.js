@@ -1,15 +1,14 @@
 import { describe, it, expect } from "vitest";
 import decoration from "../src/content/generators/decoration.js";
 import RM from "../src/rhythm-model.js";
-import { staffSpecsIn } from "./staff-specs.js";
 
-const { rng, music: M } = globalThis.MTT;
+const { rng, music: M, notation } = globalThis.MTT;
 const midi = M.spelledToMidi;
 const r = rng.create("decoration");
 
 const drawn = Array.from({ length: 1200 }, () => {
   const q = decoration.decorationQuestion(r);
-  const [spec] = staffSpecsIn(q.prompt);
+  const [spec] = notation.staffSpecs(q.prompt);
   const [{ notes, barlines: [end], keySignature }, { notes: chords }] = spec.staves;
   const at = notes.findIndex((n) => n.mark);
   const [, tonic, mode] = q.prompt.match(/In <b>([A-G][♯♭]?) (major|minor)/);

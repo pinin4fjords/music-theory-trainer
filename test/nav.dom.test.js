@@ -1,19 +1,18 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import { bootApp, buttonByText, fakeStore, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, fakeStore, main, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
 let inst;
 function boot(settings = {}) {
   inst = bootApp({
-    body: pageBody, seed: "nav", now: () => NOW,
+    seed: "nav", now: () => NOW,
     state: { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } },
   });
 }
 
-const main = () => document.getElementById("main");
 const heading = () => main().querySelector("h1").textContent;
 const current = () => [...document.querySelectorAll('header.appbar [aria-current="page"], nav.subtabs:not([hidden]) [aria-current="page"]')]
   .map((el) => el.dataset.section || el.dataset.tab);

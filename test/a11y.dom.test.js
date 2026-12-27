@@ -1,51 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { answerCurrent } from "./app-harness.js";
+import { answerCurrent, openPage } from "./app-harness.js";
 
-const { app, content, notation, music, rng } = globalThis.MTT;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="appbar">
-      <nav class="tabs" aria-label="Sections">
-        <button type="button" data-tab="home" class="active">Home</button>
-        <button type="button" data-tab="learn">Learn</button>
-        <button type="button" data-tab="explore">Why</button>
-        <button type="button" data-tab="play">Playground</button>
-        <button type="button" data-tab="progress" data-routes="placement">Progress</button>
-      </nav>
-      <select id="grade-select" aria-label="grade"></select>
-      <span id="streak">0</span>
-      <div class="settings">
-        <button type="button" class="icon-btn" id="settings-toggle" aria-expanded="false" aria-controls="settings-menu" aria-label="Settings">⚙</button>
-        <div class="settings-menu" id="settings-menu" role="group" aria-label="Settings" hidden>
-          <label class="menu-row">
-            <span>Sound</span>
-            <input type="checkbox" id="sound-toggle" checked>
-          </label>
-          <div class="menu-row">
-            <span>Theme</span>
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch colour theme">🌗</button>
-          </div>
-          <button type="button" class="menu-row menu-link" id="data-menu-link">Your data</button>
-        </div>
-      </div>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-function fakeStore() {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
+const { content, notation, music, rng } = globalThis.MTT;
 
 // The reading-notes topic always renders a staff, so it's a good a11y probe.
 const notesTopic = content.grades[0].topics.find((t) => t.id === "g1-notes");
 
 let instance;
 beforeEach(() => {
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(), now: () => 1700000000000, seed: "a11y" });
+  instance = openPage({ seed: "a11y" });
 });
 
 describe("notation - text alternative", () => {
@@ -124,8 +88,10 @@ describe("a11y - live region & landmarks", () => {
     expect(live.getAttribute("aria-live")).toBe("polite");
   });
 
-  it("a skip link is present", () => {
-    expect(document.querySelector(".skip-link")).toBeTruthy();
+  it("a skip link leads to the main content, which can take focus", () => {
+    const target = document.querySelector(document.querySelector("a.skip-link").getAttribute("href"));
+    expect(target.id).toBe("main");
+    expect(target.getAttribute("tabindex")).toBe("-1");
   });
 });
 
@@ -162,11 +128,8 @@ describe("a11y - settings menu focus management", () => {
 
 describe("a11y - home focus", () => {
   const returning = () => {
-    const storage = fakeStore();
-    storage.setItem("mtt.v1", JSON.stringify({ stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true } }));
     window.location.hash = "";
-    scaffold();
-    return app.boot({ document, storage, now: () => 1700000000000, seed: "a11y" });
+    return openPage({ state: { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true } }, seed: "a11y" });
   };
 
   it("renders Home once on boot, repainting only the save status after storage settles", async () => {

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { staffSpecsIn as specsOf } from "./staff-specs.js";
-import { answerable, ownForm } from "./choice-checks.js";
+import { answerable, ownForm } from "./question-families.js";
 import rhythmModel from "../src/rhythm-model.js";
 
 const { content, session, validate, rng } = globalThis.MTT;
@@ -38,10 +37,10 @@ describe("content generators - property/smoke tests", () => {
   });
 
   it("generators are deterministic: same seed => identical questions", () => {
-    for (const topic of topics) {
+    for (const [, topic] of allTopicCases) {
       const a = rng.create("det-" + topic.id);
       const b = rng.create("det-" + topic.id);
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 20; i++) {
         const qa = topic.questions(a);
         const qb = topic.questions(b);
         expect(qb.prompt).toBe(qa.prompt);
@@ -51,9 +50,9 @@ describe("content generators - property/smoke tests", () => {
     }
   });
 
-  it.each(auralTopics.map((t) => [t.id, t]))("aural %s: 60 generated questions are all valid", (id, topic) => {
+  it.each(auralTopics.map((t) => [t.id, t]))("aural %s: 80 generated questions are all valid", (id, topic) => {
     const r = rng.create("gen-" + id);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 80; i++) {
       const q = topic.questions(r);
       const result = validate.validateQuestion(q);
       if (!result.ok) {
@@ -103,21 +102,15 @@ describe("content generators - property/smoke tests", () => {
       D: { "Modulates to the dominant": "G♯", "Modulates to the subdominant": "C", "Modulates to the relative minor": "A♯ (leading note of B minor)" },
     };
     const r = rng.create("mod-accidentals");
-    const seenByKey = {};
-    for (let i = 0; i < 200 && Object.keys(seenByKey).length < 4; i++) {
+    const unseen = new Set(Object.keys(expected).flatMap((key) => Object.keys(expected[key]).map((answer) => `${key}: ${answer}`)));
+    for (let i = 0; i < 400 && unseen.size; i++) {
       const q = topic.questions(r);
       const key = q.prompt.match(/starts in <b>([A-G][♯♭]?) major/)[1];
-      const note = q.explanation.match(/listen for <b>([^<]+)<\/b>/)[1];
-      seenByKey[key] = seenByKey[key] || {};
-      seenByKey[key][q.answer] = note;
+      if (!expected[key]) continue;
+      expect(q.explanation.match(/listen for <b>([^<]+)<\/b>/)[1], `${key}: ${q.answer}`).toBe(expected[key][q.answer]);
+      unseen.delete(`${key}: ${q.answer}`);
     }
-    for (const key of Object.keys(expected)) {
-      for (const answer of Object.keys(expected[key])) {
-        if (seenByKey[key] && seenByKey[key][answer]) {
-          expect(seenByKey[key][answer]).toBe(expected[key][answer]);
-        }
-      }
-    }
+    expect([...unseen]).toEqual([]);
   });
 
   it("a written melodic minor scale is judged by the notes drawn, in each direction", () => {
@@ -128,7 +121,7 @@ describe("content generators - property/smoke tests", () => {
       const q = topic.questions.forObjective("keys.minor-scale.melodic-descending", r);
       const [, root, dir] = q.prompt.match(/<b>([A-G][♯♭]?) melodic minor<\/b> scale, <b>(ascending|descending)<\/b>/);
       const right = dir === "ascending" ? music.scale(root, "melodicMinorAsc") : music.scale(root, "naturalMinor").reverse();
-      const [{ notes }] = specsOf(q.prompt);
+      const [{ notes }] = notation.staffSpecs(q.prompt);
       const fixes = notes.flatMap((n, j) => (music.spelledName(n) === music.spelledName(right[j]) ? []
         : [`${music.spelledName(n)} should be ${right[j].accidental ? music.spelledName(right[j]) : right[j].letter + "♮"}`]));
       expect(q.answer).toBe(fixes.length ? `No - ${fixes.join(" and ")}` : "Yes - it is written correctly");
@@ -453,7 +446,7 @@ describe("Grade 5 written scope", () => {
     let staves = 0;
     for (let i = 0; i < 200; i++) {
       const q = g5("g5-irregular").questions.forObjective("rhythm.tuplet.irregular", r);
-      const [spec] = specsOf(q.prompt);
+      const [spec] = notation.staffSpecs(q.prompt);
       if (!spec) {
         expect(q.answer).toBe("4");
         continue;
@@ -484,7 +477,7 @@ describe("Grade 5 written scope", () => {
     const answers = new Set();
     for (let i = 0; i < 200; i++) {
       const q = ownForm(() => g5("g5-clefs").questions.forObjective("notation.clefs.octave-rewrite", r));
-      const [from, to] = specsOf(q.prompt);
+      const [from, to] = notation.staffSpecs(q.prompt);
       expect(from.clef).not.toBe(to.clef);
       const shifts = new Set(from.notes.map((n, k) => steps(to.notes[k]) - steps(n)));
       expect(shifts.size).toBe(1);

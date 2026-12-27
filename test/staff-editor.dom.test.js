@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
+import SC from "../src/staff-check.js";
 
 const { music: M, notation: N, staffEditor: SE } = globalThis.MTT;
 
@@ -63,33 +64,29 @@ describe("staffEditor - notehead slots", () => {
   });
 });
 
-describe("SE.grade / slotValidity", () => {
-  it("grades exact spelling and enharmonic pitch differently", () => {
-    expect(SE.grade([C4], [C4])).toBe(true);
-    // B#4 sounds like C5, not C4 - wrong pitch and wrong spelling.
-    expect(SE.grade([note("B", 1, 4)], [C4], { spelling: "exact" })).toBe(false);
-    // C and B# (same octave region) are the same pitch: accepted only under pitch.
-    const bSharp = note("B", 1, 3); // B#3 == C4
-    expect(SE.grade([bSharp], [C4], { spelling: "pitch" })).toBe(true);
-    expect(SE.grade([bSharp], [C4], { spelling: "exact" })).toBe(false);
+describe("grade / slotValidity", () => {
+  it("wants the exact spelling, not only the pitch", () => {
+    expect(SC.grade([C4], [C4])).toBe(true);
+    // B#3 is the same pitch as C4.
+    expect(SC.grade([note("B", 1, 3)], [C4])).toBe(false);
   });
 
   it("honours ignoreOctave", () => {
-    expect(SE.grade([note("C", 0, 5)], [C4], { spelling: "exact" })).toBe(false);
-    expect(SE.grade([note("C", 0, 5)], [C4], { spelling: "exact", ignoreOctave: true })).toBe(true);
+    expect(SC.grade([note("C", 0, 5)], [C4])).toBe(false);
+    expect(SC.grade([note("C", 0, 5)], [C4], { ignoreOctave: true })).toBe(true);
   });
 
   it("is order-insensitive by default and order-sensitive when asked", () => {
     const cMaj = [C4, note("E", 0, 4), note("G", 0, 4)];
     const scrambled = [note("G", 0, 4), C4, note("E", 0, 4)];
-    expect(SE.grade(scrambled, cMaj)).toBe(true);
-    expect(SE.grade(scrambled, cMaj, { ordered: true })).toBe(false);
+    expect(SC.grade(scrambled, cMaj)).toBe(true);
+    expect(SC.grade(scrambled, cMaj, { ordered: true })).toBe(false);
   });
 
   it("flags per-note validity for live feedback", () => {
     const built = [C4, note("F", 0, 4)];
     const target = [C4, note("E", 0, 4)];
-    expect(SE.slotValidity(built, target, { spelling: "exact", ordered: true })).toEqual(["ok", "error"]);
+    expect(SC.slotValidity(built, target, { ordered: true })).toEqual(["ok", "error"]);
   });
 });
 
@@ -930,8 +927,8 @@ describe("staffEditor - writing in a key", () => {
 
   it("judges ordered answers note by note for live feedback", () => {
     const target = [C4, note("D", 0, 4)];
-    expect(SE.slotValidity([note("D", 0, 4), C4], target, { ordered: true })).toEqual(["error", "error"]);
-    expect(SE.slotValidity([note("D", 0, 4), C4], target)).toEqual(["ok", "ok"]);
+    expect(SC.slotValidity([note("D", 0, 4), C4], target, { ordered: true })).toEqual(["error", "error"]);
+    expect(SC.slotValidity([note("D", 0, 4), C4], target)).toEqual(["ok", "ok"]);
   });
 });
 

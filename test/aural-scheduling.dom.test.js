@@ -1,46 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import legacyTopics from "../src/core/legacy-topic-objectives.js";
-import { answerCurrent, buttonByText, finishSession, chooseInHeader } from "./app-harness.js";
+import { answerCurrent, buttonByText, chooseInHeader, finishSession, NOW, openPage } from "./app-harness.js";
 
-const { app, session, content } = globalThis.MTT;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="appbar">
-      <nav class="tabs">
-        <button type="button" data-tab="home" class="active">Home</button>
-        <button type="button" data-tab="learn">Learn</button>
-        <button type="button" data-tab="aural">Aural</button>
-        <button type="button" data-tab="explore">Why</button>
-        <button type="button" data-tab="play">Playground</button>
-      </nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span>
-      <span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select">
-        <option value="5">5</option>
-        <option value="10">10</option>
-        <option value="20">20</option>
-      </select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seedState) {
-  const m = new Map();
-  if (seedState) m.set("mtt.v1", JSON.stringify(seedState));
-  return {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
-  };
-}
-
-const NOW = 1700000000000;
+const { session, content } = globalThis.MTT;
 
 // The last grade-4 aural topic that progress saved by topic can hold, seeded
 // overdue - so any "due-first" reordering has to visibly move it, and it isn't
@@ -61,13 +24,12 @@ function seededState() {
 
 beforeEach(() => {
   window.location.hash = "";
-  scaffold();
 });
 
 describe("aural SRS scheduling - due dashboard signals", () => {
   it("badges a due topic in Learn and lists its skill on Home", () => {
     expect(g4Aural.length).toBeGreaterThanOrEqual(2);
-    const inst = app.boot({ document, storage: fakeStore(seededState()), now: () => NOW, seed: "aural-due-dom" });
+    const inst = openPage({ state: seededState(), seed: "aural-due-dom" });
     inst.router.navigate("aural");
 
     const badges = [...document.querySelectorAll("#main .curriculum-progress.status-due")];
@@ -82,7 +44,7 @@ describe("aural SRS scheduling - due dashboard signals", () => {
 
   it("shows no due badge when nothing is due", () => {
     const clean = { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
-    const inst = app.boot({ document, storage: fakeStore(clean), now: () => NOW, seed: "aural-clean-dom" });
+    const inst = openPage({ state: clean, seed: "aural-clean-dom" });
     inst.router.navigate("aural");
     expect(document.querySelectorAll("#main .curriculum-progress.status-due").length).toBe(0);
   });
@@ -90,7 +52,7 @@ describe("aural SRS scheduling - due dashboard signals", () => {
 
 describe("aural practice - its own session", () => {
   const start = (label) => buttonByText(new RegExp(`^${label}$`)).click();
-  const boot = (seed, state) => app.boot({ document, storage: fakeStore(state || seededState()), now: () => NOW, seed });
+  const boot = (seed, state) => openPage({ state: state || seededState(), seed });
   const changeGrade = (grade) => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     chooseInHeader(grade);
@@ -107,7 +69,6 @@ describe("aural practice - its own session", () => {
 
     const above = seededState();
     above.settings.grade = 3;
-    scaffold();
     boot("home-above", above);
     expect(document.querySelector(".aural-due")).toBeNull();
   });
@@ -127,7 +88,6 @@ describe("aural practice - its own session", () => {
     answerCurrent();
     [...document.querySelectorAll("#main .btn")].pop().click();
     const before = [label(), document.querySelector(".quiz-prompt").innerHTML];
-    scaffold();
     boot("resume-b", inst.store.get());
     start("Resume");
     expect([label(), document.querySelector(".quiz-prompt").innerHTML]).toEqual(before);

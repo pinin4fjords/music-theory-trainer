@@ -14,11 +14,11 @@ import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import fourParts from "../four-parts.js";
 
 const { pick, choices, asked, cap, drawUntil, nameWithSign, withNotes, itemFromSet, newItemFromSet, revision } = helpers;
-const { pickScopeKey } = buildTasks;
+const { pickScopeKey } = gradeScope;
 const { chordOf, setChords, onTwoStaves } = fourParts;
 
 const named = (list, name) => list.find((x) => x.name === name);

@@ -822,7 +822,7 @@ const grades = [
         id: "g7-composition", title: "Figured bass & melody writing",
         why: "Figures were a shorthand: a player read a bass line with numbers under it and made up the rest. Adding them yourself shows that you hear which chord each note of the bass implies, and writing over a harmony, with suspensions and a line that sings, puts that to use.",
         exam: "You add figures to a bass under a given melody, rewrite a passage with suspensions and other melodic decoration, and either continue a solo over a full keyboard part or compose a melody over given chords. Here each passage is eight bars, and the last task is always a solo over a piano part.",
-        what: "<p><b>Figuring a bass.</b> Look at each bass note with the melody above it, and list the chords that have both. The numbers count up from the bass: <b>6</b> means first inversion, and no figure means root position. A 7th chord is <b>7</b>, <b>6 5</b>, <b>4 3</b> or <b>4 2</b>, from root position to third inversion. Find the cadences first.</p>"
+        what: "<p><b>Figuring a bass.</b> Look at each bass note with the melody above it, and list the chords that have both. The numbers count up from the bass: <b>6</b> means first inversion, and no figure means root position. A 7th chord is <b>7</b>, <b>6 5</b>, <b>4 3</b> or <b>4 2</b>, from root position to third inversion. Find the cadences first. Where the melody repeats a note over a new bass note and then falls a step, the figures show that <b>suspension</b>: <b>4-3</b>, <b>7-6</b> or <b>9-8</b>. A note from outside the key calls for the <b>Neapolitan 6th</b> or a <b>diminished 7th</b>.</p>"
           + "<p><b>Suspensions.</b> Look for a place where the melody <b>falls by step</b> as the chord changes. Hold the first note over the change, so that it clashes on the beat, then let it fall. That makes the three stages: preparation, suspension, resolution.</p>"
           + "<p><b>Other decoration.</b> Fill a 3rd with a <b>passing note</b>, or brighten a repeated note with an <b>auxiliary note</b>. Leave some notes plain, so that the ear can rest.</p>"
           + "<p><b>A solo over a piano.</b> Read the piano part first: it tells you the chord under every note. Put notes of that chord on the main beats, and reach any other note by step. Use the rhythms of the opening, and move when the piano holds still.</p>"
@@ -923,12 +923,11 @@ const EXPLAINER_FOR = {
   "g1-keys": "circle-of-fifths", "g2-keys": "circle-of-fifths", "g3-keys": "circle-of-fifths",
   "g4-key-signatures": "circle-of-fifths", "g5-key-id": "circle-of-fifths",
   "g3-melodic": "three-minors",
-  "g1-time": "metre", "g2-time": "metre", "g3-compound": "metre", "g4-time": "metre", "g5-irregular": "metre",
   "g4-chromatic": "keyboard",
-  "g2-intervals": "monochord",
-  "g3-quality": "consonance", "g4-intervals": "harmonic-series", "g5-intervals": "harmonic-series",
+  "g5-intervals": "harmonic-series",
   "g1-notes": "four-clefs", "g4-alto-clef": "four-clefs", "g5-clefs": "four-clefs",
 };
+// A topic's lab brings its own explainer.
 const LAB_FOR = {
   "g1-time": "metric-entrainment", "g2-time": "metric-entrainment",
   "g3-compound": "metric-entrainment", "g4-time": "metric-entrainment", "g5-irregular": "metric-entrainment",
@@ -943,8 +942,7 @@ grades.forEach((g) => g.topics.forEach((t) => {
   if (EXPLAINER_FOR[t.id]) t.explainer = EXPLAINER_FOR[t.id];
   if (LAB_FOR[t.id]) {
     t.lab = LAB_FOR[t.id];
-    const lab = labs && labs.byId(t.lab);
-    if (lab) t.explainer = lab.explainer;
+    t.explainer = labs.byId(t.lab).explainer;
   }
 }));
 

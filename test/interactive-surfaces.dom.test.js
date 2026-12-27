@@ -1,36 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { openPage } from "./app-harness.js";
 
-const { app } = globalThis.MTT;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar"><nav class="tabs">
-      <button type="button" data-tab="explore">Explainers</button>
-      <button type="button" data-tab="play">Playground</button>
-    </nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select"><option value="10">10</option></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seed) {
-  const m = new Map();
-  if (seed) m.set("mtt.v1", JSON.stringify(seed));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
+const { audio } = globalThis.MTT;
 
 const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false, theme: "system" } };
 
 let instance;
 beforeEach(() => {
   window.location.hash = "";
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(RETURNING), now: () => 1700000000000, seed: "surf" });
+  instance = openPage({ state: RETURNING, seed: "surf" });
 });
 
 function up(slot) { slot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); }
@@ -54,6 +33,16 @@ describe("DOM - interactive editors in explainers", () => {
     const main = document.getElementById("main");
     expect(main.querySelector(".staff-editor")).toBeTruthy();
     expect(main.textContent).toMatch(/build it on the staff/i);
+  });
+
+  it("the keyboard (intervals) explainer sounds each key as it is pressed", () => {
+    const key = vi.spyOn(audio, "key").mockImplementation(() => {});
+    instance.router.navigate("explore", "keyboard");
+    const keys = document.querySelectorAll("#main .kb-key");
+    keys[0].click();
+    keys[7].click();
+    expect(key.mock.calls).toEqual([[60], [67]]);
+    key.mockRestore();
   });
 
   it("the interval builder names C up to D double-flat a diminished 2nd, not a unison", () => {

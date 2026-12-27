@@ -10,10 +10,10 @@
 import M from "../../music.js";
 import audio from "../../audio.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, pickByAnswer, itemFromSet, tieredChoices, keyPitches, aOrAn, asked, noteList, placeFrom, resolving, withNotes, staffBlock, TREBLE_CHORD_FLOOR } = helpers;
-const { pickScopeKey } = buildTasks;
+const { pickScopeKey } = gradeScope;
 
 // --- The enharmonic equivalent of a triad -----------------------------------
 

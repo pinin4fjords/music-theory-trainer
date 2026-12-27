@@ -44,10 +44,8 @@ function create({ doc, win, store, gist, router }) {
     if (syncing) { syncAgain = true; return syncing; }
     syncing = (async () => {
       try {
+        // Fails, so that nothing is settled or sent, if the Gist holds a copy this app can't read.
         const remote = await gist.pull();
-        if (remote && storage.isFromNewerVersion(remote)) {
-          throw new Error(storage.NEWER_VERSION_MESSAGE);
-        }
         if (isUndecided()) {
           const local = store.get();
           const [theirs, ours] = [remote, local].map(versions.stamp);

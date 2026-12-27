@@ -3,15 +3,11 @@ import fc from "fast-check";
 import plainData from "../src/content/aural/excerpts-data.js";
 import fingerprint from "../src/core/fingerprint.js";
 import questionScope from "../src/core/question-scope.js";
+import { memoryStore } from "./memory-store.js";
 
 const { content, auralTest, storage, state, validate } = globalThis.MTT;
 const exam = content.auralExam;
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
-
-const fakeStore = () => {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-};
 
 const P = "performing";
 const L = "listening";
@@ -332,7 +328,7 @@ describe("aural test storage", () => {
   });
 
   it("stores results apart from the SRS, newest first, and keeps them through a reload", () => {
-    const store = fakeStore();
+    const store = memoryStore();
     const s = state.create({ storage: store });
     s.recordAuralTest(rec);
     s.recordAuralTest(Object.assign({}, rec, { seed: 10 }));

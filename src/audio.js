@@ -48,7 +48,7 @@ const soundListeners = listenerList();
 const enabledListeners = listenerList();
 
 function AudioCtor() {
-  return globalThis.AudioContext || globalThis.webkitAudioContext || null;
+  return globalThis.AudioContext || null;
 }
 
 function isAvailable() {
@@ -293,13 +293,34 @@ function note(n, dur = 0.6, options) {
   dispatch((p) => p.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
 }
 
+function synthNotes(c, list) {
+  const t0 = c.currentTime + START_LEAD_SEC;
+  list.forEach(({ at, secs, notes, vel, isChord }) => {
+    const gain = vel != null ? 0.32 * vel : (isChord ? 0.18 : 0.25);
+    freqList(notes).forEach((f) => tone(f, t0 + at, secs, gain));
+  });
+}
+
+// Plays the events() `list`. The other play calls use this rather than
+// api.events(), which a slower replay wraps as it does them, stretching twice.
+function playEvents(list, beatSec, secs) {
+  const inSeconds = () => list.map((e) => ({
+    at: e.at * beatSec, secs: e.beats * beatSec * (e.sound != null ? e.sound : 0.88),
+    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1,
+  }));
+  dispatch((p) => p.events(inSeconds()), (c) => synthNotes(c, inSeconds()), secs);
+}
+
+// Notes `step` seconds apart from `from`, each sounding for the whole of `dur`.
+const evenEvents = (notes, step, dur, from = 0) =>
+  notes.map((n, i) => ({ at: from + i * step, beats: dur, notes: [n], sound: 1 }));
+
 // `velocities`, when given, is a per-note loudness multiplier (0-1) used for
 // metric accents (strong/medium/weak beats). Omitted → uniform default gain.
 function sequence(notes, step = 0.42, dur = 0.46, velocities) {
-  dispatch((p) => p.sequence(notes, step, dur, velocities), (c) => {
-    const t0 = c.currentTime + START_LEAD_SEC;
-    freqList(notes).forEach((f, i) => tone(f, t0 + i * step, dur, velocities ? 0.32 * velocities[i] : 0.25));
-  }, evenSecs(notes.length, step, dur));
+  const list = evenEvents(notes, step, dur);
+  if (velocities) list.forEach((e, i) => { e.vel = velocities[i]; });
+  playEvents(list, 1, evenSecs(notes.length, step, dur));
 }
 
 // Play notes with per-note durations (in beats; 1 = crotchet) rather than a
@@ -307,14 +328,13 @@ function sequence(notes, step = 0.42, dur = 0.46, velocities) {
 // opposed to sequence()'s isochronous pulse. A `null` entry in notes is a
 // rest: silent, but still advances the clock by its duration.
 function sequenceRhythm(notes, durations, beatSec = 0.5, velocities) {
-  dispatch((p) => p.sequenceRhythm(notes, durations, beatSec, velocities), (c) => {
-    let t = c.currentTime + START_LEAD_SEC;
-    notes.forEach((n, i) => {
-      const noteDur = (durations[i] || 1) * beatSec;
-      if (n !== null) tone(freqList([n])[0], t, noteDur * 0.88, velocities ? 0.32 * velocities[i] : 0.25);
-      t += noteDur;
-    });
-  }, notes.reduce((beats, _, i) => beats + (durations[i] || 1), 0) * beatSec);
+  let at = 0;
+  const list = notes.map((n, i) => {
+    const event = { at, beats: durations[i] || 1, notes: n === null ? [] : [n], vel: velocities && velocities[i] };
+    at += event.beats;
+    return event;
+  });
+  playEvents(list, beatSec, at * beatSec);
 }
 
 // A key pressed on the on-screen piano: sounds like note(), over whatever is
@@ -324,26 +344,17 @@ function key(n, dur = 0.6) {
 }
 
 function chord(notes, dur = 1.1) {
-  dispatch((p) => p.chord(notes, dur), (c) => {
-    const t0 = c.currentTime + START_LEAD_SEC;
-    freqList(notes).forEach((f) => tone(f, t0, dur, 0.18));
-  }, dur);
+  playEvents([{ at: 0, beats: dur, notes, sound: 1, isChord: true }], 1, dur);
 }
 
 // Overlapping groups of notes in one sound: each event is { at, beats, notes },
 // timed in beats from the start, so a melody and its chords stay together.
 // An optional `vel` (0-1) sets the event's loudness, and an optional `sound`
 // (0-1) the fraction of its length that sounds (default 0.88), so a rendered
-// performance can carry dynamics and articulation.
+// performance can carry dynamics and articulation. `isChord` gives a lone note
+// the level of a chord's.
 function events(list, beatSec = 0.5) {
-  dispatch((p) => p.events(list, beatSec), (c) => {
-    const t0 = c.currentTime + START_LEAD_SEC;
-    list.forEach((e) => {
-      const gain = e.vel != null ? 0.32 * e.vel : (e.notes.length > 1 ? 0.18 : 0.25);
-      const sound = e.sound != null ? e.sound : 0.88;
-      freqList(e.notes).forEach((f) => tone(f, t0 + e.at * beatSec, e.beats * beatSec * sound, gain));
-    });
-  }, Math.max(0, ...list.map((e) => e.at + e.beats)) * beatSec);
+  playEvents(list, beatSec, Math.max(0, ...list.map((e) => e.at + e.beats)) * beatSec);
 }
 
 // freqSequence and freqChord use raw frequencies for physics demos (harmonic
@@ -364,22 +375,9 @@ function freqChord(freqs, dur = 1.4) {
 
 // Play two note sequences back-to-back with a one-beat gap between them.
 function sequencePair(notes1, notes2, step = 0.42, dur = 0.46) {
-  dispatch((p) => p.sequencePair(notes1, notes2, step, dur), (c) => {
-    const t0 = c.currentTime + START_LEAD_SEC;
-    const gap = notes1.length * step + step;
-    freqList(notes1).forEach((f, i) => tone(f, t0 + i * step, dur));
-    freqList(notes2).forEach((f, i) => tone(f, t0 + gap + i * step, dur));
-  }, evenSecs(notes1.length + 1 + notes2.length, step, dur));
-}
-
-// Play at a specific volume level (aural dynamics tasks). Per-note gain, so a
-// concurrent sound's volume is never corrupted by mutating the shared master.
-function sequenceAt(notes, gain, step = 0.42, dur = 0.46) {
-  dispatch((p) => p.sequenceAt(notes, gain, step, dur), (c) => {
-    const g = Math.max(0, Math.min(1, gain));
-    const t0 = c.currentTime + START_LEAD_SEC;
-    freqList(notes).forEach((f, i) => tone(f, t0 + i * step, dur, g));
-  }, evenSecs(notes.length, step, dur));
+  const second = notes1.length * step + step;
+  playEvents([...evenEvents(notes1, step, dur), ...evenEvents(notes2, step, dur, second)], 1,
+    evenSecs(notes1.length + 1 + notes2.length, step, dur));
 }
 
 function setEnabled(on) {
@@ -442,7 +440,7 @@ function cancel() {
 
 const api = {
   START_LEAD_SEC,
-  note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord,
+  note, key, sequence, sequenceRhythm, sequencePair, chord, events, freqSequence, freqChord,
   after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, isReady, onLoadingChange, onSound, onEnabledChange,
 };
 

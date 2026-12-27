@@ -6,7 +6,7 @@
  * or, where micTask.mayPlay says the exam lets the phrase be played back, a
  * piano take scored the same way as a sung one.
  *
- * Registers answer mode "sequence" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "sequence" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.
@@ -139,7 +139,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.clef = clef;
-      button.textContent = clef.charAt(0).toUpperCase() + clef.slice(1);
+      button.textContent = music.capitalise(clef);
       button.addEventListener("click", function () { selectClef(clef); });
       controls.appendChild(button);
       clefButtons.push(button);

@@ -1,31 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { answerCurrent, buttonByText } from "./app-harness.js";
+import { answerCurrent, buttonByText, NOW, openPage } from "./app-harness.js";
+import { progressStore } from "./memory-store.js";
 
-const { app, storage, quizResume, gist: gistModule } = globalThis.MTT;
-
-const NOW = 1700000000000;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar">
-      <nav class="tabs"><button type="button" data-tab="home" class="active">Home</button></nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span>
-      <span id="streak">0</span>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seedState) {
-  const m = new Map();
-  if (seedState) m.set(storage.KEY, JSON.stringify(seedState));
-  return {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
-  };
-}
+const { storage, quizResume, gist: gistModule } = globalThis.MTT;
 
 function fakePersist(best) {
   let release;
@@ -59,8 +37,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const RETURNING = { stateVersion: 3, savedAt: 100, totalAnswered: 3, srs: {}, settings: { grade: 4, gradeChosen: true } };
 
 function boot(over) {
-  scaffold();
-  return app.boot(Object.assign({ document, now: () => NOW, seed: "safety", persist: fakePersist(), gist: null }, over));
+  return openPage({ seed: "safety", persist: fakePersist(), gist: null, ...over });
 }
 
 beforeEach(() => {
@@ -74,7 +51,7 @@ describe("data safety - Gist sync", () => {
   it("a stale tab adopts newer progress instead of pushing its old copy", async () => {
     const gist = fakeGist({ savedAt: 500, totalAnswered: 43, srs: {}, settings: { grade: 4 } });
     const persist = fakePersist();
-    const inst = boot({ storage: fakeStore(RETURNING), persist, gist });
+    const inst = boot({ storage: progressStore(RETURNING), persist, gist });
     persist.release();
     await flush(); await flush();
 
@@ -88,7 +65,7 @@ describe("data safety - Gist sync", () => {
   it("a fresh browser never pushes before reconciling, then adopts the backup", async () => {
     const gist = fakeGist({ savedAt: 50, totalAnswered: 50, srs: {}, settings: { grade: 6, gradeChosen: true } });
     const persist = fakePersist();
-    const inst = boot({ storage: fakeStore(), persist, gist });
+    const inst = boot({ storage: progressStore(), persist, gist });
 
     inst.store.setSetting("grade", 2);
     inst.store.setSetting("gradeChosen", true);
@@ -105,7 +82,7 @@ describe("data safety - Gist sync", () => {
   it("pushes local progress the Gist doesn't hold, carrying its own savedAt", async () => {
     const gist = fakeGist({ savedAt: 50, totalAnswered: 1, srs: {}, settings: {} });
     const persist = fakePersist();
-    boot({ storage: fakeStore(RETURNING), persist, gist });
+    boot({ storage: progressStore(RETURNING), persist, gist });
     persist.release();
     await flush(); await flush(); await flush();
 
@@ -115,7 +92,7 @@ describe("data safety - Gist sync", () => {
 
   it("a background adopt updates the header without restarting a live quiz", async () => {
     const persist = fakePersist({ savedAt: NOW + 1000, totalAnswered: 60, streak: 4, lastDay: globalThis.MTT.srs.dayKey(NOW), srs: {}, settings: { grade: 4, gradeChosen: true } });
-    const inst = boot({ storage: fakeStore(RETURNING), persist });
+    const inst = boot({ storage: progressStore(RETURNING), persist });
     inst.router.navigate("quiz");
     answerCurrent();
     [...document.querySelectorAll("#main .btn")].pop().click();
@@ -133,7 +110,7 @@ describe("data safety - Gist sync", () => {
 describe("data safety - other tabs and devices", () => {
   it("shows where progress is saved after taking in another copy", async () => {
     const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { savedAt: 200 })), { init: async () => ({ fileSupported: true, fileLinked: true, fileName: "p.json" }) });
-    const inst = boot({ storage: fakeStore(RETURNING), persist });
+    const inst = boot({ storage: progressStore(RETURNING), persist });
     persist.release();
     await flush();
     expect(inst.store.get().savedAt).toBe(200);
@@ -142,14 +119,14 @@ describe("data safety - other tabs and devices", () => {
 
   it("recovers the other saved copy without waiting for the browser's storage prompt", async () => {
     const persist = Object.assign(fakePersist(Object.assign({}, RETURNING, { totalAnswered: 60 })), { init: () => new Promise(() => {}) });
-    const inst = boot({ storage: fakeStore(), persist });
+    const inst = boot({ storage: progressStore(), persist });
     persist.release();
     await flush();
     expect(inst.store.get().totalAnswered).toBe(60);
   });
 
   it("adopts progress another tab wrote, so its next save can't overwrite it", () => {
-    const inst = boot({ storage: fakeStore(RETURNING) });
+    const inst = boot({ storage: progressStore(RETURNING) });
     const newer = Object.assign({}, RETURNING, { savedAt: 200, totalAnswered: 23 });
     window.dispatchEvent(new StorageEvent("storage", { key: storage.KEY, newValue: JSON.stringify(newer) }));
     expect(inst.store.get().totalAnswered).toBe(23);
@@ -190,7 +167,7 @@ describe("data safety - choosing which progress to keep", () => {
   const choose = (which) => [...question().querySelectorAll("button")][which === "other" ? 0 : 1].click();
   const homeStatus = () => document.querySelector("#home-data-title").textContent;
 
-  async function start(gh, { local = RETURNING, saved = fakeStore(local), tokens = fakeStore(), persist = fakePersist() } = {}) {
+  async function start(gh, { local = RETURNING, saved = progressStore(local), tokens = progressStore(), persist = fakePersist() } = {}) {
     const inst = boot({ storage: saved, persist, gist: gistModule.create({ storage: tokens, fetch: gh.fetch }) });
     persist.release();
     await settle();
@@ -358,7 +335,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("leaves a save file and this device alone when the page is left while the file is read", async () => {
     let picked;
-    const keep = vi.fn(async () => {});
+    const keep = vi.fn(async () => ({ file: "ok" }));
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileOpenSupported: true }),
       linkFile: () => new Promise((resolve) => { picked = () => resolve({ name: "p.json", existing: REMOTE, keep }); }),
@@ -388,7 +365,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("keeps this device's copy over a save file from a device whose clock is ahead", async () => {
     const existing = Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 });
-    const keep = vi.fn(async () => {});
+    const keep = vi.fn(async () => ({ file: "ok" }));
     const persist = Object.assign(fakePersist(), {
       init: async () => ({ fileSupported: true, fileOpenSupported: true }),
       linkFile: async () => ({ name: "p.json", existing, keep }),
@@ -429,6 +406,50 @@ describe("data safety - choosing which progress to keep", () => {
     expect(mirror.mock.lastCall[0].totalAnswered).toBe(3);
   });
 
+  it("says when a reconnected save file can't be saved to, until another is chosen", async () => {
+    let status = { fileSupported: true, fileLinked: true, needsPermission: true };
+    const persist = Object.assign(fakePersist(), {
+      init: async () => status,
+      reconnectFile: async () => { status = { fileSupported: true, fileLinked: true }; return { linked: true, state: null }; },
+      unlinkFile: async () => { status = { fileSupported: true }; },
+      linkFile: async () => { status = { fileSupported: true, fileLinked: true }; return { name: "p.json", file: "ok" }; },
+      mirror: async () => ({ file: "unreadable" }),
+    });
+    const inst = await start(github(), { persist });
+    inst.router.navigate("data");
+    const banner = document.querySelector(".save-warning");
+    const live = () => ["a11y-live", "a11y-live-assertive"].map((id) => (document.getElementById(id) || {}).textContent).join();
+    buttonByText(/^Reconnect save file$/).click();
+    await settle();
+    expect(live()).not.toMatch(/reconnected/);
+    expect(banner.textContent).toMatch(/isn't progress Motif can read/);
+    buttonByText(/^Stop auto-saving$/).click();
+    await settle();
+    expect(banner.hidden).toBe(true);
+    buttonByText(/^Create a save file$/).click();
+    await settle();
+    expect(banner.hidden).toBe(true);
+  });
+
+  it("doesn't say the Gist is syncing while sync is failing", async () => {
+    const gh = github();
+    const inst = await start(gh);
+    connect(inst);
+    await settle();
+    choose("other");
+    await settle();
+    const line = () => document.querySelector("#github-sync-area .ok-line");
+    expect(line().hidden).toBe(false);
+    gh.online = false;
+    buttonByText(/^Sync now$/).click();
+    await settle();
+    expect(line().hidden).toBe(true);
+    gh.online = true;
+    buttonByText(/^Sync now$/).click();
+    await settle();
+    expect(line().hidden).toBe(false);
+  });
+
   it("offers no save file while the stored progress is from a newer version", async () => {
     const persist = Object.assign(fakePersist(), { init: async () => ({ fileSupported: true, fileOpenSupported: true }) });
     const inst = await start(github(), { persist, local: Object.assign({}, RETURNING, { stateVersion: 99 }) });
@@ -439,7 +460,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("keeps a reset made while the other saved copies are being read", async () => {
     const persist = fakePersist(Object.assign({}, REMOTE, { savedAt: Date.now() + 86400000 }));
-    const inst = boot({ storage: fakeStore(RETURNING), persist, gist: null });
+    const inst = boot({ storage: progressStore(RETURNING), persist, gist: null });
     inst.store.reset();
     persist.release();
     await settle();
@@ -481,13 +502,13 @@ describe("data safety - choosing which progress to keep", () => {
 describe("data safety - untrusted progress and failed saves", () => {
   it("renders a malicious saved copy as inert text", () => {
     const evil = "<img src=x id=pwned onerror=alert(1)>";
-    boot({ storage: fakeStore(Object.assign({}, RETURNING, { streak: evil, totalAnswered: evil, misses: [{ grade: evil, prompt: evil }] })) });
+    boot({ storage: progressStore(Object.assign({}, RETURNING, { streak: evil, totalAnswered: evil, misses: [{ grade: evil, prompt: evil }] })) });
     expect(document.querySelector("#pwned")).toBeNull();
     expect(document.querySelector("#streak").textContent.trim()).toBe("0");
   });
 
   it("shows a warning when a save fails", () => {
-    const shared = fakeStore(RETURNING);
+    const shared = progressStore(RETURNING);
     const inst = boot({ storage: shared });
     shared.setItem = () => { throw new Error("QuotaExceededError"); };
     inst.store.setSetting("sound", false);
@@ -499,7 +520,7 @@ describe("data safety - untrusted progress and failed saves", () => {
 
 describe("data safety - quiz resume", () => {
   it("a reload after answering resumes at the next question without re-recording", () => {
-    const shared = fakeStore(RETURNING);
+    const shared = progressStore(RETURNING);
     const inst = boot({ storage: shared });
     inst.router.navigate("quiz");
     answerCurrent();
@@ -513,7 +534,7 @@ describe("data safety - quiz resume", () => {
   });
 
   it("drops a snapshot older than a day", () => {
-    const store = fakeStore();
+    const store = progressStore();
     quizResume.save({ savedAt: NOW, idx: 1 }, store);
     expect(quizResume.load(store, NOW + 1000)).toBeTruthy();
     expect(quizResume.load(store, NOW + quizResume.MAX_AGE_MS + 1)).toBeNull();
