@@ -8,7 +8,7 @@ const NOW = 1700000000000;
 let inst;
 function boot(settings = {}) {
   inst = bootApp({
-    body: pageBody, seed: "nav", now: () => NOW,
+    seed: "nav", now: () => NOW,
     state: { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } },
   });
 }

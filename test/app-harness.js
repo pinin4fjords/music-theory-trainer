@@ -10,15 +10,6 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 /** The real page's <body> markup (scripts set through innerHTML do not run). */
 export const pageBody = html.slice(html.indexOf("<body>") + "<body>".length, html.indexOf("</body>"));
 
-export function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar">
-      <nav class="tabs"><button type="button" data-tab="home" class="active">Home</button></nav>
-      <select id="grade-select"></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
 /** Saved progress in a store, by default a learner on Grade 4. */
 export function fakeStore({ sound = false, state } = {}) {
   return progressStore(state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } });
@@ -49,15 +40,14 @@ export async function connectedPiano() {
   return { midi, press };
 }
 
-export function bootApp({ seed, midi, sound, state, now, body } = {}) {
-  if (body) document.body.innerHTML = body;
-  else scaffold();
+/** Opens the real page as openPage does, for a learner on Grade 4 unless `state` says otherwise, with nothing left over from another test. */
+export function bootApp({ midi, sound, state, now = () => Date.now(), ...options } = {}) {
   localStorage.removeItem(globalThis.MTT.quizResume.KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.MOCK_KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.AURAL_TEST_KEY);
   localStorage.removeItem(globalThis.MTT.ui.controllers.sections.KEY);
   window.location.hash = "";
-  return app.boot({ document, storage: fakeStore({ sound, state }), seed, now, midi: midi || midiInput.create({ navigator: {} }) });
+  return openPage({ storage: fakeStore({ sound, state }), midi: midi || midiInput.create({ navigator: {} }), now, ...options });
 }
 
 /** A question written for a test, given the details every question carries. */

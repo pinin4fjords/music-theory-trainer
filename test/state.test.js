@@ -279,6 +279,12 @@ describe("state - reconciling copies", () => {
     expect(store.get().savedAt).toBe(5);
   });
 
+  it("opens progress saved only under the old key", () => {
+    const old = { stateVersion: 2, srs: {}, settings: { grade: 6, gradeChosen: true } };
+    const store = state.create({ storage: memoryStore({ [S.OLD_KEY]: JSON.stringify(old) }), now: () => 1 });
+    expect(store.settings()).toMatchObject({ grade: 6, gradeChosen: true });
+  });
+
   it("a fresh browser's newer save never beats a copy with history", () => {
     const store = state.create({ storage: memoryStore(), now: () => 1000 });
     store.setSetting("grade", 3); // picked on the first-run screen before reconcile
