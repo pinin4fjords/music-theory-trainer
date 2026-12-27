@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { bootApp, buttonByText, finishSession } from "./app-harness.js";
 import { masterUpTo } from "./srs-fixtures.js";
 
@@ -96,7 +96,7 @@ describe("automatic grading", () => {
   it.each([[4, false], [6, true]])("moving up from Grade %i says whether the exam asks for more: %s", (grade, more) => {
     playSession(bootAuto({ grade }, { [grade]: ones(20), [grade + 1]: ones(12) }, mastered(grade)));
     const card = document.querySelector(".grade-change");
-    expect(card.querySelector("h2").textContent).toContain(`moved up to Grade ${grade + 1}`);
+    expect(card.querySelector("h1").textContent).toContain(`moved up to Grade ${grade + 1}`);
     expect(card.textContent.includes(`The Grade ${grade} exam asks for more than is practised here`)).toBe(more);
   });
 
@@ -107,7 +107,7 @@ describe("automatic grading", () => {
     tags.forEach((label) => expect(label).toMatch(/^Grade 3 ·.*stretch$/));
 
     const card = document.querySelector(".grade-change");
-    expect(card.querySelector("h2").textContent).toBe("🎉 You've moved up to Grade 3");
+    expect(card.querySelector("h1").textContent).toBe("🎉 You've moved up to Grade 3");
     expect(card.textContent).toMatch(/You've tried every Grade 2 theory skill practised here, and got/);
     expect(app.store.settings().grade).toBe(3);
     expect(document.getElementById("grade-select").value).toBe("3");
@@ -117,6 +117,26 @@ describe("automatic grading", () => {
     expect(app.store.settings().grade).toBe(2);
     expect(app.store.get().gradeHistory[3]).toBeUndefined();
     expect(card.textContent).toMatch(/Staying on Grade 2/);
+    expect(document.activeElement).toBe(card.querySelector("h1"));
+  });
+
+  it("opens the summary with a move up, and tells a screen reader of it", async () => {
+    playSession(bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, keptUp(2)));
+    const card = document.querySelector(".grade-change.promoted");
+    expect(card.parentElement.firstElementChild).toBe(card);
+    expect(document.querySelectorAll("#main h1")).toHaveLength(1);
+    expect(document.activeElement).toBe(card.querySelector("h1"));
+    expect(document.querySelectorAll("#main .moment")).toHaveLength(1);
+    await vi.waitFor(() => expect(document.querySelector("[aria-live=assertive]").textContent)
+      .toMatch(/^Moved up to Grade 3\. Session complete\./));
+  });
+
+  it.each([
+    ["a move down", () => bootAuto({ grade: 3 }, { 3: Array(12).fill(0) }), ".grade-change"],
+    ["an offered move", boot, ".grade-suggestion"],
+  ])("puts %s straight after the score", (_, start, selector) => {
+    playSession(start());
+    expect(document.querySelector(".finish-card").nextElementSibling.matches(selector)).toBe(true);
   });
 
   it("reports stretch progress when the move up is not yet earned", () => {

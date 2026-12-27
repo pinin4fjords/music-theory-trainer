@@ -465,12 +465,16 @@ function render(main, ctx, arg) {
     const streakLine = `${icons.streakIconHtml()} ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
     const view = C.el(`<div class="view"></div>`);
+    const graded = movesGrade && autoGrade.on(ctx) ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length) : null;
+    const promoted = !!graded && graded.moved === "up";
+    if (promoted) view.appendChild(graded.card);
+    const titleTag = promoted ? "h2" : "h1";
     const counted = session.length - secondGoes.length;
     const verdict = finishVerdict(score, counted);
     const finishCard = view.appendChild(C.el(`
         <div class="card finish-card">
           <div class="finish-score"><b>${score}</b><span>/ ${counted}</span></div>
-          <h1 style="margin:6px 0 2px" tabindex="-1">${verdict.title}</h1>
+          <${titleTag} style="margin:6px 0 2px" tabindex="-1">${verdict.title}</${titleTag}>
           <p class="finish-note">${verdict.note}</p>
           ${secondGoes.length ? `<p class="muted text-small">${secondGoes.length === 1 ? "The second go is" : "Second goes are"} left out of your score.</p>` : ""}
           <p class="muted" style="margin:0">${streakLine}</p>
@@ -502,20 +506,20 @@ function render(main, ctx, arg) {
     const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick, i) => !pick.secondGo && !skipped.has(i));
     const tune = score >= counted / 2 && momentStaves.session(ctx, answered.map((pick) => pick.correct));
     if (tune) {
-      finishCard.classList.add("moment");
+      finishCard.classList.toggle("moment", !promoted);
       finishCard.prepend(tune);
-      momentStaves.cadence(ctx);
     }
+    if (tune || promoted) momentStaves.cadence(ctx);
     const encore = encoreCard.card(ctx, answered, ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {
-      const gradeCard = autoGrade.on(ctx)
-        ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length)
-        : gradeSuggestion.card(ctx, { respectDismissal: true });
-      if (gradeCard) view.appendChild(gradeCard);
-      const intro = score < counted / 2 && gradeIntro.unfinishedCard(ctx);
+      const intro = !promoted && score < counted / 2 && gradeIntro.unfinishedCard(ctx);
       if (intro) finishCard.after(intro);
+      // A change of grade, made or offered, comes straight after the score; progress towards one can wait.
+      const change = graded ? graded.moved === "down" && graded.card : !autoGrade.on(ctx) && gradeSuggestion.card(ctx, { respectDismissal: true });
+      if (change) finishCard.after(change);
+      else if (graded && !promoted) view.appendChild(graded.card);
     }
 
     const row = C.el(`<div style="display:flex;gap:10px;flex-wrap:wrap"></div>`);
@@ -524,8 +528,8 @@ function render(main, ctx, arg) {
     view.appendChild(row);
     main.appendChild(view);
     C.scrollToTop();
-    C.focus(finishCard.querySelector("h1"), { preventScroll: true });
-    C.announce(`Session complete. You scored ${score} out of ${counted}.`, true);
+    C.focus(view.querySelector("h1"), { preventScroll: true });
+    C.announce(`${graded && graded.announce ? `${graded.announce} ` : ""}Session complete. You scored ${score} out of ${counted}.`, true);
   }
 
   // The skills missed in this session that keep being missed, each with its lesson and any
