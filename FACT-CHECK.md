@@ -4,9 +4,9 @@ A two-layer accuracy check over the curriculum's verifiable claims.
 
 - **Layer 1 - numeric (automated, durable):** `test/facts.test.js` re-derives every
   number shown in the Reference tab from first principles and fails CI on any
-  drift. 110 checks, all passing.
+  drift.
 - **Layer 2 - prose (one-time, web-verified):** every historical, etymological
-  and definitional claim in `src/content/` and `src/ui/views/explainer.js` was
+  and definitional claim in `src/content/` and `src/ui/explainers/` was
   checked against authoritative sources. Clear errors and the well-supported
   tightenings were fixed; the remaining judgement calls are listed at the end.
 

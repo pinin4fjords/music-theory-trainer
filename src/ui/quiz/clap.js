@@ -3,7 +3,7 @@
  * Answers a q.micTask of type "clap" by clapping a heard rhythm into the
  * microphone, or tapping it on a piano key.
  *
- * Registers answer mode "clap" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "clap" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

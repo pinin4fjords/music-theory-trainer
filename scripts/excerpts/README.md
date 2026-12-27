@@ -269,8 +269,6 @@ are checked against them again by `test/excerpts.test.js`.
 
 ## Known gaps
 
-Issue #219 tracks sources that could fill these.
-
 - **Twentieth century.** Excerpts come from Ravel's, Janáček's and Bartók's
   quartets, Lili Boulanger's and Webern's songs, and the Debussy and Satie
   sets labelled by work. Few other composers are both public domain and

@@ -14,7 +14,7 @@
  * what each category reads as on every change and never marks. opts.saved
  * (category id -> value) restores earlier answers.
  *
- * Registers answer mode "describe" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "describe" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

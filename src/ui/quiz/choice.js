@@ -3,7 +3,7 @@
  * Answers any question no other mode claims by picking one of q.choices, with
  * the number keys 1-9 as shortcuts, or by saying "I don't know".
  *
- * Registers answer mode "choice" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "choice" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.

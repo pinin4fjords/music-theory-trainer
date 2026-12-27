@@ -3,7 +3,7 @@
  * Answers a q.micTask of type "multiEcho": several phrases, each heard then
  * sung back through the sung-phrase mode, scored together.
  *
- * Registers answer mode "multiEcho" in ui/quiz/answer-modes.js; ui/views/quiz.js
+ * Registers answer mode "multiEcho" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
  *
  * Default export: the registered mode.
