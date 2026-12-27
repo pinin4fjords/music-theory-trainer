@@ -3,12 +3,12 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import legacyTopics from "../src/core/legacy-topic-objectives.js";
 import { answerCurrent, buttonByText, chooseInHeader, finishSession, NOW, openPage } from "./app-harness.js";
 
-const { session, content } = globalThis.MTT;
+const { content, topics: topicsApi } = globalThis.MTT;
 
 // The last grade-4 aural topic that progress saved by topic can hold, seeded
 // overdue - so any "due-first" reordering has to visibly move it, and it isn't
 // already first by declaration.
-const g4Aural = session.auralTopics(content).filter((t) => t.grade === 4 && legacyTopics[t.id]);
+const g4Aural = topicsApi.list(content, { curriculum: "aural" }).filter((t) => t.grade === 4 && legacyTopics[t.id]);
 const dueTopicId = g4Aural[g4Aural.length - 1].id;
 
 function seededState() {

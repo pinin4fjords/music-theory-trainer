@@ -32,7 +32,7 @@ function tryParse(name) {
   try { return M.parseSpelled(name); } catch { return null; }
 }
 
-const pc = (n) => ((M.spelledToMidi(n) % 12) + 12) % 12;
+const pc = (n) => M.pcOf(M.spelledToMidi(n));
 const samePitchClass = (a, b) => !!a && !!b && pc(a) === pc(b);
 const sameName = (a, b) => !!a && !!b && M.sameName(a, b);
 const name = (n) => M.spelledName(n);
@@ -454,6 +454,6 @@ function patterns(log, now, { min = REPEAT_THRESHOLD } = {}) {
   return [...byId.values()].filter((p) => p.count >= min).sort((a, b) => b.count - a.count);
 }
 
-const api = { diagnose, hint, repeatNote, patterns, MISCONCEPTIONS, BY_TYPE, REPEAT_THRESHOLD };
+const api = { diagnose, hint, repeatNote, patterns, MISCONCEPTIONS };
 
 export default api;

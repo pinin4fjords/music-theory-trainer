@@ -601,7 +601,7 @@ function render(main, ctx, arg) {
       + `${right ? "" : ` · Answer: <b>${C.escapeHtml(it.answer)}</b>`}</p>`));
     if (chancesText) box.appendChild(C.el(`<p class="muted aural-test-chances">${chancesText}</p>`));
     if (behind && behind.q.explanation) box.appendChild(C.el(`<div class="why-line">${behind.q.explanation}</div>`));
-    const found = ctx.topics.locate(ctx.content, it.topicId, { quizable: true });
+    const found = ctx.topics.locate(ctx.content, it.topicId);
     if (!right && found) box.appendChild(studyLinks.row(ctx, found, ctx.session.objectiveUnit(found.topic, it.objectiveId)));
     return box;
   }

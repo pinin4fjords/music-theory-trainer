@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-const { content, placement: P, session, rng } = globalThis.MTT;
+const { content, placement: P, session, rng, topics: topicsApi } = globalThis.MTT;
 
 // Drive the pure placement walk with a scripted learner. `respond(anchor)`
 // returns "correct" | "wrong" | "skipped" for each question asked.
@@ -34,7 +34,7 @@ describe("placement - anchor coverage", () => {
     plan.forEach((band) => {
       const [a, b] = band.anchors;
       expect(a.objectiveId).not.toBe(b.objectiveId);
-      const gradeStrands = new Set(session.quizableTopics(content)
+      const gradeStrands = new Set(topicsApi.list(content, { curriculum: "written" })
         .filter((t) => t.grade === band.grade).flatMap((t) => t.objectives.map((o) => o.strand)));
       if (gradeStrands.size > 1) expect(a.strand).not.toBe(b.strand);
     });

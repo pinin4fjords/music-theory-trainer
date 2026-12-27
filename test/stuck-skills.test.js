@@ -112,7 +112,7 @@ describe("practice with a skill that is never answered right", () => {
 });
 
 describe("help with a stuck skill", () => {
-  const units = topics.CURRICULA.flatMap(({ id }) => session.scheduleUnits(session.quizableTopics(content, id)));
+  const units = topics.CURRICULA.flatMap(({ id }) => session.scheduleUnits(topics.list(content, { curriculum: id })));
 
   it("has a lesson for every skill", () => {
     units.forEach((unit) => expect(topics.locate(content, unit.id).topic.what, unit.id).toBeTruthy());

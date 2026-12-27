@@ -2,12 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import M from "../src/music.js";
 import audio from "../src/audio.js";
 import features from "../src/content/aural/generators/features.js";
-import phraseEngine from "../src/content/aural/phrase-engine.js";
 import { counterpointFaults, leadingFaults } from "./melody-faults.js";
 import { families } from "./question-families.js";
 
 const { content, rng } = globalThis.MTT;
-const { pcOf } = globalThis.MTT.auralGen;
+const { pcOf } = M;
 
 // The lines a question sounds together at its first playing, top first, and
 // how many times it plays them.
@@ -46,7 +45,7 @@ function faults(lines, key, mode) {
     say(line.length < 4, `line ${i} is too short to remember`);
     say(new Set(line).size === 1, `line ${i} is one repeated note`);
     say(Math.max(...line) - Math.min(...line) > 12, `line ${i} is wider than an octave`);
-    out.push(...phraseEngine.melodicFaults(line, tonic, mode));
+    out.push(...globalThis.MTT.auralGen.melodicFaults(line, tonic, mode));
     if (mode === "minor") out.push(...leadingFaults(line, tonic));
     say(line.at(-1) === line.at(-2), `line ${i} has stopped before its last note`);
     lines.slice(i + 1).forEach((lower) => {

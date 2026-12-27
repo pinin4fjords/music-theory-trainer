@@ -55,8 +55,8 @@ function render(main, ctx) {
   const C = ctx.C;
   const store = ctx.store;
   const A = ctx.analytics;
-  const topics = ctx.session.quizableTopics(ctx.content);
-  const auralTopics = ctx.session.auralTopics(ctx.content);
+  const topics = ctx.topics.list(ctx.content, { curriculum: "written" });
+  const auralTopics = ctx.topics.list(ctx.content, { curriculum: "aural" });
   const srsMap = store.srsMap();
   const st = store.get();
   const now = ctx.now();
@@ -101,7 +101,7 @@ function render(main, ctx) {
       </div>`));
 
   function renderLevel() {
-    const est = A.estimatedLevel(srsMap, topics);
+    const est = A.estimatedLevel(srsMap);
     const automatic = autoGrade.on(ctx);
     const grade = store.settings().grade;
     const rule = autoGrade.rule(ctx);
@@ -210,7 +210,7 @@ function render(main, ctx) {
   }
 
   const patterns = ctx.diagnose.patterns(st.misconceptionLog, now);
-  const allTopics = ctx.topics.list(ctx.content, { quizable: true });
+  const allTopics = ctx.topics.list(ctx.content);
   if (patterns.length) {
     const pc = C.el(`<div class="card patterns-card"><h2 class="card-title">Patterns in your mistakes</h2></div>`);
     patterns.forEach((p) => {
@@ -219,7 +219,7 @@ function render(main, ctx) {
             <div class="miss-row-head"><span><b>${C.escapeHtml(p.label)}</b> · ${p.count} times recently</span></div>
             <p class="miss-answers">${p.rule}</p>
           </div>`);
-      const topic = allTopics.find((t) => (t.objectives || []).some((o) => o.id === p.objectiveId));
+      const topic = allTopics.find((t) => t.objectives.some((o) => o.id === p.objectiveId));
       const unit = topic && ctx.session.objectiveUnit(topic, p.objectiveId);
       if (unit) {
         row.appendChild(C.button(`Practise ${unit.scheduledObjective.title}`,

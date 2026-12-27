@@ -6,7 +6,7 @@ import { bootApp, buttonByText, openQuestion } from "./app-harness.js";
 const { audio, content, rng, topics } = globalThis.MTT;
 
 const note = () => document.querySelector("#main .sound-off-note");
-const drillable = topics.list(content, { quizable: true });
+const drillable = topics.list(content);
 
 function ask(inst, objectiveId) {
   const topic = drillable.find((t) => t.objectives.some((o) => o.id === objectiveId));

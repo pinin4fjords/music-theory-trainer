@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import M from "../src/music.js";
 import audio from "../src/audio.js";
 import exam from "../src/content/aural/exam.js";
-import phraseEngine from "../src/content/aural/phrase-engine.js";
+import melodyEngine from "../src/content/aural/melody-engine.js";
 import features from "../src/content/aural/generators/features.js";
 import pitch from "../src/content/aural/generators/pitch.js";
 import { leadingFaults } from "./melody-faults.js";
@@ -115,7 +115,7 @@ describe("generated two-part and two-section music", () => {
     const lines = minor.flatMap((p) => ["melody", "inner"].map((voice) => ({ notes: line(p.stim.score.events, voice), tonic: M.pitchClass(p.facts.key) })));
     for (const { notes, tonic } of lines) {
       expect(leadingFaults(notes, tonic)).toEqual([]);
-      expect(phraseEngine.melodicFaults(notes, tonic, "minor")).toEqual([]);
+      expect(melodyEngine.melodicFaults(notes, tonic, "minor")).toEqual([]);
     }
     expect(lines.some(({ notes, tonic }) => (notes.at(-2) - tonic) % 12 === 11)).toBe(true);
   });

@@ -23,6 +23,9 @@ import answerLog from "./answer-log.js";
 import diagnose from "./diagnose.js";
 import versions from "./versions.js";
 import mergeProgress from "./merge-progress.js";
+import listeners from "./listeners.js";
+
+const { listenerList } = listeners;
 
 // Answers needed in a day before the streak is credited, whether or not a
 // session ever calls finish().
@@ -39,7 +42,7 @@ function create(opts) {
   opts = opts || {};
   const store = opts.storage || null; // null => storage uses the global localStorage
   const clock = opts.now || (() => Date.now());
-  const listeners = [];
+  const subscribers = listenerList();
 
   const old = storage.readRaw(store, storage.OLD_KEY);
   const raw = storage.readRaw(store) || old;
@@ -107,19 +110,7 @@ function create(opts) {
     stored = storage.readText(store);
   }
 
-  function notify() {
-    listeners.forEach((fn) => {
-      try { fn(state); } catch { /* a listener error must not break the store */ }
-    });
-  }
-
-  function subscribe(fn) {
-    listeners.push(fn);
-    return () => {
-      const i = listeners.indexOf(fn);
-      if (i >= 0) listeners.splice(i, 1);
-    };
-  }
+  function notify() { subscribers.emit(state); }
 
   function get() { return state; }
   function settings() { return state.settings; }
@@ -383,7 +374,7 @@ function create(opts) {
   }
 
   return {
-    get, settings, gradeFor, srsMap, cardFor, subscribe,
+    get, settings, gradeFor, srsMap, cardFor, subscribe: subscribers.add,
     doneToday, hydrate, exportJSON,
     setSetting: change(setSetting), setLogAnswers: change(setLogAnswers), chooseGrade: change(chooseGrade),
     recordAnswer: change(recordAnswer), logSecondGo: change(logSecondGo), recordSessionDay: change(recordSessionDay), recordMiss: change(recordMiss),

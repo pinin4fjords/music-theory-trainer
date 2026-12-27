@@ -364,7 +364,7 @@ function fit(played, target) {
 
 // Signed pitch-class distance from expected to detected, in (-6, 6].
 function pcOffset(detMidi, expMidi) {
-  let d = (((detMidi - expMidi) % 12) + 12) % 12;
+  let d = music.pcOf(detMidi - expMidi);
   if (d > 6) d -= 12;
   return d;
 }

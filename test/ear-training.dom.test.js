@@ -4,7 +4,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { bootApp, buttonByText, openQuestion } from "./app-harness.js";
 import { families } from "./question-families.js";
-import phraseEngine from "../src/content/aural/phrase-engine.js";
+import M from "../src/music.js";
 
 const { analytics, audio, content, curriculum, notation: N, rng, session, strands, topics } = globalThis.MTT;
 const TASKS = curriculum.EAR_TRAINING.map((task) => [task.id, task]);
@@ -17,7 +17,7 @@ const SHAPES = { major: "0 4 7", minor: "0 3 7", diminished: "0 3 6", augmented:
 const ABOVE_TONIC = { I: [0, 4, 7], ii: [2, 5, 9], IV: [5, 9, 0], V: [7, 11, 2], vi: [9, 0, 4] };
 
 const midi = (note) => (typeof note === "number" ? note : globalThis.MTT.music.spelledToMidi(note));
-const above = (notes, from) => [...new Set(notes.map((n) => phraseEngine.pcOf(n - from)))].sort((a, b) => a - b).join(" ");
+const above = (notes, from) => [...new Set(notes.map((n) => M.pcOf(n - from)))].sort((a, b) => a - b).join(" ");
 const TOPICS = new Map(families(content.auralGrades).map(({ id, topic }) => [id, topic]));
 const topicOf = (id) => TOPICS.get(id);
 
@@ -36,7 +36,7 @@ const NAMED_BY = {
     const starts = [...new Set(heard.map((e) => Math.round(e.at * 10)))].sort((a, b) => a - b);
     const chords = starts.map((at) => heard.filter((e) => Math.round(e.at * 10) === at).flatMap((e) => e.notes));
     const tonic = Math.min(...chords[0]);
-    return chords.map((notes) => `${phraseEngine.pcOf(Math.min(...notes) - tonic)}: ${above(notes, tonic)}`).join(" | ");
+    return chords.map((notes) => `${M.pcOf(Math.min(...notes) - tonic)}: ${above(notes, tonic)}`).join(" | ");
   },
 };
 const EXPECTED = {
@@ -129,7 +129,7 @@ describe("ear training", () => {
       if (kindOf(id) !== "progression") params.answers.forEach((name) => expect(captions.some((c) => c.startsWith(name)), `${id} ${name}`).toBe(true));
       topic.examples.forEach((x) => expect(x.sound.length).toBeGreaterThan(1));
       const [, written] = /href="#learn\/([^"]+)"/.exec(topic.what);
-      expect(topics.find(content, written, { curriculum: "written", quizable: true }), written).toBeTruthy();
+      expect(topics.find(content, written, { curriculum: "written" }), written).toBeTruthy();
     });
   });
 

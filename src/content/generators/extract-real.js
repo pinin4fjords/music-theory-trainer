@@ -12,7 +12,7 @@
  * A piece qualifies when its first eight bars have a melody that moves one
  * note at a time without tuplets, stays in one key (major, or minor with
  * either form of the 6th and 7th) as its edition spells it, ends on the key
- * note and has no awkward interval (phraseEngine.melodicFaults). The key is
+ * note and has no awkward interval (melodyEngine.melodicFaults). The key is
  * the one that ending and those notes allow; an excerpt whose notes fit both
  * modes, or whose key disagrees with an excerpt's own key fact, is left out.
  * So is one whose values or rests are grouped against the rules the grades
@@ -32,6 +32,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import excerpts from "../aural/excerpts.js";
 import realMusic from "../real-music.js";
 import reading from "../score-reading.js";
+import melodyEngine from "../aural/melody-engine.js";
 import phraseEngine from "../aural/phrase-engine.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
@@ -44,7 +45,9 @@ const { canRead, gradeKeys } = gradeScope;
 const { flatten } = rhythmBuild;
 const { termsUpTo, signsUpTo, writtenForm, PASSAGE_INSTRUMENTS } = terminology;
 const { ORNAMENTS } = ornamentsData;
-const { melodicFaults, spellNote, pcOf } = phraseEngine;
+const { pcOf } = M;
+const { melodicFaults } = melodyEngine;
+const { spellNote } = phraseEngine;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 const BARS = 8;

@@ -8,7 +8,7 @@ const NOW = new Date(2026, 2, 18, 12).getTime();
 const week = (ago) => srs.dayKey(trends.weekStart(NOW, -ago));
 const tally = (answers, earned, secureBefore, secure) => ({ answers, evidence: answers, earned, secureBefore, secure });
 const { secure: card } = cardStates(NOW);
-const secured = Object.fromEntries(topics.list(content, { curriculum: "written", quizable: true })
+const secured = Object.fromEntries(topics.list(content, { curriculum: "written" })
   .filter((t) => t.grade === 3).flatMap((t) => t.objectives).slice(0, 5).map((o) => [o.id, card]));
 
 function progress(weeklyResults, srsMap = secured) {

@@ -1,6 +1,5 @@
 /* core/objectives.js - learning-objective metadata for generated questions. */
 import M from "../music.js";
-import topicsApi from "./topics.js";
 
 const STRANDS = [
   "notation", "rhythm", "keys", "intervals", "harmony", "terminology",
@@ -104,17 +103,12 @@ function attach(topics) {
   return topics;
 }
 
-function forTopic(content, topicId) {
-  const topic = topicsApi.find(content, topicId);
-  return topic ? (topic.objectives || []).slice() : [];
-}
-
 // One skill taught at several grades has one objective per grade, with ids
 // that differ only in a trailing ".g<grade>".
 function stem(objectiveId) {
   return objectiveId.replace(/\.g\d+$/, "");
 }
 
-const api = { STRANDS, stem, TASK_KINDS, validQuestionMeta, validDefinition, define, tag, present, wrap, mix, attach, forTopic };
+const api = { STRANDS, stem, TASK_KINDS, validQuestionMeta, validDefinition, define, tag, present, wrap, mix, attach };
 
 export default api;

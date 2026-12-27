@@ -12,7 +12,7 @@ const weeksOf = (byAge) => Object.fromEntries(Object.entries(byAge)
   .map(([ago, t]) => [globalThis.MTT.srs.dayKey(trends.weekStart(NOW, -ago)), { [KEY]: t }]));
 
 const gradeOf = trends.gradeFinder(content);
-const allObjectives = topics.CURRICULA.flatMap(({ id }) => topics.list(content, { curriculum: id, quizable: true })
+const allObjectives = topics.CURRICULA.flatMap(({ id }) => topics.list(content, { curriculum: id })
   .flatMap((t) => t.objectives.map((o) => ({ id: o.id, key: trends.gradeKey(id, t.grade) }))));
 const create = (opts) => state.create({ storage: { getItem: () => null, setItem() {}, removeItem() {} }, now: () => NOW, gradeOf, ...opts });
 
@@ -176,7 +176,7 @@ describe("recordAnswer - skills from below the working grade", () => {
     const answerAll = (times) => ids.forEach((id) => {
       for (let i = 0; i < times; i++) store.recordAnswer(id, { correct: true, now: now += 1000 });
     });
-    const level = () => analytics.estimatedLevel(store.srsMap(), topics.list(content, { curriculum: "written", quizable: true })).level;
+    const level = () => analytics.estimatedLevel(store.srsMap()).level;
     answerAll(4);
     expect(ids.every((id) => store.cardFor(id).box === 3)).toBe(true);
     expect(level()).toBe(0);

@@ -10,9 +10,10 @@ import music from "../../../music.js";
 import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
+import melodyEngine from "../melody-engine.js";
 
 const { drawUntil, staffBlock } = helpers;
-const { auralGen, sequenceStaff, spellMelody,
+const { sequenceStaff, spellMelody,
   clefReadings, readingLead, keyModeLabel, auralChoices: choices, makeSequenceTargets, melodyUsesFlats,
   phraseMs, echoRespondMs, playParts, leadFor, metredMelody, writtenRhythm } = auralHelpers;
 const { SING_TOLERANCE_ADVANCED, MELODY_SPECS, MULTI_PART_SPEC, MULTI_BEAT, UNDER_LEVEL } = auralData;
@@ -55,7 +56,7 @@ function bothPlayings(m, mod) {
 // Test 1C: a generated phrase is played, then repeated with one note altered near
 // the beginning or the end.
 function spotChangeQuestion(rng, specKey) {
-  const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey]);
+  const { melody: m, change: c } = melodyEngine.generateChangedPhrase(rng, MELODY_SPECS[specKey]);
   const dirWord = c.direction === "up" ? "higher" : "lower";
   const { html, ...playings } = bothPlayings(m, c.modified);
   return {
@@ -73,7 +74,7 @@ function g1SpotChangeQuestion(rng) { return spotChangeQuestion(rng, "g1Change");
 // Phrase plays once, then the mic opens automatically for an immediate response.
 //
 // Multi-phrase echo generator: presents PHRASE_COUNT distinct phrases in
-// sequence, matching the real exam-board exam format where the examiner plays
+// sequence, matching the exam, where the examiner plays
 // three different phrases and the candidate sings each one back immediately.
 // ui/quiz/multi-echo.js renders these one at a time (mic task type "multiEcho").
 const ECHO_PHRASE_COUNT = 3;
@@ -85,29 +86,26 @@ function multiEchoMelodyQuestion(rng, specKey, copy) {
   // note. Every phrase is in that key, and in the time
   // counted in.
   const wanted = MELODY_SPECS[specKey];
-  const first = auralGen().generateMelody(rng, wanted);
+  const first = melodyEngine.generateMelody(rng, wanted);
   const spec = Object.assign({}, wanted, { mode: first.mode, keys: [first.key], minorKeys: [first.key],
     rhythmsByMetre: { [first.beatsPerBar]: wanted.rhythmsByMetre[first.beatsPerBar] } });
   const same = (a, b) => String(a.notes) === String(b.notes) && String(a.durations) === String(b.durations);
   const melodies = [first];
   while (melodies.length < phraseCount) {
-    melodies.push(drawUntil(() => auralGen().generateMelody(rng, spec), (m) => !melodies.some((earlier) => same(m, earlier))));
+    melodies.push(drawUntil(() => melodyEngine.generateMelody(rng, spec), (m) => !melodies.some((earlier) => same(m, earlier))));
   }
   for (const m of melodies) {
-    const useFlats = melodyUsesFlats(m);
+    const { notes, durations } = m;
     const spelled = spellMelody(m);
-    // Capture m by value in the IIFE so each audioFn closes over its own notes.
-    phrases.push((function (notes, durations, uf) {
-      return {
-        targets: makeSequenceTargets(spelled),
-        durations: durations,
-        durationBeats: durations.reduce(function (sum, duration) { return sum + duration; }, 0),
-        audioFn: function () { audio.sequenceRhythm(notes, durations, beatSec); },
-        autoPlayAndRespondMs: echoRespondMs(durations, beatSec),
-        useFlats: uf,
-        revealStaffHtml: sequenceStaff(spelled),
-      };
-    })(m.notes, m.durations, useFlats));
+    phrases.push({
+      targets: makeSequenceTargets(spelled),
+      durations,
+      durationBeats: durations.reduce(function (sum, duration) { return sum + duration; }, 0),
+      audioFn: function () { audio.sequenceRhythm(notes, durations, beatSec); },
+      autoPlayAndRespondMs: echoRespondMs(durations, beatSec),
+      useFlats: melodyUsesFlats(m),
+      revealStaffHtml: sequenceStaff(spelled),
+    });
   }
   return {
     prompt: copy.prompt,
@@ -138,7 +136,7 @@ const CHANGES = {
   shorter: "Rhythm: a note was cut shorter, so the next came early",
 };
 function changeTypeQuestion(rng, specKey) {
-  const { melody: m, change: c } = auralGen().generateChangedPhrase(rng, MELODY_SPECS[specKey], { allowRhythm: true });
+  const { melody: m, change: c } = melodyEngine.generateChangedPhrase(rng, MELODY_SPECS[specKey], { allowRhythm: true });
   const isPitch = c.kind === "pitch";
   const ans = CHANGES[c.direction];
   const { html, ...playings } = bothPlayings(m, c.modified);
@@ -186,16 +184,15 @@ function toRemember(play, durations, beatSec, { once = false } = {}) {
 // Test 4A/5A: sing or play back a melody from memory. The melody is played
 // twice, then the candidate reproduces it with no printed score. Octave range, major or minor
 // up to 3 sharps/flats, sung register kept within roughly A3-E5.
-const MODE_LABEL = { major: "major", minor: "minor" };
 function memorySingQuestion(rng, grade, opts) {
-  const m = auralGen().generateMelody(rng, MELODY_SPECS[`g${grade}Memory`]);
+  const m = melodyEngine.generateMelody(rng, MELODY_SPECS[`g${grade}Memory`]);
   const beatSec = 0.5;
   const heard = toRemember(() => audio.sequenceRhythm(m.notes, m.durations, beatSec), m.durations, beatSec, opts);
   const useFlats = melodyUsesFlats(m);
   const spelled = spellMelody(m);
   return {
     lead: leadFor(m, m.notes[0], 2 * m.beatsPerBar, beatSec),
-    prompt: `Listen to this ${MODE_LABEL[m.mode]}-key melody, played <strong>twice</strong>. Then <strong>sing or play it back from memory</strong> - there is no score to read.`,
+    prompt: `Listen to this ${m.mode}-key melody, played <strong>twice</strong>. Then <strong>sing or play it back from memory</strong> - there is no score to read.`,
     audio: heard.play,
     micTask: {
       type: "sequence",
@@ -257,7 +254,7 @@ function sightSingQuestion(sung, { lead, hear = "", sing, note, other = null, ot
 
 // Tests 4B and 5B: a few notes in free time, after the key chord and the starting note.
 function freeSightSing(rng, specKey, explanation) {
-  const m = auralGen().generateMelody(rng, MELODY_SPECS[specKey]);
+  const m = melodyEngine.generateMelody(rng, MELODY_SPECS[specKey]);
   return sightSingQuestion(m, { lead: leadFor(m, null), hear: " and the starting note", sing: "each note", note: "Take a moment to look before you start.", explanation });
 }
 
@@ -279,7 +276,7 @@ const OTHER_LINES = { even: 1, louder: UNDER_LEVEL, alone: 0 };
 // Tests 6A, 7A and 8A: sing or play back one line of a phrase in two or three
 // parts, `which` being "upper", "lower" or "lowest".
 function partEchoQuestion(rng, { parts, which, toleranceSemitones = undefined, explanation }, opts) {
-  const { melody, lines } = auralGen().generateParts(rng, MULTI_PART_SPEC, parts);
+  const { melody, lines } = melodyEngine.generateParts(rng, MULTI_PART_SPEC, parts);
   const { durations } = melody;
   const at = which === "upper" ? 0 : parts - 1;
   const target = lines[at];
@@ -334,7 +331,7 @@ function metredSightSing(sung, other, { hear, part, toleranceSemitones = undefin
 
 function g6SightSingQuestion(rng) {
   const m = metredMelody(rng, MELODY_SPECS.g6SightSing);
-  const companion = auralGen().generateCompanion(rng, m, { direction: "below" });
+  const companion = melodyEngine.generateCompanion(rng, m, { direction: "below" });
   return metredSightSing(m, companion, {
     hear: "the accompaniment",
     part: "melody",
@@ -349,7 +346,7 @@ function g7EchoTwoPartQuestion(rng, opts) {
 // first-species companion below plays as the second part.
 function g7SightSingQuestion(rng) {
   const m = metredMelody(rng, MELODY_SPECS.g7SightSing);
-  const lower = auralGen().generateCompanion(rng, m, { direction: "below" });
+  const lower = melodyEngine.generateCompanion(rng, m, { direction: "below" });
   return metredSightSing(m, lower, {
     hear: "the lower part",
     part: "upper part",
@@ -368,7 +365,7 @@ function g8EchoThreePartQuestion(rng, opts) {
 // companion generated above it.
 function g8SightSingQuestion(rng) {
   const lower = metredMelody(rng, MELODY_SPECS.g8SightSing);
-  const upper = auralGen().generateCompanion(rng, lower, { direction: "above" });
+  const upper = melodyEngine.generateCompanion(rng, lower, { direction: "above" });
   return metredSightSing(lower, upper, {
     hear: "the upper part",
     part: "lower part",

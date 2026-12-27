@@ -44,9 +44,9 @@ describe("DOM - aural echo-sing feedback on a mismatched attempt", () => {
       expect(mic.onPitch).toBeTruthy();
       // F#4 (pitch class 6): G1 phrases only ever use C/D/E (0/2/4), all
       // more than a semitone away, so every note is a guaranteed mismatch.
-      for (let i = 0; i < targetCount + 3; i++) mic.onPitch({ midi: 66, cents: 0, clarity: 0.9 });
+      for (let i = 0; i < targetCount + 3; i++) mic.onPitch({ midi: 66, cents: 0, exact: 66, clarity: 0.9 });
       // One held note is less than the phrase, so only a long silence ends the take.
-      for (let i = 0; i < 63; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 });
+      for (let i = 0; i < 63; i++) mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 });
 
       // Click the phrase-level "Score it" button.
       const phraseScoreBtn = [...document.querySelectorAll(".seq-btn-row button")]
@@ -243,10 +243,10 @@ describe("DOM - sight-singing clef choice", () => {
     document.querySelector(".mic-start-btn").click();
     await new Promise((res) => setTimeout(res, 0));
     treble.forEach((t, k) => {
-      for (let f = 0; f < 4 * q.micTask.durations[k]; f++) mic.onPitch({ midi: t.midi - 12, cents: 0, clarity: 0.95 });
-      mic.onPitch({ midi: null, cents: 0, clarity: 0 });
+      for (let f = 0; f < 4 * q.micTask.durations[k]; f++) mic.onPitch({ midi: t.midi - 12, cents: 0, exact: t.midi - 12, clarity: 0.95 });
+      mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 });
     });
-    for (let i = 0; i < 18; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 });
+    for (let i = 0; i < 18; i++) mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 });
 
     const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");
     const expected = [...result.querySelectorAll(".seq-row:first-child .seq-note")].map((n) => n.textContent);
@@ -352,8 +352,8 @@ async function singTake(readingMidis, { topicId = "g4-aural-sight-sing", task } 
   document.querySelector(".mic-start-btn").click();
   await new Promise((r) => setTimeout(r, 0)); // let the mic open (beginListening)
   expect(mic.onPitch).toBeTruthy();
-  readingMidis.forEach((m) => mic.onPitch({ midi: m, cents: 0, clarity: m == null ? 0.2 : 0.9 }));
-  for (let i = 0; i < 63; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 });
+  readingMidis.forEach((m) => mic.onPitch({ midi: m, cents: 0, exact: m, clarity: m == null ? 0.2 : 0.9 }));
+  for (let i = 0; i < 63; i++) mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 });
 
   const result = document.querySelector(".mic-seq-result:not(.piano-practice-result)");
   const rhythmCells = [...result.querySelectorAll(".seq-rhythm-row .seq-note")].map((n) => n.textContent);

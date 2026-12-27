@@ -193,15 +193,16 @@ function playable(stimulus, perf) {
   return function () { audio.events(rendered, 1); };
 }
 
-// Two performances one after the other with a short silence between.
-function playableSequence(parts, gapSec) {
-  const gap = gapSec == null ? 1.0 : gapSec;
+const SEQUENCE_GAP_SEC = 1;
+
+// Performances one after another with a short silence between.
+function playableSequence(parts) {
   const all = [];
   let offset = 0;
   parts.forEach(function (part) {
     const rendered = performance.render(part.stimulus.score, part.perf);
     rendered.forEach((e) => all.push(Object.assign({}, e, { at: e.at + offset })));
-    offset += performance.end(rendered) + gap;
+    offset += performance.end(rendered) + SEQUENCE_GAP_SEC;
   });
   return function () { audio.events(all, 1); };
 }

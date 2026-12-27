@@ -41,7 +41,7 @@ function nextPhrase(ctx) {
 // What was played, named as the phrase's key would write it.
 function missText({ key, mode, notes }, place, midi) {
   const { midi: wanted, note } = notes[place];
-  const inKey = melodyEngine.DEGREE_OF[mode][phraseEngine.pcOf(midi - M.pitchClass(key))] != null;
+  const inKey = melodyEngine.DEGREE_OF[mode][M.pcOf(midi - M.pitchClass(key))] != null;
   const played = inKey ? phraseEngine.spellNote(midi, key, mode) : M.midiToSpelled(midi, M.keyUsesFlats(key, mode));
   return `Note ${place + 1}, marked below, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
 }

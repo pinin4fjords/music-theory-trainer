@@ -23,8 +23,6 @@ import performedMode from "./performed.js";
 const { pianoInput, keyboardRange, capturePiano } = pianoCapture;
 const { BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, clearResult, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
-function exactMidi(midi, cents) { return midi + (cents || 0) / 100; }
-
 const NO_TAKE_TEXT = {
   silent: "No singing detected. Check the microphone and sing a little louder.",
   unclear: "Heard sound but no steady pitch. Sing each note on a clear \"la\", closer to the mic.",
@@ -408,11 +406,11 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
 
   // Detector callback: the meter always updates; readings are only collected
   // once `listening` is true (i.e. after playback, when the mic is open).
-  function onPitch({ midi, cents, clarity }) {
+  function onPitch({ midi, cents, exact, clarity }) {
     if (take.finished) return;
     meter.update({ midi, cents });
     if (!listening) return;
-    readings.push({ midi: midi == null ? null : exactMidi(midi, cents), clarity: clarity || 0 });
+    readings.push({ midi: exact, clarity: clarity || 0 });
     const clear = midi != null;
     if (clear) {
       if (!hasSang) armWatchdog(MAX_TAKE_MS);

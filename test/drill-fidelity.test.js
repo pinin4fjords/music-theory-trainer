@@ -2,9 +2,9 @@ import RM from "../src/rhythm-model.js";
 import { describe, it, expect } from "vitest";
 import { families, ownForm } from "./question-families.js";
 
-const { content, session, rng, music } = globalThis.MTT;
+const { content, rng, music, topics: topicsApi } = globalThis.MTT;
 
-const topics = session.quizableTopics(content);
+const topics = topicsApi.list(content, { curriculum: "written" });
 const topic = (id) => topics.find((t) => t.id === id);
 const ask = (topicId, objectiveId, seed, n = 300) => {
   const r = rng.create(seed);
