@@ -3,17 +3,21 @@
  * check(spec, model) grades a chord-editor.js answer, and returns { correct, marks, message,
  * hint, hintMarks } as staff-check.js does, with the `diagnostics` behind them. `model.picks`
  * has a pick for each slot, null where none is made:
- *   { name, inversion, seventh }   name is the triad's numeral, inversion 0 to 3
+ *   { name, inversion, seventh, suspension? }   name is the chord's in the menu, inversion 0 to 3, and
+ *          suspension, where a note is held over the bass before it falls into the chord, its figures: "4-3"
  * `spec` is { menu, slots, ends, given }:
- *   menu   the triads of the key, each { name, degree, notes, seventh?, sevenths? }: its notes from the
- *          root up, the 7th it may add, and the inversions it may take with it
+ *   menu   the chords of the key, each { name, degree, notes, seventh?, sevenths?, seventhName?, positions?,
+ *          chromatic? }: its notes from the root up, the 7th it may add, the inversions it may take with it and
+ *          its name then if not the triad's with a 7, the positions it may take without, if not a triad's three,
+ *          and whether it has notes from outside the key
  *   slots  what one chord goes with, in order: { notes, weight }. The notes are the melody's,
  *          each with its duration and dots, and a slot on a stronger beat weighs more
  *   ends   the last slot of each phrase; the melody ends with the last of all
  *   given  slots whose chord the question gave, by index
  *   bass   the bass note under each slot, where the question gives them. The learner then figures it, and each
  *          pick has that note in the bass
- *   figures  with a bass, the chords each slot can take over it, as { pick, figures }
+ *   figures  with a bass, the chords each slot can take over it, as { pick, figures }. One with a suspension
+ *          has the note `held` and the note it falls `to` as well, and that fall in its figures, as "4-3"
  *
  * Any chords that break no rule are right. A fault has a level, "error" or, for what is
  * allowed but weaker, "advice". They are told in stages: slots left empty, then chords the
@@ -22,7 +26,8 @@
  * Default export: the module's API object.
  *   check(spec, model), diagnose(spec, picks), explain(fault, here?)     chords are numbered, or if `here` is given,
  *                            told by their place from the slot of that index
- *   labelOf(pick)            "V7b"
+ *   labelOf(pick, menu?)     "V7b", or "V(4-3)" with a suspension. The menu gives a 7th chord its own name
+ *   optionOf(spec, pick, i)  where the bass is figured, the one of slot i's `figures` that is this pick
  *   notesOf(menu, pick)      the chord's notes from the bass up
  *   textOf({ figures })      figures in a line, "6 4", or "5 3" where there are none to write
  *   placeBass(spec, picks)   a bass note for each slot, in the octaves that make the best line,
@@ -42,17 +47,25 @@ const lastOf = (list) => list[list.length - 1];
 const [ROOT, FIRST, SECOND, THIRD] = [0, 1, 2, 3];
 const [TONIC, SUPERTONIC, MEDIANT, SUBDOMINANT, DOMINANT, SUBMEDIANT, LEADING] = [1, 2, 3, 4, 5, 6, 7];
 
-const labelOf = ({ name, inversion, seventh }) => `${name}${seventh ? "7" : ""}${M.POSITION_LETTER[inversion]}`;
 const entryOf = (menu, pick) => menu.find((c) => c.name === pick.name);
+function labelOf({ name, inversion, seventh, suspension }, menu = undefined) {
+  const named = (seventh && menu && entryOf(menu, { name }).seventhName) || `${name}${seventh ? "7" : ""}`;
+  return `${named}${M.POSITION_LETTER[inversion]}${suspension ? `(${suspension})` : ""}`;
+}
 function notesOf(menu, pick) {
   const { notes, seventh } = entryOf(menu, pick);
   return M.invert(pick.seventh ? [...notes, seventh] : notes, pick.inversion);
 }
 // Where the learner figures a bass, a chord goes by its figures first.
-const figuresOf = (spec, pick, i) => spec.figures && spec.figures[i].find((f) => labelOf(f.pick) === labelOf(pick));
+const optionOf = (spec, pick, i) => spec.figures && spec.figures[i].find((f) => labelOf(f.pick) === labelOf(pick));
+const TRIAD = 3;
 const FIVE_THREE = "5 3";
 const textOf = ({ figures }) => (figures.length ? figures.join(" ") : FIVE_THREE);
-const chordOf = (menu, pick) => pick && { ...pick, degree: entryOf(menu, pick).degree, label: labelOf(pick), notes: notesOf(menu, pick), quality: M.triadQuality(entryOf(menu, pick).notes) };
+function chordOf(menu, pick) {
+  if (!pick) return pick;
+  const { degree, notes, chromatic = false } = entryOf(menu, pick);
+  return { ...pick, seventh: pick.seventh || notes.length > TRIAD, degree, chromatic, label: labelOf({ ...pick, suspension: undefined }, menu), notes: notesOf(menu, pick), quality: M.triadQuality(notes.slice(0, TRIAD)) };
+}
 
 const sameChord = (a, b) => !!a && !!b && a.name === b.name;
 
@@ -122,18 +135,53 @@ function spansOf(slots, chords) {
   return spans;
 }
 
-function fitOf({ slots }, chords) {
+// Whether the first of a slot's notes is the one its chord's figures hold over the bass.
+const isHeldOver = (chord, n, k) => k === 0 && !!chord.suspension && sameName(n, chord.suspension.held);
+const fallsTo = (from, to, wanted) => !!to && sameName(to, wanted) && steps(from, to) === -1;
+
+// A suspension the figures show, against what the melody does over that bass note.
+function suspensionFit(slots, chords) {
+  return chords.flatMap((chord, i) => {
+    if (!chord || !chord.suspension) return [];
+    const [first, second] = slots[i].notes;
+    const { to } = chord.suspension;
+    if (isHeldOver(chord, first, 0)) return fallsTo(first, second, to) ? [] : [{ rule: "unresolved", at: [i], chord }];
+    // Over a root that is itself the resolution, as in 9-8, the octave above may sound.
+    return sameName(first, to) && !sameName(to, chord.notes[0]) ? [{ rule: "resolution-sounded", at: [i], chord }] : [];
+  });
+}
+
+function fitOf({ slots, figures }, chords) {
   const tune = slots.flatMap(({ notes }) => notes);
   const startOf = (i) => slots.slice(0, i).reduce((sum, { notes }) => sum + notes.length, 0);
+  // The suspension that a plain chord's figures leave out: the melody repeats a note over the new bass
+  // note, then falls a step into the chord.
+  const leftOut = (i, n) => {
+    const [chord, before] = [chords[i], tune[startOf(i) - 1]];
+    if (!figures || chord.seventh || !before || !sameName(before, n) || midi(before) !== midi(n)) return null;
+    return figures[i].find(({ pick, held, to }) => held && pick.name === chord.name && pick.inversion === chord.inversion
+      && sameName(held, n) && fallsTo(n, slots[i].notes[1], to)) || null;
+  };
+  // A chord from outside the key has no room for the key's own form of one of its notes.
+  const clashes = (chord, n) => chord.chromatic && chord.notes.some((c) => c.letter === n.letter);
+  const reasonFor = (i, k, place) => {
+    const n = slots[i].notes[k];
+    if (clashes(chords[i], n)) return {};
+    const why = decorationOf(chords[i], slots[i].notes, k, place > 0, tune[startOf(i) + k - 1], tune[startOf(i) + k + 1]);
+    const suspension = why === "leaning" && k === 0 && leftOut(i, n);
+    return suspension ? { why: "unfigured", suspension } : { why };
+  };
   return spansOf(slots, chords).filter(([i]) => chords[i]).flatMap((span) => {
-    const outside = span.flatMap((i, place) => slots[i].notes.flatMap((n, k) => (holds(chords[i], n) ? [] : [{ i, n,
-      why: decorationOf(chords[i], slots[i].notes, k, place > 0, tune[startOf(i) + k - 1], tune[startOf(i) + k + 1]) }])));
+    const outside = span.flatMap((i, place) => slots[i].notes.flatMap((n, k) => (holds(chords[i], n) || isHeldOver(chords[i], n, k) ? []
+      : [{ i, n, ...reasonFor(i, k, place) }])));
     const faults = (list, ruleOf) => [...new Set(list.map(({ i }) => i))].map((i) => {
       const here = list.filter((o) => o.i === i);
-      return { rule: ruleOf(here[0]), at: [i], notes: here.map(({ n }) => n), chord: chords[i] };
+      return { rule: ruleOf(here[0]), at: [i], notes: here.map(({ n }) => n), chord: chords[i], ...(here[0].suspension && { suspension: here[0].suspension }) };
     });
     const stray = outside.filter(({ why }) => !why);
     if (stray.length) return faults(stray, () => "outside");
+    const unfigured = outside.filter(({ why }) => why === "unfigured");
+    if (unfigured.length) return faults(unfigured, ({ why }) => why);
     if (lengthOf(outside.map(({ n }) => n)) * 2 > lengthOf(span.flatMap((i) => slots[i].notes))) return faults(outside, () => "mostly-outside");
     return faults(outside.filter(({ why }) => why !== "plain"), ({ why }) => why);
   });
@@ -177,6 +225,10 @@ function straySixFour(chords, bass, slots, i) {
   return isSmooth && (isSame.includes(true) || moves[0] === moves[1]) ? [] : stray;
 }
 
+const isNeapolitan = (chord) => chord.chromatic && chord.degree === SUPERTONIC;
+// The dominant, a chord on the leading note, or the 6/4 that comes before the dominant at a cadence.
+const leadsHome = (chord) => [DOMINANT, LEADING].includes(chord.degree) || (chord.degree === TONIC && chord.inversion === SECOND);
+
 // A chord that wants the tonic, going to one that comes before it.
 function goesBack(a, b) {
   if (a.degree === DOMINANT) return [SUPERTONIC, MEDIANT, SUBDOMINANT].includes(b.degree);
@@ -196,7 +248,15 @@ function between(chords, bass, slots, i) {
     if (![top.letter, below].includes(b.notes[0].letter)) found.push({ rule: sameChord(a, b) ? "bass-seventh-passed" : "bass-seventh", at, chord: a, note: top });
   }
   if (goesBack(a, b)) found.push({ rule: "backwards", at, chords: [a, b] });
+  if (isNeapolitan(a) && !sameChord(a, b) && !leadsHome(b)) found.push({ rule: "neapolitan-on", at, chords: [a, b] });
   return found;
+}
+
+// A note the figures hold over the bass in a part other than the melody has to be in the chord before.
+function unprepared(chords, slots, i) {
+  const [chord, before] = [chords[i], chords[i - 1]];
+  if (!chord.suspension || isHeldOver(chord, slots[i].notes[0], 0) || (i && !before)) return [];
+  return before && holds(before, chord.suspension.held) ? [] : [{ rule: "unprepared", at: [i], chord, before }];
 }
 
 function useOf({ slots, ends }, chords, bass) {
@@ -207,10 +267,10 @@ function useOf({ slots, ends }, chords, bass) {
       /** @type {object[]} */
       const found = straySixFour(chords, bass, slots, i);
       const isBareDiminished = isTriad(chord) && chord.quality === "diminished" && chord.inversion === ROOT;
-      const leadingInBass = (chord.degree === LEADING && isBareDiminished) || (chord.degree === DOMINANT && chord.inversion === FIRST);
+      const leadingInBass = (chord.degree === LEADING && chord.quality === "diminished" && chord.inversion === ROOT) || (chord.degree === DOMINANT && chord.inversion === FIRST);
       if (leadingInBass && slots[i].notes.some((n) => sameName(n, chord.notes[0]))) found.push({ rule: "doubled-leading-note", at: [i], chord });
       else if (isBareDiminished) found.push({ rule: "bare-diminished", at: [i], chord });
-      return found.concat(between(chords, bass, slots, i));
+      return found.concat(unprepared(chords, slots, i), between(chords, bass, slots, i));
     }),
   ];
 }
@@ -233,6 +293,11 @@ const RULES = {
   leaning: ["fit", "advice", "", (d) => `${numbered(d)}, ${d.chord.label}, makes the melody's ${names(d.notes)} a dissonance on the beat, which then moves by step into the chord. A chord with that note in it would be plainer`],
   early: ["fit", "advice", "", (d) => `${numbered(d)}, ${d.chord.label}, makes the melody's ${names(d.notes)} a note of anticipation. A chord with that note in it would be plainer`],
   escaping: ["fit", "advice", "", (d) => `${numbered(d)}, ${d.chord.label}, makes the melody's ${names(d.notes)} a changing note. A chord with that note in it would be plainer`],
+  unfigured: ["fit", "error", "a suspension to figure", (d) => `${numbered(d)}: the melody holds ${M.spelledName(d.suspension.held)} over this bass note, then falls a step to ${M.spelledName(d.suspension.to)}. That is a ${d.suspension.pick.suspension} suspension, and the figures have to show it`],
+  unresolved: ["fit", "error", "the suspension does not resolve", (d) => `${numbered(d)}, figured ${d.chord.figures}: the melody has the held note, ${M.spelledName(d.chord.suspension.held)}, but does not fall a step to ${M.spelledName(d.chord.suspension.to)} over this bass note`],
+  "resolution-sounded": ["fit", "error", "the melody has the note of resolution", (d) => `${numbered(d)}, figured ${d.chord.figures}: the melody already has ${M.spelledName(d.chord.suspension.to)}, the note that the held ${M.spelledName(d.chord.suspension.held)} falls to, so the two would sound together`],
+  unprepared: ["use", "error", "the suspension is not prepared", (d) => `${numbered(d)}, figured ${d.chord.figures}: the held note, ${M.spelledName(d.chord.suspension.held)}, has to sound in the chord before, ${d.before ? `and ${d.before.label} does not have it` : "and there is none"}`],
+  "neapolitan-on": ["use", "advice", "", (d) => `${numbered(d)}, ${d.chords[0].label} - ${d.chords[1].label}: the Neapolitan 6th usually goes on to the dominant, straight away or by way of Ic`],
   "no-close": ["use", "error", "should be the tonic in root position", (d) => `the melody ends on the key note, so it needs the tonic chord in root position under it, not ${d.chord.label}`],
   "no-final-cadence": ["use", "error", "no cadence", (d) => `the ending ${d.chords[0].label} - ${d.chords[1].label} does not close the melody. Approach the last chord from the dominant or subdominant`],
   "no-cadence": ["use", "error", "no cadence", (d) => `the phrase ends ${d.chords[0].label} - ${d.chords[1].label}, which is not a cadence`],
@@ -252,10 +317,10 @@ const explain = (fault, here = undefined) => M.capitalise(RULES[fault.rule][3]({
 function diagnose(spec, picks) {
   const chords = picks.map((pick, i) => {
     const chord = chordOf(spec.menu, pick);
-    const figured = pick && figuresOf(spec, pick, i);
-    return figured ? { ...chord, label: `${textOf(figured)} (${chord.label})`, figures: textOf(figured), numeral: chord.label } : chord;
+    const figured = pick && optionOf(spec, pick, i);
+    return figured ? { ...chord, label: `${textOf(figured)} (${chord.label})`, figures: textOf(figured), numeral: chord.label, ...(figured.held && { suspension: figured }) } : chord;
   });
-  return [...fitOf(spec, chords), ...useOf(spec, chords, placeBass(spec, picks))]
+  return [...fitOf(spec, chords), ...suspensionFit(spec.slots, chords), ...useOf(spec, chords, placeBass(spec, picks))]
     .map((fault) => ({ ...fault, stage: RULES[fault.rule][0], level: RULES[fault.rule][1] }));
 }
 
@@ -277,6 +342,6 @@ function check(spec, model) {
   return verdict(false, own, { slots }, sentences(stage, (fault) => explain(fault), MAX_NAMED) + moreOf(stage, MAX_NAMED));
 }
 
-const api = { check, diagnose, explain, labelOf, notesOf, placeBass, textOf };
+const api = { check, diagnose, explain, labelOf, notesOf, optionOf, placeBass, textOf };
 
 export default api;

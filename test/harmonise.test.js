@@ -129,6 +129,87 @@ describe("using the chords", () => {
   });
 });
 
+// The same for a bass to figure, with the chords of Grade 7: "I V(4-3) I", and the bass that those chords give.
+const figured = (melody, chords, { key = "C", mode = "major", ...options } = {}) => {
+  const home = { key, mode };
+  const menu = [...harmonise.menuOf(home, curriculum.SEVENTHS[7]), ...harmonise.chromaticIn(home)];
+  const all = menu.flatMap(({ name, sevenths = [], positions = [0, 1, 2] }) => [...positions.map((inversion) => ({ name, inversion, seventh: false })), ...sevenths.map((inversion) => ({ name, inversion, seventh: true }))]);
+  const chosen = chords.split(" ").map((label) => {
+    const [, plain, suspension] = /^(.*?)(?:\((.*)\))?$/.exec(label);
+    return { ...all.find((p) => harmonyCheck.labelOf(p, menu) === plain), ...(suspension && { suspension }) };
+  });
+  return { spec: harmonise.withBass({ home, spec: { ...setting(melody, { key, mode, ...options }), menu }, picks: chosen }), picks: chosen };
+};
+const foundFigured = (...args) => { const { spec, picks: chosen } = figured(...args); return harmonyCheck.diagnose(spec, chosen).map(({ rule, at }) => `${rule} ${at.join("-")}`); };
+const markFigured = (...args) => { const { spec, picks: chosen } = figured(...args); return harmonyCheck.check(spec, { picks: chosen }); };
+
+describe("figuring suspensions", () => {
+  it("wants figures for a note the melody holds over the bass and takes down a step", () => {
+    expect(foundFigured("E4 | C4 | C4 B3 | C4", "I I V(4-3) I")).toEqual([]);
+    expect(foundFigured("E4 | C4 | C4 B3 | C4", "I I V I")).toContain("unfigured 2");
+    expect(markFigured("E4 | C4 | C4 B3 | C4", "I I V I")).toMatchObject({ correct: false, message: expect.stringContaining("4-3 suspension") });
+    expect(foundFigured("E4 | D4 | D4 C4 | D4 | C4", "I V I(9-8) V I")).toEqual([]);
+    expect(foundFigured("E4 | E4 | E4 D4 | D4 | C4", "I I iib(7-6) V I")).toEqual([]);
+    // Where nothing prepares the note, it only leans on the chord.
+    expect(foundFigured("E4 | D4 | C4 B3 | C4", "I V V I")).toEqual(["leaning 2"]);
+    expect(foundFigured("E4 | C4 | C4 B3 | C4", "I I V I").join()).not.toContain("leaning");
+  });
+
+  it("wants the held note to fall over the same bass note", () => {
+    expect(foundFigured("E4 | C4 | C4 | C4", "I I V(4-3) I")).toContain("unresolved 2");
+    expect(foundFigured("E4 | C4 | C4 D4 | C4", "I I V(4-3) I")).toContain("unresolved 2");
+  });
+
+  it("lets another part hold the note, if the chord before has it and the melody leaves its resolution alone", () => {
+    expect(foundFigured("E4 | E4 | D4 | C4", "I I V(4-3) I")).toEqual([]);
+    expect(foundFigured("E4 | D4 | D4 | C4", "I V V(4-3) I")).toContain("unprepared 2");
+    expect(markFigured("E4 | D4 | D4 | C4", "I V V(4-3) I").message).toContain("C, has to sound in the chord before, and 5 3 (V) does not have it");
+    expect(foundFigured("E4 | E4 | B3 | C4", "I I V(4-3) I")).toContain("resolution-sounded 2");
+    // The octave of a 9-8 is the bass note's own.
+    expect(foundFigured("E4 | D4 | C4 | D4 | C4", "I V I(9-8) V I")).toEqual([]);
+  });
+
+  it("offers them over a triad in root position or first inversion, after the first chord, with any sign the resolution needs", () => {
+    const { spec } = figured("C5 | C5 B4 | C5 | D5 | C5", "i V(4-3) i V i", { mode: "minor" });
+    const texts = spec.figures.map((list) => list.map((option) => harmonyCheck.textOf(option)));
+    expect(texts[0].join()).not.toContain("-");
+    expect(texts[1]).toEqual(expect.arrayContaining(["♮", "4-3♮", "9-8 ♮"]));
+    expect(texts[2]).toEqual(expect.arrayContaining(["4-3", "9-8", "7-6"]));
+    spec.figures.forEach((list) => expect(new Set(list.map((option) => harmonyCheck.textOf(option))).size).toBe(list.length));
+    spec.figures.forEach((list) => list.forEach(({ pick, held }) => expect(!!held).toBe(!!pick.suspension && !pick.seventh)));
+  });
+});
+
+describe("chords from outside the key", () => {
+  it("lets the Neapolitan 6th take a flattened 2nd that no chord of the key has", () => {
+    expect(foundFigured("C5 | Db5 | B4 | C5", "i ♭IIb V i", { mode: "minor" })).toEqual([]);
+    expect(foundFigured("C5 | Db5 | B4 | C5", "i iv V i", { mode: "minor" })).toContain("outside 1");
+    expect(foundFigured("E4 | Db4 | B3 | C4", "I ♭IIb V I")).toEqual([]);
+    expect(figured("C5 | Db5 | B4 | C5", "i ♭IIb V i", { mode: "minor" }).spec.figures[1].map((option) => harmonyCheck.textOf(option))).toContain("6♭");
+  });
+
+  it("advises that it go on to the dominant, and has no room for the key's own 2nd", () => {
+    expect(foundFigured("C5 | Db5 | C5 | B4 | C5", "i ♭IIb i V i", { mode: "minor" })).toContain("neapolitan-on 1-2");
+    expect(foundFigured("C5 | Db5 | C5 | B4 | C5", "i ♭IIb ic V i", { mode: "minor", weights: [1, 0, 1, 0, 1] }).join()).not.toContain("neapolitan-on");
+    expect(foundFigured("C5 | F4:h Eb4:8 D4:8 | C4 | B3 | C4", "i ♭IIb ic V i", { mode: "minor", weights: [1, 0, 1, 0, 1] })).toContain("outside 1");
+    expect(foundFigured("C5 | F4:h Eb4:8 D4:8 | C4 | B3 | C4", "i iv ic V i", { mode: "minor", weights: [1, 0, 1, 0, 1] }).join()).not.toContain("outside");
+  });
+
+  it("has the diminished 7th on the leading note of either mode, and keeps that note to one part", () => {
+    expect(foundFigured("E4 | Ab4 | G4 | B4 | C5", "I vii°7 I V I")).toEqual([]);
+    expect(foundFigured("Eb4 | Ab4 | G4 | B4 | C5", "i vii°7 i V i", { mode: "minor" })).toEqual([]);
+    expect(foundFigured("E4 | B4 | C5 | D5 | C5", "I vii°7 I V I")).toContain("doubled-leading-note 1");
+    expect(figured("E4 | Ab4 | G4 | D4 | C4", "I vii°7 I V I").spec.figures[1].map((option) => harmonyCheck.textOf(option))).toContain("7♭");
+  });
+
+  it("names a diminished triad with a minor 7th as half-diminished", () => {
+    const named = (mode, sevenths) => harmonise.menuOf({ key: "C", mode }, sevenths).flatMap((c) => (c.seventh ? [harmonyCheck.labelOf({ name: c.name, inversion: 1, seventh: true }, harmonise.menuOf({ key: "C", mode }, sevenths))] : []));
+    expect(named("minor", undefined)).toEqual(["iiø7b", "V7b"]);
+    expect(named("major", curriculum.SEVENTHS[7])).toContain("viiø7b");
+    expect(named("minor", curriculum.SEVENTHS[7])).toEqual(expect.arrayContaining(["vii°7b", "VII7b"]));
+  });
+});
+
 describe("marking", () => {
   it("goes from empty places to notes to use, a stage at a time", () => {
     expect(mark("E4 | F4 | D4 | C4", "I - V I")).toMatchObject({ correct: false, message: "1 chord is still to choose.", marks: { slots: { 1: "no chord yet" } } });

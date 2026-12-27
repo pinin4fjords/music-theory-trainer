@@ -53,7 +53,7 @@ const COVERAGE = Object.freeze({
       covered("More directions to players, less common instruments, and note names in German, French and Italian", "terminology.directions.g7", "terminology.instrument-names.g7", "terminology.note-names"),
       covered("Italian, French and German terms", "terminology.terms.g7"),
       covered("Moving to an unrelated key", "harmony.modulation.unrelated"),
-      covered("Adding figures to a bass to fit its melody, with 7th chords in every position", "harmony.writing.figures"),
+      covered("Adding figures to a bass to fit its melody, with 7th chords in every position, suspensions, the Neapolitan 6th and the diminished 7th", "harmony.writing.figures"),
       covered("Rewriting a melody with suspensions and other decoration", "harmony.writing.decoration"),
       covered("Continuing a solo over a piano part", "harmony.writing.solo"),
       covered("Questions on a score of up to thirteen staves, with horns in E and E♭ among the instruments that transpose", "analysis.score.g7"),
