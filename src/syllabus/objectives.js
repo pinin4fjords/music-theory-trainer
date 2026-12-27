@@ -1032,6 +1032,8 @@ const OBJECTIVES = [
       "harmony.four-part.chord": "construct",
       "harmony.four-part.join": "construct",
       "harmony.four-part.passage": "construct",
+      "harmony.four-part.keyboard": "construct",
+      "harmony.four-part.whole": "construct",
     },
     status: "implemented",
   },

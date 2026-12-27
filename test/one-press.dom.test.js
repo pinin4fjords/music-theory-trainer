@@ -94,7 +94,7 @@ function habits(task) {
     const each = (write) => {
       const ed = editorOf(task);
       task.parts.chords.slice(task.parts.given).forEach(() => {
-        ["soprano", "alto", "tenor"].forEach((part) => { byLabel(ed, `Write the ${part}`).click(); write(ed); });
+        buttonsOf(ed).filter((b) => /^Write the /.test(b.getAttribute("aria-label"))).forEach((b) => { b.click(); write(ed); });
         byLabel(ed, "Next chord").click();
       });
       return solved(task, ed);

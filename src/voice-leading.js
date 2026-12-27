@@ -17,7 +17,8 @@
  * No text for learners is written here: see part-check.js.
  *
  * Default export: the module's API object.
- *   PARTS, RULES ({ scope: "spelling"|"chord"|"move" } by rule), PROFILES
+ *   PARTS, STYLES ({ profile, parts } by what the chords are written for: "voices" or "keyboard")
+ *   RULES ({ scope: "spelling"|"chord"|"move" } by rule), PROFILES
  *   diagnose(chords, options), errorsIn(diagnostics)
  *   overlaps(from, to), isExposed(from, to), mustStep(chord, note, next), steps(a, b)
  *   holds(chord, note), isAugmented(a, b)
@@ -39,6 +40,15 @@ const PARTS = Object.freeze([
   { name: "alto", ...range("G3", "D5") },
   { name: "soprano", ...range("C4", "G5") },
 ]);
+// Keyboard writing has the bass in the left hand and the other three parts in the right. A hand has no
+// fixed range, so these are only where its notes sit well on the treble stave.
+const HAND_PARTS = Object.freeze([
+  PARTS[0],
+  { name: "lower part", ...range("F3", "D5") },
+  { name: "middle part", ...range("A3", "F5") },
+  { name: "top part", ...range("C4", "A5") },
+]);
+const STYLES = Object.freeze({ voices: { profile: "chorale", parts: PARTS }, keyboard: { profile: "keyboard", parts: HAND_PARTS } });
 
 // What each rule looks at.
 const rule = (scope) => Object.freeze({ scope });
@@ -55,6 +65,7 @@ const RULES = Object.freeze({
   "edge-of-range": rule("chord"),
   crossing: rule("chord"),
   spacing: rule("chord"),
+  "hand-span": rule("chord"),
   "parallel-fifths": rule("move"),
   "parallel-octaves": rule("move"),
   exposed: rule("move"),
@@ -82,7 +93,7 @@ const PROFILES = Object.freeze({
     "no-fifth": "advice", "doubled-third": "advice", "doubled-six-four": "advice", "edge-of-range": "advice", "leading-note-falls": "advice", exposed: "advice", overlap: "advice", "wide-leap": "advice",
   },
   // A figured bass realised at a keyboard, where the hand need not keep to voices' ranges.
-  keyboard: { ...TONAL, "no-fifth": "advice", "leading-note-falls": "advice", exposed: "advice" },
+  keyboard: { ...TONAL, "hand-span": "error", "no-fifth": "advice", "leading-note-falls": "advice", exposed: "advice" },
 });
 
 const OCTAVE = 12;
@@ -147,7 +158,9 @@ function doubling({ notes, chord }, before) {
 }
 
 function layout({ notes }) {
-  return notes.flatMap((n, i) => {
+  const [, lowest, , top] = notes;
+  const isWide = lowest && top && midi(top) - midi(lowest) > OCTAVE;
+  return [...(isWide ? [{ rule: "hand-span", parts: [1, 3] }] : []), ...notes.flatMap((n, i) => {
     if (!n) return [];
     const found = [];
     const { low, high } = PARTS[i];
@@ -158,7 +171,7 @@ function layout({ notes }) {
     // The tenor may be any distance from the bass.
     if (below && i > 1 && midi(n) - midi(below) > OCTAVE) found.push({ rule: "spacing", parts: [i - 1, i] });
     return found;
-  });
+  })];
 }
 
 function parallels(from, to) {
@@ -225,6 +238,6 @@ function diagnose(chords, { profile = "chorale" } = {}) {
 
 const errorsIn = (diagnostics) => diagnostics.filter((d) => d.level === "error");
 
-const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, holds, isAugmented };
+const api = { PARTS, STYLES, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, holds, isAugmented };
 
 export default api;

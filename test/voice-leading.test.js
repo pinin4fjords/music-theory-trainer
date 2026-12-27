@@ -6,6 +6,8 @@ import givesAway from "../src/core/gives-away.js";
 import chordsInKey from "../src/content/chords-in-key.js";
 import fourParts from "../src/content/four-parts.js";
 import partWriting from "../src/content/generators/part-writing.js";
+import RM from "../src/rhythm-model.js";
+import { partModels } from "./written-answers.js";
 
 const { music: M, curriculum, rng, notation: N, content } = globalThis.MTT;
 const { chordOf, setChords } = fourParts;
@@ -138,8 +140,8 @@ describe("rule profiles", () => {
     const wide = ["C3 G3 C4 E5"];
     expect(rules(wide, [], "chorale")).toContain("spacing");
     expect(rules(wide, [], "tonal")).toEqual([]);
-    expect(rules(wide, [], "keyboard")).toEqual([]);
-    expect(found(["C3 E3 C4 C5"], inC(1), "keyboard")).toMatchObject([{ rule: "no-fifth", level: "advice", profile: "keyboard" }]);
+    expect(found(wide, [], "keyboard")).toMatchObject([{ rule: "hand-span", level: "error", parts: [1, 3] }]);
+    expect(found(["C3 E4 C5 C5"], inC(1), "keyboard")).toMatchObject([{ rule: "no-fifth", level: "advice", profile: "keyboard" }]);
     expect(rules(["C3 E3 C4 C5"], inC(1), "tonal")).toEqual([]);
   });
 
@@ -169,31 +171,67 @@ describe("the settings the app makes", () => {
   });
 });
 
+describe("the four-bar basses", () => {
+  const all = ["major", "minor"].flatMap((mode) => partWriting.wholesIn(mode).flat().map((whole) => ({ mode, ...whole })));
+
+  it("fill four bars, with every cadential 6/4 on a stronger beat than the V it goes to", () => {
+    for (const { timeSignature, degrees, lengths, barlines } of all) {
+      const events = lengths.map((l) => ({ notes: [], duration: l[0], dots: l.length - 1, rest: false, tie: false }));
+      expect(RM.expectedBarlines({ timeSignature, events })).toEqual(barlines);
+      expect(barlines).toHaveLength(3);
+      expect(RM.checkBarTotals({ timeSignature, events, barlines, tuplets: [] }).marks).toEqual({ columns: {}, boundaries: {} });
+      const spans = RM.spans({ events, tuplets: [] });
+      const { bar } = RM.metre(timeSignature);
+      degrees.forEach(([degree, inversion], i) => {
+        if (degree !== 1 || inversion !== 2) return;
+        expect(degrees[i + 1]).toEqual([5, 0]);
+        expect([0, ...(timeSignature === "4/4" ? [bar / 2] : [])]).toContain(spans[i][0] % bar);
+      });
+      degrees.slice(1).forEach((d, i) => expect(d).not.toEqual(degrees[i]));
+    }
+  });
+
+  it("can each be set for voices, and for keyboard over the same bass notes, with no rule broken", () => {
+    for (const home of homes) {
+      all.filter(({ mode }) => mode === home.mode).forEach(({ degrees }, i) => {
+        const chords = partWriting.chordsFor(home, degrees);
+        const r = rng.create(`whole-${home.key}-${i}`);
+        const voices = setChords(r, chords);
+        const keyboard = setChords(r, chords, { style: "keyboard", bass: voices.map(([bass]) => bass) });
+        expect(keyboard.map(([bass]) => bass)).toEqual(voices.map(([bass]) => bass));
+        for (const [style, set] of Object.entries({ voices, keyboard })) {
+          const wrong = VL.errorsIn(VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] })), { profile: VL.STYLES[style].profile }));
+          expect(wrong.map((d) => d.rule), `${style} ${home.key} ${home.mode} ${chords.map((c) => c.roman)}`).toEqual([]);
+        }
+      });
+    }
+  });
+});
+
 describe("four-part questions", () => {
   const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-part-writing");
   const ask = (id, n) => {
     const r = rng.create(`ask-${id}`);
     return Array.from({ length: n }, () => topic.questions.forObjective(`harmony.four-part.${id}`, r));
   };
-  const modelOf = (q) => {
-    const { staves: [upper, lower] } = N.staffSpecs(q.explanation).at(-1);
-    return lower.voices[1].map((bass, i) => [bass, lower.voices[0][i], upper.voices[1][i], upper.voices[0][i]]
-      .map(({ letter, accidental, octave }) => M.spelled(letter, accidental, octave)));
-  };
 
-  it.each(["chord", "join", "passage"])("%s starts unsolved, and its own model and other good settings are right", (id) => {
+  it.each(["chord", "join", "passage", "keyboard", "whole"])("%s starts unsolved, and its own model and other good settings are right", (id) => {
     for (const q of ask(id, 80)) {
       const { check, parts } = q.buildTask;
       expect(partCheck.check(check, { chords: parts.chords })).toMatchObject({ correct: false });
-      const model = modelOf(q);
-      expect(partCheck.check(check, { chords: model }).correct, q.a11yText).toBe(true);
-      parts.chords.forEach((notes, i) => notes.forEach((n, p) => { if (n) expect(M.sameSpelling(n, model[i][p])).toBe(true); }));
+      const models = partModels(q);
+      expect(models.map(({ style }) => style)).toEqual(parts.styles);
+      for (const model of models) {
+        expect(partCheck.check(check, model).correct, q.a11yText).toBe(true);
+        parts.chords.forEach((notes, i) => notes.forEach((n, p) => { if (n) expect(M.sameSpelling(n, model.chords[i][p])).toBe(true); }));
+      }
     }
   });
 
   it("show models that the app has little to say against", () => {
-    const advised = [...ask("join", 200), ...ask("passage", 200)].filter((q) => partCheck.check(q.buildTask.check, { chords: modelOf(q) }).message);
-    expect(advised.length).toBeLessThan(8);
+    const advised = ["join", "passage", "keyboard", "whole"].flatMap((id) => ask(id, 200))
+      .filter((q) => partModels(q).some((model) => partCheck.check(q.buildTask.check, model).message));
+    expect(advised.length).toBeLessThan(16);
   });
 
   it("are not taught beside an example that sets the same bass in the same key", () => {
@@ -206,11 +244,11 @@ describe("four-part questions", () => {
   });
 
   it("set only triads, as the grade writes no 7ths", () => {
-    for (const q of [...ask("chord", 100), ...ask("passage", 100)]) for (const c of q.buildTask.check.chords) expect(c.notes).toHaveLength(3);
+    for (const q of [...ask("chord", 100), ...ask("passage", 100), ...ask("whole", 100)]) for (const c of q.buildTask.check.chords) expect(c.notes).toHaveLength(3);
   });
 
   it("figure the bass so that the figures and key signature give each chord", () => {
-    for (const q of ask("passage", 100)) {
+    for (const q of [...ask("passage", 100), ...ask("whole", 100)]) {
       const { extra: { figures } } = q.buildTask.parts;
       q.buildTask.check.chords.forEach((c, i, all) => {
         const afterSixFour = i > 0 && all[i - 1].degree === 1 && all[i - 1].inversion === 2;
@@ -260,6 +298,14 @@ describe("marking", () => {
     const moves = mark("F2 C3 C4 A4", "G2 D3 B3 G4");
     expect(moves.message).toBe("From chord 1 to chord 2, the bass and tenor make parallel (consecutive) 5ths.");
     expect(moves.marks.links).toEqual([[0, 0], [0, 1]]);
+  });
+
+  it("marks keyboard writing by the hand and not by the voice, and names its parts", () => {
+    const keyboard = (first, second) => partCheck.check({ chords, given: 0 }, { chords: [chord(first), chord(second)], style: "keyboard" });
+    expect(keyboard("F2 C5 F5 A5", "G2 B4 D5 G5")).toMatchObject({ correct: true, message: "" });
+    expect(mark("F2 C5 F5 A5", "G2 B4 D5 G5", 0).correct).toBe(false);
+    expect(keyboard("F2 A3 F4 C5", "G2 B3 G4 D5").message).toContain("In chord 1, the right hand's notes stretch over more than an octave");
+    expect(keyboard("F2 A4 C5 F5", "G2 B4 D5 G5").message).toContain("the bass and top part make parallel (consecutive) octaves");
   });
 
   it("does not mark the learner on notes the question wrote", () => {

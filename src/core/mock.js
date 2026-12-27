@@ -117,9 +117,8 @@ const written = (...questions) => Object.freeze({
 });
 const BLUEPRINT = Object.freeze({
   1: LOWER, 2: LOWER, 3: LOWER, 4: UPPER, 5: GRADE_5,
-  // The bass in the exam is about four bars long, which takes two of the app's passages.
   6: written(
-    writing("figured-bass", "Chords above a figured bass", "harmony.four-part.passage", 8, 7),
+    writing("figured-bass", "Chords above a figured bass", "harmony.four-part.whole", 15),
     writing("harmonise", "Chords for a melody", "harmony.melody.whole", 15),
     writing("compose", "Composing a melody", "harmony.compose.whole", 20),
   ),

@@ -37,10 +37,10 @@ const LETTERS = ["a", "b", "c", "d"];
 const HEAD_HALF = 6;
 const BOX = { width: 36, height: 20 };
 const FIGURE_BOX = 28; // wide, as figures are shorter than numerals
-// How many bars go on a line: the most whose notes have room.
-const BARS = [4, 2];
+// The width a line of music needs: its clef and signatures, and each note.
 const HEADER_PX = 110;
 const NOTE_PX = 30;
+const SHORT_LINE = 2; // bars, before there is a page to fit
 
 const copy = (pick) => pick && { name: pick.name, inversion: pick.inversion, seventh: pick.seventh, ...(pick.suspension && { suspension: pick.suspension }) };
 const same = (a, b) => JSON.stringify(copy(a)) === JSON.stringify(copy(b));
@@ -177,12 +177,8 @@ function create(options) {
   const bass = () => harmonyCheck.placeBass(spec, picks);
   const layoutOf = (perLine, texts = []) => partLayout.underMelody({ ...options, slots }, bass(), { bars: perLine, texts });
 
-  function barsThatFit() {
-    const width = stage.clientWidth;
-    if (!width) return BARS[0]; // not on the page yet
-    const most = (perLine) => Math.max(...layoutOf(perLine).map(({ spec: { staves } }) => staves[0].notes.length));
-    return BARS.find((perLine) => most(perLine) * NOTE_PX + HEADER_PX <= width) || BARS[BARS.length - 1];
-  }
+  const barsThatFit = () => editorParts.barsThatFit(stage, (perLine) =>
+    HEADER_PX + NOTE_PX * Math.max(...layoutOf(perLine).map(({ spec: { staves } }) => staves[0].notes.length)));
 
   const xOf = ({ first: from, layout }, i) => layout.staves[1].voices[0].columnX[i - from] + HEAD_HALF;
   const reasonAt = (i) => (marks && marks.slots[i]) || "";
@@ -272,8 +268,7 @@ function create(options) {
 
   // Lines are broken again when the space for them changes.
   const refit = () => { if (drawn.length && barsThatFit() !== bars) render(); };
-  const resize = typeof ResizeObserver === "function" ? new ResizeObserver(refit) : null;
-  if (resize) resize.observe(stage);
+  const stopRefitting = editorParts.onRoomChange(stage, refit);
 
   return {
     el,
@@ -281,7 +276,7 @@ function create(options) {
     getModel,
     snapshot: getModel,
     restored: !!saved,
-    getStaffSpec: () => ({ systems: layoutOf(bars || BARS[1], picks.map((pick) => (pick ? harmonyCheck.labelOf({ ...pick, suspension: undefined }, menu) : ""))).map((system) => system.spec) }),
+    getStaffSpec: () => ({ systems: layoutOf(bars || SHORT_LINE, picks.map((pick) => (pick ? harmonyCheck.labelOf({ ...pick, suspension: undefined }, menu) : ""))).map((system) => system.spec) }),
     play() {},
     takesChord: false,
     setMarks(next) {
@@ -307,7 +302,7 @@ function create(options) {
       showActive();
       stage.removeEventListener("keydown", onKeydown);
       stage.removeEventListener("click", onClick);
-      if (resize) resize.disconnect();
+      stopRefitting();
     },
   };
 }

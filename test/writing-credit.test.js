@@ -37,10 +37,10 @@ describe("what a slip costs", () => {
   const inFirstLine = (answer, change) => (answer.lines ? { ...answer, lines: answer.lines.map((line, l) => (l ? line : change(line))) } : { ...answer, ...change(answer) });
 
   it("is one note's share for a note left out of four-part writing", () => {
-    of("harmony.four-part.passage").forEach((q) => {
+    of("harmony.four-part.whole").forEach((q) => {
       const answer = modelAnswer(q);
       const chords = answer.chords.map((notes, i) => (i === 2 ? notes.with(2, null) : notes));
-      expect(share(q, { chords })).toBeCloseTo(11 / 12, 9);
+      expect(share(q, { chords })).toBeCloseTo(1 - 1 / (3 * chords.length), 9);
     });
   });
 

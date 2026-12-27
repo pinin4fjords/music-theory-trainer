@@ -118,6 +118,75 @@ describe("the four-part editor", () => {
     expect(ed.el.querySelectorAll(".part-link, .validity-mark")).toHaveLength(0);
   });
 
+  const lines = (ed) => ed.getStaffSpec().systems;
+
+  it("writes for keyboard on two staves, the right hand's three notes on the treble in any order", () => {
+    const ed = create({ styles: ["keyboard"], chords: [chord("C3 - - -"), chord("D3 - - -")], given: 0 });
+    expect(selected(ed)).toBe("Top part, chord 1: empty");
+    ["G4", "E5", "C5"].forEach((pitch) => tap(ed, 0, "treble", pitch));
+    expect(written(ed, 0)).toBe("C3 G4 C5 E5");
+    const before = ed.getModel();
+    tap(ed, 1, "bass", "A3");
+    expect(ed.getModel()).toEqual(before);
+    const [{ staves: [upper, lower] }] = lines(ed);
+    expect([upper, lower].map((stave) => stave.voices.length)).toEqual([2, 1]);
+    expect(upper.voices[1][0].map((n) => N.noteName(n))).toEqual(["G4", "C5"]);
+  });
+
+  it("marks the one note of a right-hand chord that is wrong, whatever order its parts are in", () => {
+    const ed = create({ styles: ["keyboard"], chords: [chord("C3 E5 C5 G5")], given: 0, lengths: ["w"] });
+    ed.setMarks({ parts: { "0-1": "not in this chord" }, links: [] });
+    const heads = [...ed.el.querySelectorAll(".vf-notehead")];
+    expect(heads.filter((h) => h.classList.contains("part-wrong"))).toHaveLength(1);
+    // C5 and E5 share a stem, and the higher of the two is marked.
+    const y = (h) => Number(h.querySelector("text").getAttribute("y"));
+    const wrong = heads.find((h) => h.classList.contains("part-wrong"));
+    const partner = [...wrong.closest(".vf-stavenote").querySelectorAll(".vf-notehead")].find((h) => h !== wrong);
+    expect(y(wrong)).toBeLessThan(y(partner));
+  });
+
+  it("offers voices or keyboard, keeping what was written for each, and takes up the one it was left on", () => {
+    const options = { styles: ["voices", "keyboard"], chords: [chord("C3 - - -"), chord("D3 - - -")], given: 0 };
+    const ed = create(options);
+    ed.play([76]);
+    button(ed, "Write for keyboard").click();
+    expect(button(ed, "Write for keyboard").getAttribute("aria-pressed")).toBe("true");
+    expect(ed.getModel()).toMatchObject({ style: "keyboard" });
+    expect(written(ed, 0)).toBe("C3 - - -");
+    ed.play([79]);
+    const saved = JSON.parse(JSON.stringify(ed.snapshot()));
+    button(ed, "Write for voices").click();
+    expect(written(ed, 0)).toBe("C3 - - E5");
+    const again = create({ ...options, restore: saved });
+    expect([again.restored, again.getModel()]).toEqual([true, saved]);
+    expect(create({ ...options, styles: ["voices"], restore: saved }).restored).toBe(false);
+    expect(create().el.querySelector(".part-styles")).toBeNull();
+  });
+
+  it("breaks four bars into two lines where they don't fit, and writes in both", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(340);
+    try {
+      const bass = ["C3", "F3", "G3", "C3", "F3", "G3", "C3"];
+      const ed = create({ home: { key: "C", mode: "major" }, given: 0, chords: bass.map((b) => chord(`${b} - - -`)), lengths: ["h", "h", "h", "h", "h", "h", "w"],
+        extra: { timeSignature: "4/4", barlines: [1, 3, 5], endBar: "final" } });
+      expect(ed.el.querySelectorAll(".part-systems svg")).toHaveLength(2);
+      ed.el.querySelector('.part-slot[data-at="4"][data-part="3"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      for (let i = 0; i < 6; i++) press(ed, "ArrowRight");
+      expect(selected(ed)).toBe("Soprano, chord 7: empty");
+      press(ed, "ArrowUp");
+      expect(written(ed, 6)).toBe("C3 - - C5");
+      ed.setMarks({ parts: { "3-0": "parallel 5ths", "4-0": "parallel 5ths" }, links: [[3, 0], [4, 0]] });
+      expect(ed.el.querySelectorAll(".part-link")).toHaveLength(1);
+      const [first, second] = lines(ed);
+      expect([first, second].map(({ staves }) => staves[1].voices[1].length)).toEqual([4, 3]);
+      expect(first.staves[0]).toMatchObject({ timeSignature: "4/4", barlines: [1] });
+      expect(second.staves[0]).toMatchObject({ barNumber: 3, barlines: [1], endBar: "final" });
+      expect(second.staves[0].timeSignature).toBeUndefined();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   it("reports edits, goes back to the start, and stops when the question is answered", () => {
     const onChange = vi.fn();
     const ed = create({ onChange });

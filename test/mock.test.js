@@ -424,7 +424,7 @@ describe("mock papers for Grades 6 to 8", () => {
       ...Object.values(mock.SCORE_TOPICS).flatMap((topics) => Object.values(topics).flat()),
       // Steps towards what the writing questions ask for whole.
       "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.dominant-seventh.positions", "harmony.figured-bass.suspensions", "harmony.figured-bass.g7",
-      "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join",
+      "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join", "harmony.four-part.passage", "harmony.four-part.keyboard",
       "harmony.melody.missing-chord", "harmony.melody.cadence", "harmony.melody.phrase",
       "harmony.compose.continuation", "harmony.compose.answer", "harmony.compose.modulation",
     ];

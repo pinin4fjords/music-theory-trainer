@@ -373,6 +373,10 @@ const EXAMPLES = {
       voices("C", ["F2 C4 A4 F5", "G2 B3 G4 D5"], ["IV", "V"])),
     example("Ic - V - I in C major. Over the bass G, C falls to B and E to D. Then B, the leading note, rises to C.",
       voices("C", ["G2 G3 C4 E4", "G2 G3 B3 D4", "C3 G3 C4 E4"], ["Ic", "V", "I"], { figures: [["6", "4"], ["5", "3"], null] })),
+    example("I - IV - V in G major <b>for keyboard</b>. The right hand has three notes within an octave. They move down when the bass goes up from C to D.",
+      voices("G", ["G2 B4 D5 G5", "C3 C5 E5 G5", "D3 A4 D5 F#5"], ["I", "IV", "V"], { style: "keyboard" })),
+    example("Two bars in F major that end on V. Look ahead to the last chord: F and D fall to E and C while the bass rises to C.",
+      voices("F", ["F2 C4 A4 F5", "E3 C4 G4 G5", "F3 C4 A4 F5", "C3 C4 G4 E5"], ["I", "Vb", "I", "V"], { timeSignature: "4/4", barlines: [1] })),
   ],
   "g6-harmony-write": [
     example("Both chords have the main notes of the melody over them. The A is a <b>passing note</b>, moving by step from G to B, so chord I need not have it.",

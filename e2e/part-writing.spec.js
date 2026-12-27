@@ -49,3 +49,27 @@ for (const [editor, topic, skill, setsGrade] of [["four-part", "g6-part-writing"
     }
   });
 }
+
+for (const [width, lines] of [[390, 2], [820, 1]]) {
+  test(`a four-bar bass takes ${lines} line${lines > 1 ? "s" : ""} at ${width}px, and is written for voices or keyboard`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1100 });
+    await open(page, "learn/g6-part-writing");
+    await page.locator("#main").getByRole("button", { name: /four-bar bass/ }).click();
+    const staves = page.locator("#main .part-editor .staff");
+    await expect(staves).toHaveCount(lines);
+    const keyboard = page.getByRole("button", { name: "Write for keyboard" });
+    expect((await keyboard.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await keyboard.click();
+    const slot = (part) => page.locator(`#main .part-slot[data-part="${part}"]`).last();
+    await expect(slot(3)).toHaveAttribute("aria-label", /^Top part, chord \d: empty$/);
+    // Taps on the last chord, which is on the last line, between its boxes.
+    const last = staves.last();
+    await last.scrollIntoViewIfNeeded();
+    const [box, high, low] = await Promise.all([last.boundingBox(), slot(3).boundingBox(), slot(1).boundingBox()]);
+    const x = high.x + high.width / 2 - box.x;
+    await last.click({ position: { x, y: (high.y + low.y + high.height) / 2 - box.y } });
+    await page.getByRole("button", { name: "Move up a line or space" }).click();
+    await expect(slot(2)).toHaveAttribute("aria-label", /^Middle part, chord \d: [A-G]/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

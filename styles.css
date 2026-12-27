@@ -727,6 +727,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   .build-panel > .staff-editor { display: contents; }
   .build-panel > *, .build-panel .staff-editor-stage { grid-column: 1; }
   .build-panel .staff-editor-help { grid-column: 1 / -1; }
+  .build-panel .part-styles { grid-column: 1; }
   .build-panel .staff-editor-controls {
     --rail-btn: 44px; --rail-gap: 6px;
     grid-column: 2; grid-row: 2 / -1; align-self: start;
@@ -735,13 +736,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
     grid-template-rows: repeat(auto-fit, var(--rail-btn));
     max-height: min(8 * (var(--rail-btn) + var(--rail-gap)), var(--screen-h) - var(--header-h) - var(--tabbar-h) - 16px);
   }
-  .build-panel .staff-editor-btn { min-width: var(--rail-btn); min-height: 0; padding: 0 4px; }
+  .build-panel .staff-editor-controls .staff-editor-btn { min-width: var(--rail-btn); min-height: 0; padding: 0 4px; }
 }
 /* A grand stave or a long melody needs the whole width of a phone, so its buttons go below. */
 @media (max-width: 600px) {
   .build-panel > :is(.part-editor, .chord-editor, .melody-editor, .score-editor) { display: block; }
   .build-panel :is(.part-editor, .chord-editor, .melody-editor) .staff-editor-controls { position: static; display: flex; margin: 6px 0 0; max-height: none; }
-  .build-panel :is(.part-editor, .chord-editor, .melody-editor) .staff-editor-btn { min-height: var(--rail-btn); }
+  .build-panel :is(.part-editor, .chord-editor, .melody-editor) .staff-editor-controls .staff-editor-btn { min-height: var(--rail-btn); }
 }
 /* Composing a melody: the plan above the stave, and the list to judge it by afterwards. */
 .melody-plan { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 8px 0 4px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0; }
@@ -758,6 +759,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .score-editor > .staff-editor[hidden] { display: none; }
 .score-editor-parts, .figure-choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .score-editor-parts { margin: 8px 0; }
+.staff-editor.locked .part-styles { display: none; }
 .score-editor-parts .staff-editor-btn { min-height: 44px; padding: 0 14px; }
 :is(.score-editor-parts, .figure-choices) .staff-editor-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 /* A long melody runs to several lines, so its buttons stay in view below it. */

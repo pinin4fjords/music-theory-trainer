@@ -48,12 +48,13 @@ function toMend(places, faultsOf, weightOf = (_) => 1) {
 
 const sentence = (check) => (d) => `${check.explain(d)}.`;
 
-function assessParts({ check: spec }, { chords }) {
-  const found = partCheck.diagnose(spec, chords);
+function assessParts({ check: spec }, { chords, style }) {
+  const faultsIn = (written) => partCheck.diagnose(spec, { chords: written, style });
+  const found = faultsIn(chords);
   const own = chords.flatMap((notes, at) => (at < spec.given ? [] : notes.flatMap((n, part) => (part ? [{ at, part, n }] : []))));
   const filled = own.filter(({ n }) => n);
   const without = (cleared) => chords.map((notes, i) => notes.map((n, k) => (cleared.some(({ at, part }) => at === i && part === k) ? null : n)));
-  const wrong = toMend(filled, (cleared) => partCheck.diagnose(spec, without(cleared)).filter(isError));
+  const wrong = toMend(filled, (cleared) => faultsIn(without(cleared)).filter(isError));
   const unfinished = say(own.filter(({ n }) => !n).map(({ at }) => at));
   return {
     share: (filled.length - wrong.length) / own.length,

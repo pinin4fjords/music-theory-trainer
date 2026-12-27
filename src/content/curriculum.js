@@ -655,17 +655,20 @@ const grades = [
         id: "g6-part-writing", title: "Writing chords in four parts",
         why: "Four singers each need a line that makes sense by itself, and together the lines have to make the chord. Most of the rules protect one or the other: smooth, singable lines, and four parts that can be heard as four.",
         history: "Four-part writing for soprano, alto, tenor and bass is the texture of the Lutheran chorale, and Bach's chorale harmonisations have long been the standard model for it.",
-        exam: "You are given a bass of about four bars and told which chords to write above it, in four parts for voices or for keyboard. Here you write for voices, in shorter phrases.",
+        exam: "You are given a bass of about four bars and told which chords to write above it, in four parts for voices or for keyboard, whichever you like. Here the chords are always shown by figures.",
         what: "<p>The four parts are <b>soprano</b> and <b>alto</b> on the treble stave and <b>tenor</b> and <b>bass</b> on the bass stave. Stems go up for soprano and tenor, down for alto and bass.</p>"
           + "<p><b>Each chord.</b> A triad has three notes for four parts, so one is doubled: usually the <b>root</b>, or the <b>5th</b> when it is in the bass of a 6/4. Never double the <b>leading note</b>. A perfect 5th may be left out if it has to be, but not the root or 3rd. Keep soprano and alto, and alto and tenor, within an octave of each other. The tenor can be any distance from the bass. The parts must not cross.</p>"
           + "<p><b>Between chords.</b> Keep a note that both chords share, and move the others as little as you can. No two parts may move from one <b>perfect 5th</b> to another, or from one <b>octave</b> to another. These are <b>parallel</b> or <b>consecutive</b> 5ths and octaves. The leading note in V or vii° <b>rises</b> to the tonic, though in an inner part it may fall instead. In a minor key, avoid the <b>augmented 2nd</b> between the 6th and the raised 7th.</p>"
+          + "<p><b>For keyboard.</b> The left hand has the bass and the right hand the other three parts, on the treble stave. They have to fit under one hand, so the lowest and highest are no more than an <b>octave</b> apart. The gap above the bass can be any size. The other rules are the same, parallel 5ths and octaves included.</p>"
           + "<p>There are many good answers. Yours is marked on the rules, not against one model.</p>",
         questions: QM([
           Q("harmony.four-part.faults", "Find the fault in four-part writing", "harmony", "recognise", 6, partWriting.faultQuestion),
           Q("harmony.four-part.chord", "Write one chord in four parts", "harmony", "construct", 6, partWriting.chordQuestion),
           Q("harmony.four-part.join", "Join two chords in four parts", "harmony", "construct", 6, partWriting.joinQuestion),
           Q("harmony.four-part.passage", "Write four parts above a figured bass", "harmony", "construct", 6, partWriting.passageQuestion),
-        ], [30, 20, 30, 20]),
+          Q("harmony.four-part.keyboard", "Write for keyboard above a figured bass", "harmony", "construct", 6, partWriting.keyboardQuestion),
+          Q("harmony.four-part.whole", "Write four parts above a four-bar bass", "harmony", "construct", 6, partWriting.wholeQuestion),
+        ], [25, 15, 20, 15, 10, 15]),
       },
       {
         id: "g6-non-chord", title: "Melodic decoration",
