@@ -9,7 +9,7 @@ import momentStaves from "../src/ui/moment-staves.js";
 const DAY = 86400000;
 
 function context(now = Date.now()) {
-  return { C, now: () => now, audio: { events: vi.fn(), after: vi.fn(), isPlaying: () => false } };
+  return { C, now: () => now, audio: { events: vi.fn(), after: vi.fn(), isPlaying: () => false, isReady: () => true } };
 }
 
 describe("the day's opening", () => {
@@ -54,8 +54,26 @@ describe("a session as a tune", () => {
   });
 
   it("keeps to the last ten answers of a longer session", async () => {
-    const { crossed } = await draw([...Array(10).fill(false), ...Array(10).fill(true)]);
+    const { node, crossed } = await draw([...Array(10).fill(false), ...Array(10).fill(true)]);
     expect(crossed).toEqual(Array(10).fill(false));
+    expect(node.querySelector(".staff").getAttribute("aria-label")).toBe("Your last 10 answers as a tune: 10 notes, none crossed");
+  });
+
+  it.each([
+    ["too few answers", Array(4).fill(true)],
+    ["most answers wrong", [true, true, false, false, false]],
+    ["the last ten mostly wrong", [...Array(10).fill(true), ...Array(10).fill(false)]],
+  ])("is not made from %s", (_, results) => {
+    expect(momentStaves.session(context(), results)).toBeNull();
+  });
+
+  it("plays its cadence alone only if the piano is ready", () => {
+    const ctx = context();
+    momentStaves.cadence(ctx);
+    expect(ctx.audio.events).toHaveBeenCalledOnce();
+    ctx.audio.isReady = () => false;
+    momentStaves.cadence(ctx);
+    expect(ctx.audio.events).toHaveBeenCalledOnce();
   });
 
   it("plays the tune and then a cadence", async () => {
@@ -70,6 +88,15 @@ describe("a session as a tune", () => {
 describe("the launch screens", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const linked = [...html.matchAll(/"apple-touch-startup-image".*?href="([^"]+)"/g)].map(([, href]) => href);
+
+  it("are each the size of the screen that asks for it", () => {
+    const links = [...html.matchAll(/device-width: (\d+)px\) and \(device-height: (\d+)px\).*?ratio: (\d)\) and \(orientation: (\w+)\)" href="([^"]+)"/g)];
+    expect(links).toHaveLength(linked.length);
+    links.forEach(([, w, h, ratio, way, href]) => {
+      const png = fs.readFileSync(href), size = [w * ratio, h * ratio];
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], href).toEqual(way === "portrait" ? size : size.reverse());
+    });
+  });
 
   it("are all in the folder that the site is packaged with", () => {
     expect(linked.map((href) => href.replace("icons/launch/", "")).sort()).toEqual(fs.readdirSync("icons/launch").sort());

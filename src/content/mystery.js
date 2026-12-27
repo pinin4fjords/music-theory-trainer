@@ -10,11 +10,11 @@
  */
 import M from "../music.js";
 import rngApi from "../core/rng.js";
+import srs from "../core/srs.js";
 import auralData from "./aural/data.js";
 import excerptsApi from "./aural/excerpts.js";
 
 const { PERIODS } = auralData;
-const DAY_MS = 24 * 60 * 60 * 1000;
 // Seconds of music it takes to judge a style.
 const MIN_LENGTH = 6;
 
@@ -63,8 +63,7 @@ function onePerWork(list) {
 }
 
 function pieceFor(day, excerpts) {
-  const [y, m, d] = day.split("-").map(Number);
-  const number = Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+  const number = srs.dayNumber(day);
   const round = Math.floor(number / PERIODS.length);
   const period = rngApi.create(`mystery-round-${round}`).shuffle(PERIODS.slice())[number % PERIODS.length];
   const pool = onePerWork(excerpts.filter((ex) => ex.facts.period.name === period && suits(ex)));

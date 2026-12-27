@@ -18,6 +18,7 @@ import auralView from "./aural.js";
 import practiseNext from "../../core/practise-next.js";
 import notation from "../../notation.js";
 import playableStaff from "../playable-staff.js";
+import srs from "../../core/srs.js";
 import momentStaves from "../moment-staves.js";
 import streakNotes from "../streak-notes.js";
 import welcomeMotif from "../../content/welcome-motif.js";
@@ -59,7 +60,7 @@ function render(main, ctx) {
     main.appendChild(view);
     const { caption, spec, sound, beatSec } = welcomeMotif;
     view.querySelector(".onboarding-copy").appendChild(playableStaff.node(ctx, notation.staffHTML(spec), {
-      name: `Hear it: ${caption}`, bare: true, play: () => ctx.audio.events(sound, beatSec), follow: { sound, beatSec },
+      name: `Hear it: ${caption}`, bare: true, follow: { sound, beatSec },
     }));
     view.querySelector("#grade-choice").appendChild(C.gradePicker(ctx.content.grades, {
       label: "Choose your grade",
@@ -83,11 +84,13 @@ function render(main, ctx) {
     C.focus(view.querySelector("h1"));
   }
 
+  const run = st.streak > 1 ? `${Number(st.streak)} days in a row, a quaver for each` : "Day one of a new streak: a quaver";
+  const doneLine = done ? `<p class="done-streak">${streakNotes.html(st.streak)}${run}</p>` : "";
   const view = C.el(`
       <div class="view home-view">
         <header class="page-heading${done ? " moment" : ""}">
           <h1 tabindex="-1">${done ? "Done for today" : "Today’s practice"}</h1>
-          ${done ? `<p class="done-streak">${streakNotes.html(st.streak)}${st.streak > 1 ? `${Number(st.streak)} days in a row, a quaver for each` : "Day one of a new streak: a quaver"}</p>` : ""}
+          ${doneLine}
         </header>
         <section class="card start-card" aria-labelledby="start-heading">
           <h2 id="start-heading">${done ? `Another ${sessionLength}?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
@@ -197,6 +200,12 @@ function render(main, ctx) {
 
   paintSaveStatus(view, ctx);
   view.querySelector("#manage-data").addEventListener("click", () => ctx.router.navigate("data"));
+
+  // An app on the home screen can stay open overnight.
+  const day = srs.dayKey(ctx.now());
+  const checkDay = () => { if (!document.hidden && srs.dayKey(ctx.now()) !== day) ctx.router.refresh({ quiet: true }); };
+  document.addEventListener("visibilitychange", checkDay);
+  return () => document.removeEventListener("visibilitychange", checkDay);
 }
 
 // Repaints only the save-status line, so news from storage doesn't

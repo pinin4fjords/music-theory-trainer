@@ -59,7 +59,6 @@ function isValidSnapshot(s) {
     && (Array.isArray(s.drill) && s.drill.every((ref) => ref && typeof ref === "object") || PRACTICE_LABEL[s.curriculum]));
 }
 
-const MIN_TUNE = 5; // the fewest answers that make a tune
 const PRACTICE_LABEL = { written: "theory", aural: "aural" };
 
 // --- Main render ----------------------------------------------------------
@@ -188,6 +187,7 @@ function render(main, ctx, arg) {
   const sessionLabel = single ? ctx.session.drillLabel(single) : `${C.gradeLabel(settings.grade)} ${PRACTICE_LABEL[curriculum]}`;
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
+  const skipped = new Set(); // the questions, by index, that could not be shown
   let score = resuming ? Math.max(0, Number(saved.score) || 0) : 0;
   let stopQuestion = () => {}; // lets go of the current question's keys, mic and clock
   // True while there's a live, resumable session to protect - cleared once
@@ -354,6 +354,7 @@ function render(main, ctx, arg) {
       });
     } catch {
       // A question that cannot be shown is skipped rather than ending the session.
+      skipped.add(idx);
       idx++;
       return nextQuestion();
     }
@@ -498,11 +499,11 @@ function render(main, ctx, arg) {
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
-    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick) => !pick.secondGo);
-    // A tune of crosses would rub in a hard session.
-    if (counted >= MIN_TUNE && score >= counted / 2) {
+    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick, i) => !pick.secondGo && !skipped.has(i));
+    const tune = score >= counted / 2 && momentStaves.session(ctx, answered.map((pick) => pick.correct));
+    if (tune) {
       finishCard.classList.add("moment");
-      finishCard.prepend(momentStaves.session(ctx, answered.map((pick) => pick.correct)));
+      finishCard.prepend(tune);
       momentStaves.cadence(ctx);
     }
     const encore = encoreCard.card(ctx, answered, ctx.rng.create(`encore-${rng.seed}`));

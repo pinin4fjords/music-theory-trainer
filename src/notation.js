@@ -54,7 +54,7 @@
  *   gap?: boolean|"blank", ticks?: number, tieToNext?: boolean, ties?: number[], tiedFrom?: number[], mark?: boolean,
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
  *   ornamentSigns?: { above?: number, below?: number },
- *   crossed?: boolean, grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
+ *   grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
  *   articulation?: Articulation|Articulation[],
  *   tremolo?: 1|2|3, tremoloPair?: 1|2|3, isHalved?: boolean, clef?: Clef, at?: number,
  *   fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
@@ -85,7 +85,7 @@
  *   voltas?: Array<[number, number, string, boolean?]>,
  *   brackets?: Array<[number, number, string?]>,
  *   barStyles?: Object<number, string>, startBar?: string, endBar?: string,
- *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean, display?: { wave?: number, run?: number },
+ *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean, display?: { wave?: number, crossed?: number[] },
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
  *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
  * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: Array<[number|null, number|null]>,
@@ -119,8 +119,9 @@
  * `display` is for a single stave that decorates a page, never one to answer a question
  * from: it bends the stave (staff-display.js), and gives each note or chord the class
  * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
- * close to the stave, so it does not suit notes on ledger lines. There, `crossed` puts a small
- * cross beside a note's head, away from its stem, and gives it the class `staff-crossed`.
+ * close to the stave, so it does not suit notes on ledger lines. Its ends
+ * are open unless `startBar` or `endBar` is set. `wave` is how far it swings, and `crossed` lists
+ * columns to put a small cross by, away from the stem, with the class `staff-crossed`.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
  * so the font arrives with the first hydrate that finds a glyph. Until then
@@ -1135,8 +1136,9 @@ function render(host, spec) {
   const staves = built.map((b) => {
     const top = y + (b.above - 4) * SPACE; // VexFlow puts the top line 4 spaces below the stave's y
     const stave = new VF.Stave(left, top, 200);
-    if (b.spec.startBar) stave.setBegBarType(VF.BarlineType[BAR_STYLE[b.spec.startBar].type]);
-    if (b.spec.endBar) stave.setEndBarType(VF.BarlineType[BAR_STYLE[b.spec.endBar].type]);
+    const { startBar = spec.display && "none", endBar = spec.display && "none" } = b.spec;
+    if (startBar) stave.setBegBarType(VF.BarlineType[BAR_STYLE[startBar].type]);
+    if (endBar) stave.setEndBarType(VF.BarlineType[BAR_STYLE[endBar].type]);
     if (!b.spec.hideClef) stave.addClef(vexClef(b.clef), "default", clefSign(b.clef));
     const key = vexKeySignature(b.sig);
     if (key) stave.addKeySignature(key);
@@ -1225,7 +1227,7 @@ function render(host, spec) {
     };
   });
   const { voices: [firstVoice], ...first } = layouts[0];
-  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width, stems: built[0].notes[0].map((n) => (n.hasStem() ? n.getStemDirection() : 1)) });
+  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width, notes: built[0].notes[0] });
   return {
     svg, width, height: height + rise, rise, ...first, ...firstVoice,
     signHeads,
@@ -1388,7 +1390,9 @@ function themeSvg(svg, width, height, scale, rise) {
 }
 
 const CROSS = 3; // half its width
-function drawCross(group, stem) {
+const RUN = 60; // how far a decorative stave's lines go on past the music
+function drawCross(group, note) {
+  const stem = note.hasStem() ? note.getStemDirection() : 1;
   const sign = group.querySelector(".vf-notehead text");
   const x = Number(sign.getAttribute("x")) + HEAD_WIDTH / 2, y = Number(sign.getAttribute("y")) + stem * 13;
   const cross = document.createElementNS(group.namespaceURI, "path");
@@ -1398,15 +1402,15 @@ function drawCross(group, stem) {
   group.classList.add("staff-crossed");
 }
 
-function drawForDisplay(host, svg, spec, { heads, topY, left, width, stems }) {
-  const { run = 0 } = spec.display;
-  const columns = voicesOf(spec)[0];
-  const groups = columns.map(([head], i) => (head.rest || head.gap || !heads[i][0] ? null : heads[i][0].closest(".vf-stavenote")));
-  groups.forEach((group, i) => { if (group && columns[i][0].crossed) drawCross(group, stems[i]); });
+function drawForDisplay(host, svg, spec, { heads, topY, left, width, notes }) {
+  const { wave, crossed = [] } = spec.display;
+  const groups = voicesOf(spec)[0].map(([head], i) => (head.rest || head.gap || !heads[i][0] ? null : heads[i][0].closest(".vf-stavenote")));
+  crossed.forEach((i) => drawCross(groups[i], notes[i]));
   const middle = topY + 2 * SPACE;
-  const reach = staffDisplay.bend(svg, { left, right: width - 4, middle }, spec.display);
-  const box = { width: width + 2 * run, height: 2 * reach };
-  svg.setAttribute("viewBox", `${-run} ${middle - reach} ${box.width} ${box.height}`);
+  const reach = staffDisplay.bend(svg, { left, right: width - 4, middle }, { wave, run: RUN });
+  const box = { width: width + 2 * RUN, height: 2 * reach };
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.setAttribute("viewBox", `${-RUN} ${middle - reach} ${box.width} ${box.height}`);
   ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE * (spec.scale || 1)))));
   host.classList.add("staff-display");
   groups.forEach((group, i) => {
