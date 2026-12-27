@@ -97,6 +97,14 @@ describe("item coverage - a learner practising daily", () => {
     expect(back.reduce((n, x) => n + x) / back.length).toBeGreaterThanOrEqual(4);
   });
 
+  it.each([1, 2, 4, 5])("never repeats an item in a short drill on Grade %i signs, where one form has a single question", (grade) => {
+    const unit = session.scheduleUnits(session.gradeTopics(content, grade)).filter((u) => session.cardKey(u) === `terminology.signs.g${grade}`);
+    for (let seed = 0; seed < 60; seed++) {
+      const keys = session.buildSingle(unit, rng.create(`signs-${seed}`), 5, {}).map(({ q }) => practiceItems.of(q).join());
+      expect(new Set(keys).size, `seed ${seed}`).toBe(keys.length);
+    }
+  });
+
   it.each([1, 2, 3, 4, 5, 6, 7, 8])("never asks twice about one term in a drill or a session at Grade %i", (grade) => {
     const id = `terminology.terms.g${grade}`;
     const units = session.scheduleUnits(session.gradeTopics(content, grade));

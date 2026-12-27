@@ -24,9 +24,7 @@
  * Default export: the module's API object.
  */
 import analytics from "./analytics.js";
-import itemMemory from "./item-memory.js";
 import manifest from "./curriculum-manifest.js";
-import practiceItems from "./practice-items.js";
 
 const WINDOW = 20;
 
@@ -176,9 +174,7 @@ function coverage(srsMap, topics, grade) {
   const all = analytics.uniqueObjectives(topics.filter((t) => t.grade === grade));
   const skills = all.filter((o) => !manifest.isEnrichment(o.id));
   const { total, unseen } = analytics.skillCounts(srsMap, skills);
-  const lists = skills.filter((o) => practiceItems.isMemorised(o.id)).map((o) => itemMemory.learnt(srsMap, o.id));
-  const sum = (key) => lists.reduce((n, list) => n + list[key], 0);
-  return { met: total - unseen, total, extra: all.length - total, known: sum("right"), toKnow: sum("needed") };
+  return { met: total - unseen, total, extra: all.length - total, ...analytics.listsLearnt(srsMap, topics, grade) };
 }
 
 const allMet = ({ met, total }) => met >= total;

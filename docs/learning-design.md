@@ -60,7 +60,8 @@ What the app does for a learner, and why it works that way.
 - **Lists get places of their own until half known**: a list has one card, so its reviews alone would ask about one of
   its many terms every few days. While fewer than half its items were right when last asked, 15% of a theory
   session (one question in 5, two in 10, three in 20) goes to items of such lists, most needed first and the working grade before those below. They
-  are asked whether or not the list is due, during a backlog too, and in every session of a day, since each is a different item. The
+  are asked whether or not the list is due, during a backlog too, and in every session of a day, since each is a different item. As most are new to the
+  learner, their answers don't count towards the scores that move the grade, which would otherwise pull good learners down. The
   working grade's new skills, and missed ones, still come first ([why](#research-behind-the-schedule)).
 - **Your level** - a card on Progress shows the grade you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
@@ -251,7 +252,8 @@ What the app does for a learner, and why it works that way.
 - **A list needs more places than one skill.** With a place in each session kept for them (7 weeks, 12 simulated learners a row), learners got
   about 2.0 questions on terms in 10 at Grade 3, up from 0.9, and 2.9 in 20 at Grade 5, up from 1.2. They knew half the list after about four
   weeks, where none had after seven. Known skills over a week late went from 56% to 52% and from 44% to 47%, which is within
-  chance. Keeping the places until the whole list was known added fewer terms and made more reviews late (58% and 54%), so they end at half.
+  chance. Keeping the places until the whole list was known added fewer terms and made more reviews late (58% and 54%), so they end at half. With 5 questions a day
+  a session has one such place, so Grade 5's half of 135 terms takes months. The checklist for moving up shows how far along it is.
 
 None of these studies is of music theory, and most are of adults learning words or facts. The next-day return is a judgement that
 fits them, not a figure taken from them. Simulations used to compare schedules show where practice time goes, not how

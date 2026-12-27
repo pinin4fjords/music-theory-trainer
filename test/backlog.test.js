@@ -123,7 +123,7 @@ describe("a session with a backlog", () => {
       const srsMap = cards(skills, isDue ? skills.length : 0, { due: -3, asked: [0] });
       if (known) lists.forEach(({ id }) => { srsMap[id].items = allItems(id); });
       return session.build({ content, settings: { grade }, srsMap, rng: rng.create("s"), now: NOW, length })
-        .filter(({ topic }) => topic.aim === "new" && practiceItems.isMemorised(session.cardKey(topic))).map(({ q }) => `${q.meta.objectiveId} ${practiceItems.of(q)[0]}`);
+        .filter(({ topic }) => topic.forList).map(({ q }) => `${q.meta.objectiveId} ${practiceItems.of(q)[0]}`);
     };
     [[5, 1], [10, 2], [20, 3]].forEach(([length, places]) => {
       const items = asked(length, false);

@@ -192,6 +192,13 @@ describe("automatic grading", () => {
     expect(document.querySelector(".grade-change")).toBeNull();
   });
 
+  it("leaves the extra questions on lists out of the results", () => {
+    const srsMap = Object.fromEntries(Object.entries(keptUp(2)).map(([id, card]) => [id, { ...card, items: {} }]));
+    const app = bootAuto({ grade: 2, sessionLength: 10 }, {}, srsMap);
+    playSession(app);
+    expect(Object.values(app.store.get().gradeHistory).flat()).toHaveLength(8);
+  });
+
   it("leaves single-topic practice out of the results", () => {
     const app = bootAuto({ grade: 2 }, {});
     playSession(app, { single: content.grades[0].topics[0] });
@@ -233,7 +240,7 @@ describe("Your level card on Progress", () => {
   ])("puts the skills tried first and each score apart, with %s", (_, history, here, next) => {
     bootAuto({ grade: 4 }, history).router.navigate("progress");
     const score = (grade, value) => `Grade ${grade} score${value.startsWith("done") ? ", " : ": "}${value}`;
-    expect(steps()).toEqual(["Grade 4 theory skills tried: 0 of 30", expect.stringMatching(/^Grade 4 terms and names known: 0 of \d+$/), score(4, here), score(5, next)]);
+    expect(steps()).toEqual(["Grade 4 theory skills tried: 0 of 30", expect.stringMatching(/^Half of Grade 4 terms and names known: 0 of \d+$/), score(4, here), score(5, next)]);
     expect(document.querySelector(".move-up").textContent).not.toMatch(/All done/);
   });
 
@@ -270,7 +277,7 @@ describe("Your level card on Progress", () => {
 
   it("says a move is one session away when everything is in place", () => {
     bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, mastered(2)).router.navigate("progress");
-    expect(steps()).toEqual(["Grade 2 theory skills tried, done: 23 of 23", expect.stringMatching(/^Grade 2 terms and names known, done: (\d+) of \1$/), "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
+    expect(steps()).toEqual(["Grade 2 theory skills tried, done: 23 of 23", expect.stringMatching(/^Half of Grade 2 terms and names known, done: (\d+) of \1$/), "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
     expect(document.querySelector(".move-up").textContent).toContain("All done. Keep it up in your next theory session to move up.");
   });
 

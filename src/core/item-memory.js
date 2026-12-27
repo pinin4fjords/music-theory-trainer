@@ -149,7 +149,7 @@ const LEFT_TO_CHANCE = 3;
 
 /**
  * Judges the questions drawn for a session. `forSkill(id, aim)` gives what to look for in one
- * question: `need(q)`, from 0 to 1; `enough`, the need that ends the search; and `draws`, the
+ * question: `need(q)`, from 0 to 1, or -1 to repeat an item of a list; `enough`, the need that ends the search; and `draws`, the
  * most to draw, which is few where a question takes long to compose. Wanted first is an item last
  * missed, then one never asked, then one not asked lately; an `aim` of "new" puts items
  * never asked first. `asked(q)` keeps later questions off its items.
@@ -183,7 +183,7 @@ function planner(srsMap) {
     const isList = practiceItems.isMemorised(id);
     const isRepeat = (q) => isList && practiceItems.of(q).every((label) => known[label] === Infinity);
     const need = (q) => {
-      if (isRepeat(q)) return 0;
+      if (isRepeat(q)) return -1;
       const offered = practiceItems.offered(q).map((label) => label.toLowerCase());
       const at = groups.findIndex((group) => offered.some((label) => group.has(label)));
       return at < 0 ? 0 : 1 / (at + 1);

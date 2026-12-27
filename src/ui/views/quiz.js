@@ -389,7 +389,7 @@ function render(main, ctx, arg) {
       }
       const credit = correct ? (assisted ? 0.5 : 1) : 0;
       score += credit;
-      if (movesGrade) answerRecord.grade = topic.grade;
+      if (movesGrade && !topic.forList) answerRecord.grade = topic.grade;
       ctx.store.recordAnswer(q.meta.objectiveId, answerRecord);
 
       // Log a miss for the Progress view's "recent misses" review list.

@@ -329,7 +329,7 @@ function generate(topic, rng) {
 // (core/item-memory.js) needs most of several of the form first drawn: a search across
 // forms would ask mostly the one with the most to look for.
 function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
-  let best = null, most = -1, form;
+  let best = null, most = -Infinity, form;
   for (let i = 0; best ? i < draws && most < enough : i < MOST_TRIES; i++) {
     let q;
     try {
@@ -343,10 +343,11 @@ function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
       warn({ topicId: topic.id, reason: result.errors.join("; ") });
       continue; // try regenerating
     }
-    if (!isFresh(q) || (best && practiceItems.formOf(q) !== form)) continue;
+    if (!isFresh(q) || (form && practiceItems.formOf(q) !== form)) continue;
     const needed = need(q);
     if (needed > most) [best, most] = [q, needed];
-    form ??= draws > 1 && practiceItems.formOf(q);
+    // A form with one item, once asked, has only repeats to offer.
+    if (needed >= 0) form ??= draws > 1 && practiceItems.formOf(q);
   }
   return best;
 }
@@ -448,14 +449,15 @@ const LIST_SHARE = 0.15;
 /**
  * Up to `n` places for items of the lists that need more to be secure, most to those that need
  * most, the highest grade first. A list's first place is for an item missed on an earlier day,
- * if any. None while the working `grade` has skills still to begin, as those come first.
+ * if any. The units carry `forList: true`, as answers to what is mostly new say little about being
+ * ready for a grade. None while the working `grade` has skills still to begin, as those come first.
  */
 function forLists(units, n, grade, srsMap, now) {
   if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(srsMap, unit))) return [];
   const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(srsMap, unit))
     .map((unit) => { const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit)); return { unit, left: needed - right }; });
   const owed = new Set(behind.map(({ unit }) => unit).filter((unit) => missedBefore(srsMap, unit, now) != null).map(cardKey));
-  return claimPlaces(behind, n).map((unit) => (owed.delete(cardKey(unit)) ? { ...unit, aim: "missed" } : unit));
+  return claimPlaces(behind, n).map((unit) => ({ ...unit, forList: true, aim: owed.delete(cardKey(unit)) ? "missed" : unit.aim }));
 }
 
 // Fraction of a higher-grade session reserved for lower-grade questions, so we

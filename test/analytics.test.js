@@ -285,6 +285,14 @@ describe("analytics - grade suggestion", () => {
     expect(analytics.gradeSuggestion(masterUpTo(3), topics, 1)).toMatchObject({ direction: "up", grade: 4 });
   });
 
+  it.each([1, 2, 3, 4, 5, 6, 7])("waits for half of Grade %i's terms, whatever else is solid", (grade) => {
+    const map = masterUpTo(grade);
+    // Grades share what they remember of terms.
+    Object.keys(map).filter((id) => id.startsWith("terminology.terms.")).forEach((id) => { map[id] = { ...map[id], items: {} }; });
+    expect(analytics.gradeSuggestion(masterUpTo(grade), topics, grade)).toMatchObject({ direction: "up", grade: grade + 1 });
+    expect(analytics.gradeSuggestion(map, topics, grade)).toBeNull();
+  });
+
   it("suggests nothing above the top grade", () => {
     const all = masterUpTo(Infinity);
     expect(analytics.gradeSuggestion(all, topics, 7)).toMatchObject({ direction: "up", grade: 8 });
