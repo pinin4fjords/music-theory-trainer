@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+A record of changes up to 27 December 2026. Later changes are described in the
+[merged pull requests](https://github.com/pinin4fjords/music-theory-trainer/pulls?q=is%3Apr+is%3Amerged).
+
+## Changes after 2.6.0, to 27 December 2026
 
 - Home has a famous opening each day, one of 16. Press it to hear it, and its name appears.
 - When the day's practice is done, Home says so on a panel in the app icon's colours, with your run of days in notes: a quaver for each day, joining into

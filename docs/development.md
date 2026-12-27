@@ -18,12 +18,11 @@ pointing to the hosted site or `npm start` instead.
 ```bash
 npm install
 npm start            # serve the app at http://127.0.0.1:8000/
-npm run check        # lint + type check + content validation + tests (CI adds the browser tests)
+npm run check        # lint + type check + tests (CI adds the browser tests)
 
 npm test             # vitest (watch: npm run test:watch)
 npm run lint         # eslint
 npm run typecheck    # tsc --checkJs over src/ (JSDoc types; nothing is emitted)
-npm run validate-content   # schema-check the curriculum + 60 questions/generator
 npm run test:e2e     # browser tests (see CONTRIBUTING.md)
 npm run coverage     # test coverage report
 ```
@@ -62,38 +61,16 @@ card ordering and shuffling all thread the same instance. Production seeds from 
 (sessions vary); **tests pass a fixed seed, so a generator's output is exactly
 reproducible** and can be asserted on.
 
-`test/generators.test.js` and `npm run validate-content` generate 60 questions from every
-generator under a fixed seed and assert each one is schema-valid; a malformed question
-fails the build. At runtime, the session builder revalidates each generated question and
-**skips** any invalid one (logging a structured warning with the topic id and reason), so
-one bad generator can never crash practice.
+The tests sample every generator (see
+[Testing your topic](../CONTRIBUTING.md#testing-your-topic)). At runtime, the session builder
+revalidates each generated question and **skips** any invalid one (logging a structured
+warning with the topic id and reason), so one bad generator can never crash practice.
 
 `test/properties.test.js` uses [fast-check](https://github.com/dubzzz/fast-check) to assert
 laws over thousands of generated inputs: interval arithmetic, scale spelling, staff-editor
 grading, SRS box moves, and that every objective builds a valid question with distinct
 choices from any seed. It runs from a fixed seed so CI is reproducible; set `FC_SEED` to
 explore others. A failure prints the seed and the shrunk counterexample.
-
-## Test coverage
-
-The suite (`test/`, Vitest + jsdom) covers:
-
-- music primitives (intervals incl. compound/inversion, scales, key sigs, enharmonics, roundtrip invariants)
-- SRS behaviour (promotion/demotion/due/priority/weakness)
-- property-based laws for the theory model, grading and generators (fast-check)
-- aural grading boundaries (pitch, interval, clap, pulse and multi-phrase tolerances)
-- session assembly (grade filtering, foundational review, determinism, invalid-content skipping)
-- deterministic RNG
-- schema validation + whole-curriculum validity
-- developer-only curriculum coverage by objective, task form, stage and prerequisite
-- content generators (60 questions/generator, determinism, diagnostic meta)
-- storage migration + backup/restore + corruption fallback
-- the state store (answers, streaks, lab notes, persistence)
-- deterministic lab calculations, shared lab DOM, lesson/feedback links and mastery separation
-- DOM quiz flow (boot, navigation, answering, feedback, streak)
-- accessibility (live region, staff labels, button choices, number-key select, focus)
-- an axe-core rule sweep of every view, answer mode and menu state (colour contrast
-  is checked in the browser tests)
 
 ## README screenshots
 

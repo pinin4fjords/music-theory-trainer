@@ -194,13 +194,10 @@ most often missed:
 - Add a test that fails without the fix. Test the general rule across every
   objective, grade or screen it applies to, so that new content is held to it
   too, rather than only the example in the issue.
-- Add an entry at the top of `CHANGELOG.md` under Unreleased, written for a
-  learner, with the issue number. Update `README.md` and
-  `docs/` where they describe what changed.
+- Update `README.md` and `docs/` where they describe what changed.
 
 **Checks.** CI runs the full suites, so don't run them locally: no
-`npm run check`, bare `npm test`, `npm run validate-content` or bare
-`npm run test:e2e`, even just before the push. `CONTRIBUTING.md` asks for them,
+`npm run check`, bare `npm test` or bare `npm run test:e2e`, even just before the push. `CONTRIBUTING.md` asks for them,
 but the green CI run in step 8 meets that. Locally, run only:
 
 - the test files you add or are unsure about, by path
@@ -249,10 +246,9 @@ repeat your step 3 measurement.
 
 ## 7. Open the PR
 
-Fetch and merge `origin/main` first if it has moved. `CHANGELOG.md` conflicts
-almost every time, because each PR adds an entry at the top: keep both entries.
-Then lint and type check as in step 5, and leave the suites to CI. Never rebase
-or force-push.
+Fetch and merge `origin/main` first if it has moved. Then lint
+and type check as in step 5, and leave the suites to CI. Never rebase or
+force-push.
 
 Before pushing, search the diff, commit messages and PR text for the exam
 board's name, em dashes and conflict markers.
@@ -328,7 +324,7 @@ nobody picks work from there. When you do file:
 ## 10. Finish
 
 **Without a merge request:** stop here. Leave the PR open and the worktree in
-place, since review changes and changelog conflicts are likely.
+place, since review changes are likely.
 
 **With one:** `main` has no branch protection, so GitHub will accept a merge on
 red. Merge only the exact commit that was reported green:

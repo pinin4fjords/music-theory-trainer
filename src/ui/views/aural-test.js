@@ -39,11 +39,6 @@ import modes from "../quiz/answer-modes.js";
 import takes from "../quiz/takes.js";
 import leadIn from "../quiz/lead-in.js";
 import question from "../quiz/question.js";
-import "../quiz/mic-sequence.js";
-import "../quiz/multi-echo.js";
-import "../quiz/clap.js";
-import "../quiz/pulse-tap.js";
-import "../quiz/describe.js";
 import describe from "../../content/aural/describe.js";
 
 const { AGAIN } = auralTest;
