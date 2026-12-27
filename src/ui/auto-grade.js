@@ -90,9 +90,9 @@ function checklist(C, s) {
   return el;
 }
 
-function textCard(C, className, title, lines) {
-  const el = C.el(`<div class="card ${className}"><h2 class="card-title"></h2></div>`);
-  el.querySelector("h2").textContent = title;
+function textCard(C, className, title, lines, tag = "h2") {
+  const el = C.el(`<div class="card ${className}"><${tag} class="card-title"></${tag}></div>`);
+  el.querySelector(tag).textContent = title;
   lines.forEach((line) => { el.appendChild(C.el(`<p class="muted"></p>`)).textContent = line; });
   return el;
 }
@@ -101,7 +101,8 @@ function textCard(C, className, title, lines) {
  * End of a theory session: make the grade change recent answers call for and
  * announce it, or report on the stretch questions the session held.
  * @param {number} stretchAsked how many of the session's questions were stretch ones
- * @returns {HTMLElement|null}
+ * @returns {{ card: HTMLElement, change?: "up"|"down", announce?: string }|null} the
+ *   card, which has the page's h1 for a move up, and what a screen reader should hear of a move
  */
 function afterSession(ctx, stretchAsked) {
   const C = ctx.C;
@@ -112,19 +113,20 @@ function afterSession(ctx, stretchAsked) {
     if (!stretchAsked) return null;
     const card = textCard(C, "grade-change", `Grade ${s.grade + 1} stretch`, [`${stretchAsked} of these questions came from Grade ${s.grade + 1}.`]);
     card.append(checklist(C, s), C.help("How moving up works", moveUpHelp(s)));
-    return card;
+    return { card };
   }
 
   const { from, to } = change;
-  const copy = change.direction === "up"
+  const up = change.direction === "up";
+  const copy = up
     ? {
-      className: "grade-change promoted",
+      className: "grade-change promoted moment",
       title: `🎉 You've moved up to Grade ${to}`,
       body: `Practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`
         + `${examCoverage.of(from) ? ` The Grade ${from} exam asks for more than is practised here: the Grade ${from} intro lists what.` : ""}`,
       announce: `Moved up to Grade ${to}.`,
       undo: `Stay on Grade ${from} for now`,
-      undone: `Staying on Grade ${from}. Grade ${to} questions will keep appearing as stretch, and you'll move up once they're reliable.`,
+      undone: `Grade ${to} questions will keep appearing as stretch, and you'll move up once they're reliable.`,
     }
     : {
       className: "grade-change",
@@ -132,21 +134,23 @@ function afterSession(ctx, stretchAsked) {
       body: `Practice now centres on Grade ${to} to firm up the foundations; Grade ${from} questions come back as stretch once it's going well.`,
       announce: `Moved back to Grade ${to}.`,
       undo: `Keep Grade ${from}`,
-      undone: `Staying on Grade ${from}. If it stays a struggle over your next ${autoGrade.DEMOTE_MIN_ANSWERS} or so Grade ${from} questions, you'll step back again.`,
+      undone: `If it stays a struggle over your next ${autoGrade.DEMOTE_MIN_ANSWERS} or so Grade ${from} questions, you'll step back again.`,
     };
 
   ctx.store.applyGradeChange(change);
-  C.announce(copy.announce, true);
-  const el = textCard(C, copy.className, copy.title, [`${change.reason} ${copy.body}`]);
+  const el = textCard(C, copy.className, copy.title, [`${change.reason} ${copy.body}`], up ? "h1" : "h2");
+  if (up) el.prepend(C.el(`<p class="grade-step" aria-hidden="true">${from} → <b>${to}</b></p>`));
   const actions = el.appendChild(C.el(`<div class="grade-suggestion-actions"></div>`));
-  if (change.direction === "up") gradeIntro.offer(ctx, actions, to);
+  if (up) gradeIntro.offer(ctx, actions, to);
   actions.appendChild(C.button(copy.undo, () => {
     ctx.store.undoGradeChange(change);
-    C.announce(`Staying on Grade ${from}.`);
-    C.clear(el);
-    el.appendChild(C.el(`<p class="muted"></p>`)).textContent = copy.undone;
+    const heading = el.querySelector(".card-title");
+    heading.textContent = `Staying on Grade ${from}`;
+    el.classList.remove("promoted", "moment");
+    el.replaceChildren(heading, C.el(`<p class="muted">${copy.undone}</p>`));
+    C.focus(heading);
   }, { className: "ghost" }));
-  return el;
+  return { card: el, change: change.direction, announce: copy.announce };
 }
 
 /**
