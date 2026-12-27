@@ -18,7 +18,7 @@ function boot({ waiting = 60, sessionLength = 5 } = {}) {
     seed: "backlog",
     now: () => NOW,
     state: {
-      stateVersion: 3, srs: Object.fromEntries(cards), gradeHistory: { 3: Array(autoGrade.WINDOW).fill(1) },
+      stateVersion: 4, srs: Object.fromEntries(cards), gradeHistory: { 3: Array(autoGrade.WINDOW).fill(1) },
       settings: { grade: 3, gradeChosen: true, sound: false, sessionLength },
     },
   });

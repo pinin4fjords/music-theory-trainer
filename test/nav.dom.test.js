@@ -9,7 +9,7 @@ let inst;
 function boot(settings = {}) {
   inst = bootApp({
     seed: "nav", now: () => NOW,
-    state: { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } },
+    state: { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } },
   });
 }
 

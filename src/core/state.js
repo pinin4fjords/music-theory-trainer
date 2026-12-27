@@ -44,8 +44,7 @@ function create(opts) {
   const clock = opts.now || (() => Date.now());
   const subscribers = listenerList();
 
-  const old = storage.readRaw(store, storage.OLD_KEY);
-  const raw = storage.readRaw(store) || old;
+  const raw = storage.readRaw(store);
   let state = raw ? storage.migrate(raw) : storage.defaultState();
   const storageOK = storage.probe(store);
   // Data written by a newer build can't be safely relabelled as this
@@ -103,12 +102,6 @@ function create(opts) {
     else hydrate(raw, { alreadyStored: true });
   }
   const change = (fn) => (...args) => { catchUp(); return fn(...args); };
-
-  if (old && !readOnly) {
-    hydrate(old, { alreadyStored: true });
-    if (storage.save(state, store)) storage.forgetOld(store);
-    stored = storage.readText(store);
-  }
 
   function notify() { subscribers.emit(state); }
 

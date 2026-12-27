@@ -5,7 +5,7 @@ import { bootApp, buttonByText, giveUp, main } from "./app-harness.js";
 
 const press = (re) => buttonByText(re).click();
 const title = () => main().querySelector("h1").textContent;
-const seenGrade = (state) => ({ stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true, sound: false }, ...state });
+const seenGrade = (state) => ({ stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound: false }, ...state });
 const taughtAll = (grade) => Object.fromEntries(teach.chapters(globalThis.MTT.content, grade).flatMap((c) => c.steps.flatMap((s) => s.covers)).map((id) => [id, 1]));
 const answer = () => {
   main().querySelector(".choice:not(:disabled), .idk-btn:not(:disabled)").click();

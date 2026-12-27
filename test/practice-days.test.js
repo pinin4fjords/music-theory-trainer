@@ -12,7 +12,7 @@ describe("practice days", () => {
   });
 
   it("fills in the days a saved streak implies, across a month and a clock change", () => {
-    const saved = storage.migrate({ stateVersion: 3, streak: 4, lastDay: "2026-04-01", srs: {} });
+    const saved = storage.migrate({ stateVersion: 4, streak: 4, lastDay: "2026-04-01", srs: {} });
     expect(saved.practiceDays).toEqual(["2026-04-01", "2026-03-31", "2026-03-30", "2026-03-29"]);
   });
 

@@ -4,7 +4,7 @@ import { openPage } from "./app-harness.js";
 
 const { audio } = globalThis.MTT;
 
-const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false, theme: "system" } };
+const RETURNING = { stateVersion: 4, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false, theme: "system" } };
 
 let instance;
 beforeEach(() => {

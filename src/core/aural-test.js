@@ -164,9 +164,7 @@ function questionsBehind(tests, rec, music) {
     heard = own.length ? own : heard;
     return { q, plays: rec.music === music ? heard : [] };
   })));
-  const alike = () => list.length === rec.items.length && list.every(({ q }, i) =>
-    q.meta.objectiveId === rec.items[i].objectiveId && plain(q.answer) === rec.items[i].answer);
-  return fingerprint.agrees(questionsOf(tests), rec.questions, alike) ? list : null;
+  return fingerprint.of(questionsOf(tests)) === rec.questions ? list : null;
 }
 
 const api = { TOTAL_MARKS, BANDS, CATEGORIES, AGAIN, bandOf, chose, performed, described, selfReported, apportion, questionsOf, musicOf, questionsBehind, score, record };

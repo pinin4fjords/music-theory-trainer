@@ -53,7 +53,7 @@ function make(over) {
 }
 
 // A stored copy with history, as reconciliation only adopts real progress.
-const saved = (savedAt, extra) => Object.assign({ savedAt, totalAnswered: 3, srs: {}, settings: {} }, extra);
+const saved = (savedAt, extra) => Object.assign({ stateVersion: 4, savedAt, versions: { saved: savedAt }, totalAnswered: 3, srs: {}, settings: {} }, extra);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -61,7 +61,7 @@ describe("persist - reading the other copies", () => {
   it("gives the usable copies in IndexedDB and the linked file", async () => {
     const idb = fakeIdb();
     const file = fakeFile();
-    await idb.set("state", saved(9, { who: "idb" }));
+    await idb.set("progress", saved(9, { who: "idb" }));
     file.preload(JSON.stringify(saved(20, { who: "file" })));
     expect((await make({ idb, file }).readCopies()).map((copy) => copy.who)).toEqual(["idb", "file"]);
   });
@@ -74,21 +74,19 @@ describe("persist - reading the other copies", () => {
     expect((await p.readCopies()).map((copy) => copy.savedAt)).toEqual([9]);
   });
 
-  it("deletes an older version's copy only once there is a current one", async () => {
-    const idb = fakeIdb();
-    await idb.set("state", saved(9));
-    const p = make({ idb, file: fakeFile() });
-    await p.forgetOld();
-    expect(await idb.get("state")).toBeTruthy();
-    await p.mirror(saved(10));
-    await p.forgetOld();
-    expect(await idb.get("state")).toBeNull();
+  it("goes on saving to the linked file when IndexedDB can't even be looked for", async () => {
+    const file = fakeFile();
+    file.preload("{}");
+    const p = make({ idb: { available: () => { throw new DOMException("", "SecurityError"); } }, file });
+    expect(await p.readCopies()).toEqual([]);
+    expect(await p.mirror(saved(10))).toEqual({ file: "ok" });
+    expect(file.onDisk().savedAt).toBe(10);
   });
 
   it("leaves out a stored copy that isn't progress, or is from a newer version", async () => {
     const idb = fakeIdb();
     const file = fakeFile();
-    await idb.set("state", { savedAt: 1e15 });
+    await idb.set("progress", { savedAt: 1e15 });
     file.preload(JSON.stringify(saved(20, { stateVersion: 99 })));
     expect(await make({ idb, file }).readCopies()).toEqual([]);
   });
@@ -114,6 +112,22 @@ describe("persist - a linked file another device also saves to", () => {
     file.preload(JSON.stringify(saved(1, { stateVersion: 99 })));
     expect(await make({ idb: fakeIdb(), file }).mirror(saved(50))).toEqual({ file: "newerVersion" });
     expect(file.onDisk().stateVersion).toBe(99);
+  });
+
+  it("is not overwritten, linked or read when an old version of the app wrote it", async () => {
+    const old = saved(90, { stateVersion: 3 });
+    const file = fakeFile();
+    file.preload(JSON.stringify(old));
+    const onFound = vi.fn();
+    const p = make({ idb: fakeIdb(), file, onFound });
+    expect(await p.readCopies()).toEqual([]);
+    expect(await p.mirror(saved(50))).toEqual({ file: "unreadable" });
+    expect(onFound).not.toHaveBeenCalled();
+    expect(file.onDisk()).toEqual(old);
+    const chosen = fakeFile(old);
+    await expect(make({ idb: fakeIdb(), file: chosen }).linkFile(saved(50), { existing: true })).rejects.toThrow(/old version/);
+    expect(chosen.onDisk()).toEqual(old);
+    expect((await chosen.read(false)).linked).toBe(false);
   });
 
   it.each([["another kind of JSON", '{"notes":["mine"]}'], ["another app's settings", '{"settings":{"editor.fontSize":14},"extensions":["x"]}'], ["text that isn't JSON", '{"srs":{']])("is not overwritten when it holds %s", async (_, text) => {

@@ -121,7 +121,7 @@ function boot(opts) {
   const saveWarning = saveWarningController.create({
     doc, store, gist, router, subscribeSync: sync.subscribeSync, notifySync: sync.notifySync,
   });
-  environmentController.create({ doc, store });
+  environmentController.create({ doc });
 
   const ctx = {
     store,
@@ -210,7 +210,6 @@ function boot(opts) {
     try {
       // Before init, which can wait on a browser prompt while the learner practises.
       (await persist.readCopies()).forEach(adopt);
-      persist.forgetOld();
       ctx.persistStatus = await persist.init();
       paintHomeStatus();
     } catch { /* persistence is best-effort */ }

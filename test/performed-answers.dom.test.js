@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { buttonByText, openPage, openQuestion, testQuestion } from "./app-harness.js";
 import { fakeMic, readyPiano } from "./stand-in.js";
 
-const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
+const RETURNING = { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
 
 let instance;
 let mic;

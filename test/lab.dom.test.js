@@ -5,7 +5,7 @@ import { answerCurrent, openPage } from "./app-harness.js";
 const { content } = globalThis.MTT;
 
 const RETURNING = {
-  stateVersion: 3,
+  stateVersion: 4,
   srs: {},
   labNotes: {},
   settings: { grade: 5, gradeChosen: true, sound: false, theme: "system" },

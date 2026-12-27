@@ -60,11 +60,11 @@ describe("when a skill is stuck", () => {
   it("starts afresh for progress saved without the record, and survives a bad one", () => {
     const old = { ...stuckCard(), recent: undefined };
     for (const card of [old, { ...old, recent: 5 }, { ...old, recent: "<b>0" }]) {
-      const saved = storage.normalize({ stateVersion: 3, srs: { a: card } }).srs.a;
+      const saved = storage.normalize({ stateVersion: 4, srs: { a: card } }).srs.a;
       expect(saved.recent).toBe("");
       expect(srs.isStuck(saved)).toBe(false);
     }
-    expect(storage.normalize({ stateVersion: 3, srs: { a: stuckCard() } }).srs.a.recent).toBe("00000");
+    expect(storage.normalize({ stateVersion: 4, srs: { a: stuckCard() } }).srs.a.recent).toBe("00000");
   });
 });
 

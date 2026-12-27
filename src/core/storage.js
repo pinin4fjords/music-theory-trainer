@@ -2,15 +2,15 @@
  *
  * Persisted state lives under a single localStorage key. A `stateVersion` field
  * lets the app evolve the shape over time without losing a returning learner's
- * progress: on load, legacy data is run forward through a migration pipeline to
- * the current shape. Anything unreadable falls back to clean defaults rather
- * than crashing.
+ * progress: on load, data from an earlier version is run forward through a
+ * migration pipeline to the current shape. Anything unreadable falls back to
+ * clean defaults rather than crashing.
  *
  * Backup/restore is local-file based (no server): exportJSON serialises state;
  * importJSON validates and migrates an uploaded file, with clear errors.
  *
- * Versions 1 to 3 were saved under OLD_KEY. A tab left open with one of them goes on saving there,
- * so it can't write over newer progress, and what it saves is taken in (see core/state.js).
+ * A copy from before OLDEST_VERSION is refused as a backup or from another tab, and a Gist or
+ * linked file holding one is left as it is.
  *
  * `localStorage` is injected (defaults to the global) so tests can use a fake.
  *
@@ -18,7 +18,6 @@
  */
 import srs from "./srs.js";
 import itemMemory from "./item-memory.js";
-import legacyTopicObjectives from "./legacy-topic-objectives.js";
 import mock from "./mock.js";
 import auralTest from "./aural-test.js";
 import autoGrade from "./auto-grade.js";
@@ -27,11 +26,11 @@ import trends from "./trends.js";
 import answerLog from "./answer-log.js";
 import versions from "./versions.js";
 
-const KEY = "mtt.progress"; // read by src/theme-boot.js too, as is OLD_KEY
-const OLD_KEY = "mtt.v1";
+const KEY = "mtt.progress"; // read by src/theme-boot.js too
 const LONGEST_STREAK = 36500;
 const PROBE = "mtt.probe";
 const CURRENT_VERSION = 4;
+const OLDEST_VERSION = 4; // the oldest that can be migrated
 const SESSION_LENGTHS = [5, 10, 20];
 const MISCONCEPTION_LOG_MAX = 40;
 // Recent-misses history is deliberately small: a glance-back list for
@@ -40,6 +39,7 @@ const MISS_LOG_MAX = 20;
 const MOCK_LOG_MAX = 20;
 const AURAL_TEST_LOG_MAX = 20;
 const NEWER_VERSION_MESSAGE = "This progress was saved by a newer version of Motif. Reload the app to update it.";
+const OLDER_VERSION_MESSAGE = "This progress was saved by an old version of Motif that this one can't read.";
 
 function defaultState() {
   return {
@@ -72,7 +72,7 @@ function defaultState() {
     gradeHistoryCleared: {}, // when a grade's were last dropped
     weeklyResults: {}, // Monday -> grade -> that week's tally (see core/trends.js)
     answerLog: [], // the latest answers, oldest first, if settings.logAnswers (see core/answer-log.js)
-    legacyTopicSrs: {},
+    legacyTopicSrs: {}, // topicId -> Card, from when progress was kept by topic. Nothing reads it.
     labNotes: {},
     // Guided teaching (core/teach.js): what was taught -> when, and the
     // grades whose intro the learner has put away.
@@ -80,7 +80,7 @@ function defaultState() {
     introsHidden: [],
     // gradeChosen: false marks a brand-new learner, so the home screen can show
     // a first-run grade picker instead of a cold dashboard.
-    settings: { sound: true, grade: 4, reducedMotion: false, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null, backlogNoteHidden: false },
+    settings: { sound: true, grade: 4, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null, backlogNoteHidden: false },
   };
 }
 
@@ -108,89 +108,23 @@ function probe(store) {
 }
 
 // --- Migration pipeline --------------------------------------------------
-// Each step takes the previous-shape object and returns the next-shape object.
+// MIGRATIONS[n] takes an object of version n and returns one of version n + 1. A change to the
+// saved shape that normalize can't make good adds a step here and raises CURRENT_VERSION.
+// OLDEST_VERSION goes up only when the steps before it are dropped.
 
-const MIGRATIONS = {
-  // v1 (no stateVersion): { boxes:{id:int}, lastSeen:{id:ts}, ... } ->
-  // v2: { srs:{ id: Card }, stateVersion:2 }.
-  1: function migrateV1toV2(old) {
-    const S = srs;
-    const next = Object.assign(defaultState(), {
-      streak: old.streak || 0,
-      bestStreak: old.bestStreak || 0,
-      daysPracticed: old.daysPracticed || 0,
-      lastDay: old.lastDay || null,
-      totalAnswered: old.totalAnswered || 0,
-    });
-    next.settings = Object.assign(defaultState().settings, old.settings || {});
-    next.srs = {};
-    const boxes = old.boxes || {};
-    const lastSeen = old.lastSeen || {};
-    Object.keys(boxes).forEach((id) => {
-      const box = S.clampBox(boxes[id] || 0);
-      const card = S.defaultCard();
-      card.box = box;
-      // Legacy data tracked only box + lastSeen; approximate the rest so the
-      // box (the meaningful Leitner progress) and scheduling survive.
-      card.seen = Math.max(1, box);
-      card.correct = box;
-      card.evidence = card.seen;
-      card.earned = card.correct;
-      card.lastSeen = lastSeen[id] || null;
-      card.dueAt = card.lastSeen ? S.dueFrom(card.lastSeen, box) : null;
-      next.srs[id] = card;
-    });
-    next.stateVersion = 2;
-    return next;
-  },
-  2: function migrateV2toV3(old) {
-    const S = srs;
-    const next = Object.assign(defaultState(), old, { stateVersion: 3, srs: {} });
-    const oldCards = old.srs && typeof old.srs === "object" ? old.srs : {};
-    next.legacyTopicSrs = Object.assign({}, old.legacyTopicSrs || {}, oldCards);
+const MIGRATIONS = {};
 
-    Object.keys(oldCards).forEach((topicId) => {
-      const card = S.normalizeCard(oldCards[topicId]);
-      const objectives = Object.prototype.hasOwnProperty.call(legacyTopicObjectives, topicId)
-        ? legacyTopicObjectives[topicId] : [];
-      if (objectives.length === 1) {
-        next.srs[objectives[0]] = card;
-        return;
-      }
-      if (objectives.length > 1 && card.seen > 0) {
-        const sharedEvidence = Math.min(0.5, S.evidence(card) / objectives.length);
-        const accuracy = S.recentAccuracy(card) || 0;
-        objectives.forEach((objectiveId) => {
-          next.srs[objectiveId] = Object.assign(S.defaultCard(), {
-            evidence: sharedEvidence,
-            earned: sharedEvidence * accuracy,
-            avgMs: card.avgMs,
-            lastSeen: card.lastSeen,
-            migratedFromTopic: topicId,
-          });
-        });
-      }
-    });
-    return next;
-  },
-  // v4 adds `versions`, `epoch` and `changes`, which normalizing fills in.
-  3: (old) => Object.assign({}, old, { stateVersion: 4 }),
-};
+/** Run `data` forward to version `current` through `steps`. */
+function upgrade(data, steps = MIGRATIONS, current = CURRENT_VERSION) {
+  for (let version = versionOf(data); version < current && steps[version]; version++) {
+    data = Object.assign(steps[version](data), { stateVersion: version + 1 });
+  }
+  return data;
+}
 
 // Run raw stored data forward to the current version.
 function migrate(raw) {
-  if (!isPlainObject(raw)) return defaultState();
-  let data = stripUnsafeKeys(raw);
-  let version = versionOf(data);
-  let guard = 0;
-  while (version < CURRENT_VERSION && guard++ < 20) {
-    const step = MIGRATIONS[version];
-    if (!step) break;
-    data = step(data);
-    version = data.stateVersion || version + 1;
-  }
-  if (!Number.isFinite(data.savedAt) && Number.isFinite(raw.savedAt)) data.savedAt = raw.savedAt;
-  return normalizeClean(data);
+  return isPlainObject(raw) ? normalizeClean(upgrade(stripUnsafeKeys(raw))) : defaultState();
 }
 
 // JSON.parse keeps "__proto__" as an own key, and Object.assign would then
@@ -309,7 +243,6 @@ function normalizeMock(m) {
 }
 
 const AURAL_ITEMS_MAX = 40;
-const unit = (x) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
 const capped = (x, max) => (Number.isFinite(x) ? Math.min(max, Math.max(0, x)) : 0);
 const stringOrNull = (x) => (x == null ? null : str(x));
 
@@ -342,7 +275,7 @@ function normalizeAuralTest(t) {
       prompt: str(it.prompt),
       given: stringOrNull(it.given),
       answer: str(it.answer),
-      credit: unit(it.credit),
+      credit: capped(it.credit, 1),
       self: it.self === true,
       plays: count(it.plays),
       again: it.again === true,
@@ -398,21 +331,16 @@ function normalizeClean(data) {
   if (!Number.isFinite(out.resetAt)) delete out.resetAt;
   Object.assign(out, versions.normalize(data));
   out.stateVersion = CURRENT_VERSION;
-  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(out.settings.grade)) out.settings.grade = 4;
-  delete out.settings.mode; // saves from versions with a practice-mode toggle carry one
+  if (!gradeOrNull(out.settings.grade)) out.settings.grade = 4;
   if (!["light", "dark", "system"].includes(out.settings.theme)) out.settings.theme = "system";
   if (!SESSION_LENGTHS.includes(out.settings.sessionLength)) out.settings.sessionLength = 10;
-  ["sound", "reducedMotion", "midi", "autoGrade", "auralInitial", "logAnswers", "backlogNoteHidden"].forEach((k) => {
+  ["sound", "gradeChosen", "midi", "autoGrade", "auralInitial", "logAnswers", "backlogNoteHidden"].forEach((k) => {
     if (typeof out.settings[k] !== "boolean") out.settings[k] = defaultState().settings[k];
   });
   out.answerLog = out.settings.logAnswers ? answerLog.normalize(data.answerLog) : [];
   const dismissed = out.settings.gradeSuggestionDismissed;
-  const isGrade = (g) => [1, 2, 3, 4, 5, 6, 7, 8].includes(g);
-  out.settings.gradeSuggestionDismissed = isPlainObject(dismissed) && isGrade(dismissed.from) && isGrade(dismissed.to)
+  out.settings.gradeSuggestionDismissed = isPlainObject(dismissed) && gradeOrNull(dismissed.from) && gradeOrNull(dismissed.to)
     ? { from: dismissed.from, to: dismissed.to } : null;
-  // A returning learner with any history has effectively already chosen a grade,
-  // so they never see the first-run picker even if the flag is absent (legacy).
-  if (typeof out.settings.gradeChosen !== "boolean") out.settings.gradeChosen = hasHistory(out);
   return out;
 }
 
@@ -455,19 +383,21 @@ function isFromNewerVersion(raw) {
   return versionOf(raw) > CURRENT_VERSION;
 }
 
-/** The stored copy as text, or null if there is none or it can't be read. */
-function readText(store, key = KEY) {
-  try { return getStore(store).getItem(key); } catch { return null; }
+const looksLikeProgress = (raw) => isPlainObject(raw) && isPlainObject(raw.srs);
+
+function isFromOlderVersion(raw) {
+  return looksLikeProgress(raw) && versionOf(raw) < OLDEST_VERSION;
 }
 
-function forgetOld(store) {
-  try { getStore(store).removeItem(OLD_KEY); } catch { /* blocked storage */ }
+/** The stored copy as text, or null if there is none or it can't be read. */
+function readText(store) {
+  try { return getStore(store).getItem(KEY); } catch { return null; }
 }
 
 // The stored copy as parsed JSON, before migration (null if absent or corrupt).
-function readRaw(store, key = KEY) {
+function readRaw(store) {
   try {
-    const raw = JSON.parse(readText(store, key));
+    const raw = JSON.parse(readText(store));
     return isPlainObject(raw) ? raw : null;
   } catch {
     return null;
@@ -491,12 +421,13 @@ function exportJSON(state) {
   return JSON.stringify(state, null, 2);
 }
 
-// Minimal structural check that an object is plausibly our state. Every version
-// saves its skill cards, even with none yet; other apps' files share the other keys.
+// Minimal structural check that an object is plausibly our state, in a version this app can
+// use. Skill cards are always saved, even with none yet; other apps' files share the other keys.
 function validateImport(obj) {
   if (!isPlainObject(obj)) return "Not a JSON object.";
-  if (!isPlainObject(obj.srs || obj.boxes)) return "This file doesn't look like saved progress.";
+  if (!looksLikeProgress(obj)) return "This file doesn't look like saved progress.";
   if (isFromNewerVersion(obj)) return NEWER_VERSION_MESSAGE;
+  if (isFromOlderVersion(obj)) return OLDER_VERSION_MESSAGE;
   return null;
 }
 
@@ -506,7 +437,7 @@ function parseCopy(text) {
   try { return JSON.parse(text); } catch { return text; }
 }
 
-/** Whether what is held where progress is kept is something else, which saving there would destroy. */
+/** Whether what is held where progress is kept is something else, or too old to read, which saving there would destroy. */
 function isUnreadable(copy) {
   const isEmpty = copy == null || (isPlainObject(copy) && !Object.keys(copy).length);
   return !isEmpty && !isFromNewerVersion(copy) && !!validateImport(copy);
@@ -533,10 +464,10 @@ function importJSON(text) {
 }
 
 const api = {
-  KEY, OLD_KEY, forgetOld, CURRENT_VERSION, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
-  AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, readText, readRaw, save,
+  KEY, CURRENT_VERSION, OLDEST_VERSION, NEWER_VERSION_MESSAGE, OLDER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
+  AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, getStore, probe, upgrade, migrate, normalize, normalizeMock, normalizeAuralTest, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, compare, isFromNewerVersion, parseCopy, isUnreadable,
+  isBlank, holdsProgress, compare, isFromNewerVersion, isFromOlderVersion, parseCopy, isUnreadable,
 };
 
 export default api;

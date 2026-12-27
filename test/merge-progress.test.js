@@ -203,14 +203,6 @@ describe("telling which copy holds the other's changes", () => {
     expect(versions.compare(at({ a: 1 }, { epoch: { n: 1, id: "e" } }), at({ a: 9, b: 9 }))).toBe("ahead");
   });
 
-  it("lets a reset made before copies had epochs replace what was saved before it, but not later practice", () => {
-    const reset = { savedAt: 9, resetAt: 8 };
-    expect(versions.compare(reset, at({ saved: 5, a: 1 }, { savedAt: 7 }))).toBe("ahead");
-    expect(versions.compare(at({ saved: 5, a: 1 }, { savedAt: 7 }), reset)).toBe("behind");
-    expect(versions.compare(reset, { savedAt: 50 })).toBe("behind");
-    expect(versions.compare(reset, at({ saved: 5, a: 1 }, { savedAt: 50 }))).toBe("diverged");
-  });
-
   it("drops the oldest run only when the app opens again, so a full list doesn't diverge on every change", () => {
     let full = {};
     for (let i = 0; i < 1005; i++) full = versions.tick(full, `run-${i}`);
@@ -219,10 +211,8 @@ describe("telling which copy holds the other's changes", () => {
     expect(versions.compare(at(versions.tick(over, "run-1004")), at(over))).toBe("ahead");
   });
 
-  it("takes the later of two copies saved without versions, and finds one changed since apart from one built on it", () => {
-    expect(versions.compare({ savedAt: 5 }, { savedAt: 4 })).toBe("ahead");
-    const upgraded = versions.tick(versions.normalize({ savedAt: 5 }).versions, "a");
-    expect(versions.compare(at(upgraded), { savedAt: 5 })).toBe("ahead");
-    expect(versions.compare(at(upgraded), { savedAt: 6 })).toBe("diverged");
+  it("finds two copies apart when all they share is progress from before changes were counted", () => {
+    expect(versions.compare(at({ saved: 5, a: 1 }), at({ saved: 6 }))).toBe("diverged");
+    expect(versions.compare(at({ saved: 5, a: 1 }), at({ saved: 5 }))).toBe("ahead");
   });
 });

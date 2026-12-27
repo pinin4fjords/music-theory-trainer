@@ -59,7 +59,6 @@ const SHELL = [
   "src/rhythm-grade.js",
   "src/sing-grade.js",
   "src/core/srs.js",
-  "src/core/legacy-topic-objectives.js",
   "src/syllabus/specification.js",
   "src/syllabus/scope.js",
   "src/syllabus/objectives.js",

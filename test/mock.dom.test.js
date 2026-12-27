@@ -6,7 +6,7 @@ import staffCheck from "../src/staff-check.js";
 
 const { app, midiInput, mock, notation } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
-const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const START = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
 const where = () => main().querySelector(".mock-where").textContent;
 const onOverview = () => !!main().querySelector(".mock-overview");
@@ -570,24 +570,6 @@ describe("DOM - mock papers", () => {
     expect(main().textContent).not.toContain("only the answers are shown");
     button(/^Sit this paper again$/).click();
     expect(main().querySelector(".quiz-prompt").innerHTML).toBe(firstPrompt);
-    expect(main().querySelector(".mock-timer").textContent).toBe("1:30:00 left");
-  });
-
-  it("shows a paper marked one mark per question without bands", () => {
-    const old = {
-      seed: 5, grade: 2, startedAt: 1, finishedAt: 600001, limitMin: 30, timedOut: false, earned: 9, marks: 17,
-      items: [{ objectiveId: "keys.relative.g2", topicId: "g2-keys", marks: 1, earned: 1, picks: ["A minor"], answers: ["A minor"] }],
-    };
-    boot(Object.assign({}, START, { mocks: [old] }));
-    inst.router.navigate("mock");
-    expect(main().querySelector(".mock-past .breakdown-score").textContent).toBe("9/17");
-    button(/^Review$/).click();
-    expect(main().querySelector("h1").textContent).toBe("Grade 2 mock paper: 53%");
-    expect(main().textContent).toContain("without result bands");
-    expect(main().textContent).not.toContain("By section");
-    expect(main().querySelectorAll(".mock-item")).toHaveLength(1);
-    expect(buttonByText(/^Sit this paper again$/)).toBeUndefined();
-    button(/^Sit a new Grade 2 paper$/).click();
     expect(main().querySelector(".mock-timer").textContent).toBe("1:30:00 left");
   });
 

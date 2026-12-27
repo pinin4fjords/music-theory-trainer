@@ -4,7 +4,7 @@ import { openPage } from "./app-harness.js";
 
 const { midiInput } = globalThis.MTT;
 
-const learner = (settings) => ({ stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } });
+const learner = (settings) => ({ stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, ...settings } });
 
 function fakeMidi(ports) {
   const port = { id: "kbd", name: "ATX4 Bluetooth", manufacturer: "Kawai", state: "connected", onmidimessage: null };

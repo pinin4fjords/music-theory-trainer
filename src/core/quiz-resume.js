@@ -23,6 +23,9 @@
  * Default export: the module's API object.
  */
 import fingerprint from "./fingerprint.js";
+import storage from "./storage.js";
+
+const { getStore } = storage;
 
 const KEY = "mtt.quiz-resume.v1";
 const MOCK_KEY = "mtt.mock-resume.v1";
@@ -32,15 +35,6 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 // What carrying on a snapshot finds: the questions it was saved with, others
 // because their music failed to load this time, or others for good.
 const FIT = Object.freeze({ SAME: "same", UNLOADED: "unloaded", CHANGED: "changed" });
-
-function getStore(store) {
-  if (store) return store;
-  try {
-    return globalThis.localStorage || null;
-  } catch {
-    return null;
-  }
-}
 
 function slot(key) {
   function save(snapshot, store) {

@@ -64,10 +64,10 @@ test.describe("connecting", () => {
   });
 
   test.describe("when both copies hold progress", () => {
-    test.use({ savedState: learner({ savedAt: 1000, totalAnswered: 5 }) });
+    test.use({ savedState: learner({ savedAt: 1000, versions: { saved: 1000 }, totalAnswered: 5 }) });
 
     test("asks which to keep, and adopts the Gist's copy when chosen", async ({ page }) => {
-      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
+      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, versions: { saved: 500 }, totalAnswered: 40 }) });
       await open(page, "data");
       await connect(page);
       await expect(page.locator(".copy-choice")).toContainText("GitHub: 40 questions answered");
@@ -79,7 +79,7 @@ test.describe("connecting", () => {
     });
 
     test("waits for Your data to be opened again if the learner has moved on", async ({ page }) => {
-      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 40 }) });
+      const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, versions: { saved: 500 }, totalAnswered: 40 }) });
       let answerGitHub;
       const held = new Promise((resolve) => { answerGitHub = resolve; });
       await page.route("https://api.github.com/user", async (route) => { await held; await route.fallback(); });
@@ -110,11 +110,11 @@ test.describe("connecting", () => {
 });
 
 test.describe("syncing on load", () => {
-  test.use({ savedState: learner({ savedAt: 1000, totalAnswered: 5 }) });
+  test.use({ savedState: learner({ savedAt: 1000, versions: { saved: 1000 }, totalAnswered: 5 }) });
 
   test("adopts a newer copy from the Gist without writing it back", async ({ page }) => {
     await connected(page);
-    const gh = await fakeGitHub(page, { remote: learner({ savedAt: 2000, totalAnswered: 70 }) });
+    const gh = await fakeGitHub(page, { remote: learner({ savedAt: 2000, versions: { saved: 2000 }, totalAnswered: 70 }) });
     await open(page);
     await expect.poll(async () => (await saved(page)).totalAnswered).toBe(70);
     expect(gh.writes()).toEqual([]);
@@ -122,7 +122,7 @@ test.describe("syncing on load", () => {
 
   test("pushes this device's newer copy over an older Gist", async ({ page }) => {
     await connected(page);
-    const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, totalAnswered: 2 }) });
+    const gh = await fakeGitHub(page, { remote: learner({ savedAt: 500, versions: { saved: 500 }, totalAnswered: 2 }) });
     await open(page);
     await expect.poll(() => gh.writes().length).toBe(1);
     expect(gh.writes()[0].method).toBe("PATCH");

@@ -43,7 +43,7 @@ const submit = () => buttonByText(/^Submit description$/).click();
 
 let inst;
 beforeEach(() => {
-  inst = bootApp({ seed: "describe-dom", state: { stateVersion: 3, srs: {}, settings: { grade: 8, gradeChosen: true, sound: false } } });
+  inst = bootApp({ seed: "describe-dom", state: { stateVersion: 4, srs: {}, settings: { grade: 8, gradeChosen: true, sound: false } } });
   inst.router.navigate("quiz", { single: describeTopic() });
 });
 

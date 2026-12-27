@@ -26,9 +26,7 @@
 import storage from "./storage.js";
 import versions from "./versions.js";
 
-// IndexedDB keys. Versions 1 to 3 of the saved progress are under the old one.
-const STATE_KEY = "progress";
-const OLD_STATE_KEY = "state";
+const STATE_KEY = "progress"; // the saved progress in IndexedDB
 
 // Results of writing the linked file.
 const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", UNREADABLE: "unreadable", ERROR: "error" };
@@ -193,13 +191,13 @@ function create(opts) {
   }
 
   // Read before anything can be written, as a browser that lost its localStorage starts blank.
-  const kept = Promise.all([STATE_KEY, OLD_STATE_KEY].map(async (key) => {
-    try { return idb.available() ? await idb.get(key) : null; } catch { return null; }
-  }));
+  const kept = (async () => {
+    try { return idb.available() ? await idb.get(STATE_KEY) : null; } catch { return null; }
+  })();
 
-  /** The usable copies in IndexedDB, as the app opened, and the linked file. */
+  /** The usable copies, of the one in IndexedDB as the app opened and the one in the linked file. */
   async function readCopies() {
-    const copies = [...await kept];
+    const copies = [await kept];
     try { if (file.supported()) copies.push((await file.read(false)).state); } catch { /* ignore */ }
     return copies.filter((copy) => !storage.validateImport(copy));
   }
@@ -225,14 +223,6 @@ function create(opts) {
     });
     writing = job.result.then(() => {});
     return job.result;
-  }
-
-  /** Delete the copy an older version kept in IndexedDB, once what it held is saved in the current one. */
-  function forgetOld() {
-    writing = writing.then(async () => {
-      try { if (idb.available() && await idb.get(STATE_KEY)) await idb.del(OLD_STATE_KEY); } catch { /* ignore */ }
-    });
-    return writing;
   }
 
   // A file holding what `state` lacks is not overwritten. `opts.onFound` gets that copy, and once
@@ -261,6 +251,9 @@ function create(opts) {
     if (storage.isFromNewerVersion(content)) {
       throw new Error(storage.NEWER_VERSION_MESSAGE);
     }
+    if (storage.isFromOlderVersion(content)) {
+      throw new Error(storage.OLDER_VERSION_MESSAGE + " Choose another, or a new name.");
+    }
     if (storage.isUnreadable(content)) {
       throw new Error("That file holds something other than Motif progress. Choose another, or a new name.");
     }
@@ -277,7 +270,7 @@ function create(opts) {
     return file.read(true);
   }
 
-  return { init, readCopies, mirror, forgetOld, linkFile, unlinkFile, reconnectFile };
+  return { init, readCopies, mirror, linkFile, unlinkFile, reconnectFile };
 }
 
 const api = { create, makeIdbBackend, makeFileBackend, FILE_WRITE };

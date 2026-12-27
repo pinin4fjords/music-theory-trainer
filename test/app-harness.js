@@ -12,7 +12,7 @@ export const pageBody = html.slice(html.indexOf("<body>") + "<body>".length, htm
 
 /** Saved progress in a store, by default a learner on Grade 4. */
 export function fakeStore({ sound = false, state } = {}) {
-  return progressStore(state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } });
+  return progressStore(state || { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound } });
 }
 
 /** The time openPage starts the app at. */

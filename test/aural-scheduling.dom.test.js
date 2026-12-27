@@ -1,21 +1,19 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import legacyTopics from "../src/core/legacy-topic-objectives.js";
 import { answerCurrent, buttonByText, chooseInHeader, finishSession, NOW, openPage } from "./app-harness.js";
 
 const { content, topics: topicsApi } = globalThis.MTT;
 
-// The last grade-4 aural topic that progress saved by topic can hold, seeded
-// overdue - so any "due-first" reordering has to visibly move it, and it isn't
-// already first by declaration.
-const g4Aural = topicsApi.list(content, { curriculum: "aural" }).filter((t) => t.grade === 4 && legacyTopics[t.id]);
-const dueTopicId = g4Aural[g4Aural.length - 1].id;
+// The last grade-4 aural topic, seeded overdue - so any "due-first" reordering
+// has to visibly move it, and it isn't already first by declaration.
+const g4Aural = topicsApi.list(content, { curriculum: "aural" }).filter((t) => t.grade === 4);
+const dueSkill = g4Aural[g4Aural.length - 1].objectives[0];
 
 function seededState() {
   const srs = {};
-  srs[dueTopicId] = { box: 3, seen: 6, correct: 5, streak: 2, lapses: 1, avgMs: 1500, lastSeen: 0, dueAt: NOW - 86400000 };
+  srs[dueSkill.id] = { box: 3, seen: 6, correct: 5, streak: 2, lapses: 1, avgMs: 1500, lastSeen: 0, dueAt: NOW - 86400000 };
   return {
-    stateVersion: 2,
+    stateVersion: 4,
     totalAnswered: 6,
     settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" },
     srs,
@@ -38,12 +36,12 @@ describe("aural SRS scheduling - due dashboard signals", () => {
 
     inst.router.navigate("home");
     const items = [...document.querySelectorAll("#practise-next .next-item")];
-    expect(items[0].querySelector(".next-title").textContent).toBe(g4Aural[g4Aural.length - 1].objectives[0].title);
+    expect(items[0].querySelector(".next-title").textContent).toBe(dueSkill.title);
     expect(items[0].textContent).toMatch(/Aural[\s\S]*Due/);
   });
 
   it("shows no due badge when nothing is due", () => {
-    const clean = { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
+    const clean = { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
     const inst = openPage({ state: clean, seed: "aural-clean-dom" });
     inst.router.navigate("aural");
     expect(document.querySelectorAll("#main .curriculum-progress.status-due").length).toBe(0);

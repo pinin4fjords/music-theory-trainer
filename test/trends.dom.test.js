@@ -12,7 +12,7 @@ const secured = Object.fromEntries(topics.list(content, { curriculum: "written" 
   .filter((t) => t.grade === 3).flatMap((t) => t.objectives).slice(0, 5).map((o) => [o.id, card]));
 
 function progress(weeklyResults, srsMap = secured) {
-  const inst = bootApp({ now: () => NOW, state: { stateVersion: 3, srs: srsMap, totalAnswered: 6, weeklyResults, settings: { grade: 3, gradeChosen: true, sound: false } } });
+  const inst = bootApp({ now: () => NOW, state: { stateVersion: 4, srs: srsMap, totalAnswered: 6, weeklyResults, settings: { grade: 3, gradeChosen: true, sound: false } } });
   inst.router.navigate("progress");
   return document.querySelector(".trends-card");
 }

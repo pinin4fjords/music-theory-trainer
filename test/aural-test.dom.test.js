@@ -5,7 +5,7 @@ import { readyPiano } from "./stand-in.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
-const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true } };
+const START = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true } };
 
 const heading = () => main().querySelector("h1").textContent;
 const playBtn = () => [...main().querySelectorAll(".aural-test-play button")].find((b) => /Play/.test(b.textContent));
