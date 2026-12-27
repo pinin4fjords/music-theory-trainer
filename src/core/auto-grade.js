@@ -124,8 +124,9 @@ function clearAt(progress, grade, now) {
 
 /**
  * The latest results of two copies of the progress, less any given before either was cleared.
- * Results without times can't be told apart from the other copy's, so unless both copies have
- * times, one is taken whole: the longer, or else the one with times, or else `a`.
+ * Results without times can't be told apart from the other copy's, so times are put together
+ * only where both copies began with the same ones without. Otherwise one copy is taken whole: the
+ * longer, or else the one with more times, or else `a`.
  */
 function merge(a, b) {
   const out = { gradeHistory: {}, gradeHistoryTimes: {}, gradeHistoryCleared: {} };
@@ -139,9 +140,12 @@ function merge(a, b) {
       };
     });
     const size = ({ untimed, times }) => untimed.length + times.length;
+    // A full list has dropped some of those it began with.
+    const [fewer, more] = y.untimed.length < x.untimed.length ? [y, x] : [x, y];
+    const isSameStart = fewer.untimed.length === more.untimed.length || size(fewer) === WINDOW;
     let { untimed, times } = size(y) > size(x) || (size(y) === size(x) && y.times.length > x.times.length) ? y : x;
-    if (x.times.length && y.times.length) {
-      untimed = y.untimed.length > x.untimed.length ? y.untimed : x.untimed;
+    if (x.times.length && y.times.length && isSameStart) {
+      untimed = more.untimed;
       times = [...new Set([...x.times, ...y.times])].sort((p, q) => Math.abs(p) - Math.abs(q) || p - q).slice(-WINDOW);
     }
     const results = untimed.concat(times.map((at) => (at > 0 ? 1 : 0))).slice(-WINDOW);

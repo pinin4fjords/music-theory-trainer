@@ -128,6 +128,8 @@ describe("merging two copies of the progress", () => {
       const few = practise(copy(), 4, full.slice(0, 8));
       const older = storage.normalize({ ...few, gradeHistory: autoGrade.record(few.gradeHistory, 4, false) });
       expect(merged(older, practise(few, 4, [[NOW, true]])).gradeHistory[4]).toHaveLength(9);
+      const updated = practise(older, 4, [[NOW + 1, true]]);
+      expect(merged(updated, practise(few, 4, [[NOW, true]])).gradeHistory[4]).toHaveLength(10);
     });
 
     it("stay cleared by a change of grade, and are kept through a change to another setting", () => {
