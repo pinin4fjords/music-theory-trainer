@@ -50,6 +50,10 @@ skips CI is not deployed until a later push runs it. The site holds only the fil
 `SHELL` list in `sw.js`, `sw.js` itself and the licences, copied by
 `scripts/package-site.mjs`.
 
+That script also marks the copy with its commit: in `src/core/build.js`, which **Your data**
+shows as the app version; in `version.json`, which the app compares with it to see whether the
+site has a newer build; and at the end of `sw.js`, so that every deploy replaces the offline copy.
+
 ## Deterministic generation
 
 All randomness flows through a single seeded PRNG (`src/core/rng.js`, Mulberry32). Every

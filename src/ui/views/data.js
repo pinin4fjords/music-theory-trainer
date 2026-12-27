@@ -2,7 +2,8 @@
  *
  * Keeps data-management decisions separate from the daily practice flow. The
  * page presents browser storage first, then optional file and GitHub mirrors,
- * followed by manual export, restore and reset actions.
+ * followed by manual export, restore and reset actions, the answer log, and
+ * which build of the app is running.
  *
  * Default export: the module's API object.
  */
@@ -19,6 +20,11 @@ function ago(ms, now) {
   const hours = Math.round(mins / 60);
   if (hours < 48) return hours + (hours === 1 ? " hour ago" : " hours ago");
   return Math.round(hours / 24) + " days ago";
+}
+
+function buildName({ id, date }) {
+  if (!id) return "Development copy";
+  return `Build ${id}, ${new Date(date).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" })}`;
 }
 
 function gistStatusLine(gistStatus, now) {
@@ -177,6 +183,15 @@ function render(main, ctx) {
           <p>A record of your last 3,000 practice and level check answers, for checking whether reviews come at the right time. Practice works the same without it.</p>
           <label class="pg-toggle"><input type="checkbox" id="log-answers" aria-describedby="answer-log-note"> Keep an answer log</label>
           <p class="data-note" id="answer-log-note">It is saved wherever you keep your progress, including GitHub if you sync. Turning it off deletes it, but not from backups you have made or GitHub's history of synced copies.</p>
+        </section>
+
+        <section class="card app-version-card" aria-labelledby="app-version-title">
+          <div>
+            <h2 class="card-title" id="app-version-title">App version</h2>
+            <p class="data-note" id="app-build"></p>
+            <p class="data-note" id="app-update" role="status"></p>
+          </div>
+          <button class="btn ghost" id="refresh-app" type="button">Refresh the app</button>
         </section>
         <input type="file" id="restore-file" accept="application/json" hidden>
       </div>`);
@@ -463,6 +478,26 @@ function render(main, ctx) {
     say(logAnswers.checked ? "Answer log on." : "Answer log off, and the log deleted.");
   });
 
+  const { update } = ctx;
+  view.querySelector("#app-build").textContent = buildName(update.running) + ".";
+  const refreshBtn = view.querySelector("#refresh-app");
+  refreshBtn.addEventListener("click", () => {
+    C.setBusy(refreshBtn, "Refreshing…");
+    update.refresh();
+  });
+
+  async function checkForUpdate() {
+    if (!update.running.id || document.hidden) return;
+    const line = view.querySelector("#app-update");
+    try {
+      const latest = await update.latest();
+      line.textContent = latest.id === update.running.id ? "This is the latest version."
+        : "A newer version is ready. Refresh to get it.";
+    } catch {
+      line.textContent = "Couldn't check for a newer version.";
+    }
+  }
+
   view.querySelector("#backup").addEventListener("click", exportProgress);
   const fileInput = view.querySelector("#restore-file");
   view.querySelector("#restore").addEventListener("click", () => fileInput.click());
@@ -512,8 +547,11 @@ function render(main, ctx) {
   renderFileSave();
   renderGithubSync();
   renderLogAnswers();
+  checkForUpdate();
+  document.addEventListener("visibilitychange", checkForUpdate);
 
-  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged), store.subscribe(renderLogAnswers)];
+  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged), store.subscribe(renderLogAnswers),
+    () => document.removeEventListener("visibilitychange", checkForUpdate)];
   if (ctx.gist && ctx.gist.isUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
   return () => { left = true; unsubscribes.forEach((fn) => fn()); };
 }

@@ -1822,11 +1822,14 @@ nav.tabs > button {
 .token-disclosure li { margin: 5px 0; color: var(--ink-soft); font-size: var(--text-small); }
 .github-auth-box .pat-steps { margin-top: 13px; }
 .token-revoke { margin: 13px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
-.manual-data-card { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 16px; }
+.manual-data-card, .app-version-card { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 16px; }
 .manual-data-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .answer-log-card { margin-top: 16px; }
 .answer-log-card .pg-toggle { min-height: 44px; margin-top: 6px; }
 .answer-log-card .data-note { margin: 0; }
+.app-version-card .data-note { margin: 7px 0 0; }
+.app-version-card .data-note:empty { display: none; }
+.app-version-card .btn { flex: none; }
 .github-setup > summary::after {
   content: ""; width: 7px; height: 7px; margin: -4px 0 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
@@ -1968,7 +1971,7 @@ nav.tabs > button {
   .home-data-status .linkish { grid-column: 2; justify-self: start; }
 
   .data-method-grid { grid-template-columns: minmax(0, 1fr); }
-  .manual-data-card { align-items: flex-start; flex-direction: column; }
+  .manual-data-card, .app-version-card { align-items: flex-start; flex-direction: column; }
   .manual-data-actions { justify-content: flex-start; }
 
   .onboard-view { min-height: auto; }
