@@ -284,7 +284,7 @@ function openExplainerModal(trigger, label = "Explainer") {
   function close() {
     if (!openModals.delete(close)) return;
     cover(-1);
-    drawing.disconnect();
+    drawing?.disconnect();
     audio.cancel();
     document.removeEventListener("keydown", onKeydown);
     overlay.remove();

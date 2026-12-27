@@ -4,7 +4,6 @@
  *
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
- *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
  *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting, helped, onHelp })
  *        -> { mode, prompt, answers, answer, stop, assisted }: puts the whole question in
  *        `view`, plays it after its lead (unless mode.audioOnRequest) and runs its tries. With
