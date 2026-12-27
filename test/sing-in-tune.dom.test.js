@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, main } from "./app-harness.js";
 import { readyPiano } from "./stand-in.js";
 
 const { audio, audioInput, content, rng } = globalThis.MTT;
-const main = () => document.getElementById("main");
 const status = () => main().querySelector(".sing-status").textContent;
 const spoken = vi.spyOn(globalThis.MTT.ui.components, "announce");
 

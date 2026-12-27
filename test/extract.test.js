@@ -5,10 +5,9 @@ import terminology from "../src/content/generators/terminology.js";
 import instruments from "../src/content/data/instruments.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import realExtracts from "../src/content/generators/extract-real.js";
-import { families } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families } from "./question-families.js";
 
-const { rng, validate, content, music: M, curriculum } = globalThis.MTT;
+const { rng, validate, content, music: M, curriculum, notation } = globalThis.MTT;
 const { SECTION } = extractGen;
 const { termsUpTo, signsUpTo, writtenForm } = terminology;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -45,7 +44,7 @@ function buildSets(grade, seed = `extract-${grade}`, count = SETS) {
   const r = rng.create(seed);
   return Array.from({ length: count }, () => {
     const q = topic.questions.forObjective(id, r);
-    const systems = staffSpecsIn(q.prompt);
+    const systems = notation.staffSpecs(q.prompt);
     const staves = (systems[0].staves || [systems[0]]).map((_, k) => joinStave(systems.map((sys) => (sys.staves || [sys])[k])));
     const whole = systems[0].staves ? Object.assign({}, systems[0], { staves }) : staves[0];
     const parts = (kind) => q.extract.parts.filter((p) => p.kind === kind);
@@ -487,7 +486,7 @@ describe("notated choices", () => {
   const sound = (notes, shift = 0) => notes.map((c) => `${head(c).rest ? "r" : midi(head(c)) + shift}`).join(" ");
   const ticks = (notes, factor = 1) => notes.map((c) => RM.valueTicks(head(c).duration, head(c).dots) * factor).join(" ");
   const onlyStaff = (html) => {
-    const specs = staffSpecsIn(html);
+    const specs = notation.staffSpecs(html);
     expect(specs).toHaveLength(1);
     return specs[0].notes;
   };
@@ -528,9 +527,9 @@ describe("notated choices", () => {
 
     it("write the bar a new way: another clef for the same sound, the grade's clefs and values throughout", () => {
       asked.forEach(({ p, spec }) => {
-        if (p.kind === "same-sound") expect(staffSpecsIn(p.answer)[0].clef).not.toBe(spec.clef);
+        if (p.kind === "same-sound") expect(notation.staffSpecs(p.answer)[0].clef).not.toBe(spec.clef);
         p.choices.forEach((c) => {
-          const s = staffSpecsIn(c)[0];
+          const s = notation.staffSpecs(c)[0];
           expect(SCOPE[grade].clefs).toContain(s.clef);
           expect(s.timeSignature).toBeUndefined();
           s.notes.forEach((n) => expect(SCOPE[grade][head(n).rest ? "rests" : "noteValues"]).toContain(RM.valueName(head(n))));

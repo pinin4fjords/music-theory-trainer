@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import realMusic from "../src/content/real-music.js";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, button, buttonByText, handInMock as handIn, fakeStore, updateMockQuestions } from "./app-harness.js";
+import { bootApp, button, buttonByText, fakeStore, handInMock as handIn, main, updateMockQuestions } from "./app-harness.js";
 import staffCheck from "../src/staff-check.js";
 
 const { app, midiInput, mock, notation } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
 const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
-const main = () => document.getElementById("main");
 const where = () => main().querySelector(".mock-where").textContent;
 const onOverview = () => !!main().querySelector(".mock-overview");
 const choices = () => [...main().querySelectorAll(".mock-choice")];

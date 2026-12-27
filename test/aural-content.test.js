@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { staffSpecsIn } from "./staff-specs.js";
 import { sing } from "./sung-takes.js";
 
-const { content, validate, rng, music, notation, singGrade } = globalThis.MTT;
+const { content, rng, music, notation, singGrade } = globalThis.MTT;
 
 const allTopics = content.auralGrades.flatMap((ag) =>
   ag.topics.map((t) => ({ grade: ag.grade, gradeTitle: ag.title, topic: t })));
@@ -31,19 +30,6 @@ describe("aural content - sing or play", () => {
         const q = topic.questions.forObjective(o.id, r);
         if (q && q.micTask) expect(!!q.micTask.mayPlay).toBe(!!topic.mayPlay);
       });
-    });
-  }
-});
-
-describe("aural content - every generator passes the Question schema", () => {
-  for (const { topic } of allTopics) {
-    it(`${topic.id}: 80 generated questions are valid`, () => {
-      const r = rng.create("aural-" + topic.id);
-      for (let i = 0; i < 80; i++) {
-        const q = topic.questions(r);
-        const res = validate.validateQuestion(q);
-        expect(res.ok, `${topic.id} #${i}: ${res.errors.join("; ")}`).toBe(true);
-      }
     });
   }
 });
@@ -260,7 +246,7 @@ describe("aural content - lines shown on a staff", () => {
         const q = topic.questions(r);
         if (!q.micTask) continue;
         for (const task of q.micTask.phrases || [q.micTask]) {
-          for (const spec of staffSpecsIn(task.revealStaffHtml || "")) {
+          for (const spec of notation.staffSpecs(task.revealStaffHtml || "")) {
             clefs.add(spec.clef);
             for (const n of spec.notes) {
               // The second ledger line and the space beyond it.

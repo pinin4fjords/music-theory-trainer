@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import RM from "../src/rhythm-model.js";
 import staffCheck from "../src/staff-check.js";
 import writingCredit from "../src/writing-credit.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 import { modelAnswer, startOf } from "./written-answers.js";
 
 const { rng, content, mock, music: M } = globalThis.MTT;

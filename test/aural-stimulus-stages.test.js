@@ -27,8 +27,7 @@ describe("aural stimuli declare their class and stage", () => {
 });
 
 describe("contextual feature questions reach real music", () => {
-  // Families whose final stage the issue requires to be real music, once
-  // excerpts for them exist.
+  // Families whose final stage is real music, where an excerpt fits.
   const FAMILIES = ["character", "texture", "cadence", "modulation", "style"];
 
   it("offer generated stages short of transfer when no excerpt fits", () => {

@@ -13,8 +13,6 @@ function onDemand(files) {
   return [...new Set(files.flatMap((f) => [...read(f).matchAll(/"(src\/[^"]+\.js)"/g)].map((m) => m[1])))];
 }
 
-const shell = () => [...read("sw.js").matchAll(/^\s*"([^"]+)",$/gm)].map((m) => m[1]);
-
 describe("index.html", () => {
   it("draws the logo's note as the app icon does", () => {
     const [, note] = /<g fill="#ffffff">(.+?)<\/g>/.exec(read("icons/icon.svg"));
@@ -58,6 +56,12 @@ describe("module graph", () => {
     }
   });
 
+  it("asks at runtime only for files that exist", () => {
+    const lazy = onDemand([...importGraph().keys()]);
+    expect(lazy).toEqual(expect.arrayContaining(["src/vendor/vexflow-bravura.js", "src/audio-capture-worklet.js"]));
+    for (const file of lazy) expect(fs.existsSync(path.join(root, file)), file).toBe(true);
+  });
+
   it("keeps theme-boot.js and the worklet free of imports and exports", () => {
     for (const file of OUTSIDE) {
       expect(read(file), file).not.toMatch(/^\s*(import|export)\b/m);
@@ -69,19 +73,5 @@ describe("module graph", () => {
       expect(read(file), file).not.toMatch(/\bMTT\b/);
       expect(read(file), file).not.toMatch(/\bmodule\.exports\b|\brequire\(/);
     }
-  });
-});
-
-describe("sw.js precache", () => {
-  it("lists every module reachable from main.js and every file loaded on demand", () => {
-    const listed = new Set(shell());
-    const modules = [...importGraph().keys()];
-    const lazy = onDemand(modules);
-    expect(lazy).toEqual(expect.arrayContaining(["src/vendor/vexflow-bravura.js", "src/audio-capture-worklet.js"]));
-    for (const file of [...modules, ...lazy, ...OUTSIDE]) expect(listed.has(file), `${file} missing from SHELL`).toBe(true);
-  });
-
-  it("names only files that exist", () => {
-    for (const file of shell()) expect(fs.existsSync(path.join(root, file)), file).toBe(true);
   });
 });

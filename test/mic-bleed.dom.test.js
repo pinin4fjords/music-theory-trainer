@@ -2,10 +2,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import { bootApp, connectedPiano, openQuestion as openWith, buttonByText } from "./app-harness.js";
-import { standIn } from "./stand-in.js";
+import { fakeMic, standIn } from "./stand-in.js";
 import leadIn from "../src/ui/quiz/lead-in.js";
 
-const { audio } = globalThis.MTT;
+const { audio, audioInput } = globalThis.MTT;
 
 function openQuestion(inst, topicId, objectiveId) {
   const rng = globalThis.MTT.rng.create("bleed");
@@ -18,25 +18,17 @@ const piano = { cancelled: 0, preload() {}, isReady: () => true, note() {}, even
 
 let mic;
 let restorePiano;
-const ai = globalThis.MTT.audioInput;
-const real = { isAvailable: ai.isAvailable, pitch: ai.startPitchDetection, onset: ai.startOnsetDetection };
 
 beforeEach(() => {
   globalThis.AudioContext = class {};
   restorePiano = standIn(globalThis.MTT.audioPiano, piano);
   piano.cancelled = 0;
-  mic = { onPitch: null, onFrame: null, stopped: 0 };
-  ai.isAvailable = () => true;
-  const m = mic;
-  ai.startPitchDetection = async (cb) => { m.onPitch = cb; return () => { m.stopped++; }; };
-  ai.startOnsetDetection = async (cb) => { m.onFrame = cb; return () => { m.stopped++; }; };
+  mic = fakeMic();
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  ai.isAvailable = real.isAvailable;
-  ai.startPitchDetection = real.pitch;
-  ai.startOnsetDetection = real.onset;
+  mic.restore();
   audio.cancel();
   restorePiano();
   delete globalThis.AudioContext;
@@ -228,7 +220,7 @@ describe("echo singing when the microphone fails", () => {
   const open = async () => openQuestion(await boot(), "g1-aural-sing", "aural-pitch.echo.perform.g1");
 
   it("leads on through every phrase, and takes the learner's own report", async () => {
-    ai.startPitchDetection = refuse;
+    audioInput.startPitchDetection = refuse;
     const { phrases } = (await open()).micTask;
     vi.useFakeTimers();
     await hearPhrase();
@@ -245,14 +237,14 @@ describe("echo singing when the microphone fails", () => {
   });
 
   it("still lets the learner try the microphone again", async () => {
-    const working = ai.startPitchDetection;
-    ai.startPitchDetection = refuse;
+    const working = audioInput.startPitchDetection;
+    audioInput.startPitchDetection = refuse;
     const { lead, micTask: { phrases } } = await open();
     vi.useFakeTimers();
     await hearPhrase();
     await hearPhrase();
     expect(nextButtons()).toHaveLength(1);
-    ai.startPitchDetection = working;
+    audioInput.startPitchDetection = working;
     panel().querySelector(".mic-start-btn").click();
     await vi.advanceTimersByTimeAsync(leadIn.schedule(lead).ms + phrases[0].autoPlayAndRespondMs + 100);
     expect(nextButtons()).toHaveLength(0);

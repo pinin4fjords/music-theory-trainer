@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, vi } from "vitest";
+import { progressStore } from "./memory-store.js";
 
 const { app, midiInput, topics } = globalThis.MTT;
 
@@ -9,19 +10,21 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 /** The real page's <body> markup (scripts set through innerHTML do not run). */
 export const pageBody = html.slice(html.indexOf("<body>") + "<body>".length, html.indexOf("</body>"));
 
-export function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar">
-      <nav class="tabs"><button type="button" data-tab="home" class="active">Home</button></nav>
-      <select id="grade-select"></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
+/** Saved progress in a store, by default a learner on Grade 4. */
+export function fakeStore({ sound = false, state } = {}) {
+  return progressStore(state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } });
 }
 
-export function fakeStore({ sound = false, state } = {}) {
-  const seed = state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } };
-  const m = new Map([["mtt.v1", JSON.stringify(seed)]]);
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+/** The time openPage starts the app at. */
+export const NOW = 1700000000000;
+
+/**
+ * Opens the real page, keeping what localStorage and the address hold, as a
+ * reload does. `state` is the learner's saved progress, if any; `options` are app.boot's.
+ */
+export function openPage({ state, ...options } = {}) {
+  document.body.innerHTML = pageBody;
+  return app.boot({ document, storage: progressStore(state), now: () => NOW, ...options });
 }
 
 export async function connectedPiano() {
@@ -37,15 +40,25 @@ export async function connectedPiano() {
   return { midi, press };
 }
 
-export function bootApp({ seed, midi, sound, state, now, body } = {}) {
-  if (body) document.body.innerHTML = body;
-  else scaffold();
+/** Opens the real page as openPage does, for a learner on Grade 4 unless `state` says otherwise, with nothing left over from another test. */
+export function bootApp({ midi, sound, state, now = () => Date.now(), ...options } = {}) {
   localStorage.removeItem(globalThis.MTT.quizResume.KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.MOCK_KEY);
   localStorage.removeItem(globalThis.MTT.quizResume.AURAL_TEST_KEY);
   localStorage.removeItem(globalThis.MTT.ui.controllers.sections.KEY);
   window.location.hash = "";
-  return app.boot({ document, storage: fakeStore({ sound, state }), seed, now, midi: midi || midiInput.create({ navigator: {} }) });
+  return openPage({ storage: fakeStore({ sound, state }), midi: midi || midiInput.create({ navigator: {} }), now, ...options });
+}
+
+/** A question written for a test, given the details every question carries. */
+export function testQuestion(question, objectiveId = "test.dom") {
+  question.meta = Object.assign({}, question.meta, {
+    objectiveId,
+    taskKind: "recognise",
+    strand: "notation",
+    difficulty: 1,
+  });
+  return question;
 }
 
 // Opens a single-question quiz on topic `topicId`, with the question
@@ -71,6 +84,8 @@ export function chooseInHeader(grade) {
   select.dispatchEvent(new window.Event("change"));
 }
 
+export const main = () => document.getElementById("main");
+
 export const buttonByText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent));
 
 /** The button whose text matches, which must be there. */
@@ -78,6 +93,12 @@ export function button(re) {
   const b = buttonByText(re);
   if (!b) throw new Error(`No button ${re}`);
   return b;
+}
+
+/** The learner's results, as text to compare before and after an activity that must not change them. */
+export function learnerRecord(inst) {
+  const { srs, totalAnswered, weeklyResults, gradeHistory, streak } = inst.store.get();
+  return JSON.stringify({ srs, totalAnswered, weeklyResults, gradeHistory, streak });
 }
 
 /** Hands in a mock paper from its overview. */

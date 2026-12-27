@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { staffSpecsIn as staves } from "./staff-specs.js";
-import { ownForm, pcOf } from "./choice-checks.js";
+import { pcOf } from "./choice-checks.js";
+import { ownForm } from "./question-families.js";
 
-const { content, rng, music: M } = globalThis.MTT;
+const { content, rng, music: M, notation } = globalThis.MTT;
 
 const topic = (id) => content.grades.flatMap((g) => g.topics).find((t) => t.id === id);
 
@@ -27,7 +27,7 @@ describe("Grade 1-4 key signatures are also read from the staff", () => {
     const read = sample(id, 300, (q) => q.prompt.startsWith("Which <b>"));
     expect(read.length).toBeGreaterThan(15);
     for (const q of read) {
-      const [sig] = staves(q.prompt).map((s) => s.keySignature);
+      const [sig] = notation.staffSpecs(q.prompt).map((s) => s.keySignature);
       const [tonic, mode] = q.answer.split(" ");
       expect(M.keySignature(ascii(tonic), mode).count).toBe(sig.count);
     }
@@ -41,7 +41,7 @@ describe("Grade 3 octave transposition", () => {
       .filter((q) => q.prompt.includes("rewritten in the bass clef"));
     expect(qs.length).toBeGreaterThan(30);
     for (const q of qs) {
-      const [treble, bass] = staves(q.prompt);
+      const [treble, bass] = notation.staffSpecs(q.prompt);
       const shifts = treble.notes.map((n, i) => M.diatonic(bass.notes[i]) - M.diatonic(n));
       const uniform = shifts.every((s) => s === shifts[0]);
       if (!uniform) expect(q.answer).toMatch(/a note has changed/);
@@ -68,7 +68,7 @@ describe("Grade 4 chromatic scale on the staff", () => {
     const qs = sample("g4-chromatic", 200, (q) => q.prompt.includes("chromatic scale</b>,"));
     const seen = new Set();
     for (const q of qs) {
-      const [spec] = staves(q.prompt);
+      const [spec] = notation.staffSpecs(q.prompt);
       expect(spec.accidentals).toBe("bar");
       expect(q.answer).toBe(verdict(spec.notes));
       const [low, next] = spec.notes[0].octave <= spec.notes.at(-1).octave ? spec.notes : spec.notes.slice().reverse();
@@ -82,7 +82,7 @@ describe("Ornament signs", () => {
   it("Grade 4 draws the sign and never names the answer in the text alternative", () => {
     const qs = sample("g4-ornaments", 120);
     for (const q of qs) {
-      const note = staves(q.prompt)[0].notes[0];
+      const note = notation.staffSpecs(q.prompt)[0].notes[0];
       expect(note.ornament || note.grace).toBeTruthy();
       expect(q.a11yText).not.toMatch(/trill|mordent|turn\b|acciaccatura|appoggiatura/i);
     }
@@ -146,7 +146,7 @@ describe("Grade 7-8 chromatic chords in a key", () => {
   it("g7: a drawn chord's intervals match the chord named", () => {
     const qs = sample("g7-chromatic", 150, (q) => q.prompt.includes("which chord is this"));
     for (const q of qs) {
-      const notes = staves(q.prompt)[0].notes[0];
+      const notes = notation.staffSpecs(q.prompt)[0].notes[0];
       const { tonic } = keyOf(q);
       const fromBass = notes.slice(1).map((n) => above(notes[0], n));
       if (q.answer === "diminished 7th") {
@@ -167,7 +167,7 @@ describe("Grade 7-8 chromatic chords in a key", () => {
     const qs = sample("g8-aug-sixth", 150, (q) => q.prompt.includes("which chord is this"));
     const seen = new Set();
     for (const q of qs) {
-      const notes = staves(q.prompt)[0].notes[0];
+      const notes = notation.staffSpecs(q.prompt)[0].notes[0];
       const { tonic } = keyOf(q);
       expect(pcAbove(tonic, notes[0])).toBe(8);
       const outer = above(notes[0], notes[notes.length - 1]);
@@ -186,7 +186,7 @@ describe("Grade 7-8 chromatic chords in a key", () => {
     const degrees = { ii: 2, iii: 3, IV: 4, V: 5, vi: 6 };
     const qs = sample("g8-secondary-dominant", 150, (q) => q.prompt.includes("Label it"));
     for (const q of qs) {
-      const notes = staves(q.prompt)[0].notes[0];
+      const notes = notation.staffSpecs(q.prompt)[0].notes[0];
       const { tonic } = keyOf(q);
       const target = M.scale(M.spelledName(tonic, { unicode: false }), "major")[degrees[q.answer.split("/")[1]] - 1];
       expect(pcAbove(target, notes[0])).toBe(7);

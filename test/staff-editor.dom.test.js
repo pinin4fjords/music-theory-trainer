@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 import SC from "../src/staff-check.js";
 
 const { music: M, notation: N, staffEditor: SE } = globalThis.MTT;

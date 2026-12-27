@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, button, buttonByText, main } from "./app-harness.js";
 import { readyPiano } from "./stand-in.js";
 
 const { quizResume, auralTest, audioInput } = globalThis.MTT;
 const RESUME_KEY = quizResume.AURAL_TEST_KEY;
 const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true } };
 
-const main = () => document.getElementById("main");
 const heading = () => main().querySelector("h1").textContent;
-const button = (re) => {
-  const b = buttonByText(re);
-  if (!b) throw new Error(`No button ${re}`);
-  return b;
-};
 const playBtn = () => [...main().querySelectorAll(".aural-test-play button")].find((b) => /Play/.test(b.textContent));
 
 // Answers every question on the screen: the first choice, or a self-report.

@@ -11,7 +11,7 @@ import featuresGen from "../src/content/aural/generators/features.js";
 import performance from "../src/content/aural/performance.js";
 import topicsApi from "../src/core/topics.js";
 import helpers from "../src/content/helpers.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { auralGen, rng, content, music: M } = globalThis.MTT;
 const { MELODY_SPECS, MULTI_PART_SPEC } = auralData;

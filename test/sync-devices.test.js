@@ -1,14 +1,10 @@
 // Several devices, each with the real store, Gist client and sync code, on one fake Gist.
 import { describe, expect, it } from "vitest";
 import syncModule from "../src/ui/app/sync.js";
+import { memoryStore } from "./memory-store.js";
 
 const { gist: gistModule, state, storage } = globalThis.MTT;
 const NOW = new Date(2026, 5, 15, 12).getTime();
-
-function memory(entries = {}) {
-  const m = new Map(Object.entries(entries));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
 
 function github(remote = null) {
   // `answer`, when set, is what GitHub sends back for the Gist in place of `remote`.
@@ -26,8 +22,8 @@ function github(remote = null) {
 
 function device(gh, { clock = 0, saved = null } = {}) {
   let t = NOW + clock;
-  const store = state.create({ storage: memory(saved ? { [storage.KEY]: JSON.stringify(saved) } : {}), now: () => (t += 1000) });
-  const tokens = memory({ [gistModule.TOKEN_KEY]: "t", [gistModule.GIST_ID_KEY]: "g" });
+  const store = state.create({ storage: memoryStore(saved ? { [storage.KEY]: JSON.stringify(saved) } : {}), now: () => (t += 1000) });
+  const tokens = memoryStore({ [gistModule.TOKEN_KEY]: "t", [gistModule.GIST_ID_KEY]: "g" });
   const gist = gistModule.create({ storage: tokens, fetch: gh.fetch });
   const silent = { addEventListener() {} };
   const sync = syncModule.create({ doc: silent, win: {}, store, gist, router: { getCurrent: () => "quiz" } });

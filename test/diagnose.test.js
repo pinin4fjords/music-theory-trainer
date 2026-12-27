@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { diagnose, content, rng, music } = globalThis.MTT;
 

@@ -5,7 +5,7 @@ import auralHelpers from "../src/content/aural/helpers.js";
 
 import helpers from "../src/content/helpers.js";
 import { drawMelodies } from "./melody-draws.js";
-import { counterpointFaults, leadingFaults } from "./choice-checks.js";
+import { counterpointFaults, leadingFaults } from "./melody-faults.js";
 
 const { auralGen, rng, music: M } = globalThis.MTT;
 const { MELODY_SPECS } = auralData;
@@ -82,8 +82,6 @@ describe("aural melody generator - spec conformance", () => {
       if (m.mode === "major") { expect(spec.keys).toContain(m.key); seenMajor.add(m.key); }
       else { expect(spec.minorKeys).toContain(m.key); seenMinor.add(m.key); }
     }
-    // Flat majors and sharp minors - unreachable before the pools were widened -
-    // are now drawn.
     expect(seenMajor.has("Bb")).toBe(true);
     expect(seenMinor.has("F#")).toBe(true);
   });

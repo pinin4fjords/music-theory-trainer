@@ -1,16 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { memoryStore } from "./memory-store.js";
 
 const { storage, srs } = globalThis.MTT;
-
-function fakeStore() {
-  const m = new Map();
-  return {
-    _m: m,
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
-  };
-}
 
 const legacyV1 = {
   boxes: { "g1-notes": 3, "g4-degree-names": 1 },
@@ -57,7 +48,7 @@ describe("storage - legacy migration (no progress lost)", () => {
 
 describe("storage - load / save / corruption", () => {
   it("round-trips through a store", () => {
-    const store = fakeStore();
+    const store = memoryStore();
     const s = storage.migrate(legacyV1);
     expect(storage.save(s, store)).toBe(true);
     const loaded = storage.load(store);
@@ -66,7 +57,7 @@ describe("storage - load / save / corruption", () => {
   });
 
   it("loads + migrates legacy raw data found under the key", () => {
-    const store = fakeStore();
+    const store = memoryStore();
     store.setItem(storage.KEY, JSON.stringify(legacyV1));
     const loaded = storage.load(store);
     expect(loaded.stateVersion).toBe(storage.CURRENT_VERSION);
@@ -74,7 +65,7 @@ describe("storage - load / save / corruption", () => {
   });
 
   it("falls back to defaults on corrupt JSON", () => {
-    const store = fakeStore();
+    const store = memoryStore();
     store.setItem(storage.KEY, "{not valid json");
     const loaded = storage.load(store);
     expect(loaded.stateVersion).toBe(storage.CURRENT_VERSION);
@@ -87,7 +78,7 @@ describe("storage - load / save / corruption", () => {
   });
 
   it("probe reports whether a store works", () => {
-    expect(storage.probe(fakeStore())).toBe(true);
+    expect(storage.probe(memoryStore())).toBe(true);
     expect(storage.probe({ setItem: () => { throw new Error("blocked"); } })).toBe(false);
   });
 });

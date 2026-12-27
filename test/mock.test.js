@@ -2,16 +2,13 @@ import { describe, it, expect, vi } from "vitest";
 import extractGen from "../src/content/generators/extract.js";
 import questionScope from "../src/core/question-scope.js";
 import staffCredit from "../src/staff-credit.js";
+import { memoryStore } from "./memory-store.js";
 
 const { stavesOf } = questionScope;
 
 const { mock, content, notation, session, storage, state, quizResume, rng } = globalThis.MTT;
 const ENRICHMENT = globalThis.MTT.curriculum.ENRICHMENT_FAMILIES;
 
-const fakeStore = () => {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-};
 const GRADES = [1, 2, 3, 4, 5];
 const WRITTEN_GRADES = [6, 7, 8];
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -600,7 +597,7 @@ describe("mock marking and records", () => {
   });
 
   it("are stored apart from practice: no SRS card, no answer count", () => {
-    const store = state.create({ storage: fakeStore(), now: () => 5 });
+    const store = state.create({ storage: memoryStore(), now: () => 5 });
     const rec = mock.record(p, responses, { startedAt: 1, finishedAt: 2, limitMin: 0 });
     store.recordMock(rec);
     expect(store.get().mocks).toHaveLength(1);
@@ -630,7 +627,7 @@ describe("mock marking and records", () => {
   });
 
   it("saves a sitting under its own resume key", () => {
-    const store = fakeStore();
+    const store = memoryStore();
     const slot = quizResume.slot(quizResume.MOCK_KEY);
     slot.save({ savedAt: 10, at: 3 }, store);
     expect(quizResume.load(store, 10)).toBeNull();

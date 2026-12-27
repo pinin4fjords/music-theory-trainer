@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bootApp, finishSession, answerCurrent } from "./app-harness.js";
+import { answerCurrent, bootApp, finishSession, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import quizResume from "../src/core/quiz-resume.js";
 import srs from "../src/core/srs.js";
 
 const NOW = new Date(2026, 2, 14, 21).getTime();
-const main = () => document.querySelector("#main");
 const progress = (extra) => ({ stateVersion: 2, srs: {}, totalAnswered: 400, settings: { grade: 4, gradeChosen: true, sound: true }, ...extra });
 
 afterEach(() => { vi.restoreAllMocks(); audio.setEnabled(true); });

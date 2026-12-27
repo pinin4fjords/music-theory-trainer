@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { answerCurrent, bootApp, buttonByText, updateMockQuestions } from "./app-harness.js";
+import { answerCurrent, bootApp, buttonByText, main, updateMockQuestions } from "./app-harness.js";
 import realMusic from "../src/content/real-music.js";
 
 const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
 const NOW = 1_700_000_000_000;
 const STATE = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
-const main = () => document.getElementById("main");
 const click = (re) => buttonByText(re).click();
 
 let inst;

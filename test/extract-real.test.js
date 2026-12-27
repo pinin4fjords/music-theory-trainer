@@ -5,9 +5,8 @@ import extractsData from "../src/content/data/extracts.js";
 import reading from "../src/content/score-reading.js";
 import extractGen from "../src/content/generators/extract.js";
 import realExtracts from "../src/content/generators/extract-real.js";
-import { staffSpecsIn } from "./staff-specs.js";
 
-const { rng, music: M, curriculum } = globalThis.MTT;
+const { rng, music: M, curriculum, notation } = globalThis.MTT;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const SETS = 150;
 const TICK = RM.TICKS_PER_CROTCHET / excerpts.TPQ;
@@ -67,7 +66,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i real extracts", (grade) => {
   it("print the excerpt's own rhythm and intervals, moved to a key of the grade", () => {
     sets.forEach((q) => {
       const ex = byId.get(q.meta.excerpt);
-      const systems = staffSpecsIn(q.prompt);
+      const systems = notation.staffSpecs(q.prompt);
       const lines = q.meta.kind === "piano" ? [["melody", 0], ["bass", 1]] : [["melody", 0]];
       expect(ex.metre).toBe(systems[0].timeSignature || systems[0].staves[0].timeSignature);
       expect(SCOPE[grade][q.meta.mode === "minor" ? "minorKeys" : "majorKeys"]).toContain(q.meta.key);
@@ -177,7 +176,7 @@ describe("real music and the syllabus", () => {
   it.each([1, 2, 3, 4, 5])("Grade %i practises each of its metres and keys, and every kind of part", (grade) => {
     const r = rng.create(`syllabus ${grade}`);
     const sets = Array.from({ length: 1200 }, () => extractGen.extractQuestion(r, grade));
-    const top = (q) => staffSpecsIn(q.prompt).map((s) => (s.staves ? s.staves[0] : s))[0];
+    const top = (q) => notation.staffSpecs(q.prompt).map((s) => (s.staves ? s.staves[0] : s))[0];
     isEven(sets.map((q) => top(q).timeSignature), SCOPE[grade].timeSignatures);
     ["major", "minor"].forEach((mode) => isEven(sets.filter((q) => q.meta.mode === mode).map((q) => q.meta.key), SCOPE[grade][`${mode}Keys`]));
     const share = (kind) => sets.filter((q) => q.extract.parts.some((p) => p.kind === kind)).length / sets.length;

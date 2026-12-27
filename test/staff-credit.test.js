@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import credit from "../src/staff-credit.js";
 import staffCheck from "../src/staff-check.js";
 import RM from "../src/rhythm-model.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, music: M, content } = globalThis.MTT;
 const SAMPLES = 40;

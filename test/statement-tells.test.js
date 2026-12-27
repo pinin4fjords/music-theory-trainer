@@ -4,7 +4,8 @@
 import { describe, it, expect } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import instruments from "../src/content/data/instruments.js";
-import { answerable, entryFor, families } from "./choice-checks.js";
+import { entryFor } from "./choice-checks.js";
+import { answerable, families } from "./question-families.js";
 
 const { content, rng, notation: N } = globalThis.MTT;
 const plain = (s) => N.plainText(s, true).replace(/&nbsp;/g, " ");

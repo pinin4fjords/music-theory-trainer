@@ -7,7 +7,7 @@ import signsData from "../src/content/data/signs.js";
 import harmonyForms from "../src/content/generators/harmony-forms.js";
 import helpers from "../src/content/helpers.js";
 import givesAway from "../src/core/gives-away.js";
-import { answerable, families } from "./choice-checks.js";
+import { answerable, families } from "./question-families.js";
 import questionScope from "../src/core/question-scope.js";
 
 const { keyOf, valuesDrawn } = questionScope;

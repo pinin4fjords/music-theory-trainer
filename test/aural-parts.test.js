@@ -3,7 +3,8 @@ import M from "../src/music.js";
 import audio from "../src/audio.js";
 import features from "../src/content/aural/generators/features.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
-import { counterpointFaults, families, leadingFaults } from "./choice-checks.js";
+import { counterpointFaults, leadingFaults } from "./melody-faults.js";
+import { families } from "./question-families.js";
 
 const { content, rng } = globalThis.MTT;
 const { pcOf } = globalThis.MTT.auralGen;

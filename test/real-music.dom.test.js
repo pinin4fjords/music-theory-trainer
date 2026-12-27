@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 // What a learner sees where a question needs scores that could not be loaded.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, main } from "./app-harness.js";
 import realMusic from "../src/content/real-music.js";
 
-const main = () => document.getElementById("main");
 const [score] = realMusic.data().scores.SCORES;
 
 beforeEach(() => {

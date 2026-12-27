@@ -5,7 +5,8 @@ import exam from "../src/content/aural/exam.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import features from "../src/content/aural/generators/features.js";
 import pitch from "../src/content/aural/generators/pitch.js";
-import { families, leadingFaults } from "./choice-checks.js";
+import { leadingFaults } from "./melody-faults.js";
+import { families } from "./question-families.js";
 
 const { content, rng } = globalThis.MTT;
 

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import NG from "../src/content/generators/notation.js";
-import { staffSpecsIn } from "./staff-specs.js";
-import { families, ownForm } from "./choice-checks.js";
+import { families, ownForm } from "./question-families.js";
 
 const { rng, validate, content, curriculum, music: M, notation: N } = globalThis.MTT;
 const ALL = families(content.grades);
@@ -19,7 +18,7 @@ describe("ledger-line reading", () => {
     for (let i = 0; i < 150; i++) {
       const q = next();
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = N.staffSpecs(q.prompt);
       const n = spec.notes[0];
       expect(q.answer).toBe(n.letter);
       expect(counts).toContain(NG.ledgerPlace(n, spec.clef).count);
@@ -52,7 +51,7 @@ describe("accidental reading", () => {
     for (let i = 0; i < 200; i++) {
       const q = next();
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = N.staffSpecs(q.prompt);
       const index = ["first", "second", "third", "fourth"].indexOf(/the <b>(\w+) note/.exec(q.prompt)[1]);
       const { target, carried } = soundingName(spec, index);
       expect(q.answer).toBe(M.spelledName(target));
@@ -69,7 +68,7 @@ describe("accidental reading", () => {
     for (let i = 0; i < 400; i++) {
       const q = next();
       expect(validate.validateQuestion(q).errors).toEqual([]);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = N.staffSpecs(q.prompt);
       const names = !q.prompt.includes("Which sign");
       const index = names ? ["first", "second", "third", "fourth"].indexOf(/the <b>(\w+) note/.exec(q.prompt)[1]) : spec.notes.findIndex((n) => n.mark);
       const [first] = spec.notes;
@@ -97,7 +96,7 @@ describe("accidental reading", () => {
   it("keeps Grade 1 sharps and flats on black keys", () => {
     const r = rng.create("acc-black");
     for (let i = 0; i < 200; i++) {
-      const [spec] = staffSpecsIn(NG.accidentalReadQuestion(r).prompt);
+      const [spec] = N.staffSpecs(NG.accidentalReadQuestion(r).prompt);
       spec.notes.filter((n) => n.accidental).forEach((n) => expect([1, 3, 6, 8, 10]).toContain(M.spelledToMidi(n) % 12));
     }
   });

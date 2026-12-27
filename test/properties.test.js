@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import staffCheck from "../src/staff-check.js";
-import { families, pcOf, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import { pcOf, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { music: M, srs, rng, validate, content } = globalThis.MTT;
 

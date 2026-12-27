@@ -2,7 +2,7 @@
 // not read it; and what a grade names or writes comes in every clef it reads.
 import { describe, it, expect } from "vitest";
 import questionScope from "../src/core/question-scope.js";
-import { families, isOwnForm } from "./choice-checks.js";
+import { families, isOwnForm } from "./question-families.js";
 
 const { content, rng, music: M, notation: N, curriculum } = globalThis.MTT;
 const written = content.grades.flatMap((g) => families([g]).map((f) => ({ ...f, grade: g.grade })));

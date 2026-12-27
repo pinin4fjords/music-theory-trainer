@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { staffSpecsIn as staves } from "./staff-specs.js";
-import { answerable, families, ownForm } from "./choice-checks.js";
+import { answerable, families, ownForm } from "./question-families.js";
 import givesAway from "../src/core/gives-away.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
@@ -8,7 +7,7 @@ import directionsData from "../src/content/data/directions.js";
 import terminology from "../src/content/generators/terminology.js";
 import terminologyForms from "../src/content/generators/terminology-forms.js";
 
-const { content, rng, music: M } = globalThis.MTT;
+const { content, rng, music: M, notation } = globalThis.MTT;
 const { TERMS, TERM_GRADES, UNLISTED } = termsData;
 const { SIGNS, SIGN_GRADES } = signsData;
 const { synonyms } = terminology;
@@ -195,7 +194,7 @@ describe("nothing a question asks comes from a later grade", () => {
     for (const f of fams) {
       for (let i = 0; i < 300; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
-        for (const spec of staves(q.prompt).flatMap((sp) => sp.staves || [sp])) {
+        for (const spec of notation.staffSpecs(q.prompt).flatMap((sp) => sp.staves || [sp])) {
           heads(spec).forEach((n) => [n.text, n.dynamic].filter(Boolean).forEach((mark) => fits(termsBy.get(mark), mark)));
           signsDrawn(spec).forEach((s) => expect(s.lvl, `Grade ${grade}: ${s.id}`).toBeLessThanOrEqual(grade));
         }
@@ -214,7 +213,7 @@ describe("terms - questions", () => {
     const qs = sample(grade, "terms");
     expect(qs.some((q) => q.prompt.startsWith("What does"))).toBe(true);
     expect(qs.some((q) => q.prompt.startsWith("Which term means"))).toBe(true);
-    expect(qs.some((q) => q.prompt.startsWith("How should") && staves(q.prompt).length === 1)).toBe(true);
+    expect(qs.some((q) => q.prompt.startsWith("How should") && notation.staffSpecs(q.prompt).length === 1)).toBe(true);
     expect(qs.some((q) => /Which of these is the <b>(slowest|fastest|quietest|loudest)/.test(q.prompt))).toBe(true);
   });
 
@@ -257,7 +256,7 @@ describe("terms - questions", () => {
 
   it("writes a term in context as a player would see it", () => {
     for (const q of sample(2, "terms").filter((x) => x.prompt.startsWith("How should"))) {
-      const first = staves(q.prompt)[0].notes[0];
+      const first = notation.staffSpecs(q.prompt)[0].notes[0];
       const mark = first.dynamic || first.text;
       expect(mark).toBeTruthy();
       expect(q.a11yText).toContain(mark);
@@ -292,7 +291,7 @@ describe("two answers that are both right", () => {
     SIGNS.forEach((s) => {
       for (let i = 0; i < 60; i++) {
         const q = terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.45 + 0.55 * r.next());
-        const [spec] = staves(q.prompt);
+        const [spec] = notation.staffSpecs(q.prompt);
         const metre = SAME_METRE[spec.timeSignature];
         [...signsDrawn(spec), ...(metre ? [signById(metre)] : [])].filter((x) => x !== s).forEach((x) => {
           expect(q.choices, s.id).not.toContain(x.name);
@@ -370,10 +369,10 @@ describe("signs - questions", () => {
     const qs = sample(1, "signs").filter((q) => q.answer === "a tie" || q.answer === "a slur");
     expect(new Set(qs.map((q) => q.answer)).size).toBe(2);
     for (const q of qs) {
-      const [, held, next] = staves(q.prompt)[0].notes;
+      const [, held, next] = notation.staffSpecs(q.prompt)[0].notes;
       const same = held.letter === next.letter && held.octave === next.octave;
       expect(q.answer).toBe(same ? "a tie" : "a slur");
-      expect(staves(q.prompt)[0].label).not.toMatch(/\btie|slur/);
+      expect(notation.staffSpecs(q.prompt)[0].label).not.toMatch(/\btie|slur/);
     }
   });
 

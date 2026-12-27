@@ -4,7 +4,7 @@ import gradeSummary from "../src/content/grade-summary.js";
 import referenceGrades from "../src/content/reference-grades.js";
 import foreignNames from "../src/content/data/foreign-names.js";
 import reference from "../src/content/reference.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 import content from "../src/content/index.js";
 import rng from "../src/core/rng.js";
 

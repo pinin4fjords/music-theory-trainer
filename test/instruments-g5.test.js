@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import data from "../src/content/data/instruments.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, validate, content } = globalThis.MTT;
 const { INSTRUMENTS, INSTRUMENT_GRADES, VOICES, FAMILIES, FAMILY_SOUND, LIKE_SOUNDS } = data;

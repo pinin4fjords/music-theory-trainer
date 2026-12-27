@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, learnerRecord, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import excerpts from "../src/content/aural/excerpts.js";
 import realExtracts from "../src/content/generators/extract-real.js";
 import playground from "../src/ui/views/playground.js";
 
 afterEach(() => vi.restoreAllMocks());
-const main = () => document.getElementById("main");
 const key = (k) => main().querySelector(".staff-editor .note-slot").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
-const record = ({ srs, totalAnswered, weeklyResults, gradeHistory, streak }) => JSON.stringify({ srs, totalAnswered, weeklyResults, gradeHistory, streak });
 let seed = 0;
 function openTune(options) {
   const inst = bootApp({ seed: `tune-${++seed}`, ...options });
@@ -96,11 +94,11 @@ describe("Finish the tune", () => {
 
   it("leaves the learner's record alone", () => {
     const inst = openTune();
-    const before = record(inst.store.get());
+    const before = learnerRecord(inst);
     key("ArrowUp");
     buttonByText(/Compare with the composer/).click();
     buttonByText(/Another tune/).click();
-    expect(record(inst.store.get())).toBe(before);
+    expect(learnerRecord(inst)).toBe(before);
   });
 
   it("keeps its heading and the way back while the music loads", async () => {
