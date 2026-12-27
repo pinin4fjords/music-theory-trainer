@@ -12,14 +12,14 @@ import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, misspelt, tagsOn, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, DOMINANT_7TH, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
-const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef, capitalNumeral } = buildTasks;
+const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef, capitalNumeral } = gradeScope;
 const { chordOf, setOnStaves } = fourParts;
 const { figureFor, figureText, figuredBass, CHORD_MEMBER, POSITION_LETTER, V7_LABELS } = chordsInKey;
 const SCOPE = curriculum.WRITTEN_SCOPE;

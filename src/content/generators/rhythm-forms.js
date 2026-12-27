@@ -8,10 +8,12 @@ import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
-const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
+const { rhythmAudio } = buildTasks;
+const { pickInScope, othersInScope } = gradeScope;
 const { composeBar, composeGradeBar, gradeBeat, beamingDisputed, flatten, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, BEAMED_METRES, GROUPED_PATTERNS, beamRule, partNotes, listRests } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 

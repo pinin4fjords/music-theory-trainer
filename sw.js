@@ -91,6 +91,7 @@ const SHELL = [
   "src/content/data/foreign-names.js",
   "src/content/data/chords.js",
   "src/content/build-tasks.js",
+  "src/content/grade-scope.js",
   "src/content/generators/notation.js",
   "src/content/generators/rhythm.js",
   "src/content/generators/rhythm-build.js",

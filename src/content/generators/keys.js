@@ -9,11 +9,11 @@ import M from "../../music.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, choices, newItemFromSet, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, asked, pickByAnswer, altered } = helpers;
-const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = buildTasks;
+const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = gradeScope;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => signsText(M.keySignature(key, mode));
 

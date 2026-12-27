@@ -78,6 +78,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │   ├── helpers.js         Q/QM objective wiring; rng-threaded choice, staff, a11y helpers
 │   ├── data/*.js          pure data tables (clef ranges, metres, terms, signs, instruments, chords)
 │   ├── build-tasks.js     constructed-answer (interactive staff) task authoring
+│   ├── grade-scope.js     what a grade covers: its notes, keys and chords, and draws from them
 │   ├── generators/*.js    question generators, one file per strand; *-forms.js ask in exam forms
 │   ├── four-parts.js      chords set in four parts on two staves
 │   ├── melody-lines.js    melodies drawn to fit given chords

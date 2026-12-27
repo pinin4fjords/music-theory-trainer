@@ -50,7 +50,7 @@ import N from "../../notation.js";
 import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import rngApi from "../../core/rng.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
 import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
@@ -62,7 +62,7 @@ import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
 
 const { byOctaves, drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { canRead, capitalNumeral, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
+const { canRead, capitalNumeral, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = gradeScope;
 const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;

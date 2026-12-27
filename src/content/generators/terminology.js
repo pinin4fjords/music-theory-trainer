@@ -16,11 +16,11 @@ import ornamentsData from "../data/ornaments.js";
 import termsData from "../data/terms.js";
 import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
   tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
-const { pickScopeKey } = buildTasks;
+const { pickScopeKey } = gradeScope;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
 const { SIGNS } = signsData;

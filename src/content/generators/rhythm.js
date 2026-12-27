@@ -9,12 +9,12 @@ import N from "../../notation.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import RM from "../../rhythm-model.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import rhythmBuild from "./rhythm-build.js";
 import timeSignaturesData from "../data/time-signatures.js";
 
 const { pick, itemFromSet, pickByAnswer, choices, crossed, crossedChoices, tieredChoices, taggedChoices, tagsOn, withNotes, staffBlock, asked, a11y, cap } = helpers;
-const { pickInScope } = buildTasks;
+const { pickInScope } = gradeScope;
 const { TIMES, IRREGULAR_TIMES } = timeSignaturesData;
 const { WRITTEN_SCOPE: SCOPE, TUPLET_VALUES } = curriculum;
 

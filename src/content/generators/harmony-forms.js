@@ -12,11 +12,11 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import harmony from "./harmony.js";
 
 const { pick, choices, crossedChoices, withNotes, trueOrFalse, staffBlock, a11y, noteList, placeFrom, asked } = helpers;
-const { keyLabel, gradeKeys, pickGradeKey, scopeChords, capitalNumeral } = buildTasks;
+const { keyLabel, gradeKeys, pickGradeKey, scopeChords, capitalNumeral } = gradeScope;
 const { positionWhy, withOtherThird } = harmony;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 

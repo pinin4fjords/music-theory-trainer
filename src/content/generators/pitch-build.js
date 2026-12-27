@@ -11,6 +11,7 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
 import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
@@ -18,7 +19,8 @@ import notationGen from "./notation.js";
 
 const { pick, pickAdded, pickByAnswer, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic, altered } = helpers;
-const { canRead, gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { buildQ, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { canRead, gradeNotes, sharedNotes, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef } = gradeScope;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;

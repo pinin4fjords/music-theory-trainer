@@ -22,12 +22,14 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import instrumentsData from "../data/instruments.js";
 import melodyLines from "../melody-lines.js";
 import modulation from "./modulation.js";
 
 const { pick, drawUntil, staffBlock, melodic, keyPitches, nameWithSign, noteList, keyName } = helpers;
-const { buildQ, keyLabel, sameKey } = buildTasks;
+const { buildQ } = buildTasks;
+const { keyLabel, sameKey } = gradeScope;
 const { METRES, plan, degreeAt, has, linesOver, pickLine } = melodyLines;
 const { pickHome, relatedKeys, newSign } = modulation;
 

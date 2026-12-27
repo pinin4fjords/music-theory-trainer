@@ -34,13 +34,13 @@ import realMusic from "../real-music.js";
 import reading from "../score-reading.js";
 import phraseEngine from "../aural/phrase-engine.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 import ornamentsData from "../data/ornaments.js";
 
 const { pick } = helpers;
-const { canRead, gradeKeys } = buildTasks;
+const { canRead, gradeKeys } = gradeScope;
 const { flatten } = rhythmBuild;
 const { termsUpTo, signsUpTo, writtenForm, PASSAGE_INSTRUMENTS } = terminology;
 const { ORNAMENTS } = ornamentsData;

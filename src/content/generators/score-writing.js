@@ -21,13 +21,13 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import instrumentsData from "../data/instruments.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import melodyLines from "../melody-lines.js";
 import composing from "./compose.js";
 
 const { pick, drawUntil, staffBlock, stack, DOMINANT_7TH } = helpers;
-const { keyLabel, sameKey } = buildTasks;
+const { keyLabel, sameKey } = gradeScope;
 const { figureFor } = chordsInKey;
 const { compose, reachOf, sing, pitchesOf, crotchetSec, SPEEDS } = composing;
 const midi = M.spelledToMidi;

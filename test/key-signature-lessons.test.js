@@ -2,14 +2,14 @@
 // the staff, and telling a key from its relative.
 import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
-import buildTasks from "../src/content/build-tasks.js";
+import gradeScope from "../src/content/grade-scope.js";
 import helpers from "../src/content/helpers.js";
 import teach from "../src/core/teach.js";
 
 const { content, curriculum, music: M, notation: N, rng } = globalThis.MTT;
 const { WRITTEN_SCOPE } = curriculum;
 
-const countsIn = (grade) => new Set(buildTasks.gradeKeys(grade).map((k) => M.keySignature(k.key, k.mode).count));
+const countsIn = (grade) => new Set(gradeScope.gradeKeys(grade).map((k) => M.keySignature(k.key, k.mode).count));
 const lessonStaves = (grade) => teach.chapters(content, grade)
   .flatMap((c) => c.steps).flatMap((s) => (s.lesson && s.lesson.examples) || []).filter(({ spec }) => spec).flatMap(({ caption, spec }) => (spec.staves || [spec]).map((stave) => ({ caption, stave })));
 

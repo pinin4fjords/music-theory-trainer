@@ -11,11 +11,11 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, asked, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, notExamined, indicesWhere, notesAt } = helpers;
 const { ENHARM } = notationData;
-const { gradeNotes, canRead } = buildTasks;
+const { gradeNotes, canRead } = gradeScope;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const CLEFS = SCOPE[5].clefs;

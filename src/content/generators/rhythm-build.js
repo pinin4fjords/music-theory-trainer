@@ -13,10 +13,12 @@ import M from "../../music.js";
 import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
 
 const { pick, pickByAnswer, drawUntil, indicesWhere, staffBlock } = helpers;
-const { rhythmBuildQ, pickInScope, rhythmAudio, playModel } = buildTasks;
+const { rhythmBuildQ, rhythmAudio, playModel } = buildTasks;
+const { pickInScope } = gradeScope;
 const { describeTicks } = RM;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
