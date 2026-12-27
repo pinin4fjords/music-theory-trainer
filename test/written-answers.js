@@ -29,13 +29,26 @@ export function startOf(task) {
   return { ...lineOf(task), plan: { player: "", peak: "", middle: "", speed: "", start: "", second: "", third: "" } };
 }
 
+// The parts of an answer in four parts, from the systems of one model: a voice each, or for keyboard the
+// bass, a chord of the two parts under the top one, and the top one.
+function chordsIn(systems) {
+  return systems.flatMap(({ staves: [upper, lower] }) => lower.voices[0].map((_, i) => {
+    const columns = [...upper.voices, ...lower.voices].map((voice) => voice[i]).reverse();
+    return columns.flat().map((n) => eventOf(n).notes[0]);
+  }));
+}
+const isForKeyboard = ({ staves: [, lower] }) => lower.voices.length === 1;
+/** The models for four parts in the explanation of `q`, by what they are written for. */
+export function partModels({ explanation }) {
+  const systems = N.staffSpecs(explanation);
+  const byStyle = { voices: systems.filter((s) => !isForKeyboard(s)), keyboard: systems.filter(isForKeyboard) };
+  return Object.entries(byStyle).filter(([, list]) => list.length).map(([style, list]) => ({ style, chords: chordsIn(list) }));
+}
+
 /** The good answer that the explanation of `q` shows. */
 export function modelAnswer({ buildTask: task, explanation }) {
   const start = startOf(task);
-  if (task.parts) {
-    const voices = N.staffSpecs(explanation)[0].staves.flatMap((stave) => stave.voices).reverse();
-    return { chords: start.chords.map((_, i) => voices.map((voice) => eventOf(voice[i]).notes[0])) };
-  }
+  if (task.parts) return partModels({ explanation })[0];
   if (task.harmony) {
     const labels = N.plainText(explanation, true).match(/(?:: |stand for )([^.]*?)\./)[1].split(" - ");
     const { menu, figures } = task.harmony.spec;

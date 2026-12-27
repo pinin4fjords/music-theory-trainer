@@ -1,9 +1,10 @@
 /* part-check.js - marks chords written in four parts, in words for the learner.
  *
  * check(spec, model) grades a part-editor.js answer. `model.chords` has each chord's
- * notes from the bass up, null where a part is empty. `spec` is { chords, given,
- * profile? }: the harmony of each chord (content/four-parts.js chordOf), how many chords
- * at the start the question wrote, and a voice-leading.js profile. Any setting that
+ * notes from the bass up, null where a part is empty, and `model.style` what they are written
+ * for, "voices" if it is left out (voice-leading.js STYLES). `spec` is { chords, given,
+ * barlines? }: the harmony of each chord (content/four-parts.js chordOf), how many chords at the
+ * start the question wrote, and the chords that a bar line follows, for naming bars. Any setting that
  * breaks no rule is right. Returns { correct, marks, message, hint, hintMarks }, as
  * staff-check.js does, with the voice-leading.js `diagnostics` behind them: `marks.parts` is { "chord-part": reason } and `marks.links` the
  * [chord, part] pairs whose movement into the next chord is at fault. A right answer's
@@ -14,16 +15,18 @@
  *
  * Default export: the module's API object.
  *   check(spec, model), explain(diagnostic)
- *   diagnose(spec, chords)   everything wrong with what the learner wrote, at every stage
+ *   diagnose(spec, model)   everything wrong with what the learner wrote, at every stage
  */
 import M from "./music.js";
 import VL from "./voice-leading.js";
+import partLayout from "./part-layout.js";
 import stagedMarks from "./staged-marks.js";
 
 const { verdict, sentences, moreOf } = stagedMarks;
 
-const partName = (i) => VL.PARTS[i].name;
-const the = ({ parts }) => `the ${M.andList(parts.map(partName))}`;
+const DEFAULT_STYLE = "voices";
+const partName = ({ style = DEFAULT_STYLE }, i) => VL.STYLES[style].parts[i].name;
+const the = (d) => `the ${M.andList(d.parts.map((i) => partName(d, i)))}`;
 const all = ({ parts }) => (parts.length > 2 ? "all" : "both");
 
 // What to say of each rule, after where it is broken, and the few words that label a
@@ -40,8 +43,9 @@ const WORDS = {
   "doubled-six-four": [(d) => `${the(d)} ${all(d)} have a note that should fall. In a cadential 6/4 it is better to double the bass`, "doubled note that should fall"],
   "out-of-range": [(d) => `${the(d)} is well outside its range, ${rangeOf(d)}`, "out of range"],
   "edge-of-range": [(d) => `${the(d)} goes a little past its usual range, ${rangeOf(d)}`, "past its usual range"],
-  crossing: [(d) => `the ${partName(d.parts[1])} is below the ${partName(d.parts[0])}, so the parts cross`, "the parts cross"],
+  crossing: [(d) => `the ${partName(d, d.parts[1])} is below the ${partName(d, d.parts[0])}, so the parts cross`, "the parts cross"],
   spacing: [(d) => `${the(d)} are more than an octave apart`, "more than an octave apart"],
+  "hand-span": [() => "the right hand's notes stretch over more than an octave", "more than an octave for one hand"],
   "parallel-fifths": [(d) => `${the(d)} make parallel (consecutive) 5ths`, "parallel 5ths"],
   "parallel-octaves": [(d) => `${the(d)} make parallel (consecutive) octaves`, "parallel octaves"],
   "unresolved-leading-note": [(d) => `${the(d)} should take the leading note up a step`, "leading note should rise"],
@@ -49,13 +53,14 @@ const WORDS = {
   "unresolved-six-four": [(d) => `${the(d)} should fall a step: the 6th goes to a 5th and the 4th to a 3rd`, "should fall a step"],
   "leading-note-falls": [(d) => `${the(d)} lets the leading note fall. An inner part may, but rising is stronger`, "leading note falls"],
   "augmented-leap": [(d) => `${the(d)} moves by an augmented interval`, "augmented interval"],
-  "wide-leap": [(d) => `${the(d)} leaps a long way. Smaller moves are easier to sing`, "wide leap"],
-  exposed: [(d) => `${the(d)} move the same way into a 5th or octave, with a leap in the soprano. That makes it stand out`, "exposed 5th or octave"],
+  "wide-leap": [(d) => `${the(d)} leaps a long way. Smaller moves make a smoother line`, "wide leap"],
+  exposed: [(d) => `${the(d)} move the same way into a 5th or octave, with a leap in the ${partName(d, 3)}. That makes it stand out`, "exposed 5th or octave"],
   overlap: [(d) => `${the(d)} overlap: one moves past where the other has just been`, "parts overlap"],
 };
 const rangeOf = ({ parts: [part] }) => `${M.spelledNoteName(VL.PARTS[part].low)} to ${M.spelledNoteName(VL.PARTS[part].high)}`;
-const where = ([first, second]) => (second === undefined ? `In chord ${first + 1}` : `From chord ${first + 1} to chord ${second + 1}`);
-const explain = (d) => `${where(d.at)}, ${WORDS[d.rule][0](d)}`;
+const numbered = ({ bars }, at) => `chord ${at + 1}${bars ? ` (bar ${bars[at]})` : ""}`;
+const where = (d) => (d.at.length > 1 ? `From ${numbered(d, d.at[0])} to ${numbered(d, d.at[1])}` : `In ${numbered(d, d.at[0])}`);
+const explain = (d) => `${where(d)}, ${WORDS[d.rule][0](d)}`;
 
 const STAGES = ["spelling", "chord", "move"];
 const MAX_NAMED = 3;
@@ -73,10 +78,13 @@ function marksOf(faults) {
   return marks;
 }
 
-function diagnose(spec, written) {
+function diagnose(spec, { chords: written, style = DEFAULT_STYLE }) {
+  const { barlines } = spec;
+  const bars = barlines && written.map((_, at) => partLayout.barOf(barlines, at));
   const isGiven = (at, part) => part === 0 || at < spec.given;
   // The learner answers for what they wrote, not for how the given notes move.
-  return VL.diagnose(written.map((notes, i) => ({ notes, chord: spec.chords[i] })), { profile: spec.profile })
+  return VL.diagnose(written.map((notes, i) => ({ notes, chord: spec.chords[i] })), { profile: VL.STYLES[style].profile })
+    .map((d) => ({ ...d, style, ...(bars && { bars }) }))
     .filter((d) => (d.parts.length ? d.parts.some((part) => d.at.some((at) => !isGiven(at, part))) : d.at[0] >= spec.given));
 }
 
@@ -87,7 +95,7 @@ function check(spec, model) {
     const marks = { parts: Object.fromEntries(empty.map(([at, part]) => [key(at, part), "nothing written yet"])), links: [] };
     return verdict(false, [], marks, `${empty.length} note${empty.length === 1 ? " is" : "s are"} still to write.`);
   }
-  const own = diagnose(spec, written);
+  const own = diagnose(spec, model);
   const errors = VL.errorsIn(own);
   const stage = STAGES.map((scope) => errors.filter((d) => VL.RULES[d.rule].scope === scope)).find((found) => found.length);
   if (stage) return verdict(false, own, marksOf(stage), sentences(stage, explain, MAX_NAMED) + moreOf(stage, MAX_NAMED));

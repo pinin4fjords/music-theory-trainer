@@ -10,6 +10,8 @@
  *
  * Chords lose the share of the fewest notes, or chords chosen, that have to change to leave no
  * fault, so one that upsets its neighbours costs no more than itself, and a gap no less than a mistake.
+ * In four parts some of the marks are for the moves, as a row of sound chords that all move in parallel has
+ * few wrong notes. A move is earned if both its chords are complete and nothing is wrong in them or between them.
  * Music is marked by the bar. A bar earns nothing if it is as the question left it, does not
  * add up, is silent or out of reach, or has a fault that the checker of its task calls an error.
  * Weaknesses of craft (CRAFT) then take a little off the whole. Matters of taste are only advice.
@@ -48,16 +50,25 @@ function toMend(places, faultsOf, weightOf = (_) => 1) {
 
 const sentence = (check) => (d) => `${check.explain(d)}.`;
 
-function assessParts({ check: spec }, { chords }) {
-  const found = partCheck.diagnose(spec, chords);
+// The share of the marks for moving from chord to chord. With less, one shape moved in parallel often passes.
+const FOR_MOVES = 0.5;
+
+function assessParts({ check: spec }, { chords, style }) {
+  const faultsIn = (written) => partCheck.diagnose(spec, { chords: written, style });
+  const found = faultsIn(chords);
   const own = chords.flatMap((notes, at) => (at < spec.given ? [] : notes.flatMap((n, part) => (part ? [{ at, part, n }] : []))));
   const filled = own.filter(({ n }) => n);
   const without = (cleared) => chords.map((notes, i) => notes.map((n, k) => (cleared.some(({ at, part }) => at === i && part === k) ? null : n)));
-  const wrong = toMend(filled, (cleared) => partCheck.diagnose(spec, without(cleared)).filter(isError));
+  const wrong = toMend(filled, (cleared) => faultsIn(without(cleared)).filter(isError));
   const unfinished = say(own.filter(({ n }) => !n).map(({ at }) => at));
+  const forNotes = (filled.length - wrong.length) / own.length;
+  const errors = found.filter(isError);
+  const isSound = (at) => !chords[at].includes(null) && !errors.some((d) => d.at.every((i) => i === at));
+  const moves = range(chords.length).filter((at) => at && at >= spec.given);
+  const sound = moves.filter((at) => isSound(at - 1) && isSound(at) && !errors.some((d) => d.at.length > 1 && d.at[1] === at));
   return {
-    share: (filled.length - wrong.length) / own.length,
-    lost: [...(unfinished.length ? [`There are notes still to write in ${placesOf(unfinished, "chord")}.`] : []), ...say(found.filter(isError).map(sentence(partCheck)))],
+    share: moves.length ? (1 - FOR_MOVES) * forNotes + FOR_MOVES * sound.length / moves.length : forNotes,
+    lost: [...(unfinished.length ? [`There are notes still to write in ${placesOf(unfinished, "chord")}.`] : []), ...say(errors.map(sentence(partCheck)))],
     advice: say(found.filter((d) => !isError(d)).map(sentence(partCheck))),
   };
 }

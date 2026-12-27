@@ -8,6 +8,7 @@
  * Each takes the seeded rng and returns a fresh Question (see core/validate.js).
  */
 import M from "../../music.js";
+import RM from "../../rhythm-model.js";
 import VL from "../../voice-leading.js";
 import partCheck from "../../part-check.js";
 import audio from "../../audio.js";
@@ -22,7 +23,7 @@ const { pick, asked, noteList, staffBlock, withNotes } = helpers;
 const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText } = chordsInKey;
 const { chordOf, setChords, inPart } = fourParts;
-const { inVoices } = partLayout;
+const { inVoices, inSystems, barsPerLine } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 const soundOf = (spec) => () => audio.events(staffSound.soundOf(spec));
@@ -44,6 +45,40 @@ const PASSAGES = [
 const passagesIn = (mode) => (mode === "major" ? PASSAGES.concat(MAJOR_ONLY) : PASSAGES);
 const joinsIn = (mode) => passagesIn(mode).flatMap((degrees) => degrees.slice(1).map((d, i) => [degrees[i], d]));
 
+// Four bars, as an opening of two and a close of two. A chord is its degree, its inversion as a
+// letter from b, and its length, as "5b:h", with " | " between bars. A 6/4 is a cadential one, on a stronger
+// beat than its V, or passes by step between I and Ib. The last chord of the opening has to lead on
+// to the first of the close.
+const WHOLES = [
+  { timeSignature: "4/4",
+    openings: ["1:h 5b:h | 1:h 4:h", "1:h 6:h | 4:h 2b:h", "1:q 5c:q 1b:h | 4:h 1:h", "1:h 5:h | 6:h 4:h", "1:q 7b:q 1b:h | 4:h 1:h", "1:h 5b:q 1:q | 4:h 1b:h", "1:h 1b:h | 4:h 2b:h"],
+    closes: ["2b:h 5:h | 1:w", "1c:h 5:h | 1:w", "2b:h 1c:q 5:q | 1:w", "4:h 1c:q 5:q | 1:w", "6:q 4:q 5:h | 1:w", "6:q 2b:q 5:h | 1:w", "6:h 4:h | 1:w", "6:h 2b:h | 5:w", "1b:h 4:h | 5:w"] },
+  { timeSignature: "3/4",
+    openings: ["1:h 5b:q | 1:h 4:q", "1:q 5c:q 1b:q | 4:h.", "1:h 6:q | 4:h 2b:q", "1:q 7b:q 1b:q | 4:h 1:q", "1:h 5:q | 6:h 4:q", "1:h 1b:q | 4:h 2b:q"],
+    closes: ["2b:h 5:q | 1:h.", "1c:h 5:q | 1:h.", "6:q 2b:q 5:q | 1:h.", "6:q 4:q 5:q | 1:h.", "6:h 4:q | 1:h.", "6:h 2b:q | 5:h.", "1b:h 4:q | 5:h."] },
+];
+const MAJOR_WHOLES = { "4/4": ["1:h 3:h | 4:h 1:h"], "3/4": ["1:h 3:q | 4:h 1:q"] };
+const LEADS_TO = { "1": ["2b", "4", "6"], "1b": ["2b", "4"], "2b": ["1c", "5"], "4": ["1b", "1c", "2b"] };
+
+const readHalf = (text) => text.replace(" | ", " ").split(" ").map((x) => {
+  const [name, length] = x.split(":");
+  return { name, length };
+});
+function asWhole(timeSignature, list) {
+  const lengths = list.map(({ length }) => length);
+  return {
+    timeSignature,
+    degrees: list.map(({ name }) => [Number(name[0]), M.POSITION_LETTER.indexOf(name.slice(1))]),
+    lengths,
+    barlines: RM.expectedBarlines({ timeSignature, events: lengths.map(RM.parseValue) }),
+  };
+}
+/** Every four-bar bass there is in `mode`, by its time signature. */
+const wholesIn = (mode) => WHOLES.map(({ timeSignature, openings, closes }) =>
+  openings.concat(mode === "major" ? MAJOR_WHOLES[timeSignature] : []).map(readHalf).flatMap((opening) => closes.map(readHalf)
+    .filter(([first]) => LEADS_TO[opening[opening.length - 1].name].includes(first.name))
+    .map((close) => asWhole(timeSignature, [...opening, ...close]))));
+
 const isSixFour = (c) => c.degree === 1 && c.inversion === 2;
 // The figures under each chord. The 5/3 a 6/4 falls to is written out.
 function figuresOf(home, chords) {
@@ -54,40 +89,55 @@ function figuresOf(home, chords) {
   });
 }
 
-// A setting to show as a model: one with nothing to advise against, if one soon turns up.
+// How often a bass leaps by more than a 6th, or twice the same way to span a 7th or more.
+const SIXTH = 5;
+const awkwardLeaps = (bass) => bass.slice(1).filter((n, i) => {
+  const [move, before] = [VL.steps(bass[i], n), i ? VL.steps(bass[i - 1], bass[i]) : 0];
+  const isSprawl = move * before > 0 && Math.min(Math.abs(move), Math.abs(before)) > 1 && Math.abs(move + before) > SIXTH;
+  return Math.abs(move) > SIXTH || isSprawl;
+}).length;
+
+// A setting to show as a model: the one with least to advise against, of the first few.
 const MODEL_TRIES = 12;
-function modelSetting(rng, chords) {
-  let set;
-  for (let i = 0; i < MODEL_TRIES; i++) {
-    set = setChords(rng, chords);
-    if (!VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] }))).length) break;
+function modelSetting(rng, chords, { style = "voices", bass = undefined } = {}) {
+  const { profile } = VL.STYLES[style];
+  let best = null;
+  for (let i = 0; i < MODEL_TRIES && !(best && !best.faults); i++) {
+    const set = setChords(rng, chords, { style, bass });
+    const faults = VL.diagnose(set.map((notes, k) => ({ notes, chord: chords[k] })), { profile }).length + awkwardLeaps(set.map(([low]) => low));
+    if (!best || faults < best.faults) best = { set, faults };
   }
-  return set;
+  return best.set;
 }
 
-function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, ask }) {
-  const set = modelSetting(rng, chords);
+
+function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, styles = ["voices"], ask }) {
+  const set = modelSetting(rng, chords, { style: styles[0] });
+  const bass = set.map(([low]) => low);
+  const models = [{ style: styles[0], set }, ...styles.slice(1).map((style) => ({ style, set: modelSetting(rng, chords, { style, bass }) }))];
   const k = keyLabel(home);
   const figures = figuresOf(home, chords);
   const start = set.map((notes, i) => (i < given ? notes : [notes[0], null, null, null]));
-  const model = inVoices(home, set, lengths, { ...extra, figures, texts: chords.map((c) => c.roman) });
-  const figureWords = figures.map((f, i) => `${M.spelledNoteName(set[i][0])}${f.length ? ` figured ${figureText(f)}` : ""}`).join(", ");
-  const spec = { check: "parts", chords, given };
+  const { barlines = [] } = /** @type {{ barlines?: number[] }} */ (extra);
+  const shown = (model) => (styles.length > 1 ? `<p><b>For ${model.style}</b></p>` : "")
+    + inSystems(home, model.set, lengths, { ...extra, style: model.style, figures, texts: chords.map((c) => c.roman) }, barsPerLine(barlines)).map(({ spec }) => staffBlock(spec)).join("");
+  const figureWords = figures.map((f, i) => `${barlines.includes(i - 1) ? "bar line, " : ""}${M.spelledNoteName(set[i][0])}${f.length ? ` figured ${figureText(f)}` : ""}`).join(", ");
+  const spec = { check: "parts", chords, given, ...(barlines.length && { barlines }) };
   return {
     prompt: ask(k),
     a11yText: M.spokenAccidentals(`${helpers.plain(ask(k))} The bass is ${figureWords}.${given ? ` The first chord, from the bass up, is ${set[0].map(M.spelledNoteName).join(", ")}.` : ""}`),
     choices: ["Correct", "Not yet"],
     answer: "Correct",
-    explanation: `${chords.length > 1 ? `The chords are <b>${numerals(chords)}</b>` : `The chord is <b>${chords[0].roman}</b>, ${noteList(chords[0].notes)}`}. This is one good answer of many:${staffBlock(model)}`,
-    audio: soundOf(inVoices(home, start, lengths)),
+    explanation: `${chords.length > 1 ? `The chords are <b>${numerals(chords)}</b>` : `The chord is <b>${chords[0].roman}</b>, ${noteList(chords[0].notes)}`}. ${styles.length > 1 ? "Here is a good answer of each kind, out of many:" : "This is one good answer of many:"}${models.map(shown).join("")}`,
+    audio: soundOf(inVoices(home, start, lengths, { style: styles[0] })),
     meta: home,
     buildTask: {
       check: spec,
       clef: "treble",
-      parts: { home, chords: start, given, lengths, extra: { ...extra, figures }, label: `Four-part writing in ${k}` },
+      parts: { home, chords: start, given, lengths, extra: { ...extra, figures }, styles, label: `Four-part writing in ${k}` },
       pianoRange: { from: 48, to: 84 },
       playLabel: chords.length > 1 ? "Hear your chords" : "Hear your chord",
-      playAttempt: (answer) => soundOf(inVoices(home, answer.chords, lengths))(),
+      playAttempt: (answer) => soundOf(inVoices(home, answer.chords, lengths, { style: answer.style }))(),
       answerText: `any that keeps the rules for ${chords.length > 1 ? numerals(chords) : `${chords[0].roman}, ${noteList(chords[0].notes)}`}`,
     },
   };
@@ -116,13 +166,33 @@ function joinQuestion(rng) {
   });
 }
 
-function passageQuestion(rng) {
+function shortPassage(rng, options) {
   const { key, mode } = pickScopeKey(rng, 6);
   return writingQuestion(rng, { key, mode }, chordsFor({ key, mode }, pick(rng, passagesIn(mode))), {
     given: 1,
     lengths: ["h", "h", "h", "h", "w"],
     extra: { timeSignature: "4/4", barlines: [1, 3], endBar: "final" },
-    ask: (k) => `In <b>${k}</b>, complete this in four parts, following the figures. The first chord is given.`,
+    ...options,
+  });
+}
+
+const passageQuestion = (rng) => shortPassage(rng, {
+  ask: (k) => `In <b>${k}</b>, complete this in four parts, following the figures. The first chord is given.`,
+});
+
+const keyboardQuestion = (rng) => shortPassage(rng, {
+  styles: ["keyboard"],
+  ask: (k) => `In <b>${k}</b>, complete this <b>for keyboard</b>, following the figures. The left hand has the bass. Write three notes for the right hand over each bass note, no more than an octave from lowest to highest. The first chord is given.`,
+});
+
+function wholeQuestion(rng) {
+  const { key, mode } = pickScopeKey(rng, 6);
+  const { timeSignature, degrees, lengths, barlines } = pick(rng, pick(rng, wholesIn(mode)));
+  return writingQuestion(rng, { key, mode }, chordsFor({ key, mode }, degrees), {
+    lengths,
+    extra: { timeSignature, barlines, endBar: "final" },
+    styles: ["voices", "keyboard"],
+    ask: (k) => `In <b>${k}</b>, write chords in four parts above this bass, following the figures. Write for <b>voices</b> or for <b>keyboard</b>, whichever you like. A bass note with no figures has a 5/3 chord.`,
   });
 }
 
@@ -219,6 +289,6 @@ function askFault(home, chords, { set, fault }, { offered, rule, mended }) {
   }, (name) => FAULTS[byName.get(name)].check);
 }
 
-const api = { chordQuestion, joinQuestion, passageQuestion, faultQuestion, passagesIn, chordsFor, faultCases, withFault };
+const api = { chordQuestion, joinQuestion, passageQuestion, keyboardQuestion, wholeQuestion, faultQuestion, passagesIn, wholesIn, chordsFor, faultCases, withFault };
 
 export default api;

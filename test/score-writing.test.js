@@ -195,13 +195,14 @@ describe("two hands whose harmony the learner chooses", () => {
     expect(errors(mark(free, tune, left))).toEqual([]);
   });
 
-  it.each([
-    ["V7 on another bass note", "B2:h D3+F3:h | C3+G3:w"],
-    ["a close on another bass note", "G2:h D3+F3:h | E3+G3:w"],
-  ])("wants both chords of the cadence in root position, not %s", (_, end) => {
-    const result = mark(free, TUNE, `C3:h E3+G3:h | D3:h F3+A3:h | ${end}`);
-    expect(errors(result)).toEqual(["no-cadence"]);
-    expect(result.message).toContain("Put G in the bass, then C.");
+  it("wants the last chord in root position, and only advises it for the dominant", () => {
+    const closing = (end) => mark(free, TUNE, `C3:h E3+G3:h | D3:h F3+A3:h | ${end}`);
+    const open = closing("G2:h D3+F3:h | E3+G3:w");
+    expect(errors(open)).toEqual(["no-cadence"]);
+    expect(open.message).toContain("Put C in the bass.");
+    const weak = closing("B2:h D3+F3:h | C3+G3:w");
+    expect(weak.correct).toBe(true);
+    expect(weak.message).toContain("firmer with the G7 chord in root position");
   });
 
   it("does not let a cluster explain itself", () => {

@@ -360,6 +360,8 @@ const BY_TOPIC = {
     "harmony.four-part.chord": ["Work out the chord from the bass and its figures. Give the tenor, alto and soprano its other notes, doubling the <b>root</b>, or the <b>5th</b> in a 6/4. Never double the leading note. Keep neighbouring upper parts within an octave.", 0],
     "harmony.four-part.join": ["<b>Keep</b> any note the chords share, in the same part. Move the others to the nearest note, against the bass if you can. Then check every pair of parts for parallel 5ths and octaves, and take the leading note up.", 1],
     "harmony.four-part.passage": ["Name every chord first. Then join them one pair at a time, and check each join before going on. At a cadential <b>6/4 - 5/3</b>, one upper part holds the same note as the bass and the other two fall a step.", 4],
+    "harmony.four-part.keyboard": ["The left hand plays the <b>bass</b> alone. Give the right hand the other three notes, all within an <b>octave</b>. Move it as little as you can, against the bass where possible. Parallel 5ths and octaves are faults here too, even with the bass.", 5],
+    "harmony.four-part.whole": ["Name all the chords and find the <b>cadence</b> before you write. Plan the <b>top part</b> first, mostly by step and against the bass. Then fill in the others chord by chord. Last, check each pair of parts across every bar line.", 6],
   },
   "g6-harmony-write": {
     "harmony.melody.missing-chord": ["Look for a chord with the melody's <b>main notes</b>. A note passing by step need not belong. If more than one fits, check the <b>bass</b>: no parallel 5ths or octaves with the melody, and a 6/4 only before V or in a smooth bass.", [0, 2, 3]],

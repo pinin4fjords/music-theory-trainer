@@ -169,6 +169,8 @@ const SKILLS = {
   "harmony.four-part.chord": ["key"],
   "harmony.four-part.join": ["key"],
   "harmony.four-part.passage": ["key"],
+  "harmony.four-part.keyboard": ["key"],
+  "harmony.four-part.whole": ["key"],
   "harmony.non-chord-notes": ["key", "answer"],
   "harmony.tune-devices": ["answer"],
   "harmony.passage-features": ["answer"],

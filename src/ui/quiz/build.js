@@ -145,7 +145,7 @@ function withoutQuestion(staff, label) {
   }
   if (Array.isArray(staff.chords)) {
     const bass = staff.chords.map(([low]) => [low, null, null, null]);
-    const editor = partEditor.create({ home: { key: "C", mode: "major" }, chords: bass, given: 0, lengths: bass.map(() => "q"), restore: staff, label });
+    const editor = partEditor.create({ home: { key: "C", mode: "major" }, chords: bass, given: 0, lengths: bass.map(() => "q"), restore: staff, label, ...(staff.style && { styles: [staff.style] }) });
     if (editor.restored) return drawnAs(editor);
     editor.destroy();
     return null;

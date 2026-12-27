@@ -203,7 +203,7 @@ function silenceOf(spec, { line, own, where }, l) {
 const lowestIn = (notes, stretch) => M.byPitch(notes.filter(during(stretch)).flatMap((n) => n.notes))[0];
 
 // What is missing from the perfect cadence, if the task asks for one: "chord" where the dominant is not heard just before
-// the key chord, in the last two bars, "bass" where the two are not in root position, or "".
+// the key chord, in the last two bars, "close" where the key chord is not in root position, "bass" where only the dominant is not, or "".
 function cadenceFault({ cadence, bars }, chords, lines, { bar, beat }) {
   if (!cadence) return "";
   const tonic = lastOf(chords);
@@ -218,8 +218,8 @@ function cadenceFault({ cadence, bars }, chords, lines, { bar, beat }) {
   // A broken chord has its bass note somewhere in it.
   const isOver = (note, ...stretches) => stretches.some((stretch) => { const low = lowestIn(all, stretch); return !!low && M.soundsAs(low, note); });
   const { from, to } = before;
-  return isOver(cadence.notes[0], before, { from: Math.max(from, to - beat), to })
-    && isOver(tonic.notes[0], { from: to, to: tonic.to }, { from: to, to: to + beat }) ? "" : "bass";
+  if (!isOver(tonic.notes[0], { from: to, to: tonic.to }, { from: to, to: to + beat })) return "close";
+  return isOver(cadence.notes[0], before, { from: Math.max(from, to - beat), to }) ? "" : "bass";
 }
 
 function cadenceOf(spec, chords, lines, metre) {
@@ -228,8 +228,9 @@ function cadenceOf(spec, chords, lines, metre) {
   const { cadence, home } = spec;
   const tonic = lastOf(chords);
   const [root, leading] = cadence.notes.map((n) => M.spelledName(n));
-  return [error("no-cadence", "rest", 0, [], fault === "bass"
-    ? `The last two bars go from ${cadence.label} to ${tonic.label}, but a perfect cadence has both in root position. Put ${root} in the bass, then ${M.spelledName(tonic.notes[0])}.`
+  if (fault === "bass") return [advice("weak-cadence", `The perfect cadence would be firmer with ${cadence.label} in root position: put ${root} in the bass.`)];
+  return [error("no-cadence", "rest", 0, [], fault === "close"
+    ? `The last chord, ${tonic.label}, is not in root position, so the cadence does not close the music. Put ${M.spelledName(tonic.notes[0])} in the bass.`
     : `The last two bars do not make a perfect cadence yet. Go from ${cadence.label} (${spelt(cadence)}) to ${tonic.label}, and let its 3rd, ${leading}, be heard. It is the leading note of ${home.label}.`, "")];
 }
 
@@ -379,7 +380,7 @@ function diagnose(asked, model) {
     // A given note that is decoration on a beat was meant as a note of the chord.
     return { faults: all.flatMap(({ own, list }) => list.filter(isUnexplained(own))).length,
       given: all.flatMap(({ own, list }) => list.filter(({ note, kind }) => !own(note) && (!kind || note.from % metre.beat === 0))).length,
-      isWanted: !cadenceFault(asked, chords, lines, metre) };
+      isWanted: ["", "bass"].includes(cadenceFault(asked, chords, lines, metre)) };
   };
   const chords = harmonyReading.read(start, asked.menu ? lines.flatMap(soundingsOf) : [], metre, judge);
   const spec = { ...asked, chords };
