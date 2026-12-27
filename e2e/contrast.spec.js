@@ -362,6 +362,18 @@ test.describe("text contrast in both themes", () => {
     await expectReadableInBoth(page, "good summary");
   });
 
+  test.describe("after a move up a grade", () => {
+    test.use({ savedState: practisedLearner({ gradeHistory: { 2: Array(20).fill(1), 3: Array(20).fill(1) }, settings: { grade: 2, sound: false, sessionLength: 5 } }) });
+
+    test("the summary", async ({ page }) => {
+      await open(page);
+      await page.getByRole("button", { name: "Practise theory" }).click();
+      await finishSession(page);
+      await expect(page.getByRole("heading", { level: 1, name: "moved up to Grade 3" })).toBeInViewport();
+      await expectReadableInBoth(page, "summary with a move up");
+    });
+  });
+
   test.describe("when the day's practice is done", () => {
     test.use({ savedState: learner({ totalAnswered: 400, streak: 47, bestStreak: 47, lastDay: srs.dayKey(Date.now()) }) });
 

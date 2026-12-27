@@ -100,7 +100,8 @@ What the app does for a learner, and why it works that way.
   theory grade unless it is set to Initial Grade, which has no theory: its session holds
   only its own four skills, and no other grade's session includes them. Only theory results move
   your grade automatically, and it moves up only once you have tried every theory
-  skill the app practises for the grade. Extras the exam doesn't ask about are marked, and never
+  skill the app practises for the grade. A move up opens the session's summary, and a
+  move down or an offered move comes straight after the score. Extras the exam doesn't ask about are marked, and never
   affect your grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
   like the online exam instead. Each grade's
