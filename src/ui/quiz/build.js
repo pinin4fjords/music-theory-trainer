@@ -193,11 +193,11 @@ function judge(task, model, notes) {
 // Notes struck within this window are one chord.
 const CHORD_WINDOW_MS = 60;
 
+const takesChords = ({ score }) => !!score && score.lines.some(({ tools }) => tools.includes("chord"));
+
 // Lets a build task be answered by playing: on a connected MIDI keyboard,
 // or on an on-screen keyboard behind a "Show piano" toggle. The piano gives
 // only pitch; the learner still checks the spelling.
-const takesChords = ({ score }) => !!score && score.lines.some(({ tools }) => tools.includes("chord"));
-
 function buildFromPiano(panel, editor, task, C, ctx) {
   const range = task.pianoRange || (task.clef === "bass" ? { from: 36, to: 60 } : { from: 60, to: 84 });
   const piano = pianoInput(ctx, C, range);

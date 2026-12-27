@@ -187,6 +187,27 @@ describe("two hands whose harmony the learner chooses", () => {
     expect(errors(mark(free, "[E5:h] [G5:h] | [A5:h] [F5:h] | G4:w | C5:w", "C3:h E3+G3:h | D3:h F3+A3:h | G2:h G3:h | C3+G3:w"))).toEqual(["no-cadence"]);
   });
 
+  it.each([
+    ["a 6-4 chord and V in one bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | E5:h D5:h | C5:w", "C3:h E3+G3:h | F2:h C3+F3:h | G2+C3:h G2+B2:h | C3+E3:w"],
+    ["ii and V7 in one bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | A4:h B4:h | C5:w", "C3:h E3+G3:h | F2:h C3+F3:h | D3+F3+A3:h G2+D3+F3:h | C3+E3:w"],
+    ["V and I both in the last bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | A4:h C5:h | B4:h C5:h", "C3:h E3+G3:h | F2:h C3+F3:h | F2:h A2+C3:h | G2:h C3:h"],
+  ])("takes %s", (_, tune, left) => {
+    expect(errors(mark(free, tune, left))).toEqual([]);
+  });
+
+  it.each([
+    ["V7 on another bass note", "B2:h D3+F3:h | C3+G3:w"],
+    ["a close on another bass note", "G2:h D3+F3:h | E3+G3:w"],
+  ])("wants both chords of the cadence in root position, not %s", (_, end) => {
+    const result = mark(free, TUNE, `C3:h E3+G3:h | D3:h F3+A3:h | ${end}`);
+    expect(errors(result)).toEqual(["no-cadence"]);
+    expect(result.message).toContain("Put G in the bass, then C.");
+  });
+
+  it("does not let a cluster explain itself", () => {
+    expect(errors(mark(free, TUNE, "C3:h E3+G3:h | C3+D3+E3+F3+G3:w | G2:h D3+F3:h | C3+G3:w"))).toContain("clash");
+  });
+
   it("remarks on a chord too wide for a hand", () => {
     const wide = mark(free, TUNE, "C3:h E3+G3:h | D3:h F3+A3:h | G2+D4:h D3+F3:h | C3+G3:w");
     expect(wide.correct).toBe(true);
@@ -233,6 +254,24 @@ describe("the outline of a keyboard piece", () => {
       expect(score.given).toEqual({});
       expect(score.lines.map(({ name }) => name)).toEqual(["right hand", "left hand"]);
       expect(`${prompt} ${a11yText}`).not.toMatch(/\b(V7|ii|vi|IV)\b|♭II/);
+    });
+  });
+
+  it("may close on the major chord in a minor key", () => {
+    const minor = all.filter((q) => q.buildTask.check.home.mode === "minor");
+    expect(minor.length).toBeGreaterThan(5);
+    minor.forEach((q) => {
+      const { check, score } = q.buildTask;
+      const [root, third] = M.chordTriad(check.chords[0].notes[0], "major");
+      const answer = modelAnswer(q);
+      const minorThird = check.chords[0].notes[1];
+      const lines = answer.lines.map((line) => {
+        const last = line.barlines[line.barlines.length - 1];
+        return { ...line, events: line.events.map((e, i) => (i > last ? { ...e, notes: e.notes.map((n) => (M.sameName(n, minorThird) ? { ...n, accidental: third.accidental } : n)) } : e)) };
+      });
+      expect(score.lines).toHaveLength(2);
+      expect(M.sameName(root, check.chords[0].notes[0])).toBe(true);
+      expect(scoreCheck.check(check, { ...answer, lines }).correct).toBe(true);
     });
   });
 

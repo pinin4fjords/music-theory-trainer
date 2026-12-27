@@ -308,6 +308,8 @@ function noteList(notes) { return notes.map((n) => M.spelledName(n)).join("-"); 
 
 // `bass` plus a note at each [number, quality] interval above it.
 const DOMINANT_7TH = [[3, "major"], [5, "perfect"], [7, "minor"]];
+const DIMINISHED_7TH = [[3, "minor"], [5, "diminished"], [7, "diminished"]];
+const HALF_DIMINISHED_7TH = [[3, "minor"], [5, "diminished"], [7, "minor"]];
 function stack(bass, intervals) {
   return [bass, ...intervals.map(([num, qual]) => M.transpose(bass, num, qual))];
 }
@@ -442,7 +444,7 @@ function melodicMinorWhy(notes, descending) {
 }
 
 const api = { NEW_LEAN, drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
-  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
+  kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, DIMINISHED_7TH, HALF_DIMINISHED_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };
 

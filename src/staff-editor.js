@@ -229,6 +229,8 @@ function create(options) {
   let wrapAt = 0;
   /** @type {FocusOptions | null} */
   let focusWhenDrawn = null;
+  // A note just added to a chord in a rhythm, for the piano to fill.
+  let added = null;
   let coarsePointer = editorParts.prefersTouch();
   let locked = false;
 
@@ -499,6 +501,7 @@ function create(options) {
   function changed() {
     validity = null; // marks describe the answer that was checked, not this edit
     marks = null;
+    added = null;
     normalize();
     render();
     focusActive();
@@ -769,7 +772,7 @@ function create(options) {
   function play(midis) {
     if (locked || !midis.length) return;
     // A chord too wide to move whole is fitted note by note.
-    const fitted = (resizable && fitRange(midis)) || midis.flatMap((m) => fitRange([m]) || []);
+    const fitted = ((resizable || stacks) && fitRange(midis)) || midis.flatMap((m) => fitRange([m]) || []);
     const pitches = [...new Set(fitted)].sort((a, b) => a - b);
     if (!pitches.length) return;
     if (resizable || (stacks && pitches.length > 1)) {
@@ -793,14 +796,16 @@ function create(options) {
     pitches.forEach((m) => {
       if (!active || !editable[active.col]) active = editableSlots()[0] || null;
       if (!active) return;
-      const others = new Set(columns[active.col].filter((_, i) => i !== active.note).map(M.diatonic));
+      const others = new Set(stacks && !sameSlot(added, active) ? [] : columns[active.col].filter((_, i) => i !== active.note).map(M.diatonic));
       const n = spellPlayed(m, [columns[active.col][active.note]], others);
       if (!n) return;
-      columns[active.col][active.note] = n;
+      const isAdded = sameSlot(added, active);
+      if (stacks && !isAdded) { columns[active.col] = [n]; active.note = 0; } else columns[active.col][active.note] = n;
       if (rhythm) rhythm[active.col].rest = false;
       const slots = editableSlots();
       const i = slots.findIndex((s) => s.col === active.col && s.note === active.note);
-      if (i < slots.length - 1) active = slots[i + 1];
+      const next = stacks ? slots.find((s) => s.col > active.col) : slots[i + 1];
+      if (next) active = next;
     });
     changed();
   }
@@ -831,6 +836,7 @@ function create(options) {
     columns[col].push(n);
     active = { col, note: columns[col].length - 1 };
     changed();
+    added = { ...active };
   }
 
   // Adds a 3rd above the column's highest note, or below its lowest when
