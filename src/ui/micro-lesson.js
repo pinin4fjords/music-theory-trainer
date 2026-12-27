@@ -59,7 +59,7 @@ function answers({ point, letter }, question) {
 
 function clefIntroducer(ctx, grade) {
   const given = new Set();
-  const unmet = (topic, objectiveId) => topic.objectives.every((o) => !srs.evidence(ctx.store.cardFor(o.id)))
+  const unmet = (topic, objectiveId) => (topic.objectives || []).every((o) => !srs.evidence(ctx.store.cardFor(o.id)))
     && !teach.isTaught(ctx.content, topic, objectiveId, ctx.store.get().taught);
   return (question, objectiveId) => {
     const fresh = teach.newClefs(ctx.content, question, grade, unmet)
