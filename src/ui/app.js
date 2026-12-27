@@ -29,7 +29,7 @@ import excerpts from "../content/aural/excerpts.js";
 import afterExcerpts from "./after-excerpts.js";
 import session from "../core/session.js";
 import state from "../core/state.js";
-import componentsApi from "./components.js";
+import components from "./components.js";
 import routerApi from "./router.js";
 import dataView from "./views/data.js";
 import homeView from "./views/home.js";
@@ -59,7 +59,6 @@ import environmentController from "./app/environment.js";
 function boot(opts) {
   opts = opts || {};
   const doc = opts.document || globalThis.document;
-  const components = componentsApi;
 
   // Durable persistence: mirrors every save to IndexedDB + an optional linked file, and
   // takes in what those copies hold that this one lacks. Injectable for tests.
@@ -97,7 +96,7 @@ function boot(opts) {
     },
   });
 
-  const gist = opts.gist !== undefined ? opts.gist : (gistApi || null);
+  const gist = opts.gist !== undefined ? opts.gist : gistApi;
   const midi = opts.midi || midiInput;
 
   const header = headerController.create({
@@ -149,7 +148,6 @@ function boot(opts) {
     auralTestResume: quizResume.slot(quizResume.AURAL_TEST_KEY),
     resumeStore: opts.resumeStorage || null, // injectable for tests; null => quizResume uses the global localStorage
     persistStatus: { supported: false, fileSupported: false, fileLinked: false },
-    syncHeader: header.syncHeader,
     refreshPersistStatus,
     noteFileResult,
     syncGist: sync.syncGist,

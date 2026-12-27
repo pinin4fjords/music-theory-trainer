@@ -31,6 +31,7 @@ import fingerprint from "../../core/fingerprint.js";
 import modes from "../quiz/answer-modes.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
+import examSitting from "./exam-sitting.js";
 
 const { stripTags } = modes;
 const BLANK = "(left blank)";
@@ -75,8 +76,7 @@ function screenLabel(s, count) {
 function render(main, ctx, arg) {
   const C = ctx.C;
   const slot = ctx.mockResume;
-  let teardown = null;
-  const stop = () => { if (teardown) { teardown(); teardown = null; } };
+  const { show, stop, onStop } = examSitting.stage(C, main);
 
   const saved = arg && arg.resume ? savedSitting(ctx) : null;
   const past = arg && Number.isInteger(arg.review) ? ctx.store.get().mocks[arg.review] : null;
@@ -84,14 +84,6 @@ function render(main, ctx, arg) {
   else if (past) review(past);
   else landing();
   return stop;
-
-  function show(view) {
-    stop();
-    C.clear(main);
-    main.appendChild(view);
-    const h = view.querySelector("h1");
-    if (h) C.focus(h);
-  }
 
   // --- Landing -------------------------------------------------------------
 
@@ -122,32 +114,16 @@ function render(main, ctx, arg) {
       </div>`);
 
     view.prepend(C.button("← Exams", () => ctx.router.navigate("exams"), { className: "ghost back-link", ariaLabel: "Back to Exams" }));
-    const gradeRow = view.querySelector(".mock-grades");
-    const limitRow = view.querySelector(".mock-limits");
     const size = view.querySelector(".mock-paper-size");
-    const markPressed = (row, current) => row.querySelectorAll("button").forEach((b) => {
-      const on = Number(b.dataset.value) === current;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    const option = (row, value, label, className, onPick) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      if (className) b.className = className;
-      b.dataset.value = String(value);
-      b.textContent = label;
-      b.addEventListener("click", () => { onPick(value); paint(); });
-      row.appendChild(b);
-      return b;
-    };
-    grades.forEach((g) => option(gradeRow, g, String(g), "grade-pick", (v) => { grade = v; }).setAttribute("aria-label", "Grade " + g));
-    const examTime = option(limitRow, 1, "", "", (v) => { timed = v; });
-    option(limitRow, 0, "Untimed", "", (v) => { timed = v; });
+    const gradeRow = examSitting.optionRow(view.querySelector(".mock-grades"),
+      grades.map((g) => ({ value: g, label: String(g), name: "Grade " + g })), (g) => { grade = g; paint(); }, "grade-pick");
+    const limitRow = examSitting.optionRow(view.querySelector(".mock-limits"),
+      [{ value: 1, label: "" }, { value: 0, label: "Untimed" }], (v) => { timed = v; paint(); });
     function paint() {
       const plan = mock.planOf(grade);
-      markPressed(gradeRow, grade);
-      markPressed(limitRow, timed);
-      examTime.textContent = `Exam time, ${durationText(plan.minutes)}`;
+      gradeRow.press(grade);
+      limitRow.press(timed);
+      limitRow.buttons[0].textContent = `Exam time, ${durationText(plan.minutes)}`;
       size.querySelector("summary").textContent = `Grade ${grade}: ${plan.sections.length} ${plan.isWritten ? "questions" : "sections"}, ${mock.totalOf(grade)} marks`;
       view.querySelector(".mock-rules").textContent = `As in the exam, work without a piano, notes or books. ${plan.isWritten
         ? "The exam is written by hand, and you can't bring paper of your own."
@@ -172,22 +148,15 @@ function render(main, ctx, arg) {
 
     const records = ctx.store.get().mocks;
     if (records.length) {
-      const card = C.el(`<div class="card"><h2 class="card-title">Past papers</h2><div class="breakdown"></div></div>`);
-      const list = card.querySelector(".breakdown");
-      records.forEach((rec, i) => {
-        const when = rec.finishedAt ? new Date(rec.finishedAt).toLocaleDateString() : "";
-        const band = mock.isBanded(rec) ? " · " + mock.bandOf(rec.grade, rec.earned).name : "";
-        const row = C.el(`<div class="breakdown-row mock-past">`
-          + `<span class="breakdown-mark" aria-hidden="true">${percent(rec)}%</span>`
-          + `<span class="breakdown-title">Grade ${rec.grade}${band}${when ? " · " + C.escapeHtml(when) : ""}</span>`
-          + `<span class="breakdown-score">${rec.earned}/${rec.marks}</span></div>`);
-        const actions = C.el(`<span class="mock-past-actions"></span>`);
-        actions.appendChild(C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review Grade ${rec.grade} paper ${i + 1}` }));
-        actions.appendChild(C.button("Sit again", () => sitAgain(rec), { className: "ghost", ariaLabel: `Sit Grade ${rec.grade} paper ${i + 1} again` }));
-        row.appendChild(actions);
-        list.appendChild(row);
-      });
-      view.querySelector("#mock-history").appendChild(card);
+      view.querySelector("#mock-history").appendChild(examSitting.pastResults(C, "Past papers", records, (rec, i) => ({
+        mark: `${percent(rec)}%`,
+        what: `Grade ${rec.grade}${mock.isBanded(rec) ? " · " + mock.bandOf(rec.grade, rec.earned).name : ""}`,
+        score: `${rec.earned}/${rec.marks}`,
+        actions: [
+          C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review Grade ${rec.grade} paper ${i + 1}` }),
+          C.button("Sit again", () => sitAgain(rec), { className: "ghost", ariaLabel: `Sit Grade ${rec.grade} paper ${i + 1} again` }),
+        ],
+      })));
     }
     show(view);
   }
@@ -254,10 +223,10 @@ function render(main, ctx, arg) {
 
     stop();
     const leaveScreen = () => { if (leave) { leave(); leave = null; } };
-    teardown = () => {
+    onStop(() => {
       leaveScreen();
       if (timer) { globalThis.clearInterval(timer); timer = null; }
-    };
+    });
 
     const timeUp = () => deadline != null && ctx.now() >= deadline;
     function tick() {
@@ -318,18 +287,7 @@ function render(main, ctx, arg) {
     // Choice buttons that hold the current pick; keys 1-9 pick too.
     function choiceArea(box, s, choices, opts) {
       const r = responses[s.item];
-      const current = r ? r.picks[s.part] : null;
-      const buttons = modes.choiceButtons(box, C, choices, (choice, b) => select(b), opts);
-      const mark = (picked) => buttons.forEach((b) => {
-        b.classList.toggle("selected", b === picked);
-        b.setAttribute("aria-pressed", String(b === picked));
-      });
-      function select(b) {
-        mark(b);
-        setPick(s, b ? b._choice : null);
-      }
-      buttons.forEach((b) => b.classList.add("mock-choice"));
-      mark(buttons.find((b) => b._choice === current) || null);
+      const { buttons, select } = examSitting.heldChoices(C, box, choices, r ? r.picks[s.part] : null, (choice) => setPick(s, choice), opts);
       const row = C.el(`<div class="mock-actions"></div>`);
       row.appendChild(C.button("Clear answer", () => select(null), { className: "ghost" }));
       box.appendChild(row);
@@ -469,10 +427,7 @@ function render(main, ctx, arg) {
       ? ` in ${Math.max(1, Math.round((rec.finishedAt - rec.startedAt) / 60000))} min` : "";
     const timing = rec.timedOut ? "Time ran out, so the paper was handed in as it stood." : `Handed in${taken}.`;
     const bands = banded
-      ? `<p class="mock-bands">${mock.planOf(rec.grade).bands.map((b) => {
-        const text = `${b.name} ${b.min}-${b.max}`;
-        return b === band ? `<b>${text}</b>` : text;
-      }).join(" · ")}</p>`
+      ? examSitting.bandsHtml(mock.planOf(rec.grade).bands, band.name)
       : `<p class="muted mock-review-note">This paper was marked one mark per question, without result bands.</p>`;
     view.appendChild(C.el(`
       <div class="card finish-card">
@@ -571,7 +526,7 @@ function render(main, ctx, arg) {
     if (q && q.explanation) box.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
     const toJudge = q && (q.extract ? q.extract.review : written && q.buildTask.review);
     if (toJudge) box.appendChild(C.el(modes.selfReview(toJudge)));
-    if (q) extractView.addCredit(C, box, q);
+    if (q && q.extract) extractView.addCredit(C, box, q.extract.credit);
     if (stored.earned < stored.marks && found) box.appendChild(studyLinks.row(ctx, found, objective && ctx.session.objectiveUnit(found.topic, objective.id)));
     return { box, written };
   }

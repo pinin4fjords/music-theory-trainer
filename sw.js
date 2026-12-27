@@ -233,6 +233,7 @@ const SHELL = [
   "src/ui/quiz/lead-in.js",
   "src/ui/quiz/describe.js",
   "src/ui/views/quiz.js",
+  "src/ui/views/exam-sitting.js",
   "src/ui/views/mock.js",
   "src/ui/views/aural-test.js",
   "src/ui/views/placement.js",

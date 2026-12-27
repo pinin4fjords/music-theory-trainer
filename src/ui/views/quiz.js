@@ -204,8 +204,8 @@ function render(main, ctx, arg) {
   missedQuestions.forEach((m) => questionScope.chooseClef(session[m.idx].q, m.clef));
 
   // A small toast confirming the interrupted session is safe to resume -
-  // shown on navigating away mid-quiz, since the resume mechanism (issue
-  // #14) otherwise protects silently and the learner has no way to know.
+  // shown on navigating away mid-quiz, as resuming is otherwise offered only on
+  // Home and the learner has no way to know.
   // Appended to the document body (not `main`) because the router clears
   // `main` immediately after this view's teardown runs.
   function showLeavingSavedCue() {
@@ -406,7 +406,7 @@ function render(main, ctx, arg) {
           objectiveId: q.meta.objectiveId,
           objectiveTitle: objectiveTitle(topic, q),
           grade: topic.grade,
-          prompt: stripTags(q.prompt, staves.length > 0) || "(notation-based question)",
+          prompt: modes.stripTags(q.prompt, staves.length > 0) || "(notation-based question)",
           // A full score is too large to keep, so it is looked up again by its passage.
           ...(q.meta.type === "score" ? { excerpt: q.meta.excerpt, staves: [] } : { staves }),
           attempt,
@@ -447,7 +447,7 @@ function render(main, ctx, arg) {
       const next = C.button(last ? "Finish" : "Next", () => { idx++; nextQuestion(); });
       next.style.marginTop = "16px";
       answers.appendChild(next);
-      extractView.addCredit(C, answers, q);
+      if (q.extract) extractView.addCredit(C, answers, q.extract.credit);
       C.focus(next, { preventScroll: true });
       C.scrollToShow(revealEl, next, answer.keep || prompt);
     }
@@ -584,7 +584,7 @@ function render(main, ctx, arg) {
         }
         if (q.explanation) body.appendChild(C.el(`<div class="why-line">${q.explanation}</div>`));
         if (q.extract && q.extract.review) body.appendChild(C.el(modes.selfReview(q.extract.review)));
-        extractView.addCredit(C, body, q);
+        if (q.extract) extractView.addCredit(C, body, q.extract.credit);
         item.appendChild(body);
       });
       const unit = ctx.session.unitFor(ctx.content, { topicId: topic.id, objectiveId: q.meta.objectiveId });
@@ -596,9 +596,6 @@ function render(main, ctx, arg) {
     return card;
   }
 
-  function stripTags(html, skipStaves) {
-    return modes.stripTags(html, skipStaves);
-  }
   function unseen(objectiveId) {
     return srs.evidence(ctx.store.cardFor(objectiveId)) === 0;
   }
@@ -626,11 +623,6 @@ function finishVerdict(score, total) {
   return { title: "A tough session", note: "Most of these need more work, which is what practice is for." };
 }
 
-// The placement diagnostic asks build questions with the same staff panel.
-function renderBuildTask(view, q, C, ctx, onResult) {
-  return modes.byId("build").render(view, q, C, ctx, onResult);
-}
-
-const api = { render, renderBuildTask, isValidSnapshot };
+const api = { render, isValidSnapshot };
 
 export default api;

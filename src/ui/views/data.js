@@ -518,7 +518,6 @@ function render(main, ctx) {
     const ok = C.ask("Reset all progress? This clears your streak, history and spaced-repetition state. Your grade and preferences are kept. This can't be undone.", true);
     if (!ok) return;
     store.reset();
-    ctx.syncHeader();
     C.announce("Progress reset.");
   });
 

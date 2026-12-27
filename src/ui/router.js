@@ -40,8 +40,8 @@ function create(opts) {
   // and poll loop, and cancel scheduled/queued playback so a delayed second
   // phrase can't sound over the next view.
   function releaseMedia() {
-    if (audioInput && audioInput.stop) { try { audioInput.stop(); } catch { /* ok */ } }
-    if (audio && audio.cancel) { try { audio.cancel(); } catch { /* ok */ } }
+    try { audioInput.stop(); } catch { /* ok */ }
+    try { audio.cancel(); } catch { /* ok */ }
   }
 
   function register(name, fn) { views[name] = fn; }
@@ -99,7 +99,7 @@ function create(opts) {
   }
 
   // Parse the current hash and navigate to it (defaults to home).
-  // "quiz" is not restored on refresh — quiz sessions don't survive a page reload.
+  // "quiz" opens home, which offers to resume a session that was under way.
   function fromHash() {
     const raw = (win.location && win.location.hash || "").replace(/^#/, "");
     if (!raw) { navigate("home"); return; }

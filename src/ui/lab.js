@@ -9,9 +9,7 @@ import audio from "../audio.js";
 import labs from "../labs.js";
 import labVisuals from "./lab-visuals.js";
 
-function render(labOrId, ctx) {
-  const lab = typeof labOrId === "string" ? labs.byId(labOrId) : labOrId;
-  if (!lab) return null;
+function render(lab, ctx) {
   if (lab.usesPiano) audio.preload();
 
   const root = document.createElement("section");
