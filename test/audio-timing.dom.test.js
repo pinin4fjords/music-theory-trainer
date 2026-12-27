@@ -118,6 +118,8 @@ const CALLS = {
     [[0, 0.88, 60, accent(1)], [2, 0.88, 64, accent(0.66)]], 3],
   "sequenceRhythm with missing durations": [() => audio.sequenceRhythm([60, 62, 64], [2], 0.5),
     [[0, 0.88, 60, FULL], [1, 0.44, 62, FULL], [1.5, 0.44, 64, FULL]], 2],
+  "sequenceRhythm with a duration of 0, which counts as one beat": [() => audio.sequenceRhythm([60, 62], [0, 1], 0.5),
+    [[0, 0.44, 60, FULL], [0.5, 0.44, 62, FULL]], 1],
   "sequenceRhythm of nothing": [() => audio.sequenceRhythm([], [], 0.5), [], 0],
   "chord, by default": [() => audio.chord([60, 64, 67]),
     [[0, 1.1, 60, CHORD], [0, 1.1, 64, CHORD], [0, 1.1, 67, CHORD]], 1.1],
@@ -127,6 +129,7 @@ const CALLS = {
     [0, 0.88, 48, CHORD], [0, 0.88, 55, CHORD], [0.25, 0.44, 64, FULL], [1, 0.3, 65, accent(0.5)],
     [1, 0.44, 50, accent(0.25)], [1, 0.44, 53, accent(0.25)], [1.5, 0.5, 67, accent(0)]], 2],
   "events, with a beat": [() => audio.events([{ at: 1, beats: 2, notes: [60] }], 0.8), [[0.8, 1.408, 60, FULL]], 2.4],
+  "events, one with no sounding length": [() => audio.events([{ at: 0, beats: 1, notes: [60], sound: 0 }]), [[0, 0, 60, FULL]], 0.5],
   "events of nothing": [() => audio.events([]), [], 0],
 };
 
