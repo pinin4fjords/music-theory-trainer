@@ -1,7 +1,7 @@
 // No question may be answered by matching a choice to what the prompt shows:
 // a letter, a word or a printed sign.
 import { describe, it, expect } from "vitest";
-import buildTasks from "../src/content/build-tasks.js";
+import gradeScope from "../src/content/grade-scope.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 import harmonyForms from "../src/content/generators/harmony-forms.js";
@@ -108,7 +108,7 @@ describe("chord questions need more than the key note's letter", () => {
 
   it.each([2, 3, 4, 5])("Grade %i names a triad's key beside every key on the same letter", (grade) => {
     const r = rng.create("triad-key-letters");
-    const labels = buildTasks.gradeKeys(grade).map(buildTasks.keyLabel);
+    const labels = gradeScope.gradeKeys(grade).map(gradeScope.keyLabel);
     for (let i = 0; i < 200; i++) {
       const q = harmonyForms.triadKeyQuestion(r, grade);
       const sameLetter = labels.filter((l) => l[0] === q.answer[0]);

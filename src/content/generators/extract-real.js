@@ -1,6 +1,6 @@
 /* content/generators/extract-real.js - real music for written extract sets.
  *
- * Turns a piece of real music into the lines content/generators/extract.js prints,
+ * Turns a piece of real music into the lines content/generators/extract-score.js prints,
  * in the note values of the printed edition, with the composer's markings the grade
  * knows. A "melody" is one stave, a "piano" extract a tune over its bass, and a
  * "passage" a named instrument's own part.
@@ -34,13 +34,13 @@ import realMusic from "../real-music.js";
 import reading from "../score-reading.js";
 import phraseEngine from "../aural/phrase-engine.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 import ornamentsData from "../data/ornaments.js";
 
 const { pick } = helpers;
-const { canRead, gradeKeys } = buildTasks;
+const { canRead, gradeKeys } = gradeScope;
 const { flatten } = rhythmBuild;
 const { termsUpTo, signsUpTo, writtenForm, PASSAGE_INSTRUMENTS } = terminology;
 const { ORNAMENTS } = ornamentsData;
@@ -263,10 +263,9 @@ function ownBrief(rng, c, grade) {
   return { key, mode, clef: closest.includes(clefOf(c)) ? clefOf(c) : pick(rng, closest) };
 }
 
-/** A real extract's lines: of `piece`, a tune, in a key and clef near its own, or else of one that fits `brief`.
- * Null when there is none. */
+/** The lines of `piece` as an extract, for `brief` or else in a key and clef near its own. Null when they can't be printed. */
 function build(rng, grade, kind, { piece, brief }) {
-  const c = piece ? candidates(grade, kind).find((x) => x.ex === piece) : pick(rng, fitting(grade, kind, brief));
+  const c = candidates(grade, kind).find((x) => x.ex === piece);
   const chosen = c && (brief || ownBrief(rng, c, grade));
   if (!chosen) return null;
   const { key, mode, clef, player = null } = chosen;
@@ -290,6 +289,6 @@ function build(rng, grade, kind, { piece, brief }) {
   };
 }
 
-const api = { candidates, fitting, qualify, suits, asPrinted, build, REACH, BARS };
+const api = { candidates, fitting, qualify, suits, asPrinted, build, REACH, BARS, ARTICULATIONS };
 
 export default api;

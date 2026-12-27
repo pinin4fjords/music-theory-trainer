@@ -11,6 +11,7 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
 import rhythmBuild from "./rhythm-build.js";
 import notationData from "../data/notation.js";
@@ -18,7 +19,8 @@ import notationGen from "./notation.js";
 
 const { pick, pickAdded, pickByAnswer, centreOn, staffBlock, keyName, aOrAn, cap, sigOrder, keyPitches, melodic, keyWalk, settles, diatonicShift,
   melodicMinorWhy, harmonicChromatic, altered } = helpers;
-const { canRead, gradeNotes, sharedNotes, buildQ, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { buildQ, rhythmAudio, WITH_SIGN_CONTROLS } = buildTasks;
+const { canRead, gradeNotes, sharedNotes, keyLabel, pickGradeKey, pickInScope, scopeChords, capitalNumeral, placeInAClef } = gradeScope;
 const { composeBar, flatten } = rhythmBuild;
 const { ENHARM } = notationData;
 const { ledgerPlace, ledgerWords, ledgerExplanation, BLACK_KEY_SKIPS, G5_TRANSPOSERS } = notationGen;
@@ -238,7 +240,7 @@ function transposeMelodyQuestion(rng) {
     : `This melody is written for <b>${inst.name}</b>, which ${inst.blurb}. Rewrite it at <b>concert pitch</b>.`;
   return buildQ(Object.assign(melodyTask("treble", to.sig, melody, target), {
     prompt: `${ask} The new key signature (${keyName(to.key)} ${mode}) is already there.` + staffBlock(source),
-    a11yText: `${ask.replace(/<[^>]+>/g, "")} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
+    a11yText: `${N.plainText(ask)} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
     explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} ${mode} becomes <b>${keyName(to.key)} ${mode}</b>.${outside.length ? ` A note outside the key moves by it too: ${M.andList(outside)}.` : ""}`
       + staffBlock(melodySpec("treble", to.sig, melody, target)),
     audio: rhythmAudio(melody.flat, { notes: toWritten ? melody.notes : target }),

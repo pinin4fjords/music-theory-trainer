@@ -8,9 +8,9 @@ import terminology from "../src/content/generators/terminology.js";
 import terminologyForms from "../src/content/generators/terminology-forms.js";
 
 const { content, rng, music: M, notation } = globalThis.MTT;
-const { terms: TERMS, signs: SIGNS, synonyms } = content.helpers;
-const { TERM_GRADES, UNLISTED } = termsData;
-const { SIGN_GRADES } = signsData;
+const { TERMS, TERM_GRADES, UNLISTED } = termsData;
+const { SIGNS, SIGN_GRADES } = signsData;
+const { synonyms } = terminology;
 
 const family = (grade, kind) => {
   const topic = content.grades.flatMap((g) => g.topics).find((t) => t.id === `g${grade}-terms`);

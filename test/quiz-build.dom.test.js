@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { buttonByText, giveUp, openPage } from "./app-harness.js";
+import buildTasks from "../src/content/build-tasks.js";
 import build from "../src/ui/quiz/build.js";
 
 const { content, rng } = globalThis.MTT;
@@ -179,7 +180,7 @@ describe("DOM - build tasks answered on a piano", () => {
   });
 
   it("keeps a single-note answer to one note however many keys are tapped", async () => {
-    const q = content.helpers.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
+    const q = buildTasks.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
     const main = renderBuild(instance, q.buildTask);
     const kb = await showPiano(main);
     [72, 74, 76].forEach((m) => tap(kb, m));

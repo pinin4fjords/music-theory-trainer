@@ -11,11 +11,11 @@ import M from "../../music.js";
 import audio from "../../audio.js";
 import RM from "../../rhythm-model.js";
 import staffSound from "../../staff-sound.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
 
 const { pick, tieredChoices, staffBlock, a11y, aOrAn, cap, noteList, centreOn, withNotes, triadDegrees, altered, melodic, drawUntil } = helpers;
-const { pickScopeKey } = buildTasks;
+const { pickScopeKey } = gradeScope;
 
 // Melody notes are degrees counted from the tonic, 0, up to a 10th above it.
 const DEGREES = Array.from({ length: 10 }, (_, i) => i);

@@ -12,16 +12,16 @@ import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, pickByAnswer, choices, tieredChoices, crossed, crossedChoices, misspelt, tagsOn, staveChoices, asked, staffBlock, a11y, keyName, aOrAn, cap,
   noteList, stack, DOMINANT_7TH, placeFrom, TREBLE_CHORD_FLOOR, resolving, triadDegrees,
   withNotes, asExtra } = helpers;
-const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef, capitalNumeral } = buildTasks;
+const { pickScopeKey, pickGradeKey, scopeChords, placeInAClef, capitalNumeral } = gradeScope;
 const { chordOf, setOnStaves } = fourParts;
-const { figureFor, figureText, figuredBass, CHORD_MEMBER, POSITION_LETTER, V7_LABELS } = chordsInKey;
+const { figureFor, figureText, figuredBass, CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES } = chordsInKey;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const { CADENCES, CADENCE_PAIRS, SUSPENSIONS, DIATONIC_SEVENTHS, CHROMATIC_CHORDS, COMMON_SEVENTHS, AUG_SIXTHS } = chordsData;
 
@@ -105,8 +105,7 @@ function chordIdQuestion(rng) {
   if (inv > 0 && degrees.includes(bassDegree)) tagged.unshift([label(bassDegree, 0), "root-vs-bass"]);
   const list = crossedChoices(rng, [degree, inv], all, ([d, iv]) => label(d, iv), () => choices(rng, correct, all.map(([d, iv]) => label(d, iv))));
   return withNotes({
-    prompt: `In <b>${k}</b>, name this chord by its Roman numeral and its position, <b>a</b>, <b>b</b> or <b>c</b>.` + staffBlock(spec),
-    a11yText: a11y(`In ${k}, name this chord by its Roman numeral and its position, a, b or c.`, spec),
+    ...asked(`In <b>${k}</b>, name this chord by its Roman numeral and its position, <b>a</b>, <b>b</b> or <b>c</b>.`, spec),
     choices: list,
     answer: correct,
     meta: { type: "chordId", about: [`${k} ${M.degreeName(degree)} triad`], numeral: capitalNumeral(degree), inversion: inv, bassNumeral: degrees.includes(bassDegree) ? capitalNumeral(bassDegree) : null, distractors: tagsOn(list, correct, tagged) },
@@ -143,8 +142,7 @@ function cadenceQuestion(rng, c, pool) {
   const ask = full ? "which cadence do the last two chords make?" : "which cadence is this?";
   const [r1, r2] = prog.map(capitalNumeral);
   return {
-    prompt: `In <b>${key} major</b>, ${ask}` + staffBlock(spec),
-    a11yText: a11y(`In ${key} major, ${ask}`, spec),
+    ...asked(`In <b>${key} major</b>, ${ask}`, spec),
     choices: choices(rng, c.name, pool.map((x) => x.name)),
     answer: c.name,
     meta: { type: "cadence", key, about: [`${c.name} cadence in ${key} major`], practised: { cadence: c.name } },
@@ -334,15 +332,14 @@ function secondarySeventhQuestion(rng) {
     }, (c) => `${cap(aOrAn(c))} <b>${c}</b> chord is ${DIATONIC_SEVENTHS.find((x) => x.quality === c).make}.`);
   }
   const inv = pick(rng, [1, 2, 3]);
-  const figures = ["7", "6/5", "4/3", "4/2"];
   const invNames = ["root position", "first inversion", "second inversion", "third inversion"];
   return withNotes({
     prompt: `The diatonic 7th chord <b>${d.label}</b> appears in <b>${invNames[inv]}</b>. What is its figured bass?`,
-    choices: choices(rng, figures[inv], figures),
-    answer: figures[inv],
-    explanation: `Any 7th chord in ${invNames[inv]} is figured <b>${figures[inv]}</b>; the figures count intervals above the bass, whatever degree the 7th is built on.`,
+    choices: choices(rng, SEVENTH_FIGURES[inv], SEVENTH_FIGURES),
+    answer: SEVENTH_FIGURES[inv],
+    explanation: `Any 7th chord in ${invNames[inv]} is figured <b>${SEVENTH_FIGURES[inv]}</b>; the figures count intervals above the bass, whatever degree the 7th is built on.`,
     meta: { chord: d.label, revises: true },
-  }, (c) => `<b>${c}</b> means ${invNames[figures.indexOf(c)]}.`);
+  }, (c) => `<b>${c}</b> means ${invNames[SEVENTH_FIGURES.indexOf(c)]}.`);
 }
 const about = (table, name) => table.find((x) => x.name === name);
 const NAMED_CHORDS = [...CHROMATIC_CHORDS, ...COMMON_SEVENTHS];
@@ -389,8 +386,7 @@ function chordInKeyQuestion(rng, { k, sig, chords, c, ask, why, shown, play }) {
   const explanation = why + staffBlock(shown || spec);
   if (c.nameOnly || rng.bool(0.6)) {
     return withNotes({
-      prompt: `In <b>${k}</b>, ${ask}` + staffBlock(spec),
-      a11yText: a11y(`In ${k}, ${ask}`, spec),
+      ...asked(`In <b>${k}</b>, ${ask}`, spec),
       choices: choices(rng, c.name, chords.map((x) => x.name)),
       answer: c.name,
       explanation,

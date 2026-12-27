@@ -13,13 +13,13 @@ import partCheck from "../../part-check.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 import partLayout from "../../part-layout.js";
 
 const { pick, asked, noteList, staffBlock, withNotes } = helpers;
-const { pickScopeKey, keyLabel } = buildTasks;
+const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText } = chordsInKey;
 const { chordOf, setChords, inPart } = fourParts;
 const { inVoices } = partLayout;

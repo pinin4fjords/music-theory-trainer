@@ -14,7 +14,7 @@ import RM from "../rhythm-model.js";
 import reading from "./score-reading.js";
 import helpers from "./helpers.js";
 
-const MAJOR_BY_SHARPS = ["Cb", "Gb", "Db", "Ab", "Eb", "Bb", "F", "C", "G", "D", "A", "E", "B", "F#", "C#"];
+const majorWith = (sharps) => Object.keys(M.MAJOR_SIGNATURES).find((key) => M.MAJOR_SIGNATURES[key] === sharps);
 const BARS_PER_LINE = 4;
 const MOST_COLUMNS = 20; // places where a note starts, beyond which a line is too long to read on a tablet
 
@@ -140,7 +140,7 @@ function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
   const [marks, ...lower] = lines.map(({ all, events }) => marksOf(score, events, all));
   return {
     name: part.instrument.label, clef,
-    keySignature: part.sig ? M.keySignature(MAJOR_BY_SHARPS[part.sig + 7], "major") : null,
+    keySignature: part.sig ? M.keySignature(majorWith(part.sig), "major") : null,
     ...(from ? { metre: score.metre, ...(isTop && { barNumber: from + 1 }) } : { timeSignature: score.metre }),
     accidentals: "bar",
     ...marks,

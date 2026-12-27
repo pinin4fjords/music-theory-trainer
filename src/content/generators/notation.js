@@ -11,11 +11,11 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 
 const { pick, newItemFromSet, choices, tieredChoices, tagsOn, taggedChoices, poolPitch, staffBlock, asked, kbBlock, a11y, aOrAn, cap, clefWalk, drawUntil, withNotes, pickByAnswer, crossedStaves, staveChoices, notExamined, indicesWhere, notesAt } = helpers;
 const { ENHARM } = notationData;
-const { gradeNotes, canRead } = buildTasks;
+const { gradeNotes, canRead } = gradeScope;
 const { TRANSPOSERS } = instrumentsData;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const CLEFS = SCOPE[5].clefs;
@@ -23,8 +23,8 @@ const G5_TRANSPOSERS = TRANSPOSERS.filter((inst) => SCOPE[5].transposingKeys.inc
 
 // One of `notes` in `clef` to name, mostly one of `added`, and four letters to choose
 // from, led by what a note would be in one of `otherClefs`. Each wrong one is noted with
-// where that letter really sits.
-function clefRead(rng, clef, otherClefs, notes, added = notes) {
+// where that letter really sits. Gives the note and the question, which needs only its explanation.
+function clefRead(rng, clef, otherClefs, notes, { added = notes, ask = `Name this note on the <b>${clef} clef</b>:` } = {}) {
   const letters = [...new Set(notes.map((x) => x.letter))];
   const { item: n, list } = newItemFromSet(rng, notes, added, (x) => x.letter, (x) => {
     const misread = M.letterInClef(x.letter, x.octave, clef, pick(rng, otherClefs));
@@ -32,8 +32,15 @@ function clefRead(rng, clef, otherClefs, notes, added = notes) {
   });
   const { letter, octave } = n;
   const distractors = tagsOn(list, letter, otherClefs.map((as) => [M.letterInClef(letter, octave, clef, as), "clef-anchor"]));
-  return { letter, octave, n, offer: withNotes({ choices: list, answer: letter, meta: { type: "clefRead", about: [N.placeName(n, clef)], clef, letter, octave, otherClefs, distractors } },
-    (picked) => placeNote(picked, n, clef)) };
+  const spec = { clef, notes: [n], accidentals: "none" };
+  return { letter, octave, n, q: withNotes({
+    prompt: ask + staffBlock(spec),
+    a11yText: a11y(`Name this note on the ${clef} clef.`, spec),
+    choices: list,
+    answer: letter,
+    audio: () => audio.note(n),
+    meta: { type: "clefRead", about: [N.placeName(n, clef)], clef, letter, octave, otherClefs, distractors },
+  }, (picked) => placeNote(picked, n, clef)) };
 }
 const PLACES = ["first", "second", "third", "fourth", "fifth"];
 // "on the second line up", "just below the staff"
@@ -53,15 +60,8 @@ function placeNote(picked, n, clef) {
 }
 function readNotesQuestion(rng) {
   const c = pick(rng, SCOPE[1].clefs);
-  const { letter, octave, n, offer } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], gradeNotes(1, c).all);
-  const spec = { clef: c, notes: [n], accidentals: "none" };
-  return {
-    prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
-    a11yText: a11y(`Name this note on the ${c} clef.`, spec),
-    ...offer,
-    explanation: `This note is <b>${letter}</b> (${letter}${octave}) on the ${c} clef.`,
-    audio: () => audio.note(n),
-  };
+  const { letter, octave, q } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], gradeNotes(1, c).all);
+  return { ...q, explanation: `This note is <b>${letter}</b> (${letter}${octave}) on the ${c} clef.` };
 }
 // How a note beyond the staff is reached: which side, how many ledger lines,
 // the letter of each line counting out from the staff, and whether the note
@@ -89,15 +89,8 @@ function ledgerExplanation(n, clef) {
 function ledgerReadQuestion(rng, grade) {
   const c = pick(rng, SCOPE[grade].clefs);
   const { ledger, added } = gradeNotes(grade, c);
-  const { letter, octave, n, offer } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], ledger, added);
-  const spec = { clef: c, notes: [n], accidentals: "none" };
-  return {
-    prompt: `Name this note on the <b>${c} clef</b>:` + staffBlock(spec),
-    a11yText: a11y(`Name this note on the ${c} clef.`, spec),
-    ...offer,
-    explanation: `This note is <b>${letter}</b> (${letter}${octave}). ${ledgerExplanation(n, c)}`,
-    audio: () => audio.note(n),
-  };
+  const { letter, octave, n, q } = clefRead(rng, c, [c === "treble" ? "bass" : "treble"], ledger, { added });
+  return { ...q, explanation: `This note is <b>${letter}</b> (${letter}${octave}). ${ledgerExplanation(n, c)}` };
 }
 
 // Grade 1 sharps and flats land on black keys: no E♯, B♯, C♭ or F♭.
@@ -117,12 +110,12 @@ function accidentalReadQuestion(rng) {
   const others = pool.filter((n) => n.letter !== letter);
   const other = () => pick(rng, others);
   const situation = rng.bool() ? "carry" : pick(rng, ["cancel", "next-bar"]);
-  let notes, barlines, timeSignature, asked, answer;
+  let notes, barlines, timeSignature, at, answer;
   if (situation === "next-bar") {
     timeSignature = "2/4";
     notes = [marked, other(), plain, other()];
     barlines = [1];
-    asked = 2;
+    at = 2;
     answer = plain;
   } else {
     timeSignature = "4/4";
@@ -130,7 +123,7 @@ function accidentalReadQuestion(rng) {
     notes = [other(), other(), other(), situation === "carry" ? marked : plain];
     notes[first] = marked;
     barlines = [];
-    asked = 3;
+    at = 3;
     answer = notes[3];
   }
   const spec = { clef, timeSignature, notes, barlines, accidentals: "bar", endBar: "final" };
@@ -141,15 +134,14 @@ function accidentalReadQuestion(rng) {
     cancel: `The natural sign cancels the ${sign} written earlier in the bar, so this note is a plain ${letter}.`,
     "next-bar": `The bar line ends the ${sign}'s effect, so in the next bar ${letter} is plain again unless it is given its own sign.`,
   }[situation];
-  const ordinal = PLACES[asked];
+  const ordinal = PLACES[at];
   const slip = {
     carry: "Look back along the bar for a sign on the same line or space.",
     cancel: "Look at the sign printed just before this note.",
     "next-bar": "The sign was written in the bar before this one. Think what a bar line does to it.",
   }[situation];
   return withNotes({
-    prompt: `What is the <b>${ordinal} note</b>?` + staffBlock(spec),
-    a11yText: a11y(`What is the ${ordinal} note?`, spec),
+    ...asked(`What is the <b>${ordinal} note</b>?`, spec),
     choices: choices(rng, name(answer), [name(marked), name(plain), name(M.spelled(letter, -acc, octave))].filter((x) => x !== name(answer)), 3),
     answer: name(answer),
     explanation: `<b>${name(answer)}.</b> ${why}`,
@@ -228,15 +220,8 @@ function cancelDoubleQuestion(rng) {
 }
 
 function altoClefQuestion(rng) {
-  const { letter, octave, n, offer } = clefRead(rng, "alto", ["treble", "bass"], gradeNotes(4, "alto").all);
-  const spec = { clef: "alto", notes: [n], accidentals: "none" };
-  return {
-    prompt: `Name this note written on the <b>alto clef</b>:` + staffBlock(spec),
-    a11yText: a11y("Name this note on the alto clef.", spec),
-    ...offer,
-    explanation: `Middle C (C4) sits on the centre line of the alto clef, so this note is <b>${letter}</b> (${letter}${octave}).`,
-    audio: () => audio.note(n),
-  };
+  const { letter, octave, q } = clefRead(rng, "alto", ["treble", "bass"], gradeNotes(4, "alto").all, { ask: "Name this note written on the <b>alto clef</b>:" });
+  return { ...q, explanation: `Middle C (C4) sits on the centre line of the alto clef, so this note is <b>${letter}</b> (${letter}${octave}).` };
 }
 const ENHARM_POOL = ["A", "B", "C", "D", "E", "F", "G", "A♭", "B♭", "D♭", "E♭", "G♭", "C♯", "F♯"];
 // Choices led by the plain letter and, for a double accidental, the single one.
@@ -289,19 +274,12 @@ function octaveTransposeQuestion(rng) {
 // Four clefs: read a note in treble/bass/alto/tenor.
 function fourClefQuestion(rng) {
   const clef = pick(rng, CLEFS);
-  const { letter, octave, n, offer } = clefRead(rng, clef, CLEFS.filter((c) => c !== clef), gradeNotes(5, clef).all);
-  const spec = { clef, notes: [n], accidentals: "none" };
+  const { letter, octave, q } = clefRead(rng, clef, CLEFS.filter((c) => c !== clef), gradeNotes(5, clef).all);
   const hint = {
     treble: "the second line up is G", bass: "the second line down is F",
     alto: "the middle line is middle C", tenor: "the fourth line up is middle C",
   }[clef];
-  return {
-    prompt: `Name this note on the <b>${clef} clef</b>:` + staffBlock(spec),
-    a11yText: a11y(`Name this note on the ${clef} clef.`, spec),
-    ...offer,
-    explanation: `On the ${clef} clef, ${hint}; this note is <b>${letter}</b> (${letter}${octave}).`,
-    audio: () => audio.note(n),
-  };
+  return { ...q, explanation: `On the ${clef} clef, ${hint}; this note is <b>${letter}</b> (${letter}${octave}).` };
 }
 
 // Recognise a melody rewritten in another clef at the same pitch or a whole
