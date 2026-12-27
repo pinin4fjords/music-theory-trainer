@@ -154,12 +154,16 @@ function create(opts) {
     setSetting("logAnswers", on);
   }
 
+  function clearGradeHistory(grade) {
+    Object.assign(state, autoGrade.clearAt(state, grade, clock()));
+  }
+
   // The learner's own choice of working grade outranks earlier results: evidence that would move
   // them off it at the end of the next session is dropped, to build up afresh.
   function chooseGrade(grade) {
     const from = state.settings.grade;
     if (grade !== from) {
-      state.gradeHistory = autoGrade.clear(state.gradeHistory, grade < from ? grade + 1 : grade);
+      clearGradeHistory(grade < from ? grade + 1 : grade);
       state.paceSince = clock();
     }
     Object.assign(state.settings, { grade, gradeChosen: true });
@@ -201,7 +205,7 @@ function create(opts) {
     }
     state.totalAnswered = (state.totalAnswered || 0) + 1;
     if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {
-      state.gradeHistory = autoGrade.record(state.gradeHistory, result.grade, result.correct);
+      Object.assign(state, autoGrade.recordAt(state, result.grade, result.correct, now));
     }
 
     // Streak credit for the day is earned as answers are recorded, not only
@@ -369,7 +373,7 @@ function create(opts) {
     state.settings.grade = change.from;
     state.paceSince = clock();
     noteChange(mergeProgress.settingName("grade"));
-    state.gradeHistory = autoGrade.clear(state.gradeHistory, change.direction === "up" ? change.to : change.from);
+    clearGradeHistory(change.direction === "up" ? change.to : change.from);
     persist();
     notify();
   }
