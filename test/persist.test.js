@@ -74,23 +74,13 @@ describe("persist - reading the other copies", () => {
     expect((await p.readCopies()).map((copy) => copy.savedAt)).toEqual([9]);
   });
 
-  it("puts a copy in IndexedDB that is too old to use aside before saving over it", async () => {
-    const idb = fakeIdb();
-    await idb.set("progress", saved(9, { stateVersion: 3 }));
-    const p = make({ idb, file: fakeFile() });
-    await p.mirror(saved(10));
+  it("goes on saving to the linked file when IndexedDB can't even be looked for", async () => {
+    const file = fakeFile();
+    file.preload("{}");
+    const p = make({ idb: { available: () => { throw new DOMException("", "SecurityError"); } }, file });
     expect(await p.readCopies()).toEqual([]);
-    expect((await idb.get("progress")).savedAt).toBe(10);
-    expect((await idb.get("progress.old")).savedAt).toBe(9);
-  });
-
-  it("leaves a copy that is too old to use where it is if it can't be put aside", async () => {
-    const idb = fakeIdb();
-    await idb.set("progress", saved(9, { stateVersion: 3 }));
-    const { set } = idb;
-    idb.set = async (key, value) => key === "progress" && set(key, value);
-    await make({ idb, file: fakeFile() }).mirror(saved(10));
-    expect((await idb.get("progress")).savedAt).toBe(9);
+    expect(await p.mirror(saved(10))).toEqual({ file: "ok" });
+    expect(file.onDisk().savedAt).toBe(10);
   });
 
   it("leaves out a stored copy that isn't progress, or is from a newer version", async () => {

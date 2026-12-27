@@ -9,8 +9,8 @@
  * Backup/restore is local-file based (no server): exportJSON serialises state;
  * importJSON validates and migrates an uploaded file, with clear errors.
  *
- * A copy from before OLDEST_VERSION is refused, wherever it is found, and never replaced: a Gist or
- * linked file is left as it is, and one in the browser's own storage is put aside.
+ * A copy from before OLDEST_VERSION is refused as a backup or from another tab, and a Gist or
+ * linked file holding one is left as it is.
  *
  * `localStorage` is injected (defaults to the global) so tests can use a fake.
  *
@@ -27,7 +27,6 @@ import answerLog from "./answer-log.js";
 import versions from "./versions.js";
 
 const KEY = "mtt.progress"; // read by src/theme-boot.js too
-const ASIDE_KEY = "mtt.progress.old";
 const LONGEST_STREAK = 36500;
 const PROBE = "mtt.probe";
 const CURRENT_VERSION = 4;
@@ -388,25 +387,14 @@ function isFromOlderVersion(raw) {
 }
 
 /** The stored copy as text, or null if there is none or it can't be read. */
-function readText(store, key = KEY) {
-  try { return getStore(store).getItem(key); } catch { return null; }
-}
-
-/** Keep the stored copy under another key, out of the way of the next save. Returns whether it is safe there. */
-function putAside(store) {
-  try {
-    const s = getStore(store);
-    s.setItem(ASIDE_KEY, s.getItem(KEY));
-    return true;
-  } catch {
-    return false; // full or blocked storage
-  }
+function readText(store) {
+  try { return getStore(store).getItem(KEY); } catch { return null; }
 }
 
 // The stored copy as parsed JSON, before migration (null if absent or corrupt).
-function readRaw(store, key = KEY) {
+function readRaw(store) {
   try {
-    const raw = JSON.parse(readText(store, key));
+    const raw = JSON.parse(readText(store));
     return isPlainObject(raw) ? raw : null;
   } catch {
     return null;
@@ -473,7 +461,7 @@ function importJSON(text) {
 }
 
 const api = {
-  KEY, ASIDE_KEY, putAside, CURRENT_VERSION, OLDEST_VERSION, NEWER_VERSION_MESSAGE, OLDER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
+  KEY, CURRENT_VERSION, OLDEST_VERSION, NEWER_VERSION_MESSAGE, OLDER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
   AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, getStore, probe, upgrade, migrate, normalize, normalizeMock, normalizeAuralTest, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
   isBlank, holdsProgress, compare, isFromNewerVersion, isFromOlderVersion, parseCopy, isUnreadable,

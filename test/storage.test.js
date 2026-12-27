@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import mergeProgress from "../src/core/merge-progress.js";
 import { memoryStore } from "./memory-store.js";
 
 const { storage, srs } = globalThis.MTT;
@@ -66,6 +67,15 @@ describe("storage - load / save / corruption", () => {
 });
 
 describe("storage - backup / restore", () => {
+  it("keeps the mark of a skill confirmed before its items were counted through loading, merging and exporting", () => {
+    const confirmed = { ...progress, versions: { a: 1 }, srs: { "notation.note.read": { ...card, confirmedBefore: true } } };
+    const loaded = storage.migrate(confirmed);
+    const other = storage.migrate({ ...progress, versions: { b: 1 }, srs: {} });
+    const merged = storage.normalize(mergeProgress.merge(loaded, other));
+    [loaded, merged, storage.importJSON(storage.exportJSON(merged)).state].forEach((s) =>
+      expect(s.srs["notation.note.read"].confirmedBefore).toBe(true));
+  });
+
   it("exports and re-imports state", () => {
     const s = storage.migrate(progress);
     expect(storage.importJSON(storage.exportJSON(s))).toEqual({ ok: true, state: s });

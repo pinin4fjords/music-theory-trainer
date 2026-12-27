@@ -26,9 +26,7 @@
 import storage from "./storage.js";
 import versions from "./versions.js";
 
-// IndexedDB keys: the saved progress, and a copy found there that is too old to use.
-const STATE_KEY = "progress";
-const ASIDE_KEY = "progress.old";
+const STATE_KEY = "progress"; // the saved progress in IndexedDB
 
 // Results of writing the linked file.
 const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", UNREADABLE: "unreadable", ERROR: "error" };
@@ -193,16 +191,8 @@ function create(opts) {
   }
 
   // Read before anything can be written, as a browser that lost its localStorage starts blank.
-  // One too old to use is put aside, or left where it is if that fails.
-  let mayReplaceKept = idb.available();
   const kept = (async () => {
-    let copy = null;
-    try { copy = idb.available() ? await idb.get(STATE_KEY) : null; } catch { /* ignore */ }
-    if (storage.isFromOlderVersion(copy)) {
-      mayReplaceKept = false;
-      try { mayReplaceKept = await idb.set(ASIDE_KEY, copy); } catch { /* ignore */ }
-    }
-    return copy;
+    try { return idb.available() ? await idb.get(STATE_KEY) : null; } catch { return null; }
   })();
 
   /** The usable copies, of the one in IndexedDB as the app opened and the one in the linked file. */
@@ -228,7 +218,7 @@ function create(opts) {
       waiting = null;
       const text = serialize(job.state);
       const snapshot = JSON.parse(text);
-      try { if (mayReplaceKept) await idb.set(STATE_KEY, snapshot); } catch { /* ignore */ }
+      try { if (idb.available()) await idb.set(STATE_KEY, snapshot); } catch { /* ignore */ }
       try { return { file: file.supported() ? await writeFile(snapshot, text) : FILE_WRITE.UNLINKED }; } catch { return { file: FILE_WRITE.ERROR }; }
     });
     writing = job.result.then(() => {});

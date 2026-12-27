@@ -283,23 +283,10 @@ describe("state - reconciling copies", () => {
     const old = { ...withHistory(9000, 9), stateVersion: 3, srs: { "g1-notes": { box: 3, seen: 4 } } };
     const oldText = JSON.stringify(old);
 
-    it("puts the stored one aside before anything is saved over it", () => {
+    it("opens and goes on saving when it is the stored one", () => {
       const shared = memoryStore({ [S.KEY]: oldText });
-      const store = state.create({ storage: shared, now: () => 1 });
-      expect(store.get()).toEqual(S.defaultState());
-      store.recordAnswer("a", { correct: true });
-      expect(shared.getItem(S.ASIDE_KEY)).toBe(oldText);
-      expect(Object.keys(JSON.parse(shared.getItem(S.KEY)).srs)).toEqual(["a"]);
-    });
-
-    it("saves nothing over the stored one, and says so, if it can't be put aside", () => {
-      const shared = memoryStore({ [S.KEY]: oldText });
-      const { setItem } = shared;
-      shared.setItem = (key, value) => { if (key === S.ASIDE_KEY) throw new Error("QuotaExceededError"); return setItem(key, value); };
-      const store = state.create({ storage: shared, now: () => 1 });
-      ["a", "b"].forEach((id) => store.recordAnswer(id, { correct: true }));
-      expect(shared.getItem(S.KEY)).toBe(oldText);
-      expect(store.saveOK).toBe(false);
+      state.create({ storage: shared, now: () => 1 }).recordAnswer("a", { correct: true });
+      expect(JSON.parse(shared.getItem(S.KEY))).toMatchObject({ stateVersion: S.CURRENT_VERSION, srs: { a: { seen: 1 } } });
     });
 
     it("keeps this tab's progress when another tab stores it", () => {
@@ -310,7 +297,6 @@ describe("state - reconciling copies", () => {
       expect(store.hydrate(old, { alreadyStored: true })).toBe(false);
       store.recordAnswer("b", { correct: true });
       expect(Object.keys(JSON.parse(shared.getItem(S.KEY)).srs)).toEqual(["a", "b"]);
-      expect(shared.getItem(S.ASIDE_KEY)).toBe(oldText);
     });
 
     it("leaves what the first versions saved under another name alone", () => {

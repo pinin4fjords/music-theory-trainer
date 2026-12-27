@@ -65,17 +65,15 @@ that is incomplete.
 Syncing or saving to that file stops, the learner is told what to do, and progress goes on being saved in the browser.
 A Gist or file with nothing in it is filled.
 
-A copy from before `OLDEST_VERSION` in the browser's own storage is put aside before anything is saved over it: under
-`mtt.progress.old` in `localStorage` and `progress.old` in IndexedDB. The app then opens with the other copies, or blank.
-If there is no room to put the `localStorage` copy aside, nothing is saved there and the learner is told. Progress that the
-app kept under its first names (`mtt.v1`, and `state` in IndexedDB) is neither read nor deleted.
+Progress that the app kept under its first names (`mtt.v1`, and `state` in IndexedDB) is neither read nor deleted.
 
 State is **versioned** (`stateVersion`). The app reads versions from `OLDEST_VERSION` to `CURRENT_VERSION`, both 4, so
 no migration is needed yet. The fields of version 4 are those of `defaultState` in `src/core/storage.js`, and a new field
 or setting defaults in when state is loaded. A change that a default can't make good needs a new version: raise
 `CURRENT_VERSION` and add a step to `MIGRATIONS` that takes the version before to it. On load, each step from the saved
-version on is run in turn. To drop support for a version, raise `OLDEST_VERSION` and delete its step. Copies from before
-it are then refused as above.
+version on is run in turn. To drop support for a version, raise `OLDEST_VERSION` and delete its step. A Gist,
+linked file or backup from before it is then refused as above. The browser's own copies are not protected like that:
+everything under their present names is version 4 or later, so raising `OLDEST_VERSION` must first deal with them.
 
 Version 4 is kept in `localStorage` under `mtt.progress` and in IndexedDB under `progress`. `versions` can hold a count
 under `saved`: the time of the last save made before changes were counted. `legacyTopicSrs` holds skill cards from when
