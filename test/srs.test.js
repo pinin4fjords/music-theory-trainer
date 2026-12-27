@@ -67,7 +67,7 @@ describe("srs - Leitner promotion/demotion", () => {
     let c = srs.update(srs.defaultCard(), { correct: true, now: 0 }); // box 1
     c = srs.update(c, { correct: false, now: 1 });
     expect(c.box).toBe(0);
-    expect(c.dueAt).toBe(1 + srs.intervalMs(0)); // due immediately
+    expect(c.dueAt).toBe(1); // due immediately
   });
 
   it("update does not mutate the input card", () => {

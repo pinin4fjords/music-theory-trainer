@@ -22,11 +22,10 @@ describe("session - grade filtering & foundational review", () => {
     expect(s.every((x) => x.topic.grade === 1)).toBe(true);
   });
 
-  it("auralTopics surfaces every aural grade's quizable topics with a grade field", () => {
-    const aural = session.auralTopics(content);
+  it("every aural grade has topics to practise", () => {
+    const aural = topics.list(content, { curriculum: "aural" });
     expect(aural.length).toBeGreaterThan(0);
     expect(aural.every((t) => typeof t.questions === "function")).toBe(true);
-    expect(aural.every((t) => Number.isInteger(t.grade))).toBe(true);
     const grades = new Set(aural.map((t) => t.grade));
     for (let g = 1; g <= 8; g++) expect(grades.has(g)).toBe(true);
   });
@@ -44,7 +43,7 @@ describe("session - assembly", () => {
 
   // Objectives with fewer different questions than a session holds.
   const SMALL = new Set(["terminology.instruments.percussion"]);
-  const drills = topics.list(content, { quizable: true })
+  const drills = topics.list(content)
     .flatMap((topic) => topic.objectives.map((o) => [o.id, session.objectiveUnit(topic, o.id)]));
   it.each(drills)("fills a drill on %s", (id, unit) => {
     const drill = session.buildSingle([unit], rng.create("drill-" + id));
@@ -78,9 +77,9 @@ describe("session - assembly", () => {
   });
 
   it("orders weak/overdue topics first (SRS priority)", () => {
-    // Make one grade-1 topic look very weak and overdue.
-    const all = session.gradeTopics(content, 2);
-    const weakId = all[0].id;
+    // Make one grade-1 skill look very weak and overdue.
+    const all = session.scheduleUnits(session.gradeTopics(content, 2));
+    const weakId = session.cardKey(all[0]);
     const srsMap = {};
     let card = srs.defaultCard();
     card = srs.update(card, { correct: false, now: 0 });
@@ -91,14 +90,14 @@ describe("session - assembly", () => {
     all.slice(1).forEach((t) => {
       let c = srs.defaultCard();
       for (let i = 0; i < 5; i++) c = srs.update(c, { correct: true, now: i });
-      srsMap[t.id] = c;
+      srsMap[session.cardKey(t)] = c;
     });
     const ordered = session.orderPool(all, srsMap, 100 * srs.DAY);
-    expect(ordered[0].id).toBe(weakId);
+    expect(session.cardKey(ordered[0])).toBe(weakId);
   });
 
   it("schedules a weak objective within a mixed topic and generates that question family", () => {
-    const topic = session.quizableTopics(content).find((candidate) => candidate.id === "g5-chords");
+    const topic = topics.list(content, { curriculum: "written" }).find((candidate) => candidate.id === "g5-chords");
     const targetId = "harmony.cadence.choose-chords";
     const now = 100 * srs.DAY;
     const srsMap = {};
@@ -151,7 +150,7 @@ describe("session - stretch questions from the grade above", () => {
   });
 
   it("has nothing to stretch to at the top grade", () => {
-    const top = Math.max(...session.quizableTopics(content).map((t) => t.grade));
+    const top = Math.max(...topics.list(content, { curriculum: "written" }).map((t) => t.grade));
     expect(build(0.4, top).every((x) => x.topic.grade <= top)).toBe(true);
   });
 });
@@ -187,31 +186,6 @@ describe("session - spread", () => {
     const written = units.filter(session.answersOnStaff).length;
     const pairs = Math.min(written, units.length - written);
     expect(session.spread(units).slice(0, 2 * pairs).map(session.answersOnStaff)).toEqual(Array.from({ length: 2 * pairs }, (_, i) => i % 2 === 0));
-  });
-});
-
-describe("session - domain tagging", () => {
-  it("every quizable topic carries a known domain, defaulting to Theory", () => {
-    const topics = session.quizableTopics(content);
-    expect(topics.length).toBeGreaterThan(0);
-    expect(topics.every((t) => session.DOMAINS.includes(t.domain))).toBe(true);
-    const untagged = topics.find((t) => t.id === "g1-notes");
-    expect(untagged.domain).toBe("Theory");
-  });
-
-  it("hand-tagged Physics/History topics keep their explicit domain", () => {
-    const topics = session.quizableTopics(content);
-    const byId = (id) => topics.find((t) => t.id === id);
-    expect(byId("g3-quality").domain).toBe("Physics");
-    expect(byId("g4-alto-clef").domain).toBe("History");
-    expect(byId("g5-clefs").domain).toBe("History");
-    expect(byId("g6-figured-bass").domain).toBe("History");
-  });
-
-  it("every aural topic defaults to the Aural domain", () => {
-    const aural = session.auralTopics(content);
-    expect(aural.length).toBeGreaterThan(0);
-    expect(aural.every((t) => t.domain === "Aural")).toBe(true);
   });
 });
 
@@ -290,7 +264,7 @@ describe("session - resilience to invalid generators", () => {
 });
 
 describe("session - theory and aural practice stay apart", () => {
-  const auralIds = new Set(session.auralTopics(content).map((t) => t.id));
+  const auralIds = new Set(topics.list(content, { curriculum: "aural" }).map((t) => t.id));
   const build = (curriculum, grade, srsMap = {}) => session.build({
     content, settings: { grade }, srsMap, rng: rng.create("apart"), now: 60 * srs.DAY, curriculum,
   });
@@ -461,13 +435,13 @@ describe("session - drilling one skill", () => {
   });
 
   it("gradeLadder drills an objective shared by two topics once, and skips Initial Grade", () => {
-    const tonality = topics.list(content, { curriculum: "aural", quizable: true })
+    const tonality = topics.list(content, { curriculum: "aural" })
       .find((t) => t.grade === 4 && (t.objectives || []).some((o) => o.id === "aural-features.tonality.g4"));
     const ladder = session.gradeLadder(content, session.objectiveUnit(tonality, "aural-features.tonality.g4"), 8);
     const ids = ladder.map((u) => u.scheduledObjectiveId);
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids).toContain("aural-features.tonality.g3");
-    const pulse = topics.list(content, { curriculum: "aural", quizable: true })
+    const pulse = topics.list(content, { curriculum: "aural" })
       .find((t) => t.grade === 3 && (t.objectives || []).some((o) => o.id === "aural-rhythm.pulse.perform.g3"));
     const grades = session.gradeLadder(content, session.objectiveUnit(pulse, "aural-rhythm.pulse.perform.g3"), 8).map((u) => u.grade);
     expect(grades).toEqual([1, 2, 3]);
@@ -476,7 +450,7 @@ describe("session - drilling one skill", () => {
   it("gradeLadder follows a skill whose name changes from grade to grade", () => {
     const ladder = (topicId, id, maxGrade) => session.gradeLadder(content, session.objectiveUnit(topicById(topicId), id), maxGrade)
       .map((u) => u.scheduledObjectiveId);
-    const topicOf = (id) => topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id)).id;
+    const topicOf = (id) => topics.list(content).find((t) => t.objectives.some((o) => o.id === id)).id;
     const signatures = ["keys.signature.g1", "keys.signature.major.g2", "keys.signature.minor.g2",
       "keys.signature.major.g3", "keys.signature.minor.g3", "keys.signature.g4", "keys.identify.g5"];
     expect(ladder(topicOf("keys.identify.g5"), "keys.identify.g5", 5)).toEqual(signatures);
@@ -511,7 +485,7 @@ describe("session - drilling one skill", () => {
       "aural-harmony.cadence-chords.g7", "aural-harmony.modulation.g7",
       "aural-features.describe-multiple.g8",
     ];
-    const units = session.scheduleUnits(topics.list(content, { quizable: true })).filter((u) => u.grade > 1);
+    const units = session.scheduleUnits(topics.list(content)).filter((u) => u.grade > 1);
     const alone = units.filter((u) => session.gradeLadder(content, u, 8).length === 1).map((u) => u.scheduledObjectiveId);
     expect([...new Set(alone)].sort()).toEqual(NEW_AT_THEIR_GRADE.sort());
   });
@@ -533,7 +507,7 @@ describe("session - drilling one skill", () => {
       "aural-harmony.chord-quality.identify.g6": [4],
       "aural-harmony.chord-quality.identify.g7": [4],
     };
-    const units = session.scheduleUnits(topics.list(content, { quizable: true }));
+    const units = session.scheduleUnits(topics.list(content));
     const gaps = {};
     units.forEach((u) => {
       const grades = new Set(session.gradeLadder(content, u, 8).map((x) => x.grade));
@@ -545,7 +519,7 @@ describe("session - drilling one skill", () => {
   });
 
   it("a skill only carries on from a skill in its strand at a lower grade", () => {
-    const byId = new Map(session.scheduleUnits(topics.list(content, { quizable: true })).map((u) => [u.scheduledObjectiveId, u]));
+    const byId = new Map(session.scheduleUnits(topics.list(content)).map((u) => [u.scheduledObjectiveId, u]));
     Object.entries(manifest.CARRIES_ON).forEach(([id, lower]) => lower.forEach((below) => {
       expect(byId.has(id) && byId.has(below), `${id} from ${below}`).toBe(true);
       expect(byId.get(below).grade, `${id} from ${below}`).toBeLessThan(byId.get(id).grade);

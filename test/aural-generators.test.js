@@ -9,7 +9,8 @@ import { counterpointFaults, leadingFaults } from "./melody-faults.js";
 
 const { auralGen, rng, music: M } = globalThis.MTT;
 const { MELODY_SPECS } = auralData;
-const { melodicFaults, METRES } = phraseEngine;
+const { metreShape } = phraseEngine;
+const { melodicFaults } = auralGen;
 
 // Pitch-class membership of a key's scales, for asserting generated notes stay
 // in key. Built from the spelled scales, independently of the generator's tables.
@@ -114,7 +115,7 @@ describe("aural sight-sing melody generator - spec conformance", () => {
       for (let i = 0; i < 500; i++) {
         const m = auralHelpers.metredMelody(r, spec);
         seenMetres.add(m.metre);
-        expect(m.durations.reduce((sum, d) => sum + d, 0)).toBeCloseTo(spec.bars * METRES[m.metre].beatsPerBar, 6);
+        expect(m.durations.reduce((sum, d) => sum + d, 0)).toBeCloseTo(spec.bars * metreShape(m.metre).beatsPerBar, 6);
         expect(new Set(m.durations).size).toBeGreaterThan(1);
 
         const keyPool = m.mode === "minor" ? spec.minorKeys : spec.keys;

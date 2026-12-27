@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import signsData from "../src/content/data/signs.js";
 
-const { content, session, rng, validate, music: M, notation: N } = globalThis.MTT;
+const { content, rng, validate, music: M, notation: N, topics: topicsApi } = globalThis.MTT;
 const sp = M.spelled;
 const timed = (letter, accidental, octave, extra) => Object.assign(sp(letter, accidental, octave), extra);
 
@@ -237,7 +237,7 @@ describe("notation - drawing", () => {
   });
 });
 
-const topics = session.quizableTopics(content).concat((content.auralGrades || []).flatMap((ag) =>
+const topics = topicsApi.list(content, { curriculum: "written" }).concat((content.auralGrades || []).flatMap((ag) =>
   ag.topics.filter((t) => typeof t.questions === "function")));
 
 // Every placeholder a question can carry: prompt, explanation, choices, and the

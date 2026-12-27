@@ -15,11 +15,12 @@
 import M from "../../../music.js";
 import helpers from "../../helpers.js";
 import auralHelpers from "../helpers.js";
+import melodyEngine from "../melody-engine.js";
 import stimulus from "../stimulus.js";
 import auralData from "../data.js";
 
 const { pick, drawUntil, ended } = helpers;
-const { auralGen, auralChoices: choices, lineEvents } = auralHelpers;
+const { auralChoices: choices, lineEvents } = auralHelpers;
 const S = stimulus;
 const { MULTI_PART_SPEC, PERIODS } = auralData;
 
@@ -234,7 +235,7 @@ function articulationExplanation(legato) {
 
 function articulationQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("articulation", (ex) => ex.facts.articulation === "legato" || ex.facts.articulation === "staccato");
+    const excerpts = S.excerpts.matching("articulation", EXCERPT_HAS.articulation);
     const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     const level = freeLevel(rng);
@@ -425,7 +426,7 @@ const characterTempo = (rng, ch) => ({ bpm: Math.round(TEMPO_BPM[ch.tempo] * rng
 
 function characterQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("character", (ex) => CHARACTERS.some((c) => c.name === ex.facts.character.word));
+    const excerpts = S.excerpts.matching("character", EXCERPT_HAS.character);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     if (stage === "transfer") {
@@ -463,7 +464,7 @@ function turnSequence(rng) {
   const mains = Array.from({ length: rng.int(3, 5) }, (_, i) => i).reverse();
   const degrees = [...mains.flatMap((main) => [main, main + 1, main, main - 1, main]), 0];
   const durations = [...mains.flatMap(() => [1, 0.25, 0.25, 0.25, 0.25]), 2];
-  const events = lineEvents(degrees.map((degree) => tonic + auralGen().degreeSemitone(degree, "major")), durations, { voice: "melody" });
+  const events = lineEvents(degrees.map((degree) => tonic + melodyEngine.degreeSemitone(degree, "major")), durations, { voice: "melody" });
   return { score: { beatsPerBar: 2, beatUnit: 1, events }, perf: { tempo: { bpm: rng.int(72, 84) }, articulation: "detached", dynamics: { level: "mf" } } };
 }
 
@@ -536,7 +537,7 @@ function periodExplanation(period) {
 
 function styleQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("period", (ex) => PERIODS.indexOf(ex.facts.period.name) !== -1);
+    const excerpts = S.excerpts.matching("period", EXCERPT_HAS.style);
     const stage = excerpts.length && rng.bool(0.7) ? "transfer" : "introduce";
     if (stage === "transfer") {
       const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.period.name);
@@ -588,7 +589,7 @@ function singleLine(rng, spec) {
 // where they are given, and always four bars of 2/4.
 function twoLineScore(rng, { key = null, mode = null } = {}) {
   const spec = Object.assign({}, MULTI_PART_SPEC, key && { keys: [key], minorKeys: [key] }, mode && { mode });
-  const { melody: m, lines: [, companion] } = auralGen().generateParts(rng, spec, 2);
+  const { melody: m, lines: [, companion] } = melodyEngine.generateParts(rng, spec, 2);
   const events = [...lineEvents(m.notes, m.durations, { voice: "melody" }), ...lineEvents(companion, m.durations, { voice: "inner" })];
   return { metre: "2/4", beatsPerBar: m.beatsPerBar, beatUnit: 1, bars: m.bars, events, key: m.key, mode: m.mode };
 }
@@ -601,10 +602,10 @@ const lineOf = (score, voice) => score.events.filter((e) => e.voice === voice).m
 function runsOn(a, b) {
   const lines = ["melody", "inner"].map((voice) => ({ from: lineOf(a, voice), to: lineOf(b, voice) }));
   const meeting = lines.map(({ from, to }) => [from.at(-1), to[0]]);
-  return !auralGen().parallelPerfects(meeting[1], meeting[0]) && lines.every(({ from, to }, i) => {
+  return !melodyEngine.parallelPerfects(meeting[1], meeting[0]) && lines.every(({ from, to }, i) => {
     const line = [...from, ...to];
     return Math.max(...line) - Math.min(...line) <= 12 && Math.abs(meeting[i][1] - meeting[i][0]) <= 7
-      && !auralGen().melodicFaults(line, M.pitchClass(a.key), a.mode).length;
+      && !melodyEngine.melodicFaults(line, M.pitchClass(a.key), a.mode).length;
   });
 }
 
@@ -621,7 +622,7 @@ function twoLines(rng, bars, given) {
 
 function textureQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("texture", (ex) => TEXTURES[ex.facts.texture] != null);
+    const excerpts = S.excerpts.matching("texture", EXCERPT_HAS.texture);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     let stim, type;
@@ -725,7 +726,7 @@ function formExplanation(form, sectionBars) {
 
 function structureQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("structure", (ex) => !!formNamed(ex.facts.structure.form));
+    const excerpts = S.excerpts.matching("structure", EXCERPT_HAS.structure);
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
     let stim, form, perf, sectionBars;
     if (stage === "transfer") {
@@ -1022,20 +1023,6 @@ function dynamicsValue(d) {
   return isLoudLevel(d.level) ? LOUD : QUIET;
 }
 
-// Whether a piece answers a feature at `grade` as surely as a single
-// question needs: an excerpt's key only where a perfect cadence confirms it,
-// and its dynamics only where clearly loud, quiet or changing.
-const KNOWN = {
-  dynamics: (p, grade) => dynamicsKnown(p.facts.dynamics, grade),
-  articulation: (p) => p.facts.articulation === "legato" || p.facts.articulation === "staccato",
-  tempo: (p) => !!p.facts.tempoChange,
-  tonality: (p) => !!p.facts.mode,
-  character: (p) => !!p.facts.character,
-  style: (p) => !!p.facts.period && PERIODS.includes(p.facts.period.name),
-  texture: (p) => TEXTURES[p.facts.texture] != null,
-  structure: (p) => !!p.facts.form,
-};
-
 // The features whose answers real music covers least evenly, in the sets an open
 // description balances: with all of them at once, the same few pieces would come up.
 const BALANCED_TOGETHER = [["style", "dynamics", "articulation"], ["style", "articulation", "tempo"], ["dynamics", "texture", "tempo"]];
@@ -1116,15 +1103,15 @@ function describeFeaturesQuestion(grade) {
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], pool));
     let p, features;
     if (stage === "transfer") {
-      features = covered;
-      p = excerptPiece(rng, S.pickBalanced(rng, pool, pick(rng, BALANCED_TOGETHER).map((f) => (ex) => answerFact(ex, f, grade))));
+      const ex = S.pickBalanced(rng, pool, pick(rng, BALANCED_TOGETHER).map((f) => (e) => answerFact(e, f, grade)));
+      features = covered.filter((f) => EXCERPT_HAS[f](ex, grade));
+      p = excerptPiece(rng, ex);
     } else {
       // Described only by the features it was drawn for: the rest are drawn from fewer answers.
       features = pick(rng, spec.generated);
       p = generatedPiece(rng, grade, features, spec.metres);
     }
-    const known = focusFirst(features.filter((f) => KNOWN[f](p, grade)), spec.focus);
-    return described(rng, p, known, { require: spec.require, prompt });
+    return described(rng, p, focusFirst(features, spec.focus), { require: spec.require, prompt });
   };
 }
 

@@ -8,9 +8,10 @@ const DAY = srs.DAY;
 const { secure, due, weak, weakAndDue } = cardStates(NOW);
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8];
 
-const units = session.scheduleUnits(topics.list(content, { quizable: true }));
+const unitsOf = (curriculum) => session.scheduleUnits(topics.list(content, { curriculum }));
+const units = [...unitsOf("written"), ...unitsOf("aural")];
 const at = (grade, n = 0, domain = "Theory") =>
-  units.filter((u) => u.grade === grade && (domain === "Aural") === (u.domain === "Aural"))[n].scheduledObjectiveId;
+  unitsOf(domain === "Aural" ? "aural" : "written").filter((u) => u.grade === grade)[n].scheduledObjectiveId;
 const list = (srsMap, grade = 4) => practiseNext.list({ content, srsMap, grade, now: NOW });
 const cards = (value, keep = () => true) =>
   Object.fromEntries(units.filter(keep).map((u) => [u.scheduledObjectiveId, value]));

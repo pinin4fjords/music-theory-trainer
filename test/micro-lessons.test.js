@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import givesAwayApi from "../src/core/gives-away.js";
 
-const { content, notation: N, session, rng, validate } = globalThis.MTT;
+const { content, notation: N, session, rng, validate, topics: topicsApi } = globalThis.MTT;
 const { givesAway } = givesAwayApi;
-const units = session.scheduleUnits(session.quizableTopics(content));
+const units = session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }));
 const lessonOf = (unit) => (unit.microLessons || {})[unit.scheduledObjectiveId];
 
 describe("micro-lessons", () => {

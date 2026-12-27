@@ -53,7 +53,7 @@ function opensInKey(ex, { key, mode }, span) {
   const tonic = M.pitchClass(key);
   const all = excerpts.events(ex);
   const from = all.find((e) => e.voice === "melody").at;
-  const degrees = new Set(all.filter((e) => e.at < from + span && e.at + e.beats > from).map((e) => phraseEngine.pcOf(e.notes[0] - tonic)));
+  const degrees = new Set(all.filter((e) => e.at < from + span && e.at + e.beats > from).map((e) => M.pcOf(e.notes[0] - tonic)));
   return [...degrees].every((pc) => melodyEngine.DEGREE_OF[mode][pc] != null)
     && !(mode === "minor" && degrees.has(9) && !degrees.has(11));
 }

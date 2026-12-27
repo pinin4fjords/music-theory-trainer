@@ -164,6 +164,17 @@ describe("microphone takes", () => {
     expect(pitches[0].midi).toBe(67);
   });
 
+  it("reports how sharp a note is, and no note in silence", async () => {
+    const { nodes } = fakeWorkletMic();
+    const pitches = [];
+    await ai.startPitchDetection((p) => pitches.push(p));
+    nodes[0].port.onmessage({ data: { t: 80, buf: tone(midiToFreq(67.3)) } });
+    nodes[0].port.onmessage({ data: { t: 160, buf: new Float32Array(2048) } });
+    expect(pitches[0].midi).toBe(67);
+    expect(Math.abs(pitches[0].exact - 67.3)).toBeLessThan(0.02);
+    expect(pitches[1]).toMatchObject({ midi: null, exact: null });
+  });
+
   it("releases the worklet, stream and context when the take stops", async () => {
     const { nodes, contexts, streams } = fakeWorkletMic();
     const stop = await ai.startOnsetDetection(() => {});

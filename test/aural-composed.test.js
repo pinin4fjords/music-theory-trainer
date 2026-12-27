@@ -65,7 +65,7 @@ describe("composed melodies", () => {
   it("keeps a set of echoes in the time that is counted in", () => {
     const r = rng.create("composed-echo-time");
     ["g1", "g2", "g3"].forEach((grade) => {
-      const topic = topicsApi.list(content, { quizable: true }).find((t) => t.id === `${grade}-aural-sing`);
+      const topic = topicsApi.list(content).find((t) => t.id === `${grade}-aural-sing`);
       const times = new Set();
       for (let i = 0; i < 40; i++) {
         const { lead, micTask } = topic.questions(r);

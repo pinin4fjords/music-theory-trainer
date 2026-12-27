@@ -51,7 +51,7 @@ describe("storage - load / save / corruption", () => {
     const store = memoryStore();
     const s = storage.migrate(legacyV1);
     expect(storage.save(s, store)).toBe(true);
-    const loaded = storage.load(store);
+    const loaded = storage.migrate(storage.readRaw(store));
     expect(loaded.srs["notation.note.read"].evidence).toBe(0.5);
     expect(loaded.streak).toBe(5);
   });
@@ -59,7 +59,7 @@ describe("storage - load / save / corruption", () => {
   it("loads + migrates legacy raw data found under the key", () => {
     const store = memoryStore();
     store.setItem(storage.KEY, JSON.stringify(legacyV1));
-    const loaded = storage.load(store);
+    const loaded = storage.migrate(storage.readRaw(store));
     expect(loaded.stateVersion).toBe(storage.CURRENT_VERSION);
     expect(loaded.legacyTopicSrs["g1-notes"].box).toBe(3);
   });
@@ -67,14 +67,12 @@ describe("storage - load / save / corruption", () => {
   it("falls back to defaults on corrupt JSON", () => {
     const store = memoryStore();
     store.setItem(storage.KEY, "{not valid json");
-    const loaded = storage.load(store);
-    expect(loaded.stateVersion).toBe(storage.CURRENT_VERSION);
-    expect(loaded.streak).toBe(0);
+    expect(storage.readRaw(store)).toBeNull();
+    expect(globalThis.MTT.state.create({ storage: store }).get().streak).toBe(0);
   });
 
-  it("returns defaults when no storage is available", () => {
-    const s = storage.load({ getItem: () => { throw new Error("nope"); } });
-    expect(s.streak).toBe(0);
+  it("reads nothing when no storage is available", () => {
+    expect(storage.readRaw({ getItem: () => { throw new Error("nope"); } })).toBeNull();
   });
 
   it("probe reports whether a store works", () => {

@@ -52,7 +52,6 @@
  * @typedef {{ id: string, grade: Stage, answers: string[] }} EarTrainingEntry
  */
 import M from "../music.js";
-import objectives from "./objectives.js";
 import SPECIFICATION_POINTS from "../syllabus/specification.js";
 import OBJECTIVES from "../syllabus/objectives.js";
 import scopeTables from "../syllabus/scope.js";
@@ -62,7 +61,6 @@ import listeningSkills from "../syllabus/listening.js";
 const REVIEW_DATE = "2026-12-19";
 
 const SPECIFICATION = Object.freeze(SPECIFICATION_POINTS);
-const TASK_FORMS = objectives.TASK_KINDS;
 
 const MANIFEST = Object.freeze(OBJECTIVES.map((entry) => Object.freeze({
   ...entry,
@@ -190,7 +188,6 @@ function prerequisitesOf(familyId) {
 }
 
 const api = {
-  TASK_FORMS,
   SPECIFICATION,
   MANIFEST,
   ENRICHMENT_FAMILIES,

@@ -7,7 +7,7 @@ describe("strands", () => {
     "counts every practisable %s skill in exactly one strand", (_, list, grades) => {
       for (const { grade, topics } of grades) {
         const { all, strands: rows } = strands.progress(list, {}, topics, 0);
-        const skills = analytics.uniqueObjectives(topics.filter((t) => typeof t.questions === "function"));
+        const skills = analytics.uniqueObjectives(topics);
         expect(all.total, `grade ${grade}`).toBe(skills.length);
         expect(rows.reduce((sum, row) => sum + row.counts.total, 0), `grade ${grade}`).toBe(skills.length);
         for (const topic of topics) {
@@ -18,7 +18,7 @@ describe("strands", () => {
 
   it("needs sound for every aural question and no written one", () => {
     for (const [curriculum, expected] of [["written", false], ["aural", true]]) {
-      const skills = analytics.uniqueObjectives(topics.list(content, { curriculum, quizable: true }));
+      const skills = analytics.uniqueObjectives(topics.list(content, { curriculum }));
       expect(skills.length).toBeGreaterThan(30);
       skills.forEach(({ id, strand }) => expect(strands.needsSound({ meta: { strand } }), id).toBe(expected));
     }

@@ -19,7 +19,7 @@ function card(ctx, opts) {
   const C = ctx.C;
   const store = ctx.store;
   const settings = store.settings();
-  const topics = ctx.session.quizableTopics(ctx.content);
+  const topics = ctx.topics.list(ctx.content, { curriculum: "written" });
   const s = ctx.analytics.gradeSuggestion(store.srsMap(), topics, settings.grade);
   if (!s) return null;
   const dismissed = settings.gradeSuggestionDismissed;

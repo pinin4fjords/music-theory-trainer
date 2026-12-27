@@ -46,15 +46,13 @@ function needsSound(q) {
   return !!q.meta && q.meta.strand in AURAL_STRAND_OF;
 }
 
-// The topics without objectives are the open-ended writing ones.
 function ofTopic(topic) {
-  const objectives = topic.objectives || [];
-  return objectives.length ? [...new Set(objectives.map(ofObjective))] : ["harmony"];
+  return [...new Set(topic.objectives.map(ofObjective))];
 }
 
-/** Skill counts for all of `topics`' practisable skills, and the skills and counts of each of `strands` with any. */
+/** Skill counts for all of `topics`' skills, and the skills and counts of each of `strands` with any. */
 function progress(strands, srsMap, topics, now) {
-  const skills = analytics.uniqueObjectives(topics.filter((topic) => typeof topic.questions === "function"));
+  const skills = analytics.uniqueObjectives(topics);
   return {
     all: analytics.skillCounts(srsMap, skills, now),
     strands: strands

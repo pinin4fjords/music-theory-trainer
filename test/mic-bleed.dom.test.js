@@ -59,7 +59,7 @@ describe("sight-singing takes only score the singer", () => {
     const inst = await boot();
     openQuestion(inst, "g4-aural-sight-sing");
     await startSinging();
-    mic.onPitch({ midi: 64, cents: 0, clarity: 0.95 });
+    mic.onPitch({ midi: 64, cents: 0, exact: 64, clarity: 0.95 });
     audio.note(60);
 
     expect(takeResult().textContent).toMatch(/app played sound/);
@@ -86,16 +86,16 @@ describe("sight-singing takes only score the singer", () => {
     const q = openQuestion(inst, "g4-aural-sight-sing");
     vi.useFakeTimers();
     await startSinging();
-    q.micTask.targets.forEach((t) => { for (let i = 0; i < 4; i++) mic.onPitch({ midi: t.midi, cents: 0, clarity: 0.95 }); });
-    for (let i = 0; i < 16; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 });
+    q.micTask.targets.forEach((t) => { for (let i = 0; i < 4; i++) mic.onPitch({ midi: t.midi, cents: 0, exact: t.midi, clarity: 0.95 }); });
+    for (let i = 0; i < 16; i++) mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 });
 
     expect(buttonByText(/Score it/)).toBeTruthy();
     expect(replayButtons().every((b) => !b.disabled)).toBe(true);
     expect(buttonByText(/Practise it on the piano/).disabled).toBe(false);
   });
 
-  const singNote = (t) => { for (let i = 0; i < 6; i++) mic.onPitch({ midi: t.midi, cents: 0, clarity: 0.95 }); };
-  const rest = (n) => { for (let i = 0; i < n; i++) mic.onPitch({ midi: null, cents: 0, clarity: 0 }); };
+  const singNote = (t) => { for (let i = 0; i < 6; i++) mic.onPitch({ midi: t.midi, cents: 0, exact: t.midi, clarity: 0.95 }); };
+  const rest = (n) => { for (let i = 0; i < n; i++) mic.onPitch({ midi: null, cents: 0, exact: null, clarity: 0 }); };
 
   it.each(["g4-aural-sight-sing", "g5-aural-sight-sing", "g6-aural-sight-sing"])("waits through a pause part-way (%s)", async (topicId) => {
     const inst = await boot();

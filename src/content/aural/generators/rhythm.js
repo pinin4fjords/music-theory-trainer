@@ -15,13 +15,13 @@ import audio from "../../../audio.js";
 import helpers from "../../helpers.js";
 import auralData from "../data.js";
 import auralHelpers from "../helpers.js";
+import melodyEngine from "../melody-engine.js";
 import listeningNotes from "../listening-notes.js";
 import stimulus from "../stimulus.js";
 
 const { QM, pick, crossed } = helpers;
 const { Q } = listeningNotes;
-const { auralGen, auralChoices: choices, rhythmStaff, rhythmAccents,
-  compoundRhythmAccents, buildClapMicTask } = auralHelpers;
+const { auralChoices: choices, rhythmStaff, rhythmAccents, buildClapMicTask } = auralHelpers;
 const { CLAP_RHYTHM_PATTERNS, CLAP_RHYTHM_PATTERNS_68, BEAT_NAMES } = auralData;
 const S = stimulus;
 
@@ -145,12 +145,8 @@ function g0PulseClapQuestion(rng) { return pulseTapQuestion(rng, 0, [2, 3], fals
 // A tune carrying a given rhythm, ending on its key note.
 function tuneFor(rng, durations) {
   const total = durations.reduce((s, d) => s + d, 0);
-  return auralGen().generateMelody(rng, { keys: ["C", "G", "F", "D"], mode: "major", range: { above: 4, below: 0 },
+  return melodyEngine.generateMelody(rng, { keys: ["C", "G", "F", "D"], mode: "major", range: { above: 4, below: 0 },
     bars: 1, beatsPerBar: total, rhythmPalette: [durations], maxLeap: 2, startsOn: "tonic", endsOn: "tonic" }).notes;
-}
-
-function clapAccents(durations, beatsPerBar, compound) {
-  return compound ? compoundRhythmAccents(durations) : rhythmAccents(durations, beatsPerBar);
 }
 
 // One-bar rhythms that `bar` may be confused with: the same bar
@@ -233,7 +229,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
   const beatSec = Math.min(0.6, crotchetSec);
   return {
     prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
-    audio: function () { audio.sequenceRhythm(notes, durations, beatSec, clapAccents(durations, beatsPerBar, compound)); },
+    audio: function () { audio.sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar, compound)); },
     micTask: Object.assign(buildClapMicTask(durations, beatSec, beatsPerBar, rhythmsWithAsMany(signature, bars)), { metre: signature }),
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs, namesTime))),
     answer: rhythmStaff(signature, bars, namesTime),
@@ -317,7 +313,6 @@ function g0EchoClapQuestion(rng, fixedBeatsPerBar) {
 }
 
 const api = { metreQuestion, g1PulseTapQuestion, g3PulseTapQuestion, g7TimeSigQuestion, simpleMetreQuestions,
-  g7ClapBackQuestion, g0PulseClapQuestion, g0EchoClapQuestion, metreAskedQuestion, pieceClapQuestion, clappable,
-  TIME_NAMES };
+  g7ClapBackQuestion, g0PulseClapQuestion, g0EchoClapQuestion, metreAskedQuestion, pieceClapQuestion, clappable };
 
 export default api;

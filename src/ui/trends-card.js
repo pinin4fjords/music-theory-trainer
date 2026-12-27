@@ -84,7 +84,7 @@ function details(name, total, list) {
 function card(ctx) {
   const { weeklyResults } = ctx.store.get();
   const rows = ctx.topics.CURRICULA.flatMap(({ id, domain }) => {
-    const skills = analytics.uniqueObjectives(ctx.session.quizableTopics(ctx.content, id));
+    const skills = analytics.uniqueObjectives(ctx.topics.list(ctx.content, { curriculum: id }));
     return [...new Set(skills.map((skill) => skill.grade))].flatMap((grade) => {
       const list = trends.series(weeklyResults, trends.gradeKey(id, grade), ctx.now());
       const total = skills.filter((skill) => skill.grade === grade).length;

@@ -64,7 +64,7 @@ export function testQuestion(question, objectiveId = "test.dom") {
 // Opens a single-question quiz on topic `topicId`, with the question
 // that `pick(topic)` returns.
 export function openQuestion(inst, topicId, pick) {
-  const topic = topics.find(inst.ctx.content, topicId, { quizable: true });
+  const topic = topics.find(inst.ctx.content, topicId);
   const q = pick(topic);
   inst.router.navigate("quiz", { single: Object.assign({}, topic, { questions: () => q }) });
   return q;

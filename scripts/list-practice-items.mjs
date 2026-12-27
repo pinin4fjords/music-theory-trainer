@@ -18,7 +18,7 @@ import topics from "../src/core/topics.js";
 // tasks to compose vary only in key, which is drawn evenly.
 const dryDraws = (id, found) => (practiceItems.isSlow(id) ? Math.max(60, 9 * found) : Math.max(400, 40 * found));
 
-const drillable = topics.list(content, { quizable: true });
+const drillable = topics.list(content);
 const topicOf = new Map(drillable.flatMap((topic) => topic.objectives.map(({ id }) => [id, topic])));
 
 function itemsOf(id) {

@@ -210,7 +210,7 @@ describe("gradeClap with one slip", () => {
 describe("any rhythm or pulse the app sets", () => {
   function tasks(type) {
     const found = [];
-    topics.list(content, { quizable: true }).forEach((topic) => topic.objectives.forEach(({ id }) => {
+    topics.list(content).forEach((topic) => topic.objectives.forEach(({ id }) => {
       if (!/^aural-rhythm.*[.]perform[.]/.test(id)) return;
       for (let i = 0; i < 12; i++) {
         const { micTask } = topic.questions.forObjective(id, rng.create(`slip-${i}`));

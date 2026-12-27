@@ -5,7 +5,7 @@ import terminology from "../src/content/generators/terminology.js";
 import termsData from "../src/content/data/terms.js";
 import excerptsApi from "../src/content/aural/excerpts.js";
 
-const { content, session, rng } = globalThis.MTT;
+const { content, session, rng, topics: topicsApi } = globalThis.MTT;
 const excerpts = excerptsApi.matching("metre");
 const asked = (curriculum, grade, seed) => session
   .build({ content, settings: { grade }, curriculum, srsMap: {}, rng: rng.create(seed), now: 0, length: 10 })
@@ -98,7 +98,7 @@ describe("the encore", () => {
 
   // A reworded or new listening question that records nothing would lose its encore unseen.
   it("knows what every kind of listening question it covers practised", () => {
-    const units = session.scheduleUnits(session.quizableTopics(content, "aural"))
+    const units = session.scheduleUnits(topicsApi.list(content, { curriculum: "aural" }))
       .filter((u) => /^aural-(rhythm\.(metre|pulse|clap-metre)|features\.(dynamics|articulation|tempo|tonality|texture)|harmony\.cadence\.)/.test(u.scheduledObjectiveId));
     expect(units.length).toBeGreaterThan(20);
     for (const u of units) {

@@ -11,7 +11,7 @@ import topics from "../src/core/topics.js";
 
 const [id = "", count = "300"] = process.argv.slice(2);
 await excerpts.load();
-const drillable = topics.list(content, { quizable: true });
+const drillable = topics.list(content);
 const idsIn = (topic) => topic.objectives.map((objective) => objective.id);
 const topic = drillable.find((t) => idsIn(t).includes(id));
 if (!topic) {

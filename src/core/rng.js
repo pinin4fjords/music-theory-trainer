@@ -11,11 +11,10 @@
  * Default export: the module's API object.
  *   create(seed?)  -> an Rng instance
  *   fromString(s)  -> a 32-bit seed hashed from a string
- *   default        -> a shared instance seeded once at load
  *
  * An Rng instance exposes: next(), int(min,max), float(min,max), pick(array),
- * pickWeighted(items, weightFn), shuffle(array), bool(p), seed (read-only),
- * and clone().
+ * pickWeighted(items, weightFn), shuffle(array), bool(p) and
+ * seed (read-only).
  */
 
 // Hash an arbitrary string to a 32-bit unsigned integer (xfnv1a), so seeds can
@@ -108,17 +107,10 @@ Rng.prototype.shuffle = function (arr) {
   return out;
 };
 
-// A new generator at the same point in the stream (for parallel sub-streams).
-Rng.prototype.clone = function () {
-  const r = new Rng(this.seed);
-  r._state = this._state;
-  return r;
-};
-
 function create(seed) {
   return new Rng(seed);
 }
 
-const api = { create, fromString, Rng, default: create() };
+const api = { create, fromString };
 
 export default api;
