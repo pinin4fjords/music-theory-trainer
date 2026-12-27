@@ -190,7 +190,7 @@ function create(opts) {
     let text = file.content;
     if (file.truncated) {
       let res;
-      try { res = await request(file.raw_url); } catch { throw new Error("Could not download synced progress."); }
+      try { res = await request(file.raw_url, { cache: "no-store" }); } catch { throw new Error("Could not download synced progress."); }
       if (!res.ok) throw new Error("Could not download synced progress.");
       text = await res.text();
     }

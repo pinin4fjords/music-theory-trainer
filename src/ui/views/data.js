@@ -300,6 +300,7 @@ function render(main, ctx) {
     const isSaved = ctx.noteFileResult(result);
     await refreshPersistence();
     if (isSaved) say("Save file linked. Progress now auto-saves to it.");
+    else if (!result || result.file === persist.FILE_WRITE.UNLINKED) say("Couldn't link a save file.", true);
     else say("The file is linked, but progress couldn't be saved to it.", true);
   }
 
