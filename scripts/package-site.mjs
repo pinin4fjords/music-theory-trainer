@@ -1,7 +1,9 @@
-/* Copies the files the live site needs into a folder, for GitHub Pages.
+/* Copies the files the live site needs into a folder, for GitHub Pages, and
+ * marks them with the commit they come from.
  *
  * Usage: node scripts/package-site.mjs <folder>   (the folder must not exist)
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,4 +27,16 @@ if (!shell.includes("index.html")) throw new Error("Could not read the SHELL lis
 for (const file of [...shell, "sw.js", ...LICENCES]) {
   fs.cpSync(path.join(root, file), path.join(out, file), { recursive: true });
 }
-console.log(`Packaged ${shell.length} app files, sw.js and the licences into ${out}`);
+
+const [id, date] = execFileSync("git", ["log", "-1", "--abbrev=7", "--format=%h %cI"], { cwd: root, encoding: "utf8" }).trim().split(" ");
+const build = JSON.stringify({ id, date });
+const buildFile = path.join(out, "src/core/build.js");
+const blank = fs.readFileSync(buildFile, "utf8");
+const filled = blank.replace(/^const build = .*;$/m, `const build = ${build};`);
+if (filled === blank) throw new Error("Could not fill in src/core/build.js");
+fs.writeFileSync(buildFile, filled);
+fs.writeFileSync(path.join(out, "version.json"), build + "\n");
+// A browser installs a new service worker, and so a whole new offline copy, only when sw.js differs.
+fs.appendFileSync(path.join(out, "sw.js"), `// Build ${id}\n`);
+
+console.log(`Packaged ${shell.length} app files, sw.js and the licences for build ${id} into ${out}`);

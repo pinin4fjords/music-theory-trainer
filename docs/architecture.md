@@ -154,7 +154,7 @@ index.html ── <script src="src/theme-boot.js">          theme before first p
 │                                     plus shared piano capture and mic takes
 ├── src/ui/explainers/registry.js     explainer page registry
 ├── src/ui/explainers/*.js            one page per explainer id
-├── src/ui/app/*.js                   header, MIDI, theme, sync, save-warning, environment
+├── src/ui/app/*.js                   header, MIDI, theme, sync, update, save-warning, environment
 ├── src/ui/app.js                     orchestrator: wires store + router + header
 ├── src/theme-boot.js                 stamps the saved theme before first paint (classic)
 └── src/vendor/                       VexFlow, WebAudioFont player, piano soundfont

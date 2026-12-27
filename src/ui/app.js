@@ -52,6 +52,7 @@ import midiController from "./app/midi.js";
 import printedScore from "./printed-score.js";
 import themeController from "./app/theme.js";
 import syncController from "./app/sync.js";
+import updateController from "./app/update.js";
 import saveWarningController from "./app/save-warning.js";
 import environmentController from "./app/environment.js";
 
@@ -159,6 +160,7 @@ function boot(opts) {
     subscribeSync: sync.subscribeSync,
     copyToChoose: sync.copyToChoose,
     chooseCopy: sync.chooseCopy,
+    update: opts.update || updateController.create({ win }),
   };
   router.setContext(ctx);
   const paintHomeStatus = () => { if (router.getCurrent() === "home") homeView.paintSaveStatus(main, ctx); };

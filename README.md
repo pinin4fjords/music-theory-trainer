@@ -80,7 +80,8 @@ each grade show how your accuracy and secure skills change from week to week.
 <img src="docs/images/home-phone.png" width="240" align="right" alt="Motif's home page on a phone.">
 
 **Put it on your home screen.** Use your browser's "Add to Home Screen" option to open Motif
-like an app. After your first visit it also works offline.
+like an app. After your first visit it also works offline. If it seems out of date, **Your data** shows
+which version you have and has a button to refresh it.
 
 **Use a piano.** In browsers that support it, you can connect a MIDI keyboard in Settings.
 
