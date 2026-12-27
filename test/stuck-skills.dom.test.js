@@ -10,7 +10,7 @@ const unit = session.scheduleUnits(session.gradeTopics(content, 5)).find((u) => 
 const id = session.cardKey(unit);
 
 function drillWith(card) {
-  const inst = bootApp({ now: () => NOW, seed: "stuck", state: { stateVersion: 3, srs: { [id]: card }, settings: { grade: 5, gradeChosen: true, sound: false } } });
+  const inst = bootApp({ now: () => NOW, seed: "stuck", state: { stateVersion: 4, srs: { [id]: card }, settings: { grade: 5, gradeChosen: true, sound: false } } });
   drill(inst, unit.id, id);
   return inst;
 }

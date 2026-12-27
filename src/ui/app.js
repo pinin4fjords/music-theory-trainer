@@ -210,7 +210,6 @@ function boot(opts) {
     try {
       // Before init, which can wait on a browser prompt while the learner practises.
       (await persist.readCopies()).forEach(adopt);
-      persist.forgetOld();
       ctx.persistStatus = await persist.init();
       paintHomeStatus();
     } catch { /* persistence is best-effort */ }

@@ -5,7 +5,7 @@ import realMusic from "../src/content/real-music.js";
 
 const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
 const NOW = 1_700_000_000_000;
-const STATE = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const STATE = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
 const click = (re) => buttonByText(re).click();
 

@@ -10,7 +10,7 @@ const LINES = [
   ["g7-aural-sing-echo-two-part", "aural-pitch.echo-lower.perform.g7", "lower"],
   ["g8-aural-sing-echo-three-part", "aural-pitch.echo-lowest.perform.g8", "lowest"],
 ];
-const state = (grade) => ({ stateVersion: 3, srs: {}, settings: { grade, gradeChosen: true, sound: true, sessionLength: 5 } });
+const state = (grade) => ({ stateVersion: 4, srs: {}, settings: { grade, gradeChosen: true, sound: true, sessionLength: 5 } });
 const help = () => document.querySelector(".line-help");
 const settled = () => new Promise((resolve) => { setTimeout(resolve); });
 const selfReport = (n) => document.querySelectorAll(".mic-self-report button")[n].click();

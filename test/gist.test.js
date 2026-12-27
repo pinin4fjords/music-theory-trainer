@@ -146,7 +146,7 @@ describe("GitHub Gist sync status", () => {
 
   it("records the last success and skips a push the Gist already holds", async () => {
     const storage = memoryStore(CONNECTED);
-    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ savedAt: 50, srs: {} })).mockResolvedValue(response({}));
+    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ stateVersion: 4, savedAt: 50, srs: {} })).mockResolvedValue(response({}));
     const gist = gistModule.create({ storage, fetch, now: () => 1234 });
 
     await gist.pull();

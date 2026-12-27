@@ -91,14 +91,17 @@ describe("storage - backup / restore", () => {
     expect(result.state.legacyTopicSrs["g1-notes"].box).toBe(3);
   });
 
-  it("imports + migrates a legacy backup file", () => {
-    const result = storage.importJSON(JSON.stringify(legacyV1));
-    expect(result.ok).toBe(true);
-    expect(result.state.stateVersion).toBe(storage.CURRENT_VERSION);
+  it.each([1, 2, 3])("refuses a backup from version %i, which is too old to read", (stateVersion) => {
+    expect(storage.importJSON(JSON.stringify({ stateVersion, srs: {} }))).toEqual({ ok: false, error: storage.OLDER_VERSION_MESSAGE });
+  });
+
+  it("doesn't take another app's file for an old version of its own", () => {
+    [{ stateVersion: 1 }, { srs: [] }, [1], "text", null].forEach((other) => expect(storage.isFromOlderVersion(other)).toBe(false));
+    expect(storage.isFromOlderVersion({ srs: {} })).toBe(true);
   });
 
   it("adds empty per-lab notes to current state", () => {
-    const migrated = storage.migrate({ stateVersion: 2, srs: {} });
+    const migrated = storage.migrate({ stateVersion: 4, srs: {} });
     expect(migrated.labNotes).toEqual({});
   });
 
@@ -189,7 +192,7 @@ describe("storage - untrusted progress files", () => {
   });
 
   it("drops __proto__ keys instead of replacing the state's prototype", () => {
-    const r = S.importJSON('{"srs":{},"__proto__":{"polluted":true},"settings":{"__proto__":{"polluted":true}}}');
+    const r = S.importJSON('{"stateVersion":4,"srs":{},"__proto__":{"polluted":true},"settings":{"__proto__":{"polluted":true}}}');
     expect(r.ok).toBe(true);
     expect(Object.getPrototypeOf(r.state)).toBe(Object.prototype);
     expect(r.state.polluted).toBeUndefined();

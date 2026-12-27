@@ -12,7 +12,7 @@ const sitting = () => JSON.parse(localStorage.getItem(RESUME_KEY));
 
 let inst;
 const boot = (grade, extra) => {
-  inst = bootApp({ seed: `writing-${grade}`, state: { stateVersion: 3, srs: {}, settings: { grade, gradeChosen: true, sound: true }, ...extra } });
+  inst = bootApp({ seed: `writing-${grade}`, state: { stateVersion: 4, srs: {}, settings: { grade, gradeChosen: true, sound: true }, ...extra } });
   inst.router.navigate("mock");
 };
 const paper = () => mock.paper(inst.ctx.content, sitting().grade, sitting().seed);

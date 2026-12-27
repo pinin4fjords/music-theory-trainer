@@ -160,7 +160,7 @@ describe("playing test A back on the piano from Grade 4", () => {
 
   it("records a played take under exam conditions", async () => {
     const { midi, press } = await connectedPiano();
-    const inst = bootApp({ seed: "play-exam", midi, state: { stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true } } });
+    const inst = bootApp({ seed: "play-exam", midi, state: { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true } } });
     inst.router.navigate("aural-test");
     buttonByText(/^Start the tests$/).click();
     expect(document.querySelector("h1").textContent).toBe("Sing or play the melody back");

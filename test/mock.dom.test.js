@@ -6,7 +6,7 @@ import staffCheck from "../src/staff-check.js";
 
 const { app, midiInput, mock, notation } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
-const START = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const START = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
 const where = () => main().querySelector(".mock-where").textContent;
 const onOverview = () => !!main().querySelector(".mock-overview");

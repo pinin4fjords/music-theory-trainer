@@ -12,7 +12,7 @@ const objectives = topics.flatMap((t) => t.objectives.map((o) => [o.id, t]));
 const draw = (topic, id) => topic.questions.forObjective(id, rng.create("lead"));
 const withLead = objectives.filter(([id, t]) => draw(t, id).lead);
 const reading = objectives.filter(([id]) => id.includes(".sight-sing"));
-const state = (grade) => ({ stateVersion: 3, srs: {}, settings: { grade, gradeChosen: true, sound: true, sessionLength: 5 } });
+const state = (grade) => ({ stateVersion: 4, srs: {}, settings: { grade, gradeChosen: true, sound: true, sessionLength: 5 } });
 const settled = () => new Promise((resolve) => { setTimeout(resolve); });
 const answer = () => { document.querySelector(".choice, .mic-self-report button").click(); giveUp(); };
 

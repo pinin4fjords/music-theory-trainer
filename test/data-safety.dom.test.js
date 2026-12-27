@@ -13,7 +13,6 @@ function fakePersist(best) {
     init: async () => ({}),
     readCopies: async () => { await gate; return best ? [best] : []; },
     mirror: async () => ({ file: "unlinked" }),
-    forgetOld: async () => {},
   };
 }
 
@@ -34,7 +33,7 @@ function fakeGist(remote) {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const RETURNING = { stateVersion: 3, savedAt: 100, totalAnswered: 3, srs: {}, settings: { grade: 4, gradeChosen: true } };
+const RETURNING = { stateVersion: 4, savedAt: 100, totalAnswered: 3, srs: {}, settings: { grade: 4, gradeChosen: true } };
 
 function boot(over) {
   return openPage({ seed: "safety", persist: fakePersist(), gist: null, ...over });
@@ -49,7 +48,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe("data safety - Gist sync", () => {
   it("a stale tab adopts newer progress instead of pushing its old copy", async () => {
-    const gist = fakeGist({ savedAt: 500, totalAnswered: 43, srs: {}, settings: { grade: 4 } });
+    const gist = fakeGist({ stateVersion: 4, savedAt: 500, totalAnswered: 43, srs: {}, settings: { grade: 4 } });
     const persist = fakePersist();
     const inst = boot({ storage: progressStore(RETURNING), persist, gist });
     persist.release();
@@ -63,7 +62,7 @@ describe("data safety - Gist sync", () => {
   });
 
   it("a fresh browser never pushes before reconciling, then adopts the backup", async () => {
-    const gist = fakeGist({ savedAt: 50, totalAnswered: 50, srs: {}, settings: { grade: 6, gradeChosen: true } });
+    const gist = fakeGist({ stateVersion: 4, savedAt: 50, totalAnswered: 50, srs: {}, settings: { grade: 6, gradeChosen: true } });
     const persist = fakePersist();
     const inst = boot({ storage: progressStore(), persist, gist });
 
@@ -80,7 +79,7 @@ describe("data safety - Gist sync", () => {
   });
 
   it("pushes local progress the Gist doesn't hold, carrying its own savedAt", async () => {
-    const gist = fakeGist({ savedAt: 50, totalAnswered: 1, srs: {}, settings: {} });
+    const gist = fakeGist({ stateVersion: 4, savedAt: 50, totalAnswered: 1, srs: {}, settings: {} });
     const persist = fakePersist();
     boot({ storage: progressStore(RETURNING), persist, gist });
     persist.release();
@@ -91,7 +90,7 @@ describe("data safety - Gist sync", () => {
   });
 
   it("a background adopt updates the header without restarting a live quiz", async () => {
-    const persist = fakePersist({ savedAt: NOW + 1000, totalAnswered: 60, streak: 4, lastDay: globalThis.MTT.srs.dayKey(NOW), srs: {}, settings: { grade: 4, gradeChosen: true } });
+    const persist = fakePersist({ stateVersion: 4, savedAt: NOW + 1000, totalAnswered: 60, streak: 4, lastDay: globalThis.MTT.srs.dayKey(NOW), srs: {}, settings: { grade: 4, gradeChosen: true } });
     const inst = boot({ storage: progressStore(RETURNING), persist });
     inst.router.navigate("quiz");
     answerCurrent();
@@ -137,7 +136,7 @@ describe("data safety - other tabs and devices", () => {
 });
 
 describe("data safety - choosing which progress to keep", () => {
-  const REMOTE = { stateVersion: 3, savedAt: 50, totalAnswered: 40, srs: {}, settings: { grade: 6, gradeChosen: true } };
+  const REMOTE = { stateVersion: 4, savedAt: 50, totalAnswered: 40, srs: {}, settings: { grade: 6, gradeChosen: true } };
   const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
 
   // The real sync client against an in-memory GitHub that answers only while
@@ -310,7 +309,7 @@ describe("data safety - choosing which progress to keep", () => {
 
   it("needs no answer when only one side holds progress", async () => {
     const gh = github();
-    const inst = await start(gh, { local: { stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true } } });
+    const inst = await start(gh, { local: { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true } } });
     gh.hold();
     connect(inst);
     inst.router.navigate("home");

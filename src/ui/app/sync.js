@@ -102,10 +102,10 @@ function create({ doc, win, store, gist, router }) {
   // wrote progress: adopt it so this tab's next save doesn't overwrite it.
   if (win.addEventListener) {
     win.addEventListener("storage", (e) => {
-      if (![storage.KEY, storage.OLD_KEY].includes(e.key) || !e.newValue) return;
+      if (e.key !== storage.KEY || !e.newValue) return;
       let incoming = null;
       try { incoming = JSON.parse(e.newValue); } catch { return; }
-      if (store.hydrate(incoming, { alreadyStored: e.key === storage.KEY })) afterAdopt();
+      if (store.hydrate(incoming, { alreadyStored: true })) afterAdopt();
     });
   }
 

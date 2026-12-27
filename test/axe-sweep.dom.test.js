@@ -24,7 +24,7 @@ function boot() {
   window.location.hash = "";
   inst = app.boot({
     document, seed: "axe", now: () => 1700000000000, midi: midiInput.create({ navigator: {} }),
-    storage: fakeStore({ state: { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true } } }),
+    storage: fakeStore({ state: { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true } } }),
   });
 }
 

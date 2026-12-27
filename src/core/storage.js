@@ -9,8 +9,8 @@
  * Backup/restore is local-file based (no server): exportJSON serialises state;
  * importJSON validates and migrates an uploaded file, with clear errors.
  *
- * Versions 1 to 3 were saved under OLD_KEY. A tab left open with one of them goes on saving there,
- * so it can't write over newer progress, and what it saves is taken in (see core/state.js).
+ * A copy from before OLDEST_VERSION is refused, wherever it is found, and never replaced: a Gist or
+ * linked file is left as it is, and one in the browser's own storage is put aside.
  *
  * `localStorage` is injected (defaults to the global) so tests can use a fake.
  *
@@ -27,11 +27,12 @@ import trends from "./trends.js";
 import answerLog from "./answer-log.js";
 import versions from "./versions.js";
 
-const KEY = "mtt.progress"; // read by src/theme-boot.js too, as is OLD_KEY
-const OLD_KEY = "mtt.v1";
+const KEY = "mtt.progress"; // read by src/theme-boot.js too
+const ASIDE_KEY = "mtt.progress.old";
 const LONGEST_STREAK = 36500;
 const PROBE = "mtt.probe";
 const CURRENT_VERSION = 4;
+const OLDEST_VERSION = 4; // the oldest that can be migrated
 const SESSION_LENGTHS = [5, 10, 20];
 const MISCONCEPTION_LOG_MAX = 40;
 // Recent-misses history is deliberately small: a glance-back list for
@@ -40,6 +41,7 @@ const MISS_LOG_MAX = 20;
 const MOCK_LOG_MAX = 20;
 const AURAL_TEST_LOG_MAX = 20;
 const NEWER_VERSION_MESSAGE = "This progress was saved by a newer version of Motif. Reload the app to update it.";
+const OLDER_VERSION_MESSAGE = "This progress was saved by an old version of Motif that this one can't read.";
 
 function defaultState() {
   return {
@@ -452,13 +454,26 @@ function isFromNewerVersion(raw) {
   return versionOf(raw) > CURRENT_VERSION;
 }
 
+const looksLikeProgress = (raw) => isPlainObject(raw) && isPlainObject(raw.srs);
+
+function isFromOlderVersion(raw) {
+  return looksLikeProgress(raw) && versionOf(raw) < OLDEST_VERSION;
+}
+
 /** The stored copy as text, or null if there is none or it can't be read. */
 function readText(store, key = KEY) {
   try { return getStore(store).getItem(key); } catch { return null; }
 }
 
-function forgetOld(store) {
-  try { getStore(store).removeItem(OLD_KEY); } catch { /* blocked storage */ }
+/** Keep the stored copy under another key, out of the way of the next save. Returns whether it is safe there. */
+function putAside(store) {
+  try {
+    const s = getStore(store);
+    s.setItem(ASIDE_KEY, s.getItem(KEY));
+    return true;
+  } catch {
+    return false; // full or blocked storage
+  }
 }
 
 // The stored copy as parsed JSON, before migration (null if absent or corrupt).
@@ -488,12 +503,13 @@ function exportJSON(state) {
   return JSON.stringify(state, null, 2);
 }
 
-// Minimal structural check that an object is plausibly our state. Every version
-// saves its skill cards, even with none yet; other apps' files share the other keys.
+// Minimal structural check that an object is plausibly our state, in a version this app can
+// use. Skill cards are always saved, even with none yet; other apps' files share the other keys.
 function validateImport(obj) {
   if (!isPlainObject(obj)) return "Not a JSON object.";
-  if (!isPlainObject(obj.srs || obj.boxes)) return "This file doesn't look like saved progress.";
+  if (!looksLikeProgress(obj)) return "This file doesn't look like saved progress.";
   if (isFromNewerVersion(obj)) return NEWER_VERSION_MESSAGE;
+  if (isFromOlderVersion(obj)) return OLDER_VERSION_MESSAGE;
   return null;
 }
 
@@ -503,7 +519,7 @@ function parseCopy(text) {
   try { return JSON.parse(text); } catch { return text; }
 }
 
-/** Whether what is held where progress is kept is something else, which saving there would destroy. */
+/** Whether what is held where progress is kept is something else, or too old to read, which saving there would destroy. */
 function isUnreadable(copy) {
   const isEmpty = copy == null || (isPlainObject(copy) && !Object.keys(copy).length);
   return !isEmpty && !isFromNewerVersion(copy) && !!validateImport(copy);
@@ -530,10 +546,10 @@ function importJSON(text) {
 }
 
 const api = {
-  KEY, OLD_KEY, forgetOld, CURRENT_VERSION, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
+  KEY, ASIDE_KEY, putAside, CURRENT_VERSION, OLDEST_VERSION, NEWER_VERSION_MESSAGE, OLDER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
   AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, compare, isFromNewerVersion, parseCopy, isUnreadable,
+  isBlank, holdsProgress, compare, isFromNewerVersion, isFromOlderVersion, parseCopy, isUnreadable,
 };
 
 export default api;

@@ -268,21 +268,58 @@ describe("state - lab notes", () => {
 
 describe("state - reconciling copies", () => {
   const S = globalThis.MTT.storage;
-  const withHistory = (savedAt, n) => ({ savedAt, totalAnswered: n, srs: {}, settings: { grade: 5 } });
+  const withHistory = (savedAt, n) => ({ stateVersion: 4, savedAt, totalAnswered: n, srs: {}, settings: { grade: 5 } });
 
-  it("migrates a v2 copy and rejects one that isn't progress", () => {
+  it("takes a copy from another device and rejects one that isn't progress", () => {
     const store = state.create({ storage: memoryStore(), now: () => 1 });
     expect(store.hydrate({ savedAt: 2 })).toBe(false);
-    expect(store.hydrate({ stateVersion: 2, savedAt: 5, totalAnswered: 4, srs: {}, settings: {} })).toBe(true);
+    expect(store.hydrate({ stateVersion: 4, savedAt: 5, totalAnswered: 4, srs: {}, settings: {} })).toBe(true);
     expect(store.get().stateVersion).toBe(S.CURRENT_VERSION);
     expect(store.get().totalAnswered).toBe(4);
     expect(store.get().savedAt).toBe(5);
   });
 
-  it("opens progress saved only under the old key", () => {
-    const old = { stateVersion: 2, srs: {}, settings: { grade: 6, gradeChosen: true } };
-    const store = state.create({ storage: memoryStore({ [S.OLD_KEY]: JSON.stringify(old) }), now: () => 1 });
-    expect(store.settings()).toMatchObject({ grade: 6, gradeChosen: true });
+  describe("when one is too old to read", () => {
+    const old = { ...withHistory(9000, 9), stateVersion: 3, srs: { "g1-notes": { box: 3, seen: 4 } } };
+    const oldText = JSON.stringify(old);
+
+    it("puts the stored one aside before anything is saved over it", () => {
+      const shared = memoryStore({ [S.KEY]: oldText });
+      const store = state.create({ storage: shared, now: () => 1 });
+      expect(store.get()).toEqual(S.defaultState());
+      store.recordAnswer("a", { correct: true });
+      expect(shared.getItem(S.ASIDE_KEY)).toBe(oldText);
+      expect(Object.keys(JSON.parse(shared.getItem(S.KEY)).srs)).toEqual(["a"]);
+    });
+
+    it("saves nothing over the stored one, and says so, if it can't be put aside", () => {
+      const shared = memoryStore({ [S.KEY]: oldText });
+      const { setItem } = shared;
+      shared.setItem = (key, value) => { if (key === S.ASIDE_KEY) throw new Error("QuotaExceededError"); return setItem(key, value); };
+      const store = state.create({ storage: shared, now: () => 1 });
+      ["a", "b"].forEach((id) => store.recordAnswer(id, { correct: true }));
+      expect(shared.getItem(S.KEY)).toBe(oldText);
+      expect(store.saveOK).toBe(false);
+    });
+
+    it("keeps this tab's progress when another tab stores it", () => {
+      const shared = memoryStore();
+      const store = state.create({ storage: shared, now: () => 1 });
+      store.recordAnswer("a", { correct: true });
+      shared.setItem(S.KEY, oldText);
+      expect(store.hydrate(old, { alreadyStored: true })).toBe(false);
+      store.recordAnswer("b", { correct: true });
+      expect(Object.keys(JSON.parse(shared.getItem(S.KEY)).srs)).toEqual(["a", "b"]);
+      expect(shared.getItem(S.ASIDE_KEY)).toBe(oldText);
+    });
+
+    it("leaves what the first versions saved under another name alone", () => {
+      const shared = memoryStore({ "mtt.v1": oldText });
+      const store = state.create({ storage: shared, now: () => 1 });
+      store.recordAnswer("a", { correct: true });
+      expect(Object.keys(store.srsMap())).toEqual(["a"]);
+      expect(shared.getItem("mtt.v1")).toBe(oldText);
+    });
   });
 
   it("a fresh browser's newer save never beats a copy with history", () => {
@@ -358,19 +395,6 @@ describe("state - reconciling copies", () => {
     one.recordAnswer("a", { correct: true });
     two.keepOver(withHistory(9000, 9));
     expect(Object.keys(two.srsMap())).toEqual(["a"]);
-  });
-
-  it("takes in what a tab with an older version of the app goes on saving, and leaves no old copy behind", () => {
-    const shared = memoryStore();
-    const v3 = (savedAt, ids) => JSON.stringify({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
-    shared.setItem(S.OLD_KEY, v3(100, ["first"]));
-    const store = state.create({ storage: shared, now: () => 1000 });
-    expect(shared.getItem(S.OLD_KEY)).toBeNull();
-    store.recordAnswer("new", { correct: true });
-    shared.setItem(S.OLD_KEY, v3(2000, ["first", "old-tab"]));
-    const reopened = state.create({ storage: shared, now: () => 3000 });
-    expect(Object.keys(reopened.srsMap()).sort()).toEqual(["first", "new", "old-tab"]);
-    expect(shared.getItem(S.OLD_KEY)).toBeNull();
   });
 
   it("stops saving once another tab has stored progress from a newer version", () => {

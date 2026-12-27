@@ -44,8 +44,8 @@ function create(opts) {
   const clock = opts.now || (() => Date.now());
   const subscribers = listenerList();
 
-  const old = storage.readRaw(store, storage.OLD_KEY);
-  const raw = storage.readRaw(store) || old;
+  let mayReplaceStored = true;
+  const raw = readStored();
   let state = raw ? storage.migrate(raw) : storage.defaultState();
   const storageOK = storage.probe(store);
   // Data written by a newer build can't be safely relabelled as this
@@ -55,6 +55,14 @@ function create(opts) {
   // What this tab last read from or wrote to the browser's storage.
   let stored = storage.readText(store);
   const runId = versions.newId();
+
+  // A copy too old to use is put aside, as the next save here would replace it.
+  function readStored() {
+    const found = storage.readRaw(store);
+    const isTooOld = storage.isFromOlderVersion(found);
+    mayReplaceStored = !isTooOld || storage.putAside(store);
+    return isTooOld ? null : found;
+  }
 
   // Stamp each change so that copies in localStorage / IndexedDB / a linked file /
   // the Gist can be compared (core/versions.js). `onPersist` mirrors
@@ -68,7 +76,7 @@ function create(opts) {
 
   function writeThrough() {
     if (readOnly) return;
-    saveOK = storage.save(state, store);
+    saveOK = mayReplaceStored && storage.save(state, store);
     stored = storage.readText(store);
     if (opts.onPersist) {
       try { opts.onPersist(state); } catch { /* mirroring must never break a save */ }
@@ -98,17 +106,11 @@ function create(opts) {
     const text = storage.readText(store);
     if (readOnly || text === stored) return;
     stored = text;
-    const raw = storage.readRaw(store);
+    const raw = readStored();
     if (storage.isFromNewerVersion(raw)) readOnly = true;
     else hydrate(raw, { alreadyStored: true });
   }
   const change = (fn) => (...args) => { catchUp(); return fn(...args); };
-
-  if (old && !readOnly) {
-    hydrate(old, { alreadyStored: true });
-    if (storage.save(state, store)) storage.forgetOld(store);
-    stored = storage.readText(store);
-  }
 
   function notify() { subscribers.emit(state); }
 

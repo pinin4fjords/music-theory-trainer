@@ -18,6 +18,7 @@ const MAX_GIST_PAGES = 30;
 const GIST_DESC = "music-theory-trainer-progress";
 const GIST_FILE = "progress.json";
 const UNREADABLE_MESSAGE = "The file on GitHub isn't progress Motif can read, so syncing has stopped and the file is unchanged. To recover it, open the Gist's revisions on GitHub, copy the text of an earlier one and paste it over the file. To start again instead, delete the Gist, then disconnect and reconnect each device you use.";
+const OLDER_MESSAGE = storage.OLDER_VERSION_MESSAGE + " Syncing has stopped and the file on GitHub is unchanged. To sync the progress on this device instead, copy the file's text somewhere safe if you want to keep it, delete the Gist, then disconnect and reconnect each device you use.";
 const NO_ANSWER_MESSAGE = "Could not read synced progress from GitHub.";
 
 function browserStore() {
@@ -197,6 +198,7 @@ function create(opts) {
     if (typeof text !== "string" || (file.truncated && !text)) throw new Error(NO_ANSWER_MESSAGE);
     const remote = storage.parseCopy(text);
     if (storage.isFromNewerVersion(remote)) throw new Error(storage.NEWER_VERSION_MESSAGE);
+    if (storage.isFromOlderVersion(remote)) throw new Error(OLDER_MESSAGE);
     if (storage.isUnreadable(remote)) throw new Error(UNREADABLE_MESSAGE);
     return remote;
   }

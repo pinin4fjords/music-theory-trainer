@@ -61,9 +61,15 @@ has. Two devices that send to the Gist at the same moment can overwrite each oth
 copy, and the next sync merges them. A linked file in a synced folder is the same.
 
 The app never saves over a Gist or linked file it can't read: one that isn't JSON, holds something other than
-progress (no `srs` or `boxes`), or was saved by a newer version, or an answer from GitHub that is incomplete.
+progress (no `srs`), or was saved by a newer version or by one from before `OLDEST_VERSION`, or an answer from GitHub
+that is incomplete.
 Syncing or saving to that file stops, the learner is told what to do, and progress goes on being saved in the browser.
 A Gist or file with nothing in it is filled.
+
+A copy from before `OLDEST_VERSION` in the browser's own storage is put aside before anything is saved over it: under
+`mtt.progress.old` in `localStorage` and `progress.old` in IndexedDB. The app then opens with the other copies, or blank.
+If there is no room to put the `localStorage` copy aside, nothing is saved there and the learner is told. Progress that the
+app kept under its first names (`mtt.v1`, and `state` in IndexedDB) is neither read nor deleted.
 
 State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
 migration pipeline to the current shape, so a returning learner never loses progress:
@@ -73,7 +79,7 @@ migration pipeline to the current shape, so a returning learner never loses prog
 | v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
 | v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
 | v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, paceSince, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed,backlogNoteHidden} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
-| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. It is kept under new keys in `localStorage` (`mtt.progress`) and IndexedDB, so a tab left open with an older version can't save over it. What such a tab saves is taken in, and the old copies are then deleted. An older version of the app asks to be reloaded rather than save over v4 progress |
+| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. It is kept under its own keys in `localStorage` (`mtt.progress`) and IndexedDB (`progress`). An older version of the app asks to be reloaded rather than save over v4 progress |
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
 grade practised, the number of answers, the credit earned, and how many skills were

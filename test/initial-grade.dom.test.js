@@ -8,7 +8,7 @@ const NOW = 1700000000000;
 const text = (selector) => document.querySelector(selector).textContent;
 const boot = (settings, rest = {}) => bootApp({
   seed: "initial", now: () => NOW,
-  state: { stateVersion: 3, srs: {}, ...rest, settings: { grade: 3, gradeChosen: true, sound: false, autoGrade: false, ...settings } },
+  state: { stateVersion: 4, srs: {}, ...rest, settings: { grade: 3, gradeChosen: true, sound: false, autoGrade: false, ...settings } },
 });
 const saved = () => quizResume.load(null, NOW);
 

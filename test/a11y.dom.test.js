@@ -129,7 +129,7 @@ describe("a11y - settings menu focus management", () => {
 describe("a11y - home focus", () => {
   const returning = () => {
     window.location.hash = "";
-    return openPage({ state: { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true } }, seed: "a11y" });
+    return openPage({ state: { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true } }, seed: "a11y" });
   };
 
   it("renders Home once on boot, repainting only the save status after storage settles", async () => {

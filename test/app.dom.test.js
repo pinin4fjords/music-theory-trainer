@@ -5,7 +5,7 @@ import { cardStates } from "./srs-fixtures.js";
 
 // A returning learner (grade already chosen) so the normal home renders rather
 // than the first-run onboarding picker.
-const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
+const RETURNING = { stateVersion: 4, srs: {}, settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" } };
 
 let instance;
 beforeEach(() => {
@@ -46,7 +46,7 @@ describe("DOM - boot & navigation", () => {
 
   it("shows objective-level aural progress from SRS data", () => {
     const auralSeeded = {
-      stateVersion: 3,
+      stateVersion: 4,
       totalAnswered: 4,
       settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" },
       srs: {
@@ -707,7 +707,7 @@ describe("DOM - reset", () => {
 describe("DOM - progress view", () => {
   const card = (box, seen, correct) => ({ box, seen, correct, streak: correct, lapses: seen - correct, avgMs: 1500, lastSeen: 0, dueAt: 0 });
   const SEEDED = {
-    stateVersion: 2,
+    stateVersion: 4,
     totalAnswered: 30,
     streak: 3,
     settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" },
@@ -743,7 +743,7 @@ describe("DOM - progress view", () => {
     const mixed = Object.fromEntries(everyObjective.map((o, i) => [o.id, KINDS[i % KINDS.length]]).filter(([, c]) => c));
 
     function bootProgress(srsMap = mixed) {
-      const state = { stateVersion: 3, totalAnswered: 30, settings: { grade: 8, gradeChosen: true, sound: false }, srs: srsMap };
+      const state = { stateVersion: 4, totalAnswered: 30, settings: { grade: 8, gradeChosen: true, sound: false }, srs: srsMap };
       const inst = openPage({ state: state, seed: "open" });
       inst.router.navigate("progress");
       return inst;
@@ -846,7 +846,7 @@ describe("DOM - progress view", () => {
 
   it("surfaces aural practice in its own mastery section, separate from theory", () => {
     const auralSeeded = Object.assign({}, SEEDED, {
-      srs: Object.assign({}, SEEDED.srs, { "g1-aural-time": card(3, 5, 4) }),
+      srs: Object.assign({}, SEEDED.srs, { "aural-rhythm.clap-metre.perform.g4": card(3, 5, 4) }),
     });
     const inst = openPage({ state: auralSeeded, seed: "p4" });
     inst.router.navigate("progress");
@@ -862,7 +862,7 @@ describe("DOM - progress view", () => {
 
   it("counts conservatively migrated evidence, and Home suggests that skill", () => {
     const migrated = {
-      stateVersion: 3,
+      stateVersion: 4,
       totalAnswered: 8,
       settings: { grade: 5, gradeChosen: true, sound: true, theme: "system" },
       srs: {
@@ -1058,7 +1058,7 @@ describe("DOM - linkable pages (hash routing)", () => {
 describe("DOM - focused curriculum dashboard", () => {
   it("shows objective-level progress for a practised topic and 'New' for an unpractised one", () => {
     const seeded = {
-      stateVersion: 3,
+      stateVersion: 4,
       totalAnswered: 8,
       settings: { grade: 4, gradeChosen: true, sound: true, theme: "system" },
       srs: {
@@ -1249,7 +1249,7 @@ describe("DOM - drilling one skill", () => {
 
   it("shows an objective's own SRS status", () => {
     const due = { box: 1, seen: 3, correct: 1, streak: 0, lapses: 2, avgMs: 1500, lastSeen: 0, dueAt: 0 };
-    openPage({ state: Object.assign({}, RETURNING, { stateVersion: 3, srs: { "rhythm.barlines.g3": due } }), seed: "s" })
+    openPage({ state: Object.assign({}, RETURNING, { stateVersion: 4, srs: { "rhythm.barlines.g3": due } }), seed: "s" })
       .router.navigate("learn", "g3-compound");
     expect(skillRow(/Add bar lines in compound time/).querySelector(".pill").textContent).toBe("Due, needs work");
     expect(skillRow(/Beam/).querySelector(".pill").textContent).toBe("New");
@@ -1314,7 +1314,7 @@ describe("DOM - drilling one skill", () => {
       yourAnswer: "x", correctAnswer: "y", at: NOW, misconceptions: [],
     };
     const seen = { box: 1, seen: 1, correct: 0, streak: 0, lapses: 1, avgMs: 1500, lastSeen: 0, dueAt: NOW + 1e9 };
-    const state = Object.assign({}, RETURNING, { stateVersion: 3, srs: { "rhythm.barlines.g3": seen }, misses: [miss] });
+    const state = Object.assign({}, RETURNING, { stateVersion: 4, srs: { "rhythm.barlines.g3": seen }, misses: [miss] });
     const inst = openPage({ state: state, seed: "m" });
     inst.router.navigate("progress");
     const drill = document.querySelector(".misses-card button[aria-label='Drill Add bar lines in compound time']");

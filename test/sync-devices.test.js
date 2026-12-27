@@ -98,6 +98,19 @@ describe("devices sharing a Gist", () => {
     [a, b].forEach((d) => expect(d.skills()).toEqual(left));
   });
 
+  it("include a blank one that has just connected, which takes the Gist's copy whole and sends nothing", async () => {
+    const gh = github();
+    const a = device(gh);
+    ["one", "two"].forEach(a.practise);
+    await a.sync();
+    const [held, { writes }] = [structuredClone(gh.remote), gh];
+    const blank = device(gh);
+    blank.reconnect();
+    await blank.sync();
+    expect(blank.store.get()).toEqual(held);
+    expect([gh.writes, gh.remote, blank.isUndecided()]).toEqual([writes, held, false]);
+  });
+
   it("lose nothing when one connects again after its token ran out", async () => {
     const gh = github();
     const [a, c] = [device(gh), device(gh)];
@@ -127,7 +140,7 @@ describe("devices sharing a Gist", () => {
 
   it("keep later practice when one was reset long ago with an older version of the app", async () => {
     const DAY = 86400000;
-    const old = (savedAt, ids, extra) => ({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {}, ...extra });
+    const old = (savedAt, ids, extra) => ({ stateVersion: 4, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {}, ...extra });
     const practised = old(NOW - DAY, ["m1", "m2"]);
     const gh = github(practised);
     const [a, b] = [device(gh, { saved: old(NOW - 90 * DAY, ["one"], { resetAt: NOW - 91 * DAY }) }), device(gh, { saved: practised })];
@@ -150,7 +163,7 @@ describe("devices sharing a Gist", () => {
   });
 
   it("carry over progress saved before copies recorded their changes", async () => {
-    const old = (savedAt, ids) => ({ stateVersion: 3, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
+    const old = (savedAt, ids) => ({ stateVersion: 4, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
     const gh = github(old(500, ["first"]));
     const [a, b] = [device(gh, { saved: old(500, ["first"]) }), device(gh, { saved: old(500, ["first"]) })];
     a.practise("a");
@@ -173,6 +186,9 @@ describe("a Gist whose progress can't be read", () => {
     ["a bare JSON value", held({ content: "0" }), /isn't progress Motif can read/],
     ["text that isn't JSON", held({ content: '{"srs":{' }), /isn't progress Motif can read/],
     ["progress from a newer version", held({ content: '{"stateVersion":99,"srs":{}}' }), /newer version/],
+    ["progress from an old version", held({ content: '{"stateVersion":3,"savedAt":99999999999999,"totalAnswered":9,"srs":{"g1-notes":{"box":3}}}' }), /old version.*unchanged.*delete the Gist/],
+    ["progress from an old version with no practice", held({ content: '{"srs":{},"settings":{}}' }), /old version/],
+    ["progress from the first version", held({ content: '{"boxes":{},"lastSeen":{},"settings":{"grade":4}}' }), /isn't progress Motif can read/],
     ["a file sent without its text", held({}), /Could not read/],
     ["a long file that downloads empty", held({ truncated: true, content: "", raw_url: "https://raw" }), /Could not read/],
     ["an answer that isn't a Gist", {}, /Could not read/],
@@ -193,6 +209,13 @@ describe("a Gist whose progress can't be read", () => {
     expect([gh.writes, d.status().error]).toEqual([1, null]);
   });
 
+  it("is left alone by a blank device when it is from an old version", async () => {
+    const gh = github({ stateVersion: 3, srs: { "g1-notes": { box: 3 } }, totalAnswered: 9 });
+    const d = device(gh);
+    await expect(d.sync()).rejects.toThrow(/old version/);
+    expect([gh.writes, gh.remote.stateVersion, d.skills()]).toEqual([0, 3, []]);
+  });
+
   it("is synced with when it holds a copy just reset", async () => {
     const gh = github();
     const [a, b] = [device(gh), device(gh)];
@@ -206,8 +229,7 @@ describe("a Gist whose progress can't be read", () => {
   });
 
   it.each([["has no progress file", { files: {} }], ["holds an empty one", held({ content: "" })], ["holds an empty object", held({ content: "{}" })],
-    ["holds a copy with no practice", held({ content: JSON.stringify(storage.defaultState()) })],
-    ["holds a first-version copy with no practice", held({ content: '{"boxes":{},"lastSeen":{},"streak":0,"lastDay":null,"totalAnswered":0,"settings":{"sound":true,"grade":4}}' })]])("is filled when it %s", async (_, answer) => {
+    ["holds a copy with no practice", held({ content: JSON.stringify(storage.defaultState()) })]])("is filled when it %s", async (_, answer) => {
     const gh = github();
     gh.answer = answer;
     const d = device(gh);

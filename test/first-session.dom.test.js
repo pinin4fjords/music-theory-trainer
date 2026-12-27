@@ -6,7 +6,7 @@ import { bootApp, buttonByText, finishSession, main } from "./app-harness.js";
 import teach from "../src/core/teach.js";
 
 const { srs, content } = globalThis.MTT;
-const state = (over = {}) => ({ stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false }, ...over });
+const state = (over = {}) => ({ stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false }, ...over });
 const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const card = (correct) => ({ ...srs.defaultCard(), seen: 3, evidence: 3, correct });
 
