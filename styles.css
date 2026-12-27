@@ -616,13 +616,14 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .streak-notes text { fill: var(--ink-soft); font-size: var(--text-label); }
 .streak-note { height: 1.05em; vertical-align: -.15em; color: var(--accent); }
 @media (max-width: 700px) {
-  .home-view .page-heading { grid-template-columns: minmax(0, 1fr); padding: 0 0 4px; }
-  .home-view .page-heading.moment { grid-template-rows: none; padding: 20px 20px 6px; }
+  .home-view .page-heading { grid-template-columns: minmax(0, 1fr); padding: 0 0 4px; row-gap: 12px; }
+  .home-view .page-heading.moment { grid-template-rows: none; padding: 20px 20px 6px; row-gap: 0; }
   .moment > .daily-motif { grid-area: auto; }
 }
 /* Where it would push the practice buttons under the tab bar. */
 @media (max-width: 700px) and (max-height: 640px), (max-height: 500px) {
   .page-heading:not(.moment) > .daily-motif { display: none; }
+  .home-view .page-heading:not(.moment) { padding-bottom: 18px; }
 }
 
 /* Interactive staff editor (src/staff-editor.js). */

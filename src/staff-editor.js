@@ -982,6 +982,7 @@ function create(options) {
     if (!N.isReady()) return;
     wrapAt = systemColumns();
     const parts = systems();
+    if (!locked && !focusWhenDrawn && surface.contains(document.activeElement)) focusWhenDrawn = { preventScroll: true };
     surface.innerHTML = "";
     drawn = parts.map((part) => {
       const host = document.createElement("div");

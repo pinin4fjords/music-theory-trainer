@@ -351,10 +351,10 @@ test.describe("text contrast in both themes", () => {
     await page.getByRole("button", { name: "Practise theory" }).click();
     await page.locator("#main .choice, #main .idk-btn").first().click();
     await goHome(page);
-    // The answers still to come may all be wrong, so the score is set high beforehand.
+    // The answers still to come may all be wrong, so only the last few are left to give.
     await page.evaluate((key) => {
       const saved = JSON.parse(localStorage.getItem(key));
-      localStorage.setItem(key, JSON.stringify({ ...saved, score: 9, missedQuestions: [] }));
+      localStorage.setItem(key, JSON.stringify({ ...saved, idx: saved.total - 4, score: saved.total - 4, missedQuestions: [] }));
     }, quizResume.KEY);
     await page.getByRole("button", { name: "Resume" }).click();
     await finishSession(page);
