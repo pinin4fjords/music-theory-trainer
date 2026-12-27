@@ -121,6 +121,23 @@ describe("GitHub Gist sync credentials", () => {
   });
 });
 
+describe("GitHub Gist lookups", () => {
+  it("doesn't connect when the list of Gists can't be read, as it may hold one already", async () => {
+    const storage = fakeStorage();
+    const fetch = vi.fn().mockResolvedValueOnce(response({ login: "learner" })).mockResolvedValue(response({}));
+    const gist = gistModule.create({ storage, fetch });
+    await expect(gist.connect("ghp_example_secret")).rejects.toThrow("Could not read");
+    expect(gist.isConnected()).toBe(false);
+  });
+
+  it("reads the Gist afresh, not from the browser's cache", async () => {
+    const storage = fakeStorage({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
+    const fetch = vi.fn().mockResolvedValue(response({ files: {} }));
+    await gistModule.create({ storage, fetch }).pull();
+    expect(fetch.mock.lastCall[1].cache).toBe("no-store");
+  });
+});
+
 describe("GitHub Gist sync status", () => {
   it("sends a change made while an upload is under way", async () => {
     const storage = fakeStorage({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });

@@ -116,7 +116,7 @@ describe("persist - a linked file another device also saves to", () => {
     expect(file.onDisk().stateVersion).toBe(99);
   });
 
-  it.each([["another kind of JSON", '{"notes":["mine"]}'], ["text that isn't JSON", '{"srs":{']])("is not overwritten when it holds %s", async (_, text) => {
+  it.each([["another kind of JSON", '{"notes":["mine"]}'], ["another app's settings", '{"settings":{"editor.fontSize":14},"extensions":["x"]}'], ["text that isn't JSON", '{"srs":{']])("is not overwritten when it holds %s", async (_, text) => {
     vi.stubGlobal("showSaveFilePicker", () => {});
     const disk = { text };
     const idb = fakeIdb();
@@ -127,6 +127,18 @@ describe("persist - a linked file another device also saves to", () => {
     vi.stubGlobal("showOpenFilePicker", async () => [diskHandle(disk)]);
     await expect(p.linkFile(saved(50), { existing: true })).rejects.toThrow(/other than Motif progress/);
     expect(disk.text).toBe(text);
+  });
+
+  it("is not overwritten unread when permission comes back just after the read was refused", async () => {
+    vi.stubGlobal("showSaveFilePicker", () => {});
+    const disk = { text: JSON.stringify(copy({ a: 1, b: 1 })) };
+    const held = disk.text;
+    const idb = fakeIdb();
+    const answers = ["prompt", "granted"];
+    await idb.set("fileHandle", Object.assign(diskHandle(disk), { queryPermission: async () => answers.shift() || "granted" }));
+    const p = make({ idb, file: persist.makeFileBackend(idb) });
+    expect(await p.mirror(copy({ a: 1 }))).toEqual({ file: "needsPermission" });
+    expect(disk.text).toBe(held);
   });
 
   it("is not overwritten when it can't be read just now, and is once empty", async () => {

@@ -170,6 +170,9 @@ describe("a Gist whose progress can't be read", () => {
 
   it.each([
     ["another kind of JSON object", held({ content: '{"notes":["mine"]}' }), /isn't progress Motif can read/],
+    ["another app's settings", held({ content: '{"settings":{"editor.fontSize":14},"extensions":["x"]}' }), /isn't progress Motif can read/],
+    ["notes with a streak", held({ content: '{"streak":5,"notes":["mine"]}' }), /isn't progress Motif can read/],
+    ["progress without its cards", held({ content: '{"srs":null,"settings":{}}' }), /isn't progress Motif can read/],
     ["a JSON list", held({ content: "[1]" }), /isn't progress Motif can read/],
     ["a bare JSON value", held({ content: "0" }), /isn't progress Motif can read/],
     ["text that isn't JSON", held({ content: '{"srs":{' }), /isn't progress Motif can read/],
@@ -194,7 +197,21 @@ describe("a Gist whose progress can't be read", () => {
     expect([gh.writes, d.status().error]).toEqual([1, null]);
   });
 
-  it.each([["has no progress file", { files: {} }], ["holds an empty one", held({ content: "" })], ["holds an empty object", held({ content: "{}" })]])("is filled when it %s", async (_, answer) => {
+  it("is synced with when it holds a copy just reset", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh)];
+    a.practise("before");
+    await settle(gh, [a, b]);
+    a.store.reset();
+    await settle(gh, [a, b]);
+    b.practise("after");
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(["after"]));
+  });
+
+  it.each([["has no progress file", { files: {} }], ["holds an empty one", held({ content: "" })], ["holds an empty object", held({ content: "{}" })],
+    ["holds a copy with no practice", held({ content: JSON.stringify(storage.defaultState()) })],
+    ["holds a first-version copy with no practice", held({ content: '{"boxes":{},"lastSeen":{},"streak":0,"lastDay":null,"totalAnswered":0,"settings":{"sound":true,"grade":4}}' })]])("is filled when it %s", async (_, answer) => {
     const gh = github();
     gh.answer = answer;
     const d = device(gh);

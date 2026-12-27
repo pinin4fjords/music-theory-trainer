@@ -493,12 +493,11 @@ function exportJSON(state) {
   return JSON.stringify(state, null, 2);
 }
 
-// Minimal structural check that an uploaded object is plausibly our state.
+// Minimal structural check that an object is plausibly our state. Every version
+// saves its skill cards, even with none yet; other apps' files share the other keys.
 function validateImport(obj) {
   if (!isPlainObject(obj)) return "Not a JSON object.";
-  const looksLikeState =
-    "srs" in obj || "boxes" in obj || "streak" in obj || "settings" in obj;
-  if (!looksLikeState) return "This file doesn't look like saved progress.";
+  if (!isPlainObject(obj.srs || obj.boxes)) return "This file doesn't look like saved progress.";
   if (isFromNewerVersion(obj)) return NEWER_VERSION_MESSAGE;
   return null;
 }

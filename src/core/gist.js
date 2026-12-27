@@ -17,7 +17,7 @@ const SYNC_KEY = "mtt.gh.sync";
 const MAX_GIST_PAGES = 30;
 const GIST_DESC = "music-theory-trainer-progress";
 const GIST_FILE = "progress.json";
-const UNREADABLE_MESSAGE = "The file on GitHub isn't progress Motif can read, so syncing has stopped and the file is unchanged. Restore an earlier revision of the Gist on GitHub. Or delete the Gist, then disconnect this device and connect it again to start a new one.";
+const UNREADABLE_MESSAGE = "The file on GitHub isn't progress Motif can read, so syncing has stopped and the file is unchanged. To recover it, open the Gist's revisions on GitHub, copy the text of an earlier one and paste it over the file. To start again instead, delete the Gist, then disconnect and reconnect each device you use.";
 const NO_ANSWER_MESSAGE = "Could not read synced progress from GitHub.";
 
 function browserStore() {
@@ -66,7 +66,8 @@ function create(opts) {
 
     let res;
     try {
-      res = await request("https://api.github.com" + path, Object.assign({}, requestOpts, { headers }));
+      // GitHub lets a browser reuse an answer for a minute, which could hide what another device just sent.
+      res = await request("https://api.github.com" + path, Object.assign({}, requestOpts, { headers, cache: "no-store" }));
     } catch {
       throw new Error("Could not reach GitHub. Check your connection and try again.");
     }
@@ -112,7 +113,7 @@ function create(opts) {
     let existing = null;
     for (let page = 1; page <= MAX_GIST_PAGES && !existing; page++) {
       const gists = await ghApiWithToken("/gists?per_page=100&page=" + page, token);
-      if (!Array.isArray(gists)) break;
+      if (!Array.isArray(gists)) throw new Error(NO_ANSWER_MESSAGE);
       existing = gists.find((gist) => gist.description === GIST_DESC) || null;
       if (gists.length < 100) break;
     }

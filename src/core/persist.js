@@ -238,7 +238,8 @@ function create(opts) {
   // A file holding what `state` lacks is not overwritten. `opts.onFound` gets that copy, and once
   // the app has taken it in, the save that follows writes both.
   async function writeFile(state, text) {
-    const { state: held, failed } = await file.read(false);
+    const { state: held, failed, needsPermission } = await file.read(false);
+    if (needsPermission) return FILE_WRITE.NEEDS_PERMISSION;
     if (failed) return FILE_WRITE.ERROR;
     if (storage.isFromNewerVersion(held)) return FILE_WRITE.NEWER;
     if (storage.isUnreadable(held)) return FILE_WRITE.UNREADABLE;
@@ -252,11 +253,11 @@ function create(opts) {
   // Link a save file. When the chosen file already holds unrelated progress with
   // history, it is returned as `existing` and is not linked until the caller
   // has asked which copy to keep and calls `keep` with it; otherwise the file is linked
-  // and `state` is written to it at once.
+  // and `state` is written to it at once. The result of that write is `file`, as from mirror().
   async function linkFile(state, opts) {
     const r = await file.link(!!(opts && opts.existing));
     const content = r.content;
-    const keep = async (chosen) => { await r.keep(); await mirror(chosen); };
+    const keep = async (chosen) => { await r.keep(); return mirror(chosen); };
     if (storage.isFromNewerVersion(content)) {
       throw new Error(storage.NEWER_VERSION_MESSAGE);
     }
@@ -266,8 +267,7 @@ function create(opts) {
     if (content && storage.holdsProgress(content) && !versions.related(content, state)) {
       return { name: r.name, existing: content, keep };
     }
-    await keep(state);
-    return { name: r.name };
+    return { name: r.name, ...await keep(state) };
   }
 
   async function unlinkFile() { await file.unlink(); }
