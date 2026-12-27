@@ -191,6 +191,7 @@ function render(main, ctx) {
             <p class="data-note" id="app-build"></p>
             <p class="data-note" id="app-update" role="status"></p>
           </div>
+          <button class="btn ghost" id="refresh-app" type="button">Refresh the app</button>
         </section>
         <input type="file" id="restore-file" accept="application/json" hidden>
       </div>`);
@@ -479,11 +480,11 @@ function render(main, ctx) {
 
   const { update } = ctx;
   view.querySelector("#app-build").textContent = buildName(update.running) + ".";
-  const refreshBtn = C.button("Refresh the app", () => {
+  const refreshBtn = view.querySelector("#refresh-app");
+  refreshBtn.addEventListener("click", () => {
     C.setBusy(refreshBtn, "Refreshing…");
     update.refresh();
-  }, { className: "ghost" });
-  view.querySelector(".app-version-card").appendChild(refreshBtn);
+  });
 
   async function checkForUpdate() {
     if (!update.running.id || document.hidden) return;
@@ -549,9 +550,9 @@ function render(main, ctx) {
   checkForUpdate();
   document.addEventListener("visibilitychange", checkForUpdate);
 
-  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged), store.subscribe(renderLogAnswers)];
+  const unsubscribes = [ctx.subscribeSync(onSync), store.subscribe(renderGithubSyncIfChanged), store.subscribe(renderLogAnswers),
+    () => document.removeEventListener("visibilitychange", checkForUpdate)];
   if (ctx.gist && ctx.gist.isUndecided()) ctx.syncGist().catch(() => { /* shown in the sync status */ });
-  unsubscribes.push(() => document.removeEventListener("visibilitychange", checkForUpdate));
   return () => { left = true; unsubscribes.forEach((fn) => fn()); };
 }
 
