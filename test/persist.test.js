@@ -53,7 +53,7 @@ function make(over) {
 }
 
 // A stored copy with history, as reconciliation only adopts real progress.
-const saved = (savedAt, extra) => Object.assign({ stateVersion: 4, savedAt, totalAnswered: 3, srs: {}, settings: {} }, extra);
+const saved = (savedAt, extra) => Object.assign({ stateVersion: 4, savedAt, versions: { saved: savedAt }, totalAnswered: 3, srs: {}, settings: {} }, extra);
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -138,17 +138,6 @@ describe("devices sharing a Gist", () => {
     expect(Object.keys(gh.remote.srs).sort()).toEqual(["month-1", "month-2"]);
   });
 
-  it("keep later practice when one was reset long ago with an older version of the app", async () => {
-    const DAY = 86400000;
-    const old = (savedAt, ids, extra) => ({ stateVersion: 4, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {}, ...extra });
-    const practised = old(NOW - DAY, ["m1", "m2"]);
-    const gh = github(practised);
-    const [a, b] = [device(gh, { saved: old(NOW - 90 * DAY, ["one"], { resetAt: NOW - 91 * DAY }) }), device(gh, { saved: practised })];
-    a.practise("back");
-    await settle(gh, [a, b]);
-    [a, b].forEach((d) => expect(d.skills()).toEqual(expect.arrayContaining(["back", "m1", "m2"])));
-  });
-
   it("hold no answer log once one turns it off", async () => {
     const gh = github();
     const [a, b] = [device(gh), device(gh, { clock: 86400000 })];
@@ -162,15 +151,14 @@ describe("devices sharing a Gist", () => {
     [a.store.get(), b.store.get(), gh.remote].forEach((s) => { expect(s.settings.logAnswers).toBe(false); expect(s.answerLog).toEqual([]); });
   });
 
-  it("carry over progress saved before copies recorded their changes", async () => {
-    const old = (savedAt, ids) => ({ stateVersion: 4, savedAt, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
+  it("carry over progress that dates from before copies counted their changes", async () => {
+    const old = (savedAt, ids) => ({ stateVersion: 4, savedAt, versions: { saved: savedAt }, totalAnswered: ids.length, srs: Object.fromEntries(ids.map((id) => [id, { seen: 1, lastSeen: savedAt }])), settings: {} });
     const gh = github(old(500, ["first"]));
     const [a, b] = [device(gh, { saved: old(500, ["first"]) }), device(gh, { saved: old(500, ["first"]) })];
     a.practise("a");
     b.practise("b");
     await settle(gh, [a, b]);
     [a, b].forEach((d) => expect(d.skills()).toEqual(["a", "b", "first"]));
-    expect(gh.remote.stateVersion).toBe(4);
   });
 });
 

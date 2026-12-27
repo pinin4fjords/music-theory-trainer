@@ -121,7 +121,7 @@ function boot(opts) {
   const saveWarning = saveWarningController.create({
     doc, store, gist, router, subscribeSync: sync.subscribeSync, notifySync: sync.notifySync,
   });
-  environmentController.create({ doc, store });
+  environmentController.create({ doc });
 
   const ctx = {
     store,

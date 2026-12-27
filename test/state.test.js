@@ -268,7 +268,7 @@ describe("state - lab notes", () => {
 
 describe("state - reconciling copies", () => {
   const S = globalThis.MTT.storage;
-  const withHistory = (savedAt, n) => ({ stateVersion: 4, savedAt, totalAnswered: n, srs: {}, settings: { grade: 5 } });
+  const withHistory = (savedAt, n) => ({ stateVersion: 4, savedAt, versions: savedAt ? { saved: savedAt } : {}, totalAnswered: n, srs: {}, settings: { grade: 5 } });
 
   it("takes a copy from another device and rejects one that isn't progress", () => {
     const store = state.create({ storage: memoryStore(), now: () => 1 });

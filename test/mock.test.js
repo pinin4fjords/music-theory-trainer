@@ -495,7 +495,6 @@ describe("mock papers for Grades 6 to 8", () => {
       papers.forEach((p) => {
         const rec = storage.normalizeMock(mock.record(p, allRight(p), { startedAt: 1, finishedAt: 2, limitMin: 180 }));
         expect(rec.items).toHaveLength(p.items.length);
-        expect(mock.isBanded(rec)).toBe(true);
         expect(mock.tally(grade, rec.items)).toMatchObject({ earned: 100, marks: 100, band: "Distinction" });
         expect(mock.score(p, [])).toMatchObject({ earned: 0, marks: 100, band: "Below Pass" });
       });
@@ -577,23 +576,7 @@ describe("mock marking and records", () => {
     expect(rec.items.map((it) => it.section)).toEqual(p.items.map((it) => it.section));
     expect(rec.items[extractAt].answers).toHaveLength(parts);
     expect(mock.tally(2, storage.normalizeMock(rec).items)).toEqual(mock.score(p, responses));
-    expect(mock.isBanded(storage.normalizeMock(rec))).toBe(true);
     expect(mock.matches(mock.paper(content, 2, p.seed), rec)).toBe(true);
-    const changed = Object.assign(JSON.parse(JSON.stringify(rec)), { questions: null });
-    expect(mock.matches(mock.paper(content, 2, p.seed), changed)).toBe(true);
-    changed.items[0].answers = ["something else"];
-    expect(mock.matches(mock.paper(content, 2, p.seed), changed)).toBe(false);
-  });
-
-  it("loads a record marked one mark per question as unbanded", () => {
-    const old = {
-      seed: 5, grade: 2, startedAt: 1, finishedAt: 2, limitMin: 30, timedOut: false, earned: 9, marks: 17,
-      items: [{ objectiveId: "keys.relative.g2", topicId: "g2-keys", marks: 1, earned: 1, picks: ["A minor"], answers: ["A minor"] }],
-    };
-    const rec = storage.normalize({ mocks: [old] }).mocks[0];
-    expect(rec).toMatchObject({ earned: 9, marks: 17, limitMin: 30 });
-    expect(rec.items[0]).toMatchObject({ section: "", value: 0, marks: 1, earned: 1 });
-    expect(mock.isBanded(rec)).toBe(false);
   });
 
   it("are stored apart from practice: no SRS card, no answer count", () => {

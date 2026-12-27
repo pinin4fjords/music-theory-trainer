@@ -38,7 +38,6 @@ and `versions` counts the changes saved under each id. It says nothing about the
 - `epoch` goes up when the learner resets, restores a backup or chooses which copy to keep. The higher epoch
   replaces the other copy, even one with later practice, so what was thrown away does not come back.
 - A copy with no history never replaces one with some, unless it was reset.
-- Progress saved without `versions` (v3 and before) is compared by `savedAt`. A reset made then replaces only copies last saved before it.
 - On connecting to a Gist or linking a file that holds progress, the learner chooses which copy to keep, unless one was
   made from the other and neither has been reset, restored or chosen since. Then they are compared and merged like any others.
 
@@ -71,15 +70,16 @@ A copy from before `OLDEST_VERSION` in the browser's own storage is put aside be
 If there is no room to put the `localStorage` copy aside, nothing is saved there and the learner is told. Progress that the
 app kept under its first names (`mtt.v1`, and `state` in IndexedDB) is neither read nor deleted.
 
-State is **versioned** (`stateVersion`). On load, legacy data is run forward through a
-migration pipeline to the current shape, so a returning learner never loses progress:
+State is **versioned** (`stateVersion`). The app reads versions from `OLDEST_VERSION` to `CURRENT_VERSION`, both 4, so
+no migration is needed yet. The fields of version 4 are those of `defaultState` in `src/core/storage.js`, and a new field
+or setting defaults in when state is loaded. A change that a default can't make good needs a new version: raise
+`CURRENT_VERSION` and add a step to `MIGRATIONS` that takes the version before to it. On load, each step from the saved
+version on is run in turn. To drop support for a version, raise `OLDEST_VERSION` and delete its step. Copies from before
+it are then refused as above.
 
-| Version | Shape | Migration |
-| --- | --- | --- |
-| v1 (legacy, no `stateVersion`) | `{ boxes: {id:int}, lastSeen: {id:ts}, streak, settings:{sound,grade} }` | → v2 |
-| v2 | `{ stateVersion:2, srs: {topicId: Card}, streak, bestStreak, daysPracticed, totalAnswered, settings }` | the Leitner box and `lastSeen` become an SRS `Card`; box (the real progress) and scheduling are preserved → v3 |
-| v3 | `{ stateVersion:3, savedAt, srs: {objectiveId: Card}, legacyTopicSrs, labNotes, misses, misconceptionLog, answerLog, streak, bestStreak, daysPracticed, lastDay, practiceDays, paceSince, totalAnswered, answersToday, weeklyResults, settings:{sound,grade,mode,reducedMotion,theme,gradeChosen,sessionLength,midi,autoGrade,auralInitial,logAnswers,gradeSuggestionDismissed,backlogNoteHidden} }` | per-topic cards move to `legacyTopicSrs` and seed one card per objective (a topic with several objectives shares its evidence between them). New settings default in when state is loaded, so older v3 data needs no separate migration → v4 |
-| **v4 (current)** | v3 with `versions`, `epoch` and `changes` | `versions` starts from `savedAt`. It is kept under its own keys in `localStorage` (`mtt.progress`) and IndexedDB (`progress`). An older version of the app asks to be reloaded rather than save over v4 progress |
+Version 4 is kept in `localStorage` under `mtt.progress` and in IndexedDB under `progress`. `versions` can hold a count
+under `saved`: the time of the last save made before changes were counted. `legacyTopicSrs` holds skill cards from when
+progress was kept by topic. Nothing reads them, but they are kept through loading, merging and syncing.
 
 `weeklyResults` (`src/core/trends.js`) keeps the last 12 weeks that have any answers: for each
 grade practised, the number of answers, the credit earned, and how many skills were

@@ -192,6 +192,5 @@ describe("question fingerprints", () => {
     expect(mock.matches(p, rec)).toBe(true);
     const items = p.items.map((it, i) => (i ? it : { ...it, q: { ...it.q, prompt: "Another question" } }));
     expect(mock.matches({ ...p, items }, rec)).toBe(false);
-    expect(mock.matches({ ...p, items }, { ...rec, questions: null })).toBe(true);
   });
 });

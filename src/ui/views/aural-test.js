@@ -588,8 +588,7 @@ function render(main, ctx, arg) {
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Test ${C.escapeHtml(it.test)} · ${C.escapeHtml(it.task)}</span>`
       + `<span class="breakdown-score">${Math.round(it.credit * 100)}%</span></h3>`));
     if (behind) {
-      // A result kept without its clef names it in the text of its prompt.
-      questionScope.chooseClef(behind.q, it.clef || (/\bBass clef\b/.test(it.prompt) ? "bass" : "treble"));
+      questionScope.chooseClef(behind.q, it.clef);
       box.appendChild(C.el(`<div class="mock-item-prompt">${questionScope.answered(behind.q)}</div>`));
       const sound = question.soundRow(ctx, behind.q, behind.plays);
       if (sound) box.appendChild(sound);
