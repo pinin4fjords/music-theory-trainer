@@ -19,7 +19,6 @@
  *   valuesDrawn(q, rests) -> the note values drawn on them, or the rests
  *   pitchesUsed(q)    -> each line or space, as "treble C4", with a note drawn on
  *                        those or on the staff to write on, to start with or in the answer
- *   METRE_OF_SIGN     -> the signs written in place of a metre
  */
 import music from "../music.js";
 import notation from "../notation.js";
@@ -71,10 +70,6 @@ const pitchesUsed = (q) => {
     .filter((n) => n && n.letter && !n.rest).map((n) => `${clef} ${n.letter}${n.octave}`));
 };
 
-// The common-time and alla breve signs written in place of their metres.
-const METRE_OF_SIGN = { C: "4/4", "C|": "2/2" };
-const staffMetre = (ts) => METRE_OF_SIGN[ts] || ts;
-
 function metreOf(q) {
   if (q.buildTask && q.buildTask.timeSignature) return q.buildTask.timeSignature;
   return q.meta && (q.meta.type === "timesig" || q.meta.type === "metre") ? q.meta.sig : null;
@@ -113,7 +108,7 @@ const FACTS = {
   timeSignatures: {
     allowed: (scope) => scope.timeSignatures,
     text: (t) => all(t, /\b\d{1,2}\/\d{1,2}\b/g),
-    question: (q) => [metreOf(q), ...stavesShown(q).map((staff) => staff.timeSignature && staffMetre(staff.timeSignature))].filter(Boolean),
+    question: (q) => [metreOf(q), ...stavesShown(q).map((staff) => staff.timeSignature && RM.metreOfSign(staff.timeSignature))].filter(Boolean),
   },
   metreTypes: {
     allowed: (scope) => scope.metreTypes,
@@ -218,6 +213,6 @@ function valuesUsed(q) {
   return namedValues(q.extract ? { ...q, extract: { ...q.extract, parts: q.extract.parts.map(without) } } : without(q));
 }
 
-const api = { FACTS, namedValues, valuesUsed, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, pitchesUsed, METRE_OF_SIGN };
+const api = { FACTS, namedValues, valuesUsed, keyOf, metreOf, clefsOf, stavesOf, hiddenNotes, answered, clefChosen, chooseClef, stavesShown, clefsPrinted, valuesDrawn, pitchesUsed };
 
 export default api;
