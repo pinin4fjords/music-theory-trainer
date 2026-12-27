@@ -383,6 +383,7 @@ function normalizeClean(data) {
   ["streak", "bestStreak", "daysPracticed", "totalAnswered", "answersToday"].forEach((k) => { out[k] = count(out[k]); });
   out.streak = Math.min(out.streak, LONGEST_STREAK);
   out.lastDay = dayOrNull(out.lastDay);
+  if (out.lastDay) out.streak = Math.max(1, out.streak);
   if (!Number.isFinite(out.paceSince)) out.paceSince = null;
   out.practiceDays = practiceDays.normalize(data.practiceDays, out.streak, out.lastDay);
   out.answersTodayDay = dayOrNull(out.answersTodayDay);

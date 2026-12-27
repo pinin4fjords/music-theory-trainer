@@ -21,6 +21,7 @@
  *
  * Default export: the module's API object.
  */
+import icons from "../icons.js";
 import realMusic from "../../content/real-music.js";
 import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
@@ -38,6 +39,7 @@ import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
 import answerClock from "../quiz/answer-clock.js";
 import encoreCard from "../encore-card.js";
+import momentStaves from "../moment-staves.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
@@ -185,6 +187,7 @@ function render(main, ctx, arg) {
   const sessionLabel = single ? ctx.session.drillLabel(single) : `${C.gradeLabel(settings.grade)} ${PRACTICE_LABEL[curriculum]}`;
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
+  const skipped = new Set(); // the questions, by index, that could not be shown
   let score = resuming ? Math.max(0, Number(saved.score) || 0) : 0;
   let stopQuestion = () => {}; // lets go of the current question's keys, mic and clock
   // True while there's a live, resumable session to protect - cleared once
@@ -351,6 +354,7 @@ function render(main, ctx, arg) {
       });
     } catch {
       // A question that cannot be shown is skipped rather than ending the session.
+      skipped.add(idx);
       idx++;
       return nextQuestion();
     }
@@ -458,7 +462,7 @@ function render(main, ctx, arg) {
     const first = session.length >= 5 && ctx.store.recordSessionDay(ctx.now());
     clearScreen();
     const st = ctx.store.get();
-    const streakLine = `🔥 ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
+    const streakLine = `${icons.streakIconHtml()} ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
     const view = C.el(`<div class="view"></div>`);
     const counted = session.length - secondGoes.length;
@@ -495,7 +499,14 @@ function render(main, ctx, arg) {
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
-    const encore = encoreCard.card(ctx, session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick) => !pick.secondGo), ctx.rng.create(`encore-${rng.seed}`));
+    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick, i) => !pick.secondGo && !skipped.has(i));
+    const tune = score >= counted / 2 && momentStaves.session(ctx, answered.map((pick) => pick.correct));
+    if (tune) {
+      finishCard.classList.add("moment");
+      finishCard.prepend(tune);
+      momentStaves.cadence(ctx);
+    }
+    const encore = encoreCard.card(ctx, answered, ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {

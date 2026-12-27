@@ -20,11 +20,14 @@ fs.mkdirSync(out);
 // The licences of the code, fonts and music have to be distributed with them.
 const LICENCES = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/vendor/licenses"];
 
+// Only iOS asks for a launch screen, and only one of them, so they are not kept for offline use.
+const LAUNCH = "icons/launch";
+
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const shell = [...worker.matchAll(/^\s*"([^"]+)",$/gm)].map((m) => m[1]);
 if (!shell.includes("index.html")) throw new Error("Could not read the SHELL list in sw.js");
 
-for (const file of [...shell, "sw.js", ...LICENCES]) {
+for (const file of [...shell, "sw.js", LAUNCH, ...LICENCES]) {
   fs.cpSync(path.join(root, file), path.join(out, file), { recursive: true });
 }
 

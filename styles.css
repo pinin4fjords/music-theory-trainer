@@ -26,7 +26,8 @@
   --line: #e6e8ec;        /* --line and --line-strong: hairlines that only divide or decorate */
   --line-strong: #d3d7dd;
   --line-mark: #828894;   /* a line that has to be seen: >= 3:1 on every surface */
-  --accent: #4f46e5;      /* indigo - the only chromatic note */
+  --brand: #4f46e5;       /* the app icon's indigo, in either theme */
+  --accent: var(--brand); /* the only chromatic note */
   --accent-strong: #4338ca;
   --accent-soft: #eef0fe;
   --btn-bg: #11141a;      /* primary action: ink */
@@ -94,7 +95,7 @@
    keyboards keep the light theme's colours. */
 [data-theme="dark"] :is(.kb-key, .piano-kb) {
   --paper: #ffffff; --ink: #0e1116; --line-mark: #828894;
-  --accent: #4f46e5; --accent-soft: #eef0fe; --btn-fg: #ffffff;
+  --accent: var(--brand); --accent-soft: #eef0fe; --btn-fg: #ffffff;
 }
 [data-theme="dark"] .piano-kb { background: var(--paper); }
 .piano-kb text { font-size: 12px; font-weight: 700; }
@@ -169,7 +170,8 @@ header.appbar {
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; font-size: var(--text-heading); letter-spacing: -0.03em; cursor: pointer; user-select: none; }
-.brand-note { height: 1.1em; margin-right: .3em; vertical-align: -.16em; color: var(--accent); }
+.brand-note { height: 1.1em; margin-right: .3em; vertical-align: -.16em; color: var(--accent); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+.brand:active .brand-note { transform: translateY(-5px) rotate(-8deg); }
 .brand-sub { font-weight: 400; font-size: var(--text-label); color: var(--muted); letter-spacing: 0; }
 nav.tabs { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
 nav.tabs button {
@@ -556,6 +558,10 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .playable-staff { position: relative; isolation: isolate; width: fit-content; max-width: 100%; }
 .playable-staff > .audio-btn::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
 .playable-staff.bare > .audio-btn { position: absolute; inset: 0; border: 0; }
+/* Shaped before they are drawn, so that nothing moves when they arrive. */
+.playable-staff.bare { width: 100%; }
+.playable-staff.bare .staff[data-staff] { min-height: 0; aspect-ratio: var(--stave-shape, 3.8); }
+.playable-staff.bare .staff svg { display: block; width: auto; height: 100%; margin: 0 auto; }
 .playable-staff > .sound-off-note { position: relative; z-index: 1; }
 .playable-staff.playing .staff { color: var(--accent); }
 .playable-staff.playing > .audio-btn { border-color: var(--accent); color: var(--accent); }
@@ -564,7 +570,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* A stave drawn as decoration (`display` in src/notation.js): its lines fade out at
    both ends, and each note takes the accent colour as it sounds. */
 .staff-display svg {
-  width: 100%;
   -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
           mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
 }
@@ -577,6 +582,48 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) {
   .playable-staff:hover .staff-display { color: var(--ink); }
   .playable-staff:not(.playing):hover .stave-line { stroke-opacity: 1; }
+}
+
+/* The day's opening on Home, and a finished session as a tune (src/ui/moment-staves.js). */
+:is(.daily-motif, .session-tune) .staff-wrap { margin: 0; }
+.daily-motif-name { min-height: 1.5em; margin: 0; text-align: center; color: var(--ink-soft); font-size: var(--text-small); transition: opacity .5s 1s; }
+.daily-motif-name:empty { opacity: 0; }
+.home-view .page-heading {
+  display: grid; grid-template-columns: auto minmax(0, 340px); justify-content: space-between; align-items: center; gap: 0 32px;
+  max-width: none; padding: 14px 0;
+}
+.session-tune { --stave-shape: 5; max-width: 520px; margin: -6px auto 6px; }
+.playable-staff .staff-sounding.staff-crossed, .playable-staff.playing .staff-sounding.sounded.staff-crossed { color: var(--ink-faint); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + var(--nth) * 65ms) backwards; }
+}
+@keyframes note-lands { from { opacity: 0; transform: translateY(-34px); } }
+/* The app icon's colours in either theme, for something finished. */
+.moment {
+  --paper: var(--brand); --ink: #ffffff; --ink-soft: #e4e2ff; --ink-faint: #c4c0ff; --accent: #ffffff;
+  --line-strong: #a5a0f5; --line-mark: #c4c0ff; --hover: #5f57e9; --accent-soft: #5f57e9;
+  background: var(--paper); color: var(--ink); border-color: transparent; border-radius: var(--radius);
+}
+.home-view .page-heading.moment { grid-template-rows: auto 1fr; margin: 6px 0 20px; padding: 22px 26px 12px; }
+.moment > .daily-motif { grid-area: 1 / 2 / span 2; }
+.home-view .moment > .done-streak { align-self: start; margin: 6px 0 10px; }
+/* Dimmer than white, for the notes to brighten as they sound. */
+.moment .daily-motif .staff-display { color: #d9d6ff; }
+.streak-notes { display: block; height: 48px; max-width: 100%; margin: 0 0 4px; overflow: visible; fill: var(--accent); }
+.streak-notes :is(.hollow, .stem, .bar-line) { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.streak-notes .hollow { stroke-width: 2.4; }
+.streak-notes .bar-line { stroke: var(--line-mark); }
+.streak-notes text { fill: var(--ink-soft); font-size: var(--text-label); }
+.streak-note { height: 1.05em; vertical-align: -.15em; color: var(--accent); }
+@media (max-width: 700px) {
+  .home-view .page-heading { grid-template-columns: minmax(0, 1fr); padding: 0 0 4px; row-gap: 12px; }
+  .home-view .page-heading.moment { grid-template-rows: none; padding: 20px 20px 6px; row-gap: 0; }
+  .moment > .daily-motif { grid-area: auto; }
+}
+/* Where it would push the practice buttons under the tab bar. */
+@media (max-width: 700px) and (max-height: 640px), (max-height: 500px) {
+  .page-heading:not(.moment) > .daily-motif { display: none; }
+  .home-view .page-heading:not(.moment) { padding-bottom: 18px; }
 }
 
 /* Interactive staff editor (src/staff-editor.js). */
@@ -1864,9 +1911,7 @@ nav.tabs > button {
 }
 .onboarding-copy > p:not(.eyebrow) { max-width: 540px; margin: 24px 0 0; color: var(--ink-soft); }
 .onboarding-copy h1 span { display: block; }
-.onboarding-copy .playable-staff { width: 100%; max-width: 480px; margin-top: 10px; }
-/* The shape the motif is drawn in, so that nothing moves when it arrives. */
-.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 442 / 116; }
+.onboarding-copy .playable-staff { max-width: 480px; margin-top: 10px; }
 .onboard-card { align-items: stretch; gap: 12px; margin: 0; padding: clamp(26px, 4vw, 38px); }
 .onboard-card > .muted { margin: 0; }
 .grade-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }

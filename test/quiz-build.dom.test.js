@@ -13,7 +13,7 @@ function scaffold() {
   document.body.innerHTML = `
     <header class="appbar"><nav class="tabs"></nav>
       <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">🔥 0</span>
+      <span id="level">·</span><span id="streak">0</span>
       <input type="checkbox" id="sound-toggle" checked>
       <button id="theme-toggle" type="button">🌗</button>
       <select id="session-length-select"><option value="5">5</option><option value="10">10</option></select>

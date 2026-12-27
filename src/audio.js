@@ -258,6 +258,12 @@ function dispatch(piano, synth, secs, { over = false } = {}) {
   notifyState();
 }
 
+/** Whether a sound would play immediately. */
+function isReady() {
+  const p = pianoEngine();
+  return !p || p.isReady();
+}
+
 /**
  * Resolves true once a sound would play immediately (the piano is ready, or
  * the synth is in use), or false if cancel() is called or another sound asked
@@ -265,8 +271,7 @@ function dispatch(piano, synth, secs, { over = false } = {}) {
  * tasks start their response window when the sound starts, not before.
  */
 function ready() {
-  const p = pianoEngine();
-  if (!p || p.isReady()) return Promise.resolve(true);
+  if (isReady()) return Promise.resolve(true);
   return new Promise((resolve) => {
     readyWaiters.push(resolve);
     startWaiting();
@@ -438,7 +443,7 @@ function cancel() {
 const api = {
   START_LEAD_SEC,
   note, key, sequence, sequenceRhythm, sequencePair, sequenceAt, chord, events, freqSequence, freqChord,
-  after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, onLoadingChange, onSound, onEnabledChange,
+  after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, isReady, onLoadingChange, onSound, onEnabledChange,
 };
 
 export default api;

@@ -144,6 +144,9 @@ function startOfDay(ms, addDays) {
 }
 
 // Local calendar date (YYYY-MM-DD) for day-keyed records such as streaks.
+/** The day of a dayKey as a number, one more for each day. */
+const dayNumber = (key) => Date.parse(key) / DAY; // a date alone is read as UTC, where every day is as long
+
 function dayKey(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, "0");
@@ -351,7 +354,7 @@ function weakness(card) {
 
 const api = {
   SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
-  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, isDayKey, startOfDay, recentAccuracy, evidence, isConfirmed,
+  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, dayNumber, isDayKey, startOfDay, recentAccuracy, evidence, isConfirmed,
   isDue, isStuck, isResting, tier, priority, weakness, clampBox,
 };
 

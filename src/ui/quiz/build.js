@@ -108,7 +108,8 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
   const stopPiano = quiet || task.piano === false ? function () {} : buildFromPiano(panel, editor, task, C, ctx);
   view.appendChild(panel);
-  editor.focusFirst();
+  // The caller puts the question on the page, and focuses its prompt, once this returns.
+  queueMicrotask(() => editor.focusFirst());
 
   return function () {
     stopPiano();

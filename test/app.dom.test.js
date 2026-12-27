@@ -28,7 +28,7 @@ function scaffold() {
         <button type="button" data-tab="progress" data-routes="placement">Progress</button>
       </nav>
       <select id="grade-select"></select>
-      <span id="streak">🔥 0</span>
+      <span id="streak">0</span>
       <input type="checkbox" id="sound-toggle" checked>
       <input type="checkbox" id="auto-grade-toggle" checked>
       <button id="theme-toggle" type="button">🌗</button>
@@ -183,7 +183,7 @@ describe("DOM - quiz flow & feedback", () => {
     expect(document.querySelector(".finish-card h1").textContent).toMatch(/^(Full marks|Strong session|Getting there|A tough session)$/);
     expect(instance.store.get().totalAnswered).toBe(10);
     expect(instance.store.get().streak).toBe(1); // first session today
-    expect(document.getElementById("streak").textContent).toBe("🔥 1");
+    expect(document.getElementById("streak").textContent.trim()).toBe("1");
   });
 
   it("scores each topic only when one was asked more than once", () => {

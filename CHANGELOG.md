@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Home has a famous opening each day, one of 16. Press it to hear it, and its name appears.
+- When the day's practice is done, Home says so on a panel in the app icon's colours, with your run of days in notes: a quaver for each day, joining into
+  crotchets, minims and semibreves, with a bar for every eight days.
+- A session you get at least half right ends with your answers as a tune, a note each, with a cross by those you missed, and a soft cadence. Press
+  the stave to hear it. With sound off in Settings, nothing plays.
+- The count of days in a row has a quaver beside it, not a flame.
+- Opening the app from an iPhone or iPad home screen shows a launch screen. An app added before this may need adding again to get it.
 - **Your data** shows which version of the app you have and whether there is a newer one, with a button to refresh it. This helps most when Motif is
   on your home screen, where there is no reload button.
 - The Beethoven motif on the first screen is drawn on a sweeping stave, and its notes light up one by one as they sound.
