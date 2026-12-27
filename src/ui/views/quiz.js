@@ -465,9 +465,12 @@ function render(main, ctx, arg) {
     const streakLine = `${icons.streakIconHtml()} ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
     const view = C.el(`<div class="view"></div>`);
-    const graded = movesGrade && autoGrade.on(ctx) ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length) : null;
-    const promoted = !!graded && graded.moved === "up";
-    if (promoted) view.appendChild(graded.card);
+    /** @type {{ card?: HTMLElement, change?: string, announce?: string }} */
+    const grading = (movesGrade && (autoGrade.on(ctx)
+      ? autoGrade.afterSession(ctx, session.filter((p) => p.stretch).length)
+      : gradeSuggestion.afterSession(ctx))) || {};
+    const promoted = grading.change === "up";
+    if (promoted) view.appendChild(grading.card);
     const titleTag = promoted ? "h2" : "h1";
     const counted = session.length - secondGoes.length;
     const verdict = finishVerdict(score, counted);
@@ -517,9 +520,8 @@ function render(main, ctx, arg) {
       const intro = !promoted && score < counted / 2 && gradeIntro.unfinishedCard(ctx);
       if (intro) finishCard.after(intro);
       // A change of grade, made or offered, comes straight after the score; progress towards one can wait.
-      const change = graded ? graded.moved === "down" && graded.card : !autoGrade.on(ctx) && gradeSuggestion.card(ctx, { respectDismissal: true });
-      if (change) finishCard.after(change);
-      else if (graded && !promoted) view.appendChild(graded.card);
+      if (grading.change && !promoted) finishCard.after(grading.card);
+      else if (grading.card && !promoted) view.appendChild(grading.card);
     }
 
     const row = C.el(`<div style="display:flex;gap:10px;flex-wrap:wrap"></div>`);
@@ -529,7 +531,7 @@ function render(main, ctx, arg) {
     main.appendChild(view);
     C.scrollToTop();
     C.focus(view.querySelector("h1"), { preventScroll: true });
-    C.announce(`${graded && graded.announce ? `${graded.announce} ` : ""}Session complete. You scored ${score} out of ${counted}.`, true);
+    C.announce(`${grading.announce ? `${grading.announce} ` : ""}Session complete. You scored ${score} out of ${counted}.`, true);
   }
 
   // The skills missed in this session that keep being missed, each with its lesson and any

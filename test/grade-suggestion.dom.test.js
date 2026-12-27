@@ -47,6 +47,7 @@ describe("grade suggestion", () => {
     expect(inst.store.settings().grade).toBe(5);
     expect(document.getElementById("grade-select").value).toBe("5");
     expect(card.textContent).toMatch(/now practising at Grade 5/);
+    expect(document.activeElement).toBe(card.querySelector("h2"));
   });
 
   it("remembers a declined suggestion at session end, but still shows it on Progress", () => {
@@ -54,6 +55,7 @@ describe("grade suggestion", () => {
     buttonByText(/Stay on Grade 2/).click();
     expect(document.querySelector(".grade-suggestion")).toBeNull();
     expect(inst.store.settings().gradeSuggestionDismissed).toEqual({ from: 2, to: 5 });
+    expect(document.activeElement).toBe(document.querySelector("#main h1"));
 
     playSession(inst);
     expect(document.querySelector(".grade-suggestion")).toBeNull();
@@ -118,6 +120,12 @@ describe("automatic grading", () => {
     expect(app.store.get().gradeHistory[3]).toBeUndefined();
     expect(card.textContent).toMatch(/Staying on Grade 2/);
     expect(document.activeElement).toBe(card.querySelector("h1"));
+  });
+
+  it("tells a screen reader of an offered move", async () => {
+    playSession(boot());
+    await vi.waitFor(() => expect(document.querySelector("[aria-live=assertive]").textContent)
+      .toMatch(/^Ready for Grade 5\? Session complete\./));
   });
 
   it("opens the summary with a move up, and tells a screen reader of it", async () => {

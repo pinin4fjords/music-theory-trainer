@@ -765,7 +765,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   position: sticky; bottom: var(--tabbar-h, 0px); z-index: 1; padding: 8px 0; background: var(--bg);
 }
 .grade-suggestion > p { margin: 4px 0 14px; }
-.grade-suggestion > p:only-child { margin: 0; }
+.grade-suggestion > h2 + .grade-suggestion-actions:not(:empty) { margin-top: 14px; }
 .grade-suggestion-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .grade-change > p { margin: 4px 0 14px; }
 .grade-change > p:last-child { margin-bottom: 0; }
@@ -773,7 +773,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .grade-change.promoted .card-title { margin-bottom: 10px; font-size: var(--text-display); }
 .grade-change.promoted > .muted { max-width: 60ch; margin-inline: auto; }
 .grade-change.promoted > .grade-suggestion-actions { justify-content: center; }
-.grade-step { margin: 0 0 6px; font-size: var(--text-title); color: var(--ink-soft); }
+.grade-step { font-size: var(--text-title); color: var(--ink-soft); }
 .grade-step b { font-size: var(--text-numeral); color: var(--ink); }
 .stretch-tag {
   display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px;

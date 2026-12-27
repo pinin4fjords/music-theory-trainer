@@ -91,7 +91,7 @@ function checklist(C, s) {
 }
 
 function textCard(C, className, title, lines, tag = "h2") {
-  const el = C.el(`<div class="card ${className}"><${tag} class="card-title" tabindex="-1"></${tag}></div>`);
+  const el = C.el(`<div class="card ${className}"><${tag} class="card-title"></${tag}></div>`);
   el.querySelector(tag).textContent = title;
   lines.forEach((line) => { el.appendChild(C.el(`<p class="muted"></p>`)).textContent = line; });
   return el;
@@ -101,7 +101,7 @@ function textCard(C, className, title, lines, tag = "h2") {
  * End of a theory session: make the grade change recent answers call for and
  * announce it, or report on the stretch questions the session held.
  * @param {number} stretchAsked how many of the session's questions were stretch ones
- * @returns {{ card: HTMLElement, moved: "up"|"down"|null, announce: string }|null} the
+ * @returns {{ card: HTMLElement, change?: "up"|"down", announce?: string }|null} the
  *   card, which has the page's h1 for a move up, and what a screen reader should hear of a move
  */
 function afterSession(ctx, stretchAsked) {
@@ -113,7 +113,7 @@ function afterSession(ctx, stretchAsked) {
     if (!stretchAsked) return null;
     const card = textCard(C, "grade-change", `Grade ${s.grade + 1} stretch`, [`${stretchAsked} of these questions came from Grade ${s.grade + 1}.`]);
     card.append(checklist(C, s), C.help("How moving up works", moveUpHelp(s)));
-    return { card, moved: null, announce: "" };
+    return { card };
   }
 
   const { from, to } = change;
@@ -139,7 +139,7 @@ function afterSession(ctx, stretchAsked) {
 
   ctx.store.applyGradeChange(change);
   const el = textCard(C, copy.className, copy.title, [`${change.reason} ${copy.body}`], up ? "h1" : "h2");
-  if (up) el.prepend(C.el(`<p class="grade-step" aria-hidden="true"><span>${from}</span> → <b>${to}</b></p>`));
+  if (up) el.prepend(C.el(`<p class="grade-step" aria-hidden="true">${from} → <b>${to}</b></p>`));
   const actions = el.appendChild(C.el(`<div class="grade-suggestion-actions"></div>`));
   if (up) gradeIntro.offer(ctx, actions, to);
   actions.appendChild(C.button(copy.undo, () => {
@@ -150,7 +150,7 @@ function afterSession(ctx, stretchAsked) {
     el.replaceChildren(heading, C.el(`<p class="muted">${copy.undone}</p>`));
     C.focus(heading);
   }, { className: "ghost" }));
-  return { card: el, moved: change.direction, announce: copy.announce };
+  return { card: el, change: change.direction, announce: copy.announce };
 }
 
 /**
