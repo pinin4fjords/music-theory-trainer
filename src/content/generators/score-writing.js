@@ -520,7 +520,7 @@ const STYLES = [
     tells: "The left hand spreads each chord over more than an octave, and the pedal holds it together." },
   { of: "a hymn-like piece by <b>Schumann</b>", metres: ["2/4", "3/4", "4/4"], right: inTwoParts,
     left: (tune, harmony, bass) => {
-      const hands = handOver(harmony, bass, M.spelled("E", 0, 2), M.spelled("C", 0, 4), true);
+      const hands = handOver(harmony, bass, M.spelled("E", 0, 2), M.spelled("E", 0, 4), true);
       return fromSlots(tune.slots, (i) => hands[i]);
     },
     tells: "The left hand plays whole chords, and the right hand adds a 3rd or 6th below its tune." },
