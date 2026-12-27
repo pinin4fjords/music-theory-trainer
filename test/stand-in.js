@@ -32,3 +32,22 @@ export function readyPiano(overrides) {
     delete globalThis.AudioContext;
   };
 }
+
+const { audioInput } = globalThis.MTT;
+const realMic = { isAvailable: audioInput.isAvailable, startPitchDetection: audioInput.startPitchDetection, startOnsetDetection: audioInput.startOnsetDetection };
+
+/**
+ * Puts a microphone in place that hears only what a test passes to `onPitch`
+ * (singing) or `onFrame` (claps), set once the app opens it. It counts the
+ * times it is `opened` and `stopped`; `restore` puts the real one back.
+ */
+export function fakeMic() {
+  const mic = { onPitch: null, onFrame: null, opened: 0, stopped: 0, restore: () => { Object.assign(audioInput, realMic); } };
+  const openInto = (listener) => async (hear) => {
+    mic.opened++;
+    mic[listener] = hear;
+    return () => { mic.stopped++; };
+  };
+  Object.assign(audioInput, { isAvailable: () => true, startPitchDetection: openInto("onPitch"), startOnsetDetection: openInto("onFrame") });
+  return mic;
+}

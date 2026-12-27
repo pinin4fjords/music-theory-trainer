@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { bootApp, buttonByText } from "./app-harness.js";
+import { bootApp, buttonByText, learnerRecord, main } from "./app-harness.js";
 import auralData from "../src/content/aural/data.js";
 import mystery from "../src/content/mystery.js";
 import excerpts from "../src/content/aural/excerpts.js";
 
-const main = () => document.getElementById("main");
 const reveal = () => main().querySelector(".mystery-reveal");
 const guess = (period) => [...main().querySelectorAll(".mystery-periods button")].find((b) => b.textContent.startsWith(period));
 let date = 1;
@@ -50,8 +49,7 @@ describe("Mystery piece", () => {
 
   it("keeps the day's guesses when left, and the learner's record untouched", () => {
     const { inst, answer, wrong } = open();
-    const record = () => { const { srs, totalAnswered, weeklyResults, gradeHistory, streak } = inst.store.get(); return JSON.stringify({ srs, totalAnswered, weeklyResults, gradeHistory, streak }); };
-    const before = record();
+    const before = learnerRecord(inst);
     guess(wrong[1]).click();
     inst.router.navigate("home");
     inst.router.navigate("play", "mystery-piece");
@@ -60,6 +58,6 @@ describe("Mystery piece", () => {
     inst.router.navigate("home");
     inst.router.navigate("play", "mystery-piece");
     expect(reveal().hidden).toBe(false);
-    expect(record()).toBe(before);
+    expect(learnerRecord(inst)).toBe(before);
   });
 });

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { bootApp, buttonByText, drill, finishSession, giveUp } from "./app-harness.js";
+import { bootApp, buttonByText, drill, finishSession, giveUp, main } from "./app-harness.js";
 import { stuckCard } from "./srs-fixtures.js";
 
 const { content, session, srs } = globalThis.MTT;
-const main = () => document.getElementById("main");
 const NOW = new Date(2026, 0, 12, 19).getTime();
 
 const unit = session.scheduleUnits(session.gradeTopics(content, 5)).find((u) => u.grade === 5 && session.easierUnit(content, u, {}) && u.scheduledObjective.taskKind === "calculate");

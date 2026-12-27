@@ -2,11 +2,10 @@
 // What a learner with nothing answered yet is led to, on Home, in a session and
 // after a level check.
 import { beforeEach, describe, expect, it } from "vitest";
-import { bootApp, buttonByText, finishSession } from "./app-harness.js";
+import { bootApp, buttonByText, finishSession, main } from "./app-harness.js";
 import teach from "../src/core/teach.js";
 
 const { srs, content } = globalThis.MTT;
-const main = () => document.getElementById("main");
 const state = (over = {}) => ({ stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false }, ...over });
 const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const card = (correct) => ({ ...srs.defaultCard(), seen: 3, evidence: 3, correct });

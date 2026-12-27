@@ -78,7 +78,7 @@ describe("srs - Leitner promotion/demotion", () => {
   });
 });
 
-describe("srs - guess guard on brand-new cards (issue #50)", () => {
+describe("srs - guess guard on brand-new cards", () => {
   it("a sub-second correct on a new card does not graduate it on its own", () => {
     const c = srs.update(srs.defaultCard(), { correct: true, responseMs: 300, now: 0 });
     expect(c.box).toBe(0); // held: too fast to trust as knowledge
@@ -153,7 +153,7 @@ describe("srs - promotion credit", () => {
   });
 });
 
-describe("srs - graded quality (issue #47)", () => {
+describe("srs - graded quality", () => {
   it("a near-perfect take promotes like a clean correct", () => {
     const c = srs.update(srs.defaultCard(), { quality: 0.8, now: 0 });
     expect(c.box).toBe(1);

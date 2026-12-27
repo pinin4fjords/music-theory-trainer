@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerCurrent, bootApp, buttonByText, finishSession, giveUp } from "./app-harness.js";
+import { answerCurrent, bootApp, buttonByText, finishSession, giveUp, main } from "./app-harness.js";
 
 const { answerLog, content, practiceItems, quizResume, rng, secondGo, session, srs, storage } = globalThis.MTT;
 
@@ -19,7 +19,6 @@ function state(settings) {
     settings: { grade: 1, gradeChosen: true, sound: false, sessionLength: 10, autoGrade: false, logAnswers: true, ...settings } };
 }
 
-const main = () => document.getElementById("main");
 const label = () => document.querySelector(".topic-label").textContent;
 const isSecondGo = () => !!document.querySelector(".second-go-note");
 const prompt = () => document.querySelector(".quiz-prompt").innerHTML;

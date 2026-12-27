@@ -1,16 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
+import { memoryStore } from "./memory-store.js";
 
 const gistModule = globalThis.MTT.gist;
-
-function fakeStorage(seed) {
-  const values = new Map(Object.entries(seed || {}));
-  return {
-    getItem: (key) => values.has(key) ? values.get(key) : null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: (key) => values.delete(key),
-    snapshot: () => Object.fromEntries(values),
-  };
-}
 
 function response(body, status = 200) {
   return {
@@ -23,7 +14,7 @@ function response(body, status = 200) {
 
 describe("GitHub Gist sync credentials", () => {
   it("keeps one-time connection and automatic return visits functional", async () => {
-    const storage = fakeStorage();
+    const storage = memoryStore();
     const fetch = vi.fn()
       .mockResolvedValueOnce(response({ login: "learner" }))
       .mockResolvedValueOnce(response([{ id: "gist-7", description: "music-theory-trainer-progress" }]));
@@ -42,7 +33,7 @@ describe("GitHub Gist sync credentials", () => {
   });
 
   it("retains nothing when account or Gist validation fails", async () => {
-    const storage = fakeStorage();
+    const storage = memoryStore();
     const fetch = vi.fn()
       .mockResolvedValueOnce(response({ login: "learner" }))
       .mockResolvedValueOnce(response({ message: "Service unavailable" }, 503));
@@ -69,7 +60,7 @@ describe("GitHub Gist sync credentials", () => {
   });
 
   it("disconnect removes both the credential and Gist identifier", () => {
-    const storage = fakeStorage({
+    const storage = memoryStore({
       "mtt.gh.token": "ghp_example_secret",
       "mtt.gh.gistId": "gist-7",
     });
@@ -82,7 +73,7 @@ describe("GitHub Gist sync credentials", () => {
   });
 
   it("redacts a credential if an upstream error reflects it", async () => {
-    const storage = fakeStorage();
+    const storage = memoryStore();
     const fetch = vi.fn().mockResolvedValue(response({ message: "Rejected ghp_example_secret" }, 403));
     const gist = gistModule.create({ storage, fetch });
 
@@ -91,7 +82,7 @@ describe("GitHub Gist sync credentials", () => {
   });
 
   it("creates one private progress Gist and remembers its identifier", async () => {
-    const storage = fakeStorage({ "mtt.gh.token": "ghp_example_secret" });
+    const storage = memoryStore({ "mtt.gh.token": "ghp_example_secret" });
     const fetch = vi.fn().mockResolvedValue(response({ id: "gist-new" }));
     const gist = gistModule.create({ storage, fetch });
 
@@ -106,7 +97,7 @@ describe("GitHub Gist sync credentials", () => {
   });
 
   it("finds an existing progress Gist past the first page of results", async () => {
-    const storage = fakeStorage();
+    const storage = memoryStore();
     const page1 = Array.from({ length: 100 }, (_, i) => ({ id: "other-" + i, description: "notes" }));
     const fetch = vi.fn()
       .mockResolvedValueOnce(response({ login: "learner" }))
@@ -123,7 +114,7 @@ describe("GitHub Gist sync credentials", () => {
 
 describe("GitHub Gist sync status", () => {
   it("sends a change made while an upload is under way", async () => {
-    const storage = fakeStorage({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
+    const storage = memoryStore({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
     const state = { savedAt: 50 };
     const gist = gistModule.create({ storage, fetch: async () => { state.savedAt = 60; return response({}); } });
     await gist.push(state);
@@ -137,7 +128,7 @@ describe("GitHub Gist sync status", () => {
   }
 
   it("records the last success and skips a push the Gist already holds", async () => {
-    const storage = fakeStorage(CONNECTED);
+    const storage = memoryStore(CONNECTED);
     const fetch = vi.fn().mockResolvedValueOnce(gistWith({ savedAt: 50 })).mockResolvedValue(response({}));
     const gist = gistModule.create({ storage, fetch, now: () => 1234 });
 
@@ -151,7 +142,7 @@ describe("GitHub Gist sync status", () => {
   });
 
   it("keeps a failure visible until the next success, flagging a rejected token", async () => {
-    const storage = fakeStorage(CONNECTED);
+    const storage = memoryStore(CONNECTED);
     const fetch = vi.fn()
       .mockResolvedValueOnce(response({ message: "Bad credentials" }, 401))
       .mockResolvedValueOnce(response({}));

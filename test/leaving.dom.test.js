@@ -2,12 +2,11 @@
 // Whatever a screen or question starts (number keys, timers, sound, the
 // microphone) stops when it is left, replaced or covered.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, connectedPiano, finishSession, openQuestion, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, connectedPiano, finishSession, main, openQuestion, pageBody } from "./app-harness.js";
 import { standIn } from "./stand-in.js";
 
 const { audio, audioInput, audioPiano, rng, quizResume } = globalThis.MTT;
 
-const main = () => document.getElementById("main");
 const pressKey = (key) => {
   const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
   document.body.dispatchEvent(e);

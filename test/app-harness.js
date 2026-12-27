@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, vi } from "vitest";
+import { progressStore } from "./memory-store.js";
 
 const { app, midiInput, topics } = globalThis.MTT;
 
@@ -18,10 +19,21 @@ export function scaffold() {
     <main id="main" tabindex="-1"></main>`;
 }
 
+/** Saved progress in a store, by default a learner on Grade 4. */
 export function fakeStore({ sound = false, state } = {}) {
-  const seed = state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } };
-  const m = new Map([["mtt.v1", JSON.stringify(seed)]]);
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  return progressStore(state || { stateVersion: 2, srs: {}, settings: { grade: 4, gradeChosen: true, sound } });
+}
+
+/** The time openPage starts the app at. */
+export const NOW = 1700000000000;
+
+/**
+ * Opens the real page, keeping what localStorage and the address hold, as a
+ * reload does. `state` is the learner's saved progress, if any; `options` are app.boot's.
+ */
+export function openPage({ state, ...options } = {}) {
+  document.body.innerHTML = pageBody;
+  return app.boot({ document, storage: progressStore(state), now: () => NOW, ...options });
 }
 
 export async function connectedPiano() {
@@ -48,6 +60,17 @@ export function bootApp({ seed, midi, sound, state, now, body } = {}) {
   return app.boot({ document, storage: fakeStore({ sound, state }), seed, now, midi: midi || midiInput.create({ navigator: {} }) });
 }
 
+/** A question written for a test, given the details every question carries. */
+export function testQuestion(question, objectiveId = "test.dom") {
+  question.meta = Object.assign({}, question.meta, {
+    objectiveId,
+    taskKind: "recognise",
+    strand: "notation",
+    difficulty: 1,
+  });
+  return question;
+}
+
 // Opens a single-question quiz on topic `topicId`, with the question
 // that `pick(topic)` returns.
 export function openQuestion(inst, topicId, pick) {
@@ -71,6 +94,8 @@ export function chooseInHeader(grade) {
   select.dispatchEvent(new window.Event("change"));
 }
 
+export const main = () => document.getElementById("main");
+
 export const buttonByText = (re) => [...document.querySelectorAll("button")].find((b) => re.test(b.textContent));
 
 /** The button whose text matches, which must be there. */
@@ -78,6 +103,12 @@ export function button(re) {
   const b = buttonByText(re);
   if (!b) throw new Error(`No button ${re}`);
   return b;
+}
+
+/** The learner's results, as text to compare before and after an activity that must not change them. */
+export function learnerRecord(inst) {
+  const { srs, totalAnswered, weeklyResults, gradeHistory, streak } = inst.store.get();
+  return JSON.stringify({ srs, totalAnswered, weeklyResults, gradeHistory, streak });
 }
 
 /** Hands in a mock paper from its overview. */

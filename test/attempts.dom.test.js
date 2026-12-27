@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { bootApp, buttonByText, giveUp } from "./app-harness.js";
+import { bootApp, buttonByText, giveUp, main } from "./app-harness.js";
 
 const { music: M, quizResume } = globalThis.MTT;
 const OBJECTIVE = "intervals.number.g2";
@@ -10,7 +10,6 @@ const note = (letter, octave) => ({ letter, accidental: 0, octave });
 let instance;
 beforeEach(() => { instance = bootApp({ seed: "attempts", now: () => 1700000000000 }); });
 
-const main = () => document.getElementById("main");
 const hint = () => main().querySelector(".retry-hint");
 const reveal = () => main().querySelector(".reveal");
 const choice = (text) => [...main().querySelectorAll(".choice")].find((b) => b._choice === text);

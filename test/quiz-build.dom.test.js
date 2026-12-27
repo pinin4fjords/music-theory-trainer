@@ -1,31 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buttonByText, giveUp } from "./app-harness.js";
+import { buttonByText, giveUp, openPage } from "./app-harness.js";
 import build from "../src/ui/quiz/build.js";
 
-const { app, content, rng } = globalThis.MTT;
+const { content, rng } = globalThis.MTT;
 const M = globalThis.MTT.music;
 
 const note = (letter, accidental, octave) => ({ letter, accidental, octave });
 const press = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar"><nav class="tabs"></nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select"><option value="5">5</option><option value="10">10</option></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seed) {
-  const m = new Map();
-  if (seed) m.set("mtt.v1", JSON.stringify(seed));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
 
 const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true, theme: "system" } };
 
@@ -58,11 +40,10 @@ let instance;
 beforeEach(() => {
   window.location.hash = "";
   localStorage.removeItem(globalThis.MTT.quizResume.KEY);
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(RETURNING), now: () => 1700000000000, seed: "build-seed" });
+  instance = openPage({ state: RETURNING, seed: "build-seed" });
 });
 
-describe("DOM - build-task quiz questions (issue #21)", () => {
+describe("DOM - build-task quiz questions", () => {
   const base = { clef: "treble", editableCols: [0], spelling: "exact", ignoreOctave: true, range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") } };
 
   it("renders an interactive staff editor and a Check button instead of choices", () => {

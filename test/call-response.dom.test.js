@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootApp, buttonByText, connectedPiano } from "./app-harness.js";
+import { bootApp, buttonByText, connectedPiano, learnerRecord, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import midiInput from "../src/midi-input.js";
 import phrases from "../src/content/phrases.js";
 
 const { build } = phrases;
-const main = () => document.getElementById("main");
 const status = () => main().querySelector(".echo-status").textContent;
 const reveal = () => main().querySelector(".echo-reveal");
 let phrase, events, phases;
@@ -136,14 +135,13 @@ describe("Call and response", () => {
 
   it("stops listening when left, and leaves the learner's record alone", async () => {
     const { inst, press, midis } = await open();
-    const record = () => { const { srs, totalAnswered, weeklyResults, gradeHistory, streak } = inst.store.get(); return JSON.stringify({ srs, totalAnswered, weeklyResults, gradeHistory, streak }); };
-    const before = record();
+    const before = learnerRecord(inst);
     start();
     press(midis[0] + 1);
     buttonByText(/Another tune/).click();
     inst.router.navigate("home");
     expect(() => press(midis[0])).not.toThrow();
-    expect(record()).toBe(before);
+    expect(learnerRecord(inst)).toBe(before);
   });
 
   it("offers to turn sound on first", async () => {

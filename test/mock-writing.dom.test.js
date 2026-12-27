@@ -2,13 +2,12 @@
 // Mock papers for Grades 6 to 8 on screen: the longer writing and the scores.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import audio from "../src/audio.js";
-import { bootApp, button, handInMock, updateMockQuestions } from "./app-harness.js";
+import { bootApp, button, handInMock, main, updateMockQuestions } from "./app-harness.js";
 import { modelAnswer, startOf } from "./written-answers.js";
 
 const { mock } = globalThis.MTT;
 const RESUME_KEY = globalThis.MTT.quizResume.MOCK_KEY;
 const GRADES = [6, 7, 8];
-const main = () => document.getElementById("main");
 const sitting = () => JSON.parse(localStorage.getItem(RESUME_KEY));
 
 let inst;

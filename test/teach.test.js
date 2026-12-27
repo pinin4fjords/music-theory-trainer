@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import teach from "../src/core/teach.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
+import { memoryStore } from "./memory-store.js";
 
 const { content, notation: N, rng, session, validate, state, storage } = globalThis.MTT;
 const grades = content.grades.map((g) => g.grade);
-const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 describe("a grade's intro", () => {
   it.each(grades)("covers every topic, skill, term and sign new at Grade %i once", (grade) => {
@@ -111,7 +111,7 @@ describe("progress through an intro", () => {
   });
 
   it("is kept through a backup and never counts as practice", () => {
-    const store = state.create({ storage: memory(), now: () => 5 });
+    const store = state.create({ storage: memoryStore(), now: () => 5 });
     store.markTaught(["notation.clef.alto"]);
     store.hideIntro(4);
     const saved = storage.migrate(JSON.parse(store.exportJSON()));

@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import teach from "../src/core/teach.js";
-import { bootApp, buttonByText, giveUp } from "./app-harness.js";
+import { bootApp, buttonByText, giveUp, main } from "./app-harness.js";
 
-const main = () => document.getElementById("main");
 const press = (re) => buttonByText(re).click();
 const title = () => main().querySelector("h1").textContent;
 const seenGrade = (state) => ({ stateVersion: 3, srs: {}, settings: { grade: 4, gradeChosen: true, sound: false }, ...state });

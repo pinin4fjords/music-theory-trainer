@@ -1,36 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-
-const { app } = globalThis.MTT;
-
-function scaffold() {
-  document.body.innerHTML = `
-    <header class="appbar"><nav class="tabs">
-      <button type="button" data-tab="explore">Explainers</button>
-      <button type="button" data-tab="play">Playground</button>
-    </nav>
-      <select id="grade-select"></select>
-      <span id="level">·</span><span id="streak">0</span>
-      <input type="checkbox" id="sound-toggle" checked>
-      <button id="theme-toggle" type="button">🌗</button>
-      <select id="session-length-select"><option value="10">10</option></select>
-    </header>
-    <main id="main" tabindex="-1"></main>`;
-}
-
-function fakeStore(seed) {
-  const m = new Map();
-  if (seed) m.set("mtt.v1", JSON.stringify(seed));
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
-}
+import { openPage } from "./app-harness.js";
 
 const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false, theme: "system" } };
 
 let instance;
 beforeEach(() => {
   window.location.hash = "";
-  scaffold();
-  instance = app.boot({ document, storage: fakeStore(RETURNING), now: () => 1700000000000, seed: "surf" });
+  instance = openPage({ state: RETURNING, seed: "surf" });
 });
 
 function up(slot) { slot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); }
