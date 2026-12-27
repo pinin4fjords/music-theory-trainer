@@ -395,6 +395,14 @@ const NEW_ITEMS_WITH_BACKLOG = 1;
 // proportionally less often, so that a last item that is rarely drawn takes few places.
 const DAILY_ITEMS = 7;
 
+const isBegun = (srsMap, unit) => srs.tier(unitCard(srsMap, unit), 0) !== "unseen";
+
+/** When the item of a skill longest left to put right was missed, or null if none was before today. */
+function missedBefore(srsMap, unit, now) {
+  const since = itemMemory.missedSince(srsMap, cardKey(unit));
+  return since != null && since < srs.startOfDay(now) ? since : null;
+}
+
 /**
  * `n` places for new items, shared between skills by how many each has `left`, the highest grade
  * first and none with more than `most`.
@@ -422,12 +430,10 @@ function claimPlaces(skills, n, most = Infinity) {
  */
 function forItems(units, n, mostNew, srsMap, now) {
   const cardOf = (unit) => unitCard(srsMap, unit);
-  const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
-  if (!units.every(isBegun)) return [];
-  const today = srs.startOfDay(now);
+  if (!units.every((unit) => isBegun(srsMap, unit))) return [];
   const early = units.filter((unit) => !srs.isDue(cardOf(unit), now));
-  const waiting = early.map((unit) => ({ unit, since: itemMemory.missedSince(srsMap, cardKey(unit)) }))
-    .filter(({ since }) => since != null && since < today)
+  const waiting = early.map((unit) => ({ unit, since: missedBefore(srsMap, unit, now) }))
+    .filter(({ since }) => since != null)
     .sort((a, b) => a.since - b.since).slice(0, Math.ceil(n / 2));
   const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length }))
     .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
@@ -441,18 +447,15 @@ const LIST_SHARE = 0.15;
 
 /**
  * Up to `n` places for items of the lists that need more to be secure, most to those that need
- * most, the highest grade first. A list's first place is for an item missed on an earlier day, if any. None while the working `grade` has skills still to begin, as those come first.
+ * most, the highest grade first. A list's first place is for an item missed on an earlier day,
+ * if any. None while the working `grade` has skills still to begin, as those come first.
  */
 function forLists(units, n, grade, srsMap, now) {
-  const isBegun = (unit) => srs.evidence(unitCard(srsMap, unit)) > 0;
-  if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(unit))) return [];
-  const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(unit))
+  if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(srsMap, unit))) return [];
+  const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(srsMap, unit))
     .map((unit) => { const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit)); return { unit, left: needed - right }; });
-  const today = srs.startOfDay(now);
-  const isMissed = (unit) => { const since = itemMemory.missedSince(srsMap, cardKey(unit)); return since != null && since < today; };
-  const places = claimPlaces(behind, n);
-  const isFirst = (unit, i) => places.findIndex((other) => cardKey(other) === cardKey(unit)) === i;
-  return places.map((unit, i) => (isFirst(unit, i) && isMissed(unit) ? { ...unit, aim: "missed" } : unit));
+  const owed = new Set(behind.map(({ unit }) => unit).filter((unit) => missedBefore(srsMap, unit, now) != null).map(cardKey));
+  return claimPlaces(behind, n).map((unit) => (owed.delete(cardKey(unit)) ? { ...unit, aim: "missed" } : unit));
 }
 
 // Fraction of a higher-grade session reserved for lower-grade questions, so we
@@ -552,7 +555,8 @@ function build(opts) {
     hasBacklog ? NEW_ITEMS_WITH_BACKLOG : Infinity, srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
   const listsAsked = itemPicks.filter(({ topic }) => practiceItems.isMemorised(cardKey(topic))).length;
-  const listUnits = forLists(all, Math.min(Math.round(length * LIST_SHARE) - listsAsked, withoutStretch - missed - itemPicks.length), grade, srsMap, now);
+  const listQuota = Math.round(length * LIST_SHARE) - listsAsked;
+  const listUnits = forLists(all, Math.min(listQuota, withoutStretch - missed - itemPicks.length), grade, srsMap, now);
   itemPicks.push(...take(listUnits, listUnits.length));
   const coreLength = withoutStretch - itemPicks.length;
 

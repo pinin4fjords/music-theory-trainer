@@ -155,8 +155,8 @@ const LEFT_TO_CHANCE = 3;
  * never asked first. `asked(q)` keeps later questions off its items.
  *
  * Where the answer names the item, any question that offers it will do. If only one it
- * answered would, a learner could pick whichever choice they last missed. Two questions on one
- * item of a list are the exception: the first would answer the second.
+ * answered would, a learner could pick whichever choice they last missed. A second
+ * question on one item of a list is the last resort, as the first would answer it.
  */
 function planner(srsMap) {
   const memory = new Map();
@@ -180,7 +180,8 @@ function planner(srsMap) {
     const wanted = (aim === "new" ? [unmet, missed] : [missed, unmet]).filter((labels) => labels.length);
     if (!wanted.length) wanted.push(oldest(listed));
     const groups = wanted.map((labels) => new Set(labels.map((label) => label.toLowerCase())));
-    const isRepeat = (q) => practiceItems.isMemorised(id) && practiceItems.of(q).every((label) => known[label] === Infinity);
+    const isList = practiceItems.isMemorised(id);
+    const isRepeat = (q) => isList && practiceItems.of(q).every((label) => known[label] === Infinity);
     const need = (q) => {
       if (isRepeat(q)) return 0;
       const offered = practiceItems.offered(q).map((label) => label.toLowerCase());
