@@ -297,23 +297,32 @@ const REVIEW = {
   marks: "The speed and loudness suit its character, and I know where I would add slurs, accents or a crescendo.",
 };
 
+// `count` bars left to write, as a note to a beat for the learner to change.
+function blankBars(timeSignature, count, resting) {
+  const { bar, beat } = RM.metre(timeSignature);
+  const { duration, dots } = RM.valueOfTicks(beat);
+  return Array.from({ length: count * (bar / beat) }, () => ({ notes: [resting], duration, dots, rest: false, tie: false }));
+}
+
+// The sound of the line or space `by` steps from a note's own.
+const placeMidi = (n, by = 0) => M.spelledToMidi(M.fromDiatonic(M.diatonic(n) + by));
+// The editor's compass for an instrument's reach: up to the next line or space either way,
+// as a sharp or flat may lie between.
+const editorRange = ({ low, high }) => ({ minMidi: placeMidi(low, -1) + 1, maxMidi: placeMidi(high, 1) - 1 });
+
 function writing(tune, ask, review, { isPlanned = false } = {}) {
   const { home, instrument, timeSignature, bars, givenBars } = tune;
   const { clef } = instrument;
   const opening = openingOf(tune);
   const keySignature = M.keySignature(home.key, home.mode);
   const resting = M.stepInKey(opening[opening.length - 1].notes[0], 0, keySignature);
-  const { bar, beat } = RM.metre(timeSignature);
-  const empty = Array.from({ length: (bars - givenBars) * (bar / beat) }, () => ({ notes: [resting], ...RM.valueOfTicks(beat), rest: false, tie: false }));
+  const empty = blankBars(timeSignature, bars - givenBars, resting);
   const all = opening.concat(empty);
   const barlines = RM.expectedBarlines({ timeSignature, events: all });
   const check = checkFor(tune, opening.length, isPlanned);
-  // Up to the next line or space either way, as a sharp or flat may lie between.
-  const place = (n, by) => M.spelledToMidi(M.fromDiatonic(M.diatonic(n) + by));
   const reaches = check.players || [check];
   const low = reaches.map((r) => r.low).reduce((a, b) => (M.spelledToMidi(b) < M.spelledToMidi(a) ? b : a));
   const high = reaches.map((r) => r.high).reduce((a, b) => (M.spelledToMidi(b) > M.spelledToMidi(a) ? b : a));
-  const range = { minMidi: place(low, -1) + 1, maxMidi: place(high, 1) - 1 };
   return buildQ({
     prompt: ask,
     a11yText: M.spokenAccidentals(`${helpers.plain(ask)} The opening: ${N.describe(staveOf(tune, opening, { isEnd: false }))}`),
@@ -328,8 +337,8 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     endBar: "final",
     tools: ["duration", "dot", "rest", "tie", "insert", "barline"],
     maxColumns: 12 * bars,
-    range,
-    pianoRange: { from: Math.min(place(low, 0), M.spelledToMidi(low)), to: Math.max(place(high, 0), M.spelledToMidi(high)) },
+    range: editorRange({ low, high }),
+    pianoRange: { from: Math.min(placeMidi(low), M.spelledToMidi(low)), to: Math.max(placeMidi(high), M.spelledToMidi(high)) },
     check,
     ...(isPlanned && { plan: { bars, first: PHRASE, middle: !tune.target, ...(check.players && { players: check.players.map((p) => p.instrument) }), speeds: Object.keys(SPEEDS) } }),
     label: `A melody for ${instrument.name} in ${keyLabel(home)}`,
@@ -447,6 +456,6 @@ function endingsOf({ home, goals, events, instrument }) {
   return flows && !strays && noteOf(endings[0], target.sign.letter) ? { endings, keys } : {};
 }
 
-const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, longQuestion, compose, reachOf, sing, pitchesOf, crotchetSec, SPEEDS };
+const api = { continuationQuestion, answerQuestion, moveQuestion, wholeQuestion, longQuestion, compose, reachOf, sing, pitchesOf, crotchetSec, blankBars, editorRange, SPEEDS };
 
 export default api;

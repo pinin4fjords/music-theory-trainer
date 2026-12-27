@@ -263,10 +263,10 @@ const parseValue = (name) => BY_LENGTH.flatMap((duration) => [0, 1, 2].map((dots
   .find((v) => RM.valueName(v) === name);
 const ticksOf = (v) => RM.valueTicks(v.duration, v.dots);
 
-// Four note values in order of length.
 // `values` with the one at `i` and the next changing places.
 const swapNext = (values, i) => values.map((v, k) => (k === i ? values[i + 1] : k === i + 1 ? values[i] : v));
 
+// Four note values in order of length.
 function valueOrderQuestion(rng, grade) {
   const { noteValues, added } = SCOPE[grade];
   const first = pickAdded(rng, noteValues, added.noteValues);

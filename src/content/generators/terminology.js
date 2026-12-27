@@ -18,7 +18,7 @@ import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import gradeScope from "../grade-scope.js";
 
-const { pick, pickByAnswer, pickAdded, choices, tieredChoices, staffBlock, a11y, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
+const { pick, pickByAnswer, pickAdded, choices, tieredChoices, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
   tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = gradeScope;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
@@ -63,8 +63,7 @@ function ornamentQuestion(rng) {
   const sounds = `On this ${letter} it sounds <b>${noteList(played)}</b>.`;
   if (rng.bool(0.6)) {
     return withNotes({
-      prompt: `Which ornament does this sign show?` + staffBlock(spec),
-      a11yText: a11y("Which ornament does this sign show?", spec),
+      ...asked(`Which ornament does this sign show?`, spec),
       choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
       answer: o.name,
       explanation: `${cap(o.looks)} marks ${oneOf(o)}: ${o.desc}. ${sounds} ${nameOrigin(o)}${ORNAMENT_HISTORY}`,
@@ -73,8 +72,7 @@ function ornamentQuestion(rng) {
     }, (c) => ornamentLooks(named(ORNAMENTS, c)));
   }
   return withNotes({
-    prompt: `What does the ornament sign on this note tell the player to do?` + staffBlock(spec),
-    a11yText: a11y("What does the ornament sign on this note tell the player to do?", spec),
+    ...asked(`What does the ornament sign on this note tell the player to do?`, spec),
     choices: choices(rng, o.desc, ORNAMENTS.map((x) => x.desc)),
     answer: o.desc,
     explanation: `${o.plural ? "These are" : "This is"} ${oneOf(o)}: ${o.desc}. ${sounds} ${nameOrigin(o)}${ORNAMENT_HISTORY}`,
@@ -130,8 +128,7 @@ function ornamentSignQuestion(rng) {
     beams: RM.barBeams({ timeSignature: "3/4", events: notes, barlines }), brackets: [[at, at + written.length - 1]] };
   const words = (key) => `In ${key}, the notes under the bracket in this melody are an ornament written out in full. Which ornament is it?`;
   return withNotes({
-    prompt: words(`<b>${k}</b>`) + staffBlock(spec),
-    a11yText: a11y(words(k), spec),
+    ...asked(words(`<b>${k}</b>`), spec),
     choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
     answer: o.name,
     explanation: `${noteList(played)} ${o.plural ? "shows" : "is"} ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
@@ -323,8 +320,7 @@ function termInContextQuestion(rng, t, pool) {
   const spec = { clef: "treble", timeSignature: "4/4", notes };
   const q = termMeaningQuestion(rng, t, pool);
   return Object.assign(q, {
-    prompt: `How should this passage be played?` + staffBlock(spec),
-    a11yText: a11y("How should this passage be played?", spec),
+    ...asked(`How should this passage be played?`, spec),
     explanation: termExplain(t) + (mark.toLowerCase() === t.term.toLowerCase() ? "" : ` On a score it appears as ${ended(`<i>${mark}</i>`)}`),
   });
 }
@@ -382,8 +378,7 @@ function slurOrTieQuestion(rng) {
   const s = SIGNS.find((x) => x.id === (slur ? "slur" : "tie"));
   const ask = "Is the curved line between the bars a tie or a slur?";
   return {
-    prompt: ask + staffBlock(spec),
-    a11yText: a11y(ask, spec),
+    ...asked(ask, spec),
     choices: ["a tie", "a slur"],
     answer: slur ? "a slur" : "a tie",
     explanation: `The two notes are ${slur ? "a step apart, so this is a <b>slur</b>" : "the same pitch, so this is a <b>tie</b>"}. ${s.note}`,
@@ -418,8 +413,7 @@ function aboutSign(rng, s, pool, roll) {
   const field = byName ? "name" : "meaning";
   const ask = byName ? "What is the sign marked on this music called?" : "What does the sign marked on this music tell the player?";
   return withNotes({
-    prompt: ask + staffBlock(spec),
-    a11yText: a11y(ask, spec),
+    ...asked(ask, spec),
     choices: choices(rng, s[field], pool.filter((x) => !shown.includes(x.id)).map((x) => x[field])),
     answer: s[field],
     explanation: signLabel(s),
@@ -652,8 +646,7 @@ function instrumentPassageQuestion(rng) {
   const { question, answer, choices: list, why, fact = `${question} ${answer}` } = passageKindQuestion(rng, inst);
   const text = `This passage is for the <b>${inst.name}</b>. ${question}`;
   return withNotes({
-    prompt: text + staffBlock(spec),
-    a11yText: a11y(text.replace(/<[^>]+>/g, ""), spec),
+    ...asked(text, spec),
     choices: list,
     answer,
     explanation: `<b>${cap(answer)}.</b> ${why}`,

@@ -1394,7 +1394,7 @@ function extractQuestion(rng, grade) {
     const described = specs.map((spec, k) => `Bars ${k * HALF + 1} to ${(k + 1) * HALF}: ${N.describe(spec)}`);
     return {
       prompt: text + specs.map(staffBlock).join(""),
-      a11yText: [text.replace(/<[^>]+>/g, "")].concat(described).join(" "),
+      a11yText: [N.plainText(text)].concat(described).join(" "),
       extract: { parts, credit: ext.credit },
       audio: soundOf(ext),
       meta: { type: "extract", about: parts.flatMap((p) => p.about || []), key: ext.key, mode: ext.mode, kind: ext.kind, ...(ext.excerpt ? { excerpt: ext.excerpt.id } : {}) },

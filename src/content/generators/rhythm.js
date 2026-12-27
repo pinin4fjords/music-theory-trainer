@@ -503,8 +503,7 @@ function barCompletionQuestion(rng) {
   filled[filledAt] = isRest ? { rest: true, duration: gap.duration } : Object.assign(pitch(), { duration: gap.duration, dots: gap.dots });
   const beats = (len) => (len === 1 ? "half a beat" : `${len / 2} beat${len === 2 ? "" : "s"}`);
   return withNotes({
-    prompt: `Which single <b>${kind}</b> completes this bar of <b>${sig}</b>?` + staffBlock(spec),
-    a11yText: a11y(`Which single ${kind} completes this bar of ${sig}?`, spec),
+    ...asked(`Which single <b>${kind}</b> completes this bar of <b>${sig}</b>?`, spec),
     choices: choices(rng, answer, pool.map(label)),
     answer,
     explanation: `<b>${sig}</b> holds ${barLen / 2} crotchet beats. The written values fill ${beats(barLen - gapLen)}, so the gap is ${beats(gapLen)}: a <b>${answer}</b>.`
@@ -593,8 +592,7 @@ function irregularDivisionQuestion(rng) {
   };
   const used = value.crotchets + fillers;
   return withNotes({
-    prompt: `Which single <b>note</b> completes this bar of <b>${sig}</b>?` + staffBlock(spec),
-    a11yText: a11y(`Which single note completes this bar of ${sig}?`, spec),
+    ...asked(`Which single <b>note</b> completes this bar of <b>${sig}</b>?`, spec),
     choices: choices(rng, gapName, Object.values(GAP_NAMES)),
     answer: gapName,
     explanation: `The ${group.name} plays ${group.count} ${value.name}s in the time of 4, so it lasts one ${value.whole}. That uses ${beatCount(used)} of ${bar}, leaving ${beatCount(gap)}: a <b>${gapName}</b>.`,
@@ -627,8 +625,7 @@ function wholeBarRestQuestion(rng) {
   const spec = rhythmBuild.staffOf(sig, flat);
   const ask = `How many crotchet beats does the rest in bar ${silent + 1} of this melody in ${sig} last?`;
   return withNotes({
-    prompt: ask.replace(sig, `<b>${sig}</b>`) + staffBlock(spec),
-    a11yText: a11y(ask, spec),
+    ...asked(ask.replace(sig, `<b>${sig}</b>`), spec),
     choices: choices(rng, String(beats), ["1", "2", "3", "4"].filter((c) => c !== String(beats))),
     answer: String(beats),
     explanation: `${why} So the semibreve rest here lasts the whole bar: <b>${beats}</b> crotchet beats in ${sig}.`,
@@ -638,7 +635,7 @@ function wholeBarRestQuestion(rng) {
     || `${c} beats would fill a bar of ${c}/4.`));
 }
 
-const api = { basicValueQuestion, wholeBarRestQuestion, noteValueQuestion, timeClassifyQuestion, dottedPairQuestion,
+const api = { basicValueQuestion, wholeBarRestQuestion, timeClassifyQuestion, dottedPairQuestion,
   dottedValueQuestion, tupletQuestion, breveValueQuestion, demisemiquaverValueQuestion, simpleTimeQuestion,
   barCompletionQuestion, irregularTimeQuestion, irregularDivisionQuestion };
 

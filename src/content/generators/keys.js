@@ -12,7 +12,7 @@ import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 
 const { pick, choices, newItemFromSet, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
-  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, asked, pickByAnswer, altered } = helpers;
+  sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, NEW_LEAN, asked, pickByAnswer, altered } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = gradeScope;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => signsText(M.keySignature(key, mode));
@@ -42,8 +42,7 @@ function readKeySignatureQuestion(rng, mode, grade) {
   if (mode === "major" && sig.count < -1) why += " With flats, the key note is the second-to-last flat.";
   if (mode === "minor") why += ` A minor key shares its relative major's signature (${keyName(M.relativeMajorOf(key))} major), which starts on the 3rd note of the minor scale.`;
   return withNotes({
-    prompt: `Which <b>${mode}</b> key has this key signature?` + staffBlock(spec),
-    a11yText: a11y(`Which ${mode} key has this key signature?`, spec),
+    ...asked(`Which <b>${mode}</b> key has this key signature?`, spec),
     choices: list,
     answer: label(key),
     explanation: why,
@@ -61,7 +60,6 @@ function parallelMajorSig(key, mode) {
 // drawn, each as sharps and as flats, then the answer about evenly from the four, so that
 // neither the grade's new keys nor a sign in the key's name points to it. One size is
 // always new to the grade where it can be, and is asked for a little more often.
-const NEW_LEAN = 0.25;
 const NO_SIGNS_SHARE = 0.2;
 function keyFromFour(rng, mode, grade) {
   const keys = SCOPE[grade][`${mode}Keys`];
@@ -209,8 +207,7 @@ function melodicMinorQuestion(rng) {
   };
   const spec = { clef, notes };
   return withNotes({
-    prompt: `Is this a correctly written <b>${root} melodic minor</b> scale, <b>${dir}</b>?` + staffBlock(spec),
-    a11yText: a11y(`Is this a correctly written ${root} melodic minor scale, ${dir}?`, spec),
+    ...asked(`Is this a correctly written <b>${root} melodic minor</b> scale, <b>${dir}</b>?`, spec),
     choices: choices(rng, answer, faults.map(verdict)),
     answer,
     explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef, notes: correct }),

@@ -240,7 +240,7 @@ function transposeMelodyQuestion(rng) {
     : `This melody is written for <b>${inst.name}</b>, which ${inst.blurb}. Rewrite it at <b>concert pitch</b>.`;
   return buildQ(Object.assign(melodyTask("treble", to.sig, melody, target), {
     prompt: `${ask} The new key signature (${keyName(to.key)} ${mode}) is already there.` + staffBlock(source),
-    a11yText: `${ask.replace(/<[^>]+>/g, "")} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
+    a11yText: `${N.plainText(ask)} The new key signature, ${keyName(to.key)} ${mode}, is already there. Melody: ${N.describe(source)}`,
     explanation: `${cap(inst.name)} sounds ${interval} lower than written, so its part is written ${interval} <i>higher</i> than concert pitch. Every note moves by the same interval, letter names and all, and the key moves with it: ${keyName(from.key)} ${mode} becomes <b>${keyName(to.key)} ${mode}</b>.${outside.length ? ` A note outside the key moves by it too: ${M.andList(outside)}.` : ""}`
       + staffBlock(melodySpec("treble", to.sig, melody, target)),
     audio: rhythmAudio(melody.flat, { notes: toWritten ? melody.notes : target }),
