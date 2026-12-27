@@ -266,8 +266,9 @@ async function openTake(windowSize, hopMs, mode, onFrame) {
 }
 
 // Starts pitch detection. Calls `onPitch({ midi, cents, exact, clarity })` on
-// each frame: the nearest note, how far the pitch is from it, and the two together as a
-// fractional MIDI number. `midi` and `exact` are null when no pitch is heard. Resolves to a stop function. Rejects if permission is denied.
+// each frame: the nearest note, how far the pitch is from it, and the two
+// together as a fractional MIDI number. `midi` and `exact` are null when no pitch
+// is heard. Resolves to a stop function. Rejects if permission is denied.
 function startPitchDetection(onPitch) {
   return openTake(BUFFER_SIZE, PITCH_HOP_MS, "samples", ({ buf }, sampleRate) => {
     const { hz, clarity } = detectPitch(buf, sampleRate);

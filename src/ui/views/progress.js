@@ -219,7 +219,7 @@ function render(main, ctx) {
             <div class="miss-row-head"><span><b>${C.escapeHtml(p.label)}</b> · ${p.count} times recently</span></div>
             <p class="miss-answers">${p.rule}</p>
           </div>`);
-      const topic = allTopics.find((t) => (t.objectives || []).some((o) => o.id === p.objectiveId));
+      const topic = allTopics.find((t) => t.objectives.some((o) => o.id === p.objectiveId));
       const unit = topic && ctx.session.objectiveUnit(topic, p.objectiveId);
       if (unit) {
         row.appendChild(C.button(`Practise ${unit.scheduledObjective.title}`,

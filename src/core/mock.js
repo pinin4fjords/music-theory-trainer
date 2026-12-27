@@ -256,7 +256,7 @@ function gradeUnits(content, grade) {
   const byGrade = unitsByContent.get(content);
   if (!byGrade.has(grade)) {
     byGrade.set(grade, session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }).filter((t) => t.grade === grade))
-      .filter((u) => u.scheduledObjectiveId && !manifest.isEnrichment(u.scheduledObjectiveId)));
+      .filter((u) => !manifest.isEnrichment(u.scheduledObjectiveId)));
   }
   return byGrade.get(grade);
 }

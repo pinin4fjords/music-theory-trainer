@@ -2,8 +2,9 @@
  *
  * A chapter is one written topic and a step one thing to learn in it: a
  * learning objective with its short lesson, or a small group of terms or signs
- * (topic.vocabulary). A grade may open with a chapter of its own (`opening` on the grade), whose steps
- * carry their own questions and which appears nowhere else.
+ * (topic.vocabulary). A grade may open with a chapter of its own (`opening` on
+ * the grade), whose steps carry their own questions and which appears nowhere
+ * else.
  * What the learner has been taught (core/state.js `taught`) is kept by skill and
  * by word, not by step, so regrouping words cannot mark one that was never
  * shown. It is apart from the SRS: being shown something is not knowing it.

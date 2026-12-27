@@ -23,7 +23,6 @@ import performedMode from "./performed.js";
 const { pianoInput, keyboardRange, capturePiano } = pianoCapture;
 const { BLEED_TEXT, watchBleed, silence, micTake, UNFINISHED_SILENCE_MS, finishButton, clearResult, micOff, reportMicError, playMusic, verdict, recordQuietly } = takes;
 
-
 const NO_TAKE_TEXT = {
   silent: "No singing detected. Check the microphone and sing a little louder.",
   unclear: "Heard sound but no steady pitch. Sing each note on a clear \"la\", closer to the mic.",

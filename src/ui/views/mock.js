@@ -533,7 +533,7 @@ function render(main, ctx, arg) {
   function reviewItem(i, stored, q, banded) {
     const found = ctx.topics.locate(ctx.content, stored.topicId);
     const topic = found && found.topic;
-    const objective = topic && (topic.objectives || []).find((o) => o.id === stored.objectiveId);
+    const objective = topic && topic.objectives.find((o) => o.id === stored.objectiveId);
     const title = objective ? objective.title : stored.objectiveId;
     const got = banded && stored.marks
       ? `${tenths(mock.worth(stored))}/${tenths(stored.value)}` : `${stored.earned}/${stored.marks}`;

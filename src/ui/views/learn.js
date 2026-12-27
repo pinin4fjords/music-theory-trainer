@@ -100,7 +100,7 @@ function renderTopic(main, ctx, t, home) {
   const dig = digDeeper.button(ctx, t);
   if (dig) actions.appendChild(dig);
   v.appendChild(actions);
-  if ((t.objectives || []).length) v.appendChild(skillsCard(ctx, t));
+  v.appendChild(skillsCard(ctx, t));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));
 }

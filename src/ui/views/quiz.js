@@ -609,10 +609,10 @@ function render(main, ctx, arg) {
     return unseen(objectiveId) && !teach.isTaught(ctx.content, topic, objectiveId, ctx.store.get().taught);
   }
   function topicUnseen(topic, q) {
-    return (topic.objectives || []).map((o) => o.id).concat(q.meta.objectiveId).every(unseen);
+    return topic.objectives.map((o) => o.id).concat(q.meta.objectiveId).every(unseen);
   }
   function objectiveTitle(topic, q) {
-    const objective = (topic.objectives || []).find((o) => o.id === q.meta.objectiveId);
+    const objective = topic.objectives.find((o) => o.id === q.meta.objectiveId);
     return (objective || topic).title;
   }
 }
