@@ -16,7 +16,7 @@ function build(host, env) {
   A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. Count the semitones between two notes and you know the interval. <b>Two semitones</b> = a tone (major 2nd). <b>Seven</b> = a perfect 5th. <b>Twelve</b> = an octave.</p>
-        <p><b>How to use this.</b> Click one key to set the lower note, then another to set the upper. The interval name and semitone count appear below the keyboard. Click any highlighted key to hear it, or use the play buttons.</p>`));
+        <p><b>How to use this.</b> Click one key to set the lower note, then another to set the upper. The interval name and semitone count appear below the keyboard. Each key sounds as you press it, and the play buttons repeat your notes.</p>`));
 
   const INTERVAL_NAMES = [
     "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd",
@@ -31,7 +31,7 @@ function build(host, env) {
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
 
-  const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", onPress: pickMidi });
+  const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
   const keyEls = keyboard.keys();
   card.appendChild(keyboard.el);
 

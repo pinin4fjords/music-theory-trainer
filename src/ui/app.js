@@ -75,12 +75,7 @@ function boot(opts) {
     now: opts.now,
     gradeOf: trends.gradeFinder(content),
     onPersist: (s) => {
-      Promise.resolve(persist.mirror(s)).then((r) => {
-        const fileResult = r && r.file;
-        const failed = ![FILE_WRITE.OK, FILE_WRITE.UNLINKED].includes(fileResult);
-        if (failed && saveWarning.getFileWarning() !== fileResult) refreshPersistStatus();
-        saveWarning.setFileWarning(failed ? fileResult : null);
-      }, () => {});
+      Promise.resolve(persist.mirror(s)).then(noteFileResult, () => {});
     },
   });
   audio.setEnabled(store.settings().sound);
@@ -156,6 +151,7 @@ function boot(opts) {
     persistStatus: { supported: false, fileSupported: false, fileLinked: false },
     syncHeader: header.syncHeader,
     refreshPersistStatus,
+    noteFileResult,
     syncGist: sync.syncGist,
     subscribeSync: sync.subscribeSync,
     copyToChoose: sync.copyToChoose,
@@ -181,6 +177,16 @@ function boot(opts) {
   router.register("exams", afterExcerpts(examsView.render));
   router.register("reference", referenceView.render);
   router.register("credits", creditsView.render);
+  // Show or clear the warning about the linked file, given what mirror() resolved to.
+  // Returns whether progress was saved to it.
+  function noteFileResult(result) {
+    const kind = result && result.file;
+    const failed = ![FILE_WRITE.OK, FILE_WRITE.UNLINKED].includes(kind);
+    if (failed && saveWarning.getFileWarning() !== kind) refreshPersistStatus();
+    saveWarning.setFileWarning(failed ? kind : null);
+    return kind === FILE_WRITE.OK;
+  }
+
   function refreshPersistStatus() {
     return persist.init().then((status) => {
       ctx.persistStatus = Object.assign({}, status);

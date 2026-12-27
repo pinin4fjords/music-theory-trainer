@@ -3,8 +3,9 @@ import { families, plain } from "./choice-checks.js";
 import { isOwnForm } from "./choice-checks.js";
 import teach from "../src/core/teach.js";
 import questionScope from "../src/core/question-scope.js";
+import RM from "../src/rhythm-model.js";
 
-const { clefsOf, keyOf, metreOf, pitchesUsed, stavesOf, METRE_OF_SIGN } = questionScope;
+const { clefsOf, keyOf, metreOf, pitchesUsed, stavesOf } = questionScope;
 
 const { content, rng, music, notation } = globalThis.MTT;
 
@@ -251,7 +252,7 @@ describe("written generators keep to their grade's scope", () => {
       (q.extract ? [q, ...q.extract.parts] : [q]).flatMap((part) => [...pitchesUsed(part), ...pitchesUsed({ prompt: part.explanation || "" })])
         .forEach((pitch) => { if (!scope.pitches.includes(pitch)) expect.fail(`${pitch} is outside Grade ${family.grade}`); });
       stavesOf(q).forEach((staff) => {
-        if (staff.timeSignature) expect(scope.timeSignatures).toContain(METRE_OF_SIGN[staff.timeSignature] || staff.timeSignature);
+        if (staff.timeSignature) expect(scope.timeSignatures).toContain(RM.metreOfSign(staff.timeSignature));
         if (staff.keySignature) expect(signatures.has(staff.keySignature.count), `signature ${staff.keySignature.count}`).toBe(true);
       });
     });
