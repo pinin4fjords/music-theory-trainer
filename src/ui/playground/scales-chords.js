@@ -40,7 +40,6 @@ function render(view, ctx) {
   const M = ctx.music;
   const N = ctx.notation;
   const A = ctx.audio;
-  const SE = staffEditor;
   const playBtn = (label, fn) => C.playButton(label, () => { try { fn(); } catch { /* ignore */ } });
   const rangeFor = (clef) => ({ minMidi: M.noteToMidi(PG_RANGES[clef][0]), maxMidi: M.noteToMidi(PG_RANGES[clef][1]) });
 
@@ -138,7 +137,7 @@ function render(view, ctx) {
     C.clear(stage);
     stage.appendChild(C.el(`<p class="muted text-small" style="margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it by a line or space, and the ♯ ♮ ♭ buttons (or the S, N and F keys) to change its accidental.</p>`));
     const caption = C.el(`<div class="deg-row" aria-live="polite" style="margin:8px 0"></div>`);
-    const editor = SE.create({
+    const editor = staffEditor.create({
       clef: pg.clef,
       columns: pg.buildNotes.map((col) => col.map((n) => ({ letter: n.letter, accidental: n.accidental, octave: n.octave }))),
       editableCols: pg.buildNotes.map((_, i) => i),

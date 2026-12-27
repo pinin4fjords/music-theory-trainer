@@ -4,7 +4,6 @@
  *
  * Default export: the module's API object.
  *   promptEl(C, q)                  the prompt, with its text alternative
- *   playAudio(ctx, q, slower)       plays its sound, cutting off any other
  *   mount(ctx, view, q, { point, introduce, onFirst, onHint, onDone, onPart, onWaiting, helped, onHelp })
  *        -> { mode, prompt, answers, answer, stop, assisted }: puts the whole question in
  *        `view`, plays it after its lead (unless mode.audioOnRequest) and runs its tries. With
@@ -269,6 +268,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
 }
 
-const api = { promptEl, playAudio, soundRow, answeredRow, mount, slip, reveal };
+const api = { promptEl, soundRow, answeredRow, mount, slip, reveal };
 
 export default api;

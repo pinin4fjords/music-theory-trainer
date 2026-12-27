@@ -40,6 +40,7 @@ import takes from "../quiz/takes.js";
 import leadIn from "../quiz/lead-in.js";
 import question from "../quiz/question.js";
 import describe from "../../content/aural/describe.js";
+import examSitting from "./exam-sitting.js";
 
 const { AGAIN } = auralTest;
 // The pause between playings that run on from each other.
@@ -96,8 +97,7 @@ function render(main, ctx, arg) {
   const C = ctx.C;
   const exam = ctx.content.auralExam;
   const slot = ctx.auralTestResume;
-  let teardown = null;
-  const stop = () => { if (teardown) { teardown(); teardown = null; } };
+  const { show, stop, onStop } = examSitting.stage(C, main);
 
   const saved = arg && arg.resume ? savedSitting(ctx) : null;
   const past = arg && Number.isInteger(arg.review) ? ctx.store.get().auralTests[arg.review] : null;
@@ -105,14 +105,6 @@ function render(main, ctx, arg) {
   else if (past) review(past);
   else landing();
   return stop;
-
-  function show(view) {
-    stop();
-    C.clear(main);
-    main.appendChild(view);
-    const h = view.querySelector("h1");
-    if (h) C.focus(h);
-  }
 
   // A grade's tests, or null when they need excerpts that failed to load.
   function testsFor(grade, seed) {
@@ -150,24 +142,11 @@ function render(main, ctx, arg) {
       </div>`);
 
     view.prepend(C.button("← Exams", () => ctx.router.navigate("exams"), { className: "ghost back-link", ariaLabel: "Back to Exams" }));
-    const gradeRow = view.querySelector(".mock-grades");
     const rules = view.querySelector(".aural-test-rules");
-    grades.forEach((g) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "grade-pick";
-      b.dataset.value = String(g);
-      b.textContent = g === 0 ? "Initial" : String(g);
-      b.setAttribute("aria-label", C.gradeLabel(g));
-      b.addEventListener("click", () => { grade = g; paint(); });
-      gradeRow.appendChild(b);
-    });
+    const gradeRow = examSitting.optionRow(view.querySelector(".mock-grades"),
+      grades.map((g) => ({ value: g, label: g === 0 ? "Initial" : String(g), name: C.gradeLabel(g) })), (g) => { grade = g; paint(); }, "grade-pick");
     function paint() {
-      gradeRow.querySelectorAll("button").forEach((b) => {
-        const on = Number(b.dataset.value) === grade;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
+      gradeRow.press(grade);
       const tests = testsFor(grade, 1);
       startBtn.disabled = !tests;
       micNote.textContent = tests ? note : `${C.gradeLabel(grade)} needs music that could not be loaded. Check your connection, then reload the page.`;
@@ -214,19 +193,11 @@ function render(main, ctx, arg) {
 
     const records = ctx.store.get().auralTests;
     if (records.length) {
-      const card = C.el(`<div class="card"><h2 class="card-title">Past results</h2><div class="breakdown"></div></div>`);
-      const list = card.querySelector(".breakdown");
-      records.forEach((rec, i) => {
-        const when = rec.finishedAt ? new Date(rec.finishedAt).toLocaleDateString() : "";
-        const row = C.el(`<div class="breakdown-row mock-past">`
-          + `<span class="breakdown-title">${C.gradeLabel(rec.grade)} · ${rec.band}${when ? " · " + C.escapeHtml(when) : ""}</span>`
-          + `<span class="breakdown-score">${rec.mark}/${auralTest.TOTAL_MARKS}</span></div>`);
-        const actions = C.el(`<span class="mock-past-actions"></span>`);
-        actions.appendChild(C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review ${C.gradeLabel(rec.grade)} result ${i + 1}` }));
-        row.appendChild(actions);
-        list.appendChild(row);
-      });
-      view.querySelector("#aural-test-history").appendChild(card);
+      view.querySelector("#aural-test-history").appendChild(examSitting.pastResults(C, "Past results", records, (rec, i) => ({
+        what: `${C.gradeLabel(rec.grade)} · ${rec.band}`,
+        score: `${rec.mark}/${auralTest.TOTAL_MARKS}`,
+        actions: [C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review ${C.gradeLabel(rec.grade)} result ${i + 1}` })],
+      })));
     }
     show(view);
   }
@@ -270,7 +241,7 @@ function render(main, ctx, arg) {
     const micOn = () => !takes.micOff({ noMic: sitting.mic === false });
 
     stop();
-    teardown = () => { if (leave) { leave(); leave = null; } };
+    onStop(() => { if (leave) { leave(); leave = null; } });
 
     function save() {
       slot.save(Object.assign({}, sitting, { savedAt: ctx.now(), at, responses, chances }), ctx.resumeStore);
@@ -287,7 +258,7 @@ function render(main, ctx, arg) {
 
     function finish() {
       stop();
-      if (ctx.audio && ctx.audio.cancel) ctx.audio.cancel();
+      takes.silence(ctx);
       slot.clear(ctx.resumeStore);
       const rec = auralTest.record(Object.assign({}, sitting, { finishedAt: ctx.now() }), tests, responses, chances);
       review(ctx.store.recordAuralTest(rec) || rec, true);
@@ -301,7 +272,7 @@ function render(main, ctx, arg) {
 
     function paint() {
       if (leave) { leave(); leave = null; }
-      if (ctx.audio && ctx.audio.cancel) ctx.audio.cancel();
+      takes.silence(ctx);
       const shown = partScreen(screens[at]);
       leave = shown.cleanup;
       C.clear(main);
@@ -427,33 +398,22 @@ function render(main, ctx, arg) {
         save();
       }
 
+      function itemBox(q) {
+        return C.el(`<div class="aural-test-item"><div class="quiz-prompt">${q.prompt}</div></div>`);
+      }
+
       function choiceArea(q, ii) {
-        const box = C.el(`<div class="aural-test-item"></div>`);
-        const prompt = C.el(`<div class="quiz-prompt"></div>`);
-        prompt.innerHTML = q.prompt;
-        box.appendChild(prompt);
+        const box = itemBox(q);
         const current = responses[ti][pi][ii];
-        const buttons = modes.choiceButtons(box, C, q.choices, (choice, b) => select(b));
-        const mark = (picked) => buttons.forEach((b) => {
-          b.classList.toggle("selected", b === picked);
-          b.setAttribute("aria-pressed", String(b === picked));
-        });
-        function select(b) {
-          mark(b);
-          respond(ii, auralTest.chose(q, b._choice));
-        }
-        buttons.forEach((b) => b.classList.add("mock-choice"));
-        mark(buttons.find((b) => current && b._choice === current.given) || null);
+        const { buttons, select } = examSitting.heldChoices(C, box, q.choices, current ? current.given : null,
+          (choice) => respond(ii, auralTest.chose(q, choice)));
         if (part.items.length === 1) stops.push(modes.numberKeys(buttons, select));
         return box;
       }
 
       // Nothing is marked until the end, so each change is kept as it reads.
       function describeArea(q, ii) {
-        const box = C.el(`<div class="aural-test-item"></div>`);
-        const prompt = C.el(`<div class="quiz-prompt"></div>`);
-        prompt.innerHTML = q.prompt;
-        box.appendChild(prompt);
+        const box = itemBox(q);
         const current = responses[ti][pi][ii];
         const stopMode = modes.forQuestion(q).render(box, q, C, ctx, (picks) => {
           const marked = describe.mark(q.describe, picks);
@@ -467,10 +427,7 @@ function render(main, ctx, arg) {
       // The microphone panel, with a self-report under it for when the
       // microphone cannot take the answer.
       function performedArea(q, ii) {
-        const box = C.el(`<div class="aural-test-item"></div>`);
-        const prompt = C.el(`<div class="quiz-prompt"></div>`);
-        prompt.innerHTML = q.prompt;
-        box.appendChild(prompt);
+        const box = itemBox(q);
         const host = C.el(`<div></div>`);
         box.appendChild(host);
         const status = C.el(`<p class="muted text-small aural-test-taken" aria-live="polite"></p>`);
@@ -588,15 +545,11 @@ function render(main, ctx, arg) {
   function review(rec, justFinished) {
     const band = auralTest.bandOf(rec.mark);
     const view = C.el(`<div class="view mock-review"></div>`);
-    const bands = `<p class="mock-bands">${auralTest.BANDS.map((b) => {
-      const text = `${b.name} ${b.min}-${b.max}`;
-      return b.name === band.name ? `<b>${text}</b>` : text;
-    }).join(" · ")}</p>`;
     view.appendChild(C.el(`
       <div class="card finish-card">
         <div class="finish-score"><b>${rec.mark}</b><span>/ ${auralTest.TOTAL_MARKS}</span></div>
         <h1 tabindex="-1" class="mock-review-title">${C.gradeLabel(rec.grade)} aural: ${band.name}</h1>
-        ${bands}
+        ${examSitting.bandsHtml(auralTest.BANDS, band.name)}
         <p class="muted mock-review-note">An estimate only: examiners mark the aural tests as a whole, and a further hearing or attempt may lower the mark. Here each test is worth an equal share of the ${auralTest.TOTAL_MARKS} marks and earns it for how well its questions went; a question left unanswered earns nothing. This result is kept apart from your Aural practice.</p>
       </div>`));
 

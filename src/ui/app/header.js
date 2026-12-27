@@ -7,7 +7,6 @@
  * Default export: a factory, `{ create(deps) }`.
  */
 import icons from "../icons.js";
-import audio from "../../audio.js";
 import quizResume from "../../core/quiz-resume.js";
 import content from "../../content/index.js";
 import C from "../components.js";
@@ -102,7 +101,6 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     soundToggle.checked = store.settings().sound;
     soundToggle.addEventListener("change", () => {
       store.setSetting("sound", soundToggle.checked);
-      audio.setEnabled(soundToggle.checked);
     });
   }
 

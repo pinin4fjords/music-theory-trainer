@@ -8,10 +8,9 @@
  */
 import storage from "../../core/storage.js";
 import persist from "../../core/persist.js";
-import componentsApi from "../components.js";
+import C from "../components.js";
 
 function create({ doc, store, gist, router, subscribeSync, notifySync }) {
-  const components = componentsApi;
   const FILE_WRITE = persist.FILE_WRITE;
 
   let fileWarning = null;
@@ -43,11 +42,11 @@ function create({ doc, store, gist, router, subscribeSync, notifySync }) {
     saveWarningEl.hidden = !text;
     if (!text || saveWarningEl.dataset.text === text) return;
     saveWarningEl.dataset.text = text;
-    components.clear(saveWarningEl);
+    C.clear(saveWarningEl);
     const p = doc.createElement("span");
     p.textContent = text + " ";
     saveWarningEl.appendChild(p);
-    if (!store.readOnly) saveWarningEl.appendChild(components.button("Your data", () => router.navigate("data"), { className: "ghost" }));
+    if (!store.readOnly) saveWarningEl.appendChild(C.button("Your data", () => router.navigate("data"), { className: "ghost" }));
   }
   store.subscribe(renderSaveWarning);
   subscribeSync(renderSaveWarning);

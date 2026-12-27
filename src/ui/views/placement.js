@@ -9,11 +9,9 @@
  *
  * Default export: the module's API object.
  */
-import staffEditor from "../../staff-editor.js";
 import examCoverage from "../../content/exam-coverage.js";
 import placement from "../../core/placement.js";
 import practiceItems from "../../core/practice-items.js";
-import quizViewApi from "./quiz.js";
 import answerClock from "../quiz/answer-clock.js";
 import answerModes from "../quiz/answer-modes.js";
 import question from "../quiz/question.js";
@@ -39,11 +37,8 @@ function render(main, ctx) {
   const C = ctx.C;
   const store = ctx.store;
   const session = ctx.session;
-  const P = placement;
-  const quizView = quizViewApi;
-  const canBuild = !!(quizView && quizView.renderBuildTask && staffEditor);
   const rng = ctx.rng.create(ctx.seed != null ? ctx.seed : undefined);
-  const bands = P.plan(ctx.content, ctx.placementAnchors);
+  const bands = placement.plan(ctx.content, ctx.placementAnchors);
   const answers = [];
   const seen = new Set();
   let activeKeyHandler = null; // detaches the number-key listener
@@ -62,17 +57,17 @@ function render(main, ctx) {
   function generate(anchor) {
     const picks = session.assemble([anchor.unit], 1, rng, seen);
     const q = picks.length ? picks[0].q : null;
-    if (!q || q.micTask || (q.buildTask && !canBuild)) return null;
+    if (!q || q.micTask) return null;
     return q;
   }
 
   function advance() {
     for (;;) {
-      const step = P.next(bands, answers);
+      const step = placement.next(bands, answers);
       if (!step) return showSuggestion();
       const q = generate(step.anchor);
       if (q) return renderQuestion(step, q);
-      answers.push(P.answerFor(step, "unavailable"));
+      answers.push(placement.answerFor(step, "unavailable"));
     }
   }
 
@@ -88,8 +83,8 @@ function render(main, ctx) {
     C.clear(main);
     const anchor = step.anchor;
     clock = answerClock.start(ctx);
-    const asked = P.askedCount(answers);
-    const remaining = P.remainingEstimate(bands, answers);
+    const asked = placement.askedCount(answers);
+    const remaining = placement.remainingEstimate(bands, answers);
     let answered = false;
 
     const view = C.el(`<div class="view placement-view"></div>`);
@@ -107,7 +102,7 @@ function render(main, ctx) {
     const pick = (choice, btn) => answer(choice === q.answer ? "correct" : "wrong", btn);
     let choiceButtons = [];
     if (q.buildTask) {
-      teardownBuild = quizView.renderBuildTask(view, q, C, ctx, (correct) => answer(correct ? "correct" : "wrong", null));
+      teardownBuild = answerModes.byId("build").render(view, q, C, ctx, (correct) => answer(correct ? "correct" : "wrong", null));
     } else {
       choiceButtons = answerModes.choiceButtons(view, C, q.choices, pick);
     }
@@ -129,7 +124,7 @@ function render(main, ctx) {
       detach();
       const extra = { objectiveId: q.meta.objectiveId, items: practiceItems.of(q), responseMs, now: ctx.now() };
       if (!q.buildTask) extra.choices = q.choices.length;
-      answers.push(P.answerFor(step, outcome, extra));
+      answers.push(placement.answerFor(step, outcome, extra));
 
       choiceButtons.forEach((c) => {
         c.disabled = true;
@@ -152,7 +147,7 @@ function render(main, ctx) {
   }
 
   function recordEvidence(res) {
-    P.recordable(answers, res).forEach((a) => {
+    placement.recordable(answers, res).forEach((a) => {
       const record = { correct: a.outcome === "correct", items: a.items, responseMs: a.responseMs, now: a.now, levelCheck: true };
       if (typeof a.choices === "number") record.choices = a.choices;
       store.recordAnswer(a.objectiveId, record);
@@ -167,7 +162,7 @@ function render(main, ctx) {
     const strands = Object.keys(b.strands).map((s) => {
       const st = b.strands[s];
       const ui = STRAND_UI[!st.missed ? "correct" : st.correct ? "mixed" : "missed"];
-      return `<span class="placement-strand"><span aria-hidden="true">${ui.mark}</span> ${P.strandLabel(s)}`
+      return `<span class="placement-strand"><span aria-hidden="true">${ui.mark}</span> ${placement.strandLabel(s)}`
         + `<span class="sr-only">: ${ui.said}</span></span>`;
     }).join("");
     const ui = STATUS_UI[b.status];
@@ -181,7 +176,7 @@ function render(main, ctx) {
   function showSuggestion() {
     detach();
     C.clear(main);
-    const res = P.result(bands, answers);
+    const res = placement.result(bands, answers);
     recordEvidence(res);
     const suggested = res.grade;
 
@@ -192,7 +187,7 @@ function render(main, ctx) {
           <p class="placement-summary"></p>
           <p class="muted">In this check, two correct answers can make a grade secure. Your choice sets your daily session, and you can change it any time in the header.</p>
         </div>`);
-    intro.querySelector(".placement-summary").textContent = P.summary(res);
+    intro.querySelector(".placement-summary").textContent = placement.summary(res);
     view.appendChild(intro);
 
     if (res.bands.length) {

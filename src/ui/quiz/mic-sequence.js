@@ -438,12 +438,12 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
     take.maxTimer = setTimeout(finishAttempt, ms);
   }
 
-  // Open the mic (getUserMedia). Returns true on success, false if denied.
   function resetStart() {
     C.setReady(startBtn, hasAutoPlay ? "▶ Hear & respond" : "🎤 Start singing");
     lockClefChoice(false);
   }
 
+  // Opens the microphone. Resolves to whether it is listening.
   function beginListening() {
     return take.listen(function () { return audioInput.startPitchDetection(onPitch); }, function (err) {
       resetStart();
