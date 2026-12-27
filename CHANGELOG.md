@@ -5,7 +5,7 @@
 - Figuring a bass at Grade 7 now asks for everything the exam can (#577).
   - Every melody has a suspension or two, where it repeats a note over a new bass note and then falls a step. You figure it 4-3, 7-6 or 9-8, and
     plain figures there are marked wrong. A suspension in another part is accepted where the chord before has the note.
-  - Some melodies have a note from outside the key, which needs the Neapolitan 6th or a diminished 7th, with the signs their figures take.
+  - Some melodies call for the Neapolitan 6th or a diminished 7th, with the signs their figures take.
   - "Hear it with your chords" plays each suspension as it falls.
 - A half-diminished 7th chord is named with ø, as in iiø7b, where chords are chosen for a melody. It was written ii°7b.
 - A 7th chord on the leading note, in root position, is marked wrong where the melody has the leading note too.

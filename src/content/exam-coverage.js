@@ -59,7 +59,7 @@ const COVERAGE = Object.freeze({
       covered("Questions on a score of up to thirteen staves, with horns in E and E♭ among the instruments that transpose", "analysis.score.g7"),
     ],
     missing: [
-      partly("Figuring a bass: figures for suspensions, such as 4 3, or for chromatic chords", "7.2/figuring-a-bass"),
+      partly("Figuring a bass: suspensions over 7th chords, held notes that need a sign, and chromatic chords other than the Neapolitan 6th and the diminished 7th on the leading note", "7.2/figuring-a-bass"),
       partly("Composing a melody over given chords for an instrument you choose, which the exam sets instead of continuing a solo", "7.4/solo-continuation"),
       partly("Modulation to unrelated keys other than by a note in common", "7.1/unrelated-modulation"),
       partly("In a score: extracts longer than eight bars, and marked answers on structure and mood, which you judge for yourself here", "7.5/structure-and-style"),

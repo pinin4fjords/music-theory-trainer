@@ -13,6 +13,7 @@ import N from "../../notation.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import harmonyCheck from "../../harmony-check.js";
 import partLayout from "../../part-layout.js";
+import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
@@ -43,7 +44,6 @@ function menuOf({ key, mode }, sevenths = SEVENTHS[6]) {
   });
 }
 
-const TRIAD_POSITIONS = [0, 1, 2];
 const ALL_POSITIONS = [0, 1, 2, 3];
 const NEAPOLITAN = "♭II";
 const DIMINISHED_7TH = "vii°7";
@@ -62,19 +62,22 @@ function chromaticIn({ key, mode }) {
 const sevenths7 = (mode) => (mode === "major" ? SEVENTHS[7] : { ...SEVENTHS[7], 3: undefined });
 
 const isChromatic = (code) => /^[ND]/.test(code);
+// The diminished 7th on the leading note, as a pick without its position: a chord of its own in a major key,
+// and the 7th chord on the leading note in a minor one.
+function diminishedIn(menu) {
+  if (menu.some((c) => c.name === DIMINISHED_7TH)) return { name: DIMINISHED_7TH, seventh: false };
+  const own = menu.find((c) => c.degree === 7 && c.name.endsWith("°") && c.seventh && !c.seventhName);
+  return own && { name: own.name, seventh: true };
+}
 // Whether a key has no such chord to offer.
-const lacks = (menu, code) => (code[0] === "N" && !menu.some((c) => c.name === NEAPOLITAN))
-  || (code[0] === "D" && !menu.some((c) => c.name === DIMINISHED_7TH || (c.degree === 7 && c.name.endsWith("°") && c.seventh && !c.seventhName)));
+const lacks = (menu, code) => (code[0] === "N" && !menu.some((c) => c.name === NEAPOLITAN)) || (code[0] === "D" && !diminishedIn(menu));
 
 // A chord as degree and position, "5" or "2b", with a 7th in "57c". "N" is the Neapolitan chord and "D" the
 // diminished 7th on the leading note.
 const pickOf = (menu, code) => {
   const [, degree, seventh, letter] = /^(\d|N|D)(7?)([bcd]?)$/.exec(code);
   if (degree === "N") return { name: NEAPOLITAN, inversion: M.POSITION_LETTER.indexOf(letter), seventh: false };
-  if (degree === "D") {
-    const own = menu.some((c) => c.name === DIMINISHED_7TH);
-    return { name: own ? DIMINISHED_7TH : menu.find((c) => c.degree === 7 && c.name.endsWith("°")).name, inversion: M.POSITION_LETTER.indexOf(letter), seventh: !own };
-  }
+  if (degree === "D") return { ...diminishedIn(menu), inversion: M.POSITION_LETTER.indexOf(letter) };
   // A minor key has two triads on the 7th degree, of which this is the one on the leading note.
   const name = menu.filter((c) => !c.chromatic && c.degree === Number(degree)).find((c, _, all) => all.length === 1 || c.name.endsWith("°")).name;
   return { name, inversion: M.POSITION_LETTER.indexOf(letter), seventh: !!seventh };
@@ -134,8 +137,8 @@ function suspensionsAt(slots, codes, i) {
     .filter(({ degree }) => triadDegrees(Number(codes[i - 1][0])).includes(degree));
 }
 
-// Sings each slot over its chord, or gives null where nothing will do. `held` has, by slot, the degree that a
-// suspension there keeps from the slot before, and `pitchOf(step, code)` the note a chord makes of a step.
+// Sings each slot over its chord, or gives null where nothing will do. `held` has, by slot, the suspension there,
+// with the degree it keeps from the slot before, and `pitchOf(step, code)` the note a chord makes of a step.
 function sing(rng, slots, codes, { inRange, leap }, start, { mode, held, pitchOf }) {
   const sung = [start, start];
   const lines = [];
@@ -145,10 +148,10 @@ function sing(rng, slots, codes, { inRange, leap }, start, { mode, held, pitchOf
     const before = i > 0 && soundsOf(codes[i - 1], mode);
     const rises = i > 0 && ["5", "D"].includes(codes[i - 1][0]) && codes[i][0] === "1" && degreeAt(last) === LEADING_NOTE;
     const isLast = i === slots.length - 1;
-    const kept = held[i] === undefined ? [] : [last];
+    const kept = held[i] ? [last] : [];
     const sings = (line) => {
       const pitches = [pitchOf(last, codes[i - 1] || codes[i]), ...line.map((step) => pitchOf(step, codes[i]))];
-      return pitches.every((n, k) => !k || M.sameName(pitches[k - 1], n) || melodic(pitches[k - 1], n));
+      return pitches.every((n, k) => !k || sameName(pitches[k - 1], n) || melodic(pitches[k - 1], n));
     };
     const options = linesOver({ chord: degrees, weak: (mark ? weak.map(() => false) : weak).slice(kept.length) }, [...sung, ...kept], { inRange, leap })
       .map((line) => [...kept, ...line])
@@ -156,7 +159,7 @@ function sing(rng, slots, codes, { inRange, leap }, start, { mode, held, pitchOf
         && (!kept.length || line[1] === last - 1)
         && (!mark || (degreeAt(line[line.length - 1]) === mark && sings(line)))
         && (!before || !before.mark || before.falls.includes(last - line[0]))
-        && (held[i + 1] === undefined || (degreeAt(line[line.length - 1]) === held[i + 1] && inRange(line[line.length - 1] - 1))));
+        && (!held[i + 1] || (degreeAt(line[line.length - 1]) === held[i + 1].degree && inRange(line[line.length - 1] - 1))));
     if (!options.length) return null;
     const line = pickLine(rng, options, last);
     lines.push(line);
@@ -190,10 +193,7 @@ function compose(rng, phrases, { isFeatured = false, grade = 6 } = {}) {
   const noteAt = (step) => pitches.at(M.diatonic(tonic) + step);
   const inRange = onStaff(tonic);
   const limits = { inRange, leap: (a, b) => a === b || melodic(noteAt(a), noteAt(b)) };
-  const pitchOf = (step, code) => {
-    const n = noteAt(step);
-    return soundsOf(code, mode).lowered.includes(degreeAt(step)) ? M.spelled(n.letter, n.accidental - 1, n.octave) : n;
-  };
+  const pitchOf = (step, code) => (soundsOf(code, mode).lowered.includes(degreeAt(step)) ? helpers.altered(noteAt(step), -1) : noteAt(step));
   const drawn = drawUntil(() => {
     const parts = Array.from({ length: phrases }, (_, p) => plan(rng, timeSignature, p * 4));
     const codes = parts.map((slots, p) => progression(rng, slots.length, p === phrases - 1 ? CLOSES : PAUSES, next));
@@ -205,18 +205,15 @@ function compose(rng, phrases, { isFeatured = false, grade = 6 } = {}) {
     // A suspension holds a note of the key signature, as its figures carry no sign for it.
     const open = isFigured ? places.flatMap((_, i) => suspensionsAt(places, chords, i))
       .filter(({ degree }) => M.inKeySignature(sig, noteAt(degree - 1))) : [];
-    const suspended = open.length ? [pick(rng, open)] : [];
-    const apart = open.filter(({ at }) => suspended.every((one) => Math.abs(one.at - at) > 1));
-    if (apart.length && rng.bool()) suspended.push(pick(rng, apart));
-    if (isFigured && !suspended.length) return null;
+    if (isFigured && !open.length) return null;
+    const first = open.length ? [pick(rng, open)] : [];
+    const apart = open.filter(({ at }) => first.every((one) => Math.abs(one.at - at) > 1));
+    const suspended = Object.fromEntries([...first, ...(apart.length && rng.bool() ? [pick(rng, apart)] : [])].map((one) => [one.at, one]));
     const start = pick(rng, [-3, 0, 2, 4].filter((step) => inRange(step)));
-    const lines = sing(rng, places, chords, limits, start, { mode, pitchOf, held: Object.fromEntries(suspended.map(({ at, degree }) => [at, degree])) });
+    const lines = sing(rng, places, chords, limits, start, { mode, pitchOf, held: suspended });
     if (!lines || !lines.flat().some((step) => degreeAt(step) === 3)) return null;
     const slots = places.map(({ rhythm, weak: _weak, ...slot }, i) => ({ ...slot, notes: lines[i].map((step, k) => ({ ...pitchOf(step, chords[i]), ...rhythm[k] })) }));
-    const picks = chords.map((code, i) => {
-      const held = suspended.find(({ at }) => at === i);
-      return { ...pickOf(menu, code), ...(held && { suspension: held.name }) };
-    });
+    const picks = chords.map((code, i) => ({ ...pickOf(menu, code), ...(suspended[i] && { suspension: suspended[i].name }) }));
     const ends = parts.map((_, p) => parts.slice(0, p + 1).flat().length - 1);
     const named = { check: "harmony", menu, slots, ends, given: [] };
     const spec = isFigured ? withBass({ home, spec: named, picks }) : named;
@@ -246,24 +243,26 @@ function shown(tune, hide = (_i) => false) {
 // The melody with a bass and the rest of each chord between them, for listening to.
 const INNER_FLOOR = M.spelled("C", 0, 3);
 // The two lengths a bass note divides into, where the note held over it falls in another part.
-const HALVES = { w: "h h", "h.": "h q", h: "q q", "q.": "q 8", q: "8 8" };
-function soundOf({ slots, spec }, picks) {
+const SPLITS = { w: "h h", "h.": "h q", h: "q q", "q.": "q 8", q: "8 8" };
+const COMPOUND_SPLITS = { ...SPLITS, "h.": "q. q." };
+function soundOf({ slots, spec, timeSignature }, picks) {
   const bass = harmonyCheck.placeBass(spec, picks);
   const low = slots.map(({ duration, dots }, i) => (picks[i] ? { ...bass[i], duration, dots } : { gap: true, duration, dots }));
-  const sounded = (notes, { duration, dots }) => {
-    const [first, ...rest] = notes.flatMap((n) => helpers.placeFrom([n], INNER_FLOOR));
-    return [{ ...first, duration, dots }, ...rest];
-  };
+  const placed = (notes) => notes.flatMap((n) => helpers.placeFrom([n], INNER_FLOOR));
+  const chord = (notes, { duration, dots }) => notes.map((n, k) => (k ? n : { ...n, duration, dots }));
   const inner = slots.flatMap((slot, i) => {
     if (!picks[i]) return [{ gap: true, duration: slot.duration, dots: slot.dots }];
     const notes = harmonyCheck.notesOf(spec.menu, picks[i]).slice(1);
     const { held, to } = harmonyCheck.optionOf(spec, picks[i], i) || {};
-    if (!held) return [sounded(notes, slot)];
-    const others = notes.filter((n) => !sameName(n, to));
+    if (!held) return [chord(placed(notes), slot)];
+    const others = placed(notes.filter((n) => !sameName(n, to)));
     // A suspension in the melody needs no other part to make it.
-    if (sameName(slot.notes[0], held)) return [sounded(others, slot)];
-    const [early, late] = values(HALVES[slot.length]);
-    return [sounded([...others, held], early), sounded(notes, late)];
+    if (sameName(slot.notes[0], held)) return [chord(others, slot)];
+    const [early, late] = values((RM.metre(timeSignature).compound ? COMPOUND_SPLITS : SPLITS)[slot.length]);
+    // The held note sounds a step above the note it falls to.
+    const [resolved] = placed([to]);
+    const kept = M.spelled(held.letter, held.accidental, M.fromDiatonic(M.diatonic(resolved) + 1).octave);
+    return [chord([kept, ...others], early), chord([resolved, ...others], late)];
   });
   return staffSound.soundOf({ staves: [{ notes: slots.flatMap(({ notes }) => notes) }, { notes: inner }, { notes: low }] });
 }
@@ -336,14 +335,13 @@ function withBass({ home, spec: asked, picks }) {
   const bass = harmonyCheck.placeBass(asked, picks);
   const { menu } = asked;
   const sig = M.keySignature(home.key, home.mode);
-  const figures = bass.map((low, i) => menu.flatMap((entry) => ALL_POSITIONS.flatMap((inversion) => [false, true].flatMap((seventh) => {
-    if (!(seventh ? entry.sevenths || [] : entry.positions || TRIAD_POSITIONS).includes(inversion)) return [];
-    const chosen = { name: entry.name, inversion, seventh };
+  const figures = bass.map((low, i) => allPicks(menu).flatMap((chosen) => {
+    const entry = menu.find((c) => c.name === chosen.name);
     const notes = harmonyCheck.notesOf(menu, chosen);
     if (!sameName(notes[0], low)) return [];
-    const plain = { pick: chosen, figures: figureFor(notes, inversion, sig) };
-    return [plain, ...(i && !seventh && !entry.chromatic ? suspendedOver(entry, plain, sig) : [])];
-  }))).sort((a, b) => Number(!!a.held) - Number(!!b.held) || Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
+    const plain = { pick: chosen, figures: figureFor(notes, chosen.inversion, sig) };
+    return [plain, ...(i && !chosen.seventh && !entry.chromatic ? suspendedOver(entry, plain, sig) : [])];
+  }).sort((a, b) => Number(!!a.held) - Number(!!b.held) || Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
   return { ...asked, bass, figures };
 }
 
@@ -385,7 +383,7 @@ function figuringQuestion(rng) {
       harmony: { home, timeSignature, spec, picks: picks.map(() => null), label: `Figuring a bass in ${k}` },
       piano: false,
       playLabel: "Hear it with your chords",
-      playAttempt: ({ picks: chosen }) => audio.events(soundOf({ slots, spec }, chosen)),
+      playAttempt: ({ picks: chosen }) => audio.events(soundOf(tune, chosen)),
       answerText: `any that keep the rules, such as those for ${numerals(picks, menu)}`,
       untimed: true,
     },
@@ -394,10 +392,8 @@ function figuringQuestion(rng) {
 
 // --- One missing chord ------------------------------------------------------------------
 
-const allPicks = (menu) => menu.flatMap(({ name, sevenths = [] }) => [
-  ...[0, 1, 2].map((inversion) => ({ name, inversion, seventh: false })),
-  ...sevenths.map((inversion) => ({ name, inversion, seventh: true })),
-]);
+/** Every chord of a menu in each position it may take, as picks. */
+const allPicks = (menu) => menu.flatMap((entry) => [false, true].flatMap((seventh) => harmonyCheck.positionsOf(entry, seventh).map((inversion) => ({ name: entry.name, inversion, seventh }))));
 
 function fitQuestion(rng) {
   // The answer comes first, so that every chord offered is as likely to be right.
@@ -429,6 +425,6 @@ function fitQuestion(rng) {
   }, (label) => `${harmonyCheck.explain(wrong.get(label)[0], at)}.`);
 }
 
-const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, figuringQuestion, menuOf, chromaticIn, withBass };
+const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, figuringQuestion, menuOf, chromaticIn, withBass, allPicks };
 
 export default api;

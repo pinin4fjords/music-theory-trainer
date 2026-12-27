@@ -48,7 +48,7 @@ const same = (a, b) => JSON.stringify(copy(a)) === JSON.stringify(copy(b));
 const entryIn = (menu, name) => menu.find((c) => c.name === name);
 const allows = (menu, { name, inversion, seventh }) => {
   const entry = entryIn(menu, name);
-  return !!entry && (seventh ? entry.sevenths || [] : entry.positions || [0, 1, 2]).includes(inversion);
+  return !!entry && harmonyCheck.positionsOf(entry, seventh).includes(inversion);
 };
 
 // Whether a saved pick is one this question lets slot `i` have.
@@ -190,7 +190,7 @@ function create(options) {
   function slotLabel(i) {
     const over = M.spokenAccidentals(slots[i].notes.map((n) => N.noteName(n)).join(" "));
     const reason = reasonAt(i);
-    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? (figured ? `figured ${markOf(i)}` : markOf(i)) : "empty"}${reason ? ` (${reason})` : ""}`;
+    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? `${figured ? "figured " : ""}${markOf(i)}` : "empty"}${reason ? ` (${reason})` : ""}`;
   }
 
   function drawSlot(system, i) {

@@ -239,7 +239,7 @@ describe("figuring a bass", () => {
       expect(held.length).toBeGreaterThan(0);
       held.forEach((i) => {
         const plain = harmonyCheck.check(spec, { picks: swapped(picks, i, { ...picks[i], suspension: undefined }) });
-        expect(plain).toMatchObject({ correct: false, message: expect.stringContaining(`${picks[i].suspension} suspension`) });
+        expect(plain).toMatchObject({ correct: false, message: expect.stringContaining("That is a suspension") });
       });
     });
     expect(new Set(asked.flatMap(({ picks }) => picks.flatMap((p) => p.suspension || []))).size).toBe(3);

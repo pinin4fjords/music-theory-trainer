@@ -133,7 +133,7 @@ describe("using the chords", () => {
 const figured = (melody, chords, { key = "C", mode = "major", ...options } = {}) => {
   const home = { key, mode };
   const menu = [...harmonise.menuOf(home, curriculum.SEVENTHS[7]), ...harmonise.chromaticIn(home)];
-  const all = menu.flatMap(({ name, sevenths = [], positions = [0, 1, 2] }) => [...positions.map((inversion) => ({ name, inversion, seventh: false })), ...sevenths.map((inversion) => ({ name, inversion, seventh: true }))]);
+  const all = harmonise.allPicks(menu);
   const chosen = chords.split(" ").map((label) => {
     const [, plain, suspension] = /^(.*?)(?:\((.*)\))?$/.exec(label);
     return { ...all.find((p) => harmonyCheck.labelOf(p, menu) === plain), ...(suspension && { suspension }) };
@@ -147,7 +147,9 @@ describe("figuring suspensions", () => {
   it("wants figures for a note the melody holds over the bass and takes down a step", () => {
     expect(foundFigured("E4 | C4 | C4 B3 | C4", "I I V(4-3) I")).toEqual([]);
     expect(foundFigured("E4 | C4 | C4 B3 | C4", "I I V I")).toContain("unfigured 2");
-    expect(markFigured("E4 | C4 | C4 B3 | C4", "I I V I")).toMatchObject({ correct: false, message: expect.stringContaining("4-3 suspension") });
+    expect(markFigured("E4 | C4 | C4 B3 | C4", "I I V I")).toMatchObject({ correct: false, message: expect.stringContaining("C over this bass note, then falls a step to B. That is a suspension") });
+    // A 7th chord on the same bass note leaves the suspension out as well.
+    expect(foundFigured("E4 | D4 | D4 C4 | D4 | C4", "I V I7 V I")).toContain("unfigured 2");
     expect(foundFigured("E4 | D4 | D4 C4 | D4 | C4", "I V I(9-8) V I")).toEqual([]);
     expect(foundFigured("E4 | E4 | E4 D4 | D4 | C4", "I I iib(7-6) V I")).toEqual([]);
     // Where nothing prepares the note, it only leans on the chord.

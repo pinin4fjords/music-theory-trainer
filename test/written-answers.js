@@ -3,6 +3,7 @@
 import RM from "../src/rhythm-model.js";
 import staffCredit from "../src/staff-credit.js";
 import harmonyCheck from "../src/harmony-check.js";
+import harmonise from "../src/content/generators/harmonise.js";
 
 const { notation: N } = globalThis.MTT;
 
@@ -38,8 +39,7 @@ export function modelAnswer({ buildTask: task, explanation }) {
   if (task.harmony) {
     const labels = N.plainText(explanation, true).match(/(?:: |stand for )([^.]*?)\./)[1].split(" - ");
     const { menu, figures } = task.harmony.spec;
-    const named = menu.flatMap(({ name, sevenths = [] }) => [...[0, 1, 2].map((inversion) => ({ name, inversion, seventh: false })), ...sevenths.map((inversion) => ({ name, inversion, seventh: true }))]);
-    return { picks: labels.map((label, i) => (figures ? figures[i].map(({ pick }) => pick) : named).find((pick) => harmonyCheck.labelOf(pick, menu) === label)) };
+    return { picks: labels.map((label, i) => (figures ? figures[i].map(({ pick }) => pick) : harmonise.allPicks(menu)).find((pick) => harmonyCheck.labelOf(pick, menu) === label)) };
   }
   const systems = N.staffSpecs(explanation);
   if (!task.score) return { ...answered(start, systems.flatMap(({ notes }) => notes.map(eventOf))), plan: { ...PLAN, player: task.plan && task.plan.players ? task.plan.players[0] : "" } };
