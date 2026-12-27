@@ -118,7 +118,8 @@
  *
  * `display` is for a single stave that decorates a page, never one to answer a question
  * from: it bends the stave (staff-display.js), and gives each note or chord the class
- * `staff-sounding`, in order, so that they can be coloured one by one.
+ * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
+ * close to the stave, so it does not suit notes on ledger lines.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
  * so the font arrives with the first hydrate that finds a glyph. Until then
@@ -1223,7 +1224,7 @@ function render(host, spec) {
     };
   });
   const { voices: [firstVoice], ...first } = layouts[0];
-  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width, height, rise });
+  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width });
   return {
     svg, width, height: height + rise, rise, ...first, ...firstVoice,
     signHeads,
@@ -1385,15 +1386,25 @@ function themeSvg(svg, width, height, scale, rise) {
   svg.setAttribute("focusable", "false");
 }
 
-function drawForDisplay(host, svg, spec, { heads, topY, left, width, height, rise }) {
+function drawForDisplay(host, svg, spec, { heads, topY, left, width }) {
   const { run = 0 } = spec.display;
-  const room = staffDisplay.bend(svg, { left, right: width - 4, middle: topY + 2 * SPACE }, spec.display);
-  const box = { width: width + 2 * run, height: height + rise + 2 * room };
-  svg.setAttribute("viewBox", `${-run} ${-rise - room} ${box.width} ${box.height}`);
+  const middle = topY + 2 * SPACE;
+  const reach = staffDisplay.bend(svg, { left, right: width - 4, middle }, spec.display);
+  const box = { width: width + 2 * run, height: 2 * reach };
+  svg.setAttribute("viewBox", `${-run} ${middle - reach} ${box.width} ${box.height}`);
   ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE * (spec.scale || 1)))));
   host.classList.add("staff-display");
   voicesOf(spec)[0].forEach(([head], i) => {
-    if (!head.rest && !head.gap && heads[i][0]) heads[i][0].closest(".vf-stavenote").classList.add("staff-sounding");
+    if (head.rest || head.gap || !heads[i][0]) return;
+    heads[i][0].closest(".vf-stavenote").classList.add("staff-sounding");
+    heads[i].forEach((group) => {
+      // The group also holds articulations, and an animated transform would replace the sign's own.
+      const sign = group.querySelector("text");
+      const holder = document.createElementNS(svg.namespaceURI, "g");
+      holder.classList.add("staff-head");
+      sign.replaceWith(holder);
+      holder.appendChild(sign);
+    });
   });
 }
 

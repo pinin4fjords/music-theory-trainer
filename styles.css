@@ -569,10 +569,15 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
           mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
 }
 .staff-display .stave-line { stroke: var(--accent); stroke-opacity: .55; transition: stroke-opacity .3s; }
-.playable-staff:is(:hover, .playing) .staff-display { color: var(--ink); }
-.playable-staff:is(:hover, .playing) .staff-display .stave-line { stroke-opacity: 1; }
-.playable-staff.playing .staff-sounding.sounded { color: var(--accent); animation: note-sounds .45s ease-out; transform-box: fill-box; transform-origin: center; }
-@keyframes note-sounds { 35% { transform: scale(1.3); } }
+.staff-display .staff-sounding { transition: color .4s; }
+.playable-staff.playing .staff-display { color: var(--ink); }
+.playable-staff.playing .staff-sounding.sounded { color: var(--accent); transition: none; }
+.playable-staff.playing .sounded .staff-head { animation: note-sounds .45s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes note-sounds { 35% { transform: scale(1.18); } }
+@media (hover: hover) {
+  .playable-staff:hover .staff-display { color: var(--ink); }
+  .playable-staff:not(.playing):hover .stave-line { stroke-opacity: .8; }
+}
 
 /* Interactive staff editor (src/staff-editor.js). */
 .staff-editor { margin: 8px 0; }
@@ -1859,9 +1864,9 @@ nav.tabs > button {
 }
 .onboarding-copy > p:not(.eyebrow) { max-width: 540px; margin: 24px 0 0; color: var(--ink-soft); }
 .onboarding-copy h1 span { display: block; }
-.onboarding-copy .playable-staff { width: 100%; margin-top: 10px; }
+.onboarding-copy .playable-staff { width: 100%; max-width: 480px; margin-top: 10px; }
 /* The shape the motif is drawn in, so that nothing moves when it arrives. */
-.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 442 / 199; }
+.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 442 / 116; }
 .onboard-card { align-items: stretch; gap: 12px; margin: 0; padding: clamp(26px, 4vw, 38px); }
 .onboard-card > .muted { margin: 0; }
 .grade-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
@@ -1989,7 +1994,6 @@ nav.tabs > button {
   .onboard-view { min-height: auto; }
   .onboarding-shell { padding: 14px 0 28px; }
   .onboarding-copy .playable-staff { margin-top: 8px; }
-  .onboarding-copy .playable-staff { width: 280px; }
   .onboard-card { padding: 23px 20px; }
   .onboard-placement { align-items: flex-start; flex-direction: column; }
 

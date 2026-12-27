@@ -3,8 +3,8 @@
  * music, spreading apart. Every note keeps its place between the lines.
  *
  * Default export: the module's API object.
- *   bend(svg, { left, right, middle }, { wave, run }) -> the room
- *        needed above and below. The music lies between `left` and `right`, and
+ *   bend(svg, { left, right, middle }, { wave, run }) -> how
+ *        far the bent stave and its signs reach above and below `middle`. The music lies between `left` and `right`, and
  *        `middle` is the middle line's y. `wave` is how far the stave swings up
  *        and down, and `run` how far its lines go on at each end, in viewBox units.
  *   bendPath(d, at) -> the path data with every point put through at(x, y), and
@@ -13,6 +13,7 @@
 const PIECE = 6; // the longest straight line left in a bent path
 const SPREAD = 0.9; // how much wider the stave is at its far ends
 const HALF_STAVE = 20;
+const MARGIN = 6;
 const COORDS = { M: 2, L: 2, C: 6, Q: 4, Z: 0 };
 
 const fixed = (n) => String(Math.round(n * 100) / 100);
@@ -53,7 +54,7 @@ function bend(svg, { left, right, middle }, { wave = 0, run = 0 }) {
   const turn = (2 * Math.PI) / length;
   const lift = (x) => -wave * Math.sin((x - from) * turn);
   const slope = (x) => -wave * turn * Math.cos((x - from) * turn);
-  const spread = (x) => 1 + SPREAD * (Math.max(0, left - x, x - right) / (run || 1)) ** 2;
+  const spread = (x) => 1 + SPREAD * (Math.max(0, left - x, x - right) / (run || 1)) ** 3;
   const at = (x, y) => [x, middle + (y - middle) * spread(x) + lift(x)];
   // Slants a sign to lie along the stave at `x`, where a turn would tip its stem.
   const lean = (el, x) => el.setAttribute("transform", `matrix(1 ${slope(x).toFixed(4)} 0 1 0 ${fixed(lift(x) - slope(x) * x)})`);
@@ -67,7 +68,7 @@ function bend(svg, { left, right, middle }, { wave = 0, run = 0 }) {
   svg.querySelectorAll("path:not(.stave-line)").forEach((path) => path.setAttribute("d", bendPath(path.getAttribute("d"), at)));
   svg.querySelectorAll("rect").forEach((rect) => lean(rect, number(rect, "x") + number(rect, "width") / 2));
   svg.querySelectorAll("text").forEach((sign) => lean(sign, number(sign, "x") + 6));
-  return Math.ceil(Math.abs(wave) + (run ? HALF_STAVE * SPREAD : 0));
+  return HALF_STAVE * (1 + SPREAD) + Math.abs(wave) + MARGIN;
 }
 
 const api = { bend, bendPath };
