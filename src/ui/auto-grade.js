@@ -59,7 +59,7 @@ function moveUpSteps({ history, grade, skills }) {
   const { met, total, known, toKnow } = skills;
   return [
     { label: `Grade ${grade} theory skills tried`, value: `${met} of ${total}`, share: met / total, started: met > 0, done: autoGrade.allMet(skills) },
-    { label: `Half of Grade ${grade} terms and names known`, value: `${known} of ${toKnow}`, share: known / toKnow, started: known > 0, done: autoGrade.listsKnown(skills) },
+    { label: `Half of Grade ${grade} terms known`, value: `${known} of ${toKnow}`, share: known / toKnow, started: known > 0, done: autoGrade.listsKnown(skills) },
     scoreStep(history, grade, autoGrade.STRETCH_FROM, autoGrade.STRETCH_MIN_ANSWERS),
     scoreStep(history, grade + 1, autoGrade.PROMOTE_ACCURACY, autoGrade.PROMOTE_MIN_ANSWERS),
   ];
@@ -70,7 +70,7 @@ function moveUpHelp({ grade, skills: { extra } }) {
   return [
     `Skills tried: each Grade ${grade} theory skill practised here counts once you have answered it, right or wrong.`
       + `${extra ? ` This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : ""}`,
-    `Terms and names: the musical terms, signs and names, such as those of instruments, that you got right when last asked. You need half of each list, `
+    `Terms known: the musical terms, signs and names, such as those of instruments, that you got right when last asked. You need half of each list, `
       + `which includes the ones from earlier grades. Theory sessions ask more of them until you get there, and until then questions on that list don't count towards your Grade ${grade} score.`,
     `Scores: how many you got right of your last ${autoGrade.WINDOW} questions at that grade in theory sessions. `
       + `You need ${pct(autoGrade.STRETCH_FROM)} at Grade ${grade}, from at least ${autoGrade.STRETCH_MIN_ANSWERS} answers, and ${pct(autoGrade.PROMOTE_ACCURACY)} at Grade ${next}, from at least ${autoGrade.PROMOTE_MIN_ANSWERS}.`,
