@@ -19,6 +19,7 @@
  *       takesChord, focusFirst, reset, destroy }
  * Where `spec` gives the bass, its `figures` list for each slot the chords there are over its bass note, as
  * { pick, figures }. The learner then chooses among those by their figures, or with the keys 1, 2, 3...
+ * and 0 for the tenth. A choice with a suspension has it in its pick, as in harmony-check.js.
  * `spec` and `picks` are as in harmony-check.js, with slots as part-layout.js underMelody()
  * takes them, and the picks at `spec.given` cannot be changed. getModel() is { picks }.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
@@ -41,22 +42,24 @@ const BARS = [4, 2];
 const HEADER_PX = 110;
 const NOTE_PX = 30;
 
-const copy = (pick) => pick && { name: pick.name, inversion: pick.inversion, seventh: pick.seventh };
+const copy = (pick) => pick && { name: pick.name, inversion: pick.inversion, seventh: pick.seventh, ...(pick.suspension && { suspension: pick.suspension }) };
 const same = (a, b) => JSON.stringify(copy(a)) === JSON.stringify(copy(b));
 
 const entryIn = (menu, name) => menu.find((c) => c.name === name);
 const allows = (menu, { name, inversion, seventh }) => {
   const entry = entryIn(menu, name);
-  return !!entry && (seventh ? (entry.sevenths || []).includes(inversion) : [0, 1, 2].includes(inversion));
+  return !!entry && harmonyCheck.positionsOf(entry, seventh).includes(inversion);
 };
 
-const isPick = (menu, pick) => !!pick && typeof pick === "object" && typeof pick.seventh === "boolean" && allows(menu, pick);
+// Whether a saved pick is one this question lets slot `i` have.
+const isPick = ({ menu, figures }, pick, i) => !!pick && typeof pick === "object" && typeof pick.seventh === "boolean"
+  && (figures ? figures[i].some((option) => same(option.pick, pick)) : !pick.suspension && allows(menu, pick));
 
 // The picks of a snapshot, or null if it is not an answer to this question.
 function restorable({ spec, picks, restore }) {
   const saved = restore && restore.picks;
   const fits = Array.isArray(saved) && saved.length === picks.length
-    && saved.every((pick, i) => (spec.given.includes(i) ? isPick(spec.menu, pick) && same(pick, picks[i]) : pick === null || isPick(spec.menu, pick)));
+    && saved.every((pick, i) => (spec.given.includes(i) ? isPick(spec, pick, i) && same(pick, picks[i]) : pick === null || isPick(spec, pick, i)));
   return fits ? saved : null;
 }
 
@@ -77,7 +80,7 @@ function create(options) {
   const el = document.createElement("div");
   el.className = "staff-editor chord-editor";
   make("p", "staff-editor-help muted", el).textContent = options.spec.figures
-    ? "Select a numbered box, then choose the figures for the bass note under it. Keys: 1, 2, 3 and so on for the choices in turn, ← → to move."
+    ? "Select a numbered box, then choose the figures for the bass note under it. Figures joined by a dash are a suspension: the first falls to the second. Keys: 1, 2, 3 and so on for the choices in turn, ← → to move."
     : "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.";
   const stage = make("div", "staff-editor-stage", el);
   const surface = make("div", "chord-systems", stage);
@@ -91,7 +94,7 @@ function create(options) {
   const figuresBox = figured ? make("div", "figure-choices", controls) : null;
   const { textOf } = harmonyCheck;
   const figuresAt = (i) => figured[i].find(({ pick }) => same(pick, picks[i]));
-  const markOf = (i) => (figured ? textOf(figuresAt(i)) : harmonyCheck.labelOf(picks[i]));
+  const markOf = (i) => (figured ? textOf(figuresAt(i)) : harmonyCheck.labelOf(picks[i], menu));
   const nameButtons = figured ? [] : menu.map(({ name, degree }) => [name, button(name, `Chord ${name}, on the ${degree === 1 ? "1st" : M.ordinal(degree)} degree`, () => choose(name))]);
   const positionButtons = figured ? [] : LETTERS.map((letter, inversion) => button(letter, POSITIONS[inversion], () => turn(inversion)));
   const seventhButton = figured ? null : button("7", "Add or take away the 7th", toggleSeventh);
@@ -144,7 +147,7 @@ function create(options) {
     if (e.metaKey || e.ctrlKey || e.altKey || locked) return;
     const key = e.key.toLowerCase();
     if (figured) {
-      const nth = figured[active][Number(key) - 1];
+      const nth = /^\d$/.test(key) && figured[active][(Number(key) + 9) % 10];
       if (nth) { e.preventDefault(); set(nth.pick); }
       if (nth || !["arrowleft", "arrowright", "delete", "backspace"].includes(key)) return;
     }
@@ -187,7 +190,7 @@ function create(options) {
   function slotLabel(i) {
     const over = M.spokenAccidentals(slots[i].notes.map((n) => N.noteName(n)).join(" "));
     const reason = reasonAt(i);
-    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? (figured ? `figured ${markOf(i)}` : harmonyCheck.labelOf(picks[i])) : "empty"}${reason ? ` (${reason})` : ""}`;
+    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${picks[i] ? `${figured ? "figured " : ""}${markOf(i)}` : "empty"}${reason ? ` (${reason})` : ""}`;
   }
 
   function drawSlot(system, i) {
@@ -248,7 +251,7 @@ function create(options) {
     figuresBox.innerHTML = "";
     figured[active].forEach((option) => {
       const text = textOf(option);
-      const b = editorParts.button(figuresBox, text, option.figures.length ? `Figures ${text}` : "5 3, or no figure", () => set(option.pick));
+      const b = editorParts.button(figuresBox, text, option.held ? `Suspension ${text}` : option.figures.length ? `Figures ${text}` : "5 3, or no figure", () => set(option.pick));
       b.setAttribute("aria-pressed", String(same(option.pick, chosen)));
       b.disabled = locked;
     });
@@ -278,7 +281,7 @@ function create(options) {
     getModel,
     snapshot: getModel,
     restored: !!saved,
-    getStaffSpec: () => ({ systems: layoutOf(bars || BARS[1], picks.map((pick) => (pick ? harmonyCheck.labelOf(pick) : ""))).map((system) => system.spec) }),
+    getStaffSpec: () => ({ systems: layoutOf(bars || BARS[1], picks.map((pick) => (pick ? harmonyCheck.labelOf({ ...pick, suspension: undefined }, menu) : ""))).map((system) => system.spec) }),
     play() {},
     takesChord: false,
     setMarks(next) {
