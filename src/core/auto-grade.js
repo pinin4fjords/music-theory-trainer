@@ -16,7 +16,10 @@
  * can fire, which keeps the grade from bouncing between sessions.
  *
  * DOM-free and pure: the history is a plain object (grade -> array of 0/1,
- * oldest first) that core/state.js persists.
+ * oldest first) that core/state.js persists as `gradeHistory`. Two more parts of the progress
+ * let merge put together what two devices hold: `gradeHistoryTimes` (grade -> array of ms,
+ * oldest first, negative for a wrong answer), for the latest of those answers, and
+ * `gradeHistoryCleared` (grade -> ms), when a grade's results were last dropped.
  *
  * Default export: the module's API object.
  */
@@ -54,6 +57,28 @@ function normalize(h) {
   return out;
 }
 
+/**
+ * Clean copies of the times and clearings stored with `history`. A grade's times are dropped if
+ * they don't match the end of its results, as after a wrong answer in a version of the app that
+ * doesn't record them.
+ */
+function normalizeTimes(data, history) {
+  const out = { gradeHistoryTimes: {}, gradeHistoryCleared: {} };
+  const { gradeHistoryTimes: times, gradeHistoryCleared: cleared } = data;
+  Object.keys(history).forEach((grade) => {
+    const list = windowFor(times, grade);
+    if (!list.length || list.length > history[grade].length) return;
+    const results = history[grade].slice(-list.length);
+    const isSound = list.every((at, i) => Number.isSafeInteger(at) && (at > 0) === (results[i] === 1)
+      && (i === 0 || Math.abs(at) >= Math.abs(list[i - 1])));
+    if (isSound) out.gradeHistoryTimes[grade] = list.slice();
+  });
+  for (let grade = 1; grade <= 8; grade++) {
+    if (cleared && Number.isSafeInteger(cleared[grade]) && cleared[grade] > 0) out.gradeHistoryCleared[grade] = cleared[grade];
+  }
+  return out;
+}
+
 /** The highest grade with practice questions. */
 function topGrade(topics) {
   return topics.reduce((top, t) => Math.max(top, t.grade), 0);
@@ -74,6 +99,64 @@ function clear(history, grade) {
   const next = Object.assign({}, history || {});
   delete next[grade];
   return next;
+}
+
+const clearedAt = (progress, grade) => (progress.gradeHistoryCleared || {})[grade] || 0;
+const lastAt = (progress, grade) => Math.max(clearedAt(progress, grade), ...windowFor(progress.gradeHistoryTimes, grade).map(Math.abs));
+
+/**
+ * The parts of `progress` that change when an answer is recorded. Its time is after the last even
+ * if the clock has gone back, by an amount that two devices are unlikely to share.
+ */
+function recordAt(progress, grade, correct, now) {
+  const at = Math.max(Math.floor(now), lastAt(progress, grade) + 1 + (Math.floor(now) % 1000));
+  return {
+    gradeHistory: record(progress.gradeHistory, grade, correct),
+    gradeHistoryTimes: { ...progress.gradeHistoryTimes, [grade]: windowFor(progress.gradeHistoryTimes, grade).concat(correct ? at : -at).slice(-WINDOW) },
+  };
+}
+
+/** The parts of `progress` that change when a grade's results are cleared. */
+function clearAt(progress, grade, now) {
+  return {
+    gradeHistory: clear(progress.gradeHistory, grade),
+    gradeHistoryTimes: clear(progress.gradeHistoryTimes, grade),
+    gradeHistoryCleared: { ...progress.gradeHistoryCleared, [grade]: Math.max(Math.floor(now), lastAt(progress, grade)) },
+  };
+}
+
+/**
+ * The latest results of two copies of the progress, less any given before either was cleared.
+ * Results without times can't be told apart from the other copy's, so times are put together
+ * only where both copies began with the same ones without. Otherwise one copy is taken whole: the
+ * longer, or else the one with more times, or else `a`.
+ */
+function merge(a, b) {
+  const out = { gradeHistory: {}, gradeHistoryTimes: {}, gradeHistoryCleared: {} };
+  for (let grade = 1; grade <= 8; grade++) {
+    const cleared = Math.max(clearedAt(a, grade), clearedAt(b, grade));
+    const [x, y] = [a, b].map((copy) => {
+      const [results, times] = [windowFor(copy.gradeHistory, grade), windowFor(copy.gradeHistoryTimes, grade)];
+      return {
+        untimed: clearedAt(copy, grade) === cleared ? results.slice(0, results.length - times.length) : [],
+        times: times.filter((at) => Math.abs(at) > cleared),
+      };
+    });
+    const size = ({ untimed, times }) => untimed.length + times.length;
+    // A full list has dropped some of those it began with.
+    const [fewer, more] = y.untimed.length < x.untimed.length ? [y, x] : [x, y];
+    const isSameStart = fewer.untimed.length === more.untimed.length || size(fewer) === WINDOW;
+    let { untimed, times } = size(y) > size(x) || (size(y) === size(x) && y.times.length > x.times.length) ? y : x;
+    if (x.times.length && y.times.length && isSameStart) {
+      untimed = more.untimed;
+      times = [...new Set([...x.times, ...y.times])].sort((p, q) => Math.abs(p) - Math.abs(q) || p - q).slice(-WINDOW);
+    }
+    const results = untimed.concat(times.map((at) => (at > 0 ? 1 : 0))).slice(-WINDOW);
+    if (results.length) out.gradeHistory[grade] = results;
+    if (times.length) out.gradeHistoryTimes[grade] = times;
+    if (cleared) out.gradeHistoryCleared[grade] = cleared;
+  }
+  return out;
 }
 
 /** @returns {{ answers: number, correct: number, accuracy: number|null }} */
@@ -147,7 +230,7 @@ function decide(history, grade, topGrade, skills) {
 
 const api = {
   WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
-  normalize, topGrade, record, clear, recent, coverage, allMet, listsKnown, stretchShare, decide, pct,
+  normalize, normalizeTimes, topGrade, record, clear, recordAt, clearAt, merge, recent, coverage, allMet, listsKnown, stretchShare, decide, pct,
 };
 
 export default api;
