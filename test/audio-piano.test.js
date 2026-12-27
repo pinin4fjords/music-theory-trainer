@@ -46,7 +46,7 @@ describe("audioPiano readiness", () => {
   });
 
   it("plays on the engine whose samples it decoded", () => {
-    piano.sequence([60, 64, 67]);
+    piano.events([{ at: 0, secs: 1, notes: [60, 64, 67], isChord: true }]);
     expect(queued).toEqual([60, 64, 67]);
     expect(created).toHaveLength(1);
     expect(created[0].state).toBe("running");

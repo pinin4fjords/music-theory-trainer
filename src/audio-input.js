@@ -225,10 +225,9 @@ async function openTake(windowSize, hopMs, mode, onFrame) {
   // A dedicated AudioContext, not the playback one: on mobile Chrome adding a
   // MediaStreamSource to the playback context switches the audio route to
   // voice-comm mode, which cuts off any melody already playing.
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   let ctx, source;
   try {
-    ctx = new AC();
+    ctx = new globalThis.AudioContext();
     // Created after an await, so WebKit may not count it as user-initiated.
     if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(() => { /* ok */ });
     source = ctx.createMediaStreamSource(stream);
