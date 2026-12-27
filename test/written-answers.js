@@ -2,6 +2,8 @@
 // question's explanation shows, and the task as the learner first sees it.
 import RM from "../src/rhythm-model.js";
 import staffCredit from "../src/staff-credit.js";
+import harmonyCheck from "../src/harmony-check.js";
+import harmonise from "../src/content/generators/harmonise.js";
 
 const { notation: N } = globalThis.MTT;
 
@@ -36,12 +38,8 @@ export function modelAnswer({ buildTask: task, explanation }) {
   }
   if (task.harmony) {
     const labels = N.plainText(explanation, true).match(/(?:: |stand for )([^.]*?)\./)[1].split(" - ");
-    return {
-      picks: labels.map((label) => {
-        const [, name, seventh, position] = /^([iIvV]+°?\+?)(7?)([bcd]?)$/.exec(label);
-        return { name, inversion: " bcd".indexOf(position || " "), seventh: !!seventh };
-      }),
-    };
+    const { menu, figures } = task.harmony.spec;
+    return { picks: labels.map((label, i) => (figures ? figures[i].map(({ pick }) => pick) : harmonise.allPicks(menu)).find((pick) => harmonyCheck.labelOf(pick, menu) === label)) };
   }
   const systems = N.staffSpecs(explanation);
   if (!task.score) return { ...answered(start, systems.flatMap(({ notes }) => notes.map(eventOf))), plan: { ...PLAN, player: task.plan && task.plan.players ? task.plan.players[0] : "" } };

@@ -6,7 +6,8 @@
  * Default export: the module's API object.
  *   values(text)           a rhythm from "q. 8 h", each value as { duration, dots }
  *   degreeAt(step)         the degree of the scale, 1 to 7
- *   has(chord, step)       whether the triad on a degree has the note
+ *   has(chord, step)       whether a chord has the note. The chord is the degree a triad is on, or the
+ *        degrees of its notes
  *   byStep(a, b)           whether two notes are a step apart
  *   sprawls(a, b, c)       whether three notes make two leaps awkward to sing
  *   onStaff(tonic)         tests whether a step is in the range these melodies keep to
@@ -35,7 +36,7 @@ const FURTHEST_WITHIN = 3;
 
 const values = (text) => text.split(" ").map((t) => ({ duration: t.replace(".", ""), dots: t.endsWith(".") ? 1 : 0 }));
 const degreeAt = (step) => ((step % 7) + 7) % 7 + 1;
-const has = (chord, step) => triadDegrees(chord).includes(degreeAt(step));
+const has = (chord, step) => (Array.isArray(chord) ? chord : triadDegrees(chord)).includes(degreeAt(step));
 const byStep = (a, b) => Math.abs(b - a) === 1;
 const onStaff = (tonic) => (step) => { const d = M.diatonic(tonic) + step; return d >= LOWEST && d <= HIGHEST; };
 

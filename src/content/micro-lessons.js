@@ -374,7 +374,7 @@ const BY_TOPIC = {
     "harmony.compose.whole": ["Plan two phrases of <b>four bars</b>: where each comes to rest, and one <b>highest note</b>. Write both endings first. Then join them, bringing back the opening's rhythm, and show any change of key on the way there and back.", 1],
   },
   "g7-composition": {
-    "harmony.writing.figures": ["Mark the <b>two cadences</b> first. Then, for each bass note, ask which chords have it <b>and</b> the melody's notes above it. Prefer the plain one, and use a <b>7th</b> where the melody or the next chord calls for it.", 0],
+    "harmony.writing.figures": ["Mark the <b>two cadences</b> first. For each bass note, ask which chords have it <b>and</b> the melody's notes. Where the melody repeats a note and then falls a step, figure the <b>suspension</b>, as in 4-3. A note outside the key needs a <b>chromatic chord</b>.", [0, 4]],
     "harmony.writing.decoration": ["Find places where the melody <b>falls by step</b> onto a strong beat. Hold the higher note over the beat, then let it fall: that is a <b>suspension</b>. Next fill the 3rds with <b>passing notes</b>, and give repeated notes an <b>auxiliary note</b>.", [1, 2]],
     "harmony.writing.solo": ["Name each <b>chord</b> of the piano part, and see where it changes. Put one of its notes on each main beat, then join them <b>by step</b>. Bring back a rhythm from the opening, and close on the key note.", 3],
   },
