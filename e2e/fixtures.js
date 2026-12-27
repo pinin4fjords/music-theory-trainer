@@ -26,10 +26,10 @@ function weeklyResults() {
   return Object.fromEntries([week(5, 30, 18), week(3, 24, 20), week(0, 3, 2)]);
 }
 
-/** A learner who has practised every skill; `card(i)` overrides parts of the weak, due card each one gets. */
+/** A learner who has practised every skill; `card(i, id)` overrides parts of the weak, due card each one gets. */
 export function practisedLearner({ card = () => ({}), ...overrides } = {}) {
   const objectives = topics.list(content).flatMap((t) => t.objectives || []);
-  return learner({ srs: Object.fromEntries(objectives.map((o, i) => [o.id, { ...WEAK, ...card(i) }])), totalAnswered: 600, weeklyResults: weeklyResults(), ...overrides });
+  return learner({ srs: Object.fromEntries(objectives.map((o, i) => [o.id, { ...WEAK, ...card(i, o.id) }])), totalAnswered: 600, weeklyResults: weeklyResults(), ...overrides });
 }
 
 /**

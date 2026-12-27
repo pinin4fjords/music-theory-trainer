@@ -10,6 +10,8 @@
  *     writing-on-the-staff and choice objectives.
  *   - Keep a share of each session for items not yet met, or missed, in skills that
  *     are not due, and in every skill choose the question whose items need it most.
+ *   - Keep places for terms, signs and names while a list of them is less than half known,
+ *     whether or not it is due.
  *   - Give most of the places for items not yet met to reviews while more are due than
  *     sessions can hold (core/backlog.js).
  *   - Leave out stuck skills tried in the last day or so (srs.isResting).
@@ -305,7 +307,7 @@ function generate(topic, rng) {
 // (core/item-memory.js) needs most of several of the form first drawn: a search across
 // forms would ask mostly the one with the most to look for.
 function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
-  let best = null, most = -1, form;
+  let best = null, most = -Infinity, form;
   for (let i = 0; best ? i < draws && most < enough : i < MOST_TRIES; i++) {
     let q;
     try {
@@ -319,10 +321,11 @@ function drawQuestion(topic, rng, isFresh, { need, draws, enough }) {
       warn({ topicId: topic.id, reason: result.errors.join("; ") });
       continue; // try regenerating
     }
-    if (!isFresh(q) || (best && practiceItems.formOf(q) !== form)) continue;
+    if (!isFresh(q) || (form && practiceItems.formOf(q) !== form)) continue;
     const needed = need(q);
     if (needed > most) [best, most] = [q, needed];
-    form ??= draws > 1 && practiceItems.formOf(q);
+    // A form with one item, once asked, has only repeats to offer.
+    if (needed >= 0) form ??= draws > 1 && practiceItems.formOf(q);
   }
   return best;
 }
@@ -371,6 +374,39 @@ const NEW_ITEMS_WITH_BACKLOG = 1;
 // proportionally less often, so that a last item that is rarely drawn takes few places.
 const DAILY_ITEMS = 7;
 
+const isBegun = (srsMap, unit) => srs.tier(unitCard(srsMap, unit), 0) !== "unseen";
+
+/** How many more items of a list have to be right for it to be secure, or 0 for a rule. */
+function leftToLearn(srsMap, unit) {
+  if (!practiceItems.isMemorised(cardKey(unit))) return 0;
+  const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit));
+  return needed - right;
+}
+
+/** When the item of a skill longest left to put right was missed, or null if none was before today. */
+function missedBefore(srsMap, unit, now) {
+  const since = itemMemory.missedSince(srsMap, cardKey(unit));
+  return since != null && since < srs.startOfDay(now) ? since : null;
+}
+
+/**
+ * `n` places for new items, shared between skills by how many each has `left`, the highest grade
+ * first and none with more than `most`.
+ */
+function claimPlaces(skills, n, most = Infinity) {
+  const claims = skills.map((skill) => ({ ...skill, given: 0 }));
+  const claim = ({ left, given }) => left / (given + 1);
+  const out = [];
+  while (out.length < n) {
+    const [next] = claims.filter(({ left, given }) => given < Math.min(left, most))
+      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
+    if (!next) break;
+    next.given++;
+    out.push({ ...next.unit, aim: "new" });
+  }
+  return out;
+}
+
 /**
  * Up to `n` skills already begun to ask again before they are due: up to half of them for
  * an item missed on an earlier day, longest left first, and the rest for items never
@@ -380,26 +416,32 @@ const DAILY_ITEMS = 7;
  */
 function forItems(units, n, mostNew, srsMap, now) {
   const cardOf = (unit) => unitCard(srsMap, unit);
-  const isBegun = (unit) => srs.tier(cardOf(unit), now) !== "unseen";
-  if (!units.every(isBegun)) return [];
-  const today = srs.startOfDay(now);
+  if (!units.every((unit) => isBegun(srsMap, unit))) return [];
   const early = units.filter((unit) => !srs.isDue(cardOf(unit), now));
-  const waiting = early.map((unit) => ({ unit, since: itemMemory.missedSince(srsMap, cardKey(unit)) }))
-    .filter(({ since }) => since != null && since < today)
+  const waiting = early.map((unit) => ({ unit, since: missedBefore(srsMap, unit, now) }))
+    .filter(({ since }) => since != null)
     .sort((a, b) => a.since - b.since).slice(0, Math.ceil(n / 2));
-  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
+  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length }))
     .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
-  const claim = ({ left, given }) => left / (given + 1);
-  const out = waiting.map(({ unit }) => ({ ...unit, aim: "missed" }));
-  const most = Math.min(n, waiting.length + mostNew);
-  while (out.length < most) {
-    const [next] = unfinished.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)))
-      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
-    if (!next) break;
-    next.given++;
-    out.push({ ...next.unit, aim: "new" });
-  }
-  return out;
+  return waiting.map(({ unit }) => ({ ...unit, aim: "missed" }))
+    .concat(claimPlaces(unfinished, Math.min(n - waiting.length, mostNew), Math.ceil(n / 2)));
+}
+
+// The share of a session kept for lists to learn that aren't half known yet. A list has one
+// card, so its own reviews would ask about one of its many items every few days.
+const LIST_SHARE = 0.15;
+
+/**
+ * Up to `n` places for items of the lists that need more to be secure, most to those that need
+ * most, the highest grade first. A list's first place is for an item missed on an earlier day,
+ * if any. None while the working `grade` has skills still to begin, as those come first.
+ */
+function forLists(units, n, grade, srsMap, now) {
+  if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(srsMap, unit))) return [];
+  const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(srsMap, unit))
+    .map((unit) => ({ unit, left: leftToLearn(srsMap, unit) }));
+  const owed = new Set(behind.map(({ unit }) => unit).filter((unit) => missedBefore(srsMap, unit, now) != null).map(cardKey));
+  return claimPlaces(behind, n).map((unit) => (owed.delete(cardKey(unit)) ? { ...unit, aim: "missed" } : unit));
 }
 
 // Fraction of a higher-grade session reserved for lower-grade questions, so we
@@ -470,7 +512,9 @@ function withoutResting(units, srsMap, now) {
  * at the working grade. Those picks carry `stretch: true` and are never enrichment,
  * which says nothing about being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
- * @returns {Array<{ topic, q, stretch?: boolean }>}
+ * Other picks on a list still less than half known carry `learning: true`: most of its items are new, so
+ * the answers say little about being ready for a grade.
+ * @returns {Array<{ topic, q, stretch?: boolean, learning?: boolean }>}
  */
 function build(opts) {
   const { content, settings, srsMap, rng, now, curriculum = "written" } = opts;
@@ -498,6 +542,10 @@ function build(opts) {
   const itemUnits = forItems(all, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)),
     hasBacklog ? NEW_ITEMS_WITH_BACKLOG : Infinity, srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
+  const listsAsked = itemPicks.filter(({ topic }) => practiceItems.isMemorised(cardKey(topic))).length;
+  const listQuota = Math.round(length * LIST_SHARE) - listsAsked;
+  const listUnits = forLists(all, Math.min(listQuota, withoutStretch - missed - itemPicks.length), grade, srsMap, now);
+  itemPicks.push(...take(listUnits, listUnits.length));
   const coreLength = withoutStretch - itemPicks.length;
 
   const lowerTopics = orderPool(all.filter((t) => t.grade < grade), srsMap, now);
@@ -531,6 +579,7 @@ function build(opts) {
     picks = picks.concat(take(rest.length < spare ? ranked : rest, spare));
   }
   if (itemPicks.length) picks = interleave(picks, itemPicks);
+  picks.forEach((p) => { if (leftToLearn(srsMap, { scheduledObjectiveId: p.q.meta.objectiveId }) > 0) p.learning = true; });
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return loadBalance(picks, srsMap);
 }

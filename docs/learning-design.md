@@ -57,6 +57,12 @@ What the app does for a learner, and why it works that way.
   choice will do, and each form of question keeps its usual share, for the same reason. A
   list such as terms is secure only once half its items were right when last asked, and a
   rule once four different cases were.
+- **Lists get places of their own until half known**: a list has one card, so its reviews alone would ask about one of
+  its many terms every few days. While fewer than half its items were right when last asked, 15% of a theory
+  session (one question in 5, two in 10, three in 20) goes to items of such lists, most needed first and the working grade before those below. They
+  are asked whether or not the list is due, during a backlog too, and in every session of a day, since each is a different item. As most of a list is
+  new until then, no answer on it counts towards the working grade's score, which would otherwise pull good learners down a grade. The
+  working grade's new skills, and missed ones, still come first ([why](#research-behind-the-schedule)).
 - **Your level** - a card on Progress shows the grade you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
@@ -100,7 +106,8 @@ What the app does for a learner, and why it works that way.
   theory grade unless it is set to Initial Grade, which has no theory: its session holds
   only its own four skills, and no other grade's session includes them. Only theory results move
   your grade automatically, and it moves up only once you have tried every theory
-  skill the app practises for the grade. A move up opens the session's summary, and a
+  skill the app practises for the grade, and got at least half of the items on each list to learn (terms, signs, ornaments,
+  instruments) right when last asked. A move up opens the session's summary, and a
   move down or an offered move comes straight after the score. Extras the exam doesn't ask about are marked, and never
   affect your grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
@@ -242,6 +249,11 @@ What the app does for a learner, and why it works that way.
   work in a backlog cut the known skills over a week late from 54% to 40% at Grade 5 with 20 questions a day, and from 52% to 45% at Grade 3
   with 10. With 5 a day it changed almost nothing (91% at Grade 3). There, four weeks of longer sessions cut 88% late to 62% with 10 and 8%
   with 20. The quickest learners on 10 a day moved up a grade 4 to 17 days later than without easing. About as many moved up within eight weeks.
+- **A list needs more places than one skill.** With a place in each session kept for them (7 weeks, 12 simulated learners a row), learners got
+  about 1.9 questions on terms in 10 at Grade 3, up from 0.9, and 2.7 in 20 at Grade 5, up from 1.2. Most knew half the list after about four
+  weeks, where none had after seven. Known skills over a week late went from 56% to 51% and from 44% to 48%, which is within
+  chance. Keeping the places until the whole list was known added fewer terms and made more reviews late (58% and 54%), so they end at half. With 5 questions a day
+  a session has one such place, so Grade 5's half of 135 terms takes months. The checklist for moving up shows how far along it is.
 
 None of these studies is of music theory, and most are of adults learning words or facts. The next-day return is a judgement that
 fits them, not a figure taken from them. Simulations used to compare schedules show where practice time goes, not how

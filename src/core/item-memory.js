@@ -11,6 +11,7 @@
  *   normalize(items)     -> a clean copy of stored items
  *   isTooSoon(missed, later), merge(a, b) -> for combining two devices' progress
  *   progress(srsMap, id) -> { met, total, missed: [label], unmet: [label] }
+ *   learnt(srsMap, id)   -> { right, needed }: how many items were right when last asked, up to the number a skill needs to be secure
  *   isCovered(srsMap, id) -> whether enough items were right when last asked for a skill to be secure
  *   summary(srsMap, id)  -> "34 of 79 terms", by kind of item; "" if none is met or there is only one
  *   missedSince(srsMap, id) -> when the miss longest left to put right was made, in ms, or null
@@ -102,15 +103,24 @@ function progress(srsMap, id) {
 // A list to learn needs half its items right, and a rule this many different cases.
 const RULE_CASES = 4;
 
-// A skill confirmed before its items were recorded keeps that standing.
-function isCovered(srsMap, id) {
-  const card = srsMap && srsMap[id];
-  if (!card || card.confirmedBefore || !Object.keys(card.items || {}).length) return true;
+function learnt(srsMap, id) {
   const all = practiceItems.listFor(id);
   const half = Math.ceil(all.length / 2);
-  let needed = practiceItems.isMemorised(id) ? half : Math.min(half, RULE_CASES);
+  const needed = practiceItems.isMemorised(id) ? half : Math.min(half, RULE_CASES);
   const records = itemsByGrade(srsMap, id);
-  return !needed || all.some((label) => latest(records, label) > 0 && --needed === 0);
+  let right = 0;
+  for (let i = 0; i < all.length && right < needed; i++) if (latest(records, all[i]) > 0) right++;
+  return { right, needed };
+}
+
+// A rule confirmed before its items were recorded keeps that standing. A list doesn't, as
+// answers on a few of its items say little about the rest.
+function isCovered(srsMap, id) {
+  const card = srsMap && srsMap[id];
+  if (!card) return true;
+  if (!practiceItems.isMemorised(id) && (card.confirmedBefore || !Object.keys(card.items || {}).length)) return true;
+  const { right, needed } = learnt(srsMap, id);
+  return right >= needed;
 }
 
 function summary(srsMap, id) {
@@ -139,13 +149,14 @@ const LEFT_TO_CHANCE = 3;
 
 /**
  * Judges the questions drawn for a session. `forSkill(id, aim)` gives what to look for in one
- * question: `need(q)`, from 0 to 1; `enough`, the need that ends the search; and `draws`, the
+ * question: `need(q)`, from 0 to 1, or -1 to repeat an item of a list; `enough`, the need that ends the search; and `draws`, the
  * most to draw, which is few where a question takes long to compose. Wanted first is an item last
  * missed, then one never asked, then one not asked lately; an `aim` of "new" puts items
  * never asked first. `asked(q)` keeps later questions off its items.
  *
  * Where the answer names the item, any question that offers it will do. If only one it
- * answered would, a learner could pick whichever choice they last missed.
+ * answered would, a learner could pick whichever choice they last missed. A second
+ * question on one item of a list is the last resort, as the first would answer it.
  */
 function planner(srsMap) {
   const memory = new Map();
@@ -159,6 +170,7 @@ function planner(srsMap) {
     const all = practiceItems.listFor(id);
     const kinds = all.map(practiceItems.kindOf);
     const listed = all.filter((label, i) => kinds.filter((kind) => kind === kinds[i]).length > LEFT_TO_CHANCE);
+    if (!listed.length) return ANY;
     // The half of `labels` asked longest ago. Not strictly the oldest, which could be foreseen.
     const oldest = (labels) => {
       const times = labels.map((label) => when(known[label])).sort((x, y) => x - y);
@@ -169,12 +181,14 @@ function planner(srsMap) {
     const wanted = (aim === "new" ? [unmet, missed] : [missed, unmet]).filter((labels) => labels.length);
     if (!wanted.length) wanted.push(oldest(listed));
     const groups = wanted.map((labels) => new Set(labels.map((label) => label.toLowerCase())));
+    const isList = practiceItems.isMemorised(id);
+    const isRepeat = (q) => isList && practiceItems.of(q).every((label) => known[label] === Infinity);
     const need = (q) => {
+      if (isRepeat(q)) return -1;
       const offered = practiceItems.offered(q).map((label) => label.toLowerCase());
       const at = groups.findIndex((group) => offered.some((label) => group.has(label)));
       return at < 0 ? 0 : 1 / (at + 1);
     };
-    if (!listed.length) return ANY;
     return practiceItems.isSlow(id) ? { need, draws: 4, enough: 0.5 }
       : { need, draws: Math.min(400, Math.max(20, 5 * all.length)), enough: 1 };
   }
@@ -188,6 +202,6 @@ function planner(srsMap) {
 /** What `forSkill` gives when any question will do. */
 const ANY = { need: () => 1, draws: 1, enough: 1 };
 
-const api = { ANY, note, recentFrom, missedFrom, normalize, isTooSoon, merge, progress, isCovered, summary, missedSince, planner };
+const api = { ANY, note, recentFrom, missedFrom, normalize, isTooSoon, merge, progress, learnt, isCovered, summary, missedSince, planner };
 
 export default api;

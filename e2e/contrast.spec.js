@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import content from "../src/content/index.js";
+import itemMemory from "../src/core/item-memory.js";
+import practiceItems from "../src/core/practice-items.js";
 import quizResume from "../src/core/quiz-resume.js";
 import srs from "../src/core/srs.js";
 import { test, expect, expectOnScale, open, learner, practisedLearner, openSightSinging, practise, finishSession, goHome, startMock, mockUntil, sing, hush, ROUTES, visit } from "./fixtures.js";
@@ -363,7 +365,7 @@ test.describe("text contrast in both themes", () => {
   });
 
   test.describe("after a move up a grade", () => {
-    test.use({ savedState: practisedLearner({ gradeHistory: { 2: Array(20).fill(1), 3: Array(20).fill(1) }, settings: { grade: 2, sound: false, sessionLength: 5 } }) });
+    test.use({ savedState: practisedLearner({ card: (_, id) => ({ items: itemMemory.note({}, practiceItems.listFor(id), [], Date.now() - srs.DAY) }), gradeHistory: { 2: Array(20).fill(1), 3: Array(20).fill(1) }, settings: { grade: 2, sound: false, sessionLength: 5 } }) });
 
     test("the summary", async ({ page }) => {
       await open(page);

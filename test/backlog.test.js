@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { allItems } from "./srs-fixtures.js";
 import merger from "../src/core/merge-progress.js";
 
 const { analytics, backlog, content, practiceItems, rng, session, srs, state, storage } = globalThis.MTT;
@@ -103,6 +104,8 @@ describe("a session with a backlog", () => {
     const withLists = skills.filter(({ id }) => practiceItems.listFor(id));
     const rest = skills.filter(({ id }) => !practiceItems.listFor(id));
     const srsMap = cards(rest.concat(withLists), waiting, { due: -3, asked: [12] });
+    // With what there is to memorise known, only the places for new items are left.
+    withLists.filter(({ id }) => practiceItems.isMemorised(id)).forEach(({ id }) => { srsMap[id].items = allItems(id); });
     return session.build({ content, settings: { grade }, srsMap, rng: rng.create("s"), now: NOW, length, curriculum })
       .filter(({ topic }) => !srs.isDue(srsMap[session.cardKey(topic)], NOW)).length;
   }
@@ -110,5 +113,23 @@ describe("a session with a backlog", () => {
   it.each([[3, "written"], [5, "written"], [8, "aural"]])("Grade %i %s: all but one place goes to reviews", (grade, curriculum) => {
     expect(early(grade, curriculum, 10, 21)).toBe(1);
     expect(early(grade, curriculum, 10, 20)).toBe(3);
+  });
+
+  // Every skill due, or none and all asked earlier today.
+  it.each([1, 2, 3, 4, 5, 6, 7, 8].flatMap((grade) => [[grade, "with a backlog", true], [grade, "in a second session of the day", false]]))("Grade %i keeps places for lists less than half known, %s", (grade, _, isDue) => {
+    const skills = skillsAt(grade, "written");
+    const lists = skills.filter(({ id }) => practiceItems.isMemorised(id));
+    const asked = (length, known) => {
+      const srsMap = cards(skills, isDue ? skills.length : 0, { due: -3, asked: [0] });
+      if (known) lists.forEach(({ id }) => { srsMap[id].items = allItems(id); });
+      return session.build({ content, settings: { grade }, srsMap, rng: rng.create("s"), now: NOW, length })
+        .filter(({ topic, learning }) => learning && topic.aim).map(({ q }) => `${q.meta.objectiveId} ${practiceItems.of(q)[0]}`);
+    };
+    [[5, 1], [10, 2], [20, 3]].forEach(([length, places]) => {
+      const items = asked(length, false);
+      expect(items.length).toBeGreaterThanOrEqual(places);
+      expect(new Set(items).size).toBe(items.length);
+      expect(asked(length, true)).toEqual([]);
+    });
   });
 });

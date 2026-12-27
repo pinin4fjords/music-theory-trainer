@@ -9,6 +9,7 @@
 import music from "../music.js";
 import srs from "./srs.js";
 import itemMemory from "./item-memory.js";
+import practiceItems from "./practice-items.js";
 import curriculum from "./curriculum-manifest.js";
 
 // After a long run of right answers, one miss scores at most 0.36 from box 3 up, and two in a row at least 0.376.
@@ -261,9 +262,22 @@ const STRUGGLE_MIN_EVIDENCE = 12;
 const STRUGGLE_ACCURACY = 0.5;
 
 /**
+ * How many items of a grade's lists (terms, signs and names) were right when last asked, up to the
+ * `toKnow` that make every one of them secure. Enrichment is left out.
+ * @returns {{ known: number, toKnow: number }}
+ */
+function listsLearnt(srsMap, topics, grade) {
+  const lists = uniqueObjectives(topics.filter((t) => t.grade === grade))
+    .filter(({ id }) => practiceItems.isMemorised(id) && !curriculum.isEnrichment(id)).map(({ id }) => itemMemory.learnt(srsMap, id));
+  const sum = (key) => lists.reduce((n, list) => n + list[key], 0);
+  return { known: sum("right"), toKnow: sum("needed") };
+}
+
+/**
  * Whether the learner's working grade looks out of step with their practice.
  * Up: every grade through the working grade is demonstrated (see
- * estimatedLevel), so suggest the grade after the estimate. Down: recent accuracy at
+ * estimatedLevel), so suggest the grade after the estimate, but none past one whose lists aren't
+ * known (listsLearnt), which the estimate allows. Down: recent accuracy at
  * the working grade is poor over enough answers AND the grade below is not
  * demonstrated, so suggest one grade lower. One step at a time, so a long run
  * of misses never drops a learner several grades on one reading.
@@ -276,8 +290,14 @@ function gradeSuggestion(srsMap, topics, currentGrade, manifest = curriculum.MAN
   const make = (direction, grade, reason) => ({ direction, from: currentGrade, grade, reason });
 
   if (est.level >= currentGrade && currentGrade < top) {
-    const grade = Math.min(est.level + 1, top);
-    return make("up", grade, `You're solid through Grade ${est.level}, so Grade ${grade} is the next step.`);
+    let grade = currentGrade;
+    while (grade <= est.level && grade < top) {
+      const { known, toKnow } = listsLearnt(srsMap, topics, grade);
+      if (known < toKnow) break;
+      grade++;
+    }
+    if (grade === currentGrade) return null;
+    return make("up", grade, `You're solid through Grade ${grade - 1}, so Grade ${grade} is the next step.`);
   }
 
   const here = byGrade(srsMap, topics)[currentGrade];
@@ -293,6 +313,7 @@ const api = {
   STRUGGLE_MIN_EVIDENCE,
   STRUGGLE_ACCURACY,
   gradeSuggestion,
+  listsLearnt,
   uniqueObjectives,
   isSecure,
   objectiveProgress,

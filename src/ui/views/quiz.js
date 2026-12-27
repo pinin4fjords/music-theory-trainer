@@ -276,7 +276,7 @@ function render(main, ctx, arg) {
     let draft = (isResumed && saved.draft) || null;
     persistProgress(idx, helped, draft);
     clearScreen();
-    const { topic, q, stretch: isStretch, secondGo: isSecondGo } = session[idx];
+    const { topic, q, stretch: isStretch, secondGo: isSecondGo, learning: isLearning } = session[idx];
     let intro = null; // the lesson or note shown above a first meeting
     let withLesson = false; // whether any teaching has been on show with the question
     const clock = answerClock.start(ctx);
@@ -389,7 +389,7 @@ function render(main, ctx, arg) {
       }
       const credit = correct ? (assisted ? 0.5 : 1) : 0;
       score += credit;
-      if (movesGrade) answerRecord.grade = topic.grade;
+      if (movesGrade && !isLearning) answerRecord.grade = topic.grade;
       ctx.store.recordAnswer(q.meta.objectiveId, answerRecord);
 
       // Log a miss for the Progress view's "recent misses" review list.
