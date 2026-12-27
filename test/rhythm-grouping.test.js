@@ -4,8 +4,7 @@ import { describe, it, expect } from "vitest";
 import RM from "../src/rhythm-model.js";
 import endingNotes from "../src/core/ending-notes.js";
 import examForms from "../src/content/exam-forms.js";
-import { families } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families } from "./question-families.js";
 import { model } from "./rhythm-shorthand.js";
 import auralHelpers from "../src/content/aural/helpers.js";
 import teach from "../src/core/teach.js";
@@ -13,7 +12,7 @@ import givesAway from "../src/core/gives-away.js";
 import rhythmBuild from "../src/content/generators/rhythm-build.js";
 import rhythmForms from "../src/content/generators/rhythm-forms.js";
 
-const { rng, content, curriculum } = globalThis.MTT;
+const { rng, content, curriculum, notation } = globalThis.MTT;
 const { BEAMED_METRES } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const GRADES = [1, 2, 3, 4, 5];
@@ -113,7 +112,7 @@ describe("grouping in the questions", () => {
     const verdicts = {};
     for (let i = 0; i < 1500; i++) {
       const q = examForms.FORMS[METRES[grade]].rests(r);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = notation.staffSpecs(q.prompt);
       const shown = { timeSignature: spec.timeSignature, events: spec.notes, barlines: [] };
       const fills = RM.checkBarTotals(shown).correct;
       const clear = RM.checkGrouping(shown).correct;
@@ -123,7 +122,7 @@ describe("grouping in the questions", () => {
       if (/hides/.test(q.answer)) {
         if (spec.notes.filter((n) => n.rest).length > 1) answers.hiddenWithOthers = true;
         seen.add(q.meta.sig);
-        const corrected = staffSpecsIn(q.explanation).pop();
+        const corrected = notation.staffSpecs(q.explanation).pop();
         const right = { timeSignature: corrected.timeSignature, events: corrected.notes, barlines: [] };
         expect(RM.checkBarTotals(right).correct && RM.checkGrouping(right).correct).toBe(true);
       }
@@ -173,7 +172,7 @@ describe("grouping in the questions", () => {
     const r = rng.create("known-bar");
     const id = "rhythm.bar-completion.construct.g3";
     const q = families(content.grades).find((f) => f.id === id).topic.questions.forObjective(id, r);
-    const [spec] = staffSpecsIn(q.explanation);
+    const [spec] = notation.staffSpecs(q.explanation);
     expect(givesAway.givesAway({ spec }, q)).toBe(true);
     expect(givesAway.givesAway({ spec: { ...spec, timeSignature: "2/2" } }, q)).toBe(false);
     const otherNotes = spec.notes.map((n) => (n.rest ? n : { ...n, duration: "32" }));
@@ -185,7 +184,7 @@ describe("grouping in the questions", () => {
     const seen = new Set();
     for (let i = 0; i < 600; i++) {
       const q = examForms.FORMS[METRES[1]].rests(r);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = notation.staffSpecs(q.prompt);
       const model = { timeSignature: spec.timeSignature, events: spec.notes, barlines: [] };
       const texts = [q.explanation, ...q.choices, ...Object.values(q.meta.choiceNotes)].join(" ");
       expect(texts).not.toMatch(/hide|where (each|a) beat starts/);
@@ -205,7 +204,7 @@ describe("grouping in the questions", () => {
   it("leaves the time off a clapped rhythm that is followed by a question on it", () => {
     const html = auralHelpers.rhythmStaff("3/4", [[1, 0.5, 0.5, 1], [2, 1]], false);
     expect(html).not.toContain("3/4");
-    expect(staffSpecsIn(html)[0].beams).toEqual([[1, 2]]);
+    expect(notation.staffSpecs(html)[0].beams).toEqual([[1, 2]]);
   });
 
   it("prints no badly grouped note, rest or beam in any written question", () => {
@@ -218,8 +217,8 @@ describe("grouping in the questions", () => {
       for (let i = 0; i < 25; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
         // A choice or a marked rest may be wrong on purpose; the explanation never is.
-        const asked = q.meta.examForm === "rests" || q.buildTask ? [] : staffSpecsIn(q.prompt);
-        [...asked, ...staffSpecsIn(q.explanation || "")].flatMap((s) => s.staves || [s])
+        const asked = q.meta.examForm === "rests" || q.buildTask ? [] : notation.staffSpecs(q.prompt);
+        [...asked, ...notation.staffSpecs(q.explanation || "")].flatMap((s) => s.staves || [s])
           .filter((s) => s.timeSignature && s.notes && !s.notes.flat().some((n) => n.gap) && !(s.tuplets || []).length).forEach((s) => {
             const heads = s.notes.map((n) => [].concat(n)[0]).map((n) => ({ ...n, duration: n.duration || "q" }));
             const m = { timeSignature: s.timeSignature, events: heads, barlines: s.barlines || [], beams: s.beams || [] };

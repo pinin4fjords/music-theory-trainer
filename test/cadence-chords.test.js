@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import cadenceMelody from "../src/content/generators/cadence-melody.js";
 import fourParts from "../src/content/four-parts.js";
 import RM from "../src/rhythm-model.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { content, rng, music: M, notation: N, curriculum } = globalThis.MTT;
 const byId = new Map(families(content.grades).map((f) => [f.id, f]));

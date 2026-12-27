@@ -1,7 +1,6 @@
 // What each grade is asked, and how it is written, follows that grade's syllabus.
 import { describe, expect, it } from "vitest";
-import { families } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families } from "./question-families.js";
 import realMusic from "../src/content/real-music.js";
 import scoreAnalysis from "../src/content/generators/score-analysis.js";
 import scoreReading from "../src/content/score-reading.js";
@@ -16,7 +15,7 @@ const askedAt = (id, count) => draw(families(content.grades).find((f) => f.id ==
 const plain = (html) => N.plainText(String(html));
 // Everything a question says or prints, but for the drawing of a staff.
 const wordsOf = (q) => [q.prompt, ...(q.choices || []), q.explanation, ...Object.values(q.meta.choiceNotes || {})]
-  .map((html) => plain(html) + staffSpecsIn(String(html)).flatMap((s) => [...(s.brackets || []).map(([, , text]) => ` ${text} `)]).join("")).join(" | ");
+  .map((html) => plain(html) + N.staffSpecs(String(html)).flatMap((s) => [...(s.brackets || []).map(([, , text]) => ` ${text} `)]).join("")).join(" | ");
 const SMALL_NUMERAL = /(?<![\w'’-])(i|ii|iii|iv|vi|vii)(°|[abc](?![\w])|(?![\w]))/;
 
 describe("chords up to Grade 5", () => {
@@ -60,7 +59,7 @@ describe("the form of a minor scale at Grade 3", () => {
 
   it("is harmonic, melodic or neither, as the notes going that way show", () => {
     for (const q of questions) {
-      const notes = staffSpecsIn(q.prompt)[0].notes.flat();
+      const notes = N.staffSpecs(q.prompt)[0].notes.flat();
       const root = M.spelledName(notes[0], { unicode: false });
       const descending = M.spelledToMidi(notes[0]) > M.spelledToMidi(notes[7]);
       const spelled = (list) => list.map((n) => M.spelledName(n)).join(" ");

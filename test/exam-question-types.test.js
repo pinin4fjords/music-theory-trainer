@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
 import rhythmForms from "../src/content/generators/rhythm-forms.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 import questionScope from "../src/core/question-scope.js";
 
 const { keyOf, stavesShown } = questionScope;

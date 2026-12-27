@@ -5,7 +5,7 @@ import partEditor from "../src/part-editor.js";
 import chordEditor from "../src/chord-editor.js";
 import melodyEditor from "../src/melody-editor.js";
 import scoreEditor from "../src/score-editor.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, content, music: M, notation: N, staffEditor: SE } = globalThis.MTT;
 const DRAWS = 80;

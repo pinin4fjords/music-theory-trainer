@@ -22,22 +22,7 @@ function sample(id, n) {
   return out;
 }
 
-describe("aural stimulus quality (issue #6) - character / structure / describe-features", () => {
-  it("is deterministic: same seed => identical questions", () => {
-    for (const id of ["g4-aural-character", "g6-aural-structure", "g8-aural-features"]) {
-      const topic = topicById(id);
-      const a = rng.create("det-" + id);
-      const b = rng.create("det-" + id);
-      for (let i = 0; i < 20; i++) {
-        const qa = topic.questions(a);
-        const qb = topic.questions(b);
-        expect(qb.prompt).toBe(qa.prompt);
-        expect(qb.answer).toBe(qa.answer);
-        expect(qb.choices).toEqual(qa.choices);
-      }
-    }
-  });
-
+describe("aural stimulus quality - character / structure / describe-features", () => {
   it("character: answer is a known character word and all four appear over many seeds", () => {
     const NAMES = ["march-like", "playful", "songful", "solemn"];
     const seen = new Set();

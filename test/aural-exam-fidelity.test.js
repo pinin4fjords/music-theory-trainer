@@ -8,7 +8,7 @@ import rhythmGen from "../src/content/aural/generators/rhythm.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import RG from "../src/rhythm-grade.js";
 import { drawMelodies } from "./melody-draws.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { rng, content, music: M } = globalThis.MTT;
 await excerpts.load();

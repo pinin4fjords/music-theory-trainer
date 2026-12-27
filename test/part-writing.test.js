@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import audio from "../src/audio.js";
-import { staffSpecsIn } from "./staff-specs.js";
 
-const { rng, content, music: M } = globalThis.MTT;
+const { rng, content, music: M, notation } = globalThis.MTT;
 const topics = content.grades.flatMap((g) => g.topics);
 const ask = (topicId, objective, n = 300) => {
   const r = rng.create("parts-" + objective);
@@ -31,7 +30,7 @@ describe("chords that resolve in Grade 7 and 8 questions", () => {
 
   it("draws a secondary dominant with its 3rd rising and its 7th falling by step", () => {
     for (const q of ask("g8-secondary-dominant", "harmony.secondary-dominants")) {
-      const { staves: [{ notes: [[third, , seventh], [root, goal]] }] } = staffSpecsIn(q.explanation)[0];
+      const { staves: [{ notes: [[third, , seventh], [root, goal]] }] } = notation.staffSpecs(q.explanation)[0];
       expect(M.spelledToMidi(root) - M.spelledToMidi(third)).toBe(1);
       expect(M.diatonic(goal)).toBe(M.diatonic(seventh) - 1);
     }
@@ -40,7 +39,7 @@ describe("chords that resolve in Grade 7 and 8 questions", () => {
 
 describe("Grade 7 suspension questions", () => {
   it("draw each suspension prepared as a consonance over another bass note", () => {
-    const specs = ask("g7-figured-bass", "harmony.figured-bass.suspensions").flatMap((q) => staffSpecsIn(q.prompt + q.choices.join("")));
+    const specs = ask("g7-figured-bass", "harmony.figured-bass.suspensions").flatMap((q) => notation.staffSpecs(q.prompt + q.choices.join("")));
     expect(specs.length).toBeGreaterThan(300);
     for (const { notes: [[early, prepared], [bass, kept], [held]] } of specs) {
       expect(M.sameSpelling(prepared, kept)).toBe(true);

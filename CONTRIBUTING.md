@@ -78,8 +78,8 @@ Every file under `src/` (apart from `theme-boot.js`, the audio worklet and
 - Import the new file from the module that uses it. A file nothing imports is
   never loaded; `test/modules.test.js` fails if a file under `src/` is not
   reachable from `src/main.js`.
-- Add it to the `SHELL` list in `sw.js` so it works offline; the same test fails
-  until it is there.
+- Add it to the `SHELL` list in `sw.js` so it works offline; `test/offline.test.js`
+  fails until it is there.
 - Shipped code runs untranspiled on Safari 15, so `npm run lint` rejects newer
   syntax such as top-level `await` and regex lookbehind.
 
@@ -234,8 +234,8 @@ the list out. For notes, `gradeNotes(grade, clef)` in `src/content/build-tasks.j
 and `canRead(grade, clef, notes)` checks a drawn one. A topic that deliberately drills less than its grade's scope, or
 in a different order, keeps its own named pool next to its use. Generators draw
 by index with a seeded rng, so a list's order is part of its behaviour.
-`test/curriculum-alignment.test.js` samples every written generator and fails
-if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
+`test/written-scope.js` samples every written generator, in one test file for
+Grades 1-5 and one for 6-8, and fails if a question's key, metre, clef or notes (from its meta, its prompt or its staff) are
 outside its grade's scope.
 
 A skill taught again at a higher grade keeps its id apart from the trailing `.g<grade>`.

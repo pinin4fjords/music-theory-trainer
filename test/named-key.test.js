@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import audio from "../src/audio.js";
-import { families, pcOf } from "./choice-checks.js";
+import { pcOf } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { content, rng, music: M, notation: N } = globalThis.MTT;
 

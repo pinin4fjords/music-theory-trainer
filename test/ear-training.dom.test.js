@@ -3,7 +3,7 @@
 // answer names, and nothing on the page gives it away first.
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { bootApp, buttonByText, openQuestion } from "./app-harness.js";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 
 const { analytics, audio, content, curriculum, notation: N, rng, session, strands, topics } = globalThis.MTT;

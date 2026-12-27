@@ -4,10 +4,9 @@ import staffCredit from "../src/staff-credit.js";
 import PB from "../src/content/generators/pitch-build.js";
 import NG from "../src/content/generators/notation.js";
 import N from "../src/notation.js";
-import { families } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families } from "./question-families.js";
 
-const { rng, validate, content, music: M, curriculum } = globalThis.MTT;
+const { rng, validate, content, music: M, curriculum, notation } = globalThis.MTT;
 const SAMPLES = 80;
 const IDS = [
   "keys.scale.construct.major.g1", "keys.scale.construct.harmonic-minor.g2", "keys.scale.construct.minor.g3",
@@ -80,7 +79,7 @@ describe("pitch build drills", () => {
       const newClef = curriculum.WRITTEN_SCOPE[grade].added.clefs[0];
       pairs.forEach((p) => expect(p.slice(0, 2)).toContain(newClef));
       const asked = new Set(ask("notation.rewrite.clef.g" + grade, "pairs" + grade, 400).map((q) => {
-        const source = staffSpecsIn(q.prompt)[0];
+        const source = notation.staffSpecs(q.prompt)[0];
         const shift = M.diatonic(q.buildTask.check.target[0]) - M.diatonic(source.notes[0]);
         return [source.clef, q.buildTask.clef, shift].join();
       }));
@@ -91,7 +90,7 @@ describe("pitch build drills", () => {
   it("rewrites a melody keeping each letter and accidental, moved only by octaves", () => {
     ["notation.rewrite.same-pitch.g2", "notation.rewrite.octave.g3", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5"].forEach((id) => {
       ask(id).forEach((q) => {
-        const source = staffSpecsIn(q.prompt)[0];
+        const source = notation.staffSpecs(q.prompt)[0];
         const target = q.buildTask.check.target;
         const shifts = new Set(source.notes.map((n, i) => M.diatonic(target[i]) - M.diatonic(n)));
         expect(shifts.size).toBe(1);
@@ -105,7 +104,7 @@ describe("pitch build drills", () => {
   it("rewrites at Grade 2 at the same pitch, within two ledger lines in both clefs", () => {
     const asked = new Set();
     ask("notation.rewrite.same-pitch.g2", "same-pitch", 200).forEach((q) => {
-      const source = staffSpecsIn(q.prompt)[0];
+      const source = notation.staffSpecs(q.prompt)[0];
       const target = q.buildTask.check.target;
       asked.add(source.clef + ">" + q.buildTask.clef);
       source.notes.forEach((n, i) => {
@@ -122,7 +121,7 @@ describe("pitch build drills", () => {
 
   it("transposes a melody by the instrument's interval, into the matching key", () => {
     ask("notation.transpose.melody").forEach((q) => {
-      const source = staffSpecsIn(q.prompt)[0];
+      const source = notation.staffSpecs(q.prompt)[0];
       const target = q.buildTask.check.target;
       const iv = M.interval(source.notes[0], target[0]);
       const ivDown = M.interval(target[0], source.notes[0]);
@@ -148,7 +147,7 @@ describe("pitch build drills", () => {
       const bt = q.buildTask;
       expect(bt.keySignature, q.prompt).toBeFalsy();
       expect(bt.columns.flat().every((n) => n.accidental === 0), q.prompt).toBe(true);
-      staffSpecsIn(q.prompt + q.explanation).forEach((spec) => expect(spec.keySignature, q.prompt).toBeFalsy());
+      notation.staffSpecs(q.prompt + q.explanation).forEach((spec) => expect(spec.keySignature, q.prompt).toBeFalsy());
     });
   });
 

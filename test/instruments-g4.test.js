@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import data from "../src/content/data/instruments.js";
-import { families, ownForm } from "./choice-checks.js";
-import { staffSpecsIn } from "./staff-specs.js";
+import { families, ownForm } from "./question-families.js";
 import terminology from "../src/content/generators/terminology.js";
 
 const { rng, validate, content, notation: N, music: M } = globalThis.MTT;
@@ -21,7 +20,7 @@ describe("Grade 4 instrument questions", () => {
     qs.forEach((q) => {
       expect(validate.validateQuestion(q).errors).toEqual([]);
       const inst = instOf(q);
-      const [spec] = staffSpecsIn(q.prompt);
+      const [spec] = N.staffSpecs(q.prompt);
       expect(spec.clef).toBe(inst.clef);
       spec.notes.forEach((n) => expect(Math.abs(M.diatonic(n) - N.middleLine(inst.clef))).toBeLessThanOrEqual(3));
       const others = q.choices.filter((c) => c !== q.answer);

@@ -3,7 +3,7 @@
 // only beside others could be claimed by questions that are all on the others, so it
 // needs a sign here of a question that is on it.
 import { describe, expect, it } from "vitest";
-import { families } from "./choice-checks.js";
+import { families } from "./question-families.js";
 
 const { content, rng, curriculum, notation: N } = globalThis.MTT;
 const { MANIFEST, SPECIFICATION } = curriculum;
