@@ -31,7 +31,7 @@ const STATE_KEY = "progress";
 const OLD_STATE_KEY = "state";
 
 // Results of writing the linked file.
-const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", ERROR: "error" };
+const FILE_WRITE = { OK: "ok", UNLINKED: "unlinked", NEEDS_PERMISSION: "needsPermission", NEWER: "newerVersion", UNREADABLE: "unreadable", ERROR: "error" };
 
 // --- Default real backends (browser) ------------------------------------
 
@@ -101,8 +101,7 @@ function makeFileBackend(idbBackend) {
   }
   async function readHandle(handle) {
     const file = await handle.getFile();
-    const text = await file.text();
-    return text ? JSON.parse(text) : null;
+    return storage.parseCopy(await file.text());
   }
   async function writeHandle(handle, text) {
     const w = await handle.createWritable();
@@ -129,9 +128,7 @@ function makeFileBackend(idbBackend) {
       } else {
         handle = await globalThis.showSaveFilePicker({ suggestedName: "music-theory-progress.json", types: TYPES });
       }
-      let content = null;
-      try { content = await readHandle(handle); } catch { /* empty or not JSON */ }
-      return { name: handle.name, content, keep: () => idbBackend.set(HANDLE_KEY, handle) };
+      return { name: handle.name, content: await readHandle(handle), keep: () => idbBackend.set(HANDLE_KEY, handle) };
     },
     async unlink() {
       await idbBackend.del(HANDLE_KEY);
@@ -145,7 +142,7 @@ function makeFileBackend(idbBackend) {
       try {
         return { state: await readHandle(handle), linked: true, name: handle.name };
       } catch {
-        return { state: null, linked: true, name: handle.name };
+        return { state: null, linked: true, name: handle.name, failed: true };
       }
     },
     async write(text) {
@@ -241,8 +238,10 @@ function create(opts) {
   // A file holding what `state` lacks is not overwritten. `opts.onFound` gets that copy, and once
   // the app has taken it in, the save that follows writes both.
   async function writeFile(state, text) {
-    const { state: held } = await file.read(false);
+    const { state: held, failed } = await file.read(false);
+    if (failed) return FILE_WRITE.ERROR;
     if (storage.isFromNewerVersion(held)) return FILE_WRITE.NEWER;
+    if (storage.isUnreadable(held)) return FILE_WRITE.UNREADABLE;
     if (!storage.validateImport(held) && ["ahead", "diverged"].includes(storage.compare(held, state))) {
       if (opts.onFound) opts.onFound(held);
       return FILE_WRITE.OK;
@@ -260,6 +259,9 @@ function create(opts) {
     const keep = async (chosen) => { await r.keep(); await mirror(chosen); };
     if (storage.isFromNewerVersion(content)) {
       throw new Error(storage.NEWER_VERSION_MESSAGE);
+    }
+    if (storage.isUnreadable(content)) {
+      throw new Error("That file holds something other than Motif progress. Choose another, or a new name.");
     }
     if (content && storage.holdsProgress(content) && !versions.related(content, state)) {
       return { name: r.name, existing: content, keep };

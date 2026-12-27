@@ -8,6 +8,7 @@
  *
  * Default export: the app's shared sync client, plus `create(opts)` for tests.
  */
+import storage from "./storage.js";
 import versions from "./versions.js";
 
 const TOKEN_KEY = "mtt.gh.token";
@@ -16,6 +17,8 @@ const SYNC_KEY = "mtt.gh.sync";
 const MAX_GIST_PAGES = 30;
 const GIST_DESC = "music-theory-trainer-progress";
 const GIST_FILE = "progress.json";
+const UNREADABLE_MESSAGE = "The file on GitHub isn't progress Motif can read, so syncing has stopped and the file is unchanged. Restore an earlier revision of the Gist on GitHub. Or delete the Gist, then disconnect this device and connect it again to start a new one.";
+const NO_ANSWER_MESSAGE = "Could not read synced progress from GitHub.";
 
 function browserStore() {
   try { return globalThis.localStorage || null; } catch { return null; }
@@ -174,11 +177,14 @@ function create(opts) {
     }));
   }
 
+  // Null only when there is nothing there to lose. A copy that can't be read is an
+  // error, as the push that follows a pull would replace it.
   async function fetchRemote() {
     const gistId = getGistId();
     if (!gistId) return null;
     const gist = await ghApi("/gists/" + encodeURIComponent(gistId));
-    const file = gist && gist.files && gist.files[GIST_FILE];
+    if (!gist || !gist.files) throw new Error(NO_ANSWER_MESSAGE);
+    const file = gist.files[GIST_FILE];
     if (!file) return null;
     let text = file.content;
     if (file.truncated) {
@@ -187,7 +193,11 @@ function create(opts) {
       if (!res.ok) throw new Error("Could not download synced progress.");
       text = await res.text();
     }
-    return text ? JSON.parse(text) : null;
+    if (typeof text !== "string" || (file.truncated && !text)) throw new Error(NO_ANSWER_MESSAGE);
+    const remote = storage.parseCopy(text);
+    if (storage.isFromNewerVersion(remote)) throw new Error(storage.NEWER_VERSION_MESSAGE);
+    if (storage.isUnreadable(remote)) throw new Error(UNREADABLE_MESSAGE);
+    return remote;
   }
 
   function push(state) {

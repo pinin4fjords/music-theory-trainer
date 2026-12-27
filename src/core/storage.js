@@ -503,6 +503,18 @@ function validateImport(obj) {
   return null;
 }
 
+/** Parsed JSON, or the text itself when it isn't JSON, so isUnreadable can tell that from nothing at all. */
+function parseCopy(text) {
+  if (!text || !text.trim()) return null;
+  try { return JSON.parse(text); } catch { return text; }
+}
+
+/** Whether what is held where progress is kept is something else, which saving there would destroy. */
+function isUnreadable(copy) {
+  const isEmpty = copy == null || (isPlainObject(copy) && !Object.keys(copy).length);
+  return !isEmpty && !isFromNewerVersion(copy) && !!validateImport(copy);
+}
+
 /**
  * Parse + validate + migrate an uploaded backup.
  * @returns {{ ok: true, state: object } | { ok: false, error: string }}
@@ -527,7 +539,7 @@ const api = {
   KEY, OLD_KEY, forgetOld, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
   AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
-  isBlank, holdsProgress, compare, isFromNewerVersion,
+  isBlank, holdsProgress, compare, isFromNewerVersion, parseCopy, isUnreadable,
 };
 
 export default api;
