@@ -398,6 +398,13 @@ const DAILY_ITEMS = 7;
 
 const isBegun = (srsMap, unit) => srs.tier(unitCard(srsMap, unit), 0) !== "unseen";
 
+/** How many more items of a list have to be right for it to be secure, or 0 for a rule. */
+function leftToLearn(srsMap, unit) {
+  if (!practiceItems.isMemorised(cardKey(unit))) return 0;
+  const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit));
+  return needed - right;
+}
+
 /** When the item of a skill longest left to put right was missed, or null if none was before today. */
 function missedBefore(srsMap, unit, now) {
   const since = itemMemory.missedSince(srsMap, cardKey(unit));
@@ -449,15 +456,14 @@ const LIST_SHARE = 0.15;
 /**
  * Up to `n` places for items of the lists that need more to be secure, most to those that need
  * most, the highest grade first. A list's first place is for an item missed on an earlier day,
- * if any. The units carry `forList: true`, as answers to what is mostly new say little about being
- * ready for a grade. None while the working `grade` has skills still to begin, as those come first.
+ * if any. None while the working `grade` has skills still to begin, as those come first.
  */
 function forLists(units, n, grade, srsMap, now) {
   if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(srsMap, unit))) return [];
   const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(srsMap, unit))
-    .map((unit) => { const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit)); return { unit, left: needed - right }; });
+    .map((unit) => ({ unit, left: leftToLearn(srsMap, unit) }));
   const owed = new Set(behind.map(({ unit }) => unit).filter((unit) => missedBefore(srsMap, unit, now) != null).map(cardKey));
-  return claimPlaces(behind, n).map((unit) => ({ ...unit, forList: true, aim: owed.delete(cardKey(unit)) ? "missed" : unit.aim }));
+  return claimPlaces(behind, n).map((unit) => (owed.delete(cardKey(unit)) ? { ...unit, aim: "missed" } : unit));
 }
 
 // Fraction of a higher-grade session reserved for lower-grade questions, so we
@@ -528,7 +534,9 @@ function withoutResting(units, srsMap, now) {
  * at the working grade. Those picks carry `stretch: true` and are never enrichment,
  * which says nothing about being ready for that grade.
  * @param {{ content, settings:{grade}, srsMap, rng, now, curriculum?: "written"|"aural", length?, stretch? }} opts
- * @returns {Array<{ topic, q, stretch?: boolean }>}
+ * Other picks on a list still less than half known carry `learning: true`: most of its items are new, so
+ * the answers say little about being ready for a grade.
+ * @returns {Array<{ topic, q, stretch?: boolean, learning?: boolean }>}
  */
 function build(opts) {
   const { content, settings, srsMap, rng, now, curriculum } = opts;
@@ -593,6 +601,7 @@ function build(opts) {
     picks = picks.concat(take(rest.length < spare ? ranked : rest, spare));
   }
   if (itemPicks.length) picks = interleave(picks, itemPicks);
+  picks.forEach((p) => { if (leftToLearn(srsMap, { scheduledObjectiveId: p.q.meta.objectiveId }) > 0) p.learning = true; });
   picks = stretchPicks.length ? interleave(picks, stretchPicks) : picks;
   return loadBalance(picks, srsMap);
 }

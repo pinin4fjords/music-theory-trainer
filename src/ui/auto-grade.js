@@ -71,7 +71,7 @@ function moveUpHelp({ grade, skills: { extra } }) {
     `Skills tried: each Grade ${grade} theory skill practised here counts once you have answered it, right or wrong.`
       + `${extra ? ` This leaves out ${extra} extra skill${extra === 1 ? "" : "s"} the exam doesn't ask about.` : ""}`,
     `Terms and names: the musical terms, signs and names, such as those of instruments, that you got right when last asked. You need half of each list, `
-      + `which includes the ones from earlier grades. Theory sessions ask more of them until you get there, and those extra questions don't count towards your scores.`,
+      + `which includes the ones from earlier grades. Theory sessions ask more of them until you get there, and until then questions on that list don't count towards your Grade ${grade} score.`,
     `Scores: how many you got right of your last ${autoGrade.WINDOW} questions at that grade in theory sessions. `
       + `You need ${pct(autoGrade.STRETCH_FROM)} at Grade ${grade}, from at least ${autoGrade.STRETCH_MIN_ANSWERS} answers, and ${pct(autoGrade.PROMOTE_ACCURACY)} at Grade ${next}, from at least ${autoGrade.PROMOTE_MIN_ANSWERS}.`,
     `Grade ${next} questions join your theory sessions once your Grade ${grade} score reaches ${pct(autoGrade.STRETCH_FROM)}. There are fewer of them until you know half of each list, and while a lot is due for review.`,
