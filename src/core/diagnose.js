@@ -34,7 +34,7 @@ function tryParse(name) {
 
 const pc = (n) => ((M.spelledToMidi(n) % 12) + 12) % 12;
 const samePitchClass = (a, b) => !!a && !!b && pc(a) === pc(b);
-const sameSpelling = (a, b) => !!a && !!b && a.letter === b.letter && a.accidental === b.accidental;
+const sameName = (a, b) => !!a && !!b && M.sameName(a, b);
 const name = (n) => M.spelledName(n);
 
 // "F♯ minor" -> { tonic: spelled, mode }.
@@ -159,7 +159,7 @@ const MISCONCEPTIONS = {
           + `A minor key shares its signature with its <b>relative</b> major, which starts on its 3rd note: ${name(M.parseSpelled(relMajor))} major, with ${answer}.`;
       }
       const p = parseKeyLabel(picked);
-      if (!p || p.mode !== "minor" || !sameSpelling(p.tonic, M.parseSpelled(relMajor))) return null;
+      if (!p || p.mode !== "minor" || !sameName(p.tonic, M.parseSpelled(relMajor))) return null;
       return `You may have taken the major key this signature belongs to (${name(M.parseSpelled(relMajor))} major) and made it minor. `
         + `That minor key is its parallel minor, with a different signature. The minor key sharing this signature is its <b>relative</b> minor, `
         + `a minor 3rd below: <b>${answer}</b>.`;
@@ -175,7 +175,7 @@ const MISCONCEPTIONS = {
       const p = parseKeyLabel(picked);
       if (!p || p.mode !== "major") return null;
       const last = M.spelled(sig.accidentals[sig.accidentals.length - 1], sig.type === "sharp" ? 1 : -1, 4);
-      if (!sameSpelling(p.tonic, last)) return null;
+      if (!sameName(p.tonic, last)) return null;
       const order = sig.type === "sharp" ? "F C G D A E B" : "B E A D G C F";
       const how = sig.type === "sharp"
         ? `the key note is a semitone <i>above</i> the last sharp (${name(last)})`

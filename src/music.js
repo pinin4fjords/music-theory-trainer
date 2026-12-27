@@ -266,7 +266,6 @@ function ordinal(n) {
   return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
 }
 
-// Spoken sound, not spelling, decides: "a unison", "an 8th", "an 11th".
 function capitalise(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
@@ -275,6 +274,7 @@ function andList(items) {
   if (items.length < 2) return items.join("");
   return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
 }
+// Spoken sound, not spelling, decides: "a unison", "an 8th", "an 11th".
 function aOrAn(word) { return /^(?!uni)([aeiou]|8|11|18)/i.test(word) ? "an" : "a"; }
 
 // Reduce a (possibly compound) interval number to its simple 1..8 equivalent,
@@ -287,7 +287,6 @@ function simpleNumber(number) {
   return n;
 }
 
-// Classify the interval between two spelled notes.
 // A staff position: one step per line or space, counted upward from C0.
 function diatonic(n) { return n.octave * 7 + LETTERS.indexOf(n.letter); }
 function fromDiatonic(d) { return spelled(LETTERS[((d % 7) + 7) % 7], 0, Math.floor(d / 7)); }
@@ -309,7 +308,8 @@ function letterInClef(letter, octave, clef, asClef) {
 // The note value a time signature's bottom number names.
 const BEAT_UNIT = { 2: "minim", 4: "crotchet", 8: "quaver", 16: "semiquaver" };
 
-/** @returns {Interval} */
+/** Classifies the interval between two spelled notes.
+ * @returns {Interval} */
 function interval(low, high) {
   const a = typeof low === "string" ? parseSpelled(low) : low;
   const b = typeof high === "string" ? parseSpelled(high) : high;
@@ -514,13 +514,13 @@ function numeralOf(degree, quality) {
   return numeral.toLowerCase() + (quality === "diminished" ? "°" : "");
 }
 
-// Scale degree (1-7) of a Roman-numeral chord symbol in either case, such as
-// "V7", "ii" or "vii°"; anything after the numeral is ignored.
 // A triad's positions, by inversion: the letter after its numeral, and the words for it.
 const CHORD_POSITIONS = [{ letter: "a", words: "root position" }, { letter: "b", words: "first inversion" }, { letter: "c", words: "second inversion" }];
 // What follows the numeral of a 7th chord, or of a triad where its position goes without saying.
 const POSITION_LETTER = ["", "b", "c", "d"];
 
+// Scale degree (1-7) of a Roman-numeral chord symbol in either case, such as
+// "V7", "ii" or "vii°"; anything after the numeral is ignored.
 function romanDegree(symbol) {
   const m = /^(VII|VI|IV|V|III|II|I)/i.exec(String(symbol));
   if (!m) throw new Error("Bad Roman numeral: " + symbol);
@@ -563,7 +563,7 @@ const api = {
   spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
-  scale, scaleInDirection, keyScale, interval, intervalQuality, intervalSemitones, invertInterval, semitoneCount, directions,
+  scale, scaleInDirection, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,
   POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, numeralOf, CHORD_POSITIONS, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };

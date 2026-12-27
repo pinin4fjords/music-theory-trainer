@@ -42,7 +42,6 @@ const FIRST_NOTE = { [TENOR]: M.spelled("B", 0, 3), [ALTO]: M.spelled("F", 0, 4)
 // How far past a voice's range a note may be written, in steps, so that the range is a
 // rule to learn and not a wall.
 const LEEWAY = 3;
-const PRESS_REACH = { touch: 1.5, mouse: 0.75 };
 const HEAD_HALF = 6;
 
 const label = (part) => M.capitalise(VL.PARTS[part].name);
@@ -70,7 +69,7 @@ function create(options) {
   let layout = null;
   let locked = false;
   let focusWhenDrawn = false;
-  let coarse = typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(pointer: coarse)").matches;
+  let coarse = editorParts.prefersTouch();
 
   const el = document.createElement("div");
   el.className = "staff-editor part-editor";
@@ -102,7 +101,7 @@ function create(options) {
   stage.addEventListener("pointerdown", onPointerDown);
 
   function onPointerDown(e) {
-    const touch = e.pointerType === "touch" || e.pointerType === "pen";
+    const touch = editorParts.isTouch(e);
     if (touch === coarse) return;
     coarse = touch;
     help.textContent = helpText();
@@ -170,17 +169,16 @@ function create(options) {
 
   function onClick(e) {
     if (!layout || locked) return;
-    const box = layout.svg.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const x = (e.clientX - box.left) * (layout.width / box.width);
-    const y = (e.clientY - box.top) * (layout.height / box.height) - layout.rise;
+    const point = editorParts.pointAt(e, layout);
+    if (!point) return;
+    const { x, y } = point;
     const nearest = (list, distance) => list.reduce((a, b) => (distance(b) < distance(a) ? b : a));
     const at = nearest(chords.map((_, i) => i), (i) => Math.abs(xOf(i) - x));
     if (at < given) return;
     const step = layout.staves[0].yForDiatonic(0) - layout.staves[0].yForDiatonic(1);
     const gap = (part) => Math.abs(slotY(at, part) - y) / step;
     const hit = nearest(WRITTEN, gap);
-    if (gap(hit) < (coarse ? PRESS_REACH.touch : PRESS_REACH.mouse) + (chords[at][hit] ? 0 : 1)) {
+    if (gap(hit) < editorParts.pressReach(coarse) + (chords[at][hit] ? 0 : 1)) {
       select(at, hit);
       return;
     }

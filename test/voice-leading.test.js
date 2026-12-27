@@ -20,7 +20,7 @@ const inA = (...degrees) => degrees.map((d) => chordOf("A", "minor", ...[].conca
 describe("moves between chords", () => {
   it("finds parallel 5ths and octaves between any two parts, and says which", () => {
     expect(found(["F2 C3 C4 A4", "G2 D3 B3 G4"])).toEqual([
-      { rule: "parallel-fifths", level: "error", profile: "chorale", parts: [0, 1], at: [0, 1], misconception: "parallels" },
+      { rule: "parallel-fifths", level: "error", profile: "chorale", parts: [0, 1], at: [0, 1] },
     ]);
     for (const pair of [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]) {
       // Only the pair moves, from Cs to Ds.

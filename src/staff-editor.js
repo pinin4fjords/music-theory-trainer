@@ -65,8 +65,7 @@
  * Default export: the module's API object.
  *   create(options) -> { el, getNotes, getModel, snapshot, setValidity, setMarks,
  *                        focusFirst, play, toggle, takesChord, restored, reset, destroy }
- *   grade(notes, target, opts) -> boolean
- *   slotValidity(notes, target, opts) -> ("ok"|"error")[]
+ *   fromSnapshot(saved, options) -> an editor holding only a saved answer, or null
  *
  * @typedef {{ duration: string, dots?: number, rest?: boolean, tie?: boolean }} Beat
  * @typedef {{ clef?: string, keySignature?: object|null,
@@ -91,6 +90,9 @@
 import M from "./music.js";
 import N from "./notation.js";
 import RM from "./rhythm-model.js";
+import editorParts from "./editor-parts.js";
+
+const { svgEl, make, button } = editorParts;
 
 const MAX_PER_COLUMN = 6;
 const MAX_COLUMNS = 24;
@@ -98,7 +100,6 @@ const MAX_SYSTEM_COLUMNS = 16;
 const MIN_SYSTEM_COLUMNS = 4;
 const COLUMN_PX = 48; // on screen, per column
 const SYSTEM_HEADER_PX = 150; // clef, key and time signatures
-const SVG_NS = "http://www.w3.org/2000/svg";
 const VALIDITY_LABEL = { ok: "fits the answer", error: "not in the answer" };
 const MARK_DX = 16; // clears a notehead and its stem
 const MARK_DY = 4; // centres the glyph on the line or space
@@ -106,9 +107,6 @@ const MARK_ABOVE = 14; // a column or gap mark, above the top line
 const GAP_BAND_HALF = 7;
 const EDIT_BAND_HALF = 12;
 const HEAD_HALF = 6;
-// How far from a note's line or space, in steps, a press is on that note: most
-// of the notehead, short of the next line or space so that one can be clicked.
-const PRESS_REACH = { touch: 1.5, mouse: 0.75 };
 const DURATION_KEYS = { 8: "breve", 7: "w", 6: "h", 5: "q", 4: "8", 3: "16", 2: "32" };
 const DURATION_GLYPH = RM.VALUE_NAME;
 const RHYTHM_TOOLS = ["duration", "dot", "rest", "tie", "insert", "barline", "beam", "tuplet"];
@@ -154,54 +152,6 @@ function copyBeat(b) {
   return { duration: b.duration || "q", dots: b.dots || 0, rest: !!b.rest, tie: !!b.tie };
 }
 
-// --- Grading (pure; shared by quiz + content authoring) -------------------
-
-// A comparison key for one note under the chosen policy:
-//   spelling "exact" -> letter + accidental (+ octave unless ignoreOctave)
-//   spelling "pitch" -> sounding pitch, enharmonics equal (mod 12 if ignoreOctave)
-function noteKey(n, spelling, ignoreOctave) {
-  if (spelling === "pitch") {
-    const midi = M.spelledToMidi(n);
-    return "p" + (ignoreOctave ? ((midi % 12) + 12) % 12 : midi);
-  }
-  return "s" + n.letter + n.accidental + (ignoreOctave ? "" : "@" + n.octave);
-}
-
-function keyFor(opts) {
-  const spelling = (opts && opts.spelling) || "exact";
-  const ignoreOctave = !!(opts && opts.ignoreOctave);
-  return (n) => noteKey(n, spelling, ignoreOctave);
-}
-
-// True when the built notes match the target. Order-insensitive by default (a
-// triad is a set of pitches); pass opts.ordered for melodic answers where the
-// sequence matters.
-function grade(notes, target, opts) {
-  if (!Array.isArray(notes) || notes.length !== target.length) return false;
-  const key = keyFor(opts);
-  if (opts && opts.ordered) return notes.every((n, i) => key(n) === key(target[i]));
-  const a = notes.map(key).sort();
-  const b = target.map(key).sort();
-  return a.every((k, i) => k === b[i]);
-}
-
-// Per-note "ok"/"error" aligned to `notes`, for live feedback. With
-// opts.ordered a note is ok when it matches the target at its position;
-// otherwise when its key appears in the (multiset of) target keys, consuming
-// each target slot once so duplicates aren't over-credited.
-function slotValidity(notes, target, opts) {
-  const key = keyFor(opts);
-  if (opts && opts.ordered) return notes.map((n, i) => (target[i] && key(n) === key(target[i]) ? "ok" : "error"));
-  const remaining = target.map(key);
-  return notes.map((n) => {
-    const k = key(n);
-    const at = remaining.indexOf(k);
-    if (at === -1) return "error";
-    remaining.splice(at, 1);
-    return "ok";
-  });
-}
-
 // --- Saved answers --------------------------------------------------------
 
 const isInt = Number.isInteger;
@@ -238,12 +188,6 @@ function restorable(state, columns, editable, rhythmic, maxColumns) {
 
 // --- The editor -----------------------------------------------------------
 
-// Matches the coarse-pointer rules in styles.css.
-function prefersTouch() {
-  const mq = globalThis.matchMedia;
-  return typeof mq === "function" && mq("(pointer: coarse)").matches;
-}
-
 function create(options) {
   const opts = options || {};
   const clef = opts.clef || "treble";
@@ -279,34 +223,24 @@ function create(options) {
   let wrapAt = 0;
   /** @type {FocusOptions | null} */
   let focusWhenDrawn = null;
-  let coarsePointer = prefersTouch();
+  let coarsePointer = editorParts.prefersTouch();
   let locked = false;
 
   const el = document.createElement("div");
   el.className = "staff-editor";
 
-  const help = document.createElement("p");
-  help.className = "staff-editor-help muted";
+  const help = make("p", "staff-editor-help muted", el);
   help.textContent = helpText();
-  el.appendChild(help);
 
-  const stage = document.createElement("div");
-  stage.className = "staff-editor-stage staff-wrap";
-  const surface = document.createElement("div");
-  surface.className = "staff";
+  const stage = make("div", "staff-editor-stage staff-wrap", el);
+  const surface = make("div", "staff", stage);
   surface.setAttribute("role", "group");
   surface.setAttribute("aria-label", opts.label || "Staff editor");
-  stage.appendChild(surface);
-  el.appendChild(stage);
 
-  const controls = document.createElement("div");
-  controls.className = "staff-editor-controls";
-  el.appendChild(controls);
+  const controls = make("div", "staff-editor-controls", el);
 
-  const status = document.createElement("p");
-  status.className = "sr-only";
+  const status = make("p", "sr-only", el);
   status.setAttribute("aria-live", "polite");
-  el.appendChild(status);
 
   // Sets the answer to a saved one, or to the seed when given null.
   function load(state) {
@@ -360,63 +294,50 @@ function create(options) {
 
   function tupletName() { return tupletShape.notes === 2 ? "duplet" : tupletShape.notes === 3 ? "triplet" : "tuplet"; }
 
-  function ctlBtn(glyph, aria, fn) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "staff-editor-btn";
-    b.textContent = glyph;
-    b.setAttribute("aria-label", aria);
-    b.addEventListener("click", () => { fn(); });
-    return b;
-  }
+  const control = (content, aria, fn) => button(controls, content, aria, fn);
   const ACC_CHAR = { sharp: "♯", natural: "♮", flat: "♭" };
-  function glyphBtn(sign, fallback, aria, fn) {
-    const b = ctlBtn("", aria, fn);
-    b.innerHTML = N.glyph(sign, { fallback });
-    return b;
-  }
-  controls.appendChild(ctlBtn("◀", "Previous note", () => moveActive(-1)));
-  controls.appendChild(ctlBtn("▶", "Next note", () => moveActive(1)));
+  const glyphControl = (sign, fallback, aria, fn) => control(N.glyph(sign, { fallback }), aria, fn);
+  control("◀", "Previous note", () => moveActive(-1));
+  control("▶", "Next note", () => moveActive(1));
   if (editableCount > 0) {
-    controls.appendChild(ctlBtn("▲", "Move up a line or space", () => nudgeActive(1)));
-    controls.appendChild(ctlBtn("▼", "Move down a line or space", () => nudgeActive(-1)));
+    control("▲", "Move up a line or space", () => nudgeActive(1));
+    control("▼", "Move down a line or space", () => nudgeActive(-1));
     if (allowAccidentals) {
       ["sharp", "natural", "flat"].forEach((sign) => {
         const aria = { sharp: "Sharpen", natural: "Natural", flat: "Flatten" }[sign];
         const fn = sign === "natural" ? () => naturalActive() : () => accidentalActive(sign === "sharp" ? 1 : -1);
-        controls.appendChild(glyphBtn(sign, ACC_CHAR[sign], aria, fn));
+        glyphControl(sign, ACC_CHAR[sign], aria, fn);
       });
-      if (canRespell) controls.appendChild(ctlBtn("⇄", "Respell: same pitch, another letter name", () => respellActive()));
+      if (canRespell) control("⇄", "Respell: same pitch, another letter name", () => respellActive());
     }
   }
   if (resizable) {
-    controls.appendChild(ctlBtn("+", "Add a note", () => addToActiveColumn()));
-    controls.appendChild(ctlBtn("✕", "Remove note", () => removeActive()));
+    control("+", "Add a note", () => addToActiveColumn());
+    control("✕", "Remove note", () => removeActive());
   }
   if (tools.has("duration")) {
-    durations.forEach((d) => controls.appendChild(
-      glyphBtn(DURATION_GLYPH[d], DURATION_GLYPH[d], "Make it a " + DURATION_GLYPH[d], () => setDuration(d))));
+    durations.forEach((d) => glyphControl(DURATION_GLYPH[d], DURATION_GLYPH[d], "Make it a " + DURATION_GLYPH[d], () => setDuration(d)));
   }
-  if (tools.has("dot")) controls.appendChild(ctlBtn("•", "Add or remove a dot", () => cycleDots()));
-  if (tools.has("rest")) controls.appendChild(ctlBtn("Rest", "Swap between note and rest", () => toggleRest()));
-  if (tools.has("tie")) controls.appendChild(ctlBtn("⁀", "Tie to the next note", () => toggleTie()));
+  if (tools.has("dot")) control("•", "Add or remove a dot", () => cycleDots());
+  if (tools.has("rest")) control("Rest", "Swap between note and rest", () => toggleRest());
+  if (tools.has("tie")) control("⁀", "Tie to the next note", () => toggleTie());
   if (tools.has("insert")) {
-    controls.appendChild(ctlBtn("+", "Add a note after this one", () => insertAfter()));
-    controls.appendChild(ctlBtn("✕", "Remove this note", () => removeColumn()));
+    control("+", "Add a note after this one", () => insertAfter());
+    control("✕", "Remove this note", () => removeColumn());
   }
-  if (tools.has("barline")) controls.appendChild(ctlBtn("|", "Add or remove a bar line after this note", () => toggleBarline()));
-  if (tools.has("beam")) controls.appendChild(ctlBtn("Beam", "Beam to the next note, or split the beam", () => toggleBeam()));
+  if (tools.has("barline")) control("|", "Add or remove a bar line after this note", () => toggleBarline());
+  if (tools.has("beam")) control("Beam", "Beam to the next note, or split the beam", () => toggleBeam());
   if (tools.has("keysig")) {
-    controls.appendChild(ctlBtn("▲", "Move the sign up a step", () => nudgeActive(1)));
-    controls.appendChild(ctlBtn("▼", "Move the sign down a step", () => nudgeActive(-1)));
-    controls.appendChild(ctlBtn("⇠", "Move the sign earlier in the key signature", () => shiftSign(-1)));
-    controls.appendChild(ctlBtn("⇢", "Move the sign later in the key signature", () => shiftSign(1)));
-    controls.appendChild(glyphBtn("sharp", "♯", "Add a sharp to the key signature", () => addSign(1)));
-    controls.appendChild(glyphBtn("flat", "♭", "Add a flat to the key signature", () => addSign(-1)));
-    controls.appendChild(ctlBtn("✕", "Remove the selected sign", () => removeSign()));
+    control("▲", "Move the sign up a step", () => nudgeActive(1));
+    control("▼", "Move the sign down a step", () => nudgeActive(-1));
+    control("⇠", "Move the sign earlier in the key signature", () => shiftSign(-1));
+    control("⇢", "Move the sign later in the key signature", () => shiftSign(1));
+    glyphControl("sharp", "♯", "Add a sharp to the key signature", () => addSign(1));
+    glyphControl("flat", "♭", "Add a flat to the key signature", () => addSign(-1));
+    control("✕", "Remove the selected sign", () => removeSign());
   }
   if (tools.has("tuplet")) {
-    controls.appendChild(ctlBtn(String(tupletShape.notes), `Mark ${tupletShape.notes} notes as a ${tupletName()}, or remove it`, () => toggleTuplet()));
+    control(String(tupletShape.notes), `Mark ${tupletShape.notes} notes as a ${tupletName()}, or remove it`, () => toggleTuplet());
   }
 
   stage.addEventListener("keydown", onKeydown);
@@ -432,7 +353,7 @@ function create(options) {
   if (resize) resize.observe(stage);
 
   function onPointerDown(e) {
-    const coarse = e.pointerType === "touch" || e.pointerType === "pen";
+    const coarse = editorParts.isTouch(e);
     if (coarse === coarsePointer) return;
     coarsePointer = coarse;
     help.textContent = helpText();
@@ -534,10 +455,9 @@ function create(options) {
     const off = (b) => (e.clientY < b.top ? b.top - e.clientY : Math.max(0, e.clientY - b.top - b.height));
     const at = boxes.reduce((best, b, i) => (off(b) < off(boxes[best]) ? i : best), 0);
     const { first, layout } = drawn[at];
-    const box = boxes[at];
-    if (!box.width || !box.height) return;
-    const x = (e.clientX - box.left) * (layout.width / box.width);
-    const y = (e.clientY - box.top) * (layout.height / box.height) - layout.rise;
+    const point = editorParts.pointAt(e, layout);
+    if (!point) return;
+    const { x, y } = point;
     if (at === 0 && signature.length && (!columns.length || x < layout.columnX[0] - 8)) {
       const near = layout.signX.reduce((b, sx, i) => (Math.abs(sx - x) < Math.abs(layout.signX[b] - x) ? i : b), 0);
       active = { sign: near };
@@ -556,8 +476,7 @@ function create(options) {
     const step = layout.yForDiatonic(0) - layout.yForDiatonic(1);
     const gaps = columns[col].map((n) => Math.abs(layout.yForDiatonic(M.diatonic(n)) - y) / step);
     const note = gaps.indexOf(Math.min(...gaps));
-    const reach = coarsePointer ? PRESS_REACH.touch : PRESS_REACH.mouse;
-    const edits = gaps[note] >= reach && active && active.col === col && byDistance[0] === col;
+    const edits = gaps[note] >= editorParts.pressReach(coarsePointer) && active && active.col === col && byDistance[0] === col;
     const d = layout.diatonicAt(y);
     if (edits && resizable) {
       if (inRange(d, range)) addNote(col, M.noteInKey(d, keySignature));
@@ -985,9 +904,7 @@ function create(options) {
     if (!locked && !focusWhenDrawn && surface.contains(document.activeElement)) focusWhenDrawn = { preventScroll: true };
     surface.innerHTML = "";
     drawn = parts.map((part) => {
-      const host = document.createElement("div");
-      host.className = "staff-system";
-      surface.appendChild(host);
+      const host = make("div", "staff-system", surface);
       const whole = N.render(host, part.spec);
       whole.svg.removeAttribute("aria-hidden");
       const own = whole.staves[part.own || 0];
@@ -1099,34 +1016,17 @@ function create(options) {
     // The box of a glyph is as tall as its font, centred on the glyph.
     const box = node.getBBox();
     const half = isSign(active) || isRest(active.col) ? 17 : 9;
-    const ring = document.createElementNS(SVG_NS, "rect");
-    Object.entries({
-      class: "slot-ring", rx: 5, x: box.x - 4, y: box.y + box.height / 2 - half, width: box.width + 8, height: 2 * half,
-    }).forEach(([name, value]) => ring.setAttribute(name, String(value)));
+    const ring = svgEl("rect", { class: "slot-ring", rx: 5, x: box.x - 4, y: box.y + box.height / 2 - half, width: box.width + 8, height: 2 * half });
     groups.get(isSign(active) ? drawn[0] : systemOf(active.col)).appendChild(ring);
   }
 
-  function markText(x, y, cls) {
-    const t = document.createElementNS(SVG_NS, "text");
-    t.setAttribute("x", String(x));
-    t.setAttribute("y", String(y));
-    t.setAttribute("class", cls);
-    t.textContent = "✗";
-    return t;
-  }
+  const markText = (x, y, cls) => svgEl("text", { x, y, class: cls }, "✗");
 
   // A tinted strip down the staff, wide enough to see at a glance.
   function band(sysLayout, cx, half, cls) {
     const top = sysLayout.topY - 4;
     const bottom = sysLayout.yForDiatonic(N.topLine(clef) - 8) + 4;
-    const r = document.createElementNS(SVG_NS, "rect");
-    r.setAttribute("x", String(cx - half));
-    r.setAttribute("y", String(top));
-    r.setAttribute("width", String(2 * half));
-    r.setAttribute("height", String(bottom - top));
-    r.setAttribute("rx", "3");
-    r.setAttribute("class", cls);
-    return r;
+    return svgEl("rect", { x: cx - half, y: top, width: 2 * half, height: bottom - top, rx: 3, class: cls });
   }
 
   // When only some notes may change, a greyer notehead is too faint a cue:
@@ -1173,9 +1073,7 @@ function create(options) {
     return new Map(drawn.map((sys) => {
       const old = sys.layout.svg.querySelector("." + cls);
       if (old) old.remove();
-      const group = document.createElementNS(SVG_NS, "g");
-      group.setAttribute("class", cls);
-      group.setAttribute("aria-hidden", "true");
+      const group = svgEl("g", { class: cls, "aria-hidden": "true" });
       sys.layout.svg.appendChild(group);
       return [sys, group];
     }));
@@ -1328,6 +1226,6 @@ function fromSnapshot(saved, options) {
   return null;
 }
 
-const api = { create, fromSnapshot, grade, slotValidity };
+const api = { create, fromSnapshot };
 
 export default api;

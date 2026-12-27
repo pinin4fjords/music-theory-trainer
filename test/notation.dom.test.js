@@ -11,7 +11,7 @@ const timed = (letter, accidental, octave, extra) => Object.assign(sp(letter, ac
 function draw(spec) {
   const host = document.createElement("div");
   const layout = N.render(host, spec);
-  return { host, layout, count: (sel) => host.querySelectorAll(sel).length };
+  return { host, layout: { ...layout, ...layout.staves[0].voices[0] }, count: (sel) => host.querySelectorAll(sel).length };
 }
 
 // x of each drawn notehead glyph, in the order the column lists its notes.

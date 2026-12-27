@@ -164,9 +164,9 @@ function create(options) {
   function onClick(e) {
     const system = drawn.find(({ host }) => host.contains(e.target));
     if (!system || locked) return;
-    const box = system.layout.svg.getBoundingClientRect();
-    if (!box.width) return;
-    const x = (e.clientX - box.left) * (system.layout.width / box.width);
+    const point = editorParts.pointAt(e, system.layout);
+    if (!point) return;
+    const { x } = point;
     let nearest = system.first;
     for (let i = system.first; i <= system.last; i++) if (Math.abs(xOf(system, i) - x) < Math.abs(xOf(system, nearest) - x)) nearest = i;
     select(nearest);
