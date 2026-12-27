@@ -1,7 +1,7 @@
 /* audio-piano.js - sampled piano audio.
  *
- * Wraps the WebAudioFont player + FluidR3 GM piano soundfont to provide the
- * play calls of audio.js, its only caller for playback. The
+ * Wraps the WebAudioFont player + FluidR3 GM piano soundfont to play
+ * the notes audio.js, its only caller for playback, has timed. The
  * two vendor scripts (~1.4MB combined) are not part of the static import
  * graph - they are lazy-injected on first use so they never block first
  * paint. Until they finish loading, isReady() is false.
@@ -66,7 +66,7 @@ function hasFailed() {
 
 function createEngine() {
   if (_ctx) return _ctx;
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  const AC = globalThis.AudioContext;
   if (!AC) return null;
   try {
     _ctx = new AC();
@@ -111,77 +111,19 @@ function queueNote(ctx, midi, when, dur, vol) {
 }
 
 function note(n, dur) {
-  dur = dur === undefined ? 0.6 : dur;
   const ctx = ensure();
   if (!ctx) return;
   queueNote(ctx, toMidi(n), ctx.currentTime + START_LEAD_SEC, dur, 1.0);
 }
 
-function sequence(notes, step, dur, velocities) {
-  step = step === undefined ? 0.42 : step;
-  dur = dur === undefined ? 0.46 : dur;
+// Groups of notes, each { at, secs, notes, vel, isChord } with its start and length in seconds.
+function events(list) {
   const ctx = ensure();
   if (!ctx) return;
   const t0 = ctx.currentTime + START_LEAD_SEC;
-  notes.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, velocities ? velocities[i] : 1.0); });
-}
-
-// Play two phrases back-to-back with a one-beat gap (used by spot-the-change).
-function sequencePair(notes1, notes2, step, dur) {
-  step = step === undefined ? 0.42 : step;
-  dur = dur === undefined ? 0.46 : dur;
-  const ctx = ensure();
-  if (!ctx) return;
-  const t0 = ctx.currentTime + START_LEAD_SEC;
-  const gap = notes1.length * step + step;
-  notes1.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, 1.0); });
-  notes2.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + gap + i * step, dur, 1.0); });
-}
-
-// Play at a specific volume level (used by aural dynamics tasks: forte/piano).
-// gain=0.75 → full volume, gain=0.12 → quiet, matching the audio.js convention.
-function sequenceAt(notes, gain, step, dur) {
-  step = step === undefined ? 0.42 : step;
-  dur = dur === undefined ? 0.46 : dur;
-  const ctx = ensure();
-  if (!ctx) return;
-  const t0 = ctx.currentTime + START_LEAD_SEC;
-  const vol = Math.max(0.04, Math.min(1.0, gain / 0.75));
-  notes.forEach(function (n, i) { queueNote(ctx, toMidi(n), t0 + i * step, dur, vol); });
-}
-
-// Play notes with per-note durations (in beats; 1 = crotchet) rather than a
-// fixed step — see audio.js sequenceRhythm for the synth-fallback twin.
-function sequenceRhythm(notes, durations, beatSec, velocities) {
-  beatSec = beatSec === undefined ? 0.5 : beatSec;
-  const ctx = ensure();
-  if (!ctx) return;
-  let t = ctx.currentTime + START_LEAD_SEC;
-  notes.forEach(function (n, i) {
-    const noteDur = (durations[i] || 1) * beatSec;
-    if (n !== null) queueNote(ctx, toMidi(n), t, noteDur * 0.88, velocities ? velocities[i] : 1.0);
-    t += noteDur;
-  });
-}
-
-function chord(notes, dur) {
-  dur = dur === undefined ? 1.1 : dur;
-  const ctx = ensure();
-  if (!ctx) return;
-  const t0 = ctx.currentTime + START_LEAD_SEC;
-  notes.forEach(function (n) { queueNote(ctx, toMidi(n), t0, dur, 0.7); });
-}
-
-// Overlapping groups of notes, each { at, beats, notes } in beats from the start.
-function events(list, beatSec) {
-  beatSec = beatSec === undefined ? 0.5 : beatSec;
-  const ctx = ensure();
-  if (!ctx) return;
-  const t0 = ctx.currentTime + START_LEAD_SEC;
-  list.forEach(function (e) {
-    const vol = e.vel != null ? e.vel : (e.notes.length > 1 ? 0.7 : 1.0);
-    const sound = e.sound != null ? e.sound : 0.88;
-    e.notes.forEach(function (n) { queueNote(ctx, toMidi(n), t0 + e.at * beatSec, e.beats * beatSec * sound, vol); });
+  list.forEach(function ({ at, secs, notes, vel, isChord }) {
+    const vol = vel != null ? vel : (isChord ? 0.7 : 1.0);
+    notes.forEach(function (n) { queueNote(ctx, toMidi(n), t0 + at, secs, vol); });
   });
 }
 
@@ -198,11 +140,6 @@ function unlock() {
 const api = {
   START_LEAD_SEC: START_LEAD_SEC,
   note: note,
-  sequence: sequence,
-  sequenceRhythm: sequenceRhythm,
-  sequencePair: sequencePair,
-  sequenceAt: sequenceAt,
-  chord: chord,
   events: events,
   cancel: cancel,
   unlock: unlock,

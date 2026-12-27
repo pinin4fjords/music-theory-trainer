@@ -61,7 +61,6 @@ const TIMING_ARG_INDICES = {
   sequence: [1, 2],        // (notes, step, dur, velocities)
   sequenceRhythm: [2],     // (notes, durations, beatSec, velocities)
   sequencePair: [2, 3],    // (notes1, notes2, step, dur)
-  sequenceAt: [2, 3],      // (notes, gain, step, dur)
   note: [1],               // (n, dur)
   chord: [1],              // (notes, dur)
   events: [1],             // (list, beatSec)
