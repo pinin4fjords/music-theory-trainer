@@ -21,7 +21,7 @@
  *   stamp(copy)          -> text that is equal for copies that compare as "same"
  *   tick(versions, id)   -> `versions` with one more change by `id`
  *   nextEpoch(copies)    -> an epoch above those of all `copies`
- *   nextChange(changes)  -> a count later than all of `changes`
+ *   nextChange(changes)  -> a count later than all of `changes`, up to the highest there is
  */
 // Progress that dates from before changes were counted has the time it was saved under this id. It
 // isn't a run, so two copies that share it need not come from one another.
@@ -76,8 +76,16 @@ function tick(versions, id) {
   return Object.fromEntries([...Object.entries(versions), [id, 1]].slice(-MOST_RUNS));
 }
 
-const nextEpoch = (copies) => ({ n: Math.max(...copies.map((copy) => epochOf(copy).n)) + 1, id: newId() });
-const nextChange = (changes) => Math.max(0, ...Object.values(changes)) + 1;
+// Only a damaged or forged copy has the highest number there is. There, a later id makes the higher epoch.
+function nextEpoch(copies) {
+  const epochs = copies.map(epochOf);
+  const n = Math.max(...epochs.map((epoch) => epoch.n));
+  if (n + 1 < LIMIT) return { n: n + 1, id: newId() };
+  const last = epochs.filter((epoch) => epoch.n === n).map((epoch) => epoch.id).sort().pop();
+  return { n, id: last + newId() };
+}
+
+const nextChange = (changes) => Math.min(LIMIT - 1, Math.max(0, ...Object.values(changes)) + 1);
 
 const api = { newId, normalize, compare, related, stamp, tick, nextEpoch, nextChange };
 

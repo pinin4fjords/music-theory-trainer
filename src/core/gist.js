@@ -56,7 +56,7 @@ function create(opts) {
     return token ? raw.split(token).join("[redacted]") : raw;
   }
 
-  async function ghApiWithToken(path, token, requestOpts) {
+  async function ask(path, token, requestOpts) {
     if (!token) throw new Error("Not connected to GitHub.");
     const headers = {
       Accept: "application/vnd.github+json",
@@ -72,14 +72,19 @@ function create(opts) {
     } catch {
       throw new Error("Could not reach GitHub. Check your connection and try again.");
     }
-    if (res.status === 204) return null;
+    const scopes = res.headers?.get("X-OAuth-Scopes") || "";
+    if (res.status === 204) return { data: null, scopes };
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = /** @type {Error & { auth?: boolean }} */ (new Error(readableError(data, res.status, token)));
       error.auth = res.status === 401;
       throw error;
     }
-    return data;
+    return { data, scopes };
+  }
+
+  async function ghApiWithToken(path, token, requestOpts) {
+    return (await ask(path, token, requestOpts)).data;
   }
 
   // An answer that arrives after the learner disconnects, or connects another
@@ -101,14 +106,19 @@ function create(opts) {
     token = String(token || "").trim();
     if (!token) throw new Error("Enter a GitHub token to connect.");
 
-    let user;
+    let user, scopes;
     try {
-      user = await ghApiWithToken("/user", token);
+      ({ data: user, scopes } = await ask("/user", token));
     } catch (error) {
       if (/Bad credentials|401|recognised/i.test(error.message)) {
         throw new Error("Token not recognised - check you copied it in full.");
       }
       throw error;
+    }
+
+    const excess = scopes.split(",").map((scope) => scope.trim()).filter((scope) => scope && scope !== "gist");
+    if (excess.length) {
+      throw new Error("This token can do more than Motif needs (" + excess.join(", ") + "), so it was not saved. Create one with only the gist scope.");
     }
 
     let existing = null;
