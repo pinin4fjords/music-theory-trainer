@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Home has a famous opening each day. Press it to hear it, and its name appears.
+- Home has a famous opening each day, one of 16. Press it to hear it, and its name appears.
 - When the day's practice is done, Home says so on a panel in the app icon's colours, with your run of days in notes: a quaver for each day, joining into
   crotchets, minims and semibreves, with a bar for every eight days.
 - A session you get at least half right ends with your answers as a tune, a note each, with a cross by those you missed, and a soft cadence. Press

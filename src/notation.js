@@ -119,7 +119,7 @@
  * `display` is for a single stave that decorates a page, never one to answer a question
  * from: it bends the stave (staff-display.js), and gives each note or chord the class
  * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
- * close to the stave, so it does not suit notes on ledger lines. Its ends
+ * close to the stave, so it suits notes no further out than one ledger line. Its ends
  * are open unless `startBar` or `endBar` is set. `wave` is how far it swings, and `crossed` lists
  * columns to put a small cross by, away from the stem, with the class `staff-crossed`.
  *
