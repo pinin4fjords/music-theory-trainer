@@ -101,15 +101,13 @@ function merge(a, b) {
   const sitting = { key: (x) => canonical([x.seed, x.grade, x.startedAt]), at: (x) => x.finishedAt };
   const run = practiceDays.mergeRuns(a, b);
   const most = (key, ...more) => Math.max(a[key], b[key], ...more);
-  const gradeResults = (s) => ({ history: s.gradeHistory, times: s.gradeHistoryTimes });
-  const { history: gradeHistory, times: gradeHistoryTimes } = isTied(gradeName)
-    ? autoGrade.merge(gradeResults(newer), gradeResults(older)) : latest(gradeName, gradeResults);
 
   const out = {
     ...older, ...newer,
     versions: mergeMaps(a.versions, b.versions, Math.max),
     changes: mergeMaps(a.changes, b.changes, Math.max),
-    settings, answerLog, labNotes, gradeHistory, gradeHistoryTimes,
+    settings, answerLog, labNotes,
+    ...autoGrade.merge(newer, older),
     ...run,
     paceSince: most("paceSince") || null,
     bestStreak: most("bestStreak", run.streak),

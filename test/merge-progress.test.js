@@ -30,6 +30,8 @@ const progress = fc.record({
   answerLog: fc.subarray(["10|2|a|100|", "11|2|b|0|", "12|2|a|50|"]),
   labNotes: fc.dictionary(fc.constant("lab"), fc.record({ prediction: fc.constantFrom("up", "down"), observation: fc.constant("") })),
   gradeHistory: fc.dictionary(fc.constantFrom("3", "4"), fc.array(fc.constantFrom(0, 1), { maxLength: 4 })),
+  timedAnswers: fc.array(fc.tuple(fc.constantFrom(3, 4), fc.boolean(), fc.integer({ min: 1, max: 9 })), { maxLength: 4 }),
+  gradeHistoryCleared: fc.dictionary(fc.constantFrom("3", "4"), fc.integer({ min: 1, max: 5 })),
   misses: fc.array(miss, { maxLength: 3 }),
   misconceptionLog: fc.array(fc.record({ id: fc.constantFrom("m", "n"), objectiveId: fc.constant("a"), at: fc.integer({ min: 1, max: 3 }) }), { maxLength: 3 }),
   mocks: fc.array(sitting, { maxLength: 3 }),
@@ -39,7 +41,8 @@ const progress = fc.record({
   answersToday: fc.integer({ min: 0, max: 9 }),
   answersTodayDay: optional(fc.constantFrom(day(0), day(1))),
   resetAt: optional(fc.integer({ min: 1, max: 3 })),
-}).chain((state) => fc.option(practised, { nil: {} }).map((run) => copy({ ...state, ...run })));
+}).map(({ timedAnswers, ...state }) => timedAnswers.reduce((s, [grade, correct, at]) => ({ ...s, ...autoGrade.recordAt(s, grade, correct, at) }), state))
+  .chain((state) => fc.option(practised, { nil: {} }).map((run) => copy({ ...state, ...run })));
 
 // What a device stores after a merge.
 const merged = (a, b) => storage.normalize(merge(a, b));
@@ -91,9 +94,7 @@ describe("merging two copies of the progress", () => {
   });
 
   describe("the recent results at a grade", () => {
-    const practise = (state, grade, answers) => answers.reduce((s, [at, correct]) => ({ ...s,
-      gradeHistory: autoGrade.record(s.gradeHistory, grade, correct),
-      gradeHistoryTimes: autoGrade.recordTime(s.gradeHistoryTimes, grade, correct, at) }), state);
+    const practise = (state, grade, answers) => answers.reduce((s, [at, correct]) => ({ ...s, ...autoGrade.recordAt(s, grade, correct, at) }), state);
     const full = Array.from({ length: autoGrade.WINDOW }, (_, i) => [NOW - (100 - i) * HOUR, true]);
     const base = practise(copy(), 4, full);
 
@@ -121,6 +122,26 @@ describe("merging two copies of the progress", () => {
       expect(merged(untimed(1, 1), untimed(0, 2)).gradeHistory[4]).toEqual(untimed(0, 2).gradeHistory[4]);
       const since = practise(untimed(1, 1), 4, [[NOW, false], [NOW + 1, false]]);
       expect(merged(since, untimed(1, 9)).gradeHistory[4]).toEqual(since.gradeHistory[4]);
+    });
+
+    it("are not counted twice when one device's version doesn't keep times", () => {
+      const few = practise(copy(), 4, full.slice(0, 8));
+      const older = storage.normalize({ ...few, gradeHistory: autoGrade.record(few.gradeHistory, 4, false) });
+      expect(merged(older, practise(few, 4, [[NOW, true]])).gradeHistory[4]).toHaveLength(9);
+    });
+
+    it("stay cleared by a change of grade, and are kept through a change to another setting", () => {
+      const cleared = { ...base, ...autoGrade.clearAt(base, 4, NOW), changes: { "setting:grade": 1 } };
+      expect(merged(cleared, { ...base, changes: { "setting:grade": 1 } }).gradeHistory).toEqual({});
+      expect(merged(cleared, practise(base, 4, [[NOW + 1, false]])).gradeHistory[4]).toEqual([0]);
+      const aural = { ...base, changes: { "setting:grade": 1 } };
+      expect(merged(aural, practise(base, 4, [[NOW, false]])).gradeHistory[4].at(-1)).toBe(0);
+    });
+
+    it("are told apart when both devices' clocks are behind the last answer", () => {
+      const ahead = practise(copy(), 4, [[NOW + 24 * HOUR, true]]);
+      const [one, two] = [[NOW + 137, false], [NOW + 512, true]].map((answer) => practise(ahead, 4, [answer]));
+      expect(merged(one, two).gradeHistory[4]).toHaveLength(3);
     });
 
     it("lose their times once a version that doesn't keep them has added an answer", () => {

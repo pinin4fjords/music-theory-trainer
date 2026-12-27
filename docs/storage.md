@@ -52,7 +52,7 @@ and `versions` counts the changes saved under each id. It says nothing about the
 | `paceSince`, when practice at this grade and session length began | The later |
 | `weeklyResults` | For each week and grade, the tally with more answers |
 | Settings and lab notes | The latest change to each, by the counts in `changes` |
-| `gradeHistory` and `gradeHistoryTimes`, the recent results that move the grade | The latest answers of both copies, by time. If the grade was changed on one device, that device's |
+| `gradeHistory`, the recent results that move the grade | The latest answers of both copies, by time, less any from before a grade change cleared them. If only one copy has times, the longer list |
 | `logAnswers` | The latest change, and off if there is no telling. Off deletes the log |
 
 The result is the same whichever copy is first, so devices agree without sending it back and forth.
@@ -90,8 +90,8 @@ Like every setting, this one comes with whichever copy of the progress is kept, 
 a newer copy from a device where it was on, turns it back on with that copy's log.
 
 `gradeHistory` holds the last 20 results at each grade, 1 or 0, and `gradeHistoryTimes` when the latest of them were given, in
-milliseconds since 1970, negative for a wrong answer. Results saved without times count as the oldest. Times that don't
-match the end of the results are dropped, which happens once a version of the app that doesn't write them has added some.
+milliseconds since 1970, negative for a wrong answer. `gradeHistoryCleared` is when choosing a grade, or undoing a move, last dropped a grade's results. Times that don't
+match the end of the results are dropped, as a version of the app that doesn't write them adds results without.
 
 Each card's `items` holds when each item of the skill was last asked, in minutes since 1970,
 negative if it was got wrong: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names

@@ -155,8 +155,7 @@ function create(opts) {
   }
 
   function clearGradeHistory(grade) {
-    state.gradeHistory = autoGrade.clear(state.gradeHistory, grade);
-    state.gradeHistoryTimes = autoGrade.clear(state.gradeHistoryTimes, grade);
+    Object.assign(state, autoGrade.clearAt(state, grade, clock()));
   }
 
   // The learner's own choice of working grade outranks earlier results: evidence that would move
@@ -206,8 +205,7 @@ function create(opts) {
     }
     state.totalAnswered = (state.totalAnswered || 0) + 1;
     if (Number.isInteger(result.grade) && result.grade >= 1 && !manifest.isEnrichment(objectiveId)) {
-      state.gradeHistory = autoGrade.record(state.gradeHistory, result.grade, result.correct);
-      state.gradeHistoryTimes = autoGrade.recordTime(state.gradeHistoryTimes, result.grade, result.correct, now);
+      Object.assign(state, autoGrade.recordAt(state, result.grade, result.correct, now));
     }
 
     // Streak credit for the day is earned as answers are recorded, not only
