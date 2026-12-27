@@ -92,7 +92,7 @@ Each card's `items` holds when each item of the skill was last asked, in minutes
 negative if it was got wrong: `{ "term:adagio": 29453760 }`. `src/core/practice-items.js` names
 the items and `src/core/item-memory.js` reads them. Cards saved without `items` start with
 none, and one that already had enough answers to be secure gets `confirmedBefore` with its next
-answer, which keeps it secure whatever share of its items has come up. All the items of every
+answer. For a rule, that keeps it secure whatever share of its items has come up. A list to learn, such as terms, still needs half of them right. All the items of every
 grade together take under 200 KB.
 
 Each card's `evidence` and `earned` are totals over every answer. `recentEvidence` and `recentEarned` are the same sums with older answers

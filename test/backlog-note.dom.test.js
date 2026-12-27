@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { bootApp, buttonByText } from "./app-harness.js";
+import { allItems } from "./srs-fixtures.js";
 
 const { analytics, autoGrade, content, quizResume, session, srs } = globalThis.MTT;
 
@@ -12,7 +13,7 @@ function boot({ waiting = 60, sessionLength = 5 } = {}) {
   const cards = skills.map(({ id }, i) => {
     const asked = i < waiting ? -28 : -1 - (i % 13);
     return [id, { ...srs.defaultCard(), box: 3, seen: 4, correct: 4, evidence: 4, earned: 4, streak: 4,
-      lastSeen: srs.startOfDay(NOW, asked), dueAt: srs.startOfDay(NOW, i < waiting ? -21 : 3) }];
+      items: allItems(id), lastSeen: srs.startOfDay(NOW, asked), dueAt: srs.startOfDay(NOW, i < waiting ? -21 : 3) }];
   });
   return bootApp({
     seed: "backlog",

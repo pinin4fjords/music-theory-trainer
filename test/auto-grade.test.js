@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 
-const { autoGrade: A, analytics, content, curriculum, session, srs } = globalThis.MTT;
+const { autoGrade: A, analytics, content, curriculum, itemMemory, practiceItems, session, srs } = globalThis.MTT;
 
-const ALL = { met: 20, total: 20 };
-const MOST = { met: 19, total: 20 };
+const ALL = { met: 20, total: 20, known: 40, toKnow: 40 };
+const MOST = { ...ALL, met: 19 };
+const FEW_TERMS = { ...ALL, known: 39 };
 const run = (correct, wrong) => Array(correct).fill(1).concat(Array(wrong).fill(0));
 
 describe("auto-grade - recent results", () => {
@@ -40,10 +41,25 @@ describe("auto-grade - coverage", () => {
     const enrichment = skills.filter((id) => curriculum.ENRICHMENT_FAMILIES.includes(id));
     expect(enrichment.length).toBeGreaterThan(0);
     const total = skills.length - enrichment.length;
-    expect(A.coverage({}, topics, 5)).toEqual({ met: 0, total, extra: enrichment.length });
-    expect(A.coverage(seen(enrichment), topics, 5)).toEqual({ met: 0, total, extra: enrichment.length });
-    expect(A.coverage(seen(skills), topics, 5)).toEqual({ met: total, total, extra: enrichment.length });
+    expect(A.coverage({}, topics, 5)).toMatchObject({ met: 0, total, extra: enrichment.length });
+    expect(A.coverage(seen(enrichment), topics, 5)).toMatchObject({ met: 0, total, extra: enrichment.length });
+    expect(A.coverage(seen(skills), topics, 5)).toMatchObject({ met: total, total, extra: enrichment.length });
     expect(A.coverage(seen(skills), topics, 4).met).toBe(0);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("asks Grade %i for half of each list right when last asked, however well it was known before items were kept", (grade) => {
+    const lists = analytics.uniqueObjectives(topics.filter((t) => t.grade === grade)).map((o) => o.id)
+      .filter((id) => practiceItems.isMemorised(id) && !curriculum.isEnrichment(id));
+    const cards = (share, missed) => Object.fromEntries(lists.map((id) => {
+      const labels = practiceItems.listFor(id).slice(0, Math.ceil(practiceItems.listFor(id).length * share));
+      return [id, { ...srs.defaultCard(), seen: 9, evidence: 9, confirmedBefore: true, items: itemMemory.note({}, labels, missed ? labels : [], 60000) }];
+    }));
+    const { toKnow } = A.coverage({}, topics, grade);
+    expect(toKnow).toBeGreaterThan(10);
+    expect(A.coverage(cards(0), topics, grade)).toMatchObject({ known: 0, toKnow });
+    expect(A.coverage(cards(1, true), topics, grade).known).toBe(0);
+    expect(A.coverage(cards(0.5), topics, grade).known).toBe(toKnow);
+    expect(A.coverage(cards(1), topics, grade).known).toBe(toKnow);
   });
 });
 
@@ -60,7 +76,8 @@ describe("auto-grade - stretch share", () => {
     expect(at(20, 0)).toBeCloseTo(A.STRETCH_MAX);
   });
 
-  it("stays at STRETCH_MIN until every skill in the grade has come up", () => {
+  it("stays at STRETCH_MIN until every skill in the grade has come up and its lists are known", () => {
+    expect(A.stretchShare({ 2: run(20, 0) }, 2, 8, FEW_TERMS)).toBe(A.STRETCH_MIN);
     expect(A.stretchShare({ 2: run(20, 0) }, 2, 8, MOST)).toBe(A.STRETCH_MIN);
     expect(A.stretchShare({ 2: run(9, 0) }, 2, 8, MOST)).toBe(0);
   });
@@ -82,7 +99,8 @@ describe("auto-grade - decide", () => {
     expect(A.decide({ 2: run(18, 2), 3: run(9, 3) }, 2, 8, ALL)).toBeNull();
   });
 
-  it("does not move up while a skill in the working grade has yet to come up", () => {
+  it("does not move up while a skill in the working grade has yet to come up, or too few terms are known", () => {
+    expect(A.decide({ 2: run(20, 0), 3: run(20, 0) }, 2, 8, FEW_TERMS)).toBeNull();
     expect(A.decide({ 2: run(20, 0), 3: run(20, 0) }, 2, 8, MOST)).toBeNull();
   });
 

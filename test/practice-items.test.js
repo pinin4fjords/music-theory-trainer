@@ -90,13 +90,14 @@ describe("item memory", () => {
     expect(itemMemory.isCovered(meet(half), TERMS)).toBe(true);
   });
 
-  it("keeps a skill secure that was so before its items were recorded", () => {
+  it("keeps a rule secure that was so before its items were recorded, but not a list", () => {
+    const RULE = "keys.signature.major.g3";
     const old = { ...srs.defaultCard(), box: 3, seen: 4, correct: 4, evidence: 4, earned: 4 };
     delete old.items;
-    const before = storage.normalize({ ...storage.defaultState(), srs: { [TERMS]: old } }).srs;
-    expect(itemMemory.isCovered(before, TERMS)).toBe(true);
-    const after = { [TERMS]: answer(before[TERMS], ["term:adagio"], true, NOW) };
-    expect(itemMemory.isCovered(after, TERMS)).toBe(true);
+    const before = storage.normalize({ ...storage.defaultState(), srs: { [TERMS]: old, [RULE]: old } }).srs;
+    expect([RULE, TERMS].map((id) => itemMemory.isCovered(before, id))).toEqual([true, false]);
+    const after = { [TERMS]: answer(before[TERMS], ["term:adagio"], true, NOW), [RULE]: answer(before[RULE], ["key:D major"], true, NOW) };
+    expect([RULE, TERMS].map((id) => itemMemory.isCovered(after, id))).toEqual([true, false]);
     expect(itemMemory.summary(after, TERMS)).toBe(`1 of ${practiceItems.listFor(TERMS).length} terms`);
   });
 

@@ -10,6 +10,8 @@
  *     writing-on-the-staff and choice objectives.
  *   - Keep a share of each session for items not yet met, or missed, in skills that
  *     are not due, and in every skill choose the question whose items need it most.
+ *   - Keep places for terms, signs and names while a list of them is less than half known,
+ *     whether or not it is due.
  *   - Give most of the places for items not yet met to reviews while more are due than
  *     sessions can hold (core/backlog.js).
  *   - Leave out stuck skills tried in the last day or so (srs.isResting).
@@ -394,6 +396,24 @@ const NEW_ITEMS_WITH_BACKLOG = 1;
 const DAILY_ITEMS = 7;
 
 /**
+ * `n` places for new items, shared between skills by how many each has `left`, the highest grade
+ * first and none with more than `most`.
+ */
+function claimPlaces(skills, n, most = Infinity) {
+  const claims = skills.map((skill) => ({ ...skill, given: 0 }));
+  const claim = ({ left, given }) => left / (given + 1);
+  const out = [];
+  while (out.length < n) {
+    const [next] = claims.filter(({ left, given }) => given < Math.min(left, most))
+      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
+    if (!next) break;
+    next.given++;
+    out.push({ ...next.unit, aim: "new" });
+  }
+  return out;
+}
+
+/**
  * Up to `n` skills already begun to ask again before they are due: up to half of them for
  * an item missed on an earlier day, longest left first, and the rest for items never
  * asked, most to those with the most left, at the working grade before those below. None
@@ -409,19 +429,30 @@ function forItems(units, n, mostNew, srsMap, now) {
   const waiting = early.map((unit) => ({ unit, since: itemMemory.missedSince(srsMap, cardKey(unit)) }))
     .filter(({ since }) => since != null && since < today)
     .sort((a, b) => a.since - b.since).slice(0, Math.ceil(n / 2));
-  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length, given: 0 }))
+  const unfinished = early.map((unit) => ({ unit, left: itemMemory.progress(srsMap, cardKey(unit)).unmet.length }))
     .filter(({ unit, left }) => left && cardOf(unit).lastSeen < srs.startOfDay(now, 1 - Math.ceil(DAILY_ITEMS / left)));
-  const claim = ({ left, given }) => left / (given + 1);
-  const out = waiting.map(({ unit }) => ({ ...unit, aim: "missed" }));
-  const most = Math.min(n, waiting.length + mostNew);
-  while (out.length < most) {
-    const [next] = unfinished.filter(({ left, given }) => given < Math.min(left, Math.ceil(n / 2)))
-      .sort((a, b) => b.unit.grade - a.unit.grade || claim(b) - claim(a));
-    if (!next) break;
-    next.given++;
-    out.push({ ...next.unit, aim: "new" });
-  }
-  return out;
+  return waiting.map(({ unit }) => ({ ...unit, aim: "missed" }))
+    .concat(claimPlaces(unfinished, Math.min(n - waiting.length, mostNew), Math.ceil(n / 2)));
+}
+
+// The share of a session kept for lists to learn that aren't half known yet. A list has one
+// card, so its own reviews would ask about one of its many items every few days.
+const LIST_SHARE = 0.15;
+
+/**
+ * Up to `n` places for items of the lists that need more to be secure, most to those that need
+ * most, the highest grade first. A list's first place is for an item missed on an earlier day, if any. None while the working `grade` has skills still to begin, as those come first.
+ */
+function forLists(units, n, grade, srsMap, now) {
+  const isBegun = (unit) => srs.evidence(unitCard(srsMap, unit)) > 0;
+  if (n <= 0 || !units.every((unit) => unit.grade !== grade || isBegun(unit))) return [];
+  const behind = units.filter((unit) => practiceItems.isMemorised(cardKey(unit)) && isBegun(unit))
+    .map((unit) => { const { right, needed } = itemMemory.learnt(srsMap, cardKey(unit)); return { unit, left: needed - right }; });
+  const today = srs.startOfDay(now);
+  const isMissed = (unit) => { const since = itemMemory.missedSince(srsMap, cardKey(unit)); return since != null && since < today; };
+  const places = claimPlaces(behind, n);
+  const isFirst = (unit, i) => places.findIndex((other) => cardKey(other) === cardKey(unit)) === i;
+  return places.map((unit, i) => (isFirst(unit, i) && isMissed(unit) ? { ...unit, aim: "missed" } : unit));
 }
 
 // Fraction of a higher-grade session reserved for lower-grade questions, so we
@@ -520,6 +551,9 @@ function build(opts) {
   const itemUnits = forItems(all, Math.max(0, Math.min(Math.floor(withoutStretch * ITEM_SHARE), withoutStretch - missed)),
     hasBacklog ? NEW_ITEMS_WITH_BACKLOG : Infinity, srsMap, now);
   const itemPicks = take(itemUnits, itemUnits.length);
+  const listsAsked = itemPicks.filter(({ topic }) => practiceItems.isMemorised(cardKey(topic))).length;
+  const listUnits = forLists(all, Math.min(Math.round(length * LIST_SHARE) - listsAsked, withoutStretch - missed - itemPicks.length), grade, srsMap, now);
+  itemPicks.push(...take(listUnits, listUnits.length));
   const coreLength = withoutStretch - itemPicks.length;
 
   const lowerTopics = orderPool(all.filter((t) => t.grade < grade), srsMap, now);

@@ -97,6 +97,21 @@ describe("item coverage - a learner practising daily", () => {
     expect(back.reduce((n, x) => n + x) / back.length).toBeGreaterThanOrEqual(4);
   });
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("never asks twice about one term in a drill or a session at Grade %i", (grade) => {
+    const id = `terminology.terms.g${grade}`;
+    const units = session.scheduleUnits(session.gradeTopics(content, grade));
+    const srsMap = Object.fromEntries(units.map((unit) => [session.cardKey(unit), { ...srs.defaultCard(), seen: 1, correct: 1, streak: 1, evidence: 1, earned: 1, lastSeen: START, dueAt: START }]));
+    const settings = { grade };
+    [1, 2, 3].forEach((seed) => [
+      session.buildSingle(units.filter((unit) => session.cardKey(unit) === id), rng.create(`d-${seed}`), 10, srsMap),
+      session.build({ content, settings, srsMap, rng: rng.create(`s-${seed}`), now: START + srs.DAY, length: 20 }),
+    ].forEach((picks) => {
+      const asked = picks.filter(({ q }) => q.meta.objectiveId.startsWith("terminology.terms.")).flatMap(({ q }) => practiceItems.of(q));
+      expect(asked.length).toBeGreaterThan(1);
+      expect(new Set(asked).size).toBe(asked.length);
+    }));
+  });
+
   // A learner who picks whatever they last got wrong should do no better than by chance.
   it.each(["harmony.triad-respelling", "intervals.quality.g5", "harmony.figured-bass.positions", "harmony.tune-devices.g6"])("does not give away the next answer after a miss in %s", (id) => {
     const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === id));

@@ -110,7 +110,7 @@ describe("automatic grading", () => {
 
     const card = document.querySelector(".grade-change");
     expect(card.querySelector("h1").textContent).toBe("🎉 You've moved up to Grade 3");
-    expect(card.textContent).toMatch(/You've tried every Grade 2 theory skill practised here, and got/);
+    expect(card.textContent).toMatch(/You've tried every Grade 2 theory skill practised here, know at least half of its terms and names, and got/);
     expect(app.store.settings().grade).toBe(3);
     expect(document.getElementById("grade-select").value).toBe("3");
     expect(document.querySelector(".grade-suggestion")).toBeNull();
@@ -170,7 +170,7 @@ describe("automatic grading", () => {
     const app = bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(20) }, mastered(1));
     playSession(app);
     expect(app.store.settings().grade).toBe(2);
-    const [skills, , next] = steps(document.querySelector(".grade-change"));
+    const [skills, , , next] = steps(document.querySelector(".grade-change"));
     expect(skills).toMatch(/^Grade 2 theory skills tried: \d+ of \d+$/);
     expect(next).toMatch(/^Grade 3 score, done: \d+%$/);
   });
@@ -233,7 +233,7 @@ describe("Your level card on Progress", () => {
   ])("puts the skills tried first and each score apart, with %s", (_, history, here, next) => {
     bootAuto({ grade: 4 }, history).router.navigate("progress");
     const score = (grade, value) => `Grade ${grade} score${value.startsWith("done") ? ", " : ": "}${value}`;
-    expect(steps()).toEqual(["Grade 4 theory skills tried: 0 of 30", score(4, here), score(5, next)]);
+    expect(steps()).toEqual(["Grade 4 theory skills tried: 0 of 30", expect.stringMatching(/^Grade 4 terms and names known: 0 of \d+$/), score(4, here), score(5, next)]);
     expect(document.querySelector(".move-up").textContent).not.toMatch(/All done/);
   });
 
@@ -270,7 +270,7 @@ describe("Your level card on Progress", () => {
 
   it("says a move is one session away when everything is in place", () => {
     bootAuto({ grade: 2 }, { 2: ones(20), 3: ones(12) }, mastered(2)).router.navigate("progress");
-    expect(steps()).toEqual(["Grade 2 theory skills tried, done: 23 of 23", "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
+    expect(steps()).toEqual(["Grade 2 theory skills tried, done: 23 of 23", expect.stringMatching(/^Grade 2 terms and names known, done: (\d+) of \1$/), "Grade 2 score, done: 100%", "Grade 3 score, done: 100%"]);
     expect(document.querySelector(".move-up").textContent).toContain("All done. Keep it up in your next theory session to move up.");
   });
 

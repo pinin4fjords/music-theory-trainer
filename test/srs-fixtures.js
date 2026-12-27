@@ -1,6 +1,6 @@
 // Shared SRS card fixtures for tests that need a learner at a known level.
 
-const { analytics, srs } = globalThis.MTT;
+const { analytics, itemMemory, practiceItems, srs } = globalThis.MTT;
 
 export function masteredCard() {
   let c = srs.defaultCard();
@@ -20,11 +20,14 @@ export function cardStates(now) {
   return { secure, due: { ...secure, dueAt: now - 1 }, weak, weakAndDue: { ...weak, box: 0, dueAt: now - 1 } };
 }
 
+/** Every item of skill `id`, right when last asked. */
+export const allItems = (id) => itemMemory.note({}, practiceItems.listFor(id), [], 150 * srs.DAY);
+
 // An SRS map that masters every objective in `topics` up to and including grade `upto`.
 export function masterUpTo(topics, upto) {
   const map = {};
   analytics.uniqueObjectives(topics).forEach((objective) => {
-    if (objective.grade <= upto) map[objective.id] = masteredCard();
+    if (objective.grade <= upto) map[objective.id] = { ...masteredCard(), items: allItems(objective.id) };
   });
   return map;
 }

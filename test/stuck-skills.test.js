@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { allItems } from "./srs-fixtures.js";
 
 const { analytics, content, practiceItems, practiseNext, rng, session, srs, storage, topics } = globalThis.MTT;
 const START = new Date(2026, 0, 5, 19).getTime();
@@ -129,8 +130,8 @@ describe("help with a stuck skill", () => {
   });
 
   it("offers an easier skill only where one is not secure, and never the skill itself", () => {
-    const secure = { ...answered("oooooo"), confirmedBefore: true };
-    const allSecure = Object.fromEntries(units.map((unit) => [session.cardKey(unit), secure]));
+    const secure = answered("oooooo");
+    const allSecure = Object.fromEntries(units.map(session.cardKey).map((id) => [id, { ...secure, items: allItems(id) }]));
     expect(analytics.isSecure(allSecure, session.cardKey(units[0]))).toBe(true);
     let offered = 0;
     units.forEach((unit) => {

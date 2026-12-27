@@ -4,12 +4,13 @@
  * grade of its topic in a short rolling window per grade. From those windows:
  *   - stretchShare: once the working grade is going well, a growing share of
  *     each session is drawn from the grade above it, held at STRETCH_MIN while
- *     the working grade has skills that have never come up, or while more reviews
+ *     the working grade has skills that have never come up or lists not yet known, or while more reviews
  *     are due than sessions can hold (core/backlog.js);
  *   - decide: enough reliable answers at that next grade, with the working
- *     grade solid and all its skills met, moves the learner up; a run of poor
- *     answers at the working grade moves them down one.
- * Accuracy alone would pass over whatever a grade had yet to ask.
+ *     grade solid, all its skills met and enough of its terms, signs and names known,
+ *     moves the learner up; a run of poor answers at the working grade moves them down one.
+ * Accuracy alone would pass over whatever a grade had yet to ask, and one answer on a skill
+ * says little about a list of eighty terms.
  * The windows only hold recent answers, so old mistakes age out, and a move in
  * either direction leaves the other direction's evidence to rebuild before it
  * can fire, which keeps the grade from bouncing between sessions.
@@ -20,7 +21,9 @@
  * Default export: the module's API object.
  */
 import analytics from "./analytics.js";
+import itemMemory from "./item-memory.js";
 import manifest from "./curriculum-manifest.js";
+import practiceItems from "./practice-items.js";
 
 const WINDOW = 20;
 
@@ -82,22 +85,27 @@ function recent(history, grade) {
 
 /**
  * How many of the grade's skills have been practised at least once. Enrichment
- * goes past what the grade asks for, so it is counted apart, as `extra`.
- * @returns {{ met: number, total: number, extra: number }}
+ * goes past what the grade asks for, so it is counted apart, as `extra`. `known` counts the
+ * terms, signs and names right when last asked, up to the `toKnow` its lists need to be secure.
+ * @returns {{ met: number, total: number, extra: number, known: number, toKnow: number }}
  */
 function coverage(srsMap, topics, grade) {
   const all = analytics.uniqueObjectives(topics.filter((t) => t.grade === grade));
   const skills = all.filter((o) => !manifest.isEnrichment(o.id));
   const { total, unseen } = analytics.skillCounts(srsMap, skills);
-  return { met: total - unseen, total, extra: all.length - total };
+  const lists = skills.filter((o) => practiceItems.isMemorised(o.id)).map((o) => itemMemory.learnt(srsMap, o.id));
+  const sum = (key) => lists.reduce((n, list) => n + list[key], 0);
+  return { met: total - unseen, total, extra: all.length - total, known: sum("right"), toKnow: sum("needed") };
 }
 
-const covered = ({ met, total }) => met >= total;
+const allMet = ({ met, total }) => met >= total;
+const listsKnown = ({ known, toKnow }) => known >= toKnow;
+const covered = (skills) => allMet(skills) && listsKnown(skills);
 
 /**
  * Share of a theory session (0..STRETCH_MAX) to draw from grade + 1.
  * @param {number} topGrade the highest grade with practice questions
- * @param {{ met: number, total: number }} skills the working grade's coverage
+ * @param {{ met: number, total: number, known: number, toKnow: number }} skills the working grade's coverage
  * @param {boolean} [hasBacklog] whether more theory is due than sessions can hold
  */
 function stretchShare(history, grade, topGrade, skills, hasBacklog = false) {
@@ -124,7 +132,7 @@ function decide(history, grade, topGrade, skills) {
   if (covered(skills) && stretchShare(history, grade, topGrade, skills) > 0 && readyToMoveUp(next)) {
     return {
       direction: "up", from: grade, to: grade + 1,
-      reason: `You've tried every Grade ${grade} theory skill practised here, and got ${next.correct} of your last ${next.answers} `
+      reason: `You've tried every Grade ${grade} theory skill practised here, know at least half of its terms and names, and got ${next.correct} of your last ${next.answers} `
         + `Grade ${grade + 1} questions right (${pct(next.accuracy)}) while keeping Grade ${grade} at ${pct(here.accuracy)}.`,
     };
   }
@@ -139,7 +147,7 @@ function decide(history, grade, topGrade, skills) {
 
 const api = {
   WINDOW, STRETCH_MIN_ANSWERS, STRETCH_FROM, STRETCH_MIN, STRETCH_MAX, PROMOTE_MIN_ANSWERS, PROMOTE_ACCURACY, DEMOTE_MIN_ANSWERS, DEMOTE_ACCURACY,
-  normalize, topGrade, record, clear, recent, coverage, covered, stretchShare, decide, pct,
+  normalize, topGrade, record, clear, recent, coverage, allMet, listsKnown, stretchShare, decide, pct,
 };
 
 export default api;
