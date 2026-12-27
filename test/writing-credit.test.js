@@ -121,6 +121,17 @@ describe("answers that take no thought", () => {
     });
   });
 
+  it("are no pass with the key chord throughout a keyboard piece", () => {
+    const shares = of("harmony.writing.keyboard").map((q) => {
+      const { key, mode } = q.buildTask.check.home;
+      const answer = modelAnswer(q);
+      const lines = answer.lines.map((line, l) => ({ ...line, events: line.events.map((e, i) => (line.editable[i] ? { ...e, notes: [M.triad(key, mode, 1, 0, l ? 2 : 4)[i % 3]] } : e)) }));
+      return share(q, { ...answer, lines });
+    }).sort((a, b) => a - b);
+    // A tune made of notes of the key chord can go with it for a bar or two.
+    expect(shares[Math.floor(shares.length * 0.8)]).toBeLessThan(PASS);
+  });
+
   it.each(["harmony.compose.whole", "harmony.compose.twelve"])("are no pass with a note to a bar, or two notes in turn, in %s", (id) => {
     of(id).forEach((q) => {
       const start = startOf(q.buildTask);

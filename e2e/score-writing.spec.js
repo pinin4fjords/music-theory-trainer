@@ -26,6 +26,12 @@ for (const [topic, name, id] of TASKS) {
         await expect(main.locator(".retry-hint")).toBeVisible();
         if (id === "figures") await main.locator(".figure-choices button").first().click();
         else await main.getByRole("button", { name: "Move up a line or space" }).filter({ visible: true }).click();
+        if (id === "keyboard") {
+          const heads = main.locator(".staff-editor:not([hidden]) .note-slot:not(.fixed)");
+          const before = await heads.count();
+          await main.getByRole("button", { name: "Add a note to this chord" }).filter({ visible: true }).click();
+          await expect(heads).toHaveCount(before + 1);
+        }
         if (["trio", "keyboard"].includes(id)) {
           const second = main.locator(".score-editor-parts button").last();
           await second.click();

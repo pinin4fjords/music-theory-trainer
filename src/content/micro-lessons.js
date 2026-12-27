@@ -380,7 +380,7 @@ const BY_TOPIC = {
   },
   "g8-composition": {
     "harmony.writing.trio": ["Work out the chords from the <b>figures</b>. Sketch both violins in notes of the chord, mostly a <b>3rd or 6th</b> apart. Then add movement, so that one moves while the other holds, and look for a place for a <b>suspension</b>.", 0],
-    "harmony.writing.keyboard": ["See what <b>pattern</b> each hand has in bars 1 and 2, and carry it on. The lowest stave gives the <b>chord</b> for each place. Move each hand to the nearest note of the next chord, and slow down for the final bar.", 1],
+    "harmony.writing.keyboard": ["Find the <b>chord</b> that holds the main notes of the given hand, place by place, and plan V to I for the end. Then carry on each hand's <b>pattern</b> from bars 1 and 2, moving to the nearest notes of the next chord.", [1, 3]],
     "harmony.compose.twelve": ["Plan <b>three phrases</b> of four bars: one that moves to the new key, one that contrasts, and one that brings the opening back. Decide on the <b>highest note</b>, then write the three endings first.", 2],
   },
   "g6-score": {

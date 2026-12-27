@@ -45,6 +45,7 @@ const SHELL = [
   "src/melody-check.js",
   "src/score-editor.js",
   "src/score-check.js",
+  "src/harmony-reading.js",
   "src/harmony-check.js",
   "src/editor-parts.js",
   "src/staged-marks.js",

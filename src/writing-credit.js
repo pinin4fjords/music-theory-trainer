@@ -100,7 +100,7 @@ function assessHarmony({ check: spec, harmony }, { picks }) {
 // --- Music, by the bar --------------------------------------------------------------
 
 // Weaknesses that any reader would mark, whatever the style.
-const CRAFT = ["misspelt", "misspelt-move", "grouping", "hard-leap", "leading-note", "still", "few-notes", "short-close", "no-echo", "one-rhythm", "unmarked"];
+const CRAFT = ["misspelt", "misspelt-move", "grouping", "hard-leap", "leading-note", "still", "few-notes", "stretch", "short-close", "no-echo", "one-rhythm", "unmarked"];
 const CRAFT_COST = 0.08;
 const MOST_FOR_CRAFT = 0.4;
 // What can be judged before every bar is written, wherever it is. Anything else with no place of its own has to wait.
@@ -224,6 +224,11 @@ function assessLines(task, model) {
     const place = line.own.find((b) => b >= bar);
     if (place === undefined || line.lost.has(place)) return;
     line.lost.add(place);
+    why.push(text);
+  });
+  // Every line makes the cadence, or fails to.
+  diagnostics.filter(({ rule }) => rule === "no-cadence").forEach(({ text }) => {
+    lines.forEach(({ lost }) => lost.add(spec.bars - 1));
     why.push(text);
   });
   const suspensions = found.filter(({ kind }) => scoreCheck.SUSPENSIONS.includes(kind)).length;

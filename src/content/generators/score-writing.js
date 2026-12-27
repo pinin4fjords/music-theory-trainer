@@ -28,7 +28,7 @@ import composing from "./compose.js";
 
 const { pick, drawUntil, staffBlock, stack, DOMINANT_7TH } = helpers;
 const { keyLabel, sameKey } = gradeScope;
-const { figureFor } = chordsInKey;
+const { figureFor, triadsIn } = chordsInKey;
 const { compose, reachOf, sing, pitchesOf, crotchetSec, blankBars, editorRange, SPEEDS } = composing;
 const midi = M.spelledToMidi;
 const lastOf = (list) => list[list.length - 1];
@@ -98,11 +98,12 @@ const isDominant = ({ notes, degree }) => M.triadQuality(notes.slice(0, 3)) === 
 
 const LOW = M.spelled("E", 0, 2);
 const HIGH = M.spelled("C", 0, 4);
-/** A bass note for each chord, with its `inversion`. `tops` are the notes of the parts over each chord as it starts and as it ends. */
-function bassUnder(harmony, tops) {
+/** A bass note for each chord, with its `inversion`. `tops` are the notes of the parts over each chord as it starts
+ * and as it ends, and the last argument its lowest and highest notes. */
+function bassUnder(harmony, tops, [low, high] = [LOW, HIGH]) {
   const isCadence = (i) => i >= harmony.length - 2 || i === 0;
   const options = harmony.map(({ notes, inversion }, i) => (inversion !== undefined ? [inversion] : isCadence(i) ? [0] : [0, 1])
-    .flatMap((inv) => inOctaves(notes[inv], LOW, HIGH).map((note) => ({ note, inversion: inv }))));
+    .flatMap((inv) => inOctaves(notes[inv], low, high).map((note) => ({ note, inversion: inv }))));
   return cheapest(options, (before, { note, inversion }, i) => {
     const leading = isDominant(harmony[i]) && inversion === 1 && [...tops[i].starts, ...tops[i].ends].some((n) => M.sameName(n, note));
     const cost = inversion * 2 + (leading ? PARALLEL : 0);
@@ -204,14 +205,15 @@ const REVIEW = {
 };
 
 /**
- * A writing question. `lines` are { name, clef, instrument, reach, start, own, answer, isSung }: `start` the
+ * A writing question. `lines` are { name, clef, instrument, reach, start, own, answer, isSung, isHand }: `start` the
  * events the editor opens with, of which `own` says which are the learner's, and `answer` one good way to go on.
+ * `analysis` is a stave printed under that answer only.
  */
-function writing({ tune, harmony, lines, given, bass, ask, review, needs = undefined, isStrict = false, style = "", brace = false, tells = "" }) {
+function writing({ tune, harmony, lines, given, bass, ask, review, needs = undefined, isStrict = false, style = "", menu = undefined, cadence = undefined, brace = false, analysis = null, tells = "" }) {
   const { home, timeSignature } = tune;
   const keySignature = M.keySignature(home.key, home.mode);
   const staves = (of) => [...(given.above || []), ...lines.map((line) => staveOf(tune, line.clef, line.name, of(line))), ...(given.below || [])];
-  const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style });
+  const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style, menu, cadence });
   const sound = (all) => audio.events(staffSound.soundOf({ staves: all }), crotchetSec(timeSignature, SPEEDS.Andante));
   const playing = given.silent ? (all) => all.filter((s) => !given.silent.includes(s.name)) : (all) => all;
   const reaches = lines.map(({ reach }) => editorRange(reach));
@@ -221,7 +223,7 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
     a11yText: M.spokenAccidentals(`${helpers.plain(ask)} ${N.describe(opening)}`),
     choices: ["Correct", "Not yet"],
     answer: "Correct",
-    explanation: `This is one of many ways to do it.${tells}${N.wrap({ brace, staves: staves(({ answer }) => answer) }, COLUMNS).map(({ spec }) => staffBlock(spec)).join("")}`,
+    explanation: `This is one of many ways to do it.${tells}${N.wrap({ brace, staves: [...staves(({ answer }) => answer), ...(analysis ? [analysis] : [])] }, COLUMNS).map(({ spec }) => staffBlock(spec)).join("")}`,
     audio: () => sound(playing(staves(({ start, own }) => start.map((e, i) => (own[i] && !needs ? { ...e, rest: true } : e))))),
     meta: { key: home.key, mode: home.mode },
     buildTask: {
@@ -230,11 +232,11 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
       timeSignature,
       score: {
         brace, given, label: `Writing in ${keyLabel(home)}`,
-        lines: lines.map(({ clef, name, start, own, reach }) => {
+        lines: lines.map(({ clef, name, start, own, reach, isHand }) => {
           const barlines = RM.expectedBarlines({ timeSignature, events: start });
           return { clef, name, keySignature, timeSignature, columns: start.map(({ notes }) => notes), editableCols: own.flatMap((mine, i) => (mine ? [i] : [])),
             rhythm: start.map(({ duration, dots, rest, tie }) => ({ duration, dots, rest, tie })), barlines, beams: RM.barBeams({ timeSignature, events: start, barlines }),
-            endBar: "final", tools: ["duration", "dot", "rest", "tie", "insert", "barline"], maxColumns: 12 * BARS, range: editorRange(reach) };
+            endBar: "final", tools: ["duration", "dot", "rest", "tie", "insert", ...(isHand ? ["chord"] : []), "barline"], maxColumns: 12 * BARS, maxNotes: FINGERS, range: editorRange(reach) };
         }),
       },
       pianoRange: { from: Math.min(...reaches.map((r) => r.minMidi)), to: Math.max(...reaches.map((r) => r.maxMidi)) },
@@ -251,7 +253,7 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
 function checkFor({ home, timeSignature }, harmony, lines, bass, options) {
   return { check: "lines", home: { ...home, label: keyLabel(home) }, bars: BARS,
     chords: harmony.map(({ from, to, notes, label }) => ({ from, to, notes, label })), ...(bass && { bass: modelOf(timeSignature, bass) }),
-    lines: lines.map(({ name, instrument, reach, isSung = true }) => ({ name, instrument, ...reach, isSung })), ...options };
+    lines: lines.map(({ name, instrument, reach, isSung = true, isHand = false }) => ({ name, instrument, ...reach, isSung, isHand })), ...options };
 }
 
 // Whether a line has a note over a chord that has the same letter with another sign, as D over a chord with D♭.
@@ -449,23 +451,137 @@ const LEFT_GIVEN = [0, 1, 4, 5];
 const RIGHT_REACH = { low: M.spelled("G", 0, 3), high: M.spelled("C", 0, 6) };
 const LEFT_REACH = { low: M.spelled("C", 0, 2), high: M.spelled("G", 0, 4) };
 const withLimits = ({ low, high }) => ({ low, high, limits: [low, high] });
+const FINGERS = 5;
+const OCTAVE = 12;
+const lowestFirst = M.byPitch;
+const above = (n, chord, by) => chord.flatMap((c) => inOctaves(c, n, M.spelled("C", 0, 8))).filter((c) => midi(c) - midi(n) >= by).sort((a, b) => midi(a) - midi(b))[0];
+
+// A bass note, then the rest of the chord above it on the beats that are left.
+function bassAndChords({ slots }, harmony, bass) {
+  const hands = handOver(harmony, bass, M.spelled("E", 0, 3), M.spelled("G", 0, 4));
+  return slots.flatMap(({ duration, dots, bar }, i) => {
+    const { note } = bass[i];
+    const pair = pairOf(hands[i], bass[i], harmony[i], false);
+    if (bar === lastOf(slots).bar) return [event([note, above(note, harmony[i].notes, OCTAVE - 1)], duration, dots)];
+    const beats = RM.valueTicks(duration, dots) / RM.TICKS_PER_CROTCHET;
+    return beats === 1 ? [event([note], "8"), event(pair, "8")] : [event([note], "q"), ...Array.from({ length: beats - 1 }, () => event(pair, "q"))];
+  });
+}
+
+// Broken chords spread past an octave, which the pedal holds together: the bass note, a 5th to a 7th above it, then a 10th or more.
+const SPREAD = [0, 1, 2, 1];
+const SPREAD_IN_THREES = [0, 1, 2];
+function spread({ slots, timeSignature }, harmony, bass) {
+  return slots.flatMap(({ duration, dots, bar }, i) => {
+    const { notes } = harmony[i];
+    const { note, inversion } = bass[i];
+    // The bass note, and the 5th of a 7th chord, are heard enough or can be spared.
+    const rest = notes.filter((_, k) => k !== inversion && !(notes.length > 3 && k === 2));
+    const second = above(note, rest, OCTAVE / 2);
+    const third = above(note, rest.filter((n) => !M.sameName(n, second)), OCTAVE);
+    const wide = [note, second, third];
+    if (bar === lastOf(slots).bar) return [event([note, second], duration, dots)];
+    const count = RM.valueTicks(duration, dots) / QUAVER;
+    if (count === 2) return [note, third].map((n) => event([n], "8"));
+    const pattern = RM.metre(timeSignature).compound ? SPREAD_IN_THREES : SPREAD;
+    return Array.from({ length: count }, (_, k) => event([wide[pattern[k % pattern.length]]], "8"));
+  });
+}
+
+// Each event of one hand with the highest note the other plays under it.
+function withTopBelow(events, left) {
+  const [own, under] = [events, left].map((list) => RM.spans({ events: list }));
+  return events.map((e, i) => ({ e, top: Math.max(...left.flatMap(({ notes }, k) => (under[k][0] < own[i][1] && under[k][1] > own[i][0] ? notes.map(midi) : []))) }));
+}
+
+// The tune with a note of the chord a 3rd or 6th below it, wherever it has a note of the chord itself and the left hand leaves room.
+function inTwoParts(tune, harmony, left) {
+  const spans = RM.spans({ events: tune.events });
+  return withTopBelow(tune.events, left).map(({ e, top }, i) => {
+    const [note] = e.notes;
+    const chord = harmony.find(({ from, to }) => from <= spans[i][0] && to > spans[i][0]);
+    const under = VL.holds(chord, note) && chord.notes.flatMap((n) => inOctaves(n, RIGHT_REACH.low, note))
+      .filter((n) => midi(n) > top && [3, 4, 8, 9].includes(midi(note) - midi(n))).sort((a, b) => midi(b) - midi(a))[0];
+    return { ...e, notes: under ? [under, note] : [note] };
+  });
+}
+const alone = ({ events }) => events.map((e) => ({ ...e }));
+
+/**
+ * The styles, from Haydn's time to the Romantics: `of` says whose, and `right` and `left` write each hand. `metres`
+ * are those that suit it, `reach` the lowest and highest notes of its bass, and `tells` what to notice in the answer.
+ */
+const STYLES = [
+  { of: "a piece by <b>Haydn or Mozart</b>", right: alone, tells: "The left hand breaks each chord into quavers.",
+    left: (tune, harmony, bass) => broken(tune, harmony, bass, handOver(harmony, bass, M.spelled("E", 0, 2), M.spelled("G", 0, 4), true), true) },
+  { of: "a waltz by <b>Schubert</b>", metres: ["3/4"], right: alone, left: bassAndChords, reach: [LOW, M.spelled("E", 0, 3)],
+    tells: "The left hand has a bass note on the first beat, then two notes of the chord together." },
+  { of: "a nocturne by <b>Field or Chopin</b>", right: alone, left: spread, reach: [LEFT_REACH.low, M.spelled("D", 0, 3)],
+    tells: "The left hand spreads each chord over more than an octave, and the pedal holds it together." },
+  { of: "a hymn-like piece by <b>Schumann</b>", metres: ["2/4", "3/4", "4/4"], right: inTwoParts,
+    left: (tune, harmony, bass) => {
+      const hands = handOver(harmony, bass, M.spelled("E", 0, 2), M.spelled("C", 0, 4), true);
+      return fromSlots(tune.slots, (i) => hands[i]);
+    },
+    tells: "The left hand plays whole chords, and the right hand adds a 3rd or 6th below its tune." },
+];
+
+const THIRDS = { half: [[3, "minor"], [5, "diminished"], [7, "minor"]], diminished: [[3, "minor"], [5, "diminished"], [7, "diminished"]] };
+const FEW = 2;
+const MOST = 3;
+
+/** Every chord that a passage in a key may use, as { notes, label, need, falls }: the rarer ones need more
+ * of their notes heard, and `falls` is the note, if any, that has to step down into the next chord. */
+function menuOf({ key, mode }) {
+  const tonic = M.triad(key, mode, TONIC)[0];
+  const on = (number, quality) => M.transpose(tonic, number, quality);
+  const scales = mode === "major" ? ["major"] : ["harmonicMinor", "naturalMinor"];
+  const own = triadsIn(key, mode);
+  const roots = own.filter(({ notes }) => ["major", "minor"].includes(M.triadQuality(notes))).map(({ notes }) => notes[0]);
+  const dominants = roots.map((root) => stack(M.transpose(root, 5, "perfect"), DOMINANT_7TH));
+  const leading = roots.flatMap((root) => [stack(M.transpose(root, 7, "major"), THIRDS.diminished), stack(M.transpose(root, 7, "major"), THIRDS.half)]);
+  const flatSixth = on(6, "minor");
+  const augmented = [["Italian", [tonic, on(4, "augmented")]], ["French", [tonic, on(2, "major"), on(4, "augmented")]], ["German", [tonic, on(3, "minor"), on(4, "augmented")]]];
+  const named = (list, need) => list.map((notes) => ({ notes, label: nameOf(notes), need, falls: notes[3] }));
+  const all = [
+    ...own.map(({ notes, usual }) => ({ notes, label: nameOf(notes), need: usual ? FEW : MOST })),
+    ...named([M.seventh(key, mode, DOMINANT)], FEW),
+    ...named(mode === "major" ? [2, 4, 6].map((degree) => M.triad(key, "minor", degree)) : [], MOST),
+    ...named(scales.flatMap((form) => [1, 2, 3, 4, 5, 6, 7].map((degree) => M.stackThirds(M.scale(key, form), degree, 4))), MOST),
+    ...named(dominants.flatMap((notes) => [notes, notes.slice(0, 3)]), MOST),
+    ...named(leading, MOST),
+    ...named([M.chordTriad(on(2, "minor"), "major")], MOST),
+    ...augmented.map(([name, notes]) => ({ notes: [flatSixth, ...notes], label: `the ${name} 6th chord`, need: MOST, falls: flatSixth })),
+  ];
+  const seen = new Set();
+  return all.filter(({ notes }) => {
+    const names = helpers.noteList(notes);
+    return !seen.has(names) && !!seen.add(names) && notes.every((n) => Math.abs(n.accidental) <= 2);
+  });
+}
 
 function keyboardQuestion(rng) {
-  const { tune, harmony, bass, lines } = drawUntil(() => {
-    const drawn = compose(rng, { phrases: 2, givenBars: GIVEN, players: [player("violin")] });
+  const style = pick(rng, STYLES);
+  const { tune, harmony, bass, lines, options } = drawUntil(() => {
+    const drawn = compose(rng, { phrases: 2, givenBars: GIVEN, players: [player("violin")], metres: style.metres });
     const chords = harmonyOf(rng, drawn, 8);
-    const under = bassUnder(chords, startsAndEnds(chords, drawn.events));
-    const hands = handOver(chords, under, M.spelled("E", 0, 2), M.spelled("G", 0, 4), true);
+    const under = bassUnder(chords, startsAndEnds(chords, drawn.events), style.reach);
+    const left = style.left(drawn, chords, under);
+    const right = style.right(drawn, chords, left);
+    if (withTopBelow(right, left).some(({ e, top }) => e.notes.some((n) => midi(n) <= top))) return null;
     const both = [
-      { name: "right hand", clef: "treble", instrument: "right hand", reach: withLimits(RIGHT_REACH), answer: drawn.events.map((e) => ({ ...e })) },
-      { name: "left hand", clef: "bass", instrument: "left hand", isSung: false, reach: withLimits(LEFT_REACH), answer: broken(drawn, chords, under, hands, true) },
-    ];
-    return faultsOf(drawn, chords, both, null, {}).length ? null
-      : { tune: drawn, harmony: chords, bass: under, lines: both.map((line, l) => partly(drawn, line, (b) => [RIGHT_GIVEN, LEFT_GIVEN][l].includes(b))) };
+      { name: "right hand", clef: "treble", instrument: "right hand", isHand: true, reach: withLimits(RIGHT_REACH), answer: right },
+      { name: "left hand", clef: "bass", instrument: "left hand", isHand: true, isSung: false, reach: withLimits(LEFT_REACH), answer: left },
+    ].map((line) => ({ ...line, answer: line.answer.map((e) => ({ ...e, notes: lowestFirst(e.notes) })) }));
+    const dominant = M.seventh(drawn.home.key, drawn.home.mode, DOMINANT);
+    const wants = { cadence: { notes: dominant, label: nameOf(dominant) } };
+    return faultsOf(drawn, chords, both, null, wants).length ? null
+      : { tune: drawn, harmony: chords, bass: under, options: { ...wants, menu: menuOf(drawn.home) }, lines: both.map((line, l) => partly(drawn, line, (b) => [RIGHT_GIVEN, LEFT_GIVEN][l].includes(b))) };
   }, Boolean, TRIES);
-  const outline = withNumerals(staveOf(tune, "bass", "harmony", fromSlots(tune.slots, (i) => [bass[i].note])), harmony, bass);
-  return writing({ tune, harmony, lines, bass: null, given: { below: [outline], silent: ["harmony"] },
-    ask: `This is the outline of a piece for <b>keyboard</b> in <b>${keyLabel(tune.home)}</b>, in the style of Haydn or Mozart. Bars 1 and 2 show how it goes. Complete <b>both hands</b>, one note at a time in each, using the chords on the lowest stave. Only one hand is left to write in bars 3 to 6, and both in bars 7 and 8.`,
+  const analysis = withNumerals(staveOf(tune, "bass", "harmony", fromSlots(tune.slots, (i) => [bass[i].note])), harmony, bass);
+  return writing({ tune, harmony, lines, bass: null, given: {}, brace: true, analysis, ...options,
+    ask: `This is the outline of a piece for <b>keyboard</b> in <b>${keyLabel(tune.home)}</b>, in the style of ${style.of}. Bars 1 and 2 show how it goes. Complete <b>both hands</b> in the same style, with one or more notes at a time. In bars 3 to 6 one hand is given, so work out which chords it suggests. Bars 7 and 8 are all yours: finish with a <b>perfect cadence</b>.`,
+    tells: ` ${style.tells} The lowest stave shows the chords it uses. Others would fit the outline too.`,
     review: ["style", "shape", "hands", "marks"] });
 }
 

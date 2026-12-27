@@ -27,6 +27,8 @@
  *   - rest      0 turns a note into a rest and back, keeping its pitch
  *   - tie       T ties the note to the next, which takes its pitch
  *   - insert    I (or Insert) adds a note after the selected one
+ *   - chord     A adds a note to the selected one's chord, up to `maxNotes`, and
+ *               Delete removes one of several before it removes the beat
  *   - barline   B adds or removes a bar line after the selected note
  *   - beam      G beams the selected note to the next, or splits them
  *   - tuplet    U groups `tuplet.notes` equal values from the selected note
@@ -38,7 +40,8 @@
  * Bar lines, beams and tuplets may be placed on fixed notes; the other tools
  * change only editable ones.
  * play(midis) writes notes played on a piano: a chord replaces a resizable
- * column, otherwise each note fills the selected slot and moves to the next.
+ * column, or the selected one with the "chord" tool, otherwise each note fills the
+ * selected slot and moves to the next.
  * toggle(midi) adds or removes one pitch in a resizable column, for a piano
  * that cannot hold a chord down.
  * A compact on-screen control row mirrors those keys for touch/pointer users,
@@ -74,7 +77,7 @@
  *   resizable?: boolean, onChange?: Function, label?: string,
  *   rhythm?: Beat[], timeSignature?: string, barlines?: number[],
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
- *   durations?: string[], maxDots?: number, maxColumns?: number,
+ *   durations?: string[], maxDots?: number, maxColumns?: number, maxNotes?: number,
  *   tuplet?: { notes: number, occupied: number }, endBar?: string,
  *   around?: () => { above?: object[], below?: object[], brace?: boolean },
  *   name?: string, restore?: object|null }} EditorOptions
@@ -109,7 +112,7 @@ const EDIT_BAND_HALF = 12;
 const HEAD_HALF = 6;
 const DURATION_KEYS = { 8: "breve", 7: "w", 6: "h", 5: "q", 4: "8", 3: "16", 2: "32" };
 const DURATION_GLYPH = RM.VALUE_NAME;
-const RHYTHM_TOOLS = ["duration", "dot", "rest", "tie", "insert", "barline", "beam", "tuplet"];
+const RHYTHM_TOOLS = ["duration", "dot", "rest", "tie", "insert", "chord", "barline", "beam", "tuplet"];
 const TOOLS = RHYTHM_TOOLS.concat("keysig");
 const MAX_SIGNS = 7;
 const SIGN_REACH = 6; // steps either side of the middle line a sign may sit
@@ -201,6 +204,7 @@ function create(options) {
   const shapes = SHAPE_TOOLS.some((t) => tools.has(t));
   const durations = (opts.durations || ["w", "h", "q", "8", "16"]).filter((d) => DURATION_GLYPH[d]);
   const maxColumns = opts.maxColumns || MAX_COLUMNS;
+  const maxNotes = opts.maxNotes || MAX_PER_COLUMN;
   const maxDots = opts.maxDots === undefined ? 1 : opts.maxDots;
   const tupletShape = opts.tuplet || { notes: 3, occupied: 2 };
   const timeSignature = opts.timeSignature || null;
@@ -211,6 +215,8 @@ function create(options) {
   const seedFlags = seedColumns.map((_, i) => (seedEditable ? seedEditable.has(i) : true));
   const editableCount = seedFlags.filter(Boolean).length;
   const resizable = !rhythmic && (opts.resizable !== undefined ? !!opts.resizable : editableCount === 1);
+
+  const stacks = resizable || tools.has("chord");
 
   let columns, editable, rhythm, barlines, joins, tuplets, signature;
   const saved = restorable(opts.restore, seedColumns, seedFlags, rhythmic, maxColumns);
@@ -282,6 +288,7 @@ function create(options) {
       rest: ["0 swaps note and rest", "Rest swaps note and rest"],
       tie: ["T ties to the next note", "⁀ ties it to the next note"],
       insert: ["I adds a note after this one, Delete removes it", "+ adds a note after it and ✕ removes it"],
+      chord: ["A adds a note to its chord", "Chord + adds a note to its chord"],
       barline: ["B adds or removes a bar line after the selected note", "Tap | to add or remove a bar line after the selected note"],
       beam: ["G beams the selected note to the next, or splits them", "Beam joins the selected note to the next, or splits them"],
       tuplet: [`U marks ${n} notes from here as a ${tupletName()}`, `The ${n} button marks ${n} notes from the selected one as a ${tupletName()}`],
@@ -325,6 +332,7 @@ function create(options) {
     control("+", "Add a note after this one", () => insertAfter());
     control("✕", "Remove this note", () => removeColumn());
   }
+  if (tools.has("chord")) control("Chord +", "Add a note to this chord", () => addToActiveColumn());
   if (tools.has("barline")) control("|", "Add or remove a bar line after this note", () => toggleBarline());
   if (tools.has("beam")) control("Beam", "Beam to the next note, or split the beam", () => toggleBeam());
   if (tools.has("keysig")) {
@@ -439,6 +447,7 @@ function create(options) {
     else if (k === "." && tools.has("dot")) cycleDots();
     else if (k === "0" && tools.has("rest")) toggleRest();
     else if (lower === "t" && tools.has("tie")) toggleTie();
+    else if (lower === "a" && tools.has("chord")) addToActiveColumn();
     else if ((lower === "i" || k === "Insert") && tools.has("insert")) insertAfter();
     else if (lower === "b" && tools.has("barline")) toggleBarline();
     else if (lower === "g" && tools.has("beam")) toggleBeam();
@@ -468,7 +477,7 @@ function create(options) {
     const byDistance = layout.columnX.map((_, k) => first + k).sort((a, b) => distance(a) - distance(b));
     const col = byDistance.find(selectable);
     if (col === undefined) return;
-    if (isRest(col) || rhythmic) {
+    if (isRest(col)) {
       active = { col, note: 0 };
       focusActive();
       return;
@@ -476,7 +485,7 @@ function create(options) {
     const step = layout.yForDiatonic(0) - layout.yForDiatonic(1);
     const gaps = columns[col].map((n) => Math.abs(layout.yForDiatonic(M.diatonic(n)) - y) / step);
     const note = gaps.indexOf(Math.min(...gaps));
-    const edits = gaps[note] >= editorParts.pressReach(coarsePointer) && active && active.col === col && byDistance[0] === col;
+    const edits = !rhythmic && gaps[note] >= editorParts.pressReach(coarsePointer) && active && active.col === col && byDistance[0] === col;
     const d = layout.diatonicAt(y);
     if (edits && resizable) {
       if (inRange(d, range)) addNote(col, M.noteInKey(d, keySignature));
@@ -623,7 +632,9 @@ function create(options) {
   }
 
   function removeColumn() {
-    if (!editableActive() || editable.filter(Boolean).length <= 1) return;
+    if (!editableActive()) return;
+    if (stacks && !isRest(active.col) && columns[active.col].length > 1) { removeActive(); return; }
+    if (editable.filter(Boolean).length <= 1) return;
     const c = active.col;
     tuplets = tuplets.filter(([a, b]) => c < a || c > b);
     const barAfter = barlines.delete(c);
@@ -761,11 +772,11 @@ function create(options) {
     const fitted = (resizable && fitRange(midis)) || midis.flatMap((m) => fitRange([m]) || []);
     const pitches = [...new Set(fitted)].sort((a, b) => a - b);
     if (!pitches.length) return;
-    if (resizable) {
-      const col = active ? active.col : editable.indexOf(true);
+    if (resizable || (stacks && pitches.length > 1)) {
+      const col = active && editable[active.col] ? active.col : editable.indexOf(true);
       const taken = new Set();
       const notes = [];
-      pitches.slice(0, MAX_PER_COLUMN).forEach((m) => {
+      pitches.slice(0, maxNotes).forEach((m) => {
         const n = spellPlayed(m, columns[col], taken);
         if (!n) return;
         taken.add(M.diatonic(n));
@@ -773,7 +784,9 @@ function create(options) {
       });
       if (!notes.length) return;
       columns[col] = notes;
-      active = { col, note: notes.length - 1 };
+      if (rhythm) rhythm[col].rest = false;
+      const next = rhythmic && editableSlots().find((s) => s.col > col);
+      active = next || { col, note: notes.length - 1 };
       changed();
       return;
     }
@@ -813,7 +826,7 @@ function create(options) {
   }
 
   function addNote(col, n) {
-    if (!resizable || !editable[col] || columns[col].length >= MAX_PER_COLUMN) return;
+    if (locked || !stacks || !editable[col] || isRest(col) || columns[col].length >= maxNotes) return;
     if (occupied(col, M.diatonic(n), -1)) return;
     columns[col].push(n);
     active = { col, note: columns[col].length - 1 };
@@ -831,7 +844,7 @@ function create(options) {
   }
 
   function removeActive() {
-    if (!resizable || !active || columns[active.col].length <= 1) return;
+    if (!stacks || !active || columns[active.col].length <= 1) return;
     columns[active.col].splice(active.note, 1);
     active = { col: active.col, note: Math.min(active.note, columns[active.col].length - 1) };
     changed();
