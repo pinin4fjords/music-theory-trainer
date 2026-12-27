@@ -78,11 +78,8 @@ function tick(versions, id) {
 
 // Only a damaged or forged copy has the highest number there is. There, a later id makes the higher epoch.
 function nextEpoch(copies) {
-  const epochs = copies.map(epochOf);
-  const n = Math.max(...epochs.map((epoch) => epoch.n));
-  if (n + 1 < LIMIT) return { n: n + 1, id: newId() };
-  const last = epochs.filter((epoch) => epoch.n === n).map((epoch) => epoch.id).sort().pop();
-  return { n, id: last + newId() };
+  const { n, id } = epochOf(copies.reduce((a, b) => (compare(a, b) === "behind" ? b : a)));
+  return n + 1 < LIMIT ? { n: n + 1, id: newId() } : { n, id: id + newId() };
 }
 
 const nextChange = (changes) => Math.min(LIMIT - 1, Math.max(0, ...Object.values(changes)) + 1);

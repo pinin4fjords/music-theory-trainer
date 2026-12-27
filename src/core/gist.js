@@ -72,15 +72,13 @@ function create(opts) {
     } catch {
       throw new Error("Could not reach GitHub. Check your connection and try again.");
     }
-    const scopes = res.headers?.get("X-OAuth-Scopes") || "";
-    if (res.status === 204) return { data: null, scopes };
-    const data = await res.json().catch(() => ({}));
+    const data = res.status === 204 ? null : await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = /** @type {Error & { auth?: boolean }} */ (new Error(readableError(data, res.status, token)));
       error.auth = res.status === 401;
       throw error;
     }
-    return { data, scopes };
+    return { data, scopes: res.headers?.get("X-OAuth-Scopes") || "" };
   }
 
   async function ghApiWithToken(path, token, requestOpts) {
@@ -116,7 +114,7 @@ function create(opts) {
       throw error;
     }
 
-    const excess = scopes.split(",").map((scope) => scope.trim()).filter((scope) => scope && scope !== "gist");
+    const excess = scopes.split(/[\s,]+/).filter((scope) => scope && scope !== "gist");
     if (excess.length) {
       throw new Error("This token can do more than Motif needs (" + excess.join(", ") + "), so it was not saved. Create one with only the gist scope.");
     }
