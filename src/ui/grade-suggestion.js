@@ -35,20 +35,33 @@ function card(ctx, opts) {
   actions.appendChild(C.button(`Switch to Grade ${s.grade}`, () => {
     store.chooseGrade(s.grade);
     store.setSetting("gradeSuggestionDismissed", null);
-    C.announce(`Grade set to ${s.grade}.`, true);
-    if (o.onAccept) { o.onAccept(s); return; }
-    C.clear(el);
-    el.appendChild(C.el(`<p></p>`)).textContent = `Done: you're now practising at Grade ${s.grade}.`;
-    if (s.direction === "up") gradeIntro.offer(ctx, el, s.grade);
+    if (o.onAccept) {
+      C.announce(`Grade set to ${s.grade}.`, true);
+      o.onAccept(s);
+      return;
+    }
+    const heading = el.querySelector("h2");
+    heading.textContent = `You're now practising at Grade ${s.grade}`;
+    C.clear(actions);
+    el.replaceChildren(heading, actions);
+    if (s.direction === "up") gradeIntro.offer(ctx, actions, s.grade);
+    C.focus(heading);
   }));
   actions.appendChild(C.button(`Stay on Grade ${s.from}`, () => {
     store.setSetting("gradeSuggestionDismissed", { from: s.from, to: s.grade });
     C.announce(`Staying on Grade ${s.from}.`);
     el.remove();
+    C.focus(document.querySelector("#main h1"), { preventScroll: true });
   }, { className: "ghost" }));
   return el;
 }
 
-const api = { card };
+/** The offer for the end of a session, in the shape autoGrade.afterSession() returns. */
+function afterSession(ctx) {
+  const el = card(ctx, { respectDismissal: true });
+  return el && { card: el, change: "offer", announce: el.querySelector("h2").textContent };
+}
+
+const api = { card, afterSession };
 
 export default api;
