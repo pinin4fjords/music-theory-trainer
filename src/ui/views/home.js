@@ -18,6 +18,8 @@ import auralView from "./aural.js";
 import practiseNext from "../../core/practise-next.js";
 import notation from "../../notation.js";
 import playableStaff from "../playable-staff.js";
+import momentStaves from "../moment-staves.js";
+import streakNotes from "../streak-notes.js";
 import welcomeMotif from "../../content/welcome-motif.js";
 
 function render(main, ctx) {
@@ -83,9 +85,12 @@ function render(main, ctx) {
 
   const view = C.el(`
       <div class="view home-view">
-        <header class="page-heading"><h1 tabindex="-1">Today’s practice</h1></header>
+        <header class="page-heading${done ? " moment" : ""}">
+          <h1 tabindex="-1">${done ? "Done for today" : "Today’s practice"}</h1>
+          ${done ? `<p class="done-streak">${streakNotes.html(st.streak)}${st.streak > 1 ? `${Number(st.streak)} days in a row, a quaver for each` : "Day one of a new streak: a quaver"}</p>` : ""}
+        </header>
         <section class="card start-card" aria-labelledby="start-heading">
-          <h2 id="start-heading">${done ? `Done for today. ${sessionLength} more?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
+          <h2 id="start-heading">${done ? `Another ${sessionLength}?` : `${sessionLength} questions, about ${sessionMinutes} min`}</h2>
           <div class="practice-options">
             <div class="practice-start" data-practice="written">
               <p class="muted">${C.gradeSpan(grade)}, new and weaker skills first.</p>
@@ -111,6 +116,7 @@ function render(main, ctx) {
           <button class="linkish" id="manage-data" type="button">Your data</button>
         </section>
       </div>`);
+  view.querySelector(".page-heading").appendChild(momentStaves.motif(ctx));
   main.appendChild(view);
   const days = st.totalAnswered > 0 && visuals.dayGrid(st.practiceDays, ctx.now());
   if (days) view.querySelector("#practise-next").after(days);

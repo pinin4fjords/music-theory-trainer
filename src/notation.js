@@ -54,7 +54,7 @@
  *   gap?: boolean|"blank", ticks?: number, tieToNext?: boolean, ties?: number[], tiedFrom?: number[], mark?: boolean,
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
  *   ornamentSigns?: { above?: number, below?: number },
- *   grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
+ *   crossed?: boolean, grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
  *   articulation?: Articulation|Articulation[],
  *   tremolo?: 1|2|3, tremoloPair?: 1|2|3, isHalved?: boolean, clef?: Clef, at?: number,
  *   fingering?: number, arpeggio?: boolean, dynamic?: string, text?: string, stem?: "up"|"down" }} StaffNote
@@ -119,7 +119,8 @@
  * `display` is for a single stave that decorates a page, never one to answer a question
  * from: it bends the stave (staff-display.js), and gives each note or chord the class
  * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
- * close to the stave, so it does not suit notes on ledger lines.
+ * close to the stave, so it does not suit notes on ledger lines. There, `crossed` puts a small
+ * cross beside a note's head, away from its stem, and gives it the class `staff-crossed`.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
  * so the font arrives with the first hydrate that finds a glyph. Until then
@@ -1224,7 +1225,7 @@ function render(host, spec) {
     };
   });
   const { voices: [firstVoice], ...first } = layouts[0];
-  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width });
+  if (spec.display) drawForDisplay(host, svg, spec, { ...first, ...firstVoice, left, width, stems: built[0].notes[0].map((n) => (n.hasStem() ? n.getStemDirection() : 1)) });
   return {
     svg, width, height: height + rise, rise, ...first, ...firstVoice,
     signHeads,
@@ -1386,20 +1387,35 @@ function themeSvg(svg, width, height, scale, rise) {
   svg.setAttribute("focusable", "false");
 }
 
-function drawForDisplay(host, svg, spec, { heads, topY, left, width }) {
+const CROSS = 3; // half its width
+function drawCross(group, stem) {
+  const sign = group.querySelector(".vf-notehead text");
+  const x = Number(sign.getAttribute("x")) + HEAD_WIDTH / 2, y = Number(sign.getAttribute("y")) + stem * 13;
+  const cross = document.createElementNS(group.namespaceURI, "path");
+  cross.setAttribute("d", `M${x - CROSS} ${y - CROSS}L${x + CROSS} ${y + CROSS}M${x + CROSS} ${y - CROSS}L${x - CROSS} ${y + CROSS}`);
+  cross.setAttribute("stroke-width", "1.4");
+  group.appendChild(cross);
+  group.classList.add("staff-crossed");
+}
+
+function drawForDisplay(host, svg, spec, { heads, topY, left, width, stems }) {
   const { run = 0 } = spec.display;
+  const columns = voicesOf(spec)[0];
+  const groups = columns.map(([head], i) => (head.rest || head.gap || !heads[i][0] ? null : heads[i][0].closest(".vf-stavenote")));
+  groups.forEach((group, i) => { if (group && columns[i][0].crossed) drawCross(group, stems[i]); });
   const middle = topY + 2 * SPACE;
   const reach = staffDisplay.bend(svg, { left, right: width - 4, middle }, spec.display);
   const box = { width: width + 2 * run, height: 2 * reach };
   svg.setAttribute("viewBox", `${-run} ${middle - reach} ${box.width} ${box.height}`);
   ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE * (spec.scale || 1)))));
   host.classList.add("staff-display");
-  voicesOf(spec)[0].forEach(([head], i) => {
-    if (head.rest || head.gap || !heads[i][0]) return;
-    heads[i][0].closest(".vf-stavenote").classList.add("staff-sounding");
-    heads[i].forEach((group) => {
+  groups.forEach((group, i) => {
+    if (!group) return;
+    group.classList.add("staff-sounding");
+    group.style.setProperty("--nth", String(i));
+    heads[i].forEach((headGroup) => {
       // The group also holds articulations, and an animated transform would replace the sign's own.
-      const sign = group.querySelector("text");
+      const sign = headGroup.querySelector("text");
       const holder = document.createElementNS(svg.namespaceURI, "g");
       holder.classList.add("staff-head");
       sign.replaceWith(holder);

@@ -131,10 +131,17 @@ function stateIconHtml(state) {
   return `<svg class="state-icon state-${state}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${STATE_ICONS[state]}</svg>`;
 }
 
+// The note of the app's icon (icons/icon.svg).
+const QUAVER = '<ellipse cx="214" cy="338" rx="54" ry="40" transform="rotate(-22 214 338)"/><path d="M248 146h18c34 16 60 36 68 64 6 22 2 44-8 60 2-24-6-42-24-54-12-8-24-12-36-14V330h-18Z"/>';
+/** The sign beside a count of days practised in a row. */
+function streakIconHtml() {
+  return `<svg class="streak-note" viewBox="158 144 180 238" fill="currentColor" aria-hidden="true">${QUAVER}</svg>`;
+}
+
 function strandIconHtml(strandId) {
   return strokeSvg(ICONS[STRAND_ICONS[strandId]], "strand-icon");
 }
 
-const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, strandIconHtml, STRAND_ICONS };
+const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, streakIconHtml, strandIconHtml, STRAND_ICONS };
 
 export default api;

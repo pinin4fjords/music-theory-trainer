@@ -1,0 +1,65 @@
+/* ui/moment-staves.js - the decorative staves that mark a moment: the day's
+ * opening on Home, and a finished session as a tune. Each plays when pressed.
+ *
+ * Default export: the module's API object.
+ *   motif(ctx)            -> the day's opening, named once it has been played
+ *   session(ctx, results) -> a note for each of the last ten answers (true if right), a
+ *                            wrong one crossed. Played, the tune ends on a cadence
+ *   cadence(ctx)          -> plays that cadence alone, softly
+ */
+import M from "../music.js";
+import notation from "../notation.js";
+import dailyMotifs from "../content/daily-motifs.js";
+import playableStaff from "./playable-staff.js";
+
+// Its end is a climb to the leading note and tonic, so it is the start that a short session leaves out.
+const TUNE = notes("E4 G4 F4 A4 G4 B4 A4 C5 B4 C5");
+const TUNE_BEAT_SEC = 0.22;
+const CADENCE = [notes("G2 D4 G4 B4"), notes("C3 E4 G4 C5")];
+
+function notes(text) {
+  return text.split(" ").map((name) => M.parseSpelled(name.slice(0, -1), Number(name.slice(-1))));
+}
+
+const cadenceAt = (at, beats, vel) => CADENCE.map((chord, i) => ({ at: at + i * beats, beats: beats * (i + 1), notes: chord, vel }));
+
+function motif(ctx) {
+  const { title, spec, sound, beatSec } = dailyMotifs.of(ctx.now());
+  const box = ctx.C.el(`<div class="daily-motif"></div>`);
+  const name = ctx.C.el(`<p class="daily-motif-name" role="status"></p>`);
+  const staves = playableStaff.node(ctx, notation.staffHTML(spec), {
+    name: "Hear it: today's opening", bare: true, follow: { sound, beatSec },
+    play: () => {
+      ctx.audio.events(sound, beatSec);
+      name.textContent = title;
+      box.classList.add("named");
+    },
+  });
+  box.append(staves, name);
+  return box;
+}
+
+function session(ctx, results) {
+  const answers = results.slice(-TUNE.length);
+  const tune = TUNE.slice(-answers.length);
+  const missed = answers.filter((right) => !right).length;
+  const spec = {
+    clef: "treble", notes: tune.map((note, i) => ({ ...note, duration: "q", crossed: !answers[i] })),
+    startBar: "none", endBar: "none", display: { wave: -10, run: 60 },
+    label: `Your session as a tune: ${tune.length} notes, ${missed || "none"} crossed`,
+  };
+  const sound = tune.map((note, i) => ({ at: i, beats: 1, notes: [note], vel: answers[i] ? 0.8 : 0.35 }))
+    .concat(cadenceAt(tune.length, 2.5, 0.6));
+  const node = playableStaff.node(ctx, notation.staffHTML(spec), {
+    name: "Hear it: your session as a tune", bare: true, follow: { sound, beatSec: TUNE_BEAT_SEC },
+    play: () => ctx.audio.events(sound, TUNE_BEAT_SEC),
+  });
+  node.classList.add("session-tune");
+  return node;
+}
+
+function cadence(ctx) { ctx.audio.events(cadenceAt(0, 0.7, 0.45), 1); }
+
+const api = { motif, session, cadence };
+
+export default api;

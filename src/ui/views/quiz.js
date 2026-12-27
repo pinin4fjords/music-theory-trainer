@@ -21,6 +21,7 @@
  *
  * Default export: the module's API object.
  */
+import icons from "../icons.js";
 import realMusic from "../../content/real-music.js";
 import studyLinks from "../study-links.js";
 import notation from "../../notation.js";
@@ -38,6 +39,7 @@ import microLesson from "../micro-lesson.js";
 import modes from "../quiz/answer-modes.js";
 import answerClock from "../quiz/answer-clock.js";
 import encoreCard from "../encore-card.js";
+import momentStaves from "../moment-staves.js";
 import extractView from "../quiz/extract-view.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
@@ -57,6 +59,7 @@ function isValidSnapshot(s) {
     && (Array.isArray(s.drill) && s.drill.every((ref) => ref && typeof ref === "object") || PRACTICE_LABEL[s.curriculum]));
 }
 
+const MIN_TUNE = 5; // the fewest answers that make a tune
 const PRACTICE_LABEL = { written: "theory", aural: "aural" };
 
 // --- Main render ----------------------------------------------------------
@@ -458,7 +461,7 @@ function render(main, ctx, arg) {
     const first = session.length >= 5 && ctx.store.recordSessionDay(ctx.now());
     clearScreen();
     const st = ctx.store.get();
-    const streakLine = `🔥 ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
+    const streakLine = `${icons.streakIconHtml()} ${C.escapeHtml(st.streak)}-day streak` + (first ? " (counted today)" : "");
 
     const view = C.el(`<div class="view"></div>`);
     const counted = session.length - secondGoes.length;
@@ -495,7 +498,14 @@ function render(main, ctx, arg) {
     if (review) view.appendChild(review);
 
     const missed = new Set(missedQuestions.map((m) => m.idx));
-    const encore = encoreCard.card(ctx, session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick) => !pick.secondGo), ctx.rng.create(`encore-${rng.seed}`));
+    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick) => !pick.secondGo);
+    // A tune of crosses would rub in a hard session.
+    if (counted >= MIN_TUNE && score >= counted / 2) {
+      finishCard.classList.add("moment");
+      finishCard.prepend(momentStaves.session(ctx, answered.map((pick) => pick.correct)));
+      momentStaves.cadence(ctx);
+    }
+    const encore = encoreCard.card(ctx, answered, ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {

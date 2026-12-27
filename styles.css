@@ -169,7 +169,8 @@ header.appbar {
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; font-size: var(--text-heading); letter-spacing: -0.03em; cursor: pointer; user-select: none; }
-.brand-note { height: 1.1em; margin-right: .3em; vertical-align: -.16em; color: var(--accent); }
+.brand-note { height: 1.1em; margin-right: .3em; vertical-align: -.16em; color: var(--accent); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+.brand:active .brand-note { transform: translateY(-5px) rotate(-8deg); }
 .brand-sub { font-weight: 400; font-size: var(--text-label); color: var(--muted); letter-spacing: 0; }
 nav.tabs { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
 nav.tabs button {
@@ -577,6 +578,52 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) {
   .playable-staff:hover .staff-display { color: var(--ink); }
   .playable-staff:not(.playing):hover .stave-line { stroke-opacity: 1; }
+}
+
+/* The day's opening on Home, and a finished session as a tune (src/ui/moment-staves.js). */
+:is(.daily-motif, .daily-motif .playable-staff, .session-tune) { width: 100%; }
+:is(.daily-motif, .session-tune) .staff-wrap { margin: 0; }
+/* One shape for them all, so that nothing moves when they arrive. */
+:is(.daily-motif, .session-tune) .staff { min-height: 0; aspect-ratio: 3.8; }
+:is(.daily-motif, .session-tune) .staff svg { height: 100%; }
+.session-tune .staff { aspect-ratio: 5; }
+.daily-motif-name { height: 1.5em; margin: 0; text-align: center; color: var(--ink-soft); font-size: var(--text-small); opacity: 0; transition: opacity .5s 1s; }
+.daily-motif.named .daily-motif-name { opacity: 1; }
+.home-view .page-heading {
+  display: grid; grid-template-columns: auto minmax(0, 340px); justify-content: space-between; align-items: center; gap: 0 32px;
+  max-width: none; padding: 14px 0;
+}
+.session-tune { max-width: 520px; margin: -6px auto 6px; }
+.playable-staff .staff-sounding.staff-crossed, .playable-staff.playing .staff-sounding.sounded.staff-crossed { color: var(--ink-faint); }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + var(--nth) * 65ms) backwards; }
+}
+@keyframes note-lands { from { opacity: 0; transform: translateY(-34px); } }
+/* The app icon's colours in either theme, for something finished. */
+.moment {
+  --paper: #4f46e5; --ink: #ffffff; --ink-soft: #e4e2ff; --ink-faint: #c4c0ff; --accent: #ffffff;
+  --line-strong: #a5a0f5; --line-mark: #c4c0ff; --hover: #5f57e9; --accent-soft: #5f57e9;
+  background: var(--paper); color: var(--ink); border-color: transparent; border-radius: var(--radius);
+}
+.home-view .page-heading.moment { grid-template-rows: auto 1fr; margin: 6px 0 20px; padding: 22px 26px 12px; }
+.moment > .daily-motif { grid-area: 1 / 2 / span 2; }
+.home-view .moment > .done-streak { align-self: start; margin: 6px 0 10px; }
+/* Dimmer than white, for the notes to brighten as they sound. */
+.moment .daily-motif .staff-display { color: #d9d6ff; }
+.streak-notes { display: block; height: 48px; max-width: 100%; margin: 0 0 4px; overflow: visible; fill: var(--accent); stroke: none; }
+.streak-notes .hollow { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.streak-notes .line { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.streak-notes .bar-line { fill: none; stroke: var(--line-mark); stroke-width: 1.4; }
+.streak-notes text { fill: var(--ink-soft); font-size: 12px; }
+.streak-note { height: 1.05em; vertical-align: -.15em; color: var(--accent); }
+@media (max-width: 700px) {
+  .home-view .page-heading { grid-template-columns: minmax(0, 1fr); padding: 0 0 4px; }
+  .home-view .page-heading.moment { grid-template-rows: none; padding: 20px 20px 6px; }
+  .moment > .daily-motif { grid-area: auto; }
+}
+/* Where it would push the practice buttons under the tab bar. */
+@media (max-width: 700px) and (max-height: 700px), (max-height: 500px) {
+  .page-heading:not(.moment) > .daily-motif { display: none; }
 }
 
 /* Interactive staff editor (src/staff-editor.js). */
