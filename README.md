@@ -91,7 +91,7 @@ which version you have and has a button to refresh it.
 Grades 6 to 8 cover much of what can be asked as short questions, such as naming chords,
 working out ornaments and recognising a sequence or a pedal point. Grade 6 also has writing
 chords in four parts for voices or keyboard, choosing chords for a melody and composing a melody. Grade 7 adds figuring a bass, decorating a
-passage and writing a solo over a piano part, and Grade 8 a trio sonata, a keyboard piece and a longer melody. All three have
+passage and writing a solo over a piano part, and Grade 8 a trio sonata, a keyboard piece in one of several styles and a longer melody. All three have
 questions on real scores. Learn lists what each of those grades covers and what it doesn't yet.
 
 **Where is my progress kept?** In your browser, on your device. There is no Motif server or

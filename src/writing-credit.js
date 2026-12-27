@@ -16,7 +16,7 @@
  * add up, is silent or out of reach, or has a fault that the checker of its task calls an error.
  * Weaknesses of craft (CRAFT) then take a little off the whole. Matters of taste are only advice.
  *
- * Default export: the module's API object. It has CRAFT too, the rules of the weaknesses that cost marks.
+ * Default export: the module's API object. It has CRAFT and THINNESS too, the rules of the weaknesses that cost marks.
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
@@ -117,7 +117,9 @@ const MOST_FOR_CRAFT = 0.4;
 // What can be judged before every bar is written, wherever it is. Anything else with no place of its own has to wait.
 const ANY_TIME = ["misspelt", "misspelt-move", "unmarked", "grouping"];
 const NEEDS_FULL_BARS = ["grouping"];
-// The share left to a tune of one or two notes, or of little more than a note to a bar.
+// What shows that a hand of a keyboard piece was hardly written.
+const THINNESS = ["sparse", "shadow"];
+// The share left to such a hand, to a tune of one or two notes, or to one of little more than a note to a bar.
 const THIN = 0.6;
 const FEWEST_PITCHES = 3;
 const FEWEST_NOTES = 1.5; // to a bar
@@ -237,11 +239,17 @@ function assessLines(task, model) {
     line.lost.add(place);
     why.push(text);
   });
+  // Every line makes the cadence, or fails to.
+  diagnostics.filter(({ rule }) => rule === "no-cadence").forEach(({ text }) => {
+    lines.forEach(({ lost }) => lost.add(spec.bars - 1));
+    why.push(text);
+  });
   const suspensions = found.filter(({ kind }) => scoreCheck.SUSPENSIONS.includes(kind)).length;
-  const most = needs ? (Math.min(suspensions, needs.suspensions) + Math.min(found.length - suspensions, needs.others)) / (needs.suspensions + needs.others) : 1;
+  const most = needs ? (Math.min(suspensions, needs.suspensions) + Math.min(found.length - suspensions, needs.others)) / (needs.suspensions + needs.others) : diagnostics.some(({ rule }) => THINNESS.includes(rule)) ? THIN : 1;
   const plain = diagnostics.filter(({ rule }) => rule === "too-plain").map(({ text }) => text);
   // How far a rewritten line travels is not the learner's choice.
-  return markBars(lines, { most, lost: [...plain, ...why], remarks: diagnostics.filter((d) => !isError(d) && !(needs && d.rule === "few-notes")) });
+  const thin = diagnostics.filter(({ rule }) => THINNESS.includes(rule)).map(({ text }) => text);
+  return markBars(lines, { most, lost: [...plain, ...thin, ...why], remarks: diagnostics.filter((d) => !isError(d) && !THINNESS.includes(d.rule) && !(needs && d.rule === "few-notes")) });
 }
 
 // ----------------------------------------------------------------------------------
@@ -251,6 +259,6 @@ const KINDS = { parts: assessParts, harmony: assessHarmony, melody: assessMelody
 const covers = (task) => !!task.check && !!KINDS[task.check.check];
 const assess = (task, model) => KINDS[task.check.check](task, model);
 
-const api = { CRAFT, covers, assess };
+const api = { CRAFT, THINNESS, covers, assess };
 
 export default api;

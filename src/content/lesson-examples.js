@@ -417,6 +417,8 @@ const EXAMPLES = {
     example("A left hand that keeps its <b>pattern</b> through two chords, I and Vb. Each note moves to the nearest one in the next chord.",
       grand(treble(line("E5:h D5:h C5:w"), { barlines: [1] }), bass(line("C3:8 G3:8 E3:8 G3:8 B2:8 G3:8 D3:8 G3:8 C3:w"), { barlines: [7], beams: [[0, 3], [4, 7]] }))),
     example("The end of a melody. This phrase starts as the first one did, then goes higher before it closes on the key note, G.", composed("E5 D5 B4 A4 G4:w")),
+    example("A waltz whose left hand has a <b>bass note</b>, then the rest of the chord. The tune's E and G suggest I, its B and D suggest V, which make a perfect cadence with the last chord.",
+      grand(treble(line("E5:h G5:q D5:h B4:q C5:h."), { timeSignature: "3/4", barlines: [1, 3] }), bass(line("C3:q E3+G3:q E3+G3:q G2:q D3+B3:q D3+B3:q C3+E3+G3:h."), { timeSignature: "3/4", barlines: [2, 5] }))),
   ],
   "g6-score": [
     soundsLower("clarinet in B♭", "a major 2nd", "Bb4"),

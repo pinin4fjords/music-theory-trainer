@@ -193,6 +193,8 @@ function judge(task, model, notes) {
 // Notes struck within this window are one chord.
 const CHORD_WINDOW_MS = 60;
 
+const takesChords = ({ score }) => !!score && score.lines.some(({ tools }) => tools.includes("chord"));
+
 // Lets a build task be answered by playing: on a connected MIDI keyboard,
 // or on an on-screen keyboard behind a "Show piano" toggle. The piano gives
 // only pitch; the learner still checks the spelling.
@@ -226,7 +228,7 @@ function buildFromPiano(panel, editor, task, C, ctx) {
     toggleBtn.setAttribute("aria-expanded", "false");
     box.appendChild(toggleBtn);
   } else {
-    hint.textContent = (editor.takesChord ? "🎹 Play the chord on your piano, all notes together, to place it." : `🎹 Play a note on your piano to place it${task.parts ? ", or the three upper parts together" : ""}.`) + respell;
+    hint.textContent = (editor.takesChord ? "🎹 Play the chord on your piano, all notes together, to place it." : `🎹 Play a note on your piano to place it${task.parts ? ", or the three upper parts together" : takesChords(task) ? ", or a chord all together" : ""}.`) + respell;
     const source = piano.source();
     let struck = [];
     let timer = null;

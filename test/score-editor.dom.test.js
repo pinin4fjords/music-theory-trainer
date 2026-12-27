@@ -66,6 +66,31 @@ describe("the score editor", () => {
     expect(narrow.map(({ ranges }) => ranges)).toEqual([[[0, 3], [0, 3], [0, 0]], [[4, 7], [4, 7], [1, 1]]]);
   });
 
+  it("stacks notes into chords for a hand, by button, key or piano", () => {
+    const hand = { ...part("right hand", UPPER), tools: ["duration", "insert", "chord", "barline"], maxNotes: 3 };
+    const ed = create({ lines: [hand] });
+    const chords = () => ed.getModel().lines[0].events.slice(4).map(({ notes }) => notes.map((n) => N.noteName(n)).join("+"));
+    const press = (label) => ed.el.querySelector(`button[aria-label="${label}"]`).click();
+    press("Add a note to this chord");
+    press("Add a note to this chord");
+    press("Add a note to this chord");
+    expect(chords()).toEqual(["D5+F5+A5", "D5", "D5", "D5"]);
+    press("Remove this note");
+    expect(chords()).toEqual(["D5+F5", "D5", "D5", "D5"]);
+    press("Remove this note");
+    press("Remove this note");
+    expect(chords()).toEqual(["D5", "D5", "D5"]);
+    ed.play([60, 64, 67]);
+    ed.play([65]);
+    expect(chords()).toEqual(["C4+E4+G4", "F4", "D5"]);
+    const again = create({ lines: [hand], restore: JSON.parse(JSON.stringify(ed.snapshot())) });
+    expect(again.restored).toBe(true);
+    // Without the tool, a chord played is a run of single notes.
+    const single = create();
+    single.play([72, 76]);
+    expect(written(single)[0]).toBe("E5 F5 G5 E5 C5 E5 D5 D5");
+  });
+
   it("tells the question of each change", () => {
     const onChange = vi.fn();
     create({ onChange }).play([72]);

@@ -206,12 +206,12 @@ function lastPhrase(rng, first, { home, clef, timeSignature }, from) {
  * `home` ("any" for whichever), or without one pauses on the dominant chord. melody-check.js has
  * no comment to make on it.
  */
-function compose(rng, { phrases, givenBars, relation = "", players = INSTRUMENTS }) {
+function compose(rng, { phrases, givenBars, relation = "", players = INSTRUMENTS, metres = Object.keys(METRES) }) {
   const near = (key) => relatedKeys(key).filter((k) => (relation === "any" ? RELATIONS.includes(k.relation) : k.relation === relation));
   const home = drawUntil(() => pickHome(rng), (key) => !relation || near(key).length > 0);
   const target = relation ? pick(rng, near(home)) : null;
   const instrument = pick(rng, players);
-  const timeSignature = pick(rng, Object.keys(METRES));
+  const timeSignature = pick(rng, metres);
   const setting = { home, target, clef: instrument.clef, timeSignature };
   const goals = [target && goalOf(home, target), ...(phrases > 2 ? [null] : []), ...(phrases > 1 ? [goalOf(home, home)] : [])];
   const tune = { home, target, instrument, timeSignature, bars: phrases * PHRASE, givenBars, goals };

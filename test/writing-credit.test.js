@@ -138,6 +138,41 @@ describe("answers that take no thought", () => {
     });
   });
 
+  it("are no pass with the key chord throughout a keyboard piece", () => {
+    const shares = of("harmony.writing.keyboard").map((q) => {
+      const { key, mode } = q.buildTask.check.home;
+      const answer = modelAnswer(q);
+      const lines = answer.lines.map((line, l) => ({ ...line, events: line.events.map((e, i) => (line.editable[i] ? { ...e, notes: [M.triad(key, mode, 1, 0, l ? 2 : 4)[i % 3]] } : e)) }));
+      return share(q, { ...answer, lines });
+    }).sort((a, b) => a - b);
+    // A tune made of notes of the key chord can go with it for a bar or two.
+    expect(shares[Math.floor(shares.length * 0.8)]).toBeLessThan(PASS);
+  });
+
+  it("are no pass with one long note to a bar in a keyboard piece", () => {
+    of("harmony.writing.keyboard").forEach((q) => {
+      const { key, mode } = q.buildTask.check.home;
+      const answer = modelAnswer(q);
+      const { bar } = RM.metre(answer.timeSignature);
+      const long = [["w", 0], ["h", 1], ["h", 0]].find(([value, dots]) => RM.valueTicks(value, dots) === bar);
+      const [tonic, leading] = [M.triad(key, mode, 1)[0], M.triad(key, mode, 5)[1]];
+      const lines = answer.lines.map((line, l) => {
+        const events = []; const editable = []; const barlines = [];
+        let from = 0;
+        [...line.barlines, line.events.length - 1].forEach((to, b, { length }) => {
+          const own = line.editable[from];
+          const note = { ...(b === length - 1 ? tonic : l ? M.triad(key, mode, 5)[0] : leading), octave: l ? 3 : 4 };
+          const whole = own ? [{ ...line.events[from], notes: [note], duration: long[0], dots: long[1], rest: false, tie: false }] : line.events.slice(from, to + 1);
+          events.push(...whole); editable.push(...whole.map(() => own));
+          if (b < length - 1) barlines.push(events.length - 1);
+          from = to + 1;
+        });
+        return { ...line, events, editable, barlines, tuplets: [], beams: [] };
+      });
+      expect(share(q, { ...answer, lines })).toBeLessThan(PASS);
+    });
+  });
+
   it.each(["harmony.compose.whole", "harmony.compose.twelve"])("are no pass with a note to a bar, or two notes in turn, in %s", (id) => {
     of(id).forEach((q) => {
       const start = startOf(q.buildTask);
@@ -157,12 +192,12 @@ describe("answers that take no thought", () => {
 
 it("every kind of advice on music is judged either to cost marks or to be a matter of taste", () => {
   const TASTE = ["silent-bar", "gentle-close", "weak-close", "faint-move", "undone", "no-turn", "not-back", "off-plan", "many-peaks", "early-peak",
-    "ajar", "shut", "early-close", "parallels", "no-suspension"];
+    "ajar", "shut", "early-close", "parallels", "no-suspension", "stretch", "weak-cadence"];
   const source = ["melody-check", "score-check"].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8")).join("");
   const rules = new Set([...source.matchAll(/advice\("([\w-]+)"/g)].map(([, rule]) => rule));
   // An error, but one of spelling.
   rules.add("misspelt-move");
-  expect([...writingCredit.CRAFT, ...TASTE].sort()).toEqual([...rules].sort());
+  expect([...writingCredit.CRAFT, ...writingCredit.THINNESS, ...TASTE].sort()).toEqual([...rules].sort());
 });
 
 it.each(["solo", "trio", "keyboard", "decoration"])("harmony.writing.%s is marked with notes too many or bars too long", (name) => {

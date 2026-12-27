@@ -73,17 +73,19 @@ function places(model) {
   });
 }
 
-// Each note as it sounds, ties joined: { note, meant, at, bar, until, start, ticks, after }, with
-// `meant` the note as its key spells it, `at` its first event, `until` the bar it is held into,
+// Each note as it sounds, ties joined: { note, notes, meant, at, bar, until, start, ticks, after }, with
+// `notes` the whole chord it is in, of which `note` is the first, or the highest or lowest if `spec.edge` is
+// "top" or "bottom", `meant` the note as its key spells it, `at` its first event, `until` the bar it is held into,
 // and `after` the note before it, if no rest comes between.
 function readLine(spec, model) {
   const line = [];
   places(model).forEach(({ bar, start, ticks }, i) => {
-    const { rest, notes: [note] } = model.events[i];
+    const { rest, notes } = model.events[i];
     const before = model.events[i - 1];
     if (rest) return;
     if (before && before.tie) { Object.assign(lastOf(line), { ticks: lastOf(line).ticks + ticks, until: bar }); return; }
-    line.push({ note, meant: inKeySpelling(note, keysAt(spec, bar)), at: i, bar, until: bar, start, ticks, after: before && !before.rest ? lastOf(line) : null });
+    const note = !spec.edge ? notes[0] : spec.edge === "top" ? lastOf(M.byPitch(notes)) : M.byPitch(notes)[0];
+    line.push({ note, notes, meant: inKeySpelling(note, keysAt(spec, bar)), at: i, bar, until: bar, start, ticks, after: before && !before.rest ? lastOf(line) : null });
   });
   return line;
 }
@@ -120,7 +122,7 @@ const FEWEST_TO_JUDGE = 6;
 const NEARLY_ALL = 3 / 4;
 
 function written(spec, line) {
-  const own = line.filter(({ at }) => (spec.own ? spec.own[at] : at >= spec.given));
+  const own = line.filter(({ at }) => (spec.own ? spec.own[at] : at >= spec.given)).flatMap((n) => n.notes.map((note) => ({ ...n, note })));
   if (!own.length) return [error("silent", "written", [], "You have written only rests so far.", "")];
   if (own.length === 1) return [error("one-note", "written", [], `You have written only one note, ${name(own[0].note)}. Add more to make a melody.`, "")];
   if (own.every(({ note }) => M.sameSpelling(note, own[0].note))) {

@@ -21,7 +21,7 @@
  *   RULES ({ scope: "spelling"|"chord"|"move" } by rule), PROFILES
  *   diagnose(chords, options), errorsIn(diagnostics)
  *   overlaps(from, to), isExposed(from, to), mustStep(chord, note, next), steps(a, b)
- *   holds(chord, note), isAugmented(a, b)
+ *   holds(chord, note), fits(chord, note) which goes by sound, isAugmented(a, b)
  */
 import M from "./music.js";
 
@@ -117,6 +117,8 @@ function tendencyName(chord, n) {
   return memberOf(chord, n) === 7 ? "seventh" : "six-four";
 }
 const holds = (chord, n) => chord.notes.some((c) => sameName(c, n));
+// A piano can't tell B♭ from A♯.
+const fits = (chord, n) => chord.notes.some((c) => M.soundsAs(c, n));
 
 /** The parts, but the lowest, that pass where a neighbour has just been. */
 const overlaps = (from, to) => from.map((_, i) => i)
@@ -238,6 +240,6 @@ function diagnose(chords, { profile = "chorale" } = {}) {
 
 const errorsIn = (diagnostics) => diagnostics.filter((d) => d.level === "error");
 
-const api = { PARTS, STYLES, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, holds, isAugmented };
+const api = { PARTS, STYLES, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, holds, fits, isAugmented };
 
 export default api;

@@ -12,7 +12,7 @@ import { eventOf, modelAnswer, startOf } from "./written-answers.js";
 const { rng, music: M } = globalThis.MTT;
 const pitch = (text) => M.parseSpelled(text.slice(0, -1), Number(text.at(-1)));
 
-// "G4 A4:8 D5:h.~ | ..." as an editor's model, in 4/4. A note in brackets was given.
+// "G4 A4:8 C4+E4 D5:h.~ | ..." as an editor's model, in 4/4. A note in brackets was given.
 function model(text) {
   const events = [];
   const barlines = [];
@@ -21,7 +21,7 @@ function model(text) {
     if (token === "|") { barlines.push(events.length - 1); return; }
     const [, open, name, duration = "q", dot, tie] = /^(\[?)([^:~\]]+)(?::(\w+)(\.?))?(~?)\]?$/.exec(token);
     const rest = name === "R";
-    events.push({ notes: [pitch(rest ? "C5" : name)], duration, dots: dot ? 1 : 0, rest, tie: !!tie });
+    events.push({ notes: (rest ? "C5" : name).split("+").map(pitch), duration, dots: dot ? 1 : 0, rest, tie: !!tie });
     editable.push(!open);
   });
   return { timeSignature: "4/4", events, barlines, tuplets: [], editable };
@@ -140,6 +140,82 @@ describe("what lines of music must do", () => {
   });
 });
 
+describe("two hands whose harmony the learner chooses", () => {
+  const near = (label, notes, need, falls) => ({ label, need, notes: notes.map((n) => pitch(`${n}4`)), ...(falls && { falls: pitch(`${falls}4`) }) });
+  const menu = [near("the C major chord", ["C", "E", "G"], 2), near("the D minor chord", ["D", "F", "A"], 2), near("the F major chord", ["F", "A", "C"], 2), near("the G major chord", ["G", "B", "D"], 2),
+    near("the A minor chord", ["A", "C", "E"], 2), near("the G7 chord", ["G", "B", "D", "F"], 2, "F"), near("the D7 chord", ["D", "F♯", "A", "C"], 3, "C"), near("the 7th chord on C", ["C", "E", "G", "B"], 3, "B")];
+  const hand = (name, isSung) => ({ ...line(name), instrument: name, isHand: true, isSung, low: pitch("C2"), high: pitch("C6"), limits: [pitch("C2"), pitch("C6")] });
+  const cadence = { label: "the G7 chord", notes: menu[5].notes };
+  // One reading of the outline, I - ii - V - I, whose first two bars of tune are given.
+  const free = { ...spec([I(0, 1), chord("the D minor chord", ["D", "F", "A"], 1, 2), V(2, 3), I(3, 4)]), lines: [hand("right hand", true), hand("left hand", false)], menu, cadence };
+  const TUNE = "[E5:h] [G5:h] | [A5:h] [F5:h] | D5:h B4:h | C5:w";
+
+  it.each([
+    ["the chords it was made from", "C3:h E3+G3:h | D3:h F3+A3:h | G2:h D3+F3:h | C3+G3:w"],
+    ["another chord that has the given notes", "C3:h E3+G3:h | F2:h C3+F3:h | G2:h D3+F3:h | C3+G3:w"],
+    ["a chord for part of a bar, heard in full", "C3:h E3+G3:h | F2:h D3+F3+A3:h | G2:h D3+F3:h | C3+G3:w"],
+  ])("takes %s", (_, left) => {
+    const result = mark(free, TUNE, left);
+    expect(result.message).not.toContain("makes no chord");
+    expect(result.correct).toBe(true);
+  });
+
+  it("finds a note in any part of a chord that makes no chord with the given tune", () => {
+    const result = mark(free, TUNE, "C3:h E3+G3:h | D3+F3+G♯3:w | G2:h D3+F3:h | C3+G3:w");
+    expect(errors(result)).toContain("clash");
+    expect(result.message).toMatch(/G♯ in bar 2 in the left hand makes no chord with the notes around it/);
+    expect(result.marks.lines.map((m) => Object.keys(m.columns))).toEqual([[], ["2"]]);
+  });
+
+  it("follows each note of a chord to see how it is left", () => {
+    const held = mark(free, TUNE, "C3:h E3+G3:h | F2:h F3+C4:h | G3+C4:h G3+B3:h | C3+G3:w");
+    expect(held.correct).toBe(true);
+    expect(held.found.map(({ kind }) => kind)).toContain("suspension");
+    expect(mark(free, TUNE, "C3:h E3+G3:h | F2:h F3+C4:h | G3+C4:h G3+F3:h | C3+G3:w").correct).toBe(false);
+  });
+
+  it("does not take the key chord throughout for harmony", () => {
+    const result = mark(free, TUNE, "C3:h E3+G3:h | C3:h E3+G3:h | C3:h E3+G3:h | C3+G3:w");
+    expect(errors(result)).toContain("clash");
+  });
+
+  it("wants the dominant chord heard before the close", () => {
+    const plain = "[E5:h] [G5:h] | [A5:h] [F5:h] | A4:h C5:h | C5:w";
+    const result = mark(free, plain, "C3:h E3+G3:h | D3:h F3+A3:h | F2:h A2+C3:h | C3+G3:w");
+    expect(errors(result)).toEqual(["no-cadence"]);
+    expect(result.message).toContain("let its 3rd, B, be heard");
+    expect(errors(mark(free, "[E5:h] [G5:h] | [A5:h] [F5:h] | G4:w | C5:w", "C3:h E3+G3:h | D3:h F3+A3:h | G2:h G3:h | C3+G3:w"))).toEqual(["no-cadence"]);
+  });
+
+  it.each([
+    ["a 6-4 chord and V in one bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | E5:h D5:h | C5:w", "C3:h E3+G3:h | F2:h C3+F3:h | G2+C3:h G2+B2:h | C3+E3:w"],
+    ["ii and V7 in one bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | A4:h B4:h | C5:w", "C3:h E3+G3:h | F2:h C3+F3:h | D3+F3+A3:h G2+D3+F3:h | C3+E3:w"],
+    ["V and I both in the last bar", "[E5:h] [G5:h] | [A5:h] [F5:h] | A4:h C5:h | B4:h C5:h", "C3:h E3+G3:h | F2:h C3+F3:h | F2:h A2+C3:h | G2:h C3:h"],
+  ])("takes %s", (_, tune, left) => {
+    expect(errors(mark(free, tune, left))).toEqual([]);
+  });
+
+  it("wants the last chord in root position, and only advises it for the dominant", () => {
+    const closing = (end) => mark(free, TUNE, `C3:h E3+G3:h | D3:h F3+A3:h | ${end}`);
+    const open = closing("G2:h D3+F3:h | E3+G3:w");
+    expect(errors(open)).toEqual(["no-cadence"]);
+    expect(open.message).toContain("Put C in the bass.");
+    const weak = closing("B2:h D3+F3:h | C3+G3:w");
+    expect(weak.correct).toBe(true);
+    expect(weak.message).toContain("firmer with the G7 chord in root position");
+  });
+
+  it("does not let a cluster explain itself", () => {
+    expect(errors(mark(free, TUNE, "C3:h E3+G3:h | C3+D3+E3+F3+G3:w | G2:h D3+F3:h | C3+G3:w"))).toContain("clash");
+  });
+
+  it("remarks on a chord too wide for a hand", () => {
+    const wide = mark(free, TUNE, "C3:h E3+G3:h | D3:h F3+A3:h | G2+D4:h D3+F3:h | C3+G3:w");
+    expect(wide.correct).toBe(true);
+    expect(wide.message).toContain("wider than a 10th");
+  });
+});
+
 const GENERATORS = { ...scoreWriting, longQuestion: composing.longQuestion };
 const drawn = (make, count = 12) => Array.from({ length: count }, (_, i) => make(rng.create(`score-writing-${i}`)));
 
@@ -169,6 +245,61 @@ it("gives a plain passage to decorate, one note to a chord and no ties", () => {
   drawn(scoreWriting.decorationQuestion).forEach(({ buildTask: { check, score } }) => {
     expect(score.lines[0].rhythm.some(({ tie }) => tie)).toBe(false);
     expect(score.lines[0].columns).toHaveLength(check.chords.length);
+  });
+});
+
+describe("the outline of a keyboard piece", () => {
+  const all = drawn(scoreWriting.keyboardQuestion, 60);
+  it("prints two hands and leaves the chords to be worked out", () => {
+    all.forEach(({ prompt, a11yText, buildTask: { score } }) => {
+      expect(score.given).toEqual({});
+      expect(score.lines.map(({ name }) => name)).toEqual(["right hand", "left hand"]);
+      expect(`${prompt} ${a11yText}`).not.toMatch(/\b(V7|ii|vi|IV)\b|♭II/);
+    });
+  });
+
+  it("may close on the major chord in a minor key", () => {
+    const minor = all.filter((q) => q.buildTask.check.home.mode === "minor");
+    expect(minor.length).toBeGreaterThan(5);
+    minor.forEach((q) => {
+      const { check, score } = q.buildTask;
+      const [root, third] = M.chordTriad(check.chords[0].notes[0], "major");
+      const answer = modelAnswer(q);
+      const minorThird = check.chords[0].notes[1];
+      const lines = answer.lines.map((line) => {
+        const last = line.barlines[line.barlines.length - 1];
+        return { ...line, events: line.events.map((e, i) => (i > last ? { ...e, notes: e.notes.map((n) => (M.sameName(n, minorThird) ? { ...n, accidental: third.accidental } : n)) } : e)) };
+      });
+      expect(score.lines).toHaveLength(2);
+      expect(M.sameName(root, check.chords[0].notes[0])).toBe(true);
+      expect(scoreCheck.check(check, { ...answer, lines }).correct).toBe(true);
+    });
+  });
+
+  it("comes in several styles, most of them with chords in a hand", () => {
+    expect(new Set(all.map(({ prompt }) => /in the style of (.*?)\. Bars/.exec(prompt)[1])).size).toBe(4);
+    const together = all.filter(({ buildTask: { score } }) => score.lines.some((l) => l.columns.some((notes) => notes.length > 1)));
+    expect(together.length).toBeGreaterThan(all.length / 3);
+  });
+
+  it("keeps the right hand above the left", () => {
+    all.forEach((q) => {
+      const { chords } = q.buildTask.check;
+      const [right, left] = modelAnswer(q).lines.map(({ events }) => chords.map(({ from, to }) => {
+        const spans = RM.spans({ events });
+        return events.filter((_, i) => spans[i][0] < to && spans[i][1] > from).flatMap(({ notes }) => notes.map(M.spelledToMidi));
+      }));
+      // Within one chord either hand may move, so the check is on where each settles.
+      right.forEach((notes, i) => expect(Math.max(...notes)).toBeGreaterThan(Math.max(...left[i])));
+    });
+  });
+
+  it("can be played, with no chord wider than a 10th, and asks for no more than five notes in a hand", () => {
+    all.forEach((q) => modelAnswer(q).lines.forEach(({ events }) => events.forEach(({ notes }) => {
+      const heard = notes.map(M.spelledToMidi);
+      expect(Math.max(...heard) - Math.min(...heard)).toBeLessThanOrEqual(16);
+      expect(notes.length).toBeLessThanOrEqual(5);
+    })));
   });
 });
 
