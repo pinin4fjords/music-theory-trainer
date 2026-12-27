@@ -923,12 +923,11 @@ const EXPLAINER_FOR = {
   "g1-keys": "circle-of-fifths", "g2-keys": "circle-of-fifths", "g3-keys": "circle-of-fifths",
   "g4-key-signatures": "circle-of-fifths", "g5-key-id": "circle-of-fifths",
   "g3-melodic": "three-minors",
-  "g1-time": "metre", "g2-time": "metre", "g3-compound": "metre", "g4-time": "metre", "g5-irregular": "metre",
   "g4-chromatic": "keyboard",
-  "g2-intervals": "monochord",
-  "g3-quality": "consonance", "g4-intervals": "harmonic-series", "g5-intervals": "harmonic-series",
+  "g5-intervals": "harmonic-series",
   "g1-notes": "four-clefs", "g4-alto-clef": "four-clefs", "g5-clefs": "four-clefs",
 };
+// A topic's lab brings its own explainer.
 const LAB_FOR = {
   "g1-time": "metric-entrainment", "g2-time": "metric-entrainment",
   "g3-compound": "metric-entrainment", "g4-time": "metric-entrainment", "g5-irregular": "metric-entrainment",
@@ -943,8 +942,7 @@ grades.forEach((g) => g.topics.forEach((t) => {
   if (EXPLAINER_FOR[t.id]) t.explainer = EXPLAINER_FOR[t.id];
   if (LAB_FOR[t.id]) {
     t.lab = LAB_FOR[t.id];
-    const lab = labs && labs.byId(t.lab);
-    if (lab) t.explainer = lab.explainer;
+    t.explainer = labs.byId(t.lab).explainer;
   }
 }));
 

@@ -230,7 +230,7 @@ signatures, clefs and the notes read in each) lives in `src/syllabus/scope.js`, 
 else. Read a grade's pool from `WRITTEN_SCOPE` (import `curriculum` from
 `src/core/curriculum-manifest.js`, then `curriculum.WRITTEN_SCOPE[3].minorKeys`,
 or `.added.minorKeys` for only the keys new at that grade) rather than writing
-the list out. For notes, `gradeNotes(grade, clef)` in `src/content/build-tasks.js` gives the pool
+the list out. For notes, `gradeNotes(grade, clef)` in `src/content/grade-scope.js` gives the pool
 and `canRead(grade, clef, notes)` checks a drawn one. A topic that deliberately drills less than its grade's scope, or
 in a different order, keeps its own named pool next to its use. Generators draw
 by index with a seeded rng, so a list's order is part of its behaviour.

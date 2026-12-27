@@ -21,15 +21,15 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import instrumentsData from "../data/instruments.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import melodyLines from "../melody-lines.js";
 import composing from "./compose.js";
 
 const { pick, drawUntil, staffBlock, stack, DOMINANT_7TH } = helpers;
-const { keyLabel, sameKey } = buildTasks;
+const { keyLabel, sameKey } = gradeScope;
 const { figureFor } = chordsInKey;
-const { compose, reachOf, sing, pitchesOf, crotchetSec, SPEEDS } = composing;
+const { compose, reachOf, sing, pitchesOf, crotchetSec, blankBars, editorRange, SPEEDS } = composing;
 const midi = M.spelledToMidi;
 const lastOf = (list) => list[list.length - 1];
 
@@ -210,12 +210,11 @@ const REVIEW = {
 function writing({ tune, harmony, lines, given, bass, ask, review, needs = undefined, isStrict = false, style = "", brace = false, tells = "" }) {
   const { home, timeSignature } = tune;
   const keySignature = M.keySignature(home.key, home.mode);
-  const range = ({ low, high }) => ({ minMidi: midi(M.fromDiatonic(M.diatonic(low) - 1)) + 1, maxMidi: midi(M.fromDiatonic(M.diatonic(high) + 1)) - 1 });
   const staves = (of) => [...(given.above || []), ...lines.map((line) => staveOf(tune, line.clef, line.name, of(line))), ...(given.below || [])];
   const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style });
   const sound = (all) => audio.events(staffSound.soundOf({ staves: all }), crotchetSec(timeSignature, SPEEDS.Andante));
   const playing = given.silent ? (all) => all.filter((s) => !given.silent.includes(s.name)) : (all) => all;
-  const reaches = lines.map(({ reach }) => range(reach));
+  const reaches = lines.map(({ reach }) => editorRange(reach));
   const opening = { brace, staves: staves(({ start }) => start) };
   return {
     prompt: ask,
@@ -235,7 +234,7 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
           const barlines = RM.expectedBarlines({ timeSignature, events: start });
           return { clef, name, keySignature, timeSignature, columns: start.map(({ notes }) => notes), editableCols: own.flatMap((mine, i) => (mine ? [i] : [])),
             rhythm: start.map(({ duration, dots, rest, tie }) => ({ duration, dots, rest, tie })), barlines, beams: RM.barBeams({ timeSignature, events: start, barlines }),
-            endBar: "final", tools: ["duration", "dot", "rest", "tie", "insert", "barline"], maxColumns: 12 * BARS, range: range(reach) };
+            endBar: "final", tools: ["duration", "dot", "rest", "tie", "insert", "barline"], maxColumns: 12 * BARS, range: editorRange(reach) };
         }),
       },
       pianoRange: { from: Math.min(...reaches.map((r) => r.minMidi)), to: Math.max(...reaches.map((r) => r.maxMidi)) },
@@ -270,12 +269,6 @@ function faultsOf(tune, harmony, lines, bass, options) {
     .diagnostics.filter(({ level, rule }) => level === "error" || ["hard-leap", "misspelt", "one-rhythm", "no-suspension"].includes(rule));
 }
 
-// The bars left to write, as a note to a beat for the learner to change.
-function toWrite({ timeSignature }, count, resting) {
-  const { bar, beat } = RM.metre(timeSignature);
-  const { duration, dots } = RM.valueOfTicks(beat);
-  return Array.from({ length: count * (bar / beat) }, () => event([resting], duration, dots));
-}
 const barsOf = ({ timeSignature }, events) => {
   const { bar } = RM.metre(timeSignature);
   return RM.spans({ events }).map(([start]) => Math.floor(start / bar));
@@ -288,7 +281,7 @@ function partly(tune, line, isGiven) {
   const parts = Array.from({ length: BARS }, (_, b) => {
     const here = line.answer.filter((_e, i) => bars[i] === b);
     if (isGiven(b)) { resting = M.stepInKey(lastOf(here).notes[0], 0, sig); return here.map((e) => ({ e, own: false })); }
-    return toWrite(tune, 1, resting).map((e) => ({ e, own: true }));
+    return blankBars(tune.timeSignature, 1, resting).map((e) => ({ e, own: true }));
   }).flat();
   // A tie into a bar left to write has nothing to join.
   const start = parts.map(({ e, own }, i) => (e.tie && !own && parts[i + 1] && parts[i + 1].own ? { ...e, tie: false } : e));

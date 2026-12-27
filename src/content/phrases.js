@@ -20,7 +20,7 @@ import stimulus from "./aural/stimulus.js";
 import helpers from "./aural/helpers.js";
 import melodyEngine from "./aural/melody-engine.js";
 import phraseEngine from "./aural/phrase-engine.js";
-import buildTasks from "./build-tasks.js";
+import gradeScope from "./grade-scope.js";
 
 const LENGTH = 10;
 const OCTAVE = 12;
@@ -84,7 +84,7 @@ function once(list) {
   });
 }
 
-const keysIn = (grade, mode) => buildTasks.gradeKeys(grade).filter((k) => k.mode === mode);
+const keysIn = (grade, mode) => gradeScope.gradeKeys(grade).filter((k) => k.mode === mode);
 const pieces = (grade) => once(excerpts.matching("key", (ex) => keysIn(grade, ex.facts.key.mode).length > 0 && suits(ex)));
 
 function build(grade, piece) {

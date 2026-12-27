@@ -8,11 +8,11 @@ import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import chordsData from "../data/chords.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 
 const { pick, itemFromSet, pickByAnswer, choices, tieredChoices, asked, aOrAn, cap, noteList, placeFrom, keyPitches, triadDegrees, TREBLE_CHORD_FLOOR, withNotes } = helpers;
-const { pickScopeKey, pickGradeKey, pickGradeMinor, keyLabel, placeInAClef } = buildTasks;
+const { pickScopeKey, pickGradeKey, pickGradeMinor, keyLabel, placeInAClef } = gradeScope;
 const { CHORD_MEMBER, POSITION_LETTER, V7_LABELS, SEVENTH_FIGURES, triadsIn, figureFor, figureText, figuresGive, figuredBass } = chordsInKey;
 const { FIGURED } = chordsData;
 const SEVENTHS = curriculum.SEVENTHS[6];

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import echoGame from "../src/core/echo-game.js";
 import phrases from "../src/content/phrases.js";
-import buildTasks from "../src/content/build-tasks.js";
+import gradeScope from "../src/content/grade-scope.js";
 import excerpts from "../src/content/aural/excerpts.js";
 
 const { music: M } = globalThis.MTT;
@@ -49,7 +49,7 @@ describe("phrases to play back", () => {
       const { key, mode, notes, chord, credit, beatSec } = phrases.build(grade, piece);
       const midis = notes.map((n) => n.midi);
       expect(notes).toHaveLength(phrases.LENGTH);
-      expect(buildTasks.gradeKeys(grade)).toContainEqual(expect.objectContaining({ key, mode }));
+      expect(gradeScope.gradeKeys(grade)).toContainEqual(expect.objectContaining({ key, mode }));
       expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual(12);
       expect(notes.map((n) => M.spelledToMidi(n.note))).toEqual(midis);
       const original = excerpts.events(piece).filter((e) => e.voice === "melody").slice(0, phrases.LENGTH).map((e) => e.notes[0]);
@@ -66,7 +66,7 @@ describe("phrases to play back", () => {
   });
 
   it("keep a piece in its own key where the grade has it, however that key is spelled", () => {
-    const own = phrases.pieces(8).filter((p) => buildTasks.gradeKeys(8).some((k) => k.key === p.facts.key.key && k.mode === p.facts.key.mode));
+    const own = phrases.pieces(8).filter((p) => gradeScope.gradeKeys(8).some((k) => k.key === p.facts.key.key && k.mode === p.facts.key.mode));
     own.forEach((p) => expect(phrases.build(8, p).key).toBe(p.facts.key.key));
   });
 });

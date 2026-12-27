@@ -16,7 +16,7 @@ import audio from "../../audio.js";
 import M from "../../music.js";
 import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
 import printing from "../score-printing.js";
@@ -25,7 +25,7 @@ import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
 const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
-const { keyLabel, sameKey } = buildTasks;
+const { keyLabel, sameKey } = gradeScope;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
 const MOST_PARTS = 6;
