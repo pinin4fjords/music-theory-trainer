@@ -404,6 +404,8 @@ const EXAMPLES = {
       twoBars("E4 F4 G4:h G4 A4 G4:h", 2, "C3+E3:w C3+E3:w")),
     example("A line over two chords, C major and G major. Notes of the chord fall on the main beats, and D and C pass between them by step.",
       twoBars("E5 D5 C5 E5 D5 C5 B4:h", 3, "C3+G3:w B2+G3:w")),
+    example("Figuring a <b>suspension</b>. The melody keeps C (*) over the new bass note, G, tied here though it may be struck again. It is a 4th above the bass, then falls to B, the 3rd, and the figures <b>4-3</b> show both.",
+      grand(treble(line("E5:h C5:h~ C5* B4 C5:h"), { barlines: [1] }), bass(line("C3:h A2:h G2:h C3:h"), { barlines: [1], figures: [[], [], ["4-3"], []] }))),
   ],
   "g8-composition": [
     example("Two violins over a bass. The first <b>holds</b> C into the next bar, where it clashes with the D below, then falls to B. The second moves while the first holds.",

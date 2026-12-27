@@ -1166,7 +1166,7 @@ const OBJECTIVES = [
     strand: "harmony",
     objective: "Write decorated harmony and continue a solo line",
     requiredTaskForms: ["construct"],
-    prerequisiteIds: ["harmony.realisation.g6", "composition.melody.g6", "harmony.figured-bass.g7"],
+    prerequisiteIds: ["harmony.realisation.g6", "composition.melody.g6", "harmony.figured-bass.g7", "harmony.chromatic-chords.g7"],
     implementations: {
       "harmony.writing.figures": "construct",
       "harmony.writing.decoration": "construct",

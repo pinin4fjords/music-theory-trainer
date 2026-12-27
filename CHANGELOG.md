@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Figuring a bass at Grade 7 now has suspensions and chromatic chords (#577).
+  - Every melody has a suspension or two, where it repeats a note over a new bass note and then falls a step. You figure it 4-3, 7-6 or 9-8, and
+    plain figures there are marked wrong. A suspension in another part is accepted where the chord before has the note.
+  - Some melodies call for the Neapolitan 6th or a diminished 7th, with the signs their figures take.
+  - "Hear it with your chords" plays each suspension as it falls.
+- A half-diminished 7th chord is named with ø, as in iiø7b, where chords are chosen for a melody. It was written ii°7b.
+- A 7th chord on the leading note, in root position, is marked wrong where the melody has the leading note too.
 - Home has a famous opening each day, one of 16. Press it to hear it, and its name appears.
 - When the day's practice is done, Home says so on a panel in the app icon's colours, with your run of days in notes: a quaver for each day, joining into
   crotchets, minims and semibreves, with a bar for every eight days.

@@ -699,7 +699,8 @@ function withDots(VF, note, head) {
 }
 
 // The text font has no double sharp, and its fallback is too small to read.
-const figureGlyphs = (figure) => String(figure).replace("𝄪", "×");
+// A suspension's two figures, "4-3", are printed side by side.
+const figureGlyphs = (figure) => String(figure).replace("𝄪", "×").replace("-", " ");
 
 const graceNotes = (grace) => grace.notes || [[grace.note]];
 
