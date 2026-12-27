@@ -57,7 +57,7 @@ function render(main, ctx) {
     main.appendChild(view);
     const { caption, spec, sound, beatSec } = welcomeMotif;
     view.querySelector(".onboarding-copy").appendChild(playableStaff.node(ctx, notation.staffHTML(spec), {
-      name: `Hear it: ${caption}`, bare: true, play: () => ctx.audio.events(sound, beatSec),
+      name: `Hear it: ${caption}`, bare: true, play: () => ctx.audio.events(sound, beatSec), follow: { sound, beatSec },
     }));
     view.querySelector("#grade-choice").appendChild(C.gradePicker(ctx.content.grades, {
       label: "Choose your grade",

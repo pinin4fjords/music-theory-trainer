@@ -561,6 +561,24 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .playable-staff.playing > .audio-btn { border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) { .playable-staff:hover .staff { color: var(--accent); } }
 
+/* A stave drawn as decoration (`display` in src/notation.js): its lines fade out at
+   both ends, and each note takes the accent colour as it sounds. */
+.staff-display svg {
+  width: 100%;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+          mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.staff-display .stave-line { stroke: var(--accent); stroke-opacity: .7; transition: stroke-opacity .3s; }
+.staff-display .staff-sounding { transition: color .4s; }
+.playable-staff.playing .staff-display { color: var(--ink); }
+.playable-staff.playing .staff-sounding.sounded { color: var(--accent); transition: none; }
+.playable-staff.playing .sounded .staff-head { animation: note-sounds .45s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes note-sounds { 35% { transform: scale(1.18); } }
+@media (hover: hover) {
+  .playable-staff:hover .staff-display { color: var(--ink); }
+  .playable-staff:not(.playing):hover .stave-line { stroke-opacity: 1; }
+}
+
 /* Interactive staff editor (src/staff-editor.js). */
 .staff-editor { margin: 8px 0; }
 .staff-editor-help { font-size: var(--text-small); margin: 0 0 4px; }
@@ -1846,10 +1864,9 @@ nav.tabs > button {
 }
 .onboarding-copy > p:not(.eyebrow) { max-width: 540px; margin: 24px 0 0; color: var(--ink-soft); }
 .onboarding-copy h1 span { display: block; }
-.onboarding-copy .playable-staff { margin-top: 18px; }
-.onboarding-copy .playable-staff .staff { width: 300px; }
+.onboarding-copy .playable-staff { width: 100%; max-width: 480px; margin-top: 10px; }
 /* The shape the motif is drawn in, so that nothing moves when it arrives. */
-.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 322 / 135; }
+.onboarding-copy .playable-staff .staff:not([data-rendered]) { min-height: 0; aspect-ratio: 442 / 116; }
 .onboard-card { align-items: stretch; gap: 12px; margin: 0; padding: clamp(26px, 4vw, 38px); }
 .onboard-card > .muted { margin: 0; }
 .grade-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
@@ -1977,7 +1994,6 @@ nav.tabs > button {
   .onboard-view { min-height: auto; }
   .onboarding-shell { padding: 14px 0 28px; }
   .onboarding-copy .playable-staff { margin-top: 8px; }
-  .onboarding-copy .playable-staff .staff { width: 220px; }
   .onboard-card { padding: 23px 20px; }
   .onboard-placement { align-items: flex-start; flex-direction: column; }
 
