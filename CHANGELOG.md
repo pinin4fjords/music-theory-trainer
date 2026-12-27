@@ -4,6 +4,7 @@
 
 - **Your data** shows which version of the app you have and whether there is a newer one, with a button to refresh it. This helps most when Motif is
   on your home screen, where there is no reload button.
+- The Beethoven motif on the first screen is drawn on a sweeping stave, and its notes light up one by one as they sound.
 - Mock papers now go up to Grade 8 (#199). As in the exam, a paper at Grades 6 to 8 has five questions, 100 marks and three hours.
   - Three questions ask you to write: chords in four parts, chords for a melody, figures, decoration, a trio sonata, a keyboard piece or
     a melody, depending on the grade. The other two ask about real scores, one small and one for orchestra, with shorter questions beside them.

@@ -5,12 +5,14 @@
  * descriptions, and all their notes would have to go in the button's name.
  *
  * Default export: the module's API object.
- *   node(ctx, staves, { label, name, bare, play }) -> the staves (HTML from
+ *   node(ctx, staves, { label, name, bare, play, follow }) -> the staves (HTML from
  *        notation.staffHTML) over a "▶ label" button that calls play(). They
  *        are coloured while it sounds. `name` is a fuller name for screen
  *        readers, and must contain the label. `bare` shows the staves alone, with
  *        the button invisible over them, where they are there to decorate a page;
- *        it needs a `name`.
+ *        it needs a `name`. `follow` lights the notes of a stave drawn for display
+ *        (notation.js) as each one sounds: { sound, beatSec }, as given to
+ *        audio.events(), with one event for each note or chord.
  */
 function colourWhilePlaying(audio, node) {
   if (!audio.isPlaying()) return;
@@ -23,10 +25,19 @@ function colourWhilePlaying(audio, node) {
   stops.push(audio.onCut(done), audio.onPlayingChange((playing) => { if (!playing) done(); }));
 }
 
-function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, play }) {
+function lightInTurn(audio, node, { sound, beatSec }) {
+  const notes = [...node.querySelectorAll(".staff-sounding")];
+  notes.forEach((note) => note.classList.remove("sounded"));
+  sound.forEach((event, i) => {
+    if (notes[i]) audio.after(() => notes[i].classList.add("sounded"), event.at * beatSec * 1000);
+  });
+}
+
+function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, play, follow = null }) {
   const wrap = C.el(`<div class="playable-staff"><div class="staff-wrap">${staves}</div></div>`);
   const button = C.playButton(label, () => {
     play();
+    if (follow) lightInTurn(audio, wrap, follow);
     colourWhilePlaying(audio, wrap);
   });
   if (name) button.setAttribute("aria-label", name);
