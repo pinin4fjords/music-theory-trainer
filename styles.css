@@ -568,7 +568,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
           mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
 }
-.staff-display .stave-line { stroke: var(--accent); stroke-opacity: .55; transition: stroke-opacity .3s; }
+.staff-display .stave-line { stroke: var(--accent); stroke-opacity: .7; transition: stroke-opacity .3s; }
 .staff-display .staff-sounding { transition: color .4s; }
 .playable-staff.playing .staff-display { color: var(--ink); }
 .playable-staff.playing .staff-sounding.sounded { color: var(--accent); transition: none; }
@@ -576,7 +576,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @keyframes note-sounds { 35% { transform: scale(1.18); } }
 @media (hover: hover) {
   .playable-staff:hover .staff-display { color: var(--ink); }
-  .playable-staff:not(.playing):hover .stave-line { stroke-opacity: .8; }
+  .playable-staff:not(.playing):hover .stave-line { stroke-opacity: 1; }
 }
 
 /* Interactive staff editor (src/staff-editor.js). */
