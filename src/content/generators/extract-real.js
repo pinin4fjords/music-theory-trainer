@@ -1,6 +1,6 @@
 /* content/generators/extract-real.js - real music for written extract sets.
  *
- * Turns a piece of real music into the lines content/generators/extract.js prints,
+ * Turns a piece of real music into the lines content/generators/extract-score.js prints,
  * in the note values of the printed edition, with the composer's markings the grade
  * knows. A "melody" is one stave, a "piano" extract a tune over its bass, and a
  * "passage" a named instrument's own part.
