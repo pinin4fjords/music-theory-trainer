@@ -263,10 +263,9 @@ function ownBrief(rng, c, grade) {
   return { key, mode, clef: closest.includes(clefOf(c)) ? clefOf(c) : pick(rng, closest) };
 }
 
-/** A real extract's lines: of `piece`, a tune, in a key and clef near its own, or else of one that fits `brief`.
- * Null when there is none. */
+/** The lines of `piece` as an extract, for `brief` or else in a key and clef near its own. Null when they can't be printed. */
 function build(rng, grade, kind, { piece, brief }) {
-  const c = piece ? candidates(grade, kind).find((x) => x.ex === piece) : pick(rng, fitting(grade, kind, brief));
+  const c = candidates(grade, kind).find((x) => x.ex === piece);
   const chosen = c && (brief || ownBrief(rng, c, grade));
   if (!chosen) return null;
   const { key, mode, clef, player = null } = chosen;
@@ -290,6 +289,6 @@ function build(rng, grade, kind, { piece, brief }) {
   };
 }
 
-const api = { candidates, fitting, qualify, suits, asPrinted, build, REACH, BARS };
+const api = { candidates, fitting, qualify, suits, asPrinted, build, REACH, BARS, ARTICULATIONS };
 
 export default api;

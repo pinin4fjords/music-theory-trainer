@@ -129,6 +129,7 @@ const SHELL = [
   "src/content/generators/terminology-forms.js",
   "src/content/exam-forms.js",
   "src/content/generators/extract-real.js",
+  "src/content/generators/extract-score.js",
   "src/content/example-shorthand.js",
   "src/content/welcome-motif.js",
   "src/content/daily-motifs.js",
