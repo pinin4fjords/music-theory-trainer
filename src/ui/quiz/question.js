@@ -269,6 +269,6 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
   return C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
 }
 
-const api = { promptEl, playAudio, soundRow, answeredRow, mount, slip, reveal };
+const api = { promptEl, soundRow, answeredRow, mount, slip, reveal };
 
 export default api;

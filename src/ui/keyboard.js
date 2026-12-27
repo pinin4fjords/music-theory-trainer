@@ -13,7 +13,7 @@
  * `from`/`to` are MIDI numbers (default C4 to C6); `sound` plays each key.
  */
 import music from "../music.js";
-import audioEngine from "../audio.js";
+import audio from "../audio.js";
 import midiInput from "../midi-input.js";
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
@@ -50,8 +50,7 @@ function create(options) {
   }
 
   function press(midi) {
-    const audio = audioEngine;
-    if (opts.sound && audio && audio.key) audio.key(midi);
+    if (opts.sound) audio.key(midi);
     send(NOTE_ON, midi);
     if (opts.onPress) opts.onPress(midi);
   }

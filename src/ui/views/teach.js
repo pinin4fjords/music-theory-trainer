@@ -181,7 +181,7 @@ function renderChapter(main, ctx, chapter) {
       onDone: (kind, _btn, scoreDetail, tries) => {
         const revealEl = answers.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
         host.appendChild(actions);
-        extractView.addCredit(C, host, q);
+        if (q.extract) extractView.addCredit(C, host, q.extract.credit);
         C.clear(actions);
         const next = actions.appendChild(C.button(at + 1 < steps.length ? "Next step" : "Finish the chapter", () => goOn(at)));
         actions.appendChild(C.button("Another question", () => showCheck(at), { className: "ghost" }));

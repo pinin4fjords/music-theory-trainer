@@ -34,7 +34,6 @@ const { BLEED_TEXT, watchBleed, micTake, UNFINISHED_SILENCE_MS, finishButton, cl
 function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const quiet = !!(opts && opts.quiet);
   const task = q.micTask;
-  const ai = audioInput;
 
   const SILENCE_MS = 900;       // trailing silence that ends a take with every clap in it
   const MAX_LISTEN_MS = 20000;  // hard cap so an open mic can't stay live forever
@@ -191,7 +190,7 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   }
 
   function beginListening() {
-    return take.listen(function () { return ai.startOnsetDetection(onFrame); }, function (err) {
+    return take.listen(function () { return audioInput.startOnsetDetection(onFrame); }, function (err) {
       C.setReady(startBtn, "▶ Hear & clap back");
       reportMicError(opts, statusEl, err);
     });

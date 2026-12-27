@@ -45,7 +45,7 @@ function render(view, ctx) {
 
   const opening = view.appendChild(C.el(`<div class="card"><h2 class="card-title">The opening</h2>${tune.opening.map(staff).join("")}<div class="explainer-controls"></div></div>`));
   opening.querySelector(".explainer-controls").appendChild(C.playButton("Hear the opening", tune.playOpening));
-  extractView.addCredit(C, opening, { extract: tune });
+  extractView.addCredit(C, opening, tune.credit);
 
   const yours = view.appendChild(C.el(`<div class="card"><h2 class="card-title">Your ending</h2></div>`));
   const editor = staffEditor.create({

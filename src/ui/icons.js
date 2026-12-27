@@ -1,9 +1,7 @@
 /* ui/icons.js - small category glyphs for topic tiles.
  *
- * The Learn, Aural and Explainers grids were walls of text-only tiles. This
- * gives each topic a one-color line icon (drawn with the app's single accent
- * color, matching the existing minimal design) so a grade's tile row reads at
- * a glance instead of as a paragraph list. Category is inferred from the
+ * Gives each topic a one-color line icon, drawn with the app's single accent
+ * color, so that a row of tiles reads at a glance. Category is inferred from the
  * topic's stable `id`, since titles vary in wording but ids are consistent
  * across grades (e.g. every rhythm topic's id contains "time" or "rhythm").
  *
@@ -140,6 +138,6 @@ function strandIconHtml(strandId) {
   return strokeSvg(ICONS[STRAND_ICONS[strandId]], "strand-icon");
 }
 
-const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, streakIconHtml, strandIconHtml, STRAND_ICONS };
+const api = { iconHtml, appIconHtml, stateIconHtml, streakIconHtml, strandIconHtml, STRAND_ICONS };
 
 export default api;

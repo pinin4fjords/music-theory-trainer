@@ -80,7 +80,7 @@ function render(view, ctx) {
     C.button("Try it again", again),
     C.button("Another tune", () => ctx.router.refresh(), { className: "ghost" }),
   );
-  extractView.addCredit(C, reveal, { extract: phrase });
+  extractView.addCredit(C, reveal, phrase.credit);
 
   // The first `n` notes as audio events timed in seconds, from `from`.
   function sound(n, from) {

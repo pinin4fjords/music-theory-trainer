@@ -7,12 +7,15 @@
  *
  * Default export: a factory, `{ create(deps) }`.
  */
+import listeners from "../../core/listeners.js";
 import storage from "../../core/storage.js";
 import versions from "../../core/versions.js";
 
 // All progress is read and sent each time, so a run of answers waits to go together.
 // Leaving the page sends them at once.
 const PUSH_DELAY = 30000;
+
+const { listenerList } = listeners;
 
 function create({ doc, win, store, gist, router }) {
   // Gist sync always pulls before it pushes, so a stale tab can't overwrite
@@ -27,17 +30,7 @@ function create({ doc, win, store, gist, router }) {
   let otherCopy = null;
   // Their answer, which holds only for the two copies they were shown.
   let answer = null;
-  const syncListeners = [];
-  function subscribeSync(fn) {
-    syncListeners.push(fn);
-    return () => {
-      const i = syncListeners.indexOf(fn);
-      if (i >= 0) syncListeners.splice(i, 1);
-    };
-  }
-  function notifySync() {
-    syncListeners.slice().forEach((fn) => { try { fn(); } catch { /* listener errors stay local */ } });
-  }
+  const { add: subscribeSync, emit: notifySync } = listenerList();
 
   function syncGist() {
     if (!gist || !gist.isConnected() || !reconciled || store.readOnly) return Promise.resolve(false);

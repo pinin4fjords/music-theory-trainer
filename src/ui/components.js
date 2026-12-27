@@ -8,7 +8,7 @@
  */
 import audio from "../audio.js";
 import music from "../music.js";
-import notationApi from "../notation.js";
+import notation from "../notation.js";
 import listeners from "../core/listeners.js";
 import quizResume from "../core/quiz-resume.js";
 import icons from "./icons.js";
@@ -279,13 +279,12 @@ function openExplainerModal(trigger, label = "Explainer") {
   document.body.appendChild(overlay);
   const restoreBackground = makeBackgroundInert(overlay);
   // The overlay sits outside <main>, whose observer draws staves and signs.
-  const notation = notationApi;
-  const drawing = notation ? notation.autoHydrate(body) : null;
+  const drawing = notation.autoHydrate(body);
 
   function close() {
     if (!openModals.delete(close)) return;
     cover(-1);
-    if (drawing) drawing.disconnect();
+    drawing.disconnect();
     audio.cancel();
     document.removeEventListener("keydown", onKeydown);
     overlay.remove();
@@ -435,10 +434,10 @@ const MAX_ATTEMPT_COLUMNS = 14;
 // The learner's own staff for a written answer, labelled with what they said.
 function attemptStaff(spec, yourAnswer) {
   const label = "Your answer: " + yourAnswer;
-  const systems = spec.systems || notationApi.wrap(spec, MAX_ATTEMPT_COLUMNS).map((line) => line.spec);
-  if (systems.length === 1) return notationApi.staff(Object.assign({}, systems[0], { label }));
+  const systems = spec.systems || notation.wrap(spec, MAX_ATTEMPT_COLUMNS).map((line) => line.spec);
+  if (systems.length === 1) return notation.staff(Object.assign({}, systems[0], { label }));
   const lines = el(`<div role="img" aria-label="${escapeHtml(label)}"></div>`);
-  systems.forEach((system) => lines.appendChild(notationApi.staff(system)));
+  systems.forEach((system) => lines.appendChild(notation.staff(system)));
   return lines;
 }
 
