@@ -30,7 +30,7 @@ describe("lesson examples", () => {
   it.each(all.filter(([, x]) => stavesOf(x.spec).some((s) => /\d/.test(s.timeSignature || ""))))("%s fills its bars", (_id, { spec }) => {
     for (const stave of stavesOf(spec)) {
       const { bar } = RM.metre(stave.timeSignature);
-      const heads = stave.notes.map((c) => [].concat(c)[0]);
+      const heads = N.voicesOf(stave)[0].map(([head]) => head);
       const spans = RM.spans({ events: heads.map((n) => ({ duration: n.duration || "q", dots: n.dots || 0 })), tuplets: stave.tuplets });
       const ends = [...(stave.barlines || []), heads.length - 1];
       const bars = ends.map((end, i) => {

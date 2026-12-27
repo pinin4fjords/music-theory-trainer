@@ -142,7 +142,7 @@ What the app does for a learner, and why it works that way.
   print two real scores, small ones in one question and orchestral ones in the other. Each part of a
   score's questions is worth two marks, and one-mark questions on the skills the exam tests
   through scores make up the rest, the grade's own first. A writing task earns part marks
-  (`src/writing-credit.js`): by the note in four-part chords, by the chord in a harmonised melody
+  (`src/writing-credit.js`): half by the note and half by the move from chord to chord in four-part writing, by the chord in a harmonised melody
   or a figured bass, and by the bar in anything composed. A mistake never costs more than a
   gap would in a chord task, and places that a plain answer throughout would get wrong are worth more, so that
   the tonic chord everywhere, or a bass with no figures, is not a pass. Nor is a tune of one or two notes. Clear weaknesses of craft, such as a

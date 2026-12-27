@@ -21,7 +21,7 @@ const COVERAGE = Object.freeze({
       covered("Figures for triads and dominant 7ths, with their sharps, flats and naturals", "harmony.figured-bass.positions", "harmony.figured-bass.in-key", "harmony.dominant-seventh.positions"),
       covered("Cadences in every key, and the cadential 6/4", "harmony.cadence.identify.g6", "harmony.cadence.six-four"),
       covered("Dominant and supertonic 7ths", "harmony.dominant-seventh.identify", "harmony.supertonic-seventh.identify"),
-      covered("Writing triads in four parts above a figured bass, for voices, up to a short phrase", "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join", "harmony.four-part.passage"),
+      covered("Writing triads in four parts above a figured bass of up to four bars, for voices or for keyboard", "harmony.four-part.faults", "harmony.four-part.chord", "harmony.four-part.join", "harmony.four-part.passage", "harmony.four-part.keyboard", "harmony.four-part.whole"),
       covered("Choosing chords for a melody of up to eight bars", "harmony.melody.missing-chord", "harmony.melody.cadence", "harmony.melody.phrase", "harmony.melody.whole"),
       covered("Composing a melody of eight bars from its opening, with a change of key", "harmony.compose.continuation", "harmony.compose.answer", "harmony.compose.modulation", "harmony.compose.whole"),
       covered("Naming melodic decoration, such as passing notes", "harmony.non-chord-notes"),
@@ -34,7 +34,6 @@ const COVERAGE = Object.freeze({
     ],
     missing: [
       partly("In a score: extracts longer than eight bars, and marked answers on phrases and mood, which you judge for yourself here", "6.5/structure-and-style"),
-      partly("Writing chords for a whole four-bar bass, or for keyboard instead of voices", "6.2/four-part-chords-over-bass"),
       partly("Writing your own figured bass for a melody, which the exam allows instead of naming chords", "6.3/melody-harmonisation"),
       partly("Music in modern styles: scores without key signatures, and composing a melody that is not in a major or minor key", "6.5/structure-and-style", "6.4/melody-composition"),
       partly("In your own melody: writing slurs, accents and changes of loudness on the music, and choosing which instrument to write for", "6.4/melody-composition"),

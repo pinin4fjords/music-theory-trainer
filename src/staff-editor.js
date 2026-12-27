@@ -344,13 +344,11 @@ function create(options) {
   stage.addEventListener("click", onClick);
   stage.addEventListener("pointerdown", onPointerDown);
   stage.addEventListener("focusin", onFocusin);
-  const resize = typeof globalThis.ResizeObserver === "function"
-    ? new globalThis.ResizeObserver(() => {
-      if (!drawn.length || !stage.clientWidth) return;
-      // The ring is placed by measuring, which gives nothing until the editor is on the page.
-      if (systemColumns() !== wrapAt) render(); else showActive();
-    }) : null;
-  if (resize) resize.observe(stage);
+  const stopRefitting = editorParts.onRoomChange(stage, () => {
+    if (!drawn.length || !stage.clientWidth) return;
+    // The ring is placed by measuring, which gives nothing until the editor is on the page.
+    if (systemColumns() !== wrapAt) render(); else showActive();
+  });
 
   function onPointerDown(e) {
     const coarse = editorParts.isTouch(e);
@@ -1202,7 +1200,7 @@ function create(options) {
       stage.removeEventListener("click", onClick);
       stage.removeEventListener("pointerdown", onPointerDown);
       stage.removeEventListener("focusin", onFocusin);
-      if (resize) resize.disconnect();
+      stopRefitting();
     },
   };
 }

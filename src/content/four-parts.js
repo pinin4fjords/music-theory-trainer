@@ -12,7 +12,9 @@
  *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
  *        already set, as setChords gives them
  *   inPart(note, part) -> the octaves of a note that part, counted from the bass, is given
- *   setChords(rng, chords) -> the same chords, each as its four notes from the bass up.
+ *   setChords(rng, chords, { style, bass }) -> the same chords, each as its four notes from the bass up,
+ *        for "voices" unless `style` is "keyboard" (voice-leading.js STYLES),
+ *        and over the notes of `bass` if they are given.
  *        No two parts move in 5ths or octaves or overlap, none of the upper three leaps
  *        far or by an augmented or diminished interval, and no note that has to move by
  *        step is doubled
@@ -40,8 +42,13 @@ function chordOf(key, mode, degree, inversion = 0, seventh = false) {
 // The compass of each part from the bass up, and how far apart neighbours may be.
 // The alto is kept a tone below its highest, where it would crowd the soprano.
 const ALTO = 2;
-const COMPASS = VL.PARTS.map(({ low, high }, i) => [midi(low), midi(high) - (i === ALTO ? 2 : 0)]);
-const WIDEST_GAP = [19, 12, 12];
+const compassOf = (parts) => parts.map(({ low, high }) => [midi(low), midi(high)]);
+const belowTop = ([low, high]) => [low, high - 2];
+// `span` is the most between the lowest and highest of the upper three parts.
+const LIMITS = {
+  voices: { compass: compassOf(VL.PARTS).map((ends, i) => (i === ALTO ? belowTop(ends) : ends)), gaps: [19, 12, 12], span: 24 },
+  keyboard: { compass: compassOf(VL.STYLES.keyboard.parts), gaps: [26, 12, 12], span: 12 },
+};
 // The furthest a part may move, in semitones: an octave in the bass, a 4th above it.
 const FURTHEST = [12, 5, 5, 5];
 // What a setting costs, in semitones of movement, for doubling a note other than the
@@ -52,8 +59,8 @@ const FALSE_RELATION = 8;
 // For all four parts moving the same way.
 const ALL_ONE_WAY = 6;
 
-const inPart = (note, part) => [2, 3, 4, 5].map((octave) => ({ ...note, octave }))
-  .filter((n) => midi(n) >= COMPASS[part][0] && midi(n) <= COMPASS[part][1]);
+const inPart = (note, part, { compass } = LIMITS.voices) => [2, 3, 4, 5].map((octave) => ({ ...note, octave }))
+  .filter((n) => midi(n) >= compass[part][0] && midi(n) <= compass[part][1]);
 
 const orders = (list) => (list.length < 2 ? [list] : list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((rest) => [x, ...rest])));
 
@@ -68,11 +75,12 @@ function uppers({ notes, root, tends, leading }) {
   return sameName(notes[0], root) ? [...full, { upper: [root, root, above[0]], cost: NO_FIFTH, bare: true }] : full;
 }
 
-function settings(chord) {
-  const basses = inPart(chord.notes[0], 0).map((bass) => [bass]);
-  const addPart = (sets, note, i) => sets.flatMap((set) => inPart(note, i + 1)
-    .filter((n) => midi(n) > midi(set[i]) && midi(n) - midi(set[i]) <= WIDEST_GAP[i]).map((n) => [...set, n]));
-  return uppers(chord).flatMap(({ upper, ...rest }) => orders(upper).flatMap((order) => order.reduce(addPart, basses)).map((set) => ({ set, ...rest })));
+function settings(chord, limits, low) {
+  const basses = (low ? [low] : inPart(chord.notes[0], 0, limits)).map((bass) => [bass]);
+  const addPart = (sets, note, i) => sets.flatMap((set) => inPart(note, i + 1, limits)
+    .filter((n) => midi(n) > midi(set[i]) && midi(n) - midi(set[i]) <= limits.gaps[i]).map((n) => [...set, n]));
+  return uppers(chord).flatMap(({ upper, ...rest }) => orders(upper).flatMap((order) => order.reduce(addPart, basses))
+    .filter((set) => midi(set[3]) - midi(set[1]) <= limits.span).map((set) => ({ set, ...rest })));
 }
 
 function follows(from, to, chord, next) {
@@ -95,8 +103,8 @@ const oneWay = (from, to) => new Set(from.map((n, i) => Math.sign(midi(to[i]) - 
 // How many of the smoothest settings to try before giving up on the chord before.
 const TRIES = 4;
 const VARIETY = 3;
-function setChords(rng, chords) {
-  const options = chords.map(settings);
+function setChords(rng, chords, { style = "voices", bass = [] } = {}) {
+  const options = chords.map((chord, i) => settings(chord, LIMITS[style], bass[i]));
   const extend = (set, i) => {
     if (i === chords.length) return [];
     const ranked = options[i].filter((o) => (!o.bare || chords[i - 1].notes.length === 4) && follows(set, o.set, chords[i - 1], chords[i]))

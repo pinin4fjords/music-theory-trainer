@@ -6,6 +6,9 @@
  *   betweenStaves([upper, lower]) -> the y halfway between a treble and a bass stave
  *   prefersTouch() -> whether the device's main pointer is a finger, isTouch(event) -> whether this one is
  *   pressReach(touch) -> how far from a note's line or space, in steps, a press is on that note
+ *   barsThatFit(stage, widthOf) -> how many bars go on a line of `stage`: the most that
+ *        widthOf(bars), the width their notes need, leaves room for
+ *   onRoomChange(stage, act) -> calls `act` when the stage changes size, until the function it returns is called
  *   pointAt(event, layout) -> where a press fell on a stave from notation.js's render, as { x, y } in
  *        the units of its layout, or null if the stave has no size
  */
@@ -48,12 +51,25 @@ const isTouch = (event) => event.pointerType === "touch" || event.pointerType ==
 // Most of the notehead, short of the next line or space so that one can be pressed. A finger is wider.
 const pressReach = (touch) => (touch ? 1.5 : 0.75);
 
+const BARS = [4, 2];
+function barsThatFit(stage, widthOf) {
+  const width = stage.clientWidth;
+  // A stage with no width is not on the page yet.
+  return (width ? BARS.find((bars) => widthOf(bars) <= width) : BARS[0]) || BARS[BARS.length - 1];
+}
+function onRoomChange(stage, act) {
+  if (typeof ResizeObserver !== "function") return () => {};
+  const observer = new ResizeObserver(act);
+  observer.observe(stage);
+  return () => observer.disconnect();
+}
+
 function pointAt(event, { svg, width, height, rise }) {
   const box = svg.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   return { x: (event.clientX - box.left) * (width / box.width), y: (event.clientY - box.top) * (height / box.height) - rise };
 }
 
-const api = { svgEl, make, button, betweenStaves, prefersTouch, isTouch, pressReach, pointAt };
+const api = { svgEl, make, button, betweenStaves, prefersTouch, isTouch, pressReach, barsThatFit, onRoomChange, pointAt };
 
 export default api;
