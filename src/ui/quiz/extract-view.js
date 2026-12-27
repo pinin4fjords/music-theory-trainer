@@ -11,7 +11,7 @@
  *   answerLine(C, { ask, right, partly, yours, answer, why }) -> an answer looked back
  *        on: whether it was right, or `partly` so, what was given and, if not right, what was
  *        wanted, unless `answer` is empty
- *   addCredit(C, box, q): credits the real music a set prints, if it does
+ *   addCredit(C, box, credit): adds the credit for real music to `box`, if there is one
  */
 
 function layout(C, view, prompt) {
@@ -41,8 +41,8 @@ function answerLine(C, { ask, right, partly = false, yours, answer, why }) {
     + `${right || !answer ? "" : ` · Answer: <b>${answer}</b>`}</div>${why ? `<div class="why-line">${why}</div>` : ""}</div>`);
 }
 
-function addCredit(C, box, q) {
-  if (q.extract && q.extract.credit) box.appendChild(C.el(`<div class="about-music"><b>About this music</b>${q.extract.credit}</div>`));
+function addCredit(C, box, credit) {
+  if (credit) box.appendChild(C.el(`<div class="about-music"><b>About this music</b>${credit}</div>`));
 }
 
 const api = { layout, partBox, answerLine, addCredit };

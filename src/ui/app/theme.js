@@ -2,7 +2,7 @@
  *
  * Cycles the saved theme setting from the header toggle and applies it to the
  * document, re-resolving "system" when the OS preference changes. Returns
- * `applyTheme` for callers that need to re-apply after state changes.
+ * `applyTheme`, which the caller runs at the start and after state changes.
  *
  * Default export: a factory, `{ create(deps) }`.
  */
@@ -13,9 +13,7 @@ function create({ doc, store }) {
   const THEME_NEXT = { light: "dark", dark: "system", system: "light" };
   if (themeToggle) {
     themeToggle.addEventListener("click", () => {
-      const next = THEME_NEXT[store.settings().theme] || "light";
-      store.setSetting("theme", next);
-      applyTheme();
+      store.setSetting("theme", THEME_NEXT[store.settings().theme] || "light");
     });
   }
   function applyTheme() {

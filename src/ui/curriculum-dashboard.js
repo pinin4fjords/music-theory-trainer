@@ -1,5 +1,5 @@
 /* ui/curriculum-dashboard.js - the topic browser on both sides of Learn. */
-import analyticsApi from "../core/analytics.js";
+import analytics from "../core/analytics.js";
 import strandsApi from "../core/strands.js";
 import music from "../music.js";
 import components from "./components.js";
@@ -29,7 +29,6 @@ function statusSkill({ status, focus, total, due, weak }) {
 
 function render(root, options) {
   const C = options.C;
-  const analytics = analyticsApi;
   const srsMap = options.srsMap || {};
   const now = options.now == null ? Date.now() : options.now;
   const kind = options.kind;

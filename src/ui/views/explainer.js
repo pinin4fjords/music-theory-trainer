@@ -28,7 +28,6 @@ function render(main, ctx, arg) {
   const M = ctx.music;
   const N = ctx.notation;
   const A = ctx.audio;
-  const SE = staffEditor;
   const TREBLE_RANGE = { minMidi: M.noteToMidi("A3"), maxMidi: M.noteToMidi("C6") };
   const byPitch = M.byPitch;
 
@@ -36,7 +35,7 @@ function render(main, ctx, arg) {
   const controls = () => C.el(`<div class="explainer-controls"></div>`);
   const lessonCard = (html) => C.el(`<div class="card lesson">${html}</div>`);
 
-  const env = { C, M, N, A, SE, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard };
+  const env = { C, M, N, A, SE: staffEditor, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard };
 
   // Deep-link: open a specific explainer directly (from the hash, or a
   // "dig deeper" link). arg is the explainer id (string) or { open: id }.
@@ -66,7 +65,7 @@ function render(main, ctx, arg) {
     if (labs.length) {
       labs.forEach((lab) => v.appendChild(labApi.render(lab, ctx)));
     } else {
-      (explainers.get(e.id) || ((host) => host.appendChild(C.el(`<div class="card"><p class="muted">Coming soon.</p></div>`))))(v, env);
+      explainers.get(e.id)(v, env);
     }
     main.appendChild(v);
     C.focus(v.querySelector("h1"));

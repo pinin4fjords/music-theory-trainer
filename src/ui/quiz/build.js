@@ -2,7 +2,7 @@
  *
  * Answers a q.buildTask question by building the notes on an interactive
  * staff, placed with the mouse, the keyboard, or a piano. The placement
- * diagnostic reuses the staff panel through `renderBuildTask` in ui/views/quiz.js.
+ * diagnostic renders the staff panel alone.
  *
  * Registers answer mode "build" in ui/quiz/answer-modes.js; ui/quiz/question.js
  * imports this file so the registration runs.
