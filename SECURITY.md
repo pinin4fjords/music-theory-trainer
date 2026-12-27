@@ -34,9 +34,10 @@ token at <https://github.com/settings/tokens> and then disconnect the device.
   fixtures, or Gist content.
 - Validate the GitHub account and Gist lookup before retaining a new token.
 - Keep disconnect covered by tests that verify removal of both local values.
-- Preserve the reconciliation rules in `storage.outranks`: a stale copy, or a
-  blank copy from a fresh browser, must not replace progress with history, and
-  sync pulls before it pushes.
+- Preserve the reconciliation rules in `src/core/versions.js` (`compare`) and
+  `src/core/merge-progress.js`: a stale copy, or a blank copy from a fresh
+  browser, must not replace progress with history, and sync pulls before it
+  pushes.
 - Treat any script injection vulnerability as a possible GitHub token exposure.
   Progress files and synced copies are untrusted input: `storage.normalize`
   coerces every field, and views escape anything they interpolate with
