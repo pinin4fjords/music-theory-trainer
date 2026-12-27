@@ -9,7 +9,7 @@ import microLesson from "../src/ui/micro-lesson.js";
 import { bootApp, buttonByText } from "./app-harness.js";
 
 const { content, curriculum, notation: N, rng, topics, music: M } = globalThis.MTT;
-const written = topics.list(content, { curriculum: "written", quizable: true });
+const written = topics.list(content, { curriculum: "written" });
 const everything = () => true;
 const stave = (clef, extra) => N.staffHTML({ clef, notes: [], ...extra });
 const state = (extra) => ({ stateVersion: 3, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false }, ...extra });

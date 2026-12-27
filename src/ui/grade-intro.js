@@ -86,7 +86,7 @@ function unfinishedCard(ctx) {
 function theoryBegun(ctx) {
   const { grade } = ctx.store.settings();
   const answered = (o) => ctx.store.cardFor(o.id).correct > 0;
-  return ctx.session.quizableTopics(ctx.content)
+  return ctx.topics.list(ctx.content, { curriculum: "written" })
     .some((t) => t.grade === grade && (t.objectives || []).some(answered));
 }
 

@@ -18,6 +18,7 @@
  * Default export: the module's API object.
  */
 import session from "./session.js";
+import topics from "./topics.js";
 import M from "../music.js";
 
 // Per band: the first two anchors are screened; the rest are boundary
@@ -63,11 +64,10 @@ const STRAND_LABELS = {
 // missing from the content are dropped, so a renamed objective degrades the
 // band rather than crashing onboarding (the placement test suite catches it).
 function plan(content, anchors) {
-  const S = session;
   const table = anchors || ANCHORS;
   const unitFor = new Map();
-  S.scheduleUnits(S.quizableTopics(content)).forEach((unit) => {
-    if (unit.scheduledObjectiveId && !unitFor.has(unit.scheduledObjectiveId)) unitFor.set(unit.scheduledObjectiveId, unit);
+  session.scheduleUnits(topics.list(content, { curriculum: "written" })).forEach((unit) => {
+    if (!unitFor.has(unit.scheduledObjectiveId)) unitFor.set(unit.scheduledObjectiveId, unit);
   });
   return Object.keys(table).map(Number).sort((a, b) => a - b).map((grade) => ({
     grade,
@@ -232,8 +232,8 @@ function recordable(answers, res) {
 }
 
 const api = {
-  ANCHORS, SCREEN_PER_BAND, BOUNDARY_BUDGET, STRAND_LABELS,
-  plan, next, answerFor, askedCount, bandEvidence, status, remainingEstimate, result, summary, strandLabel, recordable,
+  ANCHORS, SCREEN_PER_BAND, BOUNDARY_BUDGET,
+  plan, next, answerFor, askedCount, status, remainingEstimate, result, summary, strandLabel, recordable,
 };
 
 export default api;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 const { content, itemMemory, practiceItems, rng, srs, storage, topics } = globalThis.MTT;
 
-const skills = topics.list(content, { quizable: true })
+const skills = topics.list(content)
   .flatMap((topic) => topic.objectives.map(({ id }) => ({ id, draw: (seed) => topic.questions.forObjective(id, rng.create(seed)) })));
 const TERMS = "terminology.terms.g3";
 const NOW = new Date(2026, 0, 5, 19).getTime();

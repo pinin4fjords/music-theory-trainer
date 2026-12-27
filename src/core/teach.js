@@ -1,9 +1,8 @@
 /* core/teach.js - guided teaching: a grade's new skills as chapters of steps.
  *
  * A chapter is one written topic and a step one thing to learn in it: a
- * learning objective with its short lesson, a small group of terms or signs
- * (topic.vocabulary), or the whole lesson of a topic that has no questions. A
- * grade may open with a chapter of its own (`opening` on the grade), whose steps
+ * learning objective with its short lesson, or a small group of terms or signs
+ * (topic.vocabulary). A grade may open with a chapter of its own (`opening` on the grade), whose steps
  * carry their own questions and which appears nowhere else.
  * What the learner has been taught (core/state.js `taught`) is kept by skill and
  * by word, not by step, so regrouping words cannot mark one that was never
@@ -26,7 +25,7 @@
  *
  * A step is { objectiveId, covers, title, lesson, words, recap, check }:
  *   covers  ids of what it teaches, as kept in `taught`
- *   lesson  { point, examples, facts }, { html } for a topic with no questions, or null
+ *   lesson  { point, examples, facts }, or null
  *   words   [{ name, language, meaning, note, spec }], or null
  *   recap   () => { grade, title, point } of the same skill at the nearest lower
  *           grade that has it, or null
@@ -47,7 +46,7 @@ const openings = (content) => content.grades.filter((g) => g.opening).map((g) =>
 
 // Every written skill in the order it is taught, with the facts it introduces.
 function firstTeachings(content) {
-  const idsOf = (topic) => (topic.steps ? topic.steps.map((s) => s.objectiveId) : (topic.objectives || []).map((o) => o.id));
+  const idsOf = (topic) => (topic.steps ? topic.steps.map((s) => s.objectiveId) : topic.objectives.map((o) => o.id));
   return [...openings(content), ...topicsApi.list(content, { curriculum: "written" })]
     .flatMap((topic) => idsOf(topic).map((id) => ({ topic, id, facts: curriculum.firstTaughtBy(id, topic.grade) })));
 }

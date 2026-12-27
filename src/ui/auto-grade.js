@@ -22,7 +22,7 @@ function standing(ctx) {
   const st = ctx.store.get();
   if (!st.settings.autoGrade) return null;
   const grade = st.settings.grade;
-  const topics = ctx.session.quizableTopics(ctx.content);
+  const topics = ctx.topics.list(ctx.content, { curriculum: "written" });
   const top = autoGrade.topGrade(topics);
   const skills = autoGrade.coverage(st.srs, topics, grade);
   return { history: st.gradeHistory, grade, top, skills };

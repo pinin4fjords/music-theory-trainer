@@ -471,11 +471,6 @@ function readRaw(store, key = KEY) {
   }
 }
 
-function load(store) {
-  const raw = readRaw(store);
-  return raw ? migrate(raw) : defaultState();
-}
-
 function save(state, store) {
   const s = getStore(store);
   if (!s) return false;
@@ -535,8 +530,8 @@ function importJSON(text) {
 }
 
 const api = {
-  KEY, OLD_KEY, forgetOld, CURRENT_VERSION, MIGRATIONS, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
-  AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, load, readText, readRaw, save,
+  KEY, OLD_KEY, forgetOld, CURRENT_VERSION, NEWER_VERSION_MESSAGE, MISCONCEPTION_LOG_MAX, MISS_LOG_MAX, normalizeMiss, MOCK_LOG_MAX,
+  AURAL_TEST_LOG_MAX, SESSION_LENGTHS, defaultState, probe, migrate, normalize, normalizeMock, normalizeAuralTest, readText, readRaw, save,
   exportJSON, importJSON, validateImport,
   isBlank, holdsProgress, compare, isFromNewerVersion, parseCopy, isUnreadable,
 };

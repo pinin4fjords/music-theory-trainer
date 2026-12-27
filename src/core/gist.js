@@ -234,7 +234,6 @@ function create(opts) {
     return {
       connected: isConnected(),
       gistId: getGistId(),
-      credentialStorage: isConnected() ? "device" : null,
       lastSuccess: Number.isFinite(record.lastSuccess) ? record.lastSuccess : null,
       error: typeof record.error === "string" ? record.error : null,
       authError: record.authError === true,

@@ -531,7 +531,7 @@ function render(main, ctx, arg) {
   // `q` is the rebuilt question, or null when it does not match the record. Returns
   // the item's `box` and, when it draws a staff answer, that as `written`.
   function reviewItem(i, stored, q, banded) {
-    const found = ctx.topics.locate(ctx.content, stored.topicId, { quizable: true });
+    const found = ctx.topics.locate(ctx.content, stored.topicId);
     const topic = found && found.topic;
     const objective = topic && (topic.objectives || []).find((o) => o.id === stored.objectiveId);
     const title = objective ? objective.title : stored.objectiveId;

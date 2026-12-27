@@ -49,7 +49,6 @@ const DAY = 86400000;
 // Review interval for each Leitner box, in days. Box 0 is due immediately
 // (still in the active rotation); higher boxes wait days, roughly doubling.
 const BOX_DAYS = [0, 1, 2, 4, 8, 16];
-const BOX_INTERVAL = BOX_DAYS.map((d) => d * DAY);
 
 // A skill from a grade below the learner's own that they have always got right is most likely
 // known, so a promotion takes it at least this far.
@@ -134,19 +133,15 @@ function clampBox(b) {
   return Math.max(0, Math.min(MAX_BOX, b));
 }
 
-function intervalMs(box) {
-  return BOX_INTERVAL[clampBox(box)];
-}
-
 function startOfDay(ms, addDays) {
   const d = new Date(ms);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (addDays || 0)).getTime();
 }
 
-// Local calendar date (YYYY-MM-DD) for day-keyed records such as streaks.
 /** The day of a dayKey as a number, one more for each day. */
 const dayNumber = (key) => Date.parse(key) / DAY; // a date alone is read as UTC, where every day is as long
 
+// Local calendar date (YYYY-MM-DD) for day-keyed records such as streaks.
 function dayKey(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, "0");
@@ -158,7 +153,7 @@ function isDayKey(v) {
 }
 
 // When a card answered at `now` into `box` next comes due: immediately for box
-// 0, otherwise the start of the local day `intervalMs(box)` days on.
+// 0, otherwise the start of the local day `BOX_DAYS[box]` days on.
 function dueFrom(now, box) {
   const days = BOX_DAYS[clampBox(box)];
   return days ? startOfDay(now, days) : now;
@@ -353,8 +348,8 @@ function weakness(card) {
 }
 
 const api = {
-  SCHEDULE, MAX_BOX, BOX_INTERVAL, DAY, CONFIRMED_EVIDENCE, QUALITY_PASS,
-  defaultCard, normalizeCard, update, intervalMs, dueFrom, dayKey, dayNumber, isDayKey, startOfDay, recentAccuracy, evidence, isConfirmed,
+  SCHEDULE, MAX_BOX, DAY, QUALITY_PASS,
+  defaultCard, normalizeCard, update, dueFrom, dayKey, dayNumber, isDayKey, startOfDay, recentAccuracy, evidence, isConfirmed,
   isDue, isStuck, isResting, tier, priority, weakness, clampBox,
 };
 

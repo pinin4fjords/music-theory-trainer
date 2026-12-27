@@ -4,7 +4,7 @@ import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 import { memoryStore } from "./memory-store.js";
 
-const { content, notation: N, rng, session, validate, state, storage } = globalThis.MTT;
+const { content, notation: N, rng, validate, state, storage, topics: topicsApi } = globalThis.MTT;
 const grades = content.grades.map((g) => g.grade);
 
 describe("a grade's intro", () => {
@@ -18,7 +18,7 @@ describe("a grade's intro", () => {
     expect(new Set(covered).size).toBe(covered.length);
     const skills = new Set(steps.map((s) => s.objectiveId || s.covers[0]));
     const opened = opening ? opening.steps.map((s) => s.objectiveId) : [];
-    expect([...skills].sort()).toEqual(opened.concat(topics.flatMap((t) => (t.questions ? t.objectives.map((o) => o.id) : [t.id]))).sort());
+    expect([...skills].sort()).toEqual(opened.concat(topics.flatMap((t) => t.objectives.map((o) => o.id))).sort());
 
     const words = steps.flatMap((s) => (s.words || []).map((w) => w.name.toLowerCase())).sort();
     const introduced = termsData.TERMS.filter((t) => t.lvl === grade).map((t) => t.term)
@@ -67,7 +67,7 @@ describe("the chapter that opens Grade 1", () => {
 
   it("comes before anything else, and leaves practice alone", () => {
     expect(teach.chapters(content, 1)[0].topic.id).toBe("g1-first-steps");
-    const practised = session.quizableTopics(content).flatMap((t) => t.objectives.map((o) => o.id));
+    const practised = topicsApi.list(content, { curriculum: "written" }).flatMap((t) => t.objectives.map((o) => o.id));
     expect(steps.filter((s) => practised.includes(s.objectiveId))).toEqual([]);
   });
 

@@ -6,8 +6,8 @@ import shorthand from "../src/content/example-shorthand.js";
 import givesAway from "../src/core/gives-away.js";
 import questionScope from "../src/core/question-scope.js";
 
-const { content, music: M, notation: N, session, rng } = globalThis.MTT;
-const units = session.scheduleUnits(session.quizableTopics(content))
+const { content, music: M, notation: N, session, rng, topics: topicsApi } = globalThis.MTT;
+const units = session.scheduleUnits(topicsApi.list(content, { curriculum: "written" }))
   .filter((u) => (u.microLessons || {})[u.scheduledObjectiveId]);
 const clefsOf = ({ spec }) => (spec.staves || [spec]).map((s) => s.clef);
 const pitches = ({ spec }) => (spec.notes || []).flat().filter((n) => n.letter && !n.rest);

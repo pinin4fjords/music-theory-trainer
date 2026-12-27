@@ -473,7 +473,7 @@ describe("DOM - data settings", () => {
     instance.ctx.gist = {
       isConnected: () => false,
       isUndecided: () => false,
-      getStatus: () => ({ connected: false, gistId: null, credentialStorage: null }),
+      getStatus: () => ({ connected: false, gistId: null }),
     };
     instance.router.navigate("data");
 
@@ -739,7 +739,7 @@ describe("DOM - progress view", () => {
     const { content, session, topics } = globalThis.MTT;
     const { secure, due, weak, weakAndDue } = cardStates(NOW);
     const KINDS = [secure, due, weak, weakAndDue, null];
-    const everyObjective = topics.list(content, { quizable: true }).flatMap((t) => t.objectives);
+    const everyObjective = topics.list(content).flatMap((t) => t.objectives);
     const mixed = Object.fromEntries(everyObjective.map((o, i) => [o.id, KINDS[i % KINDS.length]]).filter(([, c]) => c));
 
     function bootProgress(srsMap = mixed) {
@@ -812,7 +812,7 @@ describe("DOM - progress view", () => {
     });
 
     it("has a drill for every skill it can list", () => {
-      topics.list(content, { quizable: true }).forEach((t) => t.objectives.forEach((o) => {
+      topics.list(content).forEach((t) => t.objectives.forEach((o) => {
         expect(session.unitFor(content, { topicId: t.id, objectiveId: o.id }).scheduledObjectiveId, o.id).toBe(o.id);
       }));
     });
@@ -1277,7 +1277,7 @@ describe("DOM - drilling one skill", () => {
   it("keeps a drill shorter than its grades to the nearest ones, and the skill it was opened from", () => {
     instance = openPage({ state: { ...RETURNING, settings: { ...RETURNING.settings, sessionLength: 5 } }, seed: "s" });
     const { content, topics } = globalThis.MTT;
-    const topic = topics.list(content, { quizable: true }).find((t) => t.objectives.some((o) => o.id === "keys.signature.g4"));
+    const topic = topics.list(content).find((t) => t.objectives.some((o) => o.id === "keys.signature.g4"));
     instance.router.navigate("learn", topic.id);
     rowButton(skillRow(/Recognise Grade 4 key signatures/), "Across grades").click();
     finishSession();

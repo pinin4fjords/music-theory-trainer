@@ -11,12 +11,10 @@
  * A choice is HTML: text, or a staff placeholder (notation.js staffHTML)
  * whose label is how it reads as text.
  *
- * Validation runs in three places:
+ * Validation runs in two places:
  *   1. Tests assert the whole curriculum and large samples of generated
  *      questions are valid (a malformed question fails the suite).
- *   2. A dev build flag (?dev) revalidates every generated question and logs
- *      structured warnings.
- *   3. The session builder skips any runtime-invalid question gracefully rather
+ *   2. The session builder skips any runtime-invalid question gracefully rather
  *      than letting one bad item crash practice.
  *
  * Default export: the module's API object.
@@ -238,21 +236,19 @@ function validateTopic(t) {
   if (t.microLessons) checkMicroLessons(t, errors);
   if (typeof t.questions !== "function") {
     errors.push("topic.questions must be a function");
+  } else if (!Array.isArray(t.objectives) || !t.objectives.length) {
+    errors.push("topic must declare at least one learning objective");
   } else {
-    if (!Array.isArray(t.objectives) || !t.objectives.length) {
-      errors.push("quizable topic must declare at least one learning objective");
-    } else {
-      const objectiveIds = new Set();
-      t.objectives.forEach((objective) => {
-        if (!objectives.validDefinition(objective)) {
-          errors.push("topic has an invalid learning objective");
-        } else if (objectiveIds.has(objective.id)) {
-          errors.push("topic has duplicate learning objective: " + objective.id);
-        } else {
-          objectiveIds.add(objective.id);
-        }
-      });
-    }
+    const objectiveIds = new Set();
+    t.objectives.forEach((objective) => {
+      if (!objectives.validDefinition(objective)) {
+        errors.push("topic has an invalid learning objective");
+      } else if (objectiveIds.has(objective.id)) {
+        errors.push("topic has duplicate learning objective: " + objective.id);
+      } else {
+        objectiveIds.add(objective.id);
+      }
+    });
   }
   return { ok: errors.length === 0, errors, warnings };
 }
@@ -297,18 +293,8 @@ function validateContent(content) {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-// Throwing wrappers for test paths.
-function assertQuestion(q, context) {
-  const r = validateQuestion(q);
-  if (!r.ok) {
-    throw new Error("Invalid question" + (context ? " (" + context + ")" : "") + ": " + r.errors.join("; "));
-  }
-  return q;
-}
-
 const api = {
-  validateQuestion, validateTopic, validateContent, assertQuestion,
-  stripHtml, hasStaff,
+  validateQuestion, validateTopic, validateContent, hasStaff,
 };
 
 export default api;

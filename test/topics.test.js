@@ -1,32 +1,31 @@
 import { describe, it, expect } from "vitest";
 
-const { content, topics, session } = globalThis.MTT;
+const { content, topics } = globalThis.MTT;
 
 describe("topics - one enumeration across both curricula", () => {
-  it("lists written topics, then aural, each with its grade and domain", () => {
+  it("lists written topics, then aural, each with its grade", () => {
     const all = topics.list(content);
     const written = content.grades.flatMap((g) => g.topics);
     const aural = content.auralGrades.flatMap((g) => g.topics);
     expect(all.map((t) => t.id)).toEqual(written.concat(aural).map((t) => t.id));
-    expect(all.every((t) => Number.isInteger(t.grade) && typeof t.domain === "string")).toBe(true);
-    expect(all.slice(written.length).every((t) => t.domain === "Aural")).toBe(true);
+    expect(all.every((t) => Number.isInteger(t.grade))).toBe(true);
   });
 
-  it("keeps one curriculum or only quizable topics on request", () => {
-    expect(topics.list(content, { curriculum: "written" })).toEqual(session.allTopics(content));
-    expect(topics.list(content, { curriculum: "aural", quizable: true })).toEqual(session.auralTopics(content));
-    expect(topics.list(content, { quizable: true }).every((t) => typeof t.questions === "function")).toBe(true);
+  it("keeps one curriculum on request", () => {
+    const ids = (curriculum) => topics.list(content, { curriculum }).map((t) => t.id);
+    expect(ids("written")).toEqual(content.grades.flatMap((g) => g.topics.map((t) => t.id)));
+    expect(ids("aural")).toEqual(content.auralGrades.flatMap((g) => g.topics.map((t) => t.id)));
   });
 
   it("finds a topic in either curriculum by id, and says which", () => {
     expect(topics.find(content, "g1-notes").grade).toBe(1);
-    expect(topics.locate(content, "g8-aural-cadence")).toMatchObject({ curriculum: "aural", topic: { grade: 8, domain: "Aural" } });
+    expect(topics.locate(content, "g8-aural-cadence")).toMatchObject({ curriculum: "aural", topic: { grade: 8 } });
     expect(topics.find(content, "no-such-topic")).toBe(null);
   });
 
   it("reads content that has no aural tree", () => {
     const own = { grades: [{ grade: 2, topics: [{ id: "x", title: "X", questions: () => ({}) }] }] };
-    expect(topics.list(own)).toMatchObject([{ id: "x", grade: 2, domain: "Theory" }]);
+    expect(topics.list(own)).toMatchObject([{ id: "x", grade: 2 }]);
     expect(topics.gradeGroups(own)).toEqual(own.grades);
   });
 });

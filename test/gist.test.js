@@ -23,7 +23,7 @@ describe("GitHub Gist sync credentials", () => {
     const connected = await gist.connect("ghp_example_secret");
 
     expect(connected).toEqual({ username: "learner", gistId: "gist-7" });
-    expect(gist.getStatus()).toMatchObject({ connected: true, gistId: "gist-7", credentialStorage: "device" });
+    expect(gist.getStatus()).toMatchObject({ connected: true, gistId: "gist-7" });
     expect(storage.snapshot()).toEqual({
       "mtt.gh.token": "ghp_example_secret",
       "mtt.gh.gistId": "gist-7",
@@ -68,7 +68,7 @@ describe("GitHub Gist sync credentials", () => {
 
     gist.disconnect();
 
-    expect(gist.getStatus()).toMatchObject({ connected: false, gistId: null, credentialStorage: null, lastSuccess: null, error: null });
+    expect(gist.getStatus()).toMatchObject({ connected: false, gistId: null, lastSuccess: null, error: null });
     expect(storage.snapshot()).toEqual({});
   });
 

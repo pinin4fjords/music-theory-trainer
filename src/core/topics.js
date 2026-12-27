@@ -3,9 +3,7 @@
  * Content holds two topic trees, written theory (`content.grades`) and aural
  * (`content.auralGrades`), each a list of grade groups. Code that lists topics
  * or finds one by id goes through here rather than walking either tree, and
- * gets each topic as a shallow copy that also carries its group's `grade` (and
- * `role`, where the group has one) and its session `domain`: the topic's own
- * tag, else its curriculum's default.
+ * gets each topic as a shallow copy that also carries its group's `grade`.
  *
  * Every function takes the content object, so it works on any content with
  * that shape (tests pass in their own).
@@ -32,23 +30,14 @@ function gradeGroups(content, opts) {
   return curricula(opts).flatMap((c) => groupsOf(content, c));
 }
 
-function view(topic, group, curriculum) {
-  return Object.assign({}, topic, { grade: group.grade },
-    "role" in group ? { role: group.role } : {},
-    { domain: topic.domain || curriculum.domain });
-}
-
 function entries(content, opts) {
-  const quizable = !!(opts && opts.quizable);
   return curricula(opts).flatMap((c) => groupsOf(content, c).flatMap((g) => g.topics
-    .filter((t) => !quizable || typeof t.questions === "function")
-    .map((t) => ({ topic: view(t, g, c), curriculum: c.id }))));
+    .map((t) => ({ topic: { ...t, grade: g.grade }, curriculum: c.id }))));
 }
 
 /**
  * Every topic, in curriculum then syllabus order.
- * @param {{ curriculum?: "written"|"aural", quizable?: boolean }} [opts]
- *   `curriculum` keeps one tree; `quizable` keeps topics with a generator.
+ * @param {{ curriculum?: "written"|"aural" }} [opts] `curriculum` keeps one tree
  */
 function list(content, opts) {
   return entries(content, opts).map((e) => e.topic);
