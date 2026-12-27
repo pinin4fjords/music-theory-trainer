@@ -21,8 +21,8 @@ with a script tag the first time they are needed. `test/modules.test.js` checks 
 other file under `src/` is reachable from `main.js` and that the `sw.js` precache lists
 every file the page can load.
 
-Every file opens with a comment saying what it is for and what it exports, so this map stops at the
-directories and the places to start reading:
+Every file opens with a comment saying what it is for, so this map stops at the directories and the
+places to start reading:
 
 ```
 index.html

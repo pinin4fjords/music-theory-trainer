@@ -197,8 +197,9 @@ most often missed:
 - Update `README.md` and `docs/` where they describe what changed.
 
 **Checks.** CI runs the full suites, so don't run them locally: no
-`npm run check`, bare `npm test` or bare `npm run test:e2e`, even just before the push. `CONTRIBUTING.md` asks for them,
-but the green CI run in step 8 meets that. Locally, run only:
+`npm run check`, bare `npm test` or bare `npm run test:e2e`, even just before
+the push. `CONTRIBUTING.md` asks for them, but the green CI run in step 8 meets
+that. Locally, run only:
 
 - the test files you add or are unsure about, by path
   (`npm test -- test/<name>.test.js`), including to see a new test fail without
@@ -246,9 +247,8 @@ repeat your step 3 measurement.
 
 ## 7. Open the PR
 
-Fetch and merge `origin/main` first if it has moved. Then lint
-and type check as in step 5, and leave the suites to CI. Never rebase or
-force-push.
+Fetch and merge `origin/main` first if it has moved. Then lint and type check as
+in step 5, and leave the suites to CI. Never rebase or force-push.
 
 Before pushing, search the diff, commit messages and PR text for the exam
 board's name, em dashes and conflict markers.
@@ -258,6 +258,7 @@ Push once, when it is ready, without a skip-CI marker. In the PR body:
 - Put a closing keyword before each issue (`Closes #293. Closes #290.`), since
   GitHub ignores the later numbers in `Closes #293, #290`.
 - Describe what the PR does now compared with `main`, not how it got there.
+- Say what changes for a learner: merged PRs are the record of changes.
 - State the general problem and every place it was fixed, not only the reported
   one. Say where the issue's diagnosis was wrong or too narrow, and name any part
   left undone.
