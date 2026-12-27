@@ -44,6 +44,23 @@ describe("GitHub Gist sync credentials", () => {
     expect(storage.snapshot()).toEqual({});
   });
 
+  it("saves a token that can only edit Gists, and refuses one that can do more", async () => {
+    const connect = async (scopes) => {
+      const storage = memoryStore();
+      const headers = new Headers({ "X-OAuth-Scopes": scopes });
+      const fetch = vi.fn()
+        .mockResolvedValueOnce({ ...response({ login: "learner" }), headers })
+        .mockResolvedValueOnce({ ...response([]), headers });
+      const error = await gistModule.create({ storage, fetch }).connect("ghp_example_secret").then(() => null, (e) => e.message);
+      return { error, saved: storage.snapshot() };
+    };
+
+    expect(await connect("gist")).toEqual({ error: null, saved: { "mtt.gh.token": "ghp_example_secret" } });
+    const refused = await connect("gist, repo, user");
+    expect(refused.error).toContain("(repo, user)");
+    expect(refused.saved).toEqual({});
+  });
+
   it("reports blocked browser storage instead of claiming to be connected", async () => {
     const storage = {
       getItem: () => null,

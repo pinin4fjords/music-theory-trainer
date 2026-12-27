@@ -172,6 +172,14 @@ describe("storage - untrusted progress files", () => {
     expect(S.normalize({ misses: [{ staves: "junk", attempt: spec }] }).misses[0]).toMatchObject({ staves: [], attempt: spec });
   });
 
+  it("drops a miss's staves that hold a number too large to draw", () => {
+    const note = (extra) => ({ clef: "treble", notes: [{ letter: "C", accidental: 0, octave: 4, ...extra }] });
+    const kept = [note({ tremoloPair: 3, dots: 2 }), { ...note({ at: 322560 }), multiRest: 9, tuplets: [[0, 2]] }];
+    const dropped = [note({ tremoloPair: 1e10 }), note({ tremoloPair: "1e10" }), note({ octave: 1e6 }), { ...note(), tuplets: [[0, 1e10]] }];
+    kept.forEach((spec) => expect(S.normalize({ misses: [{ staves: [spec], attempt: spec }] }).misses[0]).toMatchObject({ staves: [spec], attempt: spec }));
+    dropped.forEach((spec) => expect(S.normalize({ misses: [{ prompt: "q", staves: [spec], attempt: spec }] }).misses[0]).toMatchObject({ prompt: "q", staves: [], attempt: null }));
+  });
+
   it("keeps only well-formed misconception log entries", () => {
     const s = S.normalize({ misconceptionLog: [{ id: "dot-ignored", objectiveId: 7, at: "x" }, { id: "" }, "junk", null] });
     expect(s.misconceptionLog).toEqual([{ id: "dot-ignored", objectiveId: "7", at: null }]);

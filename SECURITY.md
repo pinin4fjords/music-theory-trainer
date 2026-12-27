@@ -32,7 +32,10 @@ token at <https://github.com/settings/tokens> and then disconnect the device.
   origin without reviewing their access to browser storage.
 - Never include credentials in logs, errors, progress state, URLs, exports, test
   fixtures, or Gist content.
-- Validate the GitHub account and Gist lookup before retaining a new token.
+- Validate the GitHub account and Gist lookup before retaining a new token, and
+  refuse one with any scope but `gist`.
+- Package the site in a CI job that installs no npm packages, and pin actions to
+  commit hashes.
 - Keep disconnect covered by tests that verify removal of both local values.
 - Preserve the reconciliation rules in `src/core/versions.js` (`compare`) and
   `src/core/merge-progress.js`: a stale copy, or a blank copy from a fresh
@@ -47,5 +50,5 @@ token at <https://github.com/settings/tokens> and then disconnect the device.
 ## Reporting a vulnerability
 
 Do not open a public issue if a report contains a credential or a practical
-exploit. Contact the repository owner privately through their GitHub profile and
-revoke any affected token immediately.
+exploit. [Report it privately](https://github.com/pinin4fjords/music-theory-trainer/security/advisories/new)
+instead, and revoke any affected token immediately.

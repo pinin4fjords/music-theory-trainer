@@ -171,10 +171,20 @@ const MISS_STAVES_MAX = 3;
 // The longest answers, eight bars of three or four staves, come to about 13,000.
 const STAFF_CHARS_MAX = 24000;
 
+// Drawing a stave repeats some steps as many times as a number in it says, so a number
+// that no music needs could freeze the page. Numbers in text count, as they are read alike.
+const STAFF_NUMBER_MAX = 1000;
+const STAFF_NUMBERS_MAX = new Map(Object.entries({ octave: 9, accidental: 3, dots: 3, tremolo: 3, tremoloPair: 3, at: 1e7, ticks: 1e7 }));
+
+function boundedNumber(key, value) {
+  if (Math.abs(Number(value)) > (STAFF_NUMBERS_MAX.get(key) ?? STAFF_NUMBER_MAX)) throw new RangeError("Too large to draw: " + key);
+  return value;
+}
+
 function staffSpecOrNull(spec) {
   if (!isPlainObject(spec)) return null;
   try {
-    return JSON.stringify(spec).length <= STAFF_CHARS_MAX ? spec : null;
+    return JSON.stringify(spec, boundedNumber).length <= STAFF_CHARS_MAX ? spec : null;
   } catch { return null; }
 }
 
