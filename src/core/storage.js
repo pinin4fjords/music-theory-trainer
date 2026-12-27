@@ -68,6 +68,8 @@ function defaultState() {
     srs: {}, // objectiveId -> Card (see core/srs.js)
     // grade -> recent scheduled-theory results, oldest first (see core/auto-grade.js).
     gradeHistory: {},
+    gradeHistoryTimes: {}, // when those answers were given
+    gradeHistoryCleared: {}, // when a grade's were last dropped
     weeklyResults: {}, // Monday -> grade -> that week's tally (see core/trends.js)
     answerLog: [], // the latest answers, oldest first, if settings.logAnswers (see core/answer-log.js)
     legacyTopicSrs: {}, // topicId -> Card, from when progress was kept by topic. Nothing reads it.
@@ -300,6 +302,7 @@ function normalizeClean(data) {
   });
   out.legacyTopicSrs = isPlainObject(data.legacyTopicSrs) ? data.legacyTopicSrs : {};
   out.gradeHistory = autoGrade.normalize(data.gradeHistory);
+  Object.assign(out, autoGrade.normalizeTimes(data, out.gradeHistory));
   out.weeklyResults = trends.normalize(data.weeklyResults);
   out.labNotes = {};
   if (isPlainObject(data.labNotes)) {
