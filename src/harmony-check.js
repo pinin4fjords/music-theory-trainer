@@ -40,7 +40,8 @@ import VL from "./voice-leading.js";
 import stagedMarks from "./staged-marks.js";
 
 const midi = M.spelledToMidi;
-const { steps, sameName, holds, isAugmented } = VL;
+const { steps, holds, isAugmented } = VL;
+const { sameName } = M;
 const { verdict, sentences, moreOf } = stagedMarks;
 // How many letters up `b` is from `a`, whatever their octaves.
 const lettersUp = (a, b) => (steps(a, b) % 7 + 7) % 7;

@@ -5,10 +5,9 @@
  * written, and `chord`, optional, is the harmony it should spell, as
  * content/four-parts.js chordOf() gives it: { notes, root, tends, leading }. It returns
  * diagnostics in the order of the music, each
- *   { rule, level, profile, parts, at, note?, expected?, misconception }
+ *   { rule, level, profile, parts, at, note?, expected? }
  * `parts` are indices from the bass up and `at` the chords involved: one, or two in a
  * row. `level` is "error", or "advice" for something allowed but better avoided.
- * `misconception` groups rules broken for the same reason.
  *
  * RULES whose scope is "spelling" hold in any style: the notes have to spell the chord. Their
  * `profile` is null. All others are matters of style, so each PROFILES entry lists the
@@ -18,15 +17,15 @@
  * No text for learners is written here: see part-check.js.
  *
  * Default export: the module's API object.
- *   PARTS, RULES ({ scope: "spelling"|"chord"|"move", misconception } by rule), PROFILES
+ *   PARTS, RULES ({ scope: "spelling"|"chord"|"move" } by rule), PROFILES
  *   diagnose(chords, options), errorsIn(diagnostics)
  *   overlaps(from, to), isExposed(from, to), mustStep(chord, note, next), steps(a, b)
- *   sameName(a, b), holds(chord, note), isAugmented(a, b)
+ *   holds(chord, note), isAugmented(a, b)
  */
 import M from "./music.js";
 
 const midi = M.spelledToMidi;
-const sameName = (a, b) => M.spelledName(a) === M.spelledName(b);
+const { sameName } = M;
 const steps = (a, b) => M.diatonic(b) - M.diatonic(a);
 function isAugmented(a, b) {
   const { quality } = M.interval(a, b);
@@ -41,31 +40,31 @@ const PARTS = Object.freeze([
   { name: "soprano", ...range("C4", "G5") },
 ]);
 
-// What each rule looks at, and why learners tend to break it.
-const rule = (scope, misconception) => Object.freeze({ scope, misconception });
+// What each rule looks at.
+const rule = (scope) => Object.freeze({ scope });
 const RULES = Object.freeze({
-  "wrong-note": rule("spelling", "chord-spelling"),
-  misspelt: rule("spelling", "chord-spelling"),
-  "missing-note": rule("spelling", "chord-spelling"),
-  "no-fifth": rule("chord", "chord-spelling"),
-  "doubled-leading-note": rule("chord", "doubling"),
-  "doubled-seventh": rule("chord", "doubling"),
-  "doubled-third": rule("chord", "doubling"),
-  "doubled-six-four": rule("chord", "doubling"),
-  "out-of-range": rule("chord", "layout"),
-  "edge-of-range": rule("chord", "layout"),
-  crossing: rule("chord", "layout"),
-  spacing: rule("chord", "layout"),
-  "parallel-fifths": rule("move", "parallels"),
-  "parallel-octaves": rule("move", "parallels"),
-  exposed: rule("move", "parallels"),
-  "unresolved-leading-note": rule("move", "resolution"),
-  "unresolved-seventh": rule("move", "resolution"),
-  "unresolved-six-four": rule("move", "resolution"),
-  "leading-note-falls": rule("move", "resolution"),
-  "augmented-leap": rule("move", "melodic-line"),
-  "wide-leap": rule("move", "melodic-line"),
-  overlap: rule("move", "layout"),
+  "wrong-note": rule("spelling"),
+  misspelt: rule("spelling"),
+  "missing-note": rule("spelling"),
+  "no-fifth": rule("chord"),
+  "doubled-leading-note": rule("chord"),
+  "doubled-seventh": rule("chord"),
+  "doubled-third": rule("chord"),
+  "doubled-six-four": rule("chord"),
+  "out-of-range": rule("chord"),
+  "edge-of-range": rule("chord"),
+  crossing: rule("chord"),
+  spacing: rule("chord"),
+  "parallel-fifths": rule("move"),
+  "parallel-octaves": rule("move"),
+  exposed: rule("move"),
+  "unresolved-leading-note": rule("move"),
+  "unresolved-seventh": rule("move"),
+  "unresolved-six-four": rule("move"),
+  "leading-note-falls": rule("move"),
+  "augmented-leap": rule("move"),
+  "wide-leap": rule("move"),
+  overlap: rule("move"),
 });
 
 const TONAL = {
@@ -214,10 +213,9 @@ function between(a, b) {
 function diagnose(chords, { profile = "chorale" } = {}) {
   const style = PROFILES[profile];
   const graded = (at) => (found) => {
-    const { scope, misconception } = RULES[found.rule];
-    const invariant = scope === "spelling";
+    const invariant = RULES[found.rule].scope === "spelling";
     const level = invariant ? "error" : style[found.rule];
-    return level ? [{ ...found, at, level, profile: invariant ? null : profile, misconception }] : [];
+    return level ? [{ ...found, at, level, profile: invariant ? null : profile }] : [];
   };
   return chords.flatMap((c, i) => [
     ...(i ? between(chords[i - 1], c).flatMap(graded([i - 1, i])) : []),
@@ -227,6 +225,6 @@ function diagnose(chords, { profile = "chorale" } = {}) {
 
 const errorsIn = (diagnostics) => diagnostics.filter((d) => d.level === "error");
 
-const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, sameName, holds, isAugmented };
+const api = { PARTS, RULES, PROFILES, diagnose, errorsIn, overlaps, isExposed, mustStep, steps, holds, isAugmented };
 
 export default api;

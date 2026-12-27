@@ -134,7 +134,7 @@ describe("a wrong answer on the staff", () => {
   const press = (k) => main().querySelector(".note-slot").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
   const check = () => buttonByText(/Check answer/).click();
   const build = (task) => ask(choiceQ({ choices: ["Correct", "Not yet"], answer: "Correct", buildTask: {
-    clef: "treble", editableCols: [0], columns: [[note("C", 4)]], spelling: "exact", ignoreOctave: true,
+    clef: "treble", editableCols: [0], columns: [[note("C", 4)]], ignoreOctave: true,
     range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") }, answerText: "D", ...task } }));
 
   it("can be corrected in place, its marks going with the next edit", () => {

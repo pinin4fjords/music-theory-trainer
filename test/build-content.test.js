@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import H from "../src/content/build-tasks.js";
+import staffCheck from "../src/staff-check.js";
 
-const { staffEditor: SE, music: M, validate, rng } = globalThis.MTT;
+const { music: M, validate, rng } = globalThis.MTT;
 const TEST_META = { objectiveId: "test.build-helper", taskKind: "construct", strand: "notation", difficulty: 1 };
 
 // Column-major flat notes with their originating column index, matching the
@@ -33,7 +34,7 @@ describe("content - build-task generators", () => {
 
         const bt = q.buildTask;
         expect(Array.isArray(bt.target) && bt.target.length).toBeTruthy();
-        const opts = { spelling: bt.spelling, ignoreOctave: bt.ignoreOctave, ordered: bt.ordered };
+        const opts = { ignoreOctave: bt.ignoreOctave, ordered: bt.ordered };
 
         // Every target note is inside the editor's compass and legally spelt,
         // so the learner can actually reach it with steps + accidentals.
@@ -58,10 +59,10 @@ describe("content - build-task generators", () => {
         });
 
         expect(bt.resizable).toBe(chord);
-        expect(SE.grade(start.map((slot) => slot.n), bt.target, opts), "starts solved").toBe(false);
+        expect(staffCheck.grade(start.map((slot) => slot.n), bt.target, opts), "starts solved").toBe(false);
 
         // The target grades itself as correct under its own policy.
-        expect(SE.grade(bt.target, bt.target, opts)).toBe(true);
+        expect(staffCheck.grade(bt.target, bt.target, opts)).toBe(true);
       }
     });
   }
