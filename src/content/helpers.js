@@ -290,7 +290,7 @@ function keyName(key) { return M.spelledName(M.parseSpelled(key)); }
 
 const aOrAn = M.aOrAn;
 
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const cap = M.capitalise;
 // The end of a sentence whose last words are `html`, which may be an abbreviation with a full stop of its own.
 const ended = (html) => (/\.$/.test(N.plainText(html, true)) ? html : `${html}.`);
 

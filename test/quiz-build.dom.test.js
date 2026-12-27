@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("DOM - build-task quiz questions (issue #21)", () => {
-  const base = { clef: "treble", editableCols: [0], spelling: "exact", ignoreOctave: true, range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") } };
+  const base = { clef: "treble", editableCols: [0], ignoreOctave: true, range: { minMidi: M.noteToMidi("C4"), maxMidi: M.noteToMidi("C6") } };
 
   it("renders an interactive staff editor and a Check button instead of choices", () => {
     const main = renderBuild(instance, Object.assign({ columns: [[note("C", 0, 4)]], target: [note("C", 0, 4)] }, base));
@@ -149,7 +149,7 @@ describe("DOM - build-task quiz questions (issue #21)", () => {
 
 describe("DOM - build tasks answered on a piano", () => {
   const triad = {
-    clef: "treble", editableCols: [0], spelling: "exact", ignoreOctave: true,
+    clef: "treble", editableCols: [0], ignoreOctave: true,
     range: { minMidi: M.noteToMidi("A3"), maxMidi: M.noteToMidi("C6") },
     columns: [[note("C", 0, 4), note("E", 0, 4), note("G", 0, 4)]],
     target: [note("F", 0, 4), note("A", 0, 4), note("C", 0, 5)],

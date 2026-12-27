@@ -53,8 +53,7 @@ const WORDS = {
   exposed: [(d) => `${the(d)} move the same way into a 5th or octave, with a leap in the soprano. That makes it stand out`, "exposed 5th or octave"],
   overlap: [(d) => `${the(d)} overlap: one moves past where the other has just been`, "parts overlap"],
 };
-const pitch = (n) => M.spelledName(n) + n.octave;
-const rangeOf = ({ parts: [part] }) => `${pitch(VL.PARTS[part].low)} to ${pitch(VL.PARTS[part].high)}`;
+const rangeOf = ({ parts: [part] }) => `${M.spelledNoteName(VL.PARTS[part].low)} to ${M.spelledNoteName(VL.PARTS[part].high)}`;
 const where = ([first, second]) => (second === undefined ? `In chord ${first + 1}` : `From chord ${first + 1} to chord ${second + 1}`);
 const explain = (d) => `${where(d.at)}, ${WORDS[d.rule][0](d)}`;
 

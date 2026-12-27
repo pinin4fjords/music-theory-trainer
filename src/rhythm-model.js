@@ -564,7 +564,7 @@ function check(spec, model) {
 
 const api = {
   TICKS_PER_CROTCHET, result, VALUE_NAME, valueTicks, valueName, valueOfTicks, describeTicks, beamable, spans, metre, totalTicks,
-  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkGap, checkWholeBarRest, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
+  expectedBarlines, checkBarlines, checkBarTotals, restFault, checkGrouping, clearRests, partOfBeat, splits, barBeams, beamedPart, beamOptions, checkBeams, checkTuplets, check, widestBeams, joinSet, beamsFromJoins, beamCounts, sameBeamCounts, swapValues, evenSwaps, beamsIn,
 };
 
 export default api;

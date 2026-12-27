@@ -118,7 +118,6 @@ function buildQ(spec) {
     audio: sound,
     meta,
     buildTask: Object.assign({
-      spelling: "exact",
       allowAccidentals: true,
       resizable: false,
       keySignature: null,
@@ -147,7 +146,6 @@ function buildNoteQuestion(rng, grade = 1, c = pick(rng, SCOPE[grade].clefs)) {
     columns: [start],
     editableCols: [0],
     target,
-    spelling: "exact",
     ignoreOctave: true,
     explanation: `<b>${letter}</b> sits here on the ${c} clef.` + staffBlock({ clef: c, notes: target, accidentals: "none" }),
     audio: () => audio.note(target[0]),
@@ -339,7 +337,6 @@ function buildIntervalQ(rng, grade, pair, { context = "", nameOf = String } = {}
     columns: [[low], [start]],
     editableCols: [1],
     target,
-    spelling: "exact",
     ordered: true,
     readBack: ([from, to]) => {
       if (M.diatonic(to) < M.diatonic(from)) return `Your note is below ${M.spelledName(from)}, and it should be above.`;

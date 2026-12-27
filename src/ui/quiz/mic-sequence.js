@@ -139,7 +139,7 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.clef = clef;
-      button.textContent = clef.charAt(0).toUpperCase() + clef.slice(1);
+      button.textContent = music.capitalise(clef);
       button.addEventListener("click", function () { selectClef(clef); });
       controls.appendChild(button);
       clefButtons.push(button);

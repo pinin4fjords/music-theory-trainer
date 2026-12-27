@@ -113,7 +113,7 @@ const FEWEST_NOTES = 1.5; // to a bar
 
 const barsOf = (model) => melodyCheck.places(model).map(({ bar }) => bar);
 const wordOf = ({ notes, duration, dots, rest, tie }) =>
-  `${rest ? "rest" : notes.map((n) => M.spelledName(n) + n.octave).join("+")} ${duration} ${dots || 0} ${tie ? "tie" : ""}`;
+  `${rest ? "rest" : notes.map(M.spelledNoteName).join("+")} ${duration} ${dots || 0} ${tie ? "tie" : ""}`;
 function wordsByBar(events, bars) {
   const words = [];
   events.forEach((e, i) => { words[bars[i]] = `${words[bars[i]] || ""}${wordOf(e)},`; });
