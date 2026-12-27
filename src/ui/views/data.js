@@ -7,6 +7,7 @@
  *
  * Default export: the module's API object.
  */
+import persist from "../../core/persist.js";
 import versions from "../../core/versions.js";
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Motif+music+theory+trainer";
@@ -237,6 +238,7 @@ function render(main, ctx) {
       area.appendChild(C.el(`<p class="ok-line">✓ Auto-saving to <b>${C.escapeHtml(status.fileName || "your linked file")}</b> on every change.</p>`));
       area.appendChild(C.button("Stop auto-saving", async () => {
         await ctx.persist.unlinkFile();
+        ctx.noteFileResult({ file: persist.FILE_WRITE.UNLINKED });
         await refreshPersistence();
         say("File auto-save stopped.");
       }, { className: "ghost" }));
@@ -250,9 +252,10 @@ function render(main, ctx) {
           if (r.needsPermission) throw new Error("Permission refused");
           // Another device may have saved to the file meanwhile.
           store.hydrate(r.state);
-          await ctx.persist.mirror(store.get());
+          const isSaved = ctx.noteFileResult(await ctx.persist.mirror(store.get()));
           await refreshPersistence();
-          say("Save file reconnected.");
+          if (isSaved) say("Save file reconnected.");
+          else say("Couldn't save to the linked file.", true);
         } catch {
           say("Couldn't reconnect the save file.", true);
         }
@@ -281,22 +284,24 @@ function render(main, ctx) {
           answer: async (useOther) => {
             if (useOther) adopt(r.existing);
             else store.keepOver(r.existing);
-            await r.keep(store.get());
-            await fileLinked();
+            await fileLinked(await r.keep(store.get()));
           },
         });
         return;
       }
-      await fileLinked();
+      await fileLinked(r);
     } catch (error) {
       if (error && error.name === "AbortError") return;
       say("Couldn't link a save file." + (error && error.message ? " " + error.message : ""), true);
     }
   }
 
-  async function fileLinked() {
+  async function fileLinked(result) {
+    const isSaved = ctx.noteFileResult(result);
     await refreshPersistence();
-    say("Save file linked. Progress now auto-saves to it.");
+    if (isSaved) say("Save file linked. Progress now auto-saves to it.");
+    else if (!result || result.file === persist.FILE_WRITE.UNLINKED) say("Couldn't link a save file.", true);
+    else say("The file is linked, but progress couldn't be saved to it.", true);
   }
 
   function adopt(copy) {
@@ -333,6 +338,12 @@ function render(main, ctx) {
   function onSync() {
     renderSummary();
     renderGithubSyncIfChanged();
+    renderSyncingLine();
+  }
+
+  function renderSyncingLine() {
+    const line = view.querySelector("#github-syncing");
+    if (line) line.hidden = !!ctx.gist.getStatus().error;
   }
 
   async function chooseGithubCopy(useOther) {
@@ -369,7 +380,7 @@ function render(main, ctx) {
       }
       const connected = C.el(`
           <div class="github-connected">
-            ${shownState !== "on" ? "" : `<p class="ok-line">✓ Syncing automatically to a secret Gist.</p>`}
+            ${shownState !== "on" ? "" : `<p class="ok-line" id="github-syncing">✓ Syncing automatically to a secret Gist.</p>`}
             <div class="data-action-row"></div>
             <p class="data-note">The GitHub token is stored on this device so sync keeps working after you return. Any script running on this site's origin can read that token.</p>
             <p class="token-revoke">To remove access completely, <a href="${REVOKE_URL}" target="_blank" rel="noopener">delete the Motif token in GitHub <span aria-hidden="true">↗</span></a>, then disconnect it here.</p>
@@ -398,6 +409,7 @@ function render(main, ctx) {
         C.announce("Disconnected from GitHub and removed the saved credential and Gist link from this device.");
       }, { className: "ghost" }));
       area.appendChild(connected);
+      renderSyncingLine();
       return;
     }
 

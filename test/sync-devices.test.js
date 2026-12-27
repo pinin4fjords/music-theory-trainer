@@ -11,10 +11,11 @@ function memory(entries = {}) {
 }
 
 function github(remote = null) {
-  const gh = { remote, writes: 0, beforeWrite: null };
-  const file = () => ({ files: gh.remote ? { [gistModule.GIST_FILE]: { content: JSON.stringify(gh.remote) } } : {} });
+  // `answer`, when set, is what GitHub sends back for the Gist in place of `remote`.
+  const gh = { remote, writes: 0, beforeWrite: null, answer: null };
+  const file = () => gh.answer || ({ files: gh.remote ? { [gistModule.GIST_FILE]: { content: JSON.stringify(gh.remote) } } : {} });
   gh.fetch = async (_, { method = "GET", body } = {}) => {
-    if (method === "GET") { const held = file(); return { ok: true, status: 200, json: async () => held }; }
+    if (method === "GET") { const held = file(); return { ok: true, status: 200, json: async () => held, text: async () => "" }; }
     if (gh.beforeWrite) await gh.beforeWrite();
     gh.writes += 1;
     gh.remote = JSON.parse(JSON.parse(body).files[gistModule.GIST_FILE].content);
@@ -31,7 +32,7 @@ function device(gh, { clock = 0, saved = null } = {}) {
   const silent = { addEventListener() {} };
   const sync = syncModule.create({ doc: silent, win: {}, store, gist, router: { getCurrent: () => "quiz" } });
   sync.markReconciled();
-  return { store, sync: sync.syncGist, choice: sync.copyToChoose, reconnect: () => tokens.setItem("mtt.gh.sync", JSON.stringify({ undecided: true })), practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
+  return { store, sync: sync.syncGist, status: gist.getStatus, isUndecided: gist.isUndecided, choice: sync.copyToChoose, reconnect: () => tokens.setItem("mtt.gh.sync", JSON.stringify({ undecided: true })), practise: (id) => store.recordAnswer(id, { correct: true }), skills: () => Object.keys(store.srsMap()).sort() };
 }
 
 /** Syncs every device in turn until a whole round writes nothing. */
@@ -161,5 +162,61 @@ describe("devices sharing a Gist", () => {
     await settle(gh, [a, b]);
     [a, b].forEach((d) => expect(d.skills()).toEqual(["a", "b", "first"]));
     expect(gh.remote.stateVersion).toBe(4);
+  });
+});
+
+describe("a Gist whose progress can't be read", () => {
+  const held = (file) => ({ files: { [gistModule.GIST_FILE]: file } });
+
+  it.each([
+    ["another kind of JSON object", held({ content: '{"notes":["mine"]}' }), /isn't progress Motif can read/],
+    ["another app's settings", held({ content: '{"settings":{"editor.fontSize":14},"extensions":["x"]}' }), /isn't progress Motif can read/],
+    ["notes with a streak", held({ content: '{"streak":5,"notes":["mine"]}' }), /isn't progress Motif can read/],
+    ["progress without its cards", held({ content: '{"srs":null,"settings":{}}' }), /isn't progress Motif can read/],
+    ["a JSON list", held({ content: "[1]" }), /isn't progress Motif can read/],
+    ["a bare JSON value", held({ content: "0" }), /isn't progress Motif can read/],
+    ["text that isn't JSON", held({ content: '{"srs":{' }), /isn't progress Motif can read/],
+    ["progress from a newer version", held({ content: '{"stateVersion":99,"srs":{}}' }), /newer version/],
+    ["a file sent without its text", held({}), /Could not read/],
+    ["a long file that downloads empty", held({ truncated: true, content: "", raw_url: "https://raw" }), /Could not read/],
+    ["an answer that isn't a Gist", {}, /Could not read/],
+  ])("is left alone, and the learner told, when it is %s", async (_, answer, message) => {
+    const gh = github();
+    const d = device(gh);
+    d.practise("here");
+    gh.answer = answer;
+    d.reconnect();
+    for (let i = 0; i < 2; i++) await expect(d.sync()).rejects.toThrow(message);
+    expect(gh.writes).toBe(0);
+    expect(d.skills()).toEqual(["here"]);
+    expect(d.status().error).toMatch(message);
+    expect(d.isUndecided()).toBe(true);
+
+    gh.answer = null;
+    await d.sync();
+    expect([gh.writes, d.status().error]).toEqual([1, null]);
+  });
+
+  it("is synced with when it holds a copy just reset", async () => {
+    const gh = github();
+    const [a, b] = [device(gh), device(gh)];
+    a.practise("before");
+    await settle(gh, [a, b]);
+    a.store.reset();
+    await settle(gh, [a, b]);
+    b.practise("after");
+    await settle(gh, [a, b]);
+    [a, b].forEach((d) => expect(d.skills()).toEqual(["after"]));
+  });
+
+  it.each([["has no progress file", { files: {} }], ["holds an empty one", held({ content: "" })], ["holds an empty object", held({ content: "{}" })],
+    ["holds a copy with no practice", held({ content: JSON.stringify(storage.defaultState()) })],
+    ["holds a first-version copy with no practice", held({ content: '{"boxes":{},"lastSeen":{},"streak":0,"lastDay":null,"totalAnswered":0,"settings":{"sound":true,"grade":4}}' })]])("is filled when it %s", async (_, answer) => {
+    const gh = github();
+    gh.answer = answer;
+    const d = device(gh);
+    d.practise("here");
+    await d.sync();
+    expect(Object.keys(gh.remote.srs)).toEqual(["here"]);
   });
 });

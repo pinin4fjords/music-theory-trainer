@@ -103,21 +103,15 @@ describe("content generators - property/smoke tests", () => {
       D: { "Modulates to the dominant": "G♯", "Modulates to the subdominant": "C", "Modulates to the relative minor": "A♯ (leading note of B minor)" },
     };
     const r = rng.create("mod-accidentals");
-    const seenByKey = {};
-    for (let i = 0; i < 200 && Object.keys(seenByKey).length < 4; i++) {
+    const unseen = new Set(Object.keys(expected).flatMap((key) => Object.keys(expected[key]).map((answer) => `${key}: ${answer}`)));
+    for (let i = 0; i < 400 && unseen.size; i++) {
       const q = topic.questions(r);
       const key = q.prompt.match(/starts in <b>([A-G][♯♭]?) major/)[1];
-      const note = q.explanation.match(/listen for <b>([^<]+)<\/b>/)[1];
-      seenByKey[key] = seenByKey[key] || {};
-      seenByKey[key][q.answer] = note;
+      if (!expected[key]) continue;
+      expect(q.explanation.match(/listen for <b>([^<]+)<\/b>/)[1], `${key}: ${q.answer}`).toBe(expected[key][q.answer]);
+      unseen.delete(`${key}: ${q.answer}`);
     }
-    for (const key of Object.keys(expected)) {
-      for (const answer of Object.keys(expected[key])) {
-        if (seenByKey[key] && seenByKey[key][answer]) {
-          expect(seenByKey[key][answer]).toBe(expected[key][answer]);
-        }
-      }
-    }
+    expect([...unseen]).toEqual([]);
   });
 
   it("a written melodic minor scale is judged by the notes drawn, in each direction", () => {
