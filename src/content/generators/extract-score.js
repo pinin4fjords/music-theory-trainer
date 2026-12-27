@@ -28,6 +28,7 @@ import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 import signsData from "../data/signs.js";
 import ornamentsData from "../data/ornaments.js";
+import melodyEngine from "../aural/melody-engine.js";
 import phraseEngine from "../aural/phrase-engine.js";
 import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
@@ -38,7 +39,8 @@ const { composeBar, flatten } = rhythmBuild;
 const { synonyms, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, upperClef, PASSAGE_INSTRUMENTS } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
-const { generatePhrase, melodicFaults, spellNote } = phraseEngine;
+const { melodicFaults } = melodyEngine;
+const { generatePhrase, spellNote } = phraseEngine;
 const { BARS, ARTICULATIONS } = real;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 

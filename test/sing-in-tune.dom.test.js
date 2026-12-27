@@ -47,7 +47,7 @@ async function begin() {
   await vi.advanceTimersByTimeAsync(10000);
   expect(mic.open).toBe(1);
 }
-const sing = (midi, frames) => { for (let i = 0; i < frames; i++) mic.onPitch({ midi, cents: 0, clarity: 0.95 }); };
+const sing = (midi, frames) => { for (let i = 0; i < frames; i++) mic.onPitch({ midi, cents: 0, exact: midi, clarity: 0.95 }); };
 
 describe("Sing in tune", () => {
   it("plays the line with the microphone closed, then follows the voice to the end", async () => {
@@ -163,7 +163,7 @@ describe("Sing in tune", () => {
     openActivity(1);
     await begin();
     for (let i = 0; i < 20 && mic.open; i++) {
-      mic.onPitch({ midi: 50, cents: 0, clarity: 0.95 });
+      mic.onPitch({ midi: 50, cents: 0, exact: 50, clarity: 0.95 });
       vi.advanceTimersByTime(10000);
     }
     expect(mic.open).toBe(0);

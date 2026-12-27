@@ -57,9 +57,12 @@ function scaleOffsets(type) {
   return [0, ...SCALE_STEPS[type].slice(0, -1).map((s) => (total += s))];
 }
 
+// Pitch class (0-11) of a MIDI number, or of the interval between two.
+function pcOf(midi) { return ((midi % 12) + 12) % 12; }
+
 // Pitch class (0-11) of a key or note name such as "Bb", "F#" or "F𝄪".
 function pitchClass(name) {
-  return ((spelledToMidi(parseSpelled(name)) % 12) + 12) % 12;
+  return pcOf(spelledToMidi(parseSpelled(name)));
 }
 
 // Unspelled note name for a MIDI number ("C4", "B♭3"), for pitches that have
@@ -68,7 +71,7 @@ const NAMES_SHARP = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A
 const NAMES_FLAT = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 function midiToSpelled(midi, useFlats) {
   const names = useFlats ? NAMES_FLAT : NAMES_SHARP;
-  return parseSpelled(names[((midi % 12) + 12) % 12], Math.floor(midi / 12) - 1);
+  return parseSpelled(names[pcOf(midi)], Math.floor(midi / 12) - 1);
 }
 function midiToName(midi, useFlats) {
   if (midi == null) return "–";
@@ -559,7 +562,7 @@ const compoundName = (name) => (parseIntervalName(name).number > 8 ? `compound $
 const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
   MAJOR_SIGNATURES, SHARP_ORDER, FLAT_ORDER, BEAT_UNIT,
-  noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pitchClass, scaleOffsets,
+  noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pcOf, pitchClass, scaleOffsets,
   spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,

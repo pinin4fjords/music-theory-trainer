@@ -244,9 +244,9 @@ function render(view, ctx) {
     C.announce(turn);
   }
 
-  function onPitch({ midi, cents }) {
+  function onPitch({ exact }) {
     if (state !== "listening") return;
-    const heard = guide.feed(midi == null ? null : midi + cents / 100);
+    const heard = guide.feed(exact);
     if (!heard) {
       follow(null);
       reading.textContent = "";

@@ -72,7 +72,7 @@ function keyChord(key, mode, roman, position) {
 
 const tonicOf = (key, mode) => keyChord(key, mode, M.romanNumeral(key, mode, 1));
 
-// exam-board chord-answer vocabulary: every naming (Roman numeral, technical name)
+// Chord-answer vocabulary: every naming (Roman numeral, technical name)
 // is accepted in the exam, so labels carry both.
 function technicalName(roman) {
   return M.degreeName(M.romanDegree(roman)) + (/7$/.test(roman) ? " 7th" : "");
@@ -182,7 +182,7 @@ function auralCadenceQuestion(rng, count, grade) {
   return cadenceAsked(rng, stim, key, mode, type, count);
 }
 
-// exam-board 7C(ii): a cadence is played, then the candidate names the TWO chords
+// Grade 7 Test C(ii): a cadence is played, then the candidate names the TWO chords
 // that formed it. The chord pool is the official Grade 7 set (tonic,
 // subdominant, dominant, dominant 7th, submediant), all root position; the
 // two-chord pairs are genuine cadential progressions rather than generic
@@ -245,7 +245,7 @@ function g7Cadence(rng) {
   return { key, mode, chosen, stim };
 }
 
-// exam-board 7C(i)-(ii): one phrase in a major or minor key whose cadence is
+// Grade 7 Test C(i)-(ii): one phrase in a major or minor key whose cadence is
 // named, then the two chords that formed it, played as a pair after the key
 // chord. The cadence and the chords are the same.
 function g7CadenceAndChords(rng) {
@@ -428,7 +428,7 @@ function g7ModulationQuestion(rng) { return modulationQuestion(rng, 7); }
 
 function g8CadenceQuestion(rng) { return auralCadenceQuestion(rng, 4, 8); }
 
-// exam-board 8A(iii): name all three chords of a cadential progression (approach
+// Grade 8 Test A(iii): name all three chords of a cadential progression (approach
 // chord + the two cadence chords), drawn from the Grade 8 vocabulary. Each
 // progression is written for a major key with its positions fixed, so its
 // voice leading is idiomatic and its gloss names the cadence it forms.
@@ -514,7 +514,7 @@ function g8ChordProgressionQuestion(rng) {
   }, progressionNamed(rng, prog));
 }
 
-// exam-board 8A(ii)-(iii): the cadence ending a phrase, then the three chords
+// Grade 8 Test A(ii)-(iii): the cadence ending a phrase, then the three chords
 // of that cadential progression, played after the key chord in sequence and
 // then one at a time.
 function g8CadenceAndChords(rng) {
@@ -530,7 +530,8 @@ function g8CadenceAndChords(rng) {
     }, progressionNamed(rng, prog)),
   };
 }
-// exam-board 8C presents two passages, one starting major and one starting minor,
+
+// Grade 8 Test C presents two passages, one starting major and one starting minor,
 // so Grade 8 mixes the major-start and minor-start modulation stimuli.
 function g8ModulationQuestion(rng) { return rng.bool() ? minorModulationQuestion(rng, 8) : modulationQuestion(rng, 8); }
 

@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
+import melodyEngine from "../src/content/aural/melody-engine.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";
 import performance from "../src/content/aural/performance.js";
 import R from "../src/core/rng.js";
 import M from "../src/music.js";
 import chords from "../src/content/data/chords.js";
 
-const { generatePhrase, melodicFaults, spellNote, METRES, PLANS } = phraseEngine;
+const { generatePhrase, metreShape, spellNote, PLANS } = phraseEngine;
+const { melodicFaults } = melodyEngine;
 
 const KEYS = { keys: ["C", "G", "D", "A", "F", "Bb", "Eb"], minorKeys: ["A", "E", "B", "D", "G", "C", "F#"] };
 const pc = (m) => ((m % 12) + 12) % 12;
@@ -33,7 +35,7 @@ function samples(spec, n, seed) {
 }
 
 const CASES = [];
-for (const metre of Object.keys(METRES)) {
+for (const metre of ["2/4", "3/4", "4/4", "6/8"]) {
   for (const cadence of Object.keys(PLANS)) {
     for (const mode of ["major", "minor"]) CASES.push({ metre, cadence, mode });
   }
@@ -43,7 +45,7 @@ describe("phrase engine", () => {
   it.each(CASES.map((c) => [`${c.metre} ${c.cadence} ${c.mode}`, c]))("%s: 40 phrases keep every property", (_, c) => {
     for (const bars of [4, 8]) {
       for (const p of samples(Object.assign({ bars }, c), 20, `${c.metre}-${c.cadence}-${c.mode}-${bars}`)) {
-        const { beatsPerBar, beatUnit } = METRES[c.metre];
+        const { beatsPerBar, beatUnit } = metreShape(c.metre);
         const barLen = beatsPerBar * beatUnit;
         const tonic = M.pitchClass(p.key);
         const allowed = keyPcs(p.key, p.mode);

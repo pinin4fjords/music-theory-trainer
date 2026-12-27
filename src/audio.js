@@ -121,8 +121,7 @@ function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
 function pianoEngine() {
   if (!enabled || !isAvailable()) return null;
   const p = audioPiano;
-  if (!p) return null;
-  if (p.preload) p.preload();
+  p.preload();
   // A piano given up on is used after all if it does load.
   return pianoFailed && !p.isReady() ? null : p;
 }
@@ -425,8 +424,7 @@ function halt() {
   const waiters = readyWaiters;
   readyWaiters = [];
   waiters.forEach((resolve) => resolve(false));
-  const p = audioPiano;
-  if (p && p.cancel) { try { p.cancel(); } catch { /* ok */ } }
+  try { audioPiano.cancel(); } catch { /* ok */ }
   if (cut) cutListeners.emit();
 }
 

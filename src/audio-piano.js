@@ -96,10 +96,8 @@ function ensure() {
 
 function toMidi(n) {
   if (typeof n === "number") return Math.round(n);
-  const M = music;
-  if (!M) return 60;
-  if (typeof n === "string") return Math.round(12 * Math.log2(M.noteToFreq(n) / 440) + 69);
-  if (typeof n === "object") return M.spelledToMidi(n);
+  if (typeof n === "string") return Math.round(12 * Math.log2(music.noteToFreq(n) / 440) + 69);
+  if (typeof n === "object") return music.spelledToMidi(n);
   return 60;
 }
 

@@ -3,7 +3,7 @@ import RM from "../src/rhythm-model.js";
 import extractGen from "../src/content/generators/extract.js";
 import terminology from "../src/content/generators/terminology.js";
 import instruments from "../src/content/data/instruments.js";
-import phraseEngine from "../src/content/aural/phrase-engine.js";
+import melodyEngine from "../src/content/aural/melody-engine.js";
 import realExtracts from "../src/content/generators/extract-real.js";
 import { families } from "./question-families.js";
 
@@ -189,7 +189,7 @@ describe.each([1, 2, 3, 4, 5])("Grade %i extract sets", (grade) => {
   it("print a melody free of awkward intervals, in the key", () => {
     all.forEach(({ q, spec }) => {
       const notes = spec.notes.filter((n) => !n.rest).map(midi);
-      expect(phraseEngine.melodicFaults(notes, M.pitchClass(q.meta.key), q.meta.mode), JSON.stringify(spec.notes.map((n) => M.spelledName(n)))).toEqual([]);
+      expect(melodyEngine.melodicFaults(notes, M.pitchClass(q.meta.key), q.meta.mode), JSON.stringify(spec.notes.map((n) => M.spelledName(n)))).toEqual([]);
     });
   });
 

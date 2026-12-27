@@ -43,17 +43,11 @@ import melodyEngine from "./melody-engine.js";
 import RM from "../../rhythm-model.js";
 import helpers from "../helpers.js";
 
-const { pcOf, melodicFaults, DEGREE_OF } = melodyEngine;
+const { pcOf } = M;
+const { melodicFaults, DEGREE_OF } = melodyEngine;
 
 const MAJOR = M.scaleOffsets("major");
 const NATURAL_MINOR = M.scaleOffsets("naturalMinor");
-
-const METRES = {
-  "2/4": { beatsPerBar: 2, beatUnit: 1 },
-  "3/4": { beatsPerBar: 3, beatUnit: 1 },
-  "4/4": { beatsPerBar: 4, beatUnit: 1 },
-  "6/8": { beatsPerBar: 2, beatUnit: 1.5 },
-};
 
 // One-bar tune rhythms per metre, in crotchet beats. Each starts with a note
 // on the downbeat, so the bar's first beat is always sounded.
@@ -350,8 +344,6 @@ function generatePhrase(rng, spec) {
   };
 }
 
-const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
-
 // An in-key MIDI note written in `key`: the letter of its scale degree, so a
 // minor key's raised 6th and 7th are sharpened degrees (G♯ in A minor, never
 // A♭), with whatever accidental brings that letter to the pitch.
@@ -359,11 +351,11 @@ function spellNote(midi, key, mode) {
   const tonicPc = M.pitchClass(key);
   const deg = DEGREE_OF[mode][pcOf(midi - tonicPc)];
   if (deg == null) throw new Error(`MIDI ${midi} is outside ${key} ${mode}`);
-  const letter = LETTERS[(LETTERS.indexOf(key[0]) + deg) % 7];
+  const letter = M.LETTERS[(M.LETTERS.indexOf(key[0]) + deg) % 7];
   const octave = Math.floor((midi - M.spelledToMidi(M.spelled(letter, 0, 0)) + 2) / 12);
   return M.spelled(letter, midi - M.spelledToMidi(M.spelled(letter, 0, octave)), octave);
 }
 
-const api = { generatePhrase, barRhythms, melodicFaults, spellNote, pcOf, METRES, PLANS };
+const api = { generatePhrase, barRhythms, metreShape, spellNote, PLANS };
 
 export default api;

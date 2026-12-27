@@ -11,7 +11,7 @@
  * Usage:
  *   import mic from "./audio-input.js";
  *   const err = await mic.probe();              // null when the mic can be used
- *   const stop = mic.startPitchDetection(({ midi, cents, clarity }) => { … });
+ *   const stop = mic.startPitchDetection(({ midi, cents, exact, clarity }) => { … });
  *   stop(); // stop the detector
  */
 
@@ -265,17 +265,18 @@ async function openTake(windowSize, hopMs, mode, onFrame) {
   return () => endTake(take);
 }
 
-// Starts pitch detection. Calls `onPitch({ midi, cents, clarity, hz })` on
-// each frame. Resolves to a stop function. Rejects if permission is denied.
+// Starts pitch detection. Calls `onPitch({ midi, cents, exact, clarity })` on
+// each frame: the nearest note, how far the pitch is from it, and the two together as a
+// fractional MIDI number. `midi` and `exact` are null when no pitch is heard. Resolves to a stop function. Rejects if permission is denied.
 function startPitchDetection(onPitch) {
   return openTake(BUFFER_SIZE, PITCH_HOP_MS, "samples", ({ buf }, sampleRate) => {
     const { hz, clarity } = detectPitch(buf, sampleRate);
     if (clarity < MIN_CLARITY || hz <= 0) {
-      onPitch({ midi: null, cents: 0, clarity, hz: 0 });
+      onPitch({ midi: null, cents: 0, exact: null, clarity });
       return;
     }
     const { midi, cents } = midiAndCents(hz);
-    onPitch({ midi, cents, clarity, hz });
+    onPitch({ midi, cents, exact: midi + cents / 100, clarity });
   });
 }
 
@@ -290,9 +291,8 @@ const ONSET_HOP_MS = 16;
 // every ~ONSET_HOP_MS, where `t` is milliseconds since the stream opened and
 // `energy` is the frame RMS. Resolves to a stop function. Only one take runs
 // at a time, so this cannot run alongside pitch detection.
-function startOnsetDetection(onFrame, opts) {
-  const hopMs = (opts && opts.hopMs) || ONSET_HOP_MS;
-  return openTake(1024, hopMs, "energy", onFrame);
+function startOnsetDetection(onFrame) {
+  return openTake(1024, ONSET_HOP_MS, "energy", onFrame);
 }
 
 const api = {
@@ -304,10 +304,8 @@ const api = {
   ONSET_HOP_MS,
   PITCH_HOP_MS,
   hzToMidi,
-  midiAndCents,
   detectPitch,
   MIN_CLARITY,
-  MIN_RMS,
 };
 
 export default api;

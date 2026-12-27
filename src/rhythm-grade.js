@@ -32,36 +32,35 @@ function toIOIs(times) {
   return out;
 }
 
+// An onset is at least this many times the mean energy of the frames just before it.
+const ONSET_RATIO = 1.8;
+const BASELINE_FRAMES = 8;
+// It also clears the larger of a fixed energy and a share of the take's loudest frame.
+const ONSET_FLOOR = 0.008;
+const ONSET_FLOOR_SHARE = 0.08;
+
 // Peak-pick onsets from an energy envelope. `frames` is a sequence of
 // non-negative energy readings (e.g. per-frame RMS) spaced `hopMs` apart. An
 // onset is a local maximum that rises sharply above the recent local baseline
 // and clears an absolute floor, with a refractory gap so one clap's decay
 // ripple can't register twice. Returns onset times in milliseconds.
-function detectOnsets(frames, opts) {
-  opts = opts || {};
-  const hopMs = opts.hopMs != null ? opts.hopMs : audioInput.ONSET_HOP_MS;
-  const refractoryMs = opts.refractoryMs != null ? opts.refractoryMs : 90;
-  const ratio = opts.ratio != null ? opts.ratio : 1.8;
-  const windowFrames = opts.windowFrames != null ? opts.windowFrames : 8;
-  const floor = opts.floor != null ? opts.floor : 0.008;
-  const floorFrac = opts.floorFrac != null ? opts.floorFrac : 0.08;
-
+function detectOnsets(frames, { hopMs = audioInput.ONSET_HOP_MS, refractoryMs = 90 } = {}) {
   const n = frames.length;
   if (n === 0) return [];
 
   let globalMax = 0;
   for (let i = 0; i < n; i++) if (frames[i] > globalMax) globalMax = frames[i];
-  const absFloor = Math.max(floor, globalMax * floorFrac);
+  const absFloor = Math.max(ONSET_FLOOR, globalMax * ONSET_FLOOR_SHARE);
 
   const onsets = [];
   let lastOnsetFrame = -Infinity;
   for (let i = 1; i < n; i++) {
     let sum = 0, cnt = 0;
-    for (let j = Math.max(0, i - windowFrames); j < i; j++) { sum += frames[j]; cnt++; }
+    for (let j = Math.max(0, i - BASELINE_FRAMES); j < i; j++) { sum += frames[j]; cnt++; }
     const baseline = cnt ? sum / cnt : 0;
     const rising = frames[i] > frames[i - 1];
     const isLocalMax = i + 1 >= n || frames[i] >= frames[i + 1];
-    const strong = frames[i] >= absFloor && frames[i] >= baseline * ratio;
+    const strong = frames[i] >= absFloor && frames[i] >= baseline * ONSET_RATIO;
     if (rising && isLocalMax && strong && (i - lastOnsetFrame) * hopMs >= refractoryMs) {
       onsets.push(i * hopMs);
       lastOnsetFrame = i;
@@ -69,6 +68,12 @@ function detectOnsets(frames, opts) {
   }
   return onsets;
 }
+
+// How far a gap may be from its length at the tempo clapped, as a fraction of that length.
+const GAP_TOLERANCE = 0.28;
+
+// The share of a rhythm's gaps that must be in time for it to pass.
+const CLAP_PASS = 0.75;
 
 // A sound this many times the rhythm's longest gap away from it, both as played and
 // at the tempo clapped, is a noise beside the rhythm.
@@ -85,9 +90,9 @@ const SLIP_AMONG = 0.003;
 const NOISE = 0.02;
 
 // `claps` and `notes` are times in ms at the same tempo.
-function gapInTime(claps, notes, tolerance, clap, nextClap, note, nextNote) {
+function gapInTime(claps, notes, clap, nextClap, note, nextNote) {
   const expected = notes[nextNote] - notes[note];
-  return Math.abs(claps[nextClap] - claps[clap] - expected) <= tolerance * expected;
+  return Math.abs(claps[nextClap] - claps[clap] - expected) <= GAP_TOLERANCE * expected;
 }
 
 // Match claps to notes, first to first and last to last, with the fewest mistakes
@@ -96,15 +101,15 @@ function gapInTime(claps, notes, tolerance, clap, nextClap, note, nextNote) {
 // up. Returns the gaps in time less the extra claps as `value`, and the `steps`
 // from each clap matched to the next, as `{ from, note, extras, inTime }`: the
 // notes it runs between, the extra claps in it, and whether it was in time.
-function matchClaps(claps, notes, tolerance) {
+function matchClaps(claps, notes) {
   const lastClap = claps.length - 1;
   const lastNote = notes.length - 1;
   // best[clap][note]: the best match up to that clap, given that it is that note.
   const best = claps.map(function () { return new Array(notes.length).fill(null); });
   best[0][0] = { value: 0, prev: null, step: null };
   function extend(clap, note, nextClap, nextNote) {
-    const inTime = gapInTime(claps, notes, tolerance, clap, nextClap, note, nextNote)
-      || gapInTime(claps, notes, tolerance, clap, clap + 1, note, note + 1);
+    const inTime = gapInTime(claps, notes, clap, nextClap, note, nextNote)
+      || gapInTime(claps, notes, clap, clap + 1, note, note + 1);
     const extras = nextClap - clap - 1;
     const missed = nextNote - note - 1;
     const prev = best[clap][note];
@@ -151,7 +156,7 @@ function nearerRhythm(gaps, targets, others) {
 }
 
 // Read a take as a rhythm. It is `exact` if every note has a clap, in order, with
-// nothing else but noises, at least `passScore` of the gaps are in time, and it is
+// nothing else but noises, at least CLAP_PASS of the gaps are in time, and it is
 // not clearly nearer to one of `others`.
 // Otherwise this is the reading with the fewest mistakes, trying each way to leave
 // out a few sounds or notes at its ends. The tempo is set by the claps matched,
@@ -163,7 +168,7 @@ function nearerRhythm(gaps, targets, others) {
 //   extras   `{ after }` for each extra clap, the note it follows (-1: before the first)
 //   missed   notes with no clap
 //   strays   noises
-function readClaps(targets, onsets, { tolerance, passScore, others }) {
+function readClaps(targets, onsets, others) {
   const written = [0];
   targets.forEach(function (gap, i) { written.push(written[i] + gap); });
   const longest = Math.max.apply(null, targets);
@@ -191,8 +196,8 @@ function readClaps(targets, onsets, { tolerance, passScore, others }) {
     const strays = clapsOut.before + clapsOut.after;
     const left = m - strays === n ? leaving(clapsOut, LEFT_OUT[0]) : null;
     if (!left || [left.gapsBefore, left.gapsAfter].some(function (gaps) { return gaps.length && gaps[0] < left.apart; })) continue;
-    const inTime = targets.map(function (_, i) { return gapInTime(left.claps, left.notes, tolerance, i, i + 1, i, i + 1); });
-    if (inTime.filter(Boolean).length < passScore * targets.length) continue;
+    const inTime = targets.map(function (_, i) { return gapInTime(left.claps, left.notes, i, i + 1, i, i + 1); });
+    if (inTime.filter(Boolean).length < CLAP_PASS * targets.length) continue;
     const other = nearerRhythm(toIOIs(left.claps), targets, others);
     const count = inTime.filter(Boolean).length;
     const shared = other ? inTime.filter(function (ok, i) { return ok && other[i] === targets[i]; }).length : count;
@@ -209,7 +214,7 @@ function readClaps(targets, onsets, { tolerance, passScore, others }) {
     for (const notesOut of LEFT_OUT) {
       const left = leaving(clapsOut, notesOut);
       if (!left) continue;
-      const { value, steps } = matchClaps(left.claps, left.notes, tolerance);
+      const { value, steps } = matchClaps(left.claps, left.notes);
       const extrasBefore = extrasBeyond(left.gapsBefore, notesOut.before, left.apart);
       const extrasAfter = extrasBeyond(left.gapsAfter, notesOut.after, left.apart);
       const strays = Math.max(0, clapsOut.before - notesOut.before) + Math.max(0, clapsOut.after - notesOut.after) - extrasBefore - extrasAfter;
@@ -247,20 +252,16 @@ const PLACEABLE = 0.5;
 // Grade a clapped rhythm against target inter-onset intervals. Tempo is
 // normalised out (a correct rhythm clapped fast or slow still passes): the tempo
 // is set by the claps, then each interval is checked against its scaled target
-// within `tolerance` (a fraction of that interval). An extra or missed clap is one
+// within GAP_TOLERANCE. An extra or missed clap is one
 // mistake but never passes, as it makes a different rhythm. A noise apart from the
 // rhythm is no mistake.
 //
-// targetIOIs and onsetTimes are in ms. opts.others are the gaps of other rhythms this
+// targetIOIs and onsetTimes are in ms. `others` are the gaps of other rhythms this
 // one could be taken for, at the same tempo: a take clearly nearer to one of them is
 // that rhythm, and fails.
 // The result's `matched` is the gaps in time, `score` the share of them it is worth,
 // and `quality` is the credit earned, which agrees with `pass`.
-function gradeClap(targetIOIs, onsetTimes, opts) {
-  opts = opts || {};
-  const tolerance = opts.tolerance != null ? opts.tolerance : 0.28;
-  const passScore = opts.passScore != null ? opts.passScore : 0.75;
-
+function gradeClap(targetIOIs, onsetTimes, { others = [] } = {}) {
   const targets = targetIOIs || [];
   const onsets = (onsetTimes || []).slice().sort(function (a, b) { return a - b; });
   const expected = targets.length;
@@ -289,7 +290,7 @@ function gradeClap(targetIOIs, onsetTimes, opts) {
     return result;
   }
 
-  const match = readClaps(targets, onsets, { tolerance, passScore, others: opts.others || [] });
+  const match = readClaps(targets, onsets, others);
   if (match) {
     result.matched = match.inTime;
     result.extras = match.extras;
@@ -364,6 +365,18 @@ function alignToPulse(taps, beatMs, startMs) {
   const beats = taps.map(function (t) { return Math.round((t - startMs) / beatMs - offset); });
   return { offset: offset, beats: beats };
 }
+
+// Too few taps to show a pulse.
+const MIN_TAPS = 4;
+
+// The unevenness (the spread of the gaps as a fraction of their mean) that scores 0, and
+// the steadiness needed to pass.
+const UNEVENNESS_LIMIT = 0.18;
+const STEADINESS_PASS = 0.5;
+
+// The error in tempo, as a fraction of it, that scores 0, and the accuracy needed to pass.
+const TEMPO_LIMIT = 0.22;
+const TEMPO_PASS = 0.4;
 
 // Accent F1 needed to pass: one missed downbeat in four bars of 4/4 passes,
 // a lone accent or accenting every other beat of 4/4 does not.
@@ -478,23 +491,14 @@ function slipsFeedback(pulse) {
 // A missed or extra tap costs its share of tempoStability, and does not count as
 // unevenness; `missed` and `extra` count them.
 // Returns component scores in [0,1] (tempoStability, tempoAccuracy, accent),
-// the taps' phase offset in beats, which components passed (`ok`), an overall
-// score, a pass flag, and `quality`, the credit earned: the share of beats without a
+// the taps' phase offset in beats, which components passed (`ok`), a
+// pass flag, and `quality`, the credit earned: the share of beats without a
 // slip, if the taps otherwise kept with the pulse, or of all those played if the taps
 // did not span enough of them.
 // tempoAccuracy/phase/accent are null when the needed inputs are absent.
 // Accents are only graded over at least two bars of taps, the shortest span
 // that shows the accent recurring.
-function gradeTaps(input, opts) {
-  input = input || {};
-  opts = opts || {};
-  const stabilityTol = opts.stabilityTol != null ? opts.stabilityTol : 0.18;
-  const tempoTol = opts.tempoTol != null ? opts.tempoTol : 0.22;
-  const minTaps = opts.minTaps != null ? opts.minTaps : 4;
-  const passStability = opts.passStability != null ? opts.passStability : 0.5;
-  const phaseTol = opts.phaseTol != null ? opts.phaseTol : PHASE_TOLERANCE;
-  const passAccent = opts.passAccent != null ? opts.passAccent : ACCENT_PASS;
-
+function gradeTaps(input) {
   const taps = (input.taps || []).slice().sort(function (a, b) { return a - b; });
   const accents = input.accents || null;
   const targetBeatMs = input.targetBeatMs;
@@ -507,19 +511,17 @@ function gradeTaps(input, opts) {
     extra: 0,
     meanIOI: null,
     bpm: null,
-    cv: null,
     tempoStability: 0,
     tempoAccuracy: null,
     phase: null,
     accent: null,
     ok: { stability: false, tempo: true, phase: true, accent: true, span: true },
-    overall: 0,
     quality: 0,
     pass: false,
     feedback: "",
   };
 
-  if (taps.length < Math.max(2, minTaps)) {
+  if (taps.length < MIN_TAPS) {
     result.feedback = "Not enough taps. Tap along for the whole pulse.";
     return result;
   }
@@ -528,17 +530,16 @@ function gradeTaps(input, opts) {
   const slips = pulse.missed + pulse.extra;
   const beatCount = pulse.beats[pulse.beats.length - 1] + 1;
   const { mean, cv } = evenness(pulse.gaps);
-  const steadiness = clamp01(1 - cv / stabilityTol);
+  const steadiness = clamp01(1 - cv / UNEVENNESS_LIMIT);
   result.missed = pulse.missed;
   result.extra = pulse.extra;
   result.meanIOI = mean;
   result.bpm = mean > 0 ? 60000 / mean : null;
-  result.cv = cv;
   result.tempoStability = steadiness * Math.max(0, 1 - slips / beatCount);
 
   if (targetBeatMs) {
     const err = Math.abs(mean - targetBeatMs) / targetBeatMs;
-    result.tempoAccuracy = clamp01(1 - err / tempoTol);
+    result.tempoAccuracy = clamp01(1 - err / TEMPO_LIMIT);
   }
 
   let beats = pulse.beats;
@@ -563,19 +564,12 @@ function gradeTaps(input, opts) {
     result.accent = tooFewBars ? 0 : scoreAccents(strong, beatsPerBar, beats, anchored);
   }
 
-  const parts = [result.tempoStability];
-  if (result.tempoAccuracy != null) parts.push(result.tempoAccuracy);
-  if (result.accent != null) parts.push(result.accent);
-  let overall = 0;
-  for (let i = 0; i < parts.length; i++) overall += parts[i];
-  result.overall = overall / parts.length;
-
   const ok = result.ok;
-  const isSteady = steadiness >= passStability;
+  const isSteady = steadiness >= STEADINESS_PASS;
   ok.stability = isSteady && slips <= Math.max(1, Math.floor(beatCount / BEATS_PER_SLIP));
-  ok.tempo = result.tempoAccuracy == null || result.tempoAccuracy >= 0.4;
-  ok.phase = result.phase == null || Math.abs(result.phase) <= phaseTol;
-  ok.accent = result.accent == null || result.accent >= passAccent;
+  ok.tempo = result.tempoAccuracy == null || result.tempoAccuracy >= TEMPO_PASS;
+  ok.phase = result.phase == null || Math.abs(result.phase) <= PHASE_TOLERANCE;
+  ok.accent = result.accent == null || result.accent >= ACCENT_PASS;
   ok.span = beatCount >= PULSE_SPAN * totalBeats || !!toTheEnd;
   const withPulse = isSteady && ok.tempo && ok.phase && ok.accent;
   result.pass = withPulse && ok.stability && ok.span;
