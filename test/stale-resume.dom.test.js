@@ -5,7 +5,7 @@ import realMusic from "../src/content/real-music.js";
 
 const { auralTest, content, mock, quizResume, fingerprint, session, storage, rng } = globalThis.MTT;
 const NOW = 1_700_000_000_000;
-const STATE = { stateVersion: 3, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
+const STATE = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } };
 
 const click = (re) => buttonByText(re).click();
 
@@ -192,6 +192,5 @@ describe("question fingerprints", () => {
     expect(mock.matches(p, rec)).toBe(true);
     const items = p.items.map((it, i) => (i ? it : { ...it, q: { ...it.q, prompt: "Another question" } }));
     expect(mock.matches({ ...p, items }, rec)).toBe(false);
-    expect(mock.matches({ ...p, items }, { ...rec, questions: null })).toBe(true);
   });
 });

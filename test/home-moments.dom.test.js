@@ -6,7 +6,7 @@ import quizResume from "../src/core/quiz-resume.js";
 import srs from "../src/core/srs.js";
 
 const NOW = new Date(2026, 2, 14, 21).getTime();
-const progress = (extra) => ({ stateVersion: 2, srs: {}, totalAnswered: 400, settings: { grade: 4, gradeChosen: true, sound: true }, ...extra });
+const progress = (extra) => ({ stateVersion: 4, srs: {}, totalAnswered: 400, settings: { grade: 4, gradeChosen: true, sound: true }, ...extra });
 
 afterEach(() => { vi.restoreAllMocks(); audio.setEnabled(true); });
 

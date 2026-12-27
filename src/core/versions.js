@@ -12,10 +12,6 @@
  * `changes` is { name: count } for settings and notes, which can be changed back and forth. The
  * higher count is the later change.
  *
- * A copy saved without `versions` counts as one run whose count is when it was saved, so
- * the newest of several such copies includes the rest. Resets made then have no epoch, only `resetAt`, so
- * one replaces just the copies last saved before it.
- *
  * Default export: the module's API object.
  *   newId()              -> an id for one run of the app
  *   normalize(copy)      -> { versions, epoch, changes }, clean, for any stored copy
@@ -27,7 +23,9 @@
  *   nextEpoch(copies)    -> an epoch above those of all `copies`
  *   nextChange(changes)  -> a count later than all of `changes`
  */
-const UNVERSIONED = "saved";
+// Progress that dates from before changes were counted has the time it was saved under this id. It
+// isn't a run, so two copies that share it need not come from one another.
+const UNCOUNTED = "saved";
 // Leaving out the oldest runs is safe: a copy that has one is taken to have diverged, and is merged.
 const MOST_RUNS = 1000;
 
@@ -42,10 +40,7 @@ function counts(map) {
   return Object.fromEntries(Object.entries(map).filter(([, n]) => isCount(n)));
 }
 
-function versionsOf(copy) {
-  const own = counts(copy && copy.versions);
-  return Object.keys(own).length ? own : counts({ [UNVERSIONED]: Math.floor((copy && copy.savedAt) || 0) });
-}
+const versionsOf = (copy) => counts(copy && copy.versions);
 
 function epochOf(copy) {
   const { n, id } = (copy && copy.epoch) || {};
@@ -54,13 +49,10 @@ function epochOf(copy) {
 
 const normalize = (copy) => ({ versions: versionsOf(copy), epoch: epochOf(copy), changes: counts(copy && copy.changes) });
 
-const isResetAfter = (a, b) => a.resetAt >= (b.savedAt || 0) && a.resetAt !== b.resetAt;
-
 function compare(a, b) {
   const [ea, eb] = [epochOf(a), epochOf(b)];
   if (ea.n !== eb.n) return ea.n > eb.n ? "ahead" : "behind";
   if (ea.id !== eb.id) return ea.id > eb.id ? "ahead" : "behind";
-  if (!ea.n && isResetAfter(a, b) !== isResetAfter(b, a)) return isResetAfter(a, b) ? "ahead" : "behind";
   const [va, vb] = [versionsOf(a), versionsOf(b)];
   const ahead = Object.keys(va).some((id) => va[id] > (vb[id] || 0));
   const behind = Object.keys(vb).some((id) => vb[id] > (va[id] || 0));
@@ -71,7 +63,7 @@ function compare(a, b) {
 function related(a, b) {
   const [va, vb] = [versionsOf(a), versionsOf(b)];
   const [ea, eb] = [epochOf(a), epochOf(b)];
-  return ea.n === eb.n && ea.id === eb.id && (ea.n > 0 || Object.keys(va).some((run) => run !== UNVERSIONED && vb[run]));
+  return ea.n === eb.n && ea.id === eb.id && (ea.n > 0 || Object.keys(va).some((run) => run !== UNCOUNTED && vb[run]));
 }
 
 function stamp(copy) {

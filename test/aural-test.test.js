@@ -293,14 +293,9 @@ describe("the questions behind a stored result", () => {
     });
   });
 
-  it("are not given once the seed builds others, even for a result kept without its fingerprint", () => {
+  it("are not given once the seed builds others", () => {
     const { rec } = sat(3);
-    const { tests } = exam.build(3, 9);
-    const others = exam.build(3, 10).tests;
-    const older = { ...rec, questions: null };
-    expect(auralTest.questionsBehind(others, rec)).toBeNull();
-    expect(auralTest.questionsBehind(others, older)).toBeNull();
-    expect(auralTest.questionsBehind(tests, older)).toHaveLength(rec.items.length);
+    expect(auralTest.questionsBehind(exam.build(3, 10).tests, rec)).toBeNull();
     expect(auralTest.questionsBehind(null, rec)).toBeNull();
   });
 

@@ -86,13 +86,13 @@ describe("GitHub Gist sync credentials", () => {
     const fetch = vi.fn().mockResolvedValue(response({ id: "gist-new" }));
     const gist = gistModule.create({ storage, fetch });
 
-    await gist.push({ savedAt: 9, totalAnswered: 4 });
+    await gist.push({ versions: { a: 9 }, totalAnswered: 4 });
 
     const [, options] = fetch.mock.calls[0];
     const requestBody = JSON.parse(options.body);
     expect(options.method).toBe("POST");
     expect(requestBody.public).toBe(false);
-    expect(JSON.parse(requestBody.files["progress.json"].content)).toEqual({ savedAt: 9, totalAnswered: 4 });
+    expect(JSON.parse(requestBody.files["progress.json"].content)).toEqual({ versions: { a: 9 }, totalAnswered: 4 });
     expect(storage.snapshot()["mtt.gh.gistId"]).toBe("gist-new");
   });
 
@@ -132,8 +132,8 @@ describe("GitHub Gist lookups", () => {
 describe("GitHub Gist sync status", () => {
   it("sends a change made while an upload is under way", async () => {
     const storage = memoryStore({ [gistModule.TOKEN_KEY]: "ghp_x", [gistModule.GIST_ID_KEY]: "gist-7" });
-    const state = { savedAt: 50 };
-    const gist = gistModule.create({ storage, fetch: async () => { state.savedAt = 60; return response({}); } });
+    const state = { versions: { a: 50 } };
+    const gist = gistModule.create({ storage, fetch: async () => { state.versions = { a: 60 }; return response({}); } });
     await gist.push(state);
     expect(gist.needsPush(state)).toBe(true);
   });
@@ -146,16 +146,16 @@ describe("GitHub Gist sync status", () => {
 
   it("records the last success and skips a push the Gist already holds", async () => {
     const storage = memoryStore(CONNECTED);
-    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ savedAt: 50, srs: {} })).mockResolvedValue(response({}));
+    const fetch = vi.fn().mockResolvedValueOnce(gistWith({ stateVersion: 4, versions: { a: 50 }, srs: {} })).mockResolvedValue(response({}));
     const gist = gistModule.create({ storage, fetch, now: () => 1234 });
 
     await gist.pull();
 
     expect(gist.getStatus()).toMatchObject({ lastSuccess: 1234, error: null });
-    expect(gist.needsPush({ savedAt: 50 })).toBe(false);
-    expect(gist.needsPush({ savedAt: 60 })).toBe(true);
-    await gist.push({ savedAt: 60 });
-    expect(gist.needsPush({ savedAt: 60 })).toBe(false);
+    expect(gist.needsPush({ versions: { a: 50 } })).toBe(false);
+    expect(gist.needsPush({ versions: { a: 60 } })).toBe(true);
+    await gist.push({ versions: { a: 60 } });
+    expect(gist.needsPush({ versions: { a: 60 } })).toBe(false);
   });
 
   it("keeps a failure visible until the next success, flagging a rejected token", async () => {
@@ -165,10 +165,10 @@ describe("GitHub Gist sync status", () => {
       .mockResolvedValueOnce(response({}));
     const gist = gistModule.create({ storage, fetch, now: () => 9 });
 
-    await expect(gist.push({ savedAt: 1 })).rejects.toThrow("Bad credentials");
+    await expect(gist.push({ versions: { a: 1 } })).rejects.toThrow("Bad credentials");
     expect(gist.getStatus()).toMatchObject({ error: "Bad credentials", authError: true, lastSuccess: null });
 
-    await gist.push({ savedAt: 1 });
+    await gist.push({ versions: { a: 1 } });
     expect(gist.getStatus()).toMatchObject({ error: null, authError: false, lastSuccess: 9 });
   });
 });

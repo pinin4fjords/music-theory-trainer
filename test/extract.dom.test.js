@@ -43,7 +43,7 @@ const nextPart = () => main().querySelector(".extract-next:not(:disabled)").clic
 
 let instance;
 beforeEach(() => {
-  instance = bootApp({ seed: "extract-dom", state: { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } } });
+  instance = bootApp({ seed: "extract-dom", state: { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: false } } });
   instance.router.navigate("quiz", { single: extractTopic() });
 });
 

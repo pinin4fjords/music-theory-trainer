@@ -12,7 +12,7 @@ const { content, curriculum, notation: N, rng, topics, music: M } = globalThis.M
 const written = topics.list(content, { curriculum: "written" });
 const everything = () => true;
 const stave = (clef, extra) => N.staffHTML({ clef, notes: [], ...extra });
-const state = (extra) => ({ stateVersion: 3, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false }, ...extra });
+const state = (extra) => ({ stateVersion: 4, srs: {}, settings: { grade: 5, gradeChosen: true, sound: false }, ...extra });
 
 describe("the clefs a question prints", () => {
   it.each([

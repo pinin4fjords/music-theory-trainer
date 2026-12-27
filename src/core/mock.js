@@ -708,18 +708,9 @@ function score(p, responses) {
   return tally(p.grade, record(p, responses, {}).items);
 }
 
-/** True for a record marked section by section out of its grade's total. */
-const isBanded = (rec) => rec.marks === totalOf(rec.grade) && rec.items.some((it) => it.section);
-
-/**
- * True when rebuilding a stored attempt from its seed gives the same questions.
- * A record without a fingerprint is compared by its objectives and answers.
- */
+/** True when rebuilding a stored attempt from its seed gives the same questions. */
 function matches(p, rec) {
-  if (!p) return false;
-  return fingerprint.agrees(questionsOf(p), rec.questions, () => p.items.length === rec.items.length && p.items.every((item, i) =>
-    item.objectiveId === rec.items[i].objectiveId
-    && answersOf(item.q).join("\n") === rec.items[i].answers.join("\n")));
+  return !!p && fingerprint.of(questionsOf(p)) === rec.questions;
 }
 
 /**
@@ -742,7 +733,7 @@ function answered(screen, responses) {
 const api = {
   BLUEPRINT, MOST_ALIKE, TOPICS, SCORE_TOPICS, CONTEXT_PARTS, EXTRACT, totalOf,
   grades, paper, questionsOf, planOf, sectionTitle, answersOf, topicOf, partTopic, bandOf, worth, tally, respond, respondStaff,
-  partsRight, score, record, isBanded, matches, screens, answered,
+  partsRight, score, record, matches, screens, answered,
 };
 
 export default api;

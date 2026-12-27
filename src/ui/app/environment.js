@@ -7,7 +7,7 @@
  */
 import audio from "../../audio.js";
 
-function create({ doc, store }) {
+function create({ doc }) {
   // Every gesture resumes audio: iOS only lets a context start inside one, and
   // the piano's context may be created (to decode its samples) after the first.
   const unlock = () => audio.unlock();
@@ -26,7 +26,7 @@ function create({ doc, store }) {
 
   applyReducedMotion();
   function applyReducedMotion() {
-    let reduce = !!store.settings().reducedMotion;
+    let reduce = false;
     try {
       if (globalThis.matchMedia && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches) reduce = true;
     } catch { /* matchMedia may be absent */ }

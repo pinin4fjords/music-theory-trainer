@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const boot = (state) => bootApp({ seed: "missing", state: { stateVersion: 3, srs: {}, settings: { grade: 8, gradeChosen: true, sound: false }, ...state } });
+const boot = (state) => bootApp({ seed: "missing", state: { stateVersion: 4, srs: {}, settings: { grade: 8, gradeChosen: true, sound: false }, ...state } });
 
 it("practice says the music is missing, not that the grade has no questions", () => {
   boot().router.navigate("quiz", { single: { topicId: "g8-score", objectiveId: "analysis.score.g8" } });

@@ -1,67 +1,52 @@
 import { describe, it, expect } from "vitest";
+import mergeProgress from "../src/core/merge-progress.js";
 import { memoryStore } from "./memory-store.js";
 
 const { storage, srs } = globalThis.MTT;
 
-const legacyV1 = {
-  boxes: { "g1-notes": 3, "g4-degree-names": 1 },
-  lastSeen: { "g1-notes": 500 },
+const card = { ...srs.defaultCard(), box: 3, seen: 4, correct: 3, evidence: 4, earned: 3 };
+const progress = {
+  stateVersion: 4,
+  srs: { "notation.note.read": card },
+  legacyTopicSrs: { "g1-notes": card },
   streak: 5, bestStreak: 7, daysPracticed: 9, totalAnswered: 42,
   settings: { sound: false, grade: 2 },
 };
 
-describe("storage - legacy migration (no progress lost)", () => {
-  it("preserves totals and settings", () => {
-    const s = storage.migrate(legacyV1);
-    expect(s.stateVersion).toBe(storage.CURRENT_VERSION);
-    expect(s.streak).toBe(5);
-    expect(s.bestStreak).toBe(7);
-    expect(s.daysPracticed).toBe(9);
-    expect(s.totalAnswered).toBe(42);
-    expect(s.settings.grade).toBe(2);
-    expect(s.settings.sound).toBe(false);
-    expect(s.settings.sessionLength).toBe(10); // default added
+describe("storage - migration", () => {
+  it("keeps what is saved in the current version, and fills in what it lacks", () => {
+    const s = storage.migrate(progress);
+    expect(s).toMatchObject({ stateVersion: storage.CURRENT_VERSION, streak: 5, bestStreak: 7, daysPracticed: 9, totalAnswered: 42 });
+    expect(s.settings).toMatchObject({ grade: 2, sound: false, sessionLength: 10 });
+    expect(s.legacyTopicSrs).toEqual({ "g1-notes": card });
+    expect(storage.migrate(s)).toEqual(s);
   });
 
-  it("archives topic cards and distributes their evidence conservatively", () => {
-    const s = storage.migrate(legacyV1);
-    expect(s.legacyTopicSrs["g1-notes"].box).toBe(3);
-    expect(s.legacyTopicSrs["g1-notes"].lastSeen).toBe(500);
-    expect(s.legacyTopicSrs["g1-notes"].dueAt).toBe(srs.dueFrom(500, 3));
-    expect(s.srs["notation.note.read"].box).toBe(0);
-    expect(s.srs["notation.note.construct"].box).toBe(0);
-    expect(srs.evidence(s.srs["notation.note.read"])).toBe(0.5);
-    expect(srs.isConfirmed(s.srs["notation.note.read"])).toBe(false);
-    expect(s.srs["keys.scale-degree.names"].box).toBe(1);
-    expect(s.srs["keys.scale-degree.names"].dueAt).toBe(null);
-    expect(s.boxes).toBeUndefined(); // legacy shape gone
+  it("runs each step from the version a copy was saved in up to the current one", () => {
+    const steps = {
+      4: ({ score, ...rest }) => ({ ...rest, points: score * 10 }),
+      5: (old) => ({ ...old, points: [old.points] }),
+      6: () => { throw new Error("a step past the current version"); },
+    };
+    const from = (data) => storage.upgrade(data, steps, 6);
+    expect(from({ stateVersion: 4, score: 3, savedAt: 9 })).toEqual({ stateVersion: 6, points: [30], savedAt: 9 });
+    expect(from({ stateVersion: 5, points: 7 })).toEqual({ stateVersion: 6, points: [7] });
+    expect(from({ stateVersion: 6, points: [7] })).toEqual({ stateVersion: 6, points: [7] });
   });
 
-  it("is idempotent on already-current state", () => {
-    const once = storage.migrate(legacyV1);
-    const twice = storage.migrate(once);
-    expect(twice.stateVersion).toBe(storage.CURRENT_VERSION);
-    expect(twice.srs["notation.note.read"].evidence).toBe(0.5);
-    expect(twice.legacyTopicSrs["g1-notes"].box).toBe(3);
+  it("can bring every version from the oldest it accepts up to the current one", () => {
+    for (let stateVersion = storage.OLDEST_VERSION; stateVersion <= storage.CURRENT_VERSION; stateVersion++) {
+      expect(storage.upgrade({ stateVersion, srs: {} }).stateVersion).toBe(storage.CURRENT_VERSION);
+    }
   });
 });
 
 describe("storage - load / save / corruption", () => {
   it("round-trips through a store", () => {
     const store = memoryStore();
-    const s = storage.migrate(legacyV1);
+    const s = storage.migrate(progress);
     expect(storage.save(s, store)).toBe(true);
-    const loaded = storage.migrate(storage.readRaw(store));
-    expect(loaded.srs["notation.note.read"].evidence).toBe(0.5);
-    expect(loaded.streak).toBe(5);
-  });
-
-  it("loads + migrates legacy raw data found under the key", () => {
-    const store = memoryStore();
-    store.setItem(storage.KEY, JSON.stringify(legacyV1));
-    const loaded = storage.migrate(storage.readRaw(store));
-    expect(loaded.stateVersion).toBe(storage.CURRENT_VERSION);
-    expect(loaded.legacyTopicSrs["g1-notes"].box).toBe(3);
+    expect(storage.migrate(storage.readRaw(store))).toEqual(s);
   });
 
   it("falls back to defaults on corrupt JSON", () => {
@@ -82,23 +67,31 @@ describe("storage - load / save / corruption", () => {
 });
 
 describe("storage - backup / restore", () => {
-  it("exports and re-imports state", () => {
-    const s = storage.migrate(legacyV1);
-    const json = storage.exportJSON(s);
-    const result = storage.importJSON(json);
-    expect(result.ok).toBe(true);
-    expect(result.state.srs["notation.note.read"].evidence).toBe(0.5);
-    expect(result.state.legacyTopicSrs["g1-notes"].box).toBe(3);
+  it("keeps the mark of a skill confirmed before its items were counted through loading, merging and exporting", () => {
+    const confirmed = { ...progress, versions: { a: 1 }, srs: { "notation.note.read": { ...card, confirmedBefore: true } } };
+    const loaded = storage.migrate(confirmed);
+    const other = storage.migrate({ ...progress, versions: { b: 1 }, srs: {} });
+    const merged = storage.normalize(mergeProgress.merge(loaded, other));
+    [loaded, merged, storage.importJSON(storage.exportJSON(merged)).state].forEach((s) =>
+      expect(s.srs["notation.note.read"].confirmedBefore).toBe(true));
   });
 
-  it("imports + migrates a legacy backup file", () => {
-    const result = storage.importJSON(JSON.stringify(legacyV1));
-    expect(result.ok).toBe(true);
-    expect(result.state.stateVersion).toBe(storage.CURRENT_VERSION);
+  it("exports and re-imports state", () => {
+    const s = storage.migrate(progress);
+    expect(storage.importJSON(storage.exportJSON(s))).toEqual({ ok: true, state: s });
+  });
+
+  it.each([1, 2, 3])("refuses a backup from version %i, which is too old to read", (stateVersion) => {
+    expect(storage.importJSON(JSON.stringify({ stateVersion, srs: {} }))).toEqual({ ok: false, error: storage.OLDER_VERSION_MESSAGE });
+  });
+
+  it("doesn't take another app's file for an old version of its own", () => {
+    [{ stateVersion: 1 }, { srs: [] }, [1], "text", null].forEach((other) => expect(storage.isFromOlderVersion(other)).toBe(false));
+    expect(storage.isFromOlderVersion({ srs: {} })).toBe(true);
   });
 
   it("adds empty per-lab notes to current state", () => {
-    const migrated = storage.migrate({ stateVersion: 2, srs: {} });
+    const migrated = storage.migrate({ stateVersion: 4, srs: {} });
     expect(migrated.labNotes).toEqual({});
   });
 
@@ -115,9 +108,8 @@ describe("storage - backup / restore", () => {
   });
 
   it("normalize repairs out-of-range settings", () => {
-    const s = storage.normalize({ settings: { grade: 99, mode: "path" } });
-    expect(s.settings.grade).toBe(4);
-    expect(s.settings).not.toHaveProperty("mode");
+    const s = storage.normalize({ settings: { grade: 99, gradeChosen: "yes" } });
+    expect(s.settings).toMatchObject({ grade: 4, gradeChosen: false });
   });
 
   it("normalize keeps a clean, bounded per-grade results history", () => {
@@ -189,7 +181,7 @@ describe("storage - untrusted progress files", () => {
   });
 
   it("drops __proto__ keys instead of replacing the state's prototype", () => {
-    const r = S.importJSON('{"srs":{},"__proto__":{"polluted":true},"settings":{"__proto__":{"polluted":true}}}');
+    const r = S.importJSON('{"stateVersion":4,"srs":{},"__proto__":{"polluted":true},"settings":{"__proto__":{"polluted":true}}}');
     expect(r.ok).toBe(true);
     expect(Object.getPrototypeOf(r.state)).toBe(Object.prototype);
     expect(r.state.polluted).toBeUndefined();
@@ -200,9 +192,5 @@ describe("storage - untrusted progress files", () => {
     const r = S.importJSON(JSON.stringify({ stateVersion: S.CURRENT_VERSION + 1, srs: {} }));
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/newer version/);
-  });
-
-  it("keeps a copy's savedAt through migration", () => {
-    expect(S.migrate({ boxes: { a: 2 }, savedAt: 77 }).savedAt).toBe(77);
   });
 });

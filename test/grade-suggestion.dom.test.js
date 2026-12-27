@@ -12,7 +12,7 @@ function boot() {
     seed: "grade-suggest",
     now: () => NOW,
     state: {
-      stateVersion: 3,
+      stateVersion: 4,
       srs: masterUpTo(topicsApi.list(content, { curriculum: "written" }), 4),
       settings: { grade: 2, gradeChosen: true, sound: false, sessionLength: 5, autoGrade: false },
     },
@@ -86,7 +86,7 @@ function bootAuto(settings, gradeHistory, srsMap = {}) {
     seed: "auto-grade",
     now: () => NOW,
     state: {
-      stateVersion: 3,
+      stateVersion: 4,
       srs: srsMap,
       gradeHistory,
       settings: Object.assign({ gradeChosen: true, sound: false, sessionLength: 5 }, settings),

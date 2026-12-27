@@ -150,7 +150,7 @@ function render(main, ctx, arg) {
     if (records.length) {
       view.querySelector("#mock-history").appendChild(examSitting.pastResults(C, "Past papers", records, (rec, i) => ({
         mark: `${percent(rec)}%`,
-        what: `Grade ${rec.grade}${mock.isBanded(rec) ? " · " + mock.bandOf(rec.grade, rec.earned).name : ""}`,
+        what: `Grade ${rec.grade} · ${mock.bandOf(rec.grade, rec.earned).name}`,
         score: `${rec.earned}/${rec.marks}`,
         actions: [
           C.button("Review", () => review(rec), { className: "ghost", ariaLabel: `Review Grade ${rec.grade} paper ${i + 1}` }),
@@ -420,30 +420,24 @@ function render(main, ctx, arg) {
   function review(rec, built, justFinished) {
     const p = built || mock.paper(ctx.content, rec.grade, rec.seed);
     const full = mock.matches(p, rec);
-    const banded = mock.isBanded(rec);
-    const band = banded ? mock.bandOf(rec.grade, rec.earned) : null;
+    const band = mock.bandOf(rec.grade, rec.earned);
     const view = C.el(`<div class="view mock-review"></div>`);
     const taken = rec.startedAt != null && rec.finishedAt != null
       ? ` in ${Math.max(1, Math.round((rec.finishedAt - rec.startedAt) / 60000))} min` : "";
     const timing = rec.timedOut ? "Time ran out, so the paper was handed in as it stood." : `Handed in${taken}.`;
-    const bands = banded
-      ? examSitting.bandsHtml(mock.planOf(rec.grade).bands, band.name)
-      : `<p class="muted mock-review-note">This paper was marked one mark per question, without result bands.</p>`;
     view.appendChild(C.el(`
       <div class="card finish-card">
         <div class="finish-score"><b>${rec.earned}</b><span>/ ${rec.marks}</span></div>
-        <h1 tabindex="-1" class="mock-review-title">Grade ${rec.grade} mock paper: ${band ? band.name : `${percent(rec)}%`}</h1>
-        ${bands}
+        <h1 tabindex="-1" class="mock-review-title">Grade ${rec.grade} mock paper: ${band.name}</h1>
+        ${examSitting.bandsHtml(mock.planOf(rec.grade).bands, band.name)}
         <p class="muted mock-review-note">${timing} This result is kept apart from your practice.</p>
         <p class="muted mock-review-note mock-unofficial">A practice result, not a prediction. Motif is unofficial and its questions and marking may contain mistakes.</p>
       </div>`));
 
-    if (banded) {
-      const card = C.el(`<div class="card"><h2 class="card-title">By section</h2><div class="breakdown"></div></div>`);
-      mock.tally(rec.grade, rec.items).sections.forEach((s) => card.querySelector(".breakdown")
-        .appendChild(C.scoreRow(s.title, tenths(s.earned), s.marks)));
-      view.appendChild(card);
-    }
+    const sections = C.el(`<div class="card"><h2 class="card-title">By section</h2><div class="breakdown"></div></div>`);
+    mock.tally(rec.grade, rec.items).sections.forEach((s) => sections.querySelector(".breakdown")
+      .appendChild(C.scoreRow(s.title, tenths(s.earned), s.marks)));
+    view.appendChild(sections);
 
     const list = C.el(`<div class="card"><h2 class="card-title">Your answers</h2></div>`);
     if (!full) {
@@ -451,7 +445,7 @@ function render(main, ctx, arg) {
     }
     const staves = [];
     rec.items.forEach((stored, i) => {
-      const { box, written } = reviewItem(i, stored, full ? p.items[i].q : null, banded);
+      const { box, written } = reviewItem(i, stored, full ? p.items[i].q : null);
       if (written) staves.push(written);
       list.appendChild(box);
     });
@@ -465,7 +459,7 @@ function render(main, ctx, arg) {
     show(view);
     staves.forEach((staff) => staff.fit());
     if (justFinished) {
-      C.announce(`Paper handed in. You scored ${rec.earned} out of ${rec.marks}${band ? `: ${band.name}` : ""}.`, true);
+      C.announce(`Paper handed in. You scored ${rec.earned} out of ${rec.marks}: ${band.name}.`, true);
     }
   }
 
@@ -485,12 +479,12 @@ function render(main, ctx, arg) {
 
   // `q` is the rebuilt question, or null when it does not match the record. Returns
   // the item's `box` and, when it draws a staff answer, that as `written`.
-  function reviewItem(i, stored, q, banded) {
+  function reviewItem(i, stored, q) {
     const found = ctx.topics.locate(ctx.content, stored.topicId);
     const topic = found && found.topic;
     const objective = topic && topic.objectives.find((o) => o.id === stored.objectiveId);
     const title = objective ? objective.title : stored.objectiveId;
-    const got = banded && stored.marks
+    const got = stored.marks
       ? `${tenths(mock.worth(stored))}/${tenths(stored.value)}` : `${stored.earned}/${stored.marks}`;
     const isPartly = stored.answers.length === 1 && stored.earned > 0 && stored.earned < stored.marks;
     const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : isPartly ? "part" : "bad"}"></section>`);
@@ -540,8 +534,7 @@ function percent(rec) {
 function lastResult(ctx) {
   const rec = ctx.store.get().mocks[0];
   if (!rec) return null;
-  const band = mock.isBanded(rec) ? `, ${mock.bandOf(rec.grade, rec.earned).name}` : "";
-  return `Grade ${rec.grade}: ${percent(rec)}%${band}`;
+  return `Grade ${rec.grade}: ${percent(rec)}%, ${mock.bandOf(rec.grade, rec.earned).name}`;
 }
 
 /** A panel offering to carry on the saved sitting `saved`. */

@@ -10,7 +10,7 @@ const M = globalThis.MTT.music;
 const note = (letter, accidental, octave) => ({ letter, accidental, octave });
 const press = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 
-const RETURNING = { stateVersion: 2, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true, theme: "system" } };
+const RETURNING = { stateVersion: 4, srs: {}, settings: { grade: 1, gradeChosen: true, sound: true, theme: "system" } };
 
 // A single-topic session whose every question is the given build task.
 function buildTopic(buildTask) {
