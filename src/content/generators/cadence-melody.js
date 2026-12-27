@@ -23,12 +23,12 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import melodyLines from "../melody-lines.js";
 import harmony from "./harmony.js";
 
 const { pick, drawUntil, staffBlock, aOrAn, noteList, melodic } = helpers;
-const { scopeChords, capitalNumeral: numeral } = buildTasks;
+const { scopeChords, capitalNumeral: numeral } = gradeScope;
 const { FURTHEST_IN, values, degreeAt, has, byStep, sprawls, linesOver, onStaff } = melodyLines;
 const SCOPE = curriculum.WRITTEN_SCOPE[5];
 

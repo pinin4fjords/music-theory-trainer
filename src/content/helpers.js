@@ -441,7 +441,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { NEW_LEAN, drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

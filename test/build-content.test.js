@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
+import H from "../src/content/build-tasks.js";
 import staffCheck from "../src/staff-check.js";
 
-const { content, music: M, validate, rng } = globalThis.MTT;
-const H = content.helpers;
+const { music: M, validate, rng } = globalThis.MTT;
 const TEST_META = { objectiveId: "test.build-helper", taskKind: "construct", strand: "notation", difficulty: 1 };
 
 // Column-major flat notes with their originating column index, matching the

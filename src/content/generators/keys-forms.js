@@ -10,13 +10,13 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
 const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, staveChoices, asked, indicesWhere, nameWithSign, placeFrom, centreOn, diatonicShift, trueOrFalse, ORDINALS, notesAt, staffBlock, keyName, cap,
   sigCount, signsText, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
-const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, relativeKey, parallelKey, pickGradeKey, degreeOf } = buildTasks;
+const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, relativeKey, parallelKey, pickGradeKey, degreeOf } = gradeScope;
 const { placeWords } = notation;
 const { SCALE_NAME, signPattern } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;

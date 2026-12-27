@@ -8,13 +8,13 @@ import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsData from "../data/chords.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 
 const { pick, pickByAnswer, resolving, asked, aOrAn, cap, noteList, withNotes } = helpers;
-const { pickScopeKey, gradeKeys, keyLabel } = buildTasks;
+const { pickScopeKey, gradeKeys, keyLabel } = gradeScope;
 const { figureFor, figureText, figuredBass } = chordsInKey;
 const { chordOf, setOnStaves } = fourParts;
 const SCOPE = curriculum.WRITTEN_SCOPE[6];

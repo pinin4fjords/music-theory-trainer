@@ -17,12 +17,12 @@ import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import helpers from "../helpers.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import melodyLines from "../melody-lines.js";
 
 const { pick, drawUntil, staffBlock, melodic, keyPitches, withNotes, tieredChoices, stack, triadDegrees } = helpers;
-const { pickScopeKey, keyLabel } = buildTasks;
+const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText, triadsIn } = chordsInKey;
 const { sameName } = M;
 const { SEVENTHS } = curriculum;

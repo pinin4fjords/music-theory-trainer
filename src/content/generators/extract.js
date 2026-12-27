@@ -12,28 +12,14 @@
  * format decides how it is asked: picked from a list, completed as a
  * sentence, judged true or false, or answered with a number.
  *
- * The music is a period from the harmonised phrase engine
- * (content/aural/phrase-engine.js): a four-bar phrase that comes to rest on
- * the dominant, answered by one that closes on the tonic, over a chord plan.
- * The rhythm is the grade's own, bar by bar from rhythm-build's composeBar;
- * the engine fits its tune to it, and for piano its accompaniment becomes the
- * left hand. It prints as two systems of four bars.
+ * The music, composed or real, comes from content/generators/extract-score.js. The facts
+ * read only its score, but for the cadence fact, which reads the phrase engine's `harmony`.
  *
  * What a set practises (briefFor: its key, metre, clef and instrument) is drawn from the
  * syllabus first. Where a real piece fits that and has a mark to read, the set usually
- * prints it instead of composed music: eight bars from content/generators/extract-real.js. The prompt says the music is
- * real; its credit, `extract.credit`, is shown once every part is answered,
- * since a work's title or a transposition can name the key.
- * Its markings are the composer's, kept where the grade knows them; the
- * phrase, period and cadence facts, which read the engine's plan, are not
- * asked of it.
- *
- * The extract is a score: the melody's events with its bars, slurs, hairpins
- * and tuplets and the signs written on its notes, an optional left hand
- * (`lh`, whose events may be chords: `notes`, lowest first) for piano, the
- * key, metre and any named instrument, and the engine's `harmony`. The facts
- * read only the score (readFeatures finds its signs); only the cadence fact
- * reads `harmony`.
+ * prints it instead of composed music. The prompt says the music is real; its credit,
+ * `extract.credit`, is shown once every part is answered, since a work's title or a
+ * transposition can name the key. The phrase, period and cadence facts are not asked of it.
  *
  * Some parts at Grades 4-5 offer bars on a stave as their choices: one bar of
  * the melody rewritten in another clef, an octave away, or at twice or half
@@ -43,32 +29,30 @@
  * choices, answer and explanation; ui/quiz/extract.js asks them one by one.
  * Its sound is the whole score as written, at the speed of its tempo word.
  */
-import audio from "../../audio.js";
-import staffSound from "../../staff-sound.js";
 import M from "../../music.js";
 import N from "../../notation.js";
 import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import rngApi from "../../core/rng.js";
-import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import helpers from "../helpers.js";
-import rhythmBuild from "./rhythm-build.js";
 import terminology from "./terminology.js";
 import signsData from "../data/signs.js";
 import ornamentsData from "../data/ornaments.js";
 import instrumentsData from "../data/instruments.js";
-import phraseEngine from "../aural/phrase-engine.js";
 import excerpts from "../aural/excerpts.js";
 import real from "./extract-real.js";
+import score from "./extract-score.js";
 
-const { byOctaves, drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, keyPitches, notePair, indicesWhere } = helpers;
-const { canRead, capitalNumeral, pickScopeKey, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = buildTasks;
-const { composeBar, flatten } = rhythmBuild;
-const { synonyms, termMeaningQuestion, termSubjects, signSubjects, termsUpTo, signsUpTo, writtenForm, withSign, drawOrnament, passageKindQuestion, upperClef, PASSAGE_INSTRUMENTS } = terminology;
+const { byOctaves, drawUntil, pick, pickByAnswer, crossed, staffBlock, keyName, cap, aOrAn, notePair, indicesWhere } = helpers;
+const { canRead, capitalNumeral, gradeKeys, keyLabel, degreeOf, relativeKey, parallelKey } = gradeScope;
+const { termMeaningQuestion, termSubjects, signSubjects, signsUpTo, writtenForm, passageKindQuestion } = terminology;
 const { SIGNS } = signsData;
 const { ORNAMENTS } = ornamentsData;
 const { SOUNDING_RANGES, HIGHEST_NAMED, HAS_PEDAL_NOTES } = instrumentsData;
-const { generatePhrase, melodicFaults, spellNote } = phraseEngine;
+const { ARTICULATIONS } = real;
+const { BARS, HALF, REACH, EXTRACT_KINDS, range, barNumbers, headsOf, notesIn, soundingIn, placeOf, briefFor, buildExtract, realExtract,
+  sliceBars, systems, soundOf } = score;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // The music-in-context section, grade by grade, from the qualification
@@ -92,20 +76,6 @@ const SECTION = {
   },
 };
 
-// What each extract kind is called, the topic a set on it must include, and
-// how the set introduces it.
-const EXTRACT_KINDS = {
-  melody: { noun: "melody", intro: (ext) => `Read this melody${ext.excerpt ? " from a real piece of music" : ""},` },
-  passage: { noun: "passage", needs: "instrument", intro: (ext) => `This passage is for the <b>${ext.player.inst.name}</b>${ext.excerpt ? ", from a real piece" : ""}. Read it,` },
-  piano: { noun: "music", line: "right-hand part", needs: "instrument", intro: (ext) => `This music is for piano${ext.excerpt ? ", arranged from a real piece" : ""}. Read it,` },
-};
-
-// The melody stays within this many steps of the clef's middle line: on the
-// stave, or a ledger line beyond it.
-const REACH = 5;
-const BARS = 8;
-const HALF = BARS / 2;
-const ORDINAL_POSITION = ["first", "second", "third"];
 const NUMBER_WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 9: "nine", 12: "twelve" };
 const MAX_ATTEMPTS = 400;
 // At one brief and piece, as a few can never fill a set.
@@ -115,478 +85,11 @@ const TRIES_AT_A_BRIEF = 25;
 const REAL_SHARE = { 1: 0.6, 2: 0.75, 3: 0.75, 4: 0.85, 5: 0.85 };
 // How often the brief is one that real music fits. Grades 4 and 5 have many metres that it seldom uses.
 const FOR_REAL = { 1: 0, 2: 0, 3: 0, 4: 0.25, 5: 0.25 };
-// The most a part asks the candidate to count.
-const MAX_COUNT = 9;
-const MOST_PER_BAR = 9;
-// The most columns a stave of one system may hold and still print legibly
-// across a page.
-const MOST_PER_SYSTEM = 34;
-const T = RM.TICKS_PER_CROTCHET;
-// The left hand's chords stay on the bass stave: the highest is B3, the
-// space above its top line.
-const BASS_CEILING = 59;
-
-// One-beat figures that show a value a grade adds, by the beat they fill: a
-// quaver triplet (Grade 2), demisemiquavers (Grade 3), the double-dotted
-// quaver (Grade 4) and the duplet (Grade 4). Tuplets fit `notes` quavers into
-// the time of `occupied`.
-const FIGURES = [
-  { grade: 2, beat: T, events: [["8"], ["8"], ["8"]], tuplet: { notes: 3, occupied: 2 } },
-  { grade: 3, beat: T, events: [["16"], ["32"], ["32"], ["8"]] },
-  { grade: 3, beat: T, events: [["8", 1], ["32"], ["32"]] },
-  { grade: 4, beat: T, events: [["8", 2], ["32"]] },
-  { grade: 4, beat: 1.5 * T, events: [["8"], ["8"]], tuplet: { notes: 2, occupied: 3 } },
-];
-
-// --- The extract ------------------------------------------------------------
-
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const barNumbers = (ext) => range(1, ext.barCount);
-const headsOf = (e) => e.notes || [e.note];
-const groupTicks = (g) => g.reduce((t, e) => t + RM.valueTicks(e.duration, e.dots), 0);
-
-// Bar numbers (from 1) and each bar's first event index for flattened bars.
-function withBars(flat) {
-  const starts = [0].concat(flat.barlines.map((i) => i + 1));
-  let bar = 0;
-  const barOf = flat.events.map((_, i) => (starts[bar] === i ? ++bar : bar));
-  return Object.assign(flat, { barOf, starts });
-}
-
-// The rhythm, bar by bar, as groups of unpitched events: each phrase ends on
-// a held note, and the answering phrase often opens with the first bar's
-// rhythm. So that four bars fit one readable system, a bar may hold one
-// event more than its quavers or twice its beats, whichever is more, up to
-// MOST_PER_BAR; a few tries are made, and the sparsest kept if none fits.
-function composeRhythm(rng, ext) {
-  const m = RM.metre(ext.timeSignature);
-  const most = Math.min(MOST_PER_BAR, Math.max(m.bar / RM.valueTicks("8", 0), 2 * m.bar / m.beat) + 1);
-  const count = (groups) => groups.flat().length;
-  const bar = (opts) => {
-    let best = null;
-    for (let k = 0; k < 6 && !(best && count(best) <= most); k++) {
-      const groups = composeBar(rng, ext.timeSignature, () => null, opts);
-      if (!best || count(groups) < count(best)) best = groups;
-    }
-    return best;
-  };
-  const bars = [];
-  for (let b = 0; b < BARS; b++) {
-    if (b % HALF === HALF - 1) bars.push(cadenceBar(rng, ext, bar({ longChance: 0.3, rests: false })));
-    else if (b === HALF && rng.bool(0.7)) bars.push(bars[0].map((g) => g.map((e) => Object.assign({}, e))));
-    else bars.push(bar({ longChance: 0.25 }));
-  }
-  addFigures(rng, ext, bars);
-  return bars;
-}
-
-// A phrase's last bar ends on a held note: the bar's last beats, or the
-// whole bar, become one value the grade knows.
-function cadenceBar(rng, ext, groups) {
-  const known = SCOPE[ext.grade].noteValues;
-  const single = (ticks) => VALUES.find((v) => RM.valueTicks(...v) === ticks && known.includes(RM.valueName({ duration: v[0], dots: v[1] })));
-  const tail = (j) => groups.slice(groups.length - j).reduce((t, g) => t + groupTicks(g), 0);
-  const fits = range(1, groups.length).filter((j) => single(tail(j)));
-  const partial = fits.filter((j) => j < groups.length);
-  const wholeFits = fits.includes(groups.length);
-  let j = Math.max(0, ...partial);
-  if (wholeFits && (!j || rng.bool(0.4))) j = groups.length;
-  if (!j) return groups;
-  const [duration, dots] = single(tail(j));
-  return groups.slice(0, groups.length - j).concat([[{ note: null, duration, dots, rest: false }]]);
-}
-
-// Half the time, one beat inside a phrase takes a figure the grade adds. Bars
-// 1 and 5 are left alone so the second phrase can still echo the first, and
-// each phrase's last bar keeps its held note. Only one tuplet is written, so
-// the events of a run are the tuplet's own.
-function addFigures(rng, ext, bars) {
-  const m = RM.metre(ext.timeSignature);
-  const own = FIGURES.filter((f) => f.beat === m.beat && f.grade <= ext.grade);
-  if (!own.length || !rng.bool(0.5)) return;
-  const figure = pick(rng, own);
-  const spots = bars.flatMap((groups, b) => ([0, HALF].includes(b) || b % HALF === HALF - 1 ? []
-    : groups.flatMap((g, k) => (groupTicks(g) === m.beat ? [[b, k]] : []))));
-  if (!spots.length) return;
-  const [b, k] = pick(rng, spots);
-  bars[b][k] = figure.events.map(([duration, dots]) => ({ note: null, duration, dots: dots || 0, rest: false, tuplet: figure.tuplet }));
-}
-
-// [first, last, occupied] of each run of tuplet events.
-function tupletsOf(events) {
-  const out = [];
-  events.forEach((e, i) => {
-    if (e.tuplet && !(i > 0 && events[i - 1].tuplet)) out.push([i, i + e.tuplet.notes - 1, e.tuplet.occupied]);
-  });
-  return out;
-}
-
-// The engine's period fitted to the rhythm, its tune spelled in the key; null
-// when the notes heard, rests left out, make a melodic fault.
-function composeTune(rng, ext, bars) {
-  const flat = withBars(flatten(bars, ext.timeSignature));
-  flat.tuplets = tupletsOf(flat.events);
-  const rhythms = range(1, BARS).map(() => []);
-  RM.spans(flat).forEach(([a, b], i) => rhythms[flat.barOf[i] - 1].push((b - a) / T));
-  const natural = (d) => M.spelledToMidi(M.fromDiatonic(d));
-  const harmony = generatePhrase(rng, {
-    key: ext.key, mode: ext.mode, metre: ext.timeSignature, rhythms, cadence: ext.cadence,
-    range: [natural(ext.centre - REACH), natural(ext.centre + REACH)],
-    repeatOpening: rng.bool(0.6), accompaniment: ext.accompaniment, innerCeiling: BASS_CEILING,
-  });
-  flat.events.forEach((e, i) => { e.note = spellNote(harmony.melody.notes[i], ext.key, ext.mode); });
-  const tune = Object.assign(flat, { harmony });
-  return faulty(ext, tune) ? null : tune;
-}
-
-const VALUES = ["breve", "w", "h", "q", "8", "16", "32"].flatMap((duration) => [[duration, 1], [duration, 0]])
-  .sort((a, b) => RM.valueTicks(...b) - RM.valueTicks(...a));
-
-// Written values for `ticks` starting on a beat: one value when one fits,
-// else whole beats tied, then the rest.
-function valuesFor(ticks, beat) {
-  const out = [];
-  for (let left = ticks; left > 0;) {
-    const v = VALUES.find((x) => RM.valueTicks(...x) === left)
-      || VALUES.find((x) => RM.valueTicks(...x) <= left && RM.valueTicks(...x) % beat === 0)
-      || VALUES.find((x) => RM.valueTicks(...x) <= left);
-    out.push(v);
-    left -= RM.valueTicks(...v);
-  }
-  return out;
-}
-
-// Which beam group a tick of a bar falls in: its beat or, in an irregular metre, the
-// group of 2 or 3 quavers that the tune's own `groups` make, so that the hands agree.
-function beamGroups(sig, groups) {
-  const m = RM.metre(sig);
-  if (!m.quaverGroups) return (at) => Math.floor(at / m.beat);
-  let end = 0;
-  const ends = groups.flatMap((g) => RM.splits(groupTicks(g) / m.unit, [2, 3])[0]).map((quavers) => (end += quavers * m.unit));
-  return (at) => ends.findIndex((x) => at < x);
-}
-
-// The engine's accompaniment as the left hand: notes struck together make one
-// chord, held until the next, and a bar's short chords group as `rhythm`, the tune's
-// bars, does.
-function composeLeftHand(ext, rhythm) {
-  const m = RM.metre(ext.timeSignature);
-  const accompaniment = ext.harmony.events.filter((e) => e.voice !== "melody");
-  const bars = range(0, BARS - 1).map((b) => {
-    const onsets = new Map();
-    accompaniment.forEach((e) => {
-      const at = Math.round(e.at * T) - b * m.bar;
-      if (at >= 0 && at < m.bar) onsets.set(at, (onsets.get(at) || []).concat(e.notes));
-    });
-    const starts = [...onsets.keys()].sort((x, y) => x - y);
-    const groups = [];
-    const groupAt = beamGroups(ext.timeSignature, rhythm[b]);
-    starts.forEach((at, k) => {
-      const end = k + 1 < starts.length ? starts[k + 1] : m.bar;
-      const notes = [...new Set(onsets.get(at))].sort((x, y) => x - y).map((n) => spellNote(n, ext.key, ext.mode));
-      const held = valuesFor(end - at, m.beat).map(([duration, dots]) => ({ note: notes[0], notes, duration, dots, rest: false, tieToNext: true }));
-      held[held.length - 1].tieToNext = false;
-      const beat = end - at < m.beat || m.quaverGroups ? groupAt(at) : null;
-      const last = groups[groups.length - 1];
-      if (beat !== null && last && last.beat === beat) last.events.push(...held);
-      else groups.push({ beat, events: held });
-    });
-    return groups.map((g) => g.events);
-  });
-  return Object.assign(withBars(flatten(bars, ext.timeSignature)), { clef: "bass", slurs: [], hairpins: [], tuplets: [] });
-}
-
-// The patterns that suit the metre: bass and chord in turn on the beats, a
-// waltz in triple time, a compound lilt in compound time, an Alberti figure
-// over an even number of crotchet beats. Held block chords are left to the
-// final bar, where the engine writes them.
-function accompanimentFor(rng, sig) {
-  const m = RM.metre(sig);
-  const beats = m.bar / m.beat;
-  const options = ["march"];
-  if (m.compound) options.push("compound");
-  else if (beats === 3) options.push("waltz");
-  else if (m.beat === T && beats % 2 === 0) options.push("alberti");
-  return pick(rng, options);
-}
-
-const notesIn = (line, bar) => indicesWhere(line.events, (e, i) => line.barOf[i] === bar && !e.rest);
-const soundingIn = (line) => indicesWhere(line.events, (e) => !e.rest);
-
-// "the second note of bar 3", counted over notes, not rests.
-function placeOf(ext, i) {
-  const notes = notesIn(ext, ext.barOf[i]);
-  const k = notes.indexOf(i);
-  const which = k === notes.length - 1 && k > 0 ? "last" : ORDINAL_POSITION[k];
-  return which ? `the ${which} note of bar ${ext.barOf[i]}${ext.lh ? " in the right hand" : ""}` : null;
-}
-
-const faulty = (ext, line) => melodicFaults(soundingIn(line).map((i) => M.spelledToMidi(line.events[i].note)),
-  M.pitchClass(ext.key), ext.mode).length > 0;
-
-// A tie or a slur over a bar line inside a phrase, short of its last bar. A
-// tie needs the same pitch on both sides, so the note after the bar line is
-// changed to match; a slur needs a different one. A change that would make a
-// melodic fault is not made.
-function addCurve(rng, ext) {
-  const a = pick(rng, ext.barlines.filter((_, k) => (k + 1) % HALF !== 0 && (k + 2) % HALF !== 0));
-  const b = a + 1;
-  const ev = ext.events;
-  if (ev[a].rest || ev[b].rest || b >= ev.length - 2) return;
-  const tie = rng.bool();
-  const from = M.diatonic(ev[a].note);
-  const before = ev[b].note;
-  if (tie) ev[b].note = Object.assign({}, ev[a].note);
-  else if (from === M.diatonic(ev[b].note)) ev[b].note = ext.pitches.at(from + (from > ext.centre ? -1 : 1));
-  if (faulty(ext, ext)) {
-    ev[b].note = before;
-    return;
-  }
-  if (tie) ev[a].tieToNext = true;
-  else ext.slurs.push([a, b]);
-}
-
-const ARTICULATIONS = ["staccato", "accent", "tenuto", "staccatissimo", "marcato"];
 // Signs that ask for more or less of one thing, so that a claim of one is arguable
 // of the other.
 const DEGREES_OF_ONE = [["staccato", "staccatissimo"], ["accent", "marcato"]];
-const ON_EVERY_NOTE = ["staccato", "tenuto", "staccatissimo"];
-
-// In a bar with no curve, staccato and its kin mark every note, since they
-// say how a run is played; an accent picks out the first note alone.
-function addArticulation(rng, ext) {
-  const sign = pick(rng, signsUpTo(ext.grade).filter((s) => ARTICULATIONS.includes(s.id)));
-  const curved = new Set(ext.slurs.flat().concat(ext.events.map((e, i) => (e.tieToNext ? [i, i + 1] : [])).flat()));
-  const bars = range(1, ext.barCount - 1).map((b) => notesIn(ext, b))
-    .filter((notes) => notes.length >= 2 && notes.every((i) => !curved.has(i)));
-  if (!bars.length) return;
-  const inBar = pick(rng, bars);
-  (ON_EVERY_NOTE.includes(sign.id) ? inBar : inBar.slice(0, 1)).forEach((i) => { ext.events[i].articulation = sign.id; });
-}
-
-function addHairpin(rng, ext) {
-  const bar = rng.int(1, ext.barCount - 1);
-  const first = ext.starts[bar - 1];
-  const last = ext.starts[bar] - 1;
-  if (last > first) ext.hairpins.push([first, last, rng.bool() ? "dim" : "cresc"]);
-}
-
-function addOrnament(rng, ext) {
-  if (ext.grade < 4) return;
-  const candidates = indicesWhere(ext.events, (e, i) => i > 0 && i < ext.events.length - 2 && !e.rest && !e.articulation
-    && !e.tieToNext && !ext.events[i - 1].tieToNext && RM.valueTicks(e.duration, e.dots) >= RM.TICKS_PER_CROTCHET && placeOf(ext, i));
-  if (!candidates.length) return;
-  const i = pick(rng, candidates);
-  const signed = withSign(drawOrnament(rng), ext.events[i].note, ext.sig);
-  Object.assign(ext.events[i], { ornament: signed.ornament, grace: signed.grace });
-}
-
-// A tempo word and a dynamic at the start, and often a new dynamic where the
-// answering phrase begins.
-function addOpening(rng, ext) {
-  const pool = termsUpTo(ext.grade);
-  const dynamics = pool.filter((t) => t.cat === "dynamics" && t.loud);
-  const opening = pick(rng, dynamics);
-  const first = ext.events[0];
-  first.text = writtenForm(pick(rng, pool.filter((t) => t.cat === "tempo")));
-  first.dynamic = writtenForm(opening);
-  const answer = ext.events.find((e, i) => ext.barOf[i] === HALF + 1 && !e.rest);
-  if (answer && rng.bool(0.5)) answer.dynamic = writtenForm(pick(rng, dynamics.filter((t) => t.loud !== opening.loud)));
-}
-
-// What the part builders read off the score, whatever wrote it: the curve
-// across a bar line, the articulation and hairpin (each within one bar), the
-// ornament, and the opening tempo word and dynamic.
-function readFeatures(ext) {
-  const ev = ext.events;
-  // No other curve may cross the same bar line.
-  const alone = (i) => !ext.slurs.some(([a, b]) => a <= i && b > i && b > a + 1)
-    && !(ext.lh && ext.lh.events.some((e, j) => e.tieToNext && ext.lh.barOf[j] === ext.barOf[i] && ext.lh.barOf[j + 1] !== ext.barOf[i]));
-  const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1] && alone(i));
-  const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1 && alone(a));
-  let curve = null;
-  if (tieAt >= 0) curve = { tie: true, from: ext.barOf[tieAt] };
-  else if (slur) curve = { tie: false, from: ext.barOf[slur[0]] };
-
-  const marked = indicesWhere(ev, (e) => e.articulation);
-  const articulated = marked.length && marked.every((i) => ev[i].articulation === ev[marked[0]].articulation && ext.barOf[i] === ext.barOf[marked[0]]);
-  const articulation = articulated
-    ? { sign: SIGNS.find((s) => s.id === ev[marked[0]].articulation), notes: marked, bar: ext.barOf[marked[0]] }
-    : null;
-
-  const pin = ext.hairpins.length === 1 && ext.barOf[ext.hairpins[0][0]] === ext.barOf[ext.hairpins[0][1]] ? ext.hairpins[0] : null;
-  const hairpin = pin && { sign: SIGNS.find((s) => s.id === pin[2]), bar: ext.barOf[pin[0]] };
-
-  const at = ev.findIndex((e) => e.ornament || e.grace);
-  const o = at >= 0 && ORNAMENTS.find((x) => (ev[at].ornament ? x.sign.ornament === ev[at].ornament : x.sign.grace && !!x.sign.slash === !!ev[at].grace.slash && !!x.sign.several === !!ev[at].grace.notes));
-  const ornament = o && placeOf(ext, at) ? { o, at } : null;
-
-  const pool = termsUpTo(ext.grade);
-  const term = (cat, text) => pool.find((t) => t.cat === cat && writtenForm(t) === text);
-  const opening = { tempo: term("tempo", ev[0].text), dynamic: term("dynamics", ev[0].dynamic), pool };
-  return { curve, articulation, hairpin, ornament, opening };
-}
-
-function instrumentFor(rng, grade) {
-  const inst = pick(rng, PASSAGE_INSTRUMENTS.filter((i) => SCOPE[grade].clefs.includes(i.clef)));
-  const upper = upperClef(grade, inst);
-  const clef = upper && rng.bool() ? upper : inst.clef;
-  return { inst, clef };
-}
-
-// What a set practises, drawn from the grade's syllabus before any music is chosen for it.
-function briefFor(rng, grade, kind) {
-  const scope = SCOPE[grade];
-  const piano = kind === "piano";
-  // Only a composed extract can be asked for its cadence.
-  const hasCadence = piano && scope.cadenceKeys.length > 0 && rng.bool(0.4);
-  const { key, mode, label } = hasCadence
-    ? { key: pick(rng, scope.cadenceKeys), mode: "major", label: null }
-    : pickScopeKey(rng, grade);
-  const player = kind === "passage" ? instrumentFor(rng, grade) : null;
-  const clef = player ? player.clef : piano ? "treble" : pick(rng, scope.clefs);
-  return { key, mode, label, player, clef, timeSignature: pick(rng, scope.timeSignatures), hasCadence };
-}
-
-function buildExtract(rng, grade, kind, brief) {
-  const scope = SCOPE[grade];
-  const piano = kind === "piano";
-  const { key, mode, label, clef, player, timeSignature } = brief;
-  const ext = Object.assign(extractBase(grade, kind, { key, mode, label, clef, timeSignature }), {
-    player,
-    reach: REACH,
-    cadence: piano && scope.cadences.includes("plagal") ? pick(rng, ["perfect", "plagal"]) : "perfect",
-    accompaniment: piano ? accompanimentFor(rng, timeSignature) : "none",
-    slurs: [],
-    hairpins: [],
-    lh: null,
-  });
-  const rhythm = composeRhythm(rng, ext);
-  const tune = composeTune(rng, ext, rhythm);
-  if (!tune) return null;
-  Object.assign(ext, tune);
-  if (piano) ext.lh = composeLeftHand(ext, rhythm);
-  if (!printable(ext)) return null;
-  [addCurve, addArticulation, addHairpin, addOrnament, addOpening].forEach((add) => add(rng, ext));
-  ext.features = readFeatures(ext);
-  return ext;
-}
-
-// What every extract has, whoever wrote its music: its grade and kind, how
-// the set names it, and its key, clef and metre.
-function extractBase(grade, kind, /** @type {{ key: string, mode: string, label?: string, clef: string, timeSignature: string }} */ { key, mode, label = null, clef, timeSignature }) {
-  const { noun, line = noun } = EXTRACT_KINDS[kind];
-  return {
-    grade, kind, noun, line, key, mode, label: label || keyLabel({ key, mode }), clef, timeSignature,
-    sig: M.keySignature(key, mode),
-    pitches: keyPitches(key, mode),
-    centre: N.middleLine(clef),
-    barCount: BARS,
-  };
-}
-
-// Whether every line keeps its notes within `ext.reach` steps of its middle
-// line, and each system is legible across a page.
-function printable(ext) {
-  const lines = [ext].concat(ext.lh ? [ext.lh] : []);
-  const strays = (line) => line.events.some((e) => headsOf(e).some((n) => Math.abs(M.diatonic(n) - N.middleLine(line.clef)) > ext.reach));
-  const crowded = (line) => [1, HALF + 1].some((from) => sliceBars(line, from, from + HALF - 1).events.length > MOST_PER_SYSTEM);
-  return !lines.some(strays) && !lines.some(crowded);
-}
-
-// An extract of real music, marked as its composer marked it.
-function realExtract(rng, grade, kind, choice) {
-  const r = real.build(rng, grade, kind, choice);
-  if (!r) return null;
-  const lineOf = (flat, clef) => Object.assign(withBars(flat), { clef, slurs: flat.slurs || [], hairpins: flat.hairpins || [], tuplets: [] });
-  const ext = Object.assign(lineOf(r.melody, r.clef), extractBase(grade, kind, r), {
-    player: r.player,
-    reach: real.REACH,
-    lh: r.lh && lineOf(r.lh, "bass"),
-    excerpt: r.excerpt,
-  });
-  if (!printable(ext)) return null;
-  const { instrument } = r.excerpt;
-  const what = ext.lh ? "The melody and bass, arranged for piano" : instrument ? `The ${instrument}'s part` : "One line of the music";
-  ext.credit = excerpts.credit(r.excerpt, `${what}${r.transposed ? `, transposed to ${ext.label}` : ""}.`);
-  ext.features = readFeatures(ext);
-  return ext;
-}
-
-// Bars `from` to `to` of a line, with its markings renumbered from the
-// slice's first event, `first`.
-function sliceBars(line, from, to) {
-  const first = line.starts[from - 1];
-  const last = to < line.starts.length ? line.starts[to] - 1 : line.events.length - 1;
-  const inside = (i) => i >= first && i <= last;
-  const shift = (list) => (list || []).filter(([a, b]) => inside(a) && inside(b)).map((r) => [r[0] - first, r[1] - first].concat(r.slice(2)));
-  return {
-    first, last, from,
-    events: line.events.slice(first, last + 1),
-    barlines: line.barlines.filter((i) => i >= first && i < last).map((i) => i - first),
-    beams: shift(line.beams), slurs: N.clipSpans(line.slurs, first, last), hairpins: N.clipSpans(line.hairpins, first, last), tuplets: shift(line.tuplets),
-  };
-}
-
-function lineSpec(ext, line, slice, marked) {
-  return {
-    clef: line.clef,
-    keySignature: ext.sig,
-    ...(slice.from === 1 ? { timeSignature: ext.timeSignature } : { barNumber: slice.from, metre: ext.timeSignature }),
-    accidentals: "bar",
-    barlines: slice.barlines,
-    beams: slice.beams,
-    slurs: slice.slurs,
-    hairpins: slice.hairpins,
-    tuplets: slice.tuplets.length ? slice.tuplets : undefined,
-    endBar: slice.last === line.events.length - 1 ? "final" : undefined,
-    notes: slice.events.map((e, k) => {
-      const column = headsOf(e).map((h) => Object.assign({}, h, { duration: e.duration, dots: e.dots }));
-      ["rest", "articulation", "ornament", "grace", "text", "dynamic"].forEach((f) => { if (e[f]) column[0][f] = e[f]; });
-      if (e.tieToNext) column.forEach((n) => { n.tieToNext = true; });
-      if (marked.some(([l, j]) => l === line && j === slice.first + k)) column[0].mark = true;
-      return column.length === 1 ? column[0] : column;
-    }),
-  };
-}
-
-// Bars `from` to `to` of the score, on one stave or two.
-function scoreSpec(ext, from, to, marked) {
-  const upper = lineSpec(ext, ext, sliceBars(ext, from, to), marked);
-  return ext.lh ? { brace: true, staves: [upper, lineSpec(ext, ext.lh, sliceBars(ext.lh, from, to), marked)] } : upper;
-}
-
-// The score as two systems of four bars, broken where the answering phrase
-// begins, as a printed eight-bar extract is.
-function systems(ext, marked) {
-  return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
-}
-
-// Beats a minute for each `pace` of tempo word (data/terms.js).
-const PACE_BPM = { 1: 60, 2: 84, 3: 108, 4: 116, 5: 132, 6: 176, 7: 200 };
-// The shortest a note may sound, in seconds, before the whole extract slows down.
-const SHORTEST_NOTE = 0.1;
-
-// The pace of a tempo word: its own, or that of a word meaning the same, or moderate.
-function paceOf(term) {
-  if (!term) return 3;
-  const like = term.pace ? term : termsUpTo(8).find((t) => t.pace && synonyms(t, term));
-  return like ? like.pace : 3;
-}
-
-// Seconds to a crotchet for playing `events` at the extract's tempo.
-function crotchetSec(ext, events) {
-  const bpm = ext.excerpt ? ext.excerpt.tempo.bpm : PACE_BPM[paceOf(ext.features.opening.tempo)];
-  const perCrotchet = 60 / bpm / (RM.metre(ext.timeSignature).beat / T);
-  return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
-}
-
-// Plays the whole extract, both hands.
-function soundOf(ext) {
-  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []));
-  const beatSec = crotchetSec(ext, events);
-  return () => audio.events(events, beatSec);
-}
+// The most a part asks the candidate to count.
+const MAX_COUNT = 9;
 
 // --- Facts --------------------------------------------------------------------
 
@@ -1891,7 +1394,7 @@ function extractQuestion(rng, grade) {
     const described = specs.map((spec, k) => `Bars ${k * HALF + 1} to ${(k + 1) * HALF}: ${N.describe(spec)}`);
     return {
       prompt: text + specs.map(staffBlock).join(""),
-      a11yText: [text.replace(/<[^>]+>/g, "")].concat(described).join(" "),
+      a11yText: [N.plainText(text)].concat(described).join(" "),
       extract: { parts, credit: ext.credit },
       audio: soundOf(ext),
       meta: { type: "extract", about: parts.flatMap((p) => p.about || []), key: ext.key, mode: ext.mode, kind: ext.kind, ...(ext.excerpt ? { excerpt: ext.excerpt.id } : {}) },
@@ -1900,6 +1403,6 @@ function extractQuestion(rng, grade) {
   throw new Error(`No Grade ${grade} extract set in ${MAX_ATTEMPTS} tries`);
 }
 
-const api = { extractQuestion, SECTION, BARS, realExtract, scoreSpec, crotchetSec };
+const api = { extractQuestion, SECTION };
 
 export default api;

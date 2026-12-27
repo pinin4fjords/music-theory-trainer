@@ -8,10 +8,12 @@ import RM from "../../rhythm-model.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
+import gradeScope from "../grade-scope.js";
 import rhythmBuild from "./rhythm-build.js";
 
 const { drawUntil, itemFromSet, pick, pickAdded, crossedStaves, withNotes, staveChoices, asked, indicesWhere, staffBlock, a11y, aOrAn } = helpers;
-const { pickInScope, othersInScope, rhythmAudio } = buildTasks;
+const { rhythmAudio } = buildTasks;
+const { pickInScope, othersInScope } = gradeScope;
 const { composeBar, composeGradeBar, gradeBeat, beamingDisputed, flatten, staffOf, pitchWalk, beatWords, beatName, inQuaverGroups, BEAMED_METRES, GROUPED_PATTERNS, beamRule, partNotes, listRests } = rhythmBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -261,10 +263,10 @@ const parseValue = (name) => BY_LENGTH.flatMap((duration) => [0, 1, 2].map((dots
   .find((v) => RM.valueName(v) === name);
 const ticksOf = (v) => RM.valueTicks(v.duration, v.dots);
 
-// Four note values in order of length.
 // `values` with the one at `i` and the next changing places.
 const swapNext = (values, i) => values.map((v, k) => (k === i ? values[i + 1] : k === i + 1 ? values[i] : v));
 
+// Four note values in order of length.
 function valueOrderQuestion(rng, grade) {
   const { noteValues, added } = SCOPE[grade];
   const first = pickAdded(rng, noteValues, added.noteValues);
