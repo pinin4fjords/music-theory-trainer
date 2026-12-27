@@ -11,7 +11,7 @@ const { line, treble, inKey } = shorthand;
 const notes = line("-:8 G4:8 G4:8 G4:8 Eb4:h");
 notes.at(-1).articulation = "fermata";
 const spec = treble(notes, inKey("C", "minor", {
-  timeSignature: "2/4", beams: [[1, 3]], barlines: [3], startBar: "none", endBar: "none", display: { wave: 14, run: 60 },
+  timeSignature: "2/4", beams: [[1, 3]], barlines: [3], display: { wave: 14 },
 }));
 
 const PAUSE_BEATS = 5;

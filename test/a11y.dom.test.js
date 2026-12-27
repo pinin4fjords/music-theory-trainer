@@ -16,7 +16,7 @@ function scaffold() {
         <button type="button" data-tab="progress" data-routes="placement">Progress</button>
       </nav>
       <select id="grade-select" aria-label="grade"></select>
-      <span id="streak">🔥 0</span>
+      <span id="streak">0</span>
       <div class="settings">
         <button type="button" class="icon-btn" id="settings-toggle" aria-expanded="false" aria-controls="settings-menu" aria-label="Settings">⚙</button>
         <div class="settings-menu" id="settings-menu" role="group" aria-label="Settings" hidden>

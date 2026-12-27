@@ -131,10 +131,15 @@ function stateIconHtml(state) {
   return `<svg class="state-icon state-${state}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${STATE_ICONS[state]}</svg>`;
 }
 
+/** The sign beside a count of days practised in a row: the logo's note, from index.html. */
+function streakIconHtml() {
+  return `<svg class="streak-note" viewBox="158 144 180 238" fill="currentColor" aria-hidden="true"><use href="#quaver"/></svg>`;
+}
+
 function strandIconHtml(strandId) {
   return strokeSvg(ICONS[STRAND_ICONS[strandId]], "strand-icon");
 }
 
-const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, strandIconHtml, STRAND_ICONS };
+const api = { categoryFor, iconHtml, appIconHtml, stateIconHtml, streakIconHtml, strandIconHtml, STRAND_ICONS };
 
 export default api;

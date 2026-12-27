@@ -6,7 +6,7 @@
  *
  * Default export: the module's API object.
  *   node(ctx, staves, { label, name, bare, play, follow }) -> the staves (HTML from
- *        notation.staffHTML) over a "▶ label" button that calls play(). They
+ *        notation.staffHTML) over a "▶ label" button that calls play(), or plays `follow` without one. They
  *        are coloured while it sounds. `name` is a fuller name for screen
  *        readers, and must contain the label. `bare` shows the staves alone, with
  *        the button invisible over them, where they are there to decorate a page;
@@ -33,7 +33,7 @@ function lightInTurn(audio, node, { sound, beatSec }) {
   });
 }
 
-function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, play, follow = null }) {
+function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, follow = null, play = () => audio.events(follow.sound, follow.beatSec) }) {
   const wrap = C.el(`<div class="playable-staff"><div class="staff-wrap">${staves}</div></div>`);
   const button = C.playButton(label, () => {
     play();

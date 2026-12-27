@@ -12,7 +12,7 @@ function scaffold() {
       <nav class="tabs"><button type="button" data-tab="home" class="active">Home</button></nav>
       <select id="grade-select"></select>
       <span id="level">·</span>
-      <span id="streak">🔥 0</span>
+      <span id="streak">0</span>
     </header>
     <main id="main" tabindex="-1"></main>`;
 }
@@ -125,7 +125,7 @@ describe("data safety - Gist sync", () => {
     await flush(); await flush();
 
     expect(inst.store.get().totalAnswered).toBe(60);
-    expect(document.querySelector("#streak").textContent).toBe("🔥 4");
+    expect(document.querySelector("#streak").textContent.trim()).toBe("4");
     expect(document.querySelector(".progress-count").textContent).toMatch(/^2 \//);
   });
 });
@@ -483,7 +483,7 @@ describe("data safety - untrusted progress and failed saves", () => {
     const evil = "<img src=x id=pwned onerror=alert(1)>";
     boot({ storage: fakeStore(Object.assign({}, RETURNING, { streak: evil, totalAnswered: evil, misses: [{ grade: evil, prompt: evil }] })) });
     expect(document.querySelector("#pwned")).toBeNull();
-    expect(document.querySelector("#streak").textContent).toBe("🔥 0");
+    expect(document.querySelector("#streak").textContent.trim()).toBe("0");
   });
 
   it("shows a warning when a save fails", () => {

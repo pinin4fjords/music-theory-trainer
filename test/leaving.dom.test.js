@@ -304,6 +304,7 @@ describe("leaving the aural tests while the microphone is being checked", () => 
     await vi.waitFor(() => expect(answer).toBeTruthy());
     const before = saved();
     inst.router.navigate("home");
+    await vi.waitFor(() => expect(main().querySelector(".staff:not([data-rendered])")).toBeNull());
     const home = main().innerHTML;
     played = [];
     answer(outcome);

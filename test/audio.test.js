@@ -82,7 +82,7 @@ describe("one sound at a time", () => {
     freqChord: () => audio.freqChord([220, 440]),
   };
   const NOT_PROMPTS = ["START_LEAD_SEC", "key", "after", "cancel", "setEnabled", "isEnabled", "isPlaying", "ensure", "unlock", "preload", "isAvailable", "ready",
-    "onLoadingChange", "onPlayingChange", "onCut", "onSound", "onEnabledChange"];
+    "onLoadingChange", "onPlayingChange", "onCut", "onSound", "onEnabledChange", "isReady"];
 
   it("covers every play call", () => {
     expect(Object.keys(audio).filter((name) => !NOT_PROMPTS.includes(name)).sort()).toEqual(Object.keys(PLAYS).sort());

@@ -18,7 +18,7 @@ function scaffold() {
       </nav>
       <select id="grade-select"></select>
       <span id="level">·</span>
-      <span id="streak">🔥 0</span>
+      <span id="streak">0</span>
       <input type="checkbox" id="sound-toggle" checked>
       <button id="theme-toggle" type="button">🌗</button>
       <select id="session-length-select">

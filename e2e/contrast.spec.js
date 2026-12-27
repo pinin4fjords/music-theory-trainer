@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import content from "../src/content/index.js";
-import { test, expect, expectOnScale, open, learner, practisedLearner, openSightSinging, practise, finishSession, startMock, mockUntil, sing, hush, ROUTES, visit } from "./fixtures.js";
+import quizResume from "../src/core/quiz-resume.js";
+import srs from "../src/core/srs.js";
+import { test, expect, expectOnScale, open, learner, practisedLearner, openSightSinging, practise, finishSession, goHome, startMock, mockUntil, sing, hush, ROUTES, visit } from "./fixtures.js";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -342,6 +344,34 @@ test.describe("text contrast in both themes", () => {
     await page.getByRole("button", { name: "Practise theory" }).click();
     await finishSession(page);
     await expectReadableInBoth(page, "summary");
+  });
+
+  test("the summary of a good session, with its tune", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Practise theory" }).click();
+    await page.locator("#main .choice, #main .idk-btn").first().click();
+    await goHome(page);
+    // The answers still to come may all be wrong, so only the last few are left to give.
+    await page.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...saved, idx: saved.total - 4, score: saved.total - 4, missedQuestions: [] }));
+    }, quizResume.KEY);
+    await page.getByRole("button", { name: "Resume" }).click();
+    await finishSession(page);
+    await expect(page.locator(".session-tune .staff-sounding").first()).toBeVisible();
+    await expectReadableInBoth(page, "good summary");
+  });
+
+  test.describe("when the day's practice is done", () => {
+    test.use({ savedState: learner({ totalAnswered: 400, streak: 47, bestStreak: 47, lastDay: srs.dayKey(Date.now()) }) });
+
+    test("Home", async ({ page }) => {
+      await open(page);
+      await page.locator(".daily-motif button").click();
+      await expect(page.locator(".daily-motif-name")).toHaveCSS("opacity", "1");
+      await expect(page.locator(".streak-notes")).toBeVisible();
+      await expectReadableInBoth(page, "done for today");
+    });
   });
 
   test("a level check's answered question", async ({ page }) => {

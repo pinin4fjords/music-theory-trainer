@@ -6,6 +6,7 @@
  *
  * Default export: a factory, `{ create(deps) }`.
  */
+import icons from "../icons.js";
 import audio from "../../audio.js";
 import quizResume from "../../core/quiz-resume.js";
 import content from "../../content/index.js";
@@ -165,7 +166,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     if (gradeControl) gradeControl.hidden = !gradeChosen;
     if (gradeAuto) gradeAuto.hidden = !auto || !gradeChosen;
     if (sessionLengthSelect) sessionLengthSelect.value = String(store.settings().sessionLength || 10);
-    if (streakChip) streakChip.textContent = "🔥 " + store.get().streak;
+    if (streakChip) streakChip.innerHTML = `${icons.streakIconHtml()} ${Number(store.get().streak) || 0}`;
   }
 
   return { syncHeader };
