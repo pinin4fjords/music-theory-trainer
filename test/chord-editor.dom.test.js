@@ -100,3 +100,105 @@ describe("the chord editor", () => {
     }
   });
 });
+
+describe("writing a figured bass instead", () => {
+  const home = { key: "A", mode: "minor" };
+  // A cadence question, whose first chords are given.
+  const topic = globalThis.MTT.content.grades.flatMap((g) => g.topics).find((t) => t.id === "g6-harmony-write");
+  const asked = (id, wanted = () => true) => {
+    const r = globalThis.MTT.rng.create(`own bass ${id}`);
+    for (;;) { const q = topic.questions.forObjective(`harmony.melody.${id}`, r); if (wanted(q)) return q.buildTask.harmony; }
+  };
+  const start = (harmony, options) => {
+    const ed = chordEditor.create({ ...harmony, ...options });
+    if (!ed.getModel().bass) button(ed, "Answer with a figured bass").click();
+    return ed;
+  };
+  const inKey = (id) => asked(id, (q) => q.meta.key === home.key && q.meta.mode === home.mode);
+  const choices = (ed) => [...ed.el.querySelectorAll(".figure-choices button")].map((b) => b.textContent);
+  const at = (ed, i) => ed.el.querySelector(`[data-at="${i}"]`).getAttribute("aria-label").replace(/^.*?: /, "");
+  const written = (ed) => ed.getModel().bass.map((n) => (n ? M.spelledNoteName(n) : "-"));
+
+  it("is offered only where the question allows it", () => {
+    expect(button(create(), "Answer with a figured bass")).toBeNull();
+    expect(button(chordEditor.create(asked("phrase")), "Answer with a figured bass")).toBeTruthy();
+  });
+
+  it("takes a note, then the figures of the chords that can stand on it", () => {
+    const ed = start(inKey("phrase"));
+    expect(choices(ed)).toEqual([]);
+    press(ed, "ArrowUp");
+    expect(written(ed)[0]).toBe("C3");
+    expect(at(ed, 0)).toBe("bass C3, no figures");
+    expect(choices(ed)).toEqual(expect.arrayContaining(["5 3", "6"]));
+    press(ed, "2");
+    expect(at(ed, 0)).toBe("bass C3, figured 6");
+    expect(labels(ed).split(" ")[0]).toBe("ib");
+    // Moved, it keeps figures that make a chord there too, and drops them where they do not.
+    press(ed, "ArrowDown");
+    expect(at(ed, 0)).toBe("bass B2, figured 6");
+    press(ed, "s");
+    expect([at(ed, 0), choices(ed)]).toEqual(["bass B sharp 2, no figures", []]);
+    expect(ed.el.textContent).toContain("No chord of this key has B♯ in the bass");
+    press(ed, "Delete");
+    expect(at(ed, 0)).toBe("empty");
+  });
+
+  it("signs the raised leading note of a minor key", () => {
+    const ed = start(inKey("phrase"));
+    press(ed, "ArrowUp", "ArrowUp", "ArrowUp");
+    expect(written(ed)[0]).toBe("E3");
+    expect(choices(ed)).toContain("♯");
+    expect(choices(ed)).not.toContain("5 3");
+    press(ed, "ArrowUp", "ArrowUp", "s");
+    expect(written(ed)[0]).toBe("G♯3");
+    expect(choices(ed)).toContain("6");
+  });
+
+  it("starts with the bass of the chords that are given, which cannot be changed", () => {
+    const harmony = asked("cadence");
+    const { given } = harmony.spec;
+    const ed = start(harmony);
+    const { picks, bass } = ed.getModel();
+    given.forEach((i) => {
+      expect(picks[i]).toEqual(harmony.picks[i]);
+      expect(M.sameName(bass[i], harmonyCheck.notesOf(harmony.spec.menu, picks[i])[0])).toBe(true);
+    });
+    press(ed, "ArrowLeft", "ArrowUp");
+    expect(ed.getModel().bass.slice(0, given.length)).toEqual(bass.slice(0, given.length));
+    expect(ed.getModel().bass[given.length]).not.toBeNull();
+  });
+
+  it("keeps what is written each way, and takes both up again", () => {
+    const onChange = vi.fn();
+    const harmony = asked("phrase");
+    const ed = chordEditor.create({ ...harmony, onChange });
+    press(ed, "5");
+    button(ed, "Answer with a figured bass").click();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    press(ed, "ArrowUp", "1");
+    const [bass, saved] = [written(ed), JSON.parse(JSON.stringify(ed.snapshot()))];
+    const again = chordEditor.create({ ...harmony, restore: saved });
+    expect([again.restored, written(again)]).toEqual([true, bass]);
+    button(again, "Answer by naming chords").click();
+    expect(labels(again)).toBe(labels(chordEditor.create({ ...harmony, restore: saved.other })));
+    expect(labels(again)).toMatch(/^V /);
+    expect(again.getModel().bass).toBeUndefined();
+    // A reset clears only the way in use.
+    again.reset();
+    button(again, "Answer with a figured bass").click();
+    expect(written(again)).toEqual(bass);
+  });
+
+  it("takes up only a bass that fits the question", () => {
+    const harmony = asked("phrase");
+    const empty = harmony.picks.map(() => null);
+    const saved = (n, pick) => ({ picks: empty.with(0, pick), bass: empty.with(0, n) });
+    const { pick, low } = harmony.spec.figuring[0];
+    expect(chordEditor.create({ ...harmony, restore: saved({ ...low, octave: 3 }, pick) }).restored).toBe(true);
+    for (const restore of [saved(null, pick), saved({ letter: "H", accidental: 0, octave: 3 }, null), { picks: empty, bass: [] }, { picks: empty, bass: "x" }]) {
+      expect(chordEditor.create({ ...harmony, restore }).restored, JSON.stringify(restore)).toBe(false);
+    }
+    expect(create({ restore: { picks: [TONIC, null, null, null], bass: [pitch("C3"), null, null, null] } }).restored).toBe(false);
+  });
+});

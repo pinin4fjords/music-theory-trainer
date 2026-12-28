@@ -30,3 +30,32 @@ for (const [width, height] of [[390, 844], [820, 1180], [1280, 900]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+for (const width of [390, 820, 1280]) {
+  test(`a figured bass is written instead at ${width}px by tapping the stave, and marked`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await open(page, "learn/g6-harmony-write");
+    await page.locator("#main").getByRole("button", { name: /eight-bar melody/ }).click();
+    const way = page.getByRole("button", { name: "Answer with a figured bass" });
+    expect((await way.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await way.click();
+    const slot = (i) => page.locator(`#main .chord-slot[data-at="${i}"]`);
+    await expect(slot(0)).toHaveAttribute("aria-label", /: empty$/);
+
+    const stave = page.locator("#main .chord-editor .staff").first();
+    await stave.scrollIntoViewIfNeeded();
+    // Under the first two boxes, on the lower stave.
+    for (const i of [0, 1]) {
+      const [box, above] = await Promise.all([stave.boundingBox(), slot(i).boundingBox()]);
+      await stave.click({ position: { x: above.x + above.width / 2 - box.x, y: above.y + above.height + 30 - box.y } });
+      await expect(slot(i)).toHaveAttribute("aria-label", /: bass [A-G].*, no figures$/);
+    }
+    await page.getByRole("button", { name: "5 3, or no figure" }).or(page.locator(".figure-choices button").first()).first().click();
+    await expect(slot(1)).toHaveAttribute("aria-label", /, figured /);
+    await shot(page, `bass-${width}`);
+    await page.getByRole("button", { name: "Check answer" }).click();
+    await expect(page.locator("#main .retry-hint")).toContainText("still to write");
+    await shot(page, `bass-hint-${width}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

@@ -1,5 +1,5 @@
 /* content/generators/harmonise.js - question generators for choosing the chords that go
- * with a melody (Grade 6), and for figuring a bass that is given with one (Grade 7). The
+ * with a melody, by name or as a bass with figures (Grade 6), and for figuring a bass that is given with one (Grade 7). The
  * Grade 7 melodies have suspensions, and some need the Neapolitan 6th or a diminished 7th.
  *
  * The harmony comes first: a progression that leads to a cadence, then a melody drawn over
@@ -247,12 +247,14 @@ const SPLITS = { w: "h h", "h.": "h q", h: "q q", "q.": "q 8", q: "8 8" };
 const COMPOUND_SPLITS = { ...SPLITS, "h.": "q. q." };
 function soundOf({ slots, spec, timeSignature }, picks) {
   const bass = harmonyCheck.placeBass(spec, picks);
-  const low = slots.map(({ duration, dots }, i) => (picks[i] ? { ...bass[i], duration, dots } : { gap: true, duration, dots }));
-  const placed = (notes) => notes.flatMap((n) => helpers.placeFrom([n], INNER_FLOOR));
+  const low = slots.map(({ duration, dots }, i) => (bass[i] ? { ...bass[i], duration, dots } : { gap: true, duration, dots }));
   const chord = (notes, { duration, dots }) => notes.map((n, k) => (k ? n : { ...n, duration, dots }));
   const inner = slots.flatMap((slot, i) => {
     if (!picks[i]) return [{ gap: true, duration: slot.duration, dots: slot.dots }];
     const notes = harmonyCheck.notesOf(spec.menu, picks[i]).slice(1);
+    // The bass stays the lowest, or the chord would sound in another position.
+    const floor = M.diatonic(bass[i]) > M.diatonic(INNER_FLOOR) ? bass[i] : INNER_FLOOR;
+    const placed = (list) => list.flatMap((n) => helpers.placeFrom([n], floor));
     const { held, to } = harmonyCheck.optionOf(spec, picks[i], i) || {};
     if (!held) return [chord(placed(notes), slot)];
     const others = placed(notes.filter((n) => !sameName(n, to)));
@@ -274,13 +276,14 @@ const inWords = ({ slots, timeSignature }) => slots.map(({ notes, bar }, i) => `
 // --- Choosing chords for a melody ---------------------------------------------------------
 
 const TO_FINISH = 3;
+const EITHER_WAY = "Name the chords, or write a bass with figures.";
 
 function writing(rng, phrases, ask, isGiven = (_i, _count) => false) {
   const tune = compose(rng, phrases);
   const { home, timeSignature, slots, picks, spec } = tune;
   const k = keyLabel(home);
   const given = helpers.indicesWhere(slots, (_, i) => isGiven(i, slots.length));
-  const check = { ...spec, given };
+  const check = { ...spec, given, figuring: figuringOf(spec.menu, home) };
   const words = ask(k);
   const start = picks.map((p, i) => (given.includes(i) ? p : null));
   return {
@@ -298,16 +301,16 @@ function writing(rng, phrases, ask, isGiven = (_i, _count) => false) {
       harmony: { home, timeSignature, spec: check, picks: start, label: `Choosing chords in ${k}` },
       piano: false,
       playLabel: "Hear it with your chords",
-      playAttempt: ({ picks: chosen }) => audio.events(soundOf(tune, chosen)),
+      playAttempt: (model) => audio.events(soundOf({ ...tune, spec: harmonyCheck.specFor(check, model) }, model.picks)),
       answerText: `any that keep the rules, such as ${numerals(picks, spec.menu)}`,
     },
   };
 }
 
-const cadenceQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${k}</b>. Choose the <b>last three chords</b>, so that it leads to a cadence. The bass follows from your chords.`,
+const cadenceQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${k}</b>. Choose the <b>last three chords</b>, so that it leads to a cadence. ${EITHER_WAY}`,
   (i, count) => i < count - TO_FINISH);
-const phraseQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, to make a good accompaniment that ends with a cadence. The bass follows from your chords.`);
-const melodyQuestion = (rng) => writing(rng, 2, (k) => `This eight-bar melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, with a cadence at the end of each four-bar phrase. The bass follows from your chords.`);
+const phraseQuestion = (rng) => writing(rng, 1, (k) => `This melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, to make a good accompaniment that ends with a cadence. ${EITHER_WAY}`);
+const melodyQuestion = (rng) => writing(rng, 2, (k) => `This eight-bar melody is in <b>${k}</b>. Choose a <b>chord for each place</b>, with a cadence at the end of each four-bar phrase. ${EITHER_WAY}`);
 
 // --- Figuring a bass -----------------------------------------------------------------------
 
@@ -329,19 +332,26 @@ function suspendedOver(entry, plain, sig) {
   });
 }
 
+// Every chord of a menu with its bass note and figures, plainest first.
+function figuringOf(menu, home) {
+  const sig = M.keySignature(home.key, home.mode);
+  return allPicks(menu).map((chosen) => {
+    const notes = harmonyCheck.notesOf(menu, chosen);
+    return { pick: chosen, low: notes[0], figures: figureFor(notes, chosen.inversion, sig) };
+  }).sort((a, b) => Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion);
+}
+
 // A tune's spec with its bass given, and every chord that can stand on each bass note, plainest first. After
 // the first, a triad may have a suspension too.
 function withBass({ home, spec: asked, picks }) {
   const bass = harmonyCheck.placeBass(asked, picks);
   const { menu } = asked;
   const sig = M.keySignature(home.key, home.mode);
-  const figures = bass.map((low, i) => allPicks(menu).flatMap((chosen) => {
-    const entry = menu.find((c) => c.name === chosen.name);
-    const notes = harmonyCheck.notesOf(menu, chosen);
-    if (!sameName(notes[0], low)) return [];
-    const plain = { pick: chosen, figures: figureFor(notes, chosen.inversion, sig) };
-    return [plain, ...(i && !chosen.seventh && !entry.chromatic ? suspendedOver(entry, plain, sig) : [])];
-  }).sort((a, b) => Number(!!a.held) - Number(!!b.held) || Number(a.pick.seventh) - Number(b.pick.seventh) || a.pick.inversion - b.pick.inversion));
+  const figuring = figuringOf(menu, home);
+  const figures = bass.map((low, i) => harmonyCheck.figuresOver({ figuring }, low).flatMap(({ low: _low, ...plain }) => {
+    const entry = menu.find((c) => c.name === plain.pick.name);
+    return [plain, ...(i && !plain.pick.seventh && !entry.chromatic ? suspendedOver(entry, plain, sig) : [])];
+  }).sort((a, b) => Number(!!a.held) - Number(!!b.held)));
   return { ...asked, bass, figures };
 }
 
@@ -425,6 +435,6 @@ function fitQuestion(rng) {
   }, (label) => `${harmonyCheck.explain(wrong.get(label)[0], at)}.`);
 }
 
-const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, figuringQuestion, menuOf, chromaticIn, withBass, allPicks };
+const api = { fitQuestion, cadenceQuestion, phraseQuestion, melodyQuestion, figuringQuestion, menuOf, chromaticIn, figuringOf, withBass, allPicks };
 
 export default api;

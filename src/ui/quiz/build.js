@@ -13,6 +13,7 @@
  * or null if it cannot be read. `credit` is writing-credit.js's account of a longer piece of writing. Call fit() once `el` is on the page, to break it into
  * lines that fit.
  */
+import M from "../../music.js";
 import staffEditor from "../../staff-editor.js";
 import partEditor from "../../part-editor.js";
 import chordEditor from "../../chord-editor.js";
@@ -152,7 +153,7 @@ function withoutQuestion(staff, label) {
   }
   if (Array.isArray(staff.picks)) {
     const el = document.createElement("p");
-    el.textContent = staff.picks.map((pick) => (pick ? harmonyCheck.labelOf(pick) : "-")).join("  ");
+    el.textContent = staff.picks.map((pick, i) => (pick ? harmonyCheck.labelOf(pick) : staff.bass && staff.bass[i] ? M.spelledName(staff.bass[i]) : "-")).join("  ");
     return { el, message: "", fit() {} };
   }
   return drawnAs(staffEditor.fromSnapshot(staff, { label }));

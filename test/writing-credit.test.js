@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import RM from "../src/rhythm-model.js";
 import staffCheck from "../src/staff-check.js";
+import harmonyCheck from "../src/harmony-check.js";
 import writingCredit from "../src/writing-credit.js";
 import { families } from "./question-families.js";
 import { modelAnswer, startOf } from "./written-answers.js";
@@ -130,6 +131,7 @@ describe("answers that take no thought", () => {
     of("harmony.melody.whole").forEach((q) => {
       const picks = q.buildTask.harmony.picks.map((p) => p || { name: q.buildTask.check.menu[0].name, inversion: 0, seventh: false });
       expect(share(q, { picks }), q.a11yText).toBeLessThan(PASS);
+      expect(share(q, { picks, bass: harmonyCheck.placeBass(q.buildTask.check, picks) }), q.a11yText).toBeLessThan(PASS);
     });
     of("harmony.writing.figures").forEach((q) => {
       const { check, harmony } = q.buildTask;
