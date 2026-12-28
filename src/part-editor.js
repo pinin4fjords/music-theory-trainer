@@ -26,7 +26,7 @@
  * and `extra` are as part-layout.js inVoices() takes them. `styles` lists what the chords may be
  * written for (voice-leading.js STYLES), "voices" if it is left out. Where there are two, buttons above
  * the stave choose, and what is written for each is kept. getModel() is { chords, style }, and snapshot()
- * has what is written for the other in `others` too.
+ * has what is written for the other in `others` too. With nothing written in the one showing, it is the other.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
  * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
@@ -36,7 +36,7 @@ import VL from "./voice-leading.js";
 import partLayout from "./part-layout.js";
 import editorParts from "./editor-parts.js";
 
-const { svgEl, make } = editorParts;
+const { svgEl, make, isNote } = editorParts;
 const [BASS, TENOR, ALTO, SOPRANO] = [0, 1, 2, 3];
 const WRITTEN = [SOPRANO, ALTO, TENOR];
 const UPPER_STAVE = 0;
@@ -62,8 +62,6 @@ const PLACES = Object.fromEntries(Object.entries(partLayout.VOICES).map(([style,
 
 const DEFAULT_STYLES = ["voices"];
 const copy = (n) => n && M.spelled(n.letter, n.accidental, n.octave);
-
-const isNote = (n) => !!n && M.LETTERS.includes(n.letter) && Number.isInteger(n.accidental) && Math.abs(n.accidental) <= 2 && Number.isInteger(n.octave);
 
 // A snapshot as { chords, style, others }, or null if it is not an answer to this question. `others` has the
 // chords written for each style that was not showing.
@@ -96,7 +94,7 @@ function create(options) {
   const el = document.createElement("div");
   el.className = "staff-editor part-editor";
   const help = make("p", "staff-editor-help muted", el);
-  const styleBox = styles.length > 1 ? make("div", "score-editor-parts part-styles", el) : null;
+  const showStyle = styles.length > 1 ? editorParts.choiceOfWay(el, "What to write for", styles.map((s) => [s, STYLES[s].title, `Write for ${s}`]), writeFor) : () => {};
   const stage = make("div", "staff-editor-stage staff-wrap", el);
   const surface = make("div", "part-systems", stage);
   surface.setAttribute("role", "group");
@@ -109,21 +107,12 @@ function create(options) {
   help.textContent = helpText();
 
   const button = (content, aria, fn) => editorParts.button(controls, content, aria, fn);
-  const styleButtons = styleBox ? styles.map((s) => [s, editorParts.button(styleBox, STYLES[s].title, `Write for ${s}`, () => writeFor(s))]) : [];
-  if (styleBox) {
-    styleBox.setAttribute("role", "group");
-    styleBox.setAttribute("aria-label", "What to write for");
-  }
   const rangeOf = (part) => VL.STYLES[style].parts[part];
   const label = (part) => M.capitalise(rangeOf(part).name);
   const partButtons = WRITTEN.map((part) => [part, button("", "", () => select(active.at, part))]);
   button("◀", "Previous chord", () => select(active.at - 1, active.part));
   button("▶", "Next chord", () => select(active.at + 1, active.part));
-  button("▲", "Move up a line or space", () => nudge(1));
-  button("▼", "Move down a line or space", () => nudge(-1));
-  button(N.glyph("sharp", { fallback: "♯" }), "Sharpen", () => bend(1));
-  button(N.glyph("natural", { fallback: "♮" }), "Natural", () => bend(0));
-  button(N.glyph("flat", { fallback: "♭" }), "Flatten", () => bend(-1));
+  editorParts.noteButtons(controls, nudge, bend);
   button("✕", "Remove note", remove);
 
   stage.addEventListener("keydown", onKeydown);
@@ -187,7 +176,7 @@ function create(options) {
 
   function bend(by) {
     const n = note();
-    if (n) write(M.spelled(n.letter, by ? Math.max(-2, Math.min(2, n.accidental + by)) : 0, n.octave));
+    if (n) write(editorParts.bent(n, by));
   }
 
   function remove() {
@@ -238,7 +227,7 @@ function create(options) {
     const inSystem = chords.flatMap((_, i) => (i >= system.first && i <= system.last ? [i] : []));
     const at = nearest(inSystem, (i) => Math.abs(xOf(i) - x));
     if (at < given) return;
-    const step = layout.staves[0].yForDiatonic(0) - layout.staves[0].yForDiatonic(1);
+    const step = editorParts.stepSize(layout.staves[0]);
     const gap = (part) => Math.abs(slotY(at, part) - y) / step;
     const hit = nearest(WRITTEN, gap);
     if (gap(hit) < editorParts.pressReach(coarse) + (chords[at][hit] ? 0 : 1)) {
@@ -372,7 +361,7 @@ function create(options) {
       b.setAttribute("aria-label", `Write the ${rangeOf(part).name}`);
       b.setAttribute("aria-pressed", String(part === active.part));
     });
-    styleButtons.forEach(([s, b]) => b.setAttribute("aria-pressed", String(s === style)));
+    showStyle(style);
   }
 
   function focusActive() {
@@ -396,7 +385,11 @@ function create(options) {
     el,
     getNotes,
     getModel,
-    snapshot: () => ({ ...getModel(), ...(Object.values(kept).some(isBegun) && { others: kept }) }),
+    snapshot() {
+      const [elsewhere] = Object.entries(kept).filter(([, list]) => isBegun(list));
+      if (!elsewhere) return getModel();
+      return isBegun(chords) ? { ...getModel(), others: kept } : { chords: elsewhere[1].map((notes) => notes.map(copy)), style: elsewhere[0] };
+    },
     restored: !!saved,
     getStaffSpec: () => ({ systems: systemsOf(partLayout.barsPerLine(barlines)).map(({ spec }) => spec) }),
     play,

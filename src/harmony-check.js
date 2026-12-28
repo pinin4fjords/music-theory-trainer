@@ -5,6 +5,7 @@
  * has a pick for each slot, null where none is made:
  *   { name, inversion, seventh, suspension? }   name is the chord's in the menu, inversion 0 to 3, and
  *          suspension, where a note is held over the bass before it falls into the chord, its figures: "4-3"
+ * and `model.bass`, where the learner writes a bass of their own, the note under each slot, or null.
  * `spec` is { menu, slots, ends, given }:
  *   menu   the chords of the key, each { name, degree, notes, seventh?, sevenths?, seventhName?, positions?,
  *          chromatic? }: its notes from the root up, the 7th it may add, the inversions it may take with it and
@@ -18,6 +19,7 @@
  *          pick has that note in the bass
  *   figures  with a bass, the chords each slot can take over it, as { pick, figures }. One with a suspension
  *          has the note `held` and the note it falls `to` as well, and that fall in its figures, as "4-3"
+ *   figuring  where the learner may write a bass, every chord as { pick, figures, low }, `low` being its bass note
  *
  * Any chords that break no rule are right. A fault has a level, "error" or, for what is
  * allowed but weaker, "advice". They are told in stages: slots left empty, then chords the
@@ -26,6 +28,9 @@
  * Default export: the module's API object.
  *   check(spec, model), diagnose(spec, picks), explain(fault, here?)     chords are numbered, or if `here` is given,
  *                            told by their place from the slot of that index
+ *   specFor(spec, model)     the spec to mark or play that answer by. With a bass of the learner's own, it has that
+ *                            `bass` and its `figures`, and `isWritten`. diagnose() and placeBass() take this one
+ *   figuresOver(spec, note)  the ones of `figuring` that can stand on a bass note
  *   labelOf(pick, menu?)     "V7b", or "V(4-3)" with a suspension. The menu gives a 7th chord its own name
  *   optionOf(spec, pick, i)  where the bass is figured, the one of slot i's `figures` that is this pick
  *   positionsOf(entry, seventh)  the inversions a chord of the menu may take, with its 7th or without
@@ -61,6 +66,8 @@ function notesOf(menu, pick) {
 // Where the learner figures a bass, a chord goes by its figures first.
 const samePick = (a, b) => a.name === b.name && a.inversion === b.inversion && a.seventh === b.seventh && (a.suspension || "") === (b.suspension || "");
 const optionOf = (spec, pick, i) => spec.figures && spec.figures[i].find((option) => samePick(option.pick, pick));
+const figuresOver = ({ figuring }, n) => (n ? figuring.filter(({ low }) => sameName(low, n)) : []);
+const specFor = (spec, { bass = undefined }) => (bass ? { ...spec, bass, isWritten: true, figures: bass.map((n) => figuresOver(spec, n)) } : spec);
 const TRIAD = 3;
 const TRIAD_POSITIONS = [0, 1, 2];
 const positionsOf = (entry, seventh) => (seventh ? entry.sevenths || [] : entry.positions || TRIAD_POSITIONS);
@@ -158,12 +165,13 @@ function suspensionFit(slots, chords) {
 
 function fitOf({ slots, figures }, chords) {
   const tune = slots.flatMap(({ notes }) => notes);
+  const hasSuspensions = !!figures && figures.some((list) => list.some(({ held }) => held));
   const startOf = (i) => slots.slice(0, i).reduce((sum, { notes }) => sum + notes.length, 0);
   // The suspension that a bass note's figures leave out, whatever the chord: the melody repeats a note over
   // the new bass note, then falls a step into the chord.
   const leftOut = (i, n) => {
     const [before, to] = [tune[startOf(i) - 1], slots[i].notes[1]];
-    return !!figures && !!before && sameName(before, n) && midi(before) === midi(n) && steps(n, to) === -1 && { held: n, to };
+    return hasSuspensions && !!before && sameName(before, n) && midi(before) === midi(n) && steps(n, to) === -1 && { held: n, to };
   };
   // A chord from outside the key has no room for the key's own form of one of its notes.
   const clashes = (chord, n) => chord.chromatic && chord.notes.some((c) => c.letter === n.letter);
@@ -209,9 +217,15 @@ function cadenceAt(chords, end, isLast) {
 }
 
 const [HELD, UP, DOWN] = [0, 1, 6];
+const LEAP = 2;
+// How the bass moves, in letters up. Where the learner wrote its octaves, a 7th or a 9th is no step.
+function moveOf(from, to, isWritten) {
+  const up = lettersUp(from, to);
+  return isWritten && up !== HELD && Math.abs(steps(from, to)) !== 1 ? LEAP : up;
+}
 // A 6/4 whose neighbours do not explain it: before V, passing or held in the bass, or the
 // same chord moving to another position.
-function straySixFour(chords, bass, slots, i) {
+function straySixFour({ slots, isWritten }, chords, bass, i) {
   const chord = chords[i];
   if (!isTriad(chord) || chord.inversion !== SECOND) return [];
   const [before, after] = [chords[i - 1], chords[i + 1]];
@@ -222,12 +236,13 @@ function straySixFour(chords, bass, slots, i) {
   if ((i && !before) || (i < chords.length - 1 && !after)) return [];
   const stray = [{ rule: "six-four", at: [i], chord }];
   if (!before || !after) return stray;
-  const moves = [lettersUp(bass[i - 1], bass[i]), lettersUp(bass[i], bass[i + 1])];
+  const moves = [moveOf(bass[i - 1], bass[i], isWritten), moveOf(bass[i], bass[i + 1], isWritten)];
   const isSame = [sameChord(before, chord), sameChord(after, chord)];
   const isSmooth = moves.every((move, side) => isSame[side] || [HELD, UP, DOWN].includes(move));
   return isSmooth && (isSame.includes(true) || moves[0] === moves[1]) ? [] : stray;
 }
 
+const [SEVENTH, OCTAVE] = [6, 7]; // in steps
 const isNeapolitan = (chord) => chord.chromatic && chord.degree === SUPERTONIC;
 // The dominant, a chord on the leading note, or the 6/4 that comes before the dominant at a cadence.
 const leadsHome = (chord) => [DOMINANT, LEADING].includes(chord.degree) || (chord.degree === TONIC && chord.inversion === SECOND);
@@ -238,20 +253,35 @@ function goesBack(a, b) {
   return a.degree === LEADING && a.quality === "diminished" && [SUPERTONIC, SUBDOMINANT].includes(b.degree);
 }
 
-function between(chords, bass, slots, i) {
+function between({ slots, isWritten }, chords, bass, i) {
   const [a, b] = [chords[i], chords[i + 1]];
   if (!a || !b) return [];
   const at = [i, i + 1];
   const found = [];
   const [from, to] = [lastOf(slots[i].notes), slots[i + 1].notes[0]];
-  if (isConsecutive([bass[i], from], [bass[i + 1], to])) found.push({ rule: goesEitherWay(bass[i], bass[i + 1]) ? "contrary-parallels" : "parallels", at, interval: (midi(from) - midi(bass[i])) % 12 ? "5ths" : "octaves" });
+  const [here, next] = [[bass[i], from], [bass[i + 1], to]];
+  // A 4th or 5th may be allowed in contrary motion. Where the learner wrote the octaves, which way it goes is known.
+  const isAllowed = goesEitherWay(bass[i], bass[i + 1]) && !(isWritten && isParallel(here, next));
+  if (isConsecutive(here, next) && !sameName(bass[i], bass[i + 1])) found.push({ rule: isAllowed ? "contrary-parallels" : "parallels", at, isContrary: isWritten && !isParallel(here, next), interval: (midi(from) - midi(bass[i])) % 12 ? "5ths" : "octaves" });
   if (a.seventh && a.inversion === THIRD) {
     const [top] = a.notes;
-    const below = M.fromDiatonic(M.diatonic(top) - 1).letter;
-    if (![top.letter, below].includes(b.notes[0].letter)) found.push({ rule: sameChord(a, b) ? "bass-seventh-passed" : "bass-seventh", at, chord: a, note: top });
+    if (![HELD, DOWN].includes(moveOf(bass[i], bass[i + 1], isWritten))) found.push({ rule: sameChord(a, b) ? "bass-seventh-passed" : "bass-seventh", at, chord: a, note: top });
   }
   if (goesBack(a, b)) found.push({ rule: "backwards", at, chords: [a, b] });
   if (isNeapolitan(a) && !sameChord(a, b) && !leadsHome(b)) found.push({ rule: "neapolitan-on", at, chords: [a, b] });
+  return found;
+}
+
+// What only a bass with its own octaves can do.
+function lineOf({ slots, isWritten }, chords, bass, i) {
+  if (!isWritten || !chords[i]) return [];
+  const [n, next] = [bass[i], chords[i + 1] && bass[i + 1]];
+  /** @type {object[]} */
+  const found = slots[i].notes.some((above) => midi(above) < midi(n)) ? [{ rule: "bass-crosses", at: [i], note: n }] : [];
+  if (!next) return found;
+  const size = Math.abs(steps(n, next));
+  if (isAugmented(n, next)) found.push({ rule: "bass-augmented", at: [i, i + 1], notes: [n, next] });
+  else if (size === SEVENTH || size > OCTAVE) found.push({ rule: "bass-leap", at: [i, i + 1], notes: [n, next] });
   return found;
 }
 
@@ -262,19 +292,20 @@ function unprepared(chords, slots, i) {
   return before && holds(before, chord.suspension.held) ? [] : [{ rule: "unprepared", at: [i], chord, before }];
 }
 
-function useOf({ slots, ends }, chords, bass) {
+function useOf(spec, chords, bass) {
+  const { slots, ends } = spec;
   return [
     ...ends.flatMap((end) => cadenceAt(chords, end, end === slots.length - 1)),
     ...chords.flatMap((chord, i) => {
       if (!chord) return [];
       /** @type {object[]} */
-      const found = straySixFour(chords, bass, slots, i);
+      const found = straySixFour(spec, chords, bass, i);
       const isRootDiminished = chord.quality === "diminished" && chord.inversion === ROOT;
       const isBareDiminished = isTriad(chord) && isRootDiminished;
       const leadingInBass = (chord.degree === LEADING && isRootDiminished) || (chord.degree === DOMINANT && chord.inversion === FIRST);
       if (leadingInBass && slots[i].notes.some((n) => sameName(n, chord.notes[0]))) found.push({ rule: "doubled-leading-note", at: [i], chord });
       else if (isBareDiminished) found.push({ rule: "bare-diminished", at: [i], chord });
-      return found.concat(unprepared(chords, slots, i), between(chords, bass, slots, i));
+      return found.concat(unprepared(chords, slots, i), between(spec, chords, bass, i), lineOf(spec, chords, bass, i));
     }),
   ];
 }
@@ -310,8 +341,11 @@ const RULES = {
   "weak-six-four": ["use", "advice", "", (d) => `${numbered(d)}: the cadential 6/4 should fall on a stronger beat than the V it leads to`],
   "doubled-leading-note": ["use", "error", "doubles the leading note", (d) => `${numbered(d)}, ${d.chord.label}, puts the leading note in the bass while the melody has it too, and it should not be doubled`],
   "bare-diminished": ["use", "advice", "", (d) => `${numbered(d)}, ${d.chord.label}, is a diminished triad, which is nearly always used in first inversion`],
-  parallels: ["use", "error", "parallels with the melody", (d) => `${numbered(d)} give parallel (consecutive) ${d.interval} between the bass and the melody. Try another position of one of them, or another chord`],
-  "contrary-parallels": ["use", "advice", "", (d) => `${numbered(d)} give consecutive ${d.interval} between the bass and the melody, though not in parallel if the two move in opposite directions. Another position would avoid them`],
+  parallels: ["use", "error", "parallels with the melody", (d) => `${numbered(d)} give ${d.isContrary ? "consecutive" : "parallel (consecutive)"} ${d.interval} between the bass and the melody${d.isContrary ? ", which moving in opposite directions does not hide" : ""}. Try another position of one of them, or another chord`],
+  "contrary-parallels": ["use", "advice", "", (d) => `${numbered(d)} give consecutive ${d.interval} between the bass and the melody, though ${d.isContrary ? "in opposite directions" : "not in parallel if the two move in opposite directions"}. Another position would avoid them`],
+  "bass-crosses": ["use", "error", "the bass is above the melody", (d) => `${numbered(d)}: the bass, ${M.spelledNoteName(d.note)}, goes above the melody. Write it an octave lower`],
+  "bass-augmented": ["use", "advice", "", (d) => `${numbered(d)}: the bass moves by an augmented interval, ${d.notes.map((n) => M.spelledName(n)).join(" - ")}, which is awkward. Another position of one of them would avoid it`],
+  "bass-leap": ["use", "advice", "", (d) => `${numbered(d)}: the bass leaps ${Math.abs(steps(d.notes[0], d.notes[1])) === SEVENTH ? "a 7th" : "more than an octave"}. It would be smoother with one of the notes in another octave`],
   "bass-seventh": ["use", "error", "the 7th in the bass should fall", (d) => `${numbered(d)}: ${d.chord.label} has its 7th, ${M.spelledName(d.note)}, in the bass, which should fall a step to the next chord's bass`],
   "bass-seventh-passed": ["use", "advice", "", (d) => `${numbered(d)}: ${d.chord.label} has its 7th, ${M.spelledName(d.note)}, in the bass, and leaves it without falling a step. Another part would have to take the 7th over`],
   backwards: ["use", "advice", "", (d) => `${numbered(d)}, ${d.chords[0].label} - ${d.chords[1].label}: ${d.chords[0].degree === DOMINANT ? "the dominant usually goes on to the tonic or submediant" : "the chord on the leading note usually goes on to the tonic"}, and sounds weaker moving back`],
@@ -330,12 +364,26 @@ function diagnose(spec, picks) {
 
 const MAX_NAMED = 2;
 
-function check(spec, model) {
+const counted = (n, thing, rest) => `${n} ${thing}${n === 1 ? " is" : "s are"} ${rest}.`;
+// What a place without a chord still needs where the learner writes the bass: how it is marked, and told.
+const TO_WRITE = { mark: "no bass note yet", rest: "still to write" };
+const TO_FIGURE = { mark: "needs figures", rest: "still to figure" };
+const NOT_OFFERED = { mark: "in none of the chords offered", rest: "in none of the chords offered here" };
+function unwritten({ figures, bass }, empty) {
+  const needs = empty.map((i) => (!bass[i] ? TO_WRITE : figures[i].length ? TO_FIGURE : NOT_OFFERED));
+  const said = [TO_WRITE, TO_FIGURE, NOT_OFFERED].filter((need) => needs.includes(need))
+    .map((need) => counted(needs.filter((n) => n === need).length, "bass note", need.rest));
+  return verdict(false, [], { slots: Object.fromEntries(empty.map((i, k) => [i, needs[k].mark])) }, said.join(" "));
+}
+
+function check(asked, model) {
   const { picks } = model;
+  const spec = specFor(asked, model);
   const empty = picks.flatMap((pick, i) => (pick ? [] : [i]));
+  if (empty.length && spec.isWritten) return unwritten(spec, empty);
   if (empty.length) {
     return verdict(false, [], { slots: Object.fromEntries(empty.map((i) => [i, "no chord yet"])) },
-      `${empty.length} chord${empty.length === 1 ? " is" : "s are"} still to choose.`);
+      counted(empty.length, "chord", "still to choose"));
   }
   // The learner answers for the chords they chose, not for how the given ones go.
   const own = diagnose(spec, picks).filter(({ at }) => at.some((i) => !spec.given.includes(i)));
@@ -346,6 +394,6 @@ function check(spec, model) {
   return verdict(false, own, { slots }, sentences(stage, (fault) => explain(fault), MAX_NAMED) + moreOf(stage, MAX_NAMED));
 }
 
-const api = { check, diagnose, explain, labelOf, notesOf, optionOf, positionsOf, placeBass, textOf };
+const api = { check, diagnose, explain, figuresOver, specFor, labelOf, notesOf, optionOf, positionsOf, placeBass, textOf };
 
 export default api;

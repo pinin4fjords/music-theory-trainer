@@ -4,6 +4,7 @@ import harmonyCheck from "../src/harmony-check.js";
 import harmonise from "../src/content/generators/harmonise.js";
 import audio from "../src/audio.js";
 import RM from "../src/rhythm-model.js";
+import writingCredit from "../src/writing-credit.js";
 import { modelAnswer } from "./written-answers.js";
 
 const { content, curriculum, rng, music: M } = globalThis.MTT;
@@ -129,6 +130,51 @@ describe("using the chords", () => {
   });
 });
 
+// The same chords over a bass that the learner wrote, "C3 G2 C3".
+describe("a bass of the learner's own", () => {
+  const own = (melody, chords, bass, options = {}) => {
+    const { key = "C", mode = "major" } = options;
+    const spec = setting(melody, options);
+    return [{ ...spec, figuring: harmonise.figuringOf(spec.menu, { key, mode }) }, { picks: picks(chords), bass: bass.split(" ").map((t) => (t === "-" ? null : pitch(t))) }];
+  };
+  const foundOwn = (...args) => { const [spec, model] = own(...args); return harmonyCheck.diagnose(harmonyCheck.specFor(spec, model), model.picks).map(({ rule, at }) => `${rule} ${at.join("-")}`); };
+  const markOwn = (...args) => harmonyCheck.check(...own(...args));
+
+  it("says what is still to write or to figure", () => {
+    expect(markOwn("E4 | F4 | D4 | C4", "I - - -", "C3 F3 - F#3")).toMatchObject({ correct: false,
+      message: "1 bass note is still to write. 1 bass note is still to figure. 1 bass note is in none of the chords offered here.",
+      marks: { slots: { 1: "needs figures", 2: "no bass note yet", 3: "in none of the chords offered" } } });
+  });
+
+  it("is marked as the same chords are by name, and told by its figures", () => {
+    expect(markOwn("E4 | F4 | D4 | C4", "I IV V I", "C3 F3 G3 C3")).toMatchObject({ correct: true, message: "" });
+    expect(markOwn("E4 | F4 | D4 | C4", "I IV iib I", "C3 F3 F3 C3").marks.slots).toEqual({ 2: "no cadence", 3: "no cadence" });
+    expect(markOwn("E4 | F4 | D4 | C4", "I iiib V I", "C3 G3 G3 C3").message).toContain("Chord 2, 6 (iiib: G-B-E), does not have the melody's F");
+    // A note that leans on the chord needs no suspension figured, as the grade has none.
+    expect(foundOwn("E4 | C4 | C4 B3 | C4", "I IV V I", "C3 F3 G3 C3")).toEqual(["leaning 2"]);
+  });
+
+  it("answers for the octaves it is written in", () => {
+    expect(foundOwn("E4 | G4 | C5", "I V I", "C3 G2 C3")).toEqual(["parallels 1-2"]);
+    expect(foundOwn("E4 | G4 | C5", "I V I", "C3 G3 C3")).toEqual(["contrary-parallels 1-2"]);
+    expect(foundOwn("C4 | D4 | C4", "I V I", "C3 G3 C3")).toEqual([]);
+    expect(foundOwn("C4 | D4 | C4", "Ib V I", "E4 G3 C3")).toContain("bass-crosses 0");
+    expect(foundOwn("E4 | D4 | E4 | D4 | C4", "I V7d Ib V I", "C3 F3 E3 G3 C3")).toEqual([]);
+    expect(foundOwn("E4 | D4 | E4 | D4 | C4", "I V7d Ib V I", "C3 F2 E3 G3 C3")).toContain("bass-seventh 1-2");
+    // Contrary motion does not hide them, except where the bass moves by a 4th or 5th.
+    expect(foundOwn("F5 | D5 | C5 | F4", "I vi V I", "F2 D3 C3 F2", { key: "F" })).toContain("parallels 0-1");
+    expect(markOwn("F5 | D5 | C5 | F4", "I vi V I", "F2 D3 C3 F2", { key: "F" }).message).toContain("consecutive octaves between the bass and the melody, which moving in opposite directions");
+    // The same bass note in another octave is no move.
+    expect(foundOwn("C5 | C4 | D4 | C4", "I I V I", "C3 C2 G2 C3").join()).not.toContain("parallels");
+  });
+
+  it("advises against awkward leaps, which cost nothing", () => {
+    expect(markOwn("E4 | F4 | D4 | C4", "I iib V I", "C2 F3 G3 C3")).toMatchObject({ correct: true, message: expect.stringContaining("more than an octave") });
+    expect(foundOwn("C5 | Ab4 | D5 | C5", "i iv V i", "C3 F3 G3 C3", { mode: "minor" }).join()).not.toMatch(/bass-/);
+    expect(foundOwn("C5 | C5 | D5 | C5", "i VI Vb i", "C3 Ab2 B2 C3", { mode: "minor" })).toContain("bass-augmented 1-2");
+  });
+});
+
 // The same for a bass to figure, with the chords of Grade 7: "I V(4-3) I", and the bass that those chords give.
 const figured = (melody, chords, { key = "C", mode = "major", ...options } = {}) => {
   const home = { key, mode };
@@ -241,6 +287,22 @@ describe("questions on harmonising a melody", () => {
       expect(harmonyCheck.check(check, { picks: harmony.picks }).correct).toBe(false);
       expect(harmonyCheck.check(check, { picks: modelOf(q) }), q.a11yText).toMatchObject({ correct: true, message: "" });
       check.given.forEach((i) => expect(harmony.picks[i]).toEqual(modelOf(q)[i]));
+    }
+  });
+
+  it.each(BUILT)("%s can be answered with a figured bass, by the same marks", (id) => {
+    for (const q of ask(id, 100)) {
+      const { check } = q.buildTask;
+      const model = modelOf(q);
+      const bass = harmonyCheck.placeBass(check, model);
+      expect(harmonyCheck.check(check, { picks: model, bass }), q.a11yText).toMatchObject({ correct: true, message: "" });
+      expect(writingCredit.assess(q.buildTask, { picks: model, bass }).share).toBeCloseTo(1, 9);
+      expect(harmonyCheck.check(check, { picks: model.with(-1, null), bass }).correct).toBe(false);
+      // No two chords have the same figures over one bass note.
+      bass.forEach((n) => {
+        const texts = harmonyCheck.figuresOver(check, n).map((option) => harmonyCheck.textOf(option));
+        expect(new Set(texts).size).toBe(texts.length);
+      });
     }
   });
 

@@ -219,7 +219,9 @@ parallel 5ths and octaves are marked only in the trio sonata, whose style avoids
 | A perfect cadence is firmest with both chords in root position. | [Perfect authentic cadence](https://musictheory.pugetsound.edu/mt21c/PerfectAuthenticCadence.html) |
 | A 7th falls by step, so V7d leads to Ib. In V7c the 7th may rise, so the app does not fault the melody for it. | [Prolonging tonic with inverted V7s](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/04%3A_Diatonic_Harmony_Tonicization_and_Modulation/4.06%3A_Prolonging_Tonic_at_Phrase_Beginnings_with_V6_and_Inverted_V7s) |
 
-That decoration must take up no more than half the time a chord lasts is our own rule, to tell a decorated chord from a wrong one.
+| Consecutive 5ths and octaves are faults in contrary motion too. The app allows them, with advice, where the bass moves by a 4th or 5th. The bass keeps below the melody and avoids augmented intervals, on which the app only advises. | [Consecutive fifths](https://en.wikipedia.org/wiki/Consecutive_fifths); [voice crossing](https://en.wikipedia.org/wiki/Voice_crossing); [rules of melody](https://musictheory.pugetsound.edu/mt21c/RulesOfMelody.html) |
+
+Advice against a written bass that leaps a 7th or more than an octave is our own rule. That decoration must take up no more than half the time a chord lasts is our own rule, to tell a decorated chord from a wrong one.
 
 ---
 

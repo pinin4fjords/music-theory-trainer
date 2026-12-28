@@ -92,18 +92,21 @@ function weightsOf(spec, start, own, faultsIn) {
   return (i) => (hard.includes(i) ? weight : 1);
 }
 
-function assessHarmony({ check: spec, harmony }, { picks }) {
+function assessHarmony({ check: asked, harmony }, model) {
+  const { picks } = model;
+  const spec = harmonyCheck.specFor(asked, model);
   const own = range(picks.length).filter((i) => !spec.given.includes(i));
-  const about = (list) => harmonyCheck.diagnose(spec, list).filter(({ at }) => at.some((i) => own.includes(i)));
-  const faultsIn = (list) => (cleared) => about(list.map((p, i) => (cleared.includes(i) ? null : p))).filter(isError);
-  const weightOf = weightsOf(spec, harmony.picks, own, faultsIn);
+  const about = (list, by = spec) => harmonyCheck.diagnose(by, list).filter(({ at }) => at.some((i) => own.includes(i)));
+  const faultsIn = (list, by = spec) => (cleared) => about(list.map((p, i) => (cleared.includes(i) ? null : p)), by).filter(isError);
+  // A place is worth the same whichever way the question is answered.
+  const weightOf = weightsOf(asked, harmony.picks, own, (plain) => faultsIn(plain, asked));
   const empty = own.filter((i) => !picks[i]);
   const wrong = toMend(own.filter((i) => picks[i]), faultsIn(picks), weightOf);
   const found = about(picks);
   const worth = (list) => sum(list.map(weightOf));
   return {
     share: (worth(own) - worth(empty) - worth(wrong)) / worth(own),
-    lost: [...(empty.length ? [`There is no chord yet at ${placesOf(empty, "place")}.`] : []), ...say(found.filter(isError).map(sentence(harmonyCheck)))],
+    lost: [...(empty.length ? [`There is no ${spec.isWritten ? "bass note with figures" : "chord"} yet at ${placesOf(empty, "place")}.`] : []), ...say(found.filter(isError).map(sentence(harmonyCheck)))],
     advice: say(found.filter((d) => !isError(d)).map(sentence(harmonyCheck))),
   };
 }

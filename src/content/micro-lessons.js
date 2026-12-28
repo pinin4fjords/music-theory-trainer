@@ -367,7 +367,7 @@ const BY_TOPIC = {
     "harmony.melody.missing-chord": ["Look for a chord with the melody's <b>main notes</b>. A note passing by step need not belong. If more than one fits, check the <b>bass</b>: no parallel 5ths or octaves with the melody, and a 6/4 only before V or in a smooth bass.", [0, 2, 3]],
     "harmony.melody.cadence": ["Choose the <b>last chord</b> first: the tonic in root position. Put <b>V</b> or <b>IV</b> before it, whichever fits. Then find a chord to lead there: <b>ii</b>, <b>IV</b> or <b>Ic</b> before V. In a minor key they are ii°, iv and ic.", 1],
     "harmony.melody.phrase": ["Settle the cadence, then start on the <b>tonic</b> and fill in between. Give each place a chord with its main notes. Use <b>inversions</b> to keep the bass moving by step, and check it against the melody for parallel 5ths and octaves.", 4],
-    "harmony.melody.whole": ["Find the end of <b>each phrase</b> and choose both cadences first. The first often stops on <b>V</b>, and the second closes on the tonic. Then work through each phrase, and read the bass along to check that it makes a good line.", 4],
+    "harmony.melody.whole": ["Find the end of <b>each phrase</b> and choose both cadences first. The first often stops on <b>V</b>, and the second closes on the tonic. Then fill in each phrase, with a smooth bass line. A bass note with no figures is in <b>root position</b>.", 4],
   },
   "g6-melody-write": {
     "harmony.compose.continuation": ["Look at the <b>last note</b>: it should be the key note of the key asked for. Then look for the note that <b>differs</b> between the two keys. A new key needs both, its own note on the way and its key note to close.", [2, 3]],
