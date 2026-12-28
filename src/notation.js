@@ -1511,13 +1511,13 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
   const W = 22, WH = 66, BW = 14, BH = 40, PAD = 3;
   // Eight white keys: C4 D4 E4 F4 G4 A4 B4 C5
   const WHITE = [60, 62, 64, 65, 67, 69, 71, 72];
-  // Five black keys with their x-centre as a multiple of W from the left edge.
+  // Five black keys, each centred on the join after this many white keys.
   const BLACK = [
-    { midi: 61, xi: 0.65 },
-    { midi: 63, xi: 1.65 },
-    { midi: 66, xi: 3.65 },
-    { midi: 68, xi: 4.65 },
-    { midi: 70, xi: 5.65 },
+    { midi: 61, join: 1 },
+    { midi: 63, join: 2 },
+    { midi: 66, join: 4 },
+    { midi: 68, join: 5 },
+    { midi: 70, join: 6 },
   ];
   const W_TOTAL = 8 * W + 2 * PAD;
   const H_TOTAL = WH + 2 * PAD;
@@ -1536,8 +1536,8 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
     }
   });
 
-  BLACK.forEach(({ midi, xi }) => {
-    const x = Number((PAD + xi * W - BW / 2).toFixed(2));
+  BLACK.forEach(({ midi, join }) => {
+    const x = PAD + join * W - 0.5 - BW / 2;
     parts.push(`<rect x="${x}" y="${PAD}" width="${BW}" height="${BH}" rx="2" fill="var(--ink)"/>`);
     // The ring tells a lit black key from the others, which are as dark.
     if (lit.has(midi)) {

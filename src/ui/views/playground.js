@@ -8,7 +8,7 @@
  * Default export: the module's API object.
  */
 import afterExcerpts from "../after-excerpts.js";
-import icons from "../icons.js";
+import cardPictures from "../card-pictures.js";
 import callResponse from "../playground/call-response.js";
 import finishTune from "../playground/finish-tune.js";
 import mysteryPiece from "../playground/mystery-piece.js";
@@ -36,7 +36,7 @@ function render(main, ctx, arg) {
   view.appendChild(C.el(`<p class="muted">Music to play with. Nothing here is marked or changes your progress.</p>`));
   const grid = view.appendChild(C.el(`<div class="grid" style="margin-top:18px"></div>`));
   ACTIVITIES.forEach(({ id, title, blurb }) => {
-    grid.appendChild(C.cardButton(`<div class="topic-head">${icons.iconHtml(id)}<h2 class="card-title">${title}</h2></div><div class="why">${blurb}</div>`, () => ctx.router.navigate("play", id)));
+    grid.appendChild(C.cardButton(`${cardPictures.html(id)}<div class="topic-head"><h2 class="card-title">${title}</h2></div><div class="why">${blurb}</div>`, () => ctx.router.navigate("play", id), "picture-card"));
   });
 }
 
