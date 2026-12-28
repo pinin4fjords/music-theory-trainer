@@ -11,7 +11,6 @@ import M from "../../music.js";
 import rngApi from "../../core/rng.js";
 import echoGame from "../../core/echo-game.js";
 import phrases from "../../content/phrases.js";
-import melodyEngine from "../../content/aural/melody-engine.js";
 import phraseEngine from "../../content/aural/phrase-engine.js";
 import helpers from "../../content/aural/helpers.js";
 import extractView from "../quiz/extract-view.js";
@@ -41,8 +40,7 @@ function nextPhrase(ctx) {
 // What was played, named as the phrase's key would write it.
 function missText({ key, mode, notes }, place, midi) {
   const { midi: wanted, note } = notes[place];
-  const inKey = melodyEngine.DEGREE_OF[mode][M.pcOf(midi - M.pitchClass(key))] != null;
-  const played = inKey ? phraseEngine.spellNote(midi, key, mode) : M.midiToSpelled(midi, M.keyUsesFlats(key, mode));
+  const played = phraseEngine.nameNote(midi, key, mode);
   return `Note ${place + 1}, marked below, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
 }
 

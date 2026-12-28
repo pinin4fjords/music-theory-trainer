@@ -9,9 +9,7 @@
  */
 import audioInput from "../../audio-input.js";
 import C from "../components.js";
-import pianoCapture from "./piano-capture.js";
 
-const { connectedPiano } = pianoCapture;
 
 // Why getUserMedia failed, keyed on the DOM exception name: "blocked",
 // "missing" or "other".
@@ -48,8 +46,7 @@ const CUT_TEXT = "The music was stopped before the end. Start again when you're 
 function watchBleed(ctx, watchPiano, onBleed) {
   const stops = [];
   if (ctx.audio && ctx.audio.onSound) stops.push(ctx.audio.onSound(function () { onBleed("playback"); }));
-  const midi = watchPiano && connectedPiano(ctx);
-  if (midi) stops.push(midi.subscribe(function (e) { if (e.type === "noteon") onBleed("piano"); }));
+  if (watchPiano && ctx.midi) stops.push(ctx.midi.subscribe(function (e) { if (e.type === "noteon") onBleed("piano"); }));
   return function () { stops.forEach(function (stop) { stop(); }); };
 }
 

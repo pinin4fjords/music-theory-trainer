@@ -50,8 +50,9 @@ function create(opts) {
   let access = null;
   let connecting = null;
   const { add: subscribe, emit } = listenerList();
-  const keysDown = new Set();
+  const keysDown = new Map(); // each key held, with the port it was pressed on
   let pedalDown = false;
+  let pedalPort = null;
   const recentNoteOns = [];
 
   function isAvailable() {
@@ -87,7 +88,7 @@ function create(opts) {
 
     if (type === 0x90 && d2 > 0) {
       if (isDuplicateNoteOn(d1, port, now())) return;
-      keysDown.add(d1);
+      keysDown.set(d1, port);
       emit({ type: "noteon", midi: d1, velocity: d2, time: t });
     } else if (type === 0x80 || type === 0x90) {
       if (!keysDown.delete(d1)) return;
@@ -96,6 +97,7 @@ function create(opts) {
       const down = d2 >= PEDAL_THRESHOLD;
       if (down === pedalDown) return;
       pedalDown = down;
+      pedalPort = port;
       emit({ type: "pedal", down, time: t });
     }
   }
@@ -104,6 +106,19 @@ function create(opts) {
     access.inputs.forEach((port) => {
       port.onmidimessage = (e) => handleMessage(e.data, e.timeStamp, port.id);
     });
+  }
+
+  // A keyboard unplugged with keys down never sends their note-offs.
+  function releaseLost() {
+    const ids = new Set(inputs().map((port) => port.id));
+    [...keysDown].filter(([, port]) => !ids.has(port)).forEach(([midi]) => {
+      keysDown.delete(midi);
+      emit({ type: "noteoff", midi, time: now() });
+    });
+    if (pedalDown && !ids.has(pedalPort)) {
+      pedalDown = false;
+      emit({ type: "pedal", down: false, time: now() });
+    }
   }
 
   function announceInputs() {
@@ -122,6 +137,7 @@ function create(opts) {
         wirePorts();
         access.onstatechange = () => {
           wirePorts();
+          releaseLost();
           announceInputs();
         };
         return announceInputs();
@@ -143,7 +159,7 @@ function create(opts) {
 
   /** Keys physically held down, ascending. */
   function held() {
-    return [...keysDown].sort((a, b) => a - b);
+    return [...keysDown.keys()].sort((a, b) => a - b);
   }
 
   /**

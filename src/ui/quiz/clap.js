@@ -114,7 +114,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
       statusEl.textContent = "Listen carefully…";
       const waitMs = take.playMusic(ctx, () => playMusic(q, musicMs), reset);
       const soFar = [];
-      pianoTake = capturePiano(piano.source(), {
+      pianoTake = capturePiano(piano, {
+        onLost: reset,
         delayMs: waitMs,
         quietMs: () => pauseAfter(soFar),
         maxWaitMs: MAX_LISTEN_MS,

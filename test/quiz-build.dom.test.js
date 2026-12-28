@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buttonByText, giveUp, openPage } from "./app-harness.js";
+import { buttonByText, fakePiano, giveUp, openPage } from "./app-harness.js";
 import buildTasks from "../src/content/build-tasks.js";
 import build from "../src/ui/quiz/build.js";
 
@@ -169,20 +169,17 @@ describe("DOM - build tasks answered on a piano", () => {
   });
 
   it("takes over from the on-screen piano when a keyboard connects part-way through a question", async () => {
-    const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
-    const midi = globalThis.MTT.midiInput.create({
-      navigator: { requestMIDIAccess: () => Promise.resolve({ inputs: new Map([["kbd", port]]), onstatechange: null }) },
-    });
+    const { midi, press } = fakePiano();
     instance.ctx.midi = midi;
     const main = renderBuild(instance, triad);
     const onScreenPiano = await showPiano(main);
     await midi.connect();
     expect(onScreenPiano.closest("[hidden]")).toBeTruthy();
-    [65, 69, 72].forEach((m) => port.onmidimessage({ data: Uint8Array.from([0x90, m, 70]), timeStamp: 1000 }));
+    [65, 69, 72].forEach((m) => press(m));
     await new Promise((resolve) => setTimeout(resolve, 120));
     expect([...main.querySelectorAll(".note-slot")].map((s) => s.getAttribute("aria-label"))).toEqual(["F4", "A4", "C5"]);
     midi.disconnect();
-    expect([...main.querySelectorAll("button")].find((b) => /Show piano/.test(b.textContent)).closest("[hidden]")).toBeNull();
+    expect(buttonByText(/Show piano/).closest("[hidden]")).toBeNull();
     instance.ctx.midi = undefined;
   });
 

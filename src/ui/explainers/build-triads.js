@@ -29,11 +29,11 @@ function build(host, env) {
   function describeTriad() {
     const notes = byPitch(editor.getNotes());
     const names = notes.map((n) => M.spelledName(n)).join(" - ");
-    const quality = notes.length === 3 ? M.triadQuality(notes) : "unknown";
-    if (quality === "unknown") {
+    const triad = M.triadOf(notes);
+    if (!triad) {
       caption.innerHTML = `<b>${names}</b> - not a recognisable triad yet. Stack the three notes evenly in 3rds.`;
     } else {
-      caption.innerHTML = `<b>${names}</b> - ${M.aOrAn(quality)} <b>${quality}</b> triad (root ${M.spelledName(notes[0])}).`;
+      caption.innerHTML = `<b>${names}</b> - ${M.aOrAn(triad.quality)} <b>${triad.quality}</b> triad (root ${M.spelledName(triad.root)}), in ${M.CHORD_POSITIONS[triad.inversion].words}.`;
     }
   }
   card.appendChild(editor.el);

@@ -8,6 +8,7 @@
  */
 import tunes from "../../content/tunes.js";
 import buildTasks from "../../content/build-tasks.js";
+import phraseEngine from "../../content/aural/phrase-engine.js";
 import endingNotes from "../../core/ending-notes.js";
 import rngApi from "../../core/rng.js";
 import extractView from "../quiz/extract-view.js";
@@ -54,6 +55,7 @@ function render(view, ctx) {
     ...tune.start, restore: work.ending,
     tools: ["duration", "dot", "rest", "insert", "barline"], range: buildTasks.EDITOR_RANGE[tune.clef],
     label: "Your ending: two bars to write",
+    spell: (midis) => midis.map((midi) => phraseEngine.nameNote(midi, tune.key, tune.mode)),
     onChange: () => { work.ending = editor.snapshot(); comment(); },
   });
   yours.appendChild(editor.el);

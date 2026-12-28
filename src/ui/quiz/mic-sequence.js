@@ -228,20 +228,21 @@ function renderMicSequence(view, q, C, ctx, onResult, lockPlayback, opts) {
       if (result) result.hidden = true;
       else clearResult(panel, resultEl);
       let waitMs = 0;
+      const reset = function (why = "") {
+        stopPiano();
+        btn.disabled = false;
+        lockClefChoice(false);
+        status.textContent = why;
+      };
       if (hasAutoPlay) {
         take.lockReplays(true);
-        const reset = function (why = "") {
-          stopPiano();
-          btn.disabled = false;
-          lockClefChoice(false);
-          status.textContent = why;
-        };
         if (!(await take.ready(ctx, status, reset))) return;
         status.textContent = "Listen carefully…";
         waitMs = take.playMusic(ctx, () => playMusic(q, task.autoPlayAndRespondMs), reset);
       }
       const soFar = [];
-      pianoTake = capturePiano(piano.source(), {
+      pianoTake = capturePiano(piano, {
+        onLost: reset,
         delayMs: waitMs,
         quietMs: () => (SG.fit(soFar, targetPhrase()).notes.includes(null) ? UNFINISHED_SILENCE_MS : PIANO_QUIET_MS),
         maxWaitMs: MAX_WAIT_MS,

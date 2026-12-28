@@ -207,6 +207,12 @@ function keyAccidental(sig, letter) {
   return sig.type === "sharp" ? 1 : -1;
 }
 const inKeySignature = (sig, n) => n.accidental === keyAccidental(sig, n.letter);
+// A played pitch, which has no spelling of its own: the key signature's note if it has one,
+// else a natural or a sharp.
+function plainSpelling(midi, sig) {
+  const names = spellingsOf(midi);
+  return names.find((n) => inKeySignature(sig, n)) || names.find((n) => n.accidental === 0) || names.find((n) => n.accidental === 1);
+}
 
 const RELATIVE_MAJOR = {
   A: "C", E: "G", B: "D", "F#": "A", "C#": "E", "G#": "B", "D#": "F#", "A#": "C#",
@@ -492,6 +498,7 @@ function triadQuality(notes) {
   const root = sorted[0];
   const third = interval(root, sorted[1]);
   const fifth = interval(root, sorted[2]);
+  if (simpleNumber(third.number) !== 3 || simpleNumber(fifth.number) !== 5) return "unknown";
   if (third.quality === "major" && fifth.quality === "perfect") return "major";
   if (third.quality === "minor" && fifth.quality === "perfect") return "minor";
   if (third.quality === "minor" && fifth.quality === "diminished") return "diminished";
@@ -499,26 +506,43 @@ function triadQuality(notes) {
   return "unknown";
 }
 
-// Sounding pitches spelled to be named together: as a root position triad if they make one, and
+// The triad some notes make in any order, spacing or doubling, or null:
+// { root, quality, inversion }, the inversion 0 to 2.
+function triadOf(notes) {
+  const names = notes.filter((n, i) => notes.findIndex((m) => sameName(m, n)) === i);
+  if (names.length !== 3) return null;
+  const above = (root, n) => (LETTERS.indexOf(n.letter) - LETTERS.indexOf(root.letter) + 7) % 7;
+  const bass = byPitch(notes)[0];
+  for (const root of names) {
+    const close = names.map((n) => fromDiatonic(diatonic(spelled(root.letter, 0, 4)) + above(root, n))).map((n, i) => spelled(n.letter, names[i].accidental, n.octave));
+    const quality = triadQuality(close);
+    if (quality !== "unknown") return { root, quality, inversion: above(root, bass) / 2 };
+  }
+  return null;
+}
+
+// Sounding pitches spelled to be named together: stacked in 3rds if they can be, and
 // otherwise with the plainest intervals and fewest signs. `beside` holds notes already
-// spelled that sound with them. Sharps win a tie, so F♯ alone is not G♭.
+// spelled that sound with them. Sharps win a tie, so F♯ alone is not G♭. The work doubles
+// with each pitch, so pass no more than a staff can show.
 function spellTogether(midis, beside = []) {
   const clash = ([low, high]) => {
     const { number, semitones, quality } = interval(low, high);
-    if (number === 1) return semitones ? 4 : 0;
-    if (diatonic(high) < diatonic(low) || !quality || quality.includes("doubly")) return 4;
-    return quality === "augmented" || quality === "diminished" ? 1 : 0;
+    // A chord has one note to a line or space.
+    if (number === 1) return semitones ? 200 : 0;
+    if (diatonic(high) < diatonic(low) || !quality || quality.includes("doubly")) return 40;
+    return quality === "augmented" || quality === "diminished" ? 10 : 0;
   };
   const cost = (notes) => {
     const all = byPitch([...beside, ...notes]);
     const pairs = all.flatMap((low, i) => all.slice(i + 1).map((high) => [low, high]));
     const signs = notes.reduce((sum, n) => sum + Math.abs(n.accidental), 0);
-    const stacked = all.length === 3 && triadQuality(all) !== "unknown";
-    return pairs.reduce((sum, pair) => sum + clash(pair), 0) + signs / 10 - (stacked ? 0.5 : 0);
+    const stacked = all.length > 2 && all.slice(1).every((n, i) => diatonic(n) - diatonic(all[i]) === 2);
+    return pairs.reduce((sum, pair) => sum + clash(pair), 0) + signs - (stacked ? 5 : 0);
   };
-  const choices = midis.map((midi) => spellingsOf(midi).filter((n) => Math.abs(n.accidental) < 2));
+  const choices = midis.map((midi) => spellingsOf(midi).filter((n) => Math.abs(n.accidental) < 2).sort((a, b) => b.accidental - a.accidental));
   const ways = choices.reduce((lists, names) => lists.flatMap((list) => names.map((n) => [...list, n])), [[]]);
-  return ways.map((notes) => ({ notes, cost: cost(notes) })).reduce((best, way) => (way.cost < best.cost - 1e-9 ? way : best)).notes;
+  return ways.map((notes) => ({ notes, cost: cost(notes) })).reduce((best, way) => (way.cost < best.cost ? way : best)).notes;
 }
 
 function degreeName(degree) {
@@ -588,9 +612,9 @@ const api = {
   noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pcOf, pitchClass, scaleOffsets,
   spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
-  keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
+  keySignature, sigCount, keyUsesFlats, inKeySignature, plainSpelling, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,
-  POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, spellTogether, byPitch, consecutives, degreeName,
+  POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, triadOf, spellTogether, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, numeralOf, CHORD_POSITIONS, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 

@@ -68,6 +68,22 @@ describe("midiInput connection", () => {
     expect(seen[0].inputs.map((i) => i.name)).toEqual(["Late keyboard"]);
   });
 
+  it("lets go of the keys and pedal of a keyboard unplugged while they were down", async () => {
+    const [gone, kept] = [fakePort("a", "A"), fakePort("b", "B")];
+    const nav = fakeNavigator([gone, kept]);
+    const m = midiInput.create({ navigator: nav });
+    await m.connect();
+    const seen = [];
+    m.subscribe((e) => seen.push(e.type));
+    send(gone, [ON, 48, 80], 1);
+    send(gone, [CC, 64, 127], 2);
+    send(kept, [ON, 64, 80], 3);
+    gone.state = "disconnected";
+    nav.access.onstatechange();
+    expect(m.held()).toEqual([64]);
+    expect(seen).toEqual(["noteon", "pedal", "noteon", "noteoff", "pedal", "inputs"]);
+  });
+
   it("stops listening and forgets held keys on disconnect", async () => {
     const port = fakePort("a", "A");
     const m = midiInput.create({ navigator: fakeNavigator([port]) });

@@ -27,17 +27,23 @@ export function openPage({ state, ...options } = {}) {
   return app.boot({ document, storage: progressStore(state), now: () => NOW, ...options });
 }
 
-export async function connectedPiano() {
+/** A MIDI piano not yet connected: call midi.connect(). */
+export function fakePiano() {
   const port = { id: "kbd", name: "Piano", manufacturer: "", state: "connected", onmidimessage: null };
   const midi = midiInput.create({
     navigator: { requestMIDIAccess: () => Promise.resolve({ inputs: new Map([["kbd", port]]), onstatechange: null }) },
   });
-  await midi.connect();
   const press = (note, velocity = 70, time = 0) => {
     port.onmidimessage({ data: Uint8Array.from([0x90, note, velocity]), timeStamp: time });
     port.onmidimessage({ data: Uint8Array.from([0x80, note, 0]), timeStamp: time + 100 });
   };
   return { midi, press };
+}
+
+export async function connectedPiano() {
+  const piano = fakePiano();
+  await piano.midi.connect();
+  return piano;
 }
 
 /** Opens the real page as openPage does, for a learner on Grade 4 unless `state` says otherwise, with nothing left over from another test. */

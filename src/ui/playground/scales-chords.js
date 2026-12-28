@@ -94,8 +94,8 @@ function render(view, ctx) {
   // The scale, interval or triad shown, or the editor of the notes built.
   let shown = [];
   let editor = null;
-  rebuild();
   const played = C.el(`<p class="pg-played" aria-live="polite"></p>`);
+  rebuild();
   const stopFollowing = pianoCapture.followPiano(ctx, C, {
     host: kb,
     text: pg.kind === "build" ? "Play a note on your piano, or several together, to write and name them."
@@ -109,7 +109,9 @@ function render(view, ctx) {
   // A played note as what is on the staff would spell it, and whether it belongs there.
   function nameAgainstShown(midi) {
     const own = shown.find((n) => M.pcOf(M.spelledToMidi(n)) === M.pcOf(midi));
-    return `<b>${M.spelledName(own || M.spellTogether([midi], shown.slice(0, 1))[0])}</b> is ${own ? "" : "not "}in this ${pg.kind}`;
+    const place = pg.kind === "scale" && pg.scale === "melodicMinorAsc" ? "the ascending form of this scale" : `this ${pg.kind}`;
+    const name = M.spelledName(own || M.midiToSpelled(midi, shown.some((n) => n.accidental < 0)));
+    return `<b>${name}</b> is ${own ? "" : "not "}in ${place}`;
   }
 
   function pgBuild() {
@@ -135,6 +137,7 @@ function render(view, ctx) {
     if (pg.kind === "build") { rebuildBuild(); return; }
     const built = pgBuild();
     shown = built.flat;
+    played.textContent = "";
     const spec = { clef: pg.clef, notes: built.columns };
     stage.innerHTML = `<div class="staff-wrap">${N.staffHTML(spec)}</div>`;
 
@@ -185,16 +188,17 @@ function render(view, ctx) {
   }
 
   // Live description of the built notes: the interval when there are two, the
-  // triad quality when three stack in 3rds, otherwise the note names alone.
+  // triad when they make one in any order, otherwise the note names alone.
   function describeBuild(notes, caption) {
     const sorted = M.byPitch(notes);
     const names = sorted.map((n) => M.spelledName(n)).join(" - ");
     let detail = "";
     if (sorted.length === 2) {
       detail = M.interval(sorted[0], sorted[1]).name;
-    } else if (sorted.length === 3) {
-      const q = M.triadQuality(sorted);
-      detail = q === "unknown" ? "not a triad (stack the notes in 3rds)" : q + " triad";
+    } else if (sorted.length > 2) {
+      const triad = M.triadOf(sorted);
+      if (triad) detail = `${triad.quality} triad, ${M.CHORD_POSITIONS[triad.inversion].words}`;
+      else if (sorted.length === 3) detail = "not a triad (stack the notes in 3rds)";
     }
     caption.innerHTML = `<span class="deg-chip"><b>${names}</b>${detail ? " · " + detail : ""}</span>`;
   }

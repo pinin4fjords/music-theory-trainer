@@ -356,6 +356,11 @@ function spellNote(midi, key, mode) {
   return M.spelled(letter, midi - M.spelledToMidi(M.spelled(letter, 0, octave)), octave);
 }
 
-const api = { generatePhrase, barRhythms, metreShape, spellNote, PLANS };
+// Any MIDI note as `key` would write it: outside the key, with the kind of sign the key uses.
+function nameNote(midi, key, mode) {
+  return DEGREE_OF[mode][pcOf(midi - M.pitchClass(key))] == null ? M.midiToSpelled(midi, M.keyUsesFlats(key, mode)) : spellNote(midi, key, mode);
+}
+
+const api = { generatePhrase, barRhythms, metreShape, spellNote, nameNote, PLANS };
 
 export default api;

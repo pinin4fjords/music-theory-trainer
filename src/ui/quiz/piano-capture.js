@@ -23,13 +23,23 @@ function connectedPiano(ctx) {
 // called without one. Place `host` where the keyboard should appear. `range` may be a
 // function, read each time the on-screen keyboard is built. point(midi) marks a
 // key on that keyboard and scrolls to it; reset() takes the keyboard down so
-// the next source() builds it afresh.
+// the next source() builds it afresh. onSwitch(fn) calls fn when a keyboard connects or
+// goes, and returns a stop function.
 function pianoInput(ctx, C, range) {
   const host = C.el(`<div class="piano-kb-host"></div>`);
   let keyboard = null;
   return {
     host,
     get onScreen() { return !connectedPiano(ctx); },
+    onSwitch(fn) {
+      let was = connectedPiano(ctx);
+      return ctx.midi ? ctx.midi.subscribe(function (e) {
+        const now = connectedPiano(ctx);
+        if (e.type !== "inputs" || now === was) return;
+        was = now;
+        fn();
+      }) : function () {};
+    },
     source() {
       const midi = connectedPiano(ctx);
       if (midi) {
@@ -82,7 +92,7 @@ function followPiano(ctx, C, { host, text, play, onConnection = (_connected) => 
       timer = null;
       const notes = struck;
       struck = [];
-      play(notes, [...new Set(notes.concat(ctx.midi.held()))]);
+      play(notes, notes.concat(ctx.midi.held()));
     }, CHORD_WINDOW_MS);
   }) : function () {};
   return function () {
@@ -99,15 +109,37 @@ function keyboardRange(midis) {
   return { from, to };
 }
 
-// Record a take from the piano. Recording starts after `delayMs` (the prompt
+const SWITCHED_TEXT = "The piano was connected or disconnected during your take. Start again when you're ready.";
+
+// Record a take from a pianoInput. Recording starts after `delayMs` (the prompt
 // plays first, as with the mic) and ends `quietMs()` after the last
-// note-on, `maxMs` after the first, or `maxWaitMs` with none. Returns { cancel, finish }: finish ends the
+// note-on, `maxMs` after the first, or `maxWaitMs` with none. A keyboard connected or
+// lost before the first note changes what is listened to; after it, the take is dropped and
+// `onLost(why)` called. Returns { cancel, finish }: finish ends the
 // take early and reports it.
 function capturePiano(piano, opts) {
+  let source = piano.source();
   let stopRecord = null, unsubscribe = null, quietTimer = null, maxTimer = null, count = 0, done = false;
+  const stopWatching = piano.onSwitch(function () {
+    if (count) {
+      cancel();
+      opts.onLost(SWITCHED_TEXT);
+      return;
+    }
+    source = piano.source();
+    if (!stopRecord) return;
+    unsubscribe();
+    stopRecord();
+    listen();
+  });
   const startTimer = globalThis.setTimeout(function () {
-    stopRecord = piano.record();
-    unsubscribe = piano.subscribe(function (e) {
+    listen();
+    maxTimer = globalThis.setTimeout(finish, opts.maxWaitMs);
+    if (opts.onStart) opts.onStart();
+  }, opts.delayMs || 0);
+  function listen() {
+    stopRecord = source.record();
+    unsubscribe = source.subscribe(function (e) {
       if (e.type !== "noteon") return;
       count++;
       if (count === 1) {
@@ -118,12 +150,11 @@ function capturePiano(piano, opts) {
       clearTimeout(quietTimer);
       quietTimer = globalThis.setTimeout(finish, opts.quietMs());
     });
-    maxTimer = globalThis.setTimeout(finish, opts.maxWaitMs);
-    if (opts.onStart) opts.onStart();
-  }, opts.delayMs || 0);
+  }
   function cleanup() {
     done = true;
     clearTimeout(startTimer); clearTimeout(quietTimer); clearTimeout(maxTimer);
+    stopWatching();
     if (unsubscribe) unsubscribe();
   }
   function finish() {

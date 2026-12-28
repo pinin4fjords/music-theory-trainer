@@ -569,6 +569,19 @@ describe("staffEditor - piano entry and respelling", () => {
     expect(names(ed)).toEqual(["F4", "C5"]);
   });
 
+  it("goes on from the selected note of a melody, leaving those before it", () => {
+    const ed = SE.create({ clef: "treble", columns: [[C4], [C4]], rhythm: [{ duration: "w" }, { duration: "w" }], range: trebleRange });
+    ed.play([67]);
+    ed.play([64, 65]);
+    expect(names(ed)[0]).toBe("G4");
+  });
+
+  it("keeps the lowest note of a chord too wide for the staff as the bass", () => {
+    const ed = SE.create({ clef: "treble", columns: [[C4]], range: trebleRange });
+    ed.play([40, 60, 67]);
+    expect(M.spelledName(M.byPitch(ed.getNotes())[0])).toBe("E");
+  });
+
   it("names a pitch beside the notes that stay, when told how to", () => {
     const ed = SE.create({ clef: "treble", columns: [[C4], [C4]], range: trebleRange, spell: M.spellTogether });
     ed.play([60]);

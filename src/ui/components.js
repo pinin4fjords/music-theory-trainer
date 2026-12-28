@@ -252,7 +252,7 @@ function makeBackgroundInert(overlay) {
 // Returns { body, close } where `body` is the container to render into and
 // `close()` tears down the overlay, stops any sound and returns focus to the
 // opener.
-function openExplainerModal(trigger, label = "Explainer") {
+function openExplainerModal(trigger, { label = "Explainer", onClose = () => {} } = {}) {
   const opener = trigger || document.activeElement;
   audio.cancel();
   const overlay = document.createElement("div");
@@ -285,6 +285,7 @@ function openExplainerModal(trigger, label = "Explainer") {
     if (!openModals.delete(close)) return;
     cover(-1);
     drawing?.disconnect();
+    onClose();
     audio.cancel();
     document.removeEventListener("keydown", onKeydown);
     overlay.remove();

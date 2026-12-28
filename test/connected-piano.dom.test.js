@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootApp, buttonByText, connectedPiano, main } from "./app-harness.js";
-import midiInput from "../src/midi-input.js";
+import { bootApp, buttonByText, connectedPiano, fakePiano, main } from "./app-harness.js";
+import tunes from "../src/content/tunes.js";
+import rng from "../src/core/rng.js";
 import playground from "../src/ui/views/playground.js";
 import explainers from "../src/ui/explainers/registry.js";
+import digDeeper from "../src/ui/dig-deeper.js";
 import content from "../src/content/index.js";
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); });
@@ -44,11 +46,21 @@ describe("a connected piano", () => {
   it("writes and names what is played in Build", async () => {
     const { strike } = await openBuild();
     strike(63, 67, 70);
-    expect(text(".deg-chip")).toBe("E♭ - G - B♭ · major triad");
+    expect(text(".deg-chip")).toBe("E♭ - G - B♭ · major triad, root position");
     strike(60, 63);
     expect(text(".deg-chip")).toBe("C - E♭ · minor 3rd");
     strike(66);
     expect(text(".deg-chip")).toBe("F♯");
+    strike(40, 60, 67);
+    expect(text(".deg-chip")).toMatch(/ · major triad, first inversion$/);
+    strike(60, 62, 67);
+    expect(text(".deg-chip")).toContain("not a triad");
+  });
+
+  it("copes with an arm laid along the keys", async () => {
+    const { strike } = await openBuild();
+    strike(...Array.from({ length: 40 }, (_, i) => 48 + i));
+    expect(slots().length).toBeLessThanOrEqual(6);
   });
 
   it("checks a note against the scale shown, spelled as the scale spells it", async () => {
@@ -61,6 +73,9 @@ describe("a connected piano", () => {
     expect(text(".pg-played")).toBe("A♭ is in this scale");
     strike(69);
     expect(text(".pg-played")).toBe("A is not in this scale");
+    root.value = "A";
+    root.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(text(".pg-played")).toBe("");
     inst.router.navigate("play");
     expect(() => strike(60)).not.toThrow();
   });
@@ -72,7 +87,7 @@ describe("a connected piano", () => {
     strike(67);
     expect(picked.textContent).toContain("perfect 5th");
     strike(60, 63);
-    expect(picked.textContent).toContain("minor 3rd — C4 to E♭4");
+    expect(picked.textContent).toMatch(/minor 3rd.*C4 to E♭4/);
     expect(slots()).toEqual(["C4", "E4"]);
     main().querySelector(".staff-editor .note-slot").focus();
     strike(65, 68);
@@ -93,6 +108,37 @@ describe("a connected piano", () => {
     expect(caption()).toContain("not a recognisable triad");
   });
 
+  it("writes the raised 7th of a sharp minor key as the key does in Finish the tune", async () => {
+    let tune = null;
+    for (const piece of tunes.pieces(5)) {
+      tune = tunes.build(rng.create("sharp-minor"), 5, piece);
+      if (tune && tune.key === "F#" && tune.mode === "minor") break;
+    }
+    expect(tune.key).toBe("F#");
+    vi.spyOn(tunes, "build").mockReturnValue(tune);
+    const { strike } = await open("play", "finish-tune");
+    buttonByText(/Another tune/).click();
+    strike(65);
+    expect(slots().some((name) => name.startsWith("E sharp"))).toBe(true);
+  });
+
+  it("stops listening when an explainer opened over a lesson closes", async () => {
+    const { inst, midi, strike } = await open("home");
+    const subscribe = vi.spyOn(midi, "subscribe");
+    const topic = { explainer: "keyboard" };
+    const link = digDeeper.button(inst.ctx, topic);
+    document.body.appendChild(link);
+    link.click();
+    const stopped = [];
+    subscribe.mock.results.forEach(({ value }) => stopped.push(value));
+    expect(stopped.length).toBeGreaterThan(0);
+    const body = document.querySelector(".explainer-modal-body");
+    document.querySelector(".explainer-modal-close").click();
+    const before = body.innerHTML;
+    strike(60);
+    expect(body.innerHTML).toBe(before);
+  });
+
   it.each([56, 68, 80])("raises the 7th of A minor with a G sharp in any octave (%i)", async (midi) => {
     const { strike } = await open("explore", "three-minors");
     strike(midi);
@@ -100,8 +146,7 @@ describe("a connected piano", () => {
   });
 
   it("is offered as soon as it connects, and the on-screen piano when it goes", async () => {
-    const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
-    const midi = midiInput.create({ navigator: { requestMIDIAccess: () => ({ inputs: new Map([["kbd", port]]), onstatechange: null }) } });
+    const { midi } = fakePiano();
     const inst = bootApp({ midi });
     inst.router.navigate("play", "scales-chords");
     expect(hint()).toHaveLength(0);

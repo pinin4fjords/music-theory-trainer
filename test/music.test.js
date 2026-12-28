@@ -286,6 +286,18 @@ describe("music - triads & enharmonics", () => {
     expect(M.spellTogether([63], [M.spelled("C", 0, 4)]).map(M.spelledName)).toEqual(["E♭"]);
   });
 
+  it("triadOf names a triad in any order and doubling, and nothing else", () => {
+    const at = (...midis) => { const t = M.triadOf(M.spellTogether(midis)); return t && [M.spelledName(t.root), t.quality, t.inversion]; };
+    expect(at(60, 64, 67)).toEqual(["C", "major", 0]);
+    expect(at(64, 67, 72)).toEqual(["C", "major", 1]);
+    expect(at(55, 60, 63, 72)).toEqual(["C", "minor", 2]);
+    [[60, 62, 67], [60, 62, 65], [60, 64, 72], [60, 61, 67], [60, 61, 62], [60, 64], [60, 64, 67, 70]].forEach((midis) => expect(at(...midis), String(midis)).toBeNull());
+  });
+
+  it("spellTogether stacks a diminished 7th in 3rds", () => {
+    expect(M.spellTogether([59, 62, 65, 68]).map(M.spelledName)).toEqual(["B", "D", "F", "A♭"]);
+  });
+
   it("triadQuality derives the chord type", () => {
     expect(M.triadQuality(M.chordTriad("C", "major"))).toBe("major");
     expect(M.triadQuality(M.chordTriad("C", "minor"))).toBe("minor");

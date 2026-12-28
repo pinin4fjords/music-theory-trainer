@@ -235,8 +235,7 @@ function buildFromPiano(panel, editor, task, C, ctx) {
   });
   return function () {
     stopFollowing();
-    if (unsubscribe) unsubscribe();
-    unsubscribe = null;
+    show(false);
     box.hidden = true;
   };
 }

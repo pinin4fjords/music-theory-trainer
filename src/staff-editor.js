@@ -42,7 +42,7 @@
  * play(midis) writes notes played on a piano: a chord replaces a resizable
  * column, or the selected one with the "chord" tool, otherwise each note fills the
  * selected slot and moves to the next. As many notes together as there are slots
- * fill them all, lowest first.
+ * fill them all, lowest first, on a staff without rhythm.
  * toggle(midi) adds or removes one pitch in a resizable column, for a piano
  * that cannot hold a chord down.
  * A compact on-screen control row mirrors those keys for touch/pointer users,
@@ -134,14 +134,6 @@ function inRange(d, range) {
 // letter first: 66 -> E𝄪, F♯, G♭.
 function spellingsOf(midi, allowAccidentals) {
   return M.spellingsOf(midi).filter((n) => allowAccidentals || n.accidental === 0);
-}
-
-// A played pitch arrives without a spelling. It is written as a natural or
-// a sharp, and the learner respells it where the answer needs a flat or a
-// double accidental, so spelling stays part of the task.
-function plainSpelling(midi, allowAccidentals) {
-  const all = spellingsOf(midi, allowAccidentals);
-  return all.find((n) => n.accidental === 0) || all.find((n) => n.accidental === 1) || null;
 }
 
 // `signed` marks an accidental the learner's note brought with it when it moved,
@@ -752,9 +744,16 @@ function create(options) {
     return low + by >= range.minMidi && high + by <= range.maxMidi ? midis.map((m) => m + by) : null;
   }
 
-  // The key's own note of a pitch, when a key signature is printed and has one.
-  function ownNote(midi) {
-    return keySignature && spellingsOf(midi, allowAccidentals).find((n) => sameNote(n, M.noteInKey(M.diatonic(n), keySignature)));
+  // Notes fitted one above another from the lowest, for a chord too wide to move
+  // whole, so that its lowest note stays the bass.
+  function fitAbove(midis) {
+    const low = Math.min(...midis);
+    const bass = range.minMidi + M.pcOf(low - range.minMidi);
+    return midis.map((m) => {
+      let pitch = bass + m - low;
+      while (pitch > range.maxMidi) pitch -= 12;
+      return pitch;
+    }).filter((m) => m >= range.minMidi);
   }
 
   // Keeps the spelling of a note already in the column at that pitch, so a
@@ -762,8 +761,10 @@ function create(options) {
   function spellPlayed(midi, existing, taken) {
     const same = existing.find((n) => M.spelledToMidi(n) === midi && !taken.has(M.diatonic(n)));
     if (same) return copyNote(same);
-    const plain = ownNote(midi) || plainSpelling(midi, allowAccidentals);
-    if (plain && !taken.has(M.diatonic(plain))) return plain;
+    // Spelling is part of the task, so where the key has no such note the learner
+    // respells a natural or sharp as the answer needs.
+    const plain = M.plainSpelling(midi, keySignature);
+    if ((allowAccidentals || !plain.accidental) && !taken.has(M.diatonic(plain))) return plain;
     return spellingsOf(midi, allowAccidentals)
       .sort((a, b) => Math.abs(a.accidental) - Math.abs(b.accidental))
       .find((s) => !taken.has(M.diatonic(s))) || null;
@@ -771,32 +772,21 @@ function create(options) {
 
   function editableSlots() { return flatSlots().filter((s) => editable[s.col]); }
 
-  // The played pitches as `spell` names them beside the notes they leave alone.
-  function nameTogether(pitches) {
-    if (!opts.spell) return [];
-    if (resizable) return opts.spell(pitches, []);
-    const slots = editableSlots();
-    const from = Math.max(0, slots.findIndex((s) => sameSlot(s, active)));
-    const filled = slots.slice(from, from + pitches.length);
-    return opts.spell(pitches, flatSlots().filter((s) => !filled.some((f) => sameSlot(f, s))).map((s) => columns[s.col][s.note]));
-  }
-
   function play(midis) {
     if (locked || !midis.length) return;
-    // A chord too wide to move whole is fitted note by note.
-    const fitted = fitRange(midis) || midis.flatMap((m) => fitRange([m]) || []);
-    const pitches = [...new Set(fitted)].sort((a, b) => a - b);
-    if (!pitches.length) return;
     const slotCount = editableSlots().length;
-    if (!stacks && slotCount > 1 && pitches.length === slotCount) active = editableSlots()[0];
-    const named = nameTogether(pitches);
-    const write = (m, existing, taken) => named.find((n) => M.spelledToMidi(n) === m && !taken.has(M.diatonic(n))) || spellPlayed(m, existing, taken);
+    const pitches = [...new Set(fitRange(midis) || fitAbove(midis))].sort((a, b) => a - b).slice(0, stacks ? maxNotes : slotCount);
+    if (!pitches.length) return;
+    const fillsAll = !rhythmic && !stacks && slotCount > 1 && pitches.length === slotCount;
+    if (fillsAll) active = editableSlots()[0];
+    const beside = resizable || fillsAll ? [] : flatSlots().filter((s) => !sameSlot(s, active)).map((s) => columns[s.col][s.note]);
+    const named = opts.spell ? opts.spell(pitches, beside) : [];
     if (resizable || (stacks && pitches.length > 1)) {
       const col = active && editable[active.col] ? active.col : editable.indexOf(true);
       const taken = new Set();
       const notes = [];
-      pitches.slice(0, maxNotes).forEach((m) => {
-        const n = write(m, columns[col], taken);
+      pitches.forEach((m) => {
+        const n = spellPlayed(m, [...named, ...columns[col]], taken);
         if (!n) return;
         taken.add(M.diatonic(n));
         notes.push(n);
@@ -813,7 +803,7 @@ function create(options) {
       if (!active || !editable[active.col]) active = editableSlots()[0] || null;
       if (!active) return;
       const others = new Set(stacks && !sameSlot(added, active) ? [] : columns[active.col].filter((_, i) => i !== active.note).map(M.diatonic));
-      const n = write(m, [columns[active.col][active.note]], others);
+      const n = spellPlayed(m, [...named, columns[active.col][active.note]], others);
       if (!n) return;
       const isAdded = sameSlot(added, active);
       if (stacks && !isAdded) { columns[active.col] = [n]; active.note = 0; } else columns[active.col][active.note] = n;
