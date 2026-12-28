@@ -201,6 +201,8 @@ function render(main, ctx, arg) {
   // Each wrong answer, by question index, for the summary's review list.
   const missedQuestions = (resuming && Array.isArray(saved.missedQuestions) ? saved.missedQuestions : [])
     .filter((m) => m && Number.isInteger(m.idx) && m.idx >= 0 && m.idx < session.length);
+  // The second goes answered wrong, by index: not in the review, but crossed in the summary's tune.
+  const missedSecondGoes = resuming && Array.isArray(saved.missedSecondGoes) ? saved.missedSecondGoes : [];
   missedQuestions.forEach((m) => questionScope.chooseClef(session[m.idx].q, m.clef));
 
   // A small toast confirming the interrupted session is safe to resume -
@@ -246,6 +248,7 @@ function render(main, ctx, arg) {
       tally,
       missedQuestions,
       secondGoes,
+      missedSecondGoes,
       label: sessionLabel,
       total: session.length,
     }, ctx.resumeStore);
@@ -385,6 +388,7 @@ function render(main, ctx, arg) {
       slip = question.slip(ctx, q, kind === "wrong" && pickedBtn ? pickedBtn._choice : null);
       if (isSecondGo) {
         ctx.store.logSecondGo(q.meta.objectiveId, answerRecord);
+        if (!correct) missedSecondGoes.push(idx);
         return persistProgress(idx + 1);
       }
       const credit = correct ? (assisted ? 0.5 : 1) : 0;
@@ -505,15 +509,15 @@ function render(main, ctx, arg) {
 
     if (review) view.appendChild(review);
 
-    const missed = new Set(missedQuestions.map((m) => m.idx));
-    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((pick, i) => !pick.secondGo && !skipped.has(i));
+    const missed = new Set(missedQuestions.map((m) => m.idx).concat(missedSecondGoes));
+    const answered = session.map((pick, i) => ({ ...pick, correct: !missed.has(i) })).filter((_, i) => !skipped.has(i));
     const tune = score >= counted / 2 && momentStaves.session(ctx, answered.map((pick) => pick.correct));
     if (tune) {
       finishCard.classList.toggle("moment", !promoted);
       finishCard.prepend(tune);
     }
     if (tune || promoted) momentStaves.cadence(ctx);
-    const encore = encoreCard.card(ctx, answered, ctx.rng.create(`encore-${rng.seed}`));
+    const encore = encoreCard.card(ctx, answered.filter((pick) => !pick.secondGo), ctx.rng.create(`encore-${rng.seed}`));
     if (encore) view.appendChild(encore);
 
     if (movesGrade) {
