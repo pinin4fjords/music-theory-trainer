@@ -5,7 +5,7 @@
  * sessions vary; tests pass a fixed seed, so a generator's output is exactly
  * reproducible and can be asserted on.
  *
- * The algorithm is Mulberry32, by Tommy Ettinger: a tiny, fast, well-distributed 32-bit generator.
+ * The algorithm is Mulberry32, by Tommy Ettinger, as written in JavaScript by bryc: a tiny, fast, well-distributed 32-bit generator.
  * It is NOT cryptographically secure - it doesn't need to be.
  *
  * Default export: the module's API object.
@@ -17,7 +17,8 @@
  * seed (read-only).
  */
 
-// Hash an arbitrary string to a 32-bit unsigned integer (xfnv1a), so seeds can
+// Hash an arbitrary string to a 32-bit unsigned integer (FNV-1a, by Fowler, Noll
+// and Vo), so seeds can
 // be human-readable ("interval-q-1") yet deterministic.
 function fromString(str) {
   let h = 2166136261 >>> 0;

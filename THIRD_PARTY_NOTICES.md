@@ -189,17 +189,31 @@ Haydn's string quartets Op. 20. That file, as an adaptation, is distributed
 under CC BY-SA 4.0. The notes it contains come from OpenScore Lieder and
 OpenScore String Quartets (CC0).
 
-The analyses used are by Mark Gotham (many with colleagues and students),
-S. Reenan, B. Maxwell, Dmitri Tymoczko, Néstor Nápoles López (see below) and
-anonymous contributors to the
-[Working in Harmony](https://fourscoreandmore.org/apps/working-in-harmony/) app.
-Each excerpt's `provenance` names its analyst, where the analysis does.
+Each excerpt's `provenance` names its analyst, where the analysis does. The analyses
+used, some of them made in the
+[Working in Harmony](https://fourscoreandmore.org/apps/working-in-harmony/) app, are by:
+
+- Mark Gotham
+- Mark Gotham with colleagues and students
+- S. Reenan
+- S. Reenan and M. Gotham
+- B. Maxwell
+- Dmitri Tymoczko
+- Néstor Nápoles López
+- an anonymous contributor
+
+The corpus is described in Mark Gotham, Gianluca Micchi, Néstor Nápoles López and
+Malcolm Sailor, "When in Rome: A Meta-corpus of Functional Harmony", Transactions of the
+International Society for Music Information Retrieval 6(1), 2023, pp. 150-166,
+[doi:10.5334/tismir.165](https://doi.org/10.5334/tismir.165).
 
 ### Haydn Op. 20 harmonic analyses
 
 - Upstream project: [haydn_op20_harm](https://github.com/napulen/haydn_op20_harm)
-  by Néstor Nápoles López, [doi:10.5281/zenodo.1095617](https://doi.org/10.5281/zenodo.1095617)
-- Licence: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+  by Néstor Nápoles López, edited by Rafael Caro,
+  also published as [doi:10.5281/zenodo.1095630](https://doi.org/10.5281/zenodo.1095630)
+  and described in the author's thesis, [doi:10.5281/zenodo.1095617](https://doi.org/10.5281/zenodo.1095617)
+- Licence of the upstream project: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
   ([upstream copy](https://github.com/napulen/haydn_op20_harm/blob/master/LICENSE.md)),
   copied in `src/vendor/licenses/haydn-op20-harm/LICENSE.md`
 
@@ -226,15 +240,17 @@ The other passages in `src/content/data/scores.js` and `src/content/data/extract
 
 ## Methods
 
-Motif has its own code for these, written from the published descriptions.
+These are published methods, not vendored files.
 
 - Pitch detection (`src/audio-input.js`): the McLeod pitch method, from Philip McLeod and
   Geoff Wyvill, "A Smarter Way to Find Pitch", Proceedings of the International Computer
   Music Conference, Barcelona, 2005, pp. 138-141
-  ([listed with their other papers](https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html))
+  ([listed with their other papers](https://web.archive.org/web/20201128215213/https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html))
 - Random numbers (`src/core/rng.js`):
   [Mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by
-  Tommy Ettinger, dedicated to the public domain (CC0 1.0)
+  Tommy Ettinger (CC0 1.0), in the
+  [JavaScript form by bryc](https://github.com/bryc/code/blob/master/jshash/PRNGs.md) (public
+  domain), seeded with the FNV-1a hash by Glenn Fowler, Landon Curt Noll and Kiem-Phong Vo
 - Review schedule (`src/core/srs.js`): Sebastian Leitner's flashcard boxes. The studies
   behind Motif's version are in
   [the learning design notes](docs/learning-design.md#research-behind-the-schedule)

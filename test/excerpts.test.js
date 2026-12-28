@@ -10,6 +10,7 @@ import excerpts from "../src/content/aural/excerpts.js";
 import reading from "../src/content/score-reading.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
+import { read } from "./shipped-files.js";
 import plainData from "../src/content/aural/excerpts-data.js";
 import analysedData from "../src/content/aural/excerpts-analysed.js";
 import extractsData from "../src/content/data/extracts.js";
@@ -150,17 +151,15 @@ describe("excerpt data", () => {
   });
 
   it("credits an analysis, by its analyst, only where the facts come from one", () => {
-    const plain = ALL.filter((ex) => !ANALYSED.includes(ex));
-    expect(plain.filter((ex) => ex.provenance.analysis || ex.provenance.analyst).map((ex) => ex.id)).toEqual([]);
-    const notices = fs.readFileSync(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
-    const named = ANALYSED.filter((ex) => ex.provenance.analyst);
+    expect(PLAIN.filter((ex) => ex.provenance.analysis || ex.provenance.analyst).map((ex) => ex.id)).toEqual([]);
     // Two of the analyses name nobody.
-    expect(new Set(ANALYSED.filter((ex) => !named.includes(ex)).map((ex) => ex.provenance.file)).size).toBeLessThanOrEqual(2);
-    for (const ex of named) {
+    const unnamed = ANALYSED.filter((ex) => !ex.provenance.analyst);
+    expect(new Set(unnamed.map((ex) => ex.provenance.file)).size).toBeLessThanOrEqual(2);
+    const notices = read("THIRD_PARTY_NOTICES.md");
+    for (const ex of ANALYSED.filter((e) => e.provenance.analyst)) {
       const { analyst } = ex.provenance;
-      expect(excerpts.credit(ex), ex.id).toContain(`by ${analyst} in `);
-      const people = analyst.replace(/^an anonymous contributor$/, "anonymous contributors").replace(/ with colleagues.*| \(.*/, "").split(" and ");
-      for (const name of people) expect(notices, name).toContain(name.replace("M. Gotham", "Mark Gotham"));
+      expect(excerpts.credit(ex).replace(/<[^>]*>/g, ""), ex.id).toContain(`from the analysis by ${analyst} `);
+      expect(notices, ex.id).toContain(`- ${analyst}\n`);
     }
   });
 

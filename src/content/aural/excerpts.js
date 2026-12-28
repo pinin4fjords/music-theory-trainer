@@ -49,7 +49,7 @@ const SOURCES = [
   { name: "OpenScore String Quartets", url: "https://github.com/OpenScore/StringQuartets", licence: "CC0 1.0", what: "string quartets", one: "a string quartet" },
   { name: "Mutopia Project", url: "https://www.mutopiaproject.org/", licence: "CC0 1.0", what: "pieces and full scores, from Buxtehude to Joplin" },
   { name: "When in Rome", by: "Mark Gotham et al.", url: "https://github.com/MarkGotham/When-in-Rome", licence: "CC BY-SA 4.0", what: "harmonic analyses of the songs and of Haydn's Op. 20 quartets, for the cadence, key and modulation questions" },
-  { name: "Haydn Op. 20 analyses", by: "Néstor Nápoles López", url: "https://doi.org/10.5281/zenodo.1095617", licence: "Apache 2.0", what: "the quartet analyses included in When in Rome" },
+  { name: "Haydn Op. 20 analyses", by: "Néstor Nápoles López", url: "https://github.com/napulen/haydn_op20_harm", licence: "Apache 2.0", what: "the quartet analyses included in When in Rome" },
 ];
 
 const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
@@ -115,10 +115,13 @@ function credit(ex, note) {
   const source = SOURCES.find((s) => s.name === p.corpus);
   const edition = source ? `${link(p.url || source.url, source.name)} edition, ${source.licence}` : p.corpus;
   const analysis = p.analysis ? SOURCES.find((s) => p.analysis.startsWith(s.name)) : null;
+  // An analyst whose analyses are listed on their own has their own licence too.
+  const own = SOURCES.find((s) => p.analyst && s.by === p.analyst);
+  const analyst = own ? `${link(own.url, own.by)} (${own.licence})` : p.analyst;
   return `<p class="muted text-small excerpt-credit">${ex.composer} (${ex.lifespan}): ${helpers.ended(ex.work)} ${note ? `${note} ` : ""}`
     + `<span class="excerpt-source">From the ${edition}`
     + (analysis
-      ? `; cadences and keys adapted from the analysis ${p.analyst ? `by ${p.analyst} ` : ""}in ${link(analysis.url, analysis.name)} (${analysis.by}), ${analysis.licence}`
+      ? `; cadences and keys adapted from the analysis ${analyst ? `by ${analyst} ` : ""}in ${link(analysis.url, analysis.name)} (${analysis.by}), ${analysis.licence}`
       : "")
     + `.</span></p>`;
 }

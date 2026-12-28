@@ -961,8 +961,9 @@ def pretty(segment):
     return s.replace("Op. 277", "H-U 277").replace("Op.277", "H-U 277")
 
 
-def finish(ex, piece, analysis=None):
-    """`analysis` is the analysis.txt file that the excerpt's facts come from, if any."""
+def finish(ex, piece, analysed=False, analyst=None):
+    """`analysed` says whether the excerpt's facts come from an analysis, and
+    `analyst` whose, where it says."""
     meta = piece.meta
     ex["n"] = sorted(ex["n"])
     ex["id"] = (
@@ -981,12 +982,10 @@ def finish(ex, piece, analysis=None):
     }
     if meta.get("url"):
         ex["provenance"]["url"] = meta["url"]
-    if analysis:
+    if analysed:
         ex["provenance"]["analysis"] = WHEN_IN_ROME
-        with open(analysis, encoding="utf-8") as f:
-            analyst = meta.get("analyst") or rules.analyst_of(f.read())
-        if analyst:
-            ex["provenance"]["analyst"] = analyst
+    if analyst:
+        ex["provenance"]["analyst"] = analyst
     return ex
 
 
@@ -1044,10 +1043,10 @@ WHEN_IN_ROME = "When in Rome (Mark Gotham et al.), CC BY-SA 4.0"
 
 
 def quartet_analyses(wir_root):
-    """{(OpenScore composer folder, opus, number): ({movement: analysis.txt},
-    analyst)} for the When in Rome quartet analyses in rules.QUARTET_ANALYSES."""
+    """{(OpenScore composer folder, opus, number): {movement: analysis.txt}}
+    for the When in Rome quartet analyses in rules.QUARTET_ANALYSES."""
     out = {}
-    for (folder, opus), (composer, analyst) in rules.QUARTET_ANALYSES.items():
+    for (folder, opus), composer in rules.QUARTET_ANALYSES.items():
         base = os.path.join(wir_root, "Corpus", "Quartets", folder)
         for work in sorted(os.listdir(base)) if os.path.isdir(base) else []:
             m = re.fullmatch(rf"{opus}_No(\d+)", work)
@@ -1058,7 +1057,7 @@ def quartet_analyses(wir_root):
                 path = os.path.join(base, work, movement, "analysis.txt")
                 if movement.isdigit() and os.path.exists(path):
                     found[int(movement)] = path
-            out[(composer, opus, m.group(1))] = (found, analyst)
+            out[(composer, opus, m.group(1))] = found
     return out
 
 
@@ -1076,9 +1075,7 @@ def quartet_pieces(root, wir_root=None):
         if not c or not rules.public_domain(c["died"], parts[0], pretty(parts[1])):
             continue
         opus = re.search(r"Op\.(\d+)_No\.(\d+)", parts[1])
-        found, analyst = (
-            opus and analyses.get((parts[0], f"Op{opus[1]}", opus[2]))
-        ) or ({}, None)
+        found = (opus and analyses.get((parts[0], f"Op{opus[1]}", opus[2]))) or {}
         yield (
             os.path.join(dirpath, mxl[0]),
             {
@@ -1094,7 +1091,6 @@ def quartet_pieces(root, wir_root=None):
                 + rules.publication_note(parts[0], pretty(parts[1])),
                 "period": rules.period_of(parts[0], pretty(parts[1])),
                 "analyses": found,
-                "analyst": analyst,
             },
         )
 
@@ -1245,8 +1241,10 @@ def scan(job):
         if analysis:
             try:
                 rns = load_analysis(analysis)
+                with open(analysis, encoding="utf-8") as f:
+                    analyst = rules.analyst_of(f.read())
                 analysed += [
-                    finish(ex, piece, analysis)
+                    finish(ex, piece, True, analyst)
                     for ex in analysed_excerpts(piece, rns, phrase_ends(analysis))
                 ]
             except Exception as err:  # noqa: BLE001 - unusable analysis is skipped

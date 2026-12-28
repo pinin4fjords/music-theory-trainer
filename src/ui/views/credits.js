@@ -58,7 +58,7 @@ function render(main, ctx) {
         <section class="card">
           <h2 class="card-title">Research and methods</h2>
           <ul>
-            <li><b>Hearing your notes:</b> the pitch detection method of Philip McLeod and Geoff Wyvill, from ${link("https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html", "&ldquo;A Smarter Way to Find Pitch&rdquo;")} (2005).</li>
+            <li><b>Hearing your notes:</b> the pitch detection method of Philip McLeod and Geoff Wyvill, from ${link("https://web.archive.org/web/20201128215213/https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html", "&ldquo;A Smarter Way to Find Pitch&rdquo;")} (2005).</li>
             <li><b>Bringing skills back for review:</b> Sebastian Leitner&rsquo;s ${link("https://en.wikipedia.org/wiki/Leitner_system", "flashcard boxes")}, adjusted in the light of studies by ${M.andList(STUDIES.map((s) => link(s.url, s.by)))}. The ${link(`${FILES}/docs/learning-design.md#research-behind-the-schedule`, "learning design notes")} say what Motif took from each.</li>
           </ul>
         </section>

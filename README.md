@@ -126,7 +126,7 @@ Motif is built on other people's generosity:
   [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets) and the
   [Mutopia Project](https://www.mutopiaproject.org/)
 - **Harmonic analyses** from [When in Rome](https://github.com/MarkGotham/When-in-Rome) by Mark Gotham
-  and contributors, including [Néstor Nápoles López's](https://doi.org/10.5281/zenodo.1095617) of Haydn's Op. 20
+  and contributors, including [Néstor Nápoles López's](https://github.com/napulen/haydn_op20_harm) of Haydn's Op. 20
 - **Notation** drawn by [VexFlow](https://github.com/vexflow/vexflow) in Steinberg's
   [Bravura](https://github.com/steinbergmedia/bravura) and Academico fonts
 - **Sound** from Frank Wen's Fluid (R3) SoundFont, played by
