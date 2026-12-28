@@ -10,7 +10,7 @@
  */
 import staffEditor from "../../staff-editor.js";
 import labsApi from "../../labs.js";
-import icons from "../icons.js";
+import cardPictures from "../card-pictures.js";
 import labApi from "../lab.js";
 import explainers from "../explainers/registry.js";
 import "../explainers/circle-of-fifths.js";
@@ -49,10 +49,9 @@ function render(main, ctx, arg) {
   main.appendChild(view);
   const grid = C.el(`<div class="grid" style="margin-top:18px"></div>`);
   ctx.content.explainers.forEach((e) => {
-    const icon = icons.iconHtml(e.id);
     const hasLab = labsApi.forExplainer(e.id).length > 0;
     const badge = hasLab ? `<span class="pill outline topic-badge">Lab</span>` : "";
-    grid.appendChild(C.cardButton(`<div class="topic-head">${icon}<h2 class="card-title">${e.title}</h2></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id)));
+    grid.appendChild(C.cardButton(`${cardPictures.html(e.id)}<div class="topic-head"><h2 class="card-title">${e.title}</h2></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id), "picture-card"));
   });
   view.appendChild(grid);
 

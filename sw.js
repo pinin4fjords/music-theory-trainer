@@ -181,6 +181,7 @@ const SHELL = [
   "src/core/aural-test.js",
   "src/core/placement.js",
   "src/core/state.js",
+  "src/ui/card-pictures.js",
   "src/ui/icons.js",
   "src/ui/components.js",
   "src/core/strands.js",
