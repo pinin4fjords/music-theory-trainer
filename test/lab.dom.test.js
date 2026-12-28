@@ -24,7 +24,7 @@ describe("DOM - shared music labs", () => {
       instance.router.navigate("explore", explainer);
       const lab = document.querySelector(".music-lab");
       expect(lab).toBeTruthy();
-      expect(document.querySelectorAll(".view > .card")).toHaveLength(1);
+      expect(document.querySelectorAll(".music-lab")).toHaveLength(1);
       expect(lab.querySelectorAll(".lab-step")).toHaveLength(4);
       expect(lab.querySelector(".lab-diagram, .lab-visual .staff").getAttribute("aria-label").length).toBeGreaterThan(20);
       expect(lab.querySelector(".lab-manipulate .lab-audio .audio-btn")).toBeTruthy();
@@ -40,6 +40,13 @@ describe("DOM - shared music labs", () => {
       expect(lab.textContent).toMatch(/What musicians and traditions decide/);
       expect(lab.querySelector(".lab-text-alternative").textContent.length).toBeGreaterThan(20);
     });
+  });
+
+  it("puts one tune on many instruments under the timbre lab", () => {
+    instance.router.navigate("explore", "timbre");
+    const buttons = [...document.querySelectorAll(".music-lab ~ .card .instrument-sounds button")];
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toContain("Clarinet: hear a tune");
+    expect(new Set(buttons.map((b) => b.textContent)).size).toBe(buttons.length);
   });
 
   it("uses labelled native controls and updates a deterministic text result", () => {
