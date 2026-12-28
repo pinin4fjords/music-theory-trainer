@@ -10,7 +10,7 @@
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
+  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
   host.appendChild(lessonCard(`
         <p><b>A triad is three notes stacked in 3rds.</b> Take a root, add the note a 3rd above, then the note a 3rd above that (a 5th above the root). The <i>quality</i> - major, minor, diminished, augmented - depends only on the size of those two 3rds. Build one below and hear the colour change as you move the notes.</p>`));
   const card = C.el(`<div class="card"></div>`);
@@ -22,13 +22,14 @@ function build(host, env) {
     columns: [M.chordTriad(M.spelled("C", 0, 4), "major")],
     editableCols: [0],
     range: TREBLE_RANGE,
+    spell: M.spellTogether,
     label: "Three stacked noteheads to build a triad",
     onChange: describeTriad,
   });
   function describeTriad() {
     const notes = byPitch(editor.getNotes());
     const names = notes.map((n) => M.spelledName(n)).join(" - ");
-    const quality = M.triadQuality(notes);
+    const quality = notes.length === 3 ? M.triadQuality(notes) : "unknown";
     if (quality === "unknown") {
       caption.innerHTML = `<b>${names}</b> - not a recognisable triad yet. Stack the three notes evenly in 3rds.`;
     } else {
@@ -40,6 +41,7 @@ function build(host, env) {
   row.appendChild(playBtn("Play chord", () => A.chord(editor.getNotes())));
   row.appendChild(playBtn("Arpeggiate", () => A.sequence(byPitch(editor.getNotes()), 0.28, 0.34)));
   card.appendChild(row);
+  followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => editor.play(held));
   card.appendChild(caption);
   describeTriad();
   host.appendChild(card);

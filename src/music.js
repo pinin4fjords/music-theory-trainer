@@ -487,6 +487,7 @@ function consecutives(from, to) {
 // Derive a triad's quality (major/minor/diminished/augmented) from its root
 // position notes, by measuring the 3rd and 5th above the lowest-by-letter root.
 function triadQuality(notes) {
+  if (notes.length < 3) return "unknown";
   const sorted = byPitch(notes);
   const root = sorted[0];
   const third = interval(root, sorted[1]);
@@ -496,6 +497,28 @@ function triadQuality(notes) {
   if (third.quality === "minor" && fifth.quality === "diminished") return "diminished";
   if (third.quality === "major" && fifth.quality === "augmented") return "augmented";
   return "unknown";
+}
+
+// Sounding pitches spelled to be named together: as a root position triad if they make one, and
+// otherwise with the plainest intervals and fewest signs. `beside` holds notes already
+// spelled that sound with them. Sharps win a tie, so F♯ alone is not G♭.
+function spellTogether(midis, beside = []) {
+  const clash = ([low, high]) => {
+    const { number, semitones, quality } = interval(low, high);
+    if (number === 1) return semitones ? 4 : 0;
+    if (diatonic(high) < diatonic(low) || !quality || quality.includes("doubly")) return 4;
+    return quality === "augmented" || quality === "diminished" ? 1 : 0;
+  };
+  const cost = (notes) => {
+    const all = byPitch([...beside, ...notes]);
+    const pairs = all.flatMap((low, i) => all.slice(i + 1).map((high) => [low, high]));
+    const signs = notes.reduce((sum, n) => sum + Math.abs(n.accidental), 0);
+    const stacked = all.length === 3 && triadQuality(all) !== "unknown";
+    return pairs.reduce((sum, pair) => sum + clash(pair), 0) + signs / 10 - (stacked ? 0.5 : 0);
+  };
+  const choices = midis.map((midi) => spellingsOf(midi).filter((n) => Math.abs(n.accidental) < 2));
+  const ways = choices.reduce((lists, names) => lists.flatMap((list) => names.map((n) => [...list, n])), [[]]);
+  return ways.map((notes) => ({ notes, cost: cost(notes) })).reduce((best, way) => (way.cost < best.cost - 1e-9 ? way : best)).notes;
 }
 
 function degreeName(degree) {
@@ -567,7 +590,7 @@ const api = {
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,
-  POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, byPitch, consecutives, degreeName,
+  POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, spellTogether, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, numeralOf, CHORD_POSITIONS, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };
 

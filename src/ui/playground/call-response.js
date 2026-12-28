@@ -58,6 +58,7 @@ function render(view, ctx) {
   const lead = { chord: phrase.chord, note: midis[0] };
   let game = echoGame.create(midis);
   const piano = pianoCapture.pianoInput(ctx, C, pianoCapture.keyboardRange(midis));
+  const { onScreen } = piano;
   // "calling" while the round sounds, when a player may already join in and a
   // slip costs nothing; "answering" after it; "idle" otherwise.
   let state = "idle";
@@ -65,7 +66,7 @@ function render(view, ctx) {
   view.appendChild(C.el(`<p class="muted">Hear the start of a real tune and play it back. Each time you get it right, it grows by a note. Any speed is fine: only the pitches count.</p>`));
 
   const card = view.appendChild(C.el(`<div class="card"><h2 class="card-title" tabindex="-1">Your turn</h2>
-    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${piano.onScreen ? " Its key is marked below." : ""}</p>
+    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${onScreen ? " Its key is marked below." : ""}</p>
     <p class="echo-status" role="status"></p><div class="explainer-controls"></div></div>`));
   const status = card.querySelector(".echo-status");
   const hear = C.playButton("Start", () => call(game.length() === 2));
@@ -156,7 +157,7 @@ function render(view, ctx) {
   // A piano plugged in or taken away changes what there is to play on.
   if (ctx.midi) {
     stops.push(ctx.midi.subscribe((e) => {
-      if (e.type === "inputs" && !pianoCapture.connectedPiano(ctx) !== piano.onScreen) ctx.router.refresh();
+      if (e.type === "inputs" && piano.onScreen !== onScreen) ctx.router.refresh();
     }));
   }
   piano.point(midis[0]);

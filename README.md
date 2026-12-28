@@ -84,6 +84,7 @@ like an app. After your first visit it also works offline. If it seems out of da
 which version you have and has a button to refresh it.
 
 **Use a piano.** In browsers that support it, you can connect a MIDI keyboard in Settings.
+Play your answers on it, tap rhythms, or see what you play named and written down in the Playground.
 
 ## Good to know
 

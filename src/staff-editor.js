@@ -41,7 +41,8 @@
  * change only editable ones.
  * play(midis) writes notes played on a piano: a chord replaces a resizable
  * column, or the selected one with the "chord" tool, otherwise each note fills the
- * selected slot and moves to the next.
+ * selected slot and moves to the next. As many notes together as there are slots
+ * fill them all, lowest first.
  * toggle(midi) adds or removes one pitch in a resizable column, for a piano
  * that cannot hold a chord down.
  * A compact on-screen control row mirrors those keys for touch/pointer users,
@@ -51,7 +52,8 @@
  * letter, as a notehead written on that line or space would read, and a sign is
  * printed only where a note departs from the key. A note that departs from it
  * keeps its accidental wherever it moves: only the accidental controls,
- * respelling and the piano change one.
+ * respelling and the piano change one. A played pitch the key has is written as
+ * the key's own note.
  * Notes are plain `music.js` spelled-note objects ({letter, accidental,
  * octave}); `getNotes()` reads them back. `getModel()` reads the whole answer,
  * rhythm included, as a rhythm-model.js model. `setValidity` styles
@@ -79,12 +81,15 @@
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
  *   durations?: string[], maxDots?: number, maxColumns?: number, maxNotes?: number,
  *   tuplet?: { notes: number, occupied: number }, endBar?: string,
+ *   spell?: (midis: number[], beside: object[]) => object[],
  *   around?: () => { above?: object[], below?: object[], brace?: boolean },
  *   name?: string, restore?: object|null }} EditorOptions
  * `resizable` lets editable columns gain and lose notes (one to MAX_PER_COLUMN);
  * it defaults to true when exactly one column is editable, i.e. a chord.
  * `rhythm` gives each column a value; without it every column is a crotchet.
  * `keySignature` is a fixed key signature; the keysig tool writes one.
+ * `spell` names played pitches, given the other notes on the staff that stay, where
+ * spelling is not part of the task (music.js's spellTogether).
  * `around` gives staves (StaffSpecs with bar lines) to print over and under this one, bar by
  * bar. It is asked each time the staff is drawn, and refresh() draws it again. `name` is the part's.
  * `range` limits the lines and spaces a note may move to, by their plain notes,
@@ -747,12 +752,17 @@ function create(options) {
     return low + by >= range.minMidi && high + by <= range.maxMidi ? midis.map((m) => m + by) : null;
   }
 
+  // The key's own note of a pitch, when a key signature is printed and has one.
+  function ownNote(midi) {
+    return keySignature && spellingsOf(midi, allowAccidentals).find((n) => sameNote(n, M.noteInKey(M.diatonic(n), keySignature)));
+  }
+
   // Keeps the spelling of a note already in the column at that pitch, so a
   // respelt note survives being played again.
   function spellPlayed(midi, existing, taken) {
     const same = existing.find((n) => M.spelledToMidi(n) === midi && !taken.has(M.diatonic(n)));
     if (same) return copyNote(same);
-    const plain = plainSpelling(midi, allowAccidentals);
+    const plain = ownNote(midi) || plainSpelling(midi, allowAccidentals);
     if (plain && !taken.has(M.diatonic(plain))) return plain;
     return spellingsOf(midi, allowAccidentals)
       .sort((a, b) => Math.abs(a.accidental) - Math.abs(b.accidental))
@@ -761,18 +771,32 @@ function create(options) {
 
   function editableSlots() { return flatSlots().filter((s) => editable[s.col]); }
 
+  // The played pitches as `spell` names them beside the notes they leave alone.
+  function nameTogether(pitches) {
+    if (!opts.spell) return [];
+    if (resizable) return opts.spell(pitches, []);
+    const slots = editableSlots();
+    const from = Math.max(0, slots.findIndex((s) => sameSlot(s, active)));
+    const filled = slots.slice(from, from + pitches.length);
+    return opts.spell(pitches, flatSlots().filter((s) => !filled.some((f) => sameSlot(f, s))).map((s) => columns[s.col][s.note]));
+  }
+
   function play(midis) {
     if (locked || !midis.length) return;
     // A chord too wide to move whole is fitted note by note.
-    const fitted = ((resizable || stacks) && fitRange(midis)) || midis.flatMap((m) => fitRange([m]) || []);
+    const fitted = fitRange(midis) || midis.flatMap((m) => fitRange([m]) || []);
     const pitches = [...new Set(fitted)].sort((a, b) => a - b);
     if (!pitches.length) return;
+    const slotCount = editableSlots().length;
+    if (!stacks && slotCount > 1 && pitches.length === slotCount) active = editableSlots()[0];
+    const named = nameTogether(pitches);
+    const write = (m, existing, taken) => named.find((n) => M.spelledToMidi(n) === m && !taken.has(M.diatonic(n))) || spellPlayed(m, existing, taken);
     if (resizable || (stacks && pitches.length > 1)) {
       const col = active && editable[active.col] ? active.col : editable.indexOf(true);
       const taken = new Set();
       const notes = [];
       pitches.slice(0, maxNotes).forEach((m) => {
-        const n = spellPlayed(m, columns[col], taken);
+        const n = write(m, columns[col], taken);
         if (!n) return;
         taken.add(M.diatonic(n));
         notes.push(n);
@@ -789,7 +813,7 @@ function create(options) {
       if (!active || !editable[active.col]) active = editableSlots()[0] || null;
       if (!active) return;
       const others = new Set(stacks && !sameSlot(added, active) ? [] : columns[active.col].filter((_, i) => i !== active.note).map(M.diatonic));
-      const n = spellPlayed(m, [columns[active.col][active.note]], others);
+      const n = write(m, [columns[active.col][active.note]], others);
       if (!n) return;
       const isAdded = sameSlot(added, active);
       if (stacks && !isAdded) { columns[active.col] = [n]; active.note = 0; } else columns[active.col][active.note] = n;

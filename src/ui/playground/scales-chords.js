@@ -1,13 +1,15 @@
 /* ui/playground/scales-chords.js - build/see/hear a scale, interval or triad.
  *
  * Pick a root and a structure; the staff, the audio and the on-screen keyboard
- * all update together. Switch clef, toggle technical degree names. Every control
+ * all update together. Switch clef, toggle technical degree names. Notes played on a
+ * connected keyboard are named, and in Build they become the notes on the staff. Every control
  * is a real form control or button, so it is fully keyboard-operable.
  *
  * Default export: the module's API object.
  */
 import staffEditor from "../../staff-editor.js";
 import keyboardWidget from "../keyboard.js";
+import pianoCapture from "../quiz/piano-capture.js";
 
 const PG_ROOTS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const PG_SCALES = [
@@ -28,11 +30,11 @@ const PG_RANGES = {
 };
 
 // Persisted across navigations (module scope). `buildNotes`
-// is the free-compose staff's state (columns of spelled notes).
+// is the free-compose staff's state (spelled notes sounding together).
 const pg = {
   kind: "scale", root: "C", scale: "major", interval: 7, quality: "major",
   inversion: 0, clef: "treble", degrees: false,
-  buildNotes: [[{ letter: "C", accidental: 0, octave: 4 }], [{ letter: "E", accidental: 0, octave: 4 }], [{ letter: "G", accidental: 0, octave: 4 }]],
+  buildNotes: [{ letter: "C", accidental: 0, octave: 4 }, { letter: "E", accidental: 0, octave: 4 }, { letter: "G", accidental: 0, octave: 4 }],
 };
 
 function render(view, ctx) {
@@ -89,7 +91,26 @@ function render(view, ctx) {
   kb.appendChild(keyboard.el);
   view.appendChild(kb);
 
+  // The scale, interval or triad shown, or the editor of the notes built.
+  let shown = [];
+  let editor = null;
   rebuild();
+  const played = C.el(`<p class="pg-played" aria-live="polite"></p>`);
+  const stopFollowing = pianoCapture.followPiano(ctx, C, {
+    host: kb,
+    text: pg.kind === "build" ? "Play a note on your piano, or several together, to write and name them."
+      : `Play on your piano to check each note against the ${pg.kind}. To write what you play, choose <b>Build</b>.`,
+    play(struck, held) {
+      if (editor) editor.play(held); else played.innerHTML = struck.map(nameAgainstShown).join(" · ");
+    },
+  });
+  kb.appendChild(played);
+
+  // A played note as what is on the staff would spell it, and whether it belongs there.
+  function nameAgainstShown(midi) {
+    const own = shown.find((n) => M.pcOf(M.spelledToMidi(n)) === M.pcOf(midi));
+    return `<b>${M.spelledName(own || M.spellTogether([midi], shown.slice(0, 1))[0])}</b> is ${own ? "" : "not "}in this ${pg.kind}`;
+  }
 
   function pgBuild() {
     if (pg.kind === "scale") {
@@ -113,6 +134,7 @@ function render(view, ctx) {
   function rebuild() {
     if (pg.kind === "build") { rebuildBuild(); return; }
     const built = pgBuild();
+    shown = built.flat;
     const spec = { clef: pg.clef, notes: built.columns };
     stage.innerHTML = `<div class="staff-wrap">${N.staffHTML(spec)}</div>`;
 
@@ -135,13 +157,13 @@ function render(view, ctx) {
 
   function rebuildBuild() {
     C.clear(stage);
-    stage.appendChild(C.el(`<p class="muted text-small" style="margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it by a line or space, and the ♯ ♮ ♭ buttons (or the S, N and F keys) to change its accidental.</p>`));
+    stage.appendChild(C.el(`<p class="muted text-small" style="margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it by a line or space, + and ✕ to add or remove one, and the ♯ ♮ ♭ buttons (or the S, N and F keys) to change its accidental.</p>`));
     const caption = C.el(`<div class="deg-row" aria-live="polite" style="margin:8px 0"></div>`);
-    const editor = staffEditor.create({
+    editor = staffEditor.create({
       clef: pg.clef,
-      columns: pg.buildNotes.map((col) => col.map((n) => ({ letter: n.letter, accidental: n.accidental, octave: n.octave }))),
-      editableCols: pg.buildNotes.map((_, i) => i),
+      columns: [pg.buildNotes],
       range: rangeFor(pg.clef),
+      spell: M.spellTogether,
       label: "Free staff - shape your own notes",
       onChange: onBuildChange,
     });
@@ -155,7 +177,7 @@ function render(view, ctx) {
 
     function onBuildChange(notes) {
       // Persist so the pad survives a clef change / navigation, and describe it.
-      pg.buildNotes = notes.map((n) => [{ letter: n.letter, accidental: n.accidental, octave: n.octave }]);
+      pg.buildNotes = notes;
       describeBuild(notes, caption);
       keyboard.highlight((notes.map((n) => M.spelledToMidi(n))));
     }
@@ -163,8 +185,7 @@ function render(view, ctx) {
   }
 
   // Live description of the built notes: the interval when there are two, the
-  // triad quality when three stack in 3rds, otherwise the notes with the
-  // interval between each adjacent pair.
+  // triad quality when three stack in 3rds, otherwise the note names alone.
   function describeBuild(notes, caption) {
     const sorted = M.byPitch(notes);
     const names = sorted.map((n) => M.spelledName(n)).join(" - ");
@@ -178,6 +199,7 @@ function render(view, ctx) {
     caption.innerHTML = `<span class="deg-chip"><b>${names}</b>${detail ? " · " + detail : ""}</span>`;
   }
 
+  return stopFollowing;
 }
 
 const api = { render };

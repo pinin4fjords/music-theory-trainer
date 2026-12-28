@@ -168,6 +168,24 @@ describe("DOM - build tasks answered on a piano", () => {
     expect(main.querySelector(".reveal").classList.contains("good")).toBe(true);
   });
 
+  it("takes over from the on-screen piano when a keyboard connects part-way through a question", async () => {
+    const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
+    const midi = globalThis.MTT.midiInput.create({
+      navigator: { requestMIDIAccess: () => Promise.resolve({ inputs: new Map([["kbd", port]]), onstatechange: null }) },
+    });
+    instance.ctx.midi = midi;
+    const main = renderBuild(instance, triad);
+    const onScreenPiano = await showPiano(main);
+    await midi.connect();
+    expect(onScreenPiano.closest("[hidden]")).toBeTruthy();
+    [65, 69, 72].forEach((m) => port.onmidimessage({ data: Uint8Array.from([0x90, m, 70]), timeStamp: 1000 }));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect([...main.querySelectorAll(".note-slot")].map((s) => s.getAttribute("aria-label"))).toEqual(["F4", "A4", "C5"]);
+    midi.disconnect();
+    expect([...main.querySelectorAll("button")].find((b) => /Show piano/.test(b.textContent)).closest("[hidden]")).toBeNull();
+    instance.ctx.midi = undefined;
+  });
+
   it("pops up the on-screen piano and takes taps on it", async () => {
     const main = renderBuild(instance, triad);
     expect(main.querySelector(".build-piano .kb")).toBeNull();

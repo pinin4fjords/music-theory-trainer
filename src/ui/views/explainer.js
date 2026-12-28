@@ -12,6 +12,7 @@ import staffEditor from "../../staff-editor.js";
 import labsApi from "../../labs.js";
 import cardPictures from "../card-pictures.js";
 import labApi from "../lab.js";
+import pianoCapture from "../quiz/piano-capture.js";
 import explainers from "../explainers/registry.js";
 import "../explainers/circle-of-fifths.js";
 import "../explainers/temperament.js";
@@ -35,14 +36,17 @@ function render(main, ctx, arg) {
   const controls = () => C.el(`<div class="explainer-controls"></div>`);
   const lessonCard = (html) => C.el(`<div class="card lesson">${html}</div>`);
 
-  const env = { C, M, N, A, SE: staffEditor, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard };
+  // Hands a page what is played on a connected keyboard, until the page is left.
+  const stops = [];
+  const followPiano = (host, text, play) => stops.push(pianoCapture.followPiano(ctx, C, { host, text, play }));
+  const env = { C, M, N, A, SE: staffEditor, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard };
 
   // Deep-link: open a specific explainer directly (from the hash, or a
   // "dig deeper" link). arg is the explainer id (string) or { open: id }.
   const openId = typeof arg === "string" ? arg : (arg && arg.open) || null;
   if (openId) {
     const target = ctx.content.explainers.find((e) => e.id === openId);
-    if (target) { openExplainer(target); return; }
+    if (target) { openExplainer(target); return () => stops.forEach((stop) => stop()); }
   }
 
   const view = C.el(`<div class="view"><h1 tabindex="-1">Explainers &amp; labs</h1><p class="muted">Explore the mechanism, history and practice behind the theory. Labs let you predict, listen and compare the result without affecting mastery.</p></div>`);

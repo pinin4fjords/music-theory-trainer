@@ -264,6 +264,28 @@ describe("music - key signatures", () => {
 });
 
 describe("music - triads & enharmonics", () => {
+  it("spellTogether names every root position triad so that its quality can be read", () => {
+    const shapes = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] };
+    for (let root = 48; root < 60; root++) {
+      for (const [quality, above] of Object.entries(shapes)) {
+        expect(M.triadQuality(M.spellTogether([root, ...above.map((n) => root + n)])), `${quality} on ${root}`).toBe(quality);
+      }
+    }
+  });
+
+  it("spellTogether names two notes by the plainest interval between them", () => {
+    const plain = ["perfect 1st", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", null, "perfect 5th", "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"];
+    for (let low = 48; low < 60; low++) {
+      plain.forEach((name, semitones) => {
+        if (!name || !semitones) return;
+        const [a, b] = M.spellTogether([low, low + semitones]);
+        expect(M.interval(a, b).quality, `${low} and ${semitones}`).toBe(name.split(" ")[0]);
+      });
+    }
+    expect(M.spellTogether([66]).map(M.spelledName)).toEqual(["F♯"]);
+    expect(M.spellTogether([63], [M.spelled("C", 0, 4)]).map(M.spelledName)).toEqual(["E♭"]);
+  });
+
   it("triadQuality derives the chord type", () => {
     expect(M.triadQuality(M.chordTriad("C", "major"))).toBe("major");
     expect(M.triadQuality(M.chordTriad("C", "minor"))).toBe("minor");

@@ -50,7 +50,6 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const playMs = beatMs * task.totalBeats;
   const gradeAccents = task.gradeAccents !== false;
 
-  const piano = connectedPiano(ctx);
   let taps = [];
   let accents = [];
   let velocities = [];
@@ -130,6 +129,7 @@ function renderPulseTap(view, q, C, ctx, onResult, lockPlayback, opts) {
     statusEl.textContent = gradeAccents
       ? "Tap every beat, and press ◆ / A on the first beat of each bar."
       : "Tap every beat and keep the gaps even.";
+    const piano = connectedPiano(ctx);
     if (piano) {
       statusEl.textContent += gradeAccents
         ? " Or tap any piano key, harder on the first beat of each bar."

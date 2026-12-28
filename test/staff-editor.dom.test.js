@@ -556,6 +556,26 @@ describe("staffEditor - piano entry and respelling", () => {
     expect(names(ed)).toEqual(["E4", "G4"]);
   });
 
+  it("writes a played pitch as the key signature's own note", () => {
+    const ed = SE.create({ clef: "treble", keySignature: M.keySignature("Eb", "major"), columns: [[C4], [C4], [C4]], range: trebleRange });
+    [70, 68, 66].forEach((m) => ed.play([m]));
+    expect(names(ed)).toEqual(["B♭4", "A♭4", "F♯4"]);
+  });
+
+  it("fills every slot from the first when as many notes are played together", () => {
+    const ed = SE.create({ clef: "treble", columns: [[C4], [C4]], range: trebleRange });
+    ed.play([64, 67]);
+    ed.play([72, 65]);
+    expect(names(ed)).toEqual(["F4", "C5"]);
+  });
+
+  it("names a pitch beside the notes that stay, when told how to", () => {
+    const ed = SE.create({ clef: "treble", columns: [[C4], [C4]], range: trebleRange, spell: M.spellTogether });
+    ed.play([60]);
+    ed.play([63]);
+    expect(names(ed)).toEqual(["C4", "E♭4"]);
+  });
+
   it("moves a played pitch by octaves into range", () => {
     const ed = SE.create({ clef: "treble", columns: [[C4]], editableCols: [0], resizable: false, range: trebleRange });
     ed.play([40]);

@@ -11,6 +11,7 @@ import buildTasks from "../../content/build-tasks.js";
 import endingNotes from "../../core/ending-notes.js";
 import rngApi from "../../core/rng.js";
 import extractView from "../quiz/extract-view.js";
+import pianoCapture from "../quiz/piano-capture.js";
 import staffEditor from "../../staff-editor.js";
 
 const LEAD = { fix: "Check", good: "Works well", idea: "You could" };
@@ -56,6 +57,11 @@ function render(view, ctx) {
     onChange: () => { work.ending = editor.snapshot(); comment(); },
   });
   yours.appendChild(editor.el);
+  const stopFollowing = pianoCapture.followPiano(ctx, C, {
+    host: yours,
+    text: "Play on your piano to change the selected note's pitch and move on to the next.",
+    play: (struck) => editor.play(struck),
+  });
   const buttons = yours.appendChild(C.el(`<div class="explainer-controls"></div>`));
   buttons.append(
     C.playButton("Hear it with my ending", () => tune.play(editor.getStaffSpec())),
@@ -78,6 +84,7 @@ function render(view, ctx) {
       : "<li>You haven't written anything yet. Change the notes above, and what works will appear here.</li>";
   }
   comment();
+  return stopFollowing;
 }
 
 const api = { render };
