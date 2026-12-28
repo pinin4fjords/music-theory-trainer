@@ -16,7 +16,7 @@ import shorthand from "../../example-shorthand.js";
 import phraseEngine from "../phrase-engine.js";
 import S from "../stimulus.js";
 
-const { pick, itemFromSet, drawUntil, withNotes, asExtra, staffBlock, andList, cap, aOrAn } = helpers;
+const { pick, itemFromSet, neighbours, drawUntil, withNotes, asExtra, staffBlock, andList, cap, aOrAn } = helpers;
 const { line, treble, bass, inKey, grand, example } = shorthand;
 
 const answersOf = (id) => curriculum.EAR_TRAINING.find((task) => task.id === id).params.answers;
@@ -128,12 +128,15 @@ const PLAYINGS = {
   together: { how: "together", events: (notes) => [{ at: 0, beats: 3, notes }] },
 };
 
+// One of five intervals next to each other in size: all of them, at the grades that hear so few.
+const drawInterval = (rng, pool) => drawName(rng, neighbours(rng, pool, pick(rng, pool), 5));
+
 /** Naming two notes played in one of the ways `ways` lists. */
 function intervalQuestion(id, ways) {
   const pool = answersOf(id);
   const build = builder(pool, intervalOn);
   return (rng) => {
-    const { name, list } = drawName(rng, pool);
+    const { name, list } = drawInterval(rng, pool);
     const { how, events } = PLAYINGS[pick(rng, ways)];
     const heard = events(build(rng, name));
     return earQuestion({
@@ -156,7 +159,7 @@ function intervalNumberQuestion(id) {
   const pool = answersOf(id);
   const build = builder(pool, degreeOn);
   return (rng) => {
-    const { name, list } = drawName(rng, pool);
+    const { name, list } = drawInterval(rng, pool);
     const notes = build(rng, name);
     const heard = inTurn(notes);
     const climb = (ordinal) => `Sing up a major scale from the lower note, counting it as 1. ${cap(aOrAn(ordinal))} ${ordinal} would be note ${numberOf(ordinal)}.`;

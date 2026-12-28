@@ -106,6 +106,8 @@ const MAX_COUNT = 9;
 //   among     the key that the extracts it draws from must be in, if it matters
 //   arrange   changes the list to pick from, the answer and `count` others, or
 //             gives null if they don't suit; `wrong` does not limit it
+//   sizeOf    gives an answer's size, if a learner judges it by eye; the answers
+//             offered are then no more than WIDEST apart
 //   most      the most choices, if fewer than MOST_CHOICES
 //   choices   a ready list to pick from instead
 //   number    the answer is a count or a bar number
@@ -280,7 +282,7 @@ function signFacts(rng, ext, feature, topic) {
   ];
   if (every) {
     const n = feature.notes.length;
-    out.push(Object.assign(countFact("articulation", n), {
+    out.push(Object.assign(tallyFact("articulation", n), {
       about,
       ask: `How many notes are marked ${sign.name}?`,
       sentence: `The number of notes marked ${sign.name} is {}.`,
@@ -387,6 +389,7 @@ function degreeFact(rng, ext) {
     sentence: `In ${ext.label}, ${place} is degree {} of the scale.`,
     answer: String(degree),
     wrong: ["2", "3", "4", "5", "6", "7"],
+    sizeOf: Number,
     why: `${cap(place)} is ${M.spelledName(n)}. Counting ${keyName(ext.key)} as 1 and stepping up the scale, it is degree <b>${degree}</b>.`,
   });
 }
@@ -416,7 +419,6 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
   const span = ext.grade >= 3 ? ` It spans ${M.semitoneCount(iv.semitones)}.` : "";
   const simple = iv.compound && M.simpleName(iv.name);
   const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}, so it is also called a ${M.compoundName(iv.name)}.` : "";
-  const near = (name) => Math.abs(M.parseOrdinal(name.split(" ").pop()) - iv.number) <= 3;
   return {
     topic: "marked",
     about: [notePair(low, high)],
@@ -425,7 +427,8 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
     sentence: `The interval between the notes marked * is {a}.`,
     answer,
     wrong,
-    untrue: wrong.filter(near),
+    sizeOf: (name) => M.parseOrdinal(name.split(" ").pop()),
+    most: 3,
     why: `From ${M.spelledName(low)} up to ${M.spelledName(high)} is ${iv.number} letter names counting both ends, ${aOrAn(answer)} <b>${answer}</b>.${compound}${span}`,
   };
 }
@@ -576,6 +579,9 @@ function countFact(topic, n) {
   return { topic, number: true, answer: String(n), wrong: range(1, MAX_COUNT).map(String) };
 }
 
+// A count of things on the page, where far too many or too few shows at a glance.
+const tallyFact = (topic, n) => ({ ...countFact(topic, n), sizeOf: Number });
+
 // How long a note lasts in a shorter value: a dotted crotchet is three quavers.
 function worthFact(rng, ext) {
   const options = nameablePositions(ext).flatMap((i) => {
@@ -624,7 +630,7 @@ function countPitchFact(rng, ext) {
     namesKey = true;
     what = ext.grade >= 4 ? `the ${M.degreeName(k)} of ${ext.label}` : `the ${degreeOrdinal(k)} degree of the scale of ${ext.label}`;
   }
-  return Object.assign(countFact("count-pitch", n), {
+  return Object.assign(tallyFact("count-pitch", n), {
     namesKey,
     ask: `How many times does ${what} appear in the ${part.name}?`,
     sentence: `The number of times ${what} appears in the ${part.name} is {}.`,
@@ -650,13 +656,13 @@ function valuesFact(rng, ext) {
     });
   }
   if (roll < 0.7 && at.length >= 2 && at.length <= MAX_COUNT) {
-    return Object.assign(countFact("values", at.length), {
+    return Object.assign(tallyFact("values", at.length), {
       ask: `How many ${name}s are there in the ${ext.line}?`,
       sentence: `The number of ${name}s in the ${ext.line} is {}.`,
       why: `There are <b>${at.length}</b> ${name}s, in bar ${M.andList(bars.map(String))}.`,
     });
   }
-  return Object.assign(countFact("values", bars.length), {
+  return Object.assign(tallyFact("values", bars.length), {
     ask: `How many bars of the ${ext.line} have at least one ${name}?`,
     sentence: `The number of bars of the ${ext.line} with at least one ${name} is {}.`,
     why: `${bars.length === 1 ? "Only bar" : "Bars"} ${M.andList(bars.map(String))} ${bars.length === 1 ? "has" : "have"} ${aOrAn(name)} ${name}: <b>${bars.length}</b>.`,
@@ -678,7 +684,7 @@ function intervalCountFact(rng, ext) {
   if (!names.length) return null;
   const n = pick(rng, names);
   const k = count(across, n);
-  return Object.assign(countFact("interval-count", k), {
+  return Object.assign(tallyFact("interval-count", k), {
     ask: `How many times does the ${ext.line} move by ${aOrAn(n)} ${n} from one note to the next?`,
     sentence: `The number of times the ${ext.line} moves by ${aOrAn(n)} ${n} from one note to the next is {}.`,
     why: `Measuring each step from one note to the next, ${aOrAn(n)} ${n} comes <b>${k}</b> time${k === 1 ? "" : "s"}.`,
@@ -1254,11 +1260,21 @@ function answersElsewhere(rng, ext, fact, count) {
   return null;
 }
 
+// Judged on the whole list, so that being close favours none of its answers.
+function isClose({ sizeOf }, list) {
+  if (!sizeOf) return true;
+  const sizes = list.map(sizeOf);
+  return Math.max(...sizes) - Math.min(...sizes) <= WIDEST;
+}
+
 // A fact's answer then `count` others, all different, that `suit` it, or null. The
 // more it takes, the more often two agree, so more draws are made. Each after the
 // first leans a little toward the common answers. A slot for a number, of which a set
 // may need five, gets NUMBER_TRIES.
 const NUMBER_TRIES = 5;
+// How far apart the answers to a fact with a `sizeOf` may be. More tries for one would make
+// an answer that few others are near, such as an octave, usually right when offered.
+const WIDEST = 4;
 function drawnList(rng, ext, fact, format, count, suit) {
   const key = fact.key || String;
   const tries = format === "number" ? NUMBER_TRIES : Math.max(1, count - 1);
@@ -1266,7 +1282,7 @@ function drawnList(rng, ext, fact, format, count, suit) {
     const drawn = answersElsewhere(rng, ext, fact, count);
     if (!drawn) return null;
     const list = [fact.answer, ...drawn];
-    if (new Set(list.map(key)).size === list.length && suit(drawn)) return list;
+    if (new Set(list.map(key)).size === list.length && suit(drawn) && isClose(fact, list)) return list;
   }
   return null;
 }

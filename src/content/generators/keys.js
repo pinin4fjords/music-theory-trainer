@@ -11,7 +11,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 
-const { pick, choices, newItemFromSet, tieredChoices, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
+const { pick, choices, itemFromSet, newItemFromSet, tieredChoices, neighbours, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, NEW_LEAN, asked, pickByAnswer, altered } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = gradeScope;
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -137,13 +137,14 @@ function keySignatureQuestion(rng, grade, mode = rng.bool() ? "major" : "minor")
 function degreeNumberQuestion(rng, grade) {
   const { key, mode, label: keyLabel } = pickGradeKey(rng, grade);
   const { clef, notes: sc } = placeInAClef(rng, grade, M.keyScale(key, mode));
-  const degree = rng.int(2, 7);
+  const degrees = ["2", "3", "4", "5", "6", "7"];
+  const { item: correct, list } = itemFromSet(rng, degrees, pick(rng, degrees), String, (d) => rng.shuffle(neighbours(rng, degrees, d, 4)));
+  const degree = Number(correct);
   const note = sc[degree - 1];
   const spec = { clef, keySignature: M.keySignature(key, mode), notes: [note] };
-  const correct = String(degree);
   return withNotes({
     ...asked(`In <b>${keyLabel}</b>, which degree of the scale is this note? (the tonic is 1)`, spec),
-    choices: choices(rng, correct, ["2", "3", "4", "5", "6", "7"]),
+    choices: list,
     answer: correct,
     explanation: `Counting ${keyName(key)} as 1 and stepping up the scale, ${M.spelledName(note)} is degree <b>${degree}</b>. The degree number and the interval number above the tonic are the same count.`,
     audio: () => audio.sequence([sc[0], note]),

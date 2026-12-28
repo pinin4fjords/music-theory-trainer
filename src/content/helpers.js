@@ -123,6 +123,15 @@ function tieredChoices(rng, correct, tiers, { n = 4, key = (d) => d } = {}) {
   return rng.shuffle([correct, ...out]);
 }
 
+// The `span` neighbours around `item` on `ladder`, a list in order of size, pushed in
+// at its ends. Where a size is judged by eye or ear, an answer far from the right one is
+// ruled out at a glance, so choices come from here.
+function neighbours(rng, ladder, item, span) {
+  const before = Math.floor((span - rng.int(0, 1)) / 2);
+  const start = Math.max(0, Math.min(ladder.indexOf(item) - before, ladder.length - span));
+  return ladder.slice(start, start + span);
+}
+
 // Wrong answers that each alter the right one leave it the choice most like the
 // others, which shows without the skill. So near misses are built from two
 // independent changes: the right answer, each change alone, and both together.
@@ -443,7 +452,7 @@ function melodicMinorWhy(notes, descending) {
     : `Going up, ${tonic} melodic minor has ${seventh} as its leading note, a semitone below ${tonic}, and ${sixth} before it, so there is no augmented 2nd between the two.`;
 }
 
-const api = { NEW_LEAN, drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
+const api = { NEW_LEAN, drawUntil, itemFromSet, newItemFromSet, revision, Q, QM, pick, pickAdded, orderAdded, pickByAnswer, choices, tieredChoices, neighbours, crossed, crossedChanges, crossedPairs, crossedChoices, crossedStaves, altered, misspelt, taggedChoices, tagsOn, withNotes, staveChoices, asked, asExtra, notExamined, kept, indicesWhere, nameWithSign, trueOrFalse, ORDINALS, notesAt, plain: N.plainText, poolPitch, staffBlock,
   kbBlock, a11y, keyName, aOrAn, andList: M.andList, clefWalk, cap, ended, sigCount, signsText, sigOrder, noteList, notePair, stack, DOMINANT_7TH, DIMINISHED_7TH, HALF_DIMINISHED_7TH, harmonicChromatic, placeFrom, byOctaves, centreOn,
   TREBLE_CHORD_FLOOR, resolving, diatonicShift, phrase, tieSpec, keyPitches, melodic, keyWalk, settles, triadDegrees, stampGrades,
   melodicMinorWhy };

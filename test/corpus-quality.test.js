@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
 import { answerable, families } from "./question-families.js";
 
-const { content, rng } = globalThis.MTT;
+const { content, music, rng } = globalThis.MTT;
 
 const SAMPLES = 400;
 const MIN_DISTINCT = 10;
@@ -78,6 +78,55 @@ describe("corpus quality - distractor validity", () => {
         }
       }
     }
+  });
+});
+
+// How large an answer is, where a learner judges it by eye or ear: an interval's number,
+// a degree of the scale or a count of things on the page. Null for other answers.
+function sizeOf(choice, isNumber) {
+  const name = plain(choice);
+  if (isNumber) return /^\d+$/.test(name) ? Number(name) : null;
+  return name === "tritone" ? 4 : music.parseIntervalName(name)?.number ?? music.parseOrdinal(name) ?? null;
+}
+const isTally = (q) => q.kind && q.kind !== "worth" && /how many|the number of/i.test(q.prompt);
+const FARTHEST = 4;
+const WHOLE_LIST = {
+  "aural-pitch.interval.identify.g2": "the grade hears four intervals, and all are offered",
+  "aural-pitch.interval.identify.g3": "the grade hears five intervals, and four are offered",
+};
+
+describe("corpus quality - choices near in size", () => {
+  const byId = (id) => chosen.find((f) => f.id === id);
+  const sizedIn = (family) => picked(family).flatMap((q) => {
+    const isNumber = family.id.startsWith("keys.degree-number") || q.kind === "degree" || isTally(q);
+    const sizes = q.choices.map((c) => sizeOf(c, isNumber));
+    if (sizes.includes(null)) return [];
+    const spread = Math.max(...sizes) - Math.min(...sizes);
+    // An interval beside the same one an octave wider is a slip worth offering.
+    const isOctaveSlip = spread === 7 && new Set(sizes).size === 2;
+    return [{ q, spread: isOctaveSlip ? 0 : spread }];
+  });
+
+  it.each(chosen.filter((f) => !WHOLE_LIST[f.id]).map((f) => [f.id, f]))("%s: no interval, degree or count is too far from the answer to be mistaken for it", (id, family) => {
+    const far = sizedIn(family).filter(({ spread }) => spread > FARTHEST).map(({ q }) => `${q.answer}: ${q.choices.join(", ")}`);
+    expect(far).toEqual([]);
+  });
+
+  const MOST_SETS = 2000;
+  it.each([1, 2, 3])("Grade %i extracts ask for the octave, which has few neighbours", (grade) => {
+    const { topic, id } = byId(`analysis.extract.g${grade}`);
+    const r = rng.create("octaves");
+    const isOctave = (p) => p.kind === "marked" && /octave$/.test(p.answer);
+    const asksIt = () => answerable(topic.questions.forObjective(id, r)).some(isOctave);
+    let sets = 0;
+    while (sets < MOST_SETS && !asksIt()) sets++;
+    expect(sets).toBeLessThan(MOST_SETS);
+  });
+
+  it("finds the sizes in every kind of interval and degree question", () => {
+    const sized = new Set(chosen.filter((f) => sizedIn(f).length).map((f) => f.id));
+    ["intervals.number.g1", "intervals.quality.identify.g3", "intervals.compound", "keys.degree-number.g1", "aural-pitch.interval.identify.g5",
+      "analysis.extract.g1", "analysis.extract.g5", "analysis.score.g6"].forEach((id) => expect(sized, id).toContain(id));
   });
 });
 
