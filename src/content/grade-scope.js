@@ -83,7 +83,7 @@ function scopeChords(grade) {
 // One of a grade's `fact` list (its time signatures, say), weighted toward
 // those the grade adds (see pickAdded). `keep` narrows the list to those a
 // question can use.
-function pickInScope(rng, grade, fact, keep = () => true) {
+function pickInScope(rng, grade, fact, keep = (_item) => true) {
   return pickAdded(rng, SCOPE[grade][fact].filter(keep), SCOPE[grade].added[fact].filter(keep));
 }
 
@@ -110,7 +110,7 @@ function keysByScope(rng, grade, keys) {
 
 // A key of the grade, weighted toward the keys the grade adds (see pickAdded).
 // `keep` narrows both lists to the keys a question can use.
-function pickGradeKey(rng, grade, keep = () => true) {
+function pickGradeKey(rng, grade, keep = (_item) => true) {
   const { all, added } = GRADE_KEYS[grade];
   const { key, mode } = pickAdded(rng, all.filter(keep), added.filter(keep));
   return { key, mode, label: keyLabel({ key, mode }) };

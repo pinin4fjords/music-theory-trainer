@@ -405,7 +405,7 @@ const BY_TYPE = {
 };
 
 /**
- * @param {object} question - the generated question (may carry `meta`)
+ * @param {any} question - the generated question (may carry `meta`)
  * @param {string} picked - the answer the learner chose
  * @returns {{ ids: string[], html: string } | null}
  */

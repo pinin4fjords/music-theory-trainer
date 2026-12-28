@@ -103,7 +103,7 @@ function create({ doc, win, store, gist, router }) {
   if (win.addEventListener) {
     win.addEventListener("storage", (e) => {
       if (e.key !== storage.KEY || !e.newValue) return;
-      let incoming = null;
+      let incoming;
       try { incoming = JSON.parse(e.newValue); } catch { return; }
       if (store.hydrate(incoming, { alreadyStored: true })) afterAdopt();
     });

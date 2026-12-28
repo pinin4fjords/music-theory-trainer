@@ -10,7 +10,7 @@
 import gradeIntro from "./grade-intro.js";
 
 /**
- * @param {object} ctx app context
+ * @param {any} ctx app context
  * @param {{ respectDismissal?: boolean, onAccept?: function }} [opts]
  * @returns {HTMLElement|null}
  */

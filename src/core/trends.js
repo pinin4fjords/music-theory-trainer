@@ -84,7 +84,7 @@ function gradeFinder(content) {
  * @param {object} weeks
  * @param {{ curriculum: string, grade: number, ids: string[] }} ownGrade from gradeFinder
  * @param {object} srsMap the cards after the answer
- * @param {{ id: string, before: object|undefined, after: object, countsForAccuracy: boolean, now: number }} change the
+ * @param {{ id: string, before: any, after: any, countsForAccuracy: boolean, now: number }} change the
  *   answered skill, and its card before and after
  */
 function record(weeks, { curriculum, grade, ids }, srsMap, { id: answered, before, after, countsForAccuracy, now }) {

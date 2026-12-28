@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import plainData from "../src/content/aural/excerpts-data.js";
 import fingerprint from "../src/core/fingerprint.js";
 import questionScope from "../src/core/question-scope.js";

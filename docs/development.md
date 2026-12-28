@@ -15,6 +15,8 @@ pointing to the hosted site or `npm start` instead.
 
 ## Commands
 
+The tooling needs the Node version in `.node-version`, which CI uses too.
+
 ```bash
 npm install
 npm start            # serve the app at http://127.0.0.1:8000/

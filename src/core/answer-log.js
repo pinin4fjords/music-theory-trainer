@@ -41,7 +41,7 @@ const days = (ms) => +(ms / srs.DAY).toFixed(2);
 
 /**
  * @param {string[]} log
- * @param {{ skill: string, before?: object, grade: number, now: number, result: object }} answer
+ * @param {{ skill: string, before?: any, grade: number, now: number, result: any }} answer
  *   `before` is the skill's card before the answer, and `result` what state.recordAnswer was given
  */
 function add(log, { skill, before, grade, now, result }) {
