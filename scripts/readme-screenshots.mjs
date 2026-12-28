@@ -80,11 +80,12 @@ const SHOTS = [
     },
   },
   {
-    name: "real-music", view: { width: 1180, height: 560 }, draw: 0.44,
+    name: "real-music", view: { width: 1180, height: 560 }, draw: 0.2,
     async go(page) {
       await practise(page, "learn", "g3-melody");
       await staff(page);
       await main(page).getByText("from a real piece").waitFor();
+      await main(page).getByText("Name the last note of bar 3.").waitFor();
     },
   },
   {
@@ -96,7 +97,7 @@ const SHOTS = [
     },
   },
   {
-    name: "mock-paper", view: { width: 1180, height: 700 }, draw: 0.44,
+    name: "mock-paper", view: { width: 1180, height: 700 }, draw: 0.46,
     async go(page) {
       await startMock(page);
       await staff(page);
@@ -129,6 +130,7 @@ try {
     await page.addInitScript((value) => { Math.random = () => value; }, draw);
     await seedStorage(page, { [storage.KEY]: JSON.stringify(savedState) });
     await go(page);
+    await page.locator(".audio-loading").waitFor({ state: "hidden" });
     const file = path.join(OUT, name + ".png");
     await page.screenshot({ path: file, animations: "disabled" });
     console.log(file);
