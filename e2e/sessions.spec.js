@@ -257,6 +257,32 @@ test.describe("questions on an extract", () => {
     });
   }
 
+  test("put the way to the lesson on a line below the verdict", async ({ page }) => {
+    // Keeps hold of the questions asked, so that every part can be answered correctly.
+    await page.route("**/src/ui/quiz/extract.js", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace("claims: function (q) {", "claims: function (q) { if (q.extract) window.asked = q;");
+      await route.fulfill({ response, body });
+    });
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await practise(page, "learn", "g5-passage");
+    const main = page.locator("#main");
+    const total = await main.locator(".extract-tab").count();
+    for (let part = 0; part < total; part++) {
+      await main.locator(".extract-part").evaluate((box, i) => {
+        const { answer } = /** @type {any} */ (window).asked.extract.parts[i];
+        const right = [...box.querySelectorAll(".choice")].find((b) => /** @type {any} */ (b)._choice === answer);
+        /** @type {HTMLElement} */ (right).click();
+      }, part);
+      if (part < total - 1) await main.locator(".extract-next").click();
+    }
+    const verdict = main.locator(".reveal .ok");
+    await expect(verdict).toHaveText(`✓ All ${total} right`);
+    const above = await verdict.boundingBox();
+    const link = await main.locator(".reveal .dig-deeper").boundingBox();
+    expect(link.y).toBeGreaterThanOrEqual(above.y + above.height);
+  });
+
   test("play the music only when asked", async ({ page }) => {
     await practise(page, "learn", "g5-passage");
     await page.waitForTimeout(300);

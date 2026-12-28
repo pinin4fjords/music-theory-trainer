@@ -1273,9 +1273,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .topic-label { color: var(--ink-faint); margin-bottom: 4px; }
 
 .dig-deeper {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+  display: flex; align-items: center; gap: 6px; margin-top: 12px;
   min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer;
-  font-weight: 600; color: var(--accent);
+  font-weight: 600; color: var(--accent); text-align: start;
 }
 @media (hover: hover) { .dig-deeper:hover { text-decoration: underline; } }
 
