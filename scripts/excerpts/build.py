@@ -961,7 +961,8 @@ def pretty(segment):
     return s.replace("Op. 277", "H-U 277").replace("Op.277", "H-U 277")
 
 
-def finish(ex, piece):
+def finish(ex, piece, analysis=None):
+    """`analysis` is the analysis.txt file that the excerpt's facts come from, if any."""
     meta = piece.meta
     ex["n"] = sorted(ex["n"])
     ex["id"] = (
@@ -980,10 +981,12 @@ def finish(ex, piece):
     }
     if meta.get("url"):
         ex["provenance"]["url"] = meta["url"]
-    if meta.get("analyses"):
+    if analysis:
         ex["provenance"]["analysis"] = WHEN_IN_ROME
-    if meta.get("analyst"):
-        ex["provenance"]["analyst"] = meta["analyst"]
+        with open(analysis, encoding="utf-8") as f:
+            analyst = meta.get("analyst") or rules.analyst_of(f.read())
+        if analyst:
+            ex["provenance"]["analyst"] = analyst
     return ex
 
 
@@ -1243,7 +1246,7 @@ def scan(job):
             try:
                 rns = load_analysis(analysis)
                 analysed += [
-                    finish(ex, piece)
+                    finish(ex, piece, analysis)
                     for ex in analysed_excerpts(piece, rns, phrase_ends(analysis))
                 ]
             except Exception as err:  # noqa: BLE001 - unusable analysis is skipped

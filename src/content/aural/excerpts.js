@@ -118,7 +118,7 @@ function credit(ex, note) {
   return `<p class="muted text-small excerpt-credit">${ex.composer} (${ex.lifespan}): ${helpers.ended(ex.work)} ${note ? `${note} ` : ""}`
     + `<span class="excerpt-source">From the ${edition}`
     + (analysis
-      ? `; harmonic analysis ${p.analyst ? `by ${p.analyst}, ` : ""}from ${link(analysis.url, analysis.name)} (${analysis.by}), ${analysis.licence}`
+      ? `; cadences and keys adapted from the analysis ${p.analyst ? `by ${p.analyst} ` : ""}in ${link(analysis.url, analysis.name)} (${analysis.by}), ${analysis.licence}`
       : "")
     + `.</span></p>`;
 }

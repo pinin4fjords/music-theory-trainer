@@ -149,6 +149,21 @@ describe("excerpt data", () => {
     for (const ex of ANALYSED) expect(ex.provenance.analysis, ex.id).toMatch(/CC BY-SA 4\.0/);
   });
 
+  it("credits an analysis, by its analyst, only where the facts come from one", () => {
+    const plain = ALL.filter((ex) => !ANALYSED.includes(ex));
+    expect(plain.filter((ex) => ex.provenance.analysis || ex.provenance.analyst).map((ex) => ex.id)).toEqual([]);
+    const notices = fs.readFileSync(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
+    const named = ANALYSED.filter((ex) => ex.provenance.analyst);
+    // Two of the analyses name nobody.
+    expect(new Set(ANALYSED.filter((ex) => !named.includes(ex)).map((ex) => ex.provenance.file)).size).toBeLessThanOrEqual(2);
+    for (const ex of named) {
+      const { analyst } = ex.provenance;
+      expect(excerpts.credit(ex), ex.id).toContain(`by ${analyst} in `);
+      const people = analyst.replace(/^an anonymous contributor$/, "anonymous contributors").replace(/ with colleagues.*| \(.*/, "").split(" and ");
+      for (const name of people) expect(notices, name).toContain(name.replace("M. Gotham", "Mark Gotham"));
+    }
+  });
+
   it("takes a Mutopia passage only from a listed source, as the others may be arrangements or lack a CC0 licence", () => {
     const listing = (name) => JSON.parse(fs.readFileSync(new URL(`../scripts/excerpts/${name}`, import.meta.url), "utf8"));
     const folder = ({ ly }) => `https://www.mutopiaproject.org/${ly.split("/").slice(0, 4).join("/")}`;

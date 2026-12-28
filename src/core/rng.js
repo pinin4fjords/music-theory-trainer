@@ -5,7 +5,7 @@
  * sessions vary; tests pass a fixed seed, so a generator's output is exactly
  * reproducible and can be asserted on.
  *
- * The algorithm is Mulberry32: a tiny, fast, well-distributed 32-bit generator.
+ * The algorithm is Mulberry32, by Tommy Ettinger: a tiny, fast, well-distributed 32-bit generator.
  * It is NOT cryptographically secure - it doesn't need to be.
  *
  * Default export: the module's API object.

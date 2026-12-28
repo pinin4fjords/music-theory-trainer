@@ -77,6 +77,19 @@ QUARTET_ANALYSES = {
 }
 
 
+def analyst_of(romantext):
+    """Who a RomanText analysis's `Analyst:` header credits, without how they
+    worked, or None where it names nobody."""
+    m = re.search(r"^Analyst:[ \t]*(\S.*)$", romantext, flags=re.MULTILINE)
+    if not m:
+        return None
+    credited = m.group(1)
+    name = re.split(r",? manually\b| via the | and his computer|, https?:", credited)[0].strip()
+    if "with colleagues and students" in credited:
+        name += " with colleagues and students"
+    return name.replace("Anonymous", "an anonymous")
+
+
 def publication_note(composer_path, work):
     note = LATE_COMPOSER_WORKS.get((composer_path, work))
     return f"; {note}" if note else ""

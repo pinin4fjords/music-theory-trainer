@@ -29,7 +29,7 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 
 The full revisions and credits are in `THIRD_PARTY_NOTICES.md`. Learners see
 the credits in two places: each excerpt's explanation names and links its
-edition and licence (and the analysis, where one is used), and the app's
+edition and licence (and the analysis and its analyst, where one is used), and the app's
 Credits page lists the sources.
 
 ### Licence and attribution rules

@@ -1,7 +1,8 @@
 # Third-party notices
 
-Motif includes the following vendored components. The revision and SHA-256
-details identify the exact source files included in this repository.
+Motif includes the following vendored components and music. The revision and SHA-256
+details identify the exact source files included in this repository. The methods and
+tools it was built with are thanked at the end.
 
 ## WebAudioFont Engine 3.0.04
 
@@ -60,6 +61,18 @@ by the MIT License.
 > Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
 >
 > I hereby release Fluid under the MIT license, as described in COPYING.
+
+Its README also gives these acknowledgements:
+
+> Thanks to Toby Smithe for helping to get Fluid included in Ubuntu.
+>
+> Fluid was constructed in part from samples found in the public domain that I
+> edited/cleaned/remixed/programmed and largely from recordings of my own and
+> in conjunction with the people below who helped along the way:
+>
+> Suren M. Seron, Scott Hanan, Steve Aupperle, Chris Gillman, Alex Taubr,
+> Chris Prola, Andrew Klenk, Winfried Hubbe, Dylan, Tim, Gort, Uros Katic,
+> Ethan Winer (http://www.ethanwiner.com)
 
 The FluidR3 COPYING terms:
 
@@ -176,12 +189,19 @@ Haydn's string quartets Op. 20. That file, as an adaptation, is distributed
 under CC BY-SA 4.0. The notes it contains come from OpenScore Lieder and
 OpenScore String Quartets (CC0).
 
+The analyses used are by Mark Gotham (many with colleagues and students),
+S. Reenan, B. Maxwell, Dmitri Tymoczko, Néstor Nápoles López (see below) and
+anonymous contributors to the
+[Working in Harmony](https://fourscoreandmore.org/apps/working-in-harmony/) app.
+Each excerpt's `provenance` names its analyst, where the analysis does.
+
 ### Haydn Op. 20 harmonic analyses
 
 - Upstream project: [haydn_op20_harm](https://github.com/napulen/haydn_op20_harm)
   by Néstor Nápoles López, [doi:10.5281/zenodo.1095617](https://doi.org/10.5281/zenodo.1095617)
 - Licence: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
-  ([upstream copy](https://github.com/napulen/haydn_op20_harm/blob/master/LICENSE.md))
+  ([upstream copy](https://github.com/napulen/haydn_op20_harm/blob/master/LICENSE.md)),
+  copied in `src/vendor/licenses/haydn-op20-harm/LICENSE.md`
 
 When in Rome translates these analyses into RomanText; the Op. 20 facts in
 `excerpts-analysed.js` are derived from that translation. The analyses are
@@ -203,3 +223,36 @@ articulation and tempo headings are read from Mutopia's LilyPond editions by `sc
 `scripts/excerpts/mutopia.json`, and each excerpt links its Mutopia page.
 The other passages in `src/content/data/scores.js` and `src/content/data/extracts.js` are read from the sources listed in
 `scripts/excerpts/scores.json`, and each links its folder on the Mutopia site.
+
+## Methods
+
+Motif has its own code for these, written from the published descriptions.
+
+- Pitch detection (`src/audio-input.js`): the McLeod pitch method, from Philip McLeod and
+  Geoff Wyvill, "A Smarter Way to Find Pitch", Proceedings of the International Computer
+  Music Conference, Barcelona, 2005, pp. 138-141
+  ([listed with their other papers](https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html))
+- Random numbers (`src/core/rng.js`):
+  [Mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by
+  Tommy Ettinger, dedicated to the public domain (CC0 1.0)
+- Review schedule (`src/core/srs.js`): Sebastian Leitner's flashcard boxes. The studies
+  behind Motif's version are in
+  [the learning design notes](docs/learning-design.md#research-behind-the-schedule)
+
+## Tools
+
+These are not distributed with Motif. Thanks to the people who make them.
+
+- Reading and checking the music: [music21](https://github.com/cuthbertLab/music21)
+  (Michael Scott Cuthbert and contributors), which also cross-checks Motif's music
+  theory, and [LilyPond](https://lilypond.org/) (Han-Wen Nienhuys, Jan Nieuwenhuizen
+  and contributors)
+- Testing: [Vitest](https://vitest.dev/) (`vitest`, `@vitest/coverage-v8`),
+  [Playwright](https://playwright.dev/) (`@playwright/test`),
+  [jsdom](https://github.com/jsdom/jsdom) (`jsdom`),
+  [fast-check](https://github.com/dubzzz/fast-check) (`fast-check`) and
+  [axe-core](https://github.com/dequelabs/axe-core) (`axe-core`)
+- Checking the code: [ESLint](https://eslint.org/) (`eslint`, `@eslint/js`),
+  [eslint-plugin-es-x](https://github.com/eslint-community/eslint-plugin-es-x) (`eslint-plugin-es-x`),
+  [globals](https://github.com/sindresorhus/globals) (`globals`) and
+  [TypeScript](https://www.typescriptlang.org/) (`typescript`)
