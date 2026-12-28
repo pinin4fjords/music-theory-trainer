@@ -252,7 +252,7 @@ function groupOf(id) {
 }
 
 // Defines a test for each objective in one group.
-export const testTells = (name) => describe("a choice that gives itself away", { timeout: 120000 }, async () => {
+export const testTells = (name) => describe("a choice that gives itself away", async () => {
   await excerpts.load();
   const cases = families(content.grades.concat(content.auralGrades)).filter((f) => groupOf(f.id) === name);
   it.each(cases.map((f) => [f.id, f.topic]))("is not reliably the answer: %s", (id, topic) => {

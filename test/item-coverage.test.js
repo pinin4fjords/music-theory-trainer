@@ -71,7 +71,7 @@ describe("item coverage - a learner practising daily", () => {
     const waits = cases.flatMap((c) => learnerFor(c).waits).sort((a, b) => a - b);
     expect(within(waits, 0.5)).toBeLessThanOrEqual(7);
     expect(within(waits, 0.9)).toBeLessThanOrEqual(14);
-  }, 120000);
+  });
 
   it("rebuilds a session and a drill the same from the same record", () => {
     const { srsMap } = practise({ grade: 3, weeks: 2, length: 10 });

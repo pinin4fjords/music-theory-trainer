@@ -52,7 +52,7 @@ describe("a written melody said to be in a key", () => {
     }
     expect([...reached]).toEqual(expect.arrayContaining(["keys.signature.g1", "keys.signature.minor.g2", "keys.signature.minor.g3", "keys.signature.g4",
       "keys.identify.g5", "notation.rewrite.octave.g3", "notation.rewrite.clef.g4", "notation.rewrite.clef.g5", "notation.transpose.melody"]));
-  }, 30000);
+  });
 });
 
 describe("choices of which notes need, or do not need, an accidental", () => {

@@ -81,6 +81,9 @@ export default defineConfig({
     env: { TZ: "America/New_York" },
     include: ["test/**/*.test.js"],
     setupFiles: ["test/setup.js"],
+    // Many tests sample thousands of questions, and the slowest takes about two
+    // minutes in CI. A lower limit would fail them for being thorough.
+    testTimeout: 300_000,
     sequence: { sequencer: EvenShards },
     coverage: {
       provider: "v8",
