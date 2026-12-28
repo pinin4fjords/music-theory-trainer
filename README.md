@@ -120,7 +120,22 @@ the [developer docs](docs/README.md) and [contributing guide](CONTRIBUTING.md).
 
 ## Credits and licence
 
-The [fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
+Motif is built on other people's generosity:
 
-GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components are credited in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Real music** from the volunteers of [OpenScore Lieder](https://github.com/OpenScore/Lieder),
+  [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets) and the
+  [Mutopia Project](https://www.mutopiaproject.org/)
+- **Harmonic analyses** from [When in Rome](https://github.com/MarkGotham/When-in-Rome) by Mark Gotham
+  and contributors, including [Néstor Nápoles López's](https://github.com/napulen/haydn_op20_harm) of Haydn's Op. 20
+- **Notation** drawn by [VexFlow](https://github.com/vexflow/vexflow) in Steinberg's
+  [Bravura](https://github.com/steinbergmedia/bravura) and Academico fonts
+- **Sound** from Frank Wen's Fluid (R3) SoundFont, played by
+  [WebAudioFont](https://github.com/surikov/webaudiofont)
+
+The app's [Credits page](https://motiftheory.app/#credits) also covers the research behind it,
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has every licence, version and tool, and the
+[fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
+
+Motif's code is GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components keep their own
+licences, and the harmony data adapted from When in Rome
+(`src/content/aural/excerpts-analysed.js`) is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

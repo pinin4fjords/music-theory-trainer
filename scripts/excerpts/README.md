@@ -24,12 +24,12 @@ own notes by `test/excerpts.test.js`. The scripts only propose facts.
 | --- | --- | --- | --- |
 | [OpenScore Lieder](https://github.com/OpenScore/Lieder) | `38c5db51` | CC0 1.0 | Songs (MusicXML) |
 | [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets) | `2614b0b2` | CC0 1.0 | String quartets (MusicXML) |
-| [When in Rome](https://github.com/MarkGotham/When-in-Rome) | `1c61fe41` | CC BY-SA 4.0 | Roman-numeral analyses of the songs, the source of the cadence, key and modulation facts |
+| [When in Rome](https://github.com/MarkGotham/When-in-Rome) | `1c61fe41` | CC BY-SA 4.0 | Roman-numeral analyses of the songs and of Haydn's Op. 20 quartets (by Néstor Nápoles López, Apache-2.0), the source of the cadence, key and modulation facts |
 | [Mutopia Project](https://github.com/MutopiaProject/MutopiaProject) | `ced93cfb` | CC0 1.0, per source | Pieces from Buxtehude to Joplin, mostly for keyboard (LilyPond) |
 
 The full revisions and credits are in `THIRD_PARTY_NOTICES.md`. Learners see
 the credits in two places: each excerpt's explanation names and links its
-edition and licence (and the analysis, where one is used), and the app's
+edition and licence (and the analysis and its analyst, where one is used), and the app's
 Credits page lists the sources.
 
 ### Licence and attribution rules

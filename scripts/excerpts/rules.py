@@ -67,14 +67,24 @@ def public_domain(died, composer_path, work=None):
 
 
 # When in Rome quartet analyses usable with the OpenScore scores, by When in
-# Rome composer folder and opus: (OpenScore composer folder, analyst credit).
+# Rome composer folder and opus: the OpenScore composer folder.
 # Each needs its own licence; the Op. 20 analyses are Apache-2.0.
 QUARTET_ANALYSES = {
-    ("Haydn,_Franz_Joseph", "Op20"): (
-        "Haydn,_Joseph",
-        "Néstor Nápoles López (Apache-2.0)",
-    ),
+    ("Haydn,_Franz_Joseph", "Op20"): "Haydn,_Joseph",
 }
+
+
+def analyst_of(romantext):
+    """Who a RomanText analysis's `Analyst:` header credits, without how they
+    worked, or None where it names nobody."""
+    m = re.search(r"^Analyst:[ \t]*(\S.*)$", romantext, flags=re.MULTILINE)
+    if not m:
+        return None
+    credited = m.group(1)
+    name = re.split(r",? manually\b| via the | and his computer|[ ,-]*https?:", credited)[0].strip()
+    if "with colleagues and students" in credited:
+        name += " with colleagues and students"
+    return name.replace("Anonymous", "an anonymous")
 
 
 def publication_note(composer_path, work):

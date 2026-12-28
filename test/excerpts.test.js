@@ -10,6 +10,7 @@ import excerpts from "../src/content/aural/excerpts.js";
 import reading from "../src/content/score-reading.js";
 import stimulus from "../src/content/aural/stimulus.js";
 import rng from "../src/core/rng.js";
+import { read } from "./shipped-files.js";
 import plainData from "../src/content/aural/excerpts-data.js";
 import analysedData from "../src/content/aural/excerpts-analysed.js";
 import extractsData from "../src/content/data/extracts.js";
@@ -147,6 +148,19 @@ describe("excerpt data", () => {
       expect(p.licence, ex.id).toBe("CC0-1.0");
     }
     for (const ex of ANALYSED) expect(ex.provenance.analysis, ex.id).toMatch(/CC BY-SA 4\.0/);
+  });
+
+  it("credits an analysis, by its analyst, only where the facts come from one", () => {
+    expect(PLAIN.filter((ex) => ex.provenance.analysis || ex.provenance.analyst).map((ex) => ex.id)).toEqual([]);
+    // Two of the analyses name nobody.
+    const unnamed = ANALYSED.filter((ex) => !ex.provenance.analyst);
+    expect(new Set(unnamed.map((ex) => ex.provenance.file)).size).toBeLessThanOrEqual(2);
+    const notices = read("THIRD_PARTY_NOTICES.md");
+    for (const ex of ANALYSED.filter((e) => e.provenance.analyst)) {
+      const { analyst } = ex.provenance;
+      expect(excerpts.credit(ex).replace(/<[^>]*>/g, ""), ex.id).toContain(`from the analysis by ${analyst} `);
+      expect(notices, ex.id).toContain(`- ${analyst}\n`);
+    }
   });
 
   it("takes a Mutopia passage only from a listed source, as the others may be arrangements or lack a CC0 licence", () => {

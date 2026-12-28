@@ -1,7 +1,8 @@
 # Third-party notices
 
-Motif includes the following vendored components. The revision and SHA-256
-details identify the exact source files included in this repository.
+Motif includes the following vendored components and music. The revision and SHA-256
+details identify the exact source files included in this repository. The methods and
+tools it was built with are thanked at the end.
 
 ## WebAudioFont Engine 3.0.04
 
@@ -60,6 +61,18 @@ by the MIT License.
 > Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
 >
 > I hereby release Fluid under the MIT license, as described in COPYING.
+
+Its README also gives these acknowledgements:
+
+> Thanks to Toby Smithe for helping to get Fluid included in Ubuntu.
+>
+> Fluid was constructed in part from samples found in the public domain that I
+> edited/cleaned/remixed/programmed and largely from recordings of my own and
+> in conjunction with the people below who helped along the way:
+>
+> Suren M. Seron, Scott Hanan, Steve Aupperle, Chris Gillman, Alex Taubr,
+> Chris Prola, Andrew Klenk, Winfried Hubbe, Dylan, Tim, Gort, Uros Katic,
+> Ethan Winer (http://www.ethanwiner.com)
 
 The FluidR3 COPYING terms:
 
@@ -176,12 +189,33 @@ Haydn's string quartets Op. 20. That file, as an adaptation, is distributed
 under CC BY-SA 4.0. The notes it contains come from OpenScore Lieder and
 OpenScore String Quartets (CC0).
 
+Each excerpt's `provenance` names its analyst, where the analysis does. The analyses
+used, some of them made in the
+[Working in Harmony](https://fourscoreandmore.org/apps/working-in-harmony/) app, are by:
+
+- Mark Gotham
+- Mark Gotham with colleagues and students
+- S. Reenan
+- S. Reenan and M. Gotham
+- B. Maxwell
+- Dmitri Tymoczko
+- Néstor Nápoles López
+- an anonymous contributor
+
+The corpus is described in Mark Gotham, Gianluca Micchi, Néstor Nápoles López and
+Malcolm Sailor, "When in Rome: A Meta-corpus of Functional Harmony", Transactions of the
+International Society for Music Information Retrieval 6(1), 2023, pp. 150-166,
+[doi:10.5334/tismir.165](https://doi.org/10.5334/tismir.165).
+
 ### Haydn Op. 20 harmonic analyses
 
 - Upstream project: [haydn_op20_harm](https://github.com/napulen/haydn_op20_harm)
-  by Néstor Nápoles López, [doi:10.5281/zenodo.1095617](https://doi.org/10.5281/zenodo.1095617)
-- Licence: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
-  ([upstream copy](https://github.com/napulen/haydn_op20_harm/blob/master/LICENSE.md))
+  by Néstor Nápoles López, edited by Rafael Caro,
+  also published as [doi:10.5281/zenodo.1095630](https://doi.org/10.5281/zenodo.1095630)
+  and described in the author's thesis, [doi:10.5281/zenodo.1095617](https://doi.org/10.5281/zenodo.1095617)
+- Licence of the upstream project: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+  ([upstream copy](https://github.com/napulen/haydn_op20_harm/blob/master/LICENSE.md)),
+  copied in `src/vendor/licenses/haydn-op20-harm/LICENSE.md`
 
 When in Rome translates these analyses into RomanText; the Op. 20 facts in
 `excerpts-analysed.js` are derived from that translation. The analyses are
@@ -203,3 +237,38 @@ articulation and tempo headings are read from Mutopia's LilyPond editions by `sc
 `scripts/excerpts/mutopia.json`, and each excerpt links its Mutopia page.
 The other passages in `src/content/data/scores.js` and `src/content/data/extracts.js` are read from the sources listed in
 `scripts/excerpts/scores.json`, and each links its folder on the Mutopia site.
+
+## Methods
+
+These are published methods, not vendored files.
+
+- Pitch detection (`src/audio-input.js`): the McLeod pitch method, from Philip McLeod and
+  Geoff Wyvill, "A Smarter Way to Find Pitch", Proceedings of the International Computer
+  Music Conference, Barcelona, 2005, pp. 138-141
+  ([listed with their other papers](https://web.archive.org/web/20201128215213/https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers.html))
+- Random numbers (`src/core/rng.js`):
+  [Mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) by
+  Tommy Ettinger (CC0 1.0), in the
+  [JavaScript form by bryc](https://github.com/bryc/code/blob/master/jshash/PRNGs.md) (public
+  domain), seeded with the FNV-1a hash by Glenn Fowler, Landon Curt Noll and Kiem-Phong Vo
+- Review schedule (`src/core/srs.js`): Sebastian Leitner's flashcard boxes. The studies
+  behind Motif's version are in
+  [the learning design notes](docs/learning-design.md#research-behind-the-schedule)
+
+## Tools
+
+These are not distributed with Motif. Thanks to the people who make them.
+
+- Reading and checking the music: [music21](https://github.com/cuthbertLab/music21)
+  (Michael Scott Cuthbert and contributors), which also cross-checks Motif's music
+  theory, and [LilyPond](https://lilypond.org/) (Han-Wen Nienhuys, Jan Nieuwenhuizen
+  and contributors)
+- Testing: [Vitest](https://vitest.dev/) (`vitest`, `@vitest/coverage-v8`),
+  [Playwright](https://playwright.dev/) (`@playwright/test`),
+  [jsdom](https://github.com/jsdom/jsdom) (`jsdom`),
+  [fast-check](https://github.com/dubzzz/fast-check) (`fast-check`) and
+  [axe-core](https://github.com/dequelabs/axe-core) (`axe-core`)
+- Checking the code: [ESLint](https://eslint.org/) (`eslint`, `@eslint/js`),
+  [eslint-plugin-es-x](https://github.com/eslint-community/eslint-plugin-es-x) (`eslint-plugin-es-x`),
+  [globals](https://github.com/sindresorhus/globals) (`globals`) and
+  [TypeScript](https://www.typescriptlang.org/) (`typescript`)
