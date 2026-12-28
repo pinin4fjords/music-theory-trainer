@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answerCurrent, bootApp, buttonByText, finishSession, giveUp, main } from "./app-harness.js";
+import momentStaves from "../src/ui/moment-staves.js";
 
 const { answerLog, content, practiceItems, quizResume, rng, secondGo, session, srs, storage } = globalThis.MTT;
 
@@ -48,6 +49,10 @@ function untilSecondGo() {
 
 describe("DOM - a second go", () => {
   let inst, planned;
+  const answerSecondGo = (wanted) => {
+    const { answer } = planned.mock.results.find(({ value }) => value).value.pick.q;
+    [...document.querySelectorAll(".choice")].find((b) => (b._choice === answer) === wanted).click();
+  };
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     localStorage.clear();
@@ -61,8 +66,7 @@ describe("DOM - a second go", () => {
     expect(label()).toContain("second go");
     const before = structuredClone(inst.store.get());
     const progress = saved();
-    const { answer } = planned.mock.results.find(({ value }) => value).value.pick.q;
-    [...document.querySelectorAll(".choice")].find((b) => (b._choice === answer) === wanted).click();
+    answerSecondGo(wanted);
     giveUp();
     expect(main().querySelector(".reveal").textContent).toContain("Second goes don't count.");
     expect(main().querySelector(".reveal").textContent).not.toContain("still counts as a miss");
@@ -101,6 +105,22 @@ describe("DOM - a second go", () => {
     localStorage.setItem(quizResume.KEY, kept);
     inst.router.navigate("quiz", { resume: true });
     expect(rest()).toEqual(expected);
+  });
+
+  it.each([true, false])("answered right (%s), it has its own note in the tune of a session finished later", (wanted) => {
+    untilSecondGo();
+    const { idx } = saved();
+    answerSecondGo(wanted);
+    const kept = saved();
+    inst = boot("another-seed", structuredClone(inst.store.get()));
+    // Only a session with a good score has a tune.
+    localStorage.setItem(quizResume.KEY, JSON.stringify({ ...kept, score: 9 }));
+    const tune = vi.spyOn(momentStaves, "session");
+    inst.router.navigate("quiz", { resume: true });
+    finishSession();
+    const [, answers] = tune.mock.calls[0];
+    expect(answers).toHaveLength(10);
+    expect(answers[idx]).toBe(wanted);
   });
 
   it("is not logged when no log is kept", () => {

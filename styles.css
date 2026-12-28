@@ -623,7 +623,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .session-tune { --stave-shape: 5; max-width: 520px; margin: -6px auto 6px; }
 .playable-staff .staff-sounding.staff-crossed, .playable-staff.playing .staff-sounding.sounded.staff-crossed { color: var(--ink-faint); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + var(--nth) * 65ms) backwards; }
+  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + (var(--notes-before, 0) + var(--nth)) * 65ms) backwards; }
+  .session-tune .staff + .staff { --notes-before: var(--first-line-notes); }
 }
 @keyframes note-lands { from { opacity: 0; transform: translateY(-34px); } }
 /* The app icon's colours in either theme, for something finished. */
