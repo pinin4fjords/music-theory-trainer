@@ -63,11 +63,10 @@ describe("a session as a tune", () => {
     expect(sound.filter((e) => e.notes.length === 1)).toHaveLength(length);
   });
 
-  it("takes two lines for a long session, each with its own description", async () => {
-    const { node } = await draw([false, ...Array(16).fill(true)]);
-    expect([...node.querySelectorAll(".staff")].map((staff) => staff.getAttribute("aria-label"))).toEqual([
-      "Your session as a tune, line 1 of 2: 9 notes, 1 crossed", "Your session as a tune, line 2 of 2: 8 notes, none crossed",
-    ]);
+  it.each([[10, []], [17, [3, 7, 11, 15]], [18, [3, 7, 11, 15, 17]], [20, [3, 7, 11, 15, 19]]])("fits %i notes on one stave, with beams that end at %j", async (length, ends) => {
+    const { node } = await draw(Array(length).fill(true));
+    expect(node.querySelectorAll(".staff")).toHaveLength(1);
+    expect([...node.querySelectorAll(".vf-beam")].map((beam) => Number(beam.style.getPropertyValue("--nth")))).toEqual(ends);
   });
 
   it.each([

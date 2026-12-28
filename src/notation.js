@@ -84,7 +84,7 @@
  *   voltas?: Array<[number, number, string, boolean?]>,
  *   brackets?: Array<[number, number, string?]>,
  *   barStyles?: Object<number, string>, startBar?: string, endBar?: string,
- *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean, display?: { wave?: number, crossed?: number[] },
+ *   signature?: StaffNote[], signatureRoom?: number, hideClef?: boolean, display?: { wave?: number, crossed?: number[], step?: number },
  *   tempo?: { duration: string, bpm: number }, multiRest?: number,
  *   barNumber?: number, name?: string, reach?: { minMidi: number, maxMidi: number } }} StaffSpec
  * @typedef {{ barlines: number[], beams?: number[][], tuplets?: number[][], slurs?: Array<[number|null, number|null]>,
@@ -120,7 +120,8 @@
  * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
  * close to the stave, so it suits notes no further out than one ledger line. Its ends
  * are open unless `startBar` or `endBar` is set. `wave` is how far it swings, and `crossed` lists
- * columns to put a small cross by, away from the stem, with the class `staff-crossed`.
+ * columns to put a small cross by, away from the stem, with the class `staff-crossed`. `step` sets the width of each
+ * column, to fit more notes in. Notes and beams carry `--nth`, a beam that of its last note.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
  * so the font arrives with the first hydrate that finds a glyph. Until then
@@ -1154,7 +1155,7 @@ function render(host, spec) {
   const columnCount = Math.max(1, ...built.map((b) => Math.max(...b.columns.map((c) => c.length))));
   const minWidth = allVoices.length ? formatter.preCalculateMinTotalWidth(allVoices) : 0;
   const restWidth = specs.some((s) => s.multiRest) ? 120 : 0;
-  const noteWidth = layOut(formatter, allVoices, Math.max(minWidth * 1.25, columnCount * 34, restWidth));
+  const noteWidth = layOut(formatter, allVoices, spec.display?.step ? columnCount * spec.display.step : Math.max(minWidth * 1.25, columnCount * 34, restWidth));
   const sigRoom = (b) => (b.spec.signature ? Math.max(b.spec.signature.length, b.spec.signatureRoom || 0) * SIG_STEP + 6 : 0);
   const sigX = staves.map((s) => s.getNoteStartX() + 4);
   const startX = Math.max(...staves.map((s, i) => s.getNoteStartX() + sigRoom(built[i])));
@@ -1412,6 +1413,8 @@ function drawForDisplay(host, svg, spec, { heads, topY, left, width, notes }) {
   svg.setAttribute("viewBox", `${-RUN} ${middle - reach} ${box.width} ${box.height}`);
   ["width", "height"].forEach((side) => svg.setAttribute(side, String(Math.round(box[side] * DISPLAY_SCALE))));
   host.classList.add("staff-display");
+  const beams = spec.beams || [];
+  svg.querySelectorAll(".vf-beam").forEach((group, i) => group.style.setProperty("--nth", String(beams[i][1])));
   groups.forEach((group, i) => {
     if (!group) return;
     group.classList.add("staff-sounding");
