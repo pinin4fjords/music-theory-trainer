@@ -187,7 +187,7 @@ function render(main, ctx, arg) {
   const sessionLabel = single ? ctx.session.drillLabel(single) : `${C.gradeLabel(settings.grade)} ${PRACTICE_LABEL[curriculum]}`;
 
   let idx = resuming ? Math.min(Math.max(0, saved.idx | 0), session.length) : 0;
-  const skipped = new Set(); // the questions, by index, that could not be shown
+  const skipped = new Set(resuming && Array.isArray(saved.skipped) ? saved.skipped : []); // the questions, by index, that could not be shown
   let score = resuming ? Math.max(0, Number(saved.score) || 0) : 0;
   let stopQuestion = () => {}; // lets go of the current question's keys, mic and clock
   // True while there's a live, resumable session to protect - cleared once
@@ -249,6 +249,7 @@ function render(main, ctx, arg) {
       missedQuestions,
       secondGoes,
       missedSecondGoes,
+      skipped: [...skipped],
       label: sessionLabel,
       total: session.length,
     }, ctx.resumeStore);

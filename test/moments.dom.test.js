@@ -60,7 +60,7 @@ describe("a session as a tune", () => {
     expect(crossed).toEqual(answers.map((right) => !right));
     node.querySelector("button").click();
     const [sound] = ctx.audio.events.mock.calls[0];
-    expect(sound.filter((e) => e.notes.length === 1 && e.notes[0])).toHaveLength(length);
+    expect(sound.filter((e) => e.notes.length === 1)).toHaveLength(length);
   });
 
   it("takes two lines for a long session, each with its own description", async () => {

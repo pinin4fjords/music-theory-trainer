@@ -49,6 +49,10 @@ function untilSecondGo() {
 
 describe("DOM - a second go", () => {
   let inst, planned;
+  const answerSecondGo = (wanted) => {
+    const { answer } = planned.mock.results.find(({ value }) => value).value.pick.q;
+    [...document.querySelectorAll(".choice")].find((b) => (b._choice === answer) === wanted).click();
+  };
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     localStorage.clear();
@@ -62,8 +66,7 @@ describe("DOM - a second go", () => {
     expect(label()).toContain("second go");
     const before = structuredClone(inst.store.get());
     const progress = saved();
-    const { answer } = planned.mock.results.find(({ value }) => value).value.pick.q;
-    [...document.querySelectorAll(".choice")].find((b) => (b._choice === answer) === wanted).click();
+    answerSecondGo(wanted);
     giveUp();
     expect(main().querySelector(".reveal").textContent).toContain("Second goes don't count.");
     expect(main().querySelector(".reveal").textContent).not.toContain("still counts as a miss");
@@ -107,8 +110,7 @@ describe("DOM - a second go", () => {
   it.each([true, false])("answered right (%s), it has its own note in the tune of a session finished later", (wanted) => {
     untilSecondGo();
     const { idx } = saved();
-    const { answer } = planned.mock.results.find(({ value }) => value).value.pick.q;
-    [...document.querySelectorAll(".choice")].find((b) => (b._choice === answer) === wanted).click();
+    answerSecondGo(wanted);
     const kept = saved();
     inst = boot("another-seed", structuredClone(inst.store.get()));
     // Only a session with a good score has a tune.

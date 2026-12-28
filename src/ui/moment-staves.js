@@ -45,14 +45,14 @@ function session(ctx, answers) {
   // A tune of crosses would rub in a hard session.
   if (answers.length < FEWEST || wrong > answers.length / 2) return null;
   const tune = TUNE.slice(-answers.length);
-  const firstLine = tune.length > MOST_ON_A_LINE ? Math.ceil(tune.length / 2) : tune.length;
-  const ranges = [[0, firstLine], [firstLine, tune.length]].filter(([from, to]) => to > from);
-  const staves = ranges.map(([from, to], i) => {
-    const crossed = answers.slice(from, to).flatMap((right, k) => (right ? [] : [k]));
-    const which = ranges.length > 1 ? `, line ${i + 1} of ${ranges.length}` : "";
+  const lines = notation.wrap({ clef: "treble", notes: tune }, MOST_ON_A_LINE).map(({ spec }) => spec);
+  const firstLine = lines[0].notes.length;
+  const staves = lines.map((spec, i) => {
+    const crossed = answers.slice(i * firstLine, (i + 1) * firstLine).flatMap((right, k) => (right ? [] : [k]));
+    const which = lines.length > 1 ? `, line ${i + 1} of ${lines.length}` : "";
     return notation.staffHTML({
-      clef: "treble", notes: tune.slice(from, to), display: { wave: -10, crossed },
-      label: `Your session as a tune${which}: ${to - from} notes, ${crossed.length || "none"} crossed`,
+      ...spec, display: { wave: -10, crossed },
+      label: `Your session as a tune${which}: ${spec.notes.length} notes, ${crossed.length || "none"} crossed`,
     });
   });
   const sound = tune.map((note, i) => ({ at: i, beats: 1, notes: [note], vel: answers[i] ? 0.8 : 0.35 }))
@@ -61,7 +61,7 @@ function session(ctx, answers) {
     name: "Hear it: your answers as a tune", bare: true, follow: { sound, beatSec: TUNE_BEAT_SEC },
   });
   node.classList.add("session-tune");
-  node.style.setProperty("--first-line", String(firstLine));
+  node.style.setProperty("--first-line-notes", String(firstLine));
   return node;
 }
 
