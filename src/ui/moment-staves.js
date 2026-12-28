@@ -10,6 +10,7 @@
  */
 import shorthand from "../content/example-shorthand.js";
 import notation from "../notation.js";
+import RM from "../rhythm-model.js";
 import dailyMotifs from "../content/daily-motifs.js";
 import playableStaff from "./playable-staff.js";
 
@@ -40,20 +41,16 @@ function motif(ctx) {
   return box;
 }
 
-// Groups of four, the last with what is left over.
-const beamsOf = (count) => Array.from({ length: Math.ceil(count / 4) }, (_, i) => [i * 4, Math.min(i * 4 + 3, count - 1)])
-  .filter(([first, last]) => last > first);
-
 function session(ctx, answers) {
   const crossed = answers.flatMap((right, i) => (right ? [] : [i]));
   // A tune of crosses would rub in a hard session.
   if (answers.length < FEWEST || crossed.length > answers.length / 2) return null;
   const isLong = answers.length > MOST_CROTCHETS;
   const tune = TUNE.slice(-answers.length);
+  const notes = isLong ? tune.map((note) => ({ ...note, duration: "8" })) : tune;
   const spec = {
     clef: "treble", display: { wave: -10, crossed, ...(isLong && { step: 22 }) },
-    notes: isLong ? tune.map((note) => ({ ...note, duration: "8" })) : tune,
-    beams: isLong ? beamsOf(tune.length) : [],
+    notes, beams: RM.beamsIn(notes, "2/2"), // in groups of four quavers
     label: `Your session as a tune: ${tune.length} notes, ${crossed.length || "none"} crossed`,
   };
   const sound = tune.map((note, i) => ({ at: i, beats: 1, notes: [note], vel: answers[i] ? 0.8 : 0.35 }))
