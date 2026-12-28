@@ -12,7 +12,7 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import gradeScope from "../grade-scope.js";
 
-const { pick, drawUntil, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, neighbours, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
+const { pick, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, neighbours, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
 const { buildIntervalQ, signatureFor, signatureWhy, KEY_FORMS } = buildTasks;
 const { pickGradeKey, pickInScope, placeInAClef } = gradeScope;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
@@ -96,8 +96,7 @@ function intervalNumberChoices(rng, scale) {
   const pool = SCOPE[1].intervalNumbers;
   const numberTo = (n) => M.interval(scale[0], n).number;
   const semitonesTo = (n) => M.spelledToMidi(n) - M.spelledToMidi(scale[0]);
-  const slips = (n) => [[M.ordinal(numberTo(n) - 1), "interval-exclusive-count"], [M.ordinal(semitonesTo(n)), "interval-semitone-count"]]
-    .filter(([c]) => c !== M.ordinal(numberTo(n)) && pool.includes(c));
+  const slips = (n) => [[M.ordinal(numberTo(n) - 1), "interval-exclusive-count"], [M.ordinal(semitonesTo(n)), "interval-semitone-count"]];
   const tops = scale.slice(1);
   const { item: top, list } = itemFromSet(rng, tops, pick(rng, tops), (n) => M.ordinal(numberTo(n)),
     (n) => rng.shuffle(neighbours(rng, pool, M.ordinal(numberTo(n)), 4)));
@@ -130,9 +129,11 @@ function intervalQuestion(rng) {
   const pool = SCOPE[3].intervals;
   const { item, list } = intervalFromSet(rng, pool, SCOPE[3].added.intervals, (name) => intervalChoices(rng, name, pool));
   const { number, quality } = M.parseIntervalName(item);
-  const hasInterval = ({ key, mode }) => KEY_FORMS[mode].some(([form]) => { const sc = M.scale(key, form); return M.interval(sc[0], sc[number - 1]).quality === quality; });
-  const { key, mode } = drawUntil(() => pickGradeKey(rng, 3), hasInterval);
-  const [low] = M.scale(key, KEY_FORMS[mode][0][0]);
+  const { key, mode } = pickGradeKey(rng, 3, (k) => KEY_FORMS[k.mode].some(([form]) => {
+    const [tonic, ...rest] = M.scale(k.key, form);
+    return rest.some((n) => M.interval(tonic, n).name === item);
+  }));
+  const [low] = M.keyScale(key, mode);
   return inKey(nameIntervalQuestion(rng, 3, [low, M.transpose(low, number, quality)], list), key, mode);
 }
 // An interval to read and name, in any clef of the grade that can hold it.

@@ -187,7 +187,7 @@ some answers come up more often than others, choose the answer first with
 right in another question. Surest of all is to draw the set of choices first and the
 answer evenly from it, which `itemFromSet` does. Where the answer is weighted toward what a grade adds,
 weight the wrong ones the same way with `orderAdded` or `othersInScope`.
-Where a learner judges a size by eye or ear, such as an interval or a degree of the scale, an
+Where a learner judges a size by eye or ear, such as an interval, a numbered degree or a count, an
 answer far from the right one is ruled out at a glance, so take the choices from `neighbours`.
 In an extract, give the fact a `sizeOf`. `test/corpus-quality.test.js` holds every topic to this.
 In an extract the music decides the answer, so a fact lists in `wrong` everything that

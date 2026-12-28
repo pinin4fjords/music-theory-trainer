@@ -474,14 +474,16 @@ function clefForScaleQuestion(rng, grade) {
 
 // --- Degrees -----------------------------------------------------------------
 
-// Numbered up to Grade 3 and named after it.
+// Numbered up to Grade 3 and named after it. A false claim is a step or two out, counting
+// on past the tonic, so that each degree is claimed falsely as often as truly.
+const CLAIMS_OUT_BY = [-2, -1, 1, 2];
 function degreeStatementQuestion(rng, grade) {
   const { key, mode, label } = pickGradeKey(rng, grade);
   const clef = pick(rng, SCOPE[grade].clefs);
   const notes = scaleNotes(key, mode === "major" ? "major" : "harmonicMinor", false, clef);
   const degree = rng.int(1, 7);
   const isTrue = rng.bool();
-  const claimed = isTrue ? degree : pick(rng, [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== degree));
+  const claimed = isTrue ? degree : (degree + pick(rng, CLAIMS_OUT_BY) + 6) % 7 + 1;
   const name = (d) => (grade < 4 ? `${ORDINALS[d - 1]} degree` : M.degreeName(d));
   const note = notes[degree - 1];
   return trueOrFalse(`This is the <b>${name(claimed)}</b> of <b>${label}</b>.`, isTrue, [{ clef, notes: [note] }], {

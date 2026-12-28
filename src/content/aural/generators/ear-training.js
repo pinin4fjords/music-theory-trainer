@@ -98,16 +98,14 @@ function builder(pool, build) {
 /**
  * Draws an answer and up to four choices from `pool`, which is in order of size
  * or likeness: a first name, a neighbour it could be mistaken for, and others. No
- * choice is the only one with its `traitOf`, which would settle it by itself. The
- * others come from `othersFor(first)`.
+ * choice is the only one with its `traitOf`, which would settle it by itself.
  * @param {(name: string) => unknown} [traitOf]
- * @param {(first: string) => string[]} [othersFor]
  */
-function drawName(rng, pool, traitOf = (_name) => "", othersFor = (_first) => pool) {
+function drawName(rng, pool, traitOf = (_name) => "") {
   const closeSet = (first) => drawUntil(() => {
     const at = pool.indexOf(first);
     const beside = pick(rng, [pool[at - 1], pool[at + 1]].filter(Boolean));
-    const others = rng.shuffle(othersFor(first).filter((x) => x !== first && x !== beside)).slice(0, 2);
+    const others = rng.shuffle(pool.filter((x) => x !== first && x !== beside)).slice(0, 2);
     return pool.filter((x) => x === first || x === beside || others.includes(x));
   }, (set) => set.every((x) => set.some((y) => y !== x && traitOf(y) === traitOf(x))));
   const { item, list } = itemFromSet(rng, pool, pick(rng, pool), (x) => x, closeSet);
@@ -130,8 +128,8 @@ const PLAYINGS = {
   together: { how: "together", events: (notes) => [{ at: 0, beats: 3, notes }] },
 };
 
-// The five intervals nearest in size: all of them, at the grades that hear so few.
-const drawInterval = (rng, pool) => drawName(rng, pool, undefined, (first) => neighbours(rng, pool, first, 5));
+// One of five intervals next to each other in size: all of them, at the grades that hear so few.
+const drawInterval = (rng, pool) => drawName(rng, neighbours(rng, pool, pick(rng, pool), 5));
 
 /** Naming two notes played in one of the ways `ways` lists. */
 function intervalQuestion(id, ways) {
