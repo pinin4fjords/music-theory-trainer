@@ -12,7 +12,10 @@ updates:
         patterns: ["eslint", "@eslint/*", "eslint-plugin-*", "globals"]
       vitest:
         patterns: ["vitest", "@vitest/*"]
+      # Dependabot picks the group whose pattern is most specific, and a group with
+      # none beats a wildcard. This one has to match everything to come last.
       development-tools:
+        patterns: ["*"]
         update-types: [minor, patch]
       security-fixes:
         applies-to: security-updates
@@ -27,5 +30,6 @@ updates:
   # The music21 that builds the excerpts is left out, as the data in the repo came from it.
   - package-ecosystem: pip
     directory: /scripts
+    exclude-paths: ["excerpts/**", "scripts/excerpts/**"]
     schedule:
       interval: monthly
