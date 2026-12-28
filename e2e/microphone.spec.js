@@ -1,4 +1,4 @@
-import { test, expect, open, goHome, openSightSinging, mic, sing, hush, audioState } from "./fixtures.js";
+import { test, expect, expectButtonsApart, open, goHome, openSightSinging, mic, sing, hush, audioState } from "./fixtures.js";
 
 const closedContexts = (page) => page.evaluate(() => window.__e2e.audio.contexts().filter((c) => c.state === "closed").length);
 
@@ -20,6 +20,7 @@ test.describe("microphone failures", () => {
     await open(page, "aural-test");
     await page.getByRole("button", { name: "Start the tests" }).click();
     await expect(page.locator("#main .aural-test-mic")).toContainText("No microphone was found");
+    await expectButtonsApart(page, "after a failed microphone check");
     await page.getByRole("button", { name: "Start without the microphone" }).click();
     await expect(page.getByRole("heading", { name: "Sing or play the melody back" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Hear & respond/ })).toHaveCount(0);

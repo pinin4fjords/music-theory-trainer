@@ -466,6 +466,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   padding: 11px 16px;
 }
 .take-done, .piano-tap { margin-top: 8px; }
+.button-row > .take-done { margin-top: 0; }
 .mic-start-btn.mic-singing {
   background: var(--accent); color: var(--btn-fg);
   font-size: var(--text-heading);

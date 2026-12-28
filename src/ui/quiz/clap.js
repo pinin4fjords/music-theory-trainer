@@ -136,9 +136,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
         },
       });
     }, { className: "ghost take-start" });
-    const wrap = C.el(`<div class="piano-tap"></div>`);
-    wrap.appendChild(btn);
-    wrap.appendChild(tappingDone);
+    const wrap = C.el(`<div class="piano-tap"><div class="button-row"></div></div>`);
+    wrap.firstElementChild.append(btn, tappingDone);
     wrap.appendChild(piano.host);
     return wrap;
   }
