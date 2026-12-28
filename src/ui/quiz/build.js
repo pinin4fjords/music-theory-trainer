@@ -153,7 +153,11 @@ function withoutQuestion(staff, label) {
   }
   if (Array.isArray(staff.picks)) {
     const el = document.createElement("p");
-    el.textContent = staff.picks.map((pick, i) => (pick ? harmonyCheck.labelOf(pick) : staff.bass && staff.bass[i] ? M.spelledName(staff.bass[i]) : "-")).join("  ");
+    el.textContent = staff.picks.map((pick, i) => {
+      const chord = pick ? harmonyCheck.labelOf(pick) : "-";
+      const low = staff.bass && staff.bass[i];
+      return low ? `${M.spelledName(low)} (${chord})` : chord;
+    }).join("  ");
     return { el, message: "", fit() {} };
   }
   return drawnAs(staffEditor.fromSnapshot(staff, { label }));

@@ -298,11 +298,11 @@ function writing(rng, phrases, ask, isGiven = (_i, _count) => false) {
       check,
       clef: "treble",
       timeSignature,
-      harmony: { home, timeSignature, spec: check, picks: start, label: `Choosing chords in ${k}` },
+      harmony: { home, timeSignature, spec: check, picks: start, label: `Harmonising a melody in ${k}` },
       piano: false,
       playLabel: "Hear it with your chords",
       playAttempt: (model) => audio.events(soundOf({ ...tune, spec: harmonyCheck.specFor(check, model) }, model.picks)),
-      answerText: `any that keep the rules, such as ${numerals(picks, spec.menu)}`,
+      answerText: `any that keep the rules, named or as a figured bass, such as ${numerals(picks, spec.menu)}`,
     },
   };
 }

@@ -95,7 +95,7 @@ import N from "./notation.js";
 import RM from "./rhythm-model.js";
 import editorParts from "./editor-parts.js";
 
-const { svgEl, make, button } = editorParts;
+const { svgEl, make, button, withAccidental, isNote } = editorParts;
 
 const MAX_PER_COLUMN = 6;
 const MAX_COLUMNS = 24;
@@ -117,10 +117,6 @@ const TOOLS = RHYTHM_TOOLS.concat("keysig");
 const MAX_SIGNS = 7;
 const SIGN_REACH = 6; // steps either side of the middle line a sign may sit
 const SHAPE_TOOLS = ["barline", "beam", "tuplet"];
-
-function withAccidental(n, acc) {
-  return { letter: n.letter, accidental: Math.max(-2, Math.min(2, acc)), octave: n.octave };
-}
 
 // Whether the staff position `d` is one a note may be written on.
 function inRange(d, range) {
@@ -158,8 +154,6 @@ function copyBeat(b) {
 // --- Saved answers --------------------------------------------------------
 
 const isInt = Number.isInteger;
-const validNote = (n) => !!n && M.LETTERS.includes(n.letter) && isInt(n.accidental) && Math.abs(n.accidental) <= 2
-  && isInt(n.octave) && n.octave >= 0 && n.octave <= 9;
 const validBeat = (e) => Object.prototype.hasOwnProperty.call(DURATION_GLYPH, e.duration) && isInt(e.dots) && e.dots >= 0 && e.dots <= 2
   && typeof e.rest === "boolean" && typeof e.tie === "boolean";
 const validRanges = (list, n, width) => Array.isArray(list) && list.every((r) => Array.isArray(r) && r.length >= 2
@@ -176,11 +170,11 @@ function restorable(state, columns, editable, rhythmic, maxColumns) {
   if ((!n && columns.length) || n > Math.max(maxColumns, columns.length) || state.editable.length !== n) return null;
   if (!rhythmic && n !== columns.length) return null;
   const wellFormed = events.every((e) => e && Array.isArray(e.notes) && e.notes.length >= 1
-    && e.notes.length <= MAX_PER_COLUMN && e.notes.every(validNote) && validBeat(e))
+    && e.notes.length <= MAX_PER_COLUMN && e.notes.every(isNote) && validBeat(e))
     && state.editable.every((x) => typeof x === "boolean")
     && Array.isArray(state.barlines) && state.barlines.every((i) => isInt(i) && i >= 0 && i < n)
     && validRanges(state.beams, n, 2) && validRanges(state.tuplets, n, 3)
-    && Array.isArray(state.signature) && state.signature.every(validNote);
+    && Array.isArray(state.signature) && state.signature.every(isNote);
   if (!wellFormed) return null;
   const fixed = (cols, flags) => cols.filter((_, i) => !flags[i]);
   const seedFixed = fixed(columns, editable);
@@ -482,7 +476,7 @@ function create(options) {
       focusActive();
       return;
     }
-    const step = layout.yForDiatonic(0) - layout.yForDiatonic(1);
+    const step = editorParts.stepSize(layout);
     const gaps = columns[col].map((n) => Math.abs(layout.yForDiatonic(M.diatonic(n)) - y) / step);
     const note = gaps.indexOf(Math.min(...gaps));
     const edits = !rhythmic && gaps[note] >= editorParts.pressReach(coarsePointer) && active && active.col === col && byDistance[0] === col;

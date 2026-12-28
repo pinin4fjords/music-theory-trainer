@@ -129,7 +129,7 @@ describe("writing a figured bass instead", () => {
     expect(choices(ed)).toEqual([]);
     press(ed, "ArrowUp");
     expect(written(ed)[0]).toBe("C3");
-    expect(at(ed, 0)).toBe("bass C3, no figures");
+    expect(at(ed, 0)).toBe("bass C3, figured 5 3");
     expect(choices(ed)).toEqual(expect.arrayContaining(["5 3", "6"]));
     press(ed, "2");
     expect(at(ed, 0)).toBe("bass C3, figured 6");
@@ -139,7 +139,7 @@ describe("writing a figured bass instead", () => {
     expect(at(ed, 0)).toBe("bass B2, figured 6");
     press(ed, "s");
     expect([at(ed, 0), choices(ed)]).toEqual(["bass B sharp 2, no figures", []]);
-    expect(ed.el.textContent).toContain("No chord of this key has B♯ in the bass");
+    expect(ed.el.textContent).toContain("None of the chords offered here has B♯ in the bass");
     press(ed, "Delete");
     expect(at(ed, 0)).toBe("empty");
   });
@@ -148,6 +148,7 @@ describe("writing a figured bass instead", () => {
     const ed = start(inKey("phrase"));
     press(ed, "ArrowUp", "ArrowUp", "ArrowUp");
     expect(written(ed)[0]).toBe("E3");
+    expect(at(ed, 0)).toBe("bass E3, no figures");
     expect(choices(ed)).toContain("♯");
     expect(choices(ed)).not.toContain("5 3");
     press(ed, "ArrowUp", "ArrowUp", "s");
@@ -190,13 +191,25 @@ describe("writing a figured bass instead", () => {
     expect(written(again)).toEqual(bass);
   });
 
+  it("answers with the names again once the bass is taken away", () => {
+    const ed = chordEditor.create(asked("phrase"));
+    press(ed, "5");
+    const named = ed.snapshot();
+    button(ed, "Answer with a figured bass").click();
+    expect(ed.snapshot()).toEqual(named);
+    press(ed, "ArrowUp");
+    expect(ed.snapshot()).toMatchObject({ bass: expect.anything(), other: named });
+    press(ed, "Delete");
+    expect(ed.snapshot()).toEqual(named);
+  });
+
   it("takes up only a bass that fits the question", () => {
     const harmony = asked("phrase");
     const empty = harmony.picks.map(() => null);
     const saved = (n, pick) => ({ picks: empty.with(0, pick), bass: empty.with(0, n) });
     const { pick, low } = harmony.spec.figuring[0];
     expect(chordEditor.create({ ...harmony, restore: saved({ ...low, octave: 3 }, pick) }).restored).toBe(true);
-    for (const restore of [saved(null, pick), saved({ letter: "H", accidental: 0, octave: 3 }, null), { picks: empty, bass: [] }, { picks: empty, bass: "x" }]) {
+    for (const restore of [saved(null, pick), saved({ letter: "H", accidental: 0, octave: 3 }, null), saved({ ...low, octave: 20000 }, pick), { picks: empty, bass: [] }, { picks: empty, bass: "x" }]) {
       expect(chordEditor.create({ ...harmony, restore }).restored, JSON.stringify(restore)).toBe(false);
     }
     expect(create({ restore: { picks: [TONIC, null, null, null], bass: [pitch("C3"), null, null, null] } }).restored).toBe(false);

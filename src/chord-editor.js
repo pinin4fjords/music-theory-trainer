@@ -30,7 +30,8 @@
  * and 0 for the tenth. A choice with a suspension has it in its pick, as in harmony-check.js.
  * `spec` and `picks` are as in harmony-check.js, with slots as part-layout.js underMelody()
  * takes them, and the picks at `spec.given` cannot be changed. getModel() is { picks }, with `bass`, the note
- * under each slot or null, if the learner is writing it. snapshot() has what is written the other way in `other` too.
+ * under each slot or null, if the learner is writing it. snapshot() has what is written the other way in `other` too,
+ * and is that alone if nothing is written in this one.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
  * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
@@ -58,7 +59,7 @@ const [LOWEST, HIGHEST, FIRST_NOTE] = [M.spelled("C", 0, 2), M.spelled("E", 0, 4
 const HELP = {
   given: "Select a numbered box, then choose the figures for the bass note under it. Figures joined by a dash are a suspension: the first falls to the second. Keys: 1, 2, 3 and so on for the choices in turn, ← → to move.",
   [NAMED]: "Select a numbered box, then choose its chord. Keys: 1 to 7 for the chord, A B C D for its position, S for a 7th, ← → to move.",
-  [WRITTEN]: "Click or tap the lower stave to write a bass note, then choose its figures. A root position triad is 5 3, usually left without figures. Keys: ↑ ↓ for the note, S F N for its sign, 1, 2, 3 and so on for the figures, ← → to move.",
+  [WRITTEN]: "Click or tap the lower stave to write a bass note, then choose its figures. Without any it is a root position triad, 5 3. Keys: ↑ ↓ for the note, S F N for its sign, 1, 2, 3 and so on for the figures, ← → to move.",
 };
 
 const copy = (pick) => pick && { name: pick.name, inversion: pick.inversion, seventh: pick.seventh, ...(pick.suspension && { suspension: pick.suspension }) };
@@ -148,15 +149,9 @@ function create(options) {
     positionButtons = figured ? [] : LETTERS.map((letter, inversion) => button(letter, POSITIONS[inversion], () => turn(inversion)));
     seventhButton = figured ? null : button("7", "Add or take away the 7th", toggleSeventh);
     moves = [button("◀", "Previous chord", () => step(-1)), button("▶", "Next chord", () => step(1))];
-    if (written) {
-      button("▲", "Move up a line or space", () => nudge(1));
-      button("▼", "Move down a line or space", () => nudge(-1));
-      button(N.glyph("sharp", { fallback: "♯" }), "Sharpen", () => bend(1));
-      button(N.glyph("natural", { fallback: "♮" }), "Natural", () => bend(0));
-      button(N.glyph("flat", { fallback: "♭" }), "Flatten", () => bend(-1));
-    }
+    if (written) editorParts.noteButtons(controls, nudge, bend);
     button("✕", written ? "Remove note" : "Remove chord", remove);
-    help.textContent = HELP[spec.figures ? "given" : wayOf({ bass: written })];
+    help.textContent = HELP[spec.figures ? "given" : wayOf(current())];
   }
 
   stage.addEventListener("keydown", onKeydown);
@@ -197,28 +192,31 @@ function create(options) {
     changed();
   }
 
-  // A new note keeps the figures it had, if they make a chord there too.
+  const isInReach = (n) => M.diatonic(n) >= M.diatonic(LOWEST) && M.diatonic(n) <= M.diatonic(HIGHEST);
+  // A note keeps the figures it had, if they make a chord there too. Otherwise it has none, which is a chord
+  // unless its 3rd or 5th needs a sign.
   function write(n) {
-    if (locked || M.diatonic(n) < M.diatonic(LOWEST) || M.diatonic(n) > M.diatonic(HIGHEST)) return;
+    if (locked || !isInReach(n)) return;
     const figures = picks[active] && markOf(active);
     written[active] = n;
-    const kept = choicesAt(active).find((option) => textOf(option) === figures);
+    const choices = choicesAt(active);
+    const kept = choices.find((option) => textOf(option) === figures) || choices.find((option) => !option.figures.length);
     picks[active] = kept ? copy(kept.pick) : null;
     changed();
   }
   function nudge(way) {
     const n = written[active];
     const near = n || written.slice(0, active).reverse().find(Boolean) || FIRST_NOTE;
-    write(M.noteInKey(M.diatonic(near) + (n ? way : 0), sig));
+    write(M.stepInKey(near, n ? way : 0, sig));
   }
   function bend(by) {
     if (written[active]) write(editorParts.bent(written[active], by));
   }
 
   function answerBy(way) {
-    if (locked || way === wayOf({ bass: written })) return;
+    if (locked || way === wayOf(current())) return;
     const next = other || seedFor(options, way);
-    other = isBegun({ picks, bass: written }) ? { picks, bass: written } : null;
+    other = isBegun(current()) ? current() : null;
     ({ picks, bass: written } = next);
     marks = null;
     makeControls();
@@ -227,6 +225,7 @@ function create(options) {
     // A look at the other way is not yet an answer in it.
     if (onChange && isBegun(next)) onChange(getNotes());
   }
+  const current = () => ({ picks, bass: written });
   const isBegun = (answer) => slots.some((_, i) => !isGiven(i) && (answer.picks[i] || (answer.bass && answer.bass[i])));
 
   const choose = (name) => set({ name, inversion: 0, seventh: false });
@@ -275,9 +274,9 @@ function create(options) {
     const { staves } = system.layout;
     const lower = staves[1];
     if (y < editorParts.betweenStaves(staves)) return;
-    const tapped = lower.diatonicAt(y);
-    const here = written[active] && Math.abs(lower.yForDiatonic(M.diatonic(written[active])) - y) / (lower.yForDiatonic(0) - lower.yForDiatonic(1));
-    if (here === null || here >= editorParts.pressReach(editorParts.isTouch(e))) write(M.noteInKey(tapped, sig));
+    const n = written[active];
+    const isOnNote = n && Math.abs(lower.yForDiatonic(M.diatonic(n)) - y) / editorParts.stepSize(lower) < editorParts.pressReach(editorParts.isTouch(e));
+    if (!isOnNote) write(M.noteInKey(lower.diatonicAt(y), sig));
   }
 
   // --- Drawing ------------------------------------------------------------------
@@ -295,7 +294,8 @@ function create(options) {
     const over = M.spokenAccidentals(slots[i].notes.map((n) => N.noteName(n)).join(" "));
     const reason = reasonAt(i);
     const own = written && written[i] ? `bass ${M.spokenAccidentals(N.noteName(written[i]))}, ` : "";
-    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${own}${picks[i] ? `${isFigured() ? "figured " : ""}${markOf(i)}` : own ? "no figures" : "empty"}${reason ? ` (${reason})` : ""}`;
+    const chosen = !picks[i] ? (own ? "no figures" : "empty") : isFigured() ? `figured ${markOf(i)}` : markOf(i);
+    return `Chord ${i + 1}, bar ${slots[i].bar + 1}, under ${over}: ${own}${chosen}${reason ? ` (${reason})` : ""}`;
   }
 
   function drawSlot(system, i) {
@@ -338,7 +338,7 @@ function create(options) {
     const pick = picks[active];
     const press = (b, on) => b.setAttribute("aria-pressed", String(on));
     if (figuresBox) showFigures(pick);
-    showWay(wayOf({ bass: written }));
+    showWay(wayOf(current()));
     nameButtons.forEach(([name, b]) => press(b, !!pick && pick.name === name));
     positionButtons.forEach((b, inversion) => {
       press(b, !!pick && pick.inversion === inversion);
@@ -357,7 +357,7 @@ function create(options) {
     figuresBox.innerHTML = "";
     const choices = choicesAt(active);
     if (written && !choices.length) {
-      make("span", "muted text-small", figuresBox).textContent = written[active] ? `No chord of this key has ${M.spelledName(written[active])} in the bass.` : "Write a bass note to choose its figures.";
+      make("span", "muted text-small", figuresBox).textContent = written[active] ? `None of the chords offered here has ${M.spelledName(written[active])} in the bass.` : "Write a bass note to choose its figures.";
     }
     choices.forEach((option) => {
       const text = textOf(option);
@@ -374,7 +374,7 @@ function create(options) {
   }
 
   const getNotes = () => bass().filter(Boolean);
-  const getModel = () => copyOf({ picks, bass: written });
+  const getModel = () => copyOf(current());
   // The names of the chords, and the figures of a bass.
   const printedAnswer = () => ({
     texts: picks.map((pick) => (pick ? harmonyCheck.labelOf({ ...pick, suspension: undefined }, menu) : "")),
@@ -394,7 +394,10 @@ function create(options) {
     el,
     getNotes,
     getModel,
-    snapshot: () => ({ ...getModel(), ...(other && { other: copyOf(other) }) }),
+    snapshot() {
+      if (!other) return getModel();
+      return isBegun(current()) ? { ...getModel(), other: copyOf(other) } : copyOf(other);
+    },
     restored: !!saved,
     getStaffSpec: () => ({ systems: layoutOf(bars || SHORT_LINE, printedAnswer()).map((system) => system.spec) }),
     play() {},
@@ -410,7 +413,7 @@ function create(options) {
     },
     reset() {
       if (locked) return;
-      ({ picks, bass: written } = seedFor(options, wayOf({ bass: written })));
+      ({ picks, bass: written } = seedFor(options, wayOf(current())));
       active = first;
       changed();
     },

@@ -173,8 +173,9 @@ describe("the four-part editor", () => {
     expect(onChange).not.toHaveBeenCalled();
     ed.play([79]);
     ed.reset();
+    // With nothing left in this layout, the other one is the answer.
+    expect(ed.snapshot()).toMatchObject({ style: "voices", chords: [chord("C3 G3 E4 C5")] });
     const again = create({ ...options, restore: JSON.parse(JSON.stringify(ed.snapshot())) });
-    button(again, "Write for voices").click();
     expect(onChange).toHaveBeenCalled();
     expect(written(again, 0)).toBe("C3 G3 E4 C5");
     expect(create({ ...options, restore: { ...ed.snapshot(), others: { voices: [[1]], other: [] } } }).snapshot().others).toBeUndefined();

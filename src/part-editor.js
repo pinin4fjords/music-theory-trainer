@@ -26,7 +26,7 @@
  * and `extra` are as part-layout.js inVoices() takes them. `styles` lists what the chords may be
  * written for (voice-leading.js STYLES), "voices" if it is left out. Where there are two, buttons above
  * the stave choose, and what is written for each is kept. getModel() is { chords, style }, and snapshot()
- * has what is written for the other in `others` too.
+ * has what is written for the other in `others` too. With nothing written in the one showing, it is the other.
  * getStaffSpec() is { systems }, a StaffSpec for each line of music.
  * `restore` is a snapshot() to take up again, and `restored` whether it was fit to.
  */
@@ -112,11 +112,7 @@ function create(options) {
   const partButtons = WRITTEN.map((part) => [part, button("", "", () => select(active.at, part))]);
   button("◀", "Previous chord", () => select(active.at - 1, active.part));
   button("▶", "Next chord", () => select(active.at + 1, active.part));
-  button("▲", "Move up a line or space", () => nudge(1));
-  button("▼", "Move down a line or space", () => nudge(-1));
-  button(N.glyph("sharp", { fallback: "♯" }), "Sharpen", () => bend(1));
-  button(N.glyph("natural", { fallback: "♮" }), "Natural", () => bend(0));
-  button(N.glyph("flat", { fallback: "♭" }), "Flatten", () => bend(-1));
+  editorParts.noteButtons(controls, nudge, bend);
   button("✕", "Remove note", remove);
 
   stage.addEventListener("keydown", onKeydown);
@@ -231,7 +227,7 @@ function create(options) {
     const inSystem = chords.flatMap((_, i) => (i >= system.first && i <= system.last ? [i] : []));
     const at = nearest(inSystem, (i) => Math.abs(xOf(i) - x));
     if (at < given) return;
-    const step = layout.staves[0].yForDiatonic(0) - layout.staves[0].yForDiatonic(1);
+    const step = editorParts.stepSize(layout.staves[0]);
     const gap = (part) => Math.abs(slotY(at, part) - y) / step;
     const hit = nearest(WRITTEN, gap);
     if (gap(hit) < editorParts.pressReach(coarse) + (chords[at][hit] ? 0 : 1)) {
@@ -389,7 +385,11 @@ function create(options) {
     el,
     getNotes,
     getModel,
-    snapshot: () => ({ ...getModel(), ...(Object.values(kept).some(isBegun) && { others: kept }) }),
+    snapshot() {
+      const [elsewhere] = Object.entries(kept).filter(([, list]) => isBegun(list));
+      if (!elsewhere) return getModel();
+      return isBegun(chords) ? { ...getModel(), others: kept } : { chords: elsewhere[1].map((notes) => notes.map(copy)), style: elsewhere[0] };
+    },
     restored: !!saved,
     getStaffSpec: () => ({ systems: systemsOf(partLayout.barsPerLine(barlines)).map(({ spec }) => spec) }),
     play,

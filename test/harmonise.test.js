@@ -142,8 +142,8 @@ describe("a bass of the learner's own", () => {
 
   it("says what is still to write or to figure", () => {
     expect(markOwn("E4 | F4 | D4 | C4", "I - - -", "C3 F3 - F#3")).toMatchObject({ correct: false,
-      message: "1 bass note is still to write. 1 bass note is still to figure. 1 bass note is in no chord of this key.",
-      marks: { slots: { 1: "no figures yet", 2: "no bass note yet", 3: "in no chord of this key" } } });
+      message: "1 bass note is still to write. 1 bass note is still to figure. 1 bass note is in none of the chords offered here.",
+      marks: { slots: { 1: "needs figures", 2: "no bass note yet", 3: "in none of the chords offered" } } });
   });
 
   it("is marked as the same chords are by name, and told by its figures", () => {
@@ -161,6 +161,9 @@ describe("a bass of the learner's own", () => {
     expect(foundOwn("C4 | D4 | C4", "Ib V I", "E4 G3 C3")).toContain("bass-crosses 0");
     expect(foundOwn("E4 | D4 | E4 | D4 | C4", "I V7d Ib V I", "C3 F3 E3 G3 C3")).toEqual([]);
     expect(foundOwn("E4 | D4 | E4 | D4 | C4", "I V7d Ib V I", "C3 F2 E3 G3 C3")).toContain("bass-seventh 1-2");
+    // Contrary motion does not hide them, except where the bass moves by a 4th or 5th.
+    expect(foundOwn("F5 | D5 | C5 | F4", "I vi V I", "F2 D3 C3 F2", { key: "F" })).toContain("parallels 0-1");
+    expect(markOwn("F5 | D5 | C5 | F4", "I vi V I", "F2 D3 C3 F2", { key: "F" }).message).toContain("consecutive octaves between the bass and the melody, which moving in opposite directions");
     // The same bass note in another octave is no move.
     expect(foundOwn("C5 | C4 | D4 | C4", "I I V I", "C3 C2 G2 C3").join()).not.toContain("parallels");
   });

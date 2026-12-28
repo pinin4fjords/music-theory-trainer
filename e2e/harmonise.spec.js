@@ -48,9 +48,9 @@ for (const width of [390, 820, 1280]) {
     for (const i of [0, 1]) {
       const [box, above] = await Promise.all([stave.boundingBox(), slot(i).boundingBox()]);
       await stave.click({ position: { x: above.x + above.width / 2 - box.x, y: above.y + above.height + 30 - box.y } });
-      await expect(slot(i)).toHaveAttribute("aria-label", /: bass [A-G].*, no figures$/);
+      await expect(slot(i)).toHaveAttribute("aria-label", /: bass [A-G].*, (no figures|figured 5 3)$/);
     }
-    await page.getByRole("button", { name: "5 3, or no figure" }).or(page.locator(".figure-choices button").first()).first().click();
+    await page.locator("#main .figure-choices button").first().click();
     await expect(slot(1)).toHaveAttribute("aria-label", /, figured /);
     await shot(page, `bass-${width}`);
     await page.getByRole("button", { name: "Check answer" }).click();
