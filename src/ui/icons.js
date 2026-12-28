@@ -34,7 +34,6 @@ const ICONS = {
   ear: `<path d="M9 5a6 6 0 0 1 6 6c0 3-2 3-2 6a3 3 0 0 1-6 0"/><path d="M9 5a4 4 0 0 0-4 4c0 2 1.5 2.5 1.5 4.5"/>`,
   // Aural: echo/sight singing.
   voice: `<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5V7a3.5 3.5 0 0 0-7 0v4.5A3.5 3.5 0 0 0 12 15Z"/><path d="M7 11.5a5 5 0 0 0 10 0"/><path d="M12 16v3"/>`,
-  // Acoustics & physics explainers.
   wave: `<path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/>`,
 };
 
@@ -78,9 +77,6 @@ const APP_ICONS = {
 // concepts - those get an explicit override instead of a fragile regex.
 const OVERRIDES = {
   "g7-chromatic": "chord", // "Chromatic chords", not the chromatic scale.
-  "break-the-rules": "chord",
-  "mystery-piece": "ear",
-  monochord: "wave", // its id contains the substring "chord", not a harmony topic.
 };
 
 // Ordered id-substring rules, first match wins. Order matters where one id
@@ -88,18 +84,17 @@ const OVERRIDES = {
 // more general "aural").
 /** @type {[RegExp, string][]} */
 const RULES = [
-  [/aural.*sing|sight-sing|sing-in-tune/, "voice"],
-  [/aural|streaming|call-response/, "ear"],
+  [/aural.*sing|sight-sing/, "voice"],
+  [/aural/, "ear"],
   [/interval|quality/, "interval"],
-  [/composition|harmony-write|finish-tune/, "compose"],
+  [/composition|harmony-write/, "compose"],
   [/triad|chord|figured|non-chord|aug-sixth|dominant|enharmonic/, "chord"],
   [/transposition/, "transpose"],
   [/instrument/, "instrument"],
   [/terms|ornament/, "terms"],
-  [/rhythm|time|compound|irregular|note-values|metre/, "rhythm"],
-  [/key|melodic|degree-names|chromatic|double-acc|three-minors|modes|circle-of-fifths|keyboard/, "keys"],
+  [/rhythm|time|compound|irregular/, "rhythm"],
+  [/key|melodic|degree-names|chromatic|double-acc/, "keys"],
   [/notes|clef|notation/, "notes"],
-  [/monochord|harmonic-series|consonance|cents|timbre|temperament/, "wave"],
 ];
 
 function categoryFor(id) {
