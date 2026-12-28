@@ -41,11 +41,12 @@ function build(rng, grade, piece) {
   const count = ENDING_BARS * beats;
   const opening = [[1, BARS / 2], [BARS / 2 + 1, BREAK]].map(([from, to]) => score.scoreSpec(ext, from, to, []));
   const composer = score.scoreSpec(ext, BREAK + 1, BARS, []);
-  const beginning = staffSound.soundOf(score.scoreSpec(ext, 1, BREAK, []));
+  const sounding = (spec) => staffSound.soundOf(spec, score.playerOf(ext));
+  const beginning = sounding(score.scoreSpec(ext, 1, BREAK, []));
   const at = BREAK * bar / RM.TICKS_PER_CROTCHET;
   const whole = (ending) => beginning.concat(ending.map((e) => ({ ...e, at: e.at + at })));
   // One tempo for every ending, so that two can be compared.
-  const beatSec = score.crotchetSec(ext, whole(staffSound.soundOf(composer)));
+  const beatSec = score.crotchetSec(ext, whole(sounding(composer)));
   return {
     key: ext.key, mode: ext.mode, clef: ext.clef, timeSignature: ext.timeSignature, keySignature: ext.sig, credit: ext.credit,
     opening, composer, lead,
@@ -55,7 +56,7 @@ function build(rng, grade, piece) {
       barlines: Array.from({ length: ENDING_BARS - 1 }, (_, i) => (i + 1) * beats - 1),
     },
     playOpening: () => audio.events(beginning, beatSec),
-    play: (ending = composer) => audio.events(whole(staffSound.soundOf(ending)), beatSec),
+    play: (ending = composer) => audio.events(whole(sounding(ending)), beatSec),
   };
 }
 

@@ -7,17 +7,19 @@
  *                    squeezed. Ornaments and grace notes are not played out.
  *                    `players` names what it sounds on (audio-sampler.js PLAYERS):
  *                    one instrument, or a list with one for each stave, or in place
- *                    of that a list with one for each of its voices. Any left out is the piano.
+ *                    of that a list with one for each of its voices, or for each note of its
+ *                    chords from the top down. Any left out is the piano.
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
 
 const crotchets = (ticks) => ticks / RM.TICKS_PER_CROTCHET;
 
-// A double bass sounds an octave below its part.
+// A double bass sounds an octave below its part. Instruments built in a key are heard at
+// the written pitch, so that the ear agrees with the key on the stave.
 const OCTAVES_DOWN = { "double bass": 1 };
 
-function voiceEvents(voice, stave, v, player) {
+function voiceEvents(voice, stave, v, player = undefined) {
   // The first voice's marks are the stave's own; a stave without `lower` shares its bar lines.
   const { tuplets, barlines = stave.barlines } = (v ? (stave.lower || [])[v - 1] : stave) || {};
   const columns = voice.map((c) => (Array.isArray(c) ? c : [c]));
@@ -45,10 +47,17 @@ function voiceEvents(voice, stave, v, player) {
 
 const nth = (players, i) => (Array.isArray(players) ? players[i] : players);
 
+const sharedOut = (players) => (event) => M.byPitch(event.notes).reverse().map((n, i) => ({ ...event, notes: [n], player: players[i] }));
+
+function staveEvents(stave, players) {
+  if (stave.voices) return stave.voices.flatMap((voice, v) => voiceEvents(voice, stave, v, nth(players, v)));
+  const notes = stave.notes || [];
+  return Array.isArray(players) ? voiceEvents(notes, stave, 0).flatMap(sharedOut(players)) : voiceEvents(notes, stave, 0, players);
+}
+
 /** @param {string | Array<string | string[] | undefined>} [players] */
 function soundOf(spec, players) {
-  return (spec.staves || [spec]).flatMap((stave, s) => (stave.voices || [stave.notes || []])
-    .flatMap((voice, v) => voiceEvents(voice, stave, v, nth(nth(players, s), v))));
+  return (spec.staves || [spec]).flatMap((stave, s) => staveEvents(stave, nth(players, s)));
 }
 
 const api = { soundOf };

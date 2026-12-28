@@ -12,7 +12,7 @@ const BEAT_SEC = 0.45;
 function row({ C, audio }, names) {
   const heard = names.filter((name) => sounds.NAMES.includes(name));
   if (!heard.length) return null;
-  const node = C.el(`<div class="instrument-sounds"></div>`);
+  const node = C.el(`<div class="button-row instrument-sounds"></div>`);
   heard.forEach((name) => {
     const button = C.playButton(helpers.cap(name), () => audio.events(sounds.tuneOn(name), BEAT_SEC));
     button.setAttribute("aria-label", `${helpers.cap(name)}: hear a tune`);

@@ -166,9 +166,11 @@ What the app does for a learner, and why it works that way.
   the skill was due, it comes back by the next day to be tried without help. Progress
   shows how many answers had help.
 - **Music sounds on what it is written for**: a passage for a named instrument, an orchestral
-  or quartet score, a melody or trio sonata to compose. Writing in four parts has an oboe, a clarinet,
+  or quartet score, a melody or trio sonata to compose, a famous opening. Four-part passages have an oboe, a clarinet,
   a horn and a bassoon, so that each part can be followed by ear; writing for keyboard
-  keeps the piano. The aural questions all use the piano, as the exam does.
+  and questions that ask only about chords keep the piano. An instrument built in a key is heard
+  at the written pitch of a passage, which agrees with the stave, and at its real pitch in
+  a score or a question on transposing. The aural questions all use the piano, as the exam does.
 - **Ear training**: naming intervals (Grades 2-5), kinds of chord (Grades 3, 5, 6 and 7)
   and progressions (Grades 5-6) from sound alone. The exam doesn't ask for these, so they
   are marked as extras. They grow harder by adding answers, then by playing notes downwards

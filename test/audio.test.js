@@ -8,6 +8,7 @@ let failed;
 let played;
 let stopped;
 const fakePiano = {
+  PLAYERS: globalThis.MTT.audioSampler.PLAYERS,
   preload() {},
   isReady: () => ready,
   hasFailed: () => failed,
@@ -266,6 +267,30 @@ describe("sounds on other instruments", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(played).toEqual([["viola", "tuba"]]);
     expect(new Set(asked)).toEqual(new Set(["piano", "viola", "tuba"]));
+  });
+
+  it("wait as long for a second instrument as for the first", async () => {
+    audio.events([{ at: 0, beats: 1, notes: [72], player: "flute" }]);
+    await vi.advanceTimersByTimeAsync(9000);
+    audio.events([{ at: 0, beats: 1, notes: [72], player: "violin" }]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(played).toEqual([]);
+    loaded.add("violin");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(played).toEqual([["violin"]]);
+  });
+
+  it("leave the on-screen piano playing while they load", () => {
+    const keys = [];
+    globalThis.MTT.audioSampler.note = (n) => keys.push(n);
+    duet();
+    audio.key(60);
+    expect(keys).toEqual([60]);
+  });
+
+  it("are the piano for an instrument there is no sound for", () => {
+    audio.events([{ at: 0, beats: 1, notes: [65], player: "cor anglais" }]);
+    expect(played).toEqual([["piano"]]);
   });
 
   it("go ahead without one that fails to load, at once the next time", async () => {

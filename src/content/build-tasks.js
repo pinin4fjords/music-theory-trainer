@@ -50,10 +50,10 @@ function paceFor(total, shortest) {
 
 // A question's audio for a written rhythm. `notes` defaults to the events' own
 // pitches; give it to sound other pitches under the same rhythm.
-function rhythmAudio(flat, { tuplets = [], notes = flat.events.map((e) => (e.rest ? null : e.note)) } = {}) {
+function rhythmAudio(flat, { tuplets = [], notes = flat.events.map((e) => (e.rest ? null : e.note)), player = undefined } = {}) {
   const beats = RM.spans({ events: flat.events, tuplets }).map(([a, b]) => (b - a) / RM.TICKS_PER_CROTCHET);
   const beatSec = readableBeatSec(beats);
-  return () => audio.sequenceRhythm(notes, beats, beatSec);
+  return () => audio.sequenceRhythm(notes, beats, beatSec, undefined, player);
 }
 
 // Plays a staff editor's getModel(): the learner's own rhythm.

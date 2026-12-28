@@ -99,20 +99,27 @@ function preload(names = [PIANO]) {
     if (typeof globalThis.WebAudioFontPlayer !== "function") inject(doc, PLAYER_SCRIPT);
     const { script } = PRESETS[name];
     inject(doc, script, function () {
-      if (vendorLoaded(name)) isReady(name); // starts the decode
-      else _failed.add(script);
+      if (!vendorLoaded(name)) return fail(script);
+      _failed.delete(script);
+      isReady(name); // starts the decode
     });
   });
 }
 
-function inject(doc, src, onload = null) {
+// A script that failed is asked for again by the next sound to need it, which does not wait for it.
+function fail(src) {
+  _failed.add(src);
+  _requested.delete(src);
+}
+
+function inject(doc, src, onload = function () { _failed.delete(src); }) {
   if (_requested.has(src)) return;
   _requested.add(src);
   const el = doc.createElement("script");
   el.src = src;
   el.async = false;
   el.onload = onload;
-  el.onerror = function () { _failed.add(src); };
+  el.onerror = function () { fail(src); };
   doc.body.appendChild(el);
 }
 
@@ -120,12 +127,9 @@ function hasFailed(name = PIANO) {
   return _failed.has(PLAYER_SCRIPT) || _failed.has(PRESETS[name].script);
 }
 
-// What could not be fetched offline is asked for again by the next sound to need it.
+// Back online, a sound waits for its samples as if they had never failed.
 if (globalThis.addEventListener) {
-  globalThis.addEventListener("online", function () {
-    _failed.forEach(function (src) { _requested.delete(src); });
-    _failed.clear();
-  });
+  globalThis.addEventListener("online", function () { _failed.clear(); });
 }
 
 function createEngine() {

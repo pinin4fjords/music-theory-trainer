@@ -9,7 +9,6 @@ import staffSound from "../staff-sound.js";
 import instrumentsData from "./data/instruments.js";
 import shorthand from "./example-shorthand.js";
 
-const { INSTRUMENTS } = instrumentsData;
 const { line, treble } = shorthand;
 
 const TUNE = line("C4 E4 G4 A4:8 G4:8 E4 D4 C4:h");
@@ -24,9 +23,8 @@ const OCTAVES = {
 const NAMES = Object.keys(OCTAVES);
 
 function families(grade) {
-  const known = INSTRUMENTS.filter((i) => i.lvl <= grade && NAMES.includes(i.name));
-  return [...new Set([...instrumentsData.FAMILIES, ...known.map((i) => i.family)])]
-    .map((family) => ({ family, names: known.filter((i) => i.family === family).map((i) => i.name) }));
+  return instrumentsData.byFamily(grade)
+    .map(({ family, list }) => ({ family, names: list.map((i) => i.name).filter((name) => NAMES.includes(name)) }));
 }
 
 function tuneOn(name) {

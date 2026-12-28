@@ -423,7 +423,7 @@ function continuationQuestion(rng) {
     ...helpers.asked(ask, staveOf(tune, opening, { isEnd: false })),
     explanation: `It closes on <b>${keyName(wanted.key)}</b>, the key note of ${wanted.label}, and ${signIn(wanted)} on the way, rather than ${signIn(other)}, points to that key and not to ${other.label}. Look for both signs of a key: its own notes on the way, and its key note at the end.`,
     audio: () => play(tune, opening),
-    afterwards: [{ label: "Hear it with the ending", play: () => play(tune.timeSignature, opening.concat(right.events)) }],
+    afterwards: [{ label: "Hear it with the ending", play: () => play(tune, opening.concat(right.events)) }],
     meta: { key: tune.home.key, mode: tune.home.mode },
   }, options);
 }

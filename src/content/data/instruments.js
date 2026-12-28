@@ -172,7 +172,13 @@ const VOICES = [
   { name: "bass", note: "lowest male voice", why: "from Italian <i>basso</i> (low) - the foundation the harmony is built up from" },
 ];
 
-const api = { TRANSPOSERS, INSTRUMENTS, agree, INSTRUMENT_GRADES, SOUNDING_RANGES, HIGHEST_NAMED, HAS_PEDAL_NOTES, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
+/** The instruments met by `grade`, as [{ family, list }]. */
+function byFamily(grade) {
+  const known = INSTRUMENTS.filter((i) => i.lvl <= grade);
+  return [...new Set([...FAMILIES, ...known.map((i) => i.family)])].map((family) => ({ family, list: known.filter((i) => i.family === family) }));
+}
+
+const api = { byFamily, TRANSPOSERS, INSTRUMENTS, agree, INSTRUMENT_GRADES, SOUNDING_RANGES, HIGHEST_NAMED, HAS_PEDAL_NOTES, FAMILY_SOUND, LIKE_SOUNDS, CLEF_WHY,
   FAMILIES, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES };
 
 export default api;

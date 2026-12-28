@@ -515,16 +515,19 @@ function crotchetSec(ext, events) {
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
 
-// Plays the whole extract, both hands, or a passage on its instrument.
+// What a line is written for, or undefined for the piano.
+const playerOf = (ext) => (ext.player ? ext.player.inst.name : !ext.lh && ext.excerpt ? ext.excerpt.instrument : undefined);
+
+// Plays the whole extract, both hands, or one line on its instrument.
 function soundOf(ext) {
-  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []), ext.player ? ext.player.inst.name : undefined);
+  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []), playerOf(ext));
   const beatSec = crotchetSec(ext, events);
   return () => audio.events(events, beatSec);
 }
 
 const api = {
   BARS, HALF, REACH, EXTRACT_KINDS, range, barNumbers, headsOf, notesIn, soundingIn, placeOf,
-  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, crotchetSec, soundOf,
+  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, crotchetSec, playerOf, soundOf,
 };
 
 export default api;

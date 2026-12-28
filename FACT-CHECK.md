@@ -344,6 +344,21 @@ the trombone, whose pedal notes lie below its E2.
 
 ---
 
+## What the famous openings are heard on
+
+`src/content/daily-motifs.js` plays each opening on an instrument that has it in the original, and
+those for piano, or for an instrument the app has no sound for, on the piano. The cello suite, the
+violin concerto, the canon for violins and the two songs say so in what they are.
+
+| Opening | Heard on | Source |
+|---|---|---|
+| Mozart, Symphony No. 40 | Violin | [Indianapolis Symphony: Symphony No. 40](https://www.indianapolissymphony.org/backstage/program-notes/mozart-symphony-no-40/) |
+| Haydn, "Surprise" Symphony | Violin, the first violins of the strings that open it | [Hollywood Bowl: Symphony No. 94](https://www.hollywoodbowl.com/musicdb/pieces/4078/symphony-no-94-surprise) |
+| Tchaikovsky, Swan Lake | Oboe | [Boston Symphony: Swan Lake](https://www.bso.org/works/tchaikovsky-swan-lake) |
+| Grieg, In the Hall of the Mountain King | Cello, with double basses and bassoons in the original | [Wikipedia](https://en.wikipedia.org/wiki/In_the_Hall_of_the_Mountain_King) |
+| Beethoven, "Ode to Joy" | Cello, with double basses in the original | [Boston Symphony: Symphony No. 9](https://www.bso.org/works/symphony-no-9-in-d-minor-op-125-cho) |
+| Smetana, The Moldau | Violin | [Listening guide: The Moldau](https://sites.google.com/view/musicinsociety/listening-guides/the-moldau-vlatava) |
+
 ## Layer 1 - what the automated test guards
 
 `test/facts.test.js` reads the live data off `MTT.content.reference` / `MTT.music`

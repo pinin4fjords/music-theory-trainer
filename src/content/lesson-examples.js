@@ -49,13 +49,19 @@ function writtenOut(caption, sign, played) {
   return example(caption, treble([{ ...M.spelled("B", 0, 4), duration: "q", ...sign }, ...notes], spec), staffSound.soundOf(treble(notes)));
 }
 
+// An example heard on the instruments it is for, given as soundOf() takes them.
+const playedBy = (players, caption, spec) => example(caption, spec, staffSound.soundOf(spec, players));
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
-const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
+const fourParts = (caption, upper, lower) => playedBy(partLayout.PLAYERS.voices, caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
-// A written C, then the note an instrument sounds for it.
-const writtenAndHeard = (caption, heard) => example(caption, treble(above(line(`C5:h ${heard}:h`), ["written", "sounds"])));
-const soundsLower = (name, distance, heard) => writtenAndHeard(`What a <b>${name}</b> reads, then what it sounds: ${distance} lower.`, heard);
-const imitated = example("<b>Imitation</b>: the lower part takes up the upper part's figure a bar later, with the same rhythm and the same shape.",
+// A written C on the piano, then the note an instrument sounds for it.
+const writtenAndHeard = (player, caption, heard) => {
+  const spec = treble(above(line(`C5:h ${heard}:h`), ["written", "sounds"]));
+  const [written, sounded] = staffSound.soundOf(spec);
+  return example(caption, spec, [written, { ...sounded, player }]);
+};
+const soundsLower = (name, distance, heard) => writtenAndHeard(name.split(" ")[0], `What a <b>${name}</b> reads, then what it sounds: ${distance} lower.`, heard);
+const imitated = playedBy(partLayout.PLAYERS.duet, "<b>Imitation</b>: the lower part takes up the upper part's figure a bar later, with the same rhythm and the same shape.",
   grand(tune("C5 D5:8 E5:8 F5 E5 E5:h C5:h", { barlines: [4] }), bass(line("C3:w C3 D3:8 E3:8 F3 E3"), { timeSignature: "4/4", barlines: [0] })));
 
 // Four bars of melody in G major that all begin alike.
@@ -63,8 +69,6 @@ const composed = (end) => inKey("G", "major", tune(`G4 A4 B4 D5 C5:h B4 A4 ${end
 
 // Chords in four parts, each written from the bass up: "C3 G3 E4 C5".
 const voices = (key, chords, texts, extra) => partLayout.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
-// An example heard on the instruments it is for, given as soundOf() takes them.
-const playedBy = (players, caption, spec) => example(caption, spec, staffSound.soundOf(spec, players));
 const inFourParts = (caption, key, chords, texts, extra) => playedBy(partLayout.PLAYERS.voices, caption, voices(key, chords, texts, extra));
 
 // --- The examples --------------------------------------------------------
@@ -433,7 +437,7 @@ const EXAMPLES = {
     soundsLower("horn in E", "a minor 6th", "E4"),
     soundsLower("horn in E♭", "a major 6th", "Eb4"),
     soundsLower("horn in D", "a minor 7th", "D4"),
-    writtenAndHeard("What a <b>trumpet in D</b> reads, then what it sounds: a major 2nd higher.", "D5"),
+    writtenAndHeard("trumpet", "What a <b>trumpet in D</b> reads, then what it sounds: a major 2nd higher.", "D5"),
     imitated,
   ],
   "g7-modulation": [
@@ -464,7 +468,7 @@ const EXAMPLES = {
   "g6-devices": [
     example("<b>Sequence</b>: the figure under 1 comes again a step lower, then lower still, in the same part.",
       tune("E5:q G5:8 F5:8 E5:h D5:q F5:8 E5:8 D5:h C5:q E5:8 D5:8 C5:h", { barlines: [3, 7], beams: [[1, 2], [5, 6], [9, 10]], brackets: [[0, 3, "1"], [4, 7, "2"], [8, 11, "3"]] })),
-    example("<b>Imitation</b>: the lower part copies the upper part a bar later.",
+    playedBy(partLayout.PLAYERS.duet, "<b>Imitation</b>: the lower part copies the upper part a bar later.",
       grand(tune("E5:q G5:8 F5:8 E5:h G5:h E5:h", { barlines: [3], beams: [[1, 2]] }), bass(line("-:w E3:q G3:8 F3:8 E3:h"), { timeSignature: "4/4", barlines: [0], beams: [[2, 3]] }))),
     example("<b>Augmentation</b>: under 2, the notes of 1 are each twice as long. The other way round, it would be <b>diminution</b>.",
       tune("E5:8 F5:8 G5:q E5:h E5:q F5:q G5:h E5:w", { barlines: [3, 6], beams: [[0, 1]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),

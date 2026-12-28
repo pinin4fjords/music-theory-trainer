@@ -67,11 +67,15 @@ test.describe("other instruments", () => {
     expect(asked.sort()).toEqual(["bassoon", "clarinet", "horn", "oboe"]);
   });
 
-  test("the piano plays the part of one that can't be fetched", async ({ page }) => {
+  test("the piano plays the part of one that can't be fetched, which is asked for again next time", async ({ page }) => {
     await page.route(/instruments\/tuba-fluidr3/, (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
     await open(page, "learn/g4-instruments");
     await page.getByRole("button", { name: "Tuba: hear a tune" }).click();
     await expect.poll(async () => (await audioState(page)).starts, { timeout: 20000 }).toBeGreaterThan(0);
+    await page.unrouteAll();
+    const asked = instrumentsAsked(page);
+    await page.getByRole("button", { name: "Tuba: hear a tune" }).click();
+    await expect.poll(() => asked).toEqual(["tuba"]);
   });
 });
 

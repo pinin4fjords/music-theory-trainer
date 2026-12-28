@@ -3,7 +3,8 @@
  * Default export: the module's API object.
  *   VOICES -> for each style (voice-leading.js STYLES), the parts in each voice of each stave
  *   PLAYERS -> for "voices", an instrument for each of those parts (staff-sound.js soundOf),
- *        each of its own tone, so that every part can be followed by ear. Keyboard style has none
+ *        each of its own tone, so that every part can be followed by ear, and for "duet", two
+ *        parts on a stave each. Keyboard style has none
  *   together(notes, parts) -> the notes those parts have in a chord, as inVoices prints them: [part, note]
  *   inVoices({ key, mode }, chords, lengths, extra?) -> two staves with a voice to each
  *        part, stems up and down. Each chord has its notes from the bass up, with null
@@ -26,7 +27,7 @@ import RM from "./rhythm-model.js";
 // The parts in each voice of each stave, the highest first.
 const VOICES = { voices: [[[3], [2]], [[1], [0]]], keyboard: [[[3], [2, 1]], [[0]]] };
 
-const PLAYERS = { voices: [["oboe", "clarinet"], ["horn", "bassoon"]] };
+const PLAYERS = { voices: [["oboe", "clarinet"], ["horn", "bassoon"]], duet: ["oboe", "bassoon"] };
 
 /** The notes that `parts` have in one chord, from the lowest up, each as [part, note]. */
 const together = (notes, parts) => parts.flatMap((p) => (notes[p] ? [[p, notes[p]]] : []))

@@ -1,7 +1,7 @@
 /* audio.js - the sound engine.
  *
- * A tiny Web Audio synth (oscillator + ADSR gain) with no audio files, so the app
- * stays self-contained and offline. Plays single notes, melodic/harmonic intervals,
+ * Times every sound and plays it on sampled instruments (audio-sampler.js), or on a tiny
+ * Web Audio synth where the piano's samples can't be had. Plays single notes, melodic/harmonic intervals,
  * scales and chords, plus raw-frequency playback for the tuning / harmonic-series
  * demos.
  *
@@ -36,8 +36,8 @@ const voices = new Set(); // synth oscillators that have not yet ended
 // for any other instruments they need too, and the piano stands in for one that never does.
 const SAMPLES_WAIT_MS = 10000;
 const SAMPLES_POLL_MS = 100;
-const { START_LEAD_SEC } = audioSampler;
-const PIANO = ["piano"];
+const { START_LEAD_SEC, PLAYERS } = audioSampler;
+const PIANO = [audioSampler.PIANO];
 const givenUp = new Set(); // instruments no longer waited for, though used after all if they do load
 let pendingSound = null; // { sampled, synth, secs, over, players, phases }, waiting for its instruments
 let readyWaiters = [];
@@ -92,9 +92,9 @@ function unlock() {
   if (audioSampler.unlock) audioSampler.unlock();
 }
 
-// Fetches and decodes the piano ahead of its first sound, unless sound is off.
-function preload() {
-  if (enabled && audioSampler.preload) audioSampler.preload(PIANO);
+// Fetches and decodes instruments, by default the piano, ahead of their first sound, unless sound is off.
+function preload(players = PIANO) {
+  if (enabled && isAvailable() && audioSampler.preload) audioSampler.preload(players);
 }
 
 function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
@@ -119,11 +119,10 @@ function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
   }
 }
 
-// Those of `players` a sound has to wait for, once asked for.
+// Those of `players` a sound has to wait for.
 function awaited(players) {
   if (!enabled || !isAvailable()) return [];
-  audioSampler.preload(players);
-  return players.filter((name) => !givenUp.has(name) && !audioSampler.isReady(name));
+  return players.filter((name) => !givenUp.has(name) && !audioSampler.isReady(name) && !audioSampler.hasFailed(name));
 }
 
 function isLoading() {
@@ -202,9 +201,8 @@ function startWaiting() {
     waitTimer = globalThis.setInterval(() => {
       const isOver = Date.now() - waitStarted >= SAMPLES_WAIT_MS;
       const waiting = awaited(pendingSound ? pendingSound.players : PIANO);
-      const lost = waiting.filter((name) => isOver || audioSampler.hasFailed(name));
-      lost.forEach((name) => givenUp.add(name));
-      if (lost.length === waiting.length) finishWaiting();
+      if (isOver) waiting.forEach((name) => givenUp.add(name));
+      if (isOver || !waiting.length) finishWaiting();
     }, SAMPLES_POLL_MS);
   }
   notifyLoading();
@@ -241,13 +239,15 @@ function playNow({ sampled, synth, secs, over }) {
 // Plays a sound lasting `secs` seconds in place of any other, on sampled instruments
 // when the piano and the `players` it names are ready. While they decode, it is held
 // and played once they are. Without `sampled`, always plays on the synth. With `over`,
-// it adds to what is sounding, and is dropped if another sound is waiting to be played.
+// it adds to what is sounding, and is dropped if it can't be heard before a sound that is waiting.
 function dispatch(sampled, synth, secs, { over = false, players = [] } = {}) {
-  if (!enabled || (over && pendingSound && !pendingSound.over)) return;
+  if (!enabled || (over && pendingSound && !pendingSound.over && awaited(PIANO).length)) return;
   if (!over && !inPhase) halt();
   const sound = { sampled, synth, secs, over, players: PIANO.concat(players), phases: [] };
+  if (sampled) preload(sound.players);
   if (sampled && awaited(sound.players).length) {
     pendingSound = sound;
+    if (!over) waitStarted = Date.now();
     startWaiting();
   } else {
     playNow(sound);
@@ -267,6 +267,7 @@ function isReady() {
  * tasks start their response window when the sound starts, not before.
  */
 function ready() {
+  preload();
   if (isReady()) return Promise.resolve(true);
   return new Promise((resolve) => {
     readyWaiters.push(resolve);
@@ -299,7 +300,9 @@ function synthNotes(c, list) {
 
 // Plays the events() `list`. The other play calls use this rather than
 // api.events(), which a slower replay wraps as it does them, stretching twice.
-function playEvents(list, beatSec, secs) {
+// An instrument there is no sound for is left to the piano.
+function playEvents(events, beatSec, secs) {
+  const list = events.map((e) => ({ ...e, player: PLAYERS.includes(e.player) ? e.player : undefined }));
   const inSeconds = () => list.map((e) => ({
     at: e.at * beatSec, secs: e.beats * beatSec * (e.sound != null ? e.sound : 0.88),
     notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player,
@@ -324,10 +327,11 @@ function sequence(notes, step = 0.42, dur = 0.46, velocities) {
 // fixed step — needed for genuine rhythm patterns (mixed note values), as
 // opposed to sequence()'s isochronous pulse. A `null` entry in notes is a
 // rest: silent, but still advances the clock by its duration.
-function sequenceRhythm(notes, durations, beatSec = 0.5, velocities) {
+// `player` names the instrument, by default the piano.
+function sequenceRhythm(notes, durations, beatSec = 0.5, velocities = undefined, player = undefined) {
   let at = 0;
   const list = notes.map((n, i) => {
-    const event = { at, beats: durations[i] || 1, notes: n === null ? [] : [n], vel: velocities && velocities[i] };
+    const event = { at, beats: durations[i] || 1, notes: n === null ? [] : [n], vel: velocities && velocities[i], player };
     at += event.beats;
     return event;
   });
@@ -372,9 +376,11 @@ function freqChord(freqs, dur = 1.4) {
 }
 
 // Play two note sequences back-to-back with a one-beat gap between them.
-function sequencePair(notes1, notes2, step = 0.42, dur = 0.46) {
+// `players` names the instrument for each line, by default the piano.
+function sequencePair(notes1, notes2, step = 0.42, dur = 0.46, players = []) {
   const second = notes1.length * step + step;
-  playEvents([...evenEvents(notes1, step, dur), ...evenEvents(notes2, step, dur, second)], 1,
+  const on = (list, player) => list.map((e) => ({ ...e, player }));
+  playEvents([...on(evenEvents(notes1, step, dur), players[0]), ...on(evenEvents(notes2, step, dur, second), players[1])], 1,
     evenSecs(notes1.length + 1 + notes2.length, step, dur));
 }
 

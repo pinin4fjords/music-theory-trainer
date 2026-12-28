@@ -20,6 +20,7 @@ import scoreCheck from "../../score-check.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
 import instrumentsData from "../data/instruments.js";
+import scoreInstruments from "../data/score-instruments.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
@@ -214,7 +215,7 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
   const keySignature = M.keySignature(home.key, home.mode);
   const staves = (of) => [...(given.above || []), ...lines.map((line) => staveOf(tune, line.clef, line.name, of(line))), ...(given.below || [])];
   const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style, menu, closes, cadence });
-  const playerOf = (name) => (name === "continuo" ? "cello" : (lines.find((line) => line.name === name && !line.isHand) || {}).instrument);
+  const playerOf = (name) => (lines.find((line) => line.name === name && !line.isHand) || {}).instrument || scoreInstruments.playerOf(name);
   const sound = (all) => audio.events(staffSound.soundOf({ staves: all }, all.map((s) => playerOf(s.name))), crotchetSec(timeSignature, SPEEDS.Andante));
   const playing = given.silent ? (all) => all.filter((s) => !given.silent.includes(s.name)) : (all) => all;
   const reaches = lines.map(({ reach }) => editorRange(reach));
