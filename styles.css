@@ -355,7 +355,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .card-picture .cp-fine { stroke-width: 1.25; }
 .card-picture .cp-bar { stroke: var(--ink); stroke-width: 2; stroke-linecap: butt; }
 .card-picture .cp-dash { stroke-dasharray: 3 3; stroke-width: 1.5; }
-.card-picture :is(.cp-ink, .cp-label) { fill: var(--ink); }
+.card-picture .cp-ink { fill: var(--ink); }
 .card-picture .cp-mark { fill: var(--line-mark); }
 .card-picture .cp-key-fill { fill: var(--accent); }
 .card-picture text { font-size: 12px; font-weight: 600; }

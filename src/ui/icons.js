@@ -17,7 +17,7 @@ const ICONS = {
   // Beats, note values, tempo: a metronome.
   rhythm: `<path d="M8 20h8L14 5h-4L8 20Z"/><path d="M12 8V5"/><path d="M12 8l3 9"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/>`,
   // Scales & key signatures: piano keys.
-  keys: `<rect x="4" y="6" width="16" height="14" rx="1"/><path d="M9.3 6v8"/><path d="M14.7 6v8"/><rect x="6.5" y="6" width="3" height="8" fill="currentColor" stroke="none"/><rect x="14.5" y="6" width="3" height="8" fill="currentColor" stroke="none"/>`,
+  keys: `<rect x="4" y="6" width="16" height="14" rx="1"/><path d="M9.3 6v8"/><path d="M14.7 6v8"/><rect x="7.8" y="6" width="3" height="8" fill="currentColor" stroke="none"/><rect x="13.2" y="6" width="3" height="8" fill="currentColor" stroke="none"/>`,
   // Distance between two notes.
   interval: `<circle cx="6" cy="17" r="2.2" fill="currentColor" stroke="none"/><circle cx="18" cy="7" r="2.2" fill="currentColor" stroke="none"/><path d="M6 17 18 7" stroke-dasharray="1 3.2"/>`,
   // Triads and harmony: stacked noteheads.
@@ -34,6 +34,7 @@ const ICONS = {
   ear: `<path d="M9 5a6 6 0 0 1 6 6c0 3-2 3-2 6a3 3 0 0 1-6 0"/><path d="M9 5a4 4 0 0 0-4 4c0 2 1.5 2.5 1.5 4.5"/>`,
   // Aural: echo/sight singing.
   voice: `<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5V7a3.5 3.5 0 0 0-7 0v4.5A3.5 3.5 0 0 0 12 15Z"/><path d="M7 11.5a5 5 0 0 0 10 0"/><path d="M12 16v3"/>`,
+  // Musical features, in listening.
   wave: `<path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/>`,
 };
 
@@ -72,13 +73,6 @@ const APP_ICONS = {
   mock: `<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 8h7"/><path d="M8.5 12h7"/><path d="M8.5 16h4"/>`,
 };
 
-// A topic's id normally encodes its category well enough on its own, except
-// for a handful of ids that reuse a word ("chromatic") across two different
-// concepts - those get an explicit override instead of a fragile regex.
-const OVERRIDES = {
-  "g7-chromatic": "chord", // "Chromatic chords", not the chromatic scale.
-};
-
 // Ordered id-substring rules, first match wins. Order matters where one id
 // could otherwise match more than one rule (e.g. "aural...sing" before the
 // more general "aural").
@@ -88,7 +82,7 @@ const RULES = [
   [/aural/, "ear"],
   [/interval|quality/, "interval"],
   [/composition|harmony-write/, "compose"],
-  [/triad|chord|figured|non-chord|aug-sixth|dominant|enharmonic/, "chord"],
+  [/triad|g7-chromatic|chord|figured|non-chord|aug-sixth|dominant|enharmonic/, "chord"],
   [/transposition/, "transpose"],
   [/instrument/, "instrument"],
   [/terms|ornament/, "terms"],
@@ -99,7 +93,6 @@ const RULES = [
 
 function categoryFor(id) {
   if (!id) return "notes";
-  if (OVERRIDES[id]) return OVERRIDES[id];
   const match = RULES.find(([re]) => re.test(id));
   return match ? match[1] : "notes";
 }

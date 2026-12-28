@@ -20,9 +20,9 @@ const times = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join("")
 const line = (x1, y1, x2, y2, cls = "cp-line") => `<line class="${cls}" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}"/>`;
 const path = (d, cls = "cp-line") => `<path class="${cls}" d="${d}"/>`;
 const dot = (x, y, r = 4, cls = "cp-ink") => `<circle class="${cls}" cx="${round(x)}" cy="${round(y)}" r="${r}"/>`;
-const label = (x, y, text) => `<text class="cp-label" x="${round(x)}" y="${round(y)}" text-anchor="middle">${text}</text>`;
+const label = (x, y, text) => `<text class="cp-ink" x="${round(x)}" y="${round(y)}" text-anchor="middle">${text}</text>`;
 /** An arch from one x to another, rising `height` above `y`. */
-const hop = (from, to, y, height, cls = "cp-key") => path(`M${round(from)} ${y}Q${round((from + to) / 2)} ${y - 2 * height} ${round(to)} ${y}`, cls);
+const hop = (from, to, y, height) => path(`M${round(from)} ${y}Q${round((from + to) / 2)} ${y - 2 * height} ${round(to)} ${y}`, "cp-key");
 /** A curve from x1 to x2 at the height yAt(t), where t runs from 0 to 1. */
 function curve(x1, x2, yAt, cls) {
   const steps = 160;
@@ -51,17 +51,13 @@ function head(x, step, cls, name = "crotchetHead") {
 }
 
 /** Semitones above the tonic of each note of a scale, up to the octave. */
-function semitones(type) {
-  const midis = music.scale("A", type).map(music.spelledToMidi);
-  return midis.map((midi) => midi - midis[0]);
-}
+const semitones = (type) => [...music.scaleOffsets(type), 12];
 
 const PICTURES = {
   // The bridge stands two-thirds of the way along, which sounds a 5th above the whole string.
   monochord() {
     const start = 24, end = 216, bridge = start + ((end - start) * 2) / 3, y = 32;
-    const bow = (dy) => path(`M${start} ${y}Q${(start + bridge) / 2} ${y + dy} ${bridge} ${y}`, "cp-key");
-    return `<rect class="cp-line" x="12" y="46" width="216" height="26" rx="4"/>${line(bridge, y, end, y)}${bow(-22)}${bow(22)}`
+    return `<rect class="cp-line" x="12" y="46" width="216" height="26" rx="4"/>${line(bridge, y, end, y)}${hop(start, bridge, y, 11)}${hop(start, bridge, y, -11)}`
       + `<polygon class="cp-ink" points="${bridge - 6},46 ${bridge + 6},46 ${bridge},${y}"/>${dot(start, y, 3.5)}${dot(end, y, 3.5)}`;
   },
 
@@ -75,7 +71,7 @@ const PICTURES = {
   // Two close tones together, swelling and fading.
   consonance() {
     const swell = (t) => 30 * Math.cos(3 * Math.PI * t);
-    const edge = (way) => curve(12, 228, (t) => 40 - way * Math.abs(swell(t)), "cp-line cp-dash");
+    const edge = (way) => curve(12, 228, (t) => 40 - way * swell(t), "cp-line cp-dash");
     return curve(12, 228, (t) => 40 - swell(t) * Math.sin(48 * Math.PI * t), "cp-key cp-fine") + edge(1) + edge(-1);
   },
 
@@ -153,9 +149,9 @@ const PICTURES = {
   // Four semitones, C to E.
   keyboard() {
     const scale = 0.75, left = 52;
-    const centres = [13.5, 24.5, 35.5, 46.5, 57.5].map((x) => left + x * scale);
+    const centre = (i) => left + (13.5 + 11 * i) * scale; // half a white key to a semitone
     return `<g transform="translate(${left} 23) scale(${scale})">${notation.keyboardHTML([60, 64])}</g>`
-      + times(4, (i) => hop(centres[i], centres[i + 1], 20, 9));
+      + times(4, (i) => hop(centre(i), centre(i + 1), 20, 9));
   },
 
   // G, then B, then D.
@@ -182,16 +178,16 @@ const PICTURES = {
   }).join(""),
 
   "finish-tune": () => stave + trebleClef
-    + [4, 5, 6, 3].map((step, i) => sign("crotchet", 46 + i * 23, stepY(step))).join("") + barline(142)
-    + [4, 2, 1, 2].map((step, i) => `<circle class="cp-key cp-dash" cx="${158 + i * 19}" cy="${stepY(step)}" r="5.5"/>`).join("")
+    + [1, 3, 2, 0].map((step, i) => sign("crotchet", 46 + i * 23, stepY(step))).join("") + barline(142)
+    + [1, 4, 3, 2].map((step, i) => `<circle class="cp-key cp-dash" cx="${158 + i * 19}" cy="${stepY(step)}" r="5.5"/>`).join("")
     + barline(WIDTH - 8),
 
   // One note, then two, then three.
   "call-response"() {
     const tune = [2, 4, 3];
-    return stave + trebleClef + [46, 86, 148].map((left, turn) =>
+    return stave + trebleClef + [[46, 74], [86, 136], [148, WIDTH - 8]].map(([left, end], turn) =>
       tune.slice(0, turn + 1).map((step, i) => head(left + i * 23, step, i === turn ? "cp-key-fill" : "cp-ink")).join("")
-      + barline([74, 136, WIDTH - 8][turn])).join("");
+      + barline(end)).join("");
   },
 
   // A voice settling on a note.
@@ -200,7 +196,7 @@ const PICTURES = {
 
   "mystery-piece": () => line(16, 54, 224, 54)
     + [1600, 1700, 1800, 1900].map((year, i) => line(36 + i * 56, 48, 36 + i * 56, 60) + label(36 + i * 56, 74, year)).join("")
-    + sign("crotchet", 104, 34) + `<text class="cp-label cp-key-fill" transform="translate(126 36) scale(3)">?</text>`,
+    + sign("crotchet", 104, 34) + `<text class="cp-key-fill" transform="translate(126 36) scale(3)">?</text>`,
 
   // The scale of C major and its tonic triad.
   "scales-chords": () => stave + trebleClef
