@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import staffCheck from "../src/staff-check.js";
 import { pcOf, plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
 import { families } from "./question-families.js";
