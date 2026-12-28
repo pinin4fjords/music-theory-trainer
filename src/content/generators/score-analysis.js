@@ -511,7 +511,7 @@ const PACE = [[/prest|vivace/i, 0.42], [/allegr/i, 0.5], [/andant|moderat|menuet
 function soundOf(score) {
   const beatSec = (PACE.find(([word]) => word.test(score.tempo)) || [/./, 0.65])[1];
   const T = RM.valueTicks("q");
-  const events = reading.heard(score).map(({ at, ticks, midi }) => ({ at: at / T, beats: ticks / T, notes: [midi] }))
+  const events = reading.heard(score).map(({ at, ticks, midi, part }) => ({ at: at / T, beats: ticks / T, notes: [midi], player: score.parts[part].instrument.player }))
     .sort((a, b) => a.at - b.at);
   return () => audio.events(events, beatSec);
 }

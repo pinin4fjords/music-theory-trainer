@@ -26,7 +26,7 @@ const { chordOf, setChords, inPart } = fourParts;
 const { inVoices, inSystems, barsPerLine } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
-const soundOf = (spec) => () => audio.events(staffSound.soundOf(spec));
+const soundOf = (spec, style = "voices") => () => audio.events(staffSound.soundOf(spec, partLayout.PLAYERS[style]));
 
 // --- Writing ----------------------------------------------------------------
 
@@ -129,7 +129,7 @@ function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, st
     choices: ["Correct", "Not yet"],
     answer: "Correct",
     explanation: `${chords.length > 1 ? `The chords are <b>${numerals(chords)}</b>` : `The chord is <b>${chords[0].roman}</b>, ${noteList(chords[0].notes)}`}. ${styles.length > 1 ? "Here is a good answer of each kind, out of many:" : "This is one good answer of many:"}${models.map(shown).join("")}`,
-    audio: soundOf(inVoices(home, start, lengths, { style: styles[0] })),
+    audio: soundOf(inVoices(home, start, lengths, { style: styles[0] }), styles[0]),
     meta: home,
     buildTask: {
       check: spec,
@@ -137,7 +137,7 @@ function writingQuestion(rng, home, chords, { given = 0, lengths, extra = {}, st
       parts: { home, chords: start, given, lengths, extra: { ...extra, figures }, styles, label: `Four-part writing in ${k}` },
       pianoRange: { from: 48, to: 84 },
       playLabel: chords.length > 1 ? "Hear your chords" : "Hear your chord",
-      playAttempt: (answer) => soundOf(inVoices(home, answer.chords, lengths, { style: answer.style }))(),
+      playAttempt: (answer) => soundOf(inVoices(home, answer.chords, lengths, { style: answer.style }), answer.style)(),
       answerText: `any that keeps the rules for ${chords.length > 1 ? numerals(chords) : `${chords[0].roman}, ${noteList(chords[0].notes)}`}`,
     },
   };

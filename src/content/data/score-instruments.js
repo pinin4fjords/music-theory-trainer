@@ -2,8 +2,8 @@
  * their staves, and how each sounds against what is written.
  *
  * Default export: the module's API object.
- *   instrumentsOf(names) -> for each stave { name, label, family, key, interval }, or null for a name not known here.
- *        `label` adds the key; `interval` is [number, quality, 1 up or -1 down] from the
+ *   instrumentsOf(names) -> for each stave { name, label, family, key, interval, player }, or null for a name not known here.
+ *        `player` is what it is heard on (audio-sampler.js PLAYERS); `label` adds the key; `interval` is [number, quality, 1 up or -1 down] from the
  *        written note to the sound, or null
  */
 const STEM = [
@@ -28,6 +28,10 @@ const SOUNDS = {
 };
 const KEY = { Es: "E♭", B: "B♭" };
 
+// What plays a part: "solo violin I" is a violin, and cellos lead a bass line that others share.
+const PLAYERS = ["violin", "viola", "cello", "double bass", "flute", "oboe", "clarinet", "bassoon", "horn", "trumpet", "timpani", "voice", "piano"];
+const playerOf = (name) => (name === "continuo" ? "cello" : PLAYERS.find((player) => name.includes(player)));
+
 function partNamed(printed) {
   const text = printed.trim().replace(/\.$/, "");
   const entry = STEM.filter(([stem]) => text.startsWith(stem)).sort((a, b) => b[0].length - a[0].length)[0];
@@ -38,7 +42,7 @@ function partNamed(printed) {
   const key = built ? KEY[built[1]] || built[1] : null;
   if (kind && !(`${kind} ${key}` in SOUNDS)) return null;
   const interval = name === "double bass" ? [8, "perfect", -1] : (key && SOUNDS[`${kind} ${key}`]) || null;
-  return { name, family, key, interval, label: key ? `${name} in ${key}` : name };
+  return { name, family, key, interval, player: playerOf(name), label: key ? `${name} in ${key}` : name };
 }
 
 // Cellos share a bass stave in a score that has none of their own.

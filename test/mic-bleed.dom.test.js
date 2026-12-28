@@ -21,7 +21,7 @@ let restorePiano;
 
 beforeEach(() => {
   globalThis.AudioContext = class {};
-  restorePiano = standIn(globalThis.MTT.audioPiano, piano);
+  restorePiano = standIn(globalThis.MTT.audioSampler, piano);
   piano.cancelled = 0;
   mic = fakeMic();
 });

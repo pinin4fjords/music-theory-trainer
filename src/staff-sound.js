@@ -1,17 +1,23 @@
 /* staff-sound.js - what a written stave sounds like.
  *
  * Default export: the module's API object.
- *   soundOf(spec) -> the event list audio.events() plays for a StaffSpec
+ *   soundOf(spec, players?) -> the event list audio.events() plays for a StaffSpec
  *                    (notation.js), timed in crotchet beats from the start:
  *                    every voice of every stave, ties joined and tuplets
  *                    squeezed. Ornaments and grace notes are not played out.
+ *                    `players` names what it sounds on (audio-sampler.js PLAYERS):
+ *                    one instrument, or a list with one for each stave, or in place
+ *                    of that a list with one for each of its voices. Any left out is the piano.
  */
 import M from "./music.js";
 import RM from "./rhythm-model.js";
 
 const crotchets = (ticks) => ticks / RM.TICKS_PER_CROTCHET;
 
-function voiceEvents(voice, stave, v) {
+// A double bass sounds an octave below its part.
+const OCTAVES_DOWN = { "double bass": 1 };
+
+function voiceEvents(voice, stave, v, player) {
   // The first voice's marks are the stave's own; a stave without `lower` shares its bar lines.
   const { tuplets, barlines = stave.barlines } = (v ? (stave.lower || [])[v - 1] : stave) || {};
   const columns = voice.map((c) => (Array.isArray(c) ? c : [c]));
@@ -23,6 +29,7 @@ function voiceEvents(voice, stave, v) {
   const barEnds = new Set([-1, ...(barlines || []), columns.length - 1]);
   // A semibreve rest alone in a bar lasts the bar, whatever the metre.
   const fillsBar = (i) => stave.timeSignature && heads[i].rest && heads[i].duration === "w" && barEnds.has(i - 1) && barEnds.has(i);
+  const down = OCTAVES_DOWN[player] || 0;
   const out = [];
   let shift = 0;
   columns.forEach((col, i) => {
@@ -31,14 +38,17 @@ function voiceEvents(voice, stave, v) {
     if (heads[i].rest || heads[i].gap) return;
     const beats = crotchets(end - start);
     if (i > 0 && heads[i - 1].tieToNext) out[out.length - 1].beats += beats;
-    else out.push({ at: crotchets(start + shift), beats, notes: col.map((n) => M.spelled(n.letter, n.accidental, n.octave)) });
+    else out.push({ at: crotchets(start + shift), beats, notes: col.map((n) => M.spelled(n.letter, n.accidental, n.octave - down)), ...(player && { player }) });
   });
   return out;
 }
 
-function soundOf(spec) {
-  return (spec.staves || [spec]).flatMap((stave) => (stave.voices || [stave.notes || []])
-    .flatMap((voice, v) => voiceEvents(voice, stave, v)));
+const nth = (players, i) => (Array.isArray(players) ? players[i] : players);
+
+/** @param {string | Array<string | string[] | undefined>} [players] */
+function soundOf(spec, players) {
+  return (spec.staves || [spec]).flatMap((stave, s) => (stave.voices || [stave.notes || []])
+    .flatMap((voice, v) => voiceEvents(voice, stave, v, nth(nth(players, s), v))));
 }
 
 const api = { soundOf };

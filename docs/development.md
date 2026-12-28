@@ -38,15 +38,17 @@ built-ins that Safari 15 can't run.
 
 ## Offline support
 
-`sw.js` precaches every file the app loads and answers network-first, so an online visit
-always gets the deployed build. For adding a file to it, see
+`sw.js` precaches every file in its `SHELL` list and answers network-first, so an online visit
+always gets the deployed build. The orchestral instruments are in a second list, `ON_USE`: they
+add up to 3.8 MB, so each is kept only once something has been played on it. Offline, the piano
+plays the part of any instrument not kept yet. For adding a file to it, see
 [Adding a file](../CONTRIBUTING.md#adding-a-file).
 
 ## Deployment
 
 A push to `main` goes live once every job in the CI workflow has passed, so a commit that
 skips CI is not deployed until a later push runs it. The site holds only the files in the
-`SHELL` list in `sw.js`, `sw.js` itself and the licences, copied by
+two lists in `sw.js`, `sw.js` itself and the licences, copied by
 `scripts/package-site.mjs`.
 
 That script also marks the copy with its commit: in `src/core/build.js`, which **Your data**

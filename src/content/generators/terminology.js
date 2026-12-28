@@ -650,6 +650,7 @@ function instrumentPassageQuestion(rng) {
     choices: list,
     answer,
     explanation: `<b>${cap(answer)}.</b> ${why}`,
+    audio: () => audio.events(staffSound.soundOf(spec, inst.name)),
     meta: { about: [inst.name], fact },
   }, (c) => {
     if (FAMILIES.includes(c)) return familyIs(c);

@@ -1386,6 +1386,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .teach-words > div { padding: 12px 0; border-top: 1px solid var(--line); }
 .teach-words dd { margin: 4px 0 0; }
 .teach-words dd > .muted { display: block; font-size: var(--text-small); }
+.instrument-sounds { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.instrument-families .card-title { margin: 14px 0 0; }
 .teach-check-actions { margin-top: 16px; }
 .beyond-note { margin: 0 0 8px; font-size: var(--text-small); }
 .new-topic-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

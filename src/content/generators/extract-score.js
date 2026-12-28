@@ -515,9 +515,9 @@ function crotchetSec(ext, events) {
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
 
-// Plays the whole extract, both hands.
+// Plays the whole extract, both hands, or a passage on its instrument.
 function soundOf(ext) {
-  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []));
+  const events = staffSound.soundOf(scoreSpec(ext, 1, BARS, []), ext.player ? ext.player.inst.name : undefined);
   const beatSec = crotchetSec(ext, events);
   return () => audio.events(events, beatSec);
 }

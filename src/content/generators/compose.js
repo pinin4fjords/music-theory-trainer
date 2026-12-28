@@ -265,10 +265,10 @@ const SPEEDS = { Andante: 76, Moderato: 96, Allegretto: 108, Allegro: 126 }; // 
 const crotchetSec = (timeSignature, bpm) => (60 / bpm) * (RM.TICKS_PER_CROTCHET / RM.metre(timeSignature).beat);
 const LOUDER = { p: 0.4, mp: 0.6, mf: 0.8, f: 1 };
 
-// Plays a melody at the speed, and as loud, as it was planned.
-function play(timeSignature, events, chosen = {}) {
+// Plays a melody at the speed, as loud and on the instrument it was planned for.
+function play({ timeSignature, instrument }, events, chosen = {}) {
   const phrase = PHRASE * RM.metre(timeSignature).bar / RM.TICKS_PER_CROTCHET;
-  const sound = staffSound.soundOf({ timeSignature, notes: events.map(written) }).map((e) => {
+  const sound = staffSound.soundOf({ timeSignature, notes: events.map(written) }, chosen.player || instrument.name).map((e) => {
     const vel = LOUDER[[chosen.start, chosen.second, chosen.third][Math.floor(e.at / phrase)]];
     return vel ? { ...e, vel } : e;
   });
@@ -346,10 +346,10 @@ function writing(tune, ask, review, { isPlanned = false } = {}) {
     review: { intro: "None of this is marked, as good melodies differ. Play yours again and tick what is true of it. Whatever is left is something to work on next time.", items: review.map((id) => REVIEW[id]) },
     untimed: true,
     playLabel: "Hear your melody",
-    playAttempt: (model) => play(timeSignature, model.events, model.plan),
+    playAttempt: (model) => play(tune, model.events, model.plan),
     answerText: "any melody that does what was asked",
     explanation: `This is one of many melodies that would do.${whyMoves(tune)}${shown(tune).map(staffBlock).join("")}`,
-    audio: () => play(timeSignature, opening),
+    audio: () => play(tune, opening),
     meta: { key: home.key, mode: home.mode },
   });
 }
@@ -422,7 +422,7 @@ function continuationQuestion(rng) {
   return helpers.staveChoices(rng, {
     ...helpers.asked(ask, staveOf(tune, opening, { isEnd: false })),
     explanation: `It closes on <b>${keyName(wanted.key)}</b>, the key note of ${wanted.label}, and ${signIn(wanted)} on the way, rather than ${signIn(other)}, points to that key and not to ${other.label}. Look for both signs of a key: its own notes on the way, and its key note at the end.`,
-    audio: () => play(tune.timeSignature, opening),
+    audio: () => play(tune, opening),
     afterwards: [{ label: "Hear it with the ending", play: () => play(tune.timeSignature, opening.concat(right.events)) }],
     meta: { key: tune.home.key, mode: tune.home.mode },
   }, options);

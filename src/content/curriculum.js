@@ -9,6 +9,7 @@
  *   examples  - optional notated examples shown under it, from
  *               lesson-examples.js; a rule a stave shows belongs in its
  *               caption, not in `what`
+ *   hear      - optional instruments to play under it, from instrument-sounds.js
  *   questions - a generator (rng) => Question, producing a fresh question each
  *               call so practice never runs dry. The rng is a seeded generator
  *               (see core/rng.js): pass a fixed seed and a generator is exactly
@@ -57,6 +58,7 @@ import cadenceMelody from "./generators/cadence-melody.js";
 import decorationGenerators from "./generators/decoration.js";
 import extractGenerators from "./generators/extract.js";
 import firstSteps from "./first-steps.js";
+import instrumentSounds from "./instrument-sounds.js";
 import lessonExamples from "./lesson-examples.js";
 import microLessons from "./micro-lessons.js";
 
@@ -495,6 +497,7 @@ const grades = [
         id: "g4-instruments", title: "Orchestral instruments",
         why: "A passage is usually written for a particular instrument, and knowing the instrument tells you a lot about the part: what family it belongs to, how high or low it sits, and which instruments could share or answer its line.",
         what: "<p>The orchestra's standard instruments fall into four <b>families</b>: <b>strings</b> (violin, viola, cello, double bass), <b>woodwind</b> (flute, oboe, clarinet, bassoon), <b>brass</b> (trumpet, horn, trombone, tuba) and <b>percussion</b> (timpani, side drum, bass drum, cymbals). Within a family the larger instruments sound lower: the violin, flute and trumpet are the highest of their families, and the double bass, bassoon and tuba the lowest.</p><p>Each reads the <b>clef</b> that keeps its usual notes on the stave. The viola reads the alto clef. The violin, flute, oboe, clarinet, trumpet and horn read the treble clef, and the cello, double bass, bassoon, trombone, tuba and timpani normally read the bass clef.</p><p>Percussion is of <b>definite pitch</b> when it sounds notes you can name, like the tuned timpani, and of <b>indefinite pitch</b> when it does not, like the side drum, bass drum and cymbals.</p>",
+        hear: instrumentSounds.families(4),
         questions: QM([
           Q("terminology.instruments.passage", "Answer questions on a passage's instrument", "terminology", "recognise", 4, instrumentPassageQuestion),
           Q("terminology.instruments.percussion", "Tell definite from indefinite pitch", "terminology", "recognise", 4, (rng) => percussionPitchQuestion(rng, 4)),
@@ -589,6 +592,7 @@ const grades = [
         why: "The families group instruments by how they make sound: a vibrating string, a reed or an air edge, the player's lips, or something struck or shaken. That shapes each instrument's tone and range, and scores list the families in a fixed order so a reader always knows where to look.",
         history: "The voice names are older than the modern voice types. <i>Tenor</i> is from Latin <i>tenere</i>, 'to hold': in medieval music the tenor part held the main melody. <i>Alto</i> is Latin <i>altus</i>, 'high', meaning higher than the tenor. <i>Soprano</i> is from Italian <i>sopra</i>, 'above'.",
         what: "<p>The four families - <b>strings, woodwind, brass, percussion</b> - how each produces its sound, and the clef each instrument reads. Grade 5 adds the <b>harp</b>, <b>piccolo</b>, <b>cor anglais</b> and <b>piano</b>, and more percussion: the <b>triangle, tambourine, castanets</b> and <b>tam-tam</b> (indefinite pitch) and the <b>xylophone, marimba, glockenspiel, vibraphone, celesta</b> and <b>tubular bells</b> (definite pitch). The harp, piano, marimba and celesta read from two staves.</p><p>Reed instruments use a <b>single reed</b> (clarinet) or a <b>double reed</b> (oboe, cor anglais, bassoon). A <b>transposing</b> instrument sounds a different note from the one written: the clarinet and trumpet are usually in B♭, the horn and cor anglais in F.</p><p>The six standard voices from highest to lowest: <b>soprano, mezzo-soprano, alto, tenor, baritone, bass</b>.</p><p class=\"muted text-small\"><b>What defines the families?</b> Strings are bowed or plucked (the vibrating string is the source). Woodwind produce sound by a reed (oboe, clarinet, bassoon, saxophone) or an edge-tone across a hole (flute, piccolo) - the material doesn't matter, which is why the saxophone is woodwind despite being metal. Brass use the player's vibrating lips against a cup mouthpiece (trumpet, horn, trombone, tuba). Percussion are struck or shaken.</p>",
+        hear: instrumentSounds.families(5),
         questions: Q("terminology.instruments-voices", "Classify instruments and voices", "terminology", "recognise", 5, instrumentQuestion),
       },
       {

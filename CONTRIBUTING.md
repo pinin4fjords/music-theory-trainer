@@ -60,8 +60,8 @@ has the other commands, and what to know about serving, browsers and offline use
   lettering drawn inside a diagram has units of its own.
   `test/type-scale.test.js` and `e2e/type-scale.spec.js` fail on anything else.
 - **No backend, no heavy dependencies.** Everything runs locally and offline.
-  The exceptions are vendored, unmodified, in `src/vendor/`: the piano sound
-  engine, and VexFlow for staff notation, which loads only when a staff is first
+  The exceptions are vendored, unmodified, in `src/vendor/`: the player and
+  recordings for the piano and orchestral instruments, and VexFlow for staff notation, which loads only when a staff is first
   drawn. Each is listed with its licence in `THIRD_PARTY_NOTICES.md` and on the
   Credits page (`src/ui/views/credits.js`).
 
@@ -79,7 +79,8 @@ Every file under `src/` (apart from `theme-boot.js`, the audio worklet and
   never loaded; `test/modules.test.js` fails if a file under `src/` is not
   reachable from `src/main.js`.
 - Add it to the `SHELL` list in `sw.js` so it works offline; `test/offline.test.js`
-  fails until it is there.
+  fails until it is there. A large file that few learners need goes in `ON_USE`
+  instead, which keeps it offline once it has been used.
 - Shipped code runs untranspiled on Safari 15, so `npm run lint` rejects newer
   syntax such as top-level `await` and regex lookbehind.
 

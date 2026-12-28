@@ -214,7 +214,8 @@ function writing({ tune, harmony, lines, given, bass, ask, review, needs = undef
   const keySignature = M.keySignature(home.key, home.mode);
   const staves = (of) => [...(given.above || []), ...lines.map((line) => staveOf(tune, line.clef, line.name, of(line))), ...(given.below || [])];
   const check = checkFor(tune, harmony, lines, bass, { needs, isStrict, style, menu, closes, cadence });
-  const sound = (all) => audio.events(staffSound.soundOf({ staves: all }), crotchetSec(timeSignature, SPEEDS.Andante));
+  const playerOf = (name) => (name === "continuo" ? "cello" : (lines.find((line) => line.name === name && !line.isHand) || {}).instrument);
+  const sound = (all) => audio.events(staffSound.soundOf({ staves: all }, all.map((s) => playerOf(s.name))), crotchetSec(timeSignature, SPEEDS.Andante));
   const playing = given.silent ? (all) => all.filter((s) => !given.silent.includes(s.name)) : (all) => all;
   const reaches = lines.map(({ reach }) => editorRange(reach));
   const opening = { brace, staves: staves(({ start }) => start) };

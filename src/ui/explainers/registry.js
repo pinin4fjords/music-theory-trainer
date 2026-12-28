@@ -1,8 +1,8 @@
 /* ui/explainers/registry.js - registry of explainer page builders.
  *
  * Each page file registers a `build(host, env)` function under its explainer id
- * (the id used in content.explainers). The explainer view looks builders up here
- * when a page without a lab is opened.
+ * (the id used in content.explainers). The explainer view looks builders up here,
+ * and shows what one builds under the page's labs, if it has any.
  *
  * Default export: `{ register, get }`.
  */

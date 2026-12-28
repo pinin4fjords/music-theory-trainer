@@ -10,7 +10,7 @@ const PRESET = "_tone_0000_FluidR3_GM_sf2_file";
 const NOW = 10;
 const LEAD = 0.04;
 
-const { audio, audioPiano, music } = globalThis.MTT;
+const { audio, audioSampler, music } = globalThis.MTT;
 const midiOf = (hz) => 69 + 12 * Math.log2(hz / 440);
 
 let scheduled;
@@ -69,8 +69,8 @@ afterEach(() => {
 const useEngine = {
   piano: () => {},
   synth: () => {
-    vi.spyOn(audioPiano, "isReady").mockReturnValue(false);
-    vi.spyOn(audioPiano, "hasFailed").mockReturnValue(true);
+    vi.spyOn(audioSampler, "isReady").mockReturnValue(false);
+    vi.spyOn(audioSampler, "hasFailed").mockReturnValue(true);
     audio.note(60);
     vi.advanceTimersByTime(1000);
     audio.cancel();

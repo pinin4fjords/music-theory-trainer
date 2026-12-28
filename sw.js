@@ -2,7 +2,8 @@
  *
  * Precaches the whole app on install, then answers app requests network-first
  * so an online visit always gets the deployed build and an offline one gets
- * the last copy that loaded. Requests outside SHELL (GitHub sync, other
+ * the last copy that loaded. Instruments other than the piano are kept only once
+ * they have been used. Requests outside both lists (GitHub sync, other
  * sites) are left to the browser.
  */
 "use strict";
@@ -53,7 +54,7 @@ const SHELL = [
   "src/part-layout.js",
   "src/voice-leading.js",
   "src/audio.js",
-  "src/audio-piano.js",
+  "src/audio-sampler.js",
   "src/audio-input.js",
   "src/audio-capture-worklet.js",
   "src/midi-input.js",
@@ -134,6 +135,7 @@ const SHELL = [
   "src/content/welcome-motif.js",
   "src/content/daily-motifs.js",
   "src/content/first-steps.js",
+  "src/content/instrument-sounds.js",
   "src/content/lesson-examples.js",
   "src/content/micro-lessons.js",
   "src/content/mystery.js",
@@ -203,6 +205,7 @@ const SHELL = [
   "src/ui/lab.js",
   "src/ui/dig-deeper.js",
   "src/ui/lesson-example.js",
+  "src/ui/instrument-sounds.js",
   "src/ui/micro-lesson.js",
   "src/ui/grade-intro.js",
   "src/ui/router.js",
@@ -248,6 +251,7 @@ const SHELL = [
   "src/ui/explainers/note-values.js",
   "src/ui/explainers/four-clefs.js",
   "src/ui/explainers/keyboard.js",
+  "src/ui/explainers/timbre.js",
   "src/ui/views/explainer.js",
   "src/ui/views/playground.js",
   "src/ui/views/progress.js",
@@ -270,8 +274,27 @@ const SHELL = [
   "src/vendor/piano-fluidr3.js",
 ];
 
+// Kept for offline use from when they are first asked for, as few learners need them all.
+const ON_USE = [
+  "src/vendor/instruments/flute-fluidr3.js",
+  "src/vendor/instruments/oboe-fluidr3.js",
+  "src/vendor/instruments/clarinet-fluidr3.js",
+  "src/vendor/instruments/bassoon-fluidr3.js",
+  "src/vendor/instruments/horn-fluidr3.js",
+  "src/vendor/instruments/trumpet-fluidr3.js",
+  "src/vendor/instruments/trombone-fluidr3.js",
+  "src/vendor/instruments/tuba-fluidr3.js",
+  "src/vendor/instruments/timpani-fluidr3.js",
+  "src/vendor/instruments/violin-fluidr3.js",
+  "src/vendor/instruments/viola-fluidr3.js",
+  "src/vendor/instruments/cello-fluidr3.js",
+  "src/vendor/instruments/double-bass-fluidr3.js",
+  "src/vendor/instruments/voice-fluidr3.js",
+];
+
 const base = new URL("./", self.location.href);
 const shellUrls = new Set(SHELL.map((path) => new URL(path, base).href));
+const keptUrls = new Set([...shellUrls, ...ON_USE.map((path) => new URL(path, base).href)]);
 const indexUrl = new URL("index.html", base).href;
 
 // The app routes by hash, so the scope root and index.html are one page.
@@ -280,7 +303,7 @@ function cacheKey(request) {
   url.hash = "";
   url.search = "";
   if (url.href === base.href) return indexUrl;
-  return shellUrls.has(url.href) ? url.href : null;
+  return keptUrls.has(url.href) ? url.href : null;
 }
 
 async function store(cache, key, response) {
@@ -307,7 +330,7 @@ self.addEventListener("activate", (event) => {
     const cache = await caches.open(CACHE);
     const entries = await cache.keys();
     await Promise.all(entries
-      .filter((request) => !shellUrls.has(request.url))
+      .filter((request) => !keptUrls.has(request.url))
       .map((request) => cache.delete(request)));
     await self.clients.claim();
   })());

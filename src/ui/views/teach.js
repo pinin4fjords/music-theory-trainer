@@ -12,6 +12,7 @@ import realMusic from "../../content/real-music.js";
 import teach from "../../core/teach.js";
 import notation from "../../notation.js";
 import gradeIntro from "../grade-intro.js";
+import instrumentSounds from "../instrument-sounds.js";
 import lessonExample from "../lesson-example.js";
 import microLesson from "../micro-lesson.js";
 import extractView from "../quiz/extract-view.js";
@@ -67,10 +68,14 @@ function renderGrade(main, ctx, grade) {
   main.appendChild(view);
 }
 
-function wordList(C, words) {
-  const list = C.el(`<dl class="teach-words"></dl>`);
-  words.forEach((w) => list.appendChild(C.el(`<div><dt><b>${w.name}</b>${w.language ? ` <span class="muted">${w.language}</span>` : ""}</dt>`
-    + `<dd>${w.meaning}<span class="muted">${w.note}</span>${w.spec ? `<div class="staff-wrap">${notation.staffHTML(w.spec)}</div>` : ""}</dd></div>`)));
+function wordList(ctx, words) {
+  const list = ctx.C.el(`<dl class="teach-words"></dl>`);
+  words.forEach((w) => {
+    const entry = list.appendChild(ctx.C.el(`<div><dt><b>${w.name}</b>${w.language ? ` <span class="muted">${w.language}</span>` : ""}</dt>`
+    + `<dd>${w.meaning}<span class="muted">${w.note}</span>${w.spec ? `<div class="staff-wrap">${notation.staffHTML(w.spec)}</div>` : ""}</dd></div>`));
+    const heard = w.hear && instrumentSounds.row(ctx, w.hear);
+    if (heard) entry.querySelector("dd").appendChild(heard);
+  });
   return list;
 }
 
@@ -80,8 +85,8 @@ function lessonBody(ctx, step) {
   const { html, point, facts, examples = [] } = step.lesson || {};
   if (html) body.appendChild(C.el(`<div>${html}</div>`));
   if (point) body.appendChild(C.el(`<p class="teach-point">${point}</p>`));
-  if (step.words) body.appendChild(wordList(C, step.words));
-  if (facts) body.appendChild(wordList(C, facts));
+  if (step.words) body.appendChild(wordList(ctx, step.words));
+  if (facts) body.appendChild(wordList(ctx, facts));
   if (examples.length) body.appendChild(lessonExample.list(ctx, examples));
   return body;
 }

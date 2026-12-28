@@ -1,6 +1,6 @@
-/* ui/app/environment.js - audio unlock gestures, piano loading notice and reduced motion.
+/* ui/app/environment.js - audio unlock gestures, sound loading notice and reduced motion.
  *
- * Resumes audio on every user gesture, shows a status notice while piano
+ * Resumes audio on every user gesture, shows a status notice while
  * samples load, and applies the reduced-motion preference to the body class.
  *
  * Default export: a factory, `{ create(deps) }`.
@@ -18,7 +18,7 @@ function create({ doc }) {
     const loadingNotice = doc.createElement("p");
     loadingNotice.className = "audio-loading";
     loadingNotice.setAttribute("role", "status");
-    loadingNotice.textContent = "Loading piano sound…";
+    loadingNotice.textContent = "Loading sound…";
     loadingNotice.hidden = true;
     doc.body.appendChild(loadingNotice);
     audio.onLoadingChange((loading) => { loadingNotice.hidden = !loading; });

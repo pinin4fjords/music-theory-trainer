@@ -4,7 +4,7 @@
  * `point` (HTML, kept short by core/validate.js) is the rule or method that
  * answers the objective's questions, `examples` the lesson examples
  * (content/lesson-examples.js) that show it, and `facts` what has to be known
- * by heart, as [{ name, meaning, note }], or null. A name or sign the questions
+ * by heart, as [{ name, meaning, note, spec?, hear? }], or null; `hear` names instruments to play. A name or sign the questions
  * ask for appears in one of the three.
  *
  * Default export: the module's API object.
@@ -39,7 +39,8 @@ const OCTAVE_LOWER_IN_BASS = example("A tune in the treble clef, then written an
 function families(grade, describe) {
   const known = INSTRUMENTS.filter((i) => i.lvl <= grade);
   return [...new Set([...FAMILIES, ...known.map((i) => i.family)])]
-    .map((family) => ({ name: cap(family), ...describe(family, known.filter((i) => i.family === family)) }));
+    .map((family) => ({ family, list: known.filter((i) => i.family === family) }))
+    .map(({ family, list }) => ({ name: cap(family), hear: list.map((i) => i.name), ...describe(family, list) }));
 }
 
 // "treble clef: flute, oboe; bass clef: bassoon" for keyOf(instrument) giving the clef.

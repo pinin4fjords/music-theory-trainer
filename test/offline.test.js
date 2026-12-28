@@ -83,8 +83,22 @@ describe("service worker precache", () => {
       .filter((url) => !/^https?:\/\//.test(url));
     // Only iOS asks for a launch screen, and only one of them, when the app is added to the home screen.
     const isLaunch = (file) => file.startsWith("icons/launch");
-    const shipped = listFiles("src").filter((f) => f.endsWith(".js"));
+    const isOnUse = (file) => file.startsWith("src/vendor/instruments/");
+    const shipped = listFiles("src").filter((f) => f.endsWith(".js") && !isOnUse(f));
     for (const file of [...linked, ...shipped, ...listFiles("icons")].filter((f) => !isLaunch(f))) expect(cached, file).toContain(file);
+  });
+
+  it("leaves out the instruments, and keeps each once it has been asked for", async () => {
+    const w = await installedWorker();
+    const files = listFiles("src/vendor/instruments");
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      expect(precachedPaths(w), file).not.toContain(file);
+      await w.request(SCOPE + file);
+    }
+    await w.lifecycle("activate");
+    w.network.online = false;
+    for (const file of files) expect(await w.request(SCOPE + file), file).toBe("fresh " + SCOPE + file);
   });
 
   it("names only files that exist", async () => {

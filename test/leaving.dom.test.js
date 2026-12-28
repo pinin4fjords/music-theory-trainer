@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { bootApp, buttonByText, connectedPiano, finishSession, main, openQuestion } from "./app-harness.js";
 import { standIn } from "./stand-in.js";
 
-const { audio, audioInput, audioPiano, rng, quizResume } = globalThis.MTT;
+const { audio, audioInput, audioSampler, rng, quizResume } = globalThis.MTT;
 
 const pressKey = (key) => {
   const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
@@ -61,7 +61,7 @@ beforeEach(() => {
   played = [];
   loaded = true;
   const record = (name) => () => { played.push(name); };
-  restorePiano = standIn(audioPiano, {
+  restorePiano = standIn(audioSampler, {
     preload() {}, isReady: () => loaded, hasFailed: () => false, cancel() { played.push("cancel"); },
     note: record("note"), events: record("events"),
   });
@@ -213,7 +213,7 @@ describe("a take waiting for the piano to load", () => {
     audio.cancel();
     await settle();
     expect(buttonByText(/Play pulse & tap along/).disabled).toBe(false);
-    expect(main().textContent).not.toContain("Loading piano sound");
+    expect(main().textContent).not.toContain("Loading sound");
   });
 
   it.each(buttons)("%s: starts no sound, keys or microphone if the question was answered meanwhile", async (_, label, type) => {
