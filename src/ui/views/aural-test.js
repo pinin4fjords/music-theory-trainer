@@ -135,7 +135,7 @@ function render(main, ctx, arg) {
           <p class="muted mock-label">Grade</p>
           <div class="grade-picker mock-grades" role="group" aria-label="Grade of the tests"></div>
           <p class="muted text-small aural-test-mic"></p>
-          <div class="start-action"></div>
+          <div class="start-action button-row"></div>
           <div class="aural-test-rules"></div>
         </div>
         <div id="aural-test-history"></div>

@@ -263,9 +263,10 @@ function render(main, ctx) {
       return;
     }
 
-    area.appendChild(C.button("Create a save file", () => linkFile(false)));
+    const row = area.appendChild(C.el(`<div class="button-row"></div>`));
+    row.appendChild(C.button("Create a save file", () => linkFile(false)));
     if (status.fileOpenSupported) {
-      area.appendChild(C.button("Use another device's save file", () => linkFile(true), { className: "ghost" }));
+      row.appendChild(C.button("Use another device's save file", () => linkFile(true), { className: "ghost" }));
     }
   }
 
