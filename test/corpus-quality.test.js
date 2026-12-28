@@ -81,6 +81,45 @@ describe("corpus quality - distractor validity", () => {
   });
 });
 
+// How large an answer is, where a learner judges it by eye or ear: an interval's number
+// or a degree of the scale. Null for other answers.
+const { music } = globalThis.MTT;
+function sizeOf(choice, isDegree) {
+  const name = plain(choice);
+  if (isDegree) return /^[1-7]$/.test(name) ? Number(name) : null;
+  if (name === "tritone") return 4;
+  const m = /^(compound )?(?:(?:major|minor|perfect|augmented|diminished) )?(unison|octave|\d+(?:nd|rd|th|st))$/.exec(name);
+  return m && music.parseOrdinal(m[2]) + (m[1] ? 7 : 0);
+}
+const FARTHEST = 4;
+const WHOLE_LIST = {
+  "aural-pitch.interval.identify.g2": "the grade hears four intervals, and all are offered",
+  "aural-pitch.interval.identify.g3": "the grade hears five intervals, and four are offered",
+};
+
+describe("corpus quality - choices near in size", () => {
+  const sizedIn = (family) => picked(family).flatMap((q) => {
+    const isDegree = family.id.startsWith("keys.degree-number") || q.kind === "degree";
+    const sizes = q.choices.map((c) => sizeOf(c, isDegree));
+    if (sizes.includes(null)) return [];
+    const spread = Math.max(...sizes) - Math.min(...sizes);
+    // An interval beside the same one an octave wider is a slip worth offering.
+    const isOctaveSlip = spread === 7 && new Set(sizes).size === 2;
+    return [{ q, spread: isOctaveSlip ? 0 : spread }];
+  });
+
+  it.each(chosen.filter((f) => !WHOLE_LIST[f.id]).map((f) => [f.id, f]))("%s: no interval or degree is too far from the answer to be mistaken for it", (id, family) => {
+    const far = sizedIn(family).filter(({ spread }) => spread > FARTHEST).map(({ q }) => `${q.answer}: ${q.choices.join(", ")}`);
+    expect(far).toEqual([]);
+  });
+
+  it("finds the sizes in every kind of interval and degree question", () => {
+    const sized = new Set(chosen.filter((f) => sizedIn(f).length).map((f) => f.id));
+    ["intervals.number.g1", "intervals.quality.identify.g3", "intervals.compound", "keys.degree-number.g1", "aural-pitch.interval.identify.g5",
+      "analysis.extract.g1", "analysis.extract.g5", "analysis.score.g6"].forEach((id) => expect(sized, id).toContain(id));
+  });
+});
+
 // A described question lists each feature's answers in one fixed order.
 const listed = chosen.filter((f) => !f.topic.questions.forObjective(f.id, rng.create("probe-" + f.id)).describe);
 

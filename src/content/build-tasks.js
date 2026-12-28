@@ -265,7 +265,7 @@ function buildDominantSeventhQuestion(rng, keys) {
 }
 
 const api = { EDITOR_RANGE, WITH_SIGN_CONTROLS, readableBeatSec, paceFor, rhythmAudio, playModel, buildQ, rhythmBuildQ, KEY_FORMS, signatureFor, signatureWhy,
-  buildNoteQuestion, buildTonicTriadQuestion, intervalAboveTonic, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
+  buildNoteQuestion, buildTonicTriadQuestion, buildIntervalAboveQuestion, buildNumberIntervalQuestion, buildIntervalQ,
   buildDominantSeventhQuestion };
 
 export default api;

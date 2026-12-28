@@ -12,8 +12,8 @@ import helpers from "../helpers.js";
 import buildTasks from "../build-tasks.js";
 import gradeScope from "../grade-scope.js";
 
-const { pick, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
-const { buildIntervalQ, signatureFor, signatureWhy, intervalAboveTonic, KEY_FORMS } = buildTasks;
+const { pick, drawUntil, pickByAnswer, itemFromSet, newItemFromSet, choices, tieredChoices, neighbours, crossedChoices, tagsOn, staffBlock, kbBlock, keyName, aOrAn, cap, notePair, withNotes, asked, notExamined } = helpers;
+const { buildIntervalQ, signatureFor, signatureWhy, KEY_FORMS } = buildTasks;
 const { pickGradeKey, pickInScope, placeInAClef } = gradeScope;
 const inKey = (q, key, mode, ...about) => Object.assign(q, { meta: { ...q.meta, key, mode, ...(about.length ? { about } : {}) } });
 const SCOPE = curriculum.WRITTEN_SCOPE;
@@ -41,8 +41,12 @@ function intervalContrast(iv) {
 
 const numberOf = (name) => M.parseIntervalName(name).number;
 const sameNumber = (name, pool) => pool.filter((n) => numberOf(n) === numberOf(name));
-// Choices for naming an interval: the other qualities of its number first.
-const intervalChoices = (rng, name, pool) => tieredChoices(rng, name, [sameNumber(name, pool), pool]);
+const semitonesOf = (name) => { const { number, quality } = M.parseIntervalName(name); return M.intervalSemitones(number, quality); };
+const bySize = (pool) => [...pool].sort((a, b) => numberOf(a) - numberOf(b) || semitonesOf(a) - semitonesOf(b));
+// Choices for naming an interval: the other qualities of its number first, then the
+// intervals nearest in size.
+const NEAREST = 5;
+const intervalChoices = (rng, name, pool) => tieredChoices(rng, name, [sameNumber(name, pool), neighbours(rng, bySize(pool), name, NEAREST)]);
 
 /** @returns {[string, number]} */
 const qualityAndNumber = (name) => { const { quality, number } = M.parseIntervalName(name); return [quality, number]; };
@@ -52,7 +56,7 @@ const crossedIntervals = (rng, name, pool, fallback = () => intervalChoices(rng,
 
 // The interval to name and its choices. Every number is as likely as the rest, and choices
 // with two or more intervals the grade adds lean a little toward those.
-const INTERVAL_LEAN = 0.4;
+const INTERVAL_LEAN = 0.5;
 function intervalFromSet(rng, pool, added, choicesFor) {
   const list = choicesFor(pickByAnswer(rng, pool, numberOf));
   const asked = list.filter((name) => pool.includes(name));
@@ -87,7 +91,7 @@ function toneSemitoneQuestion(rng) {
   };
 }
 
-// Interval-number choices led by the steps-between count and the semitone count.
+// Four neighbouring interval numbers, noting any that a known slip in counting gives.
 function intervalNumberChoices(rng, scale) {
   const pool = SCOPE[1].intervalNumbers;
   const numberTo = (n) => M.interval(scale[0], n).number;
@@ -96,7 +100,7 @@ function intervalNumberChoices(rng, scale) {
     .filter(([c]) => c !== M.ordinal(numberTo(n)) && pool.includes(c));
   const tops = scale.slice(1);
   const { item: top, list } = itemFromSet(rng, tops, pick(rng, tops), (n) => M.ordinal(numberTo(n)),
-    (n) => tieredChoices(rng, M.ordinal(numberTo(n)), [slips(n).map(([c]) => c), pool]));
+    (n) => rng.shuffle(neighbours(rng, pool, M.ordinal(numberTo(n)), 4)));
   const answer = M.ordinal(numberTo(top));
   return { top, offer: { choices: list, answer, meta: { type: "intervalNumber", number: numberTo(top), semitones: semitonesTo(top), distractors: tagsOn(list, answer, slips(top)) } } };
 }
@@ -121,9 +125,15 @@ function intervalNumberQuestion(rng, grade) {
   }), key, mode, notePair(sc[0], top));
 }
 
+// Grade 3 measures up from the key note, in a key one of whose scales has the interval.
 function intervalQuestion(rng) {
-  const { key, mode, low, high } = intervalAboveTonic(rng, 3);
-  return inKey(nameIntervalQuestion(rng, 3, [low, high], intervalChoices(rng, M.interval(low, high).name, SCOPE[3].intervals)), key, mode);
+  const pool = SCOPE[3].intervals;
+  const { item, list } = intervalFromSet(rng, pool, SCOPE[3].added.intervals, (name) => intervalChoices(rng, name, pool));
+  const { number, quality } = M.parseIntervalName(item);
+  const hasInterval = ({ key, mode }) => KEY_FORMS[mode].some(([form]) => { const sc = M.scale(key, form); return M.interval(sc[0], sc[number - 1]).quality === quality; });
+  const { key, mode } = drawUntil(() => pickGradeKey(rng, 3), hasInterval);
+  const [low] = M.scale(key, KEY_FORMS[mode][0][0]);
+  return inKey(nameIntervalQuestion(rng, 3, [low, M.transpose(low, number, quality)], list), key, mode);
 }
 // An interval to read and name, in any clef of the grade that can hold it.
 // `nameOf` words the names it offers, and `why` ends the explanation.
@@ -211,9 +221,11 @@ function intervalQualityQuestion(rng) {
 // Compound intervals (greater than an octave). The simple interval an octave
 // smaller is the likeliest slip, so a third of the questions offer it: it is never
 // right, so more would make it a clue.
+const COMPOUND_REACH = 3;
 function compoundChoices(rng, name) {
+  const near = G5_COMPOUND.filter((n) => Math.abs(numberOf(n) - numberOf(name)) <= COMPOUND_REACH);
   const octaveLower = G5_SIMPLE.filter((n) => numberOf(n) === numberOf(name) - 7).concat(sameNumber(name, G5_COMPOUND));
-  const [first, second] = rng.bool(1 / 3) ? [octaveLower, G5_COMPOUND] : [G5_COMPOUND, octaveLower];
+  const [first, second] = rng.bool(1 / 3) ? [octaveLower, near] : [near, octaveLower];
   return crossedIntervals(rng, name, first, () => crossedIntervals(rng, name, second, () => intervalChoices(rng, name, G5_COMPOUND)));
 }
 

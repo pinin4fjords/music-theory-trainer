@@ -16,7 +16,7 @@ import shorthand from "../../example-shorthand.js";
 import phraseEngine from "../phrase-engine.js";
 import S from "../stimulus.js";
 
-const { pick, itemFromSet, drawUntil, withNotes, asExtra, staffBlock, andList, cap, aOrAn } = helpers;
+const { pick, itemFromSet, neighbours, drawUntil, withNotes, asExtra, staffBlock, andList, cap, aOrAn } = helpers;
 const { line, treble, bass, inKey, grand, example } = shorthand;
 
 const answersOf = (id) => curriculum.EAR_TRAINING.find((task) => task.id === id).params.answers;
@@ -98,14 +98,16 @@ function builder(pool, build) {
 /**
  * Draws an answer and up to four choices from `pool`, which is in order of size
  * or likeness: a first name, a neighbour it could be mistaken for, and others. No
- * choice is the only one with its `traitOf`, which would settle it by itself.
+ * choice is the only one with its `traitOf`, which would settle it by itself. The
+ * others come from `othersFor(first)`.
  * @param {(name: string) => unknown} [traitOf]
+ * @param {(first: string) => string[]} [othersFor]
  */
-function drawName(rng, pool, traitOf = (_name) => "") {
+function drawName(rng, pool, traitOf = (_name) => "", othersFor = (_first) => pool) {
   const closeSet = (first) => drawUntil(() => {
     const at = pool.indexOf(first);
     const beside = pick(rng, [pool[at - 1], pool[at + 1]].filter(Boolean));
-    const others = rng.shuffle(pool.filter((x) => x !== first && x !== beside)).slice(0, 2);
+    const others = rng.shuffle(othersFor(first).filter((x) => x !== first && x !== beside)).slice(0, 2);
     return pool.filter((x) => x === first || x === beside || others.includes(x));
   }, (set) => set.every((x) => set.some((y) => y !== x && traitOf(y) === traitOf(x))));
   const { item, list } = itemFromSet(rng, pool, pick(rng, pool), (x) => x, closeSet);
@@ -128,12 +130,15 @@ const PLAYINGS = {
   together: { how: "together", events: (notes) => [{ at: 0, beats: 3, notes }] },
 };
 
+// The five intervals nearest in size: all of them, at the grades that hear so few.
+const drawInterval = (rng, pool) => drawName(rng, pool, undefined, (first) => neighbours(rng, pool, first, 5));
+
 /** Naming two notes played in one of the ways `ways` lists. */
 function intervalQuestion(id, ways) {
   const pool = answersOf(id);
   const build = builder(pool, intervalOn);
   return (rng) => {
-    const { name, list } = drawName(rng, pool);
+    const { name, list } = drawInterval(rng, pool);
     const { how, events } = PLAYINGS[pick(rng, ways)];
     const heard = events(build(rng, name));
     return earQuestion({
@@ -156,7 +161,7 @@ function intervalNumberQuestion(id) {
   const pool = answersOf(id);
   const build = builder(pool, degreeOn);
   return (rng) => {
-    const { name, list } = drawName(rng, pool);
+    const { name, list } = drawInterval(rng, pool);
     const notes = build(rng, name);
     const heard = inTurn(notes);
     const climb = (ordinal) => `Sing up a major scale from the lower note, counting it as 1. ${cap(aOrAn(ordinal))} ${ordinal} would be note ${numberOf(ordinal)}.`;

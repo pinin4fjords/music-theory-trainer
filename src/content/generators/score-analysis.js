@@ -103,11 +103,14 @@ const intervalText = (quality, number) => M.compoundName(`${quality} ${M.ordinal
 // unison among the choices does not mark the answer.
 const SMALLEST = ["augmented unison", "minor 2nd", "major 2nd"];
 const BESIDE_SMALLEST = ["perfect unison", "augmented 2nd"];
+// How many octaves an interval's name leaves out. A step across one turns a compound 7th
+// into a compound 2nd.
+const octaveOf = (number) => Math.floor((number - 2) / 7);
 function intervalChoices(rng, { quality, number }) {
   const name = intervalText(quality, number);
   if (name === "augmented 2nd") return rng.shuffle([name, ...SMALLEST]);
   if (SMALLEST.includes(name)) return rng.shuffle([pick(rng, BESIDE_SMALLEST), ...SMALLEST]);
-  const near = [number - 2, number - 1, number + 1, number + 2].filter((n) => n > 1 && (n > 8) === (number > 8));
+  const near = [number - 2, number - 1, number + 1, number + 2].filter((n) => n > 1 && octaveOf(n) === octaveOf(number));
   const isAltered = (q) => /^(augmented|diminished)$/.test(q);
   // Beside majors and minors an altered interval would stand out, so it goes with others like it.
   const suits = (q, n) => qualitiesOf(n) === PERFECT || isAltered(q) === isAltered(quality);

@@ -106,6 +106,8 @@ const MAX_COUNT = 9;
 //   among     the key that the extracts it draws from must be in, if it matters
 //   arrange   changes the list to pick from, the answer and `count` others, or
 //             gives null if they don't suit; `wrong` does not limit it
+//   sizeOf    gives an answer's size, if a learner judges it by eye; the answers
+//             offered are then no more than WIDEST apart
 //   most      the most choices, if fewer than MOST_CHOICES
 //   choices   a ready list to pick from instead
 //   number    the answer is a count or a bar number
@@ -387,6 +389,7 @@ function degreeFact(rng, ext) {
     sentence: `In ${ext.label}, ${place} is degree {} of the scale.`,
     answer: String(degree),
     wrong: ["2", "3", "4", "5", "6", "7"],
+    sizeOf: Number,
     why: `${cap(place)} is ${M.spelledName(n)}. Counting ${keyName(ext.key)} as 1 and stepping up the scale, it is degree <b>${degree}</b>.`,
   });
 }
@@ -416,7 +419,8 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
   const span = ext.grade >= 3 ? ` It spans ${M.semitoneCount(iv.semitones)}.` : "";
   const simple = iv.compound && M.simpleName(iv.name);
   const compound = simple ? ` Take away the octave and it is ${aOrAn(simple)} ${simple}, so it is also called a ${M.compoundName(iv.name)}.` : "";
-  const near = (name) => Math.abs(M.parseOrdinal(name.split(" ").pop()) - iv.number) <= 3;
+  const sizeOf = (name) => M.parseOrdinal(name.split(" ").pop());
+  const near = (name) => Math.abs(sizeOf(name) - iv.number) <= 3;
   return {
     topic: "marked",
     about: [notePair(low, high)],
@@ -426,6 +430,7 @@ function markedIntervalFact(ext, { low, high, iv, marked }, where) {
     answer,
     wrong,
     untrue: wrong.filter(near),
+    sizeOf,
     why: `From ${M.spelledName(low)} up to ${M.spelledName(high)} is ${iv.number} letter names counting both ends, ${aOrAn(answer)} <b>${answer}</b>.${compound}${span}`,
   };
 }
@@ -1254,19 +1259,30 @@ function answersElsewhere(rng, ext, fact, count) {
   return null;
 }
 
+// Judged on the whole list, so that being close favours none of its answers.
+function isClose({ sizeOf }, list) {
+  if (!sizeOf) return true;
+  const sizes = list.map(sizeOf);
+  return Math.max(...sizes) - Math.min(...sizes) <= WIDEST;
+}
+
 // A fact's answer then `count` others, all different, that `suit` it, or null. The
 // more it takes, the more often two agree, so more draws are made. Each after the
 // first leans a little toward the common answers. A slot for a number, of which a set
 // may need five, gets NUMBER_TRIES.
 const NUMBER_TRIES = 5;
+// Answers must also lie close together where a fact has a `sizeOf`, so it gets more
+// tries. Four lets an octave, which few low-grade tunes have beside a 7th, be asked.
+const WIDEST = 4;
+const SIZED_TRIES = 6;
 function drawnList(rng, ext, fact, format, count, suit) {
   const key = fact.key || String;
-  const tries = format === "number" ? NUMBER_TRIES : Math.max(1, count - 1);
+  const tries = format === "number" ? NUMBER_TRIES : fact.sizeOf ? SIZED_TRIES : Math.max(1, count - 1);
   for (let i = 0; i < tries; i++) {
     const drawn = answersElsewhere(rng, ext, fact, count);
     if (!drawn) return null;
     const list = [fact.answer, ...drawn];
-    if (new Set(list.map(key)).size === list.length && suit(drawn)) return list;
+    if (new Set(list.map(key)).size === list.length && suit(drawn) && isClose(fact, list)) return list;
   }
   return null;
 }
