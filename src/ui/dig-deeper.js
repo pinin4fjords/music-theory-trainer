@@ -31,12 +31,13 @@ function button(ctx, topic, { opener = null, onOpen = () => {} } = {}) {
   const btn = link(lab ? `Try lab: ${lab.title}` : `Dig deeper: ${explainer.title}`, () => {
     onOpen();
     if (lab) { openLab(ctx, lab, opener || btn); return; }
-    const modal = ctx.C.openExplainerModal(opener || btn);
+    let leave = null;
+    const modal = ctx.C.openExplainerModal(opener || btn, { onClose: () => { if (leave) leave(); } });
     const navigate = (view, arg) => {
       modal.close();
       if (view !== "explore" || arg) ctx.router.navigate(view, arg);
     };
-    explainerView.render(modal.body, { ...ctx, router: { ...ctx.router, navigate } }, explainer.id);
+    leave = explainerView.render(modal.body, { ...ctx, router: { ...ctx.router, navigate } }, explainer.id);
   });
   return btn;
 }

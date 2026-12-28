@@ -11,7 +11,7 @@ import explainers from "./registry.js";
 import playableStaff from "../playable-staff.js";
 
 function build(host, env) {
-  const { C, M, N, A, TREBLE_RANGE, playBtn, controls, lessonCard, SE } = env;
+  const { C, M, N, A, followPiano, TREBLE_RANGE, playBtn, controls, lessonCard, SE } = env;
   host.appendChild(lessonCard(`
         <p><b>The problem minor has to solve.</b> In a major key the 7th note is a semitone below the tonic - a <b>leading note</b> that pulls strongly home. The natural minor's 7th sits a whole tone below, so it lacks that pull. The three forms of minor are three answers to that one problem.</p>
         <p><b>Natural</b> keeps the key signature untouched (no leading note). <b>Harmonic</b> raises the 7th to get the leading note - but that opens a yawning <b>augmented 2nd</b> between the (unraised) 6th and the raised 7th. <b>Melodic</b> raises the 6th as well on the way up to close that gap, then drops both back to natural minor on the way down. Hear all three in A minor:</p>`));
@@ -88,6 +88,9 @@ function build(host, env) {
   const diyRow = controls();
   diyRow.appendChild(playBtn("Hear it", () => A.sequence(diyEditor.getNotes())));
   diyCard.appendChild(diyRow);
+  // Within a few semitones of the written 7th, whichever octave it is played in.
+  const nearSeventh = (midi) => M.spelledToMidi(gNatural) - 5 + M.pcOf(midi - M.spelledToMidi(gNatural) + 5);
+  followPiano(diyCard, "Or play the 7th note on your piano.", (struck) => diyEditor.play([nearSeventh(struck[struck.length - 1])]));
   diyCard.appendChild(diyCaption);
   describeMinor();
   host.appendChild(diyCard);

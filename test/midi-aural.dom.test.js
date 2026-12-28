@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 
-import { bootApp, connectedPiano, openQuestion, buttonByText } from "./app-harness.js";
+import { bootApp, connectedPiano, fakePiano, openQuestion, buttonByText } from "./app-harness.js";
 import leadIn from "../src/ui/quiz/lead-in.js";
 
 const { midiInput } = globalThis.MTT;
@@ -216,6 +216,27 @@ describe("piano taps on rhythm tasks", () => {
 
     buttonByText(/Score it/).click();
     expect(document.querySelector(".reveal").textContent).toMatch(/Correct/);
+  });
+
+  it("listens to a keyboard that connects while the rhythm plays, and starts the take again if it goes part-way", async () => {
+    const { midi, press } = fakePiano();
+    const inst = bootWith(midi);
+    const q = openQuestion(inst, "g4-aural-time",
+      (t) => t.questions.forObjective("aural-rhythm.clap-metre.perform.g4", globalThis.MTT.rng.create("clap")));
+    const status = () => document.querySelector(".mic-clap-panel .mic-status").textContent;
+
+    vi.useFakeTimers();
+    buttonByText(/tap it on the piano/).click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(document.querySelector(".mic-clap-panel .kb")).toBeTruthy();
+    await midi.connect();
+    expect(document.querySelector(".mic-clap-panel .kb")).toBeNull();
+    await vi.advanceTimersByTimeAsync((q.micTask.autoPlayAndRespondMs || 1500) + 10);
+    press(60, 70, 5000);
+    expect(status()).toBe("Tapping…");
+    midi.disconnect();
+    expect(status()).toMatch(/connected or disconnected during your take/);
+    expect(buttonByText(/tap it on the piano/).disabled).toBe(false);
   });
 
   it("scores a clap-back tapped on the on-screen piano", async () => {

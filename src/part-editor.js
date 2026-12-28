@@ -255,14 +255,12 @@ function create(options) {
 
   // --- Piano ------------------------------------------------------------------
 
-  // A piano gives no spelling: a note of the key if there is one, else a natural or sharp.
   function spell(midi, part) {
     const { low, high } = rangeOf(part);
     let pitch = midi;
     while (pitch < M.spelledToMidi(low)) pitch += 12;
     while (pitch > M.spelledToMidi(high)) pitch -= 12;
-    const names = M.spellingsOf(pitch);
-    return names.find((n) => M.inKeySignature(sig, n)) || names.find((n) => n.accidental === 0) || names.find((n) => n.accidental === 1);
+    return M.plainSpelling(pitch, sig);
   }
 
   // Notes struck together go to neighbouring parts by height, the selected part among them,

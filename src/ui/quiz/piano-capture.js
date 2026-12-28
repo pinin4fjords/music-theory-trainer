@@ -1,11 +1,17 @@
-/* ui/quiz/piano-capture.js - piano input for answer modes.
+/* ui/quiz/piano-capture.js - piano input for answer modes, the Playground and explainers.
  *
  * A task's piano is the connected MIDI keyboard when there is one, otherwise
- * an on-screen keyboard. capturePiano records one timed take from it.
+ * an on-screen keyboard. A keyboard may connect or go at any time, so ask for it when it is
+ * needed rather than when a screen is drawn. capturePiano records one timed take;
+ * followPiano hands a screen whatever is played on a connected keyboard while it is open.
  *
  * Default export: the module's API object.
  */
 import keyboardWidget from "../keyboard.js";
+import answerModes from "./answer-modes.js";
+
+// Notes struck within this window are one chord.
+const CHORD_WINDOW_MS = 60;
 
 function connectedPiano(ctx) {
   const midi = ctx && ctx.midi;
@@ -14,19 +20,32 @@ function connectedPiano(ctx) {
 
 // The piano a task listens to: the connected MIDI keyboard, or else an
 // on-screen keyboard that pops up in `host` the first time source() is
-// called. Place `host` where the keyboard should appear. `range` may be a
+// called without one. Place `host` where the keyboard should appear. `range` may be a
 // function, read each time the on-screen keyboard is built. point(midi) marks a
 // key on that keyboard and scrolls to it; reset() takes the keyboard down so
-// the next source() builds it afresh.
+// the next source() builds it afresh. onSwitch(fn) calls fn when a keyboard connects or
+// goes, and returns a stop function.
 function pianoInput(ctx, C, range) {
-  const midi = connectedPiano(ctx);
   const host = C.el(`<div class="piano-kb-host"></div>`);
-  if (midi) return { host, onScreen: false, source: () => midi, point() {}, reset() {} };
   let keyboard = null;
   return {
     host,
-    onScreen: true,
+    get onScreen() { return !connectedPiano(ctx); },
+    onSwitch(fn) {
+      let was = connectedPiano(ctx);
+      return ctx.midi ? ctx.midi.subscribe(function (e) {
+        const now = connectedPiano(ctx);
+        if (e.type !== "inputs" || now === was) return;
+        was = now;
+        fn();
+      }) : function () {};
+    },
     source() {
+      const midi = connectedPiano(ctx);
+      if (midi) {
+        this.reset();
+        return midi;
+      }
       if (!keyboard) {
         const { from, to } = typeof range === "function" ? range() : range;
         keyboard = keyboardWidget.create({ from, to, sound: true, label: "On-screen piano" });
@@ -47,6 +66,41 @@ function pianoInput(ctx, C, range) {
   };
 }
 
+// Calls play(struck, held) with the keys struck together on a connected keyboard and all
+// those then down, while `host` is on the page and not behind a dialog. A line saying
+// `text` is added to `host`, shown while a keyboard is connected. onConnection(connected)
+// is called now and whenever that changes. Returns a stop function.
+function followPiano(ctx, C, { host, text, play, onConnection = (_connected) => {} }) {
+  const hint = host.appendChild(C.el(`<p class="muted piano-hint">🎹 ${text}</p>`));
+  let struck = [];
+  let timer = null;
+  let connected = null;
+  function connection() {
+    const now = !!connectedPiano(ctx);
+    if (now === connected) return;
+    connected = now;
+    hint.hidden = !connected;
+    onConnection(connected);
+  }
+  connection();
+  const unsubscribe = ctx.midi ? ctx.midi.subscribe(function (e) {
+    if (e.type === "inputs") connection();
+    if (e.type !== "noteon" || !answerModes.reachable(host)) return;
+    struck.push(e.midi);
+    if (timer) return;
+    timer = globalThis.setTimeout(function () {
+      timer = null;
+      const notes = struck;
+      struck = [];
+      play(notes, notes.concat(ctx.midi.held()));
+    }, CHORD_WINDOW_MS);
+  }) : function () {};
+  return function () {
+    clearTimeout(timer);
+    unsubscribe();
+  };
+}
+
 // At least two octaves, from the C at or below the lowest note to a C at
 // or above the highest, so the keyboard begins and ends on white keys.
 function keyboardRange(midis) {
@@ -55,15 +109,37 @@ function keyboardRange(midis) {
   return { from, to };
 }
 
-// Record a take from the piano. Recording starts after `delayMs` (the prompt
+const SWITCHED_TEXT = "The piano was connected or disconnected during your take. Start again when you're ready.";
+
+// Record a take from a pianoInput. Recording starts after `delayMs` (the prompt
 // plays first, as with the mic) and ends `quietMs()` after the last
-// note-on, `maxMs` after the first, or `maxWaitMs` with none. Returns { cancel, finish }: finish ends the
+// note-on, `maxMs` after the first, or `maxWaitMs` with none. A keyboard connected or
+// lost before the first note changes what is listened to; after it, the take is dropped and
+// `onLost(why)` called. Returns { cancel, finish }: finish ends the
 // take early and reports it.
 function capturePiano(piano, opts) {
+  let source = piano.source();
   let stopRecord = null, unsubscribe = null, quietTimer = null, maxTimer = null, count = 0, done = false;
+  const stopWatching = piano.onSwitch(function () {
+    if (count) {
+      cancel();
+      opts.onLost(SWITCHED_TEXT);
+      return;
+    }
+    source = piano.source();
+    if (!stopRecord) return;
+    unsubscribe();
+    stopRecord();
+    listen();
+  });
   const startTimer = globalThis.setTimeout(function () {
-    stopRecord = piano.record();
-    unsubscribe = piano.subscribe(function (e) {
+    listen();
+    maxTimer = globalThis.setTimeout(finish, opts.maxWaitMs);
+    if (opts.onStart) opts.onStart();
+  }, opts.delayMs || 0);
+  function listen() {
+    stopRecord = source.record();
+    unsubscribe = source.subscribe(function (e) {
       if (e.type !== "noteon") return;
       count++;
       if (count === 1) {
@@ -74,12 +150,11 @@ function capturePiano(piano, opts) {
       clearTimeout(quietTimer);
       quietTimer = globalThis.setTimeout(finish, opts.quietMs());
     });
-    maxTimer = globalThis.setTimeout(finish, opts.maxWaitMs);
-    if (opts.onStart) opts.onStart();
-  }, opts.delayMs || 0);
+  }
   function cleanup() {
     done = true;
     clearTimeout(startTimer); clearTimeout(quietTimer); clearTimeout(maxTimer);
+    stopWatching();
     if (unsubscribe) unsubscribe();
   }
   function finish() {
@@ -95,6 +170,6 @@ function capturePiano(piano, opts) {
   return { cancel, finish };
 }
 
-const api = { connectedPiano, pianoInput, keyboardRange, capturePiano };
+const api = { connectedPiano, pianoInput, followPiano, keyboardRange, capturePiano };
 
 export default api;

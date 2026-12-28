@@ -12,7 +12,7 @@ import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
+  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
   A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. Count the semitones between two notes and you know the interval. <b>Two semitones</b> = a tone (major 2nd). <b>Seven</b> = a perfect 5th. <b>Twelve</b> = an octave.</p>
@@ -74,7 +74,7 @@ function build(host, env) {
     }
     const semis = Math.abs(toMidi - fromMidi);
     const loMidi = Math.min(fromMidi, toMidi), hiMidi = Math.max(fromMidi, toMidi);
-    const loLabel = midiLabel(loMidi), hiLabel = midiLabel(hiMidi);
+    const [loLabel, hiLabel] = M.spellTogether([loMidi, hiMidi]).map(M.spelledNoteName);
     const name = INTERVAL_NAMES[semis] || (semis + " semitones");
     display.innerHTML = `<b>${name}</b> &mdash; ${loLabel} to ${hiLabel} &middot; ${M.semitoneCount(semis)}`;
     btns.appendChild(playBtn(loLabel, () => A.note(loMidi, 0.9)));
@@ -86,6 +86,15 @@ function build(host, env) {
   }
 
   host.appendChild(card);
+  followPiano(card, "Or play two notes on your piano, together or one after the other.", function (struck) {
+    if (buildCard.contains(document.activeElement)) return;
+    if (struck.length === 1) pickMidi(struck[0]);
+    else {
+      fromMidi = Math.min(...struck);
+      toMidi = Math.max(...struck);
+      refresh();
+    }
+  });
 
   // Build the interval on a staff (the notation counterpart of the keyboard).
   const buildCard = C.el(`<div class="card"></div>`);
@@ -97,6 +106,7 @@ function build(host, env) {
     columns: [[M.spelled("C", 0, 4)], [M.spelled("E", 0, 4)]],
     editableCols: [0, 1],
     range: TREBLE_RANGE,
+    spell: M.spellTogether,
     label: "Two notes to build an interval on a treble staff",
     onChange: describeInterval,
   });
@@ -112,6 +122,9 @@ function build(host, env) {
   ivRow.appendChild(playBtn("Play in turn", () => A.sequence(byPitch(ivEditor.getNotes()))));
   buildCard.appendChild(ivRow);
   buildCard.appendChild(ivCaption);
+  followPiano(buildCard, "Select a note on this staff first, and what you play goes here instead.", function (struck) {
+    if (buildCard.contains(document.activeElement)) ivEditor.play(struck);
+  });
   describeInterval();
   host.appendChild(buildCard);
 

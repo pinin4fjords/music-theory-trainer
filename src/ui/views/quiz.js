@@ -158,7 +158,7 @@ function render(main, ctx, arg) {
     if (!found) return digDeeper.button(ctx, topic);
     const { lesson } = found;
     const btn = digDeeper.link(`Read the lesson first: ${lesson.title}`, () => {
-      const modal = C.openExplainerModal(btn, "Lesson");
+      const modal = C.openExplainerModal(btn, { label: "Lesson" });
       modal.body.append(C.el(`<h2>${lesson.title}</h2>`), ...learnView.lessonParts(ctx, lesson));
       const dig = digDeeper.button(ctx, lesson, { opener: btn, onOpen: modal.close });
       if (dig) modal.body.appendChild(dig);

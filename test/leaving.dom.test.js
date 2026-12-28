@@ -164,7 +164,7 @@ describe("an explainer opened over a question", () => {
     const { midi, press } = await connectedPiano();
     const inst = bootApp({ seed: "leaving", midi });
     const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
-    const buildTask = { clef: "treble", count: 1, target: [{ letter: "E", accidental: "", octave: 4 }] };
+    const buildTask = { clef: "treble", columns: [[{ letter: "C", accidental: 0, octave: 4 }]], target: [{ letter: "E", accidental: 0, octave: 4 }] };
     const q = question({ choices: ["Correct", "Not yet"], answer: "Correct", buildTask });
     inst.router.navigate("quiz", { single: topicOf(() => q, { explainer: topic.explainer }) });
     const staff = () => main().querySelector(".build-panel").innerHTML;

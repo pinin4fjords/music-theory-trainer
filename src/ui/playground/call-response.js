@@ -11,7 +11,6 @@ import M from "../../music.js";
 import rngApi from "../../core/rng.js";
 import echoGame from "../../core/echo-game.js";
 import phrases from "../../content/phrases.js";
-import melodyEngine from "../../content/aural/melody-engine.js";
 import phraseEngine from "../../content/aural/phrase-engine.js";
 import helpers from "../../content/aural/helpers.js";
 import extractView from "../quiz/extract-view.js";
@@ -41,8 +40,7 @@ function nextPhrase(ctx) {
 // What was played, named as the phrase's key would write it.
 function missText({ key, mode, notes }, place, midi) {
   const { midi: wanted, note } = notes[place];
-  const inKey = melodyEngine.DEGREE_OF[mode][M.pcOf(midi - M.pitchClass(key))] != null;
-  const played = inKey ? phraseEngine.spellNote(midi, key, mode) : M.midiToSpelled(midi, M.keyUsesFlats(key, mode));
+  const played = phraseEngine.nameNote(midi, key, mode);
   return `Note ${place + 1}, marked below, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
 }
 
@@ -58,6 +56,7 @@ function render(view, ctx) {
   const lead = { chord: phrase.chord, note: midis[0] };
   let game = echoGame.create(midis);
   const piano = pianoCapture.pianoInput(ctx, C, pianoCapture.keyboardRange(midis));
+  const { onScreen } = piano;
   // "calling" while the round sounds, when a player may already join in and a
   // slip costs nothing; "answering" after it; "idle" otherwise.
   let state = "idle";
@@ -65,7 +64,7 @@ function render(view, ctx) {
   view.appendChild(C.el(`<p class="muted">Hear the start of a real tune and play it back. Each time you get it right, it grows by a note. Any speed is fine: only the pitches count.</p>`));
 
   const card = view.appendChild(C.el(`<div class="card"><h2 class="card-title" tabindex="-1">Your turn</h2>
-    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${piano.onScreen ? " Its key is marked below." : ""}</p>
+    <p>The tune is in <b>${M.prettyAccidentals(keyModeLabel(phrase))}</b> and starts on <b>${start}</b>. You hear the key chord and that note first.${onScreen ? " Its key is marked below." : ""}</p>
     <p class="echo-status" role="status"></p><div class="explainer-controls"></div></div>`));
   const status = card.querySelector(".echo-status");
   const hear = C.playButton("Start", () => call(game.length() === 2));
@@ -156,7 +155,7 @@ function render(view, ctx) {
   // A piano plugged in or taken away changes what there is to play on.
   if (ctx.midi) {
     stops.push(ctx.midi.subscribe((e) => {
-      if (e.type === "inputs" && !pianoCapture.connectedPiano(ctx) !== piano.onScreen) ctx.router.refresh();
+      if (e.type === "inputs" && piano.onScreen !== onScreen) ctx.router.refresh();
     }));
   }
   piano.point(midis[0]);

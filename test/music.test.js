@@ -264,6 +264,40 @@ describe("music - key signatures", () => {
 });
 
 describe("music - triads & enharmonics", () => {
+  it("spellTogether names every root position triad so that its quality can be read", () => {
+    const shapes = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] };
+    for (let root = 48; root < 60; root++) {
+      for (const [quality, above] of Object.entries(shapes)) {
+        expect(M.triadQuality(M.spellTogether([root, ...above.map((n) => root + n)])), `${quality} on ${root}`).toBe(quality);
+      }
+    }
+  });
+
+  it("spellTogether names two notes by the plainest interval between them", () => {
+    const plain = ["perfect 1st", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th", null, "perfect 5th", "minor 6th", "major 6th", "minor 7th", "major 7th", "perfect octave"];
+    for (let low = 48; low < 60; low++) {
+      plain.forEach((name, semitones) => {
+        if (!name || !semitones) return;
+        const [a, b] = M.spellTogether([low, low + semitones]);
+        expect(M.interval(a, b).quality, `${low} and ${semitones}`).toBe(name.split(" ")[0]);
+      });
+    }
+    expect(M.spellTogether([66]).map(M.spelledName)).toEqual(["F♯"]);
+    expect(M.spellTogether([63], [M.spelled("C", 0, 4)]).map(M.spelledName)).toEqual(["E♭"]);
+  });
+
+  it("triadOf names a triad in any order and doubling, and nothing else", () => {
+    const at = (...midis) => { const t = M.triadOf(M.spellTogether(midis)); return t && [M.spelledName(t.root), t.quality, t.inversion]; };
+    expect(at(60, 64, 67)).toEqual(["C", "major", 0]);
+    expect(at(64, 67, 72)).toEqual(["C", "major", 1]);
+    expect(at(55, 60, 63, 72)).toEqual(["C", "minor", 2]);
+    [[60, 62, 67], [60, 62, 65], [60, 64, 72], [60, 61, 67], [60, 61, 62], [60, 64], [60, 64, 67, 70]].forEach((midis) => expect(at(...midis), String(midis)).toBeNull());
+  });
+
+  it("spellTogether stacks a diminished 7th in 3rds", () => {
+    expect(M.spellTogether([59, 62, 65, 68]).map(M.spelledName)).toEqual(["B", "D", "F", "A♭"]);
+  });
+
   it("triadQuality derives the chord type", () => {
     expect(M.triadQuality(M.chordTriad("C", "major"))).toBe("major");
     expect(M.triadQuality(M.chordTriad("C", "minor"))).toBe("minor");
