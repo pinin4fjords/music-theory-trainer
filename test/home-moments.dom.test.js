@@ -4,6 +4,8 @@ import { answerCurrent, bootApp, finishSession, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import quizResume from "../src/core/quiz-resume.js";
 import srs from "../src/core/srs.js";
+import momentStaves from "../src/ui/moment-staves.js";
+import question from "../src/ui/quiz/question.js";
 
 const NOW = new Date(2026, 2, 14, 21).getTime();
 const progress = (extra) => ({ stateVersion: 4, srs: {}, totalAnswered: 400, settings: { grade: 4, gradeChosen: true, sound: true }, ...extra });
@@ -61,5 +63,19 @@ describe("the end of a session", () => {
     expect(main().querySelector(".finish-card")).toBeTruthy();
     expect(main().querySelector(".moment, .session-tune")).toBeNull();
     expect(events.mock.calls.filter(([sound]) => sound.length === 2 && sound.every((e) => e.notes.length === 4))).toEqual([]);
+  });
+
+  it("has no note in its tune for a question that could not be shown, even after a resume", () => {
+    const inst = bootApp({ seed: "moments", now: () => NOW, state: progress() });
+    vi.spyOn(question, "mount").mockImplementationOnce(() => { throw new Error("cannot be shown"); });
+    inst.router.navigate("quiz");
+    answerCurrent();
+    inst.router.navigate("home");
+    const saved = JSON.parse(localStorage.getItem(quizResume.KEY));
+    localStorage.setItem(quizResume.KEY, JSON.stringify({ ...saved, score: saved.total - 1 }));
+    const tune = vi.spyOn(momentStaves, "session");
+    inst.router.navigate("quiz", { resume: true });
+    finishSession();
+    expect(tune.mock.calls[0][1]).toHaveLength(saved.total - 1);
   });
 });

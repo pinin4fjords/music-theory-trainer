@@ -466,6 +466,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   padding: 11px 16px;
 }
 .take-done, .piano-tap { margin-top: 8px; }
+.button-row > .take-done { margin-top: 0; }
 .mic-start-btn.mic-singing {
   background: var(--accent); color: var(--btn-fg);
   font-size: var(--text-heading);
@@ -623,7 +624,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .session-tune { --stave-shape: 5; max-width: 520px; margin: -6px auto 6px; }
 .playable-staff .staff-sounding.staff-crossed, .playable-staff.playing .staff-sounding.sounded.staff-crossed { color: var(--ink-faint); }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + var(--nth) * 65ms) backwards; }
+  body:not(.reduce-motion) .session-tune .staff-sounding { animation: note-lands .45s cubic-bezier(.3, 1.4, .5, 1) calc(.15s + (var(--notes-before, 0) + var(--nth)) * 65ms) backwards; }
+  .session-tune .staff + .staff { --notes-before: var(--first-line-notes); }
 }
 @keyframes note-lands { from { opacity: 0; transform: translateY(-34px); } }
 /* The app icon's colours in either theme, for something finished. */
@@ -1273,9 +1275,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .topic-label { color: var(--ink-faint); margin-bottom: 4px; }
 
 .dig-deeper {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+  display: flex; align-items: center; gap: 6px; margin-top: 12px;
   min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer;
-  font-weight: 600; color: var(--accent);
+  font-weight: 600; color: var(--accent); text-align: start;
 }
 @media (hover: hover) { .dig-deeper:hover { text-decoration: underline; } }
 

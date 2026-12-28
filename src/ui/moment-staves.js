@@ -3,9 +3,9 @@
  *
  * Default export: the module's API object.
  *   motif(ctx)            -> the day's opening, named once it has been played
- *   session(ctx, results) -> a note for each of the last ten answers (true if right), a
- *                            wrong one crossed. Played, the tune ends on a cadence. Null
- *                            for too few answers, or if most of those shown are wrong
+ *   session(ctx, answers) -> a note for each answer (true if right), a wrong one crossed,
+ *                            on two lines if there are many. Played, the tune ends on a
+ *                            cadence. Null for too few answers, or if most are wrong
  *   cadence(ctx)          -> plays that cadence alone, softly, if it can be heard at once
  */
 import shorthand from "../content/example-shorthand.js";
@@ -15,9 +15,11 @@ import playableStaff from "./playable-staff.js";
 
 const { line } = shorthand;
 
-// Its end is a climb to the leading note and tonic, so it is the start that a short session leaves out.
-const TUNE = line("E4 G4 F4 A4 G4 B4 A4 C5 B4 C5");
+// A note for each question of the longest session. Its end is a climb to the leading note
+// and tonic, so it is the start that a shorter session leaves out.
+const TUNE = line("C5 A4 B4 G4 A4 F4 G4 E4 F4 D4 E4 G4 F4 A4 G4 B4 A4 C5 B4 C5");
 const FEWEST = 5;
+const MOST_ON_A_LINE = 10;
 const TUNE_BEAT_SEC = 0.22;
 const CADENCE = line("G2+D4+G4+B4 C3+E4+G4+C5");
 
@@ -38,23 +40,28 @@ function motif(ctx) {
   return box;
 }
 
-function session(ctx, results) {
-  const answers = results.slice(-TUNE.length);
-  const crossed = answers.flatMap((right, i) => (right ? [] : [i]));
+function session(ctx, answers) {
+  const wrong = answers.filter((right) => !right).length;
   // A tune of crosses would rub in a hard session.
-  if (answers.length < FEWEST || crossed.length > answers.length / 2) return null;
+  if (answers.length < FEWEST || wrong > answers.length / 2) return null;
   const tune = TUNE.slice(-answers.length);
-  const what = results.length > answers.length ? `Your last ${answers.length} answers` : "Your session";
-  const spec = {
-    clef: "treble", notes: tune, display: { wave: -10, crossed },
-    label: `${what} as a tune: ${tune.length} notes, ${crossed.length || "none"} crossed`,
-  };
+  const lines = notation.wrap({ clef: "treble", notes: tune }, MOST_ON_A_LINE).map(({ spec }) => spec);
+  const firstLine = lines[0].notes.length;
+  const staves = lines.map((spec, i) => {
+    const crossed = answers.slice(i * firstLine, (i + 1) * firstLine).flatMap((right, k) => (right ? [] : [k]));
+    const which = lines.length > 1 ? `, line ${i + 1} of ${lines.length}` : "";
+    return notation.staffHTML({
+      ...spec, display: { wave: -10, crossed },
+      label: `Your session as a tune${which}: ${spec.notes.length} notes, ${crossed.length || "none"} crossed`,
+    });
+  });
   const sound = tune.map((note, i) => ({ at: i, beats: 1, notes: [note], vel: answers[i] ? 0.8 : 0.35 }))
     .concat(cadenceAt(tune.length, 2.5, 0.6));
-  const node = playableStaff.node(ctx, notation.staffHTML(spec), {
+  const node = playableStaff.node(ctx, staves.join(""), {
     name: "Hear it: your answers as a tune", bare: true, follow: { sound, beatSec: TUNE_BEAT_SEC },
   });
   node.classList.add("session-tune");
+  node.style.setProperty("--first-line-notes", String(firstLine));
   return node;
 }
 

@@ -198,6 +198,17 @@ export async function expectOnScale(page, where) {
   expect(off, where).toEqual([]);
 }
 
+/** Checks that no two buttons side by side, or one above the other, touch. */
+export async function expectButtonsApart(page, where) {
+  const touching = await page.evaluate(() => [...document.querySelectorAll("#main .btn + .btn")].flatMap((el) => {
+    const [a, b] = [el.previousElementSibling, el].map((n) => n.getBoundingClientRect());
+    if (!a.width || !b.width) return [];
+    const gap = Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+    return gap < 6 ? [`${el.previousElementSibling.textContent} | ${el.textContent}: ${gap}px`] : [];
+  }));
+  expect(touching, `buttons that touch: ${where}`).toEqual([]);
+}
+
 /** Waits until nothing the app scheduled is still sounding or due to sound. */
 export async function expectSilence(page) {
   await expect.poll(async () => (await audioState(page)).pending, { timeout: 2000 }).toBe(0);

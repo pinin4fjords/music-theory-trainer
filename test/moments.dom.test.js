@@ -4,6 +4,7 @@ import fs from "node:fs";
 import C from "../src/ui/components.js";
 import notation from "../src/notation.js";
 import dailyMotifs from "../src/content/daily-motifs.js";
+import storage from "../src/core/storage.js";
 import momentStaves from "../src/ui/moment-staves.js";
 
 const DAY = 86400000;
@@ -53,16 +54,25 @@ describe("a session as a tune", () => {
     expect(node.querySelector(".staff").getAttribute("aria-label")).toBe("Your session as a tune: 5 notes, 2 crossed");
   });
 
-  it("keeps to the last ten answers of a longer session", async () => {
-    const { node, crossed } = await draw([...Array(10).fill(false), ...Array(10).fill(true)]);
-    expect(crossed).toEqual(Array(10).fill(false));
-    expect(node.querySelector(".staff").getAttribute("aria-label")).toBe("Your last 10 answers as a tune: 10 notes, none crossed");
+  it.each(storage.SESSION_LENGTHS)("has a note to draw and play for every answer of a session of %i", async (length) => {
+    const answers = Array.from({ length }, (_, i) => i > 0 && i < length - 1);
+    const { ctx, node, crossed } = await draw(answers);
+    expect(crossed).toEqual(answers.map((right) => !right));
+    node.querySelector("button").click();
+    const [sound] = ctx.audio.events.mock.calls[0];
+    expect(sound.filter((e) => e.notes.length === 1)).toHaveLength(length);
+  });
+
+  it("takes two lines for a long session, each with its own description", async () => {
+    const { node } = await draw([false, ...Array(16).fill(true)]);
+    expect([...node.querySelectorAll(".staff")].map((staff) => staff.getAttribute("aria-label"))).toEqual([
+      "Your session as a tune, line 1 of 2: 9 notes, 1 crossed", "Your session as a tune, line 2 of 2: 8 notes, none crossed",
+    ]);
   });
 
   it.each([
     ["too few answers", Array(4).fill(true)],
     ["most answers wrong", [true, true, false, false, false]],
-    ["the last ten mostly wrong", [...Array(10).fill(true), ...Array(10).fill(false)]],
   ])("is not made from %s", (_, results) => {
     expect(momentStaves.session(context(), results)).toBeNull();
   });

@@ -257,6 +257,31 @@ test.describe("questions on an extract", () => {
     });
   }
 
+  test("put the way to the lesson on a line below the verdict", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await open(page, "learn/g5-passage");
+    // Leaves only the right answer to choose in every part.
+    await page.evaluate(async () => {
+      const { default: mode } = await import(/** @type {any} */ ("/src/ui/quiz/extract.js"));
+      const { claims } = mode;
+      mode.claims = (q) => {
+        if (q.extract) q.extract.parts.forEach((part) => { part.choices = [part.answer]; });
+        return claims(q);
+      };
+    });
+    await page.getByRole("button", { name: "Practise this topic" }).click();
+    const main = page.locator("#main");
+    for (let part = 1; part <= 10; part++) {
+      await main.locator(".choice").first().click();
+      if (part < 10) await main.locator(".extract-next").click();
+    }
+    const verdict = main.locator(".reveal .ok");
+    await expect(verdict).toHaveText("✓ All 10 right");
+    const above = await verdict.boundingBox();
+    const link = await main.locator(".reveal .dig-deeper").boundingBox();
+    expect(link.y).toBeGreaterThanOrEqual(above.y + above.height);
+  });
+
   test("play the music only when asked", async ({ page }) => {
     await practise(page, "learn", "g5-passage");
     await page.waitForTimeout(300);

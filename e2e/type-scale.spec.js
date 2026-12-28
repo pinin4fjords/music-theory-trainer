@@ -1,4 +1,4 @@
-import { test, expect, expectOnScale, open, practisedLearner, ROUTES, visit } from "./fixtures.js";
+import { test, expect, expectButtonsApart, expectOnScale, open, practisedLearner, ROUTES, visit } from "./fixtures.js";
 
 // contrast.spec.js makes the same check in each state of a question, a paper
 // and an aural test; here it is every page, at each size of screen.
@@ -8,7 +8,7 @@ test.describe("with progress", () => {
   test.use({ savedState: practisedLearner() });
 
   for (const width of [390, 820, 1280]) {
-    test(`text sizes on every kind of page, ${width}px wide`, async ({ page }) => {
+    test(`text sizes and gaps between buttons on every kind of page, ${width}px wide`, async ({ page }) => {
       test.slow();
       await page.setViewportSize({ width, height: 900 });
       await open(page);
@@ -17,6 +17,7 @@ test.describe("with progress", () => {
       for (const route of ROUTES) {
         await visit(page, route);
         await expectOnScale(page, route);
+        await expectButtonsApart(page, route);
         const spill = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect(spill, `${route} scrolls sideways`).toBeLessThanOrEqual(0);
       }
