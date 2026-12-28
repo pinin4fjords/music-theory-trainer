@@ -4,7 +4,7 @@
  * `point` (HTML, kept short by core/validate.js) is the rule or method that
  * answers the objective's questions, `examples` the lesson examples
  * (content/lesson-examples.js) that show it, and `facts` what has to be known
- * by heart, as [{ name, meaning, note }], or null. A name or sign the questions
+ * by heart, as [{ name, meaning, note, spec?, hear? }], or null; `hear` names instruments to play. A name or sign the questions
  * ask for appears in one of the three.
  *
  * Default export: the module's API object.
@@ -26,7 +26,7 @@ const { EXAMPLES } = lessonExamples;
 const { cap } = helpers;
 const { soundOf } = terminologyGenerators;
 const { directionFacts, nameFacts, noteFacts } = orchestraGenerators;
-const { INSTRUMENTS, FAMILIES, FAMILY_EXTREMES } = instrumentsData;
+const { FAMILY_EXTREMES } = instrumentsData;
 const { line, above, treble, bass, inKey, signature, lettered, named, example } = shorthand;
 
 const LEDGER_LINES_ABOVE = example("F on the top line, then the three ledger lines above it.", named("treble", line("F5 A5 C6 E6")));
@@ -37,9 +37,7 @@ const OCTAVE_LOWER_IN_BASS = example("A tune in the treble clef, then written an
 
 // The instruments met by `grade`, a family to an entry.
 function families(grade, describe) {
-  const known = INSTRUMENTS.filter((i) => i.lvl <= grade);
-  return [...new Set([...FAMILIES, ...known.map((i) => i.family)])]
-    .map((family) => ({ name: cap(family), ...describe(family, known.filter((i) => i.family === family)) }));
+  return instrumentsData.byFamily(grade).map(({ family, list }) => ({ name: cap(family), hear: list.map((i) => i.name), ...describe(family, list) }));
 }
 
 // "treble clef: flute, oboe; bass clef: bassoon" for keyOf(instrument) giving the clef.

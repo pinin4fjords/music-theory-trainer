@@ -23,6 +23,7 @@ import "../explainers/modes.js";
 import "../explainers/note-values.js";
 import "../explainers/four-clefs.js";
 import "../explainers/keyboard.js";
+import "../explainers/timbre.js";
 
 function render(main, ctx, arg) {
   const C = ctx.C;
@@ -64,12 +65,9 @@ function render(main, ctx, arg) {
     const v = C.el(`<div class="view"></div>`);
     v.appendChild(C.button("← Back", () => ctx.router.navigate("explore"), { className: "ghost" }));
     v.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${e.title}</h1>`));
-    const labs = labsApi.forExplainer(e.id);
-    if (labs.length) {
-      labs.forEach((lab) => v.appendChild(labApi.render(lab, ctx)));
-    } else {
-      explainers.get(e.id)(v, env);
-    }
+    labsApi.forExplainer(e.id).forEach((lab) => v.appendChild(labApi.render(lab, ctx)));
+    const build = explainers.get(e.id);
+    if (build) build(v, env);
     main.appendChild(v);
     C.focus(v.querySelector("h1"));
   }

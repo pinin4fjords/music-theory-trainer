@@ -62,7 +62,7 @@ function silence(ctx) {
 // view went away).
 async function soundReady(ctx, statusEl) {
   if (!ctx.audio || !ctx.audio.ready) return true;
-  statusEl.textContent = "Loading piano sound…";
+  statusEl.textContent = "Loading sound…";
   const loaded = await ctx.audio.ready();
   if (!loaded) statusEl.textContent = "";
   return loaded;

@@ -15,7 +15,7 @@ const spec = treble(notes, inKey("C", "minor", {
 }));
 
 const PAUSE_BEATS = 5;
-const sound = staffSound.soundOf(spec);
+const sound = staffSound.soundOf(spec, "violin");
 sound.at(-1).beats = PAUSE_BEATS;
 
 const api = {

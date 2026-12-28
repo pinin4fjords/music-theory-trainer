@@ -3,6 +3,7 @@ import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";
 import curriculumDashboard from "../curriculum-dashboard.js";
 import visuals from "../progress-visuals.js";
+import instrumentSounds from "../instrument-sounds.js";
 import lessonExample from "../lesson-example.js";
 import digDeeper from "../dig-deeper.js";
 
@@ -78,6 +79,7 @@ function lessonParts(ctx, t) {
   if (t.why) parts.push(C.el(`<div class="why-box"><p class="why-reason"><strong>Why:</strong> ${t.why}</p></div>`));
   const lesson = C.el(`<div class="card">${t.what || ""}</div>`);
   if (t.examples) lesson.appendChild(lessonExample.list(ctx, t.examples));
+  if (t.hear) lesson.append(C.el(`<h2 class="card-title">Hear them</h2>`), instrumentSounds.list(ctx, t.hear));
   parts.push(lesson);
   if (t.history) parts.push(C.el(`<p class="muted text-small why-history"><strong>History:</strong> ${t.history}</p>`));
   if (t.exam) parts.push(C.el(`<p class="muted text-small exam-note"><strong>In the exam:</strong> ${t.exam}</p>`));

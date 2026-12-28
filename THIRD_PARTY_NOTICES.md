@@ -16,21 +16,39 @@ The local file is byte-for-byte identical to the pinned upstream file. Motif
 is distributed under the same compatible licence. The complete GNU General
 Public License v3.0 text is included in `LICENSE`.
 
-## FluidR3 GM acoustic grand piano preset
+## FluidR3 GM instrument presets
 
-- Local file: `src/vendor/piano-fluidr3.js`
+- Local files: `src/vendor/piano-fluidr3.js`, and those in `src/vendor/instruments/`
+  listed in the table below
 - Upstream project: [WebAudioFont data](https://github.com/surikov/webaudiofontdata)
 - Upstream revision: `23ca907d4370a04fd89ca483a92915e4d6159ab9`
-- Upstream file: [`sound/0000_FluidR3_GM_sf2_file.js`](https://github.com/surikov/webaudiofontdata/blob/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/0000_FluidR3_GM_sf2_file.js)
-- SHA-256: `d50ed8e9fe511fe5016841a5355120a903a090374a6624d0a4179bcfda3b3cf5`
+- Upstream file for the piano: [`sound/0000_FluidR3_GM_sf2_file.js`](https://github.com/surikov/webaudiofontdata/blob/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/0000_FluidR3_GM_sf2_file.js)
+- SHA-256 of the piano: `d50ed8e9fe511fe5016841a5355120a903a090374a6624d0a4179bcfda3b3cf5`
 - Licence: [MIT](https://github.com/surikov/webaudiofontdata/blob/23ca907d4370a04fd89ca483a92915e4d6159ab9/LICENSE)
   for the WebAudioFont conversion, and
   [MIT](https://github.com/musescore/MuseScore/blob/2de5a45a9277a1352bf3312845ebd47d57f8c07b/share/sound/FluidR3Mono_License.md)
   for the underlying Fluid (R3) GM SoundFont samples
 
-The local file is byte-for-byte identical to the pinned upstream file. It is a
-WebAudioFont conversion of the acoustic grand piano (program 0) from the Fluid
-(R3) General MIDI SoundFont. The upstream WebAudioFont data README points to
+| Local file | Upstream file | General MIDI program | SHA-256 |
+|---|---|---|---|
+| `flute-fluidr3.js` | `sound/0730_FluidR3_GM_sf2_file.js` | flute | `eeb6c1e8263d5635032309256f2364178caedc0f07cff1e89d333ebc82ff05f3` |
+| `oboe-fluidr3.js` | `sound/0680_FluidR3_GM_sf2_file.js` | oboe | `dc9dc146953259e3b3cdbac45791ffb3091382040c86c20f26cb2357c85919ec` |
+| `clarinet-fluidr3.js` | `sound/0710_FluidR3_GM_sf2_file.js` | clarinet | `e8beb9e3543d219189313fc3146f6195e4c96a743ca1607a71a37823602c08fd` |
+| `bassoon-fluidr3.js` | `sound/0700_FluidR3_GM_sf2_file.js` | bassoon | `4910f5a7b3c654de50dc98af31b5112a9aa906fe3824f771656afdbb8d976f38` |
+| `horn-fluidr3.js` | `sound/0600_FluidR3_GM_sf2_file.js` | French horn | `df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56` |
+| `trumpet-fluidr3.js` | `sound/0560_FluidR3_GM_sf2_file.js` | trumpet | `907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97` |
+| `trombone-fluidr3.js` | `sound/0570_FluidR3_GM_sf2_file.js` | trombone | `dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b` |
+| `tuba-fluidr3.js` | `sound/0580_FluidR3_GM_sf2_file.js` | tuba | `ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948` |
+| `timpani-fluidr3.js` | `sound/0470_FluidR3_GM_sf2_file.js` | timpani | `73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b` |
+| `violin-fluidr3.js` | `sound/0400_FluidR3_GM_sf2_file.js` | violin | `43a187b1bcc783bd39b32b6d4b1049d86a6eb740461a8587943bb800c7410054` |
+| `viola-fluidr3.js` | `sound/0410_FluidR3_GM_sf2_file.js` | viola | `3c61ba228b9b56d1756b15661e79440002da12ea60fae32a35ff27c0ab8e41eb` |
+| `cello-fluidr3.js` | `sound/0420_FluidR3_GM_sf2_file.js` | cello | `2e0ad1fc4741a2ec80d536c48ccaea6be21443c806bbd5a8cfa34457a5d02f4f` |
+| `double-bass-fluidr3.js` | `sound/0430_FluidR3_GM_sf2_file.js` | contrabass | `b72db567a132138ac3cb5d6bca13f81f7b0e31ac1b13ef80b5952ef6b3904be7` |
+| `voice-fluidr3.js` | `sound/0520_FluidR3_GM_sf2_file.js` | choir aahs | `252531f2873b7fdfe1d94c9da72965fbe43ce6f73a2799e6aec44044475517bc` |
+
+Every local file is byte-for-byte identical to its pinned upstream file. They are
+WebAudioFont conversions of the acoustic grand piano (program 0) and of the programs
+in the table, from the Fluid (R3) General MIDI SoundFont. The upstream WebAudioFont data README points to
 the licence file linked above for its FluidR3-derived presets, which carries
 the original Fluid (R3) release statement quoted below. Both layers are covered
 by the MIT License.

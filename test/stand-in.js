@@ -23,7 +23,7 @@ export function standIn(target, fake) {
 /** Puts a silent, loaded piano (with `overrides`) in place of the sampled one, and Web Audio for it to play on. Returns the undo. */
 export function readyPiano(overrides) {
   const quiet = () => {};
-  const restore = standIn(globalThis.MTT.audioPiano, Object.assign({ preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
+  const restore = standIn(globalThis.MTT.audioSampler, Object.assign({ preload: quiet, unlock: quiet, isReady: () => true, hasFailed: () => false, cancel: quiet,
     note: quiet, events: quiet }, overrides));
   globalThis.AudioContext = class {};
   return function undo() {

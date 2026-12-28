@@ -11,7 +11,7 @@ import diagnose from "../src/core/diagnose.js";
 import notation from "../src/notation.js";
 import staffEditor from "../src/staff-editor.js";
 import audio from "../src/audio.js";
-import audioPiano from "../src/audio-piano.js";
+import audioSampler from "../src/audio-sampler.js";
 import audioInput from "../src/audio-input.js";
 import midiInput from "../src/midi-input.js";
 import rhythmGrade from "../src/rhythm-grade.js";
@@ -45,7 +45,7 @@ import state from "../src/core/state.js";
 
 export default {
   rng, music, topics, objectives, validate, diagnose, notation, staffEditor,
-  audio, audioPiano, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
+  audio, audioSampler, audioInput, midiInput, rhythmGrade, singGrade, srs, practiceItems, itemMemory, curriculum,
   analytics, autoGrade, backlog, storage, practiceDays, trends, answerLog, quizResume, fingerprint, persist, gist, labs, auralGen, content, secondGo, session,
   practiseNext, placement, mock, auralTest, strands, state,
 };

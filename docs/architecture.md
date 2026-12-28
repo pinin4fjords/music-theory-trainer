@@ -18,8 +18,8 @@ Three things stay outside the import graph: `src/theme-boot.js`, a classic scrip
 `<head>` that stamps the saved theme before first paint; `src/audio-capture-worklet.js`,
 loaded by `audioWorklet.addModule`; and the vendored libraries in `src/vendor/`, injected
 with a script tag the first time they are needed. `test/modules.test.js` checks that every
-other file under `src/` is reachable from `main.js`, and `test/offline.test.js` that the
-`sw.js` precache lists every file the page can load.
+other file under `src/` is reachable from `main.js`, and `test/offline.test.js` that
+`sw.js` lists every file the page can load.
 
 Every file opens with a comment saying what it is for, so this map stops at the directories and the
 places to start reading:
@@ -51,7 +51,7 @@ src/
 │   ├── playground/   the Playground's activities
 │   └── explainers/   one page per explainer
 ├── types/            type declarations for the type check
-└── vendor/           VexFlow, WebAudioFont player, piano soundfont (unmodified; injected on first use)
+└── vendor/           VexFlow, WebAudioFont player, piano and other instruments (unmodified; each injected on first use)
 ```
 
 **Where a value belongs:**

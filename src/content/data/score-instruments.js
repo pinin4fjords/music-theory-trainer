@@ -2,10 +2,13 @@
  * their staves, and how each sounds against what is written.
  *
  * Default export: the module's API object.
- *   instrumentsOf(names) -> for each stave { name, label, family, key, interval }, or null for a name not known here.
- *        `label` adds the key; `interval` is [number, quality, 1 up or -1 down] from the
+ *   instrumentsOf(names) -> for each stave { name, label, family, key, interval, player }, or null for a name not known here.
+ *        `player` is what it is heard on (audio-sampler.js PLAYERS); `label` adds the key; `interval` is [number, quality, 1 up or -1 down] from the
  *        written note to the sound, or null
+ *   playerOf(name) -> what a part so named is heard on, or undefined
  */
+import audioSampler from "../../audio-sampler.js";
+
 const STEM = [
   ["Flaut", "flute", "woodwind"], ["Obo", "oboe", "woodwind"], ["Clarinett", "clarinet", "woodwind"],
   ["Fag", "bassoon", "woodwind"], ["Corn", "horn", "brass"], ["Tromb", "trumpet", "brass"],
@@ -28,6 +31,9 @@ const SOUNDS = {
 };
 const KEY = { Es: "E♭", B: "B♭" };
 
+// What plays a part: "solo violin I" is a violin, and cellos lead a bass line that others share.
+const playerOf = (name = "") => (name === "continuo" ? "cello" : audioSampler.PLAYERS.find((player) => name.includes(player)));
+
 function partNamed(printed) {
   const text = printed.trim().replace(/\.$/, "");
   const entry = STEM.filter(([stem]) => text.startsWith(stem)).sort((a, b) => b[0].length - a[0].length)[0];
@@ -38,7 +44,7 @@ function partNamed(printed) {
   const key = built ? KEY[built[1]] || built[1] : null;
   if (kind && !(`${kind} ${key}` in SOUNDS)) return null;
   const interval = name === "double bass" ? [8, "perfect", -1] : (key && SOUNDS[`${kind} ${key}`]) || null;
-  return { name, family, key, interval, label: key ? `${name} in ${key}` : name };
+  return { name, family, key, interval, player: playerOf(name), label: key ? `${name} in ${key}` : name };
 }
 
 // Cellos share a bass stave in a score that has none of their own.
@@ -48,6 +54,6 @@ function instrumentsOf(names) {
   return found.map((p) => (isShared && p && p.name === "double bass" ? partNamed("Violoncello e Basso") : p));
 }
 
-const api = { instrumentsOf };
+const api = { instrumentsOf, playerOf };
 
 export default api;

@@ -1,7 +1,7 @@
 /* audio.js - the sound engine.
  *
- * A tiny Web Audio synth (oscillator + ADSR gain) with no audio files, so the app
- * stays self-contained and offline. Plays single notes, melodic/harmonic intervals,
+ * Times every sound and plays it on sampled instruments (audio-sampler.js), or on a tiny
+ * Web Audio synth where the piano's samples can't be had. Plays single notes, melodic/harmonic intervals,
  * scales and chords, plus raw-frequency playback for the tuning / harmonic-series
  * demos.
  *
@@ -17,7 +17,7 @@
  * Default export: the module's API object.
  */
 import music from "./music.js";
-import audioPiano from "./audio-piano.js";
+import audioSampler from "./audio-sampler.js";
 import listeners from "./core/listeners.js";
 
 const { listenerList } = listeners;
@@ -32,12 +32,14 @@ let endTimer = null;
 const voices = new Set(); // synth oscillators that have not yet ended
 
 // While the sampled piano decodes, sounds wait for it rather than switching
-// timbre mid-exercise; the synth is used only if it never becomes ready.
-const PIANO_WAIT_MS = 10000;
-const PIANO_POLL_MS = 100;
-const { START_LEAD_SEC } = audioPiano;
-let pianoFailed = false;
-let pendingSound = null; // { piano, synth, secs, over, phases }, waiting for the piano
+// timbre mid-exercise; the synth is used only if it never becomes ready. They wait
+// for any other instruments they need too, and the piano stands in for one that never does.
+const SAMPLES_WAIT_MS = 10000;
+const SAMPLES_POLL_MS = 100;
+const { START_LEAD_SEC, PLAYERS } = audioSampler;
+const PIANO = [audioSampler.PIANO];
+const givenUp = new Set(); // instruments no longer waited for, though used after all if they do load
+let pendingSound = null; // { sampled, synth, secs, over, players, phases }, waiting for its instruments
 let readyWaiters = [];
 let waitTimer = null;
 let waitStarted = 0;
@@ -86,14 +88,13 @@ function unlock() {
   // regardless of what they interacted with - doesn't trigger the piano's
   // lazy vendor-script download for sound they've opted out of.
   if (!enabled) return;
-  const piano = audioPiano;
-  if (piano && piano.preload) piano.preload();
-  if (piano && piano.unlock) piano.unlock();
+  if (audioSampler.preload) audioSampler.preload(PIANO);
+  if (audioSampler.unlock) audioSampler.unlock();
 }
 
-// Fetches and decodes the piano ahead of its first sound, unless sound is off.
-function preload() {
-  if (enabled && audioPiano.preload) audioPiano.preload();
+// Fetches and decodes instruments, by default the piano, ahead of their first sound, unless sound is off.
+function preload(players = PIANO) {
+  if (enabled && isAvailable() && audioSampler.preload) audioSampler.preload(players);
 }
 
 function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
@@ -118,12 +119,10 @@ function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
   }
 }
 
-function pianoEngine() {
-  if (!enabled || !isAvailable()) return null;
-  const p = audioPiano;
-  p.preload();
-  // A piano given up on is used after all if it does load.
-  return pianoFailed && !p.isReady() ? null : p;
+// Those of `players` a sound has to wait for.
+function awaited(players) {
+  if (!enabled || !isAvailable()) return [];
+  return players.filter((name) => !givenUp.has(name) && !audioSampler.isReady(name) && !audioSampler.hasFailed(name));
 }
 
 function isLoading() {
@@ -131,7 +130,7 @@ function isLoading() {
 }
 
 /**
- * Whether a sound is playing, waiting for the piano to load, or has a later
+ * Whether a sound is playing, waiting for its instruments to load, or has a later
  * phase to come. On-screen keys do not count, nor does anything where there is
  * no Web Audio to play it.
  */
@@ -156,7 +155,7 @@ function notifyState() {
   notifyPlaying();
 }
 
-/** Subscribe to the "waiting for the piano" state. Returns an unsubscribe. */
+/** Subscribe to the "waiting for instruments to load" state. Returns an unsubscribe. */
 const onLoadingChange = loadingListeners.add;
 
 /** Subscribe to isPlaying() changing. Returns an unsubscribe. */
@@ -200,13 +199,11 @@ function startWaiting() {
   if (waitTimer === null) {
     waitStarted = Date.now();
     waitTimer = globalThis.setInterval(() => {
-      const p = pianoEngine();
-      if (!p || p.isReady()) return finishWaiting();
-      if (p.hasFailed() || Date.now() - waitStarted >= PIANO_WAIT_MS) {
-        pianoFailed = true;
-        finishWaiting();
-      }
-    }, PIANO_POLL_MS);
+      const isOver = Date.now() - waitStarted >= SAMPLES_WAIT_MS;
+      const waiting = awaited(pendingSound ? pendingSound.players : PIANO);
+      if (isOver) waiting.forEach((name) => givenUp.add(name));
+      if (isOver || !waiting.length) finishWaiting();
+    }, SAMPLES_POLL_MS);
   }
   notifyLoading();
 }
@@ -230,26 +227,27 @@ function clearEnd() {
 }
 
 // Never throws: one failed sound must not break a session.
-function playNow({ piano, synth, secs, over }) {
-  const p = piano && pianoEngine();
-  const engine = p && p.isReady() ? p : ensure();
+function playNow({ sampled, synth, secs, over }) {
+  const isSampled = sampled && enabled && isAvailable() && audioSampler.isReady();
+  const engine = isSampled ? audioSampler : ensure();
   if (!engine) return;
   notifySound();
   if (!over) soundsFor(secs);
-  try { (engine === p ? piano : synth)(engine); } catch { /* see above */ }
+  try { (isSampled ? sampled : synth)(engine); } catch { /* see above */ }
 }
 
-// Plays a sound lasting `secs` seconds in place of any other, on the piano when
-// its samples are ready. While they decode, it is held and played once they
-// are. Without `piano`, always plays on the synth. With `over`, it adds to
-// what is sounding, and is dropped if another sound is waiting for the piano.
-function dispatch(piano, synth, secs, { over = false } = {}) {
-  if (!enabled || (over && pendingSound && !pendingSound.over)) return;
+// Plays a sound lasting `secs` seconds in place of any other, on sampled instruments
+// when the piano and the `players` it names are ready. While they decode, it is held
+// and played once they are. Without `sampled`, always plays on the synth. With `over`,
+// it adds to what is sounding, and is dropped if it can't be heard before a sound that is waiting.
+function dispatch(sampled, synth, secs, { over = false, players = [] } = {}) {
+  if (!enabled || (over && pendingSound && !pendingSound.over && awaited(PIANO).length)) return;
   if (!over && !inPhase) halt();
-  const sound = { piano, synth, secs, over, phases: [] };
-  const p = piano && pianoEngine();
-  if (p && !p.isReady()) {
+  const sound = { sampled, synth, secs, over, players: PIANO.concat(players), phases: [] };
+  if (sampled) preload(sound.players);
+  if (sampled && awaited(sound.players).length) {
     pendingSound = sound;
+    if (!over) waitStarted = Date.now();
     startWaiting();
   } else {
     playNow(sound);
@@ -259,8 +257,7 @@ function dispatch(piano, synth, secs, { over = false } = {}) {
 
 /** Whether a sound would play immediately. */
 function isReady() {
-  const p = pianoEngine();
-  return !p || p.isReady();
+  return !awaited(PIANO).length;
 }
 
 /**
@@ -270,6 +267,7 @@ function isReady() {
  * tasks start their response window when the sound starts, not before.
  */
 function ready() {
+  preload();
   if (isReady()) return Promise.resolve(true);
   return new Promise((resolve) => {
     readyWaiters.push(resolve);
@@ -289,7 +287,7 @@ function freqList(notes) {
 const evenSecs = (count, step, dur) => (count - 1) * step + dur;
 
 function note(n, dur = 0.6, options) {
-  dispatch((p) => p.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
+  dispatch((s) => s.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
 }
 
 function synthNotes(c, list) {
@@ -302,12 +300,15 @@ function synthNotes(c, list) {
 
 // Plays the events() `list`. The other play calls use this rather than
 // api.events(), which a slower replay wraps as it does them, stretching twice.
-function playEvents(list, beatSec, secs) {
+// An instrument there is no sound for is left to the piano.
+function playEvents(events, beatSec, secs) {
+  const list = events.map((e) => ({ ...e, player: PLAYERS.includes(e.player) ? e.player : undefined }));
   const inSeconds = () => list.map((e) => ({
     at: e.at * beatSec, secs: e.beats * beatSec * (e.sound != null ? e.sound : 0.88),
-    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1,
+    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player,
   }));
-  dispatch((p) => p.events(inSeconds()), (c) => synthNotes(c, inSeconds()), secs);
+  const players = [...new Set(list.map((e) => e.player))].filter(Boolean);
+  dispatch((s) => s.events(inSeconds()), (c) => synthNotes(c, inSeconds()), secs, { players });
 }
 
 // Notes `step` seconds apart from `from`, each sounding for the whole of `dur`.
@@ -326,10 +327,11 @@ function sequence(notes, step = 0.42, dur = 0.46, velocities) {
 // fixed step — needed for genuine rhythm patterns (mixed note values), as
 // opposed to sequence()'s isochronous pulse. A `null` entry in notes is a
 // rest: silent, but still advances the clock by its duration.
-function sequenceRhythm(notes, durations, beatSec = 0.5, velocities) {
+// `player` names the instrument, by default the piano.
+function sequenceRhythm(notes, durations, beatSec = 0.5, velocities = undefined, player = undefined) {
   let at = 0;
   const list = notes.map((n, i) => {
-    const event = { at, beats: durations[i] || 1, notes: n === null ? [] : [n], vel: velocities && velocities[i] };
+    const event = { at, beats: durations[i] || 1, notes: n === null ? [] : [n], vel: velocities && velocities[i], player };
     at += event.beats;
     return event;
   });
@@ -351,7 +353,8 @@ function chord(notes, dur = 1.1) {
 // An optional `vel` (0-1) sets the event's loudness, and an optional `sound`
 // (0-1) the fraction of its length that sounds (default 0.88), so a rendered
 // performance can carry dynamics and articulation. `isChord` gives a lone note
-// the level of a chord's.
+// the level of a chord's. `player` names the instrument it sounds on
+// (audio-sampler.js PLAYERS), which is the piano if left out.
 function events(list, beatSec = 0.5) {
   playEvents(list, beatSec, Math.max(0, ...list.map((e) => e.at + e.beats)) * beatSec);
 }
@@ -373,9 +376,11 @@ function freqChord(freqs, dur = 1.4) {
 }
 
 // Play two note sequences back-to-back with a one-beat gap between them.
-function sequencePair(notes1, notes2, step = 0.42, dur = 0.46) {
+// `players` names the instrument for each line, by default the piano.
+function sequencePair(notes1, notes2, step = 0.42, dur = 0.46, players = []) {
   const second = notes1.length * step + step;
-  playEvents([...evenEvents(notes1, step, dur), ...evenEvents(notes2, step, dur, second)], 1,
+  const on = (list, player) => list.map((e) => ({ ...e, player }));
+  playEvents([...on(evenEvents(notes1, step, dur), players[0]), ...on(evenEvents(notes2, step, dur, second), players[1])], 1,
     evenSecs(notes1.length + 1 + notes2.length, step, dur));
 }
 
@@ -390,7 +395,7 @@ function isEnabled() { return enabled; }
 // Schedules a later phase of the stimulus being played, `ms` after its start;
 // what it plays adds to the sound rather than replacing it. Unlike a bare
 // setTimeout, a phase is ignored with sound off, waits with its sound
-// for the piano to load, and is dropped by cancel() and by the next sound, so
+// for its instruments to load, and is dropped by cancel() and by the next sound, so
 // it can't leak into whatever comes next.
 function after(fn, ms) {
   if (!enabled) return;
@@ -409,7 +414,7 @@ function after(fn, ms) {
   notifyPlaying();
 }
 
-// Stops what is sounding, queued on the audio clock, waiting for the piano or
+// Stops what is sounding, queued on the audio clock, waiting for its instruments or
 // still to come from after(), and turns away anything waiting on ready().
 function halt() {
   const cut = isPlaying();
@@ -424,7 +429,7 @@ function halt() {
   const waiters = readyWaiters;
   readyWaiters = [];
   waiters.forEach((resolve) => resolve(false));
-  try { audioPiano.cancel(); } catch { /* ok */ }
+  try { audioSampler.cancel(); } catch { /* ok */ }
   if (cut) cutListeners.emit();
 }
 

@@ -8,6 +8,7 @@ let failed;
 let played;
 let stopped;
 const fakePiano = {
+  PLAYERS: globalThis.MTT.audioSampler.PLAYERS,
   preload() {},
   isReady: () => ready,
   hasFailed: () => failed,
@@ -27,7 +28,7 @@ beforeEach(() => {
   played = [];
   stopped = 0;
   loading.length = 0;
-  restorePiano = standIn(globalThis.MTT.audioPiano, fakePiano);
+  restorePiano = standIn(globalThis.MTT.audioSampler, fakePiano);
   globalThis.AudioContext = class {};
   audio.setEnabled(true);
 });
@@ -239,5 +240,75 @@ describe("audio waits for the sampled piano", () => {
     ready = true;
     audio.sequence([64]);
     expect(played).toEqual([[64]]);
+  });
+});
+
+describe("sounds on other instruments", () => {
+  let loaded;
+  let lost;
+  let asked;
+  beforeEach(() => {
+    loaded = new Set(["piano"]);
+    lost = new Set();
+    asked = [];
+    Object.assign(globalThis.MTT.audioSampler, {
+      preload: (names) => asked.push(...names), isReady: (name = "piano") => loaded.has(name), hasFailed: (name) => lost.has(name),
+      events: (list) => played.push(list.map((e) => e.player || "piano")),
+    });
+  });
+  const duet = () => audio.events([{ at: 0, beats: 1, notes: [72], player: "viola" }, { at: 0, beats: 1, notes: [48], player: "tuba" }]);
+
+  it("wait for every instrument they name, and for no other", async () => {
+    duet();
+    loaded.add("viola");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(played).toEqual([]);
+    loaded.add("tuba");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(played).toEqual([["viola", "tuba"]]);
+    expect(new Set(asked)).toEqual(new Set(["piano", "viola", "tuba"]));
+  });
+
+  it("wait as long for a second instrument as for the first", async () => {
+    audio.events([{ at: 0, beats: 1, notes: [72], player: "flute" }]);
+    await vi.advanceTimersByTimeAsync(9000);
+    audio.events([{ at: 0, beats: 1, notes: [72], player: "violin" }]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(played).toEqual([]);
+    loaded.add("violin");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(played).toEqual([["violin"]]);
+  });
+
+  it("leave the on-screen piano playing while they load", () => {
+    const keys = [];
+    globalThis.MTT.audioSampler.note = (n) => keys.push(n);
+    duet();
+    audio.key(60);
+    expect(keys).toEqual([60]);
+  });
+
+  it("are the piano for an instrument there is no sound for", () => {
+    audio.events([{ at: 0, beats: 1, notes: [65], player: "cor anglais" }]);
+    expect(played).toEqual([["piano"]]);
+  });
+
+  it("go ahead without one that fails to load, at once the next time", async () => {
+    loaded.add("viola");
+    lost.add("tuba");
+    duet();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(played).toHaveLength(1);
+    duet();
+    expect(played).toHaveLength(2);
+  });
+
+  it("ask for nothing with sound off, and for no instrument where only the piano plays", () => {
+    audio.sequence([60]);
+    expect(new Set(asked)).toEqual(new Set(["piano"]));
+    asked = [];
+    audio.setEnabled(false);
+    duet();
+    expect(asked).toEqual([]);
   });
 });

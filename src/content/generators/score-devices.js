@@ -13,6 +13,7 @@ import M from "../../music.js";
 import RM from "../../rhythm-model.js";
 import audio from "../../audio.js";
 import staffSound from "../../staff-sound.js";
+import partLayout from "../../part-layout.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 import fourParts from "../four-parts.js";
@@ -24,13 +25,13 @@ const { chordOf, setChords, onTwoStaves } = fourParts;
 const named = (list, name) => list.find((x) => x.name === name);
 const isWord = (x) => `${cap(x.name)}: ${x.is}.`;
 
-function deviceQuestion(ask, spec, { item, list }, { grade, all, where }) {
+function deviceQuestion(ask, spec, { item, list }, { grade, all, where, players }) {
   return withNotes({
     ...asked(ask, spec),
     choices: list,
     answer: item.name,
     explanation: `<b>${cap(item.name)}</b>: ${item.is}. ${where}`,
-    audio: () => audio.events(staffSound.soundOf(spec)),
+    audio: () => audio.events(staffSound.soundOf(spec, players)),
     meta: revision(item, grade),
   }, (c) => isWord(named(all, c)));
 }
@@ -139,7 +140,7 @@ function tuneDeviceQuestion(rng, grade) {
   const names = pool.map((x) => x.name);
   const picked = newItemFromSet(rng, pool, pool.filter((x) => x.lvl === grade), (x) => x.name, (x) => choices(rng, x.name, names));
   return deviceQuestion(`This passage is in <b>${home.label}</b>. Which device does it use?`, tunePassage(rng, picked.item.name, home), picked,
-    { grade, all: TUNE_DEVICES, where: picked.item.where });
+    { grade, all: TUNE_DEVICES, where: picked.item.where, players: partLayout.PLAYERS.duet });
 }
 
 // --- What happens in four parts -----------------------------------------------
@@ -254,7 +255,7 @@ function passageFeatureQuestion(rng, grade) {
   const { name } = picked.item;
   const spec = featurePassage(rng, name, home);
   return deviceQuestion(`This passage is in <b>${home.label}</b>. Which of these does it have?`, spec, picked,
-    { grade, all: PASSAGE_FEATURES, where: whereFeature(name, spec, home) });
+    { grade, all: PASSAGE_FEATURES, where: whereFeature(name, spec, home), players: partLayout.PLAYERS.voices });
 }
 
 const api = { tuneDeviceQuestion, passageFeatureQuestion, crossRelations, TUNE_DEVICES, PASSAGE_FEATURES };

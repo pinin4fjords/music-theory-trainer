@@ -1,5 +1,5 @@
 /* ui/views/credits.js - whose work Motif is built on, linked from every page's
- * footer: the music, the piano sound, the notation, and the sources for facts.
+ * footer: the music, the instruments, the notation, and the sources for facts.
  *
  * THIRD_PARTY_NOTICES.md holds the full notices and exact versions.
  *
@@ -15,8 +15,8 @@ const SOFTWARE = [
   { name: "VexFlow", url: "https://github.com/vexflow/vexflow", by: "Mohit Muthanna Cheppudira and contributors", what: "draws the notation", licence: "MIT" },
   { name: "Bravura", url: "https://github.com/steinbergmedia/bravura", by: "Steinberg", what: "the music font", licence: "SIL Open Font License 1.1" },
   { name: "Academico", by: "Steinberg", what: "the text font used in notation", licence: "SIL Open Font License 1.1" },
-  { name: "WebAudioFont", url: "https://github.com/surikov/webaudiofont", by: "Srgy Surkv", what: "plays the piano sound", licence: "GPL-3.0-or-later; its sound data is MIT" },
-  { name: "Fluid (R3) SoundFont", by: "Frank Wen", what: "the piano recordings", licence: "MIT" },
+  { name: "WebAudioFont", url: "https://github.com/surikov/webaudiofont", by: "Srgy Surkv", what: "plays the instruments", licence: "GPL-3.0-or-later; its sound data is MIT" },
+  { name: "Fluid (R3) SoundFont", by: "Frank Wen", what: "the recordings of the piano and orchestral instruments", licence: "MIT" },
   { name: "structured-clone-es", url: "https://github.com/antfu-collective/structured-clone-es", by: "Andrea Giammarchi", what: "used by VexFlow", licence: "ISC" },
   { name: "Octicons", url: "https://github.com/primer/octicons", by: "GitHub", what: "the GitHub logo", licence: "MIT" },
 ];

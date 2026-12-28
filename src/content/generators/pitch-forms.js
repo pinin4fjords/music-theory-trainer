@@ -176,7 +176,7 @@ function transposedMistakeQuestion(rng) {
       ? `The key signature moves with the notes: ${interval} ${up ? "above" : "below"} that of ${helpers.keyName(key)} ${mode} is that of <b>${helpers.keyName(target)} ${mode}</b>, which has ${helpers.signsText(sig)}.`
       : `${M.spelledName(melody[wrongAt])} moved ${up ? "up" : "down"} ${interval} is <b>${M.spelledName(right[wrongAt])}</b>, not ${M.spelledName(shown[wrongAt])}.`)
       + staffBlock({ ...second, keySignature: sig, notes: right }),
-    audio: () => audio.sequencePair(melody, right),
+    audio: () => audio.sequencePair(melody, right, undefined, undefined, up ? [inst.of] : [undefined, inst.of]),
     meta: { transposingKey: inst.key },
   }, (c) => {
     if (c === place(-1)) return `Move the key ${up ? "up" : "down"} by the same interval as the notes, and this signature is right.`;

@@ -49,13 +49,19 @@ function writtenOut(caption, sign, played) {
   return example(caption, treble([{ ...M.spelled("B", 0, 4), duration: "q", ...sign }, ...notes], spec), staffSound.soundOf(treble(notes)));
 }
 
+// An example heard on the instruments it is for, given as soundOf() takes them.
+const playedBy = (players, caption, spec) => example(caption, spec, staffSound.soundOf(spec, players));
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
-const fourParts = (caption, upper, lower) => example(caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
+const fourParts = (caption, upper, lower) => playedBy(partLayout.PLAYERS.voices, caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
 
-// A written C, then the note an instrument sounds for it.
-const writtenAndHeard = (caption, heard) => example(caption, treble(above(line(`C5:h ${heard}:h`), ["written", "sounds"])));
-const soundsLower = (name, distance, heard) => writtenAndHeard(`What a <b>${name}</b> reads, then what it sounds: ${distance} lower.`, heard);
-const imitated = example("<b>Imitation</b>: the lower part takes up the upper part's figure a bar later, with the same rhythm and the same shape.",
+// A written C on the piano, then the note an instrument sounds for it.
+const writtenAndHeard = (player, caption, heard) => {
+  const spec = treble(above(line(`C5:h ${heard}:h`), ["written", "sounds"]));
+  const [written, sounded] = staffSound.soundOf(spec);
+  return example(caption, spec, [written, { ...sounded, player }]);
+};
+const soundsLower = (name, distance, heard) => writtenAndHeard(name.split(" ")[0], `What a <b>${name}</b> reads, then what it sounds: ${distance} lower.`, heard);
+const imitated = playedBy(partLayout.PLAYERS.duet, "<b>Imitation</b>: the lower part takes up the upper part's figure a bar later, with the same rhythm and the same shape.",
   grand(tune("C5 D5:8 E5:8 F5 E5 E5:h C5:h", { barlines: [4] }), bass(line("C3:w C3 D3:8 E3:8 F3 E3"), { timeSignature: "4/4", barlines: [0] })));
 
 // Four bars of melody in G major that all begin alike.
@@ -63,6 +69,7 @@ const composed = (end) => inKey("G", "major", tune(`G4 A4 B4 D5 C5:h B4 A4 ${end
 
 // Chords in four parts, each written from the bass up: "C3 G3 E4 C5".
 const voices = (key, chords, texts, extra) => partLayout.inVoices({ key, mode: "major" }, chords.map((c) => line(c)), chords.map(() => "h"), { texts, ...extra });
+const inFourParts = (caption, key, chords, texts, extra) => playedBy(partLayout.PLAYERS.voices, caption, voices(key, chords, texts, extra));
 
 // --- The examples --------------------------------------------------------
 
@@ -264,7 +271,7 @@ const EXAMPLES = {
       named("treble", line("C4 Db4 D4 Eb4 E4 F4 F#4 G4 Ab4 A4 Bb4 B4 C5"), { accidentals: "all" })),
   ],
   "g4-passage": [
-    example("A viola line in the <b>alto clef</b>. It opens with a rising perfect 4th, and has a trill in bar 2.",
+    playedBy("viola", "A viola line in the <b>alto clef</b>. It opens with a rising perfect 4th, and has a trill in bar 2.",
       { clef: "alto", timeSignature: "3/4", barlines: [2],
         notes: line("G3 C4 D4 E4:h C4").map((n, i) => (i === 3 ? Object.assign(n, { ornament: "trill" }) : n)) }),
   ],
@@ -310,7 +317,7 @@ const EXAMPLES = {
       lettered({ staves: [
         treble(CONCERT_TUNE.map((n) => M.transpose(n, 2, "major")), inKey("A", "major")),
         treble(CONCERT_TUNE, inKey("G", "major")),
-      ] }), staffSound.soundOf(treble(CONCERT_TUNE))),
+      ] }), staffSound.soundOf(treble(CONCERT_TUNE), "clarinet")),
   ],
   "g5-irregular": [
     example("<b>5/8</b> grouped 3+2, then 2+3. The beams show the grouping.",
@@ -363,20 +370,20 @@ const EXAMPLES = {
         bass(line("E3+E4:h E3+E4:h A2+E4:h"), { barlines: [1], figures: [["6", "4"], ["5", "♯"], null] }))),
   ],
   "g6-part-writing": [
-    example("G major's chord I. The root, G, is doubled. The upper three parts are within an octave of their neighbours.",
-      voices("G", ["G2 D3 B3 G4"], [], { figures: [null] })),
-    example("I to IV in G major. G is in both chords, so the alto keeps it. Tenor and soprano move by step.",
-      voices("G", ["G2 B3 G4 D5", "C3 C4 G4 E5"], ["I", "IV"])),
-    example("What to avoid: tenor and bass are a 5th apart in both chords. These are <b>parallel 5ths</b>.",
-      voices("C", ["F2 C3 C4 A4", "G2 D3 B3 G4"], ["IV", "V"])),
-    example("The same chords, mended. The upper parts move down as the bass goes up.",
-      voices("C", ["F2 C4 A4 F5", "G2 B3 G4 D5"], ["IV", "V"])),
-    example("Ic - V - I in C major. Over the bass G, C falls to B and E to D. Then B, the leading note, rises to C.",
-      voices("C", ["G2 G3 C4 E4", "G2 G3 B3 D4", "C3 G3 C4 E4"], ["Ic", "V", "I"], { figures: [["6", "4"], ["5", "3"], null] })),
+    inFourParts("G major's chord I. The root, G, is doubled. The upper three parts are within an octave of their neighbours.",
+      "G", ["G2 D3 B3 G4"], [], { figures: [null] }),
+    inFourParts("I to IV in G major. G is in both chords, so the alto keeps it. Tenor and soprano move by step.",
+      "G", ["G2 B3 G4 D5", "C3 C4 G4 E5"], ["I", "IV"]),
+    inFourParts("What to avoid: tenor and bass are a 5th apart in both chords. These are <b>parallel 5ths</b>.",
+      "C", ["F2 C3 C4 A4", "G2 D3 B3 G4"], ["IV", "V"]),
+    inFourParts("The same chords, mended. The upper parts move down as the bass goes up.",
+      "C", ["F2 C4 A4 F5", "G2 B3 G4 D5"], ["IV", "V"]),
+    inFourParts("Ic - V - I in C major. Over the bass G, C falls to B and E to D. Then B, the leading note, rises to C.",
+      "C", ["G2 G3 C4 E4", "G2 G3 B3 D4", "C3 G3 C4 E4"], ["Ic", "V", "I"], { figures: [["6", "4"], ["5", "3"], null] }),
     example("I - IV - V in G major <b>for keyboard</b>. The right hand has three notes within an octave. They move down when the bass goes up from C to D.",
       voices("G", ["G2 B4 D5 G5", "C3 C5 E5 G5", "D3 A4 D5 F#5"], ["I", "IV", "V"], { style: "keyboard" })),
-    example("Two bars in F major that end on V. C is in every chord, so the tenor keeps it. The soprano moves by step all the way: F, G, F, E.",
-      voices("F", ["F2 C4 A4 F5", "E3 C4 G4 G5", "F3 C4 A4 F5", "C3 C4 G4 E5"], ["I", "Vb", "I", "V"], { timeSignature: "4/4", barlines: [1] })),
+    inFourParts("Two bars in F major that end on V. C is in every chord, so the tenor keeps it. The soprano moves by step all the way: F, G, F, E.",
+      "F", ["F2 C4 A4 F5", "E3 C4 G4 G5", "F3 C4 A4 F5", "C3 C4 G4 E5"], ["I", "Vb", "I", "V"], { timeSignature: "4/4", barlines: [1] }),
   ],
   "g6-harmony-write": [
     example("Both chords have the main notes of the melody over them. The A is a <b>passing note</b>, moving by step from G to B, so chord I need not have it.",
@@ -412,7 +419,7 @@ const EXAMPLES = {
       grand(treble(line("E5:h C5:h~ C5* B4 C5:h"), { barlines: [1] }), bass(line("C3:h A2:h G2:h C3:h"), { barlines: [1], figures: [[], [], ["4-3"], []] }))),
   ],
   "g8-composition": [
-    example("Two violins over a bass. The first <b>holds</b> C into the next bar, where it clashes with the D below, then falls to B. The second moves while the first holds.",
+    playedBy(["violin", "violin", "cello"], "Two violins over a bass. The first <b>holds</b> C into the next bar, where it clashes with the D below, then falls to B. The second moves while the first holds.",
       { staves: [treble(line("C5:w~ C5:h B4:h C5:w"), { barlines: [0, 2] }), treble(line("G4:h E4:h D4:w E4:w"), { barlines: [1, 2] }), bass(line("C3:w G2:w C3:w"), { barlines: [0, 1] })] }),
     example("A left hand that keeps its <b>pattern</b> through two chords, I and Vb. Each note moves to the nearest one in the next chord.",
       grand(treble(line("E5:h D5:h C5:w"), { barlines: [1] }), bass(line("C3:8 G3:8 E3:8 G3:8 B2:8 G3:8 D3:8 G3:8 C3:w"), { barlines: [7], beams: [[0, 3], [4, 7]] }))),
@@ -430,7 +437,7 @@ const EXAMPLES = {
     soundsLower("horn in E", "a minor 6th", "E4"),
     soundsLower("horn in E♭", "a major 6th", "Eb4"),
     soundsLower("horn in D", "a minor 7th", "D4"),
-    writtenAndHeard("What a <b>trumpet in D</b> reads, then what it sounds: a major 2nd higher.", "D5"),
+    writtenAndHeard("trumpet", "What a <b>trumpet in D</b> reads, then what it sounds: a major 2nd higher.", "D5"),
     imitated,
   ],
   "g7-modulation": [
@@ -461,7 +468,7 @@ const EXAMPLES = {
   "g6-devices": [
     example("<b>Sequence</b>: the figure under 1 comes again a step lower, then lower still, in the same part.",
       tune("E5:q G5:8 F5:8 E5:h D5:q F5:8 E5:8 D5:h C5:q E5:8 D5:8 C5:h", { barlines: [3, 7], beams: [[1, 2], [5, 6], [9, 10]], brackets: [[0, 3, "1"], [4, 7, "2"], [8, 11, "3"]] })),
-    example("<b>Imitation</b>: the lower part copies the upper part a bar later.",
+    playedBy(partLayout.PLAYERS.duet, "<b>Imitation</b>: the lower part copies the upper part a bar later.",
       grand(tune("E5:q G5:8 F5:8 E5:h G5:h E5:h", { barlines: [3], beams: [[1, 2]] }), bass(line("-:w E3:q G3:8 F3:8 E3:h"), { timeSignature: "4/4", barlines: [0], beams: [[2, 3]] }))),
     example("<b>Augmentation</b>: under 2, the notes of 1 are each twice as long. The other way round, it would be <b>diminution</b>.",
       tune("E5:8 F5:8 G5:q E5:h E5:q F5:q G5:h E5:w", { barlines: [3, 6], beams: [[0, 1]], brackets: [[0, 3, "1"], [4, 7, "2"]] })),
