@@ -1,0 +1,14 @@
+# One pull request a month for the development tools, minor and patch updates
+# together. A major version, which can need changes here, gets one of its own.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      development-tools:
+        update-types: [minor, patch]
+      security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]
