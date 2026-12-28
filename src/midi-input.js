@@ -40,7 +40,7 @@ const PEDAL_THRESHOLD = 64;
 const SUSTAIN_CC = 64;
 
 /**
- * @param {{ navigator?: object, now?: () => number }} [opts]
+ * @param {{ navigator?: any, now?: () => number }} [opts]
  */
 function create(opts) {
   opts = opts || {};

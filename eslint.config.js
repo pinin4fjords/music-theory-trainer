@@ -45,6 +45,10 @@ export default [
     languageOptions: { sourceType: "script" },
   },
   {
+    files: ["src/audio-capture-worklet.js"],
+    languageOptions: { globals: globals.audioWorklet },
+  },
+  {
     files: ["sw.js"],
     languageOptions: {
       ecmaVersion: 2022,
@@ -60,6 +64,8 @@ export default [
     rules: {
       ...esX.configs["flat/restrict-to-es2021"].rules,
       "es-x/no-regexp-lookbehind-assertions": "error",
+      // An error's cause is ES2022.
+      "preserve-caught-error": "off",
     },
   },
   {

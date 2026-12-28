@@ -1,5 +1,5 @@
-# One pull request a month for the development tools, minor and patch updates
-# together. A major version, which can need changes here, gets one of its own.
+# Monthly updates. Minor and patch versions of the npm packages come together; a
+# major version, which can need changes here, gets a pull request of its own.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,8 +7,25 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # Packages that need matching versions, so a major version of one brings the others.
+      eslint:
+        patterns: ["eslint", "@eslint/*", "eslint-plugin-*", "globals"]
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
       development-tools:
         update-types: [minor, patch]
       security-fixes:
         applies-to: security-updates
         patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  # The music21 that builds the excerpts is left out, as the data in the repo came from it.
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: monthly

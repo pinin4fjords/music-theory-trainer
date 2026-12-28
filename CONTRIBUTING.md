@@ -300,7 +300,7 @@ A separate CI job checks `src/music.js` against
 [music21](https://github.com/cuthbertLab/music21), an independent Python
 implementation, whenever `src/music.js` changes: intervals, inversions, key
 signatures, scales, diatonic triads and transpositions. To run it locally
-(Python 3.10 or later):
+(Python 3.11 or later):
 
 ```bash
 pip install -r scripts/requirements-crosscheck.txt

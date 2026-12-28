@@ -261,7 +261,7 @@ describe("notation - every generated staff draws", () => {
         try {
           N.render(host, spec);
         } catch (err) {
-          throw new Error(`${id} #${i}: ${err.message}\n${JSON.stringify(spec)}`);
+          throw new Error(`${id} #${i}: ${err.message}\n${JSON.stringify(spec)}`, { cause: err });
         }
         expect(host.querySelector("svg .vf-stave"), id).toBeTruthy();
       }

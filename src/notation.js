@@ -579,6 +579,7 @@ let _ready = false;
 
 function isReady() { return _ready; }
 
+/** @returns {Promise<void>} */
 function injectVendor() {
   return new Promise((resolve, reject) => {
     const doc = globalThis.document;
