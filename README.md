@@ -36,7 +36,7 @@ music in a question, and many questions ask you to write on the staff yourself.
 Many printed extracts are from real pieces. Play them, slow them down, and answer
 questions on what you see. After a listening question on a real piece, you can open its score.
 
-<img src="docs/images/real-music.png" width="700" alt="A printed melody from a real piece, with four flats, slurs and dynamics, beside a numbered set of five questions about it.">
+<img src="docs/images/real-music.png" width="700" alt="A printed melody from a real piece, with four sharps, slurs and dynamics, beside a numbered set of five questions about it.">
 
 ### Find out why
 
