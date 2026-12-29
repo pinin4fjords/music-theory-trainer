@@ -285,6 +285,10 @@ An explainer page is a file in `src/ui/explainers/` that defines
 others, and add the explainer to the group it belongs with in
 `explainerGroups` in `src/content/curriculum.js` so it appears on the Explainers page.
 
+If the page shows or practises what some questions ask, link it from their topic or
+skill in `src/content/study-pages.js`. The same table holds links to labs and Playground
+activities.
+
 Its card, like each Playground card, needs a drawing of its own idea in
 `src/ui/card-pictures.js`; `test/card-pictures.dom.test.js` fails until it has one.
 Draw pitch distances to scale, or say on the drawing that they are not.

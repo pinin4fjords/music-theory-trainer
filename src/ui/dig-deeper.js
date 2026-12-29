@@ -18,19 +18,23 @@ import labApi from "./lab.js";
 import explainerView from "./views/explainer.js";
 import playground from "./views/playground.js";
 
+/** @type {Record<string, { name: string, verb: string, find: Function, render: Function }>} */
 const KINDS = {
   explore: {
     find: (ctx, id) => ctx.content.explainers.find((e) => e.id === id),
+    name: "Explainer",
     verb: "Dig deeper",
     render: (body, ctx, { id }) => explainerView.render(body, ctx, id),
   },
   lab: {
     find: (_ctx, id) => labs.byId(id),
+    name: "Lab",
     verb: "Try lab",
     render: (body, ctx, lab) => { body.appendChild(labApi.render(lab, ctx)); },
   },
   play: {
     find: (_ctx, id) => playground.ACTIVITIES.find((a) => a.id === id),
+    name: "Activity",
     verb: "Try it yourself",
     render: (body, ctx, activity) => playground.open(body, ctx, activity),
   },
@@ -38,7 +42,7 @@ const KINDS = {
 
 function resolve(ctx, page) {
   const [kind, id] = (page || "").split("/");
-  const found = Object.hasOwn(KINDS, kind) && KINDS[kind].find(ctx, id);
+  const found = KINDS[kind] && KINDS[kind].find(ctx, id);
   return found ? { ...KINDS[kind], found } : null;
 }
 
@@ -55,7 +59,7 @@ function openPage(ctx, page, { opener = null, grade = null } = {}) {
   const { C } = ctx;
   let leave = null;
   const stop = () => { if (leave) leave(); leave = null; };
-  const modal = C.openExplainerModal(opener, { onClose: stop });
+  const modal = C.openExplainerModal(opener, { label: resolve(ctx, page).name, onClose: stop });
   show(page);
 
   function show(shown) {
@@ -73,14 +77,19 @@ function openPage(ctx, page, { opener = null, grade = null } = {}) {
   function navigate(view, arg) {
     if (arg && resolve(ctx, `${view}/${arg}`)) { show(`${view}/${arg}`); return; }
     modal.close();
-    if (arg || !Object.hasOwn(KINDS, view)) ctx.router.navigate(view, arg);
+    if (arg || !KINDS[view]) ctx.router.navigate(view, arg);
   }
 }
 
+/**
+ * @param {any} ctx
+ * @param {any} topic
+ * @param {{ objectiveId?: string, play?: boolean, opener?: HTMLElement | null, onOpen?: () => void }} [options]
+ */
 function button(ctx, topic, { objectiveId, play = true, opener = null, onOpen = () => {} } = {}) {
   const page = studyPages.pageFor(topic, objectiveId);
   const target = resolve(ctx, page);
-  if (!target || (!play && target.verb === KINDS.play.verb)) return null;
+  if (!target || (!play && target.name === KINDS.play.name)) return null;
   const btn = link(`${target.verb}: ${target.found.title}`, () => {
     onOpen();
     openPage(ctx, page, { opener: opener || btn, grade: topic.grade });

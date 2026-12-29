@@ -57,7 +57,7 @@ describe("the links under an answer", () => {
 
   it("offer the skill's own page, not its topic's", () => {
     answer("g1-keys", "keys.signature.g1");
-    expect(links()[1]).toBe("Dig deeper: Circle of fifths");
+    expect(links()[1]).toBe("Dig deeper: The circle of fifths");
     answer("g1-keys", "intervals.number.g1");
     expect(links()[1]).toBe("Try it yourself: Find the interval");
   });

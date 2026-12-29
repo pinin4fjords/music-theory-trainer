@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { answerCurrent, openPage } from "./app-harness.js";
+import { answerCurrent, drill, openPage } from "./app-harness.js";
 
 const { content } = globalThis.MTT;
 
@@ -119,10 +119,9 @@ describe("DOM - shared music labs", () => {
   });
 
   it("links answer feedback to a lab without awarding lab mastery", () => {
-    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g3-compound");
-    instance.router.navigate("quiz", { single: topic });
+    drill(instance, "g3-compound", "rhythm.metre.simple-compound");
     answerCurrent();
-    const button = document.querySelector(".reveal .dig-deeper");
+    const button = [...document.querySelectorAll(".reveal .dig-deeper")].at(-1);
     expect(button).toBeTruthy();
     expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
     expect(instance.store.get().labNotes).toEqual({});

@@ -1109,6 +1109,7 @@ describe("DOM - focused curriculum dashboard", () => {
 
   it("offers separate lesson and practice routes from a theory card", () => {
     instance.router.navigate("learn");
+    document.querySelector('[data-curriculum-grade="3"]').click();
     let card = document.querySelector('[data-curriculum-topic="g3-compound"]');
     expect(card.tagName).toBe("ARTICLE");
     expect([...card.querySelectorAll(".curriculum-card-action")].map((button) => button.textContent))
@@ -1119,6 +1120,7 @@ describe("DOM - focused curriculum dashboard", () => {
     expect(instance.router.getParam()).toBe("g3-compound");
 
     instance.router.navigate("learn");
+    document.querySelector('[data-curriculum-grade="3"]').click();
     card = document.querySelector('[data-curriculum-topic="g3-compound"]');
     card.querySelector('[aria-label^="Practice:"]').click();
     expect(instance.router.getCurrent()).toBe("quiz");
@@ -1126,6 +1128,7 @@ describe("DOM - focused curriculum dashboard", () => {
 
   it("opens a topic lab directly from its curriculum card", () => {
     instance.router.navigate("learn");
+    document.querySelector('[data-curriculum-grade="3"]').click();
     const card = document.querySelector('[data-curriculum-topic="g3-compound"]');
     card.querySelector('[aria-label^="Lab:"]').click();
     expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();

@@ -180,8 +180,10 @@ What the app does for a learner, and why it works that way.
   choice would sound. "Replay slower" slows notes played in turn, and the lesson plays every interval
   and chord to compare.
 - **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
-  scales, intervals, chords and harmony, and the science of sound. Lessons and answer feedback link
-  directly to a relevant lab or explainer.
+  scales, intervals, chords and harmony, and the science of sound. Lessons link to a page that
+  goes with them. After an answer, the lesson opens over the question, with the explainer, lab or
+  Playground activity for that skill beside it if one practises or shows what was asked. Closing
+  either returns to the feedback. Activities are not offered before an answer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.
 - **Progress tab**: your level, a checklist for moving up a grade and how to check it, overall accuracy, streaks, and how many

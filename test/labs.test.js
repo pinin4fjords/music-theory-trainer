@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 
 import { counterpointFaults } from "./melody-faults.js";
 
-const { labs, content, music } = globalThis.MTT;
+const { labs, music } = globalThis.MTT;
 
 describe("music lab models", () => {
   it("provides seven shared lab definitions with complete evidence boundaries", () => {
