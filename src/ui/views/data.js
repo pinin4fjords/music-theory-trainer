@@ -483,7 +483,7 @@ function render(main, ctx) {
   }
 
   const logHelp = view.querySelector(".answer-log-card").appendChild(C.help("What does the log keep?", [
-    "For each answer: when it was, the skill and what was asked, your score and how long you took, whether you had help or marked it yourself, your grade, and where the skill stood in the review schedule.",
+    "For each answer: when it was, the skill and what was asked, your score and how long you took, whether you had help or marked it yourself, your grade in that subject, and where the skill stood in the review schedule.",
   ]));
   logHelp.appendChild(C.el(`<p>To read it, make a backup and run <a href="${REPORT_URL}" target="_blank" rel="noopener">this script <span aria-hidden="true">↗</span></a> on it.</p>`));
   const logAnswers = view.querySelector("#log-answers");
@@ -518,7 +518,7 @@ function render(main, ctx) {
   view.querySelector("#restore").addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => importProgress(fileInput.files[0]));
   view.querySelector("#reset").addEventListener("click", () => {
-    const ok = C.ask("Reset all progress? This clears your streak, history and spaced-repetition state. Your grade and preferences are kept. This can't be undone.", true);
+    const ok = C.ask("Reset all progress? This clears your streak, history and spaced-repetition state. Your grades and preferences are kept. This can't be undone.", true);
     if (!ok) return;
     store.reset();
     C.announce("Progress reset.");

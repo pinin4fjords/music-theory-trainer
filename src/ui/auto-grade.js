@@ -129,7 +129,7 @@ function afterSession(ctx, stretchAsked) {
       title: `🎉 You've moved up to Grade ${to}`,
       body: `Theory practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`
         + `${examCoverage.of(from) ? ` The Grade ${from} exam asks for more than is practised here: the Grade ${from} intro lists what.` : ""}`,
-      announce: `Moved up to Grade ${to}.`,
+      announce: `Moved up to Grade ${to} in theory.`,
       undo: `Stay on Grade ${from} for now`,
       undone: `Grade ${to} questions will keep appearing as stretch, and you'll move up once they're reliable.`,
     }
@@ -137,7 +137,7 @@ function afterSession(ctx, stretchAsked) {
       className: "grade-change",
       title: `Back to Grade ${to} for a while`,
       body: `Theory practice now centres on Grade ${to} to firm up the foundations; Grade ${from} questions come back as stretch once it's going well.`,
-      announce: `Moved back to Grade ${to}.`,
+      announce: `Moved back to Grade ${to} in theory.`,
       undo: `Keep Grade ${from}`,
       undone: `If it stays a struggle over your next ${autoGrade.DEMOTE_MIN_ANSWERS} or so Grade ${from} questions, you'll step back again.`,
     };

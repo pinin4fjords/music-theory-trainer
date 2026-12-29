@@ -61,6 +61,14 @@ describe("state - store", () => {
     expect(grades()).toEqual([5, 7]);
   });
 
+  it("leaves aural where it was when the first move of theory is automatic, and is undone", () => {
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
+    const up = { direction: "up", from: 4, to: 5 };
+    store.applyGradeChange(up);
+    store.undoGradeChange(up);
+    expect(store.gradeFor("aural")).toBe(4);
+  });
+
   it("keeps an aural grade set before the first theory grade", () => {
     const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.setSetting("auralGrade", 0);

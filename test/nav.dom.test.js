@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import { bootApp, buttonByText, chooseInHeader, fakeStore, main, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, chooseInHeader, fakeStore, finishSession, main, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
@@ -234,9 +234,9 @@ describe("nav - grade control before a grade is chosen", () => {
 });
 
 describe("nav - separate theory and aural grades", () => {
-  const unitAt = (grades, grade) => {
-    const { content, session } = globalThis.MTT;
-    return session.scheduleUnits(content[grades].find((g) => g.grade === grade).topics.map((t) => ({ ...t, grade })))[0];
+  const unitAt = (curriculum, grade) => {
+    const { content, session, topics } = globalThis.MTT;
+    return session.scheduleUnits(topics.list(content, { curriculum }).filter((t) => t.grade === grade))[0];
   };
   const change = (id) => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
@@ -249,8 +249,8 @@ describe("nav - separate theory and aural grades", () => {
   it.each([
     ["theory session", { curriculum: "written" }, "grade-select"],
     ["aural session", { curriculum: "aural" }, "aural-grade-select"],
-    ["theory drill", () => ({ single: unitAt("grades", 4) }), "grade-select"],
-    ["aural drill", () => ({ single: unitAt("auralGrades", 4) }), "aural-grade-select"],
+    ["theory drill", () => ({ single: unitAt("written", 4) }), "grade-select"],
+    ["aural drill", () => ({ single: unitAt("aural", 4) }), "aural-grade-select"],
   ])("a %s is ended only by a change of its own subject's grade", (_name, arg, own) => {
     boot({ auralGrade: 3 });
     inst.router.navigate("quiz", typeof arg === "function" ? arg() : arg);
@@ -260,6 +260,25 @@ describe("nav - separate theory and aural grades", () => {
     expect(document.getElementById(other).value).toBe("2");
     expect(change(own)).toBe(true);
     expect(document.getElementById(own).value).not.toBe("2");
+    expect(main().firstElementChild).toBe(view);
+  });
+
+  it("the summary of a resumed aural drill answers to the aural grade", () => {
+    inst.router.navigate("quiz", { single: unitAt("aural", 4) });
+    inst.router.navigate("home");
+    buttonByText(/^Resume$/).click();
+    finishSession();
+    const summary = main().firstElementChild;
+    chooseInHeader(2);
+    expect(main().firstElementChild).toBe(summary);
+    chooseInHeader(3, "aural-grade-select");
+    expect(document.querySelector(".topic-label")).toBeTruthy();
+  });
+
+  it.each(["grade-select", "aural-grade-select"])("a level check goes on after a change in #%s", (id) => {
+    inst.router.navigate("placement");
+    const view = main().firstElementChild;
+    chooseInHeader(2, id);
     expect(main().firstElementChild).toBe(view);
   });
 

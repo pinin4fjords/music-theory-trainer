@@ -70,7 +70,7 @@ What the app does for a learner, and why it works that way.
   Objectives the app has no questions for count as not yet demonstrated, so the level
   stops at the highest grade the app can assess and only names any higher grades
   you've started. It's an estimate, not an assessment. A short level check, there and in
-  Settings, suggests a grade to practise at.
+  Settings, suggests a grade to practise theory at.
 - **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.

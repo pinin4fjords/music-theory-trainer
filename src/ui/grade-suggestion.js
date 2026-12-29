@@ -38,7 +38,7 @@ function card(ctx, opts) {
     store.chooseGrade(s.grade);
     store.setSetting("gradeSuggestionDismissed", null);
     if (o.onAccept) {
-      C.announce(`Grade set to ${s.grade}.`, true);
+      C.announce(`Theory grade set to ${s.grade}.`, true);
       o.onAccept(s);
       return;
     }

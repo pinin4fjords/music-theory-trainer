@@ -48,7 +48,7 @@ and `versions` counts the changes saved under each id. It says nothing about the
 | Misses, misconceptions, mocks, aural tests, lessons taught, answer log | Both copies', without repeats, up to the usual limits |
 | Streak and practice days | A day practised on either device counts |
 | `totalAnswered`, `bestStreak`, `daysPracticed` | The larger. This can come out low, but counts nothing twice |
-| `paceSince`, when practice at this grade and session length began | The later |
+| `paceSince`, when practice at these grades and session length began | The later |
 | `weeklyResults` | For each week and grade, the tally with more answers |
 | Settings and lab notes | The latest change to each, by the counts in `changes`. The theory and aural grades count separately |
 | `gradeHistory`, the recent results that move the grade | The latest answers of both copies, by time, less any from before a grade change cleared them. If only one copy has times, the longer list |

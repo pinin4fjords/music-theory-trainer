@@ -87,9 +87,6 @@ function merge(a, b) {
   Object.keys(newer.settings).forEach((key) => { settings[key] = latest(settingName(key), (s) => s.settings[key]); });
   const gradeName = settingName("grade");
   Object.assign(settings, latest(gradeName, (s) => Object.fromEntries(GRADE_SETTINGS.map((key) => [key, s.settings[key]]))));
-  // Before the aural grade had a count of its own, its changes were counted with the theory grade's.
-  const auralName = settingName("auralGrade");
-  if (!changesTo(a, auralName) && !changesTo(b, auralName)) settings.auralGrade = latest(gradeName, (s) => s.settings.auralGrade);
   const logName = settingName("logAnswers");
   if (isTied(logName)) settings.logAnswers = a.settings.logAnswers && b.settings.logAnswers;
   const seconds = (row) => parseInt(row, 10);

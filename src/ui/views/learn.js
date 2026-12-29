@@ -8,14 +8,15 @@ import visuals from "../progress-visuals.js";
 import instrumentSounds from "../instrument-sounds.js";
 import lessonExample from "../lesson-example.js";
 import digDeeper from "../dig-deeper.js";
+import studyLinks from "../study-links.js";
 
 // Renders the lesson for `topicId` from `grades` and returns true, or false
-// when no topic has that id. `home` is the view the Back button returns to.
-function renderLesson(main, ctx, grades, topicId, home) {
+// when no topic has that id. The Back button returns to the lessons of `curriculum`.
+function renderLesson(main, ctx, grades, topicId, curriculum) {
   for (const g of grades) {
     const t = g.topics.find((x) => x.id === topicId);
     if (t) {
-      renderTopic(main, ctx, Object.assign({}, t, { grade: g.grade }), home);
+      renderTopic(main, ctx, Object.assign({}, t, { grade: g.grade }), curriculum);
       return true;
     }
   }
@@ -25,7 +26,7 @@ function renderLesson(main, ctx, grades, topicId, home) {
 function render(main, ctx, arg) {
   const C = ctx.C;
 
-  if (typeof arg === "string" && renderLesson(main, ctx, ctx.content.grades, arg, "learn")) return;
+  if (typeof arg === "string" && renderLesson(main, ctx, ctx.content.grades, arg, "written")) return;
 
   const view = C.el(`
       <div class="view learn-view">
@@ -88,23 +89,23 @@ function lessonParts(ctx, t) {
   return parts;
 }
 
-function renderTopic(main, ctx, t, home) {
+function renderTopic(main, ctx, t, curriculum) {
   const C = ctx.C;
   C.clear(main);
   const v = C.el(`<div class="view"></div>`);
-  v.appendChild(C.button("← Back", () => ctx.router.navigate(home), { className: "ghost" }));
+  v.appendChild(C.button("← Back", () => ctx.router.navigate(studyLinks.LESSON_VIEW[curriculum]), { className: "ghost" }));
   v.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${t.title}</h1>`));
   v.append(...lessonParts(ctx, t));
   const actions = C.el(`<div class="button-row"></div>`);
   actions.appendChild(C.button("Practise this topic", () => ctx.router.navigate("quiz", { single: t })));
-  if (home === "learn") {
+  if (curriculum === "written") {
     actions.appendChild(C.button("Teach me step by step", () => ctx.router.navigate("teach", t.id), { className: "ghost" }));
   }
   // Thread into the science behind the topic.
   const dig = digDeeper.button(ctx, t);
   if (dig) actions.appendChild(dig);
   v.appendChild(actions);
-  v.appendChild(skillsCard(ctx, t, home === "aural" ? "aural" : "written"));
+  v.appendChild(skillsCard(ctx, t, curriculum));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));
 }

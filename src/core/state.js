@@ -118,13 +118,14 @@ function create(opts) {
    * @param {"written"|"aural"} curriculum
    */
   function gradeFor(curriculum) {
-    return (curriculum === "aural" ? state.settings.auralGrade : null) ?? state.settings.grade;
+    const { grade, auralGrade } = state.settings;
+    return curriculum === "aural" ? auralGrade ?? grade : grade;
   }
 
-  // Sets the working grade. The first one set is where aural practice starts too, unless that has a grade.
-  function setWorkingGrade(grade) {
+  // Sets the working grade, and gives aural practice `auralStart` if it has no grade yet.
+  function setWorkingGrade(grade, auralStart = grade) {
     if (state.settings.auralGrade == null) {
-      state.settings.auralGrade = grade;
+      state.settings.auralGrade = auralStart;
       noteChange(mergeProgress.settingName("auralGrade"));
     }
     Object.assign(state.settings, { grade, gradeChosen: true });
@@ -356,7 +357,7 @@ function create(opts) {
   // Undoing wipes the window that triggered the move, so the move has to be
   // earned again rather than fire at the end of the next session.
   function applyGradeChange(change) {
-    setWorkingGrade(change.to);
+    setWorkingGrade(change.to, change.from);
     state.paceSince = clock();
     persist();
     notify();

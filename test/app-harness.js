@@ -85,7 +85,6 @@ export async function openProgressBars() {
   await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
 }
 
-/** Picks a grade in the header. */
 /** Chooses a grade in the header, for theory unless `id` is the aural select's. */
 export function chooseInHeader(grade, id = "grade-select") {
   const select = /** @type {HTMLSelectElement} */ (document.getElementById(id));

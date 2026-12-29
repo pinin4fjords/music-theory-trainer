@@ -55,7 +55,7 @@ function defaultState() {
     daysPracticed: 0,
     lastDay: null,
     practiceDays: [], // recent credited days, newest first (see core/practice-days.js)
-    paceSince: null, // when practice at this grade and session length began (see core/backlog.js)
+    paceSince: null, // when practice at these grades and session length began (see core/backlog.js)
     totalAnswered: 0,
     answersToday: 0,
     answersTodayDay: null,
@@ -350,10 +350,7 @@ function normalizeClean(data) {
   ["sound", "gradeChosen", "midi", "autoGrade", "logAnswers", "backlogNoteHidden"].forEach((k) => {
     if (typeof out.settings[k] !== "boolean") out.settings[k] = defaultState().settings[k];
   });
-  // Saves without an aural grade practised aural at the theory one, or at Initial Grade if auralInitial.
-  const legacyAural = settings.auralInitial === true ? 0 : out.settings.gradeChosen ? out.settings.grade : null;
-  out.settings.auralGrade = auralGradeOrNull(settings.auralGrade) ?? legacyAural;
-  delete out.settings.auralInitial;
+  out.settings.auralGrade = auralGradeOrNull(settings.auralGrade) ?? (out.settings.gradeChosen ? out.settings.grade : null);
   out.answerLog = out.settings.logAnswers ? answerLog.normalize(data.answerLog) : [];
   const dismissed = out.settings.gradeSuggestionDismissed;
   out.settings.gradeSuggestionDismissed = isPlainObject(dismissed) && gradeOrNull(dismissed.from) && gradeOrNull(dismissed.to)

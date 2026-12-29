@@ -138,7 +138,7 @@ describe("automatic grading", () => {
     expect(document.activeElement).toBe(card.querySelector("h1"));
     expect(document.querySelectorAll("#main .moment")).toHaveLength(1);
     await vi.waitFor(() => expect(document.querySelector("[aria-live=assertive]").textContent)
-      .toMatch(/^Moved up to Grade 3\. Session complete\./));
+      .toMatch(/^Moved up to Grade 3 in theory\. Session complete\./));
   });
 
   it.each([

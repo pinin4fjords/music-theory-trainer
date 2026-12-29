@@ -1155,7 +1155,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   .icon-btn.labelled { width: 44px; padding: 0; }
   .icon-btn.labelled > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* The footer has the same link for the few screens too narrow for this one. */
+/* The footer has the same link for phones too narrow for this one. */
 @media (max-width: 379px) { .about-btn { display: none; } }
 .settings-menu {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;

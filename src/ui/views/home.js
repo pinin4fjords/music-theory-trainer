@@ -52,7 +52,7 @@ function render(main, ctx) {
             </div>
             <div class="card onboard-card">
               <h2>What grade are you working towards?</h2>
-              <p class="muted">Theory and aural practice both start at this grade. You can change each of them later, at the top of the page.</p>
+              <p class="muted">${st.settings.auralGrade == null ? "Theory and aural practice both start at this grade. You can change each of them later" : "This is your theory grade. You can change it, or your aural grade"}, at the top of the page.</p>
               <div id="grade-choice"></div>
               <div class="onboard-placement"><span>Preparing for Initial Grade? It has aural tests but no theory.</span><div id="initial-cta"></div></div>
               <div class="onboard-placement"><span>Not sure where to begin?</span><div id="placement-cta"></div></div>
@@ -160,7 +160,7 @@ function render(main, ctx) {
     const saved = ctx.quizResume.load(ctx.resumeStore, ctx.now());
     if (!area || !quizView.isValidSnapshot(saved) || typeof saved.total !== "number") return;
     const panel = C.resumeBox("Resume your session", `${C.escapeHtml(saved.label || "Practice")} - ${C.escapeHtml(resumePosition(saved))}.`, [
-      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: saved.curriculum })],
+      ["Resume", () => ctx.router.navigate("quiz", { resume: true, curriculum: ctx.quizResume.curriculumOf(saved, ctx.content) })],
       ["Discard", () => { ctx.quizResume.clear(ctx.resumeStore); panel.remove(); }, "ghost"],
     ]);
     area.appendChild(panel);
