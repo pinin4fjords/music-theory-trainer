@@ -127,16 +127,21 @@ function intervalNumberQuestion(rng, grade) {
 }
 
 // Grade 3 measures up from the key note, in a key one of whose scales has the interval.
+function aboveKeyNote(rng, name) {
+  const { number, quality } = M.parseIntervalName(name);
+  const { key, mode } = pickGradeKey(rng, 3, (k) => KEY_FORMS[k.mode].some(([form]) => {
+    const [tonic, ...rest] = M.scale(k.key, form);
+    return rest.some((n) => M.interval(tonic, n).name === name);
+  }));
+  const [low] = M.keyScale(key, mode);
+  return { low, high: M.transpose(low, number, quality), key, mode };
+}
+
 function intervalQuestion(rng) {
   const pool = SCOPE[3].intervals;
   const { item, list } = intervalFromSet(rng, pool, SCOPE[3].added.intervals, (name) => intervalChoices(rng, name, pool));
-  const { number, quality } = M.parseIntervalName(item);
-  const { key, mode } = pickGradeKey(rng, 3, (k) => KEY_FORMS[k.mode].some(([form]) => {
-    const [tonic, ...rest] = M.scale(k.key, form);
-    return rest.some((n) => M.interval(tonic, n).name === item);
-  }));
-  const [low] = M.keyScale(key, mode);
-  return inKey(nameIntervalQuestion(rng, 3, [low, M.transpose(low, number, quality)], list), key, mode);
+  const { low, high, key, mode } = aboveKeyNote(rng, item);
+  return inKey(nameIntervalQuestion(rng, 3, [low, high], list), key, mode);
 }
 // An interval to read and name, in any clef of the grade that can hold it.
 // `nameOf` words the names it offers, and `why` ends the explanation.
@@ -277,7 +282,23 @@ function intervalInversionQuestion(rng) {
   }, (c) => `${widthNote(c)} An interval and its inversion together span an octave, 12 semitones.`));
 }
 
-const api = { toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion,
+// Two notes that make an interval the grade names, other than a unison: { low, high }, and
+// before Grade 3, when an interval is only a number of notes up a scale, its { key, mode }.
+function intervalPair(rng, grade) {
+  if (grade < 3) {
+    const { key, mode } = pickGradeKey(rng, grade);
+    const [low, ...rest] = M.keyScale(key, mode);
+    return { low, high: pick(rng, rest), key, mode };
+  }
+  const name = pickInScope(rng, Math.min(grade, 5), "intervals", (n) => semitonesOf(n) > 0);
+  if (grade === 3) return pairOnly(aboveKeyNote(rng, name));
+  if (grade === 4) return pairOnly(g4Named(rng, name));
+  const [low, high] = pick(rng, G5_PAIRS.get(name));
+  return { low, high };
+}
+const pairOnly = ({ low, high }) => ({ low, high });
+
+const api = { intervalPair, toneSemitoneQuestion, intervalNumberQuestion, intervalQuestion,
   g4IntervalQuestion, buildG4IntervalQuestion, buildG5IntervalQuestion, intervalQualityQuestion,
   compoundIntervalQuestion, intervalInversionQuestion };
 

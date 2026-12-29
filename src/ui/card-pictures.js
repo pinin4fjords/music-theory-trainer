@@ -172,6 +172,14 @@ const PICTURES = {
       + barline(end)).join("");
   },
 
+  // From C, with the other note still to find.
+  "find-interval"() {
+    const scale = 0.75, left = 52;
+    return `<g transform="translate(${left} 23) scale(${scale})">${notation.keyboardHTML([60])}</g>`
+      + `<path class="cp-key cp-dash" d="M${left + 13.5 * scale} 18Q${left + 60} -2 ${left + 104} 14"/>`
+      + `<text class="cp-key-fill" transform="translate(${left + 108} 22) scale(1.6)">?</text>`;
+  },
+
   // A voice settling on a note.
   "sing-in-tune": () => line(12, 32, 228, 32, "cp-line cp-dash") + line(12, 48, 228, 48, "cp-line cp-dash")
     + curve(16, 224, (t) => 40 + 32 * Math.exp(-5 * t) * Math.cos(9 * t) + 2 * Math.sin(50 * t) * t, "cp-key"),

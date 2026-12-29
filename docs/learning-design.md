@@ -199,6 +199,8 @@ What the app does for a learner, and why it works that way.
   and compares the result with the composer's. Its comments say what works and what to try;
   only a bar of the wrong length is called a mistake. "Call and response" plays the opening of a
   real melody to play back by ear, a note longer each round, then shows the notes and the composer.
+  "Find the interval" names an interval at the learner's grade to find on the keys, says what a wrong key
+  makes, and shows the answer on a staff, as a key alone can't tell an augmented 4th from a diminished 5th.
   "Sing in tune" shows your pitch against the note as you sing, from one long note through steps and
   short scales to leaps. A note waits until it has been held in tune, so there is nothing to fail,
   and it can be heard again part-way.

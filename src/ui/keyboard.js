@@ -10,9 +10,11 @@
  * written for a MIDI piano takes on-screen presses unchanged.
  *
  * Default export: the module's API object.
- *   create({ from?, to?, label?, sound?, onPress? })
+ *   create({ from?, to?, label?, sound?, onPress?, onTap? })
  *     -> { el, keys(), highlight(midis), centreOn(from, to?), source() }
  * `from`/`to` are MIDI numbers (default C4 to C6); `sound` plays each key.
+ * onPress(midi) runs as a key goes down. onTap(midi) runs as it comes up, unless the finger
+ * went on to scroll the keys.
  */
 import music from "../music.js";
 import audio from "../audio.js";
@@ -77,6 +79,7 @@ function create(options) {
       if (e.detail !== 0) return;
       press(midi);
       release(midi);
+      if (opts.onTap) opts.onTap(midi);
     });
     el.appendChild(key);
   }
@@ -86,6 +89,7 @@ function create(options) {
     const midi = pointerKeys.get(e.pointerId);
     pointerKeys.delete(e.pointerId);
     release(midi);
+    if (opts.onTap && e.type === "pointerup") opts.onTap(midi);
   }
   el.addEventListener("pointerup", lift);
   el.addEventListener("pointercancel", lift);
