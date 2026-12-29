@@ -82,9 +82,9 @@ Every file under `src/` (apart from `theme-boot.js`, the audio worklet and
 - Import the new file from the module that uses it. A file nothing imports is
   never loaded; `test/modules.test.js` fails if a file under `src/` is not
   reachable from `src/main.js`.
-- Add it to the `SHELL` list in `sw.js` so it works offline; `test/offline.test.js`
-  fails until it is there. A large file that few learners need goes in `ON_USE`
-  instead, which keeps it offline once it has been used.
+- Every `.js` file under `src/` is published and kept for offline use, with no list
+  to update. A large file that few learners need can be kept only once it has been
+  used, as the instruments are: see `scripts/package-site.mjs`.
 - Shipped code runs untranspiled on Safari 15, so `npm run lint` rejects newer
   syntax such as top-level `await` and regex lookbehind.
 
