@@ -141,7 +141,7 @@ describe("a connected piano", () => {
   it("stops listening when an explainer opened over a lesson closes", async () => {
     const { inst, midi, strike } = await open("home");
     const subscribe = vi.spyOn(midi, "subscribe");
-    const topic = { explainer: "keyboard" };
+    const topic = { page: "explore/keyboard" };
     const link = digDeeper.button(inst.ctx, topic);
     document.body.appendChild(link);
     link.click();

@@ -145,7 +145,7 @@ describe("a11y - home focus", () => {
 
 describe("a11y - explainer modal focus trap", () => {
   it("Tab wraps from the last focusable element back to the first", () => {
-    instance.router.navigate("learn", "g1-notes");
+    instance.router.navigate("learn", "g4-alto-clef");
     document.querySelector(".dig-deeper").click();
     const panel = document.querySelector(".explainer-modal-panel");
     expect(panel).toBeTruthy();
@@ -158,7 +158,7 @@ describe("a11y - explainer modal focus trap", () => {
   });
 
   it("Shift+Tab wraps from the first focusable element back to the last", () => {
-    instance.router.navigate("learn", "g1-notes");
+    instance.router.navigate("learn", "g4-alto-clef");
     document.querySelector(".dig-deeper").click();
     const panel = document.querySelector(".explainer-modal-panel");
     const focusable = [...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
@@ -169,7 +169,7 @@ describe("a11y - explainer modal focus trap", () => {
   });
 
   it("focus opens inside the panel and Escape restores it to the opener even when focus has drifted out", () => {
-    instance.router.navigate("learn", "g1-notes");
+    instance.router.navigate("learn", "g4-alto-clef");
     const dig = document.querySelector(".dig-deeper");
     dig.click();
     expect(document.querySelector(".explainer-modal-panel").contains(document.activeElement)).toBe(true);
@@ -182,7 +182,7 @@ describe("a11y - explainer modal focus trap", () => {
 
 describe("a11y - explainer modal lifetime", () => {
   it("makes the page behind inert while open, but not the live region", () => {
-    instance.router.navigate("learn", "g1-notes");
+    instance.router.navigate("learn", "g4-alto-clef");
     document.querySelector(".dig-deeper").click();
     expect(document.getElementById("main").hasAttribute("inert")).toBe(true);
     expect(document.querySelector("header.appbar").hasAttribute("inert")).toBe(true);
@@ -192,7 +192,7 @@ describe("a11y - explainer modal lifetime", () => {
   });
 
   it("closes when the learner navigates away, along with its key handler", () => {
-    instance.router.navigate("learn", "g1-notes");
+    instance.router.navigate("learn", "g4-alto-clef");
     document.querySelector(".dig-deeper").click();
     const removed = vi.spyOn(document, "removeEventListener");
     instance.router.navigate("home");

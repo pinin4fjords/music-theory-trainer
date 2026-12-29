@@ -106,6 +106,14 @@ function create(options) {
     });
   }
 
+  // Shades the keys between two notes, or none if either is null.
+  function span(a, b) {
+    keys().forEach((k) => {
+      const midi = +k.dataset.midi;
+      k.classList.toggle("iv-span", a !== null && b !== null && (midi - a) * (midi - b) < 0);
+    });
+  }
+
   // Scrolls the keys from `from` to `to` to the middle.
   function centreOn(from, to = from) {
     const at = (midi) => keys().find((k) => +k.dataset.midi === midi).getBoundingClientRect();
@@ -121,7 +129,7 @@ function create(options) {
     return src;
   }
 
-  return { el, keys, highlight, centreOn, source };
+  return { el, keys, highlight, span, centreOn, source };
 }
 
 const api = { create };

@@ -146,8 +146,7 @@ describe("a header menu opened over a question", () => {
 describe("an explainer opened over a question", () => {
   const open = (sound) => {
     const inst = bootApp({ seed: "leaving", sound });
-    const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
-    inst.router.navigate("quiz", { single: topicOf(() => question(), { explainer: topic.explainer, why: "Because." }) });
+    inst.router.navigate("quiz", { single: topicOf(() => question(), { page: "explore/keyboard", why: "Because." }) });
     main().querySelector(".new-topic-actions .dig-deeper").click();
     expect(document.querySelector(".explainer-modal-overlay")).toBeTruthy();
     return inst;
@@ -165,10 +164,9 @@ describe("an explainer opened over a question", () => {
   it("keeps a connected piano off the staff until it closes", async () => {
     const { midi, press } = await connectedPiano();
     const inst = bootApp({ seed: "leaving", midi });
-    const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
     const buildTask = { clef: "treble", columns: [[{ letter: "C", accidental: 0, octave: 4 }]], target: [{ letter: "E", accidental: 0, octave: 4 }] };
     const q = question({ choices: ["Correct", "Not yet"], answer: "Correct", buildTask });
-    inst.router.navigate("quiz", { single: topicOf(() => q, { explainer: topic.explainer }) });
+    inst.router.navigate("quiz", { single: topicOf(() => q, { page: "explore/keyboard" }) });
     const staff = () => main().querySelector(".build-panel").innerHTML;
     const before = staff();
     main().querySelector(".new-topic-actions .dig-deeper").click();
@@ -184,8 +182,7 @@ describe("an explainer opened over a question", () => {
 
   it("stops the sound of the page it covers", () => {
     const inst = bootApp({ seed: "leaving", sound: true });
-    const topic = inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
-    inst.router.navigate("learn", topic.id);
+    inst.router.navigate("learn", "g4-alto-clef");
     audio.sequence(["C4"]);
     main().querySelector(".dig-deeper").click();
     expect(played.at(-1)).toBe("cancel");

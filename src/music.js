@@ -121,6 +121,7 @@ function spelledName(n, { unicode = true } = {}) {
 const ASCII_NOTE = /(^|[^A-Za-z0-9#&])([A-G](?:bb?|##?))(?![A-Za-z])/g;
 
 // HTML tags and their attributes are left untouched.
+function prettyName(note) { return prettyAccidentals(spelledName(note)); }
 function prettyAccidentals(text) {
   const glyphs = (_, before, name) => before + spelledName(parseSpelled(name));
   return String(text).split(/(<[^>]*>)/)
@@ -612,7 +613,7 @@ const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
   MAJOR_SIGNATURES, SHARP_ORDER, FLAT_ORDER, BEAT_UNIT,
   noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pcOf, pitchClass, scaleOffsets,
-  spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, spokenAccidentals, parseSpelled, sameSound,
+  spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, prettyName, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, plainSpelling, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
   scale, scaleInDirection, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,

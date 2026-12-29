@@ -29,7 +29,7 @@ const SEMIBREVE = { duration: "w" };
 // is open so that coming back brings a new phrase.
 let turn = null;
 
-const pretty = (note) => M.prettyAccidentals(M.spelledName(note));
+const pretty = M.prettyName;
 const count = (n) => `${n} ${n === 1 ? "note" : "notes"}`;
 
 function nextPhrase(ctx) {

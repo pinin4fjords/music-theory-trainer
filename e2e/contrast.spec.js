@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import content from "../src/content/index.js";
 import itemMemory from "../src/core/item-memory.js";
 import practiceItems from "../src/core/practice-items.js";
 import quizResume from "../src/core/quiz-resume.js";
@@ -232,8 +231,7 @@ for (const theme of THEMES) {
         await expectReadable(page, "the settings menu");
         await page.keyboard.press("Escape");
 
-        const { id } = content.grades.flatMap((g) => g.topics).find((t) => t.explainer);
-        await visit(page, `learn/${id}`);
+        await visit(page, "learn/g4-alto-clef");
         await page.locator("#main .dig-deeper").first().click();
         await expect(page.locator(".explainer-modal-panel")).toBeVisible();
         await expectReadable(page, "an explainer in a dialog");

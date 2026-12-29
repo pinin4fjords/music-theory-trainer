@@ -175,7 +175,7 @@ describe("axe rule sweep - returning learner", () => {
   });
 
   it("with an explainer open in a modal", async () => {
-    inst.router.navigate("learn", writtenTopics[0].id);
+    inst.router.navigate("learn", "g4-alto-clef");
     document.querySelector(".dig-deeper").click();
     expect(document.querySelector(".explainer-modal-overlay")).not.toBeNull();
     expect(await violations()).toEqual([]);

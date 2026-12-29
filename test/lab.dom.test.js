@@ -109,7 +109,7 @@ describe("DOM - shared music labs", () => {
   });
 
   it("links a lesson directly to its relevant lab in the explainer modal", () => {
-    instance.router.navigate("learn", "g1-time");
+    instance.router.navigate("learn", "g3-compound");
     const button = document.querySelector(".dig-deeper");
     expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
     button.click();
@@ -119,7 +119,7 @@ describe("DOM - shared music labs", () => {
   });
 
   it("links answer feedback to a lab without awarding lab mastery", () => {
-    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g1-time");
+    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g3-compound");
     instance.router.navigate("quiz", { single: topic });
     answerCurrent();
     const button = document.querySelector(".reveal .dig-deeper");

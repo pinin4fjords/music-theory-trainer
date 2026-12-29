@@ -51,6 +51,14 @@ describe("the intervals to find", () => {
     }
   });
 
+  it("know a natural 7th as outside the harmonic minor, and count what the grade has not named", () => {
+    const minor = { grade: 2, given: M.parseSpelled("A", 4), wanted: M.parseSpelled("G#", 5), name: "7th", way: "above", scale: { name: "A harmonic minor", notes: M.keyScale("A", "minor") } };
+    expect(plain(game.missText(minor, 79))).toBe("That key is not in A harmonic minor. Go up its scale, counting A as 1.");
+    const major = { grade: 3, given: M.parseSpelled("C", 4), wanted: M.parseSpelled("G", 4), name: "perfect 5th", way: "above", scale: null };
+    expect(plain(game.missText(major, 66))).toBe("That is F♯: 6 semitones. A perfect 5th is 7 semitones.");
+    expect(plain(game.missText({ ...major, grade: 4 }, 66))).toBe("That is F♯, an augmented 4th: 6 semitones. A perfect 5th is 7 semitones.");
+  });
+
   it("explain a key that has another name, and only then", () => {
     const text = (given, wanted, name) => plain(game.answerText({ given: M.parseSpelled(given, 4), wanted: M.parseSpelled(wanted, 4), way: "above", name }));
     expect(text("C", "G#", "augmented 5th")).toBe("G♯ is an augmented 5th above C: 8 semitones. Written as C and A♭, the same keys make a minor 6th. Only the spelling tells them apart.");
@@ -72,20 +80,16 @@ describe("Find the interval", () => {
     inst.router.navigate("play", "find-interval");
     return inst;
   }
-  // The answer, found by asking for it and coming back to the same interval.
+  // The key given and the one asked for above it, at a grade that names an interval in full.
   function answerKey() {
     const [given] = lit();
-    button(/^Show me$/).click();
-    const wanted = lit().find((m) => m !== given);
-    return { given, wanted };
+    const { number, quality } = M.parseIntervalName(/^Find the (.+) above /.exec(main().querySelector("h2").textContent)[1]);
+    return { given, wanted: given + M.intervalSemitones(number, quality) };
   }
 
   it("says what a wrong key makes, waits for the right one, and then shows it on a staff", () => {
-    const inst = open();
+    open();
     const { given, wanted } = answerKey();
-    inst.router.navigate("play");
-    inst.router.navigate("play", "find-interval");
-    expect(lit()).toEqual([given]);
     const wrong = wanted === given + 1 ? given + 2 : given + 1;
     tapKey(keys(), wrong);
     expect(status()).toMatch(/^That is/);
@@ -100,6 +104,14 @@ describe("Find the interval", () => {
     expect(lit()).toHaveLength(1);
   });
 
+  it("silences the last interval before asking the next", () => {
+    open();
+    tapKey(keys(), answerKey().wanted);
+    const cancel = vi.spyOn(audio, "cancel");
+    button(/^Next interval$/).click();
+    expect(cancel).toHaveBeenCalled();
+  });
+
   it("does not take a swipe along the keys for an answer", () => {
     open();
     const key = [...keys().querySelectorAll(".kb-key:not(.active)")][0];
@@ -112,13 +124,13 @@ describe("Find the interval", () => {
   it("takes the answer from the floating piano, and from a connected one with the given note held", async () => {
     const { midi, press } = await connectedPiano();
     const inst = open({ midi });
-    const { given, wanted } = answerKey();
-    const again = () => { inst.router.navigate("play"); inst.router.navigate("play", "find-interval"); };
-    again();
     document.querySelector(".piano-open").click();
-    tapKey(document.querySelector(".piano-dock"), wanted);
+    tapKey(document.querySelector(".piano-dock"), answerKey().wanted);
     expect(status()).toMatch(/^Yes/);
-    again();
+    inst.router.navigate("play");
+    inst.router.navigate("play", "find-interval");
+    expect(shown(), "a finished interval was asked again").toBe(false);
+    const { given, wanted } = answerKey();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     press(given);
     press(wanted);
@@ -130,7 +142,7 @@ describe("Find the interval", () => {
     vi.spyOn(audio, "sequence").mockImplementation(() => {});
     const inst = open();
     const before = learnerRecord(inst);
-    answerKey();
+    button(/^Show me$/).click();
     button(/^Next interval$/).click();
     expect(learnerRecord(inst)).toBe(before);
     button(/^How big is an interval/).click();
