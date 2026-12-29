@@ -25,10 +25,11 @@ describe("music lab models", () => {
     expect(labs.centsBetween(440, 550)).toBeCloseTo(386.3137, 4);
     expect(labs.beatFrequency(440, 443)).toBe(3);
 
-    const result = labs.byId("frequency-cents").calculate({ base: "220", ratio: "1.5" });
-    expect(result.headline).toBe("220 Hz → 330 Hz");
-    expect(result.values[1][1]).toBe("701.96 cents");
-    expect(result.visual).toMatchObject({ kind: "pitch-ratio", lower: 220, upper: 330 });
+    const step = (base, by) => labs.byId("frequency-cents").calculate({ base, step: by });
+    expect(["45", "57", "69"].map((base) => step(base, "add").headline)).toEqual(["A to A: an octave", "A to E: a perfect 5th", "A to C♯: a major 3rd"]);
+    expect(step("57", "fifth").text).toBe("From A at 220 hertz up to E at 330 hertz is a perfect 5th, or 702 cents. The difference is 110 hertz.");
+    expect(step("69", "third").values.at(-1)).toEqual(["This C♯", "14 cents lower than the piano's"]);
+    expect(step("45", "octave").visual).toEqual({ kind: "pitch-ratio", notes: ["A2", "A3"], midis: [45, 57], cents: 1200 });
 
     const beats = labs.byId("beating").calculate({ base: "440", offset: "3" });
     expect(beats.visual).toEqual({ kind: "beats", note: "A4", beats: 3 });
@@ -37,21 +38,31 @@ describe("music lab models", () => {
 
   it("uses the ideal-string equation with SI units", () => {
     expect(labs.stringFrequency(0.5, 100, 0.01)).toBeCloseTo(100, 10);
-    const result = labs.byId("string-pitch").calculate({ length: "50", tension: "100", density: "10" });
-    expect(result.headline).toBe("Fundamental ≈ 100 Hz");
-    expect(result.visual).toEqual({
-      kind: "string",
-      fraction: 0.5 / 1.2,
-      label: "41.7 percent of the full string is vibrating.",
-    });
+    const string = (length, tension = "1", weight = "1") => labs.byId("string-pitch").calculate({ length, tension, weight });
+    expect(string("120").headline).toBe("A, the same as the open string");
+    expect(["60", "80", "90", "96"].map((length) => string(length).headline)).toEqual([
+      "A, an octave above the open string", "E, a perfect 5th above the open string",
+      "D, a perfect 4th above the open string", "C♯, a major 3rd above the open string",
+    ]);
+    expect(string("120", "4").headline).toBe("A, an octave above the open string");
+    expect(string("120", "1", "4").headline).toBe("A, an octave below the open string");
+    expect(string("60", "4").headline).toBe("A, two octaves above the open string");
+    expect(string("80").visual).toEqual({ kind: "string", notes: ["A2", "E3"], share: 2 / 3, label: "67% of the string is vibrating." });
+  });
+
+  it("lights each note as it sounds, whichever stave it is on", () => {
+    const starts = (length, tension) => labs.byId("string-pitch").calculate({ length, tension, weight: "1" }).audio.starts;
+    expect(starts("80", "1")).toEqual([0, 1]);
+    expect(starts("60", "4"), "the upper stave is drawn first").toEqual([1, 0]);
   });
 
   it("describes an absent fundamental without adding it to the spectrum", () => {
-    const result = labs.byId("harmonic-spectrum").calculate({ fundamental: "110", spectrum: "missing" });
+    const result = labs.byId("harmonic-spectrum").calculate({ fundamental: "45", spectrum: "missing" });
     expect(result.audio.frequencies).toEqual([220, 330, 440, 550, 660]);
-    expect(result.headline).toMatch(/absent but implied/);
+    expect(result.audio.levels).toEqual([1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6]);
+    expect(result.headline).toMatch(/Nothing sounds at 110 Hz/);
     expect(result.text).toMatch(/110 hertz itself is missing/);
-    expect(result.visual).toEqual({ kind: "spectrum", fundamental: 110, partialNumbers: [2, 3, 4, 5, 6] });
+    expect(result.visual).toMatchObject({ note: "A2", partialNumbers: [2, 3, 4, 5, 6] });
   });
 
   it("follows either line, and softens the other one", () => {

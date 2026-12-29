@@ -48,6 +48,15 @@ const bass = (notes, extra) => Object.assign({ clef: "bass", notes }, extra);
 const inKey = (key, mode, extra) => Object.assign({ keySignature: M.keySignature(key, mode) }, extra);
 
 const grand = (upper, lower) => ({ brace: true, staves: [upper, lower] });
+// One line of notes on a piano's two staves, from middle C up on the upper one, or on one stave if they all fit.
+const MIDDLE_C = 60;
+const acrossStaves = (notes) => {
+  const isUpper = (n) => M.spelledToMidi(n) >= MIDDLE_C;
+  if (notes.every(isUpper)) return treble(notes);
+  if (!notes.some(isUpper)) return bass(notes);
+  const on = (wanted) => notes.map((n) => (isUpper(n) === wanted ? n : { rest: true }));
+  return grand(treble(on(true)), bass(on(false)));
+};
 // A major key's signature on a stave for each of `clefs`.
 const signature = (key, clefs) => ({ staves: clefs.map((clef) => ({ clef, notes: [], ...inKey(key, "major") })) });
 const keyScale = (key, type, texts, clef) => {
@@ -103,6 +112,6 @@ function inClef(shown, clef) {
   });
 }
 
-const api = { line, above, treble, bass, inKey, grand, signature, keyScale, scaleInBothClefs, lettered, named, DEGREES, example, inClef };
+const api = { line, above, treble, bass, inKey, grand, acrossStaves, signature, keyScale, scaleInBothClefs, lettered, named, DEGREES, example, inClef };
 
 export default api;

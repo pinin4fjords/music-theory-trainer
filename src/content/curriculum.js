@@ -927,7 +927,7 @@ const explainerGroups = [
   { title: "The science of sound", explainers: [
     { id: "monochord", title: "How a string makes a note", blurb: "Shorten or tighten a string and hear the pitch change." },
     { id: "harmonic-series", title: "The harmonic series", blurb: "One string, many notes at once." },
-    { id: "timbre", title: "Why instruments sound different", blurb: "Take harmonics out of a note, then hear one tune on many instruments." },
+    { id: "timbre", title: "Why instruments sound different", blurb: "Hear one tune on many instruments, then take harmonics out of a note." },
     { id: "consonance", title: "Why close notes beat", blurb: "Move two notes closer together and listen for the beats." },
     { id: "cents", title: "Why equal steps aren't equal in hertz", blurb: "Hear why an octave is a doubling, and what a cent measures." },
     { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Compare a pure 3rd with a piano's, and hear why both can't fit." },

@@ -985,16 +985,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 .lab-visual:empty { display: none; }
 .lab-diagram { display: block; width: 100%; max-width: 560px; margin: 0 auto; overflow: visible; }
-.lab-visual-label { fill: var(--ink-soft); font-size: 11px; font-weight: 700; font-family: inherit; letter-spacing: .04em; text-transform: uppercase; }
 .lab-visual-value { fill: var(--ink); font-size: 11px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .lab-visual-small { fill: var(--ink-soft); font-size: 10px; font-family: inherit; }
 .lab-visual-caption { margin: 4px 0 0; color: var(--ink-soft); font-size: var(--text-small); text-align: center; }
 
-.lab-pitch-axis, .lab-pitch-tick { stroke: var(--line-mark); stroke-width: 1.5; }
+.lab-ruler-key { fill: var(--paper); stroke: var(--line-mark); }
+.lab-ruler-key.is-black { fill: var(--ink-soft); }
 .lab-pitch-span { stroke: var(--accent); stroke-width: 3; }
-.lab-pitch-marker { stroke: var(--paper); stroke-width: 2; }
-.lab-pitch-lower { fill: var(--ink-soft); }
-.lab-pitch-upper { fill: var(--accent); }
 .lab-pitch-cents { fill: var(--accent); font-size: 11px; font-weight: 700; font-family: inherit; }
 
 .lab-beat-axis { stroke: var(--line-mark); stroke-width: 1; }
@@ -1005,8 +1002,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-spectrum-bar { fill: var(--line-mark); }
 .lab-spectrum-bar.is-active { fill: var(--accent); }
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.lab-spectrum-missing { fill: var(--accent); font-size: 9.5px; font-weight: 700; font-family: inherit; text-transform: uppercase; }
-
 
 .lab-string-box { fill: var(--paper); stroke: var(--line-strong); stroke-width: 1.5; }
 .lab-string-wave { fill: none; stroke: var(--accent); stroke-width: 2.5; }
@@ -1064,11 +1059,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   .lab-result dl > div { align-items: flex-start; flex-direction: column; gap: 1px; }
   .lab-result dd { text-align: left; }
   .lab-note-fields { grid-template-columns: 1fr; }
-  .lab-visual-label { font-size: 17px; }
-  .lab-visual-value { font-size: 17px; }
+  .lab-visual-value, .lab-string text { font-size: 17px; }
   .lab-visual-small { font-size: 15px; }
   .lab-pitch-cents { font-size: 16px; }
-  .lab-spectrum-missing { font-size: 15px; }
 }
 
 /* --- Playground --------------------------------------------------------- */
@@ -1598,14 +1591,12 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .comma-spiral-svg { width: 100%; max-width: 320px; margin: 6px auto 4px; display: block; }
 .csp-ref { fill: none; stroke: var(--line-mark); stroke-dasharray: 5 3; stroke-width: 1.5; }
 .csp-node { fill: var(--paper); stroke: var(--line-mark); stroke-width: 1.5; }
+.csp-node.sounded { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
 .csp-label { fill: var(--ink); font-size: 11.5px; font-weight: 700; font-family: inherit; }
 .csp-arrival { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
 .csp-arrival-label { fill: var(--accent); font-size: 10px; font-weight: 700; font-family: inherit; }
 .csp-gap { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 .csp-gap-text { fill: var(--accent); font-size: 10px; font-weight: 700; font-family: inherit; }
-.csp-footnote { fill: var(--ink-faint); font-size: 9.5px; font-family: inherit; }
-.csp-center { fill: var(--bg-2); stroke: var(--line); stroke-width: 1; }
-.csp-center-label { fill: var(--ink-soft); font-size: 9px; font-weight: 600; font-family: inherit; }
 .csp-c { stroke: var(--ink-soft); stroke-width: 2; }
 
 /* --- Harmonic series pitch ruler ----------------------------------------- */

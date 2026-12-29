@@ -100,12 +100,22 @@ function preload(players = PIANO) {
   if (enabled && isAvailable() && audioSampler.preload) audioSampler.preload(players);
 }
 
+const PARTIALS = 6;
+let wave = null;
+// A note with its first partials, each softer than the last. A triangle wave lacks the even ones,
+// and beats between two notes come from the partials that nearly match.
+function stringWave() {
+  const loudness = Float32Array.from({ length: PARTIALS + 1 }, (_, n) => (n ? 1 / n : 0));
+  wave = wave || ctx.createPeriodicWave(new Float32Array(PARTIALS + 1), loudness);
+  return wave;
+}
+
 function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
   if (!ctx || !master || !Number.isFinite(freq)) return;
   try {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
-    osc.type = type;
+    if (type === "string") osc.setPeriodicWave(stringWave()); else osc.type = type;
     osc.frequency.value = freq;
     const a = 0.012, rel = 0.18;
     env.gain.setValueAtTime(0, when);
@@ -361,17 +371,19 @@ function events(list, beatSec = 0.5) {
 
 // freqSequence and freqChord use raw frequencies for physics demos (harmonic
 // series, monochord) where exact Hz matters more than timbre — keep synthesis.
-function freqSequence(freqs, step = 0.5, dur = 0.5) {
+/** `type` is an oscillator's wave, or "string" for a note with partials. */
+function freqSequence(freqs, step = 0.5, dur = 0.5, type = "triangle") {
   dispatch(null, (c) => {
     const t0 = c.currentTime + START_LEAD_SEC;
-    freqs.forEach((f, i) => tone(f, t0 + i * step, dur));
+    freqs.forEach((f, i) => tone(f, t0 + i * step, dur, 0.25, type));
   }, evenSecs(freqs.length, step, dur));
 }
 
-function freqChord(freqs, dur = 1.4) {
+/** `levels` sets how loud each tone is, from 0 to 1. */
+function freqChord(freqs, dur = 1.4, { type = "triangle", levels = freqs.map(() => 1) } = {}) {
   dispatch(null, (c) => {
     const t0 = c.currentTime + START_LEAD_SEC;
-    steady = freqs.map((f) => tone(f, t0, dur, 0.16));
+    steady = freqs.map((f, i) => tone(f, t0, dur, 0.16 * levels[i], type));
   }, dur);
 }
 

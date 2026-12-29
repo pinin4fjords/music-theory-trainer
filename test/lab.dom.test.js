@@ -44,9 +44,9 @@ describe("DOM - shared music labs", () => {
     });
   });
 
-  it("puts one tune on many instruments under the timbre lab", () => {
+  it("puts one tune on many instruments above the timbre lab", () => {
     instance.router.navigate("explore", "timbre");
-    const buttons = [...document.querySelectorAll(".music-lab ~ .card .instrument-sounds button")];
+    const buttons = [...document.querySelectorAll(".card:has(~ .music-lab) .instrument-sounds button")];
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toContain("Clarinet: hear a tune");
     expect(new Set(buttons.map((b) => b.textContent)).size).toBe(buttons.length);
   });
@@ -70,8 +70,8 @@ describe("DOM - shared music labs", () => {
     const twoThirds = [...document.querySelectorAll(".lab-preset")].find((button) => button.textContent.includes("Two-thirds"));
     twoThirds.click();
     expect(Number(document.querySelector('[data-lab-control="length"]').value)).toBe(80);
-    expect(document.querySelector(".lab-visual-caption").textContent).toMatch(/66.7 percent/);
-    expect(document.querySelector(".lab-result-headline").textContent).toBe("Fundamental ≈ 79.06 Hz");
+    expect(document.querySelector(".lab-visual-caption").textContent).toBe("67% of the string is vibrating.");
+    expect(document.querySelector(".lab-result-headline").textContent).toBe("E, a perfect 5th above the open string");
   });
 
   it("autosaves one optional note on its lab without changing mastery", () => {

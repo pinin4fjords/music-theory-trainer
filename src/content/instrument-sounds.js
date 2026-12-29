@@ -5,6 +5,7 @@
  * Default export: the module's API object.
  *   NAMES            the instruments that can be heard, as data/instruments.js names them
  *   families(grade)  those met by a grade, [{ family, names }]
+ *   tune             the tune as a stave to draw
  *   tuneOn(name)     the tune as audio.events() takes it, at a pitch that suits the instrument
  */
 import staffSound from "../staff-sound.js";
@@ -34,6 +35,6 @@ function tuneOn(name) {
   return staffSound.soundOf(treble(notes), name);
 }
 
-const api = { NAMES, families, tuneOn };
+const api = { NAMES, families, tune: treble(TUNE), tuneOn };
 
 export default api;
