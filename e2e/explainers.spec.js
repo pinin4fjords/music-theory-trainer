@@ -65,3 +65,24 @@ test("a lab recalculates as a control moves and plays both tones it compares", a
   await expect(result).toContainText("1 beat per second");
   expect((await audioState(page)).starts, "the notes slide into tune, and do not start again").toBe(2);
 });
+
+for (const [route, button] of [
+  ["play/finish-tune", "Hear the opening"],
+  ["play/finish-tune", "Hear it with my ending"],
+  ["play/sing-in-tune", "Hear it"],
+  ["explore/build-triads", "Arpeggiate"],
+]) {
+  test(`${route} lights the notes as they sound: ${button}`, async ({ page }) => {
+    await open(page, route);
+    await page.locator("#main").getByRole("button", { name: `▶ ${button}` }).first().click();
+    await expect(page.locator(".playing .sounded").first()).toBeAttached();
+  });
+}
+
+test("a changed setting stops the music that no longer matches it", async ({ page }) => {
+  await open(page, "explore/streaming");
+  await page.locator("#main .lab-preset").last().click();
+  await expect(page.locator(".playing .sounded").first()).toBeAttached();
+  await page.locator("#main select").first().selectOption({ index: 1 });
+  await expectSilence(page);
+});

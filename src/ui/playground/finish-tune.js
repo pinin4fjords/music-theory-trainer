@@ -17,6 +17,8 @@ import rngApi from "../../core/rng.js";
 import extractView from "../quiz/extract-view.js";
 import pianoCapture from "../quiz/piano-capture.js";
 import staffEditor from "../../staff-editor.js";
+import staffSound from "../../staff-sound.js";
+import playableStaff from "../playable-staff.js";
 
 const LEAD = { fix: "Check", good: "Works well", idea: "You could" };
 
@@ -50,7 +52,7 @@ function render(view, ctx) {
   const home = M.prettyAccidentals(tune.key);
 
   const opening = view.appendChild(C.el(`<div class="card"><h2 class="card-title">The opening</h2>${tune.opening.map(staff).join("")}<div class="explainer-controls"></div></div>`));
-  opening.querySelector(".explainer-controls").appendChild(C.playButton("Hear the opening", tune.playOpening));
+  opening.querySelector(".explainer-controls").appendChild(C.playButton("Hear the opening", () => playableStaff.play(ctx.audio, view, tune.heardOpening)));
   extractView.addCredit(C, opening, tune.credit);
 
   const yours = view.appendChild(C.el(`<div class="card"><h2 class="card-title">Your ending</h2><p>The tune is in <b>${home} ${tune.mode}</b>. Ending on <b>${home}</b> will make it sound finished.</p></div>`));
@@ -75,7 +77,7 @@ function render(view, ctx) {
   });
   const buttons = yours.appendChild(C.el(`<div class="explainer-controls"></div>`));
   buttons.append(
-    C.playButton("Hear it with my ending", () => tune.play(editor.getStaffSpec())),
+    C.playButton("Hear it with my ending", () => playableStaff.play(ctx.audio, view, tune.heardWith(editor.getStaffSpec()))),
     C.button("What works in mine?", () => { work.commented = true; comment(); C.focus(comments.querySelector("h2")); }),
     C.button("Compare with the composer", () => { work.compared = true; comment(); C.focus(comparison.querySelector("h2")); }),
     C.button("Start again", () => { ctx.audio.cancel(); editor.reset(); work.ending = null; comment(); }, { className: "ghost" }),
@@ -85,7 +87,15 @@ function render(view, ctx) {
   const comments = view.appendChild(C.el(`<div class="card" hidden><h2 class="card-title" tabindex="-1">About yours</h2><ul class="ending-notes" aria-live="polite"></ul></div>`));
   const comparison = view.appendChild(C.el(`<div class="card ending-comparison" hidden><h2 class="card-title" tabindex="-1">The composer's ending</h2>${staff(tune.composer)}
     <div class="explainer-controls"></div></div>`));
-  comparison.querySelector(".explainer-controls").appendChild(C.playButton("Hear the composer's", () => tune.play()));
+  comparison.querySelector(".explainer-controls").appendChild(C.playButton("Hear the composer's", () => playableStaff.play(ctx.audio, view, heardComposer())));
+
+  // The learner's own ending lies between the opening and the composer's, and stays unlit.
+  function heardComposer() {
+    const heard = tune.heardWith();
+    const { length } = tune.heardOpening.starts;
+    const skipped = staffSound.startsOf(editor.getStaffSpec()).map(() => null);
+    return { ...heard, starts: [...heard.starts.slice(0, length), ...skipped, ...heard.starts.slice(length)] };
+  }
 
   // The comments on this ending and the composer's own, once asked for.
   function comment() {

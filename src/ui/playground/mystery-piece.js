@@ -25,8 +25,8 @@ function render(view, ctx) {
     view.appendChild(C.musicMissing());
     return;
   }
-  if (!work || work.day !== day) work = { day, clues: 0, wrong: [], solved: false };
-  const clues = mystery.clues(piece, all);
+  if (!work || work.day !== day) work = { day, clues: [], wrong: [], solved: false };
+  const nextClue = () => mystery.clue(piece, work.clues.length, work.wrong);
   const { name: answer } = piece.facts.period;
   const heard = mystery.heard(piece);
 
@@ -36,7 +36,8 @@ function render(view, ctx) {
   card.querySelector(".audio-row").appendChild(C.playButton("Hear it", stimulus.playable(stimulus.excerptStimulus(piece), stimulus.excerptPerf(piece))));
   const list = card.querySelector(".mystery-clues");
   const clueButton = C.button("Give me a clue", () => {
-    addClue(clues[work.clues++]);
+    work.clues.push(nextClue());
+    addClue(work.clues.at(-1));
     update();
     if (clueButton.hidden) C.focus(list.lastElementChild);
   }, { className: "ghost" });
@@ -70,7 +71,7 @@ function render(view, ctx) {
   }
 
   function update() {
-    clueButton.hidden = work.solved || work.clues >= clues.length;
+    clueButton.hidden = work.solved || !nextClue();
     choices.forEach(({ period, button }) => {
       button.disabled = work.wrong.includes(period);
       if (button.disabled) button.querySelector(".why").textContent = "Not this one.";
@@ -78,11 +79,12 @@ function render(view, ctx) {
     list.hidden = work.solved;
     guess.hidden = work.solved;
     reveal.hidden = !work.solved;
-    if (work.solved) reveal.querySelector("details").open = true;
-    if (work.solved) reveal.querySelector("h2").textContent = `${answer}: found in ${count(work.wrong.length + 1, "guess")}, with ${work.clues ? count(work.clues, "clue") : "no clues"}`;
+    if (!work.solved) return;
+    reveal.querySelector("details").open = true;
+    reveal.querySelector("h2").textContent = `${answer}: found in ${count(work.wrong.length + 1, "guess")}, with ${work.clues.length ? count(work.clues.length, "clue") : "no clues"}`;
   }
 
-  clues.slice(0, work.clues).forEach(addClue);
+  work.clues.forEach(addClue);
   update();
 }
 

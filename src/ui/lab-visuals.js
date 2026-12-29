@@ -9,6 +9,7 @@
  */
 
 import music from "../music.js";
+import shorthand from "../content/example-shorthand.js";
 import notation from "../notation.js";
 
 const round = (value, places) => {
@@ -64,7 +65,7 @@ function beating(visual) {
     bottom.push(`${i ? "L" : "M"}${round(x)} ${round(99 + envelope)}`);
   }
   const label = `A loudness wave with ${round(visual.beats, 1)} ${visual.beats === 1 ? "beat" : "beats"} in one second.`;
-  return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", notes: [{ ...music.parseSpelled(visual.note.slice(0, -1), Number(visual.note.slice(-1))), duration: "w" }] })}</div>
+  return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", notes: shorthand.line(`${visual.note}:w`) })}</div>
     <svg class="lab-diagram lab-beat-diagram" viewBox="0 62 560 88" role="img" aria-label="${label}">
       <line class="lab-beat-axis" x1="28" y1="99" x2="532" y2="99"/>
       <path class="lab-beat-envelope" d="${top.join(" ")}"/>
@@ -130,14 +131,13 @@ function lines(visual) {
 function chords(visual) {
   const VALUES = { 1: "q", 2: "h" };
   const split = visual.chords[0].length / 2;
-  const { bracket } = visual;
-  const isMarked = (name, i) => visual.marked.some(([chord, note]) => chord === i && note === name);
+  const { bracket, marked } = visual;
+  const isMarked = (name, i) => marked.some(([chord, note]) => chord === i && note === name);
   const stave = (clef, from, to) => ({
     clef,
-    ...(bracket && bracket.clef === clef && { brackets: [bracket.span] }),
+    ...(bracket && bracket.clef === clef && { brackets: [[marked[0][0], marked.at(-1)[0], bracket.label]] }),
     notes: visual.chords.map((parts, i) => parts.slice(from, to).map((name) => ({
-      ...music.parseSpelled(name.slice(0, -1), Number(name.slice(-1))),
-      duration: VALUES[visual.beats[i]], picked: isMarked(name, i),
+      ...shorthand.line(`${name}:${VALUES[visual.beats[i]]}`)[0], picked: isMarked(name, i),
     }))),
   });
   return `<div class="staff-wrap">${notation.staffHTML({ brace: true, staves: [stave("treble", split, split * 2), stave("bass", 0, split)] })}</div>`;

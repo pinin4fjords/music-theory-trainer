@@ -13,14 +13,15 @@
  *   build(grade, piece) -> the phrase in a key the grade knows:
  *     key, mode, credit
  *     notes     [{ midi, note, at, beats }], `note` spelled, times in crotchets
- *     written   the phrase as printed: { timeSignature, events, barlines, beams, places },
- *               `places` being where each note starts among the events
+ *     written   the phrase as printed: { timeSignature, events, barlines, beams }, each event
+ *               with the `place` in `notes` of the note it prints
  *     chord     the key chord, as MIDI numbers
  *     beatSec   seconds to a crotchet
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
 import excerpts from "./aural/excerpts.js";
+import reading from "./score-reading.js";
 import stimulus from "./aural/stimulus.js";
 import helpers from "./aural/helpers.js";
 import melodyEngine from "./aural/melody-engine.js";
@@ -63,45 +64,27 @@ function opensInKey(ex, { key, mode }, span) {
     && !(mode === "minor" && degrees.has(9) && !degrees.has(11));
 }
 
-const VALUES = ["w.", "w", "h.", "h", "q.", "q", "8.", "8", "16"].map(RM.parseValue).map((v) => ({ dots: 0, ...v }));
-
-// A stretch of time as the fewest note values, none crossing a bar line; null if none fit.
-function valuesFor(from, to, bar) {
-  const out = [];
-  for (let at = from; at < to;) {
-    const room = Math.min(to, bar * (Math.floor(at / bar) + 1)) - at;
-    const value = VALUES.find((v) => RM.valueTicks(v.duration, v.dots) <= room);
-    if (!value) return null;
-    out.push(value);
-    at += RM.valueTicks(value.duration, value.dots);
-  }
-  return out;
-}
-
-// The rhythm of the opening as it is printed, or null if it takes more than plain values.
+// The opening as its score prints it, or null where that is more than one line of plain values.
 function writtenRhythm(ex) {
-  const { bar } = RM.metre(ex.metre);
-  const ticks = (beats) => Math.round(beats * RM.TICKS_PER_CROTCHET);
-  const start = ticks(excerpts.melody(ex)[0].at) % bar;
-  const notes = opening(ex).map(({ at, beats }) => ({ from: start + ticks(at), to: start + ticks(at + beats) }));
-  // The silence before an upbeat is worked out with the notes, then left off.
-  const parts = [{ from: 0, to: start, rest: true }, ...notes.flatMap((n, i) => [...(i ? [{ from: notes[i - 1].to, to: n.from, rest: true }] : []), n])];
-  const events = [], places = [];
-  let before = 0;
-  for (const { from, to, rest = false } of parts) {
-    const values = valuesFor(from, to, bar);
-    if (!values) return null;
-    if (!rest) places.push(events.length);
-    values.forEach((v, i) => events.push({ ...v, ...(rest ? { rest } : { tieToNext: i < values.length - 1 }) }));
-    if (from === 0 && rest) before = events.length;
-  }
-  const model = { timeSignature: ex.metre, events };
-  const barlines = RM.expectedBarlines(model);
-  const later = (i) => i - before;
+  const [line, ...others] = reading.read(ex).parts[excerpts.voicesOf(ex).indexOf("melody")].voices;
+  // One held over from before the excerpt is not heard.
+  const sounds = (e) => e.notes.length > 0 && !e.carried;
+  const first = line.findIndex(sounds);
+  if (first < 0) return null;
+  let place = -1;
+  const placed = line.map((e, i) => ({ e, place: sounds(e) && !line[i - 1]?.tie ? ++place : place }));
+  const last = placed.findLastIndex((p) => p.place === LENGTH - 1 && sounds(p.e));
+  // From the start of the bar, as the beams of an upbeat depend on where in it they fall.
+  const from = line.findIndex((e) => e.bar === line[first].bar);
+  const shown = placed.slice(from, last + 1);
+  const isPlain = ({ e }, i) => i + from < first || (!e.tuplet && !e.skip && e.notes.length < 2);
+  if (last < 0 || !shown.every(isPlain) || others.some((voice) => voice.some((e) => sounds(e) && e.bar <= line[last].bar))) return null;
+  const events = shown.map((p) => ({ duration: p.e.duration, dots: p.e.dots, place: p.place, ...(sounds(p.e) ? { tieToNext: Boolean(p.e.tie) } : { rest: true }) }));
+  const barlines = shown.flatMap((p, i) => (shown[i + 1] && shown[i + 1].e.bar !== p.e.bar ? [i] : []));
+  const before = first - from;
   return {
-    timeSignature: ex.metre, events: events.slice(before), places: places.map(later),
-    barlines: barlines.map(later).filter((i) => i >= 0),
-    beams: RM.barBeams({ ...model, barlines }).map((beam) => beam.map(later)),
+    timeSignature: ex.metre, events: events.slice(before), barlines: barlines.map((i) => i - before),
+    beams: RM.barBeams({ timeSignature: ex.metre, events, barlines }).map((beam) => beam.map((i) => i - before)),
   };
 }
 

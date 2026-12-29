@@ -9,9 +9,11 @@
  * Default export: the module's API object.
  */
 import M from "../../music.js";
+import notation from "../../notation.js";
 import audioInput from "../../audio-input.js";
 import ladder from "../../content/vocal-ladder.js";
 import pitchGuide from "../../core/pitch-guide.js";
+import playableStaff from "../playable-staff.js";
 import takes from "../quiz/takes.js";
 
 const STEP_SEC = 0.8;
@@ -30,6 +32,8 @@ const HEIGHT = 200;
 // The fewest semitones the picture spans, and the room above and below the line.
 const LEAST_SPAN = 6;
 const MARGIN = 2;
+
+const MIDDLE_C = 60;
 
 // Where the learner is, kept while the app is open.
 const at = { voice: "middle", exercise: 0, start: 0 };
@@ -86,7 +90,7 @@ function render(view, ctx) {
 
   view.appendChild(C.el(`<p class="muted">Hear a short line, then sing it. The dot is your voice: move it into the band and hold it there. Any octave is fine, and nothing is marked.</p>`));
   const card = view.appendChild(C.el(`<div class="card"><div class="pg-opts"></div><h2 class="card-title" tabindex="-1"></h2><p class="sing-tip"></p>
-    <div class="sing-picture"></div><p class="sing-status"></p>
+    <div class="staff-wrap sing-stave"></div><div class="sing-picture"></div><p class="sing-status"></p>
     <ul class="sing-notes" aria-label="How each note was tuned" hidden></ul><div class="explainer-controls"></div></div>`));
   const part = (cls) => /** @type {HTMLElement} */ (card.querySelector(cls));
   const [title, tip, status, results] = [".card-title", ".sing-tip", ".sing-status", ".sing-notes"].map(part);
@@ -133,6 +137,7 @@ function render(view, ctx) {
     title.textContent = chosen.title;
     tip.textContent = chosen.tip;
     picture = drawing(C, notes);
+    part(".sing-stave").innerHTML = notation.staffHTML({ clef: midis.every((midi) => midi < MIDDLE_C) ? "bass" : "treble", notes });
     part(".sing-picture").replaceChildren(picture.el);
     next.hidden = at.exercise === EXERCISES.length - 1;
     clear();
@@ -167,7 +172,9 @@ function render(view, ctx) {
   // Plays `line` and returns how long to wait for it to have died away.
   function play(line) {
     const last = line.length > 1 ? STEP_SEC : LONG_SEC;
-    audio.sequence(line, STEP_SEC, last);
+    // One note alone is the one being sung.
+    const starts = midis.map((_, i) => (line.length > 1 ? i : i === Math.max(0, guide.place()) ? 0 : null));
+    playableStaff.play(audio, part(".sing-stave"), { starts, beatSec: STEP_SEC }, () => audio.sequence(line, STEP_SEC, last));
     return (audio.START_LEAD_SEC + (line.length - 1) * STEP_SEC + last) * 1000 + SETTLE_MS;
   }
 

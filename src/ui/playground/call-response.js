@@ -15,6 +15,7 @@ import echoGame from "../../core/echo-game.js";
 import phrases from "../../content/phrases.js";
 import phraseEngine from "../../content/aural/phrase-engine.js";
 import helpers from "../../content/aural/helpers.js";
+import staffSound from "../../staff-sound.js";
 import extractView from "../quiz/extract-view.js";
 import leadIn from "../quiz/lead-in.js";
 import playableStaff from "../playable-staff.js";
@@ -76,25 +77,21 @@ function render(view, ctx) {
   card.appendChild(piano.host);
 
   const reveal = view.appendChild(C.el(`<div class="card echo-reveal" hidden><h2 class="card-title" tabindex="-1"></h2><div class="staff-wrap echo-tune"></div>
-    <p class="echo-miss"></p><div class="staff-wrap echo-played" hidden></div>
+    <p class="echo-miss"></p><div class="echo-played" hidden></div>
     <div class="explainer-controls"></div></div>`));
   const tune = reveal.querySelector(".echo-tune");
   const played = /** @type {HTMLElement} */ (reveal.querySelector(".echo-played"));
   reveal.querySelector(".explainer-controls").append(
-    C.playButton("Hear the whole phrase", () => playableStaff.play(audio, tune, { sound: sound(phrase.notes.length, 0), beatSec: 1, starts: startsOf() })),
+    C.playButton("Hear the whole phrase", () => playableStaff.play(audio, tune, { sound: staffSound.soundOf(tuneSpec(-1)), beatSec: phrase.beatSec, starts: staffSound.startsOf(tuneSpec(-1)) })),
     C.button("Try it again", again),
     C.button("Another tune", () => ctx.router.refresh(), { className: "ghost" }),
   );
   extractView.addCredit(C, reveal, phrase.credit);
 
-  // The note each written event belongs to: more than one where a note is tied over a bar line.
-  const noteAt = (i) => phrase.written.places.filter((place) => place <= i).length - 1;
-  const startsOf = () => phrase.written.events.flatMap((e, i) => (e.rest ? [] : [phrase.notes[noteAt(i)].at * phrase.beatSec]));
-
   function tuneSpec(missed) {
     const { events, timeSignature, barlines, beams } = phrase.written;
     return { clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode), accidentals: "bar", timeSignature, barlines, beams,
-      notes: events.map((e, i) => ({ ...phrase.notes[noteAt(i)].note, ...e, picked: !e.rest && noteAt(i) === missed })) };
+      notes: events.map(({ place, ...e }) => ({ ...phrase.notes[place].note, ...e, picked: !e.rest && place === missed })) };
   }
 
   // The first `n` notes as audio events timed in seconds, from `from`.
@@ -148,10 +145,10 @@ function render(view, ctx) {
     tune.innerHTML = N.staffHTML(tuneSpec(miss ? miss.place : -1));
     played.hidden = !miss;
     if (miss) {
-      played.innerHTML = N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode), notes: [
-        { ...phrase.notes[miss.place].note, text: "tune" },
-        { ...phraseEngine.nameNote(miss.midi, phrase.key, phrase.mode), text: "you" },
-      ] });
+      const wanted = phrase.notes[miss.place];
+      const both = [wanted.note, phraseEngine.nameNote(miss.midi, phrase.key, phrase.mode)];
+      played.replaceChildren(playableStaff.node(ctx, N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode),
+        notes: both.map((note, i) => ({ ...note, text: i ? "you" : "tune" })) }), { label: "Hear both", follow: playableStaff.evenly([wanted.midi, miss.midi], 0.7) }));
     }
     C.focus(reveal.querySelector("h2"));
   }

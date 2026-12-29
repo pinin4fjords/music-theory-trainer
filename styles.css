@@ -1007,7 +1007,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .lab-spectrum-missing { fill: var(--accent); font-size: 9.5px; font-weight: 700; font-family: inherit; text-transform: uppercase; }
 
-
 .lab-string-box { fill: var(--paper); stroke: var(--line-strong); stroke-width: 1.5; }
 .lab-string-wave { fill: none; stroke: var(--accent); stroke-width: 2.5; }
 .lab-string-wave-echo { opacity: .28; }

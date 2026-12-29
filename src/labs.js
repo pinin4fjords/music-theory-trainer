@@ -112,17 +112,17 @@ const PASSAGES = {
     check: "The outer parts move in opposite directions into the third chord, and the leading note, B, rises to C.",
     heard: "It should sound settled at the end." },
   parallel: { label: "Parallel 5ths", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 B3 F4 D5", "C3 C4 E4 C5"],
-    marked: [[1, "F2"], [1, "C5"], [2, "G2"], [2, "D5"]], bracket: { clef: "treble", span: [1, 2, "parallel 5ths"] },
+    marked: [[1, "F2"], [1, "C5"], [2, "G2"], [2, "D5"]], bracket: { clef: "treble", label: "parallel 5ths" },
     headline: "The outer parts move in parallel 5ths",
     check: "F and C move up to G and D. Each pair is a 5th, ignoring the octaves between.",
     heard: "Listen for the top and bottom moving as one block." },
   leading: { label: "Leading note left hanging", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 G4"],
-    marked: [[2, "B4"], [3, "G4"]], bracket: { clef: "treble", span: [2, 3, "B falls to G"] },
+    marked: [[2, "B4"], [3, "G4"]], bracket: { clef: "treble", label: "B falls to G" },
     headline: "The leading note falls instead of rising",
     check: "The leading note, B, is in the top part, where it is easiest to hear. It drops a 3rd to G and never reaches C.",
     heard: "Sing the C that you expected after the B." },
   ending: { label: "A different last chord", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "A2 C4 E4 C5"],
-    marked: [[2, "G2"], [3, "A2"]], bracket: { clef: "bass", span: [2, 3, "G steps up to A"] },
+    marked: [[2, "G2"], [3, "A2"]], bracket: { clef: "bass", label: "G steps up to A" },
     headline: "The bass goes to A at the end",
     check: "The top part rises from B to C, but the bass steps up from G to A, so the last chord is A minor and not C major. This is an interrupted cadence.",
     heard: "It should sound as if the music has more to say." },
@@ -133,10 +133,10 @@ const PASSAGE_BEATS = [1, 1, 1, 2];
 
 // Notes to tune a pair of strings for.
 const STRING_NOTES = [
-  { note: "A3", hz: 220, label: "A below middle C" },
-  { note: "A4", hz: 440, label: "A above middle C" },
-  { note: "A5", hz: 880, label: "A an octave higher" },
-];
+  { note: "A3", label: "A below middle C" },
+  { note: "A4", label: "A above middle C" },
+  { note: "A5", label: "A an octave higher" },
+].map((string) => ({ ...string, hz: music.midiToFreq(music.noteToMidi(string.note)) }));
 
 const definitions = [
   {
@@ -399,7 +399,7 @@ const definitions = [
           ["Moves in the same direction", `${same} of ${upperMoves.length}`],
           ["The other line", softer ? "Softer than yours" : "As loud as yours"],
         ],
-        text: `${both ? `First you hear the note your line starts on, then both lines. ` : ""}You are hearing ${lines.map(({ name, notes }) => `the ${name} line, ${lineNames(notes)}`).join(", with ")}.`,
+        text: `${both ? "First you hear the note your line starts on, then both lines. " : ""}You are hearing ${lines.map(({ name, notes }) => `the ${name} line, ${lineNames(notes)}`).join(", with ")}.`,
         visual: { kind: "lines", lines: lines.map((line) => ({ ...line, yours: line.name === values.follow })) },
         audio: {
           kind: "events",
