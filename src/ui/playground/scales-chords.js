@@ -13,7 +13,7 @@ import staffEditor from "../../staff-editor.js";
 import keyboardWidget from "../keyboard.js";
 import pianoCapture from "../quiz/piano-capture.js";
 
-const PG_ROOTS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const PG_ROOTS = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "G", "G#", "Ab", "A", "Bb", "B"];
 const PG_SCALES = [
   ["major", "major"], ["naturalMinor", "natural minor"], ["harmonicMinor", "harmonic minor"],
   ["melodicMinorAsc", "melodic minor"], ["dorian", "Dorian mode"], ["phrygian", "Phrygian mode"],

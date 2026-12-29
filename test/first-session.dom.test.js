@@ -76,7 +76,7 @@ describe("a level check with nothing met yet", () => {
 
 describe("the lesson beside a new skill", () => {
   let inst;
-  const topic = () => inst.ctx.topics.find(content, "g1-notes");
+  const topic = () => inst.ctx.topics.find(content, "g1-triad");
   beforeEach(() => {
     inst = bootApp({ state: state(), seed: "lesson" });
     inst.router.navigate("quiz", { single: topic() });

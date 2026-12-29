@@ -144,26 +144,38 @@ function render(main, ctx, arg) {
     return found ? { view: studyLinks.LESSON_VIEW[found.curriculum], lesson: found.topic } : null;
   }
 
-  // A button that opens the topic's explainer in a modal, falling back to its
-  // lesson page. Returns null if the topic has neither.
-  function makeDigDeeperButton(topic) {
-    const dig = digDeeper.button(ctx, topic);
-    if (dig) return dig;
+  // A link that opens the topic's lesson over the question, with the page for
+  // the skill asked at its end. Without a lesson it opens that page, if there is one.
+  function lessonLink(topic, label, options) {
     const found = findLesson(topic.id);
-    return found && digDeeper.link(`Dig deeper: ${found.lesson.title}`, () => ctx.router.navigate(found.view, found.lesson.id));
-  }
-
-  // A button that opens the topic's lesson over the question, with its explainer
-  // as an extra at the end. A topic with no lesson offers its explainer.
-  function makeReadLessonButton(topic) {
-    const found = findLesson(topic.id);
-    if (!found) return digDeeper.button(ctx, topic);
-    const { lesson } = found;
-    const btn = digDeeper.link(`Read the lesson first: ${lesson.title}`, () => {
+    if (!found) return digDeeper.button(ctx, topic, options);
+    const { play = true } = options;
+    const btn = digDeeper.link(`${label}: ${found.lesson.title}`, () => {
       const modal = C.openExplainerModal(btn, { label: "Lesson" });
-      modal.body.append(C.el(`<h2>${lesson.title}</h2>`), ...learnView.lessonParts(ctx, lesson));
-      const dig = digDeeper.button(ctx, lesson, { opener: btn, onOpen: modal.close });
+      show(found.lesson);
+      const dig = digDeeper.button(ctx, topic, { ...options, opener: btn, onOpen: modal.close });
       if (dig) modal.body.appendChild(dig);
+
+      function show(lesson) {
+        C.clear(modal.body);
+        const heading = C.el(`<h2 tabindex="-1">${lesson.title}</h2>`);
+        modal.body.append(heading, ...learnView.lessonParts(ctx, lesson));
+        modal.body.querySelectorAll('a[href^="#"]').forEach((a) => keepHere(a));
+        return heading;
+      }
+
+      // Following a lesson's own link would leave the session.
+      function keepHere(a) {
+        const [view, id] = a.getAttribute("href").slice(1).split("/");
+        if (view === "play" && !play) { a.replaceWith(...a.childNodes); return; }
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          const other = findLesson(id);
+          if (other) { C.focus(show(other.lesson)); return; }
+          modal.close();
+          digDeeper.openPage(ctx, `${view}/${id}`, { opener: btn, grade: topic.grade, play });
+        });
+      }
     });
     return btn;
   }
@@ -314,7 +326,7 @@ function render(main, ctx, arg) {
           : C.el(`<div class="why-box new-topic-banner" role="note"><p class="new-topic-why"><strong>New topic</strong>${topic.why ? " - " + topic.why : ""}</p></div>`);
       }
       const actions = C.el(`<div class="new-topic-actions"></div>`);
-      const lessonBtn = makeReadLessonButton(topic);
+      const lessonBtn = lessonLink(topic, "Read the lesson first", { objectiveId: q.meta.objectiveId, play: false });
       if (lessonBtn) {
         lessonBtn.addEventListener("click", () => { withLesson = true; });
         actions.appendChild(lessonBtn);
@@ -439,10 +451,9 @@ function render(main, ctx, arg) {
 
       const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: isSecondGo ? "" : "This still counts as a miss, so it will come back.",
         note: isSecondGo ? "Second goes don't count. The skill will come back on another day." : assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
-      // Dig deeper: prefer the matching "Why" explainer, otherwise fall back to
-      // the topic's Learn page when this is a drillable theory topic.
-      const dig = makeDigDeeperButton(topic);
-      if (dig) revealEl.appendChild(dig);
+      const skill = { objectiveId: q.meta.objectiveId };
+      const links = [lessonLink(topic, "Read the lesson", skill), findLesson(topic.id) && digDeeper.button(ctx, topic, skill)];
+      revealEl.append(...links.filter(Boolean));
       answers.appendChild(revealEl);
       const again = question.answeredRow(ctx, q);
       if (again) {

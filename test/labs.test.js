@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 
 import { counterpointFaults } from "./melody-faults.js";
 
-const { labs, content, music } = globalThis.MTT;
+const { labs, music } = globalThis.MTT;
 
 describe("music lab models", () => {
   it("provides seven shared lab definitions with complete evidence boundaries", () => {
@@ -150,14 +150,4 @@ describe("music lab models", () => {
     });
   });
 
-  it("links curriculum topics to labs through their matching explainers", () => {
-    const topics = [...content.grades, ...content.auralGrades].flatMap((grade) => grade.topics);
-    const linked = topics.filter((topic) => topic.lab);
-    expect(linked.length).toBeGreaterThan(0);
-    linked.forEach((topic) => {
-      const lab = labs.byId(topic.lab);
-      expect(lab).toBeTruthy();
-      expect(topic.explainer).toBe(lab.explainer);
-    });
-  });
 });

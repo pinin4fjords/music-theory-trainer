@@ -43,7 +43,6 @@ const question = () => ({
   answer: "one",
   meta: { objectiveId: ID, taskKind: "recognise", strand: "notation", difficulty: 1 },
 });
-const explained = (inst) => inst.ctx.content.grades.flatMap((g) => g.topics).find((t) => t.explainer && t.questions);
 const ask = (inst, extra) => inst.router.navigate("quiz",
   { single: Object.assign({ id: "timed", grade: 1, title: "Timed", questions: question }, extra) });
 
@@ -59,7 +58,7 @@ describe("the time recorded for an answer in practice", () => {
 
   it("leaves out the time a lesson was open over it", () => {
     const inst = boot();
-    ask(inst, { explainer: explained(inst).explainer });
+    ask(inst, { page: "explore/keyboard" });
     pass(2 * SECOND);
     document.querySelector("#main .dig-deeper").click();
     pass(MINUTE);
@@ -71,7 +70,7 @@ describe("the time recorded for an answer in practice", () => {
 
   it("leaves out the time the app was in the background, with or without a lesson open", () => {
     const inst = boot();
-    ask(inst, { explainer: explained(inst).explainer });
+    ask(inst, { page: "explore/keyboard" });
     pass(2 * SECOND);
     show("hidden");
     pass(MINUTE);

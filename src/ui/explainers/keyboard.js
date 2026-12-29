@@ -14,7 +14,7 @@ import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate } = env;
+  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate, offersPlay } = env;
   A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. <b>Two semitones</b> make a tone (a major 2nd), <b>seven</b> a perfect 5th and <b>twelve</b> an octave.</p>
@@ -127,8 +127,10 @@ function build(host, env) {
   describeInterval();
   host.appendChild(buildCard);
 
-  const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
-  game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
+  if (offersPlay) {
+    const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
+    game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
+  }
 
   // Quick reference table of all simple intervals
   host.appendChild(lessonCard(`
