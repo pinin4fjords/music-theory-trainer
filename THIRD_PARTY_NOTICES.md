@@ -122,7 +122,7 @@ The FluidR3 COPYING terms:
 ## Salamander Grand Piano V3
 
 - Local file: `src/vendor/piano-salamander.js`
-- SHA-256 of the local file: `26bdfe7f37d47df848e966f433e99c541aebe8279629a9fee6b5e5c10ba5d4ce`
+- SHA-256 of the local file: `525f966850334e259a6bbe35398aed3aee71220123e363e7096eb3885ade2ad5`
 - Work: [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3), by Alexander Holm
 - Upstream files: 69 of the recordings in
   [sfzinstruments/SalamanderGrandPiano](https://github.com/sfzinstruments/SalamanderGrandPiano),
@@ -131,8 +131,8 @@ The FluidR3 COPYING terms:
 
 The recordings were changed by `scripts/piano/build.py`: three of the sixteen strengths of
 playing were kept, from one of the two microphones, for the notes from F♯1 to C7. Each was
-shortened and faded out, given more treble, brought to an even loudness, and compressed to
-MP3. The local file is under the same licence. Alexander Holm has not endorsed Motif or
+shortened and faded out, given a different balance of low, middle and high, brought to an
+even loudness, and compressed to MP3. The local file is under the same licence. Alexander Holm has not endorsed Motif or
 these changes.
 
 ## VexFlow 5.12.0 (Bravura build)

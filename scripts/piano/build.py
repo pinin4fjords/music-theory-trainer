@@ -8,7 +8,8 @@ The recordings (about 120 MB) are downloaded into <folder>, or used from there.
 
 The app plays the piano as loudly as its music asks whichever recording it uses, so a
 softly struck string would sound muffled at that loudness. The recordings are therefore
-of medium to very hard playing, with treble added.
+of medium to very hard playing, with treble added. Most of their sound is between
+500 and 1000 Hz, which can seem tinny, so that range is turned down and the rest up.
 """
 import base64
 import io
@@ -35,6 +36,8 @@ NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 RATE = 44100
 SHELF_DB, SHELF_HZ = 7, 1800
+# The balance of low, middle and high, chosen by ear: dB at each frequency, applied after the shelf.
+BALANCE = {150: 4, 350: 3, 700: -5, 1400: 1, 2800: 6, 6000: 10}
 FADE_SECS = 0.4
 PEAK = 0.97
 # soundfile's scale from 0 (320 kbps) to 1; this gives about 57 kbps for one channel.
@@ -90,6 +93,13 @@ def add_treble(sound):
     return lfilter(np.array(b) / d[0], np.array(d) / d[0], sound)
 
 
+def balance(sound):
+    n = 2 * len(sound)
+    frequencies = np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1)
+    gains = np.interp(np.log(frequencies), np.log(list(BALANCE)), list(BALANCE.values()))
+    return np.fft.irfft(np.fft.rfft(sound, n) * 10 ** (gains / 20), n)[:len(sound)]
+
+
 def prepare(folder, pitch, layer):
     sound = recording(folder, pitch, layer)
     start = max(0, onset(sound) - int(0.003 * RATE))
@@ -98,7 +108,7 @@ def prepare(folder, pitch, layer):
     sound[-fade:] *= np.linspace(1, 0, fade) ** 2
     rise = int(0.001 * RATE)
     sound[:rise] *= np.linspace(0, 1, rise)
-    sound = add_treble(sound)
+    sound = balance(add_treble(sound))
     wanted = 10 ** ((MIDDLE_C_DB + DB_PER_SEMITONE * (pitch - 60)) / 20)
     return sound * wanted / loudness(sound)
 
