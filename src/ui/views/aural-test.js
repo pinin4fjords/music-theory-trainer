@@ -353,8 +353,7 @@ function render(main, ctx, arg) {
         const play = audioOf(part.items[0]);
         if (!play) return;
         const start = () => { if (view.isConnected && !ctx.audio.isPlaying()) hear(play); };
-        if (ctx.audio.isEnabled()) start();
-        else C.offerSound(view.querySelector(".aural-test-play"), { needed: true, onOn: start });
+        C.playOrOffer(view.querySelector(".aural-test-play"), start, { needed: true });
       });
       const againBtn = part.again === AGAIN.REPLAY ? C.button("Ask to hear it again", () => {
         used.again = true;

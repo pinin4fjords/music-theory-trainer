@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/note-values.js - "How long notes last": a bar of each note value on
- * staves lined up in time, then what a dot adds.
+ * staves lined up in time, then what a dot adds, and the rests.
  *
  * Registers the "note-values" page builder: build(host, env) appends the page to
  * `host`; env carries the shared components, music/notation/audio APIs and
@@ -70,20 +70,22 @@ function restBeside({ name, dotted = false }) {
     + (dotted ? dot(18 + 15, NOTE_Y, 1.8) + dot(rest + 14, NOTE_Y - SPACE, 1.8) : ""));
 }
 
-// `plain` writes each dotted value as two notes, to be tied.
 const DOTTED = [
-  { label: "Dotted minim", sig: "3/4", dotted: ["h."], plain: ["h", "q"], says: "A minim is 2 beats. The dot adds a crotchet, half as much again, making 3." },
-  { label: "Dotted crotchet", sig: "2/4", dotted: ["q.", "8"], plain: ["q", "8", "8"], says: "A crotchet is 1 beat. The dot adds a quaver, half as much again, making 1½. One more quaver fills 2 beats." },
-  { label: "Dotted quaver", sig: "2/4", dotted: ["8.", "16", "8.", "16"], plain: ["8", "16", "16", "8", "16", "16"], says: "A quaver is half a beat. The dot adds a semiquaver, half as much again, making ¾. One more semiquaver fills the beat." },
+  { label: "Dotted minim", sig: "3/4", dotted: ["h."], says: "A minim is 2 beats. The dot adds a crotchet, half as much again, making 3." },
+  { label: "Dotted crotchet", sig: "2/4", dotted: ["q.", "8"], says: "A crotchet is 1 beat. The dot adds a quaver, half as much again, making 1½. One more quaver fills 2 beats." },
+  { label: "Dotted quaver", sig: "2/4", dotted: ["8.", "16", "8.", "16"], says: "A quaver is half a beat. The dot adds a semiquaver, half as much again, making ¾. One more semiquaver fills the beat." },
 ];
 
 /** A dotted rhythm, then the same one written with ties in place of dots. */
-function dottedBars({ sig, dotted, plain }) {
-  const values = [...dotted, ...plain].map(RM.parseValue);
-  const model = { timeSignature: sig, events: values.map((v) => ({ dots: 0, ...v })), barlines: [dotted.length - 1] };
-  // The note after each undotted one carries the length of its dot.
-  const tied = plain.map((value, i) => dotted.includes(`${value}.`) && plain[i + 1] !== undefined && value !== plain[i + 1]);
-  return { ...model, beams: RM.barBeams(model), ties: [...dotted.map(() => false), ...tied] };
+function dottedBars({ sig, dotted }) {
+  const written = dotted.map((v) => ({ dots: 0, ...RM.parseValue(v) }));
+  const plain = written.flatMap(({ duration, dots }) => {
+    const base = { duration, dots: 0 };
+    return dots ? [{ ...base, tied: true }, RM.valueOfTicks(RM.valueTicks(duration, 0) / 2)] : [base];
+  });
+  const all = [...written, ...plain];
+  const model = { timeSignature: sig, events: all.map(({ duration, dots = 0 }) => ({ duration, dots })), barlines: [dotted.length - 1] };
+  return { ...model, beams: RM.barBeams(model), ties: all.map(({ tied }) => !!tied) };
 }
 
 function build(host, env) {
@@ -106,7 +108,7 @@ function build(host, env) {
     const row = C.el(`<button type="button" class="nv-row"><span class="nv-label"><b>${M.capitalise(name)}</b> <span>${says}</span></span>${barOf(value)}</button>`);
     const play = () => overBeat(Array(count).fill(BEATS / count));
     const place = card.appendChild(C.el("<div></div>"));
-    row.addEventListener("click", () => { if (A.isEnabled()) play(); else C.offerSound(place, { onOn: play }); });
+    row.addEventListener("click", () => C.playOrOffer(place, play));
     place.appendChild(row);
   });
 
@@ -123,10 +125,10 @@ function build(host, env) {
     const { events, ties, ...marks } = dottedBars(chosen);
     pick.press(DOTTED.indexOf(chosen));
     staff.innerHTML = N.staffHTML({ clef: "treble", ...marks, notes: events.map((e, i) => ({ ...note, ...e, ...(ties[i] && { tieToNext: true }) })) });
-    says.innerHTML = `${chosen.says} The second bar sounds the same. Its curved line is a <b>tie</b>: play the first note and hold it through the second.`;
+    says.innerHTML = `${chosen.says} The second bar sounds the same. A curved line is a <b>tie</b>: play the first note and hold it through the second.`;
   }
   function playDotted() {
-    const lengths = chosen.dotted.map((v) => { const { duration, dots } = { dots: 0, ...RM.parseValue(v) }; return RM.valueTicks(duration, dots) / RM.TICKS_PER_CROTCHET; });
+    const lengths = RM.spans(dottedBars(chosen)).slice(0, chosen.dotted.length).map(([start, end]) => (end - start) / RM.TICKS_PER_CROTCHET);
     overBeat([...lengths, ...lengths]);
   }
   showDotted();
