@@ -11,14 +11,14 @@ import referenceContent from "./reference.js";
 import auralCurriculum from "./aural/curriculum.js";
 import auralExam from "./aural/exam.js";
 
-const { grades, explainers } = writtenCurriculum;
+const { grades, explainerGroups, explainers } = writtenCurriculum;
 const { auralGrades } = auralCurriculum;
 const { reference } = referenceContent;
 
 [...grades, ...auralGrades].forEach((grade) => O.attach(grade.topics));
 
 const api = {
-  grades, explainers, reference,
+  grades, explainerGroups, explainers, reference,
   auralGrades,
   auralExam,
 };

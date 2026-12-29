@@ -150,10 +150,10 @@ What the app does for a learner, and why it works that way.
   hard leap or no performance directions, take a little off, and matters of taste nothing. An
   examiner also marks shape and style, which the app can't, so the review lists points
   for the learner to judge by, and says what cost marks.
-- **Music labs**, tied into practice: six shared predict, manipulate/listen,
+- **Music labs**, tied into practice: seven shared predict, manipulate/listen,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings, metric
-  entrainment, and following one line of two. Every lab distinguishes calculated results, perceptual inference
+  entrainment, following one line of two, and the rules of four-part writing. Every lab distinguishes calculated results, perceptual inference
   and musical convention. One optional note per lab is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key

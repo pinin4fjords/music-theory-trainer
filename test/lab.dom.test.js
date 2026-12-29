@@ -96,23 +96,35 @@ describe("DOM - shared music labs", () => {
     expect(document.querySelector("[data-lab-observation]").value).toBe("A regular wobble");
   });
 
-  it("links a lesson directly to its relevant lab in the explainer modal", () => {
+  it("puts every explainer under a heading, the basics first", () => {
+    instance.router.navigate("explore");
+    const shown = [...document.querySelectorAll("#main h2, #main h3")].map((h) => `${h.tagName} ${h.textContent}`);
+    expect(shown).toEqual(content.explainerGroups.flatMap((g) => [`H2 ${g.title}`, ...g.explainers.map((e) => `H3 ${e.title}`)]));
+    expect(shown[0]).toBe("H2 Notes and rhythm");
+  });
+
+  it("links interval lessons to the page that sizes intervals", () => {
     instance.router.navigate("learn", "g3-quality");
+    expect(document.querySelector(".dig-deeper").textContent).toMatch(/How big is an interval\?/);
+  });
+
+  it("links a lesson directly to its relevant lab in the explainer modal", () => {
+    instance.router.navigate("learn", "g4-intervals");
     const button = document.querySelector(".dig-deeper");
-    expect(button.textContent).toMatch(/Try lab: Tune by listening for beats/);
+    expect(button.textContent).toMatch(/Try lab: Frequency, ratios and cents/);
     button.click();
     expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Tune by listening for beats/);
+    expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Frequency, ratios and cents/);
     expect(document.querySelector(".explainer-modal-body > .card:not(.music-lab)")).toBeNull();
   });
 
   it("links answer feedback to a lab without awarding lab mastery", () => {
-    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g3-quality");
+    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g4-intervals");
     instance.router.navigate("quiz", { single: topic });
     answerCurrent();
     const button = document.querySelector(".reveal .dig-deeper");
     expect(button).toBeTruthy();
-    expect(button.textContent).toMatch(/Try lab: Tune by listening for beats/);
+    expect(button.textContent).toMatch(/Try lab: Frequency, ratios and cents/);
     expect(instance.store.get().labNotes).toEqual({});
   });
 });

@@ -18,7 +18,7 @@ function build(host, env) {
   A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. Count the semitones between two notes and you know the interval. <b>Two semitones</b> = a tone (major 2nd). <b>Seven</b> = a perfect 5th. <b>Twelve</b> = an octave.</p>
-        <p><b>How to use this.</b> Click one key to set the lower note, then another to set the upper. The interval name and semitone count appear below the keyboard. Each key sounds as you press it, and the play buttons repeat your notes.</p>`));
+        <p><b>How to use this.</b> Tap one key, then another. The interval name and semitone count appear below the keyboard. Each key sounds as you press it, and the play buttons repeat your notes.</p>`));
 
   const INTERVAL_NAMES = [
     "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd",
@@ -32,12 +32,13 @@ function build(host, env) {
 
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
+  card.appendChild(C.el(`<p class="muted text-small">Tap any two of these keys to name the interval between them.</p>`));
 
   const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
   const keyEls = keyboard.keys();
   card.appendChild(keyboard.el);
 
-  const display = C.el(`<div class="iv-display muted" aria-live="polite">Click a key to choose a starting note.</div>`);
+  const display = C.el(`<div class="iv-display muted" aria-live="polite">Tap a key to choose a starting note.</div>`);
   card.appendChild(display);
 
   const btns = C.el(`<div class="explainer-controls"></div>`);
@@ -63,12 +64,12 @@ function build(host, env) {
 
     C.clear(btns);
     if (fromMidi === null) {
-      display.innerHTML = `<span>Click a key to choose a starting note.</span>`;
+      display.innerHTML = `<span>Tap a key to choose a starting note.</span>`;
       return;
     }
     const fromLabel = midiLabel(fromMidi);
     if (toMidi === null) {
-      display.innerHTML = `<b>${fromLabel}</b> selected &mdash; now click a second note.`;
+      display.innerHTML = `<b>${fromLabel}</b> selected &mdash; now tap a second note.`;
       btns.appendChild(playBtn(fromLabel, () => A.note(fromMidi, 1.0)));
       const clearBtn = C.button("Clear", () => { fromMidi = null; toMidi = null; refresh(); }, { className: "btn ghost" });
       btns.appendChild(clearBtn);
@@ -101,7 +102,7 @@ function build(host, env) {
   // Build the interval on a staff (the notation counterpart of the keyboard).
   const buildCard = C.el(`<div class="card"></div>`);
   buildCard.appendChild(C.el(`<h2 class="card-title">Now build it on the staff</h2>`));
-  buildCard.appendChild(C.el(`<p class="muted text-small">Move either notehead with ↑ ↓, and change its accidental with the ♯ ♮ ♭ buttons (or the S, N and F keys). The interval is named as you build it - the spelling matters, so C–E♯ and C–F are told apart.</p>`));
+  buildCard.appendChild(C.el(`<p class="muted text-small">Move either note to change the interval. Here the spelling matters: C–E♯ and C–F are told apart.</p>`));
   const ivCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const ivEditor = SE.create({
     clef: "treble",

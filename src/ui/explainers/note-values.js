@@ -28,7 +28,7 @@ function build(host, env) {
   ];
 
   const card = C.el(`<div class="card"></div>`);
-  card.appendChild(C.el(`<h2 class="card-title">Note value tree — click a row to hear it</h2>`));
+  card.appendChild(C.el(`<h2 class="card-title">Note value tree — tap a row to hear it</h2>`));
   const tree = C.el(`<div class="note-tree" role="group" aria-label="Note value tree"></div>`);
 
   rows.forEach(({ cls, count, label, short, step, dur }) => {
@@ -38,7 +38,7 @@ function build(host, env) {
       const bar = document.createElement("button");
       bar.type = "button";
       bar.className = `nt-bar ${cls}`;
-      bar.setAttribute("aria-label", `${label} (${count} per semibreve) - click to hear`);
+      bar.setAttribute("aria-label", `${label} (${count} per semibreve) - tap to hear`);
       if (i === 0 && short) bar.textContent = short;
       bar.addEventListener("click", () => A.sequence(notes, step, dur));
       row.appendChild(bar);
