@@ -108,15 +108,6 @@
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/bwv1010"
  },
  {
-  "ly": "ftp/BachJS/BWV1011/bwv1011/bwv1011-lys/bwv1011.ly",
-  "composer": "Johann Sebastian Bach",
-  "born": 1685,
-  "died": 1750,
-  "work": "Suite 5 for Cello Solo, BWV 1011",
-  "licence": "CC0-1.0",
-  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1011/bwv1011/bwv1011"
- },
- {
   "ly": "ftp/BachJS/BWV1013/bwv1013/bwv1013.ly",
   "composer": "Johann Sebastian Bach",
   "born": 1685,
@@ -610,16 +601,6 @@
   "work": "Gott, wie gross ist deine Güte, Schmellis Gesangbuch, No. 26",
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV462/bwv_462"
- },
- {
-  "ly": "ftp/BachJS/BWV528/SonataIV/SonataIV-lys/SonataIV.ly",
-  "composer": "Johann Sebastian Bach",
-  "born": 1685,
-  "died": 1750,
-  "work": "Trio Sonata IV in e minor, BWV 528",
-  "tempo": "Adagio",
-  "licence": "CC0-1.0",
-  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV528/SonataIV/SonataIV"
  },
  {
   "ly": "ftp/BachJS/BWV529/bwv529/bwv529.ly",
@@ -2627,15 +2608,6 @@
   "tempo": "Allegro agitato",
   "licence": "CC0-1.0",
   "source": "https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-18"
- },
- {
-  "ly": "ftp/BuxtehudeD/Wv185/BuxWv185/BuxWv185.ly",
-  "composer": "Dieterich Buxtehude",
-  "born": 1637,
-  "died": 1707,
-  "work": "Erhalt uns, Herr, bei deinem Wort, BuxWV 185",
-  "licence": "CC0-1.0",
-  "source": "https://www.mutopiaproject.org/ftp/BuxtehudeD/Wv185/BuxWv185"
  },
  {
   "ly": "ftp/BuxtehudeD/Wv208/buxtehude_Wv208_nun_bitten_wir/buxtehude_Wv208_nun_bitten_wir.ly",

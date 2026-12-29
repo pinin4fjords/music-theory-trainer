@@ -54,7 +54,8 @@ Credits page lists the sources.
   subtitle, opus and instrument fields (`TRANSCRIBED`), and the `arranger`
   header, which is often the only sign (`arranged_by_another`). Anything for
   guitar is an arrangement unless it was written for the lute. `LEFT_OUT` names
-  the pieces that the headers don't give away, such as those another composer finished.
+  the pieces that the headers don't give away, such as those another composer finished,
+  and those typeset from a modern edition.
 - **Written pitch.** `ly_events.ly` logs notes as written, so a source with a
   transposing instrument is left out (`TRANSPOSING`). From Haydn on, songs, string
   quartets and orchestral music are too, as OpenScore has the first two with more marks.
