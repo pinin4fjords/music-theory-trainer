@@ -68,6 +68,7 @@ function build(host, env) {
   const gSharp = M.scale("A", "harmonicMinor")[6];
   const gNatural = M.scale("A", "naturalMinor")[6];
   const diyEditor = SE.create({
+    foldHelp: true,
     clef: "treble",
     columns: M.scale("A", "naturalMinor").map((n) => [n]),
     editableCols: [6],

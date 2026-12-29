@@ -14,7 +14,7 @@ import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate } = env;
+  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate, offersPlay } = env;
   A.preload();
   host.appendChild(lessonCard(`<p>A semitone is the distance between two neighbouring keys, white or black. Tap two keys to count the semitones between them.</p>`));
 
@@ -98,6 +98,7 @@ function build(host, env) {
   buildCard.appendChild(C.el(`<p class="muted text-small">Move either note to change the interval. Here the spelling matters, as <b>letters give the number and semitones the exact size</b>. C–E and C♯–E♭ are both 3rds, but one is four semitones and the other two. The keys above can only give the usual name.</p>`));
   const ivCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const ivEditor = SE.create({
+    foldHelp: true,
     clef: "treble",
     columns: [[M.spelled("C", 0, 4)], [M.spelled("E", 0, 4)]],
     editableCols: [0, 1],
@@ -124,8 +125,10 @@ function build(host, env) {
   describeInterval();
   host.appendChild(buildCard);
 
-  const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
-  game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
+  if (offersPlay) {
+    const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
+    game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
+  }
 
   // Quick reference table of all simple intervals
   host.appendChild(lessonCard(`

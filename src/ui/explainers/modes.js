@@ -49,7 +49,7 @@ function build(host, env) {
   // --- Modes comparison grid (all from C for easy comparison) ---
   const gridCard = C.el(`<div class="card"></div>`);
   gridCard.appendChild(C.el(`<h2 class="card-title">All seven modes from C</h2>`));
-  gridCard.appendChild(C.el(`<p class="muted text-small">Ionian (C major) is the reference. <span class="sg-char">characteristic</span> marks the one note that defines each mode's sound. <span class="sg-alt">altered</span> shows other differences from C major.</p>`));
+  gridCard.appendChild(C.el(`<p class="muted text-small">A mode is a pattern, so it can start on any note. Ionian (C major) is the reference. <span class="sg-char">characteristic</span> marks the one note that defines each mode's sound. <span class="sg-alt">altered</span> shows other differences from C major.</p>`));
   // Each mode's notes from C, and which degree is the characteristic note
   const modeGrid = [
     { name: "Ionian",     notes: ["C","D","E","F","G","A","B"],     altered: [],      char: null },
@@ -78,7 +78,7 @@ function build(host, env) {
   gridCard.appendChild(C.el(tHTML));
   host.appendChild(gridCard);
   host.appendChild(more(`
-        <p><b>Same notes, different home.</b> The white notes never change here. What moves is the note that feels like home, and with it the pattern of tones and semitones. Major (Ionian) and natural minor (Aeolian) are two of the seven.</p>
+        <p><b>Same notes, different home.</b> The buttons at the top use only the white notes. What moves is the note that feels like home, and with it the pattern of tones and semitones. Major (Ionian) and natural minor (Aeolian) are two of the seven.</p>
         <p><b>The note to listen for.</b> Compare a mode with the major or minor scale it is closest to. Lydian is major with a sharp 4th, and Mixolydian is major with a flat 7th. Dorian is minor with a raised 6th, and Phrygian is minor with a flat 2nd.</p>`));
 }
 

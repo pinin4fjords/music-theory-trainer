@@ -5,8 +5,9 @@
  *
  * Default export: the module's API object.
  *   link(html, onClick) -> the button, styled as a link with an arrow
- *   openPage(ctx, page, { opener, grade }) opens a page (content/study-pages.js)
+ *   openPage(ctx, page, { opener, grade, play }) opens a page (content/study-pages.js)
  *        in a modal. Going on to another page, or starting it again, stays in the modal.
+ *        Without `play` it offers no Playground activity.
  *   button(ctx, topic, { objectiveId, play, opener, onOpen }) -> a link that opens
  *        the skill's page, or its topic's; null if there is none, or if it is a
  *        Playground activity and `play` is false. `onOpen` runs first; focus
@@ -55,7 +56,7 @@ function link(html, onClick) {
   return btn;
 }
 
-function openPage(ctx, page, { opener = null, grade = null } = {}) {
+function openPage(ctx, page, { opener = null, grade = null, play = true } = {}) {
   const { C } = ctx;
   let leave = null;
   const stop = () => { if (leave) leave(); leave = null; };
@@ -68,7 +69,7 @@ function openPage(ctx, page, { opener = null, grade = null } = {}) {
     C.clear(modal.body);
     const { found, render } = resolve(ctx, shown);
     const router = { ...ctx.router, navigate, refresh: () => show(shown) };
-    const left = render(modal.body, { ...ctx, router, playGrade: grade }, found);
+    const left = render(modal.body, { ...ctx, router, playGrade: grade, offersPlay: play }, found);
     leave = typeof left === "function" ? left : null;
     const heading = modal.body.querySelector("h1, h2");
     if (heading) C.focus(heading);
@@ -92,7 +93,7 @@ function button(ctx, topic, { objectiveId, play = true, opener = null, onOpen = 
   if (!target || (!play && target.name === KINDS.play.name)) return null;
   const btn = link(`${target.verb}: ${target.found.title}`, () => {
     onOpen();
-    openPage(ctx, page, { opener: opener || btn, grade: topic.grade });
+    openPage(ctx, page, { opener: opener || btn, grade: topic.grade, play });
   });
   return btn;
 }

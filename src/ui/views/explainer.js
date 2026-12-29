@@ -43,7 +43,7 @@ function render(main, ctx, arg) {
   // Hands a page what is played on a connected keyboard, until the page is left.
   const stops = [];
   const followPiano = (host, text, play, floating) => stops.push(pianoCapture.followPiano(ctx, C, { host, text, play, floating }));
-  const env = { C, M, N, A, SE: staffEditor, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, more, navigate: (...to) => ctx.router.navigate(...to) };
+  const env = { C, M, N, A, SE: staffEditor, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, more, navigate: (...to) => ctx.router.navigate(...to), offersPlay: ctx.offersPlay !== false };
 
   // Deep-link: open a specific explainer directly (from the hash, or a
   // "dig deeper" link). arg is the explainer id (string) or { open: id }.

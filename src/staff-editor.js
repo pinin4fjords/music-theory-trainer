@@ -78,7 +78,7 @@
  * @typedef {{ clef?: string, keySignature?: object|null,
  *   columns: Array<Array<object>>, editableCols?: number[],
  *   range?: { minMidi: number, maxMidi: number }, allowAccidentals?: boolean, respell?: boolean,
- *   resizable?: boolean, onChange?: Function, label?: string,
+ *   resizable?: boolean, onChange?: Function, label?: string, foldHelp?: boolean,
  *   rhythm?: Beat[], timeSignature?: string, barlines?: number[],
  *   beams?: number[][], tuplets?: number[][], tools?: string[],
  *   durations?: string[], maxDots?: number, maxColumns?: number, maxNotes?: number,
@@ -255,13 +255,14 @@ function create(options) {
     signature = state && tools.has("keysig") ? state.signature.slice(0, MAX_SIGNS).map(copyNote) : [];
   }
 
-  // The first thing to do in full, and the rest folded away.
+  // All of it, or with `foldHelp` the first thing to do and the rest folded away.
   function showHelp() {
     const open = Boolean(help.querySelector("details[open]"));
-    const [first, ...rest] = helpParts();
-    help.textContent = first ? `${first}.` : "";
+    const parts = helpParts();
+    const rest = opts.foldHelp ? parts.splice(1) : [];
+    help.textContent = `${parts.join(". ")}.`;
     if (!rest.length) return;
-    const fold = make("details", "", help);
+    const fold = make("details", "help-fold", help);
     fold.open = open;
     make("summary", "", fold).textContent = "More ways to edit";
     make("p", "", fold).textContent = `${rest.join(". ")}.`;

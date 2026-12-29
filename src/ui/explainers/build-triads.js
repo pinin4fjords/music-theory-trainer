@@ -19,6 +19,7 @@ function build(host, env) {
   card.appendChild(C.el(`<p class="muted text-small">Try turning a major triad minor by lowering the middle note a semitone.</p>`));
   const caption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const editor = SE.create({
+    foldHelp: true,
     clef: "treble",
     columns: [M.chordTriad(M.spelled("C", 0, 4), "major")],
     editableCols: [0],

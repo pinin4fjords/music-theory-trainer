@@ -91,4 +91,28 @@ describe("the links under an answer", () => {
     click("Read the lesson first");
     expect(modal().querySelector(".dig-deeper")).toBeNull();
   });
+
+  it("offer no activity before the answer from inside the lesson or an explainer", () => {
+    const inst = bootApp({ seed: "pages" });
+    drillSkill(inst, "g1-aural-sing", "aural-pitch.echo.perform.g1");
+    click("Read the lesson first");
+    expect(modal().textContent).toMatch(/Sing in tune/);
+    expect(modal().querySelector('a[href^="#play/"]')).toBeNull();
+    document.querySelector(".explainer-modal-close").click();
+    drillSkill(inst, "g3-quality", "intervals.quality.identify.g3");
+    click("Read the lesson first");
+    click("Dig deeper");
+    expect(modal().querySelector("h1").textContent).toBe("How big is an interval?");
+    expect(modal().textContent).not.toMatch(/Find the interval/);
+  });
+
+  it("follow a lesson's own links in the dialog", () => {
+    const inst = answer("g3-aural-intervals", "aural-pitch.interval.identify.g3");
+    click("Read the lesson");
+    const link = modal().querySelector('a[href^="#learn/"]');
+    const title = inst.ctx.topics.find(content, link.getAttribute("href").split("/")[1]).title;
+    link.click();
+    expect(modal().querySelector("h2").innerHTML).toBe(title);
+    expect(inst.router.getCurrent()).toBe("quiz");
+  });
 });
