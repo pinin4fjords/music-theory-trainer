@@ -14,7 +14,6 @@ describe("music lab models", () => {
       expect(lab.lenses.mechanism).toBeTruthy();
       expect(lab.lenses.history).toBeTruthy();
       expect(lab.lenses.practice).toBeTruthy();
-      expect(lab.boundaries.measured).toBeTruthy();
       expect(lab.boundaries.inferred).toBeTruthy();
       expect(lab.boundaries.convention).toBeTruthy();
       expect(lab.sources.length).toBeGreaterThan(0);
@@ -32,7 +31,7 @@ describe("music lab models", () => {
     expect(result.visual).toMatchObject({ kind: "pitch-ratio", lower: 220, upper: 330 });
 
     const beats = labs.byId("beating").calculate({ base: "440", offset: "3" });
-    expect(beats.visual).toEqual({ kind: "beats", first: 440, second: 443, beats: 3 });
+    expect(beats.visual).toEqual({ kind: "beats", note: "A4", beats: 3 });
   });
 
   it("uses the ideal-string equation with SI units", () => {
@@ -72,7 +71,9 @@ describe("music lab models", () => {
       const [high, low] = both.visual.lines.map((l) => l.notes);
       expect(counterpointFaults(high, low), `${gap} ${movement}`).toEqual([]);
       expect([...high, ...low].every((n) => cMajor.includes(n % 12))).toBe(true);
-      expect(both.audio.events.filter((e) => e.at === 0)).toHaveLength(2);
+      expect(both.audio.events[0]).toMatchObject({ at: 0, notes: [low[0]] });
+      expect(both.audio.events.filter((e) => e.at === 2)).toHaveLength(2);
+      expect(both.audio.starts).toEqual(both.audio.events.slice(1).map((e) => e.at));
       expect(play("follow").audio.events.map((e) => e.notes[0])).toEqual(low);
       expect(play("follow", "upper").audio.events.map((e) => e.notes[0])).toEqual(high);
     }
@@ -124,18 +125,15 @@ describe("music lab models", () => {
       expect(faults(version)).toEqual(expected);
     });
 
-    it("says truly which chords changed and what the outer parts do", () => {
-      const rules = notesOf("rules");
+    it("picks out notes that are there, on a bracket over the chords they are in", () => {
       for (const { value } of lab.controls[0].options) {
-        const chords = notesOf(value);
-        const { visual, values, text } = play(value);
-        expect(visual.changed).toEqual(chords.flatMap((c, i) => (String(c) === String(rules[i]) ? [] : [i])));
-        expect(values[0][1]).toBe(chords.map((c) => "C D EF G A B"[pc(c[3])]).join(" "));
-        expect(values[1][1]).toBe(chords.map((c) => "C D EF G A B"[pc(c[0])]).join(" "));
-        expect(play(value, "outer").audio.events.map((e) => e.notes)).toEqual(chords.map((c) => [c[0], c[3]]));
+        const { visual: { chords, marked, bracket }, audio, text } = play(value);
+        marked.forEach(([chord, note]) => expect(chords[chord]).toContain(note));
+        expect(Boolean(bracket)).toBe(marked.length > 0);
+        expect(marked.map(([chord]) => chord), "in order, as the bracket runs from the first to the last").toEqual(marked.map(([chord]) => chord).sort());
+        expect(play(value, "outer").audio.events.map((e) => e.notes)).toEqual(notesOf(value).map((c) => [c[0], c[3]]));
+        expect(audio.starts).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
         expect(text.length).toBeGreaterThan(40);
-        const ends = (c) => String([c[0], c[3]]);
-        expect(play(value, "outer").visual.changed).toEqual(chords.flatMap((c, i) => (ends(c) === ends(rules[i]) ? [] : [i])));
       }
     });
   });

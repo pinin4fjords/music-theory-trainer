@@ -32,14 +32,34 @@ describe("the daily mystery piece", () => {
     }
   });
 
-  it("has clues that are true and never name the period or composer", () => {
+  const cluesFor = (piece, wrong = []) => {
+    const given = [];
+    for (let clue; (clue = mystery.clue(piece, given.length, wrong));) given.push(clue);
+    return given;
+  };
+  const named = (text) => auralData.PERIODS.filter((p) => text.includes(p));
+
+  it("ends its clues with the right period beside its neighbour in time, and names neither before", () => {
     for (const piece of pieces) {
-      const clues = mystery.clues(piece);
-      expect(clues.length, piece.id).toBeGreaterThanOrEqual(2);
-      expect(clues.at(-1)).toBe(`The composer lived from ${piece.lifespan.split("-").join(" to ")}.`);
-      expect(clues.join(" ")).not.toMatch(/undefined|NaN/);
-      expect(clues.join(" ")).not.toContain(piece.facts.period.name);
-      expect(clues.join(" ")).not.toContain(piece.composer);
+      const clues = cluesFor(piece);
+      const [first, second] = named(clues.pop());
+      expect([first, second], piece.id).toContain(piece.facts.period.name);
+      expect(auralData.PERIODS.indexOf(second) - auralData.PERIODS.indexOf(first)).toBe(1);
+      expect(clues.join(" ")).not.toMatch(/undefined|NaN|century|lived/);
+      expect([...auralData.PERIODS, piece.composer].some((name) => clues.join(" ").includes(name))).toBe(false);
+    }
+  });
+
+  it("never narrows the choice to one with a clue, whatever has been ruled out", () => {
+    for (const piece of pieces) {
+      const others = auralData.PERIODS.filter((p) => p !== piece.facts.period.name);
+      for (let n = 1; n < others.length; n++) {
+        const wrong = others.slice(0, n);
+        const left = named(cluesFor(piece, wrong).at(-1));
+        expect(left, piece.id).toHaveLength(2);
+        expect(left.filter((p) => wrong.includes(p)), piece.id).toEqual([]);
+      }
+      expect(cluesFor(piece, others).flatMap(named)).toEqual([]);
     }
   });
 });

@@ -12,6 +12,7 @@ import staffSound from "../../staff-sound.js";
 import chordsInKey from "../../content/chords-in-key.js";
 import fourParts from "../../content/four-parts.js";
 import helpers from "../../content/helpers.js";
+import playableStaff from "../playable-staff.js";
 import keyboardWidget from "../keyboard.js";
 import pianoCapture from "../quiz/piano-capture.js";
 
@@ -102,12 +103,18 @@ function phrase(home, ending, variant = 0) {
   throw new Error(`No opening for ${keyText(home)}`);
 }
 
+/** A phrase's staves with its chords named under them, and its cadence over the last two. */
+function named({ staves, ...system }, numerals, { name }) {
+  const [upper, lower] = staves;
+  return { ...system, staves: [{ ...upper, brackets: [[2, 3, `${name} cadence`]] }, { ...lower, figures: numerals.map((roman) => [roman]) }] };
+}
+
 const endingAt = (seed, round) => rngApi.create(`${seed}:${round}`).pick(ENDINGS);
 
 function render(view, ctx) {
   const { C, audio, notation: N } = ctx;
   if (at.seed === null) at.seed = ctx.rng.create(ctx.seed).seed;
-  const hear = (spec) => audio.events(staffSound.soundOf(spec));
+  const hear = (spec, host) => playableStaff.play(audio, host, { sound: staffSound.soundOf(spec), beatSec: 0.5, starts: staffSound.startsOf(spec) });
   const card = (title) => view.appendChild(C.el(`<div class="card"><h2 class="card-title">${title}</h2></div>`));
   const controls = (...nodes) => { const row = C.el(`<div class="explainer-controls"></div>`); row.append(...nodes); return row; };
 
@@ -130,7 +137,7 @@ function render(view, ctx) {
   const chordStaff = naming.appendChild(C.el(`<div class="staff-wrap"></div>`));
   const chordSays = naming.appendChild(C.el(`<p class="iv-display" role="status"></p>`));
   const clear = C.button("Clear the keys", () => { if (down.length) { down = []; showKeys(); } }, { className: "ghost" });
-  naming.appendChild(controls(C.playButton("Hear it", () => { if (down.length) audio.chord(written()); }), clear));
+  naming.appendChild(controls(C.playButton("Hear it", () => { if (down.length) soundChord(); }), clear));
   const keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onTap: toggle });
   naming.appendChild(keyboard.el);
   let down = [];
@@ -152,7 +159,8 @@ function render(view, ctx) {
     });
     chordHost.replaceChildren(chordRow.el);
   }
-  function sound() { showChord(); audio.chord(written()); }
+  function sound() { showChord(); soundChord(); }
+  function soundChord() { playableStaff.play(audio, chordStaff, playableStaff.together(written())); }
 
   // The chosen chord on the staff and keys.
   function showChord() {
@@ -198,17 +206,18 @@ function render(view, ctx) {
 
   const endings = card("Change the ending");
   endings.appendChild(C.el(`<p class="muted text-small">The first two chords stay the same.</p>`));
-  const endingRow = C.choiceRow(ENDINGS.map((e) => e.label), "Ending", (i) => { at.ending = ENDINGS[i]; showEnding(); hear(phrase(at.home, at.ending).spec); });
+  const endingRow = C.choiceRow(ENDINGS.map((e) => e.label), "Ending", (i) => { at.ending = ENDINGS[i]; showEnding(); hearEnding(); });
+  const hearEnding = () => hear(phrase(at.home, at.ending).spec, endingStaff);
   const endingStaff = C.el(`<div class="staff-wrap"></div>`);
   const endingSays = C.el(`<p class="iv-display" aria-live="polite"></p>`);
-  endings.append(endingRow.el, endingStaff, endingSays, controls(C.playButton("Hear it", () => hear(phrase(at.home, at.ending).spec))));
+  endings.append(endingRow.el, endingStaff, endingSays, controls(C.playButton("Hear it", hearEnding)));
 
   const describe = ({ name, last, says }, numerals) =>
     `${M.capitalise(aOrAn(name))} <b>${name} cadence</b>: ${numerals.slice(-last.length).join(" - ")}. ${says}`;
   function showEnding() {
     const { spec, numerals } = phrase(at.home, at.ending);
     endingRow.press(ENDINGS.indexOf(at.ending));
-    endingStaff.innerHTML = N.staffHTML(spec);
+    endingStaff.innerHTML = N.staffHTML(named(spec, numerals, at.ending));
     endingSays.innerHTML = describe(at.ending, numerals);
   }
 
@@ -218,7 +227,7 @@ function render(view, ctx) {
   const guessStaff = C.el(`<div class="staff-wrap" hidden></div>`);
   const next = C.button("Next", () => { ask(); play(); C.focus(guesses.el.querySelector("button")); });
   const heard = () => phrase(at.home, endingAt(at.seed, at.round), `${at.seed}:${at.round}`);
-  const play = () => hear(heard().spec);
+  const play = () => hear(heard().spec, guessStaff);
   byEar.append(controls(C.playButton("Play the phrase", play)), guesses.el, guessSays, guessStaff, controls(next));
 
   function ask() {
@@ -239,7 +248,7 @@ function render(view, ctx) {
     at.solved = true;
     const { spec, numerals } = heard();
     guessSays.innerHTML = `Yes. ${describe(right, numerals)}`;
-    guessStaff.innerHTML = N.staffHTML(spec);
+    guessStaff.innerHTML = N.staffHTML(named(spec, numerals, right));
     guessStaff.hidden = next.hidden = false;
   }
 
@@ -252,7 +261,7 @@ function render(view, ctx) {
 }
 
 const WOULD = {
-  perfect: "sound finished, with a firm step from the dominant to the tonic",
+  perfect: "sound finished, with the bass leaping from the dominant to the tonic",
   plagal: "sound finished, but with no leading note rising to the tonic",
   imperfect: "sound unfinished",
   interrupted: "turn away from the tonic at the last moment",

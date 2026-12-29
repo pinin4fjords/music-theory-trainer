@@ -512,9 +512,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .sing-voice { fill: var(--paper); stroke: var(--accent); stroke-width: 3; }
 .sing-voice.in-tune { fill: var(--accent); }
 :is(.audio-btn, .btn)[aria-disabled="true"] { opacity: .5; cursor: default; }
-.sing-reading { margin: 6px 0 0; text-align: center; min-height: 1.5em; font-variant-numeric: tabular-nums; }
 .sing-status { margin: 0; text-align: center; font-weight: 600; min-height: 3em; }
 .sing-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); }
+.sing-notes[hidden] { display: none; }
 .mic-self-report {
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
 }
@@ -621,6 +621,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
           mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
 }
 .staff-display .stave-line { stroke: var(--accent); stroke-opacity: .7; transition: stroke-opacity .3s; }
+.staff-picked { color: var(--bad); }
 .staff-display .staff-sounding { transition: color .4s; }
 .playable-staff.playing .staff-display { color: var(--ink); }
 .playing :is(.staff-sounding, .vf-notehead).sounded { color: var(--accent); transition: none; }
@@ -971,6 +972,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   color: var(--accent); font-size: var(--text-small); font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.lab-line { color: var(--ink-soft); }
+.lab-line.is-yours { color: var(--ink); }
+.lab-line-name { margin: 8px 0 0; font-size: var(--text-small); }
 .lab-presets { display: grid; gap: 7px; }
 .lab-presets-label { margin: 0; color: var(--ink); }
 .lab-preset-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -993,9 +997,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-pitch-upper { fill: var(--accent); }
 .lab-pitch-cents { fill: var(--accent); font-size: 11px; font-weight: 700; font-family: inherit; }
 
-.lab-beat-source { fill: none; stroke-width: 1.4; }
-.lab-beat-source-a { stroke: var(--ink-soft); }
-.lab-beat-source-b { stroke: var(--accent); stroke-dasharray: 5 3; }
 .lab-beat-axis { stroke: var(--line-mark); stroke-width: 1; }
 .lab-beat-envelope { fill: none; stroke: var(--ink-faint); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .lab-beat-sum { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
@@ -1005,12 +1006,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-spectrum-bar.is-active { fill: var(--accent); }
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .lab-spectrum-missing { fill: var(--accent); font-size: 9.5px; font-weight: 700; font-family: inherit; text-transform: uppercase; }
-
-.lab-lines-upper { stroke: var(--accent); fill: none; stroke-width: 2; }
-.lab-lines-lower { stroke: var(--ink); fill: none; stroke-width: 2; }
-.lab-lines-upper.is-softer { stroke-width: 1.2; stroke-dasharray: 5 3; }
-.lab-lines-note-upper { fill: var(--accent); }
-.lab-lines-note-lower { fill: var(--ink); }
 
 .lab-string-box { fill: var(--paper); stroke: var(--line-strong); stroke-width: 1.5; }
 .lab-string-wave { fill: none; stroke: var(--accent); stroke-width: 2.5; }

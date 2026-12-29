@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootApp, buttonByText, connectedPiano, learnerRecord, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import midiInput from "../src/midi-input.js";
+import music from "../src/music.js";
+import RM from "../src/rhythm-model.js";
 import phrases from "../src/content/phrases.js";
 
 const { build } = phrases;
@@ -56,7 +58,7 @@ describe("Call and response", () => {
     expect(reveal().querySelector("h2").textContent).toBe("All 10 notes, by ear");
     expect(reveal().querySelector(".excerpt-credit")).toBeTruthy();
     buttonByText(/Hear the whole phrase/).click();
-    expect(events.mock.calls.at(-1)[0].map((e) => e.notes[0])).toEqual(midis);
+    expect(events.mock.calls.at(-1)[0].map((e) => music.spelledToMidi(e.notes[0]))).toEqual(midis);
   });
 
   it("names the note played and the one wanted after a miss, and offers the tune again", async () => {
@@ -65,8 +67,9 @@ describe("Call and response", () => {
     press(midis[0]);
     press(midis[1] + 1);
     expect(reveal().querySelector("h2").textContent).toBe("Here is the tune");
-    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^Note 2, marked below, is .+\. You played .+\.$/);
-    expect(JSON.parse(reveal().querySelector(".staff").dataset.staff).notes.map((n) => !!n.mark).indexOf(true)).toBe(1);
+    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^Note 2, coloured above, is .+\. You played .+\.$/);
+    expect(JSON.parse(reveal().querySelector(".staff").dataset.staff).notes.findIndex((n) => n.picked)).toBe(phrase.written.events.findIndex((e) => e.place === 1));
+    expect(JSON.parse(reveal().querySelector(".echo-played .staff").dataset.staff).notes).toHaveLength(2);
     buttonByText(/Try it again/).click();
     passTime();
     expect(reveal().hidden).toBe(true);
@@ -151,5 +154,19 @@ describe("Call and response", () => {
     buttonByText(/Start/).click();
     expect(events).not.toHaveBeenCalled();
     expect(main().textContent).toMatch(/sound/i);
+  });
+});
+
+describe("the tune as printed", () => {
+  it.each([1, 3, 5])("lasts as long as it sounds, bar by bar, in every Grade %i phrase", (grade) => {
+    phrases.pieces(grade).forEach((piece) => {
+      const { notes, written: { events: printed, barlines, timeSignature } } = build(grade, piece);
+      const spans = RM.spans({ events: printed });
+      const upbeat = RM.metre(timeSignature).bar - (barlines.length ? spans[barlines[0]][1] : 0);
+      const places = printed.flatMap((e, i) => (!e.rest && !printed[i - 1]?.tieToNext ? [i] : []));
+      expect(places.map((i) => printed[i].place), piece.id).toEqual(notes.map((_, i) => i));
+      notes.forEach((n, i) => expect(spans[places[i]][0] / RM.TICKS_PER_CROTCHET, piece.id).toBeCloseTo(n.at, 6));
+      barlines.forEach((b) => expect((spans[b][1] + upbeat) % RM.metre(timeSignature).bar, piece.id).toBe(0));
+    });
   });
 });

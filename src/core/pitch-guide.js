@@ -18,7 +18,7 @@
  * The line may be sung in any octave: the first note sets it.
  *
  * wayTo(away)      { turn, text }: what to do about being `away` semitones off
- * centsText(offset)
+ * offsetText(offset)  how near its centre a note was held
  * remark(offsets)  how the whole line was tuned
  *
  * Default export: the module's API object.
@@ -105,9 +105,9 @@ function wayTo(away) {
   return { turn, text: `${turn} ${distance}.` };
 }
 
-function centsText(offset) {
-  const cents = Math.round(offset * 100);
-  return cents ? `${Math.abs(cents)} ${Math.abs(cents) === 1 ? "cent" : "cents"} ${cents < 0 ? "flat" : "sharp"}` : "exact";
+function offsetText(offset) {
+  if (Math.abs(offset) <= MATCH_SEMITONES) return "in tune";
+  return `a little ${offset < 0 ? "flat" : "sharp"}`;
 }
 
 function remark(offsets) {
@@ -117,6 +117,6 @@ function remark(offsets) {
   return `${offsets.length > 1 ? "Your tuning leaned" : "It was"} a little ${side}. Next time, aim slightly ${aim}.`;
 }
 
-const api = { IN_TUNE, create, wayTo, centsText, remark };
+const api = { IN_TUNE, create, wayTo, offsetText, remark };
 
 export default api;

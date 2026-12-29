@@ -37,11 +37,12 @@ describe("Mystery piece", () => {
 
   it("gives clues one at a time until they run out", () => {
     const { piece, answer } = open();
-    const clues = mystery.clues(piece);
-    clues.forEach((clue, i) => {
+    const clues = [];
+    for (let clue; (clue = mystery.clue(piece, clues.length, []));) {
+      clues.push(clue);
       buttonByText(/Give me a clue/).click();
-      expect([...main().querySelectorAll(".mystery-clues li")].map((li) => li.textContent)).toEqual(clues.slice(0, i + 1));
-    });
+      expect([...main().querySelectorAll(".mystery-clues li")].map((li) => li.textContent)).toEqual(clues);
+    }
     expect(buttonByText(/Give me a clue/).hidden).toBe(true);
     expect(document.activeElement.textContent).toBe(clues[clues.length - 1]);
     guess(answer).click();

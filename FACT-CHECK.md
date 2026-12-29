@@ -14,8 +14,8 @@ A two-layer accuracy check over the curriculum's verifiable claims.
 
 ## Issue 75 - science and history audit
 
-The music labs add a third, visible accuracy layer. Every lab separates, in the box under
-"How it works", which starts open:
+The music labs add a third, visible accuracy layer. Every lab separates these, in the box
+under "How it works", which starts open. The rules of part-writing measure nothing, so that lab has only the last two:
 
 - **Measured or calculated:** controlled settings and deterministic model output.
 - **Inferred:** a perceptual or real-instrument conclusion drawn from the model.
@@ -31,6 +31,7 @@ metrical categories or emotional meaning.
 | Frequency, ratios and cents | Interval size in cents is `1200 log2(f2/f1)`; equal ratios map to equal logarithmic distances. | Frequency is the main correlate of pitch, not the complete percept. Detection does not have one universal 5-cent threshold. |
 | Beating | Two nearby sine waves produce amplitude beats at `abs(f2-f1)`. | Beating and roughness are contributors to sensory consonance, not a derivation of harmony or preference. |
 | Harmonic spectrum | Harmonic components occur at integer multiples in the ideal periodic model; a missing-fundamental pitch can remain when F0 energy is absent. | Spectral and temporal pitch cues both matter. Timbre also depends on onset, decay and other time-varying structure. |
+| Strings of a piano note | "All but the lowest notes of a piano have multiple strings tuned to the same frequency": [Piano acoustics](https://en.wikipedia.org/wiki/Piano_acoustics). Tuners tune them "to the same frequency to eliminate beats": [Piano tuning](https://en.wikipedia.org/wiki/Piano_tuning). | The lab plays two steady synthesised notes, not real strings, which also fade. |
 | Stretched string | For an ideal flexible string, `f1 = sqrt(T/mu)/(2L)`. | Real strings have stiffness, end effects and body coupling. Note names require a tuning convention. |
 | Following one line (issue 24) | Notes close in pitch tend to join into one stream; interleaved tunes were recognised better as their ranges moved apart, most of all once the overlap was gone (Dowling 1973). A loudness difference alone lets a listener focus on either stream. Positively correlated pitch motion encourages concurrent tones to fuse. | The loudness and interleaving results used notes heard in turn, so the lab calls them a guide to simultaneous lines, not a full account. |
 | Monochord history | Ancient Greek harmonic science used the monochord; Mersenne experimentally connected string vibration to length and tension in the seventeenth century. | The familiar Pythagoras discovery story is later tradition, not a contemporary eyewitness report. |

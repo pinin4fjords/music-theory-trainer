@@ -38,15 +38,21 @@ describe("the Playground", () => {
 });
 
 describe("Finish the tune", () => {
-  it("keeps the composer's ending back until asked, then comments on yours", () => {
+  it("keeps the composer's ending back until asked", () => {
     openTune();
     const comparison = main().querySelector(".ending-comparison");
     expect(comparison.hidden).toBe(true);
     buttonByText(/Compare with the composer/).click();
     expect(comparison.hidden).toBe(false);
-    expect(comparison.textContent).toContain("You haven't written anything yet");
+  });
+
+  it("comments on yours without showing the composer's", () => {
+    openTune();
+    buttonByText(/What works in mine/).click();
+    expect(main().querySelector(".ending-notes").textContent).toContain("You haven't written anything yet");
     key("ArrowUp");
-    expect(comparison.querySelectorAll(".ending-notes li b").length).toBeGreaterThan(0);
+    expect(main().querySelector(".ending-comparison").hidden).toBe(true);
+    expect(main().querySelectorAll(".ending-notes li b").length).toBeGreaterThan(0);
   });
 
   it("plays the opening, your ending and the composer's as one tune each", () => {
@@ -85,7 +91,7 @@ describe("Finish the tune", () => {
     const tune = credit();
     key("ArrowUp");
     buttonByText(/Start again/).click();
-    buttonByText(/Compare with the composer/).click();
+    buttonByText(/What works in mine/).click();
     expect(main().querySelector(".ending-notes").textContent).toContain("You haven't written anything yet");
     inst.store.chooseGrade(grade === 5 ? 1 : grade + 1);
     inst.router.refresh();

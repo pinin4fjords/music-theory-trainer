@@ -52,7 +52,7 @@
  *
  * @typedef {{ letter: string, accidental: number, octave: number,
  *   duration?: "w"|"h"|"q"|"8"|"16"|"32"|"64"|"breve", dots?: number, rest?: boolean,
- *   gap?: boolean|"blank", ticks?: number, tieToNext?: boolean, ties?: number[], tiedFrom?: number[], mark?: boolean,
+ *   gap?: boolean|"blank", ticks?: number, tieToNext?: boolean, ties?: number[], tiedFrom?: number[], mark?: boolean, picked?: boolean,
  *   ornament?: "trill"|"upperMordent"|"lowerMordent"|"turn"|"invertedTurn",
  *   ornamentSigns?: { above?: number, below?: number },
  *   grace?: { note?: StaffNote, notes?: StaffNote[][], slash?: boolean },
@@ -65,7 +65,7 @@
  * ornament and grace fields are read from the column's first note. `gap` takes
  * the time without drawing a note and marks the space with "?", or with nothing if it is
  * "blank", when `ticks` can give a length that no value has (rhythm-model.js). `mark` puts an
- * asterisk above the column; `grace` draws a small note before it, slashed for
+ * asterisk above the column, and `picked` colours one notehead, for a caption to name; `grace` draws a small note before it, slashed for
  * an acciaccatura, or several notes and chords (`notes`); `ties` lists the notes of a chord that
  * `tieToNext` ties, if not all, and `tiedFrom` those tied to a note before the stave begins;
  * `clef` changes the clef before the column; `tremoloPair` puts strokes between it and
@@ -1233,7 +1233,9 @@ function render(host, spec) {
       yForDiatonic: (d) => top + (topLine(b.clef) - d) * half,
     };
   });
-  layouts.forEach(({ voices }, i) => voices.forEach(({ heads: columns }, v) => columns.forEach(([head], at) => {
+  layouts.forEach(({ voices }, i) => voices.forEach(({ heads: columns }, v) => columns.forEach((heads, at) => {
+    const [head] = heads;
+    voicesOf(built[i].spec)[v][at].forEach((n, h) => { if (n.picked && heads[h]) heads[h].classList.add("staff-picked"); });
     if (head && !built[i].notes[v][at].isRest()) head.closest(".vf-stavenote").classList.add("staff-sounding");
   })));
   const { voices: [{ heads }], topY } = layouts[0];
@@ -1362,6 +1364,7 @@ function drawBrackets(ctx, b, stave) {
   const tops = first.filter((n) => !n.isRest()).flatMap((n) => [...n.getYs(), n.hasStem() ? n.getStemExtents().topY : Infinity]);
   const y = Math.min(stave.getYForLine(0), ...tops) - 2.2 * SPACE;
   const hook = 0.8 * SPACE;
+  b.tops.push(y - (brackets.some(([, , label]) => label) ? 18 : 2));
   brackets.forEach(([a, z, label]) => {
     const x0 = first[a].getNoteHeadBeginX() - 4;
     const x1 = first[z].getNoteHeadEndX() + 4;

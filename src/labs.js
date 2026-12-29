@@ -31,6 +31,10 @@ const SOURCES = {
     label: "Ellis and Helmholtz, On the Sensations of Tone",
     url: "https://wellcomecollection.org/works/rby988rq",
   },
+  strings: {
+    label: "Piano acoustics: multiple strings (Wikipedia)",
+    url: "https://en.wikipedia.org/wiki/Piano_acoustics",
+  },
   beats: {
     label: "OpenStax University Physics: beats",
     url: "https://openstax.org/books/university-physics-volume-1/pages/17-6-beats",
@@ -100,28 +104,39 @@ const LOWER_LINES = {
 const lineNames = (line) => line.map((n) => music.midiToName(n)).join(" ");
 
 // Four chords in C major for the rules lab, each [bass, tenor, alto, soprano].
-// Every version keeps the first two chords.
+// Every version keeps the first two chords. `marked` are the notes that break the rule, as
+// [chord, note], and `bracket` names them on their stave.
 const PASSAGES = {
-  rules: { label: "By the rules", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 C5"],
+  rules: { label: "By the rules", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 C5"], marked: [],
     headline: "Every part goes its own way, then home",
     check: "The outer parts move in opposite directions into the third chord, and the leading note, B, rises to C.",
     heard: "It should sound settled at the end." },
   parallel: { label: "Parallel 5ths", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 B3 F4 D5", "C3 C4 E4 C5"],
+    marked: [[1, "F2"], [1, "C5"], [2, "G2"], [2, "D5"]], bracket: { clef: "treble", label: "parallel 5ths" },
     headline: "The outer parts move in parallel 5ths",
-    check: "From the second chord to the third, the outer parts go from F and C to G and D: a perfect 5th, then another, both parts rising a tone.",
+    check: "F and C move up to G and D. Each pair is a 5th, ignoring the octaves between.",
     heard: "Listen for the top and bottom moving as one block." },
   leading: { label: "Leading note left hanging", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "C3 G3 E4 G4"],
+    marked: [[2, "B4"], [3, "G4"]], bracket: { clef: "treble", label: "B falls to G" },
     headline: "The leading note falls instead of rising",
     check: "The leading note, B, is in the top part, where it is easiest to hear. It drops a 3rd to G and never reaches C.",
     heard: "Sing the C that you expected after the B." },
   ending: { label: "A different last chord", chords: ["C3 G3 E4 C5", "F2 A3 F4 C5", "G2 G3 F4 B4", "A2 C4 E4 C5"],
-    headline: "The bass swerves to A at the end",
+    marked: [[2, "G2"], [3, "A2"]], bracket: { clef: "bass", label: "G steps up to A" },
+    headline: "The bass goes to A at the end",
     check: "The top part rises from B to C, but the bass steps up from G to A, so the last chord is A minor and not C major. This is an interrupted cadence.",
     heard: "It should sound as if the music has more to say." },
 };
 // Each chord's parts, or only its outer ones.
 const partsOf = (version, outer) => PASSAGES[version].chords.map((chord) => chord.split(" ")).map((parts) => (outer ? [parts[0], parts[3]] : parts));
 const PASSAGE_BEATS = [1, 1, 1, 2];
+
+// Notes to tune a pair of strings for.
+const STRING_NOTES = [
+  { note: "A3", label: "A below middle C" },
+  { note: "A4", label: "A above middle C" },
+  { note: "A5", label: "A an octave higher" },
+].map((string) => ({ ...string, hz: music.midiToFreq(music.noteToMidi(string.note)) }));
 
 const definitions = [
   {
@@ -166,42 +181,41 @@ const definitions = [
   {
     id: "beating",
     explainer: "consonance",
-    title: "Tune by listening for beats",
-    question: "What happens when two steady tones move closer in frequency?",
-    predictionPrompt: "Predict how many loudness pulses you will hear each second.",
+    title: "Bring a piano string into tune",
+    question: "Most piano notes have two or three strings, tuned alike. What do you hear when one of them is a little sharp?",
+    predictionPrompt: "Predict what will happen to the sound as you bring the second string into tune.",
     controls: [
-      { id: "base", label: "First tone", type: "range", min: 220, max: 500, step: 10, value: 440, unit: "Hz" },
-      { id: "offset", label: "Detuning", type: "range", min: 0, max: 12, step: 1, value: 4, unit: "Hz" },
+      { id: "base", label: "Piano note", type: "select", value: "440", options: STRING_NOTES.map(({ hz, label }) => ({ value: String(hz), label })) },
+      { id: "offset", label: "Second string too high by", type: "range", min: 0, max: 12, step: 1, value: 4, unit: "Hz" },
     ],
     calculate(values) {
       const first = Number(values.base);
       const second = first + Number(values.offset);
       const beats = beatFrequency(first, second);
       return {
-        headline: beats === 0 ? "Frequencies match" : `${round(beats, 1)} beat${beats === 1 ? "" : "s"} per second`,
+        headline: beats === 0 ? "In tune: the beats have gone" : `${round(beats, 1)} beat${beats === 1 ? "" : "s"} per second`,
         values: [
-          ["First tone", `${round(first, 1)} Hz`],
-          ["Second tone", `${round(second, 1)} Hz`],
-          ["Beat frequency", `${round(beats, 1)} Hz`],
+          ["First string", `${round(first, 1)} Hz`],
+          ["Second string", `${round(second, 1)} Hz`],
         ],
         text: beats === 0
-          ? `Both tones are ${round(first, 1)} hertz, so their combined sound has no beats.`
-          : `The tones are ${round(first, 1)} and ${round(second, 1)} hertz. Together, they make ${round(beats, 1)} loudness peak${beats === 1 ? "" : "s"} each second.`,
-        visual: { kind: "beats", first, second, beats },
-        audio: { kind: "chord", frequencies: [first, second], duration: 2.8 },
+          ? `Both strings vibrate ${round(first, 1)} times a second, so they sound as one steady note.`
+          : `The strings vibrate ${round(first, 1)} and ${round(second, 1)} times a second. Together, they make ${round(beats, 1)} loudness peak${beats === 1 ? "" : "s"} each second.`,
+        visual: { kind: "beats", note: STRING_NOTES.find(({ hz }) => hz === first).note, beats },
+        audio: { kind: "chord", frequencies: [first, second], duration: 12 },
       };
     },
     lenses: {
-      mechanism: "Play two nearby frequencies together and their waves sometimes line up and sometimes work against each other. The result grows louder and softer in a steady pulse. The number of pulses each second equals the difference between the frequencies. For example, 440 Hz and 444 Hz make four beats each second. Move the tones farther apart and you may hear roughness or two separate pitches instead of clear beats.",
+      mechanism: "When two strings are nearly in tune, their waves sometimes line up and sometimes work against each other. The note grows louder and softer in a steady pulse. The number of pulses each second equals the difference between the frequencies. For example, 440 Hz and 444 Hz make four beats each second. Move the tones farther apart and you may hear roughness or two separate pitches instead of clear beats.",
       history: "Musicians have used beats to tune instruments for centuries. As two notes approach a unison, the beats slow down. A tuner can hear this change without an electronic display. Researchers in the nineteenth century also linked beating with roughness. Today, researchers know that roughness is only one part of musical consonance.",
-      practice: "Start with enough detuning to hear clear pulses. Move the detuning slowly towards zero and listen as the pulses slow down. They disappear when these two frequencies match. Real instruments contain several partials, so a tuner may listen for beats between selected partials instead.",
+      practice: "Press play, then move the second string slowly down while it sounds. The beats slow down as it comes into tune, and stop when the two strings match. A piano tuner does this by ear for every note with more than one string.",
     },
     boundaries: {
-      measured: "You set the two frequencies. Their difference gives the beat rate in this simple model of two equally loud sine waves.",
+      measured: "You set the two frequencies. Their difference gives the beat rate in this simple model of two equally loud, steady notes.",
       inferred: "You may hear beats, roughness, or two separate pitches. The result depends on pitch range, spacing, volume, tone colour, and your hearing.",
       convention: "Beats can help you reach a chosen tuning. They cannot tell you which tuning system musicians should choose.",
     },
-    sources: [SOURCES.beats],
+    sources: [SOURCES.beats, SOURCES.strings],
   },
   {
     id: "harmonic-spectrum",
@@ -376,19 +390,25 @@ const definitions = [
         { name: "lower", notes: lower },
       ].filter(({ name }) => values.heard === "both" || values.follow === name)
         .map((line) => ({ ...line, softer: softer && line.name !== values.follow }));
+      const both = lines.length > 1;
+      const from = both ? 2 : 0;
       return {
         headline: help.length ? `Help: ${help.join(" + ")}` : "No help: close, equally loud, moving together",
         values: [
-          ["Average gap", music.semitoneCount(round(gap, 1))],
+          ["Average gap", music.semitoneCount(Math.round(gap))],
           ["Moves in the same direction", `${same} of ${upperMoves.length}`],
           ["The other line", softer ? "Softer than yours" : "As loud as yours"],
         ],
-        text: `You are hearing ${lines.map(({ name, notes }) => `the ${name} line, ${lineNames(notes)}`).join(", with ")}.`,
-        visual: { kind: "lines", lines },
+        text: `${both ? "First you hear the note your line starts on, then both lines. " : ""}You are hearing ${lines.map(({ name, notes }) => `the ${name} line, ${lineNames(notes)}`).join(", with ")}.`,
+        visual: { kind: "lines", lines: lines.map((line) => ({ ...line, yours: line.name === values.follow })) },
         audio: {
           kind: "events",
           beatSec: MULTI_BEAT,
-          events: lines.flatMap((line) => line.notes.map((n, at) => ({ at, beats: 1, notes: [n], vel: line.softer ? UNDER_LEVEL : 1 }))),
+          starts: lines.flatMap((line) => line.notes.map((_, i) => from + i)),
+          events: [
+            ...(both ? [{ at: 0, beats: 1, notes: [lines.find(({ name }) => name === values.follow).notes[0]] }] : []),
+            ...lines.flatMap((line) => line.notes.map((n, i) => ({ at: from + i, beats: 1, notes: [n], vel: line.softer ? UNDER_LEVEL : 1 }))),
+          ],
         },
       };
     },
@@ -413,7 +433,7 @@ const definitions = [
     question: "What do the rules of four-part writing do for the sound?",
     predictionPrompt: "Predict which change you will notice most: parallel 5ths, a leading note that does not rise, or a different last chord.",
     controls: [
-      { id: "version", label: "Version", type: "select", value: "rules",
+      { id: "version", label: "Version", type: "select", presetsOnly: true, value: "rules",
         options: Object.keys(PASSAGES).map((value) => ({ value, label: PASSAGES[value].label })) },
       {
         id: "heard", label: "Parts you hear", type: "select", value: "all",
@@ -427,22 +447,14 @@ const definitions = [
     presets: Object.keys(PASSAGES).map((version, i) => ({ label: `${i + 1}. ${PASSAGES[version].label}`, values: { version } })),
     calculate(values) {
       const passage = PASSAGES[values.version];
-      const outer = values.heard === "outer";
-      const chords = partsOf(values.version, outer);
-      const rules = partsOf("rules", outer);
-      const changed = chords.flatMap((parts, i) => (parts.join() === rules[i].join() ? [] : [i]));
-      const line = (part) => chords.map((parts) => parts[part][0]).join(" ");
+      const chords = partsOf(values.version, values.heard === "outer");
       const at = (i) => PASSAGE_BEATS.slice(0, i).reduce((sum, beats) => sum + beats, 0);
       return {
         headline: passage.headline,
-        values: [
-          ["Top part", line(chords[0].length - 1)],
-          ["Bass", line(0)],
-          ["Changed", changed.length ? `Chord${changed.length > 1 ? "s" : ""} ${changed.map((i) => i + 1).join(" and ")}` : "Nothing"],
-        ],
+        values: [],
         text: `${passage.check} ${passage.heard}`,
-        visual: { kind: "chords", chords, beats: PASSAGE_BEATS, changed },
-        audio: { kind: "events", beatSec: 0.9, events: chords.map((parts, i) => ({ at: at(i), beats: PASSAGE_BEATS[i], notes: parts.map(music.noteToMidi) })) },
+        visual: { kind: "chords", chords, beats: PASSAGE_BEATS, marked: passage.marked, bracket: passage.bracket },
+        audio: { kind: "events", beatSec: 0.9, starts: [0, 1].flatMap(() => chords.map((_, i) => at(i))), events: chords.map((parts, i) => ({ at: at(i), beats: PASSAGE_BEATS[i], notes: parts.map(music.noteToMidi) })) },
       };
     },
     lenses: {
@@ -451,7 +463,6 @@ const definitions = [
       practice: "Play the first version until you could sing its top part. Then take each broken version in turn, and choose top and bottom only if the change is hard to hear. Say what you noticed before you read the result.",
     },
     boundaries: {
-      measured: "All four versions begin with the same two chords. The result names the chords that change and how the parts move.",
       inferred: "How strong each effect sounds depends on what you are used to. If you know a lot of rock music, whose power chords often move in parallel 5ths, they may not sound odd at all.",
       convention: "These are the habits of one style, and exams that ask for four-part harmony expect them. Even there they bend: a leading note may fall to the 5th of the key chord at a cadence, most often in a middle part, and an interrupted cadence is a normal way to surprise the listener.",
     },

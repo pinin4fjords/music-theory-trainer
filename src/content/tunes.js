@@ -17,7 +17,6 @@
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
-import audio from "../audio.js";
 import staffSound from "../staff-sound.js";
 import excerpts from "./aural/excerpts.js";
 import real from "./generators/extract-real.js";
@@ -46,6 +45,8 @@ function build(rng, grade, piece) {
   const sounding = (spec) => staffSound.soundOf(spec, score.playerOf(ext));
   const beginning = sounding(score.scoreSpec(ext, 1, BREAK, []));
   const at = BREAK * bar / RM.TICKS_PER_CROTCHET;
+  const startsFrom = (spec, bars) => staffSound.startsOf(spec).map((start) => start + bars * bar / RM.TICKS_PER_CROTCHET);
+  const openingStarts = opening.flatMap((spec, i) => startsFrom(spec, i * BARS / 2));
   const whole = (ending) => beginning.concat(ending.map((e) => ({ ...e, at: e.at + at })));
   // One tempo for every ending, so that two can be compared.
   const beatSec = score.crotchetSec(ext, whole(sounding(composer)));
@@ -57,8 +58,8 @@ function build(rng, grade, piece) {
       rhythm: Array.from({ length: count }, () => RM.valueOfTicks(beat)),
       barlines: Array.from({ length: ENDING_BARS - 1 }, (_, i) => (i + 1) * beats - 1),
     },
-    playOpening: () => audio.events(beginning, beatSec),
-    play: (ending = composer) => audio.events(whole(sounding(ending)), beatSec),
+    heardOpening: { sound: beginning, beatSec, starts: openingStarts },
+    heardWith: (ending = composer) => ({ sound: whole(sounding(ending)), beatSec, starts: openingStarts.concat(startsFrom(ending, BREAK)) }),
   };
 }
 

@@ -153,8 +153,8 @@ What the app does for a learner, and why it works that way.
 - **Experiments inside explainers**: six shared predict, try,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings,
-  following one line of two, and the rules of four-part writing. Each distinguishes calculated results, perceptual inference
-  and musical convention. One optional note for each is saved automatically and
+  following one line of two, and the rules of four-part writing. Each separates what follows from the
+  physics or the notes from what depends on the listener, and from musical convention. One optional note for each is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key
   chord, the starting note and two bars counted in. Every aural lesson has music to hear, often

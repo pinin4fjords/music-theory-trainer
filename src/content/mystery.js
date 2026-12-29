@@ -7,8 +7,9 @@
  *        that date, or null. `day` is a local date, "YYYY-MM-DD". Each run of
  *        four days has one piece from each period, and a work returns only
  *        when all of its period's works have been heard.
- *   clues(excerpt)           -> what can be heard in it, or read about it, one
- *        sentence each, the most telling last
+ *   clues(excerpt, excerpts) -> what can be heard in it, one sentence each,
+ *        and last the two periods it could be from
+ *   heard(excerpt), habitsOf(period, excerpts)
  */
 import M from "../music.js";
 import rngApi from "../core/rng.js";
@@ -20,12 +21,6 @@ const { PERIODS } = auralData;
 // Seconds of music it takes to judge a style.
 const MIN_LENGTH = 6;
 
-const METRE = {
-  "2/4": "It has two beats in a bar.",
-  "3/4": "It has three beats in a bar.",
-  "4/4": "It has four beats in a bar.",
-  "6/8": "It has two beats in a bar, each dividing into three.",
-};
 const ARTICULATION = {
   legato: "The tune is marked to be played smoothly.",
   staccato: "The tune is marked to be played detached.",
@@ -37,7 +32,6 @@ function heard(ex) {
   const { articulation, texture, cadence, character } = ex.facts;
   const kind = excerptsApi.kindOf(ex);
   return [
-    METRE[ex.facts.metre],
     ARTICULATION[articulation],
     texture === "twoLines" && "Two lines each go their own way.",
     cadence && `It has ${M.aOrAn(cadence.type)} ${cadence.type} cadence.`,
@@ -46,12 +40,27 @@ function heard(ex) {
   ].filter(Boolean);
 }
 
-const clues = (ex) => heard(ex).concat(`The composer lived from ${ex.lifespan.replace("-", " to ")}.`);
+/** What music of a period often has. */
+const habitsOf = (period, excerpts) => excerpts.find((ex) => ex.facts.period.name === period).facts.period.evidence;
+
+// The last clue leaves two periods: the right one and the nearest in time that has not been guessed.
+function choiceOfTwo(ex, wrong) {
+  const at = PERIODS.indexOf(ex.facts.period.name);
+  const distance = (i) => Math.abs(i - at);
+  const open = PERIODS.map((_, i) => i).filter((i) => i !== at && !wrong.includes(PERIODS[i]));
+  const near = open.filter((i) => distance(i) === Math.min(...open.map(distance)));
+  if (near.length === 0) return null;
+  const [first, second] = [at, rngApi.create(ex.id).pick(near)].sort((a, b) => a - b).map((i) => PERIODS[i]);
+  return `It is ${first} or ${second}.`;
+}
+
+/** The clue after `given` others, once the periods in `wrong` are ruled out, or null if there are none left. */
+const clue = (ex, given, wrong) => heard(ex)[given] ?? (given === heard(ex).length ? choiceOfTwo(ex, wrong) : null);
 
 function suits(ex) {
   const events = excerptsApi.events(ex);
   const beats = Math.max(...events.map((e) => e.at + e.beats)) / ex.beatUnit;
-  return heard(ex).length > 0 && new Set(events.map((e) => e.voice)).size > 1 && beats * 60 / ex.tempo.bpm >= MIN_LENGTH;
+  return new Set(events.map((e) => e.voice)).size > 1 && beats * 60 / ex.tempo.bpm >= MIN_LENGTH;
 }
 
 // One excerpt from each work, movements apart: the one with most to say.
@@ -72,6 +81,6 @@ function pieceFor(day, excerpts) {
   return pool.length ? rngApi.create(`mystery-${period}`).shuffle(pool)[round % pool.length] : null;
 }
 
-const api = { pieceFor, clues };
+const api = { pieceFor, clue, heard, habitsOf };
 
 export default api;

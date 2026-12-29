@@ -15,15 +15,16 @@ import echoGame from "../../core/echo-game.js";
 import phrases from "../../content/phrases.js";
 import phraseEngine from "../../content/aural/phrase-engine.js";
 import helpers from "../../content/aural/helpers.js";
+import staffSound from "../../staff-sound.js";
 import extractView from "../quiz/extract-view.js";
 import leadIn from "../quiz/lead-in.js";
+import playableStaff from "../playable-staff.js";
 import pianoCapture from "../quiz/piano-capture.js";
 
 const { keyModeLabel } = helpers;
 const NEXT_ROUND_MS = 1100;
 // How far into the last note a player may come in.
 const EARLY_MS = 200;
-const SEMIBREVE = { duration: "w" };
 
 // The seed that orders the phrases and the place reached, kept while the app
 // is open so that coming back brings a new phrase.
@@ -43,7 +44,7 @@ function nextPhrase(ctx) {
 function missText({ key, mode, notes }, place, midi) {
   const { midi: wanted, note } = notes[place];
   const played = phraseEngine.nameNote(midi, key, mode);
-  return `Note ${place + 1}, marked below, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
+  return `Note ${place + 1}, coloured above, is ${pretty(note)}. You played ${pretty(played)}${(midi - wanted) % 12 === 0 ? " in a different octave" : ""}.`;
 }
 
 function render(view, ctx) {
@@ -75,15 +76,23 @@ function render(view, ctx) {
   card.querySelector(".explainer-controls").appendChild(hear);
   card.appendChild(piano.host);
 
-  const reveal = view.appendChild(C.el(`<div class="card echo-reveal" hidden><h2 class="card-title" tabindex="-1"></h2><p class="echo-miss"></p>
-    <div class="staff-wrap"></div>
+  const reveal = view.appendChild(C.el(`<div class="card echo-reveal" hidden><h2 class="card-title" tabindex="-1"></h2><div class="staff-wrap echo-tune"></div>
+    <p class="echo-miss"></p><div class="echo-played" hidden></div>
     <div class="explainer-controls"></div></div>`));
+  const tune = reveal.querySelector(".echo-tune");
+  const played = /** @type {HTMLElement} */ (reveal.querySelector(".echo-played"));
   reveal.querySelector(".explainer-controls").append(
-    C.playButton("Hear the whole phrase", () => audio.events(sound(phrase.notes.length, 0), 1)),
+    C.playButton("Hear the whole phrase", () => playableStaff.play(audio, tune, { sound: staffSound.soundOf(tuneSpec(-1)), beatSec: phrase.beatSec, starts: staffSound.startsOf(tuneSpec(-1)) })),
     C.button("Try it again", again),
     C.button("Another tune", () => ctx.router.refresh(), { className: "ghost" }),
   );
   extractView.addCredit(C, reveal, phrase.credit);
+
+  function tuneSpec(missed) {
+    const { events, timeSignature, barlines, beams } = phrase.written;
+    return { clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode), accidentals: "bar", timeSignature, barlines, beams,
+      notes: events.map(({ place, ...e }) => ({ ...phrase.notes[place].note, ...e, picked: !e.rest && place === missed })) };
+  }
 
   // The first `n` notes as audio events timed in seconds, from `from`.
   function sound(n, from) {
@@ -133,8 +142,14 @@ function render(view, ctx) {
     reveal.querySelector("h2").textContent = !miss ? `All ${count(kept)}, by ear`
       : kept > 1 ? `You played back ${count(kept)}` : "Here is the tune";
     reveal.querySelector(".echo-miss").textContent = miss ? missText(phrase, miss.place, miss.midi) : "";
-    reveal.querySelector(".staff-wrap").innerHTML = N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode),
-      notes: phrase.notes.map(({ note }, i) => ({ ...note, ...SEMIBREVE, mark: !!miss && i === miss.place })) });
+    tune.innerHTML = N.staffHTML(tuneSpec(miss ? miss.place : -1));
+    played.hidden = !miss;
+    if (miss) {
+      const wanted = phrase.notes[miss.place];
+      const both = [wanted.note, phraseEngine.nameNote(miss.midi, phrase.key, phrase.mode)];
+      played.replaceChildren(playableStaff.node(ctx, N.staffHTML({ clef: "treble", keySignature: M.keySignature(phrase.key, phrase.mode),
+        notes: both.map((note, i) => ({ ...note, text: i ? "you" : "tune" })) }), { label: "Hear both", follow: playableStaff.evenly([wanted.midi, miss.midi], 0.7) }));
+    }
     C.focus(reveal.querySelector("h2"));
   }
 
