@@ -31,7 +31,7 @@ function card(ctx, opts) {
   const el = C.el(`<div class="card grade-suggestion">`
     + `<h2 class="card-title"></h2><p class="muted"></p><div class="grade-suggestion-actions"></div></div>`);
   el.querySelector("h2").textContent = title;
-  el.querySelector("p").textContent = s.reason + " Your grade sets what daily practice leads with; you can change it any time.";
+  el.querySelector("p").textContent = s.reason + " Your theory grade sets what theory practice leads with; you can change it any time.";
   const actions = el.querySelector(".grade-suggestion-actions");
 
   actions.appendChild(C.button(`Switch to Grade ${s.grade}`, () => {
@@ -43,7 +43,7 @@ function card(ctx, opts) {
       return;
     }
     const heading = el.querySelector("h2");
-    heading.textContent = `You're now practising at Grade ${s.grade}`;
+    heading.textContent = `You're now practising theory at Grade ${s.grade}`;
     C.clear(actions);
     el.replaceChildren(heading, actions);
     if (s.direction === "up") gradeIntro.offer(ctx, actions, s.grade);

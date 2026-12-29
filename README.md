@@ -57,8 +57,8 @@ can finish a real tune yourself and compare your ending with the composer's.
 
 ### Train your ear
 
-Aural practice covers listening, singing and clapping, from Initial Grade to Grade 8. Your
-aural practice can stay at Initial Grade whatever your theory grade. Every
+Aural practice covers listening, singing and clapping, from Initial Grade to Grade 8. It has
+its own grade, separate from your theory one. Every
 lesson has music to hear, and practice questions begin with the same lead-in as the exam. The
 app can listen through your microphone and tell you how you did. Extra ear training, from
 Grade 2 to Grade 7, teaches you to name intervals, chords and progressions by sound alone. If

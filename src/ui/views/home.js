@@ -52,7 +52,7 @@ function render(main, ctx) {
             </div>
             <div class="card onboard-card">
               <h2>What grade are you working towards?</h2>
-              <p class="muted">This shapes your daily session. You can change it whenever you like.</p>
+              <p class="muted">Theory and aural practice both start at this grade. You can change each of them later, at the top of the page.</p>
               <div id="grade-choice"></div>
               <div class="onboard-placement"><span>Preparing for Initial Grade? It has aural tests but no theory.</span><div id="initial-cta"></div></div>
               <div class="onboard-placement"><span>Not sure where to begin?</span><div id="placement-cta"></div></div>
@@ -73,7 +73,7 @@ function render(main, ctx) {
     }));
 
     view.querySelector("#initial-cta").appendChild(C.button("Start at Initial Grade", () => {
-      store.setSetting("auralInitial", true);
+      store.setSetting("auralGrade", 0);
       store.chooseGrade(1);
       ctx.router.navigate("home", undefined, { force: true });
     }, { className: "ghost" }));
@@ -101,7 +101,7 @@ function render(main, ctx) {
               <p class="muted">${C.gradeSpan(grade)}, new and weaker skills first.</p>
             </div>
             <div class="practice-start" data-practice="aural">
-              <p class="muted">${auralGrade === 0 ? "Initial Grade: listening" : "Listening"}, singing and clapping. ${auralView.dueLine(ctx, auralGrade)}</p>
+              <p class="muted">${C.gradeSpan(auralGrade)}: listening, singing and clapping. ${auralView.dueLine(ctx, auralGrade)}</p>
             </div>
           </div>
         </section>
@@ -136,12 +136,6 @@ function render(main, ctx) {
     view.querySelector(`.practice-start[data-practice="${curriculum}"]`)
       .prepend(C.button(label, () => ctx.router.navigate("quiz", { curriculum }), { className }));
   });
-
-  if (auralGrade === 0) {
-    const change = C.button("Change aural grade", () => ctx.router.navigate("aural"));
-    change.className = "linkish";
-    view.querySelector('.practice-start[data-practice="aural"]').appendChild(change);
-  }
 
   const note = backlogNote.note(ctx);
   if (note) view.querySelector(".start-card").appendChild(note);

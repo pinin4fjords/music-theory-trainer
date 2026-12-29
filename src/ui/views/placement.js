@@ -185,9 +185,9 @@ function render(main, ctx) {
     const view = C.el(`<div class="view placement-result"></div>`);
     const intro = C.el(`
         <div class="card center onboard-card">
-          <h1 tabindex="-1" style="margin-top:0">We suggest practising at Grade ${suggested}</h1>
+          <h1 tabindex="-1" style="margin-top:0">We suggest practising theory at Grade ${suggested}</h1>
           <p class="placement-summary"></p>
-          <p class="muted">In this check, two correct answers can make a grade secure. Your choice sets your daily session, and you can change it any time in the header.</p>
+          <p class="muted">In this check, two correct answers can make a grade secure. Your choice sets your theory grade, and you can change it any time in the header. ${store.settings().auralGrade == null ? "Aural practice starts at the same grade, but has its own setting." : "Your aural grade stays as it is."}</p>
         </div>`);
     intro.querySelector(".placement-summary").textContent = placement.summary(res);
     view.appendChild(intro);

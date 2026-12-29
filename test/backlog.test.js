@@ -73,7 +73,7 @@ describe("backlog - when the pace began", () => {
     ["grade", (store) => store.chooseGrade(4)],
     ["grade, automatically", (store) => store.applyGradeChange({ direction: "up", from: 3, to: 4 })],
     ["grade, undone", (store) => store.undoGradeChange({ direction: "up", from: 3, to: 4 })],
-    ["aural grade", (store) => store.setSetting("auralInitial", true)],
+    ["aural grade", (store) => store.setSetting("auralGrade", 0)],
   ])("starts again with a change of %s", (_, change) => {
     const { store } = learner(-1);
     store.setSetting("sound", false);

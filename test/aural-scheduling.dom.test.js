@@ -55,7 +55,7 @@ describe("aural practice - its own session", () => {
   const boot = (seed, state) => openPage({ state: state || seededState(), seed });
   const changeGrade = (grade) => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    chooseInHeader(grade);
+    chooseInHeader(grade, "aural-grade-select");
     confirm.mockRestore();
   };
   const saved = (inst) => inst.ctx.quizResume.load(inst.ctx.resumeStore);

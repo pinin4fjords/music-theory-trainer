@@ -50,7 +50,7 @@ and `versions` counts the changes saved under each id. It says nothing about the
 | `totalAnswered`, `bestStreak`, `daysPracticed` | The larger. This can come out low, but counts nothing twice |
 | `paceSince`, when practice at this grade and session length began | The later |
 | `weeklyResults` | For each week and grade, the tally with more answers |
-| Settings and lab notes | The latest change to each, by the counts in `changes` |
+| Settings and lab notes | The latest change to each, by the counts in `changes`. The theory and aural grades count separately |
 | `gradeHistory`, the recent results that move the grade | The latest answers of both copies, by time, less any from before a grade change cleared them. If only one copy has times, the longer list |
 | `logAnswers` | The latest change, and off if there is no telling. Off deletes the log |
 

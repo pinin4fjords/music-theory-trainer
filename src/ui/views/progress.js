@@ -112,9 +112,9 @@ function render(main, ctx) {
         <div class="card level-card">
           <h2 class="card-title">Your level</h2>
           <dl>
-            <div><dt>${store.gradeFor("aural") === grade ? "Practising at" : "Theory practice"}</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="level-rule"></dd></div>
-            ${store.gradeFor("aural") === 0 ? `<div><dt>Aural practice</dt><dd><b>Initial Grade</b></dd></div>` : ""}
-            <div><dt>Your results suggest</dt><dd><b>${est.label}</b></dd>${est.detail ? `<dd class="muted">${est.detail}</dd>` : ""}</div>
+            <div><dt>Theory practice</dt><dd><b>Grade ${grade}</b>${automatic ? " (adjusts automatically)" : ""}</dd><dd class="level-rule"></dd></div>
+            <div><dt>Your theory results suggest</dt><dd><b>${est.label}</b></dd>${est.detail ? `<dd class="muted">${est.detail}</dd>` : ""}</div>
+            <div><dt>Aural practice</dt><dd><b>${C.gradeLabel(store.gradeFor("aural"))}</b></dd></div>
           </dl>
         </div>`);
     card.querySelector(".level-rule").appendChild(rule.content);
@@ -122,7 +122,7 @@ function render(main, ctx) {
     card.appendChild(C.help("How your level works", [
       ...rule.help,
       "Your results suggest a grade from your theory answers, recent ones most. A grade is solid once you're secure in most of its skills and those of every grade below.",
-      "Check my level asks a few questions, then suggests which grade to practise at.",
+      "Check my level asks a few questions, then suggests which grade to practise theory at.",
     ]));
     C.clear(levelArea);
     levelArea.appendChild(card);

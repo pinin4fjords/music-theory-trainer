@@ -45,6 +45,29 @@ describe("state - store", () => {
     expect(store.get().gradeHistory).toEqual({});
   });
 
+  it("starts aural practice at the first grade chosen, and never moves it with theory after that", () => {
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
+    const grades = () => [store.gradeFor("written"), store.gradeFor("aural")];
+    store.chooseGrade(3);
+    expect(grades()).toEqual([3, 3]);
+    store.chooseGrade(5);
+    expect(grades()).toEqual([5, 3]);
+    const up = { direction: "up", from: 5, to: 6 };
+    store.applyGradeChange(up);
+    expect(grades()).toEqual([6, 3]);
+    store.undoGradeChange(up);
+    expect(grades()).toEqual([5, 3]);
+    store.setSetting("auralGrade", 7);
+    expect(grades()).toEqual([5, 7]);
+  });
+
+  it("keeps an aural grade set before the first theory grade", () => {
+    const store = state.create({ storage: memoryStore(), now: () => 0 });
+    store.setSetting("auralGrade", 0);
+    store.chooseGrade(4);
+    expect(store.gradeFor("aural")).toBe(0);
+  });
+
   it("forwards graded quality to the SRS card: a partial take holds the box instead of promoting", () => {
     const store = state.create({ storage: memoryStore(), now: () => 0 });
     store.recordAnswer("g1-notes", { correct: true, quality: 0.6, now: 0 });

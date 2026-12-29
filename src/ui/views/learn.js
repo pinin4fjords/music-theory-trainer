@@ -51,11 +51,11 @@ function render(main, ctx, arg) {
 
 // Each objective of the topic with its review status, to drill on its own or
 // together with the same skill at the learner's lower grades.
-function skillsCard(ctx, t) {
+function skillsCard(ctx, t, curriculum) {
   const C = ctx.C;
   const srsMap = ctx.store.srsMap();
   const now = ctx.now();
-  const grade = ctx.store.settings().grade;
+  const grade = ctx.store.gradeFor(curriculum);
   const card = C.el(`<section class="card skills-card"><h2 class="card-title">Skills in this topic</h2><ul class="skill-list"></ul></section>`);
   const list = card.querySelector("ul");
   ctx.session.scheduleUnits([t]).forEach((unit) => {
@@ -104,7 +104,7 @@ function renderTopic(main, ctx, t, home) {
   const dig = digDeeper.button(ctx, t);
   if (dig) actions.appendChild(dig);
   v.appendChild(actions);
-  v.appendChild(skillsCard(ctx, t));
+  v.appendChild(skillsCard(ctx, t, home === "aural" ? "aural" : "written"));
   main.appendChild(v);
   C.focus(v.querySelector("h1"));
 }

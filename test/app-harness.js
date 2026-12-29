@@ -86,8 +86,9 @@ export async function openProgressBars() {
 }
 
 /** Picks a grade in the header. */
-export function chooseInHeader(grade) {
-  const select = /** @type {HTMLSelectElement} */ (document.getElementById("grade-select"));
+/** Chooses a grade in the header, for theory unless `id` is the aural select's. */
+export function chooseInHeader(grade, id = "grade-select") {
+  const select = /** @type {HTMLSelectElement} */ (document.getElementById(id));
   select.value = String(grade);
   select.dispatchEvent(new window.Event("change"));
 }

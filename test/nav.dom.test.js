@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import { bootApp, buttonByText, fakeStore, main, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, chooseInHeader, fakeStore, main, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
@@ -230,6 +230,51 @@ describe("nav - grade control before a grade is chosen", () => {
     main().querySelector('.grade-picker button[aria-label="Grade 3"]').click();
     expect(control.hidden).toBe(false);
     expect(document.getElementById("grade-select").value).toBe("3");
+  });
+});
+
+describe("nav - separate theory and aural grades", () => {
+  const unitAt = (grades, grade) => {
+    const { content, session } = globalThis.MTT;
+    return session.scheduleUnits(content[grades].find((g) => g.grade === grade).topics.map((t) => ({ ...t, grade })))[0];
+  };
+  const change = (id) => {
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    chooseInHeader(2, id);
+    const asked = ask.mock.calls.length > 0;
+    ask.mockRestore();
+    return asked;
+  };
+
+  it.each([
+    ["theory session", { curriculum: "written" }, "grade-select"],
+    ["aural session", { curriculum: "aural" }, "aural-grade-select"],
+    ["theory drill", () => ({ single: unitAt("grades", 4) }), "grade-select"],
+    ["aural drill", () => ({ single: unitAt("auralGrades", 4) }), "aural-grade-select"],
+  ])("a %s is ended only by a change of its own subject's grade", (_name, arg, own) => {
+    boot({ auralGrade: 3 });
+    inst.router.navigate("quiz", typeof arg === "function" ? arg() : arg);
+    const view = main().firstElementChild;
+    const other = own === "grade-select" ? "aural-grade-select" : "grade-select";
+    expect(change(other)).toBe(false);
+    expect(document.getElementById(other).value).toBe("2");
+    expect(change(own)).toBe(true);
+    expect(document.getElementById(own).value).not.toBe("2");
+    expect(main().firstElementChild).toBe(view);
+  });
+
+  it("each page follows its own subject's grade", () => {
+    boot({ grade: 5, auralGrade: 2 });
+    const current = () => main().querySelector('[data-curriculum-grade][aria-pressed="true"]').dataset.curriculumGrade;
+    inst.router.navigate("learn");
+    expect(current()).toBe("5");
+    inst.router.navigate("aural");
+    expect(current()).toBe("2");
+    inst.router.navigate("aural-test");
+    expect(main().querySelector(".mock-grades [aria-pressed=true]").textContent).toBe("2");
+    inst.router.navigate("home");
+    expect(main().querySelector('[data-practice="written"]').textContent).toMatch(/Grades 1 to 5/);
+    expect(main().querySelector('[data-practice="aural"]').textContent).toMatch(/Grades 1 to 2/);
   });
 });
 
