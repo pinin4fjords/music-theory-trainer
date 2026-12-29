@@ -67,12 +67,12 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
   // Settings menu (sound + theme live here to keep the bar light).
   const settingsToggle = doc.getElementById("settings-toggle");
   const settingsMenu = doc.getElementById("settings-menu");
-  function setSettingsOpen(open, focusEl) {
+  function setSettingsOpen(open) {
     if (!settingsToggle || !settingsMenu) return;
     settingsMenu.hidden = !open;
     settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
-      const first = focusEl || settingsMenu.querySelector("input, button, select, [tabindex]");
+      const first = settingsMenu.querySelector("input, button, select, [tabindex]");
       if (first) first.focus();
     }
   }
@@ -109,13 +109,6 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
   }
 
   const autoGradeToggle = doc.getElementById("auto-grade-toggle");
-  const gradeAuto = doc.getElementById("grade-auto");
-  if (gradeAuto) {
-    gradeAuto.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setSettingsOpen(true, autoGradeToggle);
-    });
-  }
   if (autoGradeToggle) {
     autoGradeToggle.checked = store.settings().autoGrade;
     autoGradeToggle.addEventListener("change", () => {
@@ -135,6 +128,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
 
   const streakChip = doc.getElementById("streak");
   const gradeStaff = doc.getElementById("grade-staff");
+  const theoryControl = doc.getElementById("grade-select")?.closest(".grade-select");
 
   // The brand navigates home.
   const brand = doc.querySelector(".brand");
@@ -161,7 +155,11 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     const { autoGrade: auto, gradeChosen } = store.settings();
     if (autoGradeToggle) autoGradeToggle.checked = auto;
     gradeSelects.forEach(({ select }) => { select.closest(".grade-select").hidden = !gradeChosen; });
-    if (gradeAuto) gradeAuto.hidden = !auto || !gradeChosen;
+    if (theoryControl) {
+      theoryControl.classList.toggle("is-auto", auto);
+      theoryControl.title = `Your theory grade${auto ? ". It moves up or down with your theory results: change that in Settings." : ""}`;
+      theoryControl.querySelector("select").setAttribute("aria-label", `Your theory grade${auto ? ", adjusts automatically" : ""}`);
+    }
     if (sessionLengthSelect) sessionLengthSelect.value = String(store.settings().sessionLength || 10);
     if (streakChip) streakChip.innerHTML = `${icons.streakIconHtml()} ${Number(store.get().streak) || 0}`;
   }
