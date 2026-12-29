@@ -44,7 +44,7 @@ function render(main, ctx) {
       <div class="view credits-view">
         <header class="page-heading">
           <h1 tabindex="-1">Credits</h1>
-          <p>Motif is designed and made by Jonathan Manning. It is built on music, software and research that other people have shared, credited here with thanks.</p>
+          <p>Motif is designed and made by Jonathan Manning, who tells <a href="#about">why and how</a>. It is built on music, software and research that other people have shared, credited here with thanks.</p>
         </header>
         <section class="card">
           <h2 class="card-title">Real music</h2>
@@ -67,11 +67,6 @@ function render(main, ctx) {
         <section class="card">
           <h2 class="card-title">Facts and history</h2>
           <p>The ${link(`${FILES}/FACT-CHECK.md`, "fact check")} lists sources for the musical and historical claims in Motif. Some explainers also list their own.</p>
-        </section>
-        <section class="card">
-          <h2 class="card-title">How Motif was made</h2>
-          <p>The direction, the design decisions and the ethos of Motif are Jonathan Manning&rsquo;s own. AI assistants, mainly ${link("https://claude.com/claude-code", "Claude")} by Anthropic, helped to gather and check materials, read the scores into a form Motif can use, and write and test the code.</p>
-          <p>It was not made from a single prompt. It has grown through many rounds of trying things out, questioning them and changing them.</p>
         </section>
         <section class="card">
           <h2 class="card-title">Motif itself</h2>

@@ -72,7 +72,7 @@ const layouts = new Map(content.reference.map((s) => {
   return [`${s.type} ${signs}`, s.id];
 }));
 
-const TABS = ["home", "learn", "aural", "exams", "explore", "play", "progress", "data", "reference", "placement", "mock", "aural-test", "credits"];
+const TABS = ["home", "learn", "aural", "exams", "explore", "play", "progress", "data", "reference", "placement", "mock", "aural-test", "credits", "about"];
 /** Every kind of page, by hash. */
 export const ROUTES = [
   ...TABS,
