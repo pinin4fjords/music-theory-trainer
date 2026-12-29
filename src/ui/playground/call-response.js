@@ -146,6 +146,7 @@ function render(view, ctx) {
   }
 
   const stops = [
+    ctx.piano.putAway(), // the tune is to be found by ear, on the keys here
     piano.source().subscribe(heard),
     // Turning the sound off drops whatever was to come next.
     audio.onEnabledChange(() => {

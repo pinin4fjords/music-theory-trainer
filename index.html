@@ -169,6 +169,20 @@
     </div>
   </main>
 
+  <section id="piano" aria-label="Piano" hidden>
+    <button type="button" class="piano-open" aria-label="Open the piano" title="Open the piano">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M9 13v6M15 13v6"/><path d="M7.5 5h3v8h-3zM13.5 5h3v8h-3z" fill="currentColor"/></svg>
+    </button>
+    <div class="piano-dock" hidden>
+      <div class="piano-dock-bar">
+        <button type="button" class="icon-btn piano-lower" aria-label="Lower notes" title="Lower notes">‹</button>
+        <button type="button" class="icon-btn piano-higher" aria-label="Higher notes" title="Higher notes">›</button>
+        <p class="piano-dock-hint" hidden></p>
+        <button type="button" class="icon-btn piano-close" aria-label="Close the piano" title="Close the piano">✕</button>
+      </div>
+    </div>
+  </section>
+
   <footer class="note">
     <details>
       <summary>Unofficial personal project, not affiliated with any exam board. May contain mistakes.</summary>

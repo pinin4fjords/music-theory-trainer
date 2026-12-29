@@ -5,7 +5,8 @@
  * A task's piano is the connected MIDI keyboard when there is one, otherwise
  * an on-screen keyboard. A keyboard may connect or go at any time, so ask for it when it is
  * needed rather than when a screen is drawn. capturePiano records one timed take;
- * followPiano hands a screen whatever is played on a connected keyboard while it is open.
+ * followPiano hands a screen whatever is played on a connected keyboard while it is open,
+ * and on the floating piano (ui/app/piano.js) if the screen takes notes from it.
  *
  * Default export: the module's API object.
  */
@@ -70,20 +71,15 @@ function pianoInput(ctx, C, range) {
 
 // Calls play(struck, held) with the keys struck together on a connected keyboard and all
 // those then down, while `host` is on the page and not behind a dialog. A line saying
-// `text` is added to `host`, shown while a keyboard is connected. onConnection(connected)
-// is called now and whenever that changes. Returns a stop function.
-function followPiano(ctx, C, { host, text, play, onConnection = (_connected) => {} }) {
+// `text` is added to `host`, shown while a keyboard is connected.
+// `floating` is what the floating piano's listen() takes, for a screen that takes notes from
+// it too. Returns a stop function.
+function followPiano(ctx, C, { host, text, play, floating = null }) {
   const hint = host.appendChild(C.el(`<p class="muted piano-hint">🎹 ${text}</p>`));
   let struck = [];
   let timer = null;
-  let connected = null;
-  function connection() {
-    const now = !!connectedPiano(ctx);
-    if (now === connected) return;
-    connected = now;
-    hint.hidden = !connected;
-    onConnection(connected);
-  }
+  const stopFloating = floating ? ctx.piano.listen(floating) : () => {};
+  function connection() { hint.hidden = !connectedPiano(ctx); }
   connection();
   const unsubscribe = ctx.midi ? ctx.midi.subscribe(function (e) {
     if (e.type === "inputs") connection();
@@ -100,6 +96,7 @@ function followPiano(ctx, C, { host, text, play, onConnection = (_connected) => 
   return function () {
     clearTimeout(timer);
     unsubscribe();
+    stopFloating();
   };
 }
 

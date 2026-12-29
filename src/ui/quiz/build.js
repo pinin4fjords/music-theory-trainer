@@ -28,7 +28,7 @@ import writingCredit from "../../writing-credit.js";
 import answerModes from "./answer-modes.js";
 import pianoCapture from "./piano-capture.js";
 
-const { pianoInput, followPiano } = pianoCapture;
+const { followPiano } = pianoCapture;
 const { IDK_TEXT } = answerModes;
 
 // Resetting after this many edits asks first.
@@ -199,45 +199,23 @@ function judge(task, model, notes) {
 
 const takesChords = ({ score }) => !!score && score.lines.some(({ tools }) => tools.includes("chord"));
 
-// Lets a build task be answered by playing: on a connected MIDI keyboard,
-// or on an on-screen keyboard behind a "Show piano" toggle. The piano gives
-// only pitch; the learner still checks the spelling.
+// Lets a build task be answered by playing, on a connected MIDI keyboard or the
+// floating piano. A piano gives only pitch; the learner still checks the spelling.
 function buildFromPiano(panel, editor, task, C, ctx) {
-  const range = task.pianoRange || (task.clef === "bass" ? { from: 36, to: 60 } : { from: 60, to: 84 });
-  const piano = pianoInput(ctx, C, range);
   const box = panel.appendChild(C.el(`<div class="build-piano"></div>`));
   const respell = task.allowAccidentals === false ? "" : task.parts ? " The piano can't tell F♯ from G♭, so check each spelling." : " The piano can't tell F♯ from G♭, so check each spelling (R or ⇄ respells).";
-
-  const onScreen = C.el(`<div></div>`);
-  const hint = C.el(`<p class="muted piano-hint" hidden>${editor.takesChord ? "Tap a key to add or remove that note." : "Tap a key to place the selected note."}${respell}</p>`);
-  let unsubscribe = null;
-  const toggleBtn = C.button("", () => show(!unsubscribe), { className: "ghost" });
-  function show(showing) {
-    if (unsubscribe) unsubscribe();
-    unsubscribe = !showing ? null : piano.source().subscribe(function (e) {
-      if (e.type !== "noteon") return;
-      if (editor.takesChord) editor.toggle(e.midi); else editor.play([e.midi]);
-    });
-    piano.host.hidden = !showing;
-    hint.hidden = !showing;
-    toggleBtn.textContent = showing ? "🎹 Hide piano" : "🎹 Show piano";
-    toggleBtn.setAttribute("aria-expanded", String(showing));
-  }
-  onScreen.append(toggleBtn, hint, piano.host);
-  box.appendChild(onScreen);
-
   const stopFollowing = followPiano(ctx, C, {
     host: box,
     text: (editor.takesChord ? "Play the chord on your piano, all notes together, to place it." : `Play a note on your piano to place it${task.parts ? ", or the three upper parts together" : takesChords(task) ? ", or a chord all together" : ""}.`) + respell,
     play: (struck, held) => editor.play(editor.takesChord ? held : struck),
-    onConnection(connected) {
-      show(false);
-      onScreen.hidden = connected;
+    floating: {
+      hint: (editor.takesChord ? "Tap a key to add or remove that note." : "Tap a key to place the selected note.") + (respell && " Then check its spelling."),
+      range: task.pianoRange || (task.clef === "bass" ? { from: 36, to: 60 } : { from: 60, to: 84 }),
+      play: (midi) => { if (editor.takesChord) editor.toggle(midi); else editor.play([midi]); },
     },
   });
   return function () {
     stopFollowing();
-    show(false);
     box.hidden = true;
   };
 }

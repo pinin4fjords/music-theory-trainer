@@ -65,6 +65,11 @@ function render(view, ctx) {
     host: yours,
     text: "Play on your piano to change the selected note's pitch and move on to the next.",
     play: (struck) => editor.play(struck),
+    floating: {
+      hint: "Tap a key to change the selected note.",
+      range: { from: 60, to: 84 },
+      play: (midi) => editor.play([midi]),
+    },
   });
   const buttons = yours.appendChild(C.el(`<div class="explainer-controls"></div>`));
   buttons.append(

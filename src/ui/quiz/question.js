@@ -221,9 +221,11 @@ function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHin
     replays.push(...help.buttons);
   }
   let detachKeys = null;
+  let bringPianoBack = () => {};
   const stop = () => {
     if (detachKeys) detachKeys();
     detachKeys = null;
+    bringPianoBack();
     if (answer.stop) safe(answer.stop);
   };
   const reveal = attempts.start({
@@ -237,6 +239,8 @@ function mount(ctx, view, asked, { point, introduce = (_q) => [], onFirst, onHin
   };
   const answer = mode.mount(answers, q, ctx.C, ctx, reveal, lockPlayback, { onPart, onWaiting, introduce, draft, onDraft });
   if (mode.numberKeys) detachKeys = modes.numberKeys(answer.choiceButtons, (b) => reveal(b._choice === q.answer ? "correct" : "wrong", b));
+  // What is heard could be matched on the keys. Last, so that a question that fails to mount can't keep the piano away.
+  if (strands.needsSound(q)) bringPianoBack = ctx.piano.putAway();
   return { mode, prompt, answers, answer, stop, assisted: (graded) => !!help && help.assisted(graded) };
 }
 

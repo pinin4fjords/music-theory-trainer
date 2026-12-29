@@ -69,15 +69,16 @@ function page() { return document.scrollingElement || document.documentElement; 
 function scrollToTop() { page().scrollTop = 0; }
 
 // The part of the window that sticky and fixed bars leave uncovered: the
-// header, with any strip of tabs beneath it, at the top and, on a phone, the tab bar at the bottom.
+// header, with any strip of tabs beneath it, at the top and, at the bottom, the open piano
+// and a phone's tab bar.
 // Anything marked data-pinned covers `node` too where it sticks above it.
 function visibleBand(node) {
   const height = globalThis.innerHeight || 0;
   let top = 0, bottom = height;
-  document.querySelectorAll("header.appbar, nav.subtabs, nav.tabs").forEach((bar) => {
+  document.querySelectorAll("header.appbar, nav.subtabs, nav.tabs, .piano-dock").forEach((bar) => {
     const r = bar.getBoundingClientRect();
     if (!r.height) return;
-    if (r.top < height / 2) top = Math.max(top, r.bottom);
+    if (r.top + r.bottom < height) top = Math.max(top, r.bottom);
     else bottom = Math.min(bottom, r.top);
   });
   const across = node.getBoundingClientRect();

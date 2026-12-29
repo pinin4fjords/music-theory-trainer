@@ -4,7 +4,7 @@
  *
  * Creates the state store and a session RNG, builds the shared `ctx` the views
  * receive, registers views with the router, and hands the DOM-facing concerns
- * to the controllers in ui/app/ (header, section tabs, MIDI row, theme, Gist sync, save
+ * to the controllers in ui/app/ (header, section tabs, MIDI row, piano, theme, Gist sync, save
  * warning, audio gestures and reduced motion). Each controller takes the
  * collaborators it needs explicitly.
  *
@@ -52,6 +52,7 @@ import creditsView from "./views/credits.js";
 import headerController from "./app/header.js";
 import sectionsController from "./app/sections.js";
 import midiController from "./app/midi.js";
+import pianoController from "./app/piano.js";
 import printedScore from "./printed-score.js";
 import themeController from "./app/theme.js";
 import syncController from "./app/sync.js";
@@ -96,6 +97,7 @@ function boot(opts) {
     onNavigate: (name) => {
       components.closeModals();
       sections.show(name);
+      piano.showRoute(name);
     },
   });
 
@@ -107,6 +109,7 @@ function boot(opts) {
   });
   const sections = sectionsController.create({ doc, router, storage: opts.resumeStorage || null });
   midiController.create({ doc, store, midi });
+  const piano = pianoController.create({ doc });
   printedScore.install(doc);
   const theme = themeController.create({ doc, store });
 
@@ -140,6 +143,7 @@ function boot(opts) {
     persist,
     gist,
     midi,
+    piano,
     rng: rng,
     router,
     C: components,
