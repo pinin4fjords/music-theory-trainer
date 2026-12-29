@@ -180,6 +180,11 @@ const PICTURES = {
       + `<text class="cp-key-fill" transform="translate(${left + 108} 22) scale(1.6)">?</text>`;
   },
 
+  // The dominant goes to the tonic, or turns away to the submediant.
+  "chords-in-key": () => [{ name: "V", x: 60, y: 40 }, { name: "I", x: 180, y: 20 }, { name: "vi", x: 180, y: 60 }].map(({ name, x, y }, i) =>
+    `<rect class="${i ? "cp-line" : "cp-key"}" fill="none" x="${x - 22}" y="${y - 13}" width="44" height="26" rx="6"/>` + label(x, y + 5, name)).join("")
+    + path("M86 36L152 22") + path("M86 44L152 58"),
+
   // A voice settling on a note.
   "sing-in-tune": () => line(12, 32, 228, 32, "cp-line cp-dash") + line(12, 48, 228, 48, "cp-line cp-dash")
     + curve(16, 224, (t) => 40 + 32 * Math.exp(-5 * t) * Math.cos(9 * t) + 2 * Math.sin(50 * t) * t, "cp-key"),

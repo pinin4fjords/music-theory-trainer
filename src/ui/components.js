@@ -134,6 +134,22 @@ function cardButton(innerHtml, onClick, extraClass) {
   return b;
 }
 
+/**
+ * A row of buttons with one chosen at a time: { el, press(i), focus(i) }. press marks the
+ * choice, or none for -1, without calling onPick(i).
+ */
+function choiceRow(labels, name, onPick) {
+  const row = document.createElement("div");
+  row.className = "explainer-controls choice-row";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", name);
+  const buttons = labels.map((label, i) => button(label, () => onPick(i), { className: "ghost" }));
+  const press = (chosen) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === chosen)));
+  press(-1);
+  row.append(...buttons);
+  return { el: row, press, focus: (i) => focus(buttons[i]) };
+}
+
 function button(label, onClick, opts) {
   opts = opts || {};
   const b = document.createElement("button");
@@ -484,6 +500,6 @@ function help(question, answers) {
   return box;
 }
 
-const api = { el, help, escapeHtml, gradeLabel, gradeShort, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, help, escapeHtml, gradeLabel, gradeShort, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, choiceRow, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;
