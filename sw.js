@@ -186,6 +186,8 @@ const SHELL = [
   "src/core/placement.js",
   "src/core/state.js",
   "src/ui/card-pictures.js",
+  "src/ui/drawing.js",
+  "src/ui/picture-icons.js",
   "src/ui/icons.js",
   "src/ui/components.js",
   "src/core/strands.js",
