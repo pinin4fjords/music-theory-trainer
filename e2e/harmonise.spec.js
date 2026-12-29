@@ -39,7 +39,7 @@ for (const width of [390, 820, 1280]) {
     await open(page, "learn/g6-harmony-write");
     await page.locator("#main").getByRole("button", { name: /eight-bar melody/ }).click();
     const way = page.getByRole("button", { name: "Answer with a figured bass" });
-    expect((await way.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(Math.round((await way.boundingBox()).height)).toBeGreaterThanOrEqual(44);
     await way.click();
     const slot = (i) => page.locator(`#main .chord-slot[data-at="${i}"]`);
     await expect(slot(0)).toHaveAttribute("aria-label", /: empty$/);

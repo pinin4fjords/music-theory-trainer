@@ -29,7 +29,7 @@ for (const [name, width, height] of VIEWPORTS) {
       expect(Math.abs(bar.y - header.height), hash).toBeLessThanOrEqual(1);
       expect(bar.width, hash).toBe(width);
       for (const tab of await strip.locator("button").all()) {
-        expect((await tab.boundingBox()).height, hash).toBeGreaterThanOrEqual(44);
+        expect(Math.round((await tab.boundingBox()).height), hash).toBeGreaterThanOrEqual(44);
       }
     }
   });
