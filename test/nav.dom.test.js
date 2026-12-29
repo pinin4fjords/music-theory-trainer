@@ -198,26 +198,26 @@ describe("nav - the pages of a section", () => {
 });
 
 describe("nav - automatic grade marker", () => {
-  const marker = () => document.getElementById("grade-auto");
+  const select = () => document.getElementById("grade-select");
+  const isMarked = () => select().closest(".grade-select").classList.contains("is-auto");
 
-  it("shows beside the grade while automatic grading is on, and opens that setting", () => {
-    expect(marker().hidden).toBe(false);
-    expect(marker().title).toMatch(/moves up or down with your theory results/);
-    marker().click();
-    expect(document.getElementById("settings-menu").hidden).toBe(false);
-    expect(document.activeElement).toBe(document.getElementById("auto-grade-toggle"));
+  it("shows in the theory grade while automatic grading is on, and says so", () => {
+    expect(isMarked()).toBe(true);
+    expect(select().getAttribute("aria-label")).toMatch(/adjusts automatically/);
+    expect(select().closest(".grade-select").title).toMatch(/moves up or down with your theory results/);
   });
 
-  it("hides when the setting is turned off", () => {
+  it("goes when the setting is turned off", () => {
     const toggle = document.getElementById("auto-grade-toggle");
     toggle.checked = false;
     toggle.dispatchEvent(new window.Event("change"));
-    expect(marker().hidden).toBe(true);
+    expect(isMarked()).toBe(false);
+    expect(select().getAttribute("aria-label")).toBe("Your theory grade");
   });
 
   it("is absent for a learner who turned automatic grading off", () => {
     boot({ autoGrade: false });
-    expect(marker().hidden).toBe(true);
+    expect(isMarked()).toBe(false);
   });
 });
 
@@ -226,7 +226,6 @@ describe("nav - grade control before a grade is chosen", () => {
     boot({ gradeChosen: false });
     const control = document.querySelector("header .grade-select");
     expect(control.hidden).toBe(true);
-    expect(document.getElementById("grade-auto").hidden).toBe(true);
     main().querySelector('.grade-picker button[aria-label="Grade 3"]').click();
     expect(control.hidden).toBe(false);
     expect(document.getElementById("grade-select").value).toBe("3");
