@@ -248,17 +248,19 @@ function musicMissing(what = "The tunes") {
   return el(`<div class="card"><p>${what} could not be loaded. Check your connection, then reload the page.</p></div>`);
 }
 
-// A button that plays something with fn(), or with sound off offers to turn it
-// on first.
+// Plays something with fn(), or with sound off offers in `host` to turn it on first.
+function playOrOffer(host, fn, opts = {}) {
+  if (audio.isEnabled()) fn();
+  else offerSound(host, { ...opts, onOn: fn });
+}
+
+// A button that plays something with fn(), by way of playOrOffer().
 function playButton(label, fn) {
   const b = document.createElement("button");
   b.className = "audio-btn";
   b.type = "button";
   b.innerHTML = "▶ " + label;
-  b.addEventListener("click", () => {
-    if (audio.isEnabled()) fn();
-    else offerSound(b.parentElement, { onOn: fn });
-  });
+  b.addEventListener("click", () => playOrOffer(b.parentElement, fn));
   return b;
 }
 
@@ -503,6 +505,6 @@ function help(question, answers) {
   return box;
 }
 
-const api = { el, help, escapeHtml, gradeLabel, gradeShort, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, choiceRow, setUsable, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, help, escapeHtml, gradeLabel, gradeShort, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, choiceRow, setUsable, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playOrOffer, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;
