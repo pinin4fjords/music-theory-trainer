@@ -122,22 +122,21 @@ describe("DOM - shared music labs", () => {
     expect(document.querySelector(".dig-deeper").textContent).toMatch(/How big is an interval\?/);
   });
 
-  it("links a lesson directly to its relevant lab in the explainer modal", () => {
+  it("links a lesson to the explainer that goes with it, in a modal", () => {
     instance.router.navigate("learn", "g3-compound");
     const button = document.querySelector(".dig-deeper");
-    expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
+    expect(button.textContent).toMatch(/Dig deeper: Bars and beats/);
     button.click();
     expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
     expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Hear a pulse become metre/);
-    expect(document.querySelector(".explainer-modal-body > .card:not(.music-lab)")).toBeNull();
   });
 
-  it("links answer feedback to a lab without awarding lab mastery", () => {
+  it("links answer feedback to an explainer without saving anything", () => {
     drill(instance, "g3-compound", "rhythm.metre.simple-compound");
     answerCurrent();
     const button = [...document.querySelectorAll(".reveal .dig-deeper")].at(-1);
     expect(button).toBeTruthy();
-    expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
+    expect(button.textContent).toMatch(/Dig deeper: Bars and beats/);
     expect(instance.store.get().labNotes).toEqual({});
   });
 });

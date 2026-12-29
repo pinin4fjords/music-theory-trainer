@@ -4,7 +4,6 @@
 import { describe, it, expect } from "vitest";
 import { answerCurrent, bootApp, button, drill as drillSkill, learnerRecord, main } from "./app-harness.js";
 import content from "../src/content/index.js";
-import labs from "../src/labs.js";
 import studyPages from "../src/content/study-pages.js";
 import playground from "../src/ui/views/playground.js";
 
@@ -14,7 +13,6 @@ describe("the page that goes with a skill", () => {
   it("is one the app has, for a topic or skill the app has", () => {
     const exists = {
       explore: (id) => content.explainers.some((e) => e.id === id),
-      lab: (id) => Boolean(labs.byId(id)),
       play: (id) => playground.ACTIVITIES.some((a) => a.id === id),
     };
     const { TOPIC_PAGE, SKILL_PAGE } = studyPages;

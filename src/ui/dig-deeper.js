@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/dig-deeper.js - the way from a topic to its lesson, and to the explainer,
- * lab or Playground activity that goes with it, over the page being read.
+/* ui/dig-deeper.js - the way from a topic to its lesson, and to the explainer
+ * or Playground activity that goes with it, over the page being read.
  *
  * Default export: the module's API object.
  *   link(html, onClick) -> the button, styled as a link with an arrow
@@ -14,8 +14,6 @@
  *        goes back to `opener` on closing, by default the link.
  */
 import studyPages from "../content/study-pages.js";
-import labs from "../labs.js";
-import labApi from "./lab.js";
 import explainerView from "./views/explainer.js";
 import playground from "./views/playground.js";
 
@@ -26,12 +24,6 @@ const KINDS = {
     name: "Explainer",
     verb: "Dig deeper",
     render: (body, ctx, { id }) => explainerView.render(body, ctx, id),
-  },
-  lab: {
-    find: (_ctx, id) => labs.byId(id),
-    name: "Lab",
-    verb: "Try lab",
-    render: (body, ctx, lab) => { body.appendChild(labApi.render(lab, ctx)); },
   },
   play: {
     find: (_ctx, id) => playground.ACTIVITIES.find((a) => a.id === id),

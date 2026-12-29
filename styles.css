@@ -345,7 +345,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .topic-head { display: flex; align-items: center; gap: 10px; }
 .topic-head h3 { margin: 6px 0; }
 .topic-head .card-title { margin: 6px 0; }
-.topic-badge { margin: 2px 0 8px; }
 
 /* The drawings on cards (ui/card-pictures.js) and beside lessons, strands and exams
    (ui/picture-icons.js), in units of their own. */
@@ -512,7 +511,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .sing-note.done .sing-band { stroke: var(--good); stroke-dasharray: none; }
 .sing-voice { fill: var(--paper); stroke: var(--accent); stroke-width: 3; }
 .sing-voice.in-tune { fill: var(--accent); }
-.audio-btn[aria-disabled="true"] { opacity: .5; cursor: default; }
+:is(.audio-btn, .btn)[aria-disabled="true"] { opacity: .5; cursor: default; }
 .sing-reading { margin: 6px 0 0; text-align: center; min-height: 1.5em; font-variant-numeric: tabular-nums; }
 .sing-status { margin: 0; text-align: center; font-weight: 600; min-height: 3em; }
 .sing-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); }
@@ -1650,6 +1649,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* --- Groups on the Explainers page --------------------------------------- */
 .explainer-group { margin: 30px 0 12px; }
+.choice-row [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .more-about > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); }
 :is(.more-about, .staff-editor-help .help-fold) > summary::after { content: "+"; content: "+" / ""; margin-inline-start: 4px; }
 :is(.more-about, .staff-editor-help .help-fold)[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
@@ -1963,10 +1963,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .curriculum-topic-card.card { display: flex; flex-direction: column; margin: 0; padding: 20px; }
 .curriculum-topic-card .topic-head h3 { min-width: 0; margin: 4px 0; }
 .topic-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.curriculum-topic-card .topic-badge { margin: 0; }
 .curriculum-topic-card .why { margin-top: 10px; line-height: 1.5; }
 .curriculum-card-grade, .curriculum-card-skill { margin: 8px 0 0; font-size: var(--text-small); }
-.curriculum-progress { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }
+.curriculum-progress { flex: 0 0 auto; white-space: nowrap; }
 .curriculum-progress.status-due { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); background: var(--accent-soft); }
 .curriculum-progress.status-needs-work { border-color: color-mix(in srgb, var(--bad) 32%, var(--line)); color: var(--bad); background: var(--bad-soft); }
 .curriculum-progress.status-secure { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); color: var(--good); background: var(--good-soft); }

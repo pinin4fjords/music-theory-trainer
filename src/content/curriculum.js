@@ -911,7 +911,7 @@ const explainerGroups = [
   { title: "Notes and rhythm", explainers: [
     { id: "four-clefs", title: "The four clefs", blurb: "Same note, four different positions - middle C as your anchor." },
     { id: "note-values", title: "How long notes last", blurb: "Hear a semibreve split into halves, quarters and smaller, and what a dot adds." },
-    { id: "metre", title: "How beats group", blurb: "Simple, compound and irregular - hear the pulse split in twos, threes and unequal groups." },
+    { id: "metre", title: "Bars and beats", blurb: "Change the time signature, and see the bar lines, beams and strong beats move." },
   ] },
   { title: "Keys and scales", explainers: [
     { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/curriculum-dashboard.js - the topic browser on both sides of Learn. */
-import studyPages from "../content/study-pages.js";
 import analytics from "../core/analytics.js";
 import strandsApi from "../core/strands.js";
 import music from "../music.js";
@@ -131,7 +130,6 @@ function render(root, options) {
 
     if (options.onLesson) addAction("Lesson", options.onLesson, !primaryIsPractice);
     addAction("Practice", options.onPractice, primaryIsPractice);
-    if (studyPages.labOf(topic) && options.onLab) addAction("Lab", options.onLab, false);
     return card;
   }
 
