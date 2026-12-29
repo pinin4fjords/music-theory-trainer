@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Reads a .score file (ly_score.ly) into bars that can be printed again.
 
 movements(path) gives each movement as a Movement: its staves in score order and

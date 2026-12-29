@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/timbre.js - Timbre: one tune on each instrument, under the lab on harmonics.
  *
  * Registers the "timbre" page builder: build(host, env) appends the card to

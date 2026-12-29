@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* staff-display.js - bends a drawn stave for places where it is there to be
  * looked at, not read closely: the lines sweep in a wave and run on past the
  * music, spreading apart. Every note keeps its place between the lines.

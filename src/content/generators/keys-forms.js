@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/keys-forms.js - questions on keys and scales in the forms
  * a written exam sets them: signatures and scales to choose, correct or
  * complete, and melodies to find the key of.

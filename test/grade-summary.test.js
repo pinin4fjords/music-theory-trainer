@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect } from "vitest";
 import curriculum from "../src/core/curriculum-manifest.js";
 import gradeSummary from "../src/content/grade-summary.js";

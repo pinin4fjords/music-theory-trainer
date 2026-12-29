@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** core/curriculum-manifest.js - reads the syllabus (src/syllabus/) for the rest of the app.
  *
  * The tables hold data only: what the specification sets, and how the app's skills relate to

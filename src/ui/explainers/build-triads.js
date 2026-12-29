@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/build-triads.js - Building triads: stacking 3rds on a staff and the four triad qualities.
  *
  * Registers the "build-triads" page builder: build(host, env) appends the page to

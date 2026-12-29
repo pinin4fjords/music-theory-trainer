@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/credits.js - whose work Motif is built on, linked from every page's
  * footer: the music, the instruments, the notation, the research, and the sources for facts.
  *

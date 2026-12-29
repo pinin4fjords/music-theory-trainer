@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { expect, open, test } from "./fixtures.js";
 
 // Only a real browser measures text, which is what places a label.

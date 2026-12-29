@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/router.js - hash-based view routing for the single-page shell.
  *
  * Tabs (and in-app links) map to named view render functions, each of which fills

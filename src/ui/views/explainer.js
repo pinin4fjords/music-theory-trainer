@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/explainer.js - the interactive "why" explainers.
  *
  * The index grid of explainers and labs, deep-link handling, and the page

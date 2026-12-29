@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* melody-check.js - reads a melody the learner has composed from an opening.
  *
  * check(spec, model) grades a staff-editor.js or melody-editor.js answer, and returns

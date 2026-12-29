@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/grade-summary.js - what each grade's exams ask for, at a glance.
  *
  * Grades 1 to 5 are listed topic by topic, as what the grade adds. Each line names the

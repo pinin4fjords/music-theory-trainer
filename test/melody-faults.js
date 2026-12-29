@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Faults in melodies and counterpoint made of MIDI notes.
 
 // What is wrong with the 6ths and 7ths of a minor line of MIDI notes: a 7th that

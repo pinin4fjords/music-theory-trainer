@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/midi.js - MIDI keyboard connection row in the settings menu.
  *
  * Shows a connect/disconnect toggle and a status line (input names, notes held)

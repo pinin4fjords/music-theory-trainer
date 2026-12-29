@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Stand-ins for localStorage. No DOM needed.
 const { storage } = globalThis.MTT;
 

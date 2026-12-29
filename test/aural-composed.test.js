@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The music composed for an aural question has in it what the question says it
 // has, and neither its length nor its source gives the answer away.
 import { describe, it, expect, vi } from "vitest";

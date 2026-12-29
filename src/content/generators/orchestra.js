@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/orchestra.js - question generators for reading an orchestral
  * score: directions to the players, and the names of instruments and notes in Italian,
  * French and German.

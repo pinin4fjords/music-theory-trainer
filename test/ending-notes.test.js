@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comments on an ending name what is there, and call only a wrong bar a mistake.
 import { describe, it, expect } from "vitest";
 import endingNotes from "../src/core/ending-notes.js";

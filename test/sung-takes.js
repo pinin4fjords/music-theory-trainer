@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Detector frames for a sung phrase. Each note is [midi, beats]; one beat lasts
 // `beatFrames` frames. `gap` unclear frames separate notes (a breath or
 // consonant); the gap is taken from the note's own length so onsets stay on the

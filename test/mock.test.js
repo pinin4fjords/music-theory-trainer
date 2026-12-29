@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, vi } from "vitest";
 import extractGen from "../src/content/generators/extract.js";
 import questionScope from "../src/core/question-scope.js";

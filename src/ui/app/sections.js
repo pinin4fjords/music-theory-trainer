@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/sections.js - the tabs that hold several pages, Learn and Library.
  *
  * Each is a `[data-section]` button in the header with a `nav.subtabs` strip of

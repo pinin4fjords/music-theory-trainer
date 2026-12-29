@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/cadences.js - question generators for the cadences of Grade 6:
  * all four in every key, and the cadential 6/4.
  *

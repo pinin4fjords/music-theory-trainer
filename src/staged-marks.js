@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* staged-marks.js - the result and wording shared by checkers that tell a few faults at a
  * time (part-check.js, harmony-check.js).
  *

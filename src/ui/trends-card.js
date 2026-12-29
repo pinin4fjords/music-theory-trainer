@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/trends-card.js - "Week by week" on Progress: each grade's recent results.
  *
  * Every grade practised in the last few weeks (core/trends.js) opens to two

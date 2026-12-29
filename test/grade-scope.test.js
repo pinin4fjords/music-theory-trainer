@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import { families, isOwnForm } from "./question-families.js";
 import questionScope from "../src/core/question-scope.js";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/playground/scales-chords.js - build/see/hear a scale, interval or triad.
  *
  * Pick a root and a structure; the staff, the audio and the on-screen keyboard

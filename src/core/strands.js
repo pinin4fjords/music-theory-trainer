@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/strands.js - the strands the Learn, Aural and Progress views group by.
  *
  * Every skill belongs to one strand; a topic is listed under each strand its

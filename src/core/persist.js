@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/persist.js - durable, backup-free persistence.
  *
  * localStorage (in core/storage.js) gives an instant synchronous load, but it can

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect } from "vitest";
 import data from "../src/content/data/instruments.js";
 import { families, ownForm } from "./question-families.js";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // No true-or-false statement about printed music, an instrument or a term may be
 // judged from its claim, by what has usually been true, without looking at the music
 // or knowing what it names.

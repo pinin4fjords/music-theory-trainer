@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // A specification point counts as covered only if a learner is asked about it. A point
 // that is all some objective cites is what that objective's questions are on. One cited
 // only beside others could be claimed by questions that are all on the others, so it

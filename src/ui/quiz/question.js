@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/question.js - the parts of a question every practising view shows:
  * its prompt, its sound, and the feedback once it has been answered.
  * It imports every answer mode, so that each registers with answer-modes.js.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // With sound off, a question says so only when it cannot be answered without it.
 import { describe, it, expect, vi } from "vitest";

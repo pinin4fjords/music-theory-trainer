@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/score-reading.js - what can be read from a printed score.
  *
  * A score passage (content/data/scores.js) and an aural excerpt (content/aural/excerpts.js)

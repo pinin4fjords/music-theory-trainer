@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // Mock papers for Grades 6 to 8 on screen: the longer writing and the scores.
 import { afterEach, describe, expect, it, vi } from "vitest";

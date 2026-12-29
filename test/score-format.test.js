@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The notation that content/score-reading.js reads and content/score-printing.js prints.
 import { describe, it, expect } from "vitest";
 import N from "../src/notation.js";

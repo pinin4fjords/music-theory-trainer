@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* keyboard.js - the on-screen piano keyboard.
  *
  * One row of <button> keys, so every key is focusable and plays with

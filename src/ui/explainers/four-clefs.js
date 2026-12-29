@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/four-clefs.js - The four clefs: why they exist, how the same note reads in each, and which instruments use them.
  *
  * Registers the "four-clefs" page builder: build(host, env) appends the page to

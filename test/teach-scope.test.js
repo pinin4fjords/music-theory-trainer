@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // A teaching step asks only about what it or an earlier step has taught, and
 // shows every sign and name it goes on to ask for.
 import { describe, it, expect } from "vitest";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Fact-check of the published numbers. Every figure shown on the Reference page
  * is re-derived here from first principles (or cross-checked against the music

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/extract-real.js - real music for written extract sets.
  *
  * Turns a piece of real music into the lines content/generators/extract-score.js prints,

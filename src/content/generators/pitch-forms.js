@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/pitch-forms.js - note-reading questions in the forms a
  * written exam sets them: pairs to compare, clefs to supply, and bars to
  * compare across clefs and transpositions.

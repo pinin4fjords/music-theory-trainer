@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/generators/pitch.js - question generators for the
  * aural-pitch strand: spotting a changed note, echo and memory singing,
  * part singing and sight-singing.

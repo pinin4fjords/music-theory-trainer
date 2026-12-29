@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/reference-grades.js - the grade that first asks for each entry of the
  * Reference page (content/reference.js).
  *

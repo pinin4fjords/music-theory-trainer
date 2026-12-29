@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/answer-log.js - the learner's latest practice answers, one short text row each,
  * kept only if they turn it on (settings.logAnswers).
  *

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What the four-part engine finds, and what it lets pass.
 import { describe, expect, it } from "vitest";
 import VL from "../src/voice-leading.js";

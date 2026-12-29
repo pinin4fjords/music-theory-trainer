@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/chords-in-key.js - the triads and 7th chords of a key, and the figures
  * their bass notes carry.
  *

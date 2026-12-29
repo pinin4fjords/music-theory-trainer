@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/practice-item-lists.js - every item each skill can ask, by objective id.
  * Written by scripts/list-practice-items.mjs; see core/practice-items.js.
  *

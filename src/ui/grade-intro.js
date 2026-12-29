@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/grade-intro.js - the way into a grade's intro (ui/views/teach.js) from
  * other views.
  *

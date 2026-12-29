@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 const { music, notation } = globalThis.MTT;
 
 export const plain = (s) => notation.plainText(s).toLowerCase();

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
 import stimulus from "../src/content/aural/stimulus.js";

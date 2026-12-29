@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/progress-visuals.js - small progress graphics shared by the views.
  *
  * Each one says in text what it shows, so none relies on colour: a bar of

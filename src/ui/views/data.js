@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/data.js - progress storage, backup and sync controls.
  *
  * Keeps data-management decisions separate from the daily practice flow. The

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rules that turn score markings and analyses into excerpt facts, and the
 licence and period tables the excerpt builder filters by."""
 

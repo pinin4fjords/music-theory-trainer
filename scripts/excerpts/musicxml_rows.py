@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Reads a MusicXML score as the rows ly_score.ly logs from a LilyPond one, so that
 score_read.Movement reads both alike.
 

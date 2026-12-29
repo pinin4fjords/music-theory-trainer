@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // An answer's response time covers only the time its question was there to be
 // worked on, so that the schedule does not take anything else for hesitation.

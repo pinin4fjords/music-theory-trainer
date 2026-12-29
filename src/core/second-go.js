@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/second-go.js - asking a missed term, sign or name once more in the same session.
  *
  * Seeing an answer is not the same as recalling it, so an item missed from a list to

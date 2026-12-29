@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Copies the files the live site needs into a folder, for GitHub Pages, and
  * marks them with the commit they come from.
  *

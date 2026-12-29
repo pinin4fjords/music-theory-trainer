@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """List open issues with the open issues linked to them and who has claimed them.
 
 A claim is an assignee, an open PR that closes or names the issue, a worktree, or a remote

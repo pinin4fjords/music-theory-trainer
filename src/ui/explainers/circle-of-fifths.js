@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/circle-of-fifths.js - The circle of fifths: a clickable wheel of the twelve keys with signature, relative minor and playback.
  *
  * Registers the "circle-of-fifths" page builder: build(host, env) appends the page to

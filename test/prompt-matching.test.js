@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // No question may be answered by matching a choice to what the prompt shows:
 // a letter, a word or a printed sign.
 import { describe, it, expect } from "vitest";

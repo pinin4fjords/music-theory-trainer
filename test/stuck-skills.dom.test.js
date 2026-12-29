@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { bootApp, buttonByText, drill, finishSession, giveUp, main } from "./app-harness.js";

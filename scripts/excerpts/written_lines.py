@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Finds the eight-bar tunes and piano passages that a Grade 1 to 5 extract can print.
 
 A tune is on one stave of any score, a note at a time. It starts a phrase, keeps to the

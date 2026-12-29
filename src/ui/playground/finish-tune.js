@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/playground/finish-tune.js - write the last two bars of a real tune, then
  * compare your ending with the composer's.
  *

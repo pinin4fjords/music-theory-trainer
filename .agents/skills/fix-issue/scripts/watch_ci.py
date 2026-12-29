@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Wait for CI on a PR's current head commit and print one verdict line.
 
 Usage: watch_ci.py <PR number>, from inside the repo

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/keys.js - question generators for the keys strand: key
  * signatures, relative keys, scale degrees, minor-scale forms and the chromatic
  * scale.

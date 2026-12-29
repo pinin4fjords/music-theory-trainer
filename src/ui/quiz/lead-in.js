@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/lead-in.js - plays what an examiner plays before a test's music: the
  * key chord, the starting note and a count-in (a question's `lead`, see
  * content/aural/helpers.js leadFor).

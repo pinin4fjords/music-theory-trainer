@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/quiz-resume.js - a stored snapshot for resuming an interrupted quiz.
  *
  * A quiz session's state (topic pool, progress, running score) lives only in

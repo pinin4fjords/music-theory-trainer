@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* theme-boot.js - stamps the stored theme before first paint to avoid a
  * light-to-dark flash. Loaded as a blocking script in <head>; the app applies
  * the theme properly on boot.

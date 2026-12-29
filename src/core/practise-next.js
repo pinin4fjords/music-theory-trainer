@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/practise-next.js - the one ranking of which skills to practise next,
  * across theory and aural.
  *

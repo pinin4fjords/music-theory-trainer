@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/sync.js - GitHub Gist sync and cross-tab progress adoption.
  *
  * Owns the sync state (in-flight pull/push, listeners) and the triggers that

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // No question may be answered without the skill it tests: by comparing the choices
 // with each other (the one the wrong answers were altered from, the plainest, or
 // the one that repeats itself), or from habit, by the choices that are usually

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Grade 6 harmony: triads on every degree, figures with their signs, cadences and the
 // cadential 6/4 in every key, and modulation from major and minor keys.
 import { describe, expect, it } from "vitest";

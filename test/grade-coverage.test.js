@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 const { content, curriculum, objectives, rng } = globalThis.MTT;
 const { MANIFEST, SPECIFICATION, ENRICHMENT_FAMILIES } = curriculum;

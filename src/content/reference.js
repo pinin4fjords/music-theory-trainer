@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/reference.js - the look-up tables on the Library's Reference page.
  *
  * A static, searchable reference built from the same data the drills use, so

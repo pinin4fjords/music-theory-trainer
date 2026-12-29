@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** content/data/terms.js - the performance terms and the grade whose
  * specification list first names each.
  *

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/notation.js - question generators for the notation strand:
  * reading clefs, enharmonics, octave rewrites and transposition.
  *

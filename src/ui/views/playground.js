@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/playground.js - the Playground: music to play with, unmarked.
  *
  * `#play` lists the activities and `#play/<id>` opens one from

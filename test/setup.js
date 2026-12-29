@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Builds `globalThis.MTT`, the test-only aggregate of the app's modules under
  * the names tests use (test/mtt-core.js, test/mtt-ui.js). The modules

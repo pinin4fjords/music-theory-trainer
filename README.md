@@ -136,6 +136,11 @@ The app's [Credits page](https://motiftheory.app/#credits) also covers the resea
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has every licence, version and tool, and the
 [fact check](FACT-CHECK.md) lists the sources for musical and historical claims.
 
-Motif's code is GPL-3.0-or-later: see [LICENSE](LICENSE). Bundled components keep their own
-licences, and the harmony data adapted from When in Rome
+Copyright (C) 2026 Jonathan Manning. Motif is free software: you can redistribute it and/or
+modify it under the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version. It comes
+with no warranty. See [LICENSE](LICENSE) for the full terms.
+
+Each source file names its licence at the top. Bundled components keep their own licences,
+and the harmony data adapted from When in Rome
 (`src/content/aural/excerpts-analysed.js`) is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/mock.js - mock papers under exam conditions.
  *
  * The landing page sets a mock apart from practice before it starts, picks

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, open, learner, practisedLearner, ROUTES, visit } from "./fixtures.js";
 
 const TABS = ["home", "learn", "aural", "exams", "progress", "reference", "explore", "play"];

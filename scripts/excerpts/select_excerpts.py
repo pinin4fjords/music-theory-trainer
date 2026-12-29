@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Choose a varied set of excerpts from the candidates the builder offers."""
 
 from collections import Counter, defaultdict

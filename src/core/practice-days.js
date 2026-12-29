@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/practice-days.js - the last fortnight of credited practice days.
  *
  * The state keeps the most recent local day keys (YYYY-MM-DD, newest first)

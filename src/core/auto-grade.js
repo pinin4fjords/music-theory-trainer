@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/auto-grade.js - moving the working grade with the learner's results.
  *
  * Scheduled theory sessions record each answer, right or wrong, against the

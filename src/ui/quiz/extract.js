@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** ui/quiz/extract.js - the extract-set answer mode.
  *
  * Answers a question carrying q.extract.parts: several multiple-choice

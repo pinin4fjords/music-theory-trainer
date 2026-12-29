@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What Learn draws of each key signature, what is said about how its signs lie on
 // the staff, and telling a key from its relative.
 import { describe, expect, it } from "vitest";

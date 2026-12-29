@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/exams.js - the Exams landing: Mock papers and Aural tests.
  *
  * Both sit a whole grade under exam conditions and mark it at the end, apart

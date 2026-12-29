@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Notes and rests are grouped to show the beats of every time signature, wherever
 // the app prints, asks for or marks them.
 import { describe, it, expect } from "vitest";

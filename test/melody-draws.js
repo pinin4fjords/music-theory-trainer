@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Melodies drawn from one of the aural melody specs, for the tests that sample them.
 import auralData from "../src/content/aural/data.js";
 import auralHelpers from "../src/content/aural/helpers.js";

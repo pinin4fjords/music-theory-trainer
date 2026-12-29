@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/excerpts.js - short excerpts of public-domain music for the
  * transfer stage of contextual aural questions.
  *

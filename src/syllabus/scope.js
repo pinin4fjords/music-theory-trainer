@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* syllabus/scope.js - what each grade's written theory may draw on.
  *
  * Code reads this through WRITTEN_SCOPE in core/curriculum-manifest.js, which writes it out in full.

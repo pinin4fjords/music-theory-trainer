@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/build.js - the constructed-answer mode.
  *
  * Answers a q.buildTask question by building the notes on an interactive

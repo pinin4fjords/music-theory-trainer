@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What learners are told a grade covers, and doesn't, against the curriculum manifest.
 import { describe, expect, it } from "vitest";
 import examCoverage from "../src/content/exam-coverage.js";

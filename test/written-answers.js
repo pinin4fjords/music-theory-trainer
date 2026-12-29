@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Answers to the longer writing tasks, as the editors' snapshots give them: the model that a
 // question's explanation shows, and the task as the learner first sees it.
 import RM from "../src/rhythm-model.js";

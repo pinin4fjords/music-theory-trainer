@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, open, goHome, playButton, practise, audioState, mic, expectSilence, learner } from "./fixtures.js";
 
 const C_MAJOR_SCALE_NOTES = 8;

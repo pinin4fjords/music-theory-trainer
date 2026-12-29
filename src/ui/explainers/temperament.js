@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/temperament.js - Temperament: the Pythagorean comma spiral and a just versus equal-tempered major 3rd to hear.
  *
  * Registers the "temperament" page builder: build(host, env) appends the page to

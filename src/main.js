@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* main.js - browser entry point.
  *
  * The page's one module script: importing the app pulls in every other module

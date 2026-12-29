@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/save-warning.js - banner for problems that mean progress may not be kept.
  *
  * Shows one alert banner when saving fails, the save is from a newer app

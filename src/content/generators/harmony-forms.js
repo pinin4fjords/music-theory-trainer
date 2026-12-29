@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/harmony-forms.js - questions on triads and chords in the
  * forms a written exam sets them: statements to judge, triads to find the key
  * of, and chords to name in a passage.

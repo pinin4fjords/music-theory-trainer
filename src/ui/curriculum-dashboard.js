@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/curriculum-dashboard.js - the topic browser on both sides of Learn. */
 import analytics from "../core/analytics.js";
 import strandsApi from "../core/strands.js";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/playable-staff.js - staves that play when they are pressed.
  *
  * The staves and their play button sit side by side, and the button's press

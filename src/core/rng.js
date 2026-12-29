@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/rng.js - deterministic, seedable pseudo-random number generator.
  *
  * Question generation, card ordering and any other "random" choice in the app

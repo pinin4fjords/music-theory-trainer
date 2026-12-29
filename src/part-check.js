@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* part-check.js - marks chords written in four parts, in words for the learner.
  *
  * check(spec, model) grades a part-editor.js answer. `model.chords` has each chord's

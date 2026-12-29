@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test as base, expect } from "@playwright/test";
 import content from "../src/content/index.js";
 import srs from "../src/core/srs.js";
