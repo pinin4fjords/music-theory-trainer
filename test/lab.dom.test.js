@@ -127,7 +127,7 @@ describe("DOM - shared music labs", () => {
     expect(button.textContent).toMatch(/Dig deeper: Bars and beats/);
     button.click();
     expect(document.querySelector(".explainer-modal-panel .staff")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel").textContent).toMatch(/One row of quavers/);
+    expect(document.querySelector(".explainer-modal-panel").textContent).toMatch(/Hear a time signature/);
   });
 
   it("links answer feedback to an explainer without saving anything", () => {

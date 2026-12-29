@@ -1070,6 +1070,18 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .pg-toggle { display: flex; align-items: center; gap: 8px; font-size: var(--text-small); color: var(--ink-soft); }
 .pg-toggle input { accent-color: var(--accent); }
 
+.metre-music { margin: 8px 0; }
+.metre-real { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.beat-count { position: sticky; top: var(--header-h); z-index: 1; display: flex; gap: 4px; padding: 6px 0; margin-bottom: 6px; background: var(--paper); }
+.explainer-modal-panel .beat-count { top: 0; }
+.beat-count .beat { flex-basis: 0; min-width: 0; padding: 4px 0; text-align: center; color: var(--ink-soft); background: var(--accent-soft); border-radius: var(--radius-sm); }
+.beat-count b { display: block; }
+.beat-count .quavers { display: flex; font-size: var(--text-small); }
+.beat-count i { flex: 1; margin: 0 1px; font-style: normal; border-radius: var(--radius-sm); }
+.count-names { display: flex; flex-direction: column; justify-content: space-around; padding-right: 4px; font-size: var(--text-small); color: var(--ink-soft); }
+.playing .beat-count .now { background: var(--accent); color: var(--btn-fg); }
+.playing .beat-count i.now { background: var(--paper); color: var(--ink); }
+
 .deg-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; }
 .deg-chip { background: var(--accent-soft); color: var(--ink); border-radius: var(--radius-sm); padding: 4px 11px; font-size: var(--text-small); }
 .deg-chip b { color: var(--accent); }

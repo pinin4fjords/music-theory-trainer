@@ -911,7 +911,7 @@ const explainerGroups = [
   { title: "Notes and rhythm", explainers: [
     { id: "four-clefs", title: "The four clefs", blurb: "Same note, four different positions - middle C as your anchor." },
     { id: "note-values", title: "How long notes last", blurb: "See and hear each note value fill the same bar, then what a dot adds, and the rests." },
-    { id: "metre", title: "Bars and beats", blurb: "Change the time signature, and see the bar lines, beams and strong beats move." },
+    { id: "metre", title: "Bars and beats", blurb: "Hear music in each time signature, find its beats, then fill a bar of your own." },
   ] },
   { title: "Keys and scales", explainers: [
     { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },

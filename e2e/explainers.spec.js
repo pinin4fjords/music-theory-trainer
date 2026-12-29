@@ -97,3 +97,12 @@ test("the circle of 5ths and the pitch ruler light with the sound, and clear aft
   await expect(page.locator(".playing .prs-dot.sounded")).toHaveCount(3);
   await expect(page.locator(".playing .staff-sounding.sounded")).toHaveCount(3);
 });
+
+test("the beats are counted above the music, and the tune stays unlit for just the beat", async ({ page }) => {
+  await open(page, "explore/metre");
+  const music = page.locator(".metre-music").first();
+  await page.getByRole("button", { name: "Just the beat" }).click();
+  await expect(music.locator(".beat.now b")).toHaveText("2");
+  await expect(music.locator(".staff-sounding").first()).not.toHaveClass(/sounded/);
+  await expect(music.locator(".sounded").first()).toBeAttached();
+});

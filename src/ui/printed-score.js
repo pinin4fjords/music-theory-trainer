@@ -8,7 +8,7 @@
  *   specsOf(ex)    -> the excerpt's lines, one StaffSpec each (notation.js)
  *   melodySpecs(ex) -> the lines of its melody alone, or null where they would be long or
  *        mislead: see canPrintMelody
- *   melodyHtml(specs) -> those lines as staves of one size that shrink to fit the page
+ *   melodyHtml(specs) -> those lines, or any others, as staves of one size that shrink to fit the page
  */
 import notation from "../notation.js";
 import RM from "../rhythm-model.js";
