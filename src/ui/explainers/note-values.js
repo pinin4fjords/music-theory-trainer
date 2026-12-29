@@ -73,15 +73,17 @@ function build(host, env) {
   const { C, M, N, A, playBtn, controls, lessonCard, more } = env;
   A.preload();
   const note = M.spelled("A", 0, 4);
-  host.appendChild(lessonCard(`<p>Every bar here lasts the same time. Each note value is half as long as the one above it, so twice as many fit.</p>`));
+  host.appendChild(lessonCard(`<p>Each of these five bars lasts the same time. Each note value is half as long as the one above it, so twice as many fit.</p>`));
 
   const card = host.appendChild(C.el(`<div class="card"><h2 class="card-title">One bar, five ways</h2><p class="muted text-small">Tap a stave to hear it. Notes above one another start together.</p></div>`));
   VALUES.forEach((value) => {
     const { name, count, says } = value;
     const length = (BEATS * BEAT_SEC) / count;
     const row = C.el(`<button type="button" class="nv-row"><span class="nv-label"><b>${M.capitalise(name)}</b> <span>${says}</span></span>${barOf(value)}</button>`);
-    row.addEventListener("click", () => A.sequence(Array(count).fill(note), length, length * 0.92));
-    card.appendChild(row);
+    const play = () => A.sequence(Array(count).fill(note), length, length * 0.92);
+    const place = card.appendChild(C.el("<div></div>"));
+    row.addEventListener("click", () => { if (A.isEnabled()) play(); else C.offerSound(place, { onOn: play }); });
+    place.appendChild(row);
   });
 
   const dotCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">What a dot adds</h2></div>`));
@@ -97,7 +99,7 @@ function build(host, env) {
     const { events, ties, ...marks } = dottedBars(chosen);
     pick.press(DOTTED.indexOf(chosen));
     staff.innerHTML = N.staffHTML({ clef: "treble", ...marks, notes: events.map((e, i) => ({ ...note, ...e, ...(ties[i] && { tieToNext: true }) })) });
-    says.innerHTML = `${chosen.says} The second bar sounds the same, with a tie in place of each dot.`;
+    says.innerHTML = `${chosen.says} The second bar sounds the same. Its curved line is a <b>tie</b>, which joins two notes of the same pitch into one long note.`;
   }
   function playDotted() {
     const lengths = chosen.dotted.map((v) => { const { duration, dots } = { dots: 0, ...RM.parseValue(v) }; return RM.valueTicks(duration, dots) / RM.TICKS_PER_CROTCHET; });
@@ -106,7 +108,7 @@ function build(host, env) {
   showDotted();
 
   const rests = VALUES.map(({ name }) => `<li>${N.glyphBeside(`${name} rest`)} ${name} rest</li>`).join("");
-  host.appendChild(more(`<p>Each value has a <b>rest</b>, a silence of the same length:</p><ul class="nv-rests">${rests}</ul>`, "Rests"));
+  host.appendChild(more(`<p>Each value has a <b>rest</b>, a silence of the same length:</p><ul class="nv-rests">${rests}</ul><p>A dot adds half as much to a rest too. ${N.glyphBeside("dotted crotchet rest")} A dotted crotchet rest is 1½ beats of silence.</p>`, "Rests"));
 }
 
 explainers.register("note-values", build);

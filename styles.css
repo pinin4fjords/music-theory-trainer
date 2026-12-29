@@ -1699,7 +1699,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 /* --- Note values on staves ------------------------------------------------ */
 .nv-row {
   display: block; width: 100%; padding: 8px 10px 4px; margin-top: 8px; text-align: left; cursor: pointer; color: inherit;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper);
+  border: 1px solid var(--line-mark); border-radius: var(--radius-sm); background: var(--paper);
 }
 @media (hover: hover) { .nv-row:hover { border-color: var(--accent); } }
 .nv-label { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--text-small); }

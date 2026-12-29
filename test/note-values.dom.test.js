@@ -33,4 +33,13 @@ describe("the note values page", () => {
     expect([...main().querySelectorAll(".nv-row b")].map((b) => b.textContent)).toEqual(["Semibreve", "Minim", "Crotchet", "Quaver", "Semiquaver"]);
     expect(main().querySelectorAll(".nv-row svg")).toHaveLength(5);
   });
+
+  it("offers to turn sound on when a stave is tapped with it off", () => {
+    const inst = bootApp({ seed: "values" });
+    inst.router.navigate("explore", "note-values");
+    inst.ctx.audio.setEnabled(false);
+    main().querySelectorAll(".nv-row")[2].click();
+    expect(main().textContent).toContain("Sound is off");
+    inst.ctx.audio.setEnabled(true);
+  });
 });
