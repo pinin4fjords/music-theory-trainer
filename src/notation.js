@@ -944,7 +944,7 @@ function buildStave(VF, spec) {
   columns.forEach((cols, v) => {
     const { tuplets, beams } = marksOf(spec, v);
     (tuplets || []).forEach(([a, b, occupied, number]) => {
-      const options = { ...(occupied && { notesOccupied: occupied }), ...(number && { numNotes: number, ratioed: false }) };
+      const options = { ratioed: false, ...(occupied && { notesOccupied: occupied }), ...(number && { numNotes: number }) };
       const tuplet = new VF.Tuplet(notes[v].slice(a, b + 1), options);
       if (v) tuplet.setTupletLocation(VF.Tuplet.LOCATION_BOTTOM);
       extras.push(tuplet);

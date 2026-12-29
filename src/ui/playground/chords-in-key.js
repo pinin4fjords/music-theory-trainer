@@ -17,18 +17,19 @@ import pianoCapture from "../quiz/piano-capture.js";
 
 const { andList, placeFrom, aOrAn } = helpers;
 const { figureFor, figureText } = chordsInKey;
-const { chordOf, setOnStaves } = fourParts;
+const { chordOf, setChords, onTwoStaves } = fourParts;
 
 const KEYS = [
   ...["C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab", "Db"].map((key) => ({ key, mode: "major" })),
   ...["A", "E", "B", "F#", "C#", "D", "G", "C", "F"].map((key) => ({ key, mode: "minor" })),
 ];
 const POSITIONS = ["Root position", "First inversion", "Second inversion", "Third inversion"];
+const ATTEMPTS = 200;
 const FLOOR = M.spelled("C", 0, 4);
 const LOWEST = M.spelledToMidi(FLOOR);
 
 // Every phrase opens the same way, so only its last two chords tell the endings apart.
-const OPENING = [1, 6];
+const OPENING = [1, 4];
 const ENDINGS = [
   { name: "perfect", last: [5, 1], label: "Finish", says: "The dominant goes home to the tonic. It sounds finished." },
   { name: "plagal", last: [4, 1], label: "Finish gently", says: "The subdominant goes to the tonic. It sounds finished, but softer, with no leading note to pull it home." },
@@ -37,7 +38,7 @@ const ENDINGS = [
 ];
 
 // The key and chord chosen, and the place reached by ear, kept while the app is open.
-const at = { home: KEYS[0], chord: 0, inversion: 0, ending: ENDINGS[0], seed: null, round: 0 };
+const at = { home: KEYS[0], chord: 0, inversion: 0, ending: ENDINGS[0], seed: null, round: 0, solved: false };
 
 const pcs = (midis) => [...new Set(midis.map(M.pcOf))].sort((a, b) => a - b).join();
 const keyText = ({ key, mode }) => `${M.prettyAccidentals(key)} ${mode}`;
@@ -77,13 +78,28 @@ function chordText(home, { degree, roman, quality, notes }, inversion) {
     + (figures ? `Figured bass: ${figures}.` : "Figured bass: 5/3, usually left out.");
 }
 
-/** A phrase of four chords as a grand staff: { spec, numerals }. */
-function phrase({ key, mode }, { last }) {
-  const chords = [...OPENING, ...last].map((degree) => chordOf(key, mode, degree));
-  return {
-    spec: setOnStaves(rngApi.create("endings"), { key, mode }, chords, ["h", "h", "h", "h"], { barlines: [1], endBar: "final" }),
-    numerals: chords.map((c) => c.roman),
-  };
+/**
+ * A phrase of four chords as a grand staff: { spec, numerals }. Phrases of one `variant`
+ * in a key open with the same notes, whichever ending they have.
+ * @param {any} home
+ * @param {any} ending
+ * @param {string|number} [variant]
+ */
+function phrase(home, ending, variant = 0) {
+  const chordsFor = (degrees) => degrees.map((degree) => chordOf(home.key, home.mode, degree));
+  // Not every setting of the opening can go on to every ending.
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    const rng = rngApi.create(`${variant}:${attempt}`);
+    const opening = setChords(rng, chordsFor(OPENING));
+    try {
+      const sets = ENDINGS.map(({ last }) => setChords(rng, chordsFor([...OPENING, ...last]), { opening }));
+      return {
+        spec: onTwoStaves(home, sets[ENDINGS.indexOf(ending)], ["h", "h", "h", "h"], { barlines: [1], endBar: "final" }),
+        numerals: chordsFor([...OPENING, ...ending.last]).map((c) => c.roman),
+      };
+    } catch { /* try another opening */ }
+  }
+  throw new Error(`No opening for ${keyText(home)}`);
 }
 
 const endingAt = (seed, round) => rngApi.create(`${seed}:${round}`).pick(ENDINGS);
@@ -99,6 +115,7 @@ function render(view, ctx) {
 
   const naming = card("Name a chord");
   naming.appendChild(C.selectField("ck-key", "Key", KEYS.map((home, i) => [String(i), keyText(home)]), String(KEYS.indexOf(at.home)), (i) => {
+    audio.cancel();
     at.home = KEYS[Number(i)];
     at.chord = at.inversion = 0;
     pickers();
@@ -107,15 +124,18 @@ function render(view, ctx) {
     ask();
   }));
   const chordHost = naming.appendChild(C.el("<div></div>"));
-  const positionHost = naming.appendChild(C.el("<div></div>"));
+  const positionRow = C.choiceRow(POSITIONS, "Position", (i) => { if (i < size) { at.inversion = i; sound(); } });
+  const positions = positionRow.el.querySelectorAll("button");
+  naming.appendChild(positionRow.el);
   const chordStaff = naming.appendChild(C.el(`<div class="staff-wrap"></div>`));
   const chordSays = naming.appendChild(C.el(`<p class="iv-display" role="status"></p>`));
-  const clear = C.button("Clear the keys", () => { down = []; showKeys(); }, { className: "ghost" });
+  const clear = C.button("Clear the keys", () => { if (down.length) { down = []; showKeys(); } }, { className: "ghost" });
   naming.appendChild(controls(C.playButton("Hear it", () => { if (down.length) audio.chord(written()); }), clear));
   const keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onTap: toggle });
   naming.appendChild(keyboard.el);
   let down = [];
-  let chordRow, positionRow;
+  let size = 0; // of the chord made, in notes
+  let chordRow;
 
   const stopFollowing = pianoCapture.followPiano(ctx, C, {
     host: naming,
@@ -166,12 +186,11 @@ function render(view, ctx) {
     chordStaff.innerHTML = N.staffHTML({ clef: down.length && down[0] < LOWEST - 5 ? "bass" : "treble", keySignature: sig,
       notes: notes.length ? [notes] : [], ...(chord && { figures: [figureFor(voiced(chord, made.inversion), made.inversion, sig)] }) });
     keyboard.highlight(down);
-    clear.disabled = !down.length;
+    C.setUsable(clear, down.length > 0);
     chordRow.press(made ? made.chord : -1);
-    const size = made ? chord.notes.length : 0;
-    positionRow = C.choiceRow(POSITIONS.slice(0, size), "Position", (i) => { at.inversion = i; sound(); positionRow.focus(i); });
+    size = made ? chord.notes.length : 0;
     positionRow.press(made ? made.inversion : -1);
-    positionHost.replaceChildren(positionRow.el);
+    positions.forEach((b, i) => C.setUsable(b, i < size));
     chordSays.innerHTML = made ? chordText(at.home, chord, made.inversion)
       : !down.length ? "Tap some keys to build a chord."
         : `${andList(notes.map((n) => M.spelledName(n)))}: not one of the chords above. Add or take away a note.`;
@@ -197,23 +216,28 @@ function render(view, ctx) {
   const guessSays = C.el(`<p class="iv-display" role="status"></p>`);
   const guesses = C.choiceRow(ENDINGS.map((e) => e.name), "Your answer", guess);
   const guessStaff = C.el(`<div class="staff-wrap" hidden></div>`);
-  const next = C.button("Next", () => { at.round++; ask(); play(); C.focus(guesses.el.querySelector("button")); });
-  const play = () => hear(phrase(at.home, endingAt(at.seed, at.round)).spec);
+  const next = C.button("Next", () => { ask(); play(); C.focus(guesses.el.querySelector("button")); });
+  const heard = () => phrase(at.home, endingAt(at.seed, at.round), `${at.seed}:${at.round}`);
+  const play = () => hear(heard().spec);
   byEar.append(controls(C.playButton("Play the phrase", play)), guesses.el, guessSays, guessStaff, controls(next));
 
   function ask() {
+    if (at.solved) at.round++;
+    at.solved = false;
     guesses.press(-1);
     guessSays.textContent = "Play the phrase, then choose its cadence.";
     guessStaff.hidden = next.hidden = true;
   }
   function guess(i) {
+    if (at.solved) return;
     const right = endingAt(at.seed, at.round);
     guesses.press(i);
     if (ENDINGS[i] !== right) {
       guessSays.innerHTML = `Not that one. ${M.capitalise(aOrAn(ENDINGS[i].name))} ${ENDINGS[i].name} cadence would ${WOULD[ENDINGS[i].name]}. Listen again.`;
       return;
     }
-    const { spec, numerals } = phrase(at.home, right);
+    at.solved = true;
+    const { spec, numerals } = heard();
     guessSays.innerHTML = `Yes. ${describe(right, numerals)}`;
     guessStaff.innerHTML = N.staffHTML(spec);
     guessStaff.hidden = next.hidden = false;

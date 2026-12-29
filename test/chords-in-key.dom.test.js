@@ -25,6 +25,13 @@ describe("chords in a key", () => {
     game.KEYS.forEach((home) => expect(game.phrase(home, ending).numerals).toHaveLength(4));
   });
 
+  it("opens a phrase alike whatever its ending, so the opening gives nothing away", () => {
+    game.KEYS.forEach((home) => ["a", "b"].forEach((variant) => {
+      const openings = game.ENDINGS.map((e) => JSON.stringify(game.phrase(home, e, variant).spec.staves.map((s) => s.notes.slice(0, 2))));
+      expect(new Set(openings).size, `${home.key} ${home.mode}`).toBe(1);
+    }));
+  });
+
   it("asks for every ending by ear", () => {
     const asked = new Set(Array.from({ length: 40 }, (_, i) => game.endingAt("seed", i).name));
     expect(asked.size).toBe(4);
@@ -41,6 +48,7 @@ describe("the Chords in a key activity", () => {
   it("shows a chord in the position picked, and keeps the focus there", () => {
     named("V7").click();
     expect(says()).toContain("V7 in C major: G, B, D and F.");
+    named("Third inversion").focus();
     named("Third inversion").click();
     expect(says()).toContain("V7d in C major: F, G, B and D.");
     expect(says()).toContain("Figured bass: 4/2.");
@@ -64,6 +72,8 @@ describe("the Chords in a key activity", () => {
     named(game.ENDINGS.find((e) => e.name !== right).name, card).click();
     expect(card.textContent).toContain("Not that one.");
     named(right, card).click();
+    expect(card.textContent).toContain("Yes.");
+    named(game.ENDINGS.find((e) => e.name !== right).name, card).click();
     expect(card.textContent).toContain("Yes.");
     named("Next", card).click();
     expect(card.textContent).toContain("Play the phrase, then choose");

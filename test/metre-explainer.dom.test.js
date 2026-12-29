@@ -49,11 +49,19 @@ describe("the metre page", () => {
   it("takes only notes that fit, says when the bar is full, and undoes", () => {
     named("minim").click();
     expect(text()).toContain("Room for 2 more quavers.");
-    expect(named("minim").disabled).toBe(true);
+    expect(named("minim").getAttribute("aria-disabled")).toBe("true");
+    named("minim").click();
+    expect(text()).toContain("Room for 2 more quavers.");
     named("crotchet").click();
     expect(text()).toContain("The bar is full.");
     named("Undo").click();
     expect(text()).toContain("Room for 2 more quavers.");
+  });
+
+  it("beams an uneven bar in groups", () => {
+    named("5/8").click();
+    for (let i = 0; i < 5; i++) named("quaver").click();
+    expect(main().querySelectorAll(".staff-wrap")[1].innerHTML).toMatch(/Beamed groups: notes 1-[23], notes [34]-5/);
   });
 
   it("explains an upbeat when one is added", () => {
