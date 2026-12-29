@@ -63,6 +63,9 @@ async function install(page) {
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
 }
 
+/** The page's own HTML has a heading too, so wait for the app to replace it. */
+const started = (page, options) => expect(page.locator("#main h1:not(.boot-fallback *)").first()).toBeVisible(options);
+
 const mark = (text) => text + "\n(globalThis.__marks ||= []).push(import.meta.url.split('/').pop());\n";
 const marks = (page) => page.evaluate(() => (globalThis.__marks || []).sort());
 
@@ -70,7 +73,7 @@ test("once loaded, the app and its lazily loaded files work offline", async ({ p
   await install(page);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator("#main h1").first()).toBeVisible();
+  await started(page);
   await open(page, "play/scales-chords");
   await expect(page.locator("#main .staff svg").first()).toBeVisible();
   await playButton(page, "Play").click();
@@ -81,13 +84,13 @@ test("a launch checks one file, and runs a whole new build when there is one", a
   await install(page);
   site.asked = [];
   await page.reload();
-  await expect(page.locator("#main h1").first()).toBeVisible();
+  await started(page);
   expect(site.asked.filter((file) => file !== "sw.js")).toEqual(["files.json"]);
 
   site.release({ "src/main.js": mark, "src/music.js": mark });
   site.asked = [];
   await page.reload();
-  await expect(page.locator("#main h1").first()).toBeVisible();
+  await started(page);
   expect(await marks(page)).toEqual(["main.js", "music.js"]);
   expect(new Set(site.asked.filter((file) => file !== "sw.js"))).toEqual(new Set(["files.json", "src/main.js", "src/music.js"]));
 });
@@ -97,6 +100,6 @@ test("a site that never answers holds the app up once, not once for each file", 
   site.release({ "src/main.js": mark });
   site.stalled = true;
   await page.reload();
-  await expect(page.locator("#main h1").first()).toBeVisible({ timeout: 4000 });
+  await started(page, { timeout: 4000 });
   expect(await marks(page)).toEqual([]);
 });
