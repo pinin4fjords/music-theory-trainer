@@ -10,13 +10,14 @@
  */
 import M from "../../music.js";
 import rngApi from "../../core/rng.js";
-import helpers from "../../content/helpers.js";
+import gradeScope from "../../content/grade-scope.js";
 import intervals from "../../content/generators/intervals.js";
 import keyboardWidget from "../keyboard.js";
 import pianoCapture from "../quiz/piano-capture.js";
 
-const { keyModeName } = helpers;
 const OCTAVE = 12;
+const REACH = 2 * OCTAVE + 1; // the widest interval asked for, an augmented 15th
+const PHONE_VIEW = 8; // semitones a phone shows whole, wherever they start
 const TOGETHER_MS = 700; // after the key's own sound
 const GRADE_BELOW = 5; // the first grade also asked to count down
 
@@ -38,7 +39,7 @@ function challenge(seed, at, grade) {
     wanted: below ? low : high,
     name: key ? M.ordinal(iv.number) : iv.name,
     way: below ? "below" : "above",
-    scale: key ? { name: keyModeName(key, mode), notes: M.keyScale(key, mode) } : null,
+    scale: key ? { name: M.prettyAccidentals(gradeScope.keyLabel({ key, mode })), notes: M.keyScale(key, mode) } : null,
   };
 }
 
@@ -64,10 +65,10 @@ function missText({ given, wanted, name, way, scale }, midi) {
 function answerText({ given, wanted, way, name }) {
   const iv = M.interval(...M.byPitch([given, wanted]));
   const said = `${pretty(wanted)} is ${named(name)} ${way} ${pretty(given)}: ${M.semitoneCount(iv.semitones)}.`;
-  const [plain] = M.spellTogether([M.spelledToMidi(wanted)], [given]);
-  const other = M.interval(...M.byPitch([given, plain]));
+  const [low, high] = M.spellTogether(M.byPitch([given, wanted]).map(M.spelledToMidi));
+  const other = M.interval(low, high);
   if (other.number === iv.number) return said;
-  return `${said} Written as ${pretty(plain)}, the same key makes ${named(other.name)}. Only the spelling tells them apart.`;
+  return `${said} Written as ${pretty(low)} and ${pretty(high)}, the same keys make ${named(other.name)}. Only the spelling tells them apart.`;
 }
 
 function render(view, ctx) {
@@ -109,11 +110,11 @@ function render(view, ctx) {
     hear.hidden = next.hidden = true;
     show.hidden = false;
     const from = M.spelledToMidi(given);
-    const { from: lowest, to: highest } = pianoCapture.keyboardRange(way === "above" ? [from, from + 2 * OCTAVE] : [from - 2 * OCTAVE, from]);
+    const { from: lowest, to: highest } = pianoCapture.keyboardRange(way === "above" ? [from, from + REACH] : [from - REACH, from]);
     keyboard = keyboardWidget.create({ from: lowest, to: highest, sound: true, label: "Keyboard", onTap: answer });
     keys.replaceChildren(keyboard.el);
     keyboard.highlight([from]);
-    if (way === "above") keyboard.centreOn(from, from + OCTAVE); else keyboard.centreOn(from - OCTAVE, from);
+    if (way === "above") keyboard.centreOn(from, from + PHONE_VIEW); else keyboard.centreOn(from - PHONE_VIEW, from);
   }
 
   function answer(midi) {
@@ -134,13 +135,15 @@ function render(view, ctx) {
     found = true;
     const [low, high] = pair().map((n) => M.spelledToMidi(n));
     keyboard.highlight([low, high]);
+    keyboard.centreOn(low, high);
     keyboard.keys().forEach((k) => k.classList.toggle("iv-span", +k.dataset.midi > low && +k.dataset.midi < high));
     status.innerHTML = said + answerText(asked);
-    staff.innerHTML = N.staffHTML({ clef: low < 57 ? "bass" : "treble", notes: pair() });
+    staff.innerHTML = N.staffHTML({ clef: "treble", notes: pair() });
     staff.hidden = false;
     hear.hidden = next.hidden = false;
     show.hidden = true;
     C.focus(next, { preventScroll: true });
+    C.scrollToShow(status, next, title);
   }
 }
 
