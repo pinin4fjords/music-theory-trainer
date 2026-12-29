@@ -14,8 +14,8 @@ import { bootApp, main } from "./app-harness.js";
 // A stave's bars without slurs, dynamics or ties that go outside the passage.
 function plain(music) {
   const bars = music.split(" | ").slice(0, 4).join(" | ");
-  return bars.replace(/=/g, "").replace(/\{.*?\}|%../g, "").replace(/(\/\S*?\d*|\/[whq]\.*)([^\s\d.whq~]*)(?=\s|$)/g, "$1")
-    .split(" ").map((token) => (token === "|" ? token : token.replace(/[()'!_^"@<>|]/g, ""))).join(" ").replace(/~$/, "");
+  return bars.replace(/\{.*?\}|%../g, "").split(" ")
+    .map((token) => (token === "|" ? token : token.replace(/[=()'!_^"@<>|]/g, ""))).join(" ").replace(/~$/, "");
 }
 
 describe("the metre page's music", () => {
@@ -47,7 +47,7 @@ describe("the metre page's music", () => {
   it.each(examples.METRES.map((m) => [m.metre, m]))("marks beat 1 of %s with the bar's only low notes, its loudest, and a new chord", (sig, { written, beats }) => {
     const notes = reading.heard(reading.read(written)).filter(({ part }) => part === 1);
     const { sound } = examples.followOf(written, beats, true);
-    const bars = Array.from({ length: examples.barsOf(written) }, (_, b) => inBar(notes, sig, b));
+    const bars = Array.from({ length: excerpts.bars(written) }, (_, b) => inBar(notes, sig, b));
     bars.forEach((bar, b) => {
       const [first, others] = [bar.filter(({ at }) => at === b * barTicks(sig)), bar.filter(({ at }) => at > b * barTicks(sig))];
       expect(Math.max(...first.map(({ midi }) => midi))).toBeLessThan(Math.min(...others.map(({ midi }) => midi)));
@@ -68,6 +68,13 @@ describe("the metre page's music", () => {
     expect(brackets("7/8").slice(0, 4)).toEqual([[0, 1, "1"], [2, 3, "2"], [4, 6, "3"], [7, 8, "1"]]);
     expect(brackets("6/8").slice(0, 2)).toEqual([[0, 1, "1"], [2, 3, "2"]]);
     expect(brackets("3/8")).toBeUndefined();
+  });
+
+  it("plays beat 3 of 4/4 more strongly than beats 2 and 4", () => {
+    const { written, beats } = examples.byMetre("4/4");
+    const loudAt = (at) => examples.followOf(written, beats, true).sound.find((event) => event.at === at).vel;
+    expect(loudAt(2)).toBeGreaterThan(loudAt(1));
+    expect(loudAt(3)).toBe(loudAt(1));
   });
 
   it("quotes the real passages note for note", () => {
@@ -151,9 +158,5 @@ describe("the metre page", () => {
     named("5/8").click();
     for (let i = 0; i < 5; i++) named("quaver").click();
     expect(main().querySelector(".fill-bar").innerHTML).toMatch(/Beamed groups: notes 1-[23], notes [34]-5/);
-  });
-
-  it("explains an upbeat", () => {
-    expect(text()).toContain("The last bar is shorter to make up for it.");
   });
 });

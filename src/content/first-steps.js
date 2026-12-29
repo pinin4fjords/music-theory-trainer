@@ -15,6 +15,8 @@ import audio from "../audio.js";
 import objectives from "../core/objectives.js";
 import helpers from "./helpers.js";
 import shorthand from "./example-shorthand.js";
+import stress from "./stress.js";
+import staffSound from "../staff-sound.js";
 import notation from "./generators/notation.js";
 
 const { pick, choices, staveChoices, asked, kbBlock, keyPitches, keyWalk, settles, ORDINALS } = helpers;
@@ -31,6 +33,9 @@ const labelled = (pairs) => ({ labels: Object.fromEntries(pairs.map(([note, text
 const onKeys = (caption, keys, notes, spec = null) => ({
   caption, spec, keys, beatSec: 0.5, sound: notes.map((note, i) => ({ at: i, beats: 1, notes: [note] })),
 });
+
+const THREE_BARS = treble(above(line("G4 B4 A4 B4 D5 C5 A4 B4 G4"), [1, 2, 3, 1, 2, 3, 1, 2, 3]), { barlines: [2, 5], endBar: "final" });
+const STRESSED = staffSound.soundOf(THREE_BARS).map((event) => ({ ...event, vel: stress.at([2, 2, 2], event.at) === "bar" ? 1 : 0.4 }));
 
 const NO_CLEF = { clef: "treble", hideClef: true };
 const place = (n) => placeWords(n, "treble");
@@ -212,8 +217,7 @@ const opening = {
     }, beatQuestion),
     step("rhythm.opening.bar", "Bars and bar lines", {
       point: "Beats come in groups, and the first beat of each group is usually felt as the strongest. One group is a <b>bar</b>. A <b>bar line</b>, drawn down through the staff, divides one bar from the next. A double bar line ends the piece.",
-      examples: [example("Three bars, with three beats in each.",
-        treble(above(line("G4 B4 A4 B4 D5 C5 A4 B4 G4"), [1, 2, 3, 1, 2, 3, 1, 2, 3]), { barlines: [2, 5], endBar: "final" }))],
+      examples: [example("Three bars, with three beats in each. Beat 1 is played strongest.", THREE_BARS, STRESSED)],
     }, barQuestion),
     step("keys.opening.key-note", "The key and its home note", {
       point: "Most tunes are made from one set of seven notes, one for each letter. One feels like home: the <b>key note</b>. The <b>key</b> is named after it, so a tune in the key of C feels finished when it comes to rest on C.",

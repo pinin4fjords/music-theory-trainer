@@ -8,6 +8,8 @@
  */
 import RM from "../../rhythm-model.js";
 import staffSound from "../../staff-sound.js";
+import excerpts from "../../content/aural/excerpts.js";
+import stress from "../../content/stress.js";
 import examples from "../../content/metre-examples.js";
 import shorthand from "../../content/example-shorthand.js";
 import playableStaff from "../playable-staff.js";
@@ -38,6 +40,11 @@ const UPBEAT = {
     bass(line("-:q F3:q A3+C4:q A3+C4:q C3:q G3+Bb3:q G3+Bb3:q C3:q G3+Bb3:q G3+Bb3:q F3:q A3+C4:q"), { timeSignature: "3/4", barlines: [0, 3, 6, 9], endBar: "final", ...inKey("F", "major") }),
   ) },
 };
+
+// The `follow` for a stave as it is written, with every note as loud as `vel` if it is given.
+const followSpec = (spec, beatSec, vel = undefined) => ({
+  sound: staffSound.soundOf(spec).map((event) => ({ ...event, ...(vel && { vel }) })), starts: staffSound.startsOf(spec), beatSec,
+});
 
 const FILLERS = [["w", 0], ["h", 1], ["h", 0], ["q", 1], ["q", 0], ["8", 0], ["16", 0]].map(([duration, dots]) => ({ duration, dots }));
 
@@ -74,9 +81,8 @@ function roomText(ticks) {
 function build(host, env) {
   const { C, M, N, A, playBtn, controls, lessonCard, more } = env;
   A.preload();
-  const high = M.spelled("B", 0, 4), low = M.spelled("E", 0, 4);
-  const written = ({ events, ...marks }, extra = (_i) => ({})) => N.staffHTML({ clef: "treble", ...marks,
-    notes: events.map((e, i) => ({ ...high, ...e, ...extra(i) })) });
+  const high = M.spelled("B", 0, 4), low = M.spelled("E", 0, 4), lowest = M.spelled("C", 0, 4);
+  const written = ({ events, ...marks }) => N.staffHTML({ clef: "treble", ...marks, notes: events.map((e) => ({ ...high, ...e })) });
 
   let metre = examples.byMetre("3/4");
 
@@ -106,7 +112,7 @@ function build(host, env) {
     return { el, show, play };
   }
 
-  host.appendChild(lessonCard(`<p>The bottom number names a note: 4 is a crotchet, 8 a quaver, 2 a minim. The top number says how many fill a bar. To hear where a bar starts, listen for the low bass note on beat 1, played extra strongly here.</p>`));
+  host.appendChild(lessonCard(`<p>The bottom number names a note: 4 is a crotchet, 8 a quaver, 2 a minim. The top number says how many fill a bar. To hear where a bar starts, listen for the low bass note on beat 1, played extra strongly in the first example.</p>`));
   const musicCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Hear a time signature</h2></div>`));
   const metres = C.choiceRow(METRES.map(({ metre: sig }) => sig), "Time signature", (i) => { metre = METRES[i]; showMusic(); startBar(); playMusic(); });
   const music = counted();
@@ -116,7 +122,7 @@ function build(host, env) {
   const real = C.el(`<div class="metre-real"><h3>In real music</h3></div>`);
   const realMusic = counted();
   const realSays = C.el(`<p></p>`);
-  const credit = C.el(`<p class="muted text-small"></p>`);
+  const credit = C.el(`<div></div>`);
   const realControls = controls();
   realControls.append(playBtn("Hear the real music", () => playExample(realMusic, metre.real)));
   real.append(realSays, realControls, realMusic.el, credit);
@@ -124,7 +130,7 @@ function build(host, env) {
 
   const showExample = (place, example) => place.show(printedScore.melodyHtml(examples.specsOf(example, metre.beats)), metre.beats, examples.countsQuavers(metre));
   const playExample = (place, example, onlyBeat = false) =>
-    place.play(examples.followOf(example, metre.beats, onlyBeat), examples.barsOf(example));
+    place.play(examples.followOf(example, metre.beats, onlyBeat), excerpts.bars(example));
   const playMusic = (onlyBeat = false) => playExample(music, metre.written, onlyBeat);
   function showMusic() {
     metres.press(METRES.indexOf(metre));
@@ -132,33 +138,28 @@ function build(host, env) {
     showExample(music, metre.written);
     real.hidden = !metre.real;
     if (!metre.real) return;
-    const { composer, lifespan, work, url } = metre.real;
     showExample(realMusic, metre.real);
     realSays.textContent = metre.real.says;
-    credit.innerHTML = `${composer} (${lifespan}): <i>${work}</i>. From the <a href="${url}" target="_blank" rel="noopener">${url.includes("mutopia") ? "Mutopia Project" : "OpenScore Lieder"}</a> edition, CC0 1.0.`;
+    credit.innerHTML = excerpts.credit(metre.real);
   }
 
-  const sixCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Six quavers, two ways</h2><p>Both bars hold six quavers. The bass notes and the beams show how they group.</p></div>`));
+  const sixCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Six quavers, two ways</h2><p>Every bar here holds six quavers. The bass notes and the beams show how they group.</p></div>`));
   SIXES.forEach(({ sig, beats, spec, says: about }) => {
     const six = counted();
     six.show(`<div class="staff-wrap">${N.staffHTML(spec)}</div>`, beats, true);
     const row = controls();
-    row.append(playBtn(`Hear ${sig}`, () => six.play({
-      sound: staffSound.soundOf(spec).map((event) => ({ ...event, vel: EVEN })), starts: staffSound.startsOf(spec), beatSec: 2 * QUAVER_SEC,
-    }, 2)));
+    row.append(playBtn(`Hear ${sig}`, () => six.play(followSpec(spec, 2 * QUAVER_SEC, EVEN), 2)));
     sixCard.append(six.el, C.el(`<p>${about}</p>`), row);
   });
 
-  const upCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Starting before beat 1</h2><p>An <b>upbeat</b> comes before the first strong beat. The last bar is shorter to make up for it.</p></div>`));
+  const upCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Starting before beat 1</h2><p>An <b>upbeat</b> comes before the first strong beat. The last bar is shorter to make up for it. Here the upbeat is beat 3, so count 3, then 1.</p></div>`));
   const up = counted();
   up.show(`<div class="staff-wrap">${N.staffHTML(UPBEAT.spec)}</div>`, UPBEAT.beats);
   const upControls = controls();
-  upControls.append(playBtn("Hear the upbeat", () => up.play({
-    sound: staffSound.soundOf(UPBEAT.spec), starts: staffSound.startsOf(UPBEAT.spec), beatSec: UPBEAT.beatSec,
-  }, 4, UPBEAT.beats.length - 1)));
+  upControls.append(playBtn("Hear the upbeat", () => up.play(followSpec(UPBEAT.spec, UPBEAT.beatSec), 4, UPBEAT.beats.length - 1)));
   upCard.append(up.el, upControls);
 
-  const fillCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title"></h2></div>`));
+  const fillCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title"></h2><p class="muted text-small">When you hear it, low notes mark the beats.</p></div>`));
   const bar = C.el(`<div class="staff-wrap fill-bar"></div>`);
   const room = C.el(`<p class="iv-display" role="status"></p>`);
   const values = controls();
@@ -166,7 +167,7 @@ function build(host, env) {
   values.setAttribute("aria-label", "Add a note");
   let filled = [];
   const fillers = FILLERS.map((value) => values.appendChild(C.button(RM.valueName(value), () => { if (fits(value)) { filled.push(value); showBar(); } }, { className: "ghost" })));
-  const hearBar = playBtn("Hear it", () => filled.length && playableStaff.play(A, bar, { beatSec: 2 * QUAVER_SEC, sound: staffSound.soundOf({ notes: filled.map((v) => ({ ...high, ...v })) }) }));
+  const hearBar = playBtn("Hear it", playBar);
   const undo = C.button("Undo", () => { if (!filled.length) return; A.cancel(); filled.pop(); showBar(); }, { className: "ghost" });
   const clear = C.button("Start again", () => { if (!filled.length) return; A.cancel(); startBar(); }, { className: "ghost" });
   const barControls = controls();
@@ -174,6 +175,14 @@ function build(host, env) {
   fillCard.append(values, bar, room, barControls);
 
   function fits({ duration, dots }) { return RM.valueTicks(duration, dots) <= roomIn(metre.metre, filled); }
+  // The learner's notes over a short low one on each beat of the bar, the lowest on beat 1.
+  function playBar() {
+    if (!filled.length) return;
+    const follow = followSpec({ notes: filled.map((v) => ({ ...high, ...v })) }, 2 * QUAVER_SEC, EVEN);
+    const { beats } = metre;
+    const pulse = examples.beatStarts(beats, 1).map((at) => ({ at, beats: 0.5, notes: [at ? low : lowest], vel: stress.at(beats, at) === "bar" ? EVEN : 0.5 }));
+    playableStaff.play(A, bar, { ...follow, sound: [...pulse, ...follow.sound] });
+  }
   function startBar() { filled = []; showBar(); }
   function showBar() {
     const { metre: sig } = metre;
@@ -209,8 +218,7 @@ function build(host, env) {
     splitSays.innerHTML = split.says;
   }
   function playSplit() {
-    const spec = splitSpec();
-    playableStaff.play(A, splitStaff, { sound: staffSound.soundOf(spec).map((event) => ({ ...event, vel: EVEN })), beatSec: 2 * QUAVER_SEC, starts: staffSound.startsOf(spec) });
+    playableStaff.play(A, splitStaff, followSpec(splitSpec(), 2 * QUAVER_SEC, EVEN));
   }
 
   host.appendChild(more(`
@@ -224,4 +232,4 @@ function build(host, env) {
 
 explainers.register("metre", build);
 
-export default { build, SPLITS, SIXES, UPBEAT, splitRow, roomText };
+export default { build, SPLITS, SIXES, UPBEAT, splitRow };
