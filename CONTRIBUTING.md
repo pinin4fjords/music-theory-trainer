@@ -60,7 +60,8 @@ has the other commands, and what to know about serving, browsers and offline use
   lettering drawn inside a diagram has units of its own.
   `test/type-scale.test.js` and `e2e/type-scale.spec.js` fail on anything else.
 - **No backend, no heavy dependencies.** Everything runs locally and offline.
-  The exceptions are vendored, unmodified, in `src/vendor/`: the player and
+  The exceptions are in `src/vendor/`, unmodified but for the piano, which
+  `scripts/piano/build.py` makes from its recordings: the player and
   recordings for the piano and orchestral instruments, and VexFlow for staff notation, which loads only when a staff is first
   drawn. Each is listed with its licence in `THIRD_PARTY_NOTICES.md` and on the
   Credits page (`src/ui/views/credits.js`).

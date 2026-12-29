@@ -19,12 +19,9 @@ Public License v3.0 text is included in `LICENSE`.
 
 ## FluidR3 GM instrument presets
 
-- Local files: `src/vendor/piano-fluidr3.js`, and those in `src/vendor/instruments/`
-  listed in the table below
+- Local files: those in `src/vendor/instruments/` listed in the table below
 - Upstream project: [WebAudioFont data](https://github.com/surikov/webaudiofontdata)
 - Upstream revision: `23ca907d4370a04fd89ca483a92915e4d6159ab9`
-- Upstream file for the piano: [`sound/0000_FluidR3_GM_sf2_file.js`](https://github.com/surikov/webaudiofontdata/blob/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/0000_FluidR3_GM_sf2_file.js)
-- SHA-256 of the piano: `d50ed8e9fe511fe5016841a5355120a903a090374a6624d0a4179bcfda3b3cf5`
 - Licence: [MIT](https://github.com/surikov/webaudiofontdata/blob/23ca907d4370a04fd89ca483a92915e4d6159ab9/LICENSE)
   for the WebAudioFont conversion, and
   [MIT](https://github.com/musescore/MuseScore/blob/2de5a45a9277a1352bf3312845ebd47d57f8c07b/share/sound/FluidR3Mono_License.md)
@@ -48,8 +45,7 @@ Public License v3.0 text is included in `LICENSE`.
 | `voice-fluidr3.js` | `sound/0520_FluidR3_GM_sf2_file.js` | choir aahs | `252531f2873b7fdfe1d94c9da72965fbe43ce6f73a2799e6aec44044475517bc` |
 
 Every local file is byte-for-byte identical to its pinned upstream file. They are
-WebAudioFont conversions of the acoustic grand piano (program 0) and of the programs
-in the table, from the Fluid (R3) General MIDI SoundFont. The upstream WebAudioFont data README points to
+WebAudioFont conversions of the programs in the table, from the Fluid (R3) General MIDI SoundFont. The upstream WebAudioFont data README points to
 the licence file linked above for its FluidR3-derived presets, which carries
 the original Fluid (R3) release statement quoted below. Both layers are covered
 by the MIT License.
@@ -122,6 +118,22 @@ The FluidR3 COPYING terms:
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## Salamander Grand Piano V3
+
+- Local file: `src/vendor/piano-salamander.js`
+- SHA-256 of the local file: `26bdfe7f37d47df848e966f433e99c541aebe8279629a9fee6b5e5c10ba5d4ce`
+- Work: [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3), by Alexander Holm
+- Upstream files: 69 of the recordings in
+  [sfzinstruments/SalamanderGrandPiano](https://github.com/sfzinstruments/SalamanderGrandPiano),
+  at revision `3382bf9496bba2486f5ab0de55a264d1dfc38404`
+- Licence: [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/)
+
+The recordings were changed by `scripts/piano/build.py`: three of the sixteen strengths of
+playing were kept, from one of the two microphones, for the notes from F♯1 to C7. Each was
+shortened and faded out, given more treble, brought to an even loudness, and compressed to
+MP3. The local file is under the same licence. Alexander Holm has not endorsed Motif or
+these changes.
 
 ## VexFlow 5.12.0 (Bravura build)
 
@@ -263,6 +275,8 @@ These are not distributed with Motif. Thanks to the people who make them.
   (Michael Scott Cuthbert and contributors), which also cross-checks Motif's music
   theory, and [LilyPond](https://lilypond.org/) (Han-Wen Nienhuys, Jan Nieuwenhuizen
   and contributors)
+- Preparing the piano's recordings: [NumPy](https://numpy.org/), [SciPy](https://scipy.org/) and
+  [python-soundfile](https://github.com/bastibe/python-soundfile)
 - Testing: [Vitest](https://vitest.dev/) (`vitest`, `@vitest/coverage-v8`),
   [Playwright](https://playwright.dev/) (`@playwright/test`),
   [jsdom](https://github.com/jsdom/jsdom) (`jsdom`),

@@ -188,7 +188,7 @@ describe("service worker fetch", () => {
   it("falls back to the precache offline, including lazily loaded vendor files", async () => {
     const w = await installedWorker();
     w.network.online = false;
-    expect(await w.request(SCOPE + "src/vendor/piano-fluidr3.js")).toBe("precached " + SCOPE + "src/vendor/piano-fluidr3.js");
+    expect(await w.request(SCOPE + "src/vendor/piano-salamander.js")).toBe("precached " + SCOPE + "src/vendor/piano-salamander.js");
   });
 
   it("answers the scope root and any hash or query with index.html offline", async () => {

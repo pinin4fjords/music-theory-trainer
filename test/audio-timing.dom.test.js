@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from "vitest";
 import { bootApp, button } from "./app-harness.js";
 
-const PRESET = "_tone_0000_FluidR3_GM_sf2_file";
+const PRESET = "_piano_salamander";
 const NOW = 10;
 const LEAD = 0.04;
 
@@ -26,6 +26,10 @@ class FakeContext {
       points.push({ value, at });
     };
     return { points, gain: { value: 1, setValueAtTime: add, linearRampToValueAtTime: add }, connect: (to) => to };
+  }
+  createDynamicsCompressor() {
+    const param = () => ({ value: 0 });
+    return { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect() {} };
   }
   createOscillator() {
     const osc = {
@@ -48,11 +52,13 @@ function FakePlayer() {
 
 beforeAll(() => {
   globalThis.AudioContext = FakeContext;
+  globalThis.OfflineAudioContext = class {};
   globalThis.WebAudioFontPlayer = FakePlayer;
-  globalThis[PRESET] = { zones: [{ buffer: {} }] };
+  globalThis[PRESET] = { level: 1, layers: [{ zones: [{ buffer: {} }] }] };
 });
 afterAll(() => {
   delete globalThis.AudioContext;
+  delete globalThis.OfflineAudioContext;
   delete globalThis.WebAudioFontPlayer;
   delete globalThis[PRESET];
 });
