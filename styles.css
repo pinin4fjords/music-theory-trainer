@@ -1965,7 +1965,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .topic-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .curriculum-topic-card .why { margin-top: 10px; line-height: 1.5; }
 .curriculum-card-grade, .curriculum-card-skill { margin: 8px 0 0; font-size: var(--text-small); }
-.curriculum-progress { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }
+.curriculum-progress { flex: 0 0 auto; white-space: nowrap; }
 .curriculum-progress.status-due { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); background: var(--accent-soft); }
 .curriculum-progress.status-needs-work { border-color: color-mix(in srgb, var(--bad) 32%, var(--line)); color: var(--bad); background: var(--bad-soft); }
 .curriculum-progress.status-secure { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); color: var(--good); background: var(--good-soft); }
