@@ -33,11 +33,8 @@ const PG_INTERVALS = [
 const PG_QUALITIES = ["major", "minor", "diminished", "augmented"];
 
 const PG_RANGES = {
-  treble: ["A3", "C6"], bass: ["C2", "E4"], alto: ["D3", "F5"], tenor: ["C3", "E5"],
+  treble: ["A3", "C6"], bass: ["C2", "E4"], alto: ["D3", "F5"], tenor: ["A2", "E5"],
 };
-
-// The keys shown for each clef.
-const PG_KEYS = { treble: [60, 84], bass: [36, 72], alto: [48, 84], tenor: [41, 77] };
 
 // Persisted across navigations (module scope). `buildNotes`
 // is the free-compose staff's state (spelled notes sounding together).
@@ -123,9 +120,9 @@ function render(view, ctx) {
   kb.appendChild(played);
 
   function showKeys() {
-    const [from, to] = PG_KEYS[pg.clef];
+    const { minMidi, maxMidi } = rangeFor(pg.clef);
     const old = keyboard;
-    keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onPress: tapped, from, to });
+    keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onPress: tapped, ...pianoCapture.keyboardRange([minMidi, maxMidi]) });
     if (old) old.el.replaceWith(keyboard.el);
     else kb.appendChild(keyboard.el);
   }
@@ -161,44 +158,38 @@ function render(view, ctx) {
     return notes.slice(1).flatMap((n, i) => (Math.abs(M.spelledToMidi(n) - M.spelledToMidi(notes[i])) === 1 ? [[i, i + 1, "S"]] : []));
   }
 
-  function onStave(notes) { return helpers.centreOn(notes, pg.clef); }
-
   function pgBuild() {
-    if (pg.kind === "scale") {
-      const notes = onStave(scaleNotes());
-      return { columns: notes, flat: notes, chord: false };
-    }
+    if (pg.kind === "scale") return scaleNotes();
+    const root = M.parseSpelled(pg.root, 4);
     if (pg.kind === "interval") {
-      const root = M.parseSpelled(pg.root, 4);
       const [num, qual] = PG_INTERVALS[pg.interval];
-      const pair = onStave([root, M.transpose(root, num, qual)]);
-      return { columns: pair, flat: pair, chord: false };
+      return [root, M.transpose(root, num, qual)];
     }
-    const notes = M.chordTriad(M.parseSpelled(pg.root, 4), pg.quality);
+    const notes = M.chordTriad(root, pg.quality);
     for (let i = 0; i < pg.inversion; i++) {
       const low = notes.shift();
       notes.push(M.spelled(low.letter, low.accidental, low.octave + 1));
     }
-    const chord = onStave(notes);
-    return { columns: [chord], flat: chord, chord: true };
+    return notes;
   }
 
   function rebuild() {
     if (pg.kind === "build") { rebuildBuild(); return; }
-    const built = pgBuild();
-    shown = built.flat;
+    A.cancel();
+    shown = helpers.centreOn(pgBuild(), pg.clef);
+    const isChord = pg.kind === "triad";
     played.textContent = "";
     const sevenNotes = pg.kind === "scale" && pg.scale !== CHROMATIC;
-    const spec = { clef: pg.clef, notes: built.columns, ...(sevenNotes && pg.semitones && { brackets: semitoneSteps(built.flat) }) };
+    const spec = { clef: pg.clef, notes: isChord ? [shown] : shown, ...(sevenNotes && pg.semitones && { brackets: semitoneSteps(shown) }) };
     C.clear(stage);
     stage.appendChild(playableStaff.node(ctx, N.staffHTML(spec), {
-      label: built.chord ? "Play chord" : "Play",
-      follow: built.chord ? { sound: [{ at: 0, beats: 1.1, notes: built.flat, isChord: true }], beatSec: 1 } : playableStaff.evenly(built.flat),
+      label: isChord ? "Play chord" : "Play",
+      follow: isChord ? playableStaff.together(shown) : playableStaff.evenly(shown),
     }));
 
     if (sevenNotes) {
       const down = pg.scale === MELODIC_DOWN;
-      const chips = built.flat.map((n, i) => {
+      const chips = shown.map((n, i) => {
         const degree = (down ? 7 - i : i) % 7 + 1;
         return `<span class="deg-chip"><b>${M.spelledName(n)}</b> ${degree}${pg.degrees ? ` ${degreeName(degree)}` : ""}</span>`;
       }).join("");
@@ -209,11 +200,11 @@ function render(view, ctx) {
     }
 
     const row = C.el(`<div class="explainer-controls"></div>`);
-    if (built.chord) row.appendChild(playBtn("Arpeggiate", () => A.sequence(built.flat, 0.28, 0.34)));
-    if (pg.kind === "interval") row.appendChild(playBtn("Together", () => A.chord(built.flat)));
+    if (isChord) row.appendChild(playBtn("Arpeggiate", () => playableStaff.play(A, stage, { ...playableStaff.evenly(shown, 0.3), heads: true })));
+    if (pg.kind === "interval") row.appendChild(playBtn("Together", () => playableStaff.play(A, stage, { ...playableStaff.together(shown), starts: [0, 0] })));
     if (row.children.length) stage.appendChild(row);
 
-    const midis = built.flat.map((n) => M.spelledToMidi(n));
+    const midis = shown.map((n) => M.spelledToMidi(n));
     keyboard.highlight(midis);
     requestAnimationFrame(() => { if (keyboard.el.isConnected) keyboard.centreOn(Math.min(...midis), Math.max(...midis)); });
   }
@@ -233,8 +224,8 @@ function render(view, ctx) {
     stage.appendChild(editor.el);
 
     const row = C.el(`<div class="explainer-controls"></div>`);
-    row.appendChild(playBtn("Play in turn", () => A.sequence(M.byPitch(editor.getNotes()))));
-    row.appendChild(playBtn("Play together", () => A.chord(editor.getNotes())));
+    row.appendChild(playBtn("Play in turn", () => playableStaff.play(A, editor.el, { ...playableStaff.evenly(M.byPitch(editor.getNotes())), heads: true })));
+    row.appendChild(playBtn("Play together", () => playableStaff.play(A, editor.el, playableStaff.together(editor.getNotes()))));
     stage.appendChild(row);
     stage.appendChild(caption);
 

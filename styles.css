@@ -623,7 +623,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff-display .stave-line { stroke: var(--accent); stroke-opacity: .7; transition: stroke-opacity .3s; }
 .staff-display .staff-sounding { transition: color .4s; }
 .playable-staff.playing .staff-display { color: var(--ink); }
-.playable-staff.playing .staff-sounding.sounded { color: var(--accent); transition: none; }
+.playing :is(.staff-sounding, .vf-notehead).sounded { color: var(--accent); transition: none; }
 .playable-staff.playing .sounded .staff-head { animation: note-sounds .45s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes note-sounds { 35% { transform: scale(1.18); } }
 @media (hover: hover) {
@@ -901,6 +901,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .cof-key.active { background: var(--accent); color: var(--btn-fg); border-color: var(--accent); }
 .cof-info { text-align: center; }
 .cof-info .playable-staff { margin: 0 auto 12px; }
+.mode-staves .card-title { margin: 18px 0 0; }
 .cof-info .explainer-controls { justify-content: center; }
 
 .partial-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
@@ -1628,10 +1629,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .prs-hz { fill: var(--ink-faint); font-size: 9.5px; font-family: inherit; }
 .prs-interval { fill: var(--ink-soft); font-size: 10px; font-weight: 700; font-family: inherit; }
 
-/* --- Scale comparison grids ---------------------------------------------- */
-@media (max-width: 560px) {
-}
-
 /* --- Groups on the Explainers page --------------------------------------- */
 .explainer-group { margin: 30px 0 12px; }
 .choice-row [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
@@ -1692,7 +1689,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .nv-stave { display: block; width: 100%; }
 .nv-stem { stroke: var(--ink); stroke-width: 1; }
 .nv-beam { stroke: var(--ink); stroke-width: 4; }
-.mode-staves .card-title { margin: 18px 0 0; }
 .nv-beat { fill: var(--ink-soft); text-anchor: middle; }
 .nv-rests { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px 18px; padding: 0; margin: 12px 0 0; list-style: none; text-align: center; font-size: var(--text-small); }
 .nv-rest { display: block; width: 100%; max-width: 170px; margin: 0 auto; }

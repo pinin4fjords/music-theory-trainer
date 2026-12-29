@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import M from "../src/music.js";
 import notation from "../src/notation.js";
+import staffSound from "../src/staff-sound.js";
 import modes from "../src/ui/explainers/modes.js";
 import { bootApp, main } from "./app-harness.js";
 
@@ -74,6 +75,43 @@ describe("Scales and chords in each clef", () => {
   };
   const MIDDLE = { treble: "B4", bass: "D3", alto: "C4", tenor: "A3" };
 
+  const press = (text) => button(text).click();
+
+  it.each(Object.keys(MIDDLE))("shows a key for every note of every interval and triad in the %s clef", (clef) => {
+    const each = (id, visit) => [...main().querySelector(id).options].map((o) => o.value).forEach((v) => { choose(id.slice(1), v); visit(v); });
+    const allShown = (count) => expect(main().querySelectorAll("#pg-kb .kb-key.active"), JSON.stringify(specs()[0].notes)).toHaveLength(count);
+    press("Interval");
+    choose("pg-clef", clef);
+    each("#pg-interval", () => each("#pg-root", () => allShown(2)));
+    press("Triad");
+    each("#pg-quality", () => each("#pg-position", () => each("#pg-root", () => allShown(3))));
+    press("Scale");
+  }, 20000);
+
+  it("lights what each button plays, a note at a time in an arpeggio", async () => {
+    const after = vi.spyOn(inst.ctx.audio, "after").mockImplementation((fn) => fn());
+    vi.spyOn(inst.ctx.audio, "isPlaying").mockReturnValue(true);
+    const lit = (selector) => main().querySelectorAll(`#pg-stage ${selector}.sounded`).length;
+    press("Triad");
+    await notation.hydrate(main());
+    press("▶ Arpeggiate");
+    expect(lit(".vf-notehead")).toBe(3);
+    press("▶ Play chord");
+    expect([lit(".vf-notehead"), lit(".staff-sounding")]).toEqual([0, 1]);
+    press("Interval");
+    await notation.hydrate(main());
+    press("▶ Together");
+    expect(lit(".staff-sounding")).toBe(2);
+    expect(after).toHaveBeenCalled();
+    press("Scale");
+  });
+
+  it("stops the sound when the notes on the stave change", () => {
+    const cancel = vi.spyOn(inst.ctx.audio, "cancel");
+    choose("pg-root", "D");
+    expect(cancel).toHaveBeenCalled();
+  });
+
   it.each(Object.entries(MIDDLE))("keeps every scale near the %s stave, and on the keys shown", (clef, middle) => {
     choose("pg-clef", clef);
     for (const root of [...main().querySelector("#pg-root").options].map((o) => o.value)) {
@@ -84,5 +122,12 @@ describe("Scales and chords in each clef", () => {
       expect(Math.max(...notes.map((n) => Math.abs(place(n) - centre))), `${root} in the ${clef}`).toBeLessThanOrEqual(8);
       expect(main().querySelectorAll("#pg-kb .kb-key.active")).toHaveLength(8);
     }
+  });
+});
+
+describe("lesson examples", () => {
+  it("light the notes at the beats they are written on", () => {
+    const tied = { clef: "treble", notes: [{ ...M.parseSpelled("C", 5), duration: "h", tieToNext: true }, { ...M.parseSpelled("C", 5), duration: "q" }, { rest: true, duration: "q" }, { ...M.parseSpelled("D", 5), duration: "w" }] };
+    expect(staffSound.startsOf(tied)).toEqual([0, 2, 4]);
   });
 });

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/explainers/modes.js - The modes: all seven built from C, with how to hear each.
+/* ui/explainers/modes.js - The modes: each beside the major or minor scale nearest to it.
  *
  * Registers the "modes" page builder: build(host, env) appends the page to
  * `host`; env carries the shared components, music/notation/audio APIs and
@@ -48,6 +48,7 @@ function build(host, env) {
     const { type, name, near, marks = [] } = chosen;
     const tonic = fromC ? "C" : chosen.root;
     says.textContent = chosen.says;
+    A.cancel();
     C.clear(staves);
     scaleOn(tonic, type, `${tonic} ${name}`, marks.map(([at, label]) => [at, at, label]));
     if (near) scaleOn(tonic, near, `${tonic} ${NEAR_NAMES[near]}`, marks.map(([at]) => [at, at, ""]));

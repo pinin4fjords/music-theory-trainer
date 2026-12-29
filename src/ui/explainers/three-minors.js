@@ -19,19 +19,16 @@ function build(host, env) {
   // Each stave is a scale with brackets over the steps to listen for.
   const forms = [
     { title: "Natural minor", note: "From G up to A is a whole tone, so G doesn't pull home.",
-      staves: [["naturalMinor", [[6, 7, "tone"]]]] },
+      staves: [{ type: "naturalMinor", brackets: [[6, 7, "tone"]] }] },
     { title: "Harmonic minor", note: "The 7th is raised to G♯, a semitone below A, so it leads home. That leaves a wide gap from F: an <b>augmented 2nd</b>.",
-      staves: [["harmonicMinor", [[5, 6, "augmented 2nd"]]]] },
+      staves: [{ type: "harmonicMinor", brackets: [[5, 6, "augmented 2nd"]] }] },
     { title: "Melodic minor", note: "Going up, F is raised too, which closes the gap. Going down, nothing needs to lead to A, so both notes are natural again.",
-      staves: [["melodicMinorAsc", [[5, 6, "raised"]]], ["naturalMinor", [[1, 2, "natural"]], true]] },
+      staves: [{ type: "melodicMinor", brackets: [[5, 6, "raised"]] }, { type: "melodicMinor", down: true, brackets: [[1, 2, "natural"]] }] },
   ];
   forms.forEach(({ title, note, staves }) => {
-    const drawn = staves.map(([type, brackets, down]) => {
-      const notes = down ? M.scale("A", type).reverse() : M.scale("A", type);
-      return { notes, html: N.staffHTML({ clef: "treble", notes, brackets }) };
-    });
+    const drawn = staves.map(({ type, down, brackets }) => ({ clef: "treble", notes: M.scaleInDirection("A", type, down), brackets }));
     const card = C.el(`<div class="card"><h2 class="card-title">${title}</h2><p class="muted text-small">${note}</p></div>`);
-    card.appendChild(playableStaff.node({ C, audio: A }, drawn.map(({ html }) => html).join(""), {
+    card.appendChild(playableStaff.node({ C, audio: A }, drawn.map(N.staffHTML).join(""), {
       name: `Hear it: ${title}`, follow: playableStaff.evenly(drawn.flatMap(({ notes }) => notes)),
     }));
     host.appendChild(card);
@@ -66,7 +63,7 @@ function build(host, env) {
   }
   diyCard.appendChild(diyEditor.el);
   const diyRow = controls();
-  diyRow.appendChild(playBtn("Hear it", () => A.sequence(diyEditor.getNotes())));
+  diyRow.appendChild(playBtn("Hear it", () => playableStaff.play(A, diyEditor.el, playableStaff.evenly(diyEditor.getNotes()))));
   diyCard.appendChild(diyRow);
   // Within a few semitones of the written 7th, whichever octave it is played in.
   const nearSeventh = (midi) => M.spelledToMidi(gNatural) - 5 + M.pcOf(midi - M.spelledToMidi(gNatural) + 5);
