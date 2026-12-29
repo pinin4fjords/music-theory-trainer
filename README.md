@@ -12,11 +12,20 @@ Free, with no account and nothing to install. Works on phones, tablets and compu
 
 An unofficial personal project, not affiliated with any exam board. [It may contain mistakes](#good-to-know).
 
-Made by Jonathan Manning, with heartfelt thanks to everyone whose music, software and research made it possible. Read [why and how I built it](https://motiftheory.app/#about), and see the [credits](https://motiftheory.app/#credits).
+Made by Jonathan Manning, with heartfelt thanks to everyone whose music, software and research made it possible. [Meet them in the credits](https://motiftheory.app/#credits).
 
 <img src="docs/images/home.png" width="800" alt="Motif's home page, with buttons to practise theory or aural in a session of about five minutes, and a list of skills to practise next.">
 
 </div>
+
+I'm an adult piano learner and a scientist by training, not an expert in music theory or web
+technology. I built Motif because I was finding music theory frustrating to learn. Being told that
+an ascending melodic minor scale has a raised 6th and 7th just irritates me if I don't know why! So
+Motif adapts to the gaps in what you know, a bit like some language learning apps, and tries to
+explain the reasons behind the rules. I used AI as a tool to help build it, but the direction and design
+are my own. [More about why and how I made it](https://motiftheory.app/#about).
+
+## How it works
 
 Pick your grade and press **Practise theory**. Motif chooses ten questions, spends more time
 on what you find hard, and brings each skill back for review. It explains *why*
