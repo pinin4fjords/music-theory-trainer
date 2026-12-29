@@ -2,375 +2,192 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* sw.js - offline support.
  *
- * Precaches the whole app on install, then answers app requests network-first
- * so an online visit always gets the deployed build and an offline one gets
- * the last copy that loaded. Instruments other than the piano are kept only once
- * they have been used. Requests outside both lists (GitHub sync, other
- * sites) are left to the browser.
+ * Keeps the whole app on the device, and opens each page on one complete build.
+ * Opening the app asks the site once, through files.json, whether it has a newer
+ * build. If so, the files that differ are fetched before the page starts. If the
+ * site can't be reached or is too slow, the page opens on the build already here,
+ * and the browser's own update of this worker brings the newer one for next time.
+ *
+ * Files are stored under a hash of their contents, so two builds share what they
+ * have in common, and each page keeps to the build it opened on. Files that few
+ * learners need (`onUse`) are kept only once they have been used.
  */
 "use strict";
 
-const CACHE_PREFIX = "motif-shell-";
-const CACHE = CACHE_PREFIX + "v2";
+// Filled in by scripts/package-site.mjs with the contents of files.json:
+// { id, date, shell: { path: hash }, onUse: { path: hash } }. In a working copy it
+// is blank, and the worker leaves every request to the network.
+const BUILD = null;
 
-const SHELL = [
-  "index.html",
-  "styles.css",
-  "manifest.webmanifest",
-  "icons/icon.svg",
-  "icons/icon-180.png",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "src/theme-boot.js",
-  "src/core/rng.js",
-  "src/core/listeners.js",
-  "src/music.js",
-  "src/core/topics.js",
-  "src/core/objectives.js",
-  "src/core/validate.js",
-  "src/core/practice-days.js",
-  "src/core/trends.js",
-  "src/core/answer-log.js",
-  "src/core/gives-away.js",
-  "src/core/question-scope.js",
-  "src/core/diagnose.js",
-  "src/notation.js",
-  "src/rhythm-model.js",
-  "src/staff-display.js",
-  "src/staff-sound.js",
-  "src/staff-check.js",
-  "src/staff-credit.js",
-  "src/writing-credit.js",
-  "src/staff-editor.js",
-  "src/part-editor.js",
-  "src/chord-editor.js",
-  "src/melody-editor.js",
-  "src/melody-check.js",
-  "src/score-editor.js",
-  "src/score-check.js",
-  "src/harmony-reading.js",
-  "src/harmony-check.js",
-  "src/editor-parts.js",
-  "src/staged-marks.js",
-  "src/part-check.js",
-  "src/part-layout.js",
-  "src/voice-leading.js",
-  "src/audio.js",
-  "src/audio-sampler.js",
-  "src/audio-input.js",
-  "src/audio-capture-worklet.js",
-  "src/midi-input.js",
-  "src/rhythm-grade.js",
-  "src/sing-grade.js",
-  "src/core/srs.js",
-  "src/syllabus/specification.js",
-  "src/syllabus/scope.js",
-  "src/syllabus/objectives.js",
-  "src/syllabus/skills.js",
-  "src/syllabus/listening.js",
-  "src/core/curriculum-manifest.js",
-  "src/core/analytics.js",
-  "src/core/auto-grade.js",
-  "src/core/backlog.js",
-  "src/core/build.js",
-  "src/core/versions.js",
-  "src/core/storage.js",
-  "src/core/echo-game.js",
-  "src/core/pitch-guide.js",
-  "src/core/ending-notes.js",
-  "src/core/fingerprint.js",
-  "src/core/quiz-resume.js",
-  "src/core/persist.js",
-  "src/core/gist.js",
-  "src/labs.js",
-  "src/content/helpers.js",
-  "src/content/data/notation.js",
-  "src/content/data/time-signatures.js",
-  "src/content/data/ornaments.js",
-  "src/content/data/terms.js",
-  "src/content/data/signs.js",
-  "src/content/data/instruments.js",
-  "src/content/data/directions.js",
-  "src/content/data/foreign-names.js",
-  "src/content/data/chords.js",
-  "src/content/build-tasks.js",
-  "src/content/grade-scope.js",
-  "src/content/generators/notation.js",
-  "src/content/generators/rhythm.js",
-  "src/content/generators/rhythm-build.js",
-  "src/content/generators/pitch-build.js",
-  "src/content/generators/keys.js",
-  "src/content/generators/intervals.js",
-  "src/content/generators/terminology.js",
-  "src/content/generators/harmony.js",
-  "src/content/generators/decoration.js",
-  "src/content/generators/orchestra.js",
-  "src/content/generators/score-devices.js",
-  "src/content/generators/upper-chords.js",
-  "src/content/generators/extract.js",
-  "src/content/generators/rhythm-forms.js",
-  "src/content/generators/pitch-forms.js",
-  "src/content/generators/keys-forms.js",
-  "src/content/generators/harmony-forms.js",
-  "src/content/generators/figured-bass.js",
-  "src/content/generators/cadences.js",
-  "src/content/generators/part-writing.js",
-  "src/content/generators/modulation.js",
-  "src/content/generators/score-analysis.js",
-  "src/content/score-printing.js",
-  "src/content/score-reading.js",
-  "src/content/data/extracts.js",
-  "src/content/data/scores.js",
-  "src/content/data/score-instruments.js",
-  "src/content/chords-in-key.js",
-  "src/content/four-parts.js",
-  "src/content/melody-lines.js",
-  "src/content/generators/harmonise.js",
-  "src/content/generators/compose.js",
-  "src/content/generators/score-writing.js",
-  "src/content/generators/cadence-melody.js",
-  "src/content/generators/terminology-forms.js",
-  "src/content/exam-forms.js",
-  "src/content/generators/extract-real.js",
-  "src/content/generators/extract-score.js",
-  "src/content/example-shorthand.js",
-  "src/content/welcome-motif.js",
-  "src/content/daily-motifs.js",
-  "src/content/first-steps.js",
-  "src/content/instrument-sounds.js",
-  "src/content/lesson-examples.js",
-  "src/content/micro-lessons.js",
-  "src/content/mystery.js",
-  "src/content/phrases.js",
-  "src/content/tunes.js",
-  "src/content/vocal-ladder.js",
-  "src/content/vocabulary.js",
-  "src/content/exam-coverage.js",
-  "src/content/curriculum.js",
-  "src/content/reference.js",
-  "src/content/reference-grades.js",
-  "src/content/grade-summary.js",
-  "src/ui/grade-glance.js",
-  "src/content/aural/melody-engine.js",
-  "src/content/aural/data.js",
-  "src/content/aural/helpers.js",
-  "src/content/aural/listening-notes.js",
-  "src/content/aural/performance.js",
-  "src/content/aural/phrase-engine.js",
-  "src/content/real-music.js",
-  "src/content/aural/excerpts-data.js",
-  "src/content/aural/excerpts-analysed.js",
-  "src/content/aural/excerpts.js",
-  "src/content/aural/stimulus.js",
-  "src/content/aural/generators/rhythm.js",
-  "src/content/aural/generators/pitch.js",
-  "src/content/aural/generators/harmony.js",
-  "src/content/aural/generators/features.js",
-  "src/content/aural/generators/ear-training.js",
-  "src/content/aural/lesson-examples.js",
-  "src/content/aural/curriculum.js",
-  "src/content/aural/exam.js",
-  "src/content/aural/describe.js",
-  "src/content/index.js",
-  "src/core/second-go.js",
-  "src/core/session.js",
-  "src/core/encore.js",
-  "src/core/practise-next.js",
-  "src/core/practice-items.js",
-  "src/core/practice-item-lists.js",
-  "src/core/item-memory.js",
-  "src/core/teach.js",
-  "src/core/merge-progress.js",
-  "src/core/mock.js",
-  "src/core/aural-test.js",
-  "src/core/placement.js",
-  "src/core/state.js",
-  "src/ui/card-pictures.js",
-  "src/ui/drawing.js",
-  "src/ui/picture-icons.js",
-  "src/ui/icons.js",
-  "src/ui/components.js",
-  "src/core/strands.js",
-  "src/ui/printed-score.js",
-  "src/ui/playable-staff.js",
-  "src/ui/moment-staves.js",
-  "src/ui/streak-notes.js",
-  "src/ui/progress-visuals.js",
-  "src/ui/trends-card.js",
-  "src/ui/keyboard.js",
-  "src/ui/curriculum-dashboard.js",
-  "src/ui/study-links.js",
-  "src/ui/auto-grade.js",
-  "src/ui/backlog-note.js",
-  "src/ui/after-excerpts.js",
-  "src/ui/encore-card.js",
-  "src/ui/grade-suggestion.js",
-  "src/ui/lab-visuals.js",
-  "src/ui/lab.js",
-  "src/ui/dig-deeper.js",
-  "src/ui/lesson-example.js",
-  "src/ui/instrument-sounds.js",
-  "src/ui/micro-lesson.js",
-  "src/ui/grade-intro.js",
-  "src/ui/router.js",
-  "src/ui/views/data.js",
-  "src/ui/views/home.js",
-  "src/ui/views/learn.js",
-  "src/ui/views/teach.js",
-  "src/ui/playground/call-response.js",
-  "src/ui/playground/finish-tune.js",
-  "src/ui/playground/mystery-piece.js",
-  "src/ui/playground/scales-chords.js",
-  "src/ui/playground/sing-in-tune.js",
-  "src/ui/quiz/answer-clock.js",
-  "src/ui/quiz/answer-modes.js",
-  "src/ui/quiz/attempts.js",
-  "src/ui/quiz/question.js",
-  "src/ui/quiz/piano-capture.js",
-  "src/ui/quiz/takes.js",
-  "src/ui/quiz/line-help.js",
-  "src/ui/quiz/performed.js",
-  "src/ui/quiz/choice.js",
-  "src/ui/quiz/build.js",
-  "src/ui/quiz/mic-sequence.js",
-  "src/ui/quiz/multi-echo.js",
-  "src/ui/quiz/pulse-tap.js",
-  "src/ui/quiz/clap.js",
-  "src/ui/quiz/extract.js",
-  "src/ui/quiz/extract-view.js",
-  "src/ui/quiz/lead-in.js",
-  "src/ui/quiz/describe.js",
-  "src/ui/views/quiz.js",
-  "src/ui/views/exam-sitting.js",
-  "src/ui/views/mock.js",
-  "src/ui/views/aural-test.js",
-  "src/ui/views/placement.js",
-  "src/ui/explainers/registry.js",
-  "src/ui/explainers/circle-of-fifths.js",
-  "src/ui/explainers/temperament.js",
-  "src/ui/explainers/harmonic-series.js",
-  "src/ui/explainers/three-minors.js",
-  "src/ui/explainers/build-triads.js",
-  "src/ui/explainers/modes.js",
-  "src/ui/explainers/note-values.js",
-  "src/ui/explainers/four-clefs.js",
-  "src/ui/explainers/keyboard.js",
-  "src/ui/explainers/timbre.js",
-  "src/ui/views/explainer.js",
-  "src/ui/views/playground.js",
-  "src/ui/views/progress.js",
-  "src/ui/views/reference.js",
-  "src/ui/views/aural.js",
-  "src/ui/views/exams.js",
-  "src/ui/views/about.js",
-  "src/ui/views/credits.js",
-  "src/ui/app/header.js",
-  "src/ui/app/sections.js",
-  "src/ui/app/midi.js",
-  "src/ui/app/theme.js",
-  "src/ui/app/sync.js",
-  "src/ui/app/update.js",
-  "src/ui/app/save-warning.js",
-  "src/ui/app/environment.js",
-  "src/ui/app.js",
-  "src/main.js",
-  "src/vendor/vexflow-bravura.js",
-  "src/vendor/webaudiofont-player.js",
-  "src/vendor/piano-salamander.js",
-];
+const CACHE_PREFIX = "motif-";
+const FILES = CACHE_PREFIX + "shell-v3";
+const PAGES = CACHE_PREFIX + "pages-v1";
 
-// Kept for offline use from when they are first asked for, as few learners need them all.
-const ON_USE = [
-  "src/vendor/instruments/flute-fluidr3.js",
-  "src/vendor/instruments/oboe-fluidr3.js",
-  "src/vendor/instruments/clarinet-fluidr3.js",
-  "src/vendor/instruments/bassoon-fluidr3.js",
-  "src/vendor/instruments/horn-fluidr3.js",
-  "src/vendor/instruments/trumpet-fluidr3.js",
-  "src/vendor/instruments/trombone-fluidr3.js",
-  "src/vendor/instruments/tuba-fluidr3.js",
-  "src/vendor/instruments/timpani-fluidr3.js",
-  "src/vendor/instruments/violin-fluidr3.js",
-  "src/vendor/instruments/viola-fluidr3.js",
-  "src/vendor/instruments/cello-fluidr3.js",
-  "src/vendor/instruments/double-bass-fluidr3.js",
-  "src/vendor/instruments/voice-fluidr3.js",
-];
+// Long enough for a slow but working connection to answer.
+const CHECK_TIMEOUT_MS = 1500;
+// A release usually changes a few small files. A bigger one on a slow connection can wait for the next launch.
+const FETCH_TIMEOUT_MS = 3000;
+// A newer worker waits for this one's events to end before it takes over. If that happens while a page is
+// loading, the browser can leave a request unanswered and the page blank, so each launch holds it off.
+const LAUNCH_HOLD_MS = 10000;
 
-const base = new URL("./", self.location.href);
-const shellUrls = new Set(SHELL.map((path) => new URL(path, base).href));
-const keptUrls = new Set([...shellUrls, ...ON_USE.map((path) => new URL(path, base).href)]);
-const indexUrl = new URL("index.html", base).href;
+const base = new URL("./", self.location.href).href;
+const fileKey = (path, hash) => `${base}${path}?hash=${hash}`;
 
-// The app routes by hash, so the scope root and index.html are one page.
-function cacheKey(request) {
-  const url = new URL(request.url);
-  url.hash = "";
-  url.search = "";
-  if (url.href === base.href) return indexUrl;
-  return keptUrls.has(url.href) ? url.href : null;
+/** The file a URL asks for, or null outside the app. It routes by hash, so the scope root is index.html. */
+function pathOf(address) {
+  const { origin, pathname } = new URL(address);
+  const url = origin + pathname;
+  return url.startsWith(base) ? url.slice(base.length) || "index.html" : null;
 }
 
-async function store(cache, key, response) {
-  const etag = response.headers.get("etag");
-  const stored = etag && await cache.match(key);
-  if (stored && stored.headers.get("etag") === etag) return;
-  await cache.put(key, response);
+async function within(ms, work) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await work(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Servers can go on answering with a file's old contents for minutes after a deploy.
+async function download(cache, path, hash, signal) {
+  const response = await fetch(base + path, { cache: "no-cache", signal });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  const body = await response.arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
+  const found = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (!found.startsWith(hash)) throw new Error(`${path} is from another build`);
+  const file = new Response(body, { headers: { "Content-Type": response.headers.get("Content-Type") || "" } });
+  await cache.put(fileKey(path, hash), file.clone());
+  return file;
+}
+
+/** Stores every file the build needs to start and to work offline. */
+async function complete(cache, build, signal) {
+  const stored = new Set((await cache.keys()).map((request) => request.url));
+  await Promise.all(Object.entries(build.shell)
+    .filter(([path, hash]) => !stored.has(fileKey(path, hash)))
+    .map(([path, hash]) => download(cache, path, hash, signal)));
+}
+
+// The build each open page started on, and the newest one a page has opened on.
+// They are stored because the browser stops an idle worker, and a newer worker can
+// take over while a page is open.
+const PAGE_KEY = `${base}?page=`;
+const NEWEST = "newest";
+const pages = new Map();
+
+async function remember(id, build) {
+  await (await caches.open(PAGES)).put(PAGE_KEY + id, new Response(JSON.stringify(build)));
+  return build;
+}
+
+async function recall(id) {
+  const stored = await (await caches.open(PAGES)).match(PAGE_KEY + id);
+  return stored ? stored.json() : null;
+}
+
+/** The site's build if it is newer and arrives in time, otherwise the newest one here. */
+async function newestBuild() {
+  const held = await recall(NEWEST) || BUILD;
+  try {
+    const site = await within(CHECK_TIMEOUT_MS, async (signal) => {
+      const response = await fetch(base + "files.json", { cache: "no-cache", signal });
+      return response.json();
+    });
+    if (!(Date.parse(site.date) > Date.parse(held.date))) return held;
+    const cache = await caches.open(FILES);
+    await within(FETCH_TIMEOUT_MS, (signal) => complete(cache, site, signal));
+    return await remember(NEWEST, site);
+  } catch {
+    return held;
+  }
+}
+
+function openPage(id) {
+  pages.set(id, newestBuild().then((build) => remember(id, build)).catch(() => BUILD));
+  return pages.get(id);
+}
+
+function buildOf(id) {
+  if (!id) return Promise.resolve(BUILD);
+  if (!pages.has(id)) pages.set(id, recall(id).then((build) => build || remember(id, BUILD)).catch(() => BUILD));
+  return pages.get(id);
+}
+
+async function answer(request, path, building) {
+  const build = await building;
+  const hash = build.shell[path] || build.onUse[path];
+  if (!hash) return fetch(request);
+  try {
+    const cache = await caches.open(FILES);
+    return await cache.match(fileKey(path, hash)) || await download(cache, path, hash);
+  } catch {
+    return fetch(request);
+  }
+}
+
+const openPages = async () => (await self.clients.matchAll({ includeUncontrolled: true })).map((client) => client.id);
+
+async function forgetClosedPages() {
+  // A page that is only now opening is not among the browser's clients yet, but is in `pages`.
+  const kept = new Set([NEWEST, ...await openPages(), ...pages.keys()].map((id) => PAGE_KEY + id));
+  const cache = await caches.open(PAGES);
+  await Promise.all((await cache.keys()).filter(({ url }) => !kept.has(url)).map(({ url }) => cache.delete(url)));
+}
+
+/** Drops the files that neither this worker's build nor an open page uses. */
+async function dropUnusedFiles() {
+  const [files, records] = await Promise.all([caches.open(FILES), caches.open(PAGES)]);
+  const builds = await Promise.all((await records.keys()).map(async ({ url }) => (await records.match(url)).json()));
+  const used = new Set([BUILD, ...builds]
+    .flatMap((build) => Object.entries({ ...build.shell, ...build.onUse }))
+    .map(([path, hash]) => fileKey(path, hash)));
+  await Promise.all((await files.keys()).filter(({ url }) => !used.has(url)).map(({ url }) => files.delete(url)));
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll([...shellUrls].map((url) => new Request(url, { cache: "no-cache" }))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    if (BUILD) await complete(await caches.open(FILES), BUILD);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
+    const kept = BUILD ? [FILES, PAGES] : [];
     const names = await caches.keys();
     await Promise.all(names
-      .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE)
+      .filter((name) => name.startsWith(CACHE_PREFIX) && !kept.includes(name))
       .map((name) => caches.delete(name)));
-    const cache = await caches.open(CACHE);
-    const entries = await cache.keys();
-    await Promise.all(entries
-      .filter((request) => !keptUrls.has(request.url))
-      .map((request) => cache.delete(request)));
+    if (BUILD) {
+      // The site may have gone back to an older build, which this worker then carries.
+      await (await caches.open(PAGES)).delete(PAGE_KEY + NEWEST);
+      await forgetClosedPages();
+      // Pages opened before there was a worker have no record yet.
+      await Promise.all((await openPages()).map(buildOf));
+      await dropUnusedFiles();
+    }
     await self.clients.claim();
   })());
 });
 
-// Long enough for a slow but working connection; short enough that a stalled
-// one does not hold up each step of the module import chain.
-const NETWORK_TIMEOUT_MS = 1500;
-
-async function respond(network, cache, key) {
-  let timer;
-  const stalled = new Promise((resolve) => { timer = setTimeout(resolve, NETWORK_TIMEOUT_MS, null); });
-  const first = await Promise.race([network, stalled]).catch((error) => error);
-  clearTimeout(timer);
-  if (first instanceof Response && first.ok) return first;
-  const cached = await cache.then((c) => c.match(key), () => undefined);
-  if (cached) return cached;
-  return first instanceof Response ? first : network;
+if (BUILD) {
+  self.addEventListener("fetch", (event) => {
+    const { request, clientId, resultingClientId } = event;
+    const path = request.method === "GET" ? pathOf(request.url) : null;
+    if (!path) return;
+    const launch = request.mode === "navigate" && path === "index.html";
+    // Safari 15 does not say which page a navigation opens, so it keeps to this worker's build.
+    const build = launch && resultingClientId ? openPage(resultingClientId) : buildOf(clientId);
+    event.respondWith(answer(request, path, build));
+    if (launch) {
+      event.waitUntil(build
+        .then(() => new Promise((resolve) => setTimeout(resolve, LAUNCH_HOLD_MS)))
+        .then(forgetClosedPages)
+        .catch(() => {}));
+    }
+  });
 }
-
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const key = cacheKey(request);
-  if (!key) return;
-  const cache = caches.open(CACHE);
-  // Revalidate rather than trust the HTTP cache: a mix of files from two
-  // deploys breaks the module graph, and would then be stored for offline use.
-  const network = fetch(request, { cache: "no-cache" });
-  event.waitUntil(network
-    .then((response) => {
-      if (!response.ok) return undefined;
-      const copy = response.clone();
-      return cache.then((c) => store(c, key, copy));
-    })
-    .catch(() => {}));
-  event.respondWith(respond(network, cache, key));
-});

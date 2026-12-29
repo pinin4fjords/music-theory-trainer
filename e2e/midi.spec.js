@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { test, expect, open, playButton, openSightSinging, mic } from "./fixtures.js";
+import { test, expect, open, openSightSinging, mic } from "./fixtures.js";
 
 const press = (page, note) => page.evaluate((n) => window.__e2e.midi.press(n), note);
 
@@ -29,23 +29,5 @@ test.describe("MIDI keyboard", () => {
     await press(page, 64);
     await expect(sing.result).toContainText("The piano sounded while the mic was listening");
     expect((await mic(page)).liveTracks).toBe(0);
-  });
-});
-
-test.describe("offline", () => {
-  test.use({ serviceWorkers: "allow" });
-
-  test("once loaded, the app and its lazily loaded files work offline", async ({ page, context }) => {
-    await open(page);
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.locator("#main h1").first()).toBeVisible();
-    await open(page, "play/scales-chords");
-    await expect(page.locator("#main .staff svg").first()).toBeVisible();
-    await playButton(page, "Play").click();
-    await expect.poll(() => page.evaluate(() => typeof window.WebAudioFontPlayer), { timeout: 15000 }).toBe("function");
   });
 });

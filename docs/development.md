@@ -40,22 +40,40 @@ built-ins that Safari 15 can't run.
 
 ## Offline support
 
-`sw.js` precaches every file in its `SHELL` list and answers network-first, so an online visit
-always gets the deployed build. The orchestral instruments are in a second list, `ON_USE`: they
-add up to 3.8 MB, so each is kept only once something has been played on it. Offline, the piano
-plays the part of any instrument not kept yet. For adding a file to it, see
-[Adding a file](../CONTRIBUTING.md#adding-a-file).
+The service worker, `sw.js`, keeps the whole app on the device and opens each page on one
+complete build. Opening the app asks the site for one file, `files.json`, which lists the build's
+files with a hash of each:
+
+- **Nothing new, offline, or no answer within 1.5 seconds:** the app opens on the newest build stored.
+- **A newer build:** the files that differ are fetched first, and the app opens on that build. If
+  they take over 3 seconds, it opens on the stored build and has the new one next time.
+
+A file is stored only if its contents match its hash, because GitHub Pages can go on serving an old
+copy for up to 10 minutes after a deploy. A page keeps to the build it opened on, even if a newer
+one arrives while it is open, and a new worker takes over only once a page has had time to load. Safari 15 can't tell the worker which page is opening, so there a new
+build always waits for the next launch.
+
+The orchestral instruments add up to 3.8 MB, so each is kept only once something has been played on
+it. Offline, the piano plays the part of any instrument not kept yet.
+
+The hashes are filled in when the site is packaged. In a working copy the worker does nothing, so
+edits show on reload. To try the app offline, package it and serve the result:
+
+```bash
+node scripts/package-site.mjs _site
+python3 -m http.server --directory _site 8000
+```
 
 ## Deployment
 
 A push to `main` goes live once every job in the CI workflow has passed, so a commit that
-skips CI is not deployed until a later push runs it. The site holds only the files in the
-two lists in `sw.js`, `sw.js` itself, the iOS launch screens, the licences and the contents of
-`site/` (what search engines and link previews ask for), copied by `scripts/package-site.mjs`.
+skips CI is not deployed until a later push runs it. `scripts/package-site.mjs` gathers the site:
+the page, the scripts under `src/`, the icons and iOS launch screens, `sw.js`, the licences and the
+contents of `site/` (what search engines and link previews ask for).
 
 That script also marks the copy with its commit: in `src/core/build.js`, which **Your data**
 shows as the app version; in `version.json`, which the app compares with it to see whether the
-site has a newer build; and at the end of `sw.js`, so that every deploy replaces the offline copy.
+site has a newer build; and in `files.json` and `sw.js`, with the hash of every file.
 
 ## Deterministic generation
 

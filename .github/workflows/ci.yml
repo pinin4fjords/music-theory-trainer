@@ -90,7 +90,7 @@ jobs:
     # and Web MIDI are replaced at the API boundary (e2e/boundary.js), audio
     # plays to Chromium's built-in null output, and the one launch flag
     # (--autoplay-policy=no-user-gesture-required, in playwright.config.js)
-    # lets sound start before a click. Only the offline test allows a service
+    # lets sound start before a click. Only e2e/offline.spec.js allows a service
     # worker.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

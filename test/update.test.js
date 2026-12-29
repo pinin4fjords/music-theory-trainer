@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
-import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import update from "../src/ui/app/update.js";
-import { read, root } from "./shipped-files.js";
+import { packageSite } from "./packaged-site.js";
+import { read, root, shipped } from "./shipped-files.js";
 
 class FakeWorker extends EventTarget {
   state = "installing";
@@ -75,24 +75,35 @@ describe("the site's build", () => {
 });
 
 describe("the packaged site", () => {
-  let dir;
-  beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "motif-site-"));
-    execFileSync(process.execPath, [path.join(root, "scripts/package-site.mjs"), path.join(dir, "site")]);
-  });
-  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let packaged;
+  const site = (file) => path.join(packaged.dir, file);
+  beforeAll(() => { packaged = packageSite(); });
+  afterAll(() => packaged.remove());
 
   it("carries one build id in the app, version.json and sw.js", async () => {
-    const site = (file) => path.join(dir, "site", file);
     const published = JSON.parse(fs.readFileSync(site("version.json"), "utf8"));
     expect(published.id).toMatch(/^[0-9a-f]{7,}$/);
     expect(new Date(published.date).getTime()).toBeGreaterThan(0);
     const { default: running } = await import(/* @vite-ignore */ pathToFileURL(site("src/core/build.js")).href);
     expect(running).toEqual(published);
-    expect(fs.readFileSync(site("sw.js"), "utf8")).toContain(published.id);
+    expect(JSON.parse(fs.readFileSync(site("files.json"), "utf8"))).toMatchObject(published);
+    expect(fs.readFileSync(site("sw.js"), "utf8")).toContain(`const BUILD = ${fs.readFileSync(site("files.json"), "utf8").trim()};`);
+  });
+
+  it("lists every app file the page or a lazy loader can request, by its published contents", () => {
+    const { shell, onUse } = JSON.parse(fs.readFileSync(site("files.json"), "utf8"));
+    const linked = [...read("index.html").matchAll(/(?:src|href)="([^"#][^"]*)"/g)].map((m) => m[1])
+      .filter((url) => !/^https?:/.test(url) && !url.startsWith("icons/launch/"));
+    const instruments = fs.readdirSync(path.join(root, "src/vendor/instruments")).map((file) => "src/vendor/instruments/" + file);
+    const vendored = fs.readdirSync(path.join(root, "src/vendor")).filter((file) => file.endsWith(".js")).map((file) => "src/vendor/" + file);
+    expect(Object.keys(shell)).toEqual(expect.arrayContaining(["index.html", ...linked, ...shipped, ...vendored]));
+    expect(Object.keys(onUse).sort()).toEqual(instruments.sort());
+    for (const [file, hash] of Object.entries({ ...shell, ...onUse })) {
+      expect(createHash("sha256").update(fs.readFileSync(site(file))).digest("hex").startsWith(hash), file).toBe(true);
+    }
   });
 
   it("has the files search engines and link previews ask for at its top level", () => {
-    for (const file of ["robots.txt", "sitemap.xml", "preview.png"]) expect(fs.existsSync(path.join(dir, "site", file)), file).toBe(true);
+    for (const file of ["robots.txt", "sitemap.xml", "preview.png"]) expect(fs.existsSync(site(file)), file).toBe(true);
   });
 });

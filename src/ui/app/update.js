@@ -9,7 +9,7 @@
  */
 import build from "../../core/build.js";
 
-// Files left over when a slow connection runs out of time are fetched by the page as it loads.
+// On a slow connection, what is left goes on downloading after the reload.
 const UPDATE_WAIT_MS = 20000;
 
 function settled(worker) {
@@ -28,7 +28,7 @@ function create({ win, running = build }) {
     return response.json();
   }
 
-  // Each build has its own sw.js, which fetches every file as it installs.
+  // Each build has its own sw.js, which fetches the files that differ as it installs.
   async function updateOfflineCopy() {
     const workers = win.navigator.serviceWorker;
     const registration = workers && await workers.getRegistration();
