@@ -45,6 +45,7 @@ describe("nav - top-level destinations", () => {
       ["teach", ["learn", "learn"]],
       ["data", []],
       ["credits", []],
+      ["about", []],
     ];
     cases.forEach(([view, want]) => {
       inst.router.navigate(view);
@@ -94,6 +95,17 @@ describe("nav - credits", () => {
     excerpts.SOURCES.forEach((s) => {
       expect(main().querySelector(`a[href="${s.url}"]`)?.textContent).toBe(s.name);
     });
+  });
+});
+
+describe("nav - about", () => {
+  it("opens from the header and the footer, and leads to the credits", async () => {
+    for (const place of ["header", "footer"]) {
+      inst.router.navigate("home");
+      document.querySelector(`${place} a[href="#about"]`).click();
+      await vi.waitFor(() => expect(heading()).toBe("About Motif"));
+    }
+    expect(main().querySelector('a[href="#credits"]')).not.toBeNull();
   });
 });
 
