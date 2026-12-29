@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootApp, buttonByText, connectedPiano, learnerRecord, main } from "./app-harness.js";
 import audio from "../src/audio.js";
 import midiInput from "../src/midi-input.js";
+import RM from "../src/rhythm-model.js";
 import phrases from "../src/content/phrases.js";
 
 const { build } = phrases;
@@ -65,8 +66,9 @@ describe("Call and response", () => {
     press(midis[0]);
     press(midis[1] + 1);
     expect(reveal().querySelector("h2").textContent).toBe("Here is the tune");
-    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^Note 2, marked below, is .+\. You played .+\.$/);
-    expect(JSON.parse(reveal().querySelector(".staff").dataset.staff).notes.map((n) => !!n.mark).indexOf(true)).toBe(1);
+    expect(reveal().querySelector(".echo-miss").textContent).toMatch(/^Note 2, coloured above, is .+\. You played .+\.$/);
+    expect(JSON.parse(reveal().querySelector(".staff").dataset.staff).notes.findIndex((n) => n.picked)).toBe(phrase.written.places[1]);
+    expect(JSON.parse(reveal().querySelector(".echo-played .staff").dataset.staff).notes).toHaveLength(2);
     buttonByText(/Try it again/).click();
     passTime();
     expect(reveal().hidden).toBe(true);
@@ -151,5 +153,18 @@ describe("Call and response", () => {
     buttonByText(/Start/).click();
     expect(events).not.toHaveBeenCalled();
     expect(main().textContent).toMatch(/sound/i);
+  });
+});
+
+describe("the tune as printed", () => {
+  it.each([1, 3, 5])("lasts as long as it sounds, bar by bar, in every Grade %i phrase", (grade) => {
+    phrases.pieces(grade).forEach((piece) => {
+      const { notes, written: { events: printed, places, barlines, timeSignature } } = build(grade, piece);
+      const spans = RM.spans({ events: printed });
+      const upbeat = RM.metre(timeSignature).bar - (barlines.length ? spans[barlines[0]][1] : 0);
+      expect(places).toHaveLength(notes.length);
+      notes.forEach((n, i) => expect(spans[places[i]][0] / RM.TICKS_PER_CROTCHET, piece.id).toBeCloseTo(n.at, 6));
+      barlines.forEach((b) => expect((spans[b][1] + upbeat) % RM.metre(timeSignature).bar, piece.id).toBe(0));
+    });
   });
 });

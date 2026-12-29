@@ -9,7 +9,16 @@
  * The registry is ui/explainers/registry.js; ui/views/explainer.js imports
  * this file so the registration runs.
  */
+import lessonExample from "../lesson-example.js";
+import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
+
+const THIRDS = {
+  major: "a major 3rd, then a minor 3rd",
+  minor: "a minor 3rd, then a major 3rd",
+  diminished: "two minor 3rds",
+  augmented: "two major 3rds",
+};
 
 function build(host, env) {
   const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
@@ -26,8 +35,12 @@ function build(host, env) {
     range: TREBLE_RANGE,
     spell: M.spellTogether,
     label: "Three stacked noteheads to build a triad",
-    onChange: describeTriad,
+    onChange: () => { describeTriad(); if (!fromPiano) playChord(); },
   });
+  // A piano, on screen or connected, sounds its own notes.
+  let fromPiano = false;
+  const placed = (place) => { fromPiano = true; place(); fromPiano = false; };
+  const playChord = () => playableStaff.play(A, editor.el, playableStaff.together(editor.getNotes()));
   function describeTriad() {
     const notes = byPitch(editor.getNotes());
     const names = notes.map((n) => M.spelledName(n)).join(" - ");
@@ -35,22 +48,25 @@ function build(host, env) {
     if (!triad) {
       caption.innerHTML = `<b>${names}</b> - not a recognisable triad yet. Stack the three notes evenly in 3rds.`;
     } else {
-      caption.innerHTML = `<b>${names}</b> - ${M.aOrAn(triad.quality)} <b>${triad.quality}</b> triad (root ${M.spelledName(triad.root)}), in ${M.CHORD_POSITIONS[triad.inversion].words}.`;
+      caption.innerHTML = `<b>${names}</b> - ${M.aOrAn(triad.quality)} <b>${triad.quality}</b> triad on ${M.spelledName(triad.root)}, in ${M.CHORD_POSITIONS[triad.inversion].words}. From its root it is ${THIRDS[triad.quality]}.`;
     }
   }
   card.appendChild(editor.el);
   const row = controls();
-  row.appendChild(playBtn("Play chord", () => A.chord(editor.getNotes())));
+  row.appendChild(playBtn("Play chord", playChord));
   row.appendChild(playBtn("Arpeggiate", () => A.sequence(byPitch(editor.getNotes()), 0.28, 0.34)));
   card.appendChild(row);
-  followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => editor.play(held),
-    { hint: "Tap a key to place the selected note.", play: (midi) => editor.toggle(midi) });
+  followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => placed(() => editor.play(held)),
+    { hint: "Tap a key to place the selected note.", play: (midi) => placed(() => editor.toggle(midi)) });
   card.appendChild(caption);
   describeTriad();
   host.appendChild(card);
 
-  host.appendChild(lessonCard(`
-        <p><b>The four qualities.</b> A <b>major</b> triad is a major 3rd then a minor 3rd; a <b>minor</b> triad flips them (minor then major); a <b>diminished</b> triad stacks two minor 3rds (both notes pulled in); an <b>augmented</b> triad stacks two major 3rds (both pushed out). Everything harmony does is built from these four shapes.</p>`));
+  const kinds = host.appendChild(C.el(`<div class="card"><h2 class="card-title">The four kinds of triad</h2></div>`));
+  kinds.appendChild(lessonExample.list({ C, audio: A }, Object.keys(THIRDS).map((quality) => {
+    const chord = M.chordTriad(M.spelled("C", 0, 4), quality);
+    return { caption: `<b>${M.capitalise(quality)}</b>: ${THIRDS[quality]}`, spec: { clef: "treble", notes: [chord] }, ...playableStaff.together(chord) };
+  })));
 }
 
 explainers.register("build-triads", build);

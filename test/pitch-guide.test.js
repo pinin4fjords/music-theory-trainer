@@ -111,7 +111,7 @@ describe("the pitch guide", () => {
     expect(guide.remark([0.02, -0.05])).toMatch(/well in tune/);
     expect(guide.remark([-0.2, -0.3])).toMatch(/a little flat.*higher/);
     expect(guide.remark([0.3])).toMatch(/a little sharp.*lower/);
-    expect([-0.01, 0, 0.12].map(guide.centsText)).toEqual(["1 cent flat", "exact", "12 cents sharp"]);
+    expect([-0.3, 0, 0.12, 0.3].map(guide.offsetText)).toEqual(["a little flat", "in tune", "in tune", "a little sharp"]);
   });
 });
 

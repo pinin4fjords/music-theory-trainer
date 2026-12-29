@@ -50,17 +50,6 @@ function pitchRatio(visual) {
     <p class="lab-visual-caption">Equal ratios occupy equal distances on this ruler.</p>`;
 }
 
-function wavePath(cycles, middle, amplitude, phase) {
-  const points = [];
-  for (let i = 0; i <= 180; i++) {
-    const t = i / 180;
-    const x = 28 + t * 504;
-    const y = middle - Math.sin(2 * Math.PI * cycles * t + (phase || 0)) * amplitude;
-    points.push(`${i ? "L" : "M"}${round(x)} ${round(y)}`);
-  }
-  return points.join(" ");
-}
-
 function beating(visual) {
   const wave = [], top = [], bottom = [];
   const visibleCarrier = 18;
@@ -74,19 +63,14 @@ function beating(visual) {
     top.push(`${i ? "L" : "M"}${round(x)} ${round(99 - envelope)}`);
     bottom.push(`${i ? "L" : "M"}${round(x)} ${round(99 + envelope)}`);
   }
-  const label = `${round(visual.first, 1)} and ${round(visual.second, 1)} hertz produce ${round(visual.beats, 1)} amplitude beats per second.`;
-  return `<svg class="lab-diagram lab-beat-diagram" viewBox="0 0 560 148" role="img" aria-label="${label}">
-      <line class="lab-beat-source lab-beat-source-a" x1="28" y1="18" x2="50" y2="18"/>
-      <text class="lab-visual-value" x="57" y="22">f1 ${round(visual.first, 1)} Hz</text>
-      <path class="lab-beat-source lab-beat-source-a" d="${wavePath(7, 39, 8)}"/>
-      <line class="lab-beat-source lab-beat-source-b" x1="310" y1="18" x2="332" y2="18"/>
-      <text class="lab-visual-value" x="339" y="22">f2 ${round(visual.second, 1)} Hz</text>
-      <path class="lab-beat-source lab-beat-source-b" d="${wavePath(7 + visual.beats / 4, 39, 8, Math.PI / 6)}"/>
+  const label = `A loudness wave with ${round(visual.beats, 1)} ${visual.beats === 1 ? "beat" : "beats"} in one second.`;
+  return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", notes: [{ ...music.parseSpelled(visual.note.slice(0, -1), Number(visual.note.slice(-1))), duration: "w" }] })}</div>
+    <svg class="lab-diagram lab-beat-diagram" viewBox="0 62 560 88" role="img" aria-label="${label}">
       <line class="lab-beat-axis" x1="28" y1="99" x2="532" y2="99"/>
       <path class="lab-beat-envelope" d="${top.join(" ")}"/>
       <path class="lab-beat-envelope" d="${bottom.join(" ")}"/>
       <path class="lab-beat-sum" d="${wave.join(" ")}"/>
-      <text class="lab-visual-small" x="280" y="144" text-anchor="middle">one-second window: ${round(visual.beats, 1)} amplitude ${visual.beats === 1 ? "beat" : "beats"}</text>
+      <text class="lab-visual-small" x="280" y="144" text-anchor="middle">one second of the sound: ${round(visual.beats, 1)} ${visual.beats === 1 ? "beat" : "beats"}</text>
     </svg>`;
 }
 
@@ -133,40 +117,30 @@ function string(visual) {
     <p class="lab-visual-caption">${visual.label}</p>`;
 }
 
-// Each line's notes against time, with round notes for the upper and square for the lower.
+// Two staves in time with each other, the learner's own line in full colour.
+const LOWEST_TREBLE = 60;
 function lines(visual) {
-  const x0 = 78, step = 64, top = 18, semitone = 4.6, highest = 80;
-  const y = (midi) => round(top + (highest - midi) * semitone);
-  const drawn = visual.lines.map(({ name, notes, softer }) => {
-    const size = softer ? 4 : 6.5;
-    const marks = notes.map((n, i) => {
-      const x = x0 + i * step;
-      return name === "upper"
-        ? `<circle class="lab-lines-note-upper" cx="${x}" cy="${y(n)}" r="${size}"/>`
-        : `<rect class="lab-lines-note-lower" x="${x - size}" y="${round(y(n) - size)}" width="${size * 2}" height="${size * 2}"/>`;
-    }).join("");
-    return `<polyline class="lab-lines-${name}${softer ? " is-softer" : ""}" points="${notes.map((n, i) => `${x0 + i * step},${y(n)}`).join(" ")}"/>
-        ${marks}
-        <text class="lab-visual-value" x="4" y="${y(notes[0]) + 4}">${name}</text>`;
-  }).join("");
-  const label = `Pitch against time for ${visual.lines.map(({ name, softer }) => `the ${name} line${softer ? ", played softer" : ""}`).join(" and ")}.`;
-  return `<svg class="lab-diagram lab-lines" viewBox="0 0 560 150" role="img" aria-label="${label}">${drawn}</svg>
-    <p class="lab-visual-caption">Higher notes are drawn higher.${visual.lines.some((line) => line.softer) ? " The dashed line is softer." : ""}</p>`;
+  return visual.lines.map(({ name, notes, softer, yours }) => `<div class="lab-line${yours ? " is-yours" : ""}">
+      <p class="lab-line-name">${yours ? `<b>Your line</b> (${name})` : `The other line (${name}${softer ? ", softer" : ""})`}</p>
+      <div class="staff-wrap">${notation.staffHTML({ clef: Math.min(...notes) < LOWEST_TREBLE ? "bass" : "treble", notes: notes.map((n) => music.midiToSpelled(n)) })}</div>
+    </div>`).join("");
 }
 
-// Chords as a piano system, from the bass up, with an asterisk over those changed.
+// Chords as a piano system, from the bass up, with the notes to notice picked out.
 function chords(visual) {
   const VALUES = { 1: "q", 2: "h" };
   const split = visual.chords[0].length / 2;
+  const { bracket } = visual;
+  const isMarked = (name, i) => visual.marked.some(([chord, note]) => chord === i && note === name);
   const stave = (clef, from, to) => ({
     clef,
+    ...(bracket && bracket.clef === clef && { brackets: [bracket.span] }),
     notes: visual.chords.map((parts, i) => parts.slice(from, to).map((name) => ({
       ...music.parseSpelled(name.slice(0, -1), Number(name.slice(-1))),
-      duration: VALUES[visual.beats[i]], mark: clef === "treble" && visual.changed.includes(i),
+      duration: VALUES[visual.beats[i]], picked: isMarked(name, i),
     }))),
   });
-  return `<div class="staff-wrap">${notation.staffHTML({ brace: true, staves: [stave("treble", split, split * 2), stave("bass", 0, split)] })}</div>
-    ${visual.changed.length ? `<p class="lab-visual-caption">* A chord that differs from the first version.</p>` : ""}`;
+  return `<div class="staff-wrap">${notation.staffHTML({ brace: true, staves: [stave("treble", split, split * 2), stave("bass", 0, split)] })}</div>`;
 }
 
 const renderers = {

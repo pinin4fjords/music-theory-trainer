@@ -86,10 +86,10 @@ function render(view, ctx) {
 
   view.appendChild(C.el(`<p class="muted">Hear a short line, then sing it. The dot is your voice: move it into the band and hold it there. Any octave is fine, and nothing is marked.</p>`));
   const card = view.appendChild(C.el(`<div class="card"><div class="pg-opts"></div><h2 class="card-title" tabindex="-1"></h2><p class="sing-tip"></p>
-    <div class="sing-picture"></div><p class="sing-reading muted text-small"></p><p class="sing-status"></p>
+    <div class="sing-picture"></div><p class="sing-status"></p>
     <ul class="sing-notes" aria-label="How each note was tuned" hidden></ul><div class="explainer-controls"></div></div>`));
   const part = (cls) => /** @type {HTMLElement} */ (card.querySelector(cls));
-  const [title, tip, reading, status, results] = [".card-title", ".sing-tip", ".sing-reading", ".sing-status", ".sing-notes"].map(part);
+  const [title, tip, status, results] = [".card-title", ".sing-tip", ".sing-status", ".sing-notes"].map(part);
 
   const exercise = C.selectField("sing-exercise", "Exercise", EXERCISES.map((e, i) => [String(i), `${i + 1}. ${e.title}`]), String(at.exercise),
     (value) => choose({ exercise: Number(value) }));
@@ -153,7 +153,6 @@ function render(view, ctx) {
     hear.innerHTML = now === "listening" ? "▶ Hear this note" : "▶ Hear it";
     // Not disabled, which would lose the focus of whoever pressed it.
     hear.setAttribute("aria-disabled", String(now === "playing"));
-    reading.textContent = "";
     status.textContent = text;
   }
 
@@ -251,7 +250,6 @@ function render(view, ctx) {
     const heard = guide.feed(exact);
     if (!heard) {
       follow(null);
-      reading.textContent = "";
       advise(ask());
       return;
     }
@@ -261,7 +259,6 @@ function render(view, ctx) {
       return;
     }
     follow(heard.moved ? null : heard);
-    reading.textContent = Math.abs(heard.away) < 1 ? pitchGuide.centsText(heard.away) : "";
     if (heard.moved) {
       say(ask());
       spoken = { turn: "", at: Date.now() };
@@ -277,7 +274,7 @@ function render(view, ctx) {
     enter("idle", "");
     say(`${midis.length > 1 ? `You sang all ${midis.length} notes.` : "You held it."} ${pitchGuide.remark(offsets)}`);
     follow(null);
-    results.innerHTML = offsets.map((o, i) => `<li><b>${nameOf(notes[i])}</b> ${pitchGuide.centsText(o)}</li>`).join("");
+    results.innerHTML = offsets.map((o, i) => `<li><b>${nameOf(notes[i])}</b> ${pitchGuide.offsetText(o)}</li>`).join("");
     results.hidden = false;
   }
 

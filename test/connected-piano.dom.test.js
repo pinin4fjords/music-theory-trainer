@@ -126,7 +126,7 @@ describe("a connected piano", () => {
     const { strike } = await open("explore", "build-triads");
     const caption = () => text(".iv-display");
     strike(60, 63, 67);
-    expect(caption()).toContain("minor triad (root C)");
+    expect(caption()).toContain("minor triad on C");
     strike(60, 64);
     expect(caption()).toContain("not a recognisable triad");
     strike(60, 64, 67, 70);

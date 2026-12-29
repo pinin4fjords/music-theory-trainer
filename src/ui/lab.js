@@ -9,6 +9,7 @@
  */
 import audio from "../audio.js";
 import labs from "../labs.js";
+import playableStaff from "./playable-staff.js";
 import labVisuals from "./lab-visuals.js";
 
 function render(lab, ctx) {
@@ -114,7 +115,7 @@ function render(lab, ctx) {
       refreshControl[control.id] = showValue;
     }
     input.addEventListener(control.type === "range" ? "input" : "change", update);
-    controlsHost.appendChild(field);
+    if (!control.presetsOnly) controlsHost.appendChild(field);
     inputs[control.id] = input;
   });
 
@@ -136,6 +137,7 @@ function render(lab, ctx) {
           if (refreshControl[id]) refreshControl[id]();
         });
         update();
+        if (ctx.audio && ctx.audio.isEnabled()) /** @type {HTMLButtonElement} */ (root.querySelector(".lab-audio .audio-btn")).click();
       }, { className: "ghost lab-preset" }));
     });
     presetsHost.appendChild(buttons);
@@ -181,8 +183,14 @@ function render(lab, ctx) {
   function update() {
     const result = lab.calculate(values());
     renderResult(root.querySelector(".lab-result"), result, lab.resultInWords);
-    labVisuals.render(root.querySelector(".lab-visual"), result.visual);
-    renderAudio(root.querySelector(".lab-audio"), result.audio, ctx);
+    const visual = root.querySelector(".lab-visual");
+    labVisuals.render(visual, result.visual);
+    renderAudio(root.querySelector(".lab-audio"), result.audio, ctx, visual);
+    if (ctx.audio && result.audio.kind === "chord") ctx.audio.retune(result.audio.frequencies);
+    presetsHost.querySelectorAll(".lab-preset").forEach((button, i) => {
+      const chosen = Object.entries(lab.presets[i].values).every(([id, value]) => !inputs[id] || inputs[id].value === String(value));
+      button.setAttribute("aria-pressed", String(chosen));
+    });
   }
 
   const note = (ctx.store.get().labNotes || {})[lab.id] || {};
@@ -219,7 +227,7 @@ function explanationSection(title, copy, open, limits = []) {
   const p = document.createElement("p");
   p.textContent = copy;
   details.append(summary, p);
-  limits.forEach(([limitTitle, limitCopy]) => {
+  limits.filter(([, limitCopy]) => limitCopy).forEach(([limitTitle, limitCopy]) => {
     const limit = document.createElement("div");
     limit.className = "lab-explanation-limit";
     const strong = document.createElement("strong");
@@ -250,20 +258,21 @@ function renderResult(host, result, inWords) {
     row.appendChild(dd);
     values.appendChild(row);
   });
-  host.appendChild(values);
+  if (result.values.length) host.appendChild(values);
   const alternative = document.createElement("p");
   alternative.className = inWords ? "lab-text-alternative" : "lab-text-alternative sr-only";
   alternative.textContent = result.text;
   host.appendChild(alternative);
 }
 
-function renderAudio(host, sound, ctx) {
+// `visual` holds the staves to light, if the sound lists when their notes start.
+function renderAudio(host, sound, ctx, visual) {
   host.innerHTML = "";
   if (!sound || !ctx.audio) return;
   host.appendChild(ctx.C.playButton("Listen to this setting", () => {
     try {
       if (sound.kind === "events") {
-        ctx.audio.events(sound.events, sound.beatSec);
+        playableStaff.play(ctx.audio, visual, { sound: sound.events, beatSec: sound.beatSec, starts: sound.starts });
       } else if (sound.kind === "sequence") {
         ctx.audio.freqSequence(sound.frequencies, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration);
       } else {

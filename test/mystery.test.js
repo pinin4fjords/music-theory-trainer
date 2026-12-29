@@ -32,14 +32,16 @@ describe("the daily mystery piece", () => {
     }
   });
 
-  it("has clues that are true and never name the period or composer", () => {
+  it("ends its clues with the right period beside its neighbour in time, and names neither before", () => {
     for (const piece of pieces) {
-      const clues = mystery.clues(piece);
-      expect(clues.length, piece.id).toBeGreaterThanOrEqual(2);
-      expect(clues.at(-1)).toBe(`The composer lived from ${piece.lifespan.split("-").join(" to ")}.`);
-      expect(clues.join(" ")).not.toMatch(/undefined|NaN/);
-      expect(clues.join(" ")).not.toContain(piece.facts.period.name);
-      expect(clues.join(" ")).not.toContain(piece.composer);
+      const clues = mystery.clues(piece, all);
+      const last = clues.pop();
+      const named = auralData.PERIODS.filter((p) => last.includes(p));
+      expect(named, piece.id).toHaveLength(2);
+      expect(named).toContain(piece.facts.period.name);
+      expect(auralData.PERIODS.indexOf(named[1]) - auralData.PERIODS.indexOf(named[0])).toBe(1);
+      expect(clues.join(" ")).not.toMatch(/undefined|NaN|century|lived/);
+      expect([...auralData.PERIODS, piece.composer].some((name) => clues.join(" ").includes(name))).toBe(false);
     }
   });
 });

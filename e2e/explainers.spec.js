@@ -54,11 +54,14 @@ test("a lab recalculates as a control moves and plays both tones it compares", a
   await open(page, "explore/consonance");
   const result = page.locator("#main .lab-result").first();
   await expect(result).toContainText("4 beats per second");
-  const detuning = page.getByLabel("Detuning").first();
+  const detuning = page.getByLabel("Second string too high by").first();
   await setRange(detuning, "0");
-  await expect(result).toContainText("Frequencies match");
+  await expect(result).toContainText("In tune");
   await setRange(detuning, "3");
   await expect(result).toContainText("3 beats per second");
   await page.locator("#main .lab-audio button").first().click();
   await expect.poll(async () => (await audioState(page)).starts).toBe(2);
+  await setRange(detuning, "1");
+  await expect(result).toContainText("1 beat per second");
+  expect((await audioState(page)).starts, "the notes slide into tune, and do not start again").toBe(2);
 });

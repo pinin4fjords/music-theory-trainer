@@ -13,10 +13,13 @@
  *   build(grade, piece) -> the phrase in a key the grade knows:
  *     key, mode, credit
  *     notes     [{ midi, note, at, beats }], `note` spelled, times in crotchets
+ *     written   the phrase as printed: { timeSignature, events, barlines, beams, places },
+ *               `places` being where each note starts among the events
  *     chord     the key chord, as MIDI numbers
  *     beatSec   seconds to a crotchet
  */
 import M from "../music.js";
+import RM from "../rhythm-model.js";
 import excerpts from "./aural/excerpts.js";
 import stimulus from "./aural/stimulus.js";
 import helpers from "./aural/helpers.js";
@@ -60,6 +63,48 @@ function opensInKey(ex, { key, mode }, span) {
     && !(mode === "minor" && degrees.has(9) && !degrees.has(11));
 }
 
+const VALUES = ["w.", "w", "h.", "h", "q.", "q", "8.", "8", "16"].map(RM.parseValue).map((v) => ({ dots: 0, ...v }));
+
+// A stretch of time as the fewest note values, none crossing a bar line; null if none fit.
+function valuesFor(from, to, bar) {
+  const out = [];
+  for (let at = from; at < to;) {
+    const room = Math.min(to, bar * (Math.floor(at / bar) + 1)) - at;
+    const value = VALUES.find((v) => RM.valueTicks(v.duration, v.dots) <= room);
+    if (!value) return null;
+    out.push(value);
+    at += RM.valueTicks(value.duration, value.dots);
+  }
+  return out;
+}
+
+// The rhythm of the opening as it is printed, or null if it takes more than plain values.
+function writtenRhythm(ex) {
+  const { bar } = RM.metre(ex.metre);
+  const ticks = (beats) => Math.round(beats * RM.TICKS_PER_CROTCHET);
+  const start = ticks(excerpts.melody(ex)[0].at) % bar;
+  const notes = opening(ex).map(({ at, beats }) => ({ from: start + ticks(at), to: start + ticks(at + beats) }));
+  // The silence before an upbeat is worked out with the notes, then left off.
+  const parts = [{ from: 0, to: start, rest: true }, ...notes.flatMap((n, i) => [...(i ? [{ from: notes[i - 1].to, to: n.from, rest: true }] : []), n])];
+  const events = [], places = [];
+  let before = 0;
+  for (const { from, to, rest = false } of parts) {
+    const values = valuesFor(from, to, bar);
+    if (!values) return null;
+    if (!rest) places.push(events.length);
+    values.forEach((v, i) => events.push({ ...v, ...(rest ? { rest } : { tieToNext: i < values.length - 1 }) }));
+    if (from === 0 && rest) before = events.length;
+  }
+  const model = { timeSignature: ex.metre, events };
+  const barlines = RM.expectedBarlines(model);
+  const later = (i) => i - before;
+  return {
+    timeSignature: ex.metre, events: events.slice(before), places: places.map(later),
+    barlines: barlines.map(later).filter((i) => i >= 0),
+    beams: RM.barBeams({ ...model, barlines }).map((beam) => beam.map(later)),
+  };
+}
+
 function suits(ex) {
   const notes = opening(ex);
   if (notes.length < LENGTH) return false;
@@ -71,6 +116,7 @@ function suits(ex) {
     && span <= MAX_SPAN
     && paceOf(ex, notes) <= MAX_SLOWING * crotchetSec(ex)
     && opensInKey(ex, ex.facts.key, span)
+    && writtenRhythm(ex) !== null
     && notes.slice(1).every((n, i) => {
       const gap = n.at - notes[i].at - notes[i].beats;
       return gap >= 0 && gap <= MAX_REST;
@@ -101,7 +147,7 @@ function build(grade, piece) {
   const shift = up({ key }) + OCTAVE * Math.ceil((LOWEST - lowest) / OCTAVE);
   const notes = raw.map((n) => ({ ...n, midi: n.midi + shift, note: phraseEngine.spellNote(n.midi + shift, key, mode) }));
   return {
-    key, mode, notes,
+    key, mode, notes, written: writtenRhythm(piece),
     credit: stimulus.creditWithScore(piece, key === from.key ? "The melody line." : `The melody line, written here in ${M.prettyAccidentals(helpers.keyModeLabel({ key, mode }))}.`),
     chord: M.triad(key, mode, 1, 0, 4).map(M.spelledToMidi),
     beatSec: paceOf(piece, raw),

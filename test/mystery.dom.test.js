@@ -37,7 +37,7 @@ describe("Mystery piece", () => {
 
   it("gives clues one at a time until they run out", () => {
     const { piece, answer } = open();
-    const clues = mystery.clues(piece);
+    const clues = mystery.clues(piece, excerpts.matching("period"));
     clues.forEach((clue, i) => {
       buttonByText(/Give me a clue/).click();
       expect([...main().querySelectorAll(".mystery-clues li")].map((li) => li.textContent)).toEqual(clues.slice(0, i + 1));

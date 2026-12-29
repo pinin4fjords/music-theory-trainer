@@ -32,6 +32,7 @@ let inPhase = false; // a phase scheduled with after() is running
 let endsAt = 0; // when the sound now playing ends (Date.now() time)
 let endTimer = null;
 const voices = new Set(); // synth oscillators that have not yet ended
+let steady = []; // the oscillators of the last freqChord()
 
 // While the sampled piano decodes, sounds wait for it rather than switching
 // timbre mid-exercise; the synth is used only if it never becomes ready. They wait
@@ -116,6 +117,7 @@ function tone(freq, when, dur = 0.6, gain = 0.25, type = "triangle") {
     voices.add(osc);
     osc.start(when);
     osc.stop(when + dur + 0.02);
+    return osc;
   } catch {
     /* one bad tone must never break a session */
   }
@@ -369,8 +371,14 @@ function freqSequence(freqs, step = 0.5, dur = 0.5) {
 function freqChord(freqs, dur = 1.4) {
   dispatch(null, (c) => {
     const t0 = c.currentTime + START_LEAD_SEC;
-    freqs.forEach((f) => tone(f, t0, dur, 0.16));
+    steady = freqs.map((f) => tone(f, t0, dur, 0.16));
   }, dur);
+}
+
+/** Slides the tones of a freqChord() that is sounding to new frequencies, one for each. */
+function retune(freqs) {
+  if (steady.length !== freqs.length) return;
+  steady.forEach((osc, i) => { if (osc) osc.frequency.setTargetAtTime(freqs[i], ctx.currentTime, 0.03); });
 }
 
 // Play two note sequences back-to-back with a one-beat gap between them.
@@ -423,6 +431,7 @@ function halt() {
     try { osc.stop(0); osc.disconnect(); } catch { /* already stopped */ }
   });
   voices.clear();
+  steady = [];
   pendingSound = null;
   const waiters = readyWaiters;
   readyWaiters = [];
@@ -441,7 +450,7 @@ function cancel() {
 
 const api = {
   START_LEAD_SEC,
-  note, key, sequence, sequenceRhythm, sequencePair, chord, events, freqSequence, freqChord,
+  note, key, sequence, sequenceRhythm, sequencePair, chord, events, freqSequence, freqChord, retune,
   after, cancel, isPlaying, onPlayingChange, onCut, setEnabled, isEnabled, ensure, unlock, preload, isAvailable, ready, isReady, onLoadingChange, onSound, onEnabledChange,
 };
 

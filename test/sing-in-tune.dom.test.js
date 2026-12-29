@@ -65,7 +65,7 @@ describe("Sing in tune", () => {
     sing(57, 12);
     sing(55, 12);
     expect(status()).toContain("You sang all 3 notes. Every note was well in tune");
-    expect([...main().querySelectorAll(".sing-notes li")].map((li) => li.textContent)).toEqual(["G exact", "A exact", "G exact"]);
+    expect([...main().querySelectorAll(".sing-notes li")].map((li) => li.textContent)).toEqual(["G in tune", "A in tune", "G in tune"]);
     expect(mic.open).toBe(0);
     expect(JSON.stringify(inst.store.get())).toBe(before);
   });
