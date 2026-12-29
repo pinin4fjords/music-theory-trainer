@@ -19,7 +19,7 @@ const METRES = [
   { sig: "3/4", beats: [2, 2, 2], bars: 2, says: "Three crotchet beats in a bar. Each splits into two quavers. Compare 6/8, which has six quavers too." },
   { sig: "4/4", beats: [2, 2, 2, 2], bars: 2, says: "Four crotchet beats in a bar. Each splits into two quavers." },
   { sig: "2/2", beats: [4, 4], bars: 2, says: "Two minim beats in a bar. It holds as much as 4/4, but you count two, not four." },
-  { sig: "3/8", beats: [1, 1, 1], bars: 4, says: "Three quaver beats in a bar, all under one beam." },
+  { sig: "3/8", beats: [1, 1, 1], bars: 4, says: "Three quaver beats in a bar. A full bar of quavers goes under one beam." },
   { sig: "6/8", beats: [3, 3], bars: 2, says: "Two dotted crotchet beats in a bar. Each splits into three quavers. Compare 3/4, which has six quavers too." },
   { sig: "9/8", beats: [3, 3, 3], bars: 2, says: "Three dotted crotchet beats in a bar. Each splits into three quavers." },
   { sig: "12/8", beats: [3, 3, 3, 3], bars: 1, says: "Four dotted crotchet beats in a bar. Each splits into three quavers." },
@@ -36,6 +36,7 @@ const SPLITS = [
   { id: "triplet", label: "Triplet", sig: "2/4", beat: "q", split: [3, "8", 2], says: "A <b>triplet</b>: three quavers in the time of two." },
   { id: "duplet", label: "Duplet", sig: "6/8", beat: "q.", split: [2, "8", 3], says: "A <b>duplet</b>: two quavers in the time of three, so it belongs in compound time." },
   { id: "quintuplet", label: "Quintuplet", sig: "2/4", beat: "q", split: [5, "16", 4], says: "A <b>quintuplet</b>: five semiquavers in the time of four." },
+  { id: "sextuplet", label: "Sextuplet", sig: "2/4", beat: "q", split: [6, "16", 4], says: "A <b>sextuplet</b>: six semiquavers in the time of four." },
 ];
 
 /** The row of quavers in a metre: a rhythm model and, for each quaver, its beat number, if it starts one, and loudness. */
@@ -90,30 +91,22 @@ function build(host, env) {
   const lab = host.querySelector(".music-lab");
   const add = (node) => host.insertBefore(node, lab);
 
-  // One button of `list` is chosen at a time.
-  function choices(list, label, onPick) {
-    const group = C.el(`<div class="explainer-controls choice-row" role="group" aria-label="${label}"></div>`);
-    const buttons = list.map((item) => C.button(item.label || item.sig, () => { press(item); onPick(item); }, { className: "ghost" }));
-    const press = (item) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(list[i] === item)));
-    group.append(...buttons);
-    return { group, press };
-  }
-
   let metre = FIRST;
   let upbeat = false;
 
   add(lessonCard(`<p>Pick a time signature. The quavers stay the same speed, but the bar lines, beams and strong beats move.</p>`));
   const rowCard = add(C.el(`<div class="card"><h2 class="card-title">One row of quavers</h2></div>`));
-  const metres = choices(METRES, "Time signature", (m) => { metre = m; showRow(); startBar(); playRow(); });
+  const metres = C.choiceRow(METRES.map(({ sig }) => sig), "Time signature", (i) => { metre = METRES[i]; showRow(); startBar(); playRow(); });
   const staff = C.el(`<div class="staff-wrap"></div>`);
   const says = C.el(`<p class="iv-display" aria-live="polite"></p>`);
   const rowControls = controls();
   const upbeatBox = C.el(`<label class="pg-toggle"><input type="checkbox"> start with an upbeat</label>`);
   upbeatBox.querySelector("input").addEventListener("change", (e) => { upbeat = e.target.checked; showRow(); playRow(); });
   rowControls.append(playBtn("Hear it", playRow));
-  rowCard.append(metres.group, staff, rowControls, upbeatBox, says);
+  rowCard.append(metres.el, staff, rowControls, upbeatBox, says);
 
   function showRow() {
+    metres.press(METRES.indexOf(metre));
     const { model, placed } = row(metre, upbeat);
     staff.innerHTML = written(model, (i) => (placed[i].beat ? { text: String(placed[i].beat) } : {}));
     says.innerHTML = metre.says + (upbeat ? " The <b>upbeat</b> comes before the first strong beat, and the last bar is shorter to make up for it." : "");
@@ -129,14 +122,15 @@ function build(host, env) {
   values.setAttribute("role", "group");
   values.setAttribute("aria-label", "Add a note");
   let filled = [];
-  const fillers = FILLERS.map((value) => values.appendChild(C.button(RM.valueName(value), () => { filled.push(value); showBar(); }, { className: "ghost" })));
-  const hearBar = playBtn("Hear it", () => A.sequenceRhythm(filled.map(() => high), filled.map((v) => RM.valueTicks(v.duration, v.dots) / QUAVER), QUAVER_SEC));
-  const undo = C.button("Undo", () => { filled.pop(); showBar(); }, { className: "ghost" });
-  const clear = C.button("Start again", startBar, { className: "ghost" });
+  const fillers = FILLERS.map((value) => values.appendChild(C.button(RM.valueName(value), () => { if (fits(value)) { filled.push(value); showBar(); } }, { className: "ghost" })));
+  const hearBar = playBtn("Hear it", () => filled.length && A.sequenceRhythm(filled.map(() => high), filled.map((v) => RM.valueTicks(v.duration, v.dots) / QUAVER), QUAVER_SEC));
+  const undo = C.button("Undo", () => { if (!filled.length) return; A.cancel(); filled.pop(); showBar(); }, { className: "ghost" });
+  const clear = C.button("Start again", () => { if (!filled.length) return; A.cancel(); startBar(); }, { className: "ghost" });
   const barControls = controls();
   barControls.append(hearBar, undo, clear);
   fillCard.append(values, bar, room, barControls);
 
+  function fits({ duration, dots }) { return RM.valueTicks(duration, dots) <= roomIn(metre.sig, filled); }
   function startBar() { filled = []; showBar(); }
   function showBar() {
     const { sig } = metre;
@@ -144,23 +138,24 @@ function build(host, env) {
     const left = roomIn(sig, filled);
     const model = { timeSignature: sig, events: filled, barlines: [] };
     bar.hidden = !filled.length;
-    bar.innerHTML = filled.length ? written({ ...model, beams: RM.barBeams(model) }) : "";
-    fillers.forEach((b, i) => { b.disabled = RM.valueTicks(FILLERS[i].duration, FILLERS[i].dots) > left; });
-    hearBar.disabled = undo.disabled = clear.disabled = !filled.length;
+    bar.innerHTML = filled.length ? written({ ...model, beams: (RM.metre(sig).quaverGroups ? RM.widestBeams : RM.barBeams)(model) }) : "";
+    fillers.forEach((b, i) => C.setUsable(b, fits(FILLERS[i])));
+    [hearBar, undo, clear].forEach((b) => C.setUsable(b, filled.length > 0));
     const grouping = RM.checkGrouping(model);
     room.textContent = left ? roomText(left) : grouping.message || "The bar is full.";
   }
 
   const splitCard = add(C.el(`<div class="card"><h2 class="card-title">Squeeze a beat</h2><p class="muted text-small">The low notes keep the beat. Hear what the upper notes do against it.</p></div>`));
   let split = SPLITS[1];
-  const splits = choices(SPLITS, "How the beat is split", (s) => { split = s; showSplit(); playSplit(); });
+  const splits = C.choiceRow(SPLITS.map(({ label }) => label), "How the beat is split", (i) => { split = SPLITS[i]; showSplit(); playSplit(); });
   const splitStaff = C.el(`<div class="staff-wrap"></div>`);
   const splitSays = C.el(`<p class="iv-display" aria-live="polite"></p>`);
   const splitControls = controls();
   splitControls.append(playBtn("Hear it", playSplit));
-  splitCard.append(splits.group, splitStaff, splitControls, splitSays);
+  splitCard.append(splits.el, splitStaff, splitControls, splitSays);
 
   function showSplit() {
+    splits.press(SPLITS.indexOf(split));
     splitStaff.innerHTML = written(splitRow(split).model);
     splitSays.innerHTML = split.says;
   }
@@ -178,10 +173,8 @@ function build(host, env) {
         <p><b>Simple or compound.</b> If the beat splits into two, the time is <b>simple</b>. If it splits into three, it is <b>compound</b>, and the beat is a dotted note. A top number of 6, 9 or 12 means compound time, with two, three or four beats.</p>
         <p><b>What beams are for.</b> They group short notes so that you can see the beats. That is why 3/4 and 6/8 look different even with the same six quavers.</p>`));
 
-  metres.press(metre);
   showRow();
-  startBar();
-  splits.press(split);
+  showBar();
   showSplit();
 }
 
