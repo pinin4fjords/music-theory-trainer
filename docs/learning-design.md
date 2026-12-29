@@ -150,11 +150,11 @@ What the app does for a learner, and why it works that way.
   hard leap or no performance directions, take a little off, and matters of taste nothing. An
   examiner also marks shape and style, which the app can't, so the review lists points
   for the learner to judge by, and says what cost marks.
-- **Music labs**, tied into practice: seven shared predict, try,
+- **Experiments inside explainers**: seven shared predict, try,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings, metric
-  entrainment, following one line of two, and the rules of four-part writing. Every lab distinguishes calculated results, perceptual inference
-  and musical convention. One optional note per lab is saved automatically and
+  entrainment, following one line of two, and the rules of four-part writing. Each distinguishes calculated results, perceptual inference
+  and musical convention. One optional note for each is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key
   chord, the starting note and two bars counted in. Every aural lesson has music to hear, often
@@ -181,8 +181,10 @@ What the app does for a learner, and why it works that way.
   and chord to compare.
 - **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
   scales, intervals, chords and harmony, and the science of sound. Each opens with a sentence or two
-  and something to play, and keeps longer reading below it or folded away. Lessons link to a page that
-  goes with them. After an answer, the lesson opens over the question, with the explainer, lab or
+  and something to play, and keeps longer reading below it or folded away. An explainer shows how one idea
+  works; the Playground is for making music, playing and practising. "Bars and beats" writes one row of quavers in any
+  time signature, so that the bar lines, beams and strong beats can be seen and heard to move. Lessons link to a page that
+  goes with them. After an answer, the lesson opens over the question, with the explainer or
   Playground activity for that skill beside it if one practises or shows what was asked. Closing
   either returns to the feedback. Activities are not offered before an answer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen

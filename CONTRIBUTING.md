@@ -289,8 +289,8 @@ Open with a sentence or two, then something to do, with sound within the first s
 an iPad. Put longer reading after it, in `env.more(html)`, which folds it away.
 
 If the page shows or practises what some questions ask, link it from their topic or
-skill in `src/content/study-pages.js`. The same table holds links to labs and Playground
-activities.
+skill in `src/content/study-pages.js`. The same table holds links to Playground activities. The code calls
+an experiment built from `src/labs.js` a lab; on screen it is part of its explainer.
 
 Its card, like each Playground card, needs a drawing of its own idea in
 `src/ui/card-pictures.js`; `test/card-pictures.dom.test.js` fails until it has one.

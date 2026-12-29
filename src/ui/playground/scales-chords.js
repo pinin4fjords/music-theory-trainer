@@ -3,7 +3,7 @@
 /* ui/playground/scales-chords.js - build/see/hear a scale, interval or triad.
  *
  * Pick a root and a structure; the staff, the audio and the on-screen keyboard
- * all update together. Switch clef, toggle technical degree names. Notes played on its
+ * all update together. Switch clef, mark a scale's semitones, and show degree names. Notes played on its
  * keys, the floating piano or a connected keyboard are named, and in Build they become the notes on the staff. Every control
  * is a real form control or button, so it is fully keyboard-operable.
  *
@@ -12,11 +12,15 @@
 import staffEditor from "../../staff-editor.js";
 import keyboardWidget from "../keyboard.js";
 import pianoCapture from "../quiz/piano-capture.js";
+import helpers from "../../content/helpers.js";
 
 const PG_ROOTS = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "G", "G#", "Ab", "A", "Bb", "B"];
+const MELODIC_DOWN = "melodicMinorDesc";
+const CHROMATIC = "chromatic";
 const PG_SCALES = [
   ["major", "major"], ["naturalMinor", "natural minor"], ["harmonicMinor", "harmonic minor"],
-  ["melodicMinorAsc", "melodic minor"], ["dorian", "Dorian mode"], ["phrygian", "Phrygian mode"],
+  ["melodicMinorAsc", "melodic minor going up"], [MELODIC_DOWN, "melodic minor going down"],
+  [CHROMATIC, "chromatic"], ["dorian", "Dorian mode"], ["phrygian", "Phrygian mode"],
   ["lydian", "Lydian mode"], ["mixolydian", "Mixolydian mode"], ["locrian", "Locrian mode"],
 ];
 const PG_INTERVALS = [
@@ -35,7 +39,7 @@ const PG_RANGES = {
 // is the free-compose staff's state (spelled notes sounding together).
 const pg = {
   kind: "scale", root: "C", scale: "major", interval: 7, quality: "major",
-  inversion: 0, clef: "treble", degrees: false,
+  inversion: 0, clef: "treble", degrees: false, semitones: true,
   buildNotes: [{ letter: "C", accidental: 0, octave: 4 }, { letter: "E", accidental: 0, octave: 4 }, { letter: "G", accidental: 0, octave: 4 }],
 };
 
@@ -80,9 +84,11 @@ function render(view, ctx) {
   panel.appendChild(opts);
 
   if (pg.kind === "scale") {
-    const tog = C.el(`<label class="pg-toggle"><input type="checkbox" ${pg.degrees ? "checked" : ""}> show technical degree names</label>`);
-    tog.querySelector("input").addEventListener("change", (e) => { pg.degrees = e.target.checked; rebuild(); });
-    panel.appendChild(tog);
+    [["semitones", "mark the semitones"], ["degrees", "show technical degree names"]].forEach(([option, label]) => {
+      const tog = C.el(`<label class="pg-toggle"><input type="checkbox" ${pg[option] ? "checked" : ""}> ${label}</label>`);
+      tog.querySelector("input").addEventListener("change", (e) => { pg[option] = e.target.checked; rebuild(); });
+      panel.appendChild(tog);
+    });
   }
   view.appendChild(panel);
 
@@ -119,14 +125,33 @@ function render(view, ctx) {
   // A played note as what is on the staff would spell it, and whether it belongs there.
   function nameAgainstShown(midi) {
     const own = shown.find((n) => M.pcOf(M.spelledToMidi(n)) === M.pcOf(midi));
-    const place = pg.kind === "scale" && pg.scale === "melodicMinorAsc" ? "the ascending form of this scale" : `this ${pg.kind}`;
+    const form = pg.kind === "scale" && { melodicMinorAsc: "ascending", [MELODIC_DOWN]: "descending" }[pg.scale];
+    const place = form ? `the ${form} form of this scale` : `this ${pg.kind}`;
     const name = M.spelledName(own || M.midiToSpelled(midi, shown.some((n) => n.accidental < 0)));
     return `<b>${name}</b> is ${own ? "" : "not "}in ${place}`;
   }
 
+  function scaleNotes() {
+    if (pg.scale === CHROMATIC) return helpers.harmonicChromatic(M.parseSpelled(pg.root, 4));
+    return pg.scale === MELODIC_DOWN ? M.scale(pg.root, "naturalMinor").reverse() : M.scale(pg.root, pg.scale);
+  }
+
+  // A 7th degree a tone below the tonic does not lead to it.
+  function degreeName(degree) {
+    const [first, last] = [shown[0], shown[shown.length - 1]].map((n) => M.spelledToMidi(n));
+    const tonic = Math.max(first, last);
+    const leads = shown.some((n) => M.spelledToMidi(n) === tonic - 1);
+    return degree === 7 && !leads ? "subtonic" : M.degreeName(degree);
+  }
+
+  // [first, last, label] of each step of a semitone in a seven-note scale.
+  function semitoneSteps(notes) {
+    return notes.slice(1).flatMap((n, i) => (Math.abs(M.spelledToMidi(n) - M.spelledToMidi(notes[i])) === 1 ? [[i, i + 1, "S"]] : []));
+  }
+
   function pgBuild() {
     if (pg.kind === "scale") {
-      const notes = M.scale(pg.root, pg.scale);
+      const notes = scaleNotes();
       return { columns: notes, flat: notes, chord: false };
     }
     if (pg.kind === "interval") {
@@ -148,13 +173,20 @@ function render(view, ctx) {
     const built = pgBuild();
     shown = built.flat;
     played.textContent = "";
-    const spec = { clef: pg.clef, notes: built.columns };
+    const sevenNotes = pg.kind === "scale" && pg.scale !== CHROMATIC;
+    const spec = { clef: pg.clef, notes: built.columns, ...(sevenNotes && pg.semitones && { brackets: semitoneSteps(built.flat) }) };
     stage.innerHTML = `<div class="staff-wrap">${N.staffHTML(spec)}</div>`;
 
-    if (pg.kind === "scale" && pg.degrees) {
-      const chips = built.flat.slice(0, 7).map((n, i) =>
-        `<span class="deg-chip"><b>${M.spelledName(n)}</b> ${M.degreeName(i + 1)}</span>`).join("");
+    if (sevenNotes) {
+      const down = pg.scale === MELODIC_DOWN;
+      const chips = built.flat.map((n, i) => {
+        const degree = (down ? 7 - i : i) % 7 + 1;
+        return `<span class="deg-chip"><b>${M.spelledName(n)}</b> ${degree}${pg.degrees ? ` ${degreeName(degree)}` : ""}</span>`;
+      }).join("");
       stage.appendChild(C.el(`<div class="deg-row">${chips}</div>`));
+      if (pg.semitones) stage.appendChild(C.el(`<p class="muted text-small"><b>S</b> marks a semitone. ${pg.scale === "harmonicMinor" ? "From 6 to 7 is a tone and a half. Every other step is a tone." : "Every other step is a tone."}</p>`));
+    } else if (pg.kind === "scale") {
+      stage.appendChild(C.el(`<p class="muted text-small">Every step is a semitone. Each line and space has one or two notes, never three. Other correct spellings are possible.</p>`));
     }
 
     const row = C.el(`<div class="explainer-controls"></div>`);

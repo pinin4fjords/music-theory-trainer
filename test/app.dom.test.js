@@ -1113,7 +1113,7 @@ describe("DOM - focused curriculum dashboard", () => {
     let card = document.querySelector('[data-curriculum-topic="g3-compound"]');
     expect(card.tagName).toBe("ARTICLE");
     expect([...card.querySelectorAll(".curriculum-card-action")].map((button) => button.textContent))
-      .toEqual(["Lesson", "Practice", "Lab"]);
+      .toEqual(["Lesson", "Practice"]);
 
     card.querySelector('[aria-label^="Lesson:"]').click();
     expect(instance.router.getCurrent()).toBe("learn");
@@ -1124,15 +1124,6 @@ describe("DOM - focused curriculum dashboard", () => {
     card = document.querySelector('[data-curriculum-topic="g3-compound"]');
     card.querySelector('[aria-label^="Practice:"]').click();
     expect(instance.router.getCurrent()).toBe("quiz");
-  });
-
-  it("opens a topic lab directly from its curriculum card", () => {
-    instance.router.navigate("learn");
-    document.querySelector('[data-curriculum-grade="3"]').click();
-    const card = document.querySelector('[data-curriculum-topic="g3-compound"]');
-    card.querySelector('[aria-label^="Lab:"]').click();
-    expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel h2").textContent).toMatch(/pulse become metre/);
   });
 
   it("offers a direct practice action on listening cards, with the lesson beside it", () => {

@@ -26,6 +26,7 @@ import "../explainers/note-values.js";
 import "../explainers/four-clefs.js";
 import "../explainers/keyboard.js";
 import "../explainers/timbre.js";
+import "../explainers/metre.js";
 
 function render(main, ctx, arg) {
   const C = ctx.C;
@@ -53,7 +54,7 @@ function render(main, ctx, arg) {
     if (target) { openExplainer(target); return () => stops.forEach((stop) => stop()); }
   }
 
-  const view = C.el(`<div class="view"><h1 tabindex="-1">Explainers &amp; labs</h1><p class="muted">See and hear why the theory works. Pages marked Lab let you guess first, then test it. Nothing here is marked.</p></div>`);
+  const view = C.el(`<div class="view"><h1 tabindex="-1">Explainers</h1><p class="muted">How the theory works, one idea to a page. Change something, then see and hear what it does.</p></div>`);
   main.appendChild(view);
   ctx.content.explainerGroups.forEach((group) => {
     view.appendChild(C.el(`<h2 class="explainer-group">${group.title}</h2>`));
@@ -63,9 +64,7 @@ function render(main, ctx, arg) {
   function gridOf(shown) {
     const grid = C.el(`<div class="grid"></div>`);
     shown.forEach((e) => {
-      const hasLab = labsApi.forExplainer(e.id).length > 0;
-      const badge = hasLab ? `<span class="pill outline topic-badge">Lab</span>` : "";
-      grid.appendChild(C.cardButton(`${cardPictures.html(e.id)}<div class="topic-head"><h3 class="card-title">${e.title}</h3></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id), "picture-card"));
+      grid.appendChild(C.cardButton(`${cardPictures.html(e.id)}<div class="topic-head"><h3 class="card-title">${e.title}</h3></div><div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id), "picture-card"));
     });
     return grid;
   }

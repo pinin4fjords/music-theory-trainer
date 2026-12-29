@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/card-pictures.js - the drawing of its own idea on each Explainers & labs
+/* ui/card-pictures.js - the drawing of its own idea on each Explainers
  * and Playground card.
  *
  * Each is decorative, as the card's title and blurb say the same in words.

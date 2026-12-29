@@ -43,7 +43,7 @@ function render(main, ctx, arg) {
     return open(view, ctx, activity);
   }
   view.appendChild(C.el(`<h1 tabindex="-1">Playground</h1>`));
-  view.appendChild(C.el(`<p class="muted">Music to play with. Nothing here is marked or changes your progress.</p>`));
+  view.appendChild(C.el(`<p class="muted">Music to make, play and practise as you like. Nothing here changes your progress.</p>`));
   const grid = view.appendChild(C.el(`<div class="grid" style="margin-top:18px"></div>`));
   ACTIVITIES.forEach(({ id, title, blurb }) => {
     grid.appendChild(C.cardButton(`${cardPictures.html(id)}<div class="topic-head"><h2 class="card-title">${title}</h2></div><div class="why">${blurb}</div>`, () => ctx.router.navigate("play", id), "picture-card"));

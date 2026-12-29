@@ -1650,6 +1650,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* --- Groups on the Explainers page --------------------------------------- */
 .explainer-group { margin: 30px 0 12px; }
+.choice-row [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .more-about > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); }
 :is(.more-about, .staff-editor-help .help-fold) > summary::after { content: "+"; content: "+" / ""; margin-inline-start: 4px; }
 :is(.more-about, .staff-editor-help .help-fold)[open] > summary::after { content: "\2212"; content: "\2212" / ""; }

@@ -165,7 +165,7 @@ const definitions = [
       practice: "First look at the ratio, then look at the difference in hertz. Move the starting-frequency slider while keeping the same ratio. The distance in cents stays the same, but the difference in hertz changes. This is why equal steps on a piano spread farther apart in hertz as the notes rise.",
     },
     boundaries: {
-      measured: "You set both frequencies. The lab calculates their ratio, difference in hertz, and distance in cents.",
+      measured: "You set both frequencies. The page calculates their ratio, difference in hertz, and distance in cents.",
       inferred: "The ratio gives a precise interval size. The pitch that you hear can also change slightly with tone colour, volume, and listening conditions.",
       convention: "Musicians choose how to name and tune an interval. Terms such as major 3rd and twelve equal semitones come from particular systems.",
     },
@@ -311,7 +311,7 @@ const definitions = [
       practice: "Use the fraction buttons to compare familiar string lengths. Then hold the length steady and change the tension or mass. A string player usually raises a note by shortening the vibrating string with a finger. A real instrument also adds string stiffness, fixed ends, and vibrations from its body.",
     },
     boundaries: {
-      measured: "You set the length, tension, and mass per metre. The lab uses the ideal-string equation to calculate the frequency.",
+      measured: "You set the length, tension, and mass per metre. The page uses the ideal-string equation to calculate the frequency.",
       inferred: "A real string follows the same main pattern, but stiffness, fixed ends, and the instrument body change the exact result.",
       convention: "Musicians need a tuning reference and a note system to name the result. The physics does not choose either one.",
     },
@@ -372,7 +372,7 @@ const definitions = [
       practice: "First listen for the fast pulse. Then tap the larger groups and stress the first pulse of each group. For 3+2, say ONE-two-three ONE-two. Change the grouping without changing the pulse speed. Listen for the accents giving the same pulse a different shape.",
     },
     boundaries: {
-      measured: "You set the pulse speed and group sizes. The lab sets the accents and calculates the length of the full pattern.",
+      measured: "You set the pulse speed and group sizes. The page sets the accents and calculates the length of the full pattern.",
       inferred: "Where you feel the beat depends on the tempo, accents, movement, expectations, and experience. Another listener may feel it differently.",
       convention: "Musicians use time signatures, beams, and names to show metre. Different musical traditions can organise and name the same pulses differently.",
     },
@@ -467,7 +467,7 @@ const definitions = [
       practice: "Choose the line to follow, then take the four steps in order. In each one, hum your line while both play, then hear it alone to check yourself. If a step is hard, go back one. In the exam nothing is made louder for you, so finish by finding the line with both equally loud.",
     },
     boundaries: {
-      measured: "You set the gap, the loudness and the movement. The upper tune never changes, and the lab counts the gap and the moves from the notes it plays.",
+      measured: "You set the gap, the loudness and the movement. The upper tune never changes, and the page counts the gap and the moves from the notes it plays.",
       inferred: "Which step feels easiest depends on your experience and where you put your attention. Much of the research used notes heard in turn, so it is a guide to notes that sound together and not a full account of them.",
       convention: "Separate lines are one aim among several. Composers also write parts that are meant to blend, and styles differ in how much independence they want.",
     },
