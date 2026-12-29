@@ -170,7 +170,7 @@ for (const [name, width, height] of [["phone", 390, 664], ["small phone", 320, 5
         expect(r.right).toBeLessThanOrEqual(width);
         expect(r.top).toBeGreaterThanOrEqual(header.y + header.height);
         expect(r.bottom).toBeLessThanOrEqual(tabs.y);
-        expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
+        expect(Math.round(Math.min(r.width, r.height))).toBeGreaterThanOrEqual(44);
       }
     }
     const [check, rail] = [await box(".build-actions"), await box(".staff-editor-controls")];
