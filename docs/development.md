@@ -50,8 +50,8 @@ plays the part of any instrument not kept yet. For adding a file to it, see
 
 A push to `main` goes live once every job in the CI workflow has passed, so a commit that
 skips CI is not deployed until a later push runs it. The site holds only the files in the
-two lists in `sw.js`, `sw.js` itself and the licences, copied by
-`scripts/package-site.mjs`.
+two lists in `sw.js`, `sw.js` itself, the iOS launch screens, the licences and the contents of
+`site/` (what search engines and link previews ask for), copied by `scripts/package-site.mjs`.
 
 That script also marks the copy with its commit: in `src/core/build.js`, which **Your data**
 shows as the app version; in `version.json`, which the app compares with it to see whether the
