@@ -3,10 +3,10 @@
 /* content/score-printing.js - prints music that content/score-reading.js has read.
  *
  * Default export: the module's API object.
- *   systems(score, { marked, texts, columns }) -> a StaffSpec for each line of the score
+ *   systems(score, { marked, texts, columns, perLine }) -> a StaffSpec for each line of the score
  *        (notation.js), with an asterisk over each event of `marked`. `texts` is a list of
  *        { at, text } to print over the top stave. Lines have an even number of bars or, given
- *        `columns`, as many as start notes in that many places.
+ *        `columns`, as many as start notes in that many places, or `perLine` bars.
  *   placesPerBar(score) -> in how many places each bar has notes starting, grace notes too
  *   html(specs, label) -> the lines as one score that scrolls
  */
@@ -34,9 +34,9 @@ function barsPerLine(score) {
 }
 
 // The bar each line starts on.
-function lineStarts(score, columns) {
+function lineStarts(score, columns, perLine) {
   if (!columns) {
-    const size = barsPerLine(score);
+    const size = perLine || barsPerLine(score);
     return range(Math.ceil(score.bars / size)).map((i) => i * size);
   }
   const starts = [0];
@@ -151,8 +151,9 @@ function staveSpec(score, part, from, to, { marked = [], texts = [] }) {
   };
 }
 
+/** @param {{ marked?: any[], texts?: any[], columns?: number, perLine?: number }} [options] */
 function systems(score, options = {}) {
-  const starts = lineStarts(score, options.columns);
+  const starts = lineStarts(score, options.columns, options.perLine);
   const isKeyboard = score.parts.length === 2 && score.parts[0].instrument.label === score.parts[1].instrument.label;
   return starts.map((from, i) => ({
     staves: score.parts.map((p) => staveSpec(score, p, from, starts[i + 1] ?? score.bars, options)),

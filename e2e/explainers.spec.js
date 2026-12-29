@@ -97,3 +97,39 @@ test("the circle of 5ths and the pitch ruler light with the sound, and clear aft
   await expect(page.locator(".playing .prs-dot.sounded")).toHaveCount(3);
   await expect(page.locator(".playing .staff-sounding.sounded")).toHaveCount(3);
 });
+
+test("the beats are counted above the music, and the tune stays unlit for just the beat", async ({ page }) => {
+  await open(page, "explore/metre");
+  const music = page.locator(".metre-music").first();
+  await page.getByRole("button", { name: "Just the beat" }).click();
+  await expect(music.locator(".beat.now b")).toHaveText("2");
+  await expect(music.locator(".staff-sounding").first()).not.toHaveClass(/sounded/);
+  await expect(music.locator(".sounded").first()).toBeAttached();
+});
+
+test("staves stay in line when one of them changes clef, even under a held note", async ({ page }) => {
+  await open(page, "explore");
+  const [upper, lower] = await page.evaluate(async () => {
+    const notation = (await import("/src/notation.js")).default;
+    await notation.load();
+    const note = (letter, octave, extra = {}) => ({ letter, accidental: 0, octave, duration: "q", ...extra });
+    const host = document.body.appendChild(document.createElement("div"));
+    const { staves } = notation.render(host, { staves: [
+      { clef: "treble", timeSignature: "2/4", barlines: [1, 2], notes: [note("C", 5), note("D", 5), note("E", 5, { duration: "h" }), note("C", 5, { duration: "h" })] },
+      { clef: "bass", timeSignature: "2/4", barlines: [1, 3], notes: [note("C", 3), note("E", 4, { clef: "treble" }), note("G", 4), note("C", 3, { clef: "bass" }), note("C", 3, { duration: "h" })] },
+    ] });
+    host.remove();
+    return staves.map(({ voices }) => voices[0].columnX);
+  });
+  [[0, 0], [1, 1], [2, 2], [3, 4]].forEach(([a, b]) => expect(Math.abs(upper[a] - lower[b])).toBeLessThan(2));
+});
+
+test("the count leaves the Close button clear in a lesson's explainer", async ({ page }) => {
+  await open(page, "learn/g3-compound");
+  await page.getByRole("button", { name: /Dig deeper: Bars and beats/ }).click();
+  const panel = page.locator(".explainer-modal-panel");
+  await panel.getByRole("button", { name: "6/8", exact: true }).click();
+  await panel.locator(".metre-staves").first().evaluate((staves) => { const box = staves.closest(".explainer-modal-panel"); box.scrollTop += staves.getBoundingClientRect().top - box.getBoundingClientRect().top - 60; });
+  const [close, count] = await Promise.all([".explainer-modal-close", ".beat-count >> nth=0"].map((sel) => panel.locator(sel).boundingBox()));
+  expect(count.y).toBeGreaterThanOrEqual(close.y + close.height);
+});

@@ -11,10 +11,12 @@
  *   EXAMPLES
  */
 import M from "../music.js";
+import RM from "../rhythm-model.js";
 import staffSound from "../staff-sound.js";
 import helpers from "./helpers.js";
 import gradeScope from "./grade-scope.js";
 import shorthand from "./example-shorthand.js";
+import stress from "./stress.js";
 import terminologyGenerators from "./generators/terminology.js";
 import chordsData from "./data/chords.js";
 import chordsInKey from "./chords-in-key.js";
@@ -55,6 +57,25 @@ function writtenOut(caption, sign, played) {
 const playedBy = (players, caption, spec) => example(caption, spec, staffSound.soundOf(spec, players));
 const tune = (notes, extra) => treble(line(notes), { timeSignature: "4/4", ...extra });
 const fourParts = (caption, upper, lower) => playedBy(partLayout.PLAYERS.voices, caption, grand(tune(upper, { barlines: [1, 3] }), bass(line(lower), { timeSignature: "4/4", barlines: [1, 3] })));
+
+// A tune over a bass and chords that make its beats heard. `groups` has the quavers in each beat
+// of a bar, or of each bar in turn where they differ, and `upbeat` is how many crotchets come before bar 1.
+const LEVELS = { tune: 0.6, bar: 0.95, medium: 0.6, beat: 0.45, off: 0.4 };
+function inTime(caption, { metre, groups, upbeat = 0, key = "C", beams = undefined }, upper, lower) {
+  const barred = (notes) => {
+    const model = { timeSignature: metre, events: notes.map((column) => ({ duration: "q", dots: 0, ...[].concat(column)[0] })) };
+    const timed = { ...model, barlines: RM.expectedBarlines(model, upbeat * RM.TICKS_PER_CROTCHET) };
+    return inKey(key, "major", { timeSignature: metre, barlines: timed.barlines, beams: RM.barBeams(timed), endBar: "final" });
+  };
+  const chords = line(lower);
+  const [tuneStave, bassStave] = [treble(upper, { ...barred(upper), ...(beams && { beams }) }), bass(chords, barred(chords))];
+  const bar = RM.metre(metre).bar / RM.TICKS_PER_CROTCHET;
+  const stressAt = (at) => stress.at(groups[Math.floor((at - upbeat) / bar)] || groups[0], at - upbeat);
+  return example(caption, grand(tuneStave, bassStave), [
+    ...staffSound.soundOf(tuneStave).map((event) => ({ ...event, vel: LEVELS.tune })),
+    ...staffSound.soundOf(bassStave).map((event) => ({ ...event, vel: LEVELS[stressAt(event.at)] })),
+  ]);
+}
 
 // A written C on the piano, then the note an instrument sounds for it.
 const writtenAndHeard = (player, caption, heard) => {
@@ -114,8 +135,9 @@ const EXAMPLES = {
     scaleInBothClefs("<b>F major</b>: one flat, B♭.", "F", "major"),
   ],
   "g1-time": [
-    example("<b>3/4</b>: three crotchet beats, then a bar line.",
-      treble(above(line("G4 A4 B4 C5:h A4 G4:h."), [1, 2, 3, "1 2", 3, "1 2 3"]), { timeSignature: "3/4", barlines: [2, 4] })),
+    inTime("<b>3/4</b>: three crotchet beats, then a bar line. The low note is beat 1.",
+      { metre: "3/4", groups: [[2, 2, 2]] }, above(line("G4 A4 B4 C5:h A4 G4:h."), [1, 2, 3, "1 2", 3, "1 2 3"]),
+      "G2 G3+B3 G3+B3 C3 A3+C4 A3+C4 G2 G3+B3 G3+B3"),
   ],
   "g1-stems": [
     example("<b>Treble clef</b>: the middle line is <b>B</b>. A stem going up is on the right of its note, and a stem going down is on the left.",
@@ -145,8 +167,9 @@ const EXAMPLES = {
     scaleInBothClefs("<b>D minor</b>: one flat, B♭. The 7th is raised to C♯.", "D", "harmonicMinor"),
   ],
   "g2-time": [
-    example("<b>3/8</b>: three quaver beats in a bar.",
-      treble(above(line("G4:8 A4:8 B4:8 C5:q."), [1, 2, 3, "1 2 3"]), { timeSignature: "3/8", barlines: [2], beams: [[0, 2]] })),
+    inTime("<b>3/8</b>: three quaver beats in a bar. The low note is beat 1.",
+      { metre: "3/8", groups: [[1, 1, 1]] }, above(line("G4:8 A4:8 B4:8 C5:q."), [1, 2, 3, "1 2 3"]),
+      "G2:8 G3+B3:8 G3+B3:8 C3:8 E3+G3:8 E3+G3:8"),
     example("Two quavers, then a <b>triplet</b>: three quavers in the time of two.",
       treble(line("G4:8 A4:8 B4:8 A4:8 G4:8"), { timeSignature: "2/4", beams: [[0, 1], [2, 4]], tuplets: [[2, 4, 2]] })),
     example("A <b>triplet with a rest</b>: the quaver rest takes the place of the middle quaver.",
@@ -191,14 +214,16 @@ const EXAMPLES = {
     scaleInBothClefs("<b>A♭ major</b>: four flats, B♭ E♭ A♭ D♭.", "Ab", "major"),
   ],
   "g3-compound": [
-    example("<b>Simple</b>: 2/4 has two crotchet beats, each dividing in two.",
-      treble(above(line("G4:8 A4:8 B4:8 A4:8"), [1, null, 2]), { timeSignature: "2/4", beams: [[0, 1], [2, 3]] })),
-    example("<b>Compound</b>: 6/8 has two dotted-crotchet beats, each dividing in three.",
-      treble(above(line("G4:8 A4:8 B4:8 C5:8 B4:8 A4:8"), [1, null, null, 2]), { timeSignature: "6/8", beams: [[0, 2], [3, 5]] })),
+    inTime("<b>Simple</b>: 2/4 has two crotchet beats, each dividing in two.",
+      { metre: "2/4", groups: [[2, 2]] }, above(line("G4:8 A4:8 B4:8 D5:8 C5:h"), [1, null, 2, null, "1 2"]), "G2 G3+B3 C3 E3+G3"),
+    inTime("<b>Compound</b>: 6/8 has two dotted-crotchet beats, each dividing in three.",
+      { metre: "6/8", groups: [[3, 3]] }, above(line("G4:8 A4:8 B4:8 D5:8 C5:8 B4:8 C5:h."), [1, null, null, 2, null, null, "1 2"]),
+      "G2:q. G3+B3:q. C3:q. E3+G3:q."),
   ],
   "g3-upbeat": [
-    example("A one-beat upbeat in 3/4. Bar 1 starts after the first bar line, and the last bar gives the beat back.",
-      treble(above(line("D4 G4 A4 B4 G4:h"), [3, 1, 2, 3, "1 2"]), { timeSignature: "3/4", barlines: [0, 3], endBar: "final" })),
+    inTime("A one-beat upbeat in 3/4. Bar 1 starts after the first bar line, and the last bar gives the beat back.",
+      { metre: "3/4", groups: [[2, 2, 2]], upbeat: 1 }, above(line("D4 G4 A4 B4 G4:h"), [3, 1, 2, 3, "1 2"]),
+      "-:q G2 G3+B3 G3+B3 G2 G3+B3"),
   ],
   "g3-quality": [
     example("From C to E, E♭, G and G♯.",
@@ -217,9 +242,9 @@ const EXAMPLES = {
       treble(line("A4:32 A4:32 A4:32 A4:16"), { beams: [[0, 2]], tuplets: [[0, 2, 2]], barlines: [2] })),
   ],
   "g3-melody": [
-    example("6/8 counted in two dotted-crotchet beats.",
-      treble(above(line("G4:8 A4:8 B4:8 D5:q. C5:q A4:8 G4:q."), [1, null, null, 2, 1, null, 2]),
-        inKey("G", "major", { timeSignature: "6/8", beams: [[0, 2]], barlines: [3] }))),
+    inTime("6/8 counted in two dotted-crotchet beats.",
+      { metre: "6/8", groups: [[3, 3]], key: "G" }, above(line("G4:8 A4:8 B4:8 D5:q. C5:q A4:8 G4:q."), [1, null, null, 2, 1, null, 2]),
+      "G2:q. G3+B3:q. D3:q. G3+B3:q."),
   ],
   "g4-degree-names": [
     example("Degrees 1 to 4 of <b>C major</b>.",
@@ -322,9 +347,9 @@ const EXAMPLES = {
       ] }), staffSound.soundOf(treble(CONCERT_TUNE), "clarinet")),
   ],
   "g5-irregular": [
-    example("<b>5/8</b> grouped 3+2, then 2+3. The beams show the grouping.",
-      treble(above(line("G4:8 A4:8 B4:8 A4:8 G4:8 G4:8 A4:8 B4:8 A4:8 G4:8"), [3, null, null, 2, null, 2, null, 3]),
-        { timeSignature: "5/8", barlines: [4], beams: [[0, 2], [3, 4], [5, 6], [7, 9]] })),
+    inTime("<b>5/8</b> grouped 3+2, then 2+3. The tune is the same, but the chord comes in on the second beat, so you hear it move.",
+      { metre: "5/8", groups: [[3, 2], [2, 3]], beams: [[0, 2], [3, 4], [5, 6], [7, 9]] },
+      above(line("G4:8 A4:8 B4:8 A4:8 G4:8 G4:8 A4:8 B4:8 A4:8 G4:8"), [3, null, null, 2, null, 2, null, 3]), "G2:q. G3+B3:q G2:q G3+B3:q."),
     example("Four semiquavers, then a <b>quintuplet</b>: five in the same time.",
       treble(line("G4:16 A4:16 B4:16 A4:16 G4:16 A4:16 B4:16 A4:16 G4:16"),
         { timeSignature: "2/4", beams: [[0, 3], [4, 8]], tuplets: [[4, 8, 4]] })),

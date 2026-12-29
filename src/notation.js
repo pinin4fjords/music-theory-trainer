@@ -1058,6 +1058,48 @@ function buildStave(VF, spec) {
   };
 }
 
+const startsOf = (voice) => {
+  let at = 0;
+  return voice.getTickables().map((tickable) => {
+    const start = at;
+    if (!tickable.shouldIgnoreTicks()) at += tickable.getTicks().value();
+    return start;
+  });
+};
+
+// VexFlow counts a change of clef as time passing, in its own voice alone, which puts all that
+// follows out of line with the other voices. They get the same clef, unseen, at that moment
+// or, in a voice holding a note, before what comes next.
+function alignClefs(VF, built) {
+  const isClef = (tickable) => tickable instanceof VF.ClefNote;
+  const changes = new Set();
+  built.forEach((b) => b.voices.forEach((voice) => {
+    const starts = startsOf(voice);
+    voice.getTickables().forEach((tickable, i) => { if (isClef(tickable)) changes.add(starts[i]); });
+  }));
+  if (!changes.size) return;
+  const unseen = () => {
+    const clef = new VF.ClefNote("treble", "small");
+    clef.draw = () => clef.setRendered();
+    return clef;
+  };
+  built.forEach((b) => {
+    b.voices = b.voices.map((voice) => {
+      const starts = startsOf(voice);
+      const own = voice.getTickables();
+      const printed = new Set(starts.filter((_, i) => isClef(own[i])));
+      const waiting = [...changes].filter((at) => !printed.has(at)).sort((x, y) => x - y);
+      if (!waiting.length) return voice;
+      const padded = own.flatMap((tickable, i) => {
+        const due = [];
+        while (waiting.length && waiting[0] <= starts[i]) { waiting.shift(); due.push(unseen()); }
+        return [...due, tickable];
+      });
+      return new VF.Voice(timeSig(b.spec)).setMode(VF.Voice.Mode.SOFT).addTickables(padded);
+    });
+  });
+}
+
 // Lays the voices out across `width`, or wider when they run past it, and
 // returns the width used. The formatter keeps every note's own minimum width
 // while spacing by duration, so a bar that mixes demisemiquavers with long
@@ -1156,6 +1198,7 @@ function render(host, spec) {
   });
   const height = y;
 
+  alignClefs(VF, built);
   const allVoices = built.flatMap((b) => b.voices);
   const formatter = new VF.Formatter();
   built.forEach((b) => { if (b.voices.length) formatter.joinVoices(b.voices); });

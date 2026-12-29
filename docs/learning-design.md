@@ -182,8 +182,10 @@ What the app does for a learner, and why it works that way.
 - **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
   scales, intervals, chords and harmony, and the science of sound. Each opens with a sentence or two
   and something to play, and keeps longer reading below it or folded away. An explainer shows how one idea
-  works; the Playground is for making music, playing and practising. "Bars and beats" writes one row of quavers in any
-  time signature, so that the bar lines, beams and strong beats can be seen and heard to move. Lessons link to a page that
+  works; the Playground is for making music, playing and practising. "Bars and beats" plays each
+  time signature in a short written example that exaggerates its beats: the harmony changes at every bar line, and the only low
+  bass note comes on beat 1. The examples share their chords, so 3/8 and 6/8 can be compared. A few bars of real
+  music follow where a passage has a clear bass and chords. Lessons link to a page that
   goes with them. After an answer, the lesson opens over the question, with the explainer or
   Playground activity for that skill beside it if one practises or shows what was asked. Closing
   either returns to the feedback. Activities are not offered before an answer.
