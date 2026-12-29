@@ -96,7 +96,7 @@ which version you have and has a button to refresh it.
 When a question asks you to write notes, tapping a key writes them. It is put away in exams and the level
 check, and in aural questions until you answer.
 In browsers that support it, you can also connect a MIDI keyboard in Settings.
-Play your answers on it, tap rhythms, or see what you play named and written down in the Playground.
+Play your answers on it, tap rhythms, find intervals, or see what you play named and written down in the Playground.
 
 ## Good to know
 

@@ -14,7 +14,7 @@ import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
+  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate } = env;
   A.preload();
   host.appendChild(lessonCard(`
         <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. <b>Two semitones</b> make a tone (a major 2nd), <b>seven</b> a perfect 5th and <b>twelve</b> an octave.</p>
@@ -35,7 +35,6 @@ function build(host, env) {
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
 
   const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
-  const keyEls = keyboard.keys();
   card.appendChild(keyboard.el);
 
   const display = C.el(`<div class="iv-display muted" aria-live="polite">Tap a key to choose a starting note.</div>`);
@@ -57,10 +56,7 @@ function build(host, env) {
 
   function refresh() {
     keyboard.highlight([fromMidi, toMidi]);
-    keyEls.forEach((k) => {
-      const m = Number(k.dataset.midi);
-      k.classList.toggle("iv-span", toMidi !== null && (m - fromMidi) * (m - toMidi) < 0);
-    });
+    keyboard.span(fromMidi, toMidi);
 
     C.clear(btns);
     if (fromMidi === null) {
@@ -130,6 +126,9 @@ function build(host, env) {
   }, { hint: "Tap a key to place the selected note on the staff.", play: (midi) => ivEditor.play([midi]) });
   describeInterval();
   host.appendChild(buildCard);
+
+  const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
+  game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
 
   // Quick reference table of all simple intervals
   host.appendChild(lessonCard(`
