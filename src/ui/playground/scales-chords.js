@@ -3,8 +3,8 @@
 /* ui/playground/scales-chords.js - build/see/hear a scale, interval or triad.
  *
  * Pick a root and a structure; the staff, the audio and the on-screen keyboard
- * all update together. Switch clef, toggle technical degree names. Notes played on a
- * connected keyboard are named, and in Build they become the notes on the staff. Every control
+ * all update together. Switch clef, toggle technical degree names. Notes played on its
+ * keys, the floating piano or a connected keyboard are named, and in Build they become the notes on the staff. Every control
  * is a real form control or button, so it is fully keyboard-operable.
  *
  * Default export: the module's API object.
@@ -89,7 +89,7 @@ function render(view, ctx) {
   const stage = C.el(`<div class="card" id="pg-stage"></div>`);
   view.appendChild(stage);
   const kb = C.el(`<div class="card pg-kb" id="pg-kb"></div>`);
-  const keyboard = keyboardWidget.create({ label: "Keyboard", sound: true });
+  const keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onPress: tapped });
   kb.appendChild(keyboard.el);
   view.appendChild(kb);
 
@@ -107,12 +107,14 @@ function render(view, ctx) {
     },
     floating: {
       hint: pg.kind === "build" ? "Tap a key to add or remove that note." : `Tap a key to check it against the ${pg.kind}.`,
-      play(midi) {
-        if (editor) editor.toggle(midi); else played.innerHTML = nameAgainstShown(midi);
-      },
+      play: tapped,
     },
   });
   kb.appendChild(played);
+
+  function tapped(midi) {
+    if (editor) editor.toggle(midi); else played.innerHTML = nameAgainstShown(midi);
+  }
 
   // A played note as what is on the staff would spell it, and whether it belongs there.
   function nameAgainstShown(midi) {
@@ -168,7 +170,6 @@ function render(view, ctx) {
 
   function rebuildBuild() {
     C.clear(stage);
-    stage.appendChild(C.el(`<p class="muted text-small" style="margin:0 0 4px">Shape the notes: ← → to pick one, ↑ ↓ to move it by a line or space, + and ✕ to add or remove one, and the ♯ ♮ ♭ buttons (or the S, N and F keys) to change its accidental.</p>`));
     const caption = C.el(`<div class="deg-row" aria-live="polite" style="margin:8px 0"></div>`);
     editor = staffEditor.create({
       clef: pg.clef,

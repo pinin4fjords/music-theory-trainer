@@ -150,10 +150,10 @@ What the app does for a learner, and why it works that way.
   hard leap or no performance directions, take a little off, and matters of taste nothing. An
   examiner also marks shape and style, which the app can't, so the review lists points
   for the learner to judge by, and says what cost marks.
-- **Music labs**, tied into practice: six shared predict, manipulate/listen,
+- **Music labs**, tied into practice: seven shared predict, manipulate/listen,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings, metric
-  entrainment, and following one line of two. Every lab distinguishes calculated results, perceptual inference
+  entrainment, following one line of two, and the rules of four-part writing. Every lab distinguishes calculated results, perceptual inference
   and musical convention. One optional note per lab is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key
@@ -179,9 +179,8 @@ What the app does for a learner, and why it works that way.
   notes are written out only after the answer. A wrong answer brings a hint on how that
   choice would sound. "Replay slower" slows notes played in turn, and the lesson plays every interval
   and chord to compare.
-- **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
-  timbre, following one line, circle of fifths, temperament, minor forms, modes, keyboard semitones,
-  triads, clefs, note values and metre. Lessons and answer feedback link
+- **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
+  scales, intervals, chords and harmony, and the science of sound. Lessons and answer feedback link
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.

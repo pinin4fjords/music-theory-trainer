@@ -64,7 +64,7 @@ function build(host, env) {
   // Do it yourself: raise the 7th of A natural minor to reach harmonic minor.
   const diyCard = C.el(`<div class="card"></div>`);
   diyCard.appendChild(C.el(`<h2 class="card-title">Raise the 7th yourself</h2>`));
-  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. Move to the 7th note (G) with ← →, then press <b>♯</b> (or the S key) to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
+  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. The 7th note, G, is selected. Press <b>♯</b> (or the S key) to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
   const diyCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const gSharp = M.scale("A", "harmonicMinor")[6];
   const gNatural = M.scale("A", "naturalMinor")[6];

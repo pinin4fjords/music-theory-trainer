@@ -477,7 +477,7 @@ const definitions = [
     id: "break-the-rules",
     explainer: "break-the-rules",
     usesPiano: true,
-    title: "Break the rules of harmony",
+    title: "Change one thing in four chords",
     question: "What do the rules of four-part writing do for the sound?",
     predictionPrompt: "Predict which change you will notice most: parallel 5ths, a leading note that does not rise, or a different last chord.",
     controls: [

@@ -52,15 +52,22 @@ function render(main, ctx, arg) {
     if (target) { openExplainer(target); return () => stops.forEach((stop) => stop()); }
   }
 
-  const view = C.el(`<div class="view"><h1 tabindex="-1">Explainers &amp; labs</h1><p class="muted">Explore the mechanism, history and practice behind the theory. Labs let you predict, listen and compare the result without affecting mastery.</p></div>`);
+  const view = C.el(`<div class="view"><h1 tabindex="-1">Explainers &amp; labs</h1><p class="muted">See and hear why the theory works. Pages marked Lab let you guess first, then test it. Nothing here is marked.</p></div>`);
   main.appendChild(view);
-  const grid = C.el(`<div class="grid" style="margin-top:18px"></div>`);
-  ctx.content.explainers.forEach((e) => {
-    const hasLab = labsApi.forExplainer(e.id).length > 0;
-    const badge = hasLab ? `<span class="pill outline topic-badge">Lab</span>` : "";
-    grid.appendChild(C.cardButton(`${cardPictures.html(e.id)}<div class="topic-head"><h2 class="card-title">${e.title}</h2></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id), "picture-card"));
+  ctx.content.explainerGroups.forEach((group) => {
+    view.appendChild(C.el(`<h2 class="explainer-group">${group.title}</h2>`));
+    view.appendChild(gridOf(group.explainers));
   });
-  view.appendChild(grid);
+
+  function gridOf(shown) {
+    const grid = C.el(`<div class="grid"></div>`);
+    shown.forEach((e) => {
+      const hasLab = labsApi.forExplainer(e.id).length > 0;
+      const badge = hasLab ? `<span class="pill outline topic-badge">Lab</span>` : "";
+      grid.appendChild(C.cardButton(`${cardPictures.html(e.id)}<div class="topic-head"><h3 class="card-title">${e.title}</h3></div>${badge}<div class="why">${e.blurb}</div>`, () => ctx.router.navigate("explore", e.id), "picture-card"));
+    });
+    return grid;
+  }
 
   function openExplainer(e) {
     C.clear(main);

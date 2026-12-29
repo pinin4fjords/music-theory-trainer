@@ -15,7 +15,7 @@ function build(host, env) {
   const { C, A, playBtn, controls, lessonCard } = env;
   A.preload();
   host.appendChild(lessonCard(`
-        <p><b>Duration as proportion.</b> Note values are a hierarchy: each level is exactly half the one above. A <b>semibreve</b> lasts as long as <b>two minims</b>, four crotchets, eight quavers, or sixteen semiquavers. The diagram below shows this as proportional bars - each row is the same total length. Click any bar to hear a rhythm at that subdivision.</p>`));
+        <p><b>Duration as proportion.</b> Note values are a hierarchy: each level is exactly half the one above. A <b>semibreve</b> lasts as long as <b>two minims</b>, four crotchets, eight quavers, or sixteen semiquavers. The diagram below shows this as proportional bars - each row is the same total length. Tap any bar to hear a rhythm at that subdivision.</p>`));
 
   const BASE_NOTE = "A4";
 
@@ -28,7 +28,7 @@ function build(host, env) {
   ];
 
   const card = C.el(`<div class="card"></div>`);
-  card.appendChild(C.el(`<h2 class="card-title">Note value tree — click a row to hear it</h2>`));
+  card.appendChild(C.el(`<h2 class="card-title">Note value tree - tap a row to hear it</h2>`));
   const tree = C.el(`<div class="note-tree" role="group" aria-label="Note value tree"></div>`);
 
   rows.forEach(({ cls, count, label, short, step, dur }) => {
@@ -38,7 +38,7 @@ function build(host, env) {
       const bar = document.createElement("button");
       bar.type = "button";
       bar.className = `nt-bar ${cls}`;
-      bar.setAttribute("aria-label", `${label} (${count} per semibreve) - click to hear`);
+      bar.setAttribute("aria-label", `${label} (${count} per semibreve) - tap to hear`);
       if (i === 0 && short) bar.textContent = short;
       bar.addEventListener("click", () => A.sequence(notes, step, dur));
       row.appendChild(bar);
@@ -47,7 +47,7 @@ function build(host, env) {
   });
 
   card.appendChild(tree);
-  card.appendChild(C.el(`<p class="muted text-small" style="margin-top:10px">Each row is the same total duration as the others. Click any row to hear one semibreve worth of that subdivision.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small" style="margin-top:10px">Each row is the same total duration as the others. Tap any row to hear one semibreve worth of that subdivision.</p>`));
   host.appendChild(card);
 
   // Dotted notes supplement

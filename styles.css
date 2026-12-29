@@ -1656,6 +1656,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   .scale-grid td, .scale-grid th { padding: 6px 4px; }
 }
 
+/* --- Groups on the Explainers page --------------------------------------- */
+.explainer-group { margin: 30px 0 12px; }
+
 /* --- Interval keyboard (keyboard explainer) ------------------------------ */
 .kb-key.iv-span { background-color: var(--accent-soft); background-image: radial-gradient(circle at 50% calc(100% - 16px), var(--dot, var(--accent)) 5px, transparent 6px); }
 .kb-key.black.iv-span { --dot: var(--paper); background-color: var(--ink); }

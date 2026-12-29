@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { bootApp, buttonByText, connectedPiano, fakePiano, main } from "./app-harness.js";
+import { bootApp, buttonByText, connectedPiano, fakePiano, main, tapKey } from "./app-harness.js";
 import tunes from "../src/content/tunes.js";
 import rng from "../src/core/rng.js";
 import playground from "../src/ui/views/playground.js";
@@ -57,6 +57,20 @@ describe("a connected piano", () => {
     expect(text(".deg-chip")).toMatch(/ · major triad, first inversion$/);
     strike(60, 62, 67);
     expect(text(".deg-chip")).toContain("not a triad");
+  });
+
+  it("does with the keys on the page what it does with a connected piano", async () => {
+    const { inst } = await openBuild();
+    const tap = (midi) => tapKey(main().querySelector("#pg-kb"), midi);
+    const before = text(".deg-chip");
+    tap(75);
+    expect(text(".deg-chip")).not.toBe(before);
+    tap(75);
+    expect(text(".deg-chip")).toBe(before);
+    buttonByText(/^Scale$/).click();
+    tap(61);
+    expect(text(".pg-played")).toMatch(/not in this scale/);
+    inst.router.navigate("play");
   });
 
   it("copes with an arm laid along the keys", async () => {

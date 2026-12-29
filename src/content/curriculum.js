@@ -908,24 +908,34 @@ const grades = [
   },
 ];
 
-const explainers = [
-  { id: "monochord", title: "A string over a box", blurb: "Where pitch and the intervals come from." },
-  { id: "harmonic-series", title: "The harmonic series", blurb: "One string, many notes at once." },
-  { id: "consonance", title: "Why some intervals sound sweet", blurb: "Beating, critical bands and the roughness curve." },
-  { id: "cents", title: "Pitch is logarithmic", blurb: "Why we hear ratios, and what a cent is." },
-  { id: "timbre", title: "Timbre & the missing fundamental", blurb: "Tone colour as a recipe of harmonics." },
-  { id: "streaming", title: "One line among several", blurb: "What helps your ear pick one tune out of two." },
-  { id: "break-the-rules", title: "Break the rules", blurb: "Hear what the rules of harmony do by breaking them." },
-  { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },
-  { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Equal temperament vs just intonation." },
-  { id: "three-minors", title: "Why minor has three forms", blurb: "Natural, harmonic, melodic - and the awkward gap." },
-  { id: "modes", title: "Modes beyond major & minor", blurb: "Dorian, Phrygian and friends." },
-  { id: "keyboard", title: "Semitones on a keyboard", blurb: "Count the keys, name the interval." },
-  { id: "build-triads", title: "Build a triad", blurb: "Stack thirds yourself and hear the quality change." },
-  { id: "four-clefs", title: "The four clefs", blurb: "Same note, four different positions - middle C as your anchor." },
-  { id: "note-values", title: "Note values and duration", blurb: "The subdivision hierarchy from semibreve to semiquaver." },
-  { id: "metre", title: "How beats group", blurb: "Simple, compound and irregular - hear the pulse split in twos, threes and unequal groups." },
+// As the Explainers index shows them: what a beginner needs first, the physics last.
+const explainerGroups = [
+  { title: "Notes and rhythm", explainers: [
+    { id: "four-clefs", title: "The four clefs", blurb: "Same note, four different positions - middle C as your anchor." },
+    { id: "note-values", title: "How long notes last", blurb: "Hear a semibreve split into halves, quarters and smaller, and what a dot adds." },
+    { id: "metre", title: "How beats group", blurb: "Simple, compound and irregular - hear the pulse split in twos, threes and unequal groups." },
+  ] },
+  { title: "Keys and scales", explainers: [
+    { id: "circle-of-fifths", title: "The circle of fifths", blurb: "Where key signatures come from." },
+    { id: "three-minors", title: "Why minor has three forms", blurb: "Natural, harmonic, melodic - and the awkward gap." },
+    { id: "modes", title: "Modes beyond major & minor", blurb: "Play the seven modes and hear the note that makes each one different." },
+  ] },
+  { title: "Intervals, chords and harmony", explainers: [
+    { id: "keyboard", title: "How big is an interval?", blurb: "Tap two keys to count the semitones and name the interval, then build one on a staff." },
+    { id: "build-triads", title: "Build a triad", blurb: "Stack thirds yourself and hear the quality change." },
+    { id: "break-the-rules", title: "Break the rules of harmony", blurb: "Change one thing in four chords and hear what each rule of four-part writing is for." },
+    { id: "streaming", title: "Following one tune out of two", blurb: "Practise picking out one line while another plays." },
+  ] },
+  { title: "The science of sound", explainers: [
+    { id: "monochord", title: "How a string makes a note", blurb: "Shorten or tighten a string and hear the pitch change." },
+    { id: "harmonic-series", title: "The harmonic series", blurb: "One string, many notes at once." },
+    { id: "timbre", title: "Why instruments sound different", blurb: "Take harmonics out of a note, then hear one tune on many instruments." },
+    { id: "consonance", title: "Why close notes beat", blurb: "Move two notes closer together and listen for the beats." },
+    { id: "cents", title: "Why equal steps aren't equal in hertz", blurb: "Hear why an octave is a doubling, and what a cent measures." },
+    { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Compare a pure 3rd with a piano's, and hear why both can't fit." },
+  ] },
 ];
+const explainers = explainerGroups.flatMap((group) => group.explainers);
 
 // Link topics to a relevant "Why" explainer so the answer reveal can offer a
 // "dig deeper" thread into the science behind the question.
@@ -933,18 +943,18 @@ const EXPLAINER_FOR = {
   "g1-keys": "circle-of-fifths", "g2-keys": "circle-of-fifths", "g3-keys": "circle-of-fifths",
   "g4-key-signatures": "circle-of-fifths", "g5-key-id": "circle-of-fifths",
   "g3-melodic": "three-minors",
+  "g2-intervals": "keyboard", "g3-quality": "keyboard", "g4-intervals": "keyboard", "g5-intervals": "keyboard",
   "g4-chromatic": "keyboard",
-  "g5-intervals": "harmonic-series",
+  "g1-triad": "build-triads", "g2-triad": "build-triads", "g4-triads": "build-triads", "g6-triads": "build-triads",
+  "g2-rhythm": "note-values",
   "g1-notes": "four-clefs", "g4-alto-clef": "four-clefs", "g5-clefs": "four-clefs",
 };
 // A topic's lab brings its own explainer.
 const LAB_FOR = {
   "g1-time": "metric-entrainment", "g2-time": "metric-entrainment",
   "g3-compound": "metric-entrainment", "g4-time": "metric-entrainment", "g5-irregular": "metric-entrainment",
-  "g2-intervals": "string-pitch",
-  "g3-quality": "beating",
-  "g4-intervals": "frequency-cents",
   "g5-instruments": "harmonic-spectrum",
+  "g6-part-writing": "break-the-rules",
 };
 grades.forEach((g) => g.topics.forEach((t) => {
   if (lessonExamples.EXAMPLES[t.id]) t.examples = lessonExamples.EXAMPLES[t.id];
@@ -956,6 +966,6 @@ grades.forEach((g) => g.topics.forEach((t) => {
   }
 }));
 
-const api = { grades, explainers };
+const api = { grades, explainerGroups, explainers };
 
 export default api;
