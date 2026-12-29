@@ -282,8 +282,8 @@ An explainer page is a file in `src/ui/explainers/` that defines
 `explainers.register("my-id", build)` (importing `explainers` from
 `./registry.js`), and default-exports `{ build }`. Add a side-effect import to
 `src/ui/views/explainer.js` (`import "../explainers/my-id.js";`) next to the
-others, and list the explainer in the `explainers` index in
-`src/content/curriculum.js` so it appears in the Explainers grid.
+others, and add the explainer to the group it belongs with in
+`explainerGroups` in `src/content/curriculum.js` so it appears on the Explainers page.
 
 Its card, like each Playground card, needs a drawing of its own idea in
 `src/ui/card-pictures.js`; `test/card-pictures.dom.test.js` fails until it has one.

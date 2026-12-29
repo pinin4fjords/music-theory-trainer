@@ -117,14 +117,14 @@ describe("DOM - quiz flow & feedback", () => {
   });
 
   it("falls back to the Learn page when no explainer is available", () => {
-    const lessonTopic = instance.ctx.content.grades[0].topics.find((t) => t.id === "g1-triad");
+    const lessonTopic = instance.ctx.content.grades[0].topics.find((t) => t.id === "g1-stems");
     instance.router.navigate("quiz", { single: lessonTopic });
     answerCurrent();
     const dig = document.querySelector(".dig-deeper");
     expect(dig).toBeTruthy();
     dig.click();
     expect(instance.router.getCurrent()).toBe("learn");
-    expect(document.querySelector("#main h1").textContent).toMatch(/tonic triad/i);
+    expect(document.querySelector("#main h1").textContent).toMatch(/stems/i);
   });
 
   it("plays through a whole session and records the day's streak", () => {
@@ -1120,27 +1120,27 @@ describe("DOM - focused curriculum dashboard", () => {
 
   it("offers separate lesson and practice routes from a theory card", () => {
     instance.router.navigate("learn");
-    let card = document.querySelector('[data-curriculum-topic="g4-intervals"]');
+    let card = document.querySelector('[data-curriculum-topic="g4-time"]');
     expect(card.tagName).toBe("ARTICLE");
     expect([...card.querySelectorAll(".curriculum-card-action")].map((button) => button.textContent))
       .toEqual(["Lesson", "Practice", "Lab"]);
 
     card.querySelector('[aria-label^="Lesson:"]').click();
     expect(instance.router.getCurrent()).toBe("learn");
-    expect(instance.router.getParam()).toBe("g4-intervals");
+    expect(instance.router.getParam()).toBe("g4-time");
 
     instance.router.navigate("learn");
-    card = document.querySelector('[data-curriculum-topic="g4-intervals"]');
+    card = document.querySelector('[data-curriculum-topic="g4-time"]');
     card.querySelector('[aria-label^="Practice:"]').click();
     expect(instance.router.getCurrent()).toBe("quiz");
   });
 
   it("opens a topic lab directly from its curriculum card", () => {
     instance.router.navigate("learn");
-    const card = document.querySelector('[data-curriculum-topic="g4-intervals"]');
+    const card = document.querySelector('[data-curriculum-topic="g4-time"]');
     card.querySelector('[aria-label^="Lab:"]').click();
     expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel h2").textContent).toMatch(/cents/i);
+    expect(document.querySelector(".explainer-modal-panel h2").textContent).toMatch(/pulse become metre/);
   });
 
   it("offers a direct practice action on listening cards, with the lesson beside it", () => {

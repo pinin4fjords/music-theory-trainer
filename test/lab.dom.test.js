@@ -109,22 +109,22 @@ describe("DOM - shared music labs", () => {
   });
 
   it("links a lesson directly to its relevant lab in the explainer modal", () => {
-    instance.router.navigate("learn", "g4-intervals");
+    instance.router.navigate("learn", "g1-time");
     const button = document.querySelector(".dig-deeper");
-    expect(button.textContent).toMatch(/Try lab: Frequency, ratios and cents/);
+    expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
     button.click();
     expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Frequency, ratios and cents/);
+    expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Hear a pulse become metre/);
     expect(document.querySelector(".explainer-modal-body > .card:not(.music-lab)")).toBeNull();
   });
 
   it("links answer feedback to a lab without awarding lab mastery", () => {
-    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g4-intervals");
+    const topic = content.grades.flatMap((grade) => grade.topics).find((item) => item.id === "g1-time");
     instance.router.navigate("quiz", { single: topic });
     answerCurrent();
     const button = document.querySelector(".reveal .dig-deeper");
     expect(button).toBeTruthy();
-    expect(button.textContent).toMatch(/Try lab: Frequency, ratios and cents/);
+    expect(button.textContent).toMatch(/Try lab: Hear a pulse become metre/);
     expect(instance.store.get().labNotes).toEqual({});
   });
 });

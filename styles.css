@@ -1093,7 +1093,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* --- Playground --------------------------------------------------------- */
 .pg-panel { display: flex; flex-direction: column; gap: 14px; }
 .pg-opts { display: flex; flex-wrap: wrap; gap: 14px; }
-.explainer-group { margin: 30px 0 12px; }
 .pg-field { display: flex; flex-direction: column; gap: 4px; color: var(--ink-soft); }
 .pg-toggle { display: flex; align-items: center; gap: 8px; font-size: var(--text-small); color: var(--ink-soft); }
 .pg-toggle input { accent-color: var(--accent); }
@@ -1656,6 +1655,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 @media (max-width: 560px) {
   .scale-grid td, .scale-grid th { padding: 6px 4px; }
 }
+
+/* --- Groups on the Explainers page --------------------------------------- */
+.explainer-group { margin: 30px 0 12px; }
 
 /* --- Interval keyboard (keyboard explainer) ------------------------------ */
 .kb-key.iv-span { background-color: var(--accent-soft); background-image: radial-gradient(circle at 50% calc(100% - 16px), var(--dot, var(--accent)) 5px, transparent 6px); }
