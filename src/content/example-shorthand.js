@@ -48,13 +48,19 @@ const bass = (notes, extra) => Object.assign({ clef: "bass", notes }, extra);
 const inKey = (key, mode, extra) => Object.assign({ keySignature: M.keySignature(key, mode) }, extra);
 
 const grand = (upper, lower) => ({ brace: true, staves: [upper, lower] });
-// One line of notes on a piano's two staves, from middle C up on the upper one, or on one stave if they all fit.
+// Notes and chords on a piano's two staves, from middle C up on the upper one, or on one stave if they all fit.
 const MIDDLE_C = 60;
-const acrossStaves = (notes) => {
+const acrossStaves = (columns) => {
   const isUpper = (n) => M.spelledToMidi(n) >= MIDDLE_C;
-  if (notes.every(isUpper)) return treble(notes);
-  if (!notes.some(isUpper)) return bass(notes);
-  const on = (wanted) => notes.map((n) => (isUpper(n) === wanted ? n : { rest: true }));
+  const heads = columns.flat();
+  if (heads.every(isUpper)) return treble(columns);
+  if (!heads.some(isUpper)) return bass(columns);
+  const on = (wanted) => columns.map((column) => {
+    const [first, ...others] = [].concat(column).filter((n) => isUpper(n) === wanted);
+    const { duration } = [].concat(column)[0];
+    const timed = { ...(first || { rest: true }), ...(duration && { duration }) };
+    return others.length ? [timed, ...others] : timed;
+  });
   return grand(treble(on(true)), bass(on(false)));
 };
 // A major key's signature on a stave for each of `clefs`.

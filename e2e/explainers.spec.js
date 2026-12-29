@@ -86,3 +86,14 @@ test("a changed setting stops the music that no longer matches it", async ({ pag
   await page.locator("#main select").first().selectOption({ index: 1 });
   await expectSilence(page);
 });
+
+test("the circle of 5ths and the pitch ruler light with the sound, and clear after it", async ({ page }) => {
+  await open(page, "explore/temperament");
+  await page.getByRole("button", { name: "C, then B♯" }).click();
+  await expect(page.locator(".playing .csp-arrival.sounded")).toBeAttached();
+  await expect(page.locator(".playing")).toHaveCount(0);
+  await open(page, "explore/harmonic-series");
+  await page.getByRole("button", { name: "Hear 4, 5 and 6 together" }).click();
+  await expect(page.locator(".playing .prs-dot.sounded")).toHaveCount(3);
+  await expect(page.locator(".playing .staff-sounding.sounded")).toHaveCount(3);
+});

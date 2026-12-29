@@ -46,6 +46,9 @@ describe("music lab models", () => {
     expect(string("120", "4").headline).toBe("A, an octave above the open string");
     expect(string("120", "1", "4").headline).toBe("A, an octave below the open string");
     expect(string("60", "4").headline).toBe("A, two octaves above the open string");
+    expect(string("117").headline).toBe("A little higher than the open string");
+    expect(string("85", "1", "2").headline).toBe("A little lower than the open string");
+    expect(string("120", "1", "4").text).toBe("This string vibrates half as fast as the open string.");
     expect(string("80").visual).toEqual({ kind: "string", notes: ["A2", "E3"], share: 2 / 3, label: "67% of the string is vibrating." });
   });
 
@@ -61,7 +64,7 @@ describe("music lab models", () => {
     expect(result.audio.levels).toEqual([1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6]);
     expect(result.headline).toMatch(/Nothing sounds at 110 Hz/);
     expect(result.text).toMatch(/110 hertz itself is missing/);
-    expect(result.visual).toMatchObject({ note: "A2", partialNumbers: [2, 3, 4, 5, 6] });
+    expect(result.visual).toMatchObject({ notes: ["A2", "A3", "E4", "A4", "C#5", "E5"], partialNumbers: [2, 3, 4, 5, 6] });
   });
 
   it("follows either line, and softens the other one", () => {

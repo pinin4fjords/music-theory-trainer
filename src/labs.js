@@ -150,7 +150,7 @@ const ABOVE_A = [
 const OPEN_A = 45; // A2, in MIDI
 /** The piano note nearest `hz`: its name, how far it is from the A `from`, and how many cents off the piano's it is. */
 function nearestNote(hz, from = OPEN_A) {
-  const exact = OPEN_A + 12 * Math.log2(hz / music.midiToFreq(OPEN_A));
+  const exact = music.hzToMidi(hz);
   const midi = Math.round(exact);
   const name = ABOVE_A[(midi - OPEN_A + 120) % 12][0];
   const steps = Math.abs(midi - from);
@@ -159,7 +159,7 @@ function nearestNote(hz, from = OPEN_A) {
   const cents = Math.round((exact - midi) * 100);
   return {
     midi, name, cents, note: `${name}${Math.floor(midi / 12) - 1}`,
-    interval: steps ? `${interval} ${midi > from ? "above" : "below"}` : interval,
+    interval,
     offset: cents ? `${Math.abs(cents)} ${Math.abs(cents) === 1 ? "cent" : "cents"} ${cents > 0 ? "higher" : "lower"} than the piano's` : "the same as the piano's",
   };
 }
@@ -170,6 +170,12 @@ const PARTIAL_LEVEL = (n) => 1 / n;
 // An open string tuned to A2.
 const OPEN_STRING = { cm: 120, kgPerMetre: 0.005 };
 OPEN_STRING.newtons = (2 * (OPEN_STRING.cm / 100) * music.midiToFreq(OPEN_A)) ** 2 * OPEN_STRING.kgPerMetre;
+
+function stringHeadline({ midi, name, interval, cents }) {
+  if (midi !== OPEN_A) return `${music.prettyAccidentals(name)}, ${interval} ${midi > OPEN_A ? "above" : "below"} the open string`;
+  return cents ? `A little ${cents > 0 ? "higher" : "lower"} than the open string` : "A, the same as the open string";
+}
+const speedOf = (times) => ({ 1: "as fast", 0.5: "half as fast" }[times] || `${times} times as fast`);
 
 const definitions = [
   {
@@ -186,11 +192,11 @@ const definitions = [
     ],
     presetsLabel: "Compare",
     presets: [
-      { label: "Low A + 110 Hz", values: { base: "45", step: "add" } },
-      { label: "Middle A + 110 Hz", values: { base: "57", step: "add" } },
-      { label: "High A + 110 Hz", values: { base: "69", step: "add" } },
-      { label: "Low A, up an octave", values: { base: "45", step: "octave" } },
-      { label: "High A, up an octave", values: { base: "69", step: "octave" } },
+      { label: "110 Hz + 110 Hz", values: { base: "45", step: "add" } },
+      { label: "220 Hz + 110 Hz", values: { base: "57", step: "add" } },
+      { label: "440 Hz + 110 Hz", values: { base: "69", step: "add" } },
+      { label: "110 Hz, up an octave", values: { base: "45", step: "octave" } },
+      { label: "440 Hz, up an octave", values: { base: "69", step: "octave" } },
     ],
     calculate(values) {
       const midi = Number(values.base);
@@ -201,14 +207,14 @@ const definitions = [
       const notes = [nearestNote(lower).note, reached.note];
       const name = music.prettyAccidentals(reached.name);
       return {
-        headline: `A to ${name}: ${reached.interval.replace(/ above$/, "")}`,
+        headline: `A to ${name}: ${reached.interval}`,
         values: [
           ["Frequencies", `${Math.round(lower)} Hz to ${Math.round(upper)} Hz`],
           ["Difference", `${Math.round(upper - lower)} Hz`],
           ["Interval size", `${cents} cents`],
           [`This ${name}`, reached.offset],
         ],
-        text: `From A at ${Math.round(lower)} hertz up to ${name} at ${Math.round(upper)} hertz is ${reached.interval.replace(/ above$/, "")}, or ${cents} cents. The difference is ${Math.round(upper - lower)} hertz.`,
+        text: `From A at ${Math.round(lower)} hertz up to ${name} at ${Math.round(upper)} hertz is ${reached.interval}, or ${cents} cents. The difference is ${Math.round(upper - lower)} hertz.`,
         visual: { kind: "pitch-ratio", notes, midis: [midi, midi + cents / 100], cents },
         audio: { kind: "sequence", frequencies: [lower, upper], gap: 0.7, duration: 0.7, starts: startsOf(notes), beatSec: 0.7 },
       };
@@ -248,7 +254,7 @@ const definitions = [
           ? `Both strings vibrate ${round(first, 1)} times a second, so they sound as one steady note.`
           : `The strings vibrate ${round(first, 1)} and ${round(second, 1)} times a second. Together, they make ${round(beats, 1)} loudness peak${beats === 1 ? "" : "s"} each second.`,
         visual: { kind: "beats", note: STRING_NOTES.find(({ hz }) => hz === first).note, beats },
-        audio: { kind: "chord", frequencies: [first, second], duration: 12 },
+        audio: { kind: "chord", slides: true, frequencies: [first, second], duration: 12 },
       };
     },
     lenses: {
@@ -272,7 +278,7 @@ const definitions = [
     controls: [
       {
         id: "fundamental", label: "Note", type: "select", value: "57",
-        options: [{ value: "45", label: "Low A (110 Hz)" }, { value: "57", label: "A below middle C (220 Hz)" }, { value: "69", label: "A above middle C (440 Hz)" }],
+        options: [{ value: "45", label: "Low A (110 Hz)" }, { value: "57", label: "A below middle C (220 Hz)" }],
       },
       {
         id: "spectrum", label: "Harmonics you hear", type: "select", value: "full",
@@ -297,12 +303,14 @@ const definitions = [
       const partialNumbers = { full: [1, 2, 3, 4, 5, 6], missing: [2, 3, 4, 5, 6], odd: [1, 3, 5], one: [1] }[values.spectrum];
       const frequencies = partialNumbers.map((n) => fundamental * n);
       const missing = !partialNumbers.includes(1);
+      const harmonics = [1, 2, 3, 4, 5, 6].map((n) => nearestNote(fundamental * n).note);
+      const chord = partialNumbers.map((n) => harmonics[n - 1]).join("+");
       return {
         headline: missing ? `Nothing sounds at ${fundamental} Hz. Is it still an A?` : `An A, from ${partialNumbers.length === 1 ? "one harmonic" : `${partialNumbers.length} harmonics`}`,
         values: [],
         text: `You are hearing harmonics ${partialNumbers.join(", ")}, at ${frequencies.join(", ")} hertz.${missing ? ` ${fundamental} hertz itself is missing.` : ""}`,
-        visual: { kind: "spectrum", note: nearestNote(fundamental).note, fundamental, partialNumbers, level: PARTIAL_LEVEL },
-        audio: { kind: "chord", frequencies, duration: 2.4, type: "sine", levels: partialNumbers.map(PARTIAL_LEVEL), starts: [0], beatSec: 1 },
+        visual: { kind: "spectrum", notes: harmonics, fundamental, partialNumbers, level: PARTIAL_LEVEL },
+        audio: { kind: "chord", frequencies, duration: 2.4, type: "sine", levels: partialNumbers.map(PARTIAL_LEVEL), starts: startsOf([chord]), beatSec: 1 },
       };
     },
     lenses: {
@@ -340,12 +348,12 @@ const definitions = [
       const notes = [nearestNote(open).note, reached.note];
       const name = music.prettyAccidentals(reached.name);
       return {
-        headline: reached.midi === OPEN_A ? "A, the same as the open string" : `${name}, ${reached.interval} the open string`,
+        headline: stringHeadline(reached),
         values: [
           ["Frequency", `${Math.round(frequency)} Hz`],
           ["Open string", `${open} Hz`],
         ],
-        text: `This string vibrates ${round(frequency / open, 2)} times as fast as the open string.${reached.cents ? ` Its ${name} is ${reached.offset}.` : ""}`,
+        text: `This string vibrates ${speedOf(round(frequency / open, 2))} as the open string.${reached.cents ? ` Its ${name} is ${reached.offset}.` : ""}`,
         visual: { kind: "string", notes, share, label: `${Math.round(share * 100)}% of the string is vibrating.` },
         audio: { kind: "sequence", frequencies: [open, frequency], gap: 0.9, duration: 0.9, type: "string", starts: startsOf(notes), beatSec: 0.9 },
       };

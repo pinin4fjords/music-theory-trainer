@@ -16,6 +16,7 @@
  *   const stop = mic.startPitchDetection(({ midi, cents, exact, clarity }) => { … });
  *   stop(); // stop the detector
  */
+import music from "./music.js";
 
 // Minimum autocorrelation clarity to trust a pitch reading (0–1). A sung
 // note over background noise can read as low as this.
@@ -24,9 +25,6 @@ const MIN_CLARITY = 0.8;
 const BUFFER_SIZE = 2048;
 // Time from one pitch reading to the next (ms).
 const PITCH_HOP_MS = 80;
-// A4 = 440 Hz (MIDI 69).
-const A4_HZ = 440;
-const A4_MIDI = 69;
 
 // Below this RMS (about -46 dBFS) a frame is treated as silence: autocorrelation
 // reads a faint hum or a distant TV as perfectly clear, so clarity alone can't
@@ -51,13 +49,9 @@ function isAvailable() {
 
 // --- Pitch maths --------------------------------------------------------
 
-function hzToMidi(hz) {
-  return A4_MIDI + 12 * Math.log2(hz / A4_HZ);
-}
-
 // Returns the nearest integer MIDI note and cent offset (-50 to +50).
 function midiAndCents(hz) {
-  const exact = hzToMidi(hz);
+  const exact = music.hzToMidi(hz);
   const midi = Math.round(exact);
   const cents = Math.round((exact - midi) * 100);
   return { midi, cents };
@@ -306,7 +300,6 @@ const api = {
   stop,
   ONSET_HOP_MS,
   PITCH_HOP_MS,
-  hzToMidi,
   detectPitch,
   MIN_CLARITY,
 };

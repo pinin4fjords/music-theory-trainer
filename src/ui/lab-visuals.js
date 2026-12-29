@@ -75,22 +75,23 @@ function beating(visual) {
     </svg>`;
 }
 
-function spectrum({ note, fundamental, partialNumbers, level }) {
+function spectrum({ notes, fundamental, partialNumbers, level }) {
+  const names = shorthand.line(notes.join(" ")).map((note) => music.prettyName(note));
   const active = new Set(partialNumbers);
   const bars = [];
   for (let n = 1; n <= 6; n++) {
     const x = 60 + (n - 1) * 82;
     const height = round(90 * level(n));
-    bars.push(`<rect class="${active.has(n) ? "lab-spectrum-bar is-active" : "lab-spectrum-implied"}" x="${x}" y="${round(108 - height)}" width="24" height="${height}" rx="3"/>
-        <text class="lab-visual-value" x="${x + 12}" y="128" text-anchor="middle">${n}</text>
+    bars.push(`<rect class="${active.has(n) ? "lab-spectrum-bar" : "lab-spectrum-implied"}" x="${x}" y="${round(108 - height)}" width="24" height="${height}" rx="3"/>
+        <text class="lab-visual-value" x="${x + 12}" y="128" text-anchor="middle">${n}: ${names[n - 1]}</text>
         <text class="lab-visual-small" x="${x + 12}" y="146" text-anchor="middle">${fundamental * n} Hz</text>`);
   }
-  return `${stavesFor([note])}
+  return `${stavesFor([`${partialNumbers.map((n) => notes[n - 1]).join("+")}:w`])}
     <svg class="lab-diagram lab-spectrum" viewBox="0 0 560 154" role="img" aria-label="How loud each harmonic is. Harmonics ${partialNumbers.join(", ")} are sounding, each softer than the one below it.">
       <line class="lab-spectrum-axis" x1="34" y1="108" x2="534" y2="108"/>
       ${bars.join("")}
     </svg>
-    <p class="lab-visual-caption">Taller bars are louder.${partialNumbers.length < 6 ? " Dashed ones are silent." : ""}</p>`;
+    <p class="lab-visual-caption">The stave shows the notes that are sounding. Taller bars are louder.${partialNumbers.length < 6 ? " Dashed ones are silent." : ""}</p>`;
 }
 
 // The part that sounds runs from the finger to the bridge, as on a violin or guitar.

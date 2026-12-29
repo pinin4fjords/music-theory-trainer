@@ -16,7 +16,8 @@
  *        sound: { sound, beatSec }, as given to audio.events(). Unless `starts` lists
  *        the beat that each note or chord starts on, in the order they are drawn, or null for one not played,
  *        `sound` has one event for each. With `heads`, each event is one
- *        notehead, from the lowest of the first chord up.
+ *        notehead, from the lowest of the first chord up. `marks` selects something else to light,
+ *        such as the places on a diagram; its style goes under `.playing .sounded`.
  *   play(audio, host, follow) -> plays and lights the staves in `host`, for a button elsewhere
  *   evenly(notes, beatSec) -> the `follow` for a tune of even notes
  *   together(notes) -> the `follow` for one chord
@@ -33,9 +34,9 @@ function colourWhilePlaying(audio, node) {
   stops.push(audio.onCut(done), audio.onPlayingChange((playing) => { if (!playing) done(); }));
 }
 
-function lightInTurn(audio, node, { sound, beatSec, starts = sound.map((event) => event.at), heads = false }) {
+function lightInTurn(audio, node, { sound, beatSec, starts = sound.map((event) => event.at), heads = false, marks = heads ? ".staff-sounding .vf-notehead" : ".staff-sounding" }) {
   // Found as each one sounds, since a stave shown a moment ago may not be drawn yet.
-  const notes = () => node.querySelectorAll(heads ? ".staff-sounding .vf-notehead" : ".staff-sounding");
+  const notes = () => node.querySelectorAll(marks);
   node.querySelectorAll(".sounded").forEach((note) => note.classList.remove("sounded"));
   starts.forEach((at, i) => {
     if (at === null) return;

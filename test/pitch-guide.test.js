@@ -127,7 +127,7 @@ describe("the singing exercises", () => {
   });
 
   it("stay in the range the microphone reads, and need no double sharps or flats", () => {
-    const [lowest, highest] = [audioInput.hzToMidi(65), audioInput.hzToMidi(1050)];
+    const [lowest, highest] = [M.hzToMidi(65), M.hzToMidi(1050)];
     lines.forEach(([, , notes]) => notes.forEach((n) => {
       expect(Math.abs(n.accidental)).toBeLessThan(2);
       expect(M.spelledToMidi(n)).toBeGreaterThan(lowest);

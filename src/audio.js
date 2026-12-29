@@ -105,8 +105,10 @@ let wave = null;
 // A note with its first partials, each softer than the last. A triangle wave lacks the even ones,
 // and beats between two notes come from the partials that nearly match.
 function stringWave() {
-  const loudness = Float32Array.from({ length: PARTIALS + 1 }, (_, n) => (n ? 1 / n : 0));
-  wave = wave || ctx.createPeriodicWave(new Float32Array(PARTIALS + 1), loudness);
+  if (!wave) {
+    const loudness = Float32Array.from({ length: PARTIALS + 1 }, (_, n) => (n ? 1 / n : 0));
+    wave = ctx.createPeriodicWave(new Float32Array(PARTIALS + 1), loudness);
+  }
   return wave;
 }
 

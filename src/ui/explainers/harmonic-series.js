@@ -28,10 +28,14 @@ function build(host, env) {
   const card = C.el(`<div class="card"><h2 class="card-title">Eight notes inside a low A</h2></div>`);
   const hz = (n) => FUNDAMENTAL * n;
   const spec = shorthand.acrossStaves(shorthand.above(shorthand.line(PARTIALS.map((p) => p.note).join(" ")), PARTIALS.map((_, i) => i + 1)));
-  const stave = card.appendChild(C.el(`<div class="staff-wrap">${notation.staffHTML(spec)}</div>`));
+  card.appendChild(C.el(`<div class="staff-wrap">${notation.staffHTML(spec)}</div>`));
   const starts = staffSound.startsOf(spec);
-  const light = (partials, beatSec, start) => playableStaff.play(A, stave, { starts: starts.map((at) => (partials.includes(at) ? (beatSec ? at : 0) : null)), beatSec: beatSec || 1 }, start);
   const all = PARTIALS.map((_, i) => i);
+  // Each note lights on the stave and on the ruler below.
+  const light = (partials, beatSec, start) => playableStaff.play(A, host, {
+    marks: ".staff-sounding, .prs-dot", beatSec: beatSec || 1,
+    starts: [...starts, ...all].map((at) => (partials.includes(at) ? (beatSec ? at : 0) : null)),
+  }, start);
   const row = controls();
   row.append(
     playBtn("Play all eight in turn", () => light(all, STEP_SEC, () => A.freqSequence(all.map((i) => hz(i + 1)), STEP_SEC, STEP_SEC, "sine"))),
@@ -66,7 +70,7 @@ function partialRuler() {
   // Vertical log-scale ruler showing 8 partials of A2 (110 Hz).
   // Log scale: pitch height is proportional to log2(freq).
   const partials = PARTIALS.map(({ note }, i) => ({ note: note.slice(0, -1).replace("#", "♯"), hz: FUNDAMENTAL * (i + 1) }));
-  const GAP_LABELS = ["octave", "P5", "P4", "M3", "m3", "~m3", "~M2"];
+  const GAP_LABELS = ["octave", "perfect 5th", "perfect 4th", "major 3rd", "minor 3rd", "under a minor 3rd", "over a tone"];
 
   // Map log2(hz) to y pixel. High pitch = small y (top of SVG).
   const logMin = Math.log2(110), logMax = Math.log2(880); // 3 octaves
@@ -99,7 +103,7 @@ function partialRuler() {
 
   return `<div class="partial-ruler">
 <svg viewBox="0 0 220 300" class="partial-ruler-svg" role="img"
-  aria-label="Pitch ruler showing 8 partials on a logarithmic scale. Gaps decrease from octave at bottom to major 2nd at top.">
+  aria-label="Pitch ruler showing 8 partials on a logarithmic scale. The gaps shrink from an octave at the bottom to a little over a tone at the top.">
   <line x1="${X_AXIS}" y1="${TOP}" x2="${X_AXIS}" y2="${BOT}" class="prs-axis"/>
   ${rows}
   ${brackets}

@@ -999,8 +999,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-beat-sum { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
 
 .lab-spectrum-axis { stroke: var(--line-mark); stroke-width: 1.5; }
-.lab-spectrum-bar { fill: var(--line-mark); }
-.lab-spectrum-bar.is-active { fill: var(--accent); }
+.lab-spectrum-bar { fill: var(--accent); }
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 
 .lab-string-box { fill: var(--paper); stroke: var(--line-strong); stroke-width: 1.5; }
@@ -1591,7 +1590,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .comma-spiral-svg { width: 100%; max-width: 320px; margin: 6px auto 4px; display: block; }
 .csp-ref { fill: none; stroke: var(--line-mark); stroke-dasharray: 5 3; stroke-width: 1.5; }
 .csp-node { fill: var(--paper); stroke: var(--line-mark); stroke-width: 1.5; }
-.csp-node.sounded { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+.playing .csp-node.sounded { fill: var(--accent); stroke: var(--accent); }
+.playing .csp-node.sounded + text { fill: var(--btn-fg); }
 .csp-label { fill: var(--ink); font-size: 11.5px; font-weight: 700; font-family: inherit; }
 .csp-arrival { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
 .csp-arrival-label { fill: var(--accent); font-size: 10px; font-weight: 700; font-family: inherit; }
@@ -1603,7 +1603,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .partial-ruler { display: flex; justify-content: center; margin: 14px 0 4px; }
 .partial-ruler-svg { width: 100%; max-width: 320px; display: block; }
 .prs-axis, .prs-tick { stroke: var(--line-mark); stroke-width: 1.5; }
-.prs-dot { fill: var(--accent); }
+.prs-dot { fill: var(--line-mark); }
+.playing .prs-dot.sounded { fill: var(--accent); }
 .prs-bracket { fill: none; stroke: var(--line-mark); stroke-width: 1.5; }
 .prs-label { fill: var(--ink); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .prs-hz { fill: var(--ink-faint); font-size: 9.5px; font-family: inherit; }

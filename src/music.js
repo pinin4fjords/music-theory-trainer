@@ -93,6 +93,11 @@ function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
+/** Fractional between two notes. */
+function hzToMidi(hz) {
+  return 69 + 12 * Math.log2(hz / 440);
+}
+
 function noteToFreq(name) {
   return midiToFreq(noteToMidi(name));
 }
@@ -621,7 +626,7 @@ const compoundName = (name) => (parseIntervalName(name).number > 8 ? `compound $
 const api = {
   LETTERS, LETTER_SEMITONES, ACCIDENTAL, DEGREE_NAMES, SCALE_STEPS,
   MAJOR_SIGNATURES, SHARP_ORDER, FLAT_ORDER, BEAT_UNIT,
-  noteToMidi, midiToFreq, noteToFreq, midiToName, midiToSpelled, pcOf, pitchClass, scaleOffsets,
+  noteToMidi, midiToFreq, hzToMidi, noteToFreq, midiToName, midiToSpelled, pcOf, pitchClass, scaleOffsets,
   spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, prettyName, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, plainSpelling, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,

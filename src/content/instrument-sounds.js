@@ -5,14 +5,16 @@
  * Default export: the module's API object.
  *   NAMES            the instruments that can be heard, as data/instruments.js names them
  *   families(grade)  those met by a grade, [{ family, names }]
- *   tune             the tune as a stave to draw
+ *   staveFor(name)   the tune as that instrument plays it, as a stave to draw
  *   tuneOn(name)     the tune as audio.events() takes it, at a pitch that suits the instrument
  */
+import M from "../music.js";
 import staffSound from "../staff-sound.js";
 import instrumentsData from "./data/instruments.js";
 import shorthand from "./example-shorthand.js";
 
-const { line, treble } = shorthand;
+const { line, treble, bass } = shorthand;
+const LOWEST_TREBLE = 57;
 
 const TUNE = line("C4 E4 G4 A4:8 G4:8 E4 D4 C4:h");
 const DRUM_NOTES = line("C3 G2:8 G2:8 C3 G2 C3:h");
@@ -30,11 +32,14 @@ function families(grade) {
     .map(({ family, list }) => ({ family, names: list.map((i) => i.name).filter((name) => NAMES.includes(name)) }));
 }
 
-function tuneOn(name) {
+/** What an instrument plays, on a stave that suits it. */
+function staveFor(name) {
   const notes = name === "timpani" ? DRUM_NOTES : TUNE.map((n) => ({ ...n, octave: n.octave + OCTAVES[name] }));
-  return staffSound.soundOf(treble(notes), name);
+  return Math.min(...notes.map(M.spelledToMidi)) < LOWEST_TREBLE ? bass(notes) : treble(notes);
 }
 
-const api = { NAMES, families, tune: treble(TUNE), tuneOn };
+const tuneOn = (name) => staffSound.soundOf(staveFor(name), name);
+
+const api = { NAMES, families, staveFor, tuneOn };
 
 export default api;

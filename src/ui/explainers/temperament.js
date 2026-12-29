@@ -17,39 +17,35 @@ import explainers from "./registry.js";
 const STEP_SEC = 0.55;
 // Up a pure 5th each time, or down a pure 4th to stay within an octave of the start.
 const FIFTHS = Array.from({ length: 13 }, (_, n) => 1.5 ** n / 2 ** Math.floor(Math.log2(1.5 ** n)));
-const COMMA = 1.5 ** 12 / 2 ** 7;
-FIFTHS[12] = COMMA;
+const COMMA = FIFTHS[12];
 
 function build(host, env) {
   const { C, M, A, playBtn, controls, lessonCard, more } = env;
   host.appendChild(lessonCard(`<p>A piano's major 3rds are a little wider than pure ones. Play both and listen for the wobble.</p>`));
-  const card = C.el(`<div class="card"><h2 class="card-title">Hear a major 3rd, two ways</h2></div>`);
+  const card = C.el(`<div class="card"><h2 class="card-title">Hear a major 3rd, three ways</h2></div>`);
   const third = shorthand.line("C3+E3:w");
   const stave = card.appendChild(C.el(`<div class="staff-wrap">${notation.staffHTML(shorthand.bass(third))}</div>`));
   const low = M.noteToFreq("C3");
   const playThird = (ratio) => playableStaff.play(A, stave, { starts: [0], beatSec: 1 }, () => A.freqChord([low, low * ratio], 3, { type: "string" }));
   const row1 = controls();
-  row1.append(playBtn("Pure 3rd", () => playThird(5 / 4)), playBtn("The piano's 3rd", () => playThird(2 ** (4 / 12))));
+  row1.append(playBtn("Pure 3rd", () => playThird(5 / 4)), playBtn("The piano's 3rd", () => playThird(2 ** (4 / 12))), playBtn("From four pure 5ths", () => playThird(1.5 ** 4 / 4)));
   card.appendChild(row1);
-  card.appendChild(C.el(`<p>The pure 3rd is still. The piano's wobbles about five times a second, because its E is higher by about a seventh of a semitone.</p>`));
+  card.appendChild(C.el(`<p>The pure 3rd is still. The piano's wobbles about five times a second, because its E is higher by about a seventh of a semitone. Go up four pure 5ths from C and you reach an E that is higher again.</p>`));
   host.appendChild(card);
 
   const card2 = C.el(`<div class="card"><h2 class="card-title">Why the circle won't close</h2>
     <p>Tune twelve pure 5ths, one after another, from C. You should come back to C, but the last note, B♯, is too high by about a quarter of a semitone.</p></div>`);
   const circle = card2.appendChild(C.el(commaSpiral()));
   const middleC = M.noteToFreq("C4");
-  const light = (nodes, stepSec) => {
-    const all = [...circle.querySelectorAll(".csp-node")];
-    all.forEach((node) => node.classList.remove("sounded"));
-    nodes.forEach((n, i) => A.after(() => {
-      all.forEach((node, at) => node.classList.toggle("sounded", at === n || (stepSec === 0 && nodes.includes(at))));
-    }, i * stepSec * 1000));
-  };
+  // `starts` has the beat that each place on the circle lights on, from C round to B♯.
+  const onCircle = (starts, beatSec, start) => playableStaff.play(A, circle, { starts, beatSec, marks: ".csp-node" }, start);
+  const pair = [middleC, middleC * COMMA];
+  const cAndBSharp = (at) => FIFTHS.map((_, n) => ({ 0: 0, 12: at }[n] ?? null));
   const row2 = controls();
   row2.append(
-    playBtn("Tune twelve 5ths", () => { A.freqSequence(FIFTHS.map((ratio) => middleC * ratio), STEP_SEC, STEP_SEC, "string"); light(FIFTHS.map((_, n) => n), STEP_SEC); }),
-    playBtn("C, then B♯", () => { A.freqSequence([middleC, middleC * COMMA], 0.9, 0.9, "string"); light([0, 12], 0.9); }),
-    playBtn("Both together", () => { A.freqChord([middleC, middleC * COMMA], 3, { type: "string" }); light([0, 12], 0); }),
+    playBtn("Tune twelve 5ths", () => onCircle(FIFTHS.map((_, n) => n), STEP_SEC, () => A.freqSequence(FIFTHS.map((ratio) => middleC * ratio), STEP_SEC, STEP_SEC, "string"))),
+    playBtn("C, then B♯", () => onCircle(cAndBSharp(1), 0.9, () => A.freqSequence(pair, 0.9, 0.9, "string"))),
+    playBtn("Both together", () => onCircle(cAndBSharp(0), 1, () => A.freqChord(pair, 3, { type: "string" }))),
   );
   card2.appendChild(row2);
   card2.appendChild(C.el(`<p class="muted text-small">The notes drop an octave when they climb too far. The gap, called the <b>Pythagorean comma</b>, is drawn much wider than it is.</p>`));
@@ -57,8 +53,7 @@ function build(host, env) {
   host.appendChild(card2);
   host.appendChild(more(`
         <p><b>Pure intervals.</b> <b>Just intonation</b> tunes chosen intervals to simple ratios, such as 3:2 for a 5th and 5:4 for a major 3rd. That stops the wobble. Whether it sounds better also depends on the music and on what you are used to.</p>
-        <p><b>Why not tune a piano pure?</b> It would be sweet in one key and sour in distant ones.</p>
-        <p><b>A third kind of 3rd.</b> Go up four pure 5ths from C and you reach E. Brought down two octaves, it makes a major 3rd wider still than the piano's.</p>`));
+        <p><b>Why not tune a piano pure?</b> It would be sweet in one key and sour in distant ones.</p>`));
 }
 
 function commaSpiral() {
