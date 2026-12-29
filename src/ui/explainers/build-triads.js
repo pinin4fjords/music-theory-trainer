@@ -54,7 +54,7 @@ function build(host, env) {
   card.appendChild(editor.el);
   const row = controls();
   row.appendChild(playBtn("Play chord", playChord));
-  row.appendChild(playBtn("Arpeggiate", () => A.sequence(byPitch(editor.getNotes()), 0.28, 0.34)));
+  row.appendChild(playBtn("Arpeggiate", () => playableStaff.play(A, editor.el, { ...playableStaff.evenly(byPitch(editor.getNotes()), 0.3), heads: true })));
   card.appendChild(row);
   followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => placed(() => editor.play(held)),
     { hint: "Tap a key to place the selected note.", play: (midi) => placed(() => editor.toggle(midi)) });

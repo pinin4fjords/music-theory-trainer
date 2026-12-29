@@ -14,8 +14,8 @@ A two-layer accuracy check over the curriculum's verifiable claims.
 
 ## Issue 75 - science and history audit
 
-The music labs add a third, visible accuracy layer. Every lab separates, in the box under
-"How it works", which starts open:
+The music labs add a third, visible accuracy layer. Every lab separates these, in the box
+under "How it works", which starts open. The first is set out only where the figures shown don't speak for themselves:
 
 - **Measured or calculated:** controlled settings and deterministic model output.
 - **Inferred:** a perceptual or real-instrument conclusion drawn from the model.

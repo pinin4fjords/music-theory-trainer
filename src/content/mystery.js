@@ -43,15 +43,19 @@ function heard(ex) {
 /** What music of a period often has. */
 const habitsOf = (period, excerpts) => excerpts.find((ex) => ex.facts.period.name === period).facts.period.evidence;
 
-// The last clue leaves two periods, side by side in time, and says what tells them apart.
-function choiceOfTwo(ex, excerpts) {
+// The last clue leaves two periods: the right one and the nearest in time that has not been guessed.
+function choiceOfTwo(ex, wrong) {
   const at = PERIODS.indexOf(ex.facts.period.name);
-  const other = rngApi.create(ex.id).pick([at - 1, at + 1].filter((i) => PERIODS[i]));
-  const [first, second] = [at, other].sort((a, b) => a - b).map((i) => PERIODS[i]);
-  return `It is ${first} or ${second}. ${first} music often has ${habitsOf(first, excerpts)}. ${second} music often has ${habitsOf(second, excerpts)}.`;
+  const distance = (i) => Math.abs(i - at);
+  const open = PERIODS.map((_, i) => i).filter((i) => i !== at && !wrong.includes(PERIODS[i]));
+  const near = open.filter((i) => distance(i) === Math.min(...open.map(distance)));
+  if (near.length === 0) return null;
+  const [first, second] = [at, rngApi.create(ex.id).pick(near)].sort((a, b) => a - b).map((i) => PERIODS[i]);
+  return `It is ${first} or ${second}.`;
 }
 
-const clues = (ex, excerpts) => heard(ex).concat(choiceOfTwo(ex, excerpts));
+/** The clue after `given` others, once the periods in `wrong` are ruled out, or null if there are none left. */
+const clue = (ex, given, wrong) => heard(ex)[given] ?? (given === heard(ex).length ? choiceOfTwo(ex, wrong) : null);
 
 function suits(ex) {
   const events = excerptsApi.events(ex);
@@ -77,6 +81,6 @@ function pieceFor(day, excerpts) {
   return pool.length ? rngApi.create(`mystery-${period}`).shuffle(pool)[round % pool.length] : null;
 }
 
-const api = { pieceFor, clues, heard, habitsOf };
+const api = { pieceFor, clue, heard, habitsOf };
 
 export default api;

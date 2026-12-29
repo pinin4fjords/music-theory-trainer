@@ -25,7 +25,6 @@ function render(host, visual) {
   host.innerHTML = renderers[visual.kind](visual);
 }
 
-const named = (name) => music.parseSpelled(name.slice(0, -1), Number(name.slice(-1)));
 const stavesFor = (names) => `<div class="staff-wrap">${notation.staffHTML(shorthand.acrossStaves(shorthand.line(names.join(" "))))}</div>`;
 
 // Every key is drawn as wide as the next, so that equal distances are equal intervals.
@@ -38,7 +37,7 @@ function pitchRatio({ notes, midis, cents }) {
     keys.push(`<rect class="lab-ruler-key${BLACK_KEYS.has(midi % 12) ? " is-black" : ""}" x="${round(middle(midi) - RULER.width / 2)}" y="44" width="${RULER.width}" height="44"/>`);
   }
   const [low, high] = midis.map(middle);
-  const names = notes.map((name) => music.prettyName(named(name)));
+  const names = shorthand.line(notes.join(" ")).map((note) => music.prettyName(note));
   return `${stavesFor(notes)}
     <svg class="lab-diagram lab-pitch-ruler" viewBox="0 0 560 116" role="img" aria-label="${names[0]} to ${names[1]} on a row of piano keys, ${cents} cents apart.">
       ${keys.join("")}
@@ -66,7 +65,7 @@ function beating(visual) {
     bottom.push(`${i ? "L" : "M"}${round(x)} ${round(99 + envelope)}`);
   }
   const label = `A loudness wave with ${round(visual.beats, 1)} ${visual.beats === 1 ? "beat" : "beats"} in one second.`;
-  return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", notes: [{ ...named(visual.note), duration: "w" }] })}</div>
+  return `<div class="staff-wrap">${notation.staffHTML({ clef: "treble", notes: shorthand.line(`${visual.note}:w`) })}</div>
     <svg class="lab-diagram lab-beat-diagram" viewBox="0 62 560 88" role="img" aria-label="${label}">
       <line class="lab-beat-axis" x1="28" y1="99" x2="532" y2="99"/>
       <path class="lab-beat-envelope" d="${top.join(" ")}"/>
@@ -128,14 +127,13 @@ function lines(visual) {
 function chords(visual) {
   const VALUES = { 1: "q", 2: "h" };
   const split = visual.chords[0].length / 2;
-  const { bracket } = visual;
-  const isMarked = (name, i) => visual.marked.some(([chord, note]) => chord === i && note === name);
+  const { bracket, marked } = visual;
+  const isMarked = (name, i) => marked.some(([chord, note]) => chord === i && note === name);
   const stave = (clef, from, to) => ({
     clef,
-    ...(bracket && bracket.clef === clef && { brackets: [bracket.span] }),
+    ...(bracket && bracket.clef === clef && { brackets: [[marked[0][0], marked.at(-1)[0], bracket.label]] }),
     notes: visual.chords.map((parts, i) => parts.slice(from, to).map((name) => ({
-      ...named(name),
-      duration: VALUES[visual.beats[i]], picked: isMarked(name, i),
+      ...shorthand.line(`${name}:${VALUES[visual.beats[i]]}`)[0], picked: isMarked(name, i),
     }))),
   });
   return `<div class="staff-wrap">${notation.staffHTML({ brace: true, staves: [stave("treble", split, split * 2), stave("bass", 0, split)] })}</div>`;

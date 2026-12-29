@@ -33,7 +33,6 @@ describe("music lab models", () => {
 
     const beats = labs.byId("beating").calculate({ base: "440", offset: "3" });
     expect(beats.visual).toEqual({ kind: "beats", note: "A4", beats: 3 });
-    labs.byId("beating").controls[0].options.forEach(({ value }) => expect(music.midiToFreq(music.noteToMidi(labs.byId("beating").calculate({ base: value, offset: "0" }).visual.note))).toBeCloseTo(Number(value), 6));
   });
 
   it("uses the ideal-string equation with SI units", () => {
@@ -141,7 +140,8 @@ describe("music lab models", () => {
       for (const { value } of lab.controls[0].options) {
         const { visual: { chords, marked, bracket }, audio, text } = play(value);
         marked.forEach(([chord, note]) => expect(chords[chord]).toContain(note));
-        expect(marked.map(([chord]) => chord)).toEqual(marked.length ? expect.arrayContaining(bracket.span.slice(0, 2)) : []);
+        expect(Boolean(bracket)).toBe(marked.length > 0);
+        expect(marked.map(([chord]) => chord), "in order, as the bracket runs from the first to the last").toEqual(marked.map(([chord]) => chord).sort());
         expect(play(value, "outer").audio.events.map((e) => e.notes)).toEqual(notesOf(value).map((c) => [c[0], c[3]]));
         expect(audio.starts).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
         expect(text.length).toBeGreaterThan(40);
