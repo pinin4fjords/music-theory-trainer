@@ -1,17 +1,46 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/dig-deeper.js - the way from a topic to the explainer or lab behind it.
+/* ui/dig-deeper.js - the way from a topic to its lesson, and to the explainer,
+ * lab or Playground activity that goes with it, over the page being read.
  *
  * Default export: the module's API object.
  *   link(html, onClick) -> the button, styled as a link with an arrow
- *   openLab(ctx, lab, trigger) opens a lab in a modal over the page
- *   button(ctx, topic, { opener, onOpen }) -> a link that opens the topic's
- *        explainer or lab in a modal, or null if it has neither. `onOpen` runs
- *        first; focus goes back to `opener` on closing, by default the link.
+ *   openPage(ctx, page, { opener, grade }) opens a page (content/study-pages.js)
+ *        in a modal. Going on to another page, or starting it again, stays in the modal.
+ *   button(ctx, topic, { objectiveId, play, opener, onOpen }) -> a link that opens
+ *        the skill's page, or its topic's; null if there is none, or if it is a
+ *        Playground activity and `play` is false. `onOpen` runs first; focus
+ *        goes back to `opener` on closing, by default the link.
  */
+import studyPages from "../content/study-pages.js";
 import labs from "../labs.js";
 import labApi from "./lab.js";
 import explainerView from "./views/explainer.js";
+import playground from "./views/playground.js";
+
+const KINDS = {
+  explore: {
+    find: (ctx, id) => ctx.content.explainers.find((e) => e.id === id),
+    verb: "Dig deeper",
+    render: (body, ctx, { id }) => explainerView.render(body, ctx, id),
+  },
+  lab: {
+    find: (_ctx, id) => labs.byId(id),
+    verb: "Try lab",
+    render: (body, ctx, lab) => { body.appendChild(labApi.render(lab, ctx)); },
+  },
+  play: {
+    find: (_ctx, id) => playground.ACTIVITIES.find((a) => a.id === id),
+    verb: "Try it yourself",
+    render: (body, ctx, activity) => playground.open(body, ctx, activity),
+  },
+};
+
+function resolve(ctx, page) {
+  const [kind, id] = (page || "").split("/");
+  const found = Object.hasOwn(KINDS, kind) && KINDS[kind].find(ctx, id);
+  return found ? { ...KINDS[kind], found } : null;
+}
 
 function link(html, onClick) {
   const btn = document.createElement("button");
@@ -22,28 +51,43 @@ function link(html, onClick) {
   return btn;
 }
 
-function openLab(ctx, lab, trigger) {
-  ctx.C.openExplainerModal(trigger).body.appendChild(labApi.render(lab, ctx));
+function openPage(ctx, page, { opener = null, grade = null } = {}) {
+  const { C } = ctx;
+  let leave = null;
+  const stop = () => { if (leave) leave(); leave = null; };
+  const modal = C.openExplainerModal(opener, { onClose: stop });
+  show(page);
+
+  function show(shown) {
+    stop();
+    ctx.audio.cancel();
+    C.clear(modal.body);
+    const { found, render } = resolve(ctx, shown);
+    const router = { ...ctx.router, navigate, refresh: () => show(shown) };
+    const left = render(modal.body, { ...ctx, router, playGrade: grade }, found);
+    leave = typeof left === "function" ? left : null;
+    const heading = modal.body.querySelector("h1, h2");
+    if (heading) C.focus(heading);
+  }
+
+  function navigate(view, arg) {
+    if (arg && resolve(ctx, `${view}/${arg}`)) { show(`${view}/${arg}`); return; }
+    modal.close();
+    if (arg || !Object.hasOwn(KINDS, view)) ctx.router.navigate(view, arg);
+  }
 }
 
-function button(ctx, topic, { opener = null, onOpen = () => {} } = {}) {
-  const explainer = (ctx.content.explainers || []).find((e) => e.id === topic.explainer);
-  if (!explainer) return null;
-  const lab = topic.lab && labs.byId(topic.lab);
-  const btn = link(lab ? `Try lab: ${lab.title}` : `Dig deeper: ${explainer.title}`, () => {
+function button(ctx, topic, { objectiveId, play = true, opener = null, onOpen = () => {} } = {}) {
+  const page = studyPages.pageFor(topic, objectiveId);
+  const target = resolve(ctx, page);
+  if (!target || (!play && target.verb === KINDS.play.verb)) return null;
+  const btn = link(`${target.verb}: ${target.found.title}`, () => {
     onOpen();
-    if (lab) { openLab(ctx, lab, opener || btn); return; }
-    let leave = null;
-    const modal = ctx.C.openExplainerModal(opener || btn, { onClose: () => { if (leave) leave(); } });
-    const navigate = (view, arg) => {
-      modal.close();
-      if (view !== "explore" || arg) ctx.router.navigate(view, arg);
-    };
-    leave = explainerView.render(modal.body, { ...ctx, router: { ...ctx.router, navigate } }, explainer.id);
+    openPage(ctx, page, { opener: opener || btn, grade: topic.grade });
   });
   return btn;
 }
 
-const api = { link, openLab, button };
+const api = { link, openPage, button };
 
 export default api;

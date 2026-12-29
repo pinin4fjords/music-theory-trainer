@@ -30,7 +30,6 @@
  */
 import N from "../notation.js";
 import curriculum from "../core/curriculum-manifest.js";
-import labs from "../labs.js";
 import helpers from "./helpers.js";
 import examForms from "./exam-forms.js";
 import vocabulary from "./vocabulary.js";
@@ -937,33 +936,9 @@ const explainerGroups = [
 ];
 const explainers = explainerGroups.flatMap((group) => group.explainers);
 
-// Link topics to a relevant "Why" explainer so the answer reveal can offer a
-// "dig deeper" thread into the science behind the question.
-const EXPLAINER_FOR = {
-  "g1-keys": "circle-of-fifths", "g2-keys": "circle-of-fifths", "g3-keys": "circle-of-fifths",
-  "g4-key-signatures": "circle-of-fifths", "g5-key-id": "circle-of-fifths",
-  "g3-melodic": "three-minors",
-  "g2-intervals": "keyboard", "g3-quality": "keyboard", "g4-intervals": "keyboard", "g5-intervals": "keyboard",
-  "g4-chromatic": "keyboard",
-  "g1-triad": "build-triads", "g2-triad": "build-triads", "g4-triads": "build-triads", "g6-triads": "build-triads",
-  "g2-rhythm": "note-values",
-  "g1-notes": "four-clefs", "g4-alto-clef": "four-clefs", "g5-clefs": "four-clefs",
-};
-// A topic's lab brings its own explainer.
-const LAB_FOR = {
-  "g1-time": "metric-entrainment", "g2-time": "metric-entrainment",
-  "g3-compound": "metric-entrainment", "g4-time": "metric-entrainment", "g5-irregular": "metric-entrainment",
-  "g5-instruments": "harmonic-spectrum",
-  "g6-part-writing": "break-the-rules",
-};
 grades.forEach((g) => g.topics.forEach((t) => {
   if (lessonExamples.EXAMPLES[t.id]) t.examples = lessonExamples.EXAMPLES[t.id];
   if (microLessons.LESSONS[t.id]) t.microLessons = microLessons.LESSONS[t.id];
-  if (EXPLAINER_FOR[t.id]) t.explainer = EXPLAINER_FOR[t.id];
-  if (LAB_FOR[t.id]) {
-    t.lab = LAB_FOR[t.id];
-    t.explainer = labs.byId(t.lab).explainer;
-  }
 }));
 
 const api = { grades, explainerGroups, explainers };

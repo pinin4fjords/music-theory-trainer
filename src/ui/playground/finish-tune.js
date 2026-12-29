@@ -35,7 +35,7 @@ function tuneFrom(grade, seed, i) {
 
 function render(view, ctx) {
   const { C, notation: N } = ctx;
-  const { grade } = ctx.store.settings();
+  const grade = ctx.playGrade ?? ctx.store.settings().grade;
   const work = works.get(grade) || tuneFrom(grade, ctx.rng.create(ctx.seed).seed, 0);
   if (!work) {
     view.appendChild(C.musicMissing());

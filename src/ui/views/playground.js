@@ -27,14 +27,20 @@ const ACTIVITIES = [
   { id: "scales-chords", title: "Scales and chords", blurb: "Build a scale, interval or triad. See it, hear it and find it on the keyboard.", render: scalesChords.render },
 ];
 
+/** Fills `view` with an activity under its heading. `ctx.playGrade`, where set, is the grade to play at. */
+function open(view, ctx, activity) {
+  const { C } = ctx;
+  view.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${activity.title}</h1>`));
+  return activity.render(view.appendChild(C.el("<div></div>")), ctx);
+}
+
 function render(main, ctx, arg) {
   const { C } = ctx;
   const activity = ACTIVITIES.find((a) => a.id === arg);
   const view = main.appendChild(C.el(`<div class="view"></div>`));
   if (activity) {
     view.appendChild(C.button("← Playground", () => ctx.router.navigate("play"), { className: "ghost" }));
-    view.appendChild(C.el(`<h1 tabindex="-1" style="margin-top:14px">${activity.title}</h1>`));
-    return activity.render(view.appendChild(C.el("<div></div>")), ctx);
+    return open(view, ctx, activity);
   }
   view.appendChild(C.el(`<h1 tabindex="-1">Playground</h1>`));
   view.appendChild(C.el(`<p class="muted">Music to play with. Nothing here is marked or changes your progress.</p>`));
@@ -44,6 +50,6 @@ function render(main, ctx, arg) {
   });
 }
 
-const api = { ACTIVITIES, render };
+const api = { ACTIVITIES, open, render };
 
 export default api;

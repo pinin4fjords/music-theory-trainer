@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/learn.js - the Theory side of Learn, and the lesson page both sides use. */
-import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";
 import curriculumDashboard from "../curriculum-dashboard.js";
 import visuals from "../progress-visuals.js";
 import instrumentSounds from "../instrument-sounds.js";
 import lessonExample from "../lesson-example.js";
 import digDeeper from "../dig-deeper.js";
+import studyPages from "../../content/study-pages.js";
 import studyLinks from "../study-links.js";
 
 // Renders the lesson for `topicId` from `grades` and returns true, or false
@@ -46,7 +46,7 @@ function render(main, ctx, arg) {
     intro: (shown) => gradeIntro.card(ctx, shown, { inLearn: true }),
     onLesson: (topic) => ctx.router.navigate("learn", topic.id),
     onPractice: (topic, grade) => ctx.router.navigate("quiz", { single: Object.assign({}, topic, { grade }) }),
-    onLab: (topic, grade, trigger) => digDeeper.openLab(ctx, labs.byId(topic.lab), trigger),
+    onLab: (topic, grade, trigger) => digDeeper.openPage(ctx, studyPages.pageFor(topic), { opener: trigger }),
   });
 }
 

@@ -34,7 +34,7 @@ const count = (n) => `${n} ${n === 1 ? "note" : "notes"}`;
 
 function nextPhrase(ctx) {
   if (!turn) turn = { seed: ctx.rng.create(ctx.seed).seed, at: 0 };
-  const { grade } = ctx.store.settings();
+  const grade = ctx.playGrade ?? ctx.store.settings().grade;
   const order = rngApi.create(turn.seed).shuffle(phrases.pieces(grade));
   return order.length ? phrases.build(grade, order[turn.at++ % order.length]) : null;
 }

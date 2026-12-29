@@ -73,7 +73,7 @@ function answerText({ given, wanted, way, name }) {
 
 function render(view, ctx) {
   const { C, audio, notation: N } = ctx;
-  const { grade } = ctx.store.settings();
+  const grade = ctx.playGrade ?? ctx.store.settings().grade;
   if (!turn) turn = { seed: ctx.rng.create(ctx.seed).seed, at: 0, run: 0 };
   let asked, tried, found, keyboard;
 
