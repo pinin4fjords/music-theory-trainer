@@ -3,8 +3,8 @@
 /* ui/playground/scales-chords.js - build/see/hear a scale, interval or triad.
  *
  * Pick a root and a structure; the staff, the audio and the on-screen keyboard
- * all update together. Switch clef, toggle technical degree names. Notes played on a
- * connected keyboard are named, and in Build they become the notes on the staff. Every control
+ * all update together. Switch clef, toggle technical degree names. Notes played on its
+ * keys, the floating piano or a connected keyboard are named, and in Build they become the notes on the staff. Every control
  * is a real form control or button, so it is fully keyboard-operable.
  *
  * Default export: the module's API object.

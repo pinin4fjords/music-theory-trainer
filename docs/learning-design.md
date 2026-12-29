@@ -179,9 +179,8 @@ What the app does for a learner, and why it works that way.
   notes are written out only after the answer. A wrong answer brings a hint on how that
   choice would sound. "Replay slower" slows notes played in turn, and the lesson plays every interval
   and chord to compare.
-- **Interactive explainers** cover the monochord, harmonic series, consonance, cents,
-  timbre, following one line, circle of fifths, temperament, minor forms, modes, keyboard semitones,
-  triads, clefs, note values and metre. Lessons and answer feedback link
+- **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
+  scales, intervals, chords and harmony, and the science of sound. Lessons and answer feedback link
   directly to a relevant lab or explainer.
 - **First-run onboarding** (a one-step grade picker) and a per-topic **finish-screen
   breakdown** so a session opens and closes with structure.

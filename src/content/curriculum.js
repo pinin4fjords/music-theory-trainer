@@ -923,14 +923,14 @@ const explainerGroups = [
   { title: "Intervals, chords and harmony", explainers: [
     { id: "keyboard", title: "How big is an interval?", blurb: "Tap two keys to count the semitones and name the interval, then build one on a staff." },
     { id: "build-triads", title: "Build a triad", blurb: "Stack thirds yourself and hear the quality change." },
-    { id: "break-the-rules", title: "Break the rules of harmony", blurb: "Hear what goes wrong when four-part writing breaks a rule." },
+    { id: "break-the-rules", title: "Break the rules of harmony", blurb: "Change one thing in four chords and hear what each rule of four-part writing is for." },
     { id: "streaming", title: "Following one tune out of two", blurb: "Practise picking out one line while another plays." },
   ] },
   { title: "The science of sound", explainers: [
     { id: "monochord", title: "How a string makes a note", blurb: "Shorten or tighten a string and hear the pitch change." },
     { id: "harmonic-series", title: "The harmonic series", blurb: "One string, many notes at once." },
     { id: "timbre", title: "Why instruments sound different", blurb: "Take harmonics out of a note, then hear one tune on many instruments." },
-    { id: "consonance", title: "Why some intervals sound smooth", blurb: "Move two notes closer together and listen for the beats." },
+    { id: "consonance", title: "Why close notes beat", blurb: "Move two notes closer together and listen for the beats." },
     { id: "cents", title: "Why equal steps aren't equal in hertz", blurb: "Hear why an octave is a doubling, and what a cent measures." },
     { id: "temperament", title: "Why pianos are slightly out of tune", blurb: "Compare a pure 3rd with a piano's, and hear why both can't fit." },
   ] },
@@ -943,17 +943,16 @@ const EXPLAINER_FOR = {
   "g1-keys": "circle-of-fifths", "g2-keys": "circle-of-fifths", "g3-keys": "circle-of-fifths",
   "g4-key-signatures": "circle-of-fifths", "g5-key-id": "circle-of-fifths",
   "g3-melodic": "three-minors",
-  "g2-intervals": "keyboard", "g3-quality": "keyboard", "g4-chromatic": "keyboard",
-  "g1-triad": "build-triads", "g4-triads": "build-triads",
-  "g1-rhythm": "note-values", "g2-rhythm": "note-values",
-  "g5-intervals": "harmonic-series",
+  "g2-intervals": "keyboard", "g3-quality": "keyboard", "g4-intervals": "keyboard", "g5-intervals": "keyboard",
+  "g4-chromatic": "keyboard",
+  "g1-triad": "build-triads", "g2-triad": "build-triads", "g4-triads": "build-triads", "g6-triads": "build-triads",
+  "g2-rhythm": "note-values",
   "g1-notes": "four-clefs", "g4-alto-clef": "four-clefs", "g5-clefs": "four-clefs",
 };
 // A topic's lab brings its own explainer.
 const LAB_FOR = {
   "g1-time": "metric-entrainment", "g2-time": "metric-entrainment",
   "g3-compound": "metric-entrainment", "g4-time": "metric-entrainment", "g5-irregular": "metric-entrainment",
-  "g4-intervals": "frequency-cents",
   "g5-instruments": "harmonic-spectrum",
   "g6-part-writing": "break-the-rules",
 };

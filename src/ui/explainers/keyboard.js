@@ -17,7 +17,8 @@ function build(host, env) {
   const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
   A.preload();
   host.appendChild(lessonCard(`
-        <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. Count the semitones between two notes and you know the interval. <b>Two semitones</b> = a tone (major 2nd). <b>Seven</b> = a perfect 5th. <b>Twelve</b> = an octave.</p>
+        <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. <b>Two semitones</b> make a tone (a major 2nd), <b>seven</b> a perfect 5th and <b>twelve</b> an octave.</p>
+        <p><b>Letters give the number, semitones the exact size.</b> C–E and C♯–E♭ are both 3rds, as each spans three letters, but one is four semitones and the other two. Keys have no letters, so this keyboard can only give the usual name for each distance. The staff below tells the spellings apart.</p>
         <p><b>How to use this.</b> Tap one key, then another. The interval name and semitone count appear below the keyboard. Each key sounds as you press it, and the play buttons repeat your notes.</p>`));
 
   const INTERVAL_NAMES = [
@@ -32,7 +33,6 @@ function build(host, env) {
 
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
-  card.appendChild(C.el(`<p class="muted text-small">Tap any two of these keys to name the interval between them.</p>`));
 
   const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
   const keyEls = keyboard.keys();
