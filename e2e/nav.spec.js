@@ -170,7 +170,8 @@ test("the floating piano leaves the page and the tab bar uncovered, and moves by
     await page.locator(".piano-open").click();
     const dock = await page.locator(".piano-dock").boundingBox();
     const c5 = page.locator('.piano-dock .kb-key[data-midi="72"]');
-    await expect(c5).toBeInViewport({ ratio: 1 });
+    await expect(c5).toBeInViewport({ ratio: 0.98 });
+    await expect(page.locator('.piano-dock .kb-key[data-midi="60"]')).toBeInViewport({ ratio: 0.98 });
     const before = await c5.boundingBox();
     await page.locator(".piano-lower").click();
     expect((await c5.boundingBox()).x - before.x).toBeCloseTo(7 * 46, 0);

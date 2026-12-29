@@ -150,7 +150,7 @@ for (const [name, width, height] of [["phone", 390, 664], ["small phone", 320, 5
       };
       const card = C.el(`<div class="card"></div>`);
       document.getElementById("main").replaceChildren(card);
-      build.render(card, { buildTask }, C, {}, () => {}, null, {});
+      build.render(card, { buildTask }, C, {}, () => {}, null, { piano: false });
     });
     const box = (selector) => page.locator(selector).boundingBox();
     const buttons = page.locator(".staff-editor-btn");

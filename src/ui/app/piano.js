@@ -18,7 +18,8 @@ import C from "../components.js";
 import keyboardWidget from "../keyboard.js";
 
 const LOWEST = 21, HIGHEST = 108;
-const MIDDLE = { from: 60, to: 84 };
+// As much as an upright phone has room for, at a size a finger can hit.
+const MIDDLE = { from: 60, to: 72 };
 const OCTAVE_KEYS = 12;
 
 function create({ doc }) {
