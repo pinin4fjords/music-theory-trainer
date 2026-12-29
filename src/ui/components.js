@@ -70,12 +70,14 @@ function scrollToTop() { page().scrollTop = 0; }
 
 // The part of the window that sticky and fixed bars leave uncovered: the
 // header, with any strip of tabs beneath it, at the top and, at the bottom, the open piano
-// and a phone's tab bar.
+// and a phone's tab bar. A dialog covers the header and the tabs.
 // Anything marked data-pinned covers `node` too where it sticks above it.
 function visibleBand(node) {
   const height = globalThis.innerHeight || 0;
   let top = 0, bottom = height;
-  document.querySelectorAll("header.appbar, nav.subtabs, nav.tabs, .piano-dock").forEach((bar) => {
+  const panel = node.closest(".explainer-modal-panel");
+  if (panel) ({ top, bottom } = panel.getBoundingClientRect());
+  document.querySelectorAll(panel ? ".piano-dock" : "header.appbar, nav.subtabs, nav.tabs, .piano-dock").forEach((bar) => {
     const r = bar.getBoundingClientRect();
     if (!r.height) return;
     if (r.top + r.bottom < height) top = Math.max(top, r.bottom);
@@ -90,10 +92,14 @@ function visibleBand(node) {
   return { top, bottom };
 }
 
+// What scrolls to bring `node` into view: the dialog it is in, or the page.
+const scrollerOf = (node) => node.closest(".explainer-modal-panel") || page();
+
 // Scrolls down just far enough to show `start` through `end`, without pushing
 // `keep` (the learner's answer) above the visible band, unless that would
 // leave the beginning of `start` hidden.
 function scrollToShow(start, end, keep) {
+  const scroller = scrollerOf(start);
   const bars = visibleBand(start);
   const band = { top: bars.top + 8, bottom: bars.bottom - 8 };
   const s = start.getBoundingClientRect();
@@ -102,7 +108,7 @@ function scrollToShow(start, end, keep) {
   const room = keep.getBoundingClientRect().top - band.top;
   const glimpse = s.top + Math.min(s.height, 96) - band.bottom;
   const delta = Math.max(Math.min(needed, room), glimpse);
-  if (delta > 0) page().scrollTop += delta;
+  if (delta > 0) scroller.scrollTop += delta;
 }
 
 // Keeps `node`'s height in the CSS variable `name` on `host`, for what sticks

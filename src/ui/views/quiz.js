@@ -149,20 +149,33 @@ function render(main, ctx, arg) {
   function lessonLink(topic, label, options) {
     const found = findLesson(topic.id);
     if (!found) return digDeeper.button(ctx, topic, options);
-    const { lesson } = found;
-    const btn = digDeeper.link(`${label}: ${lesson.title}`, () => {
+    const { play = true } = options;
+    const btn = digDeeper.link(`${label}: ${found.lesson.title}`, () => {
       const modal = C.openExplainerModal(btn, { label: "Lesson" });
-      modal.body.append(C.el(`<h2>${lesson.title}</h2>`), ...learnView.lessonParts(ctx, lesson));
-      // A lesson's own links to a page would otherwise leave the session.
-      modal.body.addEventListener("click", (e) => {
-        const a = /** @type {Element} */ (e.target).closest('a[href^="#play/"], a[href^="#explore/"]');
-        if (!a) return;
-        e.preventDefault();
-        modal.close();
-        digDeeper.openPage(ctx, a.getAttribute("href").slice(1), { opener: btn, grade: topic.grade });
-      });
+      show(found.lesson);
       const dig = digDeeper.button(ctx, topic, { ...options, opener: btn, onOpen: modal.close });
       if (dig) modal.body.appendChild(dig);
+
+      function show(lesson) {
+        C.clear(modal.body);
+        const heading = C.el(`<h2 tabindex="-1">${lesson.title}</h2>`);
+        modal.body.append(heading, ...learnView.lessonParts(ctx, lesson));
+        modal.body.querySelectorAll('a[href^="#"]').forEach((a) => keepHere(a));
+        return heading;
+      }
+
+      // Following a lesson's own link would leave the session.
+      function keepHere(a) {
+        const [view, id] = a.getAttribute("href").slice(1).split("/");
+        if (view === "play" && !play) { a.replaceWith(...a.childNodes); return; }
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          const other = findLesson(id);
+          if (other) { C.focus(show(other.lesson)); return; }
+          modal.close();
+          digDeeper.openPage(ctx, `${view}/${id}`, { opener: btn, grade: topic.grade, play });
+        });
+      }
     });
     return btn;
   }

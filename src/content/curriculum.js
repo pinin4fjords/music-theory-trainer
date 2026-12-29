@@ -23,8 +23,7 @@
  *
  * Every topic has question generators. exam-coverage.js lists what Grades 6-8 leave out.
  *
- * Also holds the "Why" explainer index and the maps linking topics to an
- * explainer or a music lab.
+ * Also holds the "Why" explainer index. study-pages.js links topics to it.
  *
  * This is the file to grow. The engine (session, srs, ui) is content-agnostic.
  */
