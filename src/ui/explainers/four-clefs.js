@@ -12,10 +12,8 @@
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, N, A, playBtn, lessonCard } = env;
-  host.appendChild(lessonCard(`
-        <p><b>Why four clefs?</b> A clef fixes one line of the staff to a known pitch. Move the clef and middle C moves with it. The treble and bass clefs are fixed (G clef and F clef); the alto and tenor are both C clefs that anchor middle C on different lines.</p>
-        <p><b>Middle C is the anchor.</b> It appears on a ledger line below the treble staff, a ledger line above the bass staff, the middle (3rd) line of the alto staff, and the 4th line of the tenor staff. Pick any note below and see where it sits in all four clefs at once.</p>`));
+  const { C, M, N, A, playBtn, lessonCard, more } = env;
+  host.appendChild(lessonCard(`<p>Pick a note and see where it sits in all four clefs.</p>`));
 
   // Pitches available for comparison (C3 to D5)
   const pickerNotes = [
@@ -99,9 +97,9 @@ function build(host, env) {
   originCard.appendChild(originGrid);
   host.appendChild(originCard);
 
-  host.appendChild(lessonCard(`
-        <p><b>Which instruments use which clef?</b> Treble: violin, flute, right-hand piano, high voices (soprano, alto). Modern choral tenor also reads treble clef, transposed an octave down. Bass: cello, bassoon, trombone, tuba, left-hand piano, bass voice. Alto (C clef on 3rd line): viola. Tenor (C clef on 4th line): upper range of cello, bassoon, trombone.</p>
-        <p><b>The trick.</b> For each clef, find middle C first. Once you know where C4 is, every other note is just counting up or down by letter - the same as treble or bass, just starting from a different anchor.</p>`));
+  host.appendChild(more(`
+        <p><b>Find middle C first.</b> A clef fixes one line of the staff to a known note. Middle C sits on a ledger line below the treble staff and above the bass staff, on the middle line in the alto clef, and on the 4th line in the tenor clef. From there, count up or down by letter.</p>
+        <p><b>Who reads which clef?</b> Treble: violin, flute, right-hand piano, soprano and alto voices. Modern choral tenor also reads treble clef, sounding an octave lower. Bass: cello, bassoon, trombone, tuba, left-hand piano, bass voice. Alto: viola. Tenor: the upper range of cello, bassoon and trombone.</p>`));
 }
 
 explainers.register("four-clefs", build);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { answerCurrent, drill, openPage } from "./app-harness.js";
+import { answerCurrent, drill, main, openPage } from "./app-harness.js";
 
 const { content } = globalThis.MTT;
 
@@ -33,11 +33,12 @@ describe("DOM - shared music labs", () => {
       expect(lab.querySelector(".lab-step-body .lab-audio")).toBeNull();
       expect(lab.querySelectorAll(".lab-explanation")).toHaveLength(2);
       expect(lab.querySelector(".lab-explanation summary").textContent).toBe("How it works");
-      expect([...lab.querySelectorAll(".lab-explanation")].every((section) => section.open)).toBe(true);
-      expect(lab.querySelector(".lab-predict .lab-practice").textContent).toMatch(/Try this/);
+      expect([...lab.querySelectorAll(".lab-explanation")].map((section) => section.open)).toEqual([true, false]);
+      expect(lab.querySelector(".lab-predict").textContent, "coaching before the guess").not.toMatch(/Try this/);
+      expect(lab.querySelector(".lab-audio ~ .lab-practice").textContent).toMatch(/Try this/);
       expect([...lab.querySelectorAll(".lab-explanation summary")].map((summary) => summary.textContent)).not.toContain("Practice");
-      expect(lab.querySelector(".lab-observe-evidence").textContent).toMatch(/What this result shows/);
-      expect(lab.querySelectorAll(".lab-explanation-limit")).toHaveLength(2);
+      expect(lab.querySelectorAll(".lab-explanation[open] .lab-explanation-limit")).toHaveLength(3);
+      expect(lab.textContent).toMatch(/What is measured/);
       expect(lab.textContent).toMatch(/Where this explanation has limits/);
       expect(lab.textContent).toMatch(/What musicians and traditions decide/);
       expect(lab.querySelector(".lab-text-alternative").textContent.length).toBeGreaterThan(20);
@@ -101,6 +102,19 @@ describe("DOM - shared music labs", () => {
     const shown = [...document.querySelectorAll("#main h2, #main h3")].map((h) => `${h.tagName} ${h.textContent}`);
     expect(shown).toEqual(content.explainerGroups.flatMap((g) => [`H2 ${g.title}`, ...g.explainers.map((e) => `H3 ${e.title}`)]));
     expect(shown[0]).toBe("H2 Notes and rhythm");
+  });
+
+  it.each(content.explainers.map((e) => e.id))("opens %s with something to do, after a sentence or two", (id) => {
+    instance.router.navigate("explore", id);
+    const heading = main().querySelector("h1");
+    const after = (node) => heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const control = [...main().querySelectorAll("button, select, input, .staff-editor")].find(after);
+    const read = document.createRange();
+    read.setStartAfter(heading);
+    read.setEndBefore(control);
+    expect(read.toString().match(/\S+/g).length).toBeLessThanOrEqual(60);
+    const fold = main().querySelector(".more-about");
+    if (fold) expect(control.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("links interval lessons to the page that sizes intervals", () => {

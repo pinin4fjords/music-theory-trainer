@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/lab.js - shared predict, manipulate, observe and explain music lab.
+/* ui/lab.js - shared predict, try, observe and explain music lab.
  *
  * Native form controls keep every experiment keyboard-operable. Calculations
  * and teaching copy live in labs.js so this renderer is identical across labs.
@@ -30,23 +30,22 @@ function render(lab, ctx) {
           <div class="lab-step-label"><span>1</span><strong>Predict</strong></div>
           <div class="lab-predict">
             <p class="lab-prompt">${lab.predictionPrompt}</p>
-            <div class="lab-practice"><strong>Try this</strong><p>${lab.lenses.practice}</p></div>
           </div>
         </li>
         <li class="lab-step">
-          <div class="lab-step-label"><span>2</span><strong>Manipulate</strong></div>
+          <div class="lab-step-label"><span>2</span><strong>Try it</strong></div>
           <div class="lab-manipulate">
-            <div class="lab-controls"></div>
             <div class="lab-presets"></div>
-            <div class="lab-visual"></div>
+            <div class="lab-controls"></div>
             <div class="lab-audio"></div>
+            <div class="lab-visual"></div>
+            <div class="lab-practice"><strong>Try this</strong><p>${lab.lenses.practice}</p></div>
           </div>
         </li>
         <li class="lab-step">
           <div class="lab-step-label"><span>3</span><strong>Observe</strong></div>
           <div class="lab-step-body">
             <div class="lab-result" role="status" aria-live="polite" aria-atomic="true"></div>
-            <div class="lab-observe-evidence"><strong>What this result shows</strong><p>${lab.boundaries.measured}</p></div>
           </div>
         </li>
         <li class="lab-step">
@@ -146,13 +145,13 @@ function render(lab, ctx) {
 
   const lensHost = root.querySelector(".lab-lenses");
   lensHost.appendChild(explanationSection(
-    "How it works", lab.lenses.mechanism,
-    "Where this explanation has limits", lab.boundaries.inferred,
+    "How it works", lab.lenses.mechanism, true, [
+      ["What is measured", lab.boundaries.measured],
+      ["Where this explanation has limits", lab.boundaries.inferred],
+      ["What musicians and traditions decide", lab.boundaries.convention],
+    ],
   ));
-  lensHost.appendChild(explanationSection(
-    "Where it came from", lab.lenses.history,
-    "What musicians and traditions decide", lab.boundaries.convention,
-  ));
+  lensHost.appendChild(explanationSection("Where it came from", lab.lenses.history, false));
 
   const sources = document.createElement("details");
   sources.className = "lab-lens lab-sources";
@@ -181,7 +180,7 @@ function render(lab, ctx) {
 
   function update() {
     const result = lab.calculate(values());
-    renderResult(root.querySelector(".lab-result"), result);
+    renderResult(root.querySelector(".lab-result"), result, lab.resultInWords);
     labVisuals.render(root.querySelector(".lab-visual"), result.visual);
     renderAudio(root.querySelector(".lab-audio"), result.audio, ctx);
   }
@@ -211,29 +210,30 @@ function render(lab, ctx) {
   return root;
 }
 
-function explanationSection(title, copy, limitTitle, limitCopy) {
+function explanationSection(title, copy, open, limits = []) {
   const details = document.createElement("details");
-  details.className = "lab-explanation";
-  details.open = true;
+  details.className = "lab-lens lab-explanation";
+  details.open = open;
   const summary = document.createElement("summary");
   summary.textContent = title;
   const p = document.createElement("p");
   p.textContent = copy;
-  details.appendChild(summary);
-  details.appendChild(p);
-  const limit = document.createElement("div");
-  limit.className = "lab-explanation-limit";
-  const strong = document.createElement("strong");
-  strong.textContent = limitTitle;
-  const limitText = document.createElement("p");
-  limitText.textContent = limitCopy;
-  limit.appendChild(strong);
-  limit.appendChild(limitText);
-  details.appendChild(limit);
+  details.append(summary, p);
+  limits.forEach(([limitTitle, limitCopy]) => {
+    const limit = document.createElement("div");
+    limit.className = "lab-explanation-limit";
+    const strong = document.createElement("strong");
+    strong.textContent = limitTitle;
+    const limitText = document.createElement("p");
+    limitText.textContent = limitCopy;
+    limit.append(strong, limitText);
+    details.appendChild(limit);
+  });
   return details;
 }
 
-function renderResult(host, result) {
+// The sentence repeats the figures for a screen reader. It is shown only where it says more.
+function renderResult(host, result, inWords) {
   host.innerHTML = "";
   const headline = document.createElement("p");
   headline.className = "lab-result-headline";
@@ -252,7 +252,7 @@ function renderResult(host, result) {
   });
   host.appendChild(values);
   const alternative = document.createElement("p");
-  alternative.className = "lab-text-alternative";
+  alternative.className = inWords ? "lab-text-alternative" : "lab-text-alternative sr-only";
   alternative.textContent = result.text;
   host.appendChild(alternative);
 }

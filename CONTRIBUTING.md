@@ -285,6 +285,9 @@ An explainer page is a file in `src/ui/explainers/` that defines
 others, and add the explainer to the group it belongs with in
 `explainerGroups` in `src/content/curriculum.js` so it appears on the Explainers page.
 
+Open with a sentence or two, then something to do, with sound within the first screen on
+an iPad. Put longer reading after it, in `env.more(html)`, which folds it away.
+
 If the page shows or practises what some questions ask, link it from their topic or
 skill in `src/content/study-pages.js`. The same table holds links to labs and Playground
 activities.

@@ -172,6 +172,7 @@ function render(view, ctx) {
     C.clear(stage);
     const caption = C.el(`<div class="deg-row" aria-live="polite" style="margin:8px 0"></div>`);
     editor = staffEditor.create({
+      foldHelp: true,
       clef: pg.clef,
       columns: [pg.buildNotes],
       range: rangeFor(pg.clef),
