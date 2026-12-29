@@ -225,8 +225,10 @@ function render(main, ctx, arg) {
 
     stop();
     const leaveScreen = () => { if (leave) { leave(); leave = null; } };
+    const bringPianoBack = ctx.piano.putAway();
     onStop(() => {
       leaveScreen();
+      bringPianoBack();
       if (timer) { globalThis.clearInterval(timer); timer = null; }
     });
 

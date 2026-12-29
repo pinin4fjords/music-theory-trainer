@@ -103,9 +103,10 @@
 .piano-kb text { font-size: 12px; font-weight: 700; }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding: calc(var(--header-h) + 15px) 0 calc(var(--tabbar-h) + 12px); }
+html { scroll-behavior: smooth; scroll-padding: calc(var(--header-h) + 15px) 0 calc(var(--bottom-h) + 12px); }
 
 body {
+  padding-bottom: var(--piano-h);
   margin: 0;
   font-family: var(--font-body);
   background: var(--bg);
@@ -733,7 +734,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
    cover, for anything that has to stay clear of them. */
 :root {
   --appbar-h: 61px; --subtabs-h: 0px; --header-h: calc(var(--appbar-h) + var(--subtabs-h));
-  --tabbar-h: 0px; --screen-h: 100vh;
+  --tabbar-h: 0px; --piano-h: 0px; --bottom-h: calc(var(--tabbar-h) + var(--piano-h)); --screen-h: 100vh;
 }
 :root[data-subtabs] { --subtabs-h: 49px; }
 @supports (height: 100svh) { :root { --screen-h: 100svh; } }
@@ -756,7 +757,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
     position: sticky; top: calc(var(--header-h) + 8px); margin: 6px -10px 0 8px;
     display: grid; grid-auto-flow: column; gap: var(--rail-gap);
     grid-template-rows: repeat(auto-fit, var(--rail-btn));
-    max-height: min(8 * (var(--rail-btn) + var(--rail-gap)), var(--screen-h) - var(--header-h) - var(--tabbar-h) - 16px);
+    max-height: min(8 * (var(--rail-btn) + var(--rail-gap)), var(--screen-h) - var(--header-h) - var(--bottom-h) - 16px);
   }
   .build-panel .staff-editor-controls .staff-editor-btn { min-width: var(--rail-btn); min-height: 0; padding: 0 4px; }
 }
@@ -786,7 +787,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 :is(.score-editor-parts, .figure-choices) .staff-editor-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 /* A long melody runs to several lines, so its buttons stay in view below it. */
 .staff-editor:is(.chord-editor, .melody-editor) .staff-editor-controls {
-  position: sticky; bottom: var(--tabbar-h, 0px); z-index: 1; padding: 8px 0; background: var(--bg);
+  position: sticky; bottom: var(--bottom-h, 0px); z-index: 1; padding: 8px 0; background: var(--bg);
 }
 .grade-suggestion > p { margin: 4px 0 14px; }
 .grade-suggestion > h2 + .grade-suggestion-actions:not(:empty) { margin-top: 14px; }
@@ -825,7 +826,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
    is pinned above them; in a window wider than it is tall, it has a column
    beside them. Its two systems shrink before they take more than --music-h. */
 .extract-set {
-  --band-h: calc(var(--screen-h) - var(--header-h) - var(--tabbar-h) - var(--bar-h, 0px));
+  --band-h: calc(var(--screen-h) - var(--header-h) - var(--bottom-h) - var(--bar-h, 0px));
   --music-h: calc(.56 * var(--band-h));
 }
 .extract-music {
@@ -1175,11 +1176,42 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .menu-chevron { color: var(--ink-faint); font-size: var(--text-heading); line-height: 1; }
 
 .build-piano { margin: 10px 0; }
+
+/* The piano that opens on any screen. */
+.piano-open {
+  position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tabbar-h) + 14px); z-index: 19;
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line-mark); border-radius: 50%; box-shadow: var(--shadow-lg);
+}
+.piano-open[hidden] { display: none; }
+@media (hover: hover) { .piano-open:hover { background: var(--hover); } }
+.piano-open svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.piano-dock {
+  position: fixed; left: 0; right: 0; bottom: var(--tabbar-h); z-index: 19;
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  background: var(--bg); border-top: 1px solid var(--line-strong); box-shadow: var(--shadow-lg);
+}
+.piano-dock-bar { display: flex; align-items: center; gap: 6px; }
+.piano-dock-hint { margin: 0 4px; font-size: var(--text-small); color: var(--ink-soft); }
+.piano-dock-bar .icon-btn { flex: none; }
+.piano-close { margin-left: auto; }
+.piano-dock .kb { padding: 6px 0 8px; scroll-behavior: auto; }
+/* A finger on a key plays it, so it must not also drag the piano along. */
+.piano-dock .kb-key { height: 128px; touch-action: none; }
+.piano-dock .kb-key.black { height: 80px; }
+.piano-dock .kb-key[aria-label^="C"]:not(.black) { display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: var(--text-label); }
+.piano-dock .kb-key[aria-label^="C"]:not(.black)::after { content: attr(aria-label); }
+/* A phone on its side has little height to share. */
+@media (max-height: 480px) {
+  .piano-dock .kb-key { height: 84px; }
+  .piano-dock .kb-key.black { height: 50px; }
+}
+@media print { #piano { display: none; } }
 .piano-hint { font-size: var(--text-small); margin: 6px 0 0; }
 .piano-practice { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .piano-practice-note { font-size: var(--text-small); margin: 0 0 6px; }
 .audio-loading {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40; margin: 0;
+  position: fixed; left: 50%; bottom: calc(var(--piano-h) + 20px); transform: translateX(-50%); z-index: 40; margin: 0;
   padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--paper);
   font-size: var(--text-small); box-shadow: var(--shadow-lg);
 }
@@ -1427,7 +1459,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
    away mid-quiz. Appended directly to <body>, outside the routed
    view, so it survives the view swap that triggers it. */
 .session-saved-toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000;
+  position: fixed; left: 50%; bottom: calc(var(--piano-h) + 24px); transform: translateX(-50%); z-index: 1000;
   background: var(--ink); color: var(--paper); font-size: var(--text-small);
   padding: 10px 18px; border-radius: var(--radius-sm); box-shadow: var(--shadow);
   animation: fade .2s ease;

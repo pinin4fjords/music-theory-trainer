@@ -103,6 +103,13 @@ export function button(re) {
   return b;
 }
 
+/** Taps a key of the on-screen piano within `root`. */
+export function tapKey(root, midi) {
+  const key = root.querySelector(`.kb-key[data-midi="${midi}"]`);
+  key.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
+  key.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0 }));
+}
+
 /** The learner's results, as text to compare before and after an activity that must not change them. */
 export function learnerRecord(inst) {
   const { srs, totalAnswered, weeklyResults, gradeHistory, streak } = inst.store.get();

@@ -243,7 +243,11 @@ function render(main, ctx, arg) {
     const micOn = () => !takes.micOff({ noMic: sitting.mic === false });
 
     stop();
-    onStop(() => { if (leave) { leave(); leave = null; } });
+    const bringPianoBack = ctx.piano.putAway();
+    onStop(() => {
+      if (leave) { leave(); leave = null; }
+      bringPianoBack();
+    });
 
     function save() {
       slot.save(Object.assign({}, sitting, { savedAt: ctx.now(), at, responses, chances }), ctx.resumeStore);

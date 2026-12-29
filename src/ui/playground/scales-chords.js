@@ -105,6 +105,12 @@ function render(view, ctx) {
     play(struck, held) {
       if (editor) editor.play(held); else played.innerHTML = struck.map(nameAgainstShown).join(" · ");
     },
+    floating: {
+      hint: pg.kind === "build" ? "Tap a key to add or remove that note." : `Tap a key to check it against the ${pg.kind}.`,
+      play(midi) {
+        if (editor) editor.toggle(midi); else played.innerHTML = nameAgainstShown(midi);
+      },
+    },
   });
   kb.appendChild(played);
 

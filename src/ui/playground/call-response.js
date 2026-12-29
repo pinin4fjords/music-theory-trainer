@@ -62,6 +62,8 @@ function render(view, ctx) {
   // "calling" while the round sounds, when a player may already join in and a
   // slip costs nothing; "answering" after it; "idle" otherwise.
   let state = "idle";
+  // Until the tune is shown, it is to be found by ear on the keys here.
+  let bringPianoBack = ctx.piano.putAway();
 
   view.appendChild(C.el(`<p class="muted">Hear the start of a real tune and play it back. Each time you get it right, it grows by a note. Any speed is fine: only the pitches count.</p>`));
 
@@ -124,6 +126,7 @@ function render(view, ctx) {
 
   function finish(miss) {
     state = "idle";
+    bringPianoBack();
     const kept = miss ? game.length() - 1 : game.length();
     card.hidden = true;
     reveal.hidden = false;
@@ -136,6 +139,7 @@ function render(view, ctx) {
   }
 
   function again() {
+    bringPianoBack = ctx.piano.putAway();
     game = echoGame.create(midis);
     reveal.hidden = true;
     card.hidden = false;
@@ -146,6 +150,7 @@ function render(view, ctx) {
   }
 
   const stops = [
+    () => bringPianoBack(),
     piano.source().subscribe(heard),
     // Turning the sound off drops whatever was to come next.
     audio.onEnabledChange(() => {

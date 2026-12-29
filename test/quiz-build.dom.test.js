@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buttonByText, fakePiano, giveUp, openPage } from "./app-harness.js";
+import { buttonByText, giveUp, openPage, tapKey } from "./app-harness.js";
 import buildTasks from "../src/content/build-tasks.js";
 import build from "../src/ui/quiz/build.js";
 
@@ -139,17 +139,11 @@ describe("DOM - build tasks answered on a piano", () => {
     target: [note("F", 0, 4), note("A", 0, 4), note("C", 0, 5)],
   };
 
-  async function showPiano(main) {
-    [...main.querySelectorAll("button")].find((b) => /Show piano/.test(b.textContent)).click();
-    await Promise.resolve();
-    return main.querySelector(".build-piano .kb");
+  function showPiano() {
+    document.querySelector(".piano-open:not([hidden])")?.click();
+    return document.querySelector(".piano-dock .kb");
   }
 
-  function tap(kb, m) {
-    const k = kb.querySelector(`.kb-key[data-midi="${m}"]`);
-    k.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
-    k.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0 }));
-  }
 
   it("takes a chord from a connected MIDI keyboard", async () => {
     const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
@@ -170,37 +164,25 @@ describe("DOM - build tasks answered on a piano", () => {
     expect(main.querySelector(".reveal").classList.contains("good")).toBe(true);
   });
 
-  it("takes over from the on-screen piano when a keyboard connects part-way through a question", async () => {
-    const { midi, press } = fakePiano();
-    instance.ctx.midi = midi;
+  it("takes taps on the floating piano, until it is answered",  () => {
     const main = renderBuild(instance, triad);
-    const onScreenPiano = await showPiano(main);
-    await midi.connect();
-    expect(onScreenPiano.closest("[hidden]")).toBeTruthy();
-    [65, 69, 72].forEach((m) => press(m));
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    expect([...main.querySelectorAll(".note-slot")].map((s) => s.getAttribute("aria-label"))).toEqual(["F4", "A4", "C5"]);
-    midi.disconnect();
-    expect(buttonByText(/Show piano/).closest("[hidden]")).toBeNull();
-    instance.ctx.midi = undefined;
-  });
-
-  it("pops up the on-screen piano and takes taps on it", async () => {
-    const main = renderBuild(instance, triad);
-    expect(main.querySelector(".build-piano .kb")).toBeNull();
-    const kb = await showPiano(main);
-    expect(kb).toBeTruthy();
-    [65, 69, 72, 60, 64, 67].forEach((m) => tap(kb, m));
+    const kb = showPiano();
+    expect(document.querySelector(".piano-dock-hint").textContent).toMatch(/add or remove that note/);
+    [65, 69, 72, 60, 64, 67].forEach((m) => tapKey(kb, m));
 
     checkBtn(main).click();
     expect(main.querySelector(".reveal").classList.contains("good")).toBe(true);
+    const answered = main.querySelector(".staff-editor").innerHTML;
+    tapKey(kb, 60);
+    expect(main.querySelector(".staff-editor").innerHTML).toBe(answered);
+    expect(document.querySelector(".piano-dock-hint").hidden).toBe(true);
   });
 
-  it("keeps a single-note answer to one note however many keys are tapped", async () => {
+  it("keeps a single-note answer to one note however many keys are tapped",  () => {
     const q = buildTasks.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
     const main = renderBuild(instance, q.buildTask);
-    const kb = await showPiano(main);
-    [72, 74, 76].forEach((m) => tap(kb, m));
+    const kb = showPiano();
+    [72, 74, 76].forEach((m) => tapKey(kb, m));
     expect(main.querySelectorAll(".note-slot").length).toBe(2);
   });
 });

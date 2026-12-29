@@ -163,6 +163,28 @@ test("the on-screen piano's black keys lie over the joins between white keys", a
   expect(cSharp.height).toBeLessThan(c.height);
 });
 
+test("the floating piano leaves the page and the tab bar uncovered, and moves by an octave", async ({ page }) => {
+  for (const [width, height] of [[390, 800], [820, 1180], [1280, 800], [800, 390]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, "learn");
+    await page.locator(".piano-open").click();
+    const dock = await page.locator(".piano-dock").boundingBox();
+    const c5 = page.locator('.piano-dock .kb-key[data-midi="72"]');
+    await expect(c5).toBeInViewport({ ratio: 0.98 });
+    await expect(page.locator('.piano-dock .kb-key[data-midi="60"]')).toBeInViewport({ ratio: 0.98 });
+    const before = await c5.boundingBox();
+    await page.locator(".piano-lower").click();
+    expect((await c5.boundingBox()).x - before.x).toBeCloseTo(7 * 46, 0);
+    const end = () => page.evaluate(() => {
+      document.documentElement.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      return document.querySelector("footer.note .footer-links").getBoundingClientRect().bottom;
+    });
+    await expect.poll(end, `${width}x${height}`).toBeLessThanOrEqual(dock.y);
+    if (width <= 860) expect(dock.y + dock.height).toBeLessThanOrEqual((await page.locator("nav.tabs").boundingBox()).y + 1);
+    await page.locator(".piano-close").click();
+  }
+});
+
 test("the note by the grade menu climbs a step a grade, its stem upright and turning at the middle line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);

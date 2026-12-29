@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 
-import { bootApp, connectedPiano, fakePiano, openQuestion, buttonByText } from "./app-harness.js";
+import { bootApp, connectedPiano, fakePiano, openQuestion, buttonByText, tapKey } from "./app-harness.js";
 import leadIn from "../src/ui/quiz/lead-in.js";
 
 const { midiInput } = globalThis.MTT;
@@ -12,11 +12,6 @@ const bootWith = (midi) => bootApp({ seed: "midi-aural", midi, sound: true });
 
 const FAKED = ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "performance"];
 
-function tapKey(root, midi) {
-  const key = root.querySelector(`.kb-key[data-midi="${midi}"]`);
-  key.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
-  key.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0 }));
-}
 
 
 describe("piano practice on sing-back tasks", () => {

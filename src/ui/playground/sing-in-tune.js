@@ -282,7 +282,12 @@ function render(view, ctx) {
   }
 
   choose({});
-  return close;
+  // The microphone would take the piano for the singer.
+  const bringPianoBack = ctx.piano.putAway();
+  return () => {
+    close();
+    bringPianoBack();
+  };
 }
 
 const api = { render };

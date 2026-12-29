@@ -126,7 +126,7 @@ function build(host, env) {
   buildCard.appendChild(ivCaption);
   followPiano(buildCard, "Select a note on this staff first, and what you play goes here instead.", function (struck) {
     if (buildCard.contains(document.activeElement)) ivEditor.play(struck);
-  });
+  }, { hint: "Tap a key to place the selected note on the staff.", play: (midi) => ivEditor.play([midi]) });
   describeInterval();
   host.appendChild(buildCard);
 
