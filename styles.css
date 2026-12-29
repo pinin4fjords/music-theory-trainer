@@ -1145,12 +1145,12 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 /* On narrow phones, and where the tabs share the header bar, there is
    no room for the word, so the gear alone shows and the word stays as its
    accessible name. */
-@media (max-width: 460px), (min-width: 861px) and (max-width: 1199px) {
+@media (max-width: 520px), (min-width: 861px) and (max-width: 1199px) {
   .icon-btn.labelled { width: 44px; padding: 0; }
   .icon-btn.labelled > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* The footer has the same link for the few screens too narrow for this one. */
-@media (max-width: 345px) { .about-btn { display: none; } }
+@media (max-width: 350px) { .about-btn { display: none; } }
 .settings-menu {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
@@ -2040,7 +2040,10 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   .curriculum-strand-button { flex: 0 0 auto; }
 }
 
-@media (max-width: 410px) {
+@media (max-width: 520px) {
+  .header-tools { gap: 5px; }
+}
+@media (max-width: 424px) {
   .streak-chip { display: none; }
 }
 .placement-strands { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: var(--text-small); color: var(--ink-soft); }
