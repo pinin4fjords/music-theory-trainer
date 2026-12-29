@@ -35,7 +35,6 @@ function build(host, env) {
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
 
   const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
-  const keyEls = keyboard.keys();
   card.appendChild(keyboard.el);
 
   const display = C.el(`<div class="iv-display muted" aria-live="polite">Tap a key to choose a starting note.</div>`);
@@ -57,10 +56,7 @@ function build(host, env) {
 
   function refresh() {
     keyboard.highlight([fromMidi, toMidi]);
-    keyEls.forEach((k) => {
-      const m = Number(k.dataset.midi);
-      k.classList.toggle("iv-span", toMidi !== null && (m - fromMidi) * (m - toMidi) < 0);
-    });
+    keyboard.span(fromMidi, toMidi);
 
     C.clear(btns);
     if (fromMidi === null) {

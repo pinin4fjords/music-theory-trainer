@@ -15,7 +15,7 @@ import M from "../music.js";
 import RM from "../rhythm-model.js";
 import melodyCheck from "../melody-check.js";
 
-const name = (n) => M.prettyAccidentals(M.spelledName(n));
+const name = M.prettyName;
 const { sameName: same, soundsAs: soundsLike } = M;
 
 function grouping(model) {
