@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/app/header.js - header controls: tabs, grade select, settings menu and brand.
+/* ui/app/header.js - header controls: tabs, grade selects, settings menu and brand.
  *
  * Wires the header bar's DOM controls and returns `syncHeader`, which reflects
- * the store's grade, automatic grading, sound, session length and streak back
+ * the store's grades, automatic grading, sound, session length and streak back
  * into them.
  *
  * Default export: a factory, `{ create(deps) }`.
@@ -11,6 +11,7 @@
 import icons from "../icons.js";
 import quizResume from "../../core/quiz-resume.js";
 import content from "../../content/index.js";
+import topics from "../../core/topics.js";
 import C from "../components.js";
 
 // WebKit on iOS and iPadOS can skip the click for a tap on plain content, so
@@ -21,56 +22,57 @@ function closeOnOutsidePress(doc, menu, toggle, close) {
   });
 }
 
+// Views a change of grade leaves alone, as drawing them again would lose the learner's place.
+const KEEPS_PLACE = ["quiz", "placement", "mock", "aural-test"];
+
 function create({ doc, store, router, navButtons, getResumeStore }) {
   navButtons.forEach((b) => b.addEventListener("click", () => router.navigate(b.dataset.tab)));
 
-  // Grade selector.
-  const gradeSelect = doc.getElementById("grade-select");
-  const gradeControl = gradeSelect && gradeSelect.closest(".grade-select");
-  if (gradeSelect && !gradeSelect.options.length) {
-    content.grades.forEach((g) => {
-      const o = doc.createElement("option");
-      o.value = String(g.grade);
-      o.textContent = String(g.grade);
-      gradeSelect.appendChild(o);
-    });
+  // The subject of the quiz view, during a session or on its summary.
+  function quizCurriculum(running) {
+    if (running) return quizResume.curriculumOf(running, content);
+    const { curriculum, single } = router.getArg() || {};
+    return curriculum || topics.locate(content, [single].flat()[0]?.id)?.curriculum || "written";
   }
-  if (gradeSelect) {
-    gradeSelect.value = String(store.settings().grade);
-    gradeSelect.addEventListener("change", () => {
-      const newGrade = parseInt(gradeSelect.value, 10);
-      // A quiz in progress (including a resumed one) has its own resume
-      // snapshot, which a session for the new grade overwrites on its first
-      // question. Confirm first so the learner isn't surprised into losing it.
+
+  const gradeSelects = [
+    { id: "grade-select", curriculum: "written", grades: content.grades, choose: store.chooseGrade },
+    { id: "aural-grade-select", curriculum: "aural", grades: content.auralGrades, choose: (grade) => store.setSetting("auralGrade", grade) },
+  ].map((entry) => ({ ...entry, select: doc.getElementById(entry.id) })).filter(({ select }) => select);
+  const syncGrades = () => gradeSelects.forEach(({ select, curriculum }) => { select.value = String(store.gradeFor(curriculum)); });
+  gradeSelects.forEach(({ select, curriculum, grades, choose }) => {
+    if (!select.options.length) {
+      grades.forEach(({ grade }) => select.appendChild(new Option(C.gradeShort(grade), String(grade))));
+    }
+    select.addEventListener("change", () => {
+      const grade = parseInt(select.value, 10);
       const inQuiz = router.getCurrent() === "quiz";
       const running = inQuiz && quizResume.load(getResumeStore());
-      if (running && running.settings && running.settings.grade === 0) {
-        // Aural practice at Initial Grade doesn't follow this grade, so it goes on.
-        store.chooseGrade(newGrade);
-        return;
-      }
-      if (inQuiz) {
+      const restarts = inQuiz && quizCurriculum(running) === curriculum;
+      // A session has its own resume snapshot, which one for the new grade overwrites on its
+      // first question. Confirm first so the learner isn't surprised into losing it.
+      if (restarts && running) {
         if (!C.ask("Changing grade now will end your current quiz session. Continue?", true)) {
-          gradeSelect.value = String(store.settings().grade);
+          syncGrades();
           return;
         }
         quizResume.clear(getResumeStore());
       }
-      store.chooseGrade(newGrade);
-      if (inQuiz) router.navigate("quiz", { curriculum: (router.getArg() || {}).curriculum });
-      else router.refresh();
+      choose(grade);
+      if (restarts) router.navigate("quiz", { curriculum });
+      else if (!KEEPS_PLACE.includes(router.getCurrent())) router.refresh();
     });
-  }
+  });
 
   // Settings menu (sound + theme live here to keep the bar light).
   const settingsToggle = doc.getElementById("settings-toggle");
   const settingsMenu = doc.getElementById("settings-menu");
-  function setSettingsOpen(open, focusEl) {
+  function setSettingsOpen(open) {
     if (!settingsToggle || !settingsMenu) return;
     settingsMenu.hidden = !open;
     settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
-      const first = focusEl || settingsMenu.querySelector("input, button, select, [tabindex]");
+      const first = settingsMenu.querySelector("input, button, select, [tabindex]");
       if (first) first.focus();
     }
   }
@@ -107,13 +109,6 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
   }
 
   const autoGradeToggle = doc.getElementById("auto-grade-toggle");
-  const gradeAuto = doc.getElementById("grade-auto");
-  if (gradeAuto) {
-    gradeAuto.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setSettingsOpen(true, autoGradeToggle);
-    });
-  }
   if (autoGradeToggle) {
     autoGradeToggle.checked = store.settings().autoGrade;
     autoGradeToggle.addEventListener("change", () => {
@@ -133,6 +128,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
 
   const streakChip = doc.getElementById("streak");
   const gradeStaff = doc.getElementById("grade-staff");
+  const theoryControl = doc.getElementById("grade-select")?.closest(".grade-select");
 
   // The brand navigates home.
   const brand = doc.querySelector(".brand");
@@ -149,12 +145,7 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
 
   function syncHeader() {
     const grade = store.settings().grade;
-    if (gradeSelect) {
-      gradeSelect.value = String(grade);
-      const label = store.gradeFor("aural") === grade ? "The grade you practise at" : "The grade you practise theory at";
-      gradeSelect.setAttribute("aria-label", label);
-      if (gradeControl) gradeControl.title = label;
-    }
+    syncGrades();
     if (gradeStaff) {
       gradeStaff.style.setProperty("--grade-index", String(grade - 1));
       // The heads climb from E4; stems turn down from the middle line.
@@ -163,8 +154,12 @@ function create({ doc, store, router, navButtons, getResumeStore }) {
     if (soundToggle) soundToggle.checked = store.settings().sound;
     const { autoGrade: auto, gradeChosen } = store.settings();
     if (autoGradeToggle) autoGradeToggle.checked = auto;
-    if (gradeControl) gradeControl.hidden = !gradeChosen;
-    if (gradeAuto) gradeAuto.hidden = !auto || !gradeChosen;
+    gradeSelects.forEach(({ select }) => { select.closest(".grade-select").hidden = !gradeChosen; });
+    if (theoryControl) {
+      theoryControl.classList.toggle("is-auto", auto);
+      theoryControl.title = `Your theory grade${auto ? ". It moves up or down with your theory results: change that in Settings." : ""}`;
+      theoryControl.querySelector("select").setAttribute("aria-label", `Your theory grade${auto ? ", adjusts automatically" : ""}`);
+    }
     if (sessionLengthSelect) sessionLengthSelect.value = String(store.settings().sessionLength || 10);
     if (streakChip) streakChip.innerHTML = `${icons.streakIconHtml()} ${Number(store.get().streak) || 0}`;
   }

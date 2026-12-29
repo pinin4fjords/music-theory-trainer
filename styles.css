@@ -140,7 +140,7 @@ input, select, textarea { font-size: var(--text-body); font-weight: 400; }
 .pg-field, .clef-picker legend, .describe-cat legend, .describe-words, .lab-note-field, .lab-control-label, .lab-presets-label, .mock-label {
   font-size: var(--text-small); font-weight: 600;
 }
-.grade-auto, .topic-label, .eyebrow, .ref-menu-group, .ref-table th, .scale-grid th,
+.topic-label, .eyebrow, .ref-menu-group, .ref-table th, .scale-grid th,
 .lab-step-label, .lab-practice strong, .lab-observe-evidence strong, .lab-explanation-limit strong {
   font-size: var(--text-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
@@ -193,30 +193,28 @@ nav.tabs button.active { color: var(--ink); box-shadow: inset 0 -2px 0 var(--acc
   background: transparent; border: 1px solid var(--line);
   padding: 5px 11px; border-radius: var(--radius-sm); white-space: nowrap;
 }
-.grade-auto {
-  margin-left: -6px; padding: 3px 7px; min-height: 28px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: var(--radius-sm);
-  background: var(--accent-soft); color: var(--accent);
-  cursor: pointer;
-}
-@media (hover: hover) { .grade-auto:hover { border-color: var(--accent); } }
-
+/* The select fills the control, with its icons laid over it, so that it is all one target. */
 .grade-select {
-  display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 5px;
-  font-size: var(--text-small); color: var(--ink-soft);
+  display: inline-grid; align-items: center; color: var(--ink-soft);
   background: var(--paper); border: 1px solid var(--line-mark); border-radius: var(--radius-sm);
 }
 .grade-select[hidden] { display: none; }
+.grade-select > * { grid-area: 1 / 1; pointer-events: none; }
 .grade-select select, .pg-field select { color: var(--ink); border-radius: var(--radius-sm); cursor: pointer; }
 .pg-field select { padding: 6px 10px; background: var(--paper); border: 1px solid var(--line-mark); }
 .grade-select select {
-  min-width: 44px; min-height: 44px; padding: 4px 18px 4px 4px; border: 0; font-weight: 600;
+  field-sizing: content; min-height: 44px; padding: 4px 22px 4px 32px; border: 0; font-weight: 600; pointer-events: auto;
   /* WebKit ignores the height of a natively drawn select. */
   -webkit-appearance: none; appearance: none;
-  background: no-repeat right 4px center / 10px 6px
+  background: no-repeat right 7px center / 10px 6px
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E");
 }
-.grade-staff { --grade-index: 3; position: relative; width: 38px; height: 23px; flex: 0 0 auto; }
+.grade-select.is-auto select { padding-right: 40px; }
+.grade-icon, .grade-auto { z-index: 1; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.grade-icon { width: 20px; height: 20px; margin-left: 7px; stroke-width: 1.7; }
+.grade-auto { display: none; justify-self: end; width: 14px; height: 14px; margin-right: 22px; stroke-width: 1.7; color: var(--accent); }
+.is-auto .grade-auto { display: block; }
+.grade-staff { --grade-index: 3; position: relative; width: 38px; height: 23px; margin-left: 5px; z-index: 1; }
 .grade-staff::before {
   --stave-gap: 4px;
   left: 0; right: 0; top: 3px;
@@ -1152,8 +1150,8 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   .icon-btn.labelled { width: 44px; padding: 0; }
   .icon-btn.labelled > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* The footer has the same link for the few screens too narrow for this one. */
-@media (max-width: 350px) { .about-btn { display: none; } }
+/* The footer has the same link for phones too narrow for this one. */
+@media (max-width: 379px) { .about-btn { display: none; } }
 .settings-menu {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
@@ -1952,7 +1950,11 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 @media (hover: hover) { .curriculum-card-action.btn.primary:hover { filter: brightness(1.08); } }
 .curriculum-empty { text-align: center; padding: 36px; }
 .curriculum-empty p { margin-bottom: 0; color: var(--ink-soft); }
-@media (max-width: 960px) {
+@media (min-width: 1121px) {
+  .theory-icon { display: none; }
+  .theory-icon ~ select { padding-left: 52px; }
+}
+@media (max-width: 1120px) {
   .brand-sub, .grade-staff { display: none; }
   header.appbar { gap: 12px; }
   .brand { white-space: nowrap; }
@@ -1980,7 +1982,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   }
   .brand { font-size: var(--text-body); }
   .header-tools { margin-left: auto; gap: 7px; }
-  .grade-select { padding-left: 8px; }
   .streak-chip { padding: 4px 8px; gap: 4px; }
 
   nav.tabs {
@@ -2041,8 +2042,11 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 @media (max-width: 520px) {
   .header-tools { gap: 5px; }
 }
-@media (max-width: 424px) {
+@media (max-width: 439px) {
   .streak-chip { display: none; }
+}
+@media (max-width: 340px) {
+  header.appbar { padding-right: 8px; padding-left: 8px; gap: 6px; }
 }
 .placement-strands { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: var(--text-small); color: var(--ink-soft); }
 .placement-summary { font-weight: 600; }

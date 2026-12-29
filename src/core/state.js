@@ -34,7 +34,7 @@ const { listenerList } = listeners;
 const DAY_CREDIT_THRESHOLD = 5;
 
 // Settings that change how much is due or how much of it a session holds.
-const PACE_SETTINGS = ["sessionLength", "auralInitial"];
+const PACE_SETTINGS = ["sessionLength", "auralGrade"];
 
 function dayStr(ms) {
   return srs.dayKey(ms);
@@ -113,12 +113,23 @@ function create(opts) {
   function cardFor(objectiveId) { return state.srs[objectiveId] || srs.defaultCard(); }
 
   /**
-   * The grade the learner practises a curriculum at. The working grade is a theory
-   * grade; aural follows it unless set to Initial Grade (0), which has no theory.
+   * The grade the learner practises a curriculum at. The working grade is the theory one.
+   * Aural has its own, which can be Initial Grade (0), and starts where theory does.
    * @param {"written"|"aural"} curriculum
    */
   function gradeFor(curriculum) {
-    return curriculum === "aural" && state.settings.auralInitial ? 0 : state.settings.grade;
+    const { grade, auralGrade } = state.settings;
+    return curriculum === "aural" ? auralGrade ?? grade : grade;
+  }
+
+  // Sets the working grade, and gives aural practice `auralStart` if it has no grade yet.
+  function setWorkingGrade(grade, auralStart = grade) {
+    if (state.settings.auralGrade == null) {
+      state.settings.auralGrade = auralStart;
+      noteChange(mergeProgress.settingName("auralGrade"));
+    }
+    Object.assign(state.settings, { grade, gradeChosen: true });
+    noteChange(mergeProgress.settingName("grade"));
   }
 
   function noteChange(name) {
@@ -152,8 +163,7 @@ function create(opts) {
       clearGradeHistory(grade < from ? grade + 1 : grade);
       state.paceSince = clock();
     }
-    Object.assign(state.settings, { grade, gradeChosen: true });
-    noteChange(mergeProgress.settingName("grade"));
+    setWorkingGrade(grade);
     persist();
     notify();
   }
@@ -347,18 +357,15 @@ function create(opts) {
   // Undoing wipes the window that triggered the move, so the move has to be
   // earned again rather than fire at the end of the next session.
   function applyGradeChange(change) {
-    state.settings.grade = change.to;
+    setWorkingGrade(change.to, change.from);
     state.paceSince = clock();
-    state.settings.gradeChosen = true;
-    noteChange(mergeProgress.settingName("grade"));
     persist();
     notify();
   }
 
   function undoGradeChange(change) {
-    state.settings.grade = change.from;
+    setWorkingGrade(change.from);
     state.paceSince = clock();
-    noteChange(mergeProgress.settingName("grade"));
     clearGradeHistory(change.direction === "up" ? change.to : change.from);
     persist();
     notify();

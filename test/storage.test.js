@@ -121,6 +121,16 @@ describe("storage - backup / restore", () => {
     expect(storage.normalize({ gradeHistory: [1] }).gradeHistory).toEqual({});
   });
 
+  it.each([
+    ["starts at the theory grade of a save without one", { grade: 6, gradeChosen: true }, 6],
+    ["is kept, whatever the theory grade", { grade: 6, gradeChosen: true, auralGrade: 2 }, 2],
+    ["is repaired when out of range", { grade: 6, gradeChosen: true, auralGrade: 9 }, 6],
+    ["is not set before a grade is chosen", { grade: 4 }, null],
+  ])("the aural grade %s", (_name, settings, expected) => {
+    const s = storage.normalize({ settings });
+    expect(s.settings.auralGrade).toBe(expected);
+  });
+
   it("automatic grading defaults on and is coerced to a boolean", () => {
     expect(storage.normalize({}).settings.autoGrade).toBe(true);
     expect(storage.normalize({ settings: { autoGrade: false } }).settings.autoGrade).toBe(false);

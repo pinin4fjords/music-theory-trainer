@@ -57,7 +57,8 @@ describe("DOM - Initial Grade", () => {
     inst.router.navigate("progress");
     expect(text(".level-card")).toMatch(/Aural practice\s*Initial Grade/);
     inst.router.navigate("aural");
-    buttonByText(/^Use Grade 3 for aural$/).click();
+    expect(document.getElementById("aural-grade-select").selectedOptions[0].textContent).toBe("Initial");
+    chooseInHeader(3, "aural-grade-select");
     expect(inst.store.gradeFor("aural")).toBe(3);
   });
 
@@ -72,7 +73,7 @@ describe("DOM - Initial Grade", () => {
   });
 
   it("is not interrupted by a change of theory grade, as other sessions are", () => {
-    const inst = boot({ auralInitial: true });
+    const inst = boot({ auralGrade: 0 });
     const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     inst.router.navigate("quiz", { curriculum: "aural" });
     const view = document.querySelector("#main .view");
@@ -90,13 +91,15 @@ describe("DOM - Initial Grade", () => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
     inst.router.navigate("quiz", { curriculum: "aural" });
     inst.router.navigate("home");
-    inst.store.setSetting("auralInitial", true);
+    inst.store.setSetting("auralGrade", 0);
     inst.router.refresh();
     buttonByText(/^Resume$/).click();
     expect(saved().settings.grade).toBe(3);
     chooseInHeader(5);
+    expect(ask).not.toHaveBeenCalled();
+    chooseInHeader(5, "aural-grade-select");
     expect(ask).toHaveBeenCalled();
-    expect(document.getElementById("grade-select").getAttribute("aria-label")).toMatch(/theory/);
+    expect(inst.store.gradeFor("aural")).toBe(0);
   });
 
   it("names the grade of a missed question on Progress", () => {

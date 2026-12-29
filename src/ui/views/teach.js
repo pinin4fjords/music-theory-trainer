@@ -50,7 +50,7 @@ function renderGrade(main, ctx, grade) {
   if (next) actions.appendChild(C.button(`${done ? "Continue" : "Start"}: ${next.topic.title}`, () => openChapter(ctx, next)));
   else if (grade === ctx.store.settings().grade) actions.appendChild(C.button(`Practise Grade ${grade}`, () => ctx.router.navigate("quiz", { curriculum: "written" })));
   else {
-    actions.appendChild(C.button(`Make Grade ${grade} my grade and practise`, () => {
+    actions.appendChild(C.button(`Make Grade ${grade} my theory grade and practise`, () => {
       ctx.store.chooseGrade(grade);
       ctx.router.navigate("quiz", { curriculum: "written" });
     }));

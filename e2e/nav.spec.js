@@ -12,7 +12,7 @@ for (const [name, width, height] of VIEWPORTS) {
     const tabs = page.locator("nav.tabs > button");
     await expect(tabs).toHaveCount(5);
     for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 });
-    await expect(page.locator("#grade-auto")).toBeInViewport();
+    await expect(page.locator(".grade-auto")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -67,7 +67,7 @@ test.describe("a long streak", () => {
   test("the header and page never scroll sideways from 320px to 1600px", async ({ page }) => {
     await open(page);
     // The first pixel past each header breakpoint is where its layout is tightest.
-    const edges = [351, 425, 521, 601, 861, 961, 1200];
+    const edges = [341, 380, 440, 521, 601, 861, 961, 1121, 1200];
     const sweep = Array.from({ length: 65 }, (_, i) => 320 + i * 20);
     for (const width of [...sweep, ...edges]) {
       await page.setViewportSize({ width, height: 800 });

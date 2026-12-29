@@ -55,7 +55,7 @@ function defaultState() {
     daysPracticed: 0,
     lastDay: null,
     practiceDays: [], // recent credited days, newest first (see core/practice-days.js)
-    paceSince: null, // when practice at this grade and session length began (see core/backlog.js)
+    paceSince: null, // when practice at these grades and session length began (see core/backlog.js)
     totalAnswered: 0,
     answersToday: 0,
     answersTodayDay: null,
@@ -82,7 +82,8 @@ function defaultState() {
     introsHidden: [],
     // gradeChosen: false marks a brand-new learner, so the home screen can show
     // a first-run grade picker instead of a cold dashboard.
-    settings: { sound: true, grade: 4, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralInitial: false, logAnswers: false, gradeSuggestionDismissed: null, backlogNoteHidden: false },
+    // grade is the theory grade; auralGrade is null until either is chosen.
+    settings: { sound: true, grade: 4, theme: "system", gradeChosen: false, sessionLength: 10, midi: false, autoGrade: true, auralGrade: null, logAnswers: false, gradeSuggestionDismissed: null, backlogNoteHidden: false },
   };
 }
 
@@ -346,9 +347,10 @@ function normalizeClean(data) {
   if (!gradeOrNull(out.settings.grade)) out.settings.grade = 4;
   if (!["light", "dark", "system"].includes(out.settings.theme)) out.settings.theme = "system";
   if (!SESSION_LENGTHS.includes(out.settings.sessionLength)) out.settings.sessionLength = 10;
-  ["sound", "gradeChosen", "midi", "autoGrade", "auralInitial", "logAnswers", "backlogNoteHidden"].forEach((k) => {
+  ["sound", "gradeChosen", "midi", "autoGrade", "logAnswers", "backlogNoteHidden"].forEach((k) => {
     if (typeof out.settings[k] !== "boolean") out.settings[k] = defaultState().settings[k];
   });
+  out.settings.auralGrade = auralGradeOrNull(settings.auralGrade) ?? (out.settings.gradeChosen ? out.settings.grade : null);
   out.answerLog = out.settings.logAnswers ? answerLog.normalize(data.answerLog) : [];
   const dismissed = out.settings.gradeSuggestionDismissed;
   out.settings.gradeSuggestionDismissed = isPlainObject(dismissed) && gradeOrNull(dismissed.from) && gradeOrNull(dismissed.to)

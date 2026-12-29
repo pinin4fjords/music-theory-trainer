@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import { bootApp, buttonByText, fakeStore, main, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, chooseInHeader, fakeStore, finishSession, main, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
@@ -198,26 +198,26 @@ describe("nav - the pages of a section", () => {
 });
 
 describe("nav - automatic grade marker", () => {
-  const marker = () => document.getElementById("grade-auto");
+  const select = () => document.getElementById("grade-select");
+  const isMarked = () => select().closest(".grade-select").classList.contains("is-auto");
 
-  it("shows beside the grade while automatic grading is on, and opens that setting", () => {
-    expect(marker().hidden).toBe(false);
-    expect(marker().title).toMatch(/moves up or down with your theory results/);
-    marker().click();
-    expect(document.getElementById("settings-menu").hidden).toBe(false);
-    expect(document.activeElement).toBe(document.getElementById("auto-grade-toggle"));
+  it("shows in the theory grade while automatic grading is on, and says so", () => {
+    expect(isMarked()).toBe(true);
+    expect(select().getAttribute("aria-label")).toMatch(/adjusts automatically/);
+    expect(select().closest(".grade-select").title).toMatch(/moves up or down with your theory results/);
   });
 
-  it("hides when the setting is turned off", () => {
+  it("goes when the setting is turned off", () => {
     const toggle = document.getElementById("auto-grade-toggle");
     toggle.checked = false;
     toggle.dispatchEvent(new window.Event("change"));
-    expect(marker().hidden).toBe(true);
+    expect(isMarked()).toBe(false);
+    expect(select().getAttribute("aria-label")).toBe("Your theory grade");
   });
 
   it("is absent for a learner who turned automatic grading off", () => {
     boot({ autoGrade: false });
-    expect(marker().hidden).toBe(true);
+    expect(isMarked()).toBe(false);
   });
 });
 
@@ -226,10 +226,73 @@ describe("nav - grade control before a grade is chosen", () => {
     boot({ gradeChosen: false });
     const control = document.querySelector("header .grade-select");
     expect(control.hidden).toBe(true);
-    expect(document.getElementById("grade-auto").hidden).toBe(true);
     main().querySelector('.grade-picker button[aria-label="Grade 3"]').click();
     expect(control.hidden).toBe(false);
     expect(document.getElementById("grade-select").value).toBe("3");
+  });
+});
+
+describe("nav - separate theory and aural grades", () => {
+  const unitAt = (curriculum, grade) => {
+    const { content, session, topics } = globalThis.MTT;
+    return session.scheduleUnits(topics.list(content, { curriculum }).filter((t) => t.grade === grade))[0];
+  };
+  const change = (id) => {
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    chooseInHeader(2, id);
+    const asked = ask.mock.calls.length > 0;
+    ask.mockRestore();
+    return asked;
+  };
+
+  it.each([
+    ["theory session", { curriculum: "written" }, "grade-select"],
+    ["aural session", { curriculum: "aural" }, "aural-grade-select"],
+    ["theory drill", () => ({ single: unitAt("written", 4) }), "grade-select"],
+    ["aural drill", () => ({ single: unitAt("aural", 4) }), "aural-grade-select"],
+  ])("a %s is ended only by a change of its own subject's grade", (_name, arg, own) => {
+    boot({ auralGrade: 3 });
+    inst.router.navigate("quiz", typeof arg === "function" ? arg() : arg);
+    const view = main().firstElementChild;
+    const other = own === "grade-select" ? "aural-grade-select" : "grade-select";
+    expect(change(other)).toBe(false);
+    expect(document.getElementById(other).value).toBe("2");
+    expect(change(own)).toBe(true);
+    expect(document.getElementById(own).value).not.toBe("2");
+    expect(main().firstElementChild).toBe(view);
+  });
+
+  it("the summary of a resumed aural drill answers to the aural grade", () => {
+    inst.router.navigate("quiz", { single: unitAt("aural", 4) });
+    inst.router.navigate("home");
+    buttonByText(/^Resume$/).click();
+    finishSession();
+    const summary = main().firstElementChild;
+    chooseInHeader(2);
+    expect(main().firstElementChild).toBe(summary);
+    chooseInHeader(3, "aural-grade-select");
+    expect(document.querySelector(".topic-label")).toBeTruthy();
+  });
+
+  it.each(["grade-select", "aural-grade-select"])("a level check goes on after a change in #%s", (id) => {
+    inst.router.navigate("placement");
+    const view = main().firstElementChild;
+    chooseInHeader(2, id);
+    expect(main().firstElementChild).toBe(view);
+  });
+
+  it("each page follows its own subject's grade", () => {
+    boot({ grade: 5, auralGrade: 2 });
+    const current = () => main().querySelector('[data-curriculum-grade][aria-pressed="true"]').dataset.curriculumGrade;
+    inst.router.navigate("learn");
+    expect(current()).toBe("5");
+    inst.router.navigate("aural");
+    expect(current()).toBe("2");
+    inst.router.navigate("aural-test");
+    expect(main().querySelector(".mock-grades [aria-pressed=true]").textContent).toBe("2");
+    inst.router.navigate("home");
+    expect(main().querySelector('[data-practice="written"]').textContent).toMatch(/Grades 1 to 5/);
+    expect(main().querySelector('[data-practice="aural"]').textContent).toMatch(/Grades 1 to 2/);
   });
 });
 
