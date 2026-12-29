@@ -468,7 +468,7 @@ same way, and `test/key-signature-lessons.test.js` holds the lesson's wording to
 | The key chord of a cadence is played before the first playing only. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), pp.50-52 |
 | A cadence keeps its name with a chord inverted: Grade 8 lists inversions among the chords that form one. | [Practical specification](<https://www.abrsm.org/sites/default/files/2024-06/Piano%202025%20&%202026%20Prac%20syllabus%2020240524_access.pdf>), p.52 |
 | Mozart's quartets have two catalogue numbers, as in K.80/73f and K.421/417b. | [List of string quartets](https://en.wikipedia.org/wiki/List_of_string_quartets_by_Wolfgang_Amadeus_Mozart) |
-| The sixth section of the cello suites' edition is Bourrée II in Suite 4 and Gavotte II in Suite 5, whose fourth is the Sarabande. | [Suite 4](https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/) and [Suite 5](https://www.mutopiaproject.org/ftp/BachJS/BWV1011/bwv1011/) |
+| The sixth section of Cello Suite No. 4's edition is Bourrée II. | [Suite 4](https://www.mutopiaproject.org/ftp/BachJS/BWV1010/bwv1010/) |
 
 The specification gives no length or speed for the pulse passages. Ours have at least 12 beats and four bars, at 60 to 120 beats a minute.
 

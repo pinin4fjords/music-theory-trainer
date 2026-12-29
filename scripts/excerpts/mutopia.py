@@ -124,8 +124,8 @@ OLDER_STYLE = re.compile(
 )
 # By piece folder: music another composer finished or wrote the tunes of, a hymn
 # tune, an aria, a piece for orchestra, duets with each player's
-# part in a separate score, pieces in another key or for another instrument than the source says, and two
-# chorale preludes by J. G. Walther that were taken for Bach's.
+# part in a separate score, pieces in another key or for another instrument than the source says, two
+# chorale preludes by J. G. Walther that were taken for Bach's, and pieces typeset from a modern edition.
 LEFT_OUT = {
     "BWV692",
     "BWV693",
@@ -142,6 +142,9 @@ LEFT_OUT = {
     "ploermel",
     "Austria",
     "WoO29",
+    "BWV528",
+    "BWV1011",
+    "BuxWv185",
 }
 # The names of pieces whose own headers get them wrong, by piece folder.
 WORKS = {
