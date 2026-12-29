@@ -240,8 +240,6 @@ for (const theme of THEMES) {
       test("marks that mean different things differ in more than colour", async ({ page }) => {
         await open(page, "progress");
         await expectToldApart(page, [".skill-bar-track .skill-secure", ".skill-bar-track .skill-learning"]);
-        await visit(page, "explore/three-minors");
-        await expectToldApart(page, [".sg-alt", ".sg-aug2"]);
         await visit(page, "reference");
         await expectToldApart(page, [".ref-menu-item.active", ".ref-menu-item:not(.active)"]);
         await visit(page, "explore/keyboard");

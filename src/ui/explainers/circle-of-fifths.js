@@ -29,16 +29,26 @@ function build(host, env) {
     btn.dataset.key = key;
     btn.textContent = M.prettyAccidentals(key);
     btn.setAttribute("aria-label", M.spokenAccidentals(key));
-    btn.addEventListener("click", () => selectCofKey(key));
+    btn.addEventListener("click", () => { selectCofKey(key); infoEl.querySelector(".audio-btn").click(); });
     wheel.appendChild(btn);
   });
   card.appendChild(wheel);
   const infoEl = C.el(`<div class="cof-info" role="region" aria-live="polite"></div>`);
   card.appendChild(infoEl);
   host.appendChild(card);
-  host.appendChild(lessonCard(`
-        <p><b>Relative minors.</b> Every major key shares its signature with a minor key a <b>minor 3rd below</b> - its <i>relative minor</i> (A minor lives inside C major). One signature, two keys: the same notes, a different home note.</p>
-        <p><b>Using it.</b> Keys next to each other on the wheel differ by just one accidental, so they're closely related - which is why pieces modulate to their neighbours (especially the dominant, one step clockwise) so smoothly.</p>`));
+
+  const noteOf = (name) => M.parseSpelled(name.slice(0, -1), Number(name.slice(-1)));
+  // Four bars that move from C major to G major, over one chord to a bar.
+  const tune = ["E4", "G4", "C5", "G4", "A4", "G4", "F4", "E4", "D4", "E4", "F#4", "A4"].map((n) => ({ ...noteOf(n), duration: "q" }))
+    .concat({ ...noteOf("G4"), duration: "w" });
+  const melody = tune.map((note, i) => ({ at: i, beats: note.duration === "w" ? 4 : 1, notes: [note], vel: 0.8 }));
+  const chords = [["C3", "E3", "G3"], ["F2", "C3", "A3"], ["D3", "F#3", "C4"], ["G2", "D3", "B3"]]
+    .map((notes, i) => ({ at: i * 4, beats: 4, notes: notes.map(noteOf), vel: 0.45 }));
+  const next = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Moving next door</h2><p>This tune starts in C and ends in G, the next key clockwise. Only one note has to change: F becomes <b>F♯</b>. That is why pieces so often move to a neighbour.</p></div>`));
+  next.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", timeSignature: "4/4", notes: tune.slice(0, 8), barlines: [3] })
+    + N.staffHTML({ clef: "treble", metre: "4/4", notes: tune.slice(8), barlines: [3], brackets: [[2, 2, "F♯"]] }), {
+    name: "Hear it: a tune moving from C to G", play: () => A.events([...melody, ...chords], 0.5), follow: { sound: melody, beatSec: 0.5 },
+  }));
   host.appendChild(more(`
         <p><b>The order never changes.</b> Sharps are always added as F♯ C♯ G♯ D♯ A♯ E♯ B♯, and flats as B♭ E♭ A♭ D♭ G♭ C♭ F♭. Each order is a run of 5ths too, up for sharps and down for flats.</p>
         <p><b>Where the two sides meet.</b> F♯ major (6 sharps) uses the same piano keys as G♭ major (6 flats). They are <b>enharmonic</b> spellings of one sound.</p>`));
@@ -53,13 +63,16 @@ function build(host, env) {
     const sig = M.keySignature(key, "major");
     const desc = sig.count === 0 ? "no sharps or flats"
       : `${M.sigCount(sig)} (${sig.accidentals.map((l) => l + (sig.type === "sharp" ? "♯" : "♭")).join(" ")})`;
-    const relMinor = M.spelledName(M.scale(key, "major")[5]);
-    infoEl.innerHTML = `<h2 class="card-title" style="margin-bottom:4px">${M.prettyAccidentals(key)} major</h2>`
-      + `<p class="muted" style="margin:0 0 10px">${desc} · relative minor: <b>${relMinor} minor</b></p>`;
-    const notes = M.scale(key, "major");
-    infoEl.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", keySignature: sig, notes }), {
-      label: "Hear the scale", play: () => A.sequence(notes),
-    }));
+    const relative = M.scale(key, "major")[5];
+    const minor = `${M.spelledName(relative)} minor`;
+    const scaleOf = (notes, name) => playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", keySignature: sig, notes }), {
+      label: `Hear ${name}`, follow: playableStaff.evenly(notes),
+    });
+    const name = `${M.prettyAccidentals(key)} major`;
+    infoEl.innerHTML = `<h2 class="card-title" style="margin-bottom:4px">${name}</h2><p class="muted" style="margin:0 0 10px">${desc}</p>`;
+    infoEl.appendChild(scaleOf(M.scale(key, "major"), name));
+    infoEl.appendChild(C.el(`<p>Its <b>relative minor</b>, <b>${minor}</b>, has the same signature and notes. Only the home note differs.</p>`));
+    infoEl.appendChild(scaleOf(M.scale(M.spelledName(relative, { unicode: false }), "naturalMinor", 4), minor));
     const row = controls();
     row.appendChild(playBtn("Hear the tonic chord", () => A.chord(M.triad(key, "major", 1))));
     infoEl.appendChild(row);
