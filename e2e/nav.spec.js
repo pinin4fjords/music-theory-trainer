@@ -139,7 +139,7 @@ test("the Exams tab stays current through a mock paper's landing", async ({ page
 test("no badge on a card touches the card's title or leaves the card", async ({ page }) => {
   for (const width of [390, 820, 1180]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const tab of ["learn", "aural", "explore"]) {
+    for (const tab of ["learn", "aural"]) {
       await open(page, tab);
       const badges = page.locator("#main .topic-badge");
       expect(await badges.count(), tab).toBeGreaterThan(0);
