@@ -83,6 +83,7 @@ export const ROUTES = [
   ...content.explainers.map((e) => `explore/${e.id}`),
   "play/finish-tune",
   "play/call-response",
+  "play/chords-in-key",
   "play/find-interval",
   "play/mystery-piece",
   "play/scales-chords",

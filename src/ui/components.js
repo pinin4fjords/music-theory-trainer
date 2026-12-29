@@ -135,7 +135,7 @@ function cardButton(innerHtml, onClick, extraClass) {
 }
 
 /**
- * A row of buttons with one chosen at a time: { el, press(i), focus(i) }. press marks the
+ * A row of buttons with one chosen at a time: { el, press(i) }. press marks the
  * choice, or none for -1, without calling onPick(i).
  */
 function choiceRow(labels, name, onPick) {
@@ -147,7 +147,7 @@ function choiceRow(labels, name, onPick) {
   const press = (chosen) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === chosen)));
   press(-1);
   row.append(...buttons);
-  return { el: row, press, focus: (i) => focus(buttons[i]) };
+  return { el: row, press };
 }
 
 // Greys out a button that has nothing to do yet. Unlike a disabled one it keeps the focus.

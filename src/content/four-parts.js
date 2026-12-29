@@ -14,9 +14,9 @@
  *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
  *        already set, as setChords gives them
  *   inPart(note, part) -> the octaves of a note that part, counted from the bass, is given
- *   setChords(rng, chords, { style, bass }) -> the same chords, each as its four notes from the bass up,
+ *   setChords(rng, chords, { style, bass, opening }) -> the same chords, each as its four notes from the bass up,
  *        for "voices" unless `style` is "keyboard" (voice-leading.js STYLES),
- *        and over the notes of `bass` if they are given.
+ *        and over the notes of `bass` if they are given. `opening` is the first chords already set, to go on from.
  *        No two parts move in 5ths or octaves or overlap, none of the upper three leaps
  *        far or by an augmented or diminished interval, and no note that has to move by
  *        step is doubled
@@ -105,8 +105,8 @@ const oneWay = (from, to) => new Set(from.map((n, i) => Math.sign(midi(to[i]) - 
 // How many of the smoothest settings to try before giving up on the chord before.
 const TRIES = 4;
 const VARIETY = 3;
-function setChords(rng, chords, { style = "voices", bass = [] } = {}) {
-  const options = chords.map((chord, i) => settings(chord, LIMITS[style], bass[i]));
+function setChords(rng, chords, { style = "voices", bass = [], opening = [] } = {}) {
+  const options = chords.map((chord, i) => (opening[i] ? [{ set: opening[i], cost: 0 }] : settings(chord, LIMITS[style], bass[i])));
   const extend = (set, i) => {
     if (i === chords.length) return [];
     const ranked = options[i].filter((o) => (!o.bare || chords[i - 1].notes.length === 4) && follows(set, o.set, chords[i - 1], chords[i]))

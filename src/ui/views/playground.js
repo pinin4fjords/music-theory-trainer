@@ -12,6 +12,7 @@
 import afterExcerpts from "../after-excerpts.js";
 import cardPictures from "../card-pictures.js";
 import callResponse from "../playground/call-response.js";
+import chordsInKey from "../playground/chords-in-key.js";
 import findInterval from "../playground/find-interval.js";
 import finishTune from "../playground/finish-tune.js";
 import mysteryPiece from "../playground/mystery-piece.js";
@@ -24,6 +25,7 @@ const ACTIVITIES = [
   { id: "find-interval", title: "Find the interval", blurb: "You get a note and an interval. Find the other note on the keys.", render: findInterval.render },
   { id: "sing-in-tune", title: "Sing in tune", blurb: "Watch your voice find each note, from one long note to a whole octave.", render: singInTune.render },
   { id: "mystery-piece", title: "Mystery piece", blurb: "One real piece a day. Work out by ear when it was written.", render: afterExcerpts(mysteryPiece.render) },
+  { id: "chords-in-key", title: "Chords in a key", blurb: "Play a chord to see what the key calls it. Then change how a phrase ends.", render: chordsInKey.render },
   { id: "scales-chords", title: "Scales and chords", blurb: "Build a scale, interval or triad. See it, hear it and find it on the keyboard.", render: scalesChords.render },
 ];
 
