@@ -14,7 +14,7 @@ import drawing from "./drawing.js";
 import music from "../music.js";
 import notation from "../notation.js";
 
-const { round, times, line, path, dot, hop, sign } = drawing;
+const { round, times, line, path, dot, joined, staveLines, semitones, hop, sign } = drawing;
 const WIDTH = 240, HEIGHT = 80;
 const label = (x, y, text) => `<text class="cp-ink" x="${round(x)}" y="${round(y)}" text-anchor="middle">${text}</text>`;
 /** A curve from x1 to x2 at the height yAt(t), where t runs from 0 to 1. */
@@ -26,18 +26,15 @@ function curve(x1, x2, yAt, cls) {
 // A stave whose lines are SPACE apart. A step is a line or a space, counted up from the bottom line.
 const SPACE = 8, BOTTOM = 56;
 const stepY = (step) => BOTTOM - (step * SPACE) / 2;
-const stave = times(5, (i) => line(8, stepY(i * 2), WIDTH - 8, stepY(i * 2), "cp-stave"));
+const stave = staveLines(8, WIDTH - 8, BOTTOM, SPACE);
 const barline = (x) => line(x, stepY(8), x, stepY(0), "cp-stave");
 
-const trebleClef = sign("treble", 12, stepY(2));
+const trebleClef = sign("treble clef", 12, stepY(2));
 /** A notehead with any ledger line it needs. */
 function head(x, step, cls, name = "crotchetHead") {
   const ledger = step === -2 || step === 10 ? line(x - 4, stepY(step), x + (name === "crotchetHead" ? 13.5 : 17.5), stepY(step), "cp-stave") : "";
   return ledger + sign(name, x, stepY(step), cls);
 }
-
-/** Semitones above the tonic of each note of a scale, up to the octave. */
-const semitones = (type) => [...music.scaleOffsets(type), 12];
 
 const PICTURES = {
   // The bridge stands two-thirds of the way along, which sounds a 5th above the whole string.
@@ -80,7 +77,6 @@ const PICTURES = {
   streaming() {
     const at = (steps) => steps.map((step, i) => [24 + i * 27.4, 72 - step * 6]);
     const upper = at([7, 8, 10, 9, 7, 8, 6, 8]), lower = at([4, 2, 1, 3, 4, 2, 3, 1]);
-    const joined = (points, cls) => path(`M${points.map(([x, y]) => `${round(x)} ${y}`).join("L")}`, cls);
     return joined(lower, "cp-line cp-dash") + lower.map(([x, y]) => `<rect class="cp-mark" x="${round(x - 3)}" y="${y - 3}" width="6" height="6"/>`).join("")
       + joined(upper, "cp-key") + upper.map(([x, y]) => dot(x, y, 4.5, "cp-key-fill")).join("");
   },
@@ -145,7 +141,7 @@ const PICTURES = {
     times(i + 1, (n) => head(70 + i * 55, 2 + n * 2, n === i ? "cp-key-fill" : "cp-ink", "semibreveHead"))),
 
   // Middle C in the treble, bass, alto and tenor clefs.
-  "four-clefs": () => stave + [["treble", 2, -2], ["bass", 6, 10], ["c", 4, 4], ["c", 6, 6]].map(([clef, names, middleC], i) => {
+  "four-clefs": () => stave + [["treble clef", 2, -2], ["bass clef", 6, 10], ["C clef", 4, 4], ["C clef", 6, 6]].map(([clef, names, middleC], i) => {
     const left = 8 + i * 56;
     return sign(clef, left + 6, stepY(names)) + head(left + 34, middleC, "cp-key-fill") + barline(left + 56);
   }).join(""),
@@ -193,7 +189,7 @@ const PICTURES = {
 function ids() { return Object.keys(PICTURES); }
 
 function html(id) {
-  return `<svg class="card-picture music-glyph" viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true">${PICTURES[id]()}</svg>`;
+  return drawing.svg("card-picture", WIDTH, HEIGHT, PICTURES[id]());
 }
 
 const api = { html, ids };

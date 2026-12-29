@@ -751,7 +751,7 @@ describe("DOM - progress view", () => {
       return inst;
     }
     const rows = () => [...document.querySelectorAll(".grade-row")];
-    const nameOf = (row) => [...row.querySelector(".grade-row-name").childNodes].filter((n) => n.nodeName !== "svg").map((n) => n.textContent).join("");
+    const nameOf = (row) => row.querySelector(".grade-row-label").textContent;
 
     it("lists the skills each bar counts, for every grade and strand in theory and aural", async () => {
       bootProgress();

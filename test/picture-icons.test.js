@@ -6,6 +6,15 @@ import strands from "../src/core/strands.js";
 import pictureIcons from "../src/ui/picture-icons.js";
 
 const grades = [...content.grades, ...content.auralGrades];
+// Topics about the same thing under different names, which may share a drawing.
+const SAME = [
+  ["keys", "key-signatures", "key-id"], ["intervals", "quality"], ["chords", "cadences"], ["melody", "passage"],
+  ["aural-feature", "aural-features", "aural-tempo"], ["aural-chords", "aural-seventh-chords"],
+];
+function subject(id) {
+  const name = id.replace(/^g\d-/, "");
+  return (SAME.find((names) => names.includes(name)) || [name])[0];
+}
 const topicIds = grades.flatMap((g) => g.topics.map((t) => t.id));
 
 describe("picture icons", () => {
@@ -14,6 +23,16 @@ describe("picture icons", () => {
     grades.forEach((g) => {
       const names = g.topics.map((t) => pictureIcons.nameFor(t.id));
       expect(names).toEqual([...new Set(names)]);
+    });
+  });
+
+  it("shares a drawing between grades only for the same subject, as a search lists them together", () => {
+    [content.grades, content.auralGrades].forEach((curriculum) => {
+      const subjects = {};
+      curriculum.flatMap((g) => g.topics).forEach(({ id }) => {
+        (subjects[pictureIcons.nameFor(id)] ||= new Set()).add(subject(id));
+      });
+      Object.entries(subjects).forEach(([name, set]) => expect([...set], name).toHaveLength(1));
     });
   });
 

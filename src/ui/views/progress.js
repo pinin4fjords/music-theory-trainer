@@ -181,7 +181,7 @@ function render(main, ctx) {
         <details class="grade-row">
           <summary>
             <span class="grade-row-head">
-              <span class="grade-row-name"><span class="sr-only">${title}, </span>${icon}${name}</span>${review}
+              <span class="grade-row-name">${icon}<span class="grade-row-label"><span class="sr-only">${title}, </span>${name}</span></span>${review}
             </span>
           </summary>
         </details>`);

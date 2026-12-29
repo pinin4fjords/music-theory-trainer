@@ -292,9 +292,9 @@ Draw pitch distances to scale, or say on the drawing that they are not.
 
 Each topic has a small drawing on its Learn card, chosen in `TOPICS` in
 `src/ui/picture-icons.js`. A topic whose id, without its grade, is already listed
-there needs nothing more. Otherwise name a drawing for it, adding one if none suits.
-`test/picture-icons.test.js` fails if a topic has no drawing or shares one with
-another topic of its grade.
+takes that drawing: check that it suits. If not, list the whole id with another,
+adding one if none suits. `test/picture-icons.test.js` fails if a topic has no
+drawing, or shares one with a topic about something else.
 
 ## Testing your topic
 
