@@ -79,17 +79,19 @@ function browser() {
       handlers[type]({ waitUntil: (p) => { done = p; } });
       await done;
     }
+    let held;
     async function ask(request, ids) {
       let response;
       const pending = [];
       handlers.fetch({ request, ...ids, respondWith: (p) => { response = p; }, waitUntil: (p) => pending.push(p) });
       if (!response) return undefined;
-      const text = await (await response).text();
-      await Promise.all(pending);
-      return text;
+      held = Promise.all(pending);
+      return (await response).text();
     }
     return {
       self, handlers, lifecycle,
+      /** Settles once the last request no longer keeps the worker busy. */
+      idle: () => held,
       async install() { await lifecycle("install"); await lifecycle("activate"); },
       /** Opens a page, as the browser does: the navigation names the page it will become. */
       async launch(id, { url = SCOPE, named = true } = {}) {
@@ -101,8 +103,10 @@ function browser() {
     };
   }
 
-  const stored = () => [...stores.values()].flatMap((store) => [...store.entries.keys()]).map((url) => url.slice(SCOPE.length));
-  return { site, stores, open, start, stored };
+  const keysIn = (name) => [...stores].filter(([key]) => key.includes(name)).flatMap(([, store]) => [...store.entries.keys()]).map((url) => url.slice(SCOPE.length));
+  const stored = () => keysIn("shell");
+  const pages = () => keysIn("pages").map((key) => key.replace("?page=", ""));
+  return { site, stores, open, start, stored, pages };
 }
 
 async function installed() {
@@ -138,8 +142,13 @@ describe("service worker install", () => {
     expect(stored()).not.toContain("src/a.js?hash=" + NEW.listing.shell["src/a.js"]);
   });
 
-  it("does nothing in a working copy, which has no build", () => {
-    expect(browser().start(null).handlers).toEqual({});
+  it("in a working copy replaces a packaged worker and leaves every request to the network", async () => {
+    const { stores, start } = await installed();
+    const worker = start(null);
+    await worker.install();
+    expect(worker.self.skipWaiting).toHaveBeenCalled();
+    expect([...stores.keys()]).toEqual([]);
+    expect(worker.handlers.fetch).toBeUndefined();
   });
 });
 
@@ -189,6 +198,25 @@ describe("opening the app", () => {
     expect(await worker.get("p", "src/a.js")).toBe("a 1");
   });
 
+  it("offline, opens on the newest build a page has had, even before its worker is here", async () => {
+    const { site, worker } = await installed();
+    site.build = NEW;
+    await worker.launch("p");
+    site.online = false;
+    expect(await worker.launch("q")).toBe("page 2");
+    expect(await worker.get("q", "src/a.js")).toBe("a 2");
+  });
+
+  it("follows the site back to an older build once that build's worker takes over", async () => {
+    const { site, worker, start } = await installed();
+    site.build = NEW;
+    await worker.launch("p");
+    site.build = OLD;
+    const back = start(OLD);
+    await back.install();
+    expect(await back.launch("q")).toBe("page 1");
+  });
+
   describe("on a stalled connection", () => {
     beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
     afterEach(() => vi.useRealTimers());
@@ -219,6 +247,40 @@ describe("an open page", () => {
     expect(await next.get("p", "src/a.js")).toBe("a 1");
     expect(await next.launch("q")).toBe("page 2");
     expect(await next.get("q", "src/a.js")).toBe("a 2");
+  });
+
+  it.each([
+    ["opened in a browser that does not name the page", async ({ worker }) => {
+      await worker.launch("p", { named: false });
+      await worker.get("p", "src/b.js");
+    }],
+    ["opened before there was a worker", async ({ open, worker }) => {
+      open.add("p");
+      await worker.lifecycle("activate");
+    }],
+  ])("keeps to its build when %s", async (_, openPage) => {
+    const b = await installed();
+    await openPage(b);
+    b.site.build = NEW;
+    const next = b.start(NEW);
+    await next.install();
+    expect(await next.get("p", "src/a.js")).toBe("a 1");
+  });
+
+  it.each([true, false])("holds off a newer worker while it loads (page named: %s)", async (named) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { worker } = await installed();
+      await worker.launch("p", { named });
+      const idle = vi.fn();
+      worker.idle().then(idle);
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(idle).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1500);
+      await vi.waitFor(() => expect(idle).toHaveBeenCalled());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps to a newer build than the worker's when the browser restarts the worker", async () => {
@@ -283,11 +345,19 @@ describe("what is kept", () => {
   });
 
   it("forgets pages that have closed when another opens", async () => {
-    const { open, worker, start, stored } = await installed();
-    await worker.launch("p");
-    open.delete("p");
-    await start(OLD).launch("q");
-    expect(stored().filter((key) => key.startsWith("?page="))).toEqual(["?page=q"]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { open, worker, start, pages } = await installed();
+      await worker.launch("p");
+      open.delete("p");
+      const restarted = start(OLD);
+      await restarted.launch("q");
+      await vi.advanceTimersByTimeAsync(10000);
+      await restarted.idle();
+      expect(pages()).toEqual(["q"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

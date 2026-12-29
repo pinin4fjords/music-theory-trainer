@@ -44,13 +44,13 @@ The service worker, `sw.js`, keeps the whole app on the device and opens each pa
 complete build. Opening the app asks the site for one file, `files.json`, which lists the build's
 files with a hash of each:
 
-- **Nothing new, offline, or no answer within 1.5 seconds:** the app opens on the stored build.
+- **Nothing new, offline, or no answer within 1.5 seconds:** the app opens on the newest build stored.
 - **A newer build:** the files that differ are fetched first, and the app opens on that build. If
   they take over 3 seconds, it opens on the stored build and has the new one next time.
 
 A file is stored only if its contents match its hash, because GitHub Pages can go on serving an old
 copy for up to 10 minutes after a deploy. A page keeps to the build it opened on, even if a newer
-one arrives while it is open. Safari 15 can't tell the worker which page is opening, so there a new
+one arrives while it is open, and a new worker takes over only once a page has had time to load. Safari 15 can't tell the worker which page is opening, so there a new
 build always waits for the next launch.
 
 The orchestral instruments add up to 3.8 MB, so each is kept only once something has been played on

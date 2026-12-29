@@ -1,29 +1,27 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The service worker works only in a packaged site, so these tests package and serve one.
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
+import { TYPES } from "../scripts/mime-types.mjs";
+import { packageSite } from "../test/packaged-site.js";
 import { test as base, expect, open, playButton } from "./fixtures.js";
-
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
 
 const test = base.extend({
   // Playwright requires a destructured first argument.
   // eslint-disable-next-line no-empty-pattern
   packaged: [async ({}, use) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "motif-e2e-"));
-    execFileSync(process.execPath, ["scripts/package-site.mjs", path.join(dir, "site")]);
-    await use(path.join(dir, "site"));
-    fs.rmSync(dir, { recursive: true, force: true });
+    const { dir, remove } = packageSite();
+    await use(dir);
+    remove();
   }, { scope: "worker" }],
 
   site: async ({ packaged }, use) => {
     const changed = new Map();
-    const read = (file) => changed.get(file) ?? fs.readFileSync(path.join(packaged, file), "utf8");
+    const contents = (file) => changed.get(file) ?? fs.readFileSync(path.join(packaged, file));
+    const read = (file) => String(contents(file));
     const site = {
       asked: [],
       stalled: false,
@@ -44,10 +42,9 @@ const test = base.extend({
       const file = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
       site.asked.push(file);
       if (site.stalled) return;
-      const at = path.join(packaged, file);
-      if (!changed.has(file) && !fs.existsSync(at)) return res.writeHead(404).end();
+      if (!changed.has(file) && !fs.existsSync(path.join(packaged, file))) return res.writeHead(404).end();
       res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "text/plain", "Cache-Control": "no-cache" });
-      res.end(changed.get(file) ?? fs.readFileSync(at));
+      res.end(contents(file));
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     site.url = `http://127.0.0.1:${server.address().port}/`;

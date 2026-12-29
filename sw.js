@@ -14,22 +14,25 @@
  */
 "use strict";
 
-// Filled in by scripts/package-site.mjs, with the same values as files.json:
-// { date, shell: { path: hash }, onUse: { path: hash } }. In a working copy it is
-// blank and the worker does nothing.
+// Filled in by scripts/package-site.mjs with the contents of files.json:
+// { id, date, shell: { path: hash }, onUse: { path: hash } }. In a working copy it
+// is blank, and the worker leaves every request to the network.
 const BUILD = null;
 
-const CACHE_PREFIX = "motif-shell-";
-const CACHE = CACHE_PREFIX + "v3";
+const CACHE_PREFIX = "motif-";
+const FILES = CACHE_PREFIX + "shell-v3";
+const PAGES = CACHE_PREFIX + "pages-v1";
 
 // Long enough for a slow but working connection to answer.
 const CHECK_TIMEOUT_MS = 1500;
 // A release usually changes a few small files. A bigger one on a slow connection can wait for the next launch.
 const FETCH_TIMEOUT_MS = 3000;
+// A newer worker waits for this one's events to end before it takes over. If that happens while a page is
+// loading, the browser can leave a request unanswered and the page blank, so each launch holds it off.
+const LAUNCH_HOLD_MS = 10000;
 
 const base = new URL("./", self.location.href).href;
 const fileKey = (path, hash) => `${base}${path}?hash=${hash}`;
-const PAGE_KEY = `${base}?page=`;
 
 /** The file a URL asks for, or null outside the app. It routes by hash, so the scope root is index.html. */
 function pathOf(address) {
@@ -69,39 +72,48 @@ async function complete(cache, build, signal) {
     .map(([path, hash]) => download(cache, path, hash, signal)));
 }
 
-/** The site's build once it is stored, if it is newer than this worker's and arrives in time. */
-async function newerBuild(cache) {
-  const site = await within(CHECK_TIMEOUT_MS, async (signal) => {
-    const response = await fetch(base + "files.json", { cache: "no-cache", signal });
-    return response.json();
-  });
-  if (!(Date.parse(site.date) > Date.parse(BUILD.date))) return null;
-  await within(FETCH_TIMEOUT_MS, (signal) => complete(cache, site, signal));
-  return site;
-}
-
-// The build each open page started on. Also stored, as the browser stops an idle
-// worker, and a newer one can take over while the page is open.
+// The build each open page started on, and the newest one a page has opened on.
+// They are stored because the browser stops an idle worker, and a newer worker can
+// take over while a page is open.
+const PAGE_KEY = `${base}?page=`;
+const NEWEST = "newest";
 const pages = new Map();
 
+async function remember(id, build) {
+  await (await caches.open(PAGES)).put(PAGE_KEY + id, new Response(JSON.stringify(build)));
+  return build;
+}
+
+async function recall(id) {
+  const stored = await (await caches.open(PAGES)).match(PAGE_KEY + id);
+  return stored ? stored.json() : null;
+}
+
+/** The site's build if it is newer and arrives in time, otherwise the newest one here. */
+async function newestBuild() {
+  const held = await recall(NEWEST) || BUILD;
+  try {
+    const site = await within(CHECK_TIMEOUT_MS, async (signal) => {
+      const response = await fetch(base + "files.json", { cache: "no-cache", signal });
+      return response.json();
+    });
+    if (!(Date.parse(site.date) > Date.parse(held.date))) return held;
+    const cache = await caches.open(FILES);
+    await within(FETCH_TIMEOUT_MS, (signal) => complete(cache, site, signal));
+    return await remember(NEWEST, site);
+  } catch {
+    return held;
+  }
+}
+
 function openPage(id) {
-  const opening = (async () => {
-    const cache = await caches.open(CACHE);
-    const build = await newerBuild(cache).catch(() => null) || BUILD;
-    await cache.put(PAGE_KEY + id, new Response(JSON.stringify(build)));
-    return build;
-  })().catch(() => BUILD);
-  pages.set(id, opening);
-  return opening;
+  pages.set(id, newestBuild().then((build) => remember(id, build)).catch(() => BUILD));
+  return pages.get(id);
 }
 
 function buildOf(id) {
-  if (!pages.has(id)) {
-    pages.set(id, caches.open(CACHE)
-      .then((cache) => cache.match(PAGE_KEY + id))
-      .then((stored) => (stored ? stored.json() : BUILD))
-      .catch(() => BUILD));
-  }
+  if (!id) return Promise.resolve(BUILD);
+  if (!pages.has(id)) pages.set(id, recall(id).then((build) => build || remember(id, BUILD)).catch(() => BUILD));
   return pages.get(id);
 }
 
@@ -110,60 +122,72 @@ async function answer(request, path, building) {
   const hash = build.shell[path] || build.onUse[path];
   if (!hash) return fetch(request);
   try {
-    const cache = await caches.open(CACHE);
+    const cache = await caches.open(FILES);
     return await cache.match(fileKey(path, hash)) || await download(cache, path, hash);
   } catch {
     return fetch(request);
   }
 }
 
-async function forgetClosedPages(cache) {
-  const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((client) => client.id));
-  const closed = (await cache.keys()).map((request) => request.url)
-    .filter((url) => url.startsWith(PAGE_KEY))
-    .filter((url) => !open.has(url.slice(PAGE_KEY.length)) && !pages.has(url.slice(PAGE_KEY.length)));
-  await Promise.all(closed.map((url) => cache.delete(url)));
+const openPages = async () => (await self.clients.matchAll({ includeUncontrolled: true })).map((client) => client.id);
+
+async function forgetClosedPages() {
+  // A page that is only now opening is not among the browser's clients yet, but is in `pages`.
+  const kept = new Set([NEWEST, ...await openPages(), ...pages.keys()].map((id) => PAGE_KEY + id));
+  const cache = await caches.open(PAGES);
+  await Promise.all((await cache.keys()).filter(({ url }) => !kept.has(url)).map(({ url }) => cache.delete(url)));
 }
 
 /** Drops the files that neither this worker's build nor an open page uses. */
-async function dropUnusedFiles(cache) {
-  const urls = (await cache.keys()).map((request) => request.url);
-  const opened = urls.filter((url) => url.startsWith(PAGE_KEY));
-  const builds = [BUILD, ...await Promise.all(opened.map(async (url) => (await cache.match(url)).json()))];
-  const used = new Set(builds
+async function dropUnusedFiles() {
+  const [files, records] = await Promise.all([caches.open(FILES), caches.open(PAGES)]);
+  const builds = await Promise.all((await records.keys()).map(async ({ url }) => (await records.match(url)).json()));
+  const used = new Set([BUILD, ...builds]
     .flatMap((build) => Object.entries({ ...build.shell, ...build.onUse }))
     .map(([path, hash]) => fileKey(path, hash)));
-  await Promise.all(urls.filter((url) => !used.has(url) && !opened.includes(url)).map((url) => cache.delete(url)));
+  await Promise.all((await files.keys()).filter(({ url }) => !used.has(url)).map(({ url }) => files.delete(url)));
 }
 
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    if (BUILD) await complete(await caches.open(FILES), BUILD);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const kept = BUILD ? [FILES, PAGES] : [];
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter((name) => name.startsWith(CACHE_PREFIX) && !kept.includes(name))
+      .map((name) => caches.delete(name)));
+    if (BUILD) {
+      // The site may have gone back to an older build, which this worker then carries.
+      await (await caches.open(PAGES)).delete(PAGE_KEY + NEWEST);
+      await forgetClosedPages();
+      // Pages opened before there was a worker have no record yet.
+      await Promise.all((await openPages()).map(buildOf));
+      await dropUnusedFiles();
+    }
+    await self.clients.claim();
+  })());
+});
+
 if (BUILD) {
-  self.addEventListener("install", (event) => {
-    event.waitUntil(caches.open(CACHE)
-      .then((cache) => complete(cache, BUILD))
-      .then(() => self.skipWaiting()));
-  });
-
-  self.addEventListener("activate", (event) => {
-    event.waitUntil((async () => {
-      const names = await caches.keys();
-      await Promise.all(names
-        .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE)
-        .map((name) => caches.delete(name)));
-      const cache = await caches.open(CACHE);
-      await forgetClosedPages(cache);
-      await dropUnusedFiles(cache);
-      await self.clients.claim();
-    })());
-  });
-
   self.addEventListener("fetch", (event) => {
     const { request, clientId, resultingClientId } = event;
     const path = request.method === "GET" ? pathOf(request.url) : null;
     if (!path) return;
+    const launch = request.mode === "navigate" && path === "index.html";
     // Safari 15 does not say which page a navigation opens, so it keeps to this worker's build.
-    const opening = request.mode === "navigate" && path === "index.html" && resultingClientId;
-    const build = opening ? openPage(resultingClientId) : buildOf(clientId);
+    const build = launch && resultingClientId ? openPage(resultingClientId) : buildOf(clientId);
     event.respondWith(answer(request, path, build));
-    if (opening) event.waitUntil(build.then(() => caches.open(CACHE)).then(forgetClosedPages).catch(() => {}));
+    if (launch) {
+      event.waitUntil(build
+        .then(() => new Promise((resolve) => setTimeout(resolve, LAUNCH_HOLD_MS)))
+        .then(forgetClosedPages)
+        .catch(() => {}));
+    }
   });
 }
