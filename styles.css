@@ -141,7 +141,7 @@ input, select, textarea { font-size: var(--text-body); font-weight: 400; }
 .pg-field, .clef-picker legend, .describe-cat legend, .describe-words, .lab-note-field, .lab-control-label, .lab-presets-label, .mock-label {
   font-size: var(--text-small); font-weight: 600;
 }
-.topic-label, .eyebrow, .ref-menu-group, .ref-table th, .scale-grid th,
+.topic-label, .eyebrow, .ref-menu-group, .ref-table th,
 .lab-step-label, .lab-practice strong, .lab-explanation-limit strong {
   font-size: var(--text-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
@@ -610,9 +610,9 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .playable-staff.bare .staff[data-staff] { min-height: 0; aspect-ratio: var(--stave-shape, 3.8); }
 .playable-staff.bare .staff svg { display: block; width: auto; height: 100%; margin: 0 auto; }
 .playable-staff > .sound-off-note { position: relative; z-index: 1; }
-.playable-staff.playing .staff { color: var(--accent); }
+.playable-staff.playing:not(.follows) .staff { color: var(--accent); }
 .playable-staff.playing > .audio-btn { border-color: var(--accent); color: var(--accent); }
-@media (hover: hover) { .playable-staff:hover .staff { color: var(--accent); } }
+@media (hover: hover) { .playable-staff:not(.playing):hover .staff { color: var(--accent); } }
 
 /* A stave drawn as decoration (`display` in src/notation.js): its lines fade out at
    both ends, and each note takes the accent colour as it sounds. */
@@ -623,7 +623,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .staff-display .stave-line { stroke: var(--accent); stroke-opacity: .7; transition: stroke-opacity .3s; }
 .staff-display .staff-sounding { transition: color .4s; }
 .playable-staff.playing .staff-display { color: var(--ink); }
-.playable-staff.playing .staff-sounding.sounded { color: var(--accent); transition: none; }
+.playing :is(.staff-sounding, .vf-notehead).sounded { color: var(--accent); transition: none; }
 .playable-staff.playing .sounded .staff-head { animation: note-sounds .45s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes note-sounds { 35% { transform: scale(1.18); } }
 @media (hover: hover) {
@@ -900,7 +900,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 @media (hover: hover) { .cof-key:hover { transform: translate(-50%, -50%) scale(1.08); border-color: var(--accent); } }
 .cof-key.active { background: var(--accent); color: var(--btn-fg); border-color: var(--accent); }
 .cof-info { text-align: center; }
-.cof-info .playable-staff { margin: 0 auto; }
+.cof-info .playable-staff { margin: 0 auto 12px; }
+.mode-staves .card-title { margin: 18px 0 0; }
 .cof-info .explainer-controls { justify-content: center; }
 
 .partial-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
@@ -1627,25 +1628,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .prs-label { fill: var(--ink); font-size: 10.5px; font-weight: 600; font-family: inherit; }
 .prs-hz { fill: var(--ink-faint); font-size: 9.5px; font-family: inherit; }
 .prs-interval { fill: var(--ink-soft); font-size: 10px; font-weight: 700; font-family: inherit; }
-
-/* --- Scale comparison grids ---------------------------------------------- */
-.scale-grid { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: var(--text-small); }
-.scale-grid th {
-  text-align: center;
-  color: var(--ink-faint); padding: 0 6px 8px;
-  border-bottom: 1px solid var(--line-strong);
-}
-.scale-grid th:first-child { text-align: left; }
-.scale-grid td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: center; }
-.scale-grid td:first-child { text-align: left; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.scale-grid tr:last-child td { border-bottom: 0; }
-.sg-alt, .sg-char, .sg-aug2 { padding: 1px 5px; border-radius: 4px; font-weight: 700; }
-.sg-alt { background: var(--accent-soft); color: var(--accent); }
-.sg-char { background: var(--accent); color: var(--btn-fg); }
-.sg-aug2 { background: var(--bad-soft); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-@media (max-width: 560px) {
-  .scale-grid td, .scale-grid th { padding: 6px 4px; }
-}
 
 /* --- Groups on the Explainers page --------------------------------------- */
 .explainer-group { margin: 30px 0 12px; }

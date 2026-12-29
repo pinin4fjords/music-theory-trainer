@@ -210,6 +210,7 @@ function create(options) {
   const resizable = !rhythmic && (opts.resizable !== undefined ? !!opts.resizable : editableCount === 1);
 
   const stacks = resizable || tools.has("chord");
+  const oneNote = editableCount === 1 && !stacks && !tools.has("insert") && !tools.has("keysig");
 
   let columns, editable, rhythm, barlines, joins, tuplets, signature;
   const saved = restorable(opts.restore, seedColumns, seedFlags, rhythmic, maxColumns);
@@ -273,9 +274,9 @@ function create(options) {
     const parts = [];
     if (editableCount > 0) {
       parts.push(say(
-        "Click a note to select it. ↑ ↓ move it by a line or space, ← → move between notes"
+        (oneNote ? "↑ ↓ move the note by a line or space" : "Click a note to select it. ↑ ↓ move it by a line or space, ← → move between notes")
           + (allowAccidentals ? ", S to sharpen, F to flatten, N for a natural" : "") + (canRespell ? ", R to respell (F♯ as G♭)" : ""),
-        "Tap a note to select it. ▲ ▼ move it by a line or space, ◀ ▶ move between notes"
+        (oneNote ? "▲ ▼ move the note by a line or space" : "Tap a note to select it. ▲ ▼ move it by a line or space, ◀ ▶ move between notes")
           + (allowAccidentals ? ", ♯ ♮ ♭ set the accidental" : "") + (canRespell ? ", ⇄ respells it (F♯ as G♭)" : "")));
     } else if (columns.length > 1) {
       parts.push(say("Use ← → to move between notes", "Tap a note to select it, or use ◀ ▶ to move between notes"));
@@ -312,8 +313,10 @@ function create(options) {
   const control = (content, aria, fn) => button(controls, content, aria, fn);
   const ACC_CHAR = { sharp: "♯", natural: "♮", flat: "♭" };
   const glyphControl = (sign, fallback, aria, fn) => control(N.glyph(sign, { fallback }), aria, fn);
-  control("◀", "Previous note", () => moveActive(-1));
-  control("▶", "Next note", () => moveActive(1));
+  if (!oneNote) {
+    control("◀", "Previous note", () => moveActive(-1));
+    control("▶", "Next note", () => moveActive(1));
+  }
   if (editableCount > 0) {
     control("▲", "Move up a line or space", () => nudgeActive(1));
     control("▼", "Move down a line or space", () => nudgeActive(-1));

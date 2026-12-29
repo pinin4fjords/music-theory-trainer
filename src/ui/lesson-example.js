@@ -9,18 +9,25 @@
  *   list(ctx, examples)  -> several, laid out together
  */
 import notation from "../notation.js";
+import staffSound from "../staff-sound.js";
 import playableStaff from "./playable-staff.js";
 
 // A single line longer than this is drawn on several staves, to stay readable in half a page or on a phone.
 const MAX_COLUMNS = 14;
 const stavesOf = (spec) => notation.wrap(spec, MAX_COLUMNS).map((system) => notation.staffHTML(system.spec)).join("");
 
+// Lights the notes as they sound, unless the example sounds something other than what is written.
+function followOf(spec, sound, beatSec) {
+  const starts = staffSound.startsOf(spec);
+  return starts.every((at) => sound.some((event) => event.at === at)) ? { sound, beatSec, starts } : null;
+}
+
 function figure(ctx, { caption, spec, keys, sound, beatSec }) {
   const { C, audio } = ctx;
   const node = C.el(`<figure class="lesson-example"><figcaption>${caption}</figcaption></figure>`);
   const name = `Hear it: ${notation.plainText(caption)}`;
   const play = () => audio.events(sound, beatSec);
-  if (spec && sound) node.appendChild(playableStaff.node(ctx, stavesOf(spec), { name, play }));
+  if (spec && sound) node.appendChild(playableStaff.node(ctx, stavesOf(spec), { name, play, follow: followOf(spec, sound, beatSec) }));
   else if (spec) node.appendChild(C.el(`<div class="staff-wrap">${stavesOf(spec)}</div>`));
   if (keys) node.appendChild(C.el(`<div class="kb-wrap">${notation.keyboardHTML(keys.lit, keys)}</div>`));
   if (sound && !spec) {

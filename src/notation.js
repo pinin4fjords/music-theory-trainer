@@ -118,12 +118,14 @@
  * the stave for every pitch in that MIDI range, so each can be clicked.
  *
  * `display` is for a single stave that decorates a page, never one to answer a question
- * from: it bends the stave (staff-display.js), and gives each note or chord the class
- * `staff-sounding`, in order, so that they can be coloured one by one. The picture is cropped
+ * from: it bends the stave (staff-display.js). The picture is cropped
  * close to the stave, so it suits notes no further out than one ledger line. Its ends
  * are open unless `startBar` or `endBar` is set. `wave` is how far it swings, and `crossed` lists
  * columns to put a small cross by, away from the stem, with the class `staff-crossed`. `step` sets the width of each
  * column, to fit more notes in. Notes and beams carry `--nth`, a beam that of its last note.
+ *
+ * Every note or chord of a stave's first voice has the class `staff-sounding`, in order, so that
+ * they can be coloured one by one.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
  * so the font arrives with the first hydrate that finds a glyph. Until then
@@ -1231,6 +1233,9 @@ function render(host, spec) {
       yForDiatonic: (d) => top + (topLine(b.clef) - d) * half,
     };
   });
+  layouts.forEach(({ voices: [first] }, i) => first.heads.forEach(([head], at) => {
+    if (head && !built[i].notes[0][at].isRest()) head.closest(".vf-stavenote").classList.add("staff-sounding");
+  }));
   const { voices: [{ heads }], topY } = layouts[0];
   if (spec.display) drawForDisplay(host, svg, spec, { heads, topY, left, width, notes: built[0].notes[0] });
   return {
@@ -1422,7 +1427,6 @@ function drawForDisplay(host, svg, spec, { heads, topY, left, width, notes }) {
   svg.querySelectorAll(".vf-beam").forEach((group, i) => group.style.setProperty("--nth", String(beams[i][1])));
   groups.forEach((group, i) => {
     if (!group) return;
-    group.classList.add("staff-sounding");
     group.style.setProperty("--nth", String(i));
     heads[i].forEach((headGroup) => {
       // The group also holds articulations, and an animated transform would replace the sign's own.
