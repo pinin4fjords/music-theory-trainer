@@ -14,12 +14,13 @@
  *        the button invisible over them, where they are there to decorate a page;
  *        it needs a `name`. `follow` lights the notes one by one as they
  *        sound: { sound, beatSec }, as given to audio.events(). Unless `starts` lists
- *        the beat that each note or chord starts on, in the order they are drawn,
+ *        the beat that each note or chord starts on, in the order they are drawn, or null for one not played,
  *        `sound` has one event for each. With `heads`, each event is one
  *        notehead, from the lowest of the first chord up.
  *   play(audio, host, follow) -> plays and lights the staves in `host`, for a button elsewhere
  *   evenly(notes, beatSec) -> the `follow` for a tune of even notes
  *   together(notes) -> the `follow` for one chord
+ *   ends(count, follow) -> `follow` for two notes, lighting the first and last of `count` on the stave
  */
 function colourWhilePlaying(audio, node) {
   if (!audio.isPlaying()) return;
@@ -37,6 +38,7 @@ function lightInTurn(audio, node, { sound, beatSec, starts = sound.map((event) =
   const notes = () => node.querySelectorAll(heads ? ".staff-sounding .vf-notehead" : ".staff-sounding");
   node.querySelectorAll(".sounded").forEach((note) => note.classList.remove("sounded"));
   starts.forEach((at, i) => {
+    if (at === null) return;
     audio.after(() => { const note = notes()[i]; if (note) note.classList.add("sounded"); }, at * beatSec * 1000);
   });
 }
@@ -51,6 +53,8 @@ function play(audio, host, follow, start = () => audio.events(follow.sound, foll
 const together = (notes) => ({ sound: [{ at: 0, beats: 1.1, notes, isChord: true }], beatSec: 1 });
 /** The `follow` for a tune of even notes. */
 const evenly = (notes, beatSec = 0.42) => ({ sound: notes.map((note, i) => ({ at: i, beats: 1, notes: [note] })), beatSec });
+/** `follow` for two notes, lighting the first and last of `count` on the stave. */
+const ends = (count, follow) => ({ ...follow, starts: Array.from({ length: count }, (_, i) => (i === 0 ? 0 : i === count - 1 ? follow.sound.at(-1).at : null)) });
 
 function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false, follow = null, play: start = undefined }) {
   const wrap = C.el(`<div class="playable-staff"><div class="staff-wrap">${staves}</div></div>`);
@@ -65,6 +69,6 @@ function node({ C, audio }, staves, { label = "Hear it", name = "", bare = false
   return wrap;
 }
 
-const api = { node, play, evenly, together };
+const api = { node, play, evenly, together, ends };
 
 export default api;

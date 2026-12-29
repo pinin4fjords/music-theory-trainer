@@ -11,10 +11,12 @@
  */
 import music from "../../music.js";
 import keyboardWidget from "../keyboard.js";
+import pianoCapture from "../quiz/piano-capture.js";
 import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
 
-const LOWEST_TREBLE = 55;
+const MIDDLE_C = 60;
+const FARTHEST = 24;
 
 function build(host, env) {
   const { C, M, N, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate, offersPlay } = env;
@@ -26,8 +28,19 @@ function build(host, env) {
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
 
-  const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
-  card.appendChild(keyboard.el);
+  let fromMidi = null, toMidi = null;
+  const keys = card.appendChild(C.el(`<div></div>`));
+  let keyboard, reach;
+  showKeys([60, 84]);
+
+  // A connected piano has more keys than fit on the screen.
+  function showKeys(midis) {
+    if (reach && midis.every((midi) => midi >= reach.from && midi <= reach.to)) return;
+    reach = pianoCapture.keyboardRange(midis);
+    keyboard = keyboardWidget.create({ ...reach, label: "Keyboard for exploring intervals", sound: true, onPress: pickMidi });
+    keys.replaceChildren(keyboard.el);
+    if (fromMidi !== null) keyboard.centreOn(Math.min(...midis), Math.max(...midis));
+  }
 
   const display = C.el(`<div class="iv-display muted" aria-live="polite">Tap a key to choose a starting note.</div>`);
   card.appendChild(display);
@@ -35,8 +48,6 @@ function build(host, env) {
   const count = card.appendChild(C.el(`<div></div>`));
   const btns = C.el(`<div class="explainer-controls"></div>`);
   card.appendChild(btns);
-
-  let fromMidi = null, toMidi = null;
 
   function pickMidi(midi) {
     if (fromMidi === null || toMidi !== null) {
@@ -48,10 +59,13 @@ function build(host, env) {
   }
 
   function refresh() {
+    const tooFar = toMidi !== null && Math.abs(toMidi - fromMidi) > FARTHEST;
+    if (tooFar) toMidi = null;
+    if (fromMidi !== null) showKeys(toMidi === null ? [fromMidi] : [fromMidi, toMidi]);
     keyboard.highlight([fromMidi, toMidi]);
     keyboard.span(fromMidi, toMidi);
 
-    keyboard.mark(fromMidi === null ? [] : [[fromMidi, "1"]]);
+    keyboard.mark([]);
     C.clear(count);
     C.clear(btns);
     if (fromMidi === null) {
@@ -60,7 +74,7 @@ function build(host, env) {
     }
     const fromLabel = midiLabel(fromMidi);
     if (toMidi === null) {
-      display.innerHTML = `<b>${fromLabel}</b> selected &mdash; now tap a second note.`;
+      display.innerHTML = tooFar ? "Those are more than two octaves apart. Choose a nearer note." : "Now tap a second note, above or below.";
       btns.appendChild(playBtn(fromLabel, () => A.note(fromMidi, 1.0)));
       const clearBtn = C.button("Clear", () => { fromMidi = null; toMidi = null; refresh(); }, { className: "btn ghost" });
       btns.appendChild(clearBtn);
@@ -68,14 +82,14 @@ function build(host, env) {
     }
     const loMidi = Math.min(fromMidi, toMidi), hiMidi = Math.max(fromMidi, toMidi);
     const [low, high] = M.spellTogether([loMidi, hiMidi]);
-    const letters = M.lettersUpTo(low, high);
-    keyboard.mark(letters.map((n, i) => [M.spelledToMidi(n), String(i + 1)]));
+    const letters = M.numbered(M.lettersUpTo(low, high));
+    keyboard.mark(letters.map((n) => [M.spelledToMidi(n), n.text]));
     display.innerHTML = `<b>${M.interval(low, high).name}</b>, ${M.spelledNoteName(low)} to ${M.spelledNoteName(high)}. That is ${letters.length} letters and ${M.semitoneCount(hiMidi - loMidi)}.`;
-    count.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: loMidi < LOWEST_TREBLE ? "bass" : "treble", notes: letters.map((n, i) => ({ ...n, text: String(i + 1) })) }), {
+    const staff = count.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: loMidi + hiMidi < 2 * MIDDLE_C ? "bass" : "treble", notes: letters }), {
       label: "Count up", follow: playableStaff.evenly(letters),
     }));
-    btns.appendChild(playBtn("Together", () => A.chord([loMidi, hiMidi], 1.8)));
-    btns.appendChild(playBtn("In turn", () => A.sequence([loMidi, hiMidi], 0.7, 0.7)));
+    btns.appendChild(playBtn("Together", () => playableStaff.play(A, staff, playableStaff.ends(letters.length, playableStaff.together([low, high])))));
+    btns.appendChild(playBtn("In turn", () => playableStaff.play(A, staff, playableStaff.ends(letters.length, playableStaff.evenly([low, high], 0.7)))));
     const clearBtn = C.button("Clear", () => { fromMidi = null; toMidi = null; refresh(); }, { className: "btn ghost" });
     btns.appendChild(clearBtn);
   }
@@ -128,28 +142,6 @@ function build(host, env) {
     const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
     game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
   }
-
-  // Quick reference table of all simple intervals
-  host.appendChild(lessonCard(`
-        <p><b>Simple interval quick reference (within one octave)</b></p>
-        <div class="ref-table-wrap"><table class="ref-table">
-          <thead><tr><th>Semitones</th><th>Name</th><th>Example</th></tr></thead>
-          <tbody>
-            <tr><td class="ref-key">0</td><td>Unison</td><td>C – C</td></tr>
-            <tr><td class="ref-key">1</td><td>Minor 2nd (semitone)</td><td>C – D♭</td></tr>
-            <tr><td class="ref-key">2</td><td>Major 2nd (tone)</td><td>C – D</td></tr>
-            <tr><td class="ref-key">3</td><td>Minor 3rd</td><td>C – E♭</td></tr>
-            <tr><td class="ref-key">4</td><td>Major 3rd</td><td>C – E</td></tr>
-            <tr><td class="ref-key">5</td><td>Perfect 4th</td><td>C – F</td></tr>
-            <tr><td class="ref-key">6</td><td>Tritone (aug 4th / dim 5th)</td><td>C – F♯/G♭</td></tr>
-            <tr><td class="ref-key">7</td><td>Perfect 5th</td><td>C – G</td></tr>
-            <tr><td class="ref-key">8</td><td>Minor 6th</td><td>C – A♭</td></tr>
-            <tr><td class="ref-key">9</td><td>Major 6th</td><td>C – A</td></tr>
-            <tr><td class="ref-key">10</td><td>Minor 7th</td><td>C – B♭</td></tr>
-            <tr><td class="ref-key">11</td><td>Major 7th</td><td>C – B</td></tr>
-            <tr><td class="ref-key">12</td><td>Octave</td><td>C – C</td></tr>
-          </tbody>
-        </table></div>`));
 }
 
 explainers.register("keyboard", build);

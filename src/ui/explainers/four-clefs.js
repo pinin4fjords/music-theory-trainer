@@ -13,6 +13,7 @@ import keyboardWidget from "../keyboard.js";
 import explainers from "./registry.js";
 
 const MIDDLE_C = 60;
+const RANGE = { from: MIDDLE_C - 12, to: MIDDLE_C + 12 };
 const CLEFS = [
   { clef: "treble", reads: "piano, right hand" },
   { clef: "bass", reads: "piano, left hand" },
@@ -26,7 +27,7 @@ function build(host, env) {
   host.appendChild(lessonCard(`<p>A clef says which notes the lines stand for. Piano music uses two: treble, mostly for the right hand, and bass, mostly for the left. Tap a key to see where it is written in each clef.</p>`));
 
   const card = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Same note, four clefs</h2></div>`));
-  const keyboard = keyboardWidget.create({ from: 48, to: 72, label: "Keyboard", sound: true, onPress: show });
+  const keyboard = keyboardWidget.create({ ...RANGE, label: "Keyboard", sound: true, onPress: show });
   const name = C.el(`<p class="iv-display" aria-live="polite"></p>`);
   const staves = C.el(`<div class="four-clefs"></div>`);
   card.append(keyboard.el, name, staves);
@@ -41,8 +42,8 @@ function build(host, env) {
   }
   show(MIDDLE_C);
   requestAnimationFrame(() => { if (keyboard.el.isConnected) keyboard.centreOn(MIDDLE_C); });
-  followPiano(card, "Or play a note on your piano.", (struck) => inReach(struck[struck.length - 1]), { hint: "Tap a key to see it in each clef.", play: inReach });
-  function inReach(midi) { if (midi >= 48 && midi <= 72) show(midi); }
+  followPiano(card, "Or play a note within an octave of middle C on your piano.", (struck) => inReach(struck[struck.length - 1]), { hint: "Tap a key to see it in each clef.", play: inReach });
+  function inReach(midi) { if (midi >= RANGE.from && midi <= RANGE.to) show(midi); }
 
   // Where the shapes came from: each clef is a stylised letter sitting on
   // the line of the note it names.

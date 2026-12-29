@@ -11,7 +11,7 @@
  *                    one instrument, or a list with one for each stave, or in place
  *                    of that a list with one for each of its voices, or for each note of its
  *                    chords from the top down. Any left out is the piano.
- *   startsOf(spec) -> the beat that each note or chord of each stave's first voice is reached,
+ *   startsOf(spec) -> the beat that each note or chord is reached,
  *                    tied ones included, in the order they are drawn
  */
 import M from "./music.js";
@@ -67,7 +67,7 @@ function soundOf(spec, players) {
 const untied = (column) => [].concat(column).map((head) => ({ ...head, tieToNext: false }));
 
 function startsOf(spec) {
-  return (spec.staves || [spec]).flatMap((stave) => voiceEvents((stave.voices ? stave.voices[0] : stave.notes).map(untied), stave, 0).map(({ at }) => at));
+  return (spec.staves || [spec]).flatMap((stave) => (stave.voices || [stave.notes]).flatMap((voice, v) => voiceEvents(voice.map(untied), stave, v)).map(({ at }) => at));
 }
 
 const api = { soundOf, startsOf };

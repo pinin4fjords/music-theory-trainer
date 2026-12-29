@@ -7,6 +7,7 @@
  * `host` (see ui/views/explainer.js).
  */
 import RM from "../../rhythm-model.js";
+import staffSound from "../../staff-sound.js";
 import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
 
@@ -62,7 +63,7 @@ function groupBeams(placed, barlines) {
   return from.map((start, k) => [start, (from[k + 1] ?? placed.length) - 1]).filter(([a, b]) => b > a);
 }
 
-/** Two beats, each followed by one split: { model, at }, with `at` in quavers. */
+/** Two beats, each followed by one split: { model }. */
 function splitRow({ sig, beat, split }) {
   const [count, duration, occupied] = split;
   const whole = RM.parseValue(beat);
@@ -71,7 +72,7 @@ function splitRow({ sig, beat, split }) {
   const groups = [[1, count], [count + 2, 2 * count + 1]];
   const timed = { timeSignature: sig, events, ...(occupied && { tuplets: groups.map((g) => [...g, occupied]) }) };
   const model = { ...timed, beams: groups, barlines: RM.expectedBarlines(timed) };
-  return { model, at: RM.spans(model).map(([start, end]) => [start / QUAVER, end / QUAVER]) };
+  return { model };
 }
 
 /** What is left of a bar holding `events`, in ticks. */
@@ -89,13 +90,12 @@ function build(host, env) {
   const high = M.spelled("B", 0, 4), low = M.spelled("E", 0, 4);
   const written = ({ events, ...marks }, extra = (_i) => ({})) => N.staffHTML({ clef: "treble", ...marks,
     notes: events.map((e, i) => ({ ...high, ...e, ...extra(i) })) });
-  const add = (node) => host.appendChild(node);
 
   let metre = FIRST;
   let upbeat = false;
 
-  add(lessonCard(`<p>The bottom number names a note: 4 is a crotchet, 8 a quaver, 2 a minim. The top number says how many fill a bar. Pick a time signature: the quavers keep the same speed, but the strong beats move.</p>`));
-  const rowCard = add(C.el(`<div class="card"><h2 class="card-title">One row of quavers</h2></div>`));
+  host.appendChild(lessonCard(`<p>The bottom number names a note: 4 is a crotchet, 8 a quaver, 2 a minim. The top number says how many fill a bar. Pick a time signature: the quavers keep the same speed, but the strong beats move.</p>`));
+  const rowCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">One row of quavers</h2></div>`));
   const metres = C.choiceRow(METRES.map(({ sig }) => sig), "Time signature", (i) => { metre = METRES[i]; showRow(); startBar(); playRow(); });
   const staff = C.el(`<div class="staff-wrap"></div>`);
   const says = C.el(`<p class="iv-display" aria-live="polite"></p>`);
@@ -115,7 +115,7 @@ function build(host, env) {
     playableStaff.play(A, staff, { sound: row(metre, upbeat).placed.map(({ vel }, i) => ({ at: i, beats: 1, notes: [high], vel })), beatSec: QUAVER_SEC });
   }
 
-  const fillCard = add(C.el(`<div class="card"><h2 class="card-title"></h2></div>`));
+  const fillCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title"></h2></div>`));
   const bar = C.el(`<div class="staff-wrap"></div>`);
   const room = C.el(`<p class="iv-display" role="status"></p>`);
   const values = controls();
@@ -123,8 +123,7 @@ function build(host, env) {
   values.setAttribute("aria-label", "Add a note");
   let filled = [];
   const fillers = FILLERS.map((value) => values.appendChild(C.button(RM.valueName(value), () => { if (fits(value)) { filled.push(value); showBar(); } }, { className: "ghost" })));
-  const hearBar = playBtn("Hear it", () => filled.length && playableStaff.play(A, bar, { beatSec: QUAVER_SEC,
-    sound: RM.spans({ events: filled }).map(([start, end]) => ({ at: start / QUAVER, beats: (end - start) / QUAVER, notes: [high] })) }));
+  const hearBar = playBtn("Hear it", () => filled.length && playableStaff.play(A, bar, { beatSec: 2 * QUAVER_SEC, sound: staffSound.soundOf({ notes: filled.map((v) => ({ ...high, ...v })) }) }));
   const undo = C.button("Undo", () => { if (!filled.length) return; A.cancel(); filled.pop(); showBar(); }, { className: "ghost" });
   const clear = C.button("Start again", () => { if (!filled.length) return; A.cancel(); startBar(); }, { className: "ghost" });
   const barControls = controls();
@@ -146,7 +145,7 @@ function build(host, env) {
     room.textContent = left ? roomText(left) : grouping.message || "The bar is full.";
   }
 
-  const splitCard = add(C.el(`<div class="card"><h2 class="card-title">Squeeze a beat</h2><p class="muted text-small">The low notes keep the beat. Hear what the upper notes do against it.</p></div>`));
+  const splitCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Squeeze a beat</h2><p class="muted text-small">The low notes keep the beat. Hear what the upper notes do against it.</p></div>`));
   let split = SPLITS[1];
   const splits = C.choiceRow(SPLITS.map(({ label }) => label), "How the beat is split", (i) => { split = SPLITS[i]; showSplit(); playSplit(); });
   const splitStaff = C.el(`<div class="staff-wrap"></div>`);
@@ -155,24 +154,20 @@ function build(host, env) {
   splitControls.append(playBtn("Hear it", playSplit));
   splitCard.append(splits.el, splitStaff, splitControls, splitSays);
 
+  // The split notes over the beat, two beats to a bar.
+  function splitSpec() {
+    const { model: { events, ...marks } } = splitRow(split);
+    const beats = Array.from({ length: 4 }, () => ({ ...low, dots: 0, ...RM.parseValue(split.beat) }));
+    return { clef: "treble", ...marks, voices: [events.map((e) => ({ ...high, ...e })), beats], lower: [{ barlines: [1] }] };
+  }
   function showSplit() {
     splits.press(SPLITS.indexOf(split));
-    const { model: { events, barlines, ...marks } } = splitRow(split);
-    const { beat } = RM.metre(split.sig);
-    const beats = Array.from({ length: 4 }, (_, i) => ({ ...low, dots: 0, ...RM.parseValue(split.beat), at: i * beat }));
-    splitStaff.innerHTML = N.staffHTML({ clef: "treble", ...marks, barlines, voices: [events.map((e) => ({ ...high, ...e })), beats], lower: [{ barlines: [1] }] });
+    splitStaff.innerHTML = N.staffHTML(splitSpec());
     splitSays.innerHTML = split.says;
   }
   function playSplit() {
-    const { model, at } = splitRow(split);
-    const { beat, bar: barTicks } = RM.metre(split.sig);
-    const beats = Array.from({ length: Math.round(RM.totalTicks(model) / beat) }, (_, i) => ({
-      at: i * beat / QUAVER, beats: beat / QUAVER, notes: [low], vel: (i * beat) % barTicks === 0 ? LOUD.beat : LOUD.off,
-    }));
-    playableStaff.play(A, splitStaff, {
-      sound: [...beats, ...at.map(([start, end]) => ({ at: start, beats: end - start, notes: [high], vel: LOUD.beat }))],
-      beatSec: QUAVER_SEC, starts: at.map(([start]) => start),
-    });
+    const spec = splitSpec();
+    playableStaff.play(A, splitStaff, { sound: staffSound.soundOf(spec).map((event) => ({ ...event, vel: LOUD.beat })), beatSec: 2 * QUAVER_SEC, starts: staffSound.startsOf(spec) });
   }
 
   host.appendChild(more(`

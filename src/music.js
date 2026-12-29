@@ -255,14 +255,17 @@ function scale(tonic, type, octave = 4) {
   return out;
 }
 
-// One octave in the order it is written. "melodicMinor" raises its 6th and
-// 7th only going up; coming down it is the natural minor.
 /** A note for each letter from one note up to another, with natural notes between them. */
 function lettersUpTo(low, high) {
   const between = Array.from({ length: Math.max(0, diatonic(high) - diatonic(low) - 1) }, (_, i) => fromDiatonic(diatonic(low) + 1 + i));
   return [low, ...between, high];
 }
 
+/** Notes with the numbers 1, 2, 3 ... to print over them. */
+const numbered = (notes) => notes.map((n, i) => ({ ...n, text: String(i + 1) }));
+
+// One octave in the order it is written. "melodicMinor" raises its 6th and
+// 7th only going up; coming down it is the natural minor.
 function scaleInDirection(tonic, type, descending, octave = 4) {
   const form = type === "melodicMinor" ? (descending ? "naturalMinor" : "melodicMinorAsc") : type;
   const notes = scale(tonic, form, octave);
@@ -622,7 +625,7 @@ const api = {
   spelled, spelledToMidi, spelledName, spelledNoteName, sameName, soundsAs, nameWithSign, sameSpelling, spellingsOf, ACCIDENTAL_WORD, prettyAccidentals, prettyName, spokenAccidentals, parseSpelled, sameSound,
   diatonic, fromDiatonic, noteInKey, stepInKey, letterInClef,
   keySignature, sigCount, keyUsesFlats, inKeySignature, plainSpelling, stackThirds, invert, keyAccidental, relativeMajorOf, relativeMinorOf,
-  scale, scaleInDirection, lettersUpTo, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,
+  scale, scaleInDirection, lettersUpTo, numbered, keyScale, interval, intervalSemitones, invertInterval, semitoneCount, directions,
   POSITION_LETTER, simpleNumber, ordinal, aOrAn, andList, capitalise, transpose, chordTriad, triad, seventh, triadQuality, triadOf, spellTogether, byPitch, consecutives, degreeName,
   ROMAN_NUMERALS, romanNumeral, numeralOf, CHORD_POSITIONS, romanDegree, parseOrdinal, parseIntervalName, simpleName, compoundName,
 };

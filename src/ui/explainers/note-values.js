@@ -11,6 +11,7 @@
  * this file so the registration runs.
  */
 import RM from "../../rhythm-model.js";
+import staffSound from "../../staff-sound.js";
 import drawing from "../drawing.js";
 import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
@@ -39,10 +40,13 @@ const STEM_TOP = NOTE_Y - 26, STEM_X = 8.9;
 const NOTES_TO_A_BEAM = 4;
 const placeOf = (i, count) => FIRST + ((END - FIRST) * i) / count;
 
+// The class that playable-staff.js lights.
+const sounding = (note) => `<g class="staff-sounding">${note}</g>`;
+
 function beamedNotes({ count, tails }) {
   const size = NOTES_TO_A_BEAM;
   const stem = (i) => placeOf(i, count) + STEM_X;
-  return times(count, (i) => sign("crotchetHead", placeOf(i, count), NOTE_Y) + line(stem(i), NOTE_Y - 1, stem(i), STEM_TOP, "nv-stem"))
+  return times(count, (i) => sounding(sign("crotchetHead", placeOf(i, count), NOTE_Y) + line(stem(i), NOTE_Y - 1, stem(i), STEM_TOP, "nv-stem")))
     + times(count / size, (g) => times(tails, (t) =>
       line(stem(g * size) - 0.5, STEM_TOP + 2 + t * 6, stem(g * size + size - 1) + 0.5, STEM_TOP + 2 + t * 6, "nv-beam")));
 }
@@ -52,7 +56,7 @@ const headed = (name, x) => sign(name === "semibreve" ? "semibreveHead" : name, 
 /** One bar filled with a value, so that bars above one another line up in time. */
 function barOf(value) {
   const notes = value.tails ? beamedNotes(value)
-    : times(value.count, (i) => headed(value.name, placeOf(i, value.count)));
+    : times(value.count, (i) => sounding(headed(value.name, placeOf(i, value.count))));
   const beats = times(BEATS, (i) => `<text class="nv-beat" x="${placeOf(i, BEATS) + STEM_X / 2}" y="${HEIGHT - 4}">${i + 1}</text>`);
   return svg("nv-stave", WIDTH, HEIGHT, staveLines(0, END, BOTTOM, SPACE) + line(END, BOTTOM, END, BOTTOM - 4 * SPACE, "cp-stave")
     + sign("treble clef", 4, BOTTOM - SPACE) + timeDigit(4, 34, BOTTOM - 3 * SPACE, "cp-ink", 1) + timeDigit(4, 34, BOTTOM - SPACE, "cp-ink", 1) + notes + beats);
@@ -94,12 +98,11 @@ function build(host, env) {
   A.preload();
   const note = M.spelled("A", 0, 4);
   const low = M.spelled("A", 0, 2);
-  /** The note for each length, in crotchets, over a quiet crotchet beat. */
-  const overBeat = (lengths) => {
-    let at = 0;
-    const tune = lengths.map((beats) => { const event = { at, beats, notes: [note], vel: 0.8 }; at += beats; return event; });
-    const pulse = Array.from({ length: Math.round(at) }, (_, i) => ({ at: i, beats: 0.5, notes: [low], vel: BEAT_LOUDNESS }));
-    return { sound: [...pulse, ...tune], beatSec: BEAT_SEC };
+  /** A tune over a quiet crotchet beat. */
+  const overBeat = (tune) => {
+    const { at, beats } = tune.at(-1);
+    const pulse = Array.from({ length: Math.round(at + beats) }, (_, i) => ({ at: i, beats: 0.5, notes: [low], vel: BEAT_LOUDNESS }));
+    return { sound: [...pulse, ...tune.map((event) => ({ ...event, vel: 0.8 }))], beatSec: BEAT_SEC };
   };
   host.appendChild(lessonCard(`<p>Each of these five bars lasts the same time. Each note value is half as long as the one above it, so twice as many fit.</p>`));
 
@@ -107,8 +110,8 @@ function build(host, env) {
   VALUES.forEach((value) => {
     const { name, count, says } = value;
     const row = C.el(`<button type="button" class="nv-row"><span class="nv-label"><b>${M.capitalise(name)}</b> <span>${says}</span></span>${barOf(value)}</button>`);
-    const { sound, beatSec } = overBeat(Array(count).fill(BEATS / count));
-    const play = () => A.events(sound, beatSec);
+    const tune = Array.from({ length: count }, (_, i) => ({ at: (i * BEATS) / count, beats: BEATS / count, notes: [note] }));
+    const play = () => playableStaff.play(A, row, { ...overBeat(tune), starts: tune.map(({ at }) => at) });
     const place = card.appendChild(C.el("<div></div>"));
     row.addEventListener("click", () => C.playOrOffer(place, play));
     place.appendChild(row);
@@ -123,16 +126,18 @@ function build(host, env) {
   row.append(playBtn("Hear it", playDotted));
   dotCard.append(pick.el, staff, says, row);
 
-  function showDotted() {
+  function dottedSpec() {
     const { events, ties, ...marks } = dottedBars(chosen);
+    return { clef: "treble", ...marks, notes: events.map((e, i) => ({ ...note, ...e, ...(ties[i] && { tieToNext: true }) })) };
+  }
+  function showDotted() {
     pick.press(DOTTED.indexOf(chosen));
-    staff.innerHTML = N.staffHTML({ clef: "treble", ...marks, notes: events.map((e, i) => ({ ...note, ...e, ...(ties[i] && { tieToNext: true }) })) });
+    staff.innerHTML = N.staffHTML(dottedSpec());
     says.innerHTML = `${chosen.says} The second bar sounds the same. A curved line is a <b>tie</b>: play the first note and hold it through the second.`;
   }
   function playDotted() {
-    const inBeats = RM.spans(dottedBars(chosen)).map((span) => span.map((ticks) => ticks / RM.TICKS_PER_CROTCHET));
-    const lengths = inBeats.slice(0, chosen.dotted.length).map(([start, end]) => end - start);
-    playableStaff.play(A, staff, { ...overBeat([...lengths, ...lengths]), starts: inBeats.map(([start]) => start) });
+    const spec = dottedSpec();
+    playableStaff.play(A, staff, { ...overBeat(staffSound.soundOf(spec)), starts: staffSound.startsOf(spec) });
   }
   showDotted();
 

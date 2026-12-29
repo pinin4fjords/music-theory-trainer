@@ -262,9 +262,7 @@ function renderAudio(host, sound, ctx) {
   if (!sound || !ctx.audio) return;
   host.appendChild(ctx.C.playButton("Listen to this setting", () => {
     try {
-      if (sound.kind === "note-sequence") {
-        ctx.audio.sequence(sound.notes, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration, sound.velocities);
-      } else if (sound.kind === "events") {
+      if (sound.kind === "events") {
         ctx.audio.events(sound.events, sound.beatSec);
       } else if (sound.kind === "sequence") {
         ctx.audio.freqSequence(sound.frequencies, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration);

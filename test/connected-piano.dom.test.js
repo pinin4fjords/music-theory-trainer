@@ -33,6 +33,15 @@ async function openBuild() {
 const TAKES_NOTES = ["four-clefs", "finish-tune", "scales-chords", "keyboard", "build-triads", "three-minors"];
 
 describe("a connected piano", () => {
+  it("moves the interval page's keys to what is played, up to two octaves apart", async () => {
+    const { strike } = await open("explore", "keyboard");
+    strike(36, 43);
+    expect([...main().querySelectorAll(".kb-key[data-mark]")].map((k) => k.dataset.mark)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(text(".iv-display")).toContain("perfect 5th");
+    strike(21, 108);
+    expect(text(".iv-display")).toContain("more than two octaves");
+  });
+
   const screens = [...playground.ACTIVITIES.map(({ id }) => ["play", id]), ...content.explainers.filter(({ id }) => explainers.get(id)).map(({ id }) => ["explore", id])];
   it.each(screens)("is heard on %s/%s if the screen has notes to place or keys to press", async (section, id) => {
     const { strike } = await open(section, id);

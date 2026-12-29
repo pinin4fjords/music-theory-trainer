@@ -1006,7 +1006,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .lab-spectrum-missing { fill: var(--accent); font-size: 9.5px; font-weight: 700; font-family: inherit; text-transform: uppercase; }
 
-
 .lab-lines-upper { stroke: var(--accent); fill: none; stroke-width: 2; }
 .lab-lines-lower { stroke: var(--ink); fill: none; stroke-width: 2; }
 .lab-lines-upper.is-softer { stroke-width: 1.2; stroke-dasharray: 5 3; }
@@ -1677,6 +1676,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .nv-label { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--text-small); }
 .nv-label span { color: var(--ink-soft); }
 .nv-stave { display: block; width: 100%; }
+.nv-stave .sounded { --ink: var(--accent); }
 .nv-stem { stroke: var(--ink); stroke-width: 1; }
 .nv-beam { stroke: var(--ink); stroke-width: 4; }
 .nv-beat { fill: var(--ink-soft); text-anchor: middle; }
