@@ -9,7 +9,7 @@
  *
  * Default export: the module's API object.
  */
-import icons from "../icons.js";
+import pictureIcons from "../picture-icons.js";
 import visuals from "../progress-visuals.js";
 import gradeIntro from "../grade-intro.js";
 import backlogNote from "../backlog-note.js";
@@ -196,7 +196,7 @@ function render(main, ctx) {
   const cards = view.querySelector("#home-cards");
   exams.forEach((k) => {
     const sub = k.last ? "Last result: " + C.escapeHtml(k.last) : k.invite;
-    cards.appendChild(C.cardButton(`${icons.appIconHtml(k.icon)}<span class="home-link-copy"><h3>${k.title}</h3><span>${sub}</span></span><span class="home-link-arrow" aria-hidden="true">→</span>`,
+    cards.appendChild(C.cardButton(`${pictureIcons.html(k.icon)}<span class="home-link-copy"><h3>${k.title}</h3><span>${sub}</span></span><span class="home-link-arrow" aria-hidden="true">→</span>`,
       () => ctx.router.navigate(k.route), "home-link"));
   });
 

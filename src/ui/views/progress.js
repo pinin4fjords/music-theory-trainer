@@ -23,6 +23,7 @@ import scoreAnalysis from "../../content/generators/score-analysis.js";
 import music from "../../music.js";
 import notation from "../../notation.js";
 import icons from "../icons.js";
+import pictureIcons from "../picture-icons.js";
 
 function pct(x) { return Math.round((x || 0) * 100); }
 
@@ -160,7 +161,7 @@ function render(main, ctx) {
     }
     if (curriculum === "written" && shown.some(examCoverage.of)) byStrand.before(C.el(`<p class="muted">From Grade 6 the exam asks for more than these skills. Each grade's intro lists what isn't covered yet.</p>`));
     strands.progress(strandList, srsMap, ctx.session.gradeTopics(ctx.content, working, curriculum), now).strands
-      .forEach(({ id, label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade, icons.strandIconHtml(id))));
+      .forEach(({ id, label, skills, counts }) => byStrand.appendChild(skillRow(title, label, skills, counts, titleWithGrade, pictureIcons.forStrand(id))));
     if (curriculum === "written") {
       card.appendChild(C.help("What does secure mean?", [
         "You have answered it more than once and got it mostly right lately, on at least half of a list such as terms, or on four different examples of a rule. It stays secure when a review comes round.",
@@ -180,7 +181,7 @@ function render(main, ctx) {
         <details class="grade-row">
           <summary>
             <span class="grade-row-head">
-              <span class="grade-row-name"><span class="sr-only">${title}, </span>${icon}${name}</span>${review}
+              <span class="grade-row-name">${icon}<span class="grade-row-label"><span class="sr-only">${title}, </span>${name}</span></span>${review}
             </span>
           </summary>
         </details>`);

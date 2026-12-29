@@ -410,6 +410,8 @@ const DOTS = [["double-dotted ", 2], ["dotted ", 1]];
 const DOTTABLE = new Set(Object.values(DURATION_NAME));
 
 function glyphNames() { return Object.keys(GLYPHS); }
+/** The character that draws a sign in the Bravura font. */
+function glyphCode(name) { return GLYPHS[name][0]; }
 
 // `name` may carry a "dotted " or "double-dotted " prefix for note values and rests.
 // opts.fallback: text shown until the font is ready (default: the name).
@@ -1555,7 +1557,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
 }
 
 const api = {
-  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
+  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, glyphCode, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
   noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSpans,
 };
 

@@ -5,7 +5,7 @@ import analytics from "../core/analytics.js";
 import strandsApi from "../core/strands.js";
 import music from "../music.js";
 import components from "./components.js";
-import icons from "./icons.js";
+import pictureIcons from "./picture-icons.js";
 import visuals from "./progress-visuals.js";
 
 // Aural titles carry an "Aural:" prefix that the Aural page's own heading makes redundant.
@@ -105,7 +105,7 @@ function render(root, options) {
 
   function cardFor(entry) {
     const topic = entry.topic;
-    const icon = icons.iconHtml(topic.id);
+    const icon = pictureIcons.forTopic(topic.id);
     const progress = `<span class="pill curriculum-progress topic-badge status-${entry.progress.status}">${entry.progress.label}</span>`;
     const skill = statusSkill(entry.progress);
     const card = C.el(

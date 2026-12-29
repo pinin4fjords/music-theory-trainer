@@ -348,28 +348,31 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .topic-head .card-title { margin: 6px 0; }
 .topic-badge { margin: 2px 0 8px; }
 
-/* The drawing on an explainer or Playground card (ui/card-pictures.js), in units of its own. */
+/* The drawings on cards (ui/card-pictures.js) and beside lessons, strands and exams
+   (ui/picture-icons.js), in units of their own. */
 .card.picture-card { display: flex; flex-direction: column; align-items: flex-start; padding: 14px; }
 .card-picture { display: block; width: 100%; height: 100px; padding: 8px 0; margin-bottom: 8px; border-radius: var(--radius-sm); background: var(--surface-2); }
-.card-picture :is(.cp-line, .cp-stave, .cp-key, .cp-bar) { fill: none; stroke: var(--line-mark); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.card-picture .cp-stave { stroke-width: 1; stroke-linecap: butt; }
-.card-picture .cp-key { stroke: var(--accent); stroke-width: 2.5; }
-.card-picture .cp-fine { stroke-width: 1.25; }
-.card-picture .cp-bar { stroke: var(--ink); stroke-width: 2; stroke-linecap: butt; }
-.card-picture .cp-dash { stroke-dasharray: 3 3; stroke-width: 1.5; }
-.card-picture .cp-ink { fill: var(--ink); }
-.card-picture .cp-mark { fill: var(--line-mark); }
-.card-picture .cp-key-fill { fill: var(--accent); }
-.card-picture text { font-size: 12px; font-weight: 600; }
-.card-picture .music-glyph-sign { font-size: 32px; font-weight: 400; } /* four stave spaces */
+.drawing :is(.cp-line, .cp-stave, .cp-key, .cp-bar, .cp-ink-line) { fill: none; stroke: var(--line-mark); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.drawing .cp-stave { stroke-width: 1; stroke-linecap: butt; }
+.drawing .cp-key { stroke: var(--accent); stroke-width: 2.5; }
+.drawing .cp-fine { stroke-width: 1.25; }
+.drawing .cp-bar { stroke: var(--ink); stroke-width: 2; stroke-linecap: butt; }
+.drawing .cp-dash { stroke-dasharray: 3 3; stroke-width: 1.5; }
+.drawing .cp-ink { fill: var(--ink); }
+.drawing .cp-mark { fill: var(--line-mark); }
+.drawing .cp-key-fill { fill: var(--accent); }
+.drawing text { font-size: 12px; font-weight: 600; }
+.drawing .music-glyph-sign { font-size: 32px; font-weight: 400; } /* four stave spaces */
 .as-button { color: inherit; text-align: left; width: 100%; display: block; cursor: pointer; }
 
-.topic-icon {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 34px; height: 34px; border-radius: var(--radius-sm);
-  background: var(--accent-soft); color: var(--accent);
-}
-.topic-icon-svg { width: 19px; height: 19px; }
+.picture-icon { display: block; flex: none; width: 56px; height: 56px; padding: 4px; border-radius: 10px; background: var(--accent-soft); }
+.picture-icon .cp-key { stroke-width: 2; }
+.picture-icon .cp-ink-line { stroke: var(--ink); }
+.picture-icon .cp-thin { stroke-width: .6; }
+.picture-icon .cp-stem { stroke-width: 1.1; }
+.picture-icon .cp-thick { stroke-width: 3; }
+.picture-icon .cp-roman { font-family: Academico, Georgia, serif; font-weight: 700; }
+.picture-icon .cp-cutout { fill: var(--paper); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 
 .why-box { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); border-radius: var(--radius-sm); padding: 13px 15px; margin: 14px 0; }
 .why-box strong { color: var(--accent); }
@@ -1437,14 +1440,14 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .grade-row:first-of-type { border-top: 0; }
 .grade-row > summary { font-weight: 400; }
 .grade-row-name::before {
-  content: ""; position: absolute; top: .5em; left: 2px; width: 7px; height: 7px;
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 1px 0 2px;
   border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(-45deg);
 }
 .grade-row[open] > summary .grade-row-name::before { transform: rotate(45deg); }
 @media (hover: hover) { .grade-row > summary:hover .grade-row-name { text-decoration: underline; } }
 .skill-level { display: flex; align-items: center; gap: 6px; margin: 16px 0 2px; color: var(--ink-soft); font-size: var(--text-small); }
-.grade-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
-.grade-row-name { position: relative; padding-left: 20px; font-weight: 600; }
+.grade-row-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 7px; }
+.grade-row-name { position: relative; display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .grade-row-name + span { display: flex; flex: none; align-items: center; gap: 5px; }
 .skill-bar { display: block; }
 .skill-bar-track { display: flex; gap: 2px; height: 10px; border-radius: 3px; overflow: hidden; }
@@ -1459,7 +1462,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .state-secure { color: var(--good); }
 .state-learning { color: var(--accent); }
 .state-unseen { color: var(--line-mark); }
-.strand-icon { width: 18px; height: 18px; margin-right: 7px; vertical-align: -3px; color: var(--accent); }
+.grade-row-name .picture-icon { width: 40px; height: 40px; padding: 3px; }
 .move-up { margin-top: 10px; font-size: var(--text-small); }
 .move-up p { margin: 0 0 4px; }
 .move-up ul { margin: 0; padding: 0; list-style: none; }
@@ -1786,11 +1789,6 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   box-shadow: none; border-color: var(--line); border-radius: var(--radius-sm);
 }
 @media (hover: hover) { .home-link:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); box-shadow: var(--shadow-sm); } }
-.app-icon {
-  display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px;
-  color: var(--accent); background: var(--accent-soft); border-radius: 10px;
-}
-.app-icon svg { width: 21px; height: 21px; }
 .home-link-copy { display: flex; flex-direction: column; gap: 3px; }
 .home-link-copy > span { color: var(--ink-soft); font-size: var(--text-small); }
 .home-link-arrow { margin-left: auto; color: var(--ink-faint); transition: transform .14s, color .14s; }
@@ -2002,7 +2000,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   nav.tabs button span { line-height: 1; }
   /* Active: underline moves to the top of the tab to connect to content above */
   nav.tabs button.active { box-shadow: inset 0 2px 0 var(--accent); }
-  .nav-icon { display: block; width: 20px; height: 20px; }
+  .nav-icon { display: block; width: 24px; height: 24px; }
 
   /* Clear of the bottom bar */
   main, footer.note { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0)); }

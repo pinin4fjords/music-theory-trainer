@@ -8,7 +8,7 @@
  *
  * Default export: the module's API object.
  */
-import icons from "../icons.js";
+import pictureIcons from "../picture-icons.js";
 import mockView from "./mock.js";
 import auralTestView from "./aural-test.js";
 
@@ -24,7 +24,7 @@ function kinds(ctx) {
   return [
     {
       route: "mock",
-      icon: "mock",
+      icon: "paper",
       title: "Mock papers",
       blurb: "A written theory paper for any grade, timed to the exam and marked by section.",
       start: "Set up a paper",
@@ -34,7 +34,7 @@ function kinds(ctx) {
     },
     {
       route: "aural-test",
-      icon: "aural",
+      icon: "ear",
       title: "Aural tests",
       blurb: "A grade's aural tests in exam order, with the exam's limits on hearings and attempts.",
       start: "Set up the tests",
@@ -60,7 +60,7 @@ function render(main, ctx) {
   kinds(ctx).forEach((k) => {
     const card = C.el(`
         <section class="card exam-card">
-          <div class="topic-head exam-card-head">${icons.appIconHtml(k.icon)}<h2 class="card-title">${k.title}</h2></div>
+          <div class="topic-head exam-card-head">${pictureIcons.html(k.icon)}<h2 class="card-title">${k.title}</h2></div>
           <p>${k.blurb}</p>
           <p class="muted exam-last"></p>
         </section>`);

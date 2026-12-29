@@ -288,6 +288,14 @@ Its card, like each Playground card, needs a drawing of its own idea in
 `src/ui/card-pictures.js`; `test/card-pictures.dom.test.js` fails until it has one.
 Draw pitch distances to scale, or say on the drawing that they are not.
 
+## Drawing a topic's icon
+
+Each topic has a small drawing on its Learn card, chosen in `TOPICS` in
+`src/ui/picture-icons.js`. A topic whose id, without its grade, is already listed
+takes that drawing: check that it suits. If not, list the whole id with another,
+adding one if none suits. `test/picture-icons.test.js` fails if a topic has no
+drawing, or shares one with a topic about something else.
+
 ## Testing your topic
 
 ```bash
