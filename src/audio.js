@@ -317,12 +317,8 @@ function playEvents(events, beatSec, secs) {
 const evenEvents = (notes, step, dur, from = 0) =>
   notes.map((n, i) => ({ at: from + i * step, beats: dur, notes: [n], sound: 1 }));
 
-// `velocities`, when given, is a per-note loudness multiplier (0-1) used for
-// metric accents (strong/medium/weak beats). Omitted → uniform default gain.
-function sequence(notes, step = 0.42, dur = 0.46, velocities) {
-  const list = evenEvents(notes, step, dur);
-  if (velocities) list.forEach((e, i) => { e.vel = velocities[i]; });
-  playEvents(list, 1, evenSecs(notes.length, step, dur));
+function sequence(notes, step = 0.42, dur = 0.46) {
+  playEvents(evenEvents(notes, step, dur), 1, evenSecs(notes.length, step, dur));
 }
 
 // Play notes with per-note durations (in beats; 1 = crotchet) rather than a

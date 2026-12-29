@@ -114,37 +114,6 @@ function spectrum(visual) {
     <p class="lab-visual-caption">${missing ? "Filled bars are audible components. The dashed H1 is implied but absent." : "Filled bars are audible components, including the fundamental H1."}</p>`;
 }
 
-function metre(visual) {
-  const pulseGap = 9 + ((visual.pulseMs - 180) / 320) * 16;
-  const groupGap = 26;
-  const pulseStep = 22 + pulseGap;
-  const widths = visual.groups.map((group) => (group - 1) * pulseStep + 30);
-  const totalWidth = widths.reduce((sum, width) => sum + width, 0) + groupGap * (widths.length - 1);
-  let groupX = (560 - totalWidth) / 2;
-  const groups = visual.groups.map((group, groupIndex) => {
-    const width = widths[groupIndex];
-    const pulses = [];
-    for (let pulse = 0; pulse < group; pulse++) {
-      const x = groupX + 15 + pulse * pulseStep;
-      const accent = pulse === 0;
-      pulses.push(`<line class="lab-metre-stem${accent ? " is-accent" : ""}" x1="${round(x)}" y1="${accent ? 38 : 48}" x2="${round(x)}" y2="86"/>
-          <circle class="lab-metre-pulse${accent ? " is-accent" : ""}" cx="${round(x)}" cy="86" r="${accent ? 10 : 7}"/>`);
-    }
-    const markup = `<g>
-        <rect class="lab-metre-group${groupIndex % 2 ? " is-alternate" : ""}" x="${round(groupX)}" y="24" width="${round(width)}" height="82" rx="8"/>
-        ${pulses.join("")}
-        <text class="lab-visual-value" x="${round(groupX + width / 2)}" y="126" text-anchor="middle">${group}</text>
-      </g>`;
-    groupX += width + groupGap;
-    return markup;
-  }).join("");
-  const label = `${visual.metre} grouped as ${visual.groups.join(" plus ")}. Accented large pulses begin each group. Pulses are ${visual.pulseMs} milliseconds apart.`;
-  return `<svg class="lab-diagram lab-metre" viewBox="0 0 560 148" role="img" aria-label="${label}">
-      ${groups}
-      <text class="lab-visual-small" x="280" y="144" text-anchor="middle">${visual.groups.join(" + ")} at ${visual.pulseMs} ms per fast pulse</text>
-    </svg>`;
-}
-
 function string(visual) {
   const fraction = clamp(Number(visual.fraction), 0.05, 1);
   const x0 = 34, x1 = 526;
@@ -206,7 +175,6 @@ const renderers = {
   "pitch-ratio": pitchRatio,
   beats: beating,
   spectrum,
-  metre,
   string,
 };
 

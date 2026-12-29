@@ -150,10 +150,10 @@ What the app does for a learner, and why it works that way.
   hard leap or no performance directions, take a little off, and matters of taste nothing. An
   examiner also marks shape and style, which the app can't, so the review lists points
   for the learner to judge by, and says what cost marks.
-- **Experiments inside explainers**: seven shared predict, try,
+- **Experiments inside explainers**: six shared predict, try,
   observe and explain experiments cover frequency and cents, beating, harmonic
-  spectra and missing-fundamental pitch, stretched strings, metric
-  entrainment, following one line of two, and the rules of four-part writing. Each distinguishes calculated results, perceptual inference
+  spectra and missing-fundamental pitch, stretched strings,
+  following one line of two, and the rules of four-part writing. Each distinguishes calculated results, perceptual inference
   and musical convention. One optional note for each is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key

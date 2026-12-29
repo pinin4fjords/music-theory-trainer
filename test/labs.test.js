@@ -7,8 +7,8 @@ import { counterpointFaults } from "./melody-faults.js";
 const { labs, music } = globalThis.MTT;
 
 describe("music lab models", () => {
-  it("provides seven shared lab definitions with complete evidence boundaries", () => {
-    expect(labs.definitions).toHaveLength(7);
+  it("provides six shared lab definitions with complete evidence boundaries", () => {
+    expect(labs.definitions).toHaveLength(6);
     labs.definitions.forEach((lab) => {
       expect(lab.controls.length).toBeGreaterThan(0);
       expect(lab.lenses.mechanism).toBeTruthy();
@@ -52,16 +52,6 @@ describe("music lab models", () => {
     expect(result.headline).toMatch(/absent but implied/);
     expect(result.text).toMatch(/110 hertz itself is missing/);
     expect(result.visual).toEqual({ kind: "spectrum", fundamental: 110, partialNumbers: [2, 3, 4, 5, 6] });
-  });
-
-  it("keeps metre groupings and playback values deterministic", () => {
-    const result = labs.byId("metric-entrainment").calculate({ metre: "7/8", pulseMs: "300" });
-    expect(result.headline).toBe("7/8: 2+2+3");
-    expect(result.audio.kind).toBe("note-sequence");
-    expect(result.audio.notes).toEqual(["A4", "A4", "A4", "A4", "A4", "A4", "A4"]);
-    expect(result.audio.velocities).toEqual([1, 0.45, 1, 0.45, 1, 0.45, 0.45]);
-    expect(result.values[2][1]).toBe("2.1 seconds");
-    expect(result.visual).toEqual({ kind: "metre", metre: "7/8", groups: [2, 2, 3], pulseMs: 300 });
   });
 
   it("follows either line, and softens the other one", () => {

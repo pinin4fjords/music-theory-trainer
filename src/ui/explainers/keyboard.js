@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* ui/explainers/keyboard.js - The keyboard: semitones as building blocks, picking two notes and building the interval on the staff.
+/* ui/explainers/keyboard.js - Intervals: counting letters between two keys, then building the interval on the staff.
  *
  * Registers the "keyboard" page builder: build(host, env) appends the page to
  * `host`; env carries the shared components, music/notation/audio APIs and
@@ -11,36 +11,43 @@
  */
 import music from "../../music.js";
 import keyboardWidget from "../keyboard.js";
+import pianoCapture from "../quiz/piano-capture.js";
+import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
 
-function build(host, env) {
-  const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate, offersPlay } = env;
-  A.preload();
-  host.appendChild(lessonCard(`<p>A semitone is the distance between two neighbouring keys, white or black. Tap two keys to count the semitones between them.</p>`));
+const MIDDLE_C = 60;
+const FARTHEST = 24;
 
-  const INTERVAL_NAMES = [
-    "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd",
-    "perfect 4th", "tritone", "perfect 5th", "minor 6th", "major 6th",
-    "minor 7th", "major 7th", "octave", "minor 9th", "major 9th",
-    "minor 10th", "major 10th", "perfect 11th", "aug 11th / dim 12th",
-    "perfect 12th", "minor 13th", "major 13th", "minor 14th", "major 14th",
-    "double octave",
-  ];
+function build(host, env) {
+  const { C, M, N, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate, offersPlay } = env;
+  A.preload();
+  host.appendChild(lessonCard(`<p>Name an interval by counting letters, with the lower note as 1. C to G is a <b>5th</b>: C, D, E, F, G. Tap two keys to count between them.</p>`));
+
   const midiLabel = music.midiToName;
 
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Pick two notes</h2>`));
 
-  const keyboard = keyboardWidget.create({ label: "Two-octave keyboard for exploring intervals", sound: true, onPress: pickMidi });
-  card.appendChild(keyboard.el);
+  let fromMidi = null, toMidi = null;
+  const keys = card.appendChild(C.el(`<div></div>`));
+  let keyboard, reach;
+  showKeys([60, 84]);
+
+  // A connected piano has more keys than fit on the screen.
+  function showKeys(midis) {
+    if (reach && midis.every((midi) => midi >= reach.from && midi <= reach.to)) return;
+    reach = pianoCapture.keyboardRange(midis);
+    keyboard = keyboardWidget.create({ ...reach, label: "Keyboard for exploring intervals", sound: true, onPress: pickMidi });
+    keys.replaceChildren(keyboard.el);
+    if (fromMidi !== null) keyboard.centreOn(Math.min(...midis), Math.max(...midis));
+  }
 
   const display = C.el(`<div class="iv-display muted" aria-live="polite">Tap a key to choose a starting note.</div>`);
   card.appendChild(display);
 
+  const count = card.appendChild(C.el(`<div></div>`));
   const btns = C.el(`<div class="explainer-controls"></div>`);
   card.appendChild(btns);
-
-  let fromMidi = null, toMidi = null;
 
   function pickMidi(midi) {
     if (fromMidi === null || toMidi !== null) {
@@ -52,9 +59,14 @@ function build(host, env) {
   }
 
   function refresh() {
+    const tooFar = toMidi !== null && Math.abs(toMidi - fromMidi) > FARTHEST;
+    if (tooFar) toMidi = null;
+    if (fromMidi !== null) showKeys(toMidi === null ? [fromMidi] : [fromMidi, toMidi]);
     keyboard.highlight([fromMidi, toMidi]);
     keyboard.span(fromMidi, toMidi);
 
+    keyboard.mark([]);
+    C.clear(count);
     C.clear(btns);
     if (fromMidi === null) {
       display.innerHTML = `<span>Tap a key to choose a starting note.</span>`;
@@ -62,21 +74,22 @@ function build(host, env) {
     }
     const fromLabel = midiLabel(fromMidi);
     if (toMidi === null) {
-      display.innerHTML = `<b>${fromLabel}</b> selected &mdash; now tap a second note.`;
+      display.innerHTML = tooFar ? "Those are more than two octaves apart. Choose a nearer note." : "Now tap a second note, above or below.";
       btns.appendChild(playBtn(fromLabel, () => A.note(fromMidi, 1.0)));
       const clearBtn = C.button("Clear", () => { fromMidi = null; toMidi = null; refresh(); }, { className: "btn ghost" });
       btns.appendChild(clearBtn);
       return;
     }
-    const semis = Math.abs(toMidi - fromMidi);
     const loMidi = Math.min(fromMidi, toMidi), hiMidi = Math.max(fromMidi, toMidi);
-    const [loLabel, hiLabel] = M.spellTogether([loMidi, hiMidi]).map(M.spelledNoteName);
-    const name = INTERVAL_NAMES[semis] || (semis + " semitones");
-    display.innerHTML = `<b>${name}</b> &mdash; ${loLabel} to ${hiLabel} &middot; ${M.semitoneCount(semis)}`;
-    btns.appendChild(playBtn(loLabel, () => A.note(loMidi, 0.9)));
-    btns.appendChild(playBtn(hiLabel, () => A.note(hiMidi, 0.9)));
-    btns.appendChild(playBtn("Together", () => A.chord([loMidi, hiMidi], 1.8)));
-    btns.appendChild(playBtn("In turn", () => A.sequence([loMidi, hiMidi], 0.7, 0.7)));
+    const [low, high] = M.spellTogether([loMidi, hiMidi]);
+    const letters = M.numbered(M.lettersUpTo(low, high));
+    keyboard.mark(letters.map((n) => [M.spelledToMidi(n), n.text]));
+    display.innerHTML = `<b>${M.interval(low, high).name}</b>, ${M.spelledNoteName(low)} to ${M.spelledNoteName(high)}. That is ${letters.length} letters and ${M.semitoneCount(hiMidi - loMidi)}.`;
+    const staff = count.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: loMidi + hiMidi < 2 * MIDDLE_C ? "bass" : "treble", notes: letters }), {
+      label: "Count up", follow: playableStaff.evenly(letters),
+    }));
+    btns.appendChild(playBtn("Together", () => playableStaff.play(A, staff, playableStaff.ends(letters.length, playableStaff.together([low, high])))));
+    btns.appendChild(playBtn("In turn", () => playableStaff.play(A, staff, playableStaff.ends(letters.length, playableStaff.evenly([low, high], 0.7)))));
     const clearBtn = C.button("Clear", () => { fromMidi = null; toMidi = null; refresh(); }, { className: "btn ghost" });
     btns.appendChild(clearBtn);
   }
@@ -95,7 +108,7 @@ function build(host, env) {
   // Build the interval on a staff (the notation counterpart of the keyboard).
   const buildCard = C.el(`<div class="card"></div>`);
   buildCard.appendChild(C.el(`<h2 class="card-title">Now build it on the staff</h2>`));
-  buildCard.appendChild(C.el(`<p class="muted text-small">Move either note to change the interval. Here the spelling matters, as <b>letters give the number and semitones the exact size</b>. C–E and C♯–E♭ are both 3rds, but one is four semitones and the other two. The keys above can only give the usual name.</p>`));
+  buildCard.appendChild(C.el(`<p class="muted text-small">C to E is 3 letters, so a 3rd, and 4 semitones make it <b>major</b>. Flatten the E: it is still a 3rd, but 3 semitones make it <b>minor</b>. Letters give the number, and semitones the exact size.</p>`));
   const ivCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const ivEditor = SE.create({
     foldHelp: true,
@@ -115,8 +128,8 @@ function build(host, env) {
   }
   buildCard.appendChild(ivEditor.el);
   const ivRow = controls();
-  ivRow.appendChild(playBtn("Play together", () => A.chord(ivEditor.getNotes())));
-  ivRow.appendChild(playBtn("Play in turn", () => A.sequence(byPitch(ivEditor.getNotes()))));
+  ivRow.appendChild(playBtn("Play together", () => playableStaff.play(A, ivEditor.el, { ...playableStaff.together(ivEditor.getNotes()), starts: [0, 0] })));
+  ivRow.appendChild(playBtn("Play in turn", () => playableStaff.play(A, ivEditor.el, playableStaff.evenly(ivEditor.getNotes()))));
   buildCard.appendChild(ivRow);
   buildCard.appendChild(ivCaption);
   followPiano(buildCard, "Select a note on this staff first, and what you play goes here instead.", function (struck) {
@@ -129,28 +142,6 @@ function build(host, env) {
     const game = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Now find some yourself</h2><p class="muted">The Playground names an interval, and you find it on the keys.</p></div>`));
     game.appendChild(C.button("Play Find the interval", () => navigate("play", "find-interval")));
   }
-
-  // Quick reference table of all simple intervals
-  host.appendChild(lessonCard(`
-        <p><b>Simple interval quick reference (within one octave)</b></p>
-        <div class="ref-table-wrap"><table class="ref-table">
-          <thead><tr><th>Semitones</th><th>Name</th><th>Example</th></tr></thead>
-          <tbody>
-            <tr><td class="ref-key">0</td><td>Unison</td><td>C – C</td></tr>
-            <tr><td class="ref-key">1</td><td>Minor 2nd (semitone)</td><td>C – D♭</td></tr>
-            <tr><td class="ref-key">2</td><td>Major 2nd (tone)</td><td>C – D</td></tr>
-            <tr><td class="ref-key">3</td><td>Minor 3rd</td><td>C – E♭</td></tr>
-            <tr><td class="ref-key">4</td><td>Major 3rd</td><td>C – E</td></tr>
-            <tr><td class="ref-key">5</td><td>Perfect 4th</td><td>C – F</td></tr>
-            <tr><td class="ref-key">6</td><td>Tritone (aug 4th / dim 5th)</td><td>C – F♯/G♭</td></tr>
-            <tr><td class="ref-key">7</td><td>Perfect 5th</td><td>C – G</td></tr>
-            <tr><td class="ref-key">8</td><td>Minor 6th</td><td>C – A♭</td></tr>
-            <tr><td class="ref-key">9</td><td>Major 6th</td><td>C – A</td></tr>
-            <tr><td class="ref-key">10</td><td>Minor 7th</td><td>C – B♭</td></tr>
-            <tr><td class="ref-key">11</td><td>Major 7th</td><td>C – B</td></tr>
-            <tr><td class="ref-key">12</td><td>Octave</td><td>C – C</td></tr>
-          </tbody>
-        </table></div>`));
 }
 
 explainers.register("keyboard", build);

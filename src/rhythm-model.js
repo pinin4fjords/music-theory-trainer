@@ -221,7 +221,7 @@ const ENDS_PARTWAY = "a rest should not end partway through a later beat";
 function noteFault(sig, start, end) {
   const { beat, compound } = metre(sig);
   return compound && runsOn(beat, start, end) && (start % beat || end % beat)
-    ? "a note that runs on into another beat should fill whole beats" : null;
+    ? "a note that runs on into another beat hides where that beat starts, unless it fills whole beats" : null;
 }
 
 // The ways to write the silent end of a compound beat, in thirds of the beat.

@@ -7,6 +7,8 @@
  * `host` (see ui/views/explainer.js).
  */
 import RM from "../../rhythm-model.js";
+import staffSound from "../../staff-sound.js";
+import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
 
 const QUAVER = RM.valueTicks("8", 0);
@@ -61,7 +63,7 @@ function groupBeams(placed, barlines) {
   return from.map((start, k) => [start, (from[k + 1] ?? placed.length) - 1]).filter(([a, b]) => b > a);
 }
 
-/** Two beats, each followed by one split: { model, at }, with `at` in quavers. */
+/** Two beats, each followed by one split: { model }. */
 function splitRow({ sig, beat, split }) {
   const [count, duration, occupied] = split;
   const whole = RM.parseValue(beat);
@@ -70,7 +72,7 @@ function splitRow({ sig, beat, split }) {
   const groups = [[1, count], [count + 2, 2 * count + 1]];
   const timed = { timeSignature: sig, events, ...(occupied && { tuplets: groups.map((g) => [...g, occupied]) }) };
   const model = { ...timed, beams: groups, barlines: RM.expectedBarlines(timed) };
-  return { model, at: RM.spans(model).map(([start, end]) => [start / QUAVER, end / QUAVER]) };
+  return { model };
 }
 
 /** What is left of a bar holding `events`, in ticks. */
@@ -88,14 +90,12 @@ function build(host, env) {
   const high = M.spelled("B", 0, 4), low = M.spelled("E", 0, 4);
   const written = ({ events, ...marks }, extra = (_i) => ({})) => N.staffHTML({ clef: "treble", ...marks,
     notes: events.map((e, i) => ({ ...high, ...e, ...extra(i) })) });
-  const lab = host.querySelector(".music-lab");
-  const add = (node) => host.insertBefore(node, lab);
 
   let metre = FIRST;
   let upbeat = false;
 
-  add(lessonCard(`<p>Pick a time signature. The quavers stay the same speed, but the bar lines, beams and strong beats move.</p>`));
-  const rowCard = add(C.el(`<div class="card"><h2 class="card-title">One row of quavers</h2></div>`));
+  host.appendChild(lessonCard(`<p>The bottom number names a note: 4 is a crotchet, 8 a quaver, 2 a minim. The top number says how many fill a bar. Pick a time signature: the quavers keep the same speed, but the strong beats move.</p>`));
+  const rowCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">One row of quavers</h2></div>`));
   const metres = C.choiceRow(METRES.map(({ sig }) => sig), "Time signature", (i) => { metre = METRES[i]; showRow(); startBar(); playRow(); });
   const staff = C.el(`<div class="staff-wrap"></div>`);
   const says = C.el(`<p class="iv-display" aria-live="polite"></p>`);
@@ -112,10 +112,10 @@ function build(host, env) {
     says.innerHTML = metre.says + (upbeat ? " The <b>upbeat</b> comes before the first strong beat, and the last bar is shorter to make up for it." : "");
   }
   function playRow() {
-    A.events(row(metre, upbeat).placed.map(({ vel }, i) => ({ at: i, beats: 1, notes: [high], vel })), QUAVER_SEC);
+    playableStaff.play(A, staff, { sound: row(metre, upbeat).placed.map(({ vel }, i) => ({ at: i, beats: 1, notes: [high], vel })), beatSec: QUAVER_SEC });
   }
 
-  const fillCard = add(C.el(`<div class="card"><h2 class="card-title"></h2></div>`));
+  const fillCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title"></h2></div>`));
   const bar = C.el(`<div class="staff-wrap"></div>`);
   const room = C.el(`<p class="iv-display" role="status"></p>`);
   const values = controls();
@@ -123,7 +123,7 @@ function build(host, env) {
   values.setAttribute("aria-label", "Add a note");
   let filled = [];
   const fillers = FILLERS.map((value) => values.appendChild(C.button(RM.valueName(value), () => { if (fits(value)) { filled.push(value); showBar(); } }, { className: "ghost" })));
-  const hearBar = playBtn("Hear it", () => filled.length && A.sequenceRhythm(filled.map(() => high), filled.map((v) => RM.valueTicks(v.duration, v.dots) / QUAVER), QUAVER_SEC));
+  const hearBar = playBtn("Hear it", () => filled.length && playableStaff.play(A, bar, { beatSec: 2 * QUAVER_SEC, sound: staffSound.soundOf({ notes: filled.map((v) => ({ ...high, ...v })) }) }));
   const undo = C.button("Undo", () => { if (!filled.length) return; A.cancel(); filled.pop(); showBar(); }, { className: "ghost" });
   const clear = C.button("Start again", () => { if (!filled.length) return; A.cancel(); startBar(); }, { className: "ghost" });
   const barControls = controls();
@@ -145,7 +145,7 @@ function build(host, env) {
     room.textContent = left ? roomText(left) : grouping.message || "The bar is full.";
   }
 
-  const splitCard = add(C.el(`<div class="card"><h2 class="card-title">Squeeze a beat</h2><p class="muted text-small">The low notes keep the beat. Hear what the upper notes do against it.</p></div>`));
+  const splitCard = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Squeeze a beat</h2><p class="muted text-small">The low notes keep the beat. Hear what the upper notes do against it.</p></div>`));
   let split = SPLITS[1];
   const splits = C.choiceRow(SPLITS.map(({ label }) => label), "How the beat is split", (i) => { split = SPLITS[i]; showSplit(); playSplit(); });
   const splitStaff = C.el(`<div class="staff-wrap"></div>`);
@@ -154,22 +154,23 @@ function build(host, env) {
   splitControls.append(playBtn("Hear it", playSplit));
   splitCard.append(splits.el, splitStaff, splitControls, splitSays);
 
+  // The split notes over the beat, two beats to a bar.
+  function splitSpec() {
+    const { model: { events, ...marks } } = splitRow(split);
+    const beats = Array.from({ length: 4 }, () => ({ ...low, dots: 0, ...RM.parseValue(split.beat) }));
+    return { clef: "treble", ...marks, voices: [events.map((e) => ({ ...high, ...e })), beats], lower: [{ barlines: [1] }] };
+  }
   function showSplit() {
     splits.press(SPLITS.indexOf(split));
-    splitStaff.innerHTML = written(splitRow(split).model);
+    splitStaff.innerHTML = N.staffHTML(splitSpec());
     splitSays.innerHTML = split.says;
   }
   function playSplit() {
-    const { model, at } = splitRow(split);
-    const { beat, bar: barTicks } = RM.metre(split.sig);
-    const beats = Array.from({ length: Math.round(RM.totalTicks(model) / beat) }, (_, i) => ({
-      at: i * beat / QUAVER, beats: beat / QUAVER, notes: [low], vel: (i * beat) % barTicks === 0 ? LOUD.beat : LOUD.off,
-    }));
-    A.events([...beats, ...at.map(([start, end]) => ({ at: start, beats: end - start, notes: [high], vel: LOUD.beat }))], QUAVER_SEC);
+    const spec = splitSpec();
+    playableStaff.play(A, splitStaff, { sound: staffSound.soundOf(spec).map((event) => ({ ...event, vel: LOUD.beat })), beatSec: 2 * QUAVER_SEC, starts: staffSound.startsOf(spec) });
   }
 
   host.appendChild(more(`
-        <p><b>Reading the two numbers.</b> The bottom number names a note: 2 for a minim, 4 for a crotchet, 8 for a quaver. The top number says how many of them fill a bar. So 3/4 holds three crotchets and 6/8 holds six quavers.</p>
         <p><b>Simple or compound.</b> If the beat splits into two, the time is <b>simple</b>. If it splits into three, it is <b>compound</b>, and the beat is a dotted note. A top number of 6, 9 or 12 means compound time, with two, three or four beats.</p>
         <p><b>What beams are for.</b> They group short notes so that you can see the beats. That is why 3/4 and 6/8 look different even with the same six quavers.</p>`));
 

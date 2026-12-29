@@ -13,6 +13,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import rngApi from "../../core/rng.js";
 import intervals from "../../content/generators/intervals.js";
 import keyboardWidget from "../keyboard.js";
+import playableStaff from "../playable-staff.js";
 import pianoCapture from "../quiz/piano-capture.js";
 
 const OCTAVE = 12;
@@ -69,10 +70,17 @@ function missText({ grade, given, wanted, name, way, scale }, midi) {
   return `That is ${pretty(played)}${taught ? `, ${named(made)}` : ""}: ${M.semitoneCount(reach)}. ${M.capitalise(named(name))} is ${M.semitoneCount(to - from)}.`;
 }
 
+/** A note for each letter from the lower note to the higher, in the scale if there is one, numbered. */
+function counted({ given, wanted, scale }) {
+  const inScale = (n) => (scale ? { ...scale.notes.find(({ letter }) => letter === n.letter), octave: n.octave } : n);
+  return M.numbered(M.lettersUpTo(...pair({ given, wanted })).map(inScale));
+}
+
 /** What the answer is, and what else the same two keys could be. */
-function answerText({ given, wanted, way, name }) {
+function answerText({ given, wanted, way, name, scale }) {
   const notes = pair({ given, wanted });
   const iv = M.interval(...notes);
+  if (scale) return `${pretty(wanted)} is ${named(name)} ${way} ${pretty(given)}. Counting up ${scale.name}, ${pretty(given)} is 1 and ${pretty(wanted)} is ${iv.number}.`;
   const said = `${pretty(wanted)} is ${named(name)} ${way} ${pretty(given)}: ${M.semitoneCount(iv.semitones)}.`;
   const [low, high] = M.spellTogether(notes.map(M.spelledToMidi));
   const other = M.interval(low, high);
@@ -90,7 +98,7 @@ function render(view, ctx) {
   const card = view.appendChild(C.el(`<div class="card"><h2 class="card-title" tabindex="-1"></h2><div class="find-keys"></div>
     <p class="iv-display" role="status"></p><div class="staff-wrap" hidden></div><div class="explainer-controls"></div></div>`));
   const [title, keys, status, staff, controls] = ["h2", ".find-keys", ".iv-display", ".staff-wrap", ".explainer-controls"].map((s) => card.querySelector(s));
-  const hear = C.playButton("Hear it", () => audio.sequence(pair(asked)));
+  const hear = C.playButton("Hear it", () => playableStaff.play(audio, staff, playableStaff.ends(counted(asked).length, playableStaff.evenly(pair(asked)))));
   const next = C.button("Next interval", () => { audio.cancel(); ask(); C.focus(title); });
   const show = C.button("Show me", () => { turn.run = 0; reveal(); }, { className: "ghost" });
   controls.append(hear, next, show);
@@ -151,9 +159,11 @@ function render(view, ctx) {
     const [low, high] = pair(asked).map((n) => M.spelledToMidi(n));
     keyboard.highlight([low, high]);
     keyboard.centreOn(low, high);
-    keyboard.span(low, high);
+    const steps = counted(asked);
+    if (asked.scale) keyboard.mark(steps.map((n) => [M.spelledToMidi(n), n.text]));
+    else keyboard.span(low, high);
     status.innerHTML = said + answerText(asked);
-    staff.innerHTML = N.staffHTML({ clef: "treble", notes: pair(asked) });
+    staff.innerHTML = N.staffHTML({ clef: "treble", notes: steps });
     staff.hidden = false;
     hear.hidden = next.hidden = false;
     show.hidden = true;
@@ -162,6 +172,6 @@ function render(view, ctx) {
   }
 }
 
-const api = { render, challenge, missText, answerText };
+const api = { counted, render, challenge, missText, answerText };
 
 export default api;

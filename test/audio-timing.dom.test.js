@@ -106,8 +106,8 @@ const EVENTS = [
 const CALLS = {
   "sequence, by default": [() => audio.sequence([60, 64, 67]),
     [[0, 0.46, 60, FULL], [0.42, 0.46, 64, FULL], [0.84, 0.46, 67, FULL]], 1.3],
-  "sequence, with timing and accents": [() => audio.sequence([60, 62, 64], 0.5, 0.3, [1, 0.45, 0]),
-    [[0, 0.3, 60, accent(1)], [0.5, 0.3, 62, accent(0.45)], [1, 0.3, 64, accent(0)]], 1.3],
+  "sequence, with timing": [() => audio.sequence([60, 62, 64], 0.5, 0.3),
+    [[0, 0.3, 60, FULL], [0.5, 0.3, 62, FULL], [1, 0.3, 64, FULL]], 1.3],
   "sequence of one note": [() => audio.sequence([72], 0.5, 0.9), [[0, 0.9, 72, FULL]], 0.9],
   "sequence of named and spelled notes": [() => audio.sequence(["C4", music.parseSpelled("F#", 4)], 1, 1),
     [[0, 1, 60, FULL], [1, 1, 66, FULL]], 2],
@@ -192,7 +192,7 @@ describe.each([["piano", PIANO], ["synth", SYNTH]])("what the %s is given", (nam
 
   // What "Replay slower" does to each call that is given its timing.
   const SLOWER = {
-    sequence: [() => audio.sequence([60, 62], 0.4, 0.2, [1, 0.5]), [[0, 0.3, 60, accent(1)], [0.6, 0.3, 62, accent(0.5)]]],
+    sequence: [() => audio.sequence([60, 62], 0.4, 0.2), [[0, 0.3, 60, FULL], [0.6, 0.3, 62, FULL]]],
     sequencePair: [() => audio.sequencePair([60], [62], 0.4, 0.2), [[0, 0.3, 60, FULL], [1.2, 0.3, 62, FULL]]],
     sequenceRhythm: [() => audio.sequenceRhythm([60, null, 62], [1, 1, 0.5], 0.4), [[0, 0.528, 60, FULL], [1.2, 0.264, 62, FULL]]],
     chord: [() => audio.chord([60, 64], 1), [[0, 1.5, 60, CHORD], [0, 1.5, 64, CHORD]]],

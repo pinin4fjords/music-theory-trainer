@@ -32,7 +32,6 @@ metrical categories or emotional meaning.
 | Beating | Two nearby sine waves produce amplitude beats at `abs(f2-f1)`. | Beating and roughness are contributors to sensory consonance, not a derivation of harmony or preference. |
 | Harmonic spectrum | Harmonic components occur at integer multiples in the ideal periodic model; a missing-fundamental pitch can remain when F0 energy is absent. | Spectral and temporal pitch cues both matter. Timbre also depends on onset, decay and other time-varying structure. |
 | Stretched string | For an ideal flexible string, `f1 = sqrt(T/mu)/(2L)`. | Real strings have stiffness, end effects and body coupling. Note names require a tuning convention. |
-| Metre and entrainment | Acoustic accents can cue pulse grouping, and EEG responses can track beat and an imagined binary or ternary metre. | Neural entrainment is evidence about processing, not a complete definition of metre. Unequal groupings predate their twentieth-century adoption by Western concert composers. |
 | Following one line (issue 24) | Notes close in pitch tend to join into one stream; interleaved tunes were recognised better as their ranges moved apart, most of all once the overlap was gone (Dowling 1973). A loudness difference alone lets a listener focus on either stream. Positively correlated pitch motion encourages concurrent tones to fuse. | The loudness and interleaving results used notes heard in turn, so the lab calls them a guide to simultaneous lines, not a full account. |
 | Monochord history | Ancient Greek harmonic science used the monochord; Mersenne experimentally connected string vibration to length and tension in the seventeenth century. | The familiar Pythagoras discovery story is later tradition, not a contemporary eyewitness report. |
 
@@ -64,10 +63,6 @@ metrical categories or emotional meaning.
   ["Pitch Perception" (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3481156/)
   and Oxenham,
   ["How We Hear" (2018)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5819010/).
-- Neural responses to beat and metre: Nozaradan et al.,
-  ["Tagging the neuronal entrainment to beat and meter" (2011)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6623069/).
-- Unequal-metre terminology and documented performance practice: Clayton,
-  ["Theory and Practice of Long-form Non-isochronous Meters" (2020)](https://mtosmt.org/issues/mto.20.26.1/mto.20.26.1.clayton.html).
 
 `test/labs.test.js` independently checks the cents, beat-rate, ideal-string,
 harmonic-component and metre calculations. DOM tests check that the same values

@@ -919,7 +919,7 @@ const explainerGroups = [
     { id: "modes", title: "Modes beyond major & minor", blurb: "Play the seven modes and hear the note that makes each one different." },
   ] },
   { title: "Intervals, chords and harmony", explainers: [
-    { id: "keyboard", title: "How big is an interval?", blurb: "Tap two keys to count the semitones and name the interval, then build one on a staff." },
+    { id: "keyboard", title: "How big is an interval?", blurb: "Tap two keys to count the letters between them and name the interval, then build one on a staff." },
     { id: "build-triads", title: "Build a triad", blurb: "Stack thirds yourself and hear the quality change." },
     { id: "break-the-rules", title: "Break the rules of harmony", blurb: "Change one thing in four chords and hear what each rule of four-part writing is for." },
     { id: "streaming", title: "Following one tune out of two", blurb: "Practise picking out one line while another plays." },

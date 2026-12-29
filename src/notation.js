@@ -124,7 +124,7 @@
  * columns to put a small cross by, away from the stem, with the class `staff-crossed`. `step` sets the width of each
  * column, to fit more notes in. Notes and beams carry `--nth`, a beam that of its last note.
  *
- * Every note or chord of a stave's first voice has the class `staff-sounding`, in order, so that
+ * Every note or chord has the class `staff-sounding`, voice by voice, so that
  * they can be coloured one by one.
  *
  * `glyph` draws one SMuFL sign from the Bravura font that VexFlow registers,
@@ -1233,9 +1233,9 @@ function render(host, spec) {
       yForDiatonic: (d) => top + (topLine(b.clef) - d) * half,
     };
   });
-  layouts.forEach(({ voices: [first] }, i) => first.heads.forEach(([head], at) => {
-    if (head && !built[i].notes[0][at].isRest()) head.closest(".vf-stavenote").classList.add("staff-sounding");
-  }));
+  layouts.forEach(({ voices }, i) => voices.forEach(({ heads: columns }, v) => columns.forEach(([head], at) => {
+    if (head && !built[i].notes[v][at].isRest()) head.closest(".vf-stavenote").classList.add("staff-sounding");
+  })));
   const { voices: [{ heads }], topY } = layouts[0];
   if (spec.display) drawForDisplay(host, svg, spec, { heads, topY, left, width, notes: built[0].notes[0] });
   return {
