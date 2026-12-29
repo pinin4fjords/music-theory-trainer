@@ -69,6 +69,11 @@ function render(main, ctx) {
           <p>The ${link(`${FILES}/FACT-CHECK.md`, "fact check")} lists sources for the musical and historical claims in Motif. Some explainers also list their own.</p>
         </section>
         <section class="card">
+          <h2 class="card-title">How Motif was made</h2>
+          <p>The direction, the design decisions and the ethos of Motif are Jonathan Manning&rsquo;s own. AI assistants, mainly ${link("https://claude.com/claude-code", "Claude")} by Anthropic, helped to gather and check materials, read the scores into a form Motif can use, and write and test the code.</p>
+          <p>It was not made from a single prompt. It has grown through many rounds of trying things out, questioning them and changing them.</p>
+        </section>
+        <section class="card">
           <h2 class="card-title">Motif itself</h2>
           <p>Motif&rsquo;s code is free software under the ${link(`${FILES}/LICENSE`, "GNU GPL, version 3 or later")}, and is ${link(REPO, "on GitHub")}. The ${link(`${FILES}/THIRD_PARTY_NOTICES.md`, "third-party notices")} give the exact versions and full licence details, and thank the makers of the tools used to build and test it.</p>
         </section>
