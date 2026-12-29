@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/placement.js - the adaptive onboarding placement diagnostic.
  *
  * Two stages, driven entirely by the answers given so far (a pure function of

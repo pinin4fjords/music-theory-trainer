@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* score-check.js - reads lines of music the learner has written over a given harmony: a solo
  * over an accompaniment, two violins over a figured bass, or the hands of a keyboard piece.
  *

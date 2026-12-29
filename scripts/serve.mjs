@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Static file server for local development (run via `npm start`).
  *
  * Serves the repository root on http://127.0.0.1:<PORT> (default 8000), bound

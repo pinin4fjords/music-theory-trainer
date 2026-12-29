@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Draws the launch screens iPhones and iPads show while the installed app opens,
  * and writes the <link> tags for them into index.html. iOS uses one only if it matches the
  * screen exactly, so each size needs its own.

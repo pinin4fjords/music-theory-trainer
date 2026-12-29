@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* midi-input.js - MIDI keyboard input via the Web MIDI API.
  *
  * Turns raw MIDI messages from every connected input into a small stream of

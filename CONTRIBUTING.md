@@ -67,6 +67,10 @@ has the other commands, and what to know about serving, browsers and offline use
 
 ## Adding a file
 
+Start every source file with the two `SPDX-` lines the others have, which name the
+copyright holder and licence. A script that generates one has to write them too.
+`test/notices.test.js` fails without them.
+
 Every file under `src/` (apart from `theme-boot.js`, the audio worklet and
 `src/vendor/`) is an ES module:
 

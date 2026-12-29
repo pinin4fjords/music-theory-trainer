@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/versions.js - which copy of the progress holds the other's changes.
  *
  * Clocks can't say, as two devices may each hold changes the other lacks. So a copy counts the

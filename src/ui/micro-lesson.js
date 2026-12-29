@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/micro-lesson.js - the short lesson shown above a learner's first question
  * on a written skill (content/micro-lessons.js).
  *

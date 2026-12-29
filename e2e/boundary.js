@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Runs in the page before any app script (page.addInitScript), so it is
  * serialised on its own: it may use nothing from this module's scope.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* staff-editor.js - an interactive, keyboard-first music staff.
  *
  * Draws through notation.js's render (VexFlow) and turns every selectable

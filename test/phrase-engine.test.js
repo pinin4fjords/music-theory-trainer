@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect } from "vitest";
 import melodyEngine from "../src/content/aural/melody-engine.js";
 import phraseEngine from "../src/content/aural/phrase-engine.js";

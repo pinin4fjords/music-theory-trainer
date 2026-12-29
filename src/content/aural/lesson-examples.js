@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/lesson-examples.js - what each aural exam lesson lets the
  * learner hear.
  *

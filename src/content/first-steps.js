@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/first-steps.js - the chapter that opens the Grade 1 intro, for someone
  * who has never read music: pitch, letter names, the staff, clefs, beat, bar and key.
  *

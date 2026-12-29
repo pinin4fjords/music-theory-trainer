@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import melodyLines from "../src/content/melody-lines.js";
 import RM from "../src/rhythm-model.js";

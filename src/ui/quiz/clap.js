@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/clap.js - the clap-back answer mode.
  *
  * Answers a q.micTask of type "clap" by clapping a heard rhythm into the

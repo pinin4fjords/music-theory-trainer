@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Puts a fake in place of an app module for a test.
  *
  * Modules import each other's default-export objects, so a test cannot swap

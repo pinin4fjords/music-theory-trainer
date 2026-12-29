@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, learner, open, goHome, goTab, practise, finishSession, startMock, mockUntil, savedProgress, audioState, expectSilence } from "./fixtures.js";
 import srs from "../src/core/srs.js";
 

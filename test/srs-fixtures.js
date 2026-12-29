@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Shared SRS card fixtures for tests that need a learner at a known level.
 
 const { analytics, itemMemory, practiceItems, srs } = globalThis.MTT;

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/generators/ear-training.js - naming intervals, chords and
  * chord progressions from sound alone.
  *

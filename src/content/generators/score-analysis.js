@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/score-analysis.js - linked questions on one passage of a real
  * score, for Grades 6 to 8: a string quartet, a piano piece, a song or an orchestra.
  *

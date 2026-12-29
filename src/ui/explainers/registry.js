@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/registry.js - registry of explainer page builders.
  *
  * Each page file registers a `build(host, env)` function under its explainer id

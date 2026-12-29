@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/performed.js - what the performed answer modes have in common.
  *
  * A q.micTask question is answered by performing: singing, clapping or

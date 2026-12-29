@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/melody-lines.js - melodies drawn to fit chords.
  *
  * A melody note is a number of steps above the key note, so that 0 is the key note and

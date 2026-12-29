@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/harmonic-series.js - The harmonic series: the first eight partials of A and a log-scale pitch ruler.
  *
  * Registers the "harmonic-series" page builder: build(host, env) appends the page to

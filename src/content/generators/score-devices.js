@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/score-devices.js - question generators for what composers do with
  * their material: sequences, imitation and other changes to a tune, and pedal points,
  * harmonic sequences, false relations and the Tierce de Picardie in four parts.

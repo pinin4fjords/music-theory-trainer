@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/update.js - which build is running, whether the site has another, and moving to it.
  *
  * An app opened from the Home Screen has no reload button, and iOS can keep it

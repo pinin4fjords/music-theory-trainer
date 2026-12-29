@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";

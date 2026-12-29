@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, open, goHome, savedProgress } from "./fixtures.js";
 
 test("a grade intro is taught from Home, survives a reload and is never scored", async ({ page }) => {

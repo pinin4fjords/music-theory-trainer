@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/terminology-forms.js - questions on terms, instruments
  * and voices in the forms a written exam sets them: a term to match with one
  * like it, and statements to judge.

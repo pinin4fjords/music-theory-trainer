@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/exam-sitting.js - pieces shared by the two exam sittings, the mock
  * paper (mock.js) and the aural tests (aural-test.js).
  *

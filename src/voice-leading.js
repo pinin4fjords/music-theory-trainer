@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* voice-leading.js - what is wrong with chords written in four parts.
  *
  * diagnose(chords, { profile }) reads a list of chords, each { notes, chord }:

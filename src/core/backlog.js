@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/backlog.js - whether more reviews are due than a learner's sessions can hold.
  *
  * There is a backlog while more than SESSIONS sessions' worth of the skills begun are due. It is

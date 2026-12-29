@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/header.js - header controls: tabs, grade select, settings menu and brand.
  *
  * Wires the header bar's DOM controls and returns `syncHeader`, which reflects

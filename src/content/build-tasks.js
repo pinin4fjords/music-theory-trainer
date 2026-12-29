@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/build-tasks.js - build-task (constructed-answer) authoring.
  *
  * A build task swaps the multiple-choice buttons for an interactive staff

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // A note printed to be read is not also named in the question, or the learner need
 // not read it; and what a grade names or writes comes in every clef it reads.
 import { describe, it, expect } from "vitest";

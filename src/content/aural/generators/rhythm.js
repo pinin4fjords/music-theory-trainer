@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/generators/rhythm.js - question generators for the
  * aural-rhythm strand: tapping and clapping the pulse, clapping rhythms back,
  * and naming the metre.

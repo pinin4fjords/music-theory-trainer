@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app.js - the application orchestrator.
  *
  * Creates the state store and a session RNG, builds the shared `ctx` the views

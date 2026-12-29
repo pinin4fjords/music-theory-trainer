@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/diagnose.js - diagnostic feedback from a catalogue of misconceptions.
  *
  * Turns a wrong answer into an explanation of the *likely confusion*, not just

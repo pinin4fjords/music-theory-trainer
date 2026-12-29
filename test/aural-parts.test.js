@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, vi } from "vitest";
 import M from "../src/music.js";
 import audio from "../src/audio.js";

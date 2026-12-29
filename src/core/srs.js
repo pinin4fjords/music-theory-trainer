@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** core/srs.js - spaced-repetition scheduling (Leitner + response signals).
  *
  * One card of state per learning-objective id. A correct answer promotes it to a

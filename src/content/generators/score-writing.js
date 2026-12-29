@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/score-writing.js - question generators for writing music over a given harmony
  * (Grades 7 and 8).
  *

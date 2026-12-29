@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Every fact a question can ask about an excerpt is checked here against the
  * excerpt's own notes, so a wrong label from the build script (or a corpus

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* harmony-check.js - marks the chords a learner chooses for a melody.
  *
  * check(spec, model) grades a chord-editor.js answer, and returns { correct, marks, message,

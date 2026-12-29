@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* rhythm-model.js - time values and rhythm checks for constructed answers.
  *
  * A rhythm model is the plain, serializable answer the staff editor reads

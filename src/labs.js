@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* labs.js - deterministic models and teaching content for music labs.
  *
  * The models in this file do not touch the DOM or audio. The lab UI supplies

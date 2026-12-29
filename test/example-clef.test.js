@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The example beside a question is in a clef the question prints, wherever the
 // example can be written in another clef.
 import { describe, expect, it } from "vitest";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/build.js - which build of the app this is.
  *
  * Blank in a working copy. `scripts/package-site.mjs` fills it in for the live

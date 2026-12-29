@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/listening-notes.js - what each choice in a listening question
  * would sound like, as a hint for a learner who picks it wrongly.
  *

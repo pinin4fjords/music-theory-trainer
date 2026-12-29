@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // A clef the learner has not met is introduced wherever it is printed, unless
 // the question leaves it out or asks for the line it marks.

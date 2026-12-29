@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* sw.js - offline support.
  *
  * Precaches the whole app on install, then answers app requests network-first

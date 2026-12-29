@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Draw questions from one written or aural objective, one JSON object a line.
  *
  * Usage: node scripts/sample-questions.mjs <objective id> [count=300]

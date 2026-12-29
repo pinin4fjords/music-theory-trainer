@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/harmony.js - question generators for the harmony strand:
  * triads, chords and inversions, Grade 5 cadences, sevenths, suspensions and
  * chromatic chords. Figured bass, modulation and the Grade 6 cadences have

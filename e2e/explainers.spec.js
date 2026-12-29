@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, open, goHome, audioState, expectSilence } from "./fixtures.js";
 
 const explainerIds = (page) => page.evaluate(async () => (await import("/src/content/index.js")).default.explainers.map((e) => e.id));

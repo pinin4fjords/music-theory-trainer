@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/modes.js - The modes: all seven built from C, with how to hear each.
  *
  * Registers the "modes" page builder: build(host, env) appends the page to

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/item-memory.js - which items of a skill have been asked, and which to ask next.
  *
  * A skill's card (core/srs.js) keeps, for each item met (core/practice-items.js), when it

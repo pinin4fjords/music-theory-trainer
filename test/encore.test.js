@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The piece a session ends on has what the card says it has.
 import { describe, it, expect } from "vitest";
 import encore from "../src/core/encore.js";

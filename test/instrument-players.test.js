@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * What each piece of music is heard on: the instrument it is written for, wherever one is
  * named, and the piano in anything the exam plays on one.

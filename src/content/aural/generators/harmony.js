@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/generators/harmony.js - question generators for the
  * aural-harmony strand: cadences, cadential chords and progressions, and
  * modulation.

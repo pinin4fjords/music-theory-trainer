@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/tunes.js - real tunes with the last bars taken off, for the
  * Playground's "Finish the tune".
  *

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // What a learner sees where a question needs scores that could not be loaded.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

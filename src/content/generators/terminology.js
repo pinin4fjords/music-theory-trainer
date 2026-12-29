@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/terminology.js - question generators for the terminology
  * strand: terms, signs, ornaments, and instruments and voices.
  *

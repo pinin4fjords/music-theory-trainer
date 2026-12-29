@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/pitch-guide.js - follows a voice through a line of notes as it is sung.
  *
  * Unlike sing-grade.js, which cuts a finished take into notes, this answers at

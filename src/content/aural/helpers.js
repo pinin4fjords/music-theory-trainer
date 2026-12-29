@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/helpers.js - authoring helpers for the aural tasks.
  *
  * Staff and sung-target builders for mic tasks, the rhythm-accent builders,

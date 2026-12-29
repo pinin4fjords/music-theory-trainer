@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What Grades 6 to 8 ask of a score, each read from the stave by rules of this file's own:
 // the answer has to be there to find, and no other choice may be true as well.
 import { describe, expect, it } from "vitest";

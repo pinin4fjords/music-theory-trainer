@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* chord-editor.js - choosing chords to go with a melody.
  *
  * The melody is on the upper stave with a box under each place that takes a chord. The

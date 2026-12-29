@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, expectButtonsApart, expectOnScale, open, practisedLearner, ROUTES, visit } from "./fixtures.js";
 
 // contrast.spec.js makes the same check in each state of a question, a paper

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect } from "vitest";
 import mergeProgress from "../src/core/merge-progress.js";
 import { memoryStore } from "./memory-store.js";

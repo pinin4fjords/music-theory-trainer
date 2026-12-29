@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* syllabus/specification.js - the points of the written-theory specification.
  *
  * Point names are neutral paraphrases, never a publisher's syllabus wording.

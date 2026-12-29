@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cross-check the app's theory model against music21, an independent implementation.
 
 Usage: python scripts/crosscheck_music21.py theory.json

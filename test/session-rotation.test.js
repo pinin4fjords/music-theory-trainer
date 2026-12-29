@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 
 const { analytics, autoGrade, content, curriculum, practiceItems, rng, session, srs, topics: topicsApi } = globalThis.MTT;

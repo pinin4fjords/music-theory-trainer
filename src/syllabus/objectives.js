@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* syllabus/objectives.js - what each grade's written theory asks a learner to do.
  *
  * Each objective records its stage, strand, required task forms, prerequisites, the question

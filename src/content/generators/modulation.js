@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/modulation.js - question generators for modulation from a major or
  * minor key to the five closely related to it, and to others.
  *

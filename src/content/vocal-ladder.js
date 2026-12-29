@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/vocal-ladder.js - the exercises of the Playground's "Sing in tune",
  * easiest first: one long note, steps, short scales, then leaps.
  *

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 const PRESET = "_tone_0000_FluidR3_GM_sf2_file";
 const CLARINET = "_tone_0710_FluidR3_GM_sf2_file";

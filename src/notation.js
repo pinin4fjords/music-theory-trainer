@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* notation.js - staff notation, drawn by VexFlow.
  *
  * Generators build prompt HTML in Node, where there is no DOM, so `staffHTML`

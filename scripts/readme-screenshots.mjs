@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Retakes the screenshots in docs/images/ that README.md shows.
  *
  * Runs the app in Chromium for a made-up Grade 3 learner. The clock and

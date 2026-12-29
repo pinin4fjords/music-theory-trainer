@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/harmonise.js - question generators for choosing the chords that go
  * with a melody, by name or as a bass with figures (Grade 6), and for figuring a bass that is given with one (Grade 7). The
  * Grade 7 melodies have suspensions, and some need the Neapolitan 6th or a diminished 7th.

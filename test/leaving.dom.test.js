@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // Whatever a screen or question starts (number keys, timers, sound, the
 // microphone) stops when it is left, replaced or covered.

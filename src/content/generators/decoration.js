@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/decoration.js - naming notes of melodic decoration.
  *
  * Each question draws a two-bar fragment, a melody over one chord a bar, built

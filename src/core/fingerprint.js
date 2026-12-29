@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/fingerprint.js - a short number that says whether two lists of
  * questions ask the same things.
  *

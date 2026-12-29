@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* The UI modules under the names tests reach them by (`globalThis.MTT.app`,
  * `globalThis.MTT.ui.views.quiz`, ...). Imported by test/setup.js only where a
  * DOM exists. Importing the app also evaluates the answer modes and explainer

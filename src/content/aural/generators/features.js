@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/generators/features.js - question generators for the
  * aural-features strand: dynamics, articulation, tempo, tonality, texture,
  * structure, character and style.

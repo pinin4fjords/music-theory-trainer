@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/quiz.js - the practice loop.
  *
  * Assembles a session (core/session.js), then walks the learner through it. Each

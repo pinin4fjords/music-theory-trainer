@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/phrases.js - short melodies from real music to play back by ear, for
  * the Playground's "Call and response".
  *

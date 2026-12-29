@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* harmony-reading.js - which chords explain music whose harmony the learner chose.
  *
  * read(spec, notes, metre, judge) returns the chords of a score-check.js spec, or others that explain what is

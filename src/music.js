@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** music.js - the music-theory model.
  *
  * Pure, dependency-free functions shared by lessons, quizzes, explainers and the

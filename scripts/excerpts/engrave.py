@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The notes heard in a printed score, and an excerpt's bars as the app prints them."""
 
 import re

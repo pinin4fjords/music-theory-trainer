@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* audio-input.js - microphone input for aural training.
  *
  * Provides pitch detection (for sing-back tasks) using the McLeod pitch method

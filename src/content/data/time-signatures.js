@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/data/time-signatures.js - the time signatures and their
  * classifications. The stage each belongs to is in syllabus/scope.js.
  */

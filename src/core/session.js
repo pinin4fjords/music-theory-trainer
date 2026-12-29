@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/session.js - session assembly.
  *
  * Turns the curriculum + the learner's SRS state into a concrete list of

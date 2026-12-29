@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/upper-chords.js - question generators for the enharmonic
  * equivalent of a triad (Grade 7) and for the dominant 9th, 11th and 13th (Grade 8).
  *

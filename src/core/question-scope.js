@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/question-scope.js - what a generated question draws from the written
  * scope table (curriculum-manifest.js): the key, metre and clefs it is set in,
  * and every scope value its prompt, read-aloud text, choices, answer or meta

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* writing-credit.js - part marks in a mock paper for a longer piece of writing, which has
  * many good answers: chords in four parts, chords for a melody, a melody, or lines over a
  * given harmony.

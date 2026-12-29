@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/performance.js - turn a score into a performance.
  *
  * A score is notes in beats: { beatsPerBar, beatUnit, events: [{ at, beats,

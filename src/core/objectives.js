@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/objectives.js - learning-objective metadata for generated questions. */
 import M from "../music.js";
 

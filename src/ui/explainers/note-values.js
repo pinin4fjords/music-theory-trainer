@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/note-values.js - Note values: duration as proportion, the note value tree and dotted notes.
  *
  * Registers the "note-values" page builder: build(host, env) appends the page to

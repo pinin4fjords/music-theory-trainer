@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/multi-echo.js - the multi-phrase echo answer mode.
  *
  * Answers a q.micTask of type "multiEcho": several phrases, each heard then

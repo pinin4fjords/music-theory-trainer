@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /** content/data/signs.js - the notation signs, each with a recipe for drawing it
  * in a short phrase. `shows` lists any other signs the drawing has in it, which would
  * be right names for it too, so none is offered as a wrong answer beside it.

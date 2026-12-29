@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/echo-game.js - a phrase played back by ear, a note longer each round.
  *
  * create(midis) -> {

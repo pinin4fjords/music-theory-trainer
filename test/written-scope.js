@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Samples every written generator and checks its questions against the scope table
 // for its grade. Split between test files by grade, as the samples take minutes.
 import { describe, expect, it } from "vitest";

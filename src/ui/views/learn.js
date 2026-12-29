@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/learn.js - the Theory side of Learn, and the lesson page both sides use. */
 import labs from "../../labs.js";
 import gradeIntro from "../grade-intro.js";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // Choosing chords for a melody, by keyboard, buttons and taps.
 import { describe, expect, it, vi } from "vitest";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Dump the theory model's answers as JSON for an independent cross-check
  * (scripts/crosscheck_music21.py). Usage: node scripts/dump-theory.mjs [out.json]
  *

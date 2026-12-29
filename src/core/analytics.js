@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/analytics.js - local-only learning analytics.
  *
  * Read-only derivations over the SRS card map and the curriculum: which learning

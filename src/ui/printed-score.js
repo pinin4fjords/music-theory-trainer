@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/printed-score.js - "See the score": the printed music of an excerpt that has been heard.
  *
  * Default export: the module's API object.

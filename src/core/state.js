@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/state.js - the central state store.
  *
  * A small, DOM-free model the UI talks to. It owns the loaded state object and

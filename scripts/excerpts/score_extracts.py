@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Manning
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cuts every passage the app can print from the scores listed in scores.json.
 
   python score_extracts.py dump --src MUTOPIA --lilypond BIN --out DIR

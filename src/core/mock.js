@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/mock.js - mock papers: one grade's written theory under exam conditions.
  *
  * BLUEPRINT holds each grade's exam as the qualification specification sets

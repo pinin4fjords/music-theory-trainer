@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // Naming intervals, chords and progressions by ear: what sounds is what the
 // answer names, and nothing on the page gives it away first.

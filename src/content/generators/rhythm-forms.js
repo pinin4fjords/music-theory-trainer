@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/rhythm-forms.js - rhythm questions in the forms a written
  * exam sets them: bars to name the time signature of, choose between or rewrite.
  *

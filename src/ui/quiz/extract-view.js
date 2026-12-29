@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/extract-view.js - how a set of questions on one extract is laid out,
  * in practice and in a mock paper: the music stays on screen while the
  * questions change. Beside each other where the window is wide, and the music

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/grade-scope.js - what a grade covers, from the syllabus manifest, and draws from it.
  *
  * Notes a grade reads in each clef, its keys, chords and other listed facts. Draws are

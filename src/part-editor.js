@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* part-editor.js - writing chords in four parts on two staves, for voices or for keyboard.
  *
  * The learner fills in the three upper parts of each chord over a given bass: tenor, alto and

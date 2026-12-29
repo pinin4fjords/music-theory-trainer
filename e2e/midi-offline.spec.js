@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { test, expect, open, playButton, openSightSinging, mic } from "./fixtures.js";
 
 const press = (page, note) => page.evaluate((n) => window.__e2e.midi.press(n), note);

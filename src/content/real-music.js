@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/real-music.js - loads the real music: the aural excerpts, the scores and the written extracts.
  *
  * The data files are too large to load at startup, so they come in the background. Views

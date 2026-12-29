@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/piano-capture.js - piano input for answer modes, the Playground and explainers.
  *
  * A task's piano is the connected MIDI keyboard when there is one, otherwise

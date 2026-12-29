@@ -1,3 +1,5 @@
+% SPDX-FileCopyrightText: 2026 Jonathan Manning
+% SPDX-License-Identifier: GPL-3.0-or-later
 \version "2.24.0"
 
 % Logs a score as it is printed: each staff's name, clef, key and transposition,

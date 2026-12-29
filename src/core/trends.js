@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/trends.js - weekly results in each grade, for the trends on Progress.
  *
  * The state keeps the last WEEKS weeks with any results, each keyed by its

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/merge-progress.js - one copy of the progress from two that each hold changes the other lacks.
  *
  * merge(a, b) takes normalized states of the same epoch (core/versions.js). The result doesn't

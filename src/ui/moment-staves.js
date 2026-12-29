@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/moment-staves.js - the decorative staves that mark a moment: the day's
  * opening on Home, and a finished session as a tune. Each plays when pressed.
  *

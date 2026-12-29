@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/helpers.js - authoring helpers for the content files.
  *
  * `Q` and `QM` wire a generator to its learning objective (core/objectives.js);

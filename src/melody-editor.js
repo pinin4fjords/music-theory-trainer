@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* melody-editor.js - writing a melody from its opening, for a long one with a plan made first.
  *
  * The notes are written in a staff-editor.js, which this wraps, with the plan above them: a

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect } from "vitest";
 import { plain, soundOf, SPELLING_IS_THE_SKILL } from "./choice-checks.js";
 import { answerable, families } from "./question-families.js";

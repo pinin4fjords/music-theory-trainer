@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/dig-deeper.js - the way from a topic to the explainer or lab behind it.
  *
  * Default export: the module's API object.

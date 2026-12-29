@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import examForms from "../src/content/exam-forms.js";
 import rhythmForms from "../src/content/generators/rhythm-forms.js";

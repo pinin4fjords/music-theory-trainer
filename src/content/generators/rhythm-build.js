@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/rhythm-build.js - constructed rhythm drills.
  *
  * Each question hands the learner a staff editor with rhythm tools

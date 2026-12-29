@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/backlog-note.js - the line on Home that suggests longer or extra sessions.
  *
  * Shown while more has been due for weeks than the learner's sessions can hold

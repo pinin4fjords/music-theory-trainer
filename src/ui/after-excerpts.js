@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/after-excerpts.js - holds a view back until the real music has loaded.
  *
  * Default export: afterExcerpts(render) -> a render function with the same

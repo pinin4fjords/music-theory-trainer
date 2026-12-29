@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* syllabus/skills.js - how the skills (question families, by objective id) stand to the syllabus and each other.
  */
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/teach.js - guided teaching: a grade's new skills as chapters of steps.
  *
  * A chapter is one written topic and a step one thing to learn in it: a

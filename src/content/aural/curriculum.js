@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/curriculum.js - the aural curriculum, Initial Grade to Grade 8.
  *
  * Every aural grade and topic, with the same topic fields as the written

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/practice-items.js - what a practice question is on, within its skill.
  *
  * A skill to memorise has an item for each thing in its list, such as every term.

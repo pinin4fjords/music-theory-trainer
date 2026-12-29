@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Grade 5 chords and cadences asked about within music.
 import { describe, it, expect } from "vitest";
 import cadenceMelody from "../src/content/generators/cadence-melody.js";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Questions on real scores, answered again from the printed notes by rules of this
 // file's own, so that a slip in reading a score can't mark a learner wrong.
 import { describe, expect, it } from "vitest";

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/example-shorthand.js - a short way to write the notated examples in
  * lessons: notes as text, staves and scales built from them, and example(),
  * which times a stave's sound.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* core/aural-test.js - marking an aural test sat under exam conditions.
  *
  * The tests and their questions come from content/aural/exam.js. Examiners

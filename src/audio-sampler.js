@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* audio-sampler.js - sampled instruments: the piano, and those of an orchestra.
  *
  * Wraps the WebAudioFont player and presets made from the FluidR3 GM soundfont to

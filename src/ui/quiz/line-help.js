@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/line-help.js - practice help for following one line of several.
  *
  * A question whose answer is one line of a texture carries `line`: { which,

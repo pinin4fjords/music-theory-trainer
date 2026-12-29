@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/data.js - shared tables for the aural tasks: the per-grade melody
  * specs the melody engine (content/aural/melody-engine.js) generates from, the
  * sung-pitch tolerance and the clap-back rhythm patterns.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/describe.js - reading and marking a description of the
  * music in the learner's own words, feature by feature.
  *

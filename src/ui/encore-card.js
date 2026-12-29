@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/encore-card.js - the real piece at the end of a practice session, chosen
  * by core/encore.js.
  *

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/explainers/three-minors.js - The three forms of minor (natural, harmonic, melodic) side by side, with a raise-the-7th exercise.
  *
  * Registers the "three-minors" page builder: build(host, env) appends the page to

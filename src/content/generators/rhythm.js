@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/generators/rhythm.js - question generators for the rhythm strand:
  * note values, dots, tuplets, time signatures, metre and bar completion.
  *

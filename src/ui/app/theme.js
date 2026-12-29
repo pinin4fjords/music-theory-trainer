@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/app/theme.js - colour theme toggle (light, dark, system).
  *
  * Cycles the saved theme setting from the header toggle and applies it to the

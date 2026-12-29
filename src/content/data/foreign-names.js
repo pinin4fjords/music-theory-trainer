@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/data/foreign-names.js - what scores in Italian, French and German call the
  * instruments and the notes.
  *

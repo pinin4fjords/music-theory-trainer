@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* The DOM-free app modules under the names tests reach them by
  * (`globalThis.MTT.music`, `globalThis.MTT.content`, ...). A test-only
  * aggregate built by test/setup.js; the app itself wires modules with imports.

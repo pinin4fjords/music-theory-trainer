@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 // Writing several lines of a score, with the given parts around them.
 import { describe, expect, it, vi } from "vitest";

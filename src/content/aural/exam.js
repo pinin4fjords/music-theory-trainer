@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/aural/exam.js - each grade's aural tests as a practical exam gives
  * them, for the exam simulation (core/aural-test.js).
  *

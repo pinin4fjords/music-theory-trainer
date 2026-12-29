@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Write src/core/practice-item-lists.js: every item each skill's questions can be on.
  *
  * Usage: node scripts/list-practice-items.mjs
@@ -43,7 +45,9 @@ if (isMainThread) {
     worker.on("error", reject);
   })));
   const rows = ids.map((id) => `  ${JSON.stringify(id)}: ${JSON.stringify(lists[id])},`);
-  writeFileSync(new URL("../src/core/practice-item-lists.js", import.meta.url), `/* core/practice-item-lists.js - every item each skill can ask, by objective id.
+  writeFileSync(new URL("../src/core/practice-item-lists.js", import.meta.url), `// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
+/* core/practice-item-lists.js - every item each skill can ask, by objective id.
  * Written by scripts/list-practice-items.mjs; see core/practice-items.js.
  *
  * Default export: { objectiveId: [label] }.

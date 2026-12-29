@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/pulse-tap.js - the tap-the-pulse answer mode.
  *
  * Answers a q.micTask of type "pulse" by tapping along with a played pulse on

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What an aural question plays and marks is fair to someone doing what the test asks.
 import { describe, expect, it } from "vitest";
 import auralData from "../src/content/aural/data.js";

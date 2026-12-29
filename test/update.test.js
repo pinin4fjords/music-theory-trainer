@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";

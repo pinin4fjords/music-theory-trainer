@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* rhythm-grade.js - pure timing analysis for the tap-the-pulse and clap-back
  * aural tasks. No Web Audio, no DOM: energy envelopes and timestamp arrays in,
  * scores out, so the scoring can be unit-tested without a real microphone.

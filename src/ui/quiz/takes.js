@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/takes.js - shared plumbing for timed takes in answer modes
  * and the Playground's singing.
  *

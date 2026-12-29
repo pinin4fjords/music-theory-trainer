@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/grade-suggestion.js - the "move to Grade N?" prompt.
  *
  * Renders analytics.gradeSuggestion as a card the learner accepts or declines;

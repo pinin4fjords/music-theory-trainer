@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Manning
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* content/lesson-examples.js - the notated examples each lesson shows.
  *
  * EXAMPLES maps a topic id to [{ caption, spec, sound, beatSec }]: `caption`
