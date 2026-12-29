@@ -23,7 +23,7 @@ const OUTLINED = [
 ];
 const FILLED = [".pitch-needle", ".skill-secure", ".move-up-bar i", ".trend-column:not(.few)", ".data-status-pulse", ".home-data-dot"];
 // Parts of a drawing that would say as much if they were missing.
-const DECORATION = ".lab-string-box, .lab-string-wave-echo, .csp-center";
+const DECORATION = ".lab-string-box, .lab-string-wave-echo";
 
 /** Checks that the marks and drawn shapes now on the page stand out at 3:1 from the page behind them. */
 async function expectMarksSeen(page, where) {

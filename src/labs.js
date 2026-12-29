@@ -8,7 +8,9 @@
  *
  * Default export: the module's API object.
  */
+import shorthand from "./content/example-shorthand.js";
 import music from "./music.js";
+import staffSound from "./staff-sound.js";
 import auralData from "./content/aural/data.js";
 
 const { MULTI_BEAT, UNDER_LEVEL } = auralData;
@@ -85,13 +87,15 @@ const SOURCES = {
   },
 };
 
-const ratioOptions = [
-  { value: "1", label: "Unison (1:1)" },
-  { value: String(Math.pow(2, 1 / 12)), label: "Equal-tempered semitone" },
-  { value: "1.25", label: "Just major 3rd (5:4)" },
-  { value: "1.5", label: "Perfect 5th (3:2)" },
-  { value: "2", label: "Octave (2:1)" },
-];
+// Each interval takes the lower frequency to the upper one.
+const STEPS = {
+  add: { label: "Add 110 Hz", from: (hz) => hz + 110 },
+  octave: { label: "Octave (2:1)", from: (hz) => hz * 2 },
+  fifth: { label: "Pure 5th (3:2)", from: (hz) => hz * 1.5 },
+  third: { label: "Pure major 3rd (5:4)", from: (hz) => hz * 1.25 },
+  pianoThird: { label: "The piano's major 3rd", from: (hz) => hz * 2 ** (4 / 12) },
+  semitone: { label: "The piano's semitone", from: (hz) => hz * 2 ** (1 / 12) },
+};
 
 // Two-part phrases for the streaming lab, note against note in C major: one upper
 // line, and a lower one that moves with it or mostly against it. Moving against
@@ -138,6 +142,41 @@ const STRING_NOTES = [
   { note: "A5", label: "A an octave higher" },
 ].map((string) => ({ ...string, hz: music.midiToFreq(music.noteToMidi(string.note)) }));
 
+// Intervals up from A by semitones, with the note each one reaches.
+const ABOVE_A = [
+  ["A", "the same note"], ["Bb", "a semitone"], ["B", "a tone"], ["C", "a minor 3rd"], ["C#", "a major 3rd"], ["D", "a perfect 4th"],
+  ["D#", "six semitones"], ["E", "a perfect 5th"], ["F", "a minor 6th"], ["F#", "a major 6th"], ["G", "a minor 7th"], ["G#", "a major 7th"],
+];
+const OPEN_A = 45; // A2, in MIDI
+/** The piano note nearest `hz`: its name, how far it is from the A `from`, and how many cents off the piano's it is. */
+function nearestNote(hz, from = OPEN_A) {
+  const exact = music.hzToMidi(hz);
+  const midi = Math.round(exact);
+  const name = ABOVE_A[(midi - OPEN_A + 120) % 12][0];
+  const steps = Math.abs(midi - from);
+  const interval = steps && steps % 12 === 0 ? (steps === 12 ? "an octave" : "two octaves")
+    : `${steps > 12 ? "an octave and " : ""}${ABOVE_A[steps % 12][1]}`;
+  const cents = Math.round((exact - midi) * 100);
+  return {
+    midi, name, cents, note: `${name}${Math.floor(midi / 12) - 1}`,
+    interval,
+    offset: cents ? `${Math.abs(cents)} ${Math.abs(cents) === 1 ? "cent" : "cents"} ${cents > 0 ? "higher" : "lower"} than the piano's` : "the same as the piano's",
+  };
+}
+// The beats that notes in time start on, in the order that a piano's two staves draw them.
+const startsOf = (names) => staffSound.startsOf(shorthand.acrossStaves(shorthand.line(names.join(" "))));
+const PARTIAL_LEVEL = (n) => 1 / n;
+
+// An open string tuned to A2.
+const OPEN_STRING = { cm: 120, kgPerMetre: 0.005 };
+OPEN_STRING.newtons = (2 * (OPEN_STRING.cm / 100) * music.midiToFreq(OPEN_A)) ** 2 * OPEN_STRING.kgPerMetre;
+
+function stringHeadline({ midi, name, interval, cents }) {
+  if (midi !== OPEN_A) return `${music.prettyAccidentals(name)}, ${interval} ${midi > OPEN_A ? "above" : "below"} the open string`;
+  return cents ? `A little ${cents > 0 ? "higher" : "lower"} than the open string` : "A, the same as the open string";
+}
+const speedOf = (times) => ({ 1: "as fast", 0.5: "half as fast" }[times] || `${times} times as fast`);
+
 const definitions = [
   {
     id: "frequency-cents",
@@ -146,35 +185,48 @@ const definitions = [
     question: "Does adding the same number of hertz always make the same musical interval?",
     predictionPrompt: "Predict which setting will sound like the largest pitch step, and say why.",
     controls: [
-      { id: "base", label: "Starting frequency", type: "range", min: 110, max: 440, step: 10, value: 220, unit: "Hz" },
-      { id: "ratio", label: "Frequency ratio", type: "select", value: "1.5", options: ratioOptions },
+      { id: "base", label: "Start from", type: "select", value: "45", options: [
+        { value: "45", label: "Low A (110 Hz)" }, { value: "57", label: "A below middle C (220 Hz)" }, { value: "69", label: "A above middle C (440 Hz)" },
+      ] },
+      { id: "step", label: "Then go up by", type: "select", value: "add", options: Object.entries(STEPS).map(([value, { label }]) => ({ value, label })) },
+    ],
+    presetsLabel: "Compare",
+    presets: [
+      { label: "110 Hz + 110 Hz", values: { base: "45", step: "add" } },
+      { label: "220 Hz + 110 Hz", values: { base: "57", step: "add" } },
+      { label: "440 Hz + 110 Hz", values: { base: "69", step: "add" } },
+      { label: "110 Hz, up an octave", values: { base: "45", step: "octave" } },
+      { label: "440 Hz, up an octave", values: { base: "69", step: "octave" } },
     ],
     calculate(values) {
-      const base = Number(values.base);
-      const ratio = Number(values.ratio);
-      const upper = base * ratio;
-      const cents = centsBetween(base, upper);
+      const midi = Number(values.base);
+      const lower = music.midiToFreq(midi);
+      const upper = STEPS[values.step].from(lower);
+      const cents = Math.round(centsBetween(lower, upper));
+      const reached = nearestNote(upper, midi);
+      const notes = [nearestNote(lower).note, reached.note];
+      const name = music.prettyAccidentals(reached.name);
       return {
-        headline: `${round(base, 1)} Hz → ${round(upper, 2)} Hz`,
+        headline: `A to ${name}: ${reached.interval}`,
         values: [
-          ["Frequency ratio", `${round(ratio, 5)}:1`],
-          ["Interval size", `${round(cents, 2)} cents`],
-          ["Hertz difference", `${round(upper - base, 2)} Hz`],
+          ["Frequencies", `${Math.round(lower)} Hz to ${Math.round(upper)} Hz`],
+          ["Difference", `${Math.round(upper - lower)} Hz`],
+          ["Interval size", `${cents} cents`],
+          [`This ${name}`, reached.offset],
         ],
-        text: `The second tone is ${round(upper, 2)} hertz. It is ${round(cents, 2)} cents above the first tone, although the difference is ${round(upper - base, 2)} hertz.`,
-        visual: { kind: "pitch-ratio", lower: base, upper, cents, ratio },
-        audio: { kind: "sequence", frequencies: [base, upper] },
+        text: `From A at ${Math.round(lower)} hertz up to ${name} at ${Math.round(upper)} hertz is ${reached.interval}, or ${cents} cents. The difference is ${Math.round(upper - lower)} hertz.`,
+        visual: { kind: "pitch-ratio", notes, midis: [midi, midi + cents / 100], cents },
+        audio: { kind: "sequence", frequencies: [lower, upper], gap: 0.7, duration: 0.7, starts: startsOf(notes), beatSec: 0.7 },
       };
     },
     lenses: {
-      mechanism: "Your ear responds mainly to the relationship between two frequencies, not the number of hertz between them. Double any starting frequency and you move up one octave. This works for 110 to 220 Hz and for 440 to 880 Hz. Cents give that relationship a number: one octave is always 1,200 cents. Loudness and tone colour can make the pitch seem slightly different.",
-      history: "In 1885, Alexander J. Ellis helped make the cent a common unit for comparing musical scales. Researchers could describe very small differences and compare tuning systems without treating one system as the universal standard. The cent measures an interval. It does not say how every musical tradition must divide an octave.",
-      practice: "First look at the ratio, then look at the difference in hertz. Move the starting-frequency slider while keeping the same ratio. The distance in cents stays the same, but the difference in hertz changes. This is why equal steps on a piano spread farther apart in hertz as the notes rise.",
+      mechanism: "Your ear compares two notes by how many times faster one vibrates than the other, not by the hertz between them. Double any frequency and you go up an octave: 110 to 220 Hz, or 440 to 880 Hz. Cents measure that. A semitone on the piano is 100 cents, and an octave is always 1,200.",
+      history: "In 1885, Alexander J. Ellis helped make the cent a common unit for comparing musical scales. Researchers could describe very small differences and compare tuning systems without treating one system as the universal standard.",
+      practice: "Play the first three buttons in turn. Each adds the same 110 Hz, and the interval shrinks from an octave to a 5th to a major 3rd. Then play the two octaves: the same interval, but four times as many hertz at the top.",
     },
     boundaries: {
-      measured: "You set both frequencies. The page calculates their ratio, difference in hertz, and distance in cents.",
-      inferred: "The ratio gives a precise interval size. The pitch that you hear can also change slightly with tone colour, volume, and listening conditions.",
-      convention: "Musicians choose how to name and tune an interval. Terms such as major 3rd and twelve equal semitones come from particular systems.",
+      inferred: "Loudness and tone colour can make a note seem very slightly higher or lower than its frequency suggests.",
+      convention: "Dividing the octave into twelve equal semitones is one way to tune. Other traditions divide it differently.",
     },
     sources: [SOURCES.pitch, SOURCES.ellis],
   },
@@ -202,7 +254,7 @@ const definitions = [
           ? `Both strings vibrate ${round(first, 1)} times a second, so they sound as one steady note.`
           : `The strings vibrate ${round(first, 1)} and ${round(second, 1)} times a second. Together, they make ${round(beats, 1)} loudness peak${beats === 1 ? "" : "s"} each second.`,
         visual: { kind: "beats", note: STRING_NOTES.find(({ hz }) => hz === first).note, beats },
-        audio: { kind: "chord", frequencies: [first, second], duration: 12 },
+        audio: { kind: "chord", slides: true, frequencies: [first, second], duration: 12 },
       };
     },
     lenses: {
@@ -225,101 +277,95 @@ const definitions = [
     predictionPrompt: "Predict whether removing the fundamental will change the pitch, the tone colour, both, or neither.",
     controls: [
       {
-        id: "fundamental", label: "Implied fundamental", type: "select", value: "110",
-        options: [
-          { value: "80", label: "80 Hz" },
-          { value: "110", label: "110 Hz" },
-          { value: "220", label: "220 Hz" },
-        ],
+        id: "fundamental", label: "Note", type: "select", value: "57",
+        options: [{ value: "45", label: "Low A (110 Hz)" }, { value: "57", label: "A below middle C (220 Hz)" }],
       },
       {
-        id: "spectrum", label: "Components", type: "select", value: "missing",
+        id: "spectrum", label: "Harmonics you hear", type: "select", value: "full",
         options: [
-          { value: "full", label: "Fundamental + harmonics 2–6" },
-          { value: "missing", label: "Harmonics 2–6 only" },
-          { value: "odd", label: "Odd harmonics 1, 3 and 5" },
+          { value: "full", label: "All six" },
+          { value: "missing", label: "All but the lowest" },
+          { value: "odd", label: "Only 1, 3 and 5" },
+          { value: "one", label: "Only the lowest" },
         ],
       },
     ],
+    presetsLabel: "Compare",
+    presets: [
+      { label: "1. All six", values: { spectrum: "full" } },
+      { label: "2. Lowest taken out", values: { spectrum: "missing" } },
+      { label: "3. Only 1, 3 and 5", values: { spectrum: "odd" } },
+      { label: "4. Only the lowest", values: { spectrum: "one" } },
+    ],
     calculate(values) {
-      const fundamental = Number(values.fundamental);
-      const partialNumbers = values.spectrum === "full" ? [1, 2, 3, 4, 5, 6]
-        : values.spectrum === "odd" ? [1, 3, 5] : [2, 3, 4, 5, 6];
+      const midi = Number(values.fundamental);
+      const fundamental = music.midiToFreq(midi);
+      const partialNumbers = { full: [1, 2, 3, 4, 5, 6], missing: [2, 3, 4, 5, 6], odd: [1, 3, 5], one: [1] }[values.spectrum];
       const frequencies = partialNumbers.map((n) => fundamental * n);
-      const missing = partialNumbers.indexOf(1) === -1;
+      const missing = !partialNumbers.includes(1);
+      const harmonics = [1, 2, 3, 4, 5, 6].map((n) => nearestNote(fundamental * n).note);
+      const chord = partialNumbers.map((n) => harmonics[n - 1]).join("+");
       return {
-        headline: missing ? `${fundamental} Hz is absent but implied` : `${fundamental} Hz is present`,
-        values: [
-          ["Components", partialNumbers.map((n) => `H${n}`).join(", ")],
-          ["Frequencies", frequencies.map((f) => `${f} Hz`).join(", ")],
-          ["Pattern spacing", `${fundamental} Hz`],
-        ],
-        text: `You are hearing harmonics ${partialNumbers.join(", ")} at ${frequencies.join(", ")} hertz. They follow a pattern spaced by ${fundamental} hertz${missing ? `, even though ${fundamental} hertz itself is missing` : ""}.`,
-        visual: { kind: "spectrum", fundamental, partialNumbers },
-        audio: { kind: "chord", frequencies, duration: 2.4 },
+        headline: missing ? `Nothing sounds at ${fundamental} Hz. Is it still an A?` : `An A, from ${partialNumbers.length === 1 ? "one harmonic" : `${partialNumbers.length} harmonics`}`,
+        values: [],
+        text: `You are hearing harmonics ${partialNumbers.join(", ")}, at ${frequencies.join(", ")} hertz.${missing ? ` ${fundamental} hertz itself is missing.` : ""}`,
+        visual: { kind: "spectrum", notes: harmonics, fundamental, partialNumbers, level: PARTIAL_LEVEL },
+        audio: { kind: "chord", frequencies, duration: 2.4, type: "sine", levels: partialNumbers.map(PARTIAL_LEVEL), starts: startsOf([chord]), beatSec: 1 },
       };
     },
     lenses: {
-      mechanism: "A musical tone can contain several frequencies at once. Harmonics are whole-number multiples of the lowest frequency: H1, H2, H3, and so on. Remove H1 while leaving several higher harmonics in place, and you may still hear the same basic pitch. Your hearing uses both the spacing of the harmonics and the timing of the combined wave. The missing pitch is something you perceive. It is not a hidden sound at H1.",
-      history: "In the nineteenth century, Hermann von Helmholtz used resonators to pick out separate frequencies inside a complex tone. In the twentieth century, J. F. Schouten and others studied why listeners hear a missing fundamental. Their experiments showed that a simple difference tone could not explain every result. Researchers now use several explanations based on the frequencies and timing in a sound.",
-      practice: "Compare the full sound with the version that contains only H2 to H6. Does the basic pitch stay the same? Does the tone become lighter, thinner, or otherwise different? The result can change with the harmonics, their volume and timing, your speakers, and your hearing.",
+      mechanism: "One note on an instrument is many frequencies at once. These are its harmonics: 1, 2, 3 and more times the lowest. How loud each one is gives the note its colour. Take the lowest one out and you usually still hear the same note, because your ear works out the pitch from the pattern of the rest.",
+      history: "In the nineteenth century, Hermann von Helmholtz used resonators to pick out separate frequencies inside a complex tone. In the twentieth century, J. F. Schouten and others studied why listeners hear a missing fundamental. Researchers now use several explanations based on the frequencies and timing in a sound.",
+      practice: "Play 1, then 2. Is it the same note? What happened to its colour? Then try 3, which has a hollower sound, a little like a clarinet's low notes.",
     },
     boundaries: {
-      measured: "The synthesiser plays the frequencies shown in the chart. When the fundamental is absent, the synthesiser adds no energy at that frequency.",
-      inferred: "You may hear the missing fundamental as a pitch. A spectrum analyser would not find that frequency in this sound.",
-      convention: "Words such as bright, hollow, or thin depend on culture and context. A spectrum does not give a sound one fixed musical meaning.",
+      inferred: "What you hear also depends on your speakers. A phone or tablet plays very low sounds faintly, so headphones help.",
+      convention: "Words such as bright, hollow or thin are descriptions that musicians have agreed on, not measurements.",
     },
     sources: [SOURCES.pitchReview],
   },
   {
     id: "string-pitch",
     explainer: "monochord",
-    title: "Length, tension and string pitch",
-    question: "Which change raises a stretched string's fundamental most: shortening it or tightening it?",
-    predictionPrompt: "Predict the result before moving a control. Look for a proportional rule, not just a direction.",
+    title: "Shorten it, tighten it",
+    question: "Which raises a string's note more: halving its length, or doubling its tension?",
+    predictionPrompt: "Decide before you touch anything. Where would you put your finger to raise the note an octave?",
+    resultInWords: true,
     controls: [
-      { id: "length", label: "Vibrating length", type: "range", min: 30, max: 120, step: 1, value: 60, unit: "cm" },
-      { id: "tension", label: "Tension", type: "range", min: 20, max: 120, step: 5, value: 80, unit: "N" },
-      { id: "density", label: "Mass per length", type: "range", min: 1, max: 10, step: 0.5, value: 5, unit: "g/m" },
+      { id: "length", label: "Vibrating length", type: "range", min: 60, max: 120, step: 1, value: 80, unit: "cm" },
+      { id: "tension", label: "How tight", type: "select", value: "1", options: [{ value: "1", label: "Tuned to A" }, { value: "2", label: "Twice as tight" }, { value: "4", label: "Four times as tight" }] },
+      { id: "weight", label: "How heavy", type: "select", value: "1", options: [{ value: "1", label: "A thin string" }, { value: "2", label: "Twice as heavy" }, { value: "4", label: "Four times as heavy" }] },
     ],
-    presetsLabel: "Pluck & divide the string",
+    presetsLabel: "Press the string and hear the open note, then the new one",
     presets: [
-      { label: "Open (1:1)", values: { length: "120" } },
-      { label: "Half (1:2)", values: { length: "60" } },
-      { label: "Two-thirds (2:3)", values: { length: "80" } },
-      { label: "Three-quarters (3:4)", values: { length: "90" } },
-      { label: "Four-fifths (4:5)", values: { length: "96" } },
-    ],
+      { label: "Half", length: 60 }, { label: "Two-thirds", length: 80 }, { label: "Three-quarters", length: 90 }, { label: "Four-fifths", length: 96 },
+    ].map(({ label, length }) => ({ label, values: { length: String(length), tension: "1", weight: "1" } })),
     calculate(values) {
-      const length = Number(values.length) / 100;
-      const tension = Number(values.tension);
-      const density = Number(values.density) / 1000;
-      const frequency = stringFrequency(length, tension, density);
+      const share = Number(values.length) / OPEN_STRING.cm;
+      const open = music.midiToFreq(OPEN_A);
+      const frequency = stringFrequency(Number(values.length) / 100, OPEN_STRING.newtons * Number(values.tension), OPEN_STRING.kgPerMetre * Number(values.weight));
+      const reached = nearestNote(frequency);
+      const notes = [nearestNote(open).note, reached.note];
+      const name = music.prettyAccidentals(reached.name);
       return {
-        headline: `Fundamental ≈ ${round(frequency, 2)} Hz`,
+        headline: stringHeadline(reached),
         values: [
-          ["Vibrating length", `${round(length, 2)} m`],
-          ["Wave speed", `${round(Math.sqrt(tension / density), 2)} m/s`],
-          ["Fundamental wavelength", `${round(2 * length, 2)} m`],
+          ["Frequency", `${Math.round(frequency)} Hz`],
+          ["Open string", `${open} Hz`],
         ],
-        text: `With these settings, the ideal-string model gives a fundamental of ${round(frequency, 2)} hertz. Real strings will differ slightly from this result.`,
-        visual: {
-          kind: "string",
-          fraction: length / 1.2,
-          label: `${round((length / 1.2) * 100, 1)} percent of the full string is vibrating.`,
-        },
-        audio: { kind: "chord", frequencies: [frequency], duration: 1.8 },
+        text: `This string vibrates ${speedOf(round(frequency / open, 2))} as the open string.${reached.cents ? ` Its ${name} is ${reached.offset}.` : ""}`,
+        visual: { kind: "string", notes, share, label: `${Math.round(share * 100)}% of the string is vibrating.` },
+        audio: { kind: "sequence", frequencies: [open, frequency], gap: 0.9, duration: 0.9, type: "string", starts: startsOf(notes), beatSec: 0.9 },
       };
     },
     lenses: {
-      mechanism: "Three things set the main pitch of this ideal string: its length, its tension, and its mass. Halve the vibrating length and the frequency doubles. To double the frequency with tension alone, you must multiply the tension by four. A heavier string vibrates more slowly than a lighter string of the same length and tension.",
-      history: "Ancient Greek scholars used the monochord to connect string lengths with musical intervals. A later story credits Pythagoras with discovering these rules, but no account from his lifetime confirms it. In 1636, Marin Mersenne published experiments on frequency, string length, tension, and string mass. This work helped turn the study of strings into a measured science.",
-      practice: "Use the fraction buttons to compare familiar string lengths. Then hold the length steady and change the tension or mass. A string player usually raises a note by shortening the vibrating string with a finger. A real instrument also adds string stiffness, fixed ends, and vibrations from its body.",
+      mechanism: "Length, tension and weight set a string's note. Halve the length and it vibrates twice as fast, an octave higher. Two-thirds gives a 5th, three-quarters a 4th and four-fifths a major 3rd. Tension does less: a string has to be four times as tight to rise an octave. A heavier string sounds lower, which is why a piano's bass strings are wound with copper.",
+      history: "Ancient Greek scholars used the monochord, a single string with a movable bridge, to connect string lengths with musical intervals. A later story credits Pythagoras, but no account from his lifetime confirms it. In 1636, Marin Mersenne published experiments on frequency, string length, tension and weight.",
+      practice: "Press the string at each fraction and name the interval before you look. Violinists and guitarists do this with a finger, and the part between the finger and the bridge is what sounds. Then go back to the full length and make the string tighter instead.",
     },
     boundaries: {
-      measured: "You set the length, tension, and mass per metre. The page uses the ideal-string equation to calculate the frequency.",
-      inferred: "A real string follows the same main pattern, but stiffness, fixed ends, and the instrument body change the exact result.",
-      convention: "Musicians need a tuning reference and a note system to name the result. The physics does not choose either one.",
+      inferred: "Real strings are a little stiff, and the ends that hold them give slightly, so their notes differ a little from these.",
+      convention: "Calling this note A, and tuning it to 110 Hz, is something musicians agreed on.",
     },
     sources: [SOURCES.string, SOURCES.monochord, SOURCES.mersenne],
   },

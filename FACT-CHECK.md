@@ -15,7 +15,7 @@ A two-layer accuracy check over the curriculum's verifiable claims.
 ## Issue 75 - science and history audit
 
 The music labs add a third, visible accuracy layer. Every lab separates these, in the box
-under "How it works", which starts open. The rules of part-writing measure nothing, so that lab has only the last two:
+under "How it works", which starts open. The first is set out only where the figures shown don't speak for themselves:
 
 - **Measured or calculated:** controlled settings and deterministic model output.
 - **Inferred:** a perceptual or real-instrument conclusion drawn from the model.
@@ -34,6 +34,9 @@ metrical categories or emotional meaning.
 | Strings of a piano note | "All but the lowest notes of a piano have multiple strings tuned to the same frequency": [Piano acoustics](https://en.wikipedia.org/wiki/Piano_acoustics). Tuners tune them "to the same frequency to eliminate beats": [Piano tuning](https://en.wikipedia.org/wiki/Piano_tuning). | The lab plays two steady synthesised notes, not real strings, which also fade. |
 | Stretched string | For an ideal flexible string, `f1 = sqrt(T/mu)/(2L)`. | Real strings have stiffness, end effects and body coupling. Note names require a tuning convention. |
 | Following one line (issue 24) | Notes close in pitch tend to join into one stream; interleaved tunes were recognised better as their ranges moved apart, most of all once the overlap was gone (Dowling 1973). A loudness difference alone lets a listener focus on either stream. Positively correlated pitch motion encourages concurrent tones to fuse. | The loudness and interleaving results used notes heard in turn, so the lab calls them a guide to simultaneous lines, not a full account. |
+| String weight | A piano's bass strings have "a steel core wrapped with one or two layers of copper wire": [Piano](https://en.wikipedia.org/wiki/Piano). | |
+| Clarinet's low notes | Odd harmonics predominate in the lowest register: [UNSW, Clarinet acoustics](https://newt.phys.unsw.edu.au/jw/clarinetacoustics.html). | The lab's sound with harmonics 1, 3 and 5 is only "a little like" one. |
+| Pure and tempered 3rds | On C3, the fifth partial of C and the fourth of a tempered E are 5.2 Hz apart, so they beat about five times a second. The tempered 3rd is 13.7 cents wider than 5:4. | Heard with a synthesised note of six partials. |
 | Monochord history | Ancient Greek harmonic science used the monochord; Mersenne experimentally connected string vibration to length and tension in the seventeenth century. | The familiar Pythagoras discovery story is later tradition, not a contemporary eyewitness report. |
 
 ### Sources used for issue 75

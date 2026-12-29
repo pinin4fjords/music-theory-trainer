@@ -121,7 +121,7 @@ test.describe("silencing", () => {
 
   for (const [route, first, second] of [
     ["explore/modes", "C Ionian", "D Dorian"],
-    ["explore/harmonic-series", "Play all eight in turn", "Hear the major triad (4:5:6)"],
+    ["explore/harmonic-series", "Play all eight in turn", "Hear 4, 5 and 6 together"],
   ]) {
     test(`${route}: a second sound stops the first`, async ({ page }) => {
       await open(page, route);

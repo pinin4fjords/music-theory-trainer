@@ -186,8 +186,8 @@ function render(lab, ctx) {
     const visual = root.querySelector(".lab-visual");
     labVisuals.render(visual, result.visual);
     renderAudio(root.querySelector(".lab-audio"), result.audio, ctx, visual);
-    // A steady sound follows the control. Any other would light the notes of music it isn't playing.
-    if (ctx.audio && result.audio.kind === "chord") ctx.audio.retune(result.audio.frequencies);
+    // A sound that slides follows the control. Any other would light the notes of music it isn't playing.
+    if (ctx.audio && result.audio.slides) ctx.audio.retune(result.audio.frequencies);
     else if (ctx.audio && ctx.audio.isPlaying()) ctx.audio.cancel();
     presetsHost.querySelectorAll(".lab-preset").forEach((button, i) => {
       const chosen = Object.entries(lab.presets[i].values).every(([id, value]) => !inputs[id] || inputs[id].value === String(value));
@@ -273,13 +273,12 @@ function renderAudio(host, sound, ctx, visual) {
   if (!sound || !ctx.audio) return;
   host.appendChild(ctx.C.playButton("Listen to this setting", () => {
     try {
-      if (sound.kind === "events") {
-        playableStaff.play(ctx.audio, visual, { sound: sound.events, beatSec: sound.beatSec, starts: sound.starts });
-      } else if (sound.kind === "sequence") {
-        ctx.audio.freqSequence(sound.frequencies, sound.gap == null ? 0.55 : sound.gap, sound.duration == null ? 0.5 : sound.duration);
-      } else {
-        ctx.audio.freqChord(sound.frequencies, sound.duration == null ? 2.2 : sound.duration);
-      }
+      const { frequencies, gap, duration, type, levels } = sound;
+      playableStaff.play(ctx.audio, visual, sound.starts && { sound: sound.events, beatSec: sound.beatSec, starts: sound.starts }, () => {
+        if (sound.kind === "events") ctx.audio.events(sound.events, sound.beatSec);
+        else if (sound.kind === "sequence") ctx.audio.freqSequence(frequencies, gap, duration, type);
+        else ctx.audio.freqChord(frequencies, duration, { type, levels });
+      });
     } catch { /* audio is optional; the calculated text remains available */ }
   }));
 }
