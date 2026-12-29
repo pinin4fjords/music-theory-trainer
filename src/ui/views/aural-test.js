@@ -146,7 +146,7 @@ function render(main, ctx, arg) {
     view.prepend(C.button("← Exams", () => ctx.router.navigate("exams"), { className: "ghost back-link", ariaLabel: "Back to Exams" }));
     const rules = view.querySelector(".aural-test-rules");
     const gradeRow = examSitting.optionRow(view.querySelector(".mock-grades"),
-      grades.map((g) => ({ value: g, label: g === 0 ? "Initial" : String(g), name: C.gradeLabel(g) })), (g) => { grade = g; paint(); }, "grade-pick");
+      grades.map((g) => ({ value: g, label: C.gradeShort(g), name: C.gradeLabel(g) })), (g) => { grade = g; paint(); }, "grade-pick");
     function paint() {
       gradeRow.press(grade);
       const tests = testsFor(grade, 1);

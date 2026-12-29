@@ -26,6 +26,7 @@
  */
 import fingerprint from "./fingerprint.js";
 import storage from "./storage.js";
+import topics from "./topics.js";
 
 const { getStore } = storage;
 
@@ -33,6 +34,11 @@ const KEY = "mtt.quiz-resume.v1";
 const MOCK_KEY = "mtt.mock-resume.v1";
 const AURAL_TEST_KEY = "mtt.aural-test-resume.v1";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** The curriculum a snapshot's session practises: its own, or that of the skills it drills. */
+function curriculumOf(snapshot, content) {
+  return snapshot.curriculum || topics.locate(content, snapshot.drill?.[0].topicId)?.curriculum;
+}
 
 // What carrying on a snapshot finds: the questions it was saved with, others
 // because their music failed to load this time, or others for good.
@@ -89,6 +95,6 @@ function slot(key) {
   return { KEY: key, save, load, clear, check };
 }
 
-const api = Object.assign({ MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, FIT, slot }, slot(KEY));
+const api = Object.assign({ curriculumOf, MAX_AGE_MS, MOCK_KEY, AURAL_TEST_KEY, FIT, slot }, slot(KEY));
 
 export default api;

@@ -12,26 +12,25 @@ function dueLine(ctx, grade) {
 }
 
 // Starts a session at Initial Grade, whatever grade the learner's aural practice is
-// at, and makes it that grade or puts it back.
+// at, and offers to make it that grade.
 function initialCard(ctx) {
   const { C, store } = ctx;
-  const chosen = store.gradeFor("aural") === 0;
-  const other = C.gradeLabel(store.settings().grade);
+  const own = store.gradeFor("aural");
   const card = C.el(`<section class="card grade-intro initial-card" aria-labelledby="initial-card-heading">
       <h3 class="card-title" id="initial-card-heading">Mixed practice</h3>
-      <p class="muted">All four skills in one session. Ones you miss come back sooner. ${dueLine(ctx, 0)} ${chosen
+      <p class="muted">All four skills in one session. Ones you miss come back sooner. ${dueLine(ctx, 0)} ${own === 0
     ? "This is your aural grade."
-    : `Your aural grade is ${other}.`}</p>
+    : `Your aural grade is ${C.gradeLabel(own)}.`}</p>
       <div class="button-row"></div></section>`);
-  const toggle = () => {
-    store.setSetting("auralInitial", !chosen);
-    ctx.router.refresh();
-    C.announce(`Aural practice is now at ${C.gradeLabel(store.gradeFor("aural"))}.`);
-  };
-  card.querySelector(".button-row").append(
-    C.button("Practise Initial Grade", () => ctx.router.navigate("quiz", { curriculum: "aural", initial: true })),
-    C.button(chosen ? `Use ${other} for aural` : "Make this my aural grade", toggle, { className: "ghost" }),
-  );
+  const row = card.querySelector(".button-row");
+  row.append(C.button("Practise Initial Grade", () => ctx.router.navigate("quiz", { curriculum: "aural", initial: true })));
+  if (own !== 0) {
+    row.append(C.button("Make this my aural grade", () => {
+      store.setSetting("auralGrade", 0);
+      ctx.router.refresh();
+      C.announce("Aural practice is now at Initial Grade.");
+    }, { className: "ghost" }));
+  }
   return card;
 }
 

@@ -448,6 +448,11 @@ function gradeLabel(grade) {
   return grade === 0 ? "Initial Grade" : `Grade ${grade}`;
 }
 
+/** The grade by itself, for a control that is already about grades. */
+function gradeShort(grade) {
+  return grade === 0 ? "Initial" : String(grade);
+}
+
 /** What a session at `grade` covers: that grade and those below, or Initial Grade by itself. */
 function gradeSpan(grade) {
   return grade > 1 ? `Grades 1 to ${grade}` : gradeLabel(grade);
@@ -472,6 +477,6 @@ function help(question, answers) {
   return box;
 }
 
-const api = { el, help, escapeHtml, gradeLabel, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
+const api = { el, help, escapeHtml, gradeLabel, gradeShort, gradeSpan, gradeBeside, attemptStaff, clear, announce, ensureLiveRegion, focus, scrollToTop, trackHeight, scrollToStart, scrollToShow, cardButton, button, selectField, setBusy, setDone, setReady, ask, isCovered, onCoverChange, offerSound, playButton, musicMissing, openExplainerModal, closeModals, pitchMeter, scoreRow, progressRow, gradePicker, actionNote, resumeBox, cannotResumeBox };
 
 export default api;

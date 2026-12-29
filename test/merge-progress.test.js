@@ -163,6 +163,12 @@ describe("merging two copies of the progress", () => {
     expect(labNotes).toEqual({});
   });
 
+  it("keeps a change of theory grade on one device and of aural grade on the other", () => {
+    const theory = copy({ savedAt: 9, settings: { grade: 6, auralGrade: 4 }, changes: { "setting:grade": 3 } });
+    const aural = copy({ savedAt: 1, settings: { grade: 4, auralGrade: 1 }, changes: { "setting:auralGrade": 1 } });
+    expect(merged(theory, aural).settings).toMatchObject({ grade: 6, auralGrade: 1 });
+  });
+
   it("does not take turning down a grade suggestion for a change of grade", () => {
     const moved = copy({ settings: { grade: 5 }, changes: { "setting:grade": 1 } });
     const dismissed = copy({ savedAt: 9, settings: { gradeSuggestionDismissed: { from: 4, to: 5 } }, changes: { "setting:gradeSuggestionDismissed": 2 } });

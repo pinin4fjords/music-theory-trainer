@@ -99,12 +99,16 @@
       </button>
     </nav>
     <div class="header-tools">
-      <label class="grade-select" title="The grade you practise at">
+      <label class="grade-select" title="Your theory grade">
         <span class="grade-staff" id="grade-staff" aria-hidden="true"><span class="grade-notehead"></span></span>
-        <span class="grade-label">Grade</span>
-        <select id="grade-select" aria-label="The grade you practise at"></select>
+        <span class="grade-label">Theory<span class="grade-word"> grade</span></span>
+        <select id="grade-select" aria-label="Your theory grade"></select>
       </label>
-      <button type="button" class="grade-auto" id="grade-auto" title="Adjust grade automatically is on: your grade moves up or down with your theory results, and up only once you've tried every theory skill practised here for the grade. Change it in Settings." aria-label="Grade adjusts automatically with your theory results. Open settings" hidden>auto</button>
+      <button type="button" class="grade-auto" id="grade-auto" title="Adjust theory grade automatically is on: it moves up or down with your theory results, and up only once you've tried every theory skill practised here for the grade. Change it in Settings." aria-label="Theory grade adjusts automatically with your theory results. Open settings" hidden>auto</button>
+      <label class="grade-select" title="Your aural grade">
+        <span class="grade-label">Aural<span class="grade-word"> grade</span></span>
+        <select id="aural-grade-select" aria-label="Your aural grade"></select>
+      </label>
       <span class="streak-chip" id="streak" aria-label="Current day streak">0</span>
       <a class="icon-btn about-btn" href="#about" aria-label="About Motif" title="About Motif">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/></svg>
@@ -128,7 +132,7 @@
           </div>
           <p class="menu-row menu-note" id="midi-status" role="status" hidden></p>
           <label class="menu-row">
-            <span>Adjust grade automatically</span>
+            <span>Adjust theory grade automatically</span>
             <input type="checkbox" id="auto-grade-toggle" checked>
           </label>
           <button type="button" class="menu-row menu-link" id="level-menu-link">Check my level<span class="menu-chevron" aria-hidden="true">›</span></button>

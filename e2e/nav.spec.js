@@ -67,7 +67,7 @@ test.describe("a long streak", () => {
   test("the header and page never scroll sideways from 320px to 1600px", async ({ page }) => {
     await open(page);
     // The first pixel past each header breakpoint is where its layout is tightest.
-    const edges = [351, 425, 521, 601, 861, 961, 1200];
+    const edges = [341, 380, 425, 521, 601, 861, 961, 1121, 1200];
     const sweep = Array.from({ length: 65 }, (_, i) => 320 + i * 20);
     for (const width of [...sweep, ...edges]) {
       await page.setViewportSize({ width, height: 800 });

@@ -48,7 +48,7 @@ describe("grade suggestion", () => {
     buttonByText(/Switch to Grade 5/).click();
     expect(inst.store.settings().grade).toBe(5);
     expect(document.getElementById("grade-select").value).toBe("5");
-    expect(card.textContent).toMatch(/now practising at Grade 5/);
+    expect(card.textContent).toMatch(/now practising theory at Grade 5/);
     expect(document.activeElement).toBe(card.querySelector("h2"));
   });
 
@@ -138,7 +138,7 @@ describe("automatic grading", () => {
     expect(document.activeElement).toBe(card.querySelector("h1"));
     expect(document.querySelectorAll("#main .moment")).toHaveLength(1);
     await vi.waitFor(() => expect(document.querySelector("[aria-live=assertive]").textContent)
-      .toMatch(/^Moved up to Grade 3\. Session complete\./));
+      .toMatch(/^Moved up to Grade 3 in theory\. Session complete\./));
   });
 
   it.each([
@@ -219,9 +219,10 @@ describe("Your level card on Progress", () => {
   it("tells the grade practised at from the level results suggest", () => {
     const app = bootAuto({ grade: 4 }, {}, mastered(2));
     app.router.navigate("progress");
-    const [practising, results] = lines();
-    expect(practising.slice(0, 2)).toEqual(["Practising at", "Grade 4 (adjusts automatically)"]);
-    expect(results.slice(0, 2)).toEqual(["Your results suggest", "Solid through Grade 2"]);
+    const [practising, results, aural] = lines();
+    expect(practising.slice(0, 2)).toEqual(["Theory practice", "Grade 4 (adjusts automatically)"]);
+    expect(aural).toEqual(["Aural practice", "Grade 4"]);
+    expect(results.slice(0, 2)).toEqual(["Your theory results suggest", "Solid through Grade 2"]);
   });
 
   it("opens the level check, with or without results", () => {
@@ -297,7 +298,7 @@ describe("Your level card on Progress", () => {
     app.router.navigate("progress");
     expect(document.querySelector(".grade-suggestion")).toBeNull();
     app.store.setSetting("autoGrade", false);
-    expect(lines()[0].slice(1)).toEqual(["Grade 2", "Your grade changes only when you change it."]);
+    expect(lines()[0].slice(1)).toEqual(["Grade 2", "Your theory grade changes only when you change it."]);
     expect(document.querySelector(".grade-suggestion h2").textContent).toBe("Ready for Grade 5?");
     buttonByText(/^Stay on Grade 2$/).click();
     expect(document.querySelector(".grade-suggestion")).toBeNull();

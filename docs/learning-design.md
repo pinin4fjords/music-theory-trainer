@@ -63,14 +63,14 @@ What the app does for a learner, and why it works that way.
   are asked whether or not the list is due, during a backlog too, and in every session of a day, since each is a different item. As most of a list is
   new until then, no answer on it counts towards the working grade's score, which would otherwise pull good learners down a grade. The
   working grade's new skills, and missed ones, still come first ([why](#research-behind-the-schedule)).
-- **Your level** - a card on Progress shows the grade you practise at beside the level
+- **Your level** - a card on Progress shows the grades you practise at beside the level
   your results suggest: the highest grade you've *demonstrated* (enough of the grade's
   curriculum objectives confirmed by repeated evidence, high enough mastery, all lower
   grades solid too), computed locally from your practice (`analytics.estimatedLevel`).
   Objectives the app has no questions for count as not yet demonstrated, so the level
   stops at the highest grade the app can assess and only names any higher grades
   you've started. It's an estimate, not an assessment. A short level check, there and in
-  Settings, suggests a grade to practise at.
+  Settings, suggests a grade to practise theory at.
 - **Lower-grade interleaving** - a higher-grade session always mixes in a diagnostic slice
   of lower-grade questions, so the app can see what you *do* know even when the
   grade-level questions are hard.
@@ -102,14 +102,15 @@ What the app does for a learner, and why it works that way.
   turns beside or below it; numbered tabs go back over the ones answered.
 - **Separate theory and aural practice**: each has its own start button and one adaptive
   session, built from the current grade and those beneath it. Theory never contains a
-  listening question, and aural is there from the first day. Aural practice follows the
-  theory grade unless it is set to Initial Grade, which has no theory: its session holds
+  listening question, and aural is there from the first day. Each has its own
+  grade, as the two don't advance together. The first grade a learner chooses starts both, and after that neither moves the
+  other. Aural can be at Initial Grade, which has no theory: its session holds
   only its own four skills, and no other grade's session includes them. Only theory results move
-  your grade automatically, and it moves up only once you have tried every theory
+  your theory grade automatically, and nothing moves the aural one but you. Theory moves up only once you have tried every theory
   skill the app practises for the grade, and got at least half of the items on each list to learn (terms, signs, ornaments,
   instruments) right when last asked. A move up opens the session's summary, and a
   move down or an offered move comes straight after the score. Extras the exam doesn't ask about are marked, and never
-  affect your grade.
+  affect your theory grade.
 - **Mock papers** for Grades 1-5, under the Exams tab with the Aural tests, work
   like the online exam instead. Each grade's
   paper follows the exam's blueprint: seven sections in the exam's order and with

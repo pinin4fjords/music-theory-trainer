@@ -150,7 +150,7 @@ describe("recordAnswer - skills from below the working grade", () => {
   const boxAfter = (settings, key) => {
     const store = create();
     if (settings.grade) store.chooseGrade(settings.grade);
-    store.setSetting("auralInitial", !!settings.auralInitial);
+    if (settings.auralGrade != null) store.setSetting("auralGrade", settings.auralGrade);
     const { id } = allObjectives.find((o) => o.key === key);
     store.recordAnswer(id, { correct: true, now: NOW });
     return store.cardFor(id).box;
@@ -161,7 +161,9 @@ describe("recordAnswer - skills from below the working grade", () => {
     ["theory at the learner's grade", { grade: 3 }, "written-3", 1],
     ["theory above the learner's grade", { grade: 3 }, "written-4", 1],
     ["aural below the learner's grade", { grade: 3 }, "aural-2", 3],
-    ["aural when working at Initial Grade", { grade: 3, auralInitial: true }, "aural-2", 1],
+    ["aural when working at Initial Grade", { grade: 3, auralGrade: 0 }, "aural-2", 1],
+    ["aural below the theory grade but at the aural one", { grade: 5, auralGrade: 2 }, "aural-2", 1],
+    ["theory above the theory grade but below the aural one", { grade: 1, auralGrade: 5 }, "written-2", 1],
   ])("%s", (_name, settings, key, box) => {
     expect(boxAfter(settings, key)).toBe(box);
   });

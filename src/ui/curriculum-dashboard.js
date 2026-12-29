@@ -72,7 +72,7 @@ function render(root, options) {
     button.className = "grade-rail-button";
     button.dataset.curriculumGrade = String(gradeGroup.grade);
     button.setAttribute("aria-label", `Show ${components.gradeLabel(gradeGroup.grade)} curriculum`);
-    button.innerHTML = `<span>${gradeGroup.grade === 0 ? "Initial" : gradeGroup.grade}</span>${gradeGroup.grade === options.currentGrade ? "<small>Your grade</small>" : ""}`;
+    button.innerHTML = `<span>${components.gradeShort(gradeGroup.grade)}</span>${gradeGroup.grade === options.currentGrade ? "<small>Your grade</small>" : ""}`;
     button.addEventListener("click", () => {
       selectedGrade = gradeGroup.grade;
       query = "";

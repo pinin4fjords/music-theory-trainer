@@ -66,7 +66,7 @@ function mergeCards(a, b) {
 
 const mergeWeeks = (a, b) => mergeMaps(a, b, (x, y) => mergeMaps(x, y, (p, q) => higher(p, q, (t) => t.answers, (t) => t.evidence)));
 
-const GRADE_SETTINGS = ["grade", "gradeChosen", "auralInitial"];
+const GRADE_SETTINGS = ["grade", "gradeChosen"];
 /** The name in `changes` that a setting's changes are counted under. */
 const settingName = (key) => `setting:${GRADE_SETTINGS.includes(key) ? "grade" : key}`;
 const noteName = (labId) => `note:${labId}`;

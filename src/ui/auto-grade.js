@@ -127,17 +127,17 @@ function afterSession(ctx, stretchAsked) {
     ? {
       className: "grade-change promoted moment",
       title: `🎉 You've moved up to Grade ${to}`,
-      body: `Practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`
+      body: `Theory practice now centres on Grade ${to}, with earlier grades kept in the mix as review.`
         + `${examCoverage.of(from) ? ` The Grade ${from} exam asks for more than is practised here: the Grade ${from} intro lists what.` : ""}`,
-      announce: `Moved up to Grade ${to}.`,
+      announce: `Moved up to Grade ${to} in theory.`,
       undo: `Stay on Grade ${from} for now`,
       undone: `Grade ${to} questions will keep appearing as stretch, and you'll move up once they're reliable.`,
     }
     : {
       className: "grade-change",
       title: `Back to Grade ${to} for a while`,
-      body: `Practice now centres on Grade ${to} to firm up the foundations; Grade ${from} questions come back as stretch once it's going well.`,
-      announce: `Moved back to Grade ${to}.`,
+      body: `Theory practice now centres on Grade ${to} to firm up the foundations; Grade ${from} questions come back as stretch once it's going well.`,
+      announce: `Moved back to Grade ${to} in theory.`,
       undo: `Keep Grade ${from}`,
       undone: `If it stays a struggle over your next ${autoGrade.DEMOTE_MIN_ANSWERS} or so Grade ${from} questions, you'll step back again.`,
     };
@@ -165,7 +165,7 @@ function afterSession(ctx, stretchAsked) {
 function rule(ctx) {
   const s = standing(ctx);
   const line = (text) => ctx.C.el(`<p class="muted">${text}</p>`);
-  if (!s) return { content: line("Your grade changes only when you change it."), help: [] };
+  if (!s) return { content: line("Your theory grade changes only when you change it."), help: [] };
   if (s.grade >= s.top) return { content: line("This is the highest grade."), help: moveDownHelp(s) };
   return { content: checklist(ctx.C, s), help: [...moveUpHelp(s), ...moveDownHelp(s)] };
 }
