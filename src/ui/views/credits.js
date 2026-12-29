@@ -19,7 +19,8 @@ const SOFTWARE = [
   { name: "Bravura", url: "https://github.com/steinbergmedia/bravura", by: "Steinberg", what: "the music font", licence: "SIL Open Font License 1.1" },
   { name: "Academico", by: "Steinberg", what: "the text font used in notation", licence: "SIL Open Font License 1.1" },
   { name: "WebAudioFont", url: "https://github.com/surikov/webaudiofont", by: "Srgy Surkv", what: "plays the instruments", licence: "GPL-3.0-or-later; its sound data is MIT" },
-  { name: "Fluid (R3) SoundFont", url: "https://github.com/musescore/MuseScore/blob/2de5a45a9277a1352bf3312845ebd47d57f8c07b/share/sound/FluidR3Mono_License.md", by: "Frank Wen and helpers", what: "the recordings of the piano and orchestral instruments", licence: "MIT" },
+  { name: "Fluid (R3) SoundFont", url: "https://github.com/musescore/MuseScore/blob/2de5a45a9277a1352bf3312845ebd47d57f8c07b/share/sound/FluidR3Mono_License.md", by: "Frank Wen and helpers", what: "the recordings of the orchestral instruments", licence: "MIT" },
+  { name: "Salamander Grand Piano", url: "https://archive.org/details/SalamanderGrandPianoV3", by: "Alexander Holm", what: "the recordings of the piano, shortened and with their tone adjusted", licence: "CC BY 3.0" },
   { name: "structured-clone-es", url: "https://github.com/made-in-common/structured-clone-es", by: "Andrea Giammarchi", what: "used by VexFlow", licence: "ISC" },
   { name: "Octicons", url: "https://github.com/primer/octicons", by: "GitHub", what: "the GitHub logo", licence: "MIT" },
 ];

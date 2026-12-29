@@ -138,7 +138,7 @@ Motif is built on other people's generosity:
   and contributors, including [Néstor Nápoles López's](https://github.com/napulen/haydn_op20_harm) of Haydn's Op. 20
 - **Notation** drawn by [VexFlow](https://github.com/vexflow/vexflow) in Steinberg's
   [Bravura](https://github.com/steinbergmedia/bravura) and Academico fonts
-- **Sound** from Frank Wen's Fluid (R3) SoundFont, played by
+- **Sound** from Alexander Holm's Salamander Grand Piano and Frank Wen's Fluid (R3) SoundFont, played by
   [WebAudioFont](https://github.com/surikov/webaudiofont)
 
 The app's [Credits page](https://motiftheory.app/#credits) also covers the research behind it,

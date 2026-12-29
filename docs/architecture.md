@@ -51,7 +51,7 @@ src/
 │   ├── playground/   the Playground's activities
 │   └── explainers/   one page per explainer
 ├── types/            type declarations for the type check
-└── vendor/           VexFlow, WebAudioFont player, piano and other instruments (unmodified; each injected on first use)
+└── vendor/           VexFlow, WebAudioFont player, piano and other instruments (unmodified, but for the piano, which scripts/piano/build.py makes; each injected on first use)
 ```
 
 **Where a value belongs:**
