@@ -26,6 +26,7 @@ describe("index.html", () => {
     const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
     expect(scripts).toEqual([
       '<script src="src/theme-boot.js">',
+      '<script type="application/ld+json">',
       '<script type="module" src="src/main.js">',
     ]);
     const head = html.slice(0, html.indexOf("</head>"));
@@ -37,6 +38,21 @@ describe("index.html", () => {
     const main = read("index.html").match(/<main id="main"[^>]*>([\s\S]*?)<\/main>/)[1];
     expect(main).toMatch(/class="[^"]*\bboot-fallback\b/);
     expect(main).toMatch(/npm start/);
+  });
+});
+
+describe("what search engines and link previews read", () => {
+  const html = read("index.html");
+  const [, title] = /<title>(.+?)<\/title>/.exec(html);
+  const [, description] = /<meta name="description" content="([^"]+)"/.exec(html);
+
+  it("says the same thing in every place", () => {
+    const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+    expect(html).toContain(`<meta property="og:title" content="${title}">`);
+    expect(html).toContain(`<meta property="og:description" content="${description}">`);
+    expect(html).toContain(`<link rel="canonical" href="${data.url}">`);
+    expect(read("site/sitemap.xml")).toContain(`<loc>${data.url}</loc>`);
+    expect(data.description).toBe(description);
   });
 });
 

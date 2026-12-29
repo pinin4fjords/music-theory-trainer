@@ -22,6 +22,9 @@ fs.mkdirSync(out);
 // The licences of the code, fonts and music have to be distributed with them.
 const LICENCES = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/vendor/licenses"];
 
+// What search engines and link previews ask for, served from the top of the site.
+const SITE = "site";
+
 // Only iOS asks for a launch screen, and only one of them, so they are not kept for offline use.
 const LAUNCH = "icons/launch";
 
@@ -32,6 +35,7 @@ if (!shell.includes("index.html")) throw new Error("Could not read the SHELL lis
 for (const file of [...shell, "sw.js", LAUNCH, ...LICENCES]) {
   fs.cpSync(path.join(root, file), path.join(out, file), { recursive: true });
 }
+fs.cpSync(path.join(root, SITE), out, { recursive: true });
 
 const [id, date] = execFileSync("git", ["log", "-1", "--abbrev=7", "--format=%h %cI"], { cwd: root, encoding: "utf8" }).trim().split(" ");
 const build = JSON.stringify({ id, date });

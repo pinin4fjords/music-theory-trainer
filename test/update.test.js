@@ -91,4 +91,8 @@ describe("the packaged site", () => {
     expect(running).toEqual(published);
     expect(fs.readFileSync(site("sw.js"), "utf8")).toContain(published.id);
   });
+
+  it("has the files search engines and link previews ask for at its top level", () => {
+    for (const file of ["robots.txt", "sitemap.xml", "preview.png"]) expect(fs.existsSync(path.join(dir, "site", file)), file).toBe(true);
+  });
 });
