@@ -6,14 +6,14 @@ const C_MAJOR_SCALE_NOTES = 8;
 const TRIAD_NOTES = 3;
 
 const pianoReady = (page) => page.evaluate(() => {
-  const preset = window._tone_0000_FluidR3_GM_sf2_file;
-  return !!(window.WebAudioFontPlayer && preset && preset.zones.every((z) => !!z.buffer));
+  const piano = window._piano_salamander;
+  return !!(window.WebAudioFontPlayer && piano && piano.layers.every(({ zones }) => zones.every((z) => !!z.buffer)));
 });
 
-/** Collects requests for the two lazily loaded soundfont scripts. */
+/** Collects requests for the lazily loaded player and piano. */
 function watchSoundfont(page) {
   const urls = [];
-  page.on("request", (r) => { if (/vendor\/(webaudiofont-player|piano-fluidr3)\.js$/.test(r.url())) urls.push(r.url()); });
+  page.on("request", (r) => { if (/vendor\/(webaudiofont-player|piano-salamander)\.js$/.test(r.url())) urls.push(r.url()); });
   return urls;
 }
 

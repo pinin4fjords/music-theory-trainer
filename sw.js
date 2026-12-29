@@ -276,7 +276,7 @@ const SHELL = [
   "src/main.js",
   "src/vendor/vexflow-bravura.js",
   "src/vendor/webaudiofont-player.js",
-  "src/vendor/piano-fluidr3.js",
+  "src/vendor/piano-salamander.js",
 ];
 
 // Kept for offline use from when they are first asked for, as few learners need them all.
