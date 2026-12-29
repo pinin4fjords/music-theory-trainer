@@ -143,7 +143,7 @@ describe("DOM - carrying on a drill", () => {
 describe("DOM - aural tests whose music has not loaded", () => {
   it("keep their place and say so, when the tests cannot be built at all", () => {
     boot();
-    inst.store.chooseGrade(5);
+    inst.store.setSetting("auralGrade", 5);
     KINDS[1].leave();
     const kept = keep(quizResume.AURAL_TEST_KEY);
     vi.spyOn(content.auralExam, "build").mockImplementation(() => { throw new Error("No piece"); });

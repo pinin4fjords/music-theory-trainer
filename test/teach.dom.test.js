@@ -70,7 +70,7 @@ describe("a grade intro", () => {
     inst.router.navigate("teach", "grade-1");
     expect(title()).toBe("Grade 1: intro done");
     expect(inst.store.settings().grade).toBe(4);
-    press(/^Make Grade 1 my grade/);
+    press(/^Make Grade 1 my theory grade/);
     expect(inst.store.settings().grade).toBe(1);
   });
 
