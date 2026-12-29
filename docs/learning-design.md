@@ -150,7 +150,7 @@ What the app does for a learner, and why it works that way.
   hard leap or no performance directions, take a little off, and matters of taste nothing. An
   examiner also marks shape and style, which the app can't, so the review lists points
   for the learner to judge by, and says what cost marks.
-- **Music labs**, tied into practice: seven shared predict, manipulate/listen,
+- **Music labs**, tied into practice: seven shared predict, try,
   observe and explain experiments cover frequency and cents, beating, harmonic
   spectra and missing-fundamental pitch, stretched strings, metric
   entrainment, following one line of two, and the rules of four-part writing. Every lab distinguishes calculated results, perceptual inference
@@ -180,7 +180,8 @@ What the app does for a learner, and why it works that way.
   choice would sound. "Replay slower" slows notes played in turn, and the lesson plays every interval
   and chord to compare.
 - **Interactive explainers** come in four groups, the basics first: notes and rhythm, keys and
-  scales, intervals, chords and harmony, and the science of sound. Lessons link to a page that
+  scales, intervals, chords and harmony, and the science of sound. Each opens with a sentence or two
+  and something to play, and keeps longer reading below it or folded away. Lessons link to a page that
   goes with them. After an answer, the lesson opens over the question, with the explainer, lab or
   Playground activity for that skill beside it if one practises or shows what was asked. Closing
   either returns to the feedback. Activities are not offered before an answer.

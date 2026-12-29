@@ -33,11 +33,12 @@ describe("DOM - shared music labs", () => {
       expect(lab.querySelector(".lab-step-body .lab-audio")).toBeNull();
       expect(lab.querySelectorAll(".lab-explanation")).toHaveLength(2);
       expect(lab.querySelector(".lab-explanation summary").textContent).toBe("How it works");
-      expect([...lab.querySelectorAll(".lab-explanation")].every((section) => section.open)).toBe(true);
-      expect(lab.querySelector(".lab-predict .lab-practice").textContent).toMatch(/Try this/);
+      expect([...lab.querySelectorAll(".lab-explanation")].map((section) => section.open)).toEqual([true, false]);
+      expect(lab.querySelector(".lab-predict").textContent, "coaching before the guess").not.toMatch(/Try this/);
+      expect(lab.querySelector(".lab-audio ~ .lab-practice").textContent).toMatch(/Try this/);
       expect([...lab.querySelectorAll(".lab-explanation summary")].map((summary) => summary.textContent)).not.toContain("Practice");
-      expect(lab.querySelector(".lab-observe-evidence").textContent).toMatch(/What this result shows/);
-      expect(lab.querySelectorAll(".lab-explanation-limit")).toHaveLength(2);
+      expect(lab.querySelectorAll(".lab-explanation[open] .lab-explanation-limit")).toHaveLength(3);
+      expect(lab.textContent).toMatch(/What is measured/);
       expect(lab.textContent).toMatch(/Where this explanation has limits/);
       expect(lab.textContent).toMatch(/What musicians and traditions decide/);
       expect(lab.querySelector(".lab-text-alternative").textContent.length).toBeGreaterThan(20);

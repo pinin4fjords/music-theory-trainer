@@ -12,10 +12,8 @@
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, N, A, lessonCard } = env;
-  host.appendChild(lessonCard(`
-        <p><b>What a mode is.</b> Take the seven white notes and treat a different one as "home" each time. The notes are identical; only the starting point - the tonic - moves. That shift changes which intervals land where, and so changes the whole character. Major (Ionian) and natural minor (Aeolian) are just two of the seven.</p>
-        <p><b>The trick to hearing them.</b> Compare each mode to the major or minor scale it's closest to and listen for the one note that differs - its <b>characteristic note</b>. Lydian is major with a sharp 4th; Mixolydian is major with a flat 7th; Dorian is minor with a raised 6th; Phrygian is minor with a flat 2nd. Play them and listen for it:</p>`));
+  const { C, M, N, A, lessonCard, more } = env;
+  host.appendChild(lessonCard(`<p>Each mode starts on a different white note. Play one, then listen for the note that sets it apart from major or minor.</p>`));
   const modes = [
     { root: "C", type: "ionian", name: "Ionian", char: "the major scale - bright, resolved" },
     { root: "D", type: "dorian", name: "Dorian", char: "minor with a raised 6th - cool, jazzy" },
@@ -79,6 +77,9 @@ function build(host, env) {
   tHTML += `</tbody></table></div>`;
   gridCard.appendChild(C.el(tHTML));
   host.appendChild(gridCard);
+  host.appendChild(more(`
+        <p><b>Same notes, different home.</b> The white notes never change here. What moves is the note that feels like home, and with it the pattern of tones and semitones. Major (Ionian) and natural minor (Aeolian) are two of the seven.</p>
+        <p><b>The note to listen for.</b> Compare a mode with the major or minor scale it is closest to. Lydian is major with a sharp 4th, and Mixolydian is major with a flat 7th. Dorian is minor with a raised 6th, and Phrygian is minor with a flat 2nd.</p>`));
 }
 
 explainers.register("modes", build);

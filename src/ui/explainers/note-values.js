@@ -14,8 +14,7 @@ import explainers from "./registry.js";
 function build(host, env) {
   const { C, A, playBtn, controls, lessonCard } = env;
   A.preload();
-  host.appendChild(lessonCard(`
-        <p><b>Duration as proportion.</b> Note values are a hierarchy: each level is exactly half the one above. A <b>semibreve</b> lasts as long as <b>two minims</b>, four crotchets, eight quavers, or sixteen semiquavers. The diagram below shows this as proportional bars - each row is the same total length. Tap any bar to hear a rhythm at that subdivision.</p>`));
+  host.appendChild(lessonCard(`<p>Each note value is half as long as the one above it. A <b>semibreve</b> lasts as long as two minims, four crotchets, eight quavers or sixteen semiquavers.</p>`));
 
   const BASE_NOTE = "A4";
 
@@ -47,7 +46,6 @@ function build(host, env) {
   });
 
   card.appendChild(tree);
-  card.appendChild(C.el(`<p class="muted text-small" style="margin-top:10px">Each row is the same total duration as the others. Tap any row to hear one semibreve worth of that subdivision.</p>`));
   host.appendChild(card);
 
   // Dotted notes supplement

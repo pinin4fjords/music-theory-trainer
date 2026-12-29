@@ -14,9 +14,23 @@ import playableStaff from "../playable-staff.js";
 
 function build(host, env) {
   const { C, M, N, A, followPiano, TREBLE_RANGE, playBtn, controls, lessonCard, SE } = env;
-  host.appendChild(lessonCard(`
-        <p><b>The problem minor has to solve.</b> In a major key the 7th note is a semitone below the tonic - a <b>leading note</b> that pulls strongly home. The natural minor's 7th sits a whole tone below, so it lacks that pull. The three forms of minor are three answers to that one problem.</p>
-        <p><b>Natural</b> keeps the key signature untouched (no leading note). <b>Harmonic</b> raises the 7th to get the leading note - but that opens a yawning <b>augmented 2nd</b> between the (unraised) 6th and the raised 7th. <b>Melodic</b> raises the 6th as well on the way up to close that gap, then drops both back to natural minor on the way down. Hear all three in A minor:</p>`));
+  host.appendChild(lessonCard(`<p>In natural minor the 7th note is a whole tone below the key note, so it doesn't pull home as a leading note does. Hear what the other two forms change.</p>`));
+
+  const forms = [
+    { type: "naturalMinor", title: "Natural minor", note: "The 7th (G) is a whole tone below A, so it doesn't lead home." },
+    { type: "harmonicMinor", title: "Harmonic minor", note: "The raised 7th (G♯) leads to A - but F to G♯ is an augmented 2nd, the exotic-sounding gap." },
+    { type: "melodicMinorAsc", title: "Melodic minor (ascending)", note: "Raising the 6th too (F♯) removes the gap; descending, it reverts to natural minor." },
+  ];
+  forms.forEach((form) => {
+    const card = C.el(`<div class="card"></div>`);
+    card.appendChild(C.el(`<h2 class="card-title">${form.title}</h2>`));
+    card.appendChild(C.el(`<p class="muted text-small">${form.note}</p>`));
+    const notes = M.scale("A", form.type);
+    card.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", notes }), {
+      name: `Hear it: ${form.title}`, play: () => A.sequence(notes),
+    }));
+    host.appendChild(card);
+  });
 
   // --- Comparison grid ---
   const gridCard = C.el(`<div class="card"></div>`);
@@ -42,29 +56,14 @@ function build(host, env) {
     tableHTML += `</tr>`;
   });
   tableHTML += `</tbody></table></div>`;
-  tableHTML += `<p class="muted text-small" style="margin:8px 0 0"><span class="sg-alt">raised</span> &nbsp;<span class="sg-aug2">aug 2nd gap</span></p>`;
   gridCard.appendChild(C.el(tableHTML));
+  gridCard.appendChild(C.el(`<p class="muted text-small" style="margin:8px 0 0"><span class="sg-alt">raised</span> &nbsp;<span class="sg-aug2">augmented 2nd</span></p>`));
   host.appendChild(gridCard);
-  const forms = [
-    { type: "naturalMinor", title: "Natural minor", note: "The 7th (G) is a whole tone below A, so it doesn't lead home." },
-    { type: "harmonicMinor", title: "Harmonic minor", note: "The raised 7th (G♯) leads to A - but F to G♯ is an augmented 2nd, the exotic-sounding gap." },
-    { type: "melodicMinorAsc", title: "Melodic minor (ascending)", note: "Raising the 6th too (F♯) removes the gap; descending, it reverts to natural minor." },
-  ];
-  forms.forEach((form) => {
-    const card = C.el(`<div class="card"></div>`);
-    card.appendChild(C.el(`<h2 class="card-title">${form.title}</h2>`));
-    card.appendChild(C.el(`<p class="muted text-small">${form.note}</p>`));
-    const notes = M.scale("A", form.type);
-    card.appendChild(playableStaff.node({ C, audio: A }, N.staffHTML({ clef: "treble", notes }), {
-      name: `Hear it: ${form.title}`, play: () => A.sequence(notes),
-    }));
-    host.appendChild(card);
-  });
 
   // Do it yourself: raise the 7th of A natural minor to reach harmonic minor.
   const diyCard = C.el(`<div class="card"></div>`);
   diyCard.appendChild(C.el(`<h2 class="card-title">Raise the 7th yourself</h2>`));
-  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. The 7th note, G, is selected. Press <b>♯</b> (or the S key) to sharpen it. Watch it become the leading note of A harmonic minor.</p>`));
+  diyCard.appendChild(C.el(`<p class="muted text-small">This is <b>A natural minor</b>. The 7th note, G, is selected.</p>`));
   const diyCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const gSharp = M.scale("A", "harmonicMinor")[6];
   const gNatural = M.scale("A", "naturalMinor")[6];

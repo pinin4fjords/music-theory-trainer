@@ -12,40 +12,35 @@
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, playBtn, controls, lessonCard } = env;
-  host.appendChild(lessonCard(`
-        <p><b>The idea.</b> Simple ratios such as 2:1, 3:2 and 5:4 align partials in ideal harmonic tones and can reduce beating. <b>Just intonation</b> tunes selected intervals to those ratios. The resulting sensory smoothness is measurable, while a listener's consonance judgement also depends on context and experience.</p>
-        <p><b>The problem.</b> Those pure ratios don't agree with each other. Stack enough pure 5ths and you overshoot the octave you should land on (the comma below). So you can't tune a fixed-pitch instrument like a piano to be pure in every key at once - tune it sweet in C and remote keys turn sour.</p>
-        <p><b>One solution.</b> <b>12-tone equal temperament</b> divides the octave into twelve equal frequency ratios (each the 12th root of 2). Every interval except the octave departs from its nearest simple ratio, but the interval pattern transposes unchanged to every key. Hear its major 3rd beside 5:4 just intonation:</p>`));
+  const { C, M, A, playBtn, controls, lessonCard, more } = env;
+  host.appendChild(lessonCard(`<p>A piano's major 3rds are a little wider than pure ones. Play both and listen for the wobble.</p>`));
   const f = M.noteToFreq("C4");
-
-  // --- Comma spiral ---
-  const spiralCard = C.el(`<div class="card"></div>`);
-  spiralCard.appendChild(C.el(`<h2 class="card-title">The Pythagorean comma: why the circle won't close</h2>`));
-  spiralCard.appendChild(C.el(`<p class="muted text-small">Walk twelve steps of a <b>pure perfect 5th</b> (3:2 ratio) clockwise around the circle. You should land back on C - but you overshoot by about a quarter of a semitone. That gap is the <b>Pythagorean comma</b>.</p>`));
-  spiralCard.appendChild(C.el(commaSpiral()));
-  spiralCard.appendChild(C.el(`<p class="muted text-small" style="margin-top:6px">The gap is shown here at 20° for visibility. The real comma is ≈ 1.0° (23.46 cents) on this diagram's scale, where each 30° step stands for one perfect 5th.</p>`));
-  host.appendChild(spiralCard);
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Hear a major 3rd, two ways</h2>`));
-  card.appendChild(C.el(`<p class="muted text-small">C and E together. The pure version sits still; the equal-tempered version beats slightly (listen for the wobble).</p>`));
   const row1 = controls();
   row1.appendChild(playBtn("Just 3rd (5:4, pure)", () => A.freqChord([f, f * 5 / 4], 2.2)));
   row1.appendChild(playBtn("Equal-tempered 3rd", () => A.freqChord([f, f * Math.pow(2, 4 / 12)], 2.2)));
   card.appendChild(row1);
-  card.appendChild(C.el(`<p class="muted text-small">In cents: just 3rd ≈ 386, equal-tempered 3rd = 400, Pythagorean 3rd ≈ 408. Detectability depends on duration, register, timbre, presentation and the listener, so the numeric difference does not set one universal hearing threshold.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">C and E together. The pure 3rd is about 386 cents wide and the piano's is 400.</p>`));
+  card.appendChild(C.el(`<p>Pure 3rds and pure 5ths can't all fit into one set of twelve notes. <b>Equal temperament</b> makes every semitone the same size, so every key has the same slight compromise.</p>`));
   host.appendChild(card);
 
   const card2 = C.el(`<div class="card"></div>`);
-  card2.appendChild(C.el(`<h2 class="card-title">The comma: why it can't all line up</h2>`));
-  card2.appendChild(C.el(`<p class="muted text-small">Twelve pure 5ths (ratio 3:2) should land seven octaves up - but they overshoot by about a quarter of a semitone, the Pythagorean comma. Hear the target octave, then where the stacked 5ths actually arrive.</p>`));
+  card2.appendChild(C.el(`<h2 class="card-title">Why the circle won't close</h2>`));
+  card2.appendChild(C.el(`<p class="muted text-small">Twelve pure 5ths (each 3:2) should land seven octaves up, but they overshoot by about a quarter of a semitone. That gap is the <b>Pythagorean comma</b>. Hear the octave, then where the 5ths arrive.</p>`));
   const base = M.noteToFreq("C2");
   const row2 = controls();
   row2.appendChild(playBtn("Seven octaves (2⁷)", () => A.freqSequence([base, base * 128], 0.6, 0.55)));
   row2.appendChild(playBtn("Twelve pure 5ths", () => A.freqSequence([base, base * Math.pow(3 / 2, 12)], 0.6, 0.55)));
   row2.appendChild(playBtn("Both together (the comma)", () => A.freqChord([base * 128, base * Math.pow(3 / 2, 12)], 2.4)));
   card2.appendChild(row2);
+  card2.appendChild(C.el(commaSpiral()));
+  card2.appendChild(C.el(`<p class="muted text-small" style="margin-top:6px">The gap is drawn at 20° so that you can see it. At this scale, where a 5th is 30°, the real comma would be about 1°.</p>`));
   host.appendChild(card2);
+  host.appendChild(more(`
+        <p><b>Pure intervals.</b> <b>Just intonation</b> tunes chosen intervals to simple ratios, such as 3:2 for a 5th and 5:4 for a major 3rd. That lines up partials and can reduce the wobble. Whether it sounds better also depends on the music and on what you are used to.</p>
+        <p><b>Why not tune a piano pure?</b> It would be sweet in one key and sour in distant ones. In equal temperament the octave is divided into twelve equal ratios, so only the octave is pure, but every key sounds alike.</p>
+        <p><b>A third kind of 3rd.</b> Four pure 5ths, brought down two octaves, give a major 3rd of about 408 cents, wider still than the piano's.</p>`));
 }
 
 function commaSpiral() {

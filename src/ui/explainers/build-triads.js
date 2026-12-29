@@ -13,11 +13,10 @@ import explainers from "./registry.js";
 
 function build(host, env) {
   const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE } = env;
-  host.appendChild(lessonCard(`
-        <p><b>A triad is three notes stacked in 3rds.</b> Take a root, add the note a 3rd above, then the note a 3rd above that (a 5th above the root). The <i>quality</i> - major, minor, diminished, augmented - depends only on the size of those two 3rds. Build one below and hear the colour change as you move the notes.</p>`));
+  host.appendChild(lessonCard(`<p>A <b>triad</b> is three notes stacked in 3rds. Change a note and hear the chord change.</p>`));
   const card = C.el(`<div class="card"></div>`);
   card.appendChild(C.el(`<h2 class="card-title">Stack the thirds</h2>`));
-  card.appendChild(C.el(`<p class="muted text-small">Three noteheads are stacked in one column. Try turning a major triad minor by lowering the middle note a semitone.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">Try turning a major triad minor by lowering the middle note a semitone.</p>`));
   const caption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const editor = SE.create({
     clef: "treble",

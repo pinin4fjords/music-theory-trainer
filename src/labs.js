@@ -215,7 +215,7 @@ const definitions = [
     id: "harmonic-spectrum",
     explainer: "timbre",
     title: "Harmonics and the missing fundamental",
-    question: "Can a tone keep its pitch after its lowest frequency component is removed?",
+    question: "Can a note keep its pitch if you take away its lowest part?",
     predictionPrompt: "Predict whether removing the fundamental will change the pitch, the tone colour, both, or neither.",
     controls: [
       {
@@ -475,6 +475,7 @@ const definitions = [
   },
   {
     id: "break-the-rules",
+    resultInWords: true,
     explainer: "break-the-rules",
     usesPiano: true,
     title: "Change one thing in four chords",

@@ -142,7 +142,7 @@ input, select, textarea { font-size: var(--text-body); font-weight: 400; }
   font-size: var(--text-small); font-weight: 600;
 }
 .topic-label, .eyebrow, .ref-menu-group, .ref-table th, .scale-grid th,
-.lab-step-label, .lab-practice strong, .lab-observe-evidence strong, .lab-explanation-limit strong {
+.lab-step-label, .lab-practice strong, .lab-explanation-limit strong {
   font-size: var(--text-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
 a { color: var(--accent); text-underline-offset: 2px; }
@@ -680,6 +680,8 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* Interactive staff editor (src/staff-editor.js). */
 .staff-editor { margin: 8px 0; }
 .staff-editor-help { font-size: var(--text-small); margin: 0 0 4px; }
+.staff-editor-help summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--accent); }
+.staff-editor-help p { margin: 0 0 6px; }
 .staff-editor-stage { margin: 6px 0 0; cursor: crosshair; }
 /* Each editable notehead (with its accidental) is a focusable group; its glyphs
    fill with currentColor, so colouring the group colours the note. */
@@ -1048,9 +1050,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
   font-variant-numeric: tabular-nums;
 }
 .lab-text-alternative { margin: 11px 0 0; color: var(--ink-soft); font-size: var(--text-small); }
-.lab-observe-evidence { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
-.lab-observe-evidence strong, .lab-explanation-limit strong { color: var(--accent); }
-.lab-observe-evidence p { margin: 4px 0 0; color: var(--ink); font-size: var(--text-small); line-height: 1.5; }
+.lab-explanation-limit strong { color: var(--accent); }
 .lab-audio { margin-top: -2px; }
 .lab-lenses { display: grid; gap: 8px; }
 .lab-explanation {
@@ -1658,6 +1658,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* --- Groups on the Explainers page --------------------------------------- */
 .explainer-group { margin: 30px 0 12px; }
+.more-about > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--accent); }
+.staff-editor-help summary::after, .more-about > summary::after { content: "+"; margin-inline-start: 8px; }
+.staff-editor-help [open] > summary::after, .more-about[open] > summary::after { content: "\2212"; }
 
 /* --- Interval keyboard (keyboard explainer) ------------------------------ */
 .kb-key.iv-span { background-color: var(--accent-soft); background-image: radial-gradient(circle at 50% calc(100% - 16px), var(--dot, var(--accent)) 5px, transparent 6px); }

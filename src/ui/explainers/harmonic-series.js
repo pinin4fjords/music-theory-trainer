@@ -12,11 +12,8 @@
 import explainers from "./registry.js";
 
 function build(host, env) {
-  const { C, M, A, playBtn, controls, lessonCard } = env;
-  host.appendChild(lessonCard(`
-        <p><b>Where the model comes from.</b> An ideal flexible string fixed at both ends supports modes at whole-number multiples of its fundamental. A real plucked string can excite several of these <b>partials</b> at once, although stiffness shifts them slightly and their amplitudes change over time. Other instruments can have harmonic, nearly harmonic or inharmonic spectra.</p>
-        <p><b>Multiply the frequency by 1, 2, 3, 4...</b> If the fundamental is <b>A = 110 Hz</b>, the partials sit at 220, 330, 440, 550, 660, 770, 880 Hz. (The 4th partial, 440 Hz, is the A we tune to.) Crucially, the <i>gaps</i> between them <b>shrink</b> as you climb, even though each step adds the same 110 Hz: 110→220 is an octave, 220→330 a perfect 5th, 330→440 a perfect 4th, 440→550 a major 3rd. Your ear judges an interval by the <b>ratio</b> of the two frequencies, and those ratios get closer to 1 as you go up (2:1, 3:2, 4:3, 5:4...), so each step is a smaller interval.</p>
-        <p><b>Why the same letters keep returning.</b> Doubling the frequency is always an octave, so partials 1, 2, 4 and 8 are all <b>A</b>. Partial 3 (×3 = 330 Hz) is a 5th above the <i>second</i> partial - i.e. an octave-and-a-fifth above the fundamental - which is why it's a high E, not the E just above the bottom A. Play the partials and watch the steps shrink:</p>`));
+  const { C, M, A, playBtn, controls, lessonCard, more } = env;
+  host.appendChild(lessonCard(`<p>A string sounds many notes at once, called <b>partials</b>. In an ideal string they are 1, 2, 3, 4... times the lowest frequency. Play them in order and hear the steps get smaller.</p>`));
   const f = M.noteToFreq("A2"); // 110 Hz, so the numbers match the text exactly
   const partials = [
     { n: 1, note: "A", role: "the fundamental" },
@@ -45,18 +42,21 @@ function build(host, env) {
   row.appendChild(playBtn("Play all eight in turn", () => A.freqSequence(partials.map((p) => f * p.n), 0.5, 0.48)));
   row.appendChild(playBtn("Hear the major triad (4:5:6)", () => A.freqChord([4 * f, 5 * f, 6 * f], 2)));
   card.appendChild(row);
-  card.appendChild(C.el(`<p class="muted text-small">Partials 4, 5 and 6 (A, C♯, E - 440:550:660 Hz) form a 4:5:6 major triad. Their aligned periodicities can reduce sensory roughness; tonal training and musical context also contribute to hearing a major triad as settled.</p>`));
+  card.appendChild(C.el(`<p class="muted text-small">Partials 4, 5 and 6 (A, C♯ and E) make a major triad.</p>`));
   host.appendChild(card);
 
   // --- Pitch ruler: show shrinking gaps visually on a log-scale axis ---
   const rulerCard = C.el(`<div class="card"></div>`);
-  rulerCard.appendChild(C.el(`<h2 class="card-title">The gaps shrink: pitch ruler (log scale)</h2>`));
-  rulerCard.appendChild(C.el(`<p class="muted text-small">Each partial adds the same 110 Hz - but on a logarithmic pitch axis the <b>visual gaps shrink</b> because the ear hears ratios, not differences. Each marked gap is a smaller interval than the one below it.</p>`));
+  rulerCard.appendChild(C.el(`<h2 class="card-title">The gaps shrink</h2>`));
+  rulerCard.appendChild(C.el(`<p class="muted text-small">Each partial adds the same 110 Hz, but the ear hears ratios, not differences. So the intervals shrink as you climb.</p>`));
   rulerCard.appendChild(C.el(partialRuler()));
   host.appendChild(rulerCard);
 
-  host.appendChild(lessonCard(`
-        <p><b>Multiples vs ratios - the thing that trips people up.</b> "×3" and "a perfect 5th" are not the same idea. <b>×3</b> measures a partial against the <i>fundamental</i> (330 Hz is a 12th - an octave <i>plus</i> a 5th - above 110 Hz). A <b>perfect 5th</b> is the <i>ratio between two notes</i>, 3:2 - for example 440 Hz up to 660 Hz. That 3:2 turns up here as the gap between the 2nd and 3rd partials (220→330). It's the same 3:2 that makes <b>two-thirds of a string</b> sound a 5th - see <i>How a string makes a note</i> for the length side of the story.</p>`));
+  host.appendChild(more(`
+        <p><b>×3 is not a 5th.</b> Partial 3 is three times the <i>lowest</i> note, an octave and a 5th above it. A perfect 5th is the ratio <b>3:2</b> between two notes, so here it is the step from partial 2 to partial 3. The same 3:2 makes <b>two-thirds of a string</b> sound a 5th higher: see <i>How a string makes a note</i>.</p>
+        <p><b>Why A keeps coming back.</b> Doubling a frequency always gives an octave, so partials 1, 2, 4 and 8 are all A.</p>
+        <p><b>Real instruments.</b> A real string is a little stiff, which shifts its partials slightly, and their loudness changes as the note dies away. Other instruments can have partials that are harmonic, nearly harmonic or not harmonic at all.</p>
+        <p><b>Why the triad sounds settled.</b> Notes in the ratio 4:5:6 line up often, which can make them sound smoother. What you are used to hearing, and the music around the chord, matter as well.</p>`));
 }
 
 function partialRuler() {

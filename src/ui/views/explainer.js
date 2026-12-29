@@ -37,12 +37,13 @@ function render(main, ctx, arg) {
 
   const playBtn = (label, fn) => C.playButton(label, () => { try { fn(); } catch { /* ignore */ } });
   const controls = () => C.el(`<div class="explainer-controls"></div>`);
+  const more = (html, title = "More about this") => C.el(`<details class="card lesson more-about"><summary>${title}</summary>${html}</details>`);
   const lessonCard = (html) => C.el(`<div class="card lesson">${html}</div>`);
 
   // Hands a page what is played on a connected keyboard, until the page is left.
   const stops = [];
   const followPiano = (host, text, play, floating) => stops.push(pianoCapture.followPiano(ctx, C, { host, text, play, floating }));
-  const env = { C, M, N, A, SE: staffEditor, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, navigate: (...to) => ctx.router.navigate(...to) };
+  const env = { C, M, N, A, SE: staffEditor, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, more, navigate: (...to) => ctx.router.navigate(...to) };
 
   // Deep-link: open a specific explainer directly (from the hash, or a
   // "dig deeper" link). arg is the explainer id (string) or { open: id }.

@@ -230,8 +230,8 @@ function create(options) {
   const el = document.createElement("div");
   el.className = "staff-editor";
 
-  const help = make("p", "staff-editor-help muted", el);
-  help.textContent = helpText();
+  const help = make("div", "staff-editor-help muted", el);
+  showHelp();
 
   const stage = make("div", "staff-editor-stage staff-wrap", el);
   const surface = make("div", "staff", stage);
@@ -255,7 +255,19 @@ function create(options) {
     signature = state && tools.has("keysig") ? state.signature.slice(0, MAX_SIGNS).map(copyNote) : [];
   }
 
-  function helpText() {
+  // The first thing to do in full, and the rest folded away.
+  function showHelp() {
+    const open = Boolean(help.querySelector("details[open]"));
+    const [first, ...rest] = helpParts();
+    help.textContent = first ? `${first}.` : "";
+    if (!rest.length) return;
+    const fold = make("details", "", help);
+    fold.open = open;
+    make("summary", "", fold).textContent = "More ways to edit";
+    make("p", "", fold).textContent = `${rest.join(". ")}.`;
+  }
+
+  function helpParts() {
     const say = (keys, taps) => (coarsePointer ? taps : keys);
     const parts = [];
     if (editableCount > 0) {
@@ -291,7 +303,7 @@ function create(options) {
         "♯ and ♭ add a sign to the key signature; tap a sign to select it, ▲ ▼ move it up or down, ⇠ ⇢ move it earlier or later and ✕ removes it"],
     };
     TOOLS.filter((t) => tools.has(t)).forEach((t) => parts.push(say(toolHelp[t][0], toolHelp[t][1])));
-    return parts.join(". ") + ".";
+    return parts;
   }
 
   function tupletName() { return tupletShape.notes === 2 ? "duplet" : tupletShape.notes === 3 ? "triplet" : "tuplet"; }
@@ -357,7 +369,7 @@ function create(options) {
     const coarse = editorParts.isTouch(e);
     if (coarse === coarsePointer) return;
     coarsePointer = coarse;
-    help.textContent = helpText();
+    showHelp();
   }
 
   function isRest(ci) { return !!(rhythm && rhythm[ci].rest); }

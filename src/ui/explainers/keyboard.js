@@ -16,10 +16,7 @@ import explainers from "./registry.js";
 function build(host, env) {
   const { C, M, A, followPiano, TREBLE_RANGE, byPitch, playBtn, controls, lessonCard, SE, navigate } = env;
   A.preload();
-  host.appendChild(lessonCard(`
-        <p><b>Semitones are the building blocks.</b> A semitone is the distance between any two adjacent keys on the piano - white or black, no skipping. <b>Two semitones</b> make a tone (a major 2nd), <b>seven</b> a perfect 5th and <b>twelve</b> an octave.</p>
-        <p><b>Letters give the number, semitones the exact size.</b> C–E and C♯–E♭ are both 3rds, as each spans three letters, but one is four semitones and the other two. Keys have no letters, so this keyboard can only give the usual name for each distance. The staff below tells the spellings apart.</p>
-        <p><b>How to use this.</b> Tap one key, then another. The interval name and semitone count appear below the keyboard. Each key sounds as you press it, and the play buttons repeat your notes.</p>`));
+  host.appendChild(lessonCard(`<p>A semitone is the distance between two neighbouring keys, white or black. Tap two keys to count the semitones between them.</p>`));
 
   const INTERVAL_NAMES = [
     "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd",
@@ -98,7 +95,7 @@ function build(host, env) {
   // Build the interval on a staff (the notation counterpart of the keyboard).
   const buildCard = C.el(`<div class="card"></div>`);
   buildCard.appendChild(C.el(`<h2 class="card-title">Now build it on the staff</h2>`));
-  buildCard.appendChild(C.el(`<p class="muted text-small">Move either note to change the interval. Here the spelling matters: C–E♯ and C–F are told apart.</p>`));
+  buildCard.appendChild(C.el(`<p class="muted text-small">Move either note to change the interval. Here the spelling matters, as <b>letters give the number and semitones the exact size</b>. C–E and C♯–E♭ are both 3rds, but one is four semitones and the other two. The keys above can only give the usual name.</p>`));
   const ivCaption = C.el(`<div class="iv-display muted" aria-live="polite"></div>`);
   const ivEditor = SE.create({
     clef: "treble",
