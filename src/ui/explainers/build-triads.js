@@ -43,7 +43,8 @@ function build(host, env) {
   row.appendChild(playBtn("Play chord", () => A.chord(editor.getNotes())));
   row.appendChild(playBtn("Arpeggiate", () => A.sequence(byPitch(editor.getNotes()), 0.28, 0.34)));
   card.appendChild(row);
-  followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => editor.play(held));
+  followPiano(card, "Play three notes together on your piano to see the triad they make.", (_struck, held) => editor.play(held),
+    { hint: "Tap a key to place the selected note.", play: (midi) => editor.toggle(midi) });
   card.appendChild(caption);
   describeTriad();
   host.appendChild(card);

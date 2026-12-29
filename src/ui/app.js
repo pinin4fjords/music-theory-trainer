@@ -97,7 +97,6 @@ function boot(opts) {
     onNavigate: (name) => {
       components.closeModals();
       sections.show(name);
-      piano.showRoute(name);
     },
   });
 

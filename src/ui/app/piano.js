@@ -4,21 +4,19 @@
  *
  * A floating button opens an 88-key piano along the bottom of the window, which stays
  * open from screen to screen until it is closed. Its keys sound, and a screen that
- * takes notes can listen to them. It is away on the routes in AWAY, and while any
- * screen has put it away.
+ * takes notes can listen to them. A screen where it would be help that isn't allowed,
+ * such as an exam, puts it away.
  *
  * Default export: a factory, `{ create({ doc }) }`, whose result is ctx.piano:
- *   showRoute(name)                  brings it out or puts it away for a route
  *   putAway()                        -> a function that brings it back
- *   listen({ hint, range, play })    calls play(midi) for each key, shows `hint` above
- *                                    them and brings `range` into view -> a stop function
+ *   listen({ hint, play, range? })   calls play(midi) for each key, shows `hint` above
+ *                                    them and brings `range` into view -> a stop function.
+ *                                    The latest to listen is heard, then the one before it
  */
 import audio from "../../audio.js";
 import C from "../components.js";
 import keyboardWidget from "../keyboard.js";
 
-// An exam allows no piano, and help at placement would set the wrong grade.
-const AWAY = new Set(["mock", "aural-test", "placement"]);
 const LOWEST = 21, HIGHEST = 108;
 const MIDDLE = { from: 60, to: 84 };
 const OCTAVE_KEYS = 12;
@@ -30,63 +28,54 @@ function create({ doc }) {
   const hintEl = region.querySelector(".piano-dock-hint");
   const closer = region.querySelector(".piano-close");
   const holds = new Set();
-  let routeAllows = false;
-  let isOpen = false;
-  let listener = null;
+  const listeners = [];
   let keyboard = null;
 
+  const listener = () => listeners[listeners.length - 1];
+
   function paint() {
-    region.hidden = !routeAllows || holds.size > 0;
-    opener.hidden = isOpen;
-    dock.hidden = !isOpen;
-    hintEl.hidden = !listener;
-    hintEl.textContent = listener ? listener.hint : "";
+    region.hidden = holds.size > 0;
+    hintEl.hidden = !listener();
+    hintEl.textContent = listener() ? listener().hint : "";
   }
 
   function build() {
     keyboard = keyboardWidget.create({
       from: LOWEST, to: HIGHEST, sound: true, label: "Piano",
-      onPress: (midi) => { if (listener) listener.play(midi); },
+      onPress: (midi) => { if (listener()) listener().play(midi); },
     });
     dock.appendChild(keyboard.el);
   }
 
-  function centreOn({ from, to }) {
-    if (!keyboard || region.hidden || dock.hidden) return;
-    const { el } = keyboard;
-    const keys = keyboard.keys();
-    const left = keys[from - LOWEST].getBoundingClientRect().left;
-    const right = keys[to - LOWEST].getBoundingClientRect().right;
-    el.scrollLeft += (left + right) / 2 - (el.getBoundingClientRect().left + el.clientWidth / 2);
+  function showRange() {
+    const { from, to } = (listener() && listener().range) || MIDDLE;
+    if (keyboard) keyboard.centreOn(from, to);
+  }
+
+  function setOpen(open) {
+    opener.hidden = open;
+    dock.hidden = !open;
+    C.focus(open ? closer : opener, { preventScroll: true });
   }
 
   function moveOctave(way) {
-    const [low, high] = [keyboard.keys()[0], keyboard.keys()[OCTAVE_KEYS]];
-    keyboard.el.scrollLeft += way * (high.getBoundingClientRect().left - low.getBoundingClientRect().left);
+    const keys = keyboard.keys();
+    keyboard.el.scrollLeft += way * (keys[OCTAVE_KEYS].offsetLeft - keys[0].offsetLeft);
   }
 
   opener.addEventListener("click", () => {
     if (!keyboard) build();
-    isOpen = true;
-    paint();
-    centreOn(listener ? listener.range : MIDDLE);
+    setOpen(true);
+    showRange();
     if (!audio.isEnabled()) C.offerSound(dock);
-    C.focus(closer, { preventScroll: true });
   });
-  closer.addEventListener("click", () => {
-    isOpen = false;
-    paint();
-    C.focus(opener, { preventScroll: true });
-  });
+  closer.addEventListener("click", () => setOpen(false));
   region.querySelector(".piano-lower").addEventListener("click", () => moveOctave(-1));
   region.querySelector(".piano-higher").addEventListener("click", () => moveOctave(1));
   C.trackHeight(dock, doc.documentElement, "--piano-h");
+  paint();
 
   return {
-    showRoute(name) {
-      routeAllows = !AWAY.has(name);
-      paint();
-    },
     putAway() {
       const hold = {};
       holds.add(hold);
@@ -94,12 +83,12 @@ function create({ doc }) {
       return () => { holds.delete(hold); paint(); };
     },
     listen(next) {
-      listener = next;
+      listeners.push(next);
       paint();
-      centreOn(next.range);
+      showRange();
       return () => {
-        if (listener !== next) return;
-        listener = null;
+        const at = listeners.indexOf(next);
+        if (at >= 0) listeners.splice(at, 1);
         paint();
       };
     },

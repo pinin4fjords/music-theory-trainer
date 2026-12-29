@@ -47,8 +47,13 @@ function render(main, ctx) {
   let teardownBuild = null;
   let clock = null;
 
+  // Help from a piano would set the wrong grade.
+  const bringPianoBack = ctx.piano.putAway();
   advance();
-  return detach;
+  return () => {
+    detach();
+    bringPianoBack();
+  };
 
   function detach() {
     if (activeKeyHandler) { activeKeyHandler(); activeKeyHandler = null; }
@@ -104,7 +109,7 @@ function render(main, ctx) {
     const pick = (choice, btn) => answer(choice === q.answer ? "correct" : "wrong", btn);
     let choiceButtons = [];
     if (q.buildTask) {
-      teardownBuild = answerModes.byId("build").render(view, q, C, ctx, (correct) => answer(correct ? "correct" : "wrong", null));
+      teardownBuild = answerModes.byId("build").render(view, q, C, ctx, (correct) => answer(correct ? "correct" : "wrong", null), null, { piano: false });
     } else {
       choiceButtons = answerModes.choiceButtons(view, C, q.choices, pick);
     }
@@ -177,6 +182,7 @@ function render(main, ctx) {
 
   function showSuggestion() {
     detach();
+    bringPianoBack();
     C.clear(main);
     const res = placement.result(bands, answers);
     recordEvidence(res);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { buttonByText, giveUp, openPage } from "./app-harness.js";
+import { buttonByText, giveUp, openPage, tapKey } from "./app-harness.js";
 import buildTasks from "../src/content/build-tasks.js";
 import build from "../src/ui/quiz/build.js";
 
@@ -144,11 +144,6 @@ describe("DOM - build tasks answered on a piano", () => {
     return document.querySelector(".piano-dock .kb");
   }
 
-  function tap(kb, m) {
-    const k = kb.querySelector(`.kb-key[data-midi="${m}"]`);
-    k.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
-    k.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, button: 0 }));
-  }
 
   it("takes a chord from a connected MIDI keyboard", async () => {
     const port = { id: "kbd", name: "Piano", state: "connected", onmidimessage: null };
@@ -173,12 +168,12 @@ describe("DOM - build tasks answered on a piano", () => {
     const main = renderBuild(instance, triad);
     const kb = showPiano();
     expect(document.querySelector(".piano-dock-hint").textContent).toMatch(/add or remove that note/);
-    [65, 69, 72, 60, 64, 67].forEach((m) => tap(kb, m));
+    [65, 69, 72, 60, 64, 67].forEach((m) => tapKey(kb, m));
 
     checkBtn(main).click();
     expect(main.querySelector(".reveal").classList.contains("good")).toBe(true);
     const answered = main.querySelector(".staff-editor").innerHTML;
-    tap(kb, 60);
+    tapKey(kb, 60);
     expect(main.querySelector(".staff-editor").innerHTML).toBe(answered);
     expect(document.querySelector(".piano-dock-hint").hidden).toBe(true);
   });
@@ -187,7 +182,7 @@ describe("DOM - build tasks answered on a piano", () => {
     const q = buildTasks.buildIntervalAboveQuestion(rng.create("piano-one"), 3);
     const main = renderBuild(instance, q.buildTask);
     const kb = showPiano();
-    [72, 74, 76].forEach((m) => tap(kb, m));
+    [72, 74, 76].forEach((m) => tapKey(kb, m));
     expect(main.querySelectorAll(".note-slot").length).toBe(2);
   });
 });

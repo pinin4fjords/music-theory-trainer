@@ -44,6 +44,7 @@ const CONFIRM_RESET_EDITS = 12;
 // note by note against `target`. `opts.quiet` (a mock paper) marks nothing
 // and has no button: `onResult(credit, null, snapshot)` follows every edit, with
 // the share of the answer that is right, from 0 to 1, and the editor's snapshot.
+// With `opts.piano` false no piano places notes.
 // `opts.restore` takes a snapshot up again, and `opts.onDraft(snapshot)` follows every
 // edit of an answer not yet given.
 // With `opts.retry` a wrong answer can be tried again: it is marked only where
@@ -109,7 +110,7 @@ function renderBuildTask(view, q, C, ctx, onResult, lockPlayback, opts) {
     lockOnAnswer.push(checkBtn, resetBtn);
     panel.appendChild(actionRow);
   }
-  const stopPiano = quiet || task.piano === false ? function () {} : buildFromPiano(panel, editor, task, C, ctx);
+  const stopPiano = quiet || task.piano === false || (opts && opts.piano === false) ? function () {} : buildFromPiano(panel, editor, task, C, ctx);
   view.appendChild(panel);
   // The caller puts the question on the page, and focuses its prompt, once this returns.
   queueMicrotask(() => editor.focusFirst());

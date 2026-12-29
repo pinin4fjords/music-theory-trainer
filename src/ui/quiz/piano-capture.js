@@ -59,8 +59,7 @@ function pianoInput(ctx, C, range) {
     point(midi) {
       if (!keyboard) return;
       keyboard.highlight([midi]);
-      const key = keyboard.keys().find((k) => +k.dataset.midi === midi);
-      if (key) keyboard.el.scrollLeft = key.offsetLeft - (keyboard.el.clientWidth - key.offsetWidth) / 2;
+      keyboard.centreOn(midi);
     },
     reset() {
       if (keyboard) keyboard.el.remove();

@@ -11,7 +11,7 @@
  *
  * Default export: the module's API object.
  *   create({ from?, to?, label?, sound?, onPress? })
- *     -> { el, keys(), highlight(midis), source() }
+ *     -> { el, keys(), highlight(midis), centreOn(from, to?), source() }
  * `from`/`to` are MIDI numbers (default C4 to C6); `sound` plays each key.
  */
 import music from "../music.js";
@@ -102,6 +102,12 @@ function create(options) {
     });
   }
 
+  // Scrolls the keys from `from` to `to` to the middle.
+  function centreOn(from, to = from) {
+    const at = (midi) => keys().find((k) => +k.dataset.midi === midi).getBoundingClientRect();
+    el.scrollLeft += (at(from).left + at(to).right) / 2 - (el.getBoundingClientRect().left + el.clientWidth / 2);
+  }
+
   function source() {
     if (src) return src;
     port = { id: "on-screen", name: "On-screen piano", onmidimessage: null };
@@ -111,7 +117,7 @@ function create(options) {
     return src;
   }
 
-  return { el, keys, highlight, source };
+  return { el, keys, highlight, centreOn, source };
 }
 
 const api = { create };

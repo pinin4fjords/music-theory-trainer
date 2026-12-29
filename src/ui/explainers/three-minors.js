@@ -92,7 +92,9 @@ function build(host, env) {
   diyCard.appendChild(diyRow);
   // Within a few semitones of the written 7th, whichever octave it is played in.
   const nearSeventh = (midi) => M.spelledToMidi(gNatural) - 5 + M.pcOf(midi - M.spelledToMidi(gNatural) + 5);
-  followPiano(diyCard, "Or play the 7th note on your piano.", (struck) => diyEditor.play([nearSeventh(struck[struck.length - 1])]));
+  const playSeventh = (midi) => diyEditor.play([nearSeventh(midi)]);
+  followPiano(diyCard, "Or play the 7th note on your piano.", (struck) => playSeventh(struck[struck.length - 1]),
+    { hint: "Tap a key to change the 7th note of the scale.", play: playSeventh });
   diyCard.appendChild(diyCaption);
   describeMinor();
   host.appendChild(diyCard);

@@ -67,7 +67,6 @@ function render(view, ctx) {
     play: (struck) => editor.play(struck),
     floating: {
       hint: "Tap a key to change the selected note.",
-      range: { from: 60, to: 84 },
       play: (midi) => editor.play([midi]),
     },
   });
