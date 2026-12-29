@@ -79,14 +79,6 @@ const SOURCES = {
     label: "Wikipedia: La cathédrale engloutie",
     url: "https://en.wikipedia.org/wiki/La_cath%C3%A9drale_engloutie",
   },
-  metre: {
-    label: "Nozaradan et al., neural entrainment to beat and meter",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6623069/",
-  },
-  metreHistory: {
-    label: "Music Theory Online: non-isochronous meters",
-    url: "https://mtosmt.org/issues/mto.20.26.1/mto.20.26.1.clayton.html",
-  },
 };
 
 const ratioOptions = [
@@ -316,67 +308,6 @@ const definitions = [
       convention: "Musicians need a tuning reference and a note system to name the result. The physics does not choose either one.",
     },
     sources: [SOURCES.string, SOURCES.monochord, SOURCES.mersenne],
-  },
-  {
-    id: "metric-entrainment",
-    explainer: "metre",
-    usesPiano: true,
-    title: "Hear a pulse become metre",
-    question: "Can the same fast pulse support different beat groupings?",
-    predictionPrompt: "Predict where you will tap: every pulse, every group, or at another level.",
-    controls: [
-      {
-        id: "metre", label: "Grouping", type: "select", value: "6/8",
-        options: [
-          { value: "4/4", label: "4/4 as 2+2+2+2" },
-          { value: "6/8", label: "6/8 as 3+3" },
-          { value: "5/8", label: "5/8 as 3+2" },
-          { value: "7/8", label: "7/8 as 2+2+3" },
-        ],
-      },
-      { id: "pulseMs", label: "Fast-pulse duration", type: "range", min: 180, max: 500, step: 20, value: 300, unit: "ms" },
-    ],
-    calculate(values) {
-      const patterns = {
-        "4/4": { groups: [2, 2, 2, 2], family: "simple quadruple" },
-        "6/8": { groups: [3, 3], family: "compound duple" },
-        "5/8": { groups: [3, 2], family: "unequal or additive" },
-        "7/8": { groups: [2, 2, 3], family: "unequal or additive" },
-      };
-      const pattern = patterns[values.metre];
-      const pulseMs = Number(values.pulseMs);
-      const pulses = pattern.groups.reduce((sum, n) => sum + n, 0);
-      const notes = [];
-      const velocities = [];
-      pattern.groups.forEach((group) => {
-        for (let i = 0; i < group; i++) {
-          notes.push("A4");
-          velocities.push(i === 0 ? 1 : 0.45);
-        }
-      });
-      return {
-        headline: `${values.metre}: ${pattern.groups.join("+")}`,
-        values: [
-          ["Family", pattern.family],
-          ["Fast pulse", `${round(60000 / pulseMs, 1)} per minute`],
-          ["Pattern duration", `${round((pulses * pulseMs) / 1000, 2)} seconds`],
-        ],
-        text: `You are hearing ${values.metre} as groups of ${pattern.groups.join(" plus ")} fast pulses. Each group begins with a stronger note.`,
-        visual: { kind: "metre", metre: values.metre, groups: pattern.groups, pulseMs },
-        audio: { kind: "note-sequence", notes, velocities, gap: pulseMs / 1000, duration: Math.max(0.08, pulseMs / 1000 - 0.08) },
-      };
-    },
-    lenses: {
-      mechanism: "Metre is the larger pattern that you hear or feel around a pulse. The pulse alone does not force one pattern. Accents, timing, movement, and expectation can group the same pulse in different ways. Brain activity can follow both a heard beat and a grouping that you imagine. This shows how people process rhythm, but it does not give metre one simple physical definition.",
-      history: "European notation often teaches simple and compound metre as groups of two or three. Groupings such as 3+2 and 2+2+3 also have long histories in Balkan, Turkish, and other traditions. Western scholars later used labels such as additive rhythm and aksak. The music existed before those labels and before Western concert composers adopted these patterns.",
-      practice: "First listen for the fast pulse. Then tap the larger groups and stress the first pulse of each group. For 3+2, say ONE-two-three ONE-two. Change the grouping without changing the pulse speed. Listen for the accents giving the same pulse a different shape.",
-    },
-    boundaries: {
-      measured: "You set the pulse speed and group sizes. The page sets the accents and calculates the length of the full pattern.",
-      inferred: "Where you feel the beat depends on the tempo, accents, movement, expectations, and experience. Another listener may feel it differently.",
-      convention: "Musicians use time signatures, beams, and names to show metre. Different musical traditions can organise and name the same pulses differently.",
-    },
-    sources: [SOURCES.metre, SOURCES.metreHistory],
   },
   {
     id: "auditory-streaming",

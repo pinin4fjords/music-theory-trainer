@@ -1006,12 +1006,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .lab-spectrum-implied { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .lab-spectrum-missing { fill: var(--accent); font-size: 9.5px; font-weight: 700; font-family: inherit; text-transform: uppercase; }
 
-.lab-metre-group { fill: var(--paper); stroke: var(--line-mark); stroke-width: 1.5; }
-.lab-metre-group.is-alternate { fill: var(--accent-soft); }
-.lab-metre-stem { stroke: var(--ink-faint); stroke-width: 2; }
-.lab-metre-stem.is-accent { stroke: var(--accent); stroke-width: 3; }
-.lab-metre-pulse { fill: var(--ink-faint); }
-.lab-metre-pulse.is-accent { fill: var(--accent); }
 
 .lab-lines-upper { stroke: var(--accent); fill: none; stroke-width: 2; }
 .lab-lines-lower { stroke: var(--ink); fill: none; stroke-width: 2; }
@@ -1639,6 +1633,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 /* --- Interval keyboard (keyboard explainer) ------------------------------ */
 .kb-key.iv-span { background-color: var(--accent-soft); background-image: radial-gradient(circle at 50% calc(100% - 16px), var(--dot, var(--accent)) 5px, transparent 6px); }
 .kb-key.black.iv-span { --dot: var(--paper); background-color: var(--ink); }
+.kb-key[data-mark] { display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; background-image: none; color: #14171c; font-weight: 700; }
+.kb-key[data-mark]:is(.active, .black) { color: #fff; }
+.kb-key[data-mark]::after { content: attr(data-mark); }
 .iv-display {
   margin: 14px 0 4px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius-sm);
   border: 1px solid var(--line); min-height: 48px;
@@ -1647,16 +1644,9 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 
 /* --- Four clefs comparison ----------------------------------------------- */
 .four-clefs { display: flex; flex-direction: column; gap: 8px; }
-.clef-row { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 10px; }
+.clef-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
 .clef-row-label { font-weight: 600; font-size: var(--text-small); color: var(--ink-soft); text-align: right; padding-right: 4px; }
-.clef-note-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
-.clef-note-btn {
-  border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink);
-  border-radius: var(--radius-sm); padding: 6px 11px; font-size: var(--text-small);
-  font-weight: 600; cursor: pointer; transition: border-color .12s, background .12s;
-}
-@media (hover: hover) { .clef-note-btn:hover { border-color: var(--accent); color: var(--accent); } }
-.clef-note-btn.sel { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+.clef-row-label span { display: block; font-weight: 400; }
 
 .clef-origins { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .clef-origin-row {
@@ -1674,7 +1664,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 .clef-origin-cap { font-size: var(--text-small); line-height: 1.45; color: var(--ink-soft); }
 .clef-origin-cap b { color: var(--ink); }
 @media (max-width: 500px) {
-  .clef-row { grid-template-columns: 60px 1fr; }
+  .clef-row { grid-template-columns: 90px 1fr; }
   .clef-origin-row { grid-template-columns: 40px 20px 100px 1fr; gap: 6px; }
 }
 

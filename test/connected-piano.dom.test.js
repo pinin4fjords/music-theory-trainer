@@ -30,7 +30,7 @@ async function openBuild() {
   return opened;
 }
 
-const TAKES_NOTES = ["finish-tune", "scales-chords", "keyboard", "build-triads", "three-minors"];
+const TAKES_NOTES = ["four-clefs", "finish-tune", "scales-chords", "keyboard", "build-triads", "three-minors"];
 
 describe("a connected piano", () => {
   const screens = [...playground.ACTIVITIES.map(({ id }) => ["play", id]), ...content.explainers.filter(({ id }) => explainers.get(id)).map(({ id }) => ["explore", id])];

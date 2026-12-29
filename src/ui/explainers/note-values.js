@@ -12,6 +12,7 @@
  */
 import RM from "../../rhythm-model.js";
 import drawing from "../drawing.js";
+import playableStaff from "../playable-staff.js";
 import explainers from "./registry.js";
 
 const { times, line, dot, sign, staveLines, timeDigit, svg } = drawing;
@@ -93,12 +94,12 @@ function build(host, env) {
   A.preload();
   const note = M.spelled("A", 0, 4);
   const low = M.spelled("A", 0, 2);
-  /** Plays the note for each length, in crotchets, over a quiet crotchet beat. */
+  /** The note for each length, in crotchets, over a quiet crotchet beat. */
   const overBeat = (lengths) => {
     let at = 0;
     const tune = lengths.map((beats) => { const event = { at, beats, notes: [note], vel: 0.8 }; at += beats; return event; });
     const pulse = Array.from({ length: Math.round(at) }, (_, i) => ({ at: i, beats: 0.5, notes: [low], vel: BEAT_LOUDNESS }));
-    A.events([...pulse, ...tune], BEAT_SEC);
+    return { sound: [...pulse, ...tune], beatSec: BEAT_SEC };
   };
   host.appendChild(lessonCard(`<p>Each of these five bars lasts the same time. Each note value is half as long as the one above it, so twice as many fit.</p>`));
 
@@ -106,7 +107,8 @@ function build(host, env) {
   VALUES.forEach((value) => {
     const { name, count, says } = value;
     const row = C.el(`<button type="button" class="nv-row"><span class="nv-label"><b>${M.capitalise(name)}</b> <span>${says}</span></span>${barOf(value)}</button>`);
-    const play = () => overBeat(Array(count).fill(BEATS / count));
+    const { sound, beatSec } = overBeat(Array(count).fill(BEATS / count));
+    const play = () => A.events(sound, beatSec);
     const place = card.appendChild(C.el("<div></div>"));
     row.addEventListener("click", () => C.playOrOffer(place, play));
     place.appendChild(row);
@@ -128,8 +130,9 @@ function build(host, env) {
     says.innerHTML = `${chosen.says} The second bar sounds the same. A curved line is a <b>tie</b>: play the first note and hold it through the second.`;
   }
   function playDotted() {
-    const lengths = RM.spans(dottedBars(chosen)).slice(0, chosen.dotted.length).map(([start, end]) => (end - start) / RM.TICKS_PER_CROTCHET);
-    overBeat([...lengths, ...lengths]);
+    const inBeats = RM.spans(dottedBars(chosen)).map((span) => span.map((ticks) => ticks / RM.TICKS_PER_CROTCHET));
+    const lengths = inBeats.slice(0, chosen.dotted.length).map(([start, end]) => end - start);
+    playableStaff.play(A, staff, { ...overBeat([...lengths, ...lengths]), starts: inBeats.map(([start]) => start) });
   }
   showDotted();
 

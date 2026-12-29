@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("DOM - shared music labs", () => {
   it("renders every lab through the same four-stage component", () => {
-    const explainers = ["cents", "consonance", "timbre", "monochord", "metre", "streaming", "break-the-rules"];
+    const explainers = ["cents", "consonance", "timbre", "monochord", "streaming", "break-the-rules"];
     explainers.forEach((explainer) => {
       instance.router.navigate("explore", explainer);
       const lab = document.querySelector(".music-lab");
@@ -127,8 +127,8 @@ describe("DOM - shared music labs", () => {
     const button = document.querySelector(".dig-deeper");
     expect(button.textContent).toMatch(/Dig deeper: Bars and beats/);
     button.click();
-    expect(document.querySelector(".explainer-modal-panel .music-lab")).toBeTruthy();
-    expect(document.querySelector(".explainer-modal-panel .music-lab").textContent).toMatch(/Hear a pulse become metre/);
+    expect(document.querySelector(".explainer-modal-panel .staff")).toBeTruthy();
+    expect(document.querySelector(".explainer-modal-panel").textContent).toMatch(/One row of quavers/);
   });
 
   it("links answer feedback to an explainer without saving anything", () => {

@@ -69,10 +69,17 @@ function missText({ grade, given, wanted, name, way, scale }, midi) {
   return `That is ${pretty(played)}${taught ? `, ${named(made)}` : ""}: ${M.semitoneCount(reach)}. ${M.capitalise(named(name))} is ${M.semitoneCount(to - from)}.`;
 }
 
+/** The notes of the scale from the lower note to the higher, to be counted. */
+function counted({ given, wanted, scale }) {
+  const inScale = (n) => ({ ...scale.notes.find(({ letter }) => letter === n.letter), octave: n.octave });
+  return M.lettersUpTo(...pair({ given, wanted })).map(inScale);
+}
+
 /** What the answer is, and what else the same two keys could be. */
-function answerText({ given, wanted, way, name }) {
+function answerText({ given, wanted, way, name, scale }) {
   const notes = pair({ given, wanted });
   const iv = M.interval(...notes);
+  if (scale) return `${pretty(wanted)} is ${named(name)} ${way} ${pretty(given)}. Counting up ${scale.name}, ${pretty(given)} is 1 and ${pretty(wanted)} is ${iv.number}.`;
   const said = `${pretty(wanted)} is ${named(name)} ${way} ${pretty(given)}: ${M.semitoneCount(iv.semitones)}.`;
   const [low, high] = M.spellTogether(notes.map(M.spelledToMidi));
   const other = M.interval(low, high);
@@ -151,9 +158,11 @@ function render(view, ctx) {
     const [low, high] = pair(asked).map((n) => M.spelledToMidi(n));
     keyboard.highlight([low, high]);
     keyboard.centreOn(low, high);
-    keyboard.span(low, high);
+    const steps = asked.scale ? counted(asked) : null;
+    if (steps) keyboard.mark(steps.map((n, i) => [M.spelledToMidi(n), String(i + 1)]));
+    else keyboard.span(low, high);
     status.innerHTML = said + answerText(asked);
-    staff.innerHTML = N.staffHTML({ clef: "treble", notes: pair(asked) });
+    staff.innerHTML = N.staffHTML({ clef: "treble", notes: steps ? steps.map((n, i) => ({ ...n, text: String(i + 1) })) : pair(asked) });
     staff.hidden = false;
     hear.hidden = next.hidden = false;
     show.hidden = true;
@@ -162,6 +171,6 @@ function render(view, ctx) {
   }
 }
 
-const api = { render, challenge, missText, answerText };
+const api = { counted, render, challenge, missText, answerText };
 
 export default api;

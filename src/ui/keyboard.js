@@ -114,6 +114,15 @@ function create(options) {
     });
   }
 
+  // Writes on the keys listed, as [midi, text] pairs, and clears the rest.
+  function mark(pairs) {
+    const texts = new Map(pairs);
+    keys().forEach((k) => {
+      const text = texts.get(+k.dataset.midi);
+      if (text === undefined) delete k.dataset.mark; else k.dataset.mark = text;
+    });
+  }
+
   // Scrolls the keys from `from` to `to` to the middle.
   function centreOn(from, to = from) {
     const at = (midi) => keys().find((k) => +k.dataset.midi === midi).getBoundingClientRect();
@@ -129,7 +138,7 @@ function create(options) {
     return src;
   }
 
-  return { el, keys, highlight, span, centreOn, source };
+  return { el, keys, highlight, span, mark, centreOn, source };
 }
 
 const api = { create };
