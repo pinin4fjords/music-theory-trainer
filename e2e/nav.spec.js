@@ -223,8 +223,7 @@ test.describe("with touch", () => {
 
       await row.evaluate((el) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; });
       const before = await scrolled();
-      const shown = await row.evaluate((el) => [...el.querySelectorAll(".kb-key:not(.black)")].findIndex((k) => k.getBoundingClientRect().left > innerWidth / 2));
-      await swipe(piano.locator(".kb-key:not(.black)").nth(shown), -80);
+      await swipe(row, -80);
       await expect.poll(() => row.getAttribute("data-pressed"), route).toBe("1");
       expect(await scrolled(), `${route}, a key`).toBe(before);
     }

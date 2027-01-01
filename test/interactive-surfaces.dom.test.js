@@ -119,3 +119,20 @@ describe("DOM - key names", () => {
     expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.textContent)).toContain("B♭ major");
   });
 });
+
+describe("a piano on a page", () => {
+  it.each(["play/scales-chords", "play/find-interval", "play/chords-in-key", "explore/keyboard", "explore/four-clefs"])("in %s ignores a touch that goes on to scroll the page, and takes a tap", (route) => {
+    instance.router.navigate(...route.split("/"));
+    const main = document.getElementById("main");
+    if (route === "play/scales-chords") [...main.querySelectorAll("button")].find((b) => b.textContent === "Build").click();
+    const before = main.innerHTML;
+    const key = main.querySelector('.kb-key[data-midi="61"]:not(.active)') || main.querySelector('.kb-key[data-midi="63"]');
+    const send = (type) => key.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
+    send("pointerdown");
+    send("pointercancel");
+    expect(main.innerHTML).toBe(before);
+    send("pointerdown");
+    send("pointerup");
+    expect(main.innerHTML).not.toBe(before);
+  });
+});

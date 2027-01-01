@@ -19,11 +19,12 @@
  * `nav` is the strip and its arrows, which a caller may move to a place of its own.
  * `from`/`to` are MIDI numbers (default C4 to C6); `sound` plays each key.
  * onPress(midi) runs as a key goes down. onTap(midi) runs as it comes up, unless the finger
- * has slid away or gone on to scroll the page.
+ * has slid away or gone on to scroll the page, so use it for anything a press changes.
  */
 import music from "../music.js";
 import audio from "../audio.js";
 import midiInput from "../midi-input.js";
+import editorParts from "../editor-parts.js";
 import C from "./components.js";
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
@@ -42,11 +43,13 @@ function noteName(midi) {
   return music.midiToName(midi);
 }
 
+const isBlack = (midi) => BLACK_PCS.has(midi % OCTAVE);
+
 // A small picture of the keys, as wide as whatever holds it.
 function pictureOf(from, to) {
   let whites = 0, lines = "", blacks = "";
   for (let midi = from; midi <= to; midi++) {
-    if (BLACK_PCS.has(midi % OCTAVE)) blacks += `M${whites - 0.3} 0h.6v6h-.6z`;
+    if (isBlack(midi)) blacks += `M${whites - 0.3} 0h.6v6h-.6z`;
     else lines += `M${++whites} 0v10`;
   }
   return `<svg viewBox="0 0 ${whites} 10" preserveAspectRatio="none" aria-hidden="true"><path class="kb-strip-lines" d="${lines}"/><path class="kb-strip-blacks" d="${blacks}"/></svg>`;
@@ -62,9 +65,13 @@ function createNav(row, { from, to }) {
   const strip = nav.querySelector(".kb-strip");
   const view = /** @type {HTMLElement} */ (nav.querySelector(".kb-strip-view"));
 
+  // The part of the piano in view, as fractions of the whole.
+  const inView = () => ({ start: row.scrollLeft / row.scrollWidth, width: row.clientWidth / row.scrollWidth });
+
   function showView() {
-    view.style.left = `${100 * row.scrollLeft / row.scrollWidth}%`;
-    view.style.width = `${100 * row.clientWidth / row.scrollWidth}%`;
+    const { start, width } = inView();
+    view.style.left = `${100 * start}%`;
+    view.style.width = `${100 * width}%`;
   }
 
   function moveOctave(way) {
@@ -83,9 +90,9 @@ function createNav(row, { from, to }) {
   strip.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
     if (e.button) return;
     strip.setPointerCapture(e.pointerId);
-    const shown = row.clientWidth / row.scrollWidth;
-    const into = along(e) - row.scrollLeft / row.scrollWidth;
-    grip = into >= 0 && into <= shown ? into : shown / 2;
+    const { start, width } = inView();
+    const into = along(e) - start;
+    grip = into >= 0 && into <= width ? into : width / 2;
     drag(e);
   });
   function drag(e) { if (grip !== null) row.scrollLeft = (along(e) - grip) * row.scrollWidth; }
@@ -93,12 +100,10 @@ function createNav(row, { from, to }) {
   strip.addEventListener("lostpointercapture", () => { grip = null; });
 
   row.addEventListener("scroll", showView, { passive: true });
-  if (typeof ResizeObserver === "function") {
-    new ResizeObserver(() => {
-      nav.hidden = row.scrollWidth <= row.clientWidth;
-      if (!nav.hidden) showView();
-    }).observe(row);
-  }
+  editorParts.onRoomChange(row, () => {
+    nav.hidden = row.scrollWidth <= row.clientWidth;
+    showView();
+  });
   return nav;
 }
 
@@ -136,7 +141,7 @@ function create(options) {
   for (let midi = from; midi <= to; midi++) {
     const key = document.createElement("button");
     key.type = "button";
-    key.className = "kb-key" + (BLACK_PCS.has(midi % 12) ? " black" : "");
+    key.className = "kb-key" + (isBlack(midi) ? " black" : "");
     key.dataset.midi = String(midi);
     key.setAttribute("aria-label", noteName(midi));
     // Pointer presses act on pointerdown, so a tapped rhythm is timed from

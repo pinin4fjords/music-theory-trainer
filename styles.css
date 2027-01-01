@@ -1103,14 +1103,13 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 .kb-nav { display: flex; align-items: center; gap: 6px; max-width: 560px; margin-top: 10px; }
 .kb-nav[hidden] { display: none; }
 .kb-nav .icon-btn { flex: none; }
-.kb-nav + .kb { padding-top: 8px; }
-.kb-nav[hidden] + .kb { padding-top: 22px; }
+.kb-nav:not([hidden]) + .kb { padding-top: 8px; }
 /* Taller to the finger than it looks. */
 .kb-strip { flex: 1; min-width: 0; padding: 8px 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .kb-strip:active { cursor: grabbing; }
 .kb-strip-keys { position: relative; height: 28px; overflow: hidden; background: var(--paper); border: 1px solid var(--line-mark); border-radius: 4px; }
 .kb-strip svg { display: block; width: 100%; height: 100%; }
-.kb-strip-lines { fill: none; stroke: var(--line-mark); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.kb-strip-lines { stroke: var(--line-mark); vector-effect: non-scaling-stroke; }
 .kb-strip-blacks { fill: var(--ink); }
 /* The frame round the keys in view; its shadow dims the rest. */
 .kb-strip-view { position: absolute; top: 0; bottom: 0; border: 3px solid var(--accent); border-radius: 4px; box-shadow: 0 0 0 9999px rgb(110 118 130 / .45); }
@@ -1211,7 +1210,7 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
   .piano-dock .kb-key { height: 84px; }
   .piano-dock .kb-key.black { height: 50px; }
 }
-@media print { #piano { display: none; } }
+@media print { #piano, .kb-nav { display: none; } }
 .piano-hint { font-size: var(--text-small); margin: 6px 0 0; }
 .piano-practice { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .piano-practice-note { font-size: var(--text-small); margin: 0 0 6px; }

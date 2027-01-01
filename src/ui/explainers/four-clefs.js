@@ -27,7 +27,7 @@ function build(host, env) {
   host.appendChild(lessonCard(`<p>A clef says which notes the lines stand for. Piano music uses two: treble, mostly for the right hand, and bass, mostly for the left. Tap a key to see where it is written in each clef.</p>`));
 
   const card = host.appendChild(C.el(`<div class="card"><h2 class="card-title">Same note, four clefs</h2></div>`));
-  const keyboard = keyboardWidget.create({ ...RANGE, label: "Keyboard", sound: true, onPress: show });
+  const keyboard = keyboardWidget.create({ ...RANGE, label: "Keyboard", sound: true, onTap: show });
   const name = C.el(`<p class="iv-display" aria-live="polite"></p>`);
   const staves = C.el(`<div class="four-clefs"></div>`);
   card.append(keyboard.el, name, staves);
