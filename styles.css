@@ -1620,6 +1620,8 @@ summary.ref-entry-line::after { grid-column: 4; grid-row: 1; color: var(--accent
 @media (max-width: 680px) {
   .ref-section .ref-table th { letter-spacing: 0; text-transform: none; }
   .ref-section .ref-table :is(th, td) { padding-right: 8px; }
+  .ref-section .ref-table :is(th, td):last-child { padding-right: 0; }
+  .ref-section .ref-table .ref-grade { padding-inline: 4px; }
 }
 .ref-glossary { margin: 0; }
 .ref-term { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }

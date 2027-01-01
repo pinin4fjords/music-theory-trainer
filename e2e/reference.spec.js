@@ -8,6 +8,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 test("no Reference topic has to be scrolled sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page, "reference/all");
+  // Phones differ in their font, and this is about as wide as they come.
+  await page.addStyleTag({ content: "#main * { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
   for (const { id } of content.reference) {
     await visit(page, `reference/${id}`);
     const wide = await page.evaluate(() => [...document.querySelectorAll("html, .ref-table-wrap, .ref-tiles")]

@@ -102,7 +102,7 @@ function entryHtml(section, item, { q, graded }) {
 const entryList = (section, shown) => `<ul class="ref-entries">${section.items.map((item) => entryHtml(section, item, shown)).join("")}</ul>`;
 
 // Lets the longest words break, so that the table fits a narrow phone.
-const breakable = (cell) => cell.replace(/demisemi/gi, (word) => `${word.slice(0, 4)}&shy;${word.slice(4)}`);
+const breakable = (cell) => cell.replace(/(demi)(?=semi)|(sub|super)(?=dominant|mediant|tonic)/gi, "$&&shy;");
 
 function tableHtml(section, grade) {
   const head = section.columns.map((c) => `<th>${c}</th>`).join("");
