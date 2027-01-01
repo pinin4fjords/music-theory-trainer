@@ -217,10 +217,12 @@ What the app does for a learner, and why it works that way.
 - **Reference**: every fact in look-up form (key signatures, clefs, intervals,
   scales & modes, chord types, cadences, figured bass, time signatures, tuplets, a
   large tempo/dynamics/articulation/expression glossary incl. French & German,
-  instruments & transposing) - a grouped menu plus a search box that filters across
-  all of it, for finding things directly, not only via practice.
-  Each entry shows the grade that first asks for it. Choosing a grade leaves out what comes
-  later and opens a summary of what that grade asks for (`#reference/grade-4`).
+  instruments & transposing) - an index of topics in groups, with a search box that filters across
+  all of it, for finding things directly, not only via practice. A topic lists its entries
+  a line or so each, and a tap opens where the name comes from or how it is used.
+  The index opens at your own theory grade. Each entry shows the grade that first asks for it, and choosing a grade
+  (`#reference/grade-4.signs`) puts what is new at it first and leaves out what comes
+  later. "Each grade at a glance", at the top of the index, sums up what each grade asks for (`#reference/glance-4`).
 - **Linkable pages**: hash routing (`#reference/keys`, `#explore/harmonic-series`,
   `#learn/g4-key-signatures`) makes individual pages bookmarkable/shareable and the
   back/forward buttons work - with no server-side routing (fine on GitHub Pages).

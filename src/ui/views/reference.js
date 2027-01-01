@@ -2,181 +2,250 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/views/reference.js - the look-up reference.
  *
- * A grouped menu of sections (left) and a content pane (right): pick a section to
- * read it, rather than scrolling one monolith. A search box filters across every
- * section at once; clearing it returns to the selected section.
+ * An index of topics in groups, and a page for each. A page shows its entries a line
+ * or so each, so that the whole list can be scanned, and keeps longer explanations
+ * folded until asked for. The index has a search across every topic and grade, and a
+ * way to what each grade asks for (ui/grade-glance.js).
  *
- * Each entry shows the grade that first asks for it. Choosing a grade opens its
- * summary (ui/grade-glance.js) and leaves out what comes later, and background; the
- * search always covers every grade. The route argument holds both choices:
- * "keys", "grade-4" (its summary) or "grade-4.keys".
+ * Each entry shows the grade that first asks for it. Choosing a grade leaves out what
+ * comes later, and background, and puts what is new at it first. The index opens at
+ * the learner's own theory grade. The route argument is the grade, the page or both:
+ * "all" or "grade-4" (the index), "keys" or "grade-4.keys" (a topic), and "glance-6" or
+ * "grade-4.glance-6" (what Grade 6 asks for, with the index still at Grade 4).
  *
- * Sections come from `content.reference` (each with a `group` for the menu),
- * built from the same data the drills use.
+ * Sections come from `content.reference`, built from the same data the drills use.
  *
  * Default export: the module's API object.
  */
+import C from "../components.js";
 import notation from "../../notation.js";
 import lessonExample from "../lesson-example.js";
 import gradeGlance from "../grade-glance.js";
 import gradeIntro from "../grade-intro.js";
 import referenceGrades from "../../content/reference-grades.js";
 
+const ALL = "all";
+// A search that finds more entries than this lists only the topics they are in, to open one by one.
+const FEW_RESULTS = 12;
+
+const html = (markup) => /** @type {HTMLElement} */ (C.el(markup));
+
 /** Lower case, with signs as they are typed, so "bb" and "B♭" find each other. */
 const searchable = (s) => String(s).toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b");
+const contains = (text, q) => searchable(text).includes(searchable(q));
 
 // The section with only the entries that `keep(key, texts)` accepts, or null if none.
 function narrowed(section, keep) {
   const [field, entries] = section.type === "table"
     ? ["rows", section.rows.filter((r) => keep(r[0], r))]
-    : ["items", section.items.filter((it) => keep(it.term, [it.term, it.def]))];
+    : ["items", section.items.filter((it) => keep(it.term, [it.term, it.def, it.more || ""]))];
   return entries.length ? Object.assign({}, section, { [field]: entries }) : null;
 }
 
+// The entries that match, or the whole section where its title does or only its note does.
 function matches(section, q) {
-  if (!q) return section;
-  const needle = searchable(q);
-  const hit = (s) => searchable(s).includes(needle);
-  return narrowed(section, (key, texts) => texts.some(hit) || hit(section.title));
+  if (!q || contains(section.title, q)) return section;
+  return narrowed(section, (key, texts) => texts.some((text) => contains(text, q)))
+    || ([section.lead, section.note].some((text) => text && contains(text, q)) ? section : null);
 }
 
-const upTo = (section, grade) => narrowed(section, (key) => referenceGrades.of(section.id, key).some((g) => g.grade <= grade));
+const gradesOf = (section, key) => referenceGrades.of(section.id, key);
+const countOf = (section) => referenceGrades.keysOf(section).length;
+const isAsked = (section, key, grade) => gradesOf(section, key).some((g) => g.grade <= grade);
+const isNew = (section, key, grade) => gradesOf(section, key).some((g) => g.grade === grade);
+const upTo = (section, grade) => narrowed(section, (key) => isAsked(section, key, grade));
+const addedAt = (section, grade) => narrowed(section, (key) => isNew(section, key, grade));
+const earlierThan = (section, grade) => narrowed(section, (key) => isAsked(section, key, grade) && !isNew(section, key, grade));
+const firstGrade = (section) => Math.min(...referenceGrades.keysOf(section).flatMap((key) => gradesOf(section, key).map((g) => g.grade)));
 
-function parseArg({ grades, reference }, arg) {
-  const parts = typeof arg === "string" ? arg.split(".") : [];
-  const id = parts[parts.length - 1];
-  return { grade: gradeIntro.gradeOf({ grades }, parts[0]), id: reference.some((s) => s.id === id) ? id : "" };
+/** The choices a route argument makes: a grade or null for every one, and a topic or a grade's summary, if any. */
+function parseArg(ctx, arg) {
+  if (!arg) {
+    const { grade, gradeChosen } = ctx.store.settings();
+    return { grade: gradeChosen ? grade : null, topic: null, glance: null };
+  }
+  const parts = String(arg).split(".");
+  const last = parts[parts.length - 1];
+  return {
+    grade: gradeIntro.gradeOf(ctx.content, parts[0]),
+    topic: ctx.content.reference.find((s) => s.id === last) || null,
+    glance: (ctx.content.grades.find((g) => gradeIntro.glanceRoute(g.grade) === last) || { grade: null }).grade,
+  };
 }
 
-const argFor = (grade, id) => [grade && gradeIntro.route(grade), id].filter(Boolean).join(".");
+const argFor = (grade, page) => [grade && gradeIntro.route(grade), page].filter(Boolean).join(".") || ALL;
 
 function signs(names) {
   if (!names) return "";
   return `<span class="ref-sign">${[].concat(names).map(notation.glyphBeside).join(" ")}</span>`;
 }
 
+// The grade that first asks for an entry, marked as new where that is `grade`.
+function gradeTags(section, key, grade) {
+  return gradesOf(section, key).map((g) => {
+    const added = g.grade === grade;
+    const name = C.gradeLabel(g.grade);
+    return `<span class="ref-grade${added ? " is-new" : ""}">${g.part} <span aria-hidden="true">${added ? "new" : `G${g.grade}`}</span><span class="sr-only">${added ? `new at ${name}` : name}</span></span>`;
+  }).join(" ");
+}
+
+function entryHtml(section, item, { q, graded }) {
+  const line = `<span class="ref-entry-name">${item.term}${signs(item.glyph)}</span>
+    <span class="ref-entry-def">${item.def}</span>
+    <span class="ref-entry-grade">${graded ? gradeTags(section, item.term) : ""}</span>`;
+  if (!item.more) return `<li class="ref-entry"><div class="ref-entry-line">${line}</div></li>`;
+  // Opened where a search found only the folded text, to show what it matched.
+  const open = q && contains(item.more, q) && ![item.term, item.def, section.title].some((text) => contains(text, q));
+  return `<li class="ref-entry"><details${open ? " open" : ""}><summary class="ref-entry-line">${line}</summary><p>${item.more}</p></details></li>`;
+}
+
+const entryList = (section, shown) => `<ul class="ref-entries">${section.items.map((item) => entryHtml(section, item, shown)).join("")}</ul>`;
+
+// Lets the longest words break, so that the table fits a narrow phone.
+const breakable = (cell) => cell.replace(/(demi)(?=semi)|(sub|super)(?=dominant|mediant|tonic)/gi, "$&&shy;");
+
+function tableHtml(section, grade) {
+  const head = section.columns.map((c) => `<th>${c}</th>`).join("");
+  const body = section.rows.map(([key, ...cells]) => {
+    const tags = gradeTags(section, key, grade);
+    return `<tr><td class="ref-key">${breakable(key)}${signs(section.glyphs && section.glyphs[key])}${tags && ` <span class="ref-key-grade">${tags}</span>`}</td>`
+      + `${cells.map((cell) => `<td>${breakable(cell)}</td>`).join("")}</tr>`;
+  }).join("");
+  return `<div class="ref-table-wrap"><table class="ref-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+const entriesHtml = (section, { grade = null, q = "", graded = true } = {}) => (section.type === "table" ? tableHtml(section, grade) : entryList(section, { q, graded }));
+
+// What a grade adds, then what earlier ones asked for.
+function entriesByGrade(section, grade) {
+  const added = addedAt(section, grade);
+  const earlier = earlierThan(section, grade);
+  const block = (title, part, shown) => (part ? `<h2 class="card-title">${title}</h2>${entriesHtml(part, shown)}` : "");
+  return block(`New at ${C.gradeLabel(grade)}`, added, { grade, graded: false })
+    + block(added ? "From earlier grades" : `From earlier grades, with nothing new at ${C.gradeLabel(grade)}`, earlier, {});
+}
+
+// Fills `el` with a section: what its entries can't be read without, its longer note, folded, and its entries.
+function fill(ctx, el, section, { grade = null, q = "" }) {
+  const add = (markup) => el.insertAdjacentHTML("beforeend", markup);
+  if (section.lead) add(`<p class="ref-lead">${section.lead}</p>`);
+  if (section.note) add(`<details class="more-about"><summary>More about this</summary><p class="ref-note">${section.note}</p></details>`);
+  add(grade > 1 ? entriesByGrade(section, grade) : entriesHtml(section, { q }));
+  if (section.examples) el.appendChild(lessonExample.list(ctx, section.examples));
+  return el;
+}
+
+const gradeKey = (sections, grade) => (sections.some((s) => upTo(s, Infinity))
+  ? `<p class="muted text-small"><span class="ref-grade">G1</span> means the exam first asks for it at Grade 1.${grade ? "" : " Entries with no grade are background."}</p>` : "");
+
 function render(main, ctx, arg) {
-  const C = ctx.C;
   const all = ctx.content.reference;
-  const wanted = parseArg(ctx.content, arg);
-  const { grade } = wanted;
+  const { grade, topic, glance } = parseArg(ctx, arg);
   const sections = grade ? all.map((s) => upTo(s, grade)).filter(Boolean) : all;
-  // With a grade chosen, no section means the grade's summary.
-  const selected = sections.find((s) => s.id === wanted.id) || (grade ? null : sections[0]);
-  const selectedId = selected ? selected.id : "";
+  const selected = topic && sections.find((s) => s.id === topic.id);
+  const go = (toGrade, page) => ctx.router.navigate("reference", argFor(toGrade, page), { force: true });
 
-  const view = C.el(`
-      <div class="view">
-        <h1 tabindex="-1">Reference</h1>
-        <p class="muted">Pick a topic, or search every grade. Choose a grade to see what it asks for at a glance.</p>
-        <div class="ref-tools">
-          <input type="search" id="ref-search" class="ref-search" placeholder="Search - e.g. dolce, 6/8, dominant, E major" aria-label="Search the reference">
-        </div>
-        <p class="muted text-small"><span class="ref-grade">G4</span> means the exam first asks for it at Grade 4. Entries with no grade are background.</p>
-        <div class="ref-layout">
-          <nav class="ref-menu" id="ref-menu" aria-label="Reference topics"></nav>
-          <div class="ref-content" id="ref-content"></div>
-        </div>
-      </div>`);
-  main.appendChild(view);
+  const view = main.appendChild(html(`<div class="view reference-view"></div>`));
+  const tools = html(`<div class="ref-tools"></div>`);
 
-  const menu = view.querySelector("#ref-menu");
-  const content = view.querySelector("#ref-content");
-  const input = view.querySelector("#ref-search");
+  function gradeField() {
+    const field = /** @type {HTMLElement} */ (C.selectField("ref-grade", "Grades to show",
+      [["", "Every grade"], ...ctx.content.grades.map((g) => [String(g.grade), `Up to ${C.gradeLabel(g.grade)}`])],
+      grade ? String(grade) : "", (value) => {
+        go(Number(value), topic && topic.id);
+        C.focus(document.getElementById("ref-grade"));
+      }));
+    field.querySelector("span").className = "sr-only";
+    return field;
+  }
 
-  view.querySelector(".ref-tools").appendChild(C.selectField("ref-grade", "Show",
-    [["", "Everything"], ...ctx.content.grades.map((g) => [String(g.grade), `Up to ${C.gradeLabel(g.grade)}`])],
-    grade ? String(grade) : "", (value) => {
-      ctx.router.navigate("reference", argFor(Number(value), wanted.id) || undefined, { force: true });
-      C.focus(document.getElementById("ref-grade"));
-    }));
-
-  // Build the grouped menu.
-  const groups = [];
-  sections.forEach((s) => {
-    let g = groups.find((x) => x.name === s.group);
-    if (!g) { g = { name: s.group || "Reference", items: [] }; groups.push(g); }
-    g.items.push(s);
-  });
-  if (grade) groups.unshift({ name: C.gradeLabel(grade), items: [{ id: "", title: "At a glance" }] });
-  groups.forEach((g) => {
-    menu.appendChild(C.el(`<div class="ref-menu-group">${g.name}</div>`));
-    g.items.forEach((s) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ref-menu-item" + (s.id === selectedId ? " active" : "");
-      b.dataset.id = s.id;
-      b.textContent = s.title;
-      // Navigate so the URL reflects the section (linkable + back-button).
-      b.addEventListener("click", () => ctx.router.navigate("reference", argFor(grade, s.id)));
-      menu.appendChild(b);
-    });
+  const glancePicker = () => C.gradePicker(ctx.content.grades, {
+    label: "Each grade at a glance", selected: glance, onPick: (g) => go(grade, gradeIntro.glanceRoute(g)),
   });
 
-  function markActive() {
-    [...menu.querySelectorAll(".ref-menu-item")].forEach((b) => {
-      const on = b.dataset.id === selectedId && !input.value.trim();
-      b.classList.toggle("active", on);
-      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  // Buttons to topics, each with the number of its entries that `forGrade` adds.
+  function tiles(list, forGrade = grade) {
+    const el = html(`<div class="ref-tiles"></div>`);
+    list.forEach((s) => {
+      const added = forGrade > 1 && addedAt(s, forGrade);
+      const tile = html(`<button type="button" class="ref-tile" data-id="${s.id}"><span>${s.title}</span>${added ? ` <span class="ref-tile-new">${countOf(added)} new</span>` : ""}</button>`);
+      tile.addEventListener("click", () => go(forGrade, s.id));
+      el.appendChild(tile);
     });
+    return el;
   }
 
-  // The grade that first asks for an entry, marked as new where that is the one chosen.
-  function gradeTags(s, key) {
-    return referenceGrades.of(s.id, key).map((g) => {
-      const isNew = g.grade === grade;
-      const [seen, read] = isNew ? ["new", `new at ${C.gradeLabel(g.grade)}`] : [`G${g.grade}`, C.gradeLabel(g.grade)];
-      return `<span class="ref-grade${isNew ? " is-new" : ""}">${g.part} <span aria-hidden="true">${seen}</span><span class="sr-only">${read}</span></span>`;
-    }).join(" ");
+  const group = (title, ...body) => [html(`<h2 class="ref-group">${title}</h2>`), ...body];
+
+  function back(from) {
+    return C.button("← Reference", () => {
+      go(grade);
+      C.focus(document.querySelector(from));
+    }, { className: "ghost" });
   }
 
-  function sectionEl(s) {
-    const card = C.el(`<div class="card ref-section"><h2 class="card-title">${s.title}</h2></div>`);
-    if (s.note) card.appendChild(C.el(`<p class="ref-note">${s.note}</p>`));
-    if (s.type === "table") {
-      const graded = s.rows.some((r) => referenceGrades.of(s.id, r[0]).length);
-      // Beside the entry's name, where a phone shows it without scrolling the table.
-      const [first, ...others] = s.columns;
-      const head = [first, ...(graded ? ["Grade"] : []), ...others].map((c) => `<th>${c}</th>`).join("");
-      const body = s.rows.map((r) => `<tr>${r.map((cell, i) => (i === 0
-        ? `<td class="ref-key">${cell}${signs(s.glyphs && s.glyphs[cell])}</td>${graded ? `<td>${gradeTags(s, cell)}</td>` : ""}`
-        : `<td>${cell}</td>`)).join("")}</tr>`).join("");
-      card.appendChild(C.el(`<div class="ref-table-wrap"><table class="ref-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`));
-    } else {
-      card.appendChild(C.el(gradeGlance.termList(s.items.map((it) => [`${it.term}${signs(it.glyph)} ${gradeTags(s, it.term)}`, it.def]))));
-    }
-    if (s.examples) card.appendChild(lessonExample.list(ctx, s.examples));
-    return card;
+  if (glance) {
+    const added = all.filter((s) => addedAt(s, glance));
+    tools.append(back(`.ref-glance [aria-label="${C.gradeLabel(glance)}"]`));
+    view.append(tools, html(`<h1 tabindex="-1">${C.gradeLabel(glance)} at a glance</h1>`), glancePicker(), gradeGlance.panel(ctx, glance),
+      ...group(`Lists with something new at ${C.gradeLabel(glance)}`, tiles(added, glance)));
+    return;
+  }
+  if (selected) {
+    tools.append(back(`.ref-tile[data-id="${selected.id}"]`), gradeField());
+    view.append(tools, html(`<h1 tabindex="-1">${selected.title}</h1>`), fill(ctx, html(`<div class="card ref-section"></div>`), selected, { grade }));
+    view.insertAdjacentHTML("beforeend", gradeKey([selected], grade));
+    const others = sections.filter((s) => s.group === selected.group && s !== selected);
+    if (others.length) view.append(...group(`Also in ${selected.group}`, tiles(others)));
+    return;
   }
 
-  function showSelected() {
+  const input = /** @type {HTMLInputElement} */ (html(`<input type="search" id="ref-search" class="ref-search" placeholder="Search every grade" aria-label="Search the reference, every grade">`));
+  tools.append(input, gradeField());
+  const content = html(`<div id="ref-content"></div>`);
+  view.append(html(`<h1 tabindex="-1">Reference</h1>`), tools, content);
+
+  // Where a link or a change of grade asked for a topic that the grade doesn't have.
+  function missingNote() {
+    const first = firstGrade(topic);
+    const known = Number.isFinite(first);
+    const note = html(`<p class="ref-missing">${topic.title}: ${known ? `first asked for at ${C.gradeLabel(first)}` : "background, which no exam asks for"}. </p>`);
+    note.appendChild(C.button("Show it", () => go(known ? first : null, topic.id), { className: "ghost", ariaLabel: `Show ${topic.title}` }));
+    return note;
+  }
+
+  function showIndex() {
     C.clear(content);
-    if (selected) content.appendChild(sectionEl(selected));
-    else if (grade) content.appendChild(gradeGlance.panel(ctx, grade));
+    if (topic) content.appendChild(missingNote());
+    const glances = html(`<section class="ref-glance"></section>`);
+    glances.append(...group("Each grade at a glance", glancePicker()));
+    content.appendChild(glances);
+    [...new Set(sections.map((s) => s.group))].forEach((name) => {
+      content.append(...group(name, tiles(sections.filter((s) => s.group === name))));
+    });
   }
 
   function showSearch(q) {
     C.clear(content);
     const shown = all.map((s) => matches(s, q)).filter(Boolean);
-    if (!shown.length) {
-      content.appendChild(C.el(`<p class="muted">No matches for "${C.escapeHtml(q)}".</p>`));
-      C.announce(`No matches for "${q}".`);
-      return;
-    }
-    const countMsg = `${shown.length} section${shown.length === 1 ? "" : "s"} match "${q}".`;
-    content.appendChild(C.el(`<p class="muted ref-result-count">${C.escapeHtml(countMsg)}</p>`));
-    shown.forEach((s) => content.appendChild(sectionEl(s)));
-    C.announce(countMsg);
+    const message = shown.length ? `"${q}" is in ${shown.length} topic${shown.length === 1 ? "" : "s"}.` : `No matches for "${q}".`;
+    content.appendChild(html(`<p class="muted ref-result-count">${C.escapeHtml(message)}</p>`));
+    const few = shown.reduce((total, s) => total + countOf(s), 0) <= FEW_RESULTS;
+    shown.forEach((s) => {
+      const result = html(`<details class="card ref-section ref-result"${few ? " open" : ""}><summary><h2 class="card-title">${s.title}</h2> <span class="muted text-small">${countOf(s)}</span></summary></details>`);
+      content.appendChild(fill(ctx, result, s, { q }));
+    });
+    content.insertAdjacentHTML("beforeend", gradeKey(shown, null));
+    C.announce(message);
   }
 
   input.addEventListener("input", () => {
     const q = input.value.trim();
-    markActive();
     if (q) showSearch(q);
-    else showSelected();
+    else showIndex();
   });
 
-  showSelected();
+  showIndex();
 }
 
 const api = { render, matches };

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { bootApp, buttonByText, chooseInHeader, fakeStore } from "./app-harness.js";
+import { bootApp, buttonByText, chooseGrade, fakeStore } from "./app-harness.js";
 
 const { content, quizResume, state, storage, trends } = globalThis.MTT;
 const NOW = 1700000000000;
@@ -58,7 +58,7 @@ describe("DOM - Initial Grade", () => {
     expect(text(".level-card")).toMatch(/Aural practice\s*Initial Grade/);
     inst.router.navigate("aural");
     expect(document.getElementById("aural-grade-select").selectedOptions[0].textContent).toBe("Initial");
-    chooseInHeader(3, "aural-grade-select");
+    chooseGrade(3, "aural-grade-select");
     expect(inst.store.gradeFor("aural")).toBe(3);
   });
 
@@ -77,12 +77,12 @@ describe("DOM - Initial Grade", () => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     inst.router.navigate("quiz", { curriculum: "aural" });
     const view = document.querySelector("#main .view");
-    chooseInHeader(5);
+    chooseGrade(5);
     expect(ask).not.toHaveBeenCalled();
     expect(document.querySelector("#main .view")).toBe(view);
     expect(inst.store.gradeFor("written")).toBe(5);
     inst.router.navigate("quiz", { curriculum: "written" });
-    chooseInHeader(2);
+    chooseGrade(2);
     expect(ask).toHaveBeenCalled();
   });
 
@@ -95,9 +95,9 @@ describe("DOM - Initial Grade", () => {
     inst.router.refresh();
     buttonByText(/^Resume$/).click();
     expect(saved().settings.grade).toBe(3);
-    chooseInHeader(5);
+    chooseGrade(5);
     expect(ask).not.toHaveBeenCalled();
-    chooseInHeader(5, "aural-grade-select");
+    chooseGrade(5, "aural-grade-select");
     expect(ask).toHaveBeenCalled();
     expect(inst.store.gradeFor("aural")).toBe(0);
   });

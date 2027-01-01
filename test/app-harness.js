@@ -85,11 +85,18 @@ export async function openProgressBars() {
   await vi.waitFor(() => rows.forEach((row) => expect(row.querySelector(".skill-list")).toBeTruthy()));
 }
 
-/** Chooses a grade in the header, for theory unless `id` is the aural select's. */
-export function chooseInHeader(grade, id = "grade-select") {
+/** Chooses a grade in the select `id`, by default the header's for theory. */
+export function chooseGrade(grade, id = "grade-select") {
   const select = /** @type {HTMLSelectElement} */ (document.getElementById(id));
   select.value = String(grade);
   select.dispatchEvent(new window.Event("change"));
+}
+
+/** Types `q` in the Reference's search. */
+export function searchReference(q) {
+  const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
+  input.value = q;
+  input.dispatchEvent(new window.Event("input"));
 }
 
 export const main = () => document.getElementById("main");
