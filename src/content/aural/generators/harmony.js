@@ -161,7 +161,7 @@ const INVERTIBLE = [1, 2, 5];
 // a real excerpt whose cadence a human analysis labels.
 function auralCadenceQuestion(rng, count, grade) {
   const types = AURAL_CADENCES.slice(0, count).map((c) => c.type);
-  const excerpts = S.excerpts.matching("cadence",
+  const excerpts = S.excerpts.lasting("cadence",
     (ex) => types.includes(ex.facts.cadence.type) && cadenceInSyllabus(ex.facts.cadence, grade) && fitsKeyChord(ex));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
   if (stage === "transfer") {
@@ -334,7 +334,7 @@ function modulationsForKey(key) {
 // be major or minor.
 const FEWEST_MODULATING = 2;
 function modulationStimulus(rng, grade, mode, homeKeys, movesFor) {
-  const excerpts = S.excerpts.matching("modulation", (ex) => ex.facts.modulation.from.mode === mode && fitsKeyChord(ex));
+  const excerpts = S.excerpts.lasting("modulation", (ex) => ex.facts.modulation.from.mode === mode && fitsKeyChord(ex));
   const relationOf = (ex) => ex.facts.modulation.relation;
   const relations = movesFor(homeKeys[0]).map((move) => move.relation);
   // Only two pieces move to the subdominant from a major key, so half the questions

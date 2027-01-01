@@ -71,7 +71,6 @@ let _player = null;
 const _requested = new Set(); // scripts
 const _failed = new Set(); // scripts
 const _prepared = new Set(); // instruments whose samples are decoded, or being decoded
-const _clicks = new Set(); // clicks that have not yet ended
 
 function vendorLoaded(name) {
   return typeof globalThis.WebAudioFontPlayer === "function" &&
@@ -227,14 +226,6 @@ function note(n, dur) {
   queueNote(ctx, PIANO, toMidi(n), ctx.currentTime + START_LEAD_SEC, dur, null, 1.0);
 }
 
-function queueClick(ctx, when, vel) {
-  try {
-    const source = click.play(ctx, _masterGain, when, vel);
-    source.onended = function () { _clicks.delete(source); };
-    _clicks.add(source);
-  } catch { /* as for a note */ }
-}
-
 // Groups of notes, each { at, secs, notes, vel, isChord, player, isClick } with its start and length
 // in seconds. The piano stands in for a `player` that is not ready.
 function events(list) {
@@ -243,7 +234,7 @@ function events(list) {
   const t0 = ctx.currentTime + START_LEAD_SEC;
   const ready = new Set(list.map((e) => e.player).filter((name) => name && isReady(name)));
   list.forEach(function ({ at, secs, notes, vel, isChord, player, isClick }) {
-    if (isClick) queueClick(ctx, t0 + at, vel);
+    if (isClick) click.play(ctx, _masterGain, t0 + at, vel);
     const vol = vel != null ? vel : (isChord ? 0.7 : 1.0);
     notes.forEach(function (n) { queueNote(ctx, ready.has(player) ? player : PIANO, toMidi(n), t0 + at, secs, vel, vol); });
   });
@@ -253,8 +244,6 @@ function cancel() {
   if (_ctx && _player) {
     try { _player.cancelQueue(_ctx); } catch { /* ignore */ }
   }
-  _clicks.forEach(function (source) { source.stop(); });
-  _clicks.clear();
 }
 
 function unlock() {

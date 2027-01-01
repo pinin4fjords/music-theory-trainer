@@ -507,15 +507,19 @@ function reviewOf(rng, score) {
 
 // --- Playing -------------------------------------------------------------------
 
-// Seconds to a crotchet, from the speed the tempo heading suggests.
+// Seconds to a beat, from the speed the tempo heading suggests.
 /** @type {[RegExp, number][]} */
 const PACE = [[/prest|vivace/i, 0.42], [/allegr/i, 0.5], [/andant|moderat|menuet|minuet/i, 0.75], [/adagio|larg|lento/i, 1.1]];
+// The shortest a note may last, in seconds, before the whole passage slows down.
+const SHORTEST_NOTE = 0.1;
 function soundOf(score) {
-  const beatSec = (PACE.find(([word]) => word.test(score.tempo)) || [/./, 0.65])[1];
   const T = RM.valueTicks("q");
-  const events = reading.heard(score).map(({ at, ticks, midi, part }) => ({ at: at / T, beats: ticks / T, notes: [midi], player: score.parts[part].instrument.player }))
+  const perBeat = (PACE.find(([word]) => word.test(score.tempo)) || [/./, 0.65])[1];
+  const events = reading.heard(score).map(({ at, ticks, midi, part, sound }) => ({ at: at / T, beats: ticks / T, notes: [midi], sound, player: score.parts[part].instrument.player }))
     .sort((a, b) => a.at - b.at);
-  return () => audio.events(events, beatSec);
+  // The beat of 3/8 is felt as the whole bar.
+  const crotchetSec = (perBeat * T) / RM.metre(score.metre).beamUnit;
+  return () => audio.events(events, Math.max(crotchetSec, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats))));
 }
 
 // --- A set ------------------------------------------------------------------------------------

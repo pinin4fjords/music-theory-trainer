@@ -46,17 +46,17 @@ const METRE_BARS = { "2/4": [8, 12], "3/4": [6, 8], "4/4": [4, 6], "6/8": [8] };
 // be known by its length.
 const FEWEST_BEATS = 16;
 const LEAST_SEC = 10;
-const TAPPED_BPM = [60, 120];
-const tappable = (bpm) => Math.min(TAPPED_BPM[1], Math.max(TAPPED_BPM[0], bpm));
+const TAPPED_BPM = { slowest: 60, fastest: 120 };
 const beatsIn = (ex) => S.excerpts.bars(ex) * ex.beatsPerBar;
 // The beats a minute to tap an excerpt at.
-const tappedBpm = (ex) => tappable(S.excerpts.speed(ex) / ex.beatUnit);
-const longEnough = (ex) => beatsIn(ex) >= FEWEST_BEATS && (beatsIn(ex) * 60) / tappedBpm(ex) >= LEAST_SEC;
+const tappedBpm = (ex) => Math.min(TAPPED_BPM.fastest, S.excerpts.speed(ex) / ex.beatUnit);
+const suitsTapping = (ex) => beatsIn(ex) >= FEWEST_BEATS && tappedBpm(ex) >= TAPPED_BPM.slowest
+  && (beatsIn(ex) * 60) / tappedBpm(ex) >= LEAST_SEC;
 
 // A phrase or excerpt in one of `metres`, for a question about its metre, and the beats
 // a minute to play it at.
 function metreStimulus(rng, grade, metres) {
-  const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && longEnough(ex));
+  const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && suitsTapping(ex));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.metre);
@@ -218,10 +218,13 @@ function clapBackQuestion(rng, grade, allowCompound) {
 
 function excerptClap(rng, ex, stage, opts) {
   return clapQuestion(rng, { signature: ex.facts.clap.metre, bars: ex.facts.clap.bars, notes: ex.facts.clap.notes,
-    crotchetSec: 60 / tappable(ex.tempo.bpm), stage, stim: S.excerptStimulus(ex), ...opts });
+    crotchetSec: 60 / S.excerpts.speed(ex), stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
 const staffBlock = (signature, bars, namesTime = true) => `<div class="staff-wrap">${rhythmStaff(signature, bars, namesTime)}</div>`;
+
+// Seconds to a crotchet that hands can keep up with, and that two bars can be remembered at.
+const CLAPPED_SEC = { shortest: 0.5, longest: 1 };
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches. `namesTime` is false where the next
@@ -230,7 +233,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
   const compound = signature === "6/8";
   const beatsPerBar = compound ? 3 : Number(signature.split("/")[0]);
   const durations = [].concat(...bars);
-  const beatSec = Math.min(0.6, crotchetSec);
+  const beatSec = Math.min(CLAPPED_SEC.longest, Math.max(CLAPPED_SEC.shortest, crotchetSec));
   return {
     prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
     audio: function () { audio.sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar, compound)); },

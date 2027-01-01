@@ -24,9 +24,9 @@ describe("the music of every listening question", () => {
       events.mockClear();
       (q.audio || q.micTask.playFn)();
       const [list] = events.mock.calls[0];
-      const seconds = Math.max(...list.map((e) => e.at + e.beats));
+      const seconds = performance.end(list);
       const where = `${i}: ${q.meta.stimulus.excerptId || "composed"}`;
-      expect(seconds, where).toBeGreaterThan(4);
+      expect(seconds, where).toBeGreaterThanOrEqual(3.99);
       expect(new Set(list.map((e) => e.at)).size / seconds, where).toBeLessThanOrEqual(8.5);
     }
   });
@@ -50,12 +50,17 @@ describe("the speed of a performance", () => {
 });
 
 describe("staccato", () => {
+  it("holds a long note, so that the music does not stop under it", () => {
+    const [held] = performance.render({ beatsPerBar: 4, events: [{ at: 0, beats: 4, notes: [60] }] }, { tempo: { bpm: 60 }, articulation: "staccato" });
+    expect(held.beats * held.sound).toBeGreaterThan(2);
+  });
+
   it("leaves a silence after every note, in the accompaniment as in the tune", () => {
     for (let i = 0; i < 20; i++) {
       const { score } = stimulus.phrase(rng.create(`staccato-${i}`), {});
       for (const e of performance.render(score, { tempo: { bpm: 80 }, articulation: "staccato" })) {
-        expect(e.sound).toBeLessThanOrEqual(0.5);
-        expect(e.beats * e.sound).toBeLessThanOrEqual(0.2);
+        expect(e.sound).toBeLessThanOrEqual(0.6);
+        if (e.beats < 1) expect(e.beats * e.sound).toBeLessThanOrEqual(0.2);
       }
     }
   });

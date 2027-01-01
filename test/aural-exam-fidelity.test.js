@@ -57,7 +57,7 @@ describe("the metre of a passage", () => {
       const id = rhythmGen.g7TimeSigQuestion(r).meta.stimulus.excerptId;
       if (!id) continue;
       const ex = excerpts.byId(id);
-      const seconds = (excerpts.bars(ex) * ex.beatsPerBar * 60) / Math.min(120, Math.max(60, excerpts.speed(ex) / ex.beatUnit));
+      const seconds = (excerpts.bars(ex) * ex.beatsPerBar * 60) / Math.min(120, excerpts.speed(ex) / ex.beatUnit);
       expect(seconds, id).toBeGreaterThanOrEqual(9.99);
     }
   });

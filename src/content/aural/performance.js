@@ -32,10 +32,11 @@
  * Default export: the module's API object.
  */
 
-// The fraction of a note that sounds. A staccato one is never longer than STACCATO_SEC,
-// however long it is written.
+// The fraction of a note that sounds. A staccato one is never longer than STACCATO_SEC, except
+// that one written longer than LONGEST_DOTTED crotchets is held, only not joined to the next.
 const ARTICULATION_SOUND = { legato: 1.0, detached: 0.6, staccato: 0.4 };
 const STACCATO_SEC = 0.15;
+const LONGEST_DOTTED = 1.5;
 const ACCOMPANIMENT_SOUND = 0.85;
 const VOICE_WEIGHT = { melody: 1.0, inner: 0.55, bass: 0.7 };
 const LEVEL = { pp: 0.18, p: 0.3, mp: 0.45, mf: 0.6, f: 0.8, ff: 1.0 };
@@ -119,9 +120,9 @@ function dynamicCurve(score, dynamics) {
 }
 
 // The fraction of a note `secs` long that sounds.
-function soundingPart(articulation, voice, secs) {
+function soundingPart(articulation, voice, beats, secs) {
   const part = ARTICULATION_SOUND[articulation];
-  if (articulation === "staccato") return Math.min(part, STACCATO_SEC / secs);
+  if (articulation === "staccato") return beats > LONGEST_DOTTED ? ARTICULATION_SOUND.detached : Math.min(part, STACCATO_SEC / secs);
   return voice === "melody" ? part : Math.max(part, ACCOMPANIMENT_SOUND);
 }
 
@@ -141,7 +142,7 @@ function render(score, performance) {
       beats: end - start,
       notes: shift ? e.notes.map((n) => n + shift) : e.notes.slice(),
       vel: vel,
-      sound: soundingPart(perf.articulation || "legato", voice, end - start),
+      sound: soundingPart(perf.articulation || "legato", voice, e.beats, end - start),
     };
   });
 }

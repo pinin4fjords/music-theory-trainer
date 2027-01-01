@@ -24,7 +24,8 @@
  *   read(extract) -> { parts, bars, barTicks, metre, ... }: each part has its
  *        `instrument`, `clef`, `sig` and `voices`, lists of events { at, ticks, bar, notes,
  *        sounding, ... }, of which `line` is the first
- *   heard(score) -> the notes heard, { at, ticks, midi, part } with `part` an index: a tie
+ *   heard(score) -> the notes heard, { at, ticks, midi, part, sound } with `part` an index and
+ *        `sound` as staff-sound.js soundingPart() gives it: a tie
  *        makes one note, and one tied from before the passage is left out
  *   slurs(events) -> a voice's slurs as [first, last], null at an end that is outside the passage
  *   hairpins(events) -> its hairpins as [first, last, "cresc" or "dim"], `last` null where one goes
@@ -37,6 +38,7 @@
  */
 import M from "../music.js";
 import RM from "../rhythm-model.js";
+import staffSound from "../staff-sound.js";
 import chordsInKey from "./chords-in-key.js";
 import instrumentsData from "./data/score-instruments.js";
 
@@ -160,6 +162,10 @@ function heard(score) {
   return score.parts.flatMap(({ voices }, part) => {
     const notes = [];
     const tiedTo = new Map(); // moment and pitch -> the notes tied on to there
+    const sounds = new Map(voices.flatMap((voice) => {
+      const over = slurs(voice);
+      return voice.map((e, i) => [e, staffSound.soundingPart(e.articulations, staffSound.slurAt(over, i))]);
+    }));
     voices.flat().filter((e) => e.notes.length).sort((a, b) => a.at - b.at).forEach((e) => {
       const end = Math.round(e.at + e.ticks);
       e.sounding.forEach((n, i) => {
@@ -169,7 +175,7 @@ function heard(score) {
         // A unison that two voices hold is one tie to both, unless each has its own.
         let note = tied.length > 1 ? tied.pop() : tied[0];
         if (note) note.ticks = Math.max(note.ticks, end - note.at);
-        else notes.push(note = { at: e.at, ticks: end - e.at, midi, part });
+        else notes.push(note = { at: e.at, ticks: end - e.at, midi, part, sound: sounds.get(e) });
         if (!e.tie && !(e.ties && e.ties.includes(i))) return;
         const key = `${end} ${midi}`;
         tiedTo.set(key, [...(tiedTo.get(key) || []), note]);

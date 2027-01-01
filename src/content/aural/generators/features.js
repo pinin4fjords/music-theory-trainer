@@ -33,6 +33,7 @@ const { meta } = S;
 // Performance settings unrelated to the question, drawn from the rng so
 // they vary freely and never track the answer.
 function freeTempo(rng) { return { bpm: rng.int(80, 116) }; }
+const tempoOf = (rng, stim) => (stim.source.excerpt ? S.excerptTempo(stim.source.excerpt) : freeTempo(rng));
 function freeArticulation(rng) { return pick(rng, ["legato", "detached"]); }
 function freeLevel(rng) { return pick(rng, ["mp", "mf"]); }
 
@@ -113,7 +114,7 @@ function dynamicChange(rng, level, to, up, sudden) {
 }
 
 function levelQuestion(rng, grade) {
-  const excerpts = S.excerpts.matching("dynamics", (ex) => ["p", "f"].indexOf(ex.facts.dynamics.level) !== -1 && !ex.facts.dynamics.change);
+  const excerpts = S.excerpts.lasting("dynamics", (ex) => ["p", "f"].indexOf(ex.facts.dynamics.level) !== -1 && !ex.facts.dynamics.change);
   const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
   const stage = S.chooseStage(rng, grade, allowed);
   if (stage === "discriminate") {
@@ -148,7 +149,7 @@ function levelQuestion(rng, grade) {
   const ans = isLoud ? LOUD : QUIET;
   return {
     prompt: `Listen: is this music <strong>loud</strong> or <strong>quiet</strong>?`,
-    audio: S.playable(stim, { dynamics: { level }, tempo: stage === "transfer" ? S.excerptTempo(stim.source.excerpt) : freeTempo(rng), articulation: freeArticulation(rng) }),
+    audio: S.playable(stim, { dynamics: { level }, tempo: tempoOf(rng, stim), articulation: freeArticulation(rng) }),
     choices: choices(rng, ans, [LOUD, QUIET], 2),
     answer: ans,
     explanation: levelExplanation(isLoud)
@@ -158,7 +159,7 @@ function levelQuestion(rng, grade) {
 }
 
 function changeQuestion(rng, grade) {
-  const excerpts = S.excerpts.matching("dynamics", (ex) => ex.facts.dynamics.change === "cresc" || ex.facts.dynamics.change === "dim");
+  const excerpts = S.excerpts.lasting("dynamics", (ex) => ex.facts.dynamics.change === "cresc" || ex.facts.dynamics.change === "dim");
   const allowed = S.withTransfer(["generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
   const stage = S.chooseStage(rng, grade, allowed);
   let stim, d, tempo;
@@ -189,7 +190,7 @@ function changeQuestion(rng, grade) {
 // A change of loudness, sudden or gradual and either way: from the transfer
 // stage a real excerpt whose marks change its level.
 function mannerQuestion(rng, grade) {
-  const excerpts = S.excerpts.matching("dynamics", (ex) => ["cresc", "dim", "sudden"].includes(ex.facts.dynamics.change));
+  const excerpts = S.excerpts.lasting("dynamics", (ex) => ["cresc", "dim", "sudden"].includes(ex.facts.dynamics.change));
   const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts));
   let stim, d, tempo;
   if (stage === "transfer") {
@@ -237,7 +238,7 @@ function articulationExplanation(legato) {
 
 function articulationQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("articulation", EXCERPT_HAS.articulation);
+    const excerpts = S.excerpts.lasting("articulation", EXCERPT_HAS.articulation);
     const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     const level = freeLevel(rng);
@@ -272,7 +273,7 @@ function articulationQuestion(grade) {
     const ans = legato ? LEGATO : STACCATO;
     return {
       prompt: `Listen: are these notes played <strong>smoothly</strong> or <strong>detached</strong>?`,
-      audio: S.playable(stim, { articulation, tempo: stage === "transfer" ? S.excerptTempo(stim.source.excerpt) : freeTempo(rng), dynamics: { level } }),
+      audio: S.playable(stim, { articulation, tempo: tempoOf(rng, stim), dynamics: { level } }),
       choices: choices(rng, ans, [LEGATO, STACCATO], 2),
       answer: ans,
       explanation: articulationExplanation(legato)
@@ -301,7 +302,7 @@ const excerptTempoChange = (ex) => ex.facts.tempoChange || (ex.marks.texts.lengt
 
 function tempoQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("metre", excerptTempoChange);
+    const excerpts = S.excerpts.lasting("metre", excerptTempoChange);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     let stim, change, from, bpm, marking;
@@ -356,7 +357,7 @@ const excerptKey = (ex) => ({ key: ex.facts.key.key, mode: ex.facts.key.mode, ca
 
 function tonalityQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("tonality");
+    const excerpts = S.excerpts.lasting("tonality");
     const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 3 ? ["introduce"] : []), excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     const perf = { tempo: freeTempo(rng), articulation: freeArticulation(rng), dynamics: { level: freeLevel(rng) } };
@@ -424,11 +425,12 @@ function markedCharacterExplanation(ch, marked) {
   return `<b>${ch.name}</b>. The score is marked <em>${marked.marking}</em>: <em>${marked.keyword}</em> means ${marked.meaning}. Listen for how tempo, articulation and accompaniment carry that character.`;
 }
 
-const characterTempo = (rng, ch) => ({ bpm: Math.round(TEMPO_BPM[ch.tempo] * rng.int(88, 112) / 100) });
+// TEMPO_BPM counts beats, which are dotted crotchets in 6/8.
+const characterTempo = (rng, ch) => ({ bpm: Math.round(TEMPO_BPM[ch.tempo] * (ch.metre === "6/8" ? 1.5 : 1) * rng.int(88, 112) / 100) });
 
 function characterQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("character", EXCERPT_HAS.character);
+    const excerpts = S.excerpts.lasting("character", EXCERPT_HAS.character);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     if (stage === "transfer") {
@@ -492,6 +494,13 @@ function chromaticRubato(rng) {
     perf: { tempo: { bpm: rng.int(80, 96), change: "rubato", amount: 0.4 }, articulation: "legato", dynamics: { level: "p", change: "swell", to: "ff" } } };
 }
 
+// `count` note lengths, no two in a row the same.
+function unevenDurations(rng, count) {
+  const out = [];
+  for (let i = 0; i < count; i++) out.push(pick(rng, [0.25, 0.5, 0.75, 1.25].filter((b) => b !== out[i - 1])));
+  return out;
+}
+
 // The fewest beats in which a scale can be taken in.
 const WHOLE_TONE_BEATS = 7;
 
@@ -501,8 +510,7 @@ function wholeToneScale(rng) {
   const start = rng.int(57, 64);
   const top = rng.int(5, 7);
   const steps = [...Array(top + 1).keys(), ...Array.from({ length: rng.int(3, top) }, (_, i) => top - 1 - i)];
-  const durations = drawUntil(() => steps.reduce((all) => [...all, pick(rng, [0.25, 0.5, 0.75, 1.25].filter((b) => b !== all.slice(-1)[0]))], []),
-    (all) => all.reduce((a, b) => a + b) >= WHOLE_TONE_BEATS);
+  const durations = drawUntil(() => unevenDurations(rng, steps.length), (all) => all.reduce((a, b) => a + b) >= WHOLE_TONE_BEATS);
   const accented = rng.shuffle([...steps.keys()]).slice(0, rng.int(2, 4));
   const events = lineEvents(steps.map((step) => start + 2 * step), durations, { voice: "melody" })
     .map((e, i) => Object.assign(e, { accent: accented.includes(i) ? 1.6 : 0.8 }));
@@ -542,7 +550,7 @@ function periodExplanation(period) {
 
 function styleQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("period", EXCERPT_HAS.style);
+    const excerpts = S.excerpts.lasting("period", EXCERPT_HAS.style);
     const stage = excerpts.length && rng.bool(0.7) ? "transfer" : "introduce";
     if (stage === "transfer") {
       const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.period.name);
@@ -627,7 +635,7 @@ function twoLines(rng, bars, given) {
 
 function textureQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("texture", EXCERPT_HAS.texture);
+    const excerpts = S.excerpts.lasting("texture", EXCERPT_HAS.texture);
     const allowed = S.withTransfer(["generalise"], excerpts);
     const stage = S.chooseStage(rng, grade, allowed);
     let stim, type;
@@ -646,7 +654,7 @@ function textureQuestion(grade) {
     const ans = TEXTURES[type];
     return {
       prompt: `Listen to the <strong>texture</strong>: is it a single line, a melody with accompaniment, or two independent moving lines?`,
-      audio: S.playable(stim, { tempo: stage === "transfer" ? S.excerptTempo(stim.source.excerpt) : freeTempo(rng), articulation: "legato", dynamics: { level: "mf" } }),
+      audio: S.playable(stim, { tempo: tempoOf(rng, stim), articulation: "legato", dynamics: { level: "mf" } }),
       choices: choices(rng, ans, Object.values(TEXTURES), 3),
       answer: ans,
       explanation: TEXTURE_EXPLANATION[type] + creditLine(stim),
@@ -731,7 +739,7 @@ function formExplanation(form, sectionBars) {
 
 function structureQuestion(grade) {
   return function (rng) {
-    const excerpts = S.excerpts.matching("structure", EXCERPT_HAS.structure);
+    const excerpts = S.excerpts.lasting("structure", EXCERPT_HAS.structure);
     const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
     let stim, form, perf, sectionBars;
     if (stage === "transfer") {
@@ -794,7 +802,7 @@ const EXCERPT_HAS = {
 // Every excerpt that can answer all of `features` at `grade`, in one of
 // `metres`.
 function excerptsFor(features, metres, grade) {
-  return S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre)
+  return S.excerpts.lasting("metre", (ex) => metres.includes(ex.facts.metre)
     && features.every((f) => EXCERPT_HAS[f](ex, grade)));
 }
 
@@ -1099,7 +1107,7 @@ function describeFeaturesQuestion(grade) {
   const focusNames = spec.focus.map((f) => FEATURE_LABEL[f].toLowerCase());
   const prompt = `Listen to this piece, then describe what stands out in your own words: its ${focusNames.slice(0, -1).join(", ")} or ${focusNames[focusNames.length - 1]}, and anything else you notice.`;
   return function (rng) {
-    const inMetre = S.excerpts.matching("metre", (ex) => spec.metres.includes(ex.facts.metre));
+    const inMetre = S.excerpts.lasting("metre", (ex) => spec.metres.includes(ex.facts.metre));
     const poolOf = (asked) => inMetre.filter((ex) => fits(asked.filter((f) => EXCERPT_HAS[f](ex, grade))));
     // Real music is described only by features it gives every answer to.
     const wide = poolOf(FEATURES);

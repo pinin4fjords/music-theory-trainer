@@ -32,7 +32,7 @@ let scheduled = []; // pending setTimeout ids for multi-phase playback
 let inPhase = false; // a phase scheduled with after() is running
 let endsAt = 0; // when the sound now playing ends (Date.now() time)
 let endTimer = null;
-const voices = new Set(); // synth oscillators and clicks that have not yet ended
+const voices = new Set(); // synth oscillators that have not yet ended
 let steady = []; // the oscillators of the last freqChord()
 
 // While the sampled piano decodes, sounds wait for it rather than switching
@@ -307,16 +307,10 @@ function note(n, dur = 0.6, options) {
   dispatch((s) => s.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
 }
 
-function synthClick(c, when, level) {
-  const source = click.play(c, master, when, level);
-  source.onended = () => voices.delete(source);
-  voices.add(source);
-}
-
 function synthNotes(c, list) {
   const t0 = c.currentTime + START_LEAD_SEC;
   list.forEach(({ at, secs, notes, vel, isChord, isClick }) => {
-    if (isClick) synthClick(c, t0 + at, vel);
+    if (isClick) click.play(c, master, t0 + at, vel);
     const gain = vel != null ? 0.32 * vel : (isChord ? 0.18 : 0.25);
     freqList(notes).forEach((f) => tone(f, t0 + at, secs, gain));
   });
@@ -454,6 +448,7 @@ function halt() {
     try { osc.stop(0); osc.disconnect(); } catch { /* already stopped */ }
   });
   voices.clear();
+  click.stop();
   steady = [];
   pendingSound = null;
   const waiters = readyWaiters;

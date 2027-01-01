@@ -3,8 +3,9 @@
 /* click.js - a short click with no pitch, for counting in.
  *
  * Default export: the module's API object.
- *   play(ctx, output, when, level) -> the source node, started at `when` on ctx's clock.
+ *   play(ctx, output, when, level) -> sounds one at `when` on ctx's clock.
  *                                     `level` is its loudness, from 0 to 1
+ *   stop()                         -> silences every click sounding or still to come
  */
 
 const LENGTH_SEC = 0.05;
@@ -13,6 +14,7 @@ const FADE_SEC = 0.008;
 const BAND = { frequency: 2200, Q: 0.7 };
 
 const noises = new WeakMap(); // one buffer for each context
+const sounding = new Set(); // sources that have not yet ended
 
 function noise(ctx) {
   if (!noises.has(ctx)) {
@@ -38,10 +40,16 @@ function play(ctx, output, when, level) {
   source.connect(band);
   band.connect(gain);
   gain.connect(output);
+  source.onended = () => sounding.delete(source);
   source.start(when);
-  return source;
+  sounding.add(source);
 }
 
-const api = { play };
+function stop() {
+  sounding.forEach((source) => source.stop());
+  sounding.clear();
+}
+
+const api = { play, stop };
 
 export default api;

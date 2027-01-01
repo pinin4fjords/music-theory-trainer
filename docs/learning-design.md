@@ -162,7 +162,7 @@ What the app does for a learner, and why it works that way.
   one tune changed in a single way. What would give an answer away, such as the phrase to
   sing at sight, can be heard once the question is answered.
 - **Aural music goes at a speed that can be followed**: a real piece keeps its own tempo unless that
-  would pack in more notes than an ear can take at one hearing, and then it is slowed. Music
+  would pack in more notes than an ear can take at one hearing, and then it is slowed. One too short to judge isn't used. Music
   to tap along to lasts at least 16 beats and 10 seconds in every time signature, so there is time
   to find the beat and its length is no clue. A staccato performance shortens the accompaniment as
   well as the tune, or the held chords would cover the gaps.

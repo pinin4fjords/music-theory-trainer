@@ -6,12 +6,17 @@
  *   soundOf(spec, players?) -> the event list audio.events() plays for a StaffSpec
  *                    (notation.js), timed in crotchet beats from the start:
  *                    every voice of every stave, ties joined and tuplets
- *                    squeezed, and staccato notes cut short. Ornaments and grace
- *                    notes are not played out.
+ *                    squeezed, staccato notes cut short and slurred ones joined.
+ *                    Ornaments and grace notes are not played out.
  *                    `players` names what it sounds on (audio-sampler.js PLAYERS):
  *                    one instrument, or a list with one for each stave, or in place
  *                    of that a list with one for each of its voices, or for each note of its
  *                    chords from the top down. Any left out is the piano.
+ *   soundingPart(signs, slur) -> the fraction of a note that sounds under those
+ *                    articulation signs, or undefined for the usual. `slur` is
+ *                    "joined" for a note slurred to the next, "last" for the end
+ *                    of a slur, or nothing
+ *   slurAt(slurs, i) -> that place in a slur, for the `i`th note of a voice
  *   startsOf(spec) -> the beat that each note or chord is reached,
  *                    tied ones included, in the order they are drawn
  */
@@ -28,11 +33,16 @@ const OCTAVES_DOWN = { "double bass": 1 };
 const SHORTENED = { staccatissimo: 0.25, staccato: 0.4 };
 const SLURRED_DOT = 0.7;
 
-function shortening({ articulation }, i, slurs = []) {
-  const sign = [].concat(articulation || []).find((name) => SHORTENED[name]);
-  if (!sign) return null;
-  const slurred = slurs.some(([from, to]) => i >= (from ?? 0) && i <= (to ?? Infinity));
-  return { sound: sign === "staccato" && slurred ? SLURRED_DOT : SHORTENED[sign] };
+function soundingPart(signs, slur) {
+  const sign = [].concat(signs || []).find((name) => SHORTENED[name]);
+  if (sign) return slur && sign === "staccato" ? SLURRED_DOT : SHORTENED[sign];
+  return slur === "joined" ? 1 : undefined;
+}
+
+// Where the `i`th note comes in the slurs over it. An end of null is beyond the stave.
+function slurAt(slurs = [], i) {
+  const over = slurs.filter(([from, to]) => i >= (from ?? 0) && i <= (to ?? Infinity));
+  return over.some(([, to]) => to !== i) ? "joined" : over.length ? "last" : undefined;
 }
 
 function voiceEvents(voice, stave, v, player = undefined) {
@@ -55,9 +65,10 @@ function voiceEvents(voice, stave, v, player = undefined) {
     if (fillsBar(i)) shift += RM.metre(stave.timeSignature).bar - (end - start);
     if (heads[i].rest || heads[i].gap) return;
     const beats = crotchets(end - start);
+    const sound = soundingPart(heads[i].articulation, slurAt(slurs, i));
     if (i > 0 && heads[i - 1].tieToNext) out[out.length - 1].beats += beats;
     else out.push({ at: crotchets(start + shift), beats, notes: col.map((n) => M.spelled(n.letter, n.accidental, n.octave - down)),
-      ...(player && { player }), ...shortening(heads[i], i, slurs) });
+      ...(player && { player }), ...(sound && { sound }) });
   });
   return out;
 }
@@ -83,6 +94,6 @@ function startsOf(spec) {
   return (spec.staves || [spec]).flatMap((stave) => (stave.voices || [stave.notes]).flatMap((voice, v) => voiceEvents(voice.map(untied), stave, v)).map(({ at }) => at));
 }
 
-const api = { soundOf, startsOf };
+const api = { soundOf, soundingPart, slurAt, startsOf };
 
 export default api;
