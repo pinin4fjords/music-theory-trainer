@@ -116,7 +116,8 @@ function dynamicChange(rng, level, to, up, sudden) {
 function levelQuestion(rng, grade) {
   const excerpts = S.excerpts.lasting("dynamics", (ex) => ["p", "f"].indexOf(ex.facts.dynamics.level) !== -1 && !ex.facts.dynamics.change);
   const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
-  const stage = S.chooseStage(rng, grade, allowed);
+  const answerOf = (e) => e.facts.dynamics.level;
+  const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
   if (stage === "discriminate") {
     const [a, b] = S.twins(rng, {}, {}, {});
     const refLoud = rng.bool();
@@ -138,7 +139,7 @@ function levelQuestion(rng, grade) {
   const loud = rng.bool();
   let stim, level;
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.dynamics.level);
+    const ex = S.pickByAnswer(rng, excerpts, answerOf);
     stim = S.excerptStimulus(ex);
     level = ex.facts.dynamics.level;
   } else {
@@ -161,10 +162,11 @@ function levelQuestion(rng, grade) {
 function changeQuestion(rng, grade) {
   const excerpts = S.excerpts.lasting("dynamics", (ex) => ex.facts.dynamics.change === "cresc" || ex.facts.dynamics.change === "dim");
   const allowed = S.withTransfer(["generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
-  const stage = S.chooseStage(rng, grade, allowed);
+  const answerOf = (e) => e.facts.dynamics.change;
+  const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
   let stim, d, tempo;
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.dynamics.change);
+    const ex = S.pickByAnswer(rng, excerpts, answerOf);
     stim = S.excerptStimulus(ex);
     d = S.excerptDynamics(ex.facts.dynamics);
     tempo = S.excerptTempo(ex);
@@ -191,10 +193,11 @@ function changeQuestion(rng, grade) {
 // stage a real excerpt whose marks change its level.
 function mannerQuestion(rng, grade) {
   const excerpts = S.excerpts.lasting("dynamics", (ex) => ["cresc", "dim", "sudden"].includes(ex.facts.dynamics.change));
-  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts));
+  const answerOf = (e) => mannerValue(e.facts.dynamics);
+  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts), S.realShare(excerpts, [answerOf]));
   let stim, d, tempo;
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => mannerValue(e.facts.dynamics));
+    const ex = S.pickByAnswer(rng, excerpts, answerOf);
     stim = S.excerptStimulus(ex);
     d = S.excerptDynamics(ex.facts.dynamics);
     tempo = S.excerptTempo(ex);
@@ -240,7 +243,8 @@ function articulationQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("articulation", EXCERPT_HAS.articulation);
     const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 1 ? ["introduce"] : []), excerpts);
-    const stage = S.chooseStage(rng, grade, allowed);
+    const answerOf = (e) => e.facts.articulation;
+    const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
     const level = freeLevel(rng);
     if (stage === "discriminate") {
       const [a, b] = S.twins(rng, {}, {}, {});
@@ -262,7 +266,7 @@ function articulationQuestion(grade) {
     }
     let stim, articulation;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.articulation);
+      const ex = S.pickByAnswer(rng, excerpts, answerOf);
       stim = S.excerptStimulus(ex);
       articulation = ex.facts.articulation;
     } else {
@@ -304,10 +308,11 @@ function tempoQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("metre", excerptTempoChange);
     const allowed = S.withTransfer(["generalise"], excerpts);
-    const stage = S.chooseStage(rng, grade, allowed);
+    const answerOf = (e) => excerptTempoChange(e).change;
+    const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
     let stim, change, from, bpm, marking;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => excerptTempoChange(e).change);
+      const ex = S.pickByAnswer(rng, excerpts, answerOf);
       stim = S.excerptStimulus(ex);
       ({ change, from, marking } = excerptTempoChange(ex));
       bpm = S.excerptTempo(ex, true).bpm;
@@ -359,7 +364,8 @@ function tonalityQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("tonality");
     const allowed = S.withTransfer(["discriminate", "generalise"].concat(grade <= 3 ? ["introduce"] : []), excerpts);
-    const stage = S.chooseStage(rng, grade, allowed);
+    const answerOf = (e) => e.facts.tonality;
+    const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
     const perf = { tempo: freeTempo(rng), articulation: freeArticulation(rng), dynamics: { level: freeLevel(rng) } };
     if (stage === "discriminate") {
       const key = pick(rng, S.PARALLEL_TONICS);
@@ -381,7 +387,7 @@ function tonalityQuestion(grade) {
     }
     let stim;
     if (stage === "transfer") {
-      stim = S.excerptStimulus(S.pickByAnswer(rng, excerpts, (e) => e.facts.tonality));
+      stim = S.excerptStimulus(S.pickByAnswer(rng, excerpts, answerOf));
     } else {
       const mode = rng.bool() ? "major" : "minor";
       stim = S.phrase(rng, { key: pick(rng, S.PARALLEL_TONICS), mode, bars: stage === "introduce" ? 4 : 8, cadence: "perfect" });
@@ -432,9 +438,10 @@ function characterQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("character", EXCERPT_HAS.character);
     const allowed = S.withTransfer(["generalise"], excerpts);
-    const stage = S.chooseStage(rng, grade, allowed);
+    const answerOf = (e) => e.facts.character.word;
+    const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.character.word);
+      const ex = S.pickByAnswer(rng, excerpts, answerOf);
       const stim = S.excerptStimulus(ex);
       const ch = CHARACTERS.find((c) => c.name === ex.facts.character.word);
       return {
@@ -637,10 +644,11 @@ function textureQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("texture", EXCERPT_HAS.texture);
     const allowed = S.withTransfer(["generalise"], excerpts);
-    const stage = S.chooseStage(rng, grade, allowed);
+    const answerOf = (e) => e.facts.texture;
+    const stage = S.chooseStage(rng, grade, allowed, S.realShare(excerpts, [answerOf]));
     let stim, type;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.texture);
+      const ex = S.pickByAnswer(rng, excerpts, answerOf);
       stim = S.excerptStimulus(ex);
       type = ex.facts.texture;
     } else {
@@ -740,10 +748,11 @@ function formExplanation(form, sectionBars) {
 function structureQuestion(grade) {
   return function (rng) {
     const excerpts = S.excerpts.lasting("structure", EXCERPT_HAS.structure);
-    const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
+    const answerOf = (e) => e.facts.structure.form;
+    const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts), S.realShare(excerpts, [answerOf]));
     let stim, form, perf, sectionBars;
     if (stage === "transfer") {
-      const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.structure.form);
+      const ex = S.pickByAnswer(rng, excerpts, answerOf);
       stim = S.excerptStimulus(ex);
       form = formNamed(ex.facts.structure.form);
       sectionBars = ex.facts.structure.bars;
@@ -904,7 +913,8 @@ function piece(rng, grade, features, metres, { accept = null } = {}) {
     return features.every((f) => S.answersHeard(pool, answerOf(f)).length > 1) ? real() : null;
   }
   const covered = features.every((f) => S.coversAnswers(pool, answerOf(f), answersTo(f, grade)));
-  const stage = S.chooseStage(rng, grade, covered ? S.withTransfer(["generalise"], pool) : ["generalise"]);
+  const stage = S.chooseStage(rng, grade, covered ? S.withTransfer(["generalise"], pool) : ["generalise"],
+    S.realShare(pool, features.map(answerOf)));
   return stage === "transfer" ? real() : generatedPiece(rng, grade, features, metres);
 }
 

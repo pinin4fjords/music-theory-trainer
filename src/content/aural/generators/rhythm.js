@@ -57,9 +57,10 @@ const suitsTapping = (ex) => beatsIn(ex) >= FEWEST_BEATS && tappedBpm(ex) >= TAP
 // a minute to play it at.
 function metreStimulus(rng, grade, metres) {
   const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && suitsTapping(ex));
-  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
+  const metreOf = (ex) => ex.facts.metre;
+  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts), S.realShare(excerpts, [metreOf]));
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.metre);
+    const ex = S.pickByAnswer(rng, excerpts, metreOf);
     return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: tappedBpm(ex), bars: S.excerpts.bars(ex) };
   }
   const metre = pick(rng, metres);

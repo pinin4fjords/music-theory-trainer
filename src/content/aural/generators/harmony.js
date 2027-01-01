@@ -163,9 +163,10 @@ function auralCadenceQuestion(rng, count, grade) {
   const types = AURAL_CADENCES.slice(0, count).map((c) => c.type);
   const excerpts = S.excerpts.lasting("cadence",
     (ex) => types.includes(ex.facts.cadence.type) && cadenceInSyllabus(ex.facts.cadence, grade) && fitsKeyChord(ex));
-  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
+  const typeOf = (ex) => ex.facts.cadence.type;
+  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts), S.realShare(excerpts, [typeOf]));
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.cadence.type);
+    const ex = S.pickByAnswer(rng, excerpts, typeOf);
     const { cadence } = ex.facts;
     return cadenceAsked(rng, S.excerptStimulus(ex), cadence.key, cadence.mode, cadence.type, count);
   }
@@ -337,10 +338,9 @@ function modulationStimulus(rng, grade, mode, homeKeys, movesFor) {
   const excerpts = S.excerpts.lasting("modulation", (ex) => ex.facts.modulation.from.mode === mode && fitsKeyChord(ex));
   const relationOf = (ex) => ex.facts.modulation.relation;
   const relations = movesFor(homeKeys[0]).map((move) => move.relation);
-  // Only two pieces move to the subdominant from a major key, so half the questions
-  // are always composed: the same passages would otherwise come round too often.
-  const real = S.coversAnswers(excerpts, relationOf, relations, FEWEST_MODULATING) && rng.bool();
-  const stage = S.chooseStage(rng, grade, real ? S.withTransfer(["generalise"], excerpts) : ["generalise"]);
+  const real = S.coversAnswers(excerpts, relationOf, relations, FEWEST_MODULATING);
+  const stage = S.chooseStage(rng, grade, real ? S.withTransfer(["generalise"], excerpts) : ["generalise"],
+    S.realShare(excerpts, [relationOf], FEWEST_MODULATING));
   if (stage === "transfer") {
     const ex = S.pickByAnswer(rng, excerpts, relationOf, FEWEST_MODULATING);
     const mod = ex.facts.modulation;

@@ -167,6 +167,9 @@ What the app does for a learner, and why it works that way.
   to tap along to lasts at least 16 beats and 10 seconds in every time signature, so there is time
   to find the beat and its length is no clue. A staccato performance shortens the accompaniment as
   well as the tune, or the held chords would cover the gaps.
+- **Real music only as far as it goes round**: where few real pieces give one of the answers, such as a
+  plagal cadence or a move to the subdominant, more of the questions are composed, whatever the
+  answer. No piece comes up often enough to be recognised in place of hearing what was asked.
 - **Help with hearing one line**, for the Grade 6-8 tests where two or three parts sound
   and you sing or play one back. Practice can play your line louder or alone. A graded
   hearing always has every line sounding evenly, and the aural test simulation offers no

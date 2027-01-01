@@ -32,6 +32,19 @@ describe("the music of every listening question", () => {
   });
 });
 
+describe("a real piece", () => {
+  const DRAWS = 600;
+  const MOST = 0.035;
+  it.each(objectives.filter(([id]) => /^aural-(features|harmony\.(cadence\.|modulation)|rhythm\.(pulse|metre))/.test(id)))("%s: does not come round often enough to be known by", (id, topic) => {
+    const heard = {};
+    for (let i = 0; i < DRAWS; i++) {
+      const { excerptId } = topic.questions.forObjective(id, rng.create(`round-${i}`)).meta.stimulus;
+      if (excerptId) heard[excerpts.byId(excerptId).provenance.file] = (heard[excerpts.byId(excerptId).provenance.file] || 0) + 1;
+    }
+    expect(Math.max(0, ...Object.values(heard)) / DRAWS).toBeLessThanOrEqual(MOST);
+  });
+});
+
 describe("the speed of a performance", () => {
   const note = { at: 0, beats: 6, notes: [60] };
 
