@@ -43,6 +43,7 @@ import answerClock from "../quiz/answer-clock.js";
 import encoreCard from "../encore-card.js";
 import momentStaves from "../moment-staves.js";
 import extractView from "../quiz/extract-view.js";
+import rings from "../quiz/rings.js";
 import question from "../quiz/question.js";
 import takes from "../quiz/takes.js";
 import learnView from "./learn.js";
@@ -449,7 +450,7 @@ function render(main, ctx, arg) {
       const repeated = slip.ids.map((id) => ctx.diagnose.repeatNote(id, missCounts[id] || 0)).filter(Boolean);
       if (repeated.length) slipHtml += `<p class="diag-repeat">${repeated.join(" ")}</p>`;
 
-      const revealEl = question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote: isSecondGo ? "" : "This still counts as a miss, so it will come back.",
+      const revealEl = question.reveal({ C, q, mode, prompt, answer, kind, tries, scoreDetail, slipHtml, lateNote: isSecondGo ? "" : "This still counts as a miss, so it will come back.",
         note: isSecondGo ? "Second goes don't count. The skill will come back on another day." : assisted && kind === "correct" ? "You had help to hear your line, so this earns half credit. The skill will come back for you to try without help." : "" });
       const skill = { objectiveId: q.meta.objectiveId };
       const links = [lessonLink(topic, "Read the lesson", skill), findLesson(topic.id) && digDeeper.button(ctx, topic, skill)];
@@ -590,11 +591,16 @@ function render(main, ctx, arg) {
       item.addEventListener("toggle", () => {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
-        body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
+        const asked = body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
+        if (q.rings) {
+          rings.show(asked, q.rings);
+          body.appendChild(rings.key(C, q.rings));
+        }
         const sound = question.soundRow(ctx, q);
         if (sound) body.appendChild(sound);
         if (q.extract && Array.isArray(m.given)) {
           q.extract.parts.forEach((part, k) => body.appendChild(extractView.answerLine(C, {
+            showing: rings.showButton(C, asked, part.rings, `part ${k + 1}`),
             ask: `<b>${k + 1}.</b> ${part.prompt}`,
             right: m.given[k] === part.answer,
             yours: modes.pickHtml(C, m.given[k] == null ? modes.IDK_TEXT : m.given[k], part.choices),

@@ -10,9 +10,9 @@
  *        `prompt`, which keeps its words, and appends the set to `view`. `music`
  *        holds the staves and takes the sound buttons; `side` takes the questions
  *   partBox(C, part) -> { box, ask }: one part and, inside it, what it asks
- *   answerLine(C, { ask, right, partly, yours, answer, why }) -> an answer looked back
+ *   answerLine(C, { ask, right, partly, yours, answer, why, showing }) -> an answer looked back
  *        on: whether it was right, or `partly` so, what was given and, if not right, what was
- *        wanted, unless `answer` is empty
+ *        wanted, unless `answer` is empty. `showing` is an element to put last, if there is one
  *   addCredit(C, box, credit): adds the credit for real music to `box`, if there is one
  */
 
@@ -34,13 +34,15 @@ function partBox(C, part) {
 
 const VERDICTS = { ok: ["✓", "Right."], part: ["◐", "Partly right."], bad: ["✗", "Wrong."] };
 
-function answerLine(C, { ask, right, partly = false, yours, answer, why }) {
+function answerLine(C, { ask, right, partly = false, yours, answer, why, showing = null }) {
   const verdict = right ? "ok" : partly ? "part" : "bad";
   const [sign, said] = VERDICTS[verdict];
-  return C.el(`<div class="mock-part ${verdict}">${ask ? `<p class="mock-part-ask">${ask}</p>` : ""}`
+  const line = C.el(`<div class="mock-part ${verdict}">${ask ? `<p class="mock-part-ask">${ask}</p>` : ""}`
     + `<div class="mock-part-answer"><span aria-hidden="true">${sign}</span>`
     + `<span class="sr-only">${said}</span> Your answer: ${yours}`
     + `${right || !answer ? "" : ` · Answer: <b>${answer}</b>`}</div>${why ? `<div class="why-line">${why}</div>` : ""}</div>`);
+  if (showing) line.appendChild(showing);
+  return line;
 }
 
 function addCredit(C, box, credit) {

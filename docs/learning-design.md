@@ -100,6 +100,12 @@ What the app does for a learner, and why it works that way.
   to find, on a melody, a passage for a named instrument or (Grade 5) a two-stave
   piano piece. The music stays on screen, and can be played, while the parts take
   turns beside or below it; numbered tabs go back over the ones answered.
+- **The answer is shown on the music.** Once a question about printed music is answered,
+  the notes that settle it are ringed, so a learner who counted three major 3rds sees
+  where all four are. What could be taken for it is ringed in a dashed line and named,
+  such as a minor 3rd or the next highest note. This covers extracts, scores and single
+  questions that ask for something in a melody, scale or passage, in practice, lessons,
+  the level check, the review of missed questions and mock results. Nothing is ringed before the answer.
 - **Separate theory and aural practice**: each has its own start button and one adaptive
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Each has its own

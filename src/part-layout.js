@@ -14,6 +14,7 @@
  *        `extra` goes on both staves, apart from `texts`, printed above the chords, `figures`,
  *        under them, `barNumber`, on the upper stave, and `style`. For "keyboard" the bass is
  *        alone on the lower stave, and the upper has the top part over a chord of the other two
+ *   placeOf(part, style) -> the { stave, voice } inVoices gives a part that has a voice to itself
  *   inSystems(home, chords, lengths, extra, bars) -> the same broken into lines of at most
  *        `bars` bars: [{ first, last, spec }], by chord
  *   barOf(barlines, at) -> the bar, from 1, of a chord; barsPerLine(barlines) -> how many to print on a line
@@ -48,6 +49,11 @@ function inVoices({ key, mode }, chords, lengths, extra = /** @type {any} */ ({}
     stave("treble", upper.map((parts, v) => voice(parts, v ? [] : texts)), barNumber && { barNumber }),
     stave("bass", lower.map((parts) => voice(parts)), figures && { figures }),
   ] };
+}
+
+function placeOf(part, style = "voices") {
+  const stave = VOICES[style].findIndex((voices) => voices.flat().includes(part));
+  return { stave, voice: VOICES[style][stave].findIndex((parts) => parts.includes(part)) };
 }
 
 /** The bar that a chord is in, from 1. */
@@ -85,6 +91,6 @@ function underMelody({ home, timeSignature, slots }, bass, { bars, texts = [], f
   });
 }
 
-const api = { VOICES, PLAYERS, together, barOf, barsPerLine, inVoices, inSystems, underMelody };
+const api = { VOICES, PLAYERS, together, barOf, barsPerLine, placeOf, inVoices, inSystems, underMelody };
 
 export default api;

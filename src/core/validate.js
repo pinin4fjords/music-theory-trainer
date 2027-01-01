@@ -10,6 +10,7 @@
  * `extract.parts`, several such questions on the one extract its prompt shows,
  * or carries `describe`: categories the learner describes in their own words
  * (content/aural/describe.js), with `answer` a model description.
+ * `rings` says what to ring on the printed music once it is answered (content/rings.js).
  * A choice is HTML: text, or a staff placeholder (notation.js staffHTML)
  * whose label is how it reads as text.
  *
@@ -24,9 +25,10 @@
  * @typedef {{ prompt: string, choices?: string[], answer?: string,
  *   explanation?: string, audio?: Function, a11yText?: string,
  *   slowReplay?: boolean,
+ *   rings?: Array<{ says: string, at: number[][][], isNear?: boolean }>,
  *   line?: { which: string, hear: (balance: string) => void },
  *   extract?: { credit?: string, review?: { ask: string, intro: string, items: string[] }, parts: Array<{ prompt: string, choices: string[], answer: string,
- *     explanation?: string }> },
+ *     explanation?: string, rings?: Array<{ says: string, at: number[][][], isNear?: boolean }> }> },
  *   describe?: { open: boolean, require: number, categories: Array<{ id: string,
  *     label: string, values: string[], answer: string, explanation?: string }> },
  *   meta: { objectiveId: string, taskKind: string, strand: string,

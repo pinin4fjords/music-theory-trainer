@@ -170,6 +170,7 @@ A generator returns a **Question**:
   choices: ["a", "b", "c", "d"],     // 2+ unique, non-empty strings, including the answer
   answer: "b",                       // must be one of choices
   explanation: "Because ...",        // optional, instructional
+  ...ringed(found("semitone", [columns(2, 3)])), // optional; see src/content/rings.js
   audio: () => audio.sequence(notes),   // optional; import audio from "../../audio.js"
   a11yText: "Plain text ...",        // REQUIRED when the prompt embeds notation
   meta: {
@@ -181,6 +182,11 @@ A generator returns a **Question**:
   },
 }
 ```
+
+If the answer is found by looking for something in the printed music, give the question
+`rings` with `src/content/rings.js`, so that it is shown there afterwards. Ring likely mistakes too,
+with `near`. Each part of an extract takes its own, and `test/rings.test.js` checks that they
+mark real notes.
 
 Helpers in `src/content/helpers.js` (`choices(rng, correct, distractors)`,
 `pick(rng, arr)`, `staffBlock(spec)`) keep generators short. Wrong answers that each

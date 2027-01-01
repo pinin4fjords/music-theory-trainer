@@ -11,6 +11,7 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
+import ringing from "../rings.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 import gradeScope from "../grade-scope.js";
@@ -361,6 +362,7 @@ function octaveRewriteQuestion(rng) {
     answer: r.label,
     explanation: why,
     audio: () => audio.sequencePair(melody, rewrite),
+    ...ringing.ringed(ringing.found("the changed note", r.changed ? [[ringing.on(changed, { staff: 1 })]] : [])),
     meta: { type: "transpose" },
   }, rewriteNote);
 }

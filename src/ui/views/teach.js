@@ -186,7 +186,7 @@ function renderChapter(main, ctx, chapter) {
       onFirst: (kind, btn) => { slip = question.slip(ctx, q, kind === "wrong" && btn ? btn._choice : null); },
       onHint: (hintEl) => C.scrollToShow(hintEl, hintEl, answer.keep || prompt),
       onDone: (kind, _btn, scoreDetail, tries) => {
-        const revealEl = answers.appendChild(question.reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
+        const revealEl = answers.appendChild(question.reveal({ C, q, mode, prompt, answer, kind, tries, scoreDetail, slipHtml: slip.html }));
         host.appendChild(actions);
         if (q.extract) extractView.addCredit(C, host, q.extract.credit);
         C.clear(actions);
