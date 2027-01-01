@@ -596,7 +596,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 /* The font's line box is far taller than its signs, and would take taps meant for what is above. */
 .music-glyph-sign { pointer-events: none; }
 .music-glyph-fallback { font-style: italic; }
-.dynamic-mark { font-family: Academico, Georgia, serif; font-style: italic; font-weight: 700; font-size: 1.15em; }
+.dynamic-mark { font-family: Academico, Georgia, serif; font-style: italic; font-weight: 700; }
 .music-font .music-glyph-sign { display: inline; }
 .music-font .music-glyph-fallback { display: none; }
 .ref-sign { margin-left: .4em; }
