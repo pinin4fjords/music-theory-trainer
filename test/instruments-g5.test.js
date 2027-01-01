@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import data from "../src/content/data/instruments.js";
 import { families } from "./question-families.js";
 
-const { rng, validate, content } = globalThis.MTT;
+const { notation, rng, validate, content } = globalThis.MTT;
 const { INSTRUMENTS, INSTRUMENT_GRADES, VOICES, FAMILIES, FAMILY_SOUND, LIKE_SOUNDS } = data;
 const byName = Object.fromEntries(INSTRUMENTS.map((i) => [i.name, i]));
 const sorted = (list) => [...list].sort((a, b) => a.localeCompare(b));
@@ -41,7 +41,7 @@ describe("Grade 5 instruments and voices", () => {
   const topic = families(content.grades).find((f) => f.id === id).topic;
   const r = rng.create("instruments-g5");
   const qs = Array.from({ length: 1500 }, () => topic.questions.forObjective(id, r));
-  const named = (q) => /<b>([^<]+)<\/b>/.exec(q.prompt)[1];
+  const named = (q) => notation.plainText(/<b>(.+?)<\/b>/.exec(q.prompt)[1]);
   const rank = (name) => VOICES.findIndex((v) => v.name === name);
 
   it("answers every kind of question correctly", () => {
@@ -56,7 +56,7 @@ describe("Grade 5 instruments and voices", () => {
         const like = LIKE_SOUNDS.filter((group) => group.includes(q.answer)).flat();
         q.choices.filter((c) => c !== q.answer).forEach((c) => expect(like, c).not.toContain(c));
       } else if (q.prompt.startsWith("Which clef")) {
-        expect(q.answer).toBe(byName[named(q)].clef);
+        expect(q.answer).toBe(`${byName[named(q)].clef} clef`);
       } else if (/two staves/.test(q.prompt)) {
         q.choices.forEach((c) => expect(!!byName[c].staves, c).toBe(c === q.answer));
       } else if (/transposing/.test(q.prompt)) {
