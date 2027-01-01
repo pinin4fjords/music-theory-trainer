@@ -17,7 +17,7 @@ const INACTIVE_ACTIONS = `.btn:not(.describe-value, .btn-done, [aria-busy="true"
 
 // Marks drawn with CSS that say something by being seen: by their outline, or by their fill.
 const OUTLINED = [
-  ".pitch-zone", ".pitch-bar", ".clap-pulse", ".kb-key", ".skill-learning", ".skill-unseen", ".move-up-bar", ".progress-dots span", ".day i", ".trend-column.few",
+  ".pitch-zone", ".pitch-bar", ".clap-pulse", ".kb-key", ".skill-learning", ".skill-unseen", ".move-up-bar", ".progress-dots span", ".day i", ".trend-column.few", ".ring-sign",
   ".nv-row", ".grade-select", ".pg-field select", ".lab-control select",
   "input:not([type=checkbox], [type=range], [type=file])", "textarea",
 ];

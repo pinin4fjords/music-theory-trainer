@@ -341,8 +341,8 @@ function readFeatures(ext) {
   const tieAt = ev.findIndex((e, i) => e.tieToNext && ext.barOf[i] !== ext.barOf[i + 1] && alone(i));
   const slur = ext.slurs.find(([a, b]) => ext.barOf[a] + 1 === ext.barOf[b] && b === a + 1 && alone(a));
   let curve = null;
-  if (tieAt >= 0) curve = { tie: true, from: ext.barOf[tieAt] };
-  else if (slur) curve = { tie: false, from: ext.barOf[slur[0]] };
+  if (tieAt >= 0) curve = { tie: true, from: ext.barOf[tieAt], at: tieAt };
+  else if (slur) curve = { tie: false, from: ext.barOf[slur[0]], at: slur[0] };
 
   const marked = indicesWhere(ev, (e) => e.articulation);
   const articulated = marked.length && marked.every((i) => ev[i].articulation === ev[marked[0]].articulation && ext.barOf[i] === ext.barOf[marked[0]]);
@@ -351,7 +351,7 @@ function readFeatures(ext) {
     : null;
 
   const pin = ext.hairpins.length === 1 && ext.barOf[ext.hairpins[0][0]] === ext.barOf[ext.hairpins[0][1]] ? ext.hairpins[0] : null;
-  const hairpin = pin && { sign: SIGNS.find((s) => s.id === pin[2]), bar: ext.barOf[pin[0]] };
+  const hairpin = pin && { sign: SIGNS.find((s) => s.id === pin[2]), bar: ext.barOf[pin[0]], from: pin[0], to: pin[1] };
 
   const at = ev.findIndex((e) => e.ornament || e.grace);
   const o = at >= 0 && ORNAMENTS.find((x) => (ev[at].ornament ? x.sign.ornament === ev[at].ornament : x.sign.grace && !!x.sign.slash === !!ev[at].grace.slash && !!x.sign.several === !!ev[at].grace.notes));
@@ -498,6 +498,17 @@ function systems(ext, marked) {
   return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
 }
 
+// The line on a stave: the melody or right hand on 0, and the left hand on 1.
+const lineOn = (ext, stave) => (stave ? ext.lh : ext);
+
+// Where systems() prints a note, as a place (content/rings.js). The note is [stave, index] in
+// its line, with the index of its head too if it is one note of a chord.
+function printedAt(ext, [stave, i, ...head]) {
+  const line = lineOn(ext, stave);
+  const system = line.barOf[i] > HALF ? 1 : 0;
+  return [system, stave, 0, i - (system && line.starts[HALF]), ...head];
+}
+
 // Beats a minute for each `pace` of tempo word (data/terms.js).
 const PACE_BPM = { 1: 60, 2: 84, 3: 108, 4: 116, 5: 132, 6: 176, 7: 200 };
 // The shortest a note may sound, in seconds, before the whole extract slows down.
@@ -529,7 +540,7 @@ function soundOf(ext) {
 
 const api = {
   BARS, HALF, REACH, EXTRACT_KINDS, range, barNumbers, headsOf, notesIn, soundingIn, placeOf,
-  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, crotchetSec, playerOf, soundOf,
+  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, lineOn, printedAt, crotchetSec, playerOf, soundOf,
 };
 
 export default api;

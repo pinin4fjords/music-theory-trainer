@@ -18,11 +18,13 @@ import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
+import ringing from "../rings.js";
 
 const { pick, itemFromSet, choices, taggedChoices, asked, noteList, placeFrom, TREBLE_CHORD_FLOOR, nameWithSign, withNotes } = helpers;
 const { keyLabel, gradeKeys, relativeKey, sameKey } = gradeScope;
 const { triadsIn } = chordsInKey;
 const { chordOf, setOnStaves } = fourParts;
+const { found, near, ringed, on } = ringing;
 
 const plainName = (n) => M.spelledName(n, { unicode: false });
 
@@ -93,6 +95,21 @@ function passage(rng, home, target) {
   return { spec, pivot };
 }
 
+// Every note of a passage that is spelled like `note`, among the chords that `where` passes.
+const spelledLike = (spec, note, where) => spec.staves.flatMap((s, stave) => s.notes.flatMap((chord, i) =>
+  (where(i === s.notes.length - 1) ? chord.flatMap((n, head) => (M.sameName(n, note) ? [[on(i, { stave, head })]] : [])) : [])));
+const inLast = (isLast) => isLast;
+const beforeLast = (isLast) => !isLast;
+
+// Rings the note that shows the new key, and a minor home key's own raised 7th, which could be taken for one.
+function signRings(spec, home, sign) {
+  const homeLeading = M.triad(home.key, home.mode, 5)[1];
+  const telling = sign ? sign.note : M.stepInKey(homeLeading, 0, M.keySignature(home.key, home.mode));
+  const isRaised = sign && home.mode === "minor";
+  return ringed(found(sign ? `the new note, ${nameWithSign(telling)}` : `${nameWithSign(telling)}, in place of ${nameWithSign(homeLeading)}`, spelledLike(spec, telling, inLast)),
+    isRaised && near(`only the raised 7th of ${home.label}`, spelledLike(spec, homeLeading, beforeLast)));
+}
+
 // What tells the listener of a new key: its new sign, or a home leading note given up.
 function signWhy(home, target, sign) {
   const homeLeading = M.triad(home.key, home.mode, 5)[1];
@@ -116,6 +133,7 @@ function destinationQuestion(rng) {
     explanation: `The last chord, ${seventh(target)}, is V7 of <b>${target.label}</b>, the ${target.relation} of ${home.label}. ${signWhy(home, target, sign)} `
       + `The chord before it, ${noteList(pivot.notes)}, is ${pivot.from.roman} in ${home.label} and ${pivot.to.roman} in ${target.label}: a pivot chord.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
+    ...signRings(spec, home, sign),
     meta: { type: "modulation", form: "accidental", key: home.key, mode: home.mode,
       ...(sign && { accidental: M.spelledName(sign.note), raised: sign.raised }) },
   }, (c) => `The V7 of <b>${c}</b> is ${seventh(related.find((k) => k.label === c))}.`);
@@ -203,6 +221,7 @@ function unrelatedQuestion(rng) {
       + (parallel ? `The same chord could lead to ${parallel.label}, but that key is closely related to ${home.label}. ` : "")
       + `Their key signatures are ${apart} sharps or flats apart, and closely related keys differ by one at most. ${M.spelledName(target.held)} is in both the tonic chord of ${home.label} and this V7, and links them.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
+    ...ringed(found(`the leading note of ${target.label}, ${nameWithSign(leading)}`, spelledLike(spec, leading, inLast))),
     meta: { type: "modulation", form: "unrelated", key: home.key, mode: home.mode },
   }, (c) => `The V7 of <b>${c}</b> is ${noteList(targets.find((k) => k.label === c).seventh)}.`);
 }

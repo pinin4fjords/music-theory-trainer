@@ -26,8 +26,9 @@
  *   answeredRow(ctx, q)             the same without what mount()'s own buttons still play
  *   slip(ctx, q, picked) -> { ids, html }: what a wrong choice gets wrong, from
  *        its diagnosis (with its misconception ids) or else its own note
- *   reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote, note })
- *        locks the answer controls and returns the feedback element.
+ *   reveal({ C, q, mode, prompt, answer, kind, tries, scoreDetail, slipHtml, lateNote, note })
+ *        locks the answer controls, rings `q.rings` on the music of `prompt` and returns the
+ *        feedback element.
  *        `slipHtml` explains the first answer, and `lateNote` follows "Got it
  *        on try 2." `note`, optional, is plain text to follow the verdict.
  */
@@ -44,6 +45,7 @@ import "./pulse-tap.js";
 import "./clap.js";
 import "./extract.js";
 import "./describe.js";
+import rings from "./rings.js";
 import takes from "./takes.js";
 import lineHelp from "./line-help.js";
 import leadIn from "./lead-in.js";
@@ -250,7 +252,7 @@ function slip(ctx, q, picked) {
   return diag || { ids: [], html: (q.meta.choiceNotes || {})[picked] || "" };
 }
 
-function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNote = "", note = "" }) {
+function reveal({ C, q, mode, prompt, answer, kind, tries, scoreDetail, slipHtml, lateNote = "", note = "" }) {
   answer.choiceButtons.forEach((c) => {
     c.disabled = true;
     if (c._choice === q.answer) c.classList.add("correct");
@@ -271,7 +273,10 @@ function reveal({ C, q, mode, answer, kind, tries, scoreDetail, slipHtml, lateNo
     + (note ? note + " " : "")
     + (q.explanation ? modes.stripTags(q.explanation) : ""));
   // Not a live region: the announcement speaks the verdict once.
-  return C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
+  const box = C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
+  const key = rings.reveal(C, prompt, q.rings);
+  if (key) box.insertBefore(key, box.querySelector(".why-line"));
+  return box;
 }
 
 const api = { promptEl, soundRow, answeredRow, mount, slip, reveal };

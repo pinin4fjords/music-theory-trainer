@@ -14,6 +14,8 @@
  *        `extra` goes on both staves, apart from `texts`, printed above the chords, `figures`,
  *        under them, `barNumber`, on the upper stave, and `style`. For "keyboard" the bass is
  *        alone on the lower stave, and the upper has the top part over a chord of the other two
+ *   PLACES -> by style and part, where inVoices puts it: its { stave, voice, sharing }, `sharing` being
+ *        the parts in that voice
  *   inSystems(home, chords, lengths, extra, bars) -> the same broken into lines of at most
  *        `bars` bars: [{ first, last, spec }], by chord
  *   barOf(barlines, at) -> the bar, from 1, of a chord; barsPerLine(barlines) -> how many to print on a line
@@ -28,6 +30,8 @@ import RM from "./rhythm-model.js";
 
 // The parts in each voice of each stave, the highest first.
 const VOICES = { voices: [[[3], [2]], [[1], [0]]], keyboard: [[[3], [2, 1]], [[0]]] };
+const PLACES = Object.fromEntries(Object.entries(VOICES).map(([style, staves]) => [style,
+  Object.fromEntries(staves.flatMap((voices, stave) => voices.flatMap((sharing, voice) => sharing.map((part) => [part, { stave, voice, sharing }]))))]));
 
 const PLAYERS = { voices: [["oboe", "clarinet"], ["horn", "bassoon"]], duet: ["oboe", "bassoon"] };
 
@@ -85,6 +89,6 @@ function underMelody({ home, timeSignature, slots }, bass, { bars, texts = [], f
   });
 }
 
-const api = { VOICES, PLAYERS, together, barOf, barsPerLine, inVoices, inSystems, underMelody };
+const api = { VOICES, PLAYERS, together, barOf, barsPerLine, PLACES, inVoices, inSystems, underMelody };
 
 export default api;

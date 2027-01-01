@@ -17,6 +17,7 @@ import practiceItems from "../../core/practice-items.js";
 import answerClock from "../quiz/answer-clock.js";
 import answerModes from "../quiz/answer-modes.js";
 import question from "../quiz/question.js";
+import rings from "../quiz/rings.js";
 import gradeIntro from "../grade-intro.js";
 
 const STATUS_UI = {
@@ -104,7 +105,7 @@ function render(main, ctx) {
       `<p class="muted placement-progress">Question ${asked + 1}, ${toGo(remaining)}</p>`));
     view.appendChild(C.el(`<div class="topic-label">Grade ${anchor.grade} · ${anchor.unit.title}</div>`));
 
-    view.appendChild(question.promptEl(C, q));
+    const prompt = view.appendChild(question.promptEl(C, q));
 
     const pick = (choice, btn) => answer(choice === q.answer ? "correct" : "wrong", btn);
     let choiceButtons = [];
@@ -144,7 +145,9 @@ function render(main, ctx) {
       const answerText = q.buildTask ? q.buildTask.answerText : q.answer;
       const reveal = REVEAL[outcome];
       const why = q.explanation ? `<div class="why-line">${q.explanation}</div>` : "";
-      view.appendChild(C.el(`<div class="reveal ${reveal.tone}" role="status">${reveal.lead(answerModes.choiceHtml(answerText))}${why}</div>`));
+      const revealEl = view.appendChild(C.el(`<div class="reveal ${reveal.tone}" role="status">${reveal.lead(answerModes.choiceHtml(answerText))}${why}</div>`));
+      const key = rings.reveal(C, prompt, q.rings);
+      if (key) revealEl.appendChild(key);
 
       const next = C.button("Next", advance);
       next.style.marginTop = "16px";

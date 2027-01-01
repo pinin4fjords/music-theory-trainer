@@ -32,6 +32,7 @@ import realMusic from "../../content/real-music.js";
 import fingerprint from "../../core/fingerprint.js";
 import modes from "../quiz/answer-modes.js";
 import extractView from "../quiz/extract-view.js";
+import rings from "../quiz/rings.js";
 import question from "../quiz/question.js";
 import examSitting from "./exam-sitting.js";
 
@@ -494,10 +495,12 @@ function render(main, ctx, arg) {
     const box = C.el(`<section class="mock-item ${stored.earned === stored.marks ? "ok" : isPartly ? "part" : "bad"}"></section>`);
     box.appendChild(C.el(`<h3 class="mock-item-head"><span>Question ${i + 1} · ${C.escapeHtml(title)}</span>`
       + `<span class="breakdown-score">${got}</span></h3>`));
+    const prompt = C.el(`<div class="mock-item-prompt"></div>`);
     if (q) {
-      const prompt = C.el(`<div class="mock-item-prompt"></div>`);
       prompt.innerHTML = q.prompt;
       box.appendChild(prompt);
+      const key = rings.reveal(C, prompt, q.rings);
+      if (key) box.appendChild(key);
       const sound = question.soundRow(ctx, q);
       if (sound) box.appendChild(sound);
     }
@@ -514,7 +517,8 @@ function render(main, ctx, arg) {
       const pick = stored.picks[k];
       const right = rightParts[k];
       const ask = q && q.extract ? `<b>${k + 1}.</b> ${part.prompt}` : "";
-      box.appendChild(extractView.answerLine(C, { ask, right, partly: isPartly, yours: yoursHtml(pick, part.choices), answer: written && written.credit ? "" : modes.choiceHtml(answer), why: part.explanation }));
+      const showing = q && q.extract ? rings.showButton(C, prompt, part.rings, `question ${i + 1}, part ${k + 1}`) : null;
+      box.appendChild(extractView.answerLine(C, { ask, right, partly: isPartly, yours: yoursHtml(pick, part.choices), answer: written && written.credit ? "" : modes.choiceHtml(answer), why: part.explanation, showing }));
     });
     if (written) {
       box.appendChild(written.el);

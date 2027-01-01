@@ -13,6 +13,7 @@ import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
+import ringing from "../rings.js";
 import notation from "./notation.js";
 import pitchBuild from "./pitch-build.js";
 
@@ -20,6 +21,7 @@ const { pick, choices, crossedChanges, crossedStaves, misspelt, withNotes, stave
   sigCount, signsText, sigOrder, andList, keyPitches, keyWalk, settles } = helpers;
 const { canRead, keyLabel, shownByScale, gradeKeys, sameKey, keysByScope, relativeKey, parallelKey, pickGradeKey, degreeOf } = gradeScope;
 const { placeWords } = notation;
+const { found: foundRings, near, ringed, each, on, columns } = ringing;
 const { SCALE_NAME, signPattern } = pitchBuild;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
@@ -147,6 +149,7 @@ function accidentalsNeededQuestion(rng, grade, mode) {
     ...asked(ask, spec),
     explanation: `The scale of ${label} is ${M.keyScale(key, m).slice(0, 7).map((n) => M.spelledName(n)).join(" ")}, so the notes to change are ${andList(right.map((i) => `<b>${M.spelledName(notes[i])}</b>`))}.` + staffBlock({ clef, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
+    ...ringed(foundRings("needs a sharp or flat", each(right.map((i) => on(i))))),
     meta: { key, mode: m, about: [label], ...raisedSeventh(m) },
   }, right, places, (i) => `Look again at ${notesAt([i])}, ${notes[i].letter}. Does the scale of ${label} change that letter?`);
 }
@@ -166,6 +169,8 @@ function accidentalsSpareQuestion(rng, grade) {
     ...asked(ask, spec),
     explanation: `The key signature already gives ${sigOrder(sig)}, so an accidental that repeats one of those is not needed. The raised 7th, <b>${nameWithSign(M.keyScale(key, mode)[6])}</b>, does need its sign.` + staffBlock({ clef, keySignature: sig, ...TWO_BARS, notes }),
     audio: () => audio.sequence(notes),
+    ...ringed(foundRings("accidental not needed", each(right.map((i) => on(i)))),
+      near("accidental needed", each(indicesWhere(notes, (n) => !inKeySignature(sig, n)).map((i) => on(i))))),
     meta: { key, mode, about: [label], ...raisedSeventh(mode) },
   }, right, places, (i) => (notes[i].accidental !== 0 || !inKeySignature(sig, notes[i])
     ? `Compare ${notesAt([i])}, ${nameWithSign(notes[i])}, with the key signature.`
@@ -200,12 +205,11 @@ function melodyKeys(rng, grade) {
   return list;
 }
 
-// The melody with a bracket over each note that settles its key: the last, and every
-// `telling` one, if any. The labels are the names that the explanation uses.
-function markedMelody(spec, telling) {
-  const last = spec.notes.length - 1;
-  const told = telling ? indicesWhere(spec.notes, (n) => M.sameName(n, telling)) : [];
-  return staffBlock({ ...spec, brackets: [...told.map((i) => [i, i, nameWithSign(telling)]), [last, last, M.spelledName(spec.notes[last])]] });
+// Rings each note that settles a melody's key: the last, and every `telling` one, if any.
+function keyRings(notes, telling, says) {
+  const last = notes.length - 1;
+  return ringed(telling && foundRings(says, each(indicesWhere(notes, (n) => M.sameName(n, telling)).map((i) => on(i)))),
+    foundRings(`the key note, ${M.spelledName(notes[last])}, at the end`, [[on(last)]]));
 }
 
 // The four keys are drawn before the one to ask for, and both before the melody,
@@ -235,7 +239,8 @@ function melodyKeyQuestion(rng, grade) {
     ...asked("Which key is this melody in?", spec),
     choices: rng.shuffle(list.map(keyLabel)),
     answer: label,
-    explanation: `Every note belongs to the scale of <b>${label}</b>${raised ? `, whose raised 7th is ${nameWithSign(raised)}` : ""}, and the melody ends on its key note, ${keyName(key)}.` + markedMelody(spec, raised),
+    explanation: `Every note belongs to the scale of <b>${label}</b>${raised ? `, whose raised 7th is ${nameWithSign(raised)}` : ""}, and the melody ends on its key note, ${keyName(key)}.`,
+    ...keyRings(notes, raised, raised && `the raised 7th, ${nameWithSign(raised)}`),
     audio: () => audio.sequence(notes),
     meta: { key, mode: m, about: [label], ...raisedSeventh(m) },
   }, (c) => `<b>${c}</b> has no ${nameWithSign(strayFrom(byLabel.get(c), notes))}, and this melody does.`);
@@ -272,7 +277,8 @@ function relativeKeyMelodyQuestion(rng, grade) {
     ...asked("Look at the key signature and the notes. Which key is this melody in?", spec),
     choices: rng.shuffle([...byLabel.keys()]),
     answer: label,
-    explanation: `A key signature of ${signsText(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${evidence}. So it is in <b>${label}</b>.` + markedMelody(spec, telling),
+    explanation: `A key signature of ${signsText(sig)} could mean ${keyLabel(major)} or ${keyLabel(minor)}. The melody ends on ${keyName(key)}, and it has ${evidence}. So it is in <b>${label}</b>.`,
+    ...keyRings(notes, telling, evidence),
     audio: () => audio.sequence(notes),
     meta: { key, mode, about: [label, `relative of ${keyLabel(major)}`], shows: [keyLabel(partner)] },
   }, (c) => {
@@ -340,6 +346,7 @@ function wrongNotesQuestion(rng, grade) {
     ...asked(ask, spec),
     explanation: `${andList(right.map((i) => `${nameWithSign(notes[i])} should be <b>${nameWithSign(s.notes[i])}</b>`))}.` + staffBlock({ clef: s.clef, notes: s.notes }),
     audio: () => audio.sequence(notes),
+    ...ringed(foundRings("wrong in this scale", each(right.map((i) => on(i))))),
     meta: s.meta,
   }, right, INNER, (i) => (right.includes(i) ? `Look again at ${notesAt([i])}, ${nameWithSign(notes[i])}.` : `The scale does have ${nameWithSign(notes[i])}.`));
 }
@@ -397,6 +404,10 @@ function stepsLike(rng, right, notes) {
   const [a, b] = pick(rng, alike.length ? alike : possible);
   return crossedChanges(rng, a, b, (list) => swapped(right, list));
 }
+const stepRings = (steps) => steps.map((i) => columns(i, i + 1));
+// The semitones of a scale, and the step of three that a harmonic minor has.
+const semitoneRings = (notes) => ringed(foundRings("semitone", stepRings(semitonesIn(notes))),
+  near("augmented 2nd, three semitones", stepRings(indicesWhere(stepsOf(notes), (step) => step === 3))));
 const pairName = (notes, i) => `${M.spelledName(notes[i])}-${M.spelledName(notes[i + 1])}`;
 
 function semitonePairsQuestion(rng, grade) {
@@ -412,6 +423,7 @@ function semitonePairsQuestion(rng, grade) {
     answer: words(right),
     explanation: `The semitones are <b>${words(right)}</b>. ${s.mode === "major" ? "A major scale has them between degrees 3 and 4 and between 7 and 8." : "In a minor scale the 2nd and 3rd degrees are always a semitone apart, and the form decides the rest."}`,
     audio: () => audio.sequence(s.notes),
+    ...semitoneRings(s.notes),
     meta: metaInFull(s),
   }, (c) => `${pairName(s.notes, byWords.get(c).find((i) => !right.includes(i)))} is wider than a semitone.`);
 }
@@ -434,16 +446,20 @@ function scaleStatementQuestion(rng, grade) {
   const degreeNamed = degree === 7 && s.form === "melodicMinor" && s.descending ? null : {
     says: `The <b>${M.degreeName(degree)}</b> is ${M.spelledName(s.notes[claimedAt])}.`,
     why: `The ${M.degreeName(degree)} is degree ${degree}, which is <b>${M.spelledName(s.notes[at])}</b>.`,
+    shown: ringed(foundRings(`the ${M.degreeName(degree)}`, [[on(at)]]), claimedAt !== at && near("the note named", [[on(claimedAt)]])),
   };
-  const { says, why } = pick(rng, [
+  const widest = Math.max(...stepsOf(s.notes));
+  const { says, why, shown } = pick(rng, [
     { says: `The widest step between neighbouring notes is ${isTrue === augmented ? "an <b>augmented 2nd</b>" : "a <b>major 2nd</b>"}.`,
-      why: augmented ? "A harmonic minor scale has an <b>augmented 2nd</b> between its 6th and 7th degrees." : "Every step of this scale is a tone or a semitone, so the widest is a <b>major 2nd</b>." },
+      why: augmented ? "A harmonic minor scale has an <b>augmented 2nd</b> between its 6th and 7th degrees." : "Every step of this scale is a tone or a semitone, so the widest is a <b>major 2nd</b>.",
+      shown: ringed(foundRings(augmented ? "augmented 2nd" : "major 2nd", stepRings(indicesWhere(stepsOf(s.notes), (step) => step === widest)))) },
     { says: `It has <b>${isTrue ? pairs.length : pairs.length === 2 ? 3 : 2}</b> pairs of neighbouring notes a semitone apart.`,
-      why: `There are <b>${pairs.length}</b>: ${andList(pairs.map((i) => pairName(s.notes, i)))}.` },
+      why: `There are <b>${pairs.length}</b>: ${andList(pairs.map((i) => pairName(s.notes, i)))}.`,
+      shown: semitoneRings(s.notes) },
     degreeNamed,
   ].filter(Boolean));
   return trueOrFalse(`This is the scale of ${s.title}. ${says}`, isTrue, [{ clef: s.clef, notes: s.notes }], {
-    explanation: why, audio: () => audio.sequence(s.notes), meta: metaInFull(s),
+    explanation: why, audio: () => audio.sequence(s.notes), ...shown, meta: metaInFull(s),
   });
 }
 

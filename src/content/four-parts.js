@@ -13,6 +13,7 @@
  *        note values, and `extra` goes on both staves
  *   onTwoStaves({ key, mode }, set, lengths, extra) -> the same StaffSpec from chords
  *        already set, as setChords gives them
+ *   placeIn(part, column) -> where onTwoStaves prints a part's note, counted from the bass, as a place (rings.js)
  *   inPart(note, part) -> the octaves of a note that part, counted from the bass, is given
  *   setChords(rng, chords, { style, bass, opening }) -> the same chords, each as its four notes from the bass up,
  *        for "voices" unless `style` is "keyboard" (voice-leading.js STYLES),
@@ -25,6 +26,7 @@ import M from "../music.js";
 import VL from "../voice-leading.js";
 import helpers from "./helpers.js";
 import chordsInKey from "./chords-in-key.js";
+import ringing from "./rings.js";
 
 const { melodic } = helpers;
 const { steps, overlaps, isExposed, mustStep } = VL;
@@ -131,8 +133,10 @@ function onTwoStaves({ key, mode }, set, lengths, extra) {
   return { brace: true, staves: [stave("treble", 2), stave("bass", 0)] };
 }
 
+const placeIn = (part, column) => ringing.on(column, { stave: part < 2 ? 1 : 0, head: part % 2 });
+
 const setOnStaves = (rng, home, chords, lengths, extra) => onTwoStaves(home, setChords(rng, chords), lengths, extra);
 
-const api = { chordOf, setChords, onTwoStaves, setOnStaves, inPart };
+const api = { chordOf, setChords, onTwoStaves, setOnStaves, placeIn, inPart };
 
 export default api;

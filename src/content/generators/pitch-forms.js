@@ -12,6 +12,7 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
+import ringing from "../rings.js";
 import gradeScope from "../grade-scope.js";
 import notation from "./notation.js";
 
@@ -179,6 +180,7 @@ function transposedMistakeQuestion(rng) {
       : `${M.spelledName(melody[wrongAt])} moved ${up ? "up" : "down"} ${interval} is <b>${M.spelledName(right[wrongAt])}</b>, not ${M.spelledName(shown[wrongAt])}.`)
       + staffBlock({ ...second, keySignature: sig, notes: right }),
     audio: () => audio.sequencePair(melody, right, undefined, undefined, up ? [inst.of] : [undefined, inst.of]),
+    ...ringing.ringed(wrongAt >= 0 && ringing.found("the mistake", [[ringing.on(wrongAt, { staff: 1 })]])),
     meta: { transposingKey: inst.key },
   }, (c) => {
     if (c === place(-1)) return `Move the key ${up ? "up" : "down"} by the same interval as the notes, and this signature is right.`;

@@ -12,10 +12,12 @@ import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
+import ringing from "../rings.js";
 
 const { pick, choices, itemFromSet, newItemFromSet, tieredChoices, neighbours, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, NEW_LEAN, asked, pickByAnswer, altered } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = gradeScope;
+const { found, ringed, each, on } = ringing;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => signsText(M.keySignature(key, mode));
 
@@ -215,6 +217,7 @@ function melodicMinorQuestion(rng) {
     answer,
     explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef, notes: correct }),
     audio: () => audio.sequence(notes),
+    ...ringed(found(fault.length ? "wrong going this way" : "the 6th and 7th, right going this way", each((fault.length ? fault : variable).map((i) => on(i))))),
     meta: { about: [`${root} melodic minor scale`], shows: shownByScale(`${root} minor`) },
   }, verdictNote);
 }
@@ -251,6 +254,7 @@ function minorFormQuestion(rng) {
     answer: label,
     explanation: `The 6th is ${sixth} and the 7th is ${seventh}, so ${raisedIn(raised)} ${raised.length > 1 ? "are" : "is"} raised. ${verdict}${natural}${unnamed}`,
     audio: () => audio.sequence(spec.notes),
+    ...ringed(found("the 6th and 7th degrees", each([5, 6].map((i) => on(rises ? i : 7 - i))))),
     meta: { about: [`${root} ${label === NEITHER ? "melodic minor" : label} scale`], shows: shownByScale(`${root} minor`) },
   }, (c) => (c === NEITHER ? "Compare the 6th and 7th with the key signature. One of the two forms treats them just this way in this direction." : `${cap(rule(c))}.`));
 }
@@ -309,20 +313,24 @@ function chromaticStaffQuestion(rng) {
   const notes = correct.slice();
   const fault = pick(rng, Object.keys(CHROMATIC_VERDICTS));
   let why;
+  let faulty = []; // the notes at fault
   if (fault === "missing") {
     const i = rng.int(1, correct.length - 2);
     const [gone] = notes.splice(i, 1);
+    faulty = [notes[i - 1], notes[i]];
     why = `${M.spelledName(notes[i - 1])} to ${M.spelledName(notes[i])} is two semitones: ${M.spelledName(gone)} is missing between them.`;
   } else if (fault === "repeated") {
     const twin = M.transpose(notes[SHARP_FOURTH], 2, "diminished");
     notes.splice(SHARP_FOURTH + 1, 0, twin);
+    faulty = [notes[SHARP_FOURTH], twin];
     why = `${M.spelledName(notes[SHARP_FOURTH])} and ${M.spelledName(twin)} are the same pitch, so the scale stands still for a step.`;
   } else if (fault === "crowded") {
     // After a raised first step the 2nd degree's line has room for two notes.
     const i = raisedStart ? FLAT_SEVENTH : pick(rng, [FLAT_THIRD, FLAT_SEVENTH]);
     const respelt = M.transpose(notes[i], 2, "diminished", -1);
     notes[i] = respelt;
-    const three = andList(notes.filter((n) => M.diatonic(n) === M.diatonic(respelt)).map((n) => M.spelledName(n)));
+    faulty = notes.filter((n) => M.diatonic(n) === M.diatonic(respelt));
+    const three = andList(faulty.map((n) => M.spelledName(n)));
     why = `Every step is a semitone, but ${three} share one line or space. Write ${M.spelledName(correct[i])} instead of ${M.spelledName(respelt)}.`;
   } else {
     why = "It passes every check.";
@@ -339,6 +347,8 @@ function chromaticStaffQuestion(rng) {
     answer,
     explanation: `<b>${answer}.</b> ${why} ${CHROMATIC_RULE} One correct spelling:` + staffBlock({ clef, notes: correct, accidentals: "bar" }),
     audio: () => audio.sequence(notes, 0.3, 0.34),
+    ...ringed(found({ missing: "two semitones apart", repeated: "the same pitch twice", crowded: "three on one line or space" }[fault],
+      [faulty.map((n) => on(notes.indexOf(n)))])),
     meta: { about: [`chromatic scale from ${M.spelledName(tonic)}`] },
   }, (c) => CHROMATIC_NOTES[c]);
 }

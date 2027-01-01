@@ -845,6 +845,18 @@ main { max-width: var(--maxw); margin: 0 auto; padding: clamp(18px, 3.5vw, 40px)
 }
 .extract-music .full-score { max-height: calc(var(--music-h) - 64px); }
 .hides-marks .staff-mark { visibility: hidden; }
+/* Rings on the music that show an answer (src/ui/quiz/rings.js), filled and solid, and what could be taken for
+   it, dashed. Their key is beside the explanation. */
+.staff-ring { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 2; }
+.staff-ring.near { fill: none; stroke: var(--bad); stroke-dasharray: 4 3; }
+.ring-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--text-small); color: var(--ink); }
+.ring-key li { display: flex; align-items: center; gap: 7px; }
+.ring-sign { position: relative; flex: none; width: 24px; height: 14px; border: 2px solid var(--accent); border-radius: 8px; overflow: hidden; }
+.ring-sign::before { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: .16; }
+.ring-sign.near { border: 2px dashed var(--bad); }
+.ring-sign.near::before { content: none; }
+.ring-show { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
+.ring-show .ring-key { margin: 0; }
 .full-score .staff-wrap { overflow: visible; width: min(var(--natural, 100%), max(100%, calc(var(--natural, 620px) * .6))); }
 .full-score .staff { max-width: none; }
 /* A melody alone is short enough to shrink to fit, so it has nothing to scroll. */

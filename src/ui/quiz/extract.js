@@ -5,7 +5,8 @@
  * Answers a question carrying q.extract.parts: several multiple-choice
  * questions on the one extract its prompt shows. The parts come one at a time
  * in the same place beside or under the music (extract-view.js), each marked
- * with its explanation as soon as it is answered. A numbered tab for each part
+ * with its explanation as soon as it is answered, and with the notes that show it ringed
+ * on the music while that part is on screen. A numbered tab for each part
  * goes back over those answered. The last answer closes the set, which counts
  * as correct only if every part was, and passes the share right as the
  * answer's quality. A set may end with `extract.review`, a question the learner
@@ -18,6 +19,7 @@
  */
 import answerModes from "./answer-modes.js";
 import extractView from "./extract-view.js";
+import rings from "./rings.js";
 
 const { stripTags, choiceControls, numberKeys, missVerdict, selfReview, IDK_TEXT } = answerModes;
 
@@ -64,6 +66,9 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
   });
   view.append(tabRow, panel);
 
+  const set = view.closest(".extract-set");
+  const ringPart = (i) => rings.show(set.querySelector(".extract-music"), i in picked ? parts[i].rings : undefined);
+
   // Puts part `i` on screen, as it was left if it has been answered.
   function show(i) {
     boxes[i] = boxes[i] || build(i);
@@ -74,7 +79,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       tab.tabIndex = k === i ? 0 : -1;
     });
     // Notes marked for one part would mislead in the others.
-    view.closest(".extract-set").classList.toggle("hides-marks", parts.some((p) => p.isMarked) && !parts[i].isMarked);
+    set.classList.toggle("hides-marks", parts.some((p) => p.isMarked) && !parts[i].isMarked);
+    ringPart(i);
     if (onPart) onPart(i, parts.length);
     onWaiting(!(i in picked));
   }
@@ -83,7 +89,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
   function goTo(i) {
     show(i);
     C.focus(boxes[i].ask, { preventScroll: true });
-    C.scrollToStart(view.closest(".extract-set"));
+    C.scrollToStart(set);
   }
 
   function build(i) {
@@ -114,6 +120,8 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       const verdict = kind === "correct" ? `<span class="ok">✓ Correct</span>` : missVerdict(kind, part.answer, part.choices);
       const why = part.explanation ? `<div class="why-line">${part.explanation}</div>` : "";
       const feedback = box.appendChild(C.el(`<div class="extract-feedback feedback ${mark.feedback}">${verdict}${why}</div>`));
+      if (part.rings) feedback.appendChild(rings.key(C, part.rings));
+      ringPart(i);
       const heard = (kind === "correct" ? "Correct. " : `The answer is ${stripTags(part.answer)}. `) + stripTags(part.explanation || "");
       if (i === parts.length - 1) {
         finish(heard);

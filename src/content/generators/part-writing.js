@@ -20,12 +20,13 @@ import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import fourParts from "../four-parts.js";
 import partLayout from "../../part-layout.js";
+import ringing from "../rings.js";
 
 const { pick, asked, noteList, staffBlock, withNotes } = helpers;
 const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText } = chordsInKey;
 const { chordOf, setChords, inPart } = fourParts;
-const { inVoices, inSystems, barsPerLine } = partLayout;
+const { inVoices, inSystems, barsPerLine, PLACES } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 const soundOf = (spec, style = "voices") => () => audio.events(staffSound.soundOf(spec, partLayout.PLAYERS[style]));
@@ -278,6 +279,13 @@ function faultQuestion(rng) {
   throw new Error(`No setting with the fault ${rule}`);
 }
 
+// Two parts are ringed together in each chord, and one part from a chord to the next.
+function faultRings({ rule, parts, at }) {
+  const place = (part, column) => ringing.on(column, PLACES.voices[part]);
+  const groups = parts.length > 1 ? at.map((column) => parts.map((part) => place(part, column))) : [at.map((column) => place(parts[0], column))];
+  return ringing.ringed(ringing.found(FAULTS[rule].name, groups));
+}
+
 function askFault(home, chords, { set, fault }, { offered, rule, mended }) {
   const drawn = (setting) => inVoices(home, setting, ["h", "h"], { texts: chords.map((c) => c.roman) });
   const byName = new Map(offered.map((r) => [FAULTS[r].name, r]));
@@ -287,6 +295,7 @@ function askFault(home, chords, { set, fault }, { offered, rule, mended }) {
     answer: FAULTS[rule].name,
     explanation: `${partCheck.explain(fault)}. Here the same chords are well set:${staffBlock(drawn(mended))}`,
     audio: soundOf(drawn(set)),
+    ...faultRings(fault),
     meta: home,
   }, (name) => FAULTS[byName.get(name)].check);
 }

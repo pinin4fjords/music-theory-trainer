@@ -37,7 +37,9 @@
  *                             in viewBox units, which start at y = -rise. The signs
  *                             are the first stave's `signature`, and `staves` has
  *                             { voices, topY, diatonicAt, yForDiatonic } for each stave,
- *                             a voice being its { heads, columnX }
+ *                             a voice being its { heads, columnX, boxes }
+ *   boxesOf(el)            -> where the heads of a drawn placeholder are, if it has been drawn: by
+ *                             stave, voice and column, each { x, y, width }, y being its middle
  *   keySignatureNotes(sig, clef) -> the signature's signs at their standard
  *                             places, in writing order
  *   clipSpans(slurs, first, last) -> the part of each slur over those columns, for a line of a longer stave
@@ -1270,6 +1272,7 @@ function render(host, spec) {
       voices: b.notes.map((list) => ({
         heads: list.map((n) => (n.noteHeads || []).map((h) => (byId.get("vf-" + h.getAttribute("id")) || null))),
         columnX: list.map((n) => n.getAbsoluteX()),
+        boxes: list.map((n) => (n.noteHeads || []).map((h) => ({ x: h.getAbsoluteX(), y: h.getY(), width: h.getWidth() }))),
       })),
       topY: top,
       diatonicAt: (y) => topLine(b.clef) - Math.round((y - top) / half),
@@ -1493,10 +1496,15 @@ function showFallback(el) {
   el.classList.add("staff-failed");
 }
 
+// Only numbers are kept, as a layout holds on to everything VexFlow made for it.
+const boxes = new WeakMap();
+const boxesOf = (el) => boxes.get(el);
+
 function drawPlaceholder(el) {
   el.setAttribute("data-rendered", "");
   try {
-    render(el, JSON.parse(el.getAttribute("data-staff")));
+    const { staves } = render(el, JSON.parse(el.getAttribute("data-staff")));
+    boxes.set(el, staves.map(({ voices }) => voices.map((voice) => voice.boxes)));
   } catch (err) {
     showFallback(el);
     if (globalThis.console) globalThis.console.warn("Staff could not be drawn:", err);
@@ -1607,7 +1615,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
 }
 
 const api = {
-  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, glyphCode, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, wrap,
+  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, glyphCode, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, boxesOf, wrap,
   noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSpans,
 };
 

@@ -22,11 +22,13 @@ import gradeScope from "../grade-scope.js";
 import chordsInKey from "../chords-in-key.js";
 import helpers from "../helpers.js";
 import printing from "../score-printing.js";
+import ringing from "../rings.js";
 import reading from "../score-reading.js";
 import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
 const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
+const { found, near, ringed, each, placed } = ringing;
 const { keyLabel, sameKey } = gradeScope;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
@@ -92,6 +94,23 @@ const barChoices = (rng, score, bar, except = [], likely = (_bar) => true) => ({
 });
 
 // --- Parts ---------------------------------------------------------------------
+
+// `rings` shows the answer on the score afterwards (content/rings.js). Each place is the event to
+// ring, and the index of one of its notes if it is a chord: [event, head].
+const spots = (events) => events.filter((e) => e.notes.length).map((e) => [e]);
+const barGroup = (part, bar) => spots(inBar(part, bar));
+// The events of a part's line in groups, one for each run of neighbours.
+function runsOf(line, events) {
+  const runs = [];
+  line.forEach((e, i) => {
+    if (!events.includes(e)) return;
+    if (!events.includes(line[i - 1])) runs.push([]);
+    runs[runs.length - 1].push([e]);
+  });
+  return runs;
+}
+// Each note of `events` that sounds and passes `test`, as a spot.
+const notesWhere = (events, test) => events.flatMap((e) => e.sounding.flatMap((n, i) => (test(n) ? [[e, i]] : [])));
 
 // No two parts of a set have the same `tells`, as one could give away the other, or, for
 // "marks", print a second pair of marked notes.
@@ -192,6 +211,7 @@ function soundsAs(rng, score, grade) {
   if (new Set(names).size < 4) return null;
   return {
     kind: "sounds-as", about: [p.instrument.label],
+    ...ringed(found(`the written ${M.spelledNoteName(e.notes[0])}`, [[[e]]])),
     prompt: `Which note does ${the(p)} <b>sound</b> when it plays its ${which} note in bar ${e.bar + 1}?`,
     choices: rng.shuffle(names), answer: names[0],
     explanation: `${written(p).trim()} So a written ${M.spelledNoteName(e.notes[0])} sounds as ${names[0]}.`,
@@ -252,8 +272,10 @@ function chord(rng, score, grade) {
   }
   const label = keyLabel(key);
   const names = c.notes.map((n) => M.spelledName(n));
+  const heard = [...new Set(soundingAt(score, at, at + beatOf(score)).map(({ event }) => event))];
   return {
     kind: "chord", tells: "key", about: [label],
+    ...ringed(found(`the notes of ${name}`, each(spots(heard)))),
     prompt: `At bar ${Math.floor(at / score.barTicks) + 1} the music is in <b>${label}</b>. Which chord is heard on ${beatName(score, at)}?`,
     choices: rng.shuffle(choices), answer: name,
     explanation: `The notes sounding are ${M.andList(names)}, which make ${name} in ${label}. The lowest is ${names[c.inversion]}, ${["the root", "so it is in first inversion", "so it is in second inversion", "so it is in third inversion"][c.inversion]}.`,
@@ -270,8 +292,10 @@ function keySettled(rng, score) {
   const labels = [key, relative, ...pair].map((k) => keyLabel(k));
   if (new Set(labels).size < 4) return null;
   const scale = M.scale(key.key, key.mode === "major" ? "major" : "harmonicMinor").map((n) => M.spelledName(n));
+  const both = score.parts.flatMap((p) => [bar, bar + 1].flatMap((b) => inBar(p, b)));
   return {
     kind: "key", tells: "key", about: [labels[0]],
+    ...ringed(found(`the leading note, ${scale[6]}, and the 4th, ${scale[3]}`, each(notesWhere(both, (n) => [scale[6], scale[3]].includes(M.spelledName(n)))))),
     prompt: `Which key is the music in at bars ${bar + 1} and ${bar + 2}?`,
     choices: rng.shuffle(labels), answer: labels[0],
     explanation: `Every note there belongs to ${labels[0]}, including its leading note, ${scale[6]}, and its 4th, ${scale[3]}, and its dominant chord leads to its tonic chord.`,
@@ -297,6 +321,7 @@ function doubling(rng, score) {
   const apart = gap === 0 ? "at the same pitch" : `${gap === 1 ? "an octave" : `${gap} octaves`} ${midi(y) > midi(x) ? "higher" : "lower"}`;
   return {
     kind: "doubling", about: [],
+    ...ringed(found(`the same tune in bar ${bar + 1}`, [a, b].map((p) => barGroup(p, bar)))),
     prompt: `In which bar does ${the(b)} <b>double</b> ${the(a)}, playing the same tune at the same pitch or some octaves away?`,
     ...barChoices(rng, score, bar),
     explanation: `In bar ${bar + 1} ${the(b)} has the same rhythm and the same notes as ${the(a)}, sounding ${apart}.`,
@@ -322,8 +347,11 @@ function extremePart(rng, score, grade) {
   if (!hidden.length && !isPlain) return null;
   const { bar, tops } = pickByAnswer(rng, isPlain ? pool : hidden, (x) => nameOf(x.tops[0].p));
   const [first, second] = tops;
+  const extreme = highest ? "highest" : "lowest";
+  const showing = ({ p, note }) => each(notesWhere(inBar(p, bar), (n) => midi(n) === midi(note)));
   return {
     kind: "extreme-part", tells: "height", about: [],
+    ...ringed(found(`the ${extreme} to sound, in ${the(first.p)}`, showing(first)), near(`the next ${extreme}, in ${the(second.p)}`, showing(second))),
     prompt: `Which part <b>sounds</b> the ${highest ? "highest" : "lowest"} note in bar ${bar + 1}?`,
     choices: rng.shuffle(tops.slice(0, 4).map(({ p }) => nameOf(p))), answer: nameOf(first.p),
     explanation: `Its ${highest ? "highest" : "lowest"} note there sounds as ${M.spelledNoteName(first.note)}, and ${the(second.p)} reaches only ${M.spelledNoteName(second.note)}.${written(first.p)}`,
@@ -338,12 +366,14 @@ function crossing(rng, score) {
     const meetings = a.line.flatMap((e) => b.line.filter((f) => e.notes.length && f.notes.length && f.at < e.at + e.ticks && e.at < f.at + f.ticks).map((f) => ({ e, f })));
     const over = meetings.filter(({ e, f }) => Math.max(...f.sounding.map(midi)) > Math.min(...e.sounding.map(midi)));
     const bars = new Set(over.flatMap(({ e, f }) => [e.bar, f.bar]));
-    return bars.size === 1 && over.some(({ e, f }) => single(e) && single(f)) ? [{ a, b, bar: over[0].e.bar }] : [];
+    return bars.size === 1 && over.some(({ e, f }) => single(e) && single(f)) ? [{ a, b, bar: over[0].e.bar, over }] : [];
   });
   if (!pool.length) return null;
-  const { a, b, bar } = pick(rng, pool);
+  const { a, b, bar, over } = pick(rng, pool);
+  const crossed = [...runsOf(a.line, over.map(({ e }) => e)), ...runsOf(b.line, over.map(({ f }) => f))];
   return {
     kind: "crossing", tells: "height", about: [],
+    ...ringed(found("where the parts cross", crossed)),
     prompt: `In which bar does ${the(b)} go <b>above</b> ${the(a)}?`,
     ...barChoices(rng, score, bar),
     explanation: `The parts cross in bar ${bar + 1}: for a moment ${the(b)} is the higher of the two. Everywhere else it stays at or below ${the(a)}.`,
@@ -364,7 +394,7 @@ const figuresOf = kept((part) => {
     const steps = notes.slice(1).map((e, k) => (e.notes.length ? M.diatonic(e.notes[0]) - M.diatonic(notes[k].notes[0] || e.notes[0]) : 0));
     const isWhole = notes.length === FIGURE && notes.every(single) && new Set(steps).size > 1 && new Set(notes.map((e) => e.ticks)).size > 1;
     const starts = !i || (line[i - 1].rest || first.slurs.includes("(")) && !line[i - 1].tie;
-    return [{ part, at: first.at, bar: first.bar, starts, shape: isWhole ? `${notes.map((e) => e.ticks)}|${steps}` : "",
+    return [{ part, notes, at: first.at, bar: first.bar, starts, shape: isWhole ? `${notes.map((e) => e.ticks)}|${steps}` : "",
       // The last of the three may be held for longer, or cut off by the end of the page.
       outline: `${heads.slice(0, -1).map((e) => e.ticks)}|${steps.slice(0, FIGURE - 2).map(Math.sign)}` }];
   });
@@ -386,6 +416,7 @@ function imitation(rng, score) {
   if (!rng.bool(IMITATED_IN[entry.bar + 1] || 1)) return null;
   return {
     kind: "imitation", about: [],
+    ...ringed(found("the figure and its imitation", [x, entry].map(({ notes }) => spots(notes)))),
     prompt: `${cap(the(x.part))} has a figure that starts on ${beatName(score, x.at)}. In which bar does ${the(entry.part)} begin to <b>imitate</b> it?`,
     ...barChoices(rng, score, entry.bar, [], (b) => b >= x.bar),
     explanation: `${cap(the(entry.part))} takes it up on ${beatName(score, entry.at)}, with the same rhythm and the same rises and falls.`,
@@ -405,6 +436,7 @@ function sameRhythm(rng, score) {
   const { p, bar, like } = pickByAnswer(rng, pool, (x) => x.like);
   return {
     kind: "same-rhythm", about: [],
+    ...ringed(found(`bars ${Math.min(bar, like) + 1} and ${Math.max(bar, like) + 1}, in the same rhythm`, [bar, like].map((b) => barGroup(p, b)))),
     prompt: `Look at ${the(p)} in bar ${bar + 1}. In which other bar does it have the <b>same rhythm</b> with different notes?`,
     ...barChoices(rng, score, like, [bar]),
     explanation: `Bars ${Math.min(bar, like) + 1} and ${Math.max(bar, like) + 1} share every note value in ${the(p)}, and no other bar does. Keeping the rhythm while the notes change makes them sound related.`,
@@ -570,7 +602,8 @@ function scoreQuestion(rng, grade) {
     const specs = printing.systems(score, { marked: marks });
     const heading = score.tempo ? ` It is headed <i>${score.tempo.replace(/\./g, "").replace(/[A-Z]{2,}/g, (w) => cap(w.toLowerCase()))}</i>.` : "";
     const text = `Read these ${score.bars} bars from ${PRINTED[score.kind]}, then answer the questions about them.${heading}`;
-    const asked = parts.map(({ marks: notes, tells: _t, ...p }) => ({ format: "pick", ...p, ...(notes && { isMarked: true }) }));
+    const asked = parts.map(({ marks: notes, tells: _t, ...p }) => ({ format: "pick", ...p, ...(notes && { isMarked: true }),
+      ...(p.rings && { rings: placed(p.rings, ([event, ...head]) => [...printing.placeOf(score, event), ...head]) }) }));
     return {
       prompt: `${text}${printing.html(specs)}`,
       a11yText: `${helpers.plain(text)} The parts are ${M.andList(score.parts.map((p) => p.instrument.label))}.`,

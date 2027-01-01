@@ -19,21 +19,24 @@ import partLayout from "../../part-layout.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 import fourParts from "../four-parts.js";
+import ringing from "../rings.js";
 
 const { pick, choices, asked, cap, drawUntil, nameWithSign, withNotes, itemFromSet, newItemFromSet, revision } = helpers;
 const { pickScopeKey } = gradeScope;
-const { chordOf, setChords, onTwoStaves } = fourParts;
+const { chordOf, setChords, onTwoStaves, placeIn } = fourParts;
+const { found, ringed, each, columns } = ringing;
 
 const named = (list, name) => list.find((x) => x.name === name);
 const isWord = (x) => `${cap(x.name)}: ${x.is}.`;
 
-function deviceQuestion(ask, spec, { item, list }, { grade, all, where, players }) {
+function deviceQuestion(ask, spec, { item, list }, { grade, all, where, players, rings }) {
   return withNotes({
     ...asked(ask, spec),
     choices: list,
     answer: item.name,
     explanation: `<b>${cap(item.name)}</b>: ${item.is}. ${where}`,
     audio: () => audio.events(staffSound.soundOf(spec, players)),
+    ...rings,
     meta: revision(item, grade),
   }, (c) => isWord(named(all, c)));
 }
@@ -128,6 +131,24 @@ function tunePassage(rng, name, { key, mode }) {
   return { brace: true, staves: [stave("treble", upper), stave("bass", lower)] };
 }
 
+// Where a tune passage shows its device.
+function deviceRings(name, { staves }) {
+  const [upper, lower] = staves.map(({ notes, barlines }, stave) => {
+    const ends = [...barlines, notes.length - 1];
+    return (from, to = from) => columns(from ? ends[from - 1] + 1 : 0, ends[to], { stave });
+  });
+  const offBeat = [0, 1].flatMap((bar) => each(upper(bar).slice(1, -1)));
+  const [says, at] = {
+    sequence: () => ["the figure, each time it comes", [0, 1, 2].map((bar) => upper(bar))],
+    imitation: () => ["the figure and its imitation", [upper(0), lower(1)]],
+    augmentation: () => ["the figure, then in longer values", [upper(0), upper(1, 2)]],
+    diminution: () => ["the figure, then in shorter values", [upper(0, 1), upper(2)]],
+    syncopation: () => ["starting off the beat", offBeat],
+    inversion: () => ["the figure, then upside down", [upper(0), upper(1)]],
+  }[name]();
+  return ringed(found(says, at));
+}
+
 // The 3rd of the key near the middle of the treble stave, as a diatonic step, and the note
 // of the key signature at any step.
 function place(key, mode, sig) {
@@ -141,8 +162,9 @@ function tuneDeviceQuestion(rng, grade) {
   const pool = TUNE_DEVICES.filter((x) => x.lvl <= grade);
   const names = pool.map((x) => x.name);
   const picked = newItemFromSet(rng, pool, pool.filter((x) => x.lvl === grade), (x) => x.name, (x) => choices(rng, x.name, names));
-  return deviceQuestion(`This passage is in <b>${home.label}</b>. Which device does it use?`, tunePassage(rng, picked.item.name, home), picked,
-    { grade, all: TUNE_DEVICES, where: picked.item.where, players: partLayout.PLAYERS.duet });
+  const spec = tunePassage(rng, picked.item.name, home);
+  return deviceQuestion(`This passage is in <b>${home.label}</b>. Which device does it use?`, spec, picked,
+    { rings: deviceRings(picked.item.name, spec), grade, all: TUNE_DEVICES, where: picked.item.where, players: partLayout.PLAYERS.duet });
 }
 
 // --- What happens in four parts -----------------------------------------------
@@ -233,16 +255,37 @@ function featurePassage(rng, name, home) {
   return onTwoStaves(home, chords, Array(6).fill("h"), { barlines: [1, 3], endBar: "double" });
 }
 
+const chordsOf = ({ staves: [upper, lower] }) => lower.notes.map((notes, i) => [...notes, ...upper.notes[i]]);
+// The false relation in a passage: the chord that contradicts the one before, and the parts.
+function falseRelationIn(chords) {
+  const at = chords.findIndex((notes, i) => i && crossRelations(chords[i - 1], notes).length);
+  const [[from, to]] = crossRelations(chords[at - 1], chords[at]);
+  return { at, from, to };
+}
+
+function featureRings(name, spec, { key }) {
+  const chords = chordsOf(spec);
+  const bass = chords.map((_, i) => placeIn(0, i));
+  const last = chords.length - 1;
+  if (name.endsWith("pedal")) return ringed(found("the held bass note", each(bass)));
+  if (name === "harmonic sequence") return ringed(found("the pattern in the bass, each time it comes", [0, 2, 4].map((i) => bass.slice(i, i + 2))));
+  if (name === "Tierce de Picardie") {
+    const third = M.triad(key, "major", 1)[1];
+    return ringed(found("the major 3rd", chords[last].flatMap((n, part) => (M.sameName(n, third) ? [[placeIn(part, last)]] : []))));
+  }
+  const { at, from, to } = falseRelationIn(chords);
+  return ringed(found("the two notes that disagree", [[placeIn(from, at - 1), placeIn(to, at)]]));
+}
+
 // Where the feature is in a passage.
 function whereFeature(name, spec, { key, mode, label }) {
-  const [upper, lower] = spec.staves.map((s) => s.notes);
+  const lower = spec.staves[1].notes;
   const bass = lower.map(([n]) => M.spelledName(n));
   if (name.endsWith("pedal")) return `The bass stays on ${bass[0]}, ${name.startsWith("tonic") ? "the key note" : "the 5th note"} of ${label}.`;
   if (name === "harmonic sequence") return `Each bar has two chords with the bass moving the same way: ${[0, 2, 4].map((i) => `${bass[i]}-${bass[i + 1]}`).join(", then ")}.`;
   if (name === "Tierce de Picardie") return `The last chord has ${nameWithSign(M.triad(key, "major", 1)[1])}, where the key of ${label} has ${nameWithSign(M.triad(key, mode, 1)[1])}.`;
-  const chords = lower.map((notes, i) => [...notes, ...upper[i]]);
-  const at = chords.findIndex((notes, i) => i && crossRelations(chords[i - 1], notes).length);
-  const [[from, to]] = crossRelations(chords[at - 1], chords[at]);
+  const chords = chordsOf(spec);
+  const { at, from, to } = falseRelationIn(chords);
   const PARTS = ["bass", "tenor", "alto", "soprano"];
   return `The ${PARTS[from]} has ${nameWithSign(chords[at - 1][from])} in chord ${at}, then the ${PARTS[to]} has ${nameWithSign(chords[at][to])} in chord ${at + 1}.`;
 }
@@ -257,7 +300,7 @@ function passageFeatureQuestion(rng, grade) {
   const { name } = picked.item;
   const spec = featurePassage(rng, name, home);
   return deviceQuestion(`This passage is in <b>${home.label}</b>. Which of these does it have?`, spec, picked,
-    { grade, all: PASSAGE_FEATURES, where: whereFeature(name, spec, home), players: partLayout.PLAYERS.voices });
+    { rings: featureRings(name, spec, home), grade, all: PASSAGE_FEATURES, where: whereFeature(name, spec, home), players: partLayout.PLAYERS.voices });
 }
 
 const api = { tuneDeviceQuestion, passageFeatureQuestion, crossRelations, TUNE_DEVICES, PASSAGE_FEATURES };

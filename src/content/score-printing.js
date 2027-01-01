@@ -7,6 +7,7 @@
  *        (notation.js), with an asterisk over each event of `marked`. `texts` is a list of
  *        { at, text } to print over the top stave. Lines have an even number of bars or, given
  *        `columns`, as many as start notes in that many places, or `perLine` bars.
+ *   placeOf(score, event) -> where systems() prints an event of a part's `line`, as a place (rings.js)
  *   placesPerBar(score) -> in how many places each bar has notes starting, grace notes too
  *   html(specs, label) -> the lines as one score that scrolls
  */
@@ -161,8 +162,16 @@ function systems(score, options = {}) {
   }));
 }
 
+function placeOf(score, event) {
+  const starts = lineStarts(score);
+  const system = starts.filter((from) => from <= event.bar).length - 1;
+  const stave = score.parts.findIndex((p) => p.line.includes(event));
+  const column = inBars(score.parts[stave].line, starts[system], starts[system + 1] ?? score.bars).indexOf(event);
+  return [system, stave, 0, column];
+}
+
 const html = (specs, label = "Score") => `<div class="full-score" tabindex="0" role="region" aria-label="${label}">${specs.map(helpers.staffBlock).join("")}</div>`;
 
-const api = { systems, placesPerBar, html };
+const api = { systems, placeOf, placesPerBar, html };
 
 export default api;

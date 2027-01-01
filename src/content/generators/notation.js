@@ -11,6 +11,7 @@ import N from "../../notation.js";
 import audio from "../../audio.js";
 import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
+import ringing from "../rings.js";
 import notationData from "../data/notation.js";
 import instrumentsData from "../data/instruments.js";
 import gradeScope from "../grade-scope.js";
@@ -98,6 +99,10 @@ function ledgerReadQuestion(rng, grade) {
 // Grade 1 sharps and flats land on black keys: no E♯, B♯, C♭ or F♭.
 const BLACK_KEY_SKIPS = { 1: ["E", "B"], "-1": ["C", "F"] };
 
+// Rings a note to read and the one before it with a sign that it could take.
+const signRings = (at, signAt, sign, applies) => ringing.ringed(ringing.found("the note to read", [[ringing.on(at)]]),
+  applies ? ringing.found(`the ${sign}, which lasts to the bar line`, [[ringing.on(signAt)]]) : ringing.near(`the ${sign}, which does not apply`, [[ringing.on(signAt)]]));
+
 // Grade 1: an accidental lasts until the bar line, applies only to its own
 // line or space, and a natural cancels it. One note of a short passage is
 // asked about: one that carries the accidental, one a natural cancels, or
@@ -148,6 +153,7 @@ function accidentalReadQuestion(rng) {
     answer: name(answer),
     explanation: `<b>${name(answer)}.</b> ${why}`,
     audio: () => audio.sequence(notes),
+    ...signRings(at, notes.indexOf(marked), sign, situation === "carry"),
   }, (c) => (c === name(M.spelled(letter, -acc, octave)) ? `There is no ${acc > 0 ? "flat" : "sharp"} in this passage.` : slip));
 }
 
@@ -196,6 +202,7 @@ function cancelDoubleQuestion(rng) {
   const shared = {
     explanation: cancelWhy(drawn, signs, name) + (asksName ? "" : staffBlock({ ...layout, notes })),
     audio: () => audio.sequence(notes),
+    ...signRings(at, 0, signs[2], sameBar && level === 2),
     meta: { about: [`cancelling ${M.spelledName(notes[0])}`] },
   };
   const slip = sameBar ? `Look back along the bar: a ${signs[2]} lasts until something cancels it or the bar ends.`
@@ -361,6 +368,7 @@ function octaveRewriteQuestion(rng) {
     answer: r.label,
     explanation: why,
     audio: () => audio.sequencePair(melody, rewrite),
+    ...ringing.ringed(r.changed && ringing.found("the changed note", [[ringing.on(changed, { staff: 1 })]])),
     meta: { type: "transpose" },
   }, rewriteNote);
 }

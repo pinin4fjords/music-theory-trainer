@@ -27,6 +27,7 @@ import curriculum from "../../core/curriculum-manifest.js";
 import helpers from "../helpers.js";
 import gradeScope from "../grade-scope.js";
 import melodyLines from "../melody-lines.js";
+import ringing from "../rings.js";
 import harmony from "./harmony.js";
 
 const { pick, drawUntil, staffBlock, aOrAn, noteList, melodic } = helpers;
@@ -173,6 +174,12 @@ function whyChord({ key, noteAt }, group, before, isLast) {
     + ` ${numeral(before.chord)} - ${numeral(chord)} is ${aOrAn(cadence)} <b>${cadence} cadence</b>.`;
 }
 
+// Shows which notes of a group are in its chord. `at` is where the group starts in its phrase.
+function chordRings({ steps, chord }, staff, at) {
+  const where = (isOwn) => ringing.each(steps.flatMap((step, i) => (has(chord, step) === isOwn ? [ringing.on(at + i, { staff })] : [])));
+  return ringing.ringed(ringing.found(`in chord ${numeral(chord)}`, where(true)), ringing.near("passing, not in the chord", where(false)));
+}
+
 function cadenceMelodyQuestion(rng) {
   const melody = drawUntil(() => composeMelody(rng), Boolean, 1000);
   const { key, metre, phrases } = melody;
@@ -180,12 +187,13 @@ function cadenceMelodyQuestion(rng) {
   const words = `These are the first two phrases of a melody in <b>${key} major</b>. Choose a chord for each bracketed group of notes, so that each phrase ends with a cadence.`;
   // One order for all the groups, to be read once.
   const choices = rng.shuffle(CHORDS.map(numeral));
-  const parts = phrases.flatMap((groups) => groups.map((group, i) => group.letter && {
+  const parts = phrases.flatMap((groups, staff) => groups.map((group, i) => group.letter && {
     kind: "cadence-chord",
     prompt: `Which chord fits group <b>${group.letter}</b>?`,
     choices,
     answer: numeral(group.chord),
     explanation: whyChord(melody, group, groups[i - 1], i === groups.length - 1),
+    ...chordRings(group, staff, groups.slice(0, i).flatMap(({ steps }) => steps).length),
   }).filter(Boolean));
   return {
     prompt: words + systems.map(staffBlock).join(""),

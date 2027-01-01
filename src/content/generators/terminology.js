@@ -19,6 +19,7 @@ import termsData from "../data/terms.js";
 import signsData from "../data/signs.js";
 import instrumentsData from "../data/instruments.js";
 import gradeScope from "../grade-scope.js";
+import ringing from "../rings.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
   tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
@@ -384,6 +385,7 @@ function slurOrTieQuestion(rng) {
     choices: ["a tie", "a slur"],
     answer: slur ? "a slur" : "a tie",
     explanation: `The two notes are ${slur ? "a step apart, so this is a <b>slur</b>" : "the same pitch, so this is a <b>tie</b>"}. ${s.note}`,
+    ...ringing.ringed(ringing.found("the two notes it joins", [ringing.columns(spec.barlines[0], spec.barlines[0] + 1)])),
     meta: { about: ["slur", "tie"], fact: signSubjects(s).join("; ") },
   };
 }
