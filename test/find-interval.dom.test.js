@@ -116,9 +116,16 @@ describe("Find the interval", () => {
     open();
     const key = [...keys().querySelectorAll(".kb-key:not(.active)")][0];
     const before = status();
-    key.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
-    key.dispatchEvent(new MouseEvent("pointercancel", { bubbles: true }));
-    expect(status()).toBe(before);
+    const send = (type, clientX) => key.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX }));
+    send("pointerdown", 100);
+    send("pointercancel", 100);
+    expect(status(), "gone on to scroll the page").toBe(before);
+    send("pointerdown", 100);
+    send("pointerup", 160);
+    expect(status(), "slid along the keys").toBe(before);
+    send("pointerdown", 100);
+    send("pointerup", 104);
+    expect(status(), "an unsteady tap").not.toBe(before);
   });
 
   it("takes the answer from the floating piano, and from a connected one with the given note held", async () => {

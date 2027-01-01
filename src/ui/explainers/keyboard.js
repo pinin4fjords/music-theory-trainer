@@ -37,7 +37,7 @@ function build(host, env) {
   function showKeys(midis) {
     if (reach && midis.every((midi) => midi >= reach.from && midi <= reach.to)) return;
     reach = pianoCapture.keyboardRange(midis);
-    keyboard = keyboardWidget.create({ ...reach, label: "Keyboard for exploring intervals", sound: true, onPress: pickMidi });
+    keyboard = keyboardWidget.create({ ...reach, label: "Keyboard for exploring intervals", sound: true, onTap: pickMidi });
     keys.replaceChildren(keyboard.el);
     if (fromMidi !== null) keyboard.centreOn(Math.min(...midis), Math.max(...midis));
   }

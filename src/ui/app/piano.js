@@ -20,7 +20,6 @@ import keyboardWidget from "../keyboard.js";
 const LOWEST = 21, HIGHEST = 108;
 // As much as an upright phone has room for, at a size a finger can hit.
 const MIDDLE = { from: 60, to: 72 };
-const OCTAVE_KEYS = 12;
 
 function create({ doc }) {
   const region = doc.getElementById("piano");
@@ -45,6 +44,7 @@ function create({ doc }) {
       from: LOWEST, to: HIGHEST, sound: true, label: "Piano",
       onPress: (midi) => { if (listener()) listener().play(midi); },
     });
+    dock.querySelector(".piano-dock-bar").prepend(keyboard.nav);
     dock.appendChild(keyboard.el);
   }
 
@@ -59,11 +59,6 @@ function create({ doc }) {
     C.focus(open ? closer : opener, { preventScroll: true });
   }
 
-  function moveOctave(way) {
-    const keys = keyboard.keys();
-    keyboard.el.scrollLeft += way * (keys[OCTAVE_KEYS].offsetLeft - keys[0].offsetLeft);
-  }
-
   opener.addEventListener("click", () => {
     if (!keyboard) build();
     setOpen(true);
@@ -71,8 +66,6 @@ function create({ doc }) {
     if (!audio.isEnabled()) C.offerSound(dock);
   });
   closer.addEventListener("click", () => setOpen(false));
-  region.querySelector(".piano-lower").addEventListener("click", () => moveOctave(-1));
-  region.querySelector(".piano-higher").addEventListener("click", () => moveOctave(1));
   C.trackHeight(dock, doc.documentElement, "--piano-h");
   paint();
 

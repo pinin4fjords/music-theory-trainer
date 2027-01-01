@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { openPage } from "./app-harness.js";
+import { openPage, searchReference } from "./app-harness.js";
 
 const { audio } = globalThis.MTT;
 
@@ -113,9 +113,24 @@ describe("DOM - key names", () => {
 
   it.each(["bb major", "B♭ major"])("are found in the Reference by typing %s", (typed) => {
     instance.router.navigate("reference");
-    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
-    input.value = typed;
-    input.dispatchEvent(new window.Event("input"));
-    expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.textContent)).toContain("B♭ major");
+    searchReference(typed);
+    expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.firstChild.textContent.trim())).toContain("B♭ major");
+  });
+});
+
+describe("a piano on a page", () => {
+  it.each(["play/scales-chords", "play/find-interval", "play/chords-in-key", "explore/keyboard", "explore/four-clefs"])("in %s ignores a touch that goes on to scroll the page, and takes a tap", (route) => {
+    instance.router.navigate(...route.split("/"));
+    const main = document.getElementById("main");
+    if (route === "play/scales-chords") [...main.querySelectorAll("button")].find((b) => b.textContent === "Build").click();
+    const before = main.innerHTML;
+    const key = main.querySelector('.kb-key[data-midi="61"]:not(.active)') || main.querySelector('.kb-key[data-midi="63"]');
+    const send = (type) => key.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
+    send("pointerdown");
+    send("pointercancel");
+    expect(main.innerHTML).toBe(before);
+    send("pointerdown");
+    send("pointerup");
+    expect(main.innerHTML).not.toBe(before);
   });
 });
