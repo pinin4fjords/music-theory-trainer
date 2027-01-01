@@ -73,7 +73,8 @@ function renderClap(view, q, C, ctx, onResult, lockPlayback, opts) {
   const resultEl = C.el(`<div class="mic-seq-result"></div>`);
   resultEl.hidden = true;
 
-  const piano = pianoInput(ctx, C, { from: 60, to: 72 });
+  // Any key will do, so only as many as fit a phone.
+  const piano = pianoInput(ctx, C, { from: 60, to: 67 });
   let pianoTake = null;
   let startBtn = null;
 

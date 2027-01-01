@@ -122,7 +122,7 @@ function render(view, ctx) {
   function showKeys() {
     const { minMidi, maxMidi } = rangeFor(pg.clef);
     const old = keyboard;
-    keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onPress: tapped, ...pianoCapture.keyboardRange([minMidi, maxMidi]) });
+    keyboard = keyboardWidget.create({ label: "Keyboard", sound: true, onTap: tapped, ...pianoCapture.keyboardRange([minMidi, maxMidi]) });
     if (old) old.el.replaceWith(keyboard.el);
     else kb.appendChild(keyboard.el);
   }
