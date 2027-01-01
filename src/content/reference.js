@@ -171,7 +171,7 @@ const ACOUSTICS_CONST = [
 
 const reference = [
   // Pitch & keys
-  { id: "keys", group: "Pitch & keys", title: "Key signatures", type: "table", columns: ["Key", "Signature", "Accidentals", "Relative minor"], rows: keySignatureRows() },
+  { id: "keys", group: "Pitch & keys", title: "Key signatures", type: "table", columns: ["Key", "Signature", "Which", "Relative minor"], rows: keySignatureRows() },
   { id: "clefs", group: "Pitch & keys", title: "Clefs", type: "table",
     note: "<b>Clefs are stylised letters.</b> In medieval manuscripts a scribe fixed pitch by writing a plain letter on one staff line. Those letters hardened into today's symbols: the treble clef is an ornate <b>G</b> curling around the G line, the bass clef an <b>F</b> with two dots flanking the F line, and the alto and tenor clefs a <b>C</b> centred on whichever line carries middle C.",
     columns: ["Clef", "Reference point", "Used by"], rows: CLEF_REF,

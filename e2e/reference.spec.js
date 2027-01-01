@@ -6,6 +6,7 @@ import { expect, open, test, visit } from "./fixtures.js";
 test.use({ viewport: { width: 390, height: 844 } });
 
 test("no Reference topic has to be scrolled sideways on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await open(page, "reference/all");
   for (const { id } of content.reference) {
     await visit(page, `reference/${id}`);

@@ -101,12 +101,15 @@ function entryHtml(section, item, { q, graded }) {
 
 const entryList = (section, shown) => `<ul class="ref-entries">${section.items.map((item) => entryHtml(section, item, shown)).join("")}</ul>`;
 
+// Lets the longest words break, so that the table fits a narrow phone.
+const breakable = (cell) => cell.replace(/demisemi/gi, (word) => `${word.slice(0, 4)}&shy;${word.slice(4)}`);
+
 function tableHtml(section, grade) {
   const head = section.columns.map((c) => `<th>${c}</th>`).join("");
   const body = section.rows.map(([key, ...cells]) => {
     const tags = gradeTags(section, key, grade);
-    return `<tr><td class="ref-key">${key}${signs(section.glyphs && section.glyphs[key])}${tags && ` <span class="ref-key-grade">${tags}</span>`}</td>`
-      + `${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
+    return `<tr><td class="ref-key">${breakable(key)}${signs(section.glyphs && section.glyphs[key])}${tags && ` <span class="ref-key-grade">${tags}</span>`}</td>`
+      + `${cells.map((cell) => `<td>${breakable(cell)}</td>`).join("")}</tr>`;
   }).join("");
   return `<div class="ref-table-wrap"><table class="ref-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
