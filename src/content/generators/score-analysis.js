@@ -28,7 +28,7 @@ import realMusic from "../real-music.js";
 import modulation from "./modulation.js";
 
 const { pick, pickByAnswer, crossedPairs, cap, aOrAn, kept } = helpers;
-const { found, near, ringed, each, placed } = ringing;
+const { found, ringed, each, placed } = ringing;
 const { keyLabel, sameKey } = gradeScope;
 const { read, soundingAt, chordAt, isDiatonic, keyAround, numeral } = reading;
 
@@ -351,7 +351,7 @@ function extremePart(rng, score, grade) {
   const showing = ({ p, note }) => each(notesWhere(inBar(p, bar), (n) => midi(n) === midi(note)));
   return {
     kind: "extreme-part", tells: "height", about: [],
-    ...ringed(found(`the ${extreme} to sound, in ${the(first.p)}`, showing(first)), near(`the next ${extreme}, in ${the(second.p)}`, showing(second))),
+    ...ringed(found(`the ${extreme} to sound, in ${the(first.p)}`, showing(first))),
     prompt: `Which part <b>sounds</b> the ${highest ? "highest" : "lowest"} note in bar ${bar + 1}?`,
     choices: rng.shuffle(tops.slice(0, 4).map(({ p }) => nameOf(p))), answer: nameOf(first.p),
     explanation: `Its ${highest ? "highest" : "lowest"} note there sounds as ${M.spelledNoteName(first.note)}, and ${the(second.p)} reaches only ${M.spelledNoteName(second.note)}.${written(first.p)}`,

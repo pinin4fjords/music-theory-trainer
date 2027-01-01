@@ -193,7 +193,7 @@ function renderChapter(main, ctx, chapter) {
         const next = actions.appendChild(C.button(at + 1 < steps.length ? "Next step" : "Finish the chapter", () => goOn(at)));
         actions.appendChild(C.button("Another question", () => showCheck(at), { className: "ghost" }));
         C.focus(next, { preventScroll: true });
-        C.scrollToShow(revealEl, next, answer.keep || prompt);
+        C.scrollToShow(revealEl, next, answer.keep || revealEl.querySelector(".ringed-copy") || prompt);
       },
     });
     stopQuestion = stop;

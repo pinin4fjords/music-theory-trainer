@@ -333,7 +333,7 @@ function curveFact(rng, ext) {
   const between = `bars ${curve.from} and ${curve.from + 1}`;
   return {
     topic: "curve",
-    ...ringed(found(`the two notes the ${answer} joins`, [[[0, curve.at], [0, curve.at + 1]]])),
+    ...ringed(found(curve.tie ? "the same note, so a tie" : "different notes, so a slur", [[[0, curve.at], [0, curve.at + 1]]])),
     ask: `Is the curved line joining ${between} a tie or a slur?`,
     sentence: `The curved line joining ${between} is {a}.`,
     answer,
@@ -383,7 +383,7 @@ function nameFact(rng, ext) {
   return {
     topic: "name",
     noteAt: i,
-    ...ringed(found(place, [[[0, i]]])),
+    ...ringed(found(`${place}: ${answer}`, [[[0, i]]])),
     namesKey: n.accidental !== sigAcc,
     ask: `Name ${place}.`,
     sentence: `${cap(place)} is {}.`,
@@ -408,7 +408,7 @@ function degreeFact(rng, ext) {
   const place = placeOf(ext, i);
   const n = ext.events[i].note;
   const degree = ext.pitches.degree(M.diatonic(n));
-  const base = { topic: "degree", noteAt: i, ...ringed(found(place, [[[0, i]]])), namesKey: true, about: [degreeOf(degree, ext.label)] };
+  const base = { topic: "degree", noteAt: i, ...ringed(found(`${place}: ${M.spelledName(n)}, the ${degreeOrdinal(degree)} degree`, [[[0, i]]])), namesKey: true, about: [degreeOf(degree, ext.label)] };
   if (ext.grade >= 4) {
     const answer = M.degreeName(degree);
     return Object.assign(base, {
@@ -511,15 +511,20 @@ function extremeFacts(rng, ext, end) {
   const pitches = notes.map(M.spelledToMidi);
   const beside = pitches.filter((p) => p !== target);
   const next = (end === "highest" ? Math.max : Math.min)(...beside);
-  const nextAt = notes.filter((n) => M.spelledToMidi(n) === next);
-  const shown = ringed(found(`the ${end} note, ${name}`, each(at.map(({ spot }) => spot))), near(`the next ${end}`, each(nextAt.map(({ spot }) => spot))));
-  const reveals = { pitch: each(at.map(({ spot }) => spot)) };
+  // Worth telling apart only where an accidental is the whole difference.
+  const nextAt = notes.filter((n) => M.spelledToMidi(n) === next && M.diatonic(n) === M.diatonic(at[0]));
+  const shown = {
+    ...ringed(found(`the ${end} note, ${name}`, each(at.map(({ spot }) => spot))),
+      nextAt.length > 0 && near(`${M.spelledName(nextAt[0])}, on the same line or space`, each(nextAt.map(({ spot }) => spot)))),
+    reveals: { pitch: each([...at, ...nextAt].map(({ spot }) => spot)) },
+    // Both forms of a letter point to a raised degree.
+    namesKey: nextAt.length > 0,
+  };
   const where = ext.lh ? (end === "highest" ? " It is in the right hand." : " It is in the left hand.") : "";
   const facts = [];
   facts.push({
     topic: end,
     ...shown,
-    reveals,
     ask: `What is the ${end} note in the ${ext.noun}?`,
     sentence: `The ${end} note in the ${ext.noun} is {}.`,
     answer: name,
@@ -530,7 +535,6 @@ function extremeFacts(rng, ext, end) {
   });
   if (bars.length === 1) {
     facts.push(Object.assign(barFact(end, bars[0], barNumbers(ext)), shown, {
-      reveals,
       ask: `In which bar is the ${end} note?`,
       sentence: `The ${end} note in the ${ext.noun} is in bar {}.`,
       why: `The ${end} note, ${name}, is in <b>bar ${bars[0]}</b>.${where}`,
@@ -706,12 +710,10 @@ function valuesFact(rng, ext) {
   const name = pick(rng, names);
   const at = indicesWhere(ev, (e) => RM.valueName(e) === name);
   const bars = [...new Set(at.map((i) => ext.barOf[i]))];
-  // The same notehead or rest with other dots, and the rest or note of the same length.
+  // The same notehead or rest with other dots.
   const alike = indicesWhere(ev, (e) => {
     const [asked] = at.map((i) => ev[i]);
-    const isSameKind = !!e.rest === !!asked.rest;
-    const hasSameDots = (e.dots || 0) === (asked.dots || 0);
-    return e.duration === asked.duration && isSameKind !== hasSameDots;
+    return e.duration === asked.duration && !!e.rest === !!asked.rest && (e.dots || 0) !== (asked.dots || 0);
   });
   const shown = {
     ...ringed(found(`${name}${at.length > 1 ? "s" : ""}`, each(at.map((i) => [0, i]))),
@@ -785,7 +787,7 @@ function ornamentFact(rng, ext) {
   const place = placeOf(ext, orn.at);
   return {
     topic: "ornament",
-    ...ringed(found(place, [[[0, orn.at]]])),
+    ...ringed(found(`${place}: ${aOrAn(orn.o.name)} ${orn.o.name}`, [[[0, orn.at]]])),
     about: [orn.o.name],
     ask: `Name the ornament on ${place}.`,
     sentence: `The ornament on ${place} is {a}.`,
@@ -986,7 +988,6 @@ function cadenceFact(rng, ext) {
   const answer = `${name} cadence`;
   return {
     topic: "cadence",
-    ...ringed(found(`the cadence, bars ${a}-${b}`, [0, 1].map((stave) => [a, b].flatMap((bar) => (lineOn(ext, stave) ? spotsIn(ext, bar, stave) : []))))),
     ask: `Name the cadence in bars ${a}-${b}.`,
     sentence: `The cadence in bars ${a}-${b} is {a}.`,
     answer,
@@ -1024,7 +1025,6 @@ function halvesFact(rng, ext) {
   return {
     topic: "halves",
     group: "repeat",
-    ...ringed(found(`bars 1 and ${second}`, barGroups(ext, [1, second]))),
     ask: `How does bar ${second} of the ${ext.line} compare with bar 1?`,
     sentence: `Bars 1 and ${second} of the ${ext.line} have {}.`,
     answer: opening.answer,
@@ -1117,7 +1117,7 @@ function notatedFact(rng, ext, { topic, group, options, bar, ask, why }) {
   });
   if (kept.length < 3) return null;
   const html = kept.map((o) => barStaff(ext, o));
-  return { topic, group, ...ringed(found(`bar ${bar}`, barGroups(ext, [bar]))), ask, why, answer: html[0], choices: rng.shuffle(html.slice()) };
+  return { topic, group, ask, why, answer: html[0], choices: rng.shuffle(html.slice()) };
 }
 
 // The same sounds in another clef, perhaps with one note spelled another

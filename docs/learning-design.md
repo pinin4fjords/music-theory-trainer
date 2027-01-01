@@ -103,9 +103,11 @@ What the app does for a learner, and why it works that way.
 - **The answer is shown on the music.** Once a question about printed music is answered,
   the notes that settle it are ringed, so a learner who counted three major 3rds sees
   where all four are. What could be taken for it is ringed in a dashed line and named,
-  such as a minor 3rd or the next highest note. This covers extracts, scores and single
+  such as a minor 3rd among major 3rds, but only where it is a mistake people make by looking. This covers extracts, scores and single
   questions that ask for something in a melody, scale or passage, in practice, lessons,
   the level check, the review of missed questions and mock results. Nothing is ringed before the answer.
+  The rings, what they mean and the explanation are seen together: a single question repeats its stave in the feedback,
+  and a set has the key above the music that stays on screen.
 - **Separate theory and aural practice**: each has its own start button and one adaptive
   session, built from the current grade and those beneath it. Theory never contains a
   listening question, and aural is there from the first day. Each has its own

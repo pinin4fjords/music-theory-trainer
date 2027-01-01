@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Manning
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* ui/quiz/rings.js - rings the notes that answer a question on its printed music, and
- * those that could be mistaken for them (content/rings.js).
+ * those that could be mistaken for them (content/rings.js). The key to the rings is always
+ * right above the staves that have them, where it shows however tall a score is.
  *
  * Default export: the module's API object.
- *   show(music, rings) -> rings them on the staves in `music`, in place of any there, as
- *        soon as the staves are drawn. Without `rings` it only clears them
- *   key(C, rings) -> what each kind of ring is
- *   reveal(C, music, rings) -> shows them and returns their key, or null if there are none
- *   showButton(C, music, rings, name) -> a button that shows them on music further up the page,
- *        with its key, or null if there are none. `name` says which question it is for
+ *   show(C, music, rings) -> rings them on the staves in `music`, with their key, in place of
+ *        any there. Without `rings` it only clears them
+ *   copy(C, music, rings) -> the staves in `music` again with the rings and their key, to go
+ *        beside an explanation, or null if there are no rings
+ *   showButton(C, music, rings, name) -> a button that opens such a copy beneath it, or null if
+ *        there are no rings. `name` says which question it is for
  */
 import editorParts from "../../editor-parts.js";
 import notation from "../../notation.js";
@@ -88,39 +89,55 @@ function bringIntoView(music) {
   if (at.left < box.left || at.right > box.right) score.scrollLeft += (at.left + at.right) / 2 - (box.left + box.right) / 2;
 }
 
-function show(music, rings) {
+// What holds the staves in `music`: each one's own box, or the score they are all in.
+const blocksOf = (music) => [...new Set([...music.querySelectorAll(".staff[data-staff]")].map((staff) => staff.closest(".full-score") || staff.closest(".staff-wrap") || staff))];
+
+function keyTo(C, rings) {
+  const list = C.el(`<ul class="ring-key" aria-label="Ringed on the music"></ul>`);
+  rings.forEach(({ says, isNear }) => list.appendChild(C.el(`<li><span class="ring-sign${isNear ? " near" : ""}" aria-hidden="true"></span>${says}</li>`)));
+  return list;
+}
+
+function show(C, music, rings) {
   shown.set(music, rings);
-  music.querySelectorAll(".staff-rings").forEach((layer) => layer.remove());
+  music.querySelectorAll(".staff-rings, .ring-key").forEach((old) => old.remove());
   if (!rings) return;
+  const key = keyTo(C, rings);
+  blocksOf(music)[0].before(key);
+  C.trackHeight(key, music, "--ring-key");
   const drawNow = () => notation.hydrate(music).then(() => { if (shown.get(music) === rings) draw(music, rings); });
   // A score is drawn to fit the page, so it has to be on it first.
   if (music.isConnected) drawNow();
   else Promise.resolve().then(drawNow);
 }
 
-function key(C, rings) {
-  const list = C.el(`<ul class="ring-key" aria-label="Ringed on the music"></ul>`);
-  rings.forEach(({ says, isNear }) => list.appendChild(C.el(`<li><span class="ring-sign${isNear ? " near" : ""}" aria-hidden="true"></span>${says}</li>`)));
-  return list;
-}
-
-function reveal(C, music, rings) {
+function copy(C, music, rings) {
   if (!rings) return null;
-  show(music, rings);
-  return key(C, rings);
+  const again = C.el(`<div class="ringed-copy"></div>`);
+  again.append(...blocksOf(music).map((block) => block.cloneNode(true)));
+  again.querySelectorAll(".staff[data-staff]").forEach((staff) => {
+    staff.replaceChildren();
+    staff.removeAttribute("data-rendered");
+  });
+  show(C, again, rings);
+  return again;
 }
 
 function showButton(C, music, rings, name) {
   if (!rings) return null;
   const box = C.el(`<div class="ring-show"></div>`);
+  let opened = null;
   const button = C.button("Show on the music", () => {
-    show(music, rings);
-    C.scrollToStart(music);
+    if (opened) opened.remove();
+    opened = opened ? null : copy(C, music, rings);
+    if (opened) box.append(opened);
+    button.setAttribute("aria-expanded", String(!!opened));
   }, { className: "ghost", ariaLabel: `Show on the music: ${name}` });
-  box.append(button, key(C, rings));
+  button.setAttribute("aria-expanded", "false");
+  box.append(button);
   return box;
 }
 
-const api = { show, key, reveal, showButton };
+const api = { show, copy, showButton };
 
 export default api;

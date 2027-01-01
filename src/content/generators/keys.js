@@ -254,7 +254,7 @@ function minorFormQuestion(rng) {
     answer: label,
     explanation: `The 6th is ${sixth} and the 7th is ${seventh}, so ${raisedIn(raised)} ${raised.length > 1 ? "are" : "is"} raised. ${verdict}${natural}${unnamed}`,
     audio: () => audio.sequence(spec.notes),
-    ...ringed(found("the 6th and 7th degrees", each([5, 6].map((i) => on(rises ? i : 7 - i))))),
+    ...ringed(found(`the 6th and 7th: ${raisedIn(raised)} raised`, each([5, 6].map((i) => on(rises ? i : 7 - i))))),
     meta: { about: [`${root} ${label === NEITHER ? "melodic minor" : label} scale`], shows: shownByScale(`${root} minor`) },
   }, (c) => (c === NEITHER ? "Compare the 6th and 7th with the key signature. One of the two forms treats them just this way in this direction." : `${cap(rule(c))}.`));
 }

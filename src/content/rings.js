@@ -7,6 +7,10 @@
  * each a list of places. `isNear` marks what could be mistaken for the answer, which is
  * ringed differently. ui/quiz/rings.js draws them.
  *
+ * A ring has to show what the question did not: where the answer was to be found, or what
+ * settles it. Ring a near miss only if it is a mistake a learner makes by looking, such as a
+ * minor 3rd counted as a major 3rd, which is as wide on the stave.
+ *
  * A place is [staff, stave, voice, column, head]: the staff counted through the
  * question's prompt, then where the note is in that StaffSpec (notation.js). Without a
  * head it is the whole column. Generators may use places of their own until they know

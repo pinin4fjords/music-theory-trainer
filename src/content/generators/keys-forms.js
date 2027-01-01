@@ -405,9 +405,7 @@ function stepsLike(rng, right, notes) {
   return crossedChanges(rng, a, b, (list) => swapped(right, list));
 }
 const stepRings = (steps) => steps.map((i) => columns(i, i + 1));
-// The semitones of a scale, and the step of three that a harmonic minor has.
-const semitoneRings = (notes) => ringed(foundRings("semitone", stepRings(semitonesIn(notes))),
-  near("augmented 2nd, three semitones", stepRings(indicesWhere(stepsOf(notes), (step) => step === 3))));
+const semitoneRings = (notes) => ringed(foundRings("semitone", stepRings(semitonesIn(notes))));
 const pairName = (notes, i) => `${M.spelledName(notes[i])}-${M.spelledName(notes[i + 1])}`;
 
 function semitonePairsQuestion(rng, grade) {
@@ -446,7 +444,7 @@ function scaleStatementQuestion(rng, grade) {
   const degreeNamed = degree === 7 && s.form === "melodicMinor" && s.descending ? null : {
     says: `The <b>${M.degreeName(degree)}</b> is ${M.spelledName(s.notes[claimedAt])}.`,
     why: `The ${M.degreeName(degree)} is degree ${degree}, which is <b>${M.spelledName(s.notes[at])}</b>.`,
-    shown: ringed(foundRings(`the ${M.degreeName(degree)}`, [[on(at)]]), claimedAt !== at && near("the note named", [[on(claimedAt)]])),
+    shown: ringed(foundRings(`the ${M.degreeName(degree)}`, [[on(at)]])),
   };
   const widest = Math.max(...stepsOf(s.notes));
   const { says, why, shown } = pick(rng, [

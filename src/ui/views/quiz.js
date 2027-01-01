@@ -468,7 +468,7 @@ function render(main, ctx, arg) {
       answers.appendChild(next);
       if (q.extract) extractView.addCredit(C, answers, q.extract.credit);
       C.focus(next, { preventScroll: true });
-      C.scrollToShow(revealEl, next, answer.keep || prompt);
+      C.scrollToShow(revealEl, next, answer.keep || revealEl.querySelector(".ringed-copy") || prompt);
     }
   }
 
@@ -592,8 +592,7 @@ function render(main, ctx, arg) {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
         const asked = body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
-        const key = rings.reveal(C, asked, q.rings);
-        if (key) body.appendChild(key);
+        rings.show(C, asked, q.rings);
         const sound = question.soundRow(ctx, q);
         if (sound) body.appendChild(sound);
         if (q.extract && Array.isArray(m.given)) {
