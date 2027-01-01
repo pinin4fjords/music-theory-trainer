@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { answerCurrent, buttonByText, drill as drillSkill, finishSession, NOW, openPage, openProgressBars, testQuestion } from "./app-harness.js";
+import { answerCurrent, buttonByText, chooseGrade, drill as drillSkill, finishSession, main, NOW, openPage, openProgressBars, searchReference, testQuestion } from "./app-harness.js";
 import { cardStates } from "./srs-fixtures.js";
 
 // A returning learner (grade already chosen) so the normal home renders rather
@@ -878,18 +878,8 @@ describe("DOM - reference", () => {
     expect(hit.glyphs[hit.rows[0][0]]).toBe("semiquaver");
   });
 
-  const text = () => document.querySelector("#main").textContent;
+  const text = () => main().textContent;
   const tile = (id) => /** @type {HTMLElement} */ (document.querySelector(`.ref-tile[data-id="${id}"]`));
-  const search = (q) => {
-    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
-    input.value = q;
-    input.dispatchEvent(new window.Event("input"));
-  };
-  const chooseGrade = (value) => {
-    const select = /** @type {HTMLSelectElement} */ (document.getElementById("ref-grade"));
-    select.value = value;
-    select.dispatchEvent(new window.Event("change"));
-  };
   const entries = () => [...document.querySelectorAll(".ref-entry-name")].map((el) => el.firstChild.textContent);
   const folds = () => /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll(".ref-section details")]);
   const sections = globalThis.MTT.content.reference;
@@ -939,59 +929,89 @@ describe("DOM - reference", () => {
     expect(document.querySelector(".ref-grade.is-new .sr-only").textContent).toBe("new at Grade 4");
   });
 
+  it("a table puts what the chosen grade adds first, and lists each row once", () => {
+    instance.router.navigate("reference", "grade-3.keys");
+    const [added, earlier] = [...document.querySelectorAll(".ref-table")].map((table) => [...table.querySelectorAll(".ref-key")].map((cell) => cell.firstChild.textContent.trim()));
+    expect(added).toContain("D major");
+    expect(earlier).not.toContain("D major");
+  });
+
+  it("a search that finds a lot lists the topics, folded, and one that finds little opens them", () => {
+    const results = () => /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll(".ref-result")]);
+    instance.router.navigate("reference");
+    searchReference("minor");
+    expect(results().length).toBeGreaterThan(3);
+    results().forEach((result) => expect(result.open).toBe(false));
+    searchReference("crook");
+    expect(results().map((result) => [result.open, result.querySelector("h2").textContent])).toEqual([[true, "Transposing instruments"]]);
+  });
+
+  it("only the full lists say that an entry without a grade is background", () => {
+    instance.router.navigate("reference", "grade-4.signs");
+    expect(text()).not.toMatch(/background/);
+    instance.router.navigate("reference", "scales");
+    expect(text()).toMatch(/no grade are background/);
+  });
+
   it("search covers every topic and grade, whichever is chosen", () => {
     instance.router.navigate("reference", "grade-1");
-    search("dolce");
+    searchReference("dolce");
     expect(entries()).toContain("Dolce");
     expect(entries()).not.toContain("Allegro");
-    search("neapolitan");
+    searchReference("neapolitan");
     expect(entries()).toContain("Neapolitan 6th");
-    search("");
+    searchReference("");
     expect(tile("signs")).toBeTruthy();
   });
 
   it("a search opens an entry only where the match is in its folded text", () => {
     instance.router.navigate("reference");
-    search("plagios");
+    searchReference("plagios");
     expect(folds().filter((fold) => fold.closest(".ref-entry")).map((fold) => fold.open)).toEqual([true]);
-    search("plagal");
+    searchReference("plagal");
     expect(folds().some((fold) => fold.open)).toBe(false);
   });
 
   it("changing the grade keeps the topic, where that grade has it", () => {
     instance.router.navigate("reference", "grade-6.figured");
-    chooseGrade("7");
+    chooseGrade(7, "ref-grade");
     expect(window.location.hash).toBe("#reference/grade-7.figured");
     expect(document.activeElement.id).toBe("ref-grade");
-    chooseGrade("3");
+    chooseGrade(3, "ref-grade");
     expect(document.querySelector("#main h1").textContent).toBe("Reference");
+    expect(text()).toMatch(/Figured bass: first asked for at Grade 6/);
     instance.router.navigate("reference", "clefs");
-    chooseGrade("5");
-    chooseGrade("");
+    chooseGrade(5, "ref-grade");
+    chooseGrade("", "ref-grade");
     expect(window.location.hash).toBe("#reference/clefs");
     instance.router.navigate("reference", "all");
-    chooseGrade("5");
+    chooseGrade(5, "ref-grade");
     expect(window.location.hash).toBe("#reference/grade-5");
+    chooseGrade(7, "ref-grade");
+    expect(window.location.hash).toBe("#reference/grade-7");
+    chooseGrade("", "ref-grade");
+    expect(window.location.hash).toBe("#reference/all");
   });
 
-  it.each(["all", "grade-2"])("the index leads to what any grade asks for, with %s shown", (shown) => {
+  it.each([["all", ""], ["grade-2", "grade-2."]])("the index leads to what any grade asks for and back, with %s shown", (shown, prefix) => {
     const pick = (g) => /** @type {HTMLElement} */ (document.querySelector(`#main .grade-picker [aria-label="Grade ${g}"]`));
     instance.router.navigate("reference", shown);
     globalThis.MTT.content.grades.forEach(({ grade }) => expect(pick(grade)).toBeTruthy());
     pick(6).click();
-    expect(window.location.hash).toBe("#reference/grade-6.glance");
+    expect(window.location.hash).toBe(`#reference/${prefix}glance-6`);
     pick(4).click();
     expect(pick(4).getAttribute("aria-current")).toBe("true");
-    expect(window.location.hash).toBe("#reference/grade-4.glance");
+    expect(window.location.hash).toBe(`#reference/${prefix}glance-4`);
     expect(text()).toMatch(/Grade 4 at a glance.*alto clef/s);
     /** @type {HTMLElement} */ (document.querySelector(".ref-tools .btn")).click();
     expect(document.activeElement).toBe(pick(4));
+    expect(window.location.hash).toBe(`#reference/${shown}`);
   });
 
   it("Learn leads to what a grade asks for", () => {
     instance.router.navigate("learn");
     /** @type {HTMLElement} */ (document.querySelector('.grade-intro [aria-label$="at a glance"]')).click();
-    expect(window.location.hash).toMatch(/^#reference\/grade-\d\.glance$/);
+    expect(window.location.hash).toMatch(/^#reference\/glance-\d$/);
   });
 
   it("the content pane is not itself a live region (search would otherwise re-announce whole tables on every keystroke)", () => {

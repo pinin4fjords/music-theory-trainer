@@ -127,8 +127,8 @@ code { font-family: var(--font-utility); }
 summary { cursor: pointer; font-weight: 600; }
 .help-fold { margin-top: 8px; color: var(--ink-soft); font-size: var(--text-small); }
 /* Folds that draw their own mark in place of the browser's triangle. */
-:is(.help-fold, .more-about, .grade-row, .github-setup) > summary { list-style: none; }
-:is(.help-fold, .more-about, .grade-row, .github-setup) > summary::-webkit-details-marker { display: none; }
+:is(.help-fold, .more-about, .grade-row, .github-setup, .ref-entry details, .ref-result) > summary { list-style: none; }
+:is(.help-fold, .more-about, .grade-row, .github-setup, .ref-entry details, .ref-result) > summary::-webkit-details-marker { display: none; }
 .help-fold > summary { display: flex; align-items: center; gap: 7px; min-height: 44px; }
 .help-fold > summary .state-icon { width: 16px; height: 16px; }
 @media (hover: hover) { .help-fold > summary:hover span { text-decoration: underline; } }
@@ -1560,7 +1560,14 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 @media (hover: hover) { .ref-tile:hover { background: var(--hover); } }
 .ref-result-count { margin: 0 0 12px; }
 
-/* A topic's page. */
+/* A topic's page, with the way back and the grade in reach all the way down a long list. */
+.ref-tools:has(> .btn) { position: sticky; top: var(--header-h); z-index: 4; margin: 0 0 8px; padding: 6px 0; background: var(--bg); }
+@media (max-height: 700px) { .ref-tools:has(> .btn) { position: static; } }
+.ref-entry summary { scroll-margin-top: 62px; }
+.ref-result.card { padding-block: 4px; }
+.ref-result > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.reference-view .ref-result.card > summary::after { margin-inline-start: auto; color: var(--accent); }
+.ref-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
 .ref-section { padding-top: 14px; }
 .ref-section > .card-title { margin-bottom: 4px; }
 .ref-section > .card-title:not(:first-child) { margin-top: 20px; }
@@ -1574,14 +1581,12 @@ footer.note p { max-width: 60ch; margin: 8px auto 0; }
 /* The last column holds the mark that says an entry opens, and is kept for those that don't. */
 .ref-entry-line {
   display: grid; grid-template-columns: 200px 1fr auto 14px; column-gap: 12px; align-items: baseline;
-  min-height: 44px; padding: 9px 0; font-weight: 400; list-style: none;
+  min-height: 44px; padding: 9px 0; font-weight: 400;
 }
-.ref-entry-line::-webkit-details-marker { display: none; }
-summary.ref-entry-line::after { content: "+"; content: "+" / ""; grid-column: 4; grid-row: 1; color: var(--accent); text-align: center; }
-[open] > summary.ref-entry-line::after { content: "\2212"; content: "\2212" / ""; }
+summary.ref-entry-line::after { grid-column: 4; grid-row: 1; color: var(--accent); text-align: center; }
 @media (hover: hover) { summary.ref-entry-line:hover { background: var(--hover); } }
-.ref-entry-name { font-weight: 600; color: var(--ink); }
-.ref-entry-def { color: var(--ink-soft); }
+:is(.ref-entry-name, .ref-term dt) { font-weight: 600; color: var(--ink); }
+:is(.ref-entry-def, .ref-term dd) { color: var(--ink-soft); }
 .ref-entry p { margin: 0 26px 12px 212px; color: var(--ink-soft); font-size: var(--text-small); }
 @media (max-width: 680px) {
   .ref-entry-line { grid-template-columns: 1fr auto 14px; }
@@ -1616,12 +1621,11 @@ summary.ref-entry-line::after { content: "+"; content: "+" / ""; grid-column: 4;
   .ref-section .ref-table th { letter-spacing: 0; text-transform: none; }
   .ref-section .ref-table :is(th, td) { padding-right: 8px; }
 }
-.ref-glossary { margin: 0; display: grid; gap: 0; }
+.ref-glossary { margin: 0; }
 .ref-term { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .ref-term:last-child { border-bottom: 0; }
-.ref-term dt { font-weight: 600; color: var(--ink); }
-.ref-term dd { margin: 0; color: var(--ink-soft); }
-@media (max-width: 520px) { .ref-term { grid-template-columns: 1fr; gap: 2px; } }
+.ref-term dd { margin: 0; }
+@media (max-width: 680px) { .ref-term { grid-template-columns: 1fr; gap: 2px; } }
 
 /* --- Comma spiral (the temperament explainer) ---------------------------- */
 .comma-spiral-svg { width: 100%; max-width: 320px; margin: 6px auto 4px; display: block; }
@@ -1651,8 +1655,8 @@ summary.ref-entry-line::after { content: "+"; content: "+" / ""; grid-column: 4;
 .explainer-group { margin: 30px 0 12px; }
 .choice-row [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .more-about > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); }
-:is(.more-about, .staff-editor-help .help-fold) > summary::after { content: "+"; content: "+" / ""; margin-inline-start: 4px; }
-:is(.more-about, .staff-editor-help .help-fold)[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+:is(.more-about, .staff-editor-help .help-fold, .ref-entry details, .ref-result) > summary::after { content: "+"; content: "+" / ""; margin-inline-start: 4px; }
+:is(.more-about, .staff-editor-help .help-fold, .ref-entry details, .ref-result)[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
 
 /* --- Interval keyboard (keyboard explainer) ------------------------------ */
 .kb-key.iv-span { background-color: var(--accent-soft); background-image: radial-gradient(circle at 50% calc(100% - 16px), var(--dot, var(--accent)) 5px, transparent 6px); }

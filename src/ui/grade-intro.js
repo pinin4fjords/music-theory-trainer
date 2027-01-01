@@ -5,7 +5,8 @@
  *
  * Default export: the module's API object.
  *   route(grade)       the argument for a grade's intro, as in #teach/grade-4, and for
- *        its page of the Reference, as in #reference/grade-4
+ *        the Reference at that grade, as in #reference/grade-4
+ *   glanceRoute(grade) the argument for what it asks for, as in #reference/glance-4
  *   gradeOf(content, arg) the grade such an argument names, or null
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
  *   card(ctx, grade, { progress, inLearn }) what the intro covers, how far the
@@ -28,6 +29,7 @@ import music from "../music.js";
 import examCoverage from "../content/exam-coverage.js";
 
 const route = (grade) => `grade-${grade}`;
+const glanceRoute = (grade) => `glance-${grade}`;
 
 function gradeOf(content, arg) {
   const found = content.grades.find((g) => route(g.grade) === arg);
@@ -73,7 +75,7 @@ function card(ctx, grade, {
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
     () => ctx.router.navigate("teach", route(grade)), { ariaLabel: `${verb} the Grade ${grade} intro` }));
   if (inLearn) el.querySelector(".button-row").appendChild(C.button("At a glance",
-    () => ctx.router.navigate("reference", `${route(grade)}.glance`), { className: "ghost", ariaLabel: `Grade ${grade} at a glance` }));
+    () => ctx.router.navigate("reference", glanceRoute(grade)), { className: "ghost", ariaLabel: `Grade ${grade} at a glance` }));
   if (lists) el.appendChild(lists);
   return el;
 }
@@ -116,6 +118,6 @@ function picker(ctx, grade) {
   return el;
 }
 
-const api = { route, gradeOf, progressOf, coverage, card, unfinishedCard, comesFirst, theoryBegun, homeCard, picker, offer };
+const api = { route, glanceRoute, gradeOf, progressOf, coverage, card, unfinishedCard, comesFirst, theoryBegun, homeCard, picker, offer };
 
 export default api;

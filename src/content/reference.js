@@ -158,14 +158,14 @@ const FREQ_REF = (() => {
 })();
 
 const ACOUSTICS_CONST = [
-  { term: "Octave", def: "frequency ratio 2:1 in the ideal model - commonly heard with strong pitch similarity, and where this notation repeats note names" },
+  { term: "Octave", def: "frequency ratio 2:1 in the ideal model", more: "Commonly heard with strong pitch similarity, and where this notation repeats note names." },
   { term: "Equal semitone", def: "×2^(1/12) ≈ 1.0595 - a 5.95% rise in frequency; twelve of them make an octave" },
   { term: "Cent", def: "1/100 of a semitone, 1/1200 of an octave; cents between two notes = 1200 × log₂(f₂/f₁)" },
   { term: "Just-noticeable difference", def: "the ear detects roughly 5-10 cents of pitch change in this register" },
-  { term: "A4 = 440 Hz", def: "the modern concert-pitch standard (ISO 16); orchestras have tuned anywhere from ~415 to ~444 over history" },
+  { term: "A4 = 440 Hz", def: "the modern concert-pitch standard (ISO 16)", more: "Orchestras have tuned anywhere from ~415 to ~444 over history." },
   { term: "Pythagorean comma", def: "≈ 23.46 cents - the gap by which twelve pure 5ths overshoot seven octaves" },
   { term: "Syntonic comma", def: "ratio 81:80, ≈ 21.51 cents - the gap between four pure 5ths and a pure major 3rd-plus-two-octaves" },
-  { term: "Critical band", def: "the cochlea's analysis window (~a minor 3rd wide mid-range); tones inside one band beat and sound rough" },
+  { term: "Critical band", def: "the cochlea's analysis window (~a minor 3rd wide mid-range)", more: "Tones inside one band beat and sound rough." },
   { term: "Human hearing range", def: "≈ 20 Hz to 20,000 Hz; a piano spans about 27.5 Hz (A0) to 4186 Hz (C8)" },
 ];
 
@@ -184,6 +184,7 @@ const reference = [
     columns: ["Interval", "Semitones", "Example"], rows: INTERVAL_REF },
   { id: "enharmonics", group: "Pitch & keys", title: "Enharmonic equivalents", type: "table", columns: ["Note", "Same pitch as"], rows: ENHARM.map((e) => [e.a, e.b]) },
   { id: "scales", group: "Pitch & keys", title: "Scales & modes", type: "table",
+    lead: "T is a tone, S a semitone, and T½ a tone and a half.",
     note: "The mode names are Greek - Dorian, Phrygian, Lydian, Mixolydian - but they are a medieval mislabelling: theorists from around the 9th century borrowed the ancient names and pinned them to the wrong scales. Major and minor are simply two modes (Ionian and Aeolian) that won out as tonal harmony took hold after about 1600.",
     columns: ["Scale", "Pattern (T/S)", "Character"], rows: SCALE_REF },
   { id: "degrees", group: "Pitch & keys", title: "Scale-degree names", type: "table",
@@ -234,15 +235,17 @@ const reference = [
     note: "Building chords by stacking <b>3rds</b> is recent: medieval theory ranked 3rds as unstable <i>imperfect</i> consonances and built on open 4ths and 5ths. Only from the 15th century did the triad become the unit of harmony, and the dominant 7th's urge to resolve made it the engine of tonal music from the Baroque onward.",
     items: CHORD_TYPE_REF },
   { id: "cadences", group: "Chords & harmony", title: "Cadences", type: "glossary",
-    lead: "The numerals are for a major key.",
-    note: "In a minor key the cadences are V-i, iv-i, ending on V, and V-VI, and V has a raised leading note. Small letters show minor chords. Up to Grade 5 the exam writes every numeral as a capital.",
+    lead: "The numerals are for a major key. Small letters show minor chords, though up to Grade 5 the exam writes every numeral as a capital.",
+    note: "In a minor key the cadences are V-i, iv-i, ending on V, and V-VI, and V has a raised leading note.",
     items: CADENCES.map((c) => ({ term: c.name + " cadence", def: cap(c.why) + ".", more: c.nameNote }))
       .concat({ term: "cadential 6/4", def: "Chord Ic before V, over the same bass note: the 6th falls to a 5th and the 4th to a 3rd.", more: "It decorates a cadence that has V in it, rather than being one itself." }) },
   { id: "figured", group: "Chords & harmony", title: "Figured bass", type: "glossary",
-    note: "Figured bass is Baroque shorthand. From roughly 1600 to 1750 a keyboard or lute player (the <i>continuo</i>) improvised the inner harmony live from just the bass line and these numbers; the composer wrote only melody and bass. Fully written-out accompaniments became standard only later. Each interval follows the key signature unless its number has a sign, and a sign with no number belongs to the <b>3rd</b> above the bass.",
+    note: "Figured bass is Baroque shorthand. From roughly 1600 to 1750 a keyboard or lute player (the <i>continuo</i>) improvised the inner harmony live from just the bass line and these numbers; the composer wrote only melody and bass. Fully written-out accompaniments became standard only later.",
+    lead: "Each interval follows the key signature unless its number has a sign. A sign with no number belongs to the <b>3rd</b> above the bass.",
     items: FIGURED.map((f) => ({ term: f.fig, def: f.inv })) },
   { id: "suspensions", group: "Chords & harmony", title: "Suspensions", type: "glossary",
-    note: "A suspension holds a note over from one chord into the next, where it clashes, then resolves down by step. The pair of figures names the held interval above the bass and its resolution.",
+    note: "A suspension holds a note over from one chord into the next, where it clashes, then resolves down by step.",
+    lead: "Each pair of figures names the held interval above the bass, then the one it resolves to.",
     items: SUSPENSIONS.map((s) => ({ term: s.fig, def: cap(s.desc) })) },
   { id: "diatonic7ths", group: "Chords & harmony", title: "Diatonic 7th chords", type: "glossary",
     note: "Every degree of a major scale carries a 7th chord. All but the dominant 7th (V7) are the secondary 7ths.",

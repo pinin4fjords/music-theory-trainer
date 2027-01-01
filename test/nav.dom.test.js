@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import excerpts from "../src/content/aural/excerpts.js";
-import { bootApp, buttonByText, chooseInHeader, fakeStore, finishSession, main, pageBody } from "./app-harness.js";
+import { bootApp, buttonByText, chooseGrade, fakeStore, finishSession, main, pageBody } from "./app-harness.js";
 
 const NOW = 1700000000000;
 
@@ -239,7 +239,7 @@ describe("nav - separate theory and aural grades", () => {
   };
   const change = (id) => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
-    chooseInHeader(2, id);
+    chooseGrade(2, id);
     const asked = ask.mock.calls.length > 0;
     ask.mockRestore();
     return asked;
@@ -268,16 +268,16 @@ describe("nav - separate theory and aural grades", () => {
     buttonByText(/^Resume$/).click();
     finishSession();
     const summary = main().firstElementChild;
-    chooseInHeader(2);
+    chooseGrade(2);
     expect(main().firstElementChild).toBe(summary);
-    chooseInHeader(3, "aural-grade-select");
+    chooseGrade(3, "aural-grade-select");
     expect(document.querySelector(".topic-label")).toBeTruthy();
   });
 
   it.each(["grade-select", "aural-grade-select"])("a level check goes on after a change in #%s", (id) => {
     inst.router.navigate("placement");
     const view = main().firstElementChild;
-    chooseInHeader(2, id);
+    chooseGrade(2, id);
     expect(main().firstElementChild).toBe(view);
   });
 

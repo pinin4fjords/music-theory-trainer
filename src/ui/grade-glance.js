@@ -3,14 +3,11 @@
 /* ui/grade-glance.js - what a grade's exams ask for, on a page of the Reference.
  *
  * Default export: the module's API object.
- *   ID                 the page's id in a Reference route, as in #reference/grade-4.glance
- *   panel(ctx, grade)  the card: what the grade adds, its aural tests, and what earlier
- *                      grades asked for, folded away
+ *   panel(ctx, grade)  the card: what the grade adds, then its aural tests and what
+ *                      earlier grades asked for, folded away
  */
 import gradeSummary from "../content/grade-summary.js";
 import gradeIntro from "./grade-intro.js";
-
-const ID = "glance";
 
 // A list of [term, text] pairs.
 const termList = (entries) => `<dl class="ref-glossary">${entries.map(([term, text]) => `<div class="ref-term"><dt>${term}</dt><dd>${text}</dd></div>`).join("")}</dl>`;
@@ -25,9 +22,10 @@ function panel(ctx, grade) {
   const C = ctx.C;
   const el = C.el(`<div class="card ref-section grade-glance">
       <h2 class="glance-theory">${grade > 1 ? "New in theory" : "Theory"}</h2>
-      <h2>Aural tests</h2>
+      <details><summary>Aural tests</summary>
       <p class="muted text-small">Part of the practical exam, not the theory one.</p>
       ${termList(gradeSummary.aural(grade).map((t) => [`Test ${t.id}`, t.title + (t.features.length ? `. The features may be ${t.features.join(", ")}.` : ".")]))}
+      </details>
     </div>`);
   el.querySelector(".glance-theory").after(theory(ctx, grade));
   if (grade > 1) {
@@ -42,6 +40,6 @@ function panel(ctx, grade) {
   return el;
 }
 
-const api = { ID, panel };
+const api = { panel };
 
 export default api;

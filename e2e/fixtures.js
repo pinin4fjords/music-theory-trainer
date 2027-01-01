@@ -90,8 +90,8 @@ export const ROUTES = [
   "play/sing-in-tune",
   ...[...layouts.values()].map((id) => `reference/${id}`),
   "reference/all",
-  "reference/grade-4.glance",
-  "reference/grade-6.glance",
+  "reference/glance-4",
+  "reference/glance-6",
   "reference/grade-4.keys",
   "reference/grade-4.signs",
 ];

@@ -9,7 +9,7 @@ test("no Reference topic has to be scrolled sideways on a phone", async ({ page 
   await open(page, "reference/all");
   for (const { id } of content.reference) {
     await visit(page, `reference/${id}`);
-    const wide = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".ref-table-wrap, .ref-tiles")]
+    const wide = await page.evaluate(() => [...document.querySelectorAll("html, .ref-table-wrap, .ref-tiles")]
       .filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.className || el.tagName));
     expect(wide, id).toEqual([]);
   }

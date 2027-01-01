@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { answerCurrent, buttonByText, chooseInHeader, finishSession, NOW, openPage } from "./app-harness.js";
+import { answerCurrent, buttonByText, chooseGrade, finishSession, NOW, openPage } from "./app-harness.js";
 
 const { content, topics: topicsApi } = globalThis.MTT;
 
@@ -55,7 +55,7 @@ describe("aural practice - its own session", () => {
   const boot = (seed, state) => openPage({ state: state || seededState(), seed });
   const changeGrade = (grade) => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    chooseInHeader(grade, "aural-grade-select");
+    chooseGrade(grade, "aural-grade-select");
     confirm.mockRestore();
   };
   const saved = (inst) => inst.ctx.quizResume.load(inst.ctx.resumeStore);

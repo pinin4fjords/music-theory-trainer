@@ -65,7 +65,7 @@ const routes = [
   ["reference", "all"],
   ["reference", "grade-4.keys"],
   ["reference", "grade-4.signs"],
-  ...content.grades.map((g) => ["reference", `grade-${g.grade}.glance`]),
+  ...content.grades.map((g) => ["reference", `glance-${g.grade}`]),
   ["play", "finish-tune"], ["play", "call-response"], ["play", "find-interval"], ["play", "chords-in-key"], ["play", "mystery-piece"], ["play", "scales-chords"], ["play", "sing-in-tune"],
 ];
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { openPage } from "./app-harness.js";
+import { openPage, searchReference } from "./app-harness.js";
 
 const { audio } = globalThis.MTT;
 
@@ -113,9 +113,7 @@ describe("DOM - key names", () => {
 
   it.each(["bb major", "B♭ major"])("are found in the Reference by typing %s", (typed) => {
     instance.router.navigate("reference");
-    const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
-    input.value = typed;
-    input.dispatchEvent(new window.Event("input"));
+    searchReference(typed);
     expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.firstChild.textContent.trim())).toContain("B♭ major");
   });
 });
