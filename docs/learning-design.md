@@ -158,7 +158,8 @@ What the app does for a learner, and why it works that way.
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key
   chord, the starting note and two bars counted in. The count is clicks without a pitch, so that
-  the starting note stays in the ear. Every aural lesson has music to hear, often
+  the starting note stays in the ear. Clapping back a rhythm on its own is counted in too, where the
+  exam would have played the whole piece first. Every aural lesson has music to hear, often
   one tune changed in a single way. What would give an answer away, such as the phrase to
   sing at sight, can be heard once the question is answered.
 - **Aural music goes at a speed that can be followed**: a real piece keeps its own tempo unless that

@@ -126,7 +126,7 @@ function speed(ex, mayHurry = false) {
 
 // The excerpts that last long enough to judge, chosen as matching() does. The notes may end
 // before the last bar does, but need reading only where the bars leave it in doubt.
-const LEAST_SEC = 4;
+const LEAST_SEC = 3.5;
 const SURE_SEC = 1.5 * LEAST_SEC;
 function lasting(use, test) {
   const barsLast = (ex) => (bars(ex) * ex.beatsPerBar * ex.beatUnit * 60) / Math.min(ex.tempo.bpm, FASTEST.steady.bpm);

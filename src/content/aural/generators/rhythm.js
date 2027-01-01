@@ -241,6 +241,8 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs, namesTime))),
     answer: rhythmStaff(signature, bars, namesTime),
     explanation: `That was this rhythm${namesTime ? ` in <b>${signature}</b>` : ""}:${staffBlock(signature, bars, namesTime)}Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
+    // In the exam the piece just heard has set the beat.
+    ...(namesTime && { lead: { chord: null, note: null, beats: 2 * (compound ? 2 : beatsPerBar), beatSec: compound ? 1.5 * beatSec : beatSec } }),
     meta: { ...meta(stage, stim, "atomic"), practised: { metre: signature } },
   };
 }

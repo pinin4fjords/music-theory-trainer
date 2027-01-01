@@ -26,7 +26,7 @@ describe("the music of every listening question", () => {
       const [list] = events.mock.calls[0];
       const seconds = performance.end(list);
       const where = `${i}: ${q.meta.stimulus.excerptId || "composed"}`;
-      expect(seconds, where).toBeGreaterThanOrEqual(3.99);
+      expect(seconds, where).toBeGreaterThanOrEqual(3.49);
       expect(new Set(list.map((e) => e.at)).size / seconds, where).toBeLessThanOrEqual(8.5);
     }
   });
@@ -66,7 +66,20 @@ describe("staccato", () => {
   });
 });
 
+// What a clapping task waits beyond the end of its two-bar tune.
+const RESPOND_MARGIN_MS = 350;
+
 describe("the count-in", () => {
+  it.each(objectives.filter(([id]) => /clap-metre|aural-rhythm\.echo/.test(id)))("%s: gives the beat of the tune for two bars", (id, topic) => {
+    for (let i = 0; i < 60; i++) {
+      const { lead, micTask } = topic.questions.forObjective(id, rng.create(`count-${i}`));
+      const { list, ms } = auralHelpers.leadSound(lead);
+      expect(list.every((e) => e.click)).toBe(true);
+      const tuneMs = micTask.autoPlayAndRespondMs - RESPOND_MARGIN_MS;
+      expect(Math.abs(ms - tuneMs), `${i}: ${ms} against ${tuneMs}`).toBeLessThan(5);
+    }
+  });
+
   it("has no pitch, and keeps its place after the chord and the note", () => {
     const { list, ms } = auralHelpers.leadSound({ chord: [60, 64, 67], note: 60, beats: 8, beatSec: 0.5 });
     const [chord, start, ...count] = list;

@@ -151,7 +151,7 @@ describe("clap-back takes", () => {
   async function startClapping(q) {
     vi.useFakeTimers();
     document.querySelector(".mic-clap-panel .mic-start-btn").click();
-    await vi.advanceTimersByTimeAsync(q.micTask.autoPlayAndRespondMs + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     expect(mic.onFrame).toBeTruthy();
   }
 

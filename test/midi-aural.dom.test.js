@@ -204,7 +204,7 @@ describe("piano taps on rhythm tasks", () => {
 
     vi.useFakeTimers();
     buttonByText(/tap it on the piano/).click();
-    await vi.advanceTimersByTimeAsync((q.micTask.autoPlayAndRespondMs || 1500) + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     let t = 5000;
     press(60, 70, t);
     q.micTask.targetIOIs.forEach((gap) => { t += gap; press(60, 70, t); });
@@ -228,7 +228,7 @@ describe("piano taps on rhythm tasks", () => {
     expect(document.querySelector(".mic-clap-panel .kb")).toBeTruthy();
     await midi.connect();
     expect(document.querySelector(".mic-clap-panel .kb")).toBeNull();
-    await vi.advanceTimersByTimeAsync((q.micTask.autoPlayAndRespondMs || 1500) + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     press(60, 70, 5000);
     expect(status()).toBe("Tapping…");
     midi.disconnect();
@@ -244,7 +244,7 @@ describe("piano taps on rhythm tasks", () => {
 
     vi.useFakeTimers({ toFake: FAKED });
     buttonByText(/tap it on the piano/).click();
-    await vi.advanceTimersByTimeAsync((q.micTask.autoPlayAndRespondMs || 1500) + 10);
+    await vi.advanceTimersByTimeAsync(leadIn.schedule(q.lead).ms + q.micTask.autoPlayAndRespondMs + 10);
     tapKey(panel, 60);
     for (const gap of q.micTask.targetIOIs) {
       await vi.advanceTimersByTimeAsync(gap);

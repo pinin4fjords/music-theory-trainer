@@ -566,7 +566,7 @@ describe("DOM - clap-back on the microphone", () => {
   function clapQuestion(targetIOIs) {
     const topic = auralTopicById("g4-aural-time");
     const base = topic.questions.forObjective("aural-rhythm.clap-metre.perform.g4", globalThis.MTT.rng.create("clap-mic"));
-    const q = Object.assign({}, base, { micTask: Object.assign({}, base.micTask, { targetIOIs, autoPlayAndRespondMs: 1000 }) });
+    const q = Object.assign({}, base, { lead: undefined, micTask: Object.assign({}, base.micTask, { targetIOIs, autoPlayAndRespondMs: 1000 }) });
     return Object.assign({}, topic, { questions: () => q });
   }
 
