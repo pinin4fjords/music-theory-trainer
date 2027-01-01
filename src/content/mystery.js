@@ -59,8 +59,8 @@ const clue = (ex, given, wrong) => heard(ex)[given] ?? (given === heard(ex).leng
 
 function suits(ex) {
   const events = excerptsApi.events(ex);
-  const beats = Math.max(...events.map((e) => e.at + e.beats)) / ex.beatUnit;
-  return new Set(events.map((e) => e.voice)).size > 1 && beats * 60 / ex.tempo.bpm >= MIN_LENGTH;
+  const { crotchets } = excerptsApi.extent(ex);
+  return new Set(events.map((e) => e.voice)).size > 1 && crotchets * 60 / excerptsApi.speed(ex) >= MIN_LENGTH;
 }
 
 // One excerpt from each work, movements apart: the one with most to say.

@@ -17,6 +17,7 @@
  *   note(n, dur), events(list), cancel(), unlock()
  */
 import music from "./music.js";
+import click from "./click.js";
 
 // Notes are queued this far ahead, so that the first is not clipped. The synth
 // (audio.js) does the same, as taps are timed from the first note of either.
@@ -225,14 +226,15 @@ function note(n, dur) {
   queueNote(ctx, PIANO, toMidi(n), ctx.currentTime + START_LEAD_SEC, dur, null, 1.0);
 }
 
-// Groups of notes, each { at, secs, notes, vel, isChord, player } with its start and length
+// Groups of notes, each { at, secs, notes, vel, isChord, player, isClick } with its start and length
 // in seconds. The piano stands in for a `player` that is not ready.
 function events(list) {
   const ctx = ensure();
   if (!ctx) return;
   const t0 = ctx.currentTime + START_LEAD_SEC;
   const ready = new Set(list.map((e) => e.player).filter((name) => name && isReady(name)));
-  list.forEach(function ({ at, secs, notes, vel, isChord, player }) {
+  list.forEach(function ({ at, secs, notes, vel, isChord, player, isClick }) {
+    if (isClick) click.play(ctx, _masterGain, t0 + at, vel);
     const vol = vel != null ? vel : (isChord ? 0.7 : 1.0);
     notes.forEach(function (n) { queueNote(ctx, ready.has(player) ? player : PIANO, toMidi(n), t0 + at, secs, vel, vol); });
   });

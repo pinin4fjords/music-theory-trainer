@@ -18,7 +18,8 @@
  *
  * Each excerpt carries:
  *   id, composer, lifespan, work
- *   metre, beatsPerBar, beatUnit, tempo: { marking, bpm }
+ *   metre, beatsPerBar, beatUnit, tempo: { marking, bpm }, with bpm in crotchets a
+ *               minute, whatever the beat. speed() is what it is played at
  *   staves:     the music as its edition prints it, { name, clef, key, music } for each
  *               stave from the top, in the form content/score-reading.js reads. What is
  *               heard is worked out from it.
@@ -41,6 +42,7 @@ import RM from "../../rhythm-model.js";
 import realMusic from "../real-music.js";
 import reading from "../score-reading.js";
 import helpers from "../helpers.js";
+import performance from "./performance.js";
 
 const TPQ = 48;
 
@@ -101,7 +103,34 @@ function heardIn(ex) {
 
 // The excerpt as a score for content/aural/performance.js.
 function score(ex) {
-  return { beatsPerBar: ex.beatsPerBar, beatUnit: ex.beatUnit, tempo: ex.tempo, events: events(ex) };
+  return { beatsPerBar: ex.beatsPerBar, beatUnit: ex.beatUnit, events: events(ex) };
+}
+
+// How many crotchets an excerpt lasts, and how many times something is struck in it.
+const extent = helpers.kept((ex) => {
+  const list = events(ex);
+  return { crotchets: performance.end(list), strikes: new Set(list.map((e) => e.at)).size };
+});
+
+// The speed to play an excerpt at for someone hearing it once, in crotchets a minute: its
+// own, or the fastest that can be followed. Music that may hurry starts slower, to leave room.
+const FASTEST = {
+  steady: { bpm: 168, strikesPerSec: 7 },
+  hurrying: { bpm: 108, strikesPerSec: 5 },
+};
+function speed(ex, mayHurry = false) {
+  const most = FASTEST[mayHurry ? "hurrying" : "steady"];
+  const { crotchets, strikes } = extent(ex);
+  return Math.min(ex.tempo.bpm, most.bpm, (crotchets * 60 * most.strikesPerSec) / strikes);
+}
+
+// The excerpts that last long enough to judge, chosen as matching() does. The notes may end
+// before the last bar does, but need reading only where the bars leave it in doubt.
+const LEAST_SEC = 3.5;
+const SURE_SEC = 1.5 * LEAST_SEC;
+function lasting(use, test) {
+  const barsLast = (ex) => (bars(ex) * ex.beatsPerBar * ex.beatUnit * 60) / Math.min(ex.tempo.bpm, FASTEST.steady.bpm);
+  return matching(use, test).filter((ex) => barsLast(ex) >= SURE_SEC || (extent(ex).crotchets * 60) / speed(ex) >= LEAST_SEC);
 }
 
 // What sort of piece the excerpt is from, as in "a song".
@@ -128,6 +157,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, melody, score, bars, kindOf, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, lasting, byId, voicesOf, events, melody, score, extent, speed, bars, kindOf, credit };
 
 export default api;

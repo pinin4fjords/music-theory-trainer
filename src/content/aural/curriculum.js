@@ -292,7 +292,7 @@ const tree = [
         id: "g4-aural-time",
         title: "Aural: time signature & rhythm",
         why: "You can only name a metre from a rhythm by noticing where the strong beats fall underneath it, so clapping the rhythm back and then naming the time keeps rhythm and beat separate in your ear.",
-        exam: "Test C (part 2) asks you to clap back the rhythm, not just the pulse, and then identify the time. This drill grades your clap when a microphone is available, offers a notation match otherwise, and asks the metre as a separate question.",
+        exam: "Test C (part 2) asks you to clap back the rhythm, not just the pulse, and then identify the time. This drill counts in two bars, as you have not just heard the piece. It grades your clap when a microphone is available, offers a notation match otherwise, and asks the metre as a separate question.",
         what: "<p>The <b>pulse</b> is the steady beat underlying the music. The <b>rhythm</b> is the actual pattern of long and short notes as written — a mix of note values, not just an even beat. Clap the rhythm, then count the beats between accented downbeats to name the metre.</p>",
         questions: simpleMetreQuestions(4),
         tags: ["aural"],

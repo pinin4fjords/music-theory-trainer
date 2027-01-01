@@ -57,7 +57,7 @@ describe("phrases to play back", () => {
       const original = excerpts.events(piece).filter((e) => e.voice === "melody").slice(0, phrases.LENGTH).map((e) => e.notes[0]);
       expect(new Set(midis.map((m, i) => m - original[i])).size, piece.id).toBe(1);
       expect(chord[0] % 12).toBe(M.pitchClass(key));
-      expect(beatSec / (60 / piece.tempo.bpm / piece.beatUnit), piece.id).toBeLessThanOrEqual(1.5);
+      expect(beatSec / (60 / piece.tempo.bpm), piece.id).toBeLessThanOrEqual(1.5);
       expect(credit.includes("written here in")).toBe(key !== piece.facts.key.key);
     }
   });

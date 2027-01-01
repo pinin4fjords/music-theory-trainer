@@ -119,11 +119,10 @@ function leadFor(melody, start, beats, beatSec) {
 const LEAD_CHORD_SEC = 1.2;
 const LEAD_NOTE_SEC = 1.0;
 const LEAD_GAP_SEC = 0.3;
-const TICK_MIDI = 96;
 
 // A lead's sound as audio.events entries timed in seconds, and when the music
-// after it should start. There is no click sound, so the count-in is high piano
-// ticks with the first beat of each bar louder.
+// after it should start. The count-in is clicks, which have no pitch to disturb the
+// starting note, with the first beat of each bar louder.
 function leadSound(lead) {
   const list = [];
   let t = 0;
@@ -139,7 +138,7 @@ function leadSound(lead) {
   const beatSec = lead.beatSec || 0.5;
   const perBar = Math.max(1, beats / 2);
   for (let i = 0; i < beats; i++) {
-    list.push({ at: t + i * beatSec, beats: 0.12, notes: [TICK_MIDI], vel: i % perBar === 0 ? 0.7 : 0.4, sound: 1 });
+    list.push({ at: t + i * beatSec, beats: 0.05, notes: [], click: true, vel: i % perBar === 0 ? 1 : 0.5 });
   }
   t += beats * beatSec;
   return { list, ms: Math.round(t * 1000) };

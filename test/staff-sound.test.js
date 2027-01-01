@@ -23,6 +23,19 @@ describe("staff sound", () => {
     expect(timing({ voices: [voices[1], voices[0]], barlines: [], tuplets: [[0, 2, 2]], lower: [{ barlines: [] }] })).toEqual([...squeezed, ...plain]);
   });
 
+  it("cuts staccato notes short, less so within a slur, and leaves the rest whole", () => {
+    const signed = (articulation) => ({ ...note("C", "q"), articulation });
+    const notes = [note("C", "q"), signed("staccato"), signed(["accent", "staccato"]), signed("staccatissimo"), signed("tenuto"), signed("staccato"), signed("staccato")];
+    const sounding = staffSound.soundOf({ notes, slurs: [[5, 6]] }).map((e) => e.sound);
+    expect(sounding).toEqual([undefined, 0.4, 0.4, 0.25, undefined, 0.7, 0.7]);
+  });
+
+  it("joins every note of a slur to the next, and not the last", () => {
+    const notes = ["C", "D", "E", "F"].map((letter) => note(letter, "q"));
+    expect(staffSound.soundOf({ notes, slurs: [[0, 2]] }).map((e) => e.sound)).toEqual([1, 1, undefined, undefined]);
+    expect(staffSound.soundOf({ notes, slurs: [[2, null]] }).map((e) => e.sound)).toEqual([undefined, undefined, 1, 1]);
+  });
+
   it("finds a lower voice's whole-bar rest by that voice's bar lines", () => {
     const voices = [["C", "D", "E", "F"].map((letter) => note(letter, "q", 5)), [rest("w"), note("C", "q")]];
     expect(timing({ timeSignature: "3/4", voices, barlines: [2], lower: [{ barlines: [0] }] }).pop()).toEqual([3, 1]);

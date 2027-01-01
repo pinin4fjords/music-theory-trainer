@@ -16,6 +16,7 @@ const { audio, audioSampler, music } = globalThis.MTT;
 const midiOf = (hz) => 69 + 12 * Math.log2(hz / 440);
 
 let scheduled;
+let clicks;
 
 class FakeContext {
   constructor() { this.state = "running"; this.currentTime = NOW; this.destination = {}; }
@@ -42,6 +43,12 @@ class FakeContext {
     };
     return osc;
   }
+  createBuffer(channels, length) { return { getChannelData: () => new Float32Array(length) }; }
+  createBiquadFilter() { return { frequency: { value: 0 }, Q: { value: 0 }, connect() {} }; }
+  createBufferSource() {
+    const source = { connect() {}, disconnect() {}, start: (at) => { clicks.push({ at, source }); }, stop: vi.fn() };
+    return source;
+  }
 }
 
 function FakePlayer() {
@@ -66,6 +73,7 @@ afterAll(() => {
 beforeEach(() => {
   vi.useFakeTimers();
   scheduled = [];
+  clicks = [];
   audio.setEnabled(true);
 });
 afterEach(() => {
@@ -178,6 +186,14 @@ describe.each([["piano", PIANO], ["synth", SYNTH]])("what the %s is given", (nam
     play();
     expectNotes(notes, SYNTH);
     expect(secondsPlaying()).toBeCloseTo(LEAD + lasts, 2);
+  });
+
+  it("a click sounds in time, with no note, and stops when playing is cancelled", () => {
+    audio.events([{ at: 0, beats: 1, notes: [60] }, { at: 1, beats: 0.1, notes: [], click: true, vel: 1 }, { at: 2, beats: 0.1, notes: [], click: true, vel: 0.5 }]);
+    expect(scheduled).toHaveLength(1);
+    expect(clicks.map((c) => c.at)).toEqual([NOW + LEAD + 0.5, NOW + LEAD + 1].map((at) => expect.closeTo(at, 9)));
+    audio.cancel();
+    clicks.forEach(({ source }) => expect(source.stop).toHaveBeenCalled());
   });
 
   // The synth starts a single note at once; the piano gives it the usual lead.

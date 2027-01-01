@@ -38,34 +38,37 @@ const { meta } = S;
 
 // How many bars a phrase in each metre may have, so that one in any metre lasts
 // about as long as one in another.
-const METRE_BARS = { "2/4": [6, 8], "3/4": [4, 6], "4/4": [4], "6/8": [4, 6] };
+const METRE_BARS = { "2/4": [8, 12], "3/4": [6, 8], "4/4": [4, 6], "6/8": [8] };
 
-// The specification sets no length or speed. These leave time to hear the beat for two
-// bars and then tap it, at a speed a hand can keep, so that quick music in three is not
+// The specification sets no length or speed. These leave time to find the beat and then
+// keep it going, at a speed a hand can keep, so that quick music in three is not
 // felt as one beat to a bar. Every metre has the same least time, as a shorter one would
 // be known by its length.
-const FEWEST_BARS = { "2/4": 6, "3/4": 4, "4/4": 4, "6/8": 4 };
-const LEAST_SEC = 6;
-const TAPPED_BPM = [60, 120];
-const tappable = (bpm) => Math.min(TAPPED_BPM[1], Math.max(TAPPED_BPM[0], bpm));
-const longEnough = (ex) => {
-  const bars = S.excerpts.bars(ex);
-  const beats = ex.facts.metre === "6/8" ? 2 : Number(ex.facts.metre[0]);
-  return bars >= FEWEST_BARS[ex.facts.metre] && (bars * beats * 60) / tappable(ex.tempo.bpm) >= LEAST_SEC;
-};
+const FEWEST_BEATS = 16;
+const LEAST_SEC = 10;
+const TAPPED_BPM = { slowest: 60, fastest: 120 };
+const beatsIn = (ex) => S.excerpts.bars(ex) * ex.beatsPerBar;
+// The beats a minute to tap an excerpt at.
+const tappedBpm = (ex) => Math.min(TAPPED_BPM.fastest, S.excerpts.speed(ex) / ex.beatUnit);
+const suitsTapping = (ex) => beatsIn(ex) >= FEWEST_BEATS && tappedBpm(ex) >= TAPPED_BPM.slowest
+  && (beatsIn(ex) * 60) / tappedBpm(ex) >= LEAST_SEC;
 
-// A phrase or excerpt in one of `metres`, for a question about its metre.
+// A phrase or excerpt in one of `metres`, for a question about its metre, and the beats
+// a minute to play it at.
 function metreStimulus(rng, grade, metres) {
-  const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && longEnough(ex));
-  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts));
+  const excerpts = S.excerpts.matching("metre", (ex) => metres.includes(ex.facts.metre) && suitsTapping(ex));
+  const metreOf = (ex) => ex.facts.metre;
+  const stage = S.chooseStage(rng, grade, S.withTransfer(["generalise"], excerpts), S.realShare(excerpts, [metreOf]));
   if (stage === "transfer") {
-    const ex = S.pickByAnswer(rng, excerpts, (e) => e.facts.metre);
-    return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: tappable(ex.tempo.bpm), bars: S.excerpts.bars(ex) };
+    const ex = S.pickByAnswer(rng, excerpts, metreOf);
+    return { stage, stim: S.excerptStimulus(ex), metre: ex.facts.metre, bpm: tappedBpm(ex), bars: S.excerpts.bars(ex) };
   }
   const metre = pick(rng, metres);
   const bars = pick(rng, METRE_BARS[metre]);
-  return { stage, stim: S.phrase(rng, { metre, bars }), metre, bpm: metre === "6/8" ? rng.int(56, 72) : rng.int(88, 112), bars };
+  return { stage, stim: S.phrase(rng, { metre, bars }), metre, bpm: metre === "6/8" ? rng.int(60, 76) : rng.int(72, 96), bars };
 }
+
+const playedAt = (stim, bpm) => S.playable(stim, { tempo: { bpm: bpm * stim.score.beatUnit }, articulation: "detached", dynamics: { level: "mf" } });
 
 // Name the metre of a passage as 2, 3 or 4 beats in a bar.
 function metreQuestion(grade, beatOptions) {
@@ -74,7 +77,7 @@ function metreQuestion(grade, beatOptions) {
     const label = metre.split("/")[0];
     return {
       prompt: `Listen to this passage and feel where the <strong>strong beats</strong> fall. How many <strong>beats</strong> are in each bar?`,
-      audio: S.playable(stim, { tempo: { bpm }, articulation: "detached", dynamics: { level: "mf" } }),
+      audio: playedAt(stim, bpm),
       choices: choices(rng, label, beatOptions.map(String), beatOptions.length),
       answer: label,
       explanation: `That was in <b>${metre}</b>: ${METRE_EVIDENCE[metre]}. Count along from one strong beat to the next.${S.credit(stim)}`,
@@ -95,7 +98,7 @@ function g7TimeSigQuestion(rng) {
   const opt = METRE_OPTIONS_G7.find((o) => o.metre === metre);
   return {
     prompt: `Listen to this passage. Is it in <strong>two, three, four or 6/8 time</strong>? Listen for whether each beat divides in two (simple) or three (compound).`,
-    audio: S.playable(stim, { tempo: { bpm }, articulation: "detached", dynamics: { level: "mf" } }),
+    audio: playedAt(stim, bpm),
     choices: choices(rng, opt.label, METRE_OPTIONS_G7.map((o) => o.label), 4),
     answer: opt.label,
     explanation: `That was in <b>${metre}</b>: ${METRE_EVIDENCE[metre]}. The tell for 6/8 is the beat dividing into three: count "1-and-a, 2-and-a" against two main pulses.${S.credit(stim)}`,
@@ -131,7 +134,7 @@ function pulseTapQuestion(rng, grade, beatOptions, gradeAccents) {
       ? `Tap along with the music: a steady <strong>tap on every beat</strong>, and a firmer <strong>accent tap on the first beat of each bar</strong>. Keep the gaps even.`
       : `Tap along with the <strong>steady pulse</strong> of the music. Tap every beat and keep the gaps even.`,
     micTask: { type: "pulse", beatsPerBar: beats, totalBeats: beats * bars, lastNoteBeat: Math.floor(Math.max(...stim.score.events.map((e) => e.at))), beatMs: 60000 / bpm, gradeAccents: accentsRequired,
-      playFn: S.playable(stim, { tempo: { bpm }, articulation: "detached", dynamics: { level: "mf" } }) },
+      playFn: playedAt(stim, bpm) },
     choices: ["I tapped the pulse", "I lost the pulse"],
     answer: "I tapped the pulse",
     explanation: (accentsRequired
@@ -216,10 +219,13 @@ function clapBackQuestion(rng, grade, allowCompound) {
 
 function excerptClap(rng, ex, stage, opts) {
   return clapQuestion(rng, { signature: ex.facts.clap.metre, bars: ex.facts.clap.bars, notes: ex.facts.clap.notes,
-    crotchetSec: 60 / tappable(ex.tempo.bpm), stage, stim: S.excerptStimulus(ex), ...opts });
+    crotchetSec: 60 / S.excerpts.speed(ex), stage, stim: S.excerptStimulus(ex), ...opts });
 }
 
 const staffBlock = (signature, bars, namesTime = true) => `<div class="staff-wrap">${rhythmStaff(signature, bars, namesTime)}</div>`;
+
+// Seconds to a crotchet that hands can keep up with, and that two bars can be remembered at.
+const CLAPPED_SEC = { shortest: 0.5, longest: 1 };
 
 // Clap back two bars of a tune: `bars` are its note lengths in crotchets,
 // bar by bar, and `notes` its pitches. `namesTime` is false where the next
@@ -228,7 +234,7 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
   const compound = signature === "6/8";
   const beatsPerBar = compound ? 3 : Number(signature.split("/")[0]);
   const durations = [].concat(...bars);
-  const beatSec = Math.min(0.6, crotchetSec);
+  const beatSec = Math.min(CLAPPED_SEC.longest, Math.max(CLAPPED_SEC.shortest, crotchetSec));
   return {
     prompt: `Listen to this two-bar tune${namesTime ? ` in <strong>${signature}</strong>` : ""}, then clap its rhythm back.`,
     audio: function () { audio.sequenceRhythm(notes, durations, beatSec, rhythmAccents(durations, beatsPerBar, compound)); },
@@ -236,6 +242,8 @@ function clapQuestion(rng, { signature, bars, notes, crotchetSec, stage, stim, n
     choices: rng.shuffle(rhythmsLike(rng, signature, bars).map((bs) => rhythmStaff(signature, bs, namesTime))),
     answer: rhythmStaff(signature, bars, namesTime),
     explanation: `That was this rhythm${namesTime ? ` in <b>${signature}</b>` : ""}:${staffBlock(signature, bars, namesTime)}Reproduce the long and short notes while keeping the bar grouping clear.${S.credit(stim)}`,
+    // In the exam the piece just heard has set the beat.
+    ...(namesTime && { lead: { chord: null, note: null, beats: 2 * (compound ? 2 : beatsPerBar), beatSec: compound ? 1.5 * beatSec : beatSec } }),
     meta: { ...meta(stage, stim, "atomic"), practised: { metre: signature } },
   };
 }
@@ -274,7 +282,7 @@ function pieceClapQuestion(rng, p, clapEx) {
     const shift = p.perf.transpose || 0;
     return clapQuestion(rng, { signature: p.facts.metre, bars: pair.map((x) => x.durations),
       notes: pair.flatMap((x) => x.notes).map((n) => n + shift),
-      crotchetSec: 60 / p.perf.tempo.bpm / (score.beatUnit || 1), stage: "generalise", stim: p.stim, namesTime: false });
+      crotchetSec: 60 / p.perf.tempo.bpm, stage: "generalise", stim: p.stim, namesTime: false });
   }
   return null;
 }

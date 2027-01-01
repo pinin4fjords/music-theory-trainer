@@ -30,7 +30,7 @@ const COUNTABLE = 160;
 const change = (d) => d && (d.change || d.level);
 const FACTS = {
   metre: {
-    of: (ex) => (ex.tempo.bpm <= COUNTABLE ? ex.facts.metre : null),
+    of: (ex) => (ex.tempo.bpm / ex.beatUnit <= COUNTABLE ? ex.facts.metre : null),
     "2/4": ["2/4", "a passage in 2/4", "Count two beats in each bar."],
     "3/4": ["3/4", "a passage in 3/4", "Count three beats in each bar."],
     "4/4": ["4/4", "a passage in 4/4", "Count four beats in each bar."],

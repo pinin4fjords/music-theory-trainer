@@ -139,7 +139,7 @@ apart by its file's name, as in the movements of a French suite.
 **Tempo.** A source may give its tempo as a `\tempo` mark, a `\mark`, text over a note
 or a whole-bar rest, or only in its `meter` or `piece` header, and all are read. A tempo word after a
 metronome mark ends that mark (`rules.speeds`), as many sources open with one meant only
-for their MIDI file.
+for their MIDI file. Every tempo in the data is in crotchets a minute, whatever the beat.
 
 ## Rebuilding
 

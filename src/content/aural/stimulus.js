@@ -44,12 +44,17 @@ function stageWeights(grade) {
 }
 
 // The stage for one question. `allowed` lists the stages the family offers;
-// transfer is only offered when an excerpt fits.
-function chooseStage(rng, grade, allowed) {
+// transfer is only offered when an excerpt fits, and comes up `realShare` as often.
+function chooseStage(rng, grade, allowed, realShare = 1) {
   const weights = stageWeights(grade);
   const offered = STAGES.filter((s) => allowed.indexOf(s) !== -1);
   if (!offered.length) throw new Error("No stage offered");
-  return rng.pickWeighted(offered, (s) => weights[STAGES.indexOf(s)] || 0.0001);
+  const weightOf = (s) => weights[STAGES.indexOf(s)] || 0.0001;
+  const others = offered.filter((s) => s !== "transfer");
+  // The other stages share out what real music gives up.
+  const given = others.length < offered.length ? weightOf("transfer") * (1 - realShare) : 0;
+  const scale = 1 + given / others.reduce((sum, s) => sum + weightOf(s), 0);
+  return rng.pickWeighted(offered, (s) => (s === "transfer" ? weightOf(s) - given : weightOf(s) * scale));
 }
 
 function phrase(rng, spec) {
@@ -85,10 +90,11 @@ function meta(stage, stim, cls) {
     excerptId: source.kind === "excerpt" ? source.excerpt.id : undefined } };
 }
 
-// An excerpt played at its composer's tempo (build.py gives a conventional
-// one for its tempo word when no metronome mark is printed).
-function excerptTempo(ex) {
-  return { bpm: ex.tempo.bpm };
+// An excerpt at its composer's tempo (build.py gives a conventional one for its
+// tempo word when no metronome mark is printed), or the fastest that can be followed. Where the
+// tempo is asked about, every excerpt leaves room to hurry, so that its speed is no clue.
+function excerptTempo(ex, tempoAsked = false) {
+  return { bpm: excerpts.speed(ex, tempoAsked || ex.facts.tempoChange?.change === "accel") };
 }
 
 // The loudness a change starting at `level` rises (`up`) or falls to.
@@ -108,10 +114,10 @@ function excerptDynamics(d) {
 
 // An excerpt played as its score marks it. `articulation` supplies one where the
 // score marks none.
-function excerptPerf(ex, articulation = () => "legato") {
+function excerptPerf(ex, { articulation = () => "legato", tempoAsked = false } = {}) {
   const { tempoChange: t, dynamics, articulation: marked } = ex.facts;
   return {
-    tempo: { ...excerptTempo(ex), ...(t && { change: t.change, from: t.from || 0, amount: 0.4 }) },
+    tempo: { ...excerptTempo(ex, tempoAsked), ...(t && { change: t.change, from: t.from || 0, amount: 0.4 }) },
     articulation: marked || articulation(),
     dynamics: excerptDynamics(dynamics),
   };
@@ -153,6 +159,15 @@ function answersHeard(pool, answerOf, fewest = MIN_PER_ANSWER) {
 function coversAnswers(pool, answerOf, answers, fewest) {
   const heard = answersHeard(pool, answerOf, fewest);
   return answers.every((answer) => heard.includes(answer));
+}
+// How much of its usual share real music should have, so that no piece comes round often enough
+// for its answer to be learnt by recognising it. The answer heard in fewest pieces sets it
+// for all of them, as real music would otherwise hint at the answers it gives more often.
+const PLENTY = 30;
+function realShare(pool, answerOfs, fewest = MIN_PER_ANSWER) {
+  const counts = answerOfs.flatMap((answerOf) => [...byAnswer(pool.filter((ex) => answerOf(ex) != null), answerOf).values()].map(pieces))
+    .filter((n) => n >= fewest);
+  return Math.min(1, ...counts.map((n) => n / PLENTY));
 }
 // An excerpt for a question about several things at once: `answerOfs` has a function
 // for each, giving null for an excerpt that does not answer it. The excerpts are
@@ -222,7 +237,7 @@ function creditWithScore(ex, note) {
 }
 
 const api = { PARALLEL_TONICS, MAJOR_KEYS, MINOR_KEYS, chooseStage, phrase, generated, joinScores, meta, excerptTempo, changeTarget,
-  excerptDynamics, excerptPerf, twins, excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, melodyOf,
+  excerptDynamics, excerptPerf, twins, excerptStimulus, withTransfer, pickByAnswer, pickBalanced, answersHeard, coversAnswers, realShare, melodyOf,
   excerpts, playable, playableSequence, credit, creditWithScore };
 
 export default api;

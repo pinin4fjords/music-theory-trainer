@@ -27,7 +27,7 @@ describe("aural lesson examples", () => {
     expect(N.describe(spec)).toBeTruthy();
     sound.forEach((e) => {
       expect(e.beats).toBeGreaterThan(0);
-      expect(e.notes.length).toBeGreaterThan(0);
+      expect(e.notes.length > 0 || e.click).toBe(true);
       e.notes.forEach((n) => expect(Number.isFinite(typeof n === "number" ? n : M.spelledToMidi(n))).toBe(true));
     });
   });

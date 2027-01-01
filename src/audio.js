@@ -19,6 +19,7 @@
  * Default export: the module's API object.
  */
 import music from "./music.js";
+import click from "./click.js";
 import audioSampler from "./audio-sampler.js";
 import listeners from "./core/listeners.js";
 
@@ -308,7 +309,8 @@ function note(n, dur = 0.6, options) {
 
 function synthNotes(c, list) {
   const t0 = c.currentTime + START_LEAD_SEC;
-  list.forEach(({ at, secs, notes, vel, isChord }) => {
+  list.forEach(({ at, secs, notes, vel, isChord, isClick }) => {
+    if (isClick) click.play(c, master, t0 + at, vel);
     const gain = vel != null ? 0.32 * vel : (isChord ? 0.18 : 0.25);
     freqList(notes).forEach((f) => tone(f, t0 + at, secs, gain));
   });
@@ -321,7 +323,7 @@ function playEvents(events, beatSec, secs) {
   const list = events.map((e) => ({ ...e, player: PLAYERS.includes(e.player) ? e.player : undefined }));
   const inSeconds = () => list.map((e) => ({
     at: e.at * beatSec, secs: e.beats * beatSec * (e.sound != null ? e.sound : 0.88),
-    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player,
+    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player, isClick: !!e.click,
   }));
   const players = [...new Set(list.map((e) => e.player))].filter(Boolean);
   dispatch((s) => s.events(inSeconds()), (c) => synthNotes(c, inSeconds()), secs, { players });
@@ -366,7 +368,8 @@ function chord(notes, dur = 1.1) {
 // (0-1) the fraction of its length that sounds (default 0.88), so a rendered
 // performance can carry dynamics and articulation. `isChord` gives a lone note
 // the level of a chord's. `player` names the instrument it sounds on
-// (audio-sampler.js PLAYERS), which is the piano if left out.
+// (audio-sampler.js PLAYERS), which is the piano if left out. An event with `click`
+// is a click of loudness `vel`, and has no notes.
 function events(list, beatSec = 0.5) {
   playEvents(list, beatSec, Math.max(0, ...list.map((e) => e.at + e.beats)) * beatSec);
 }
@@ -445,6 +448,7 @@ function halt() {
     try { osc.stop(0); osc.disconnect(); } catch { /* already stopped */ }
   });
   voices.clear();
+  click.stop();
   steady = [];
   pendingSound = null;
   const waiters = readyWaiters;

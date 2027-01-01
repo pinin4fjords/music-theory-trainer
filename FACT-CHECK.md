@@ -564,6 +564,10 @@ From the [Piano Practical Grades specification 2025-26](https://www.abrsm.org/si
 - Sight-singing at Grades 6-8: the key chord and the starting note, time to prepare, then both again with two
   bars counted in. A second attempt is allowed.
 - Modulations at Grades 7-8: the starting key chord, named and played.
+- The count comes once, before the first phrase. Each reply follows its phrase without a pause and in time.
+  The specification gives the count no pitch, so ours is clicks.
+- The pulse test at Grades Initial-3 has the candidate join in as soon as they can. No length or speed is given: our
+  least of 16 beats and 10 seconds is a judgement.
 
 `test/aural-hearing.dom.test.js` checks that practice plays what each question comes with. The music in the
 aural lessons is ours, and `test/aural-hearing.test.js` checks its bars and part-writing.

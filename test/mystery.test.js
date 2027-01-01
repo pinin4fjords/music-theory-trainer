@@ -26,8 +26,8 @@ describe("the daily mystery piece", () => {
   it("lasts long enough to judge, in more than one part", () => {
     for (const piece of pieces) {
       const events = excerpts.events(piece);
-      const beats = Math.max(...events.map((e) => e.at + e.beats)) / piece.beatUnit;
-      expect(beats * 60 / piece.tempo.bpm, piece.id).toBeGreaterThanOrEqual(6);
+      const crotchets = Math.max(...events.map((e) => e.at + e.beats));
+      expect(crotchets * 60 / excerpts.speed(piece), piece.id).toBeGreaterThanOrEqual(6);
       expect(new Set(events.map((e) => e.voice)).size, piece.id).toBeGreaterThan(1);
     }
   });
