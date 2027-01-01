@@ -85,10 +85,11 @@ function meta(stage, stim, cls) {
     excerptId: source.kind === "excerpt" ? source.excerpt.id : undefined } };
 }
 
-// An excerpt played at its composer's tempo (build.py gives a conventional
-// one for its tempo word when no metronome mark is printed).
-function excerptTempo(ex) {
-  return { bpm: ex.tempo.bpm };
+// An excerpt at its composer's tempo (build.py gives a conventional one for its
+// tempo word when no metronome mark is printed), or the fastest that can be followed. Where the
+// tempo is asked about, every excerpt leaves room to hurry, so that its speed is no clue.
+function excerptTempo(ex, tempoAsked = false) {
+  return { bpm: excerpts.speed(ex, tempoAsked || ex.facts.tempoChange?.change === "accel") };
 }
 
 // The loudness a change starting at `level` rises (`up`) or falls to.
@@ -108,10 +109,10 @@ function excerptDynamics(d) {
 
 // An excerpt played as its score marks it. `articulation` supplies one where the
 // score marks none.
-function excerptPerf(ex, articulation = () => "legato") {
+function excerptPerf(ex, { articulation = () => "legato", tempoAsked = false } = {}) {
   const { tempoChange: t, dynamics, articulation: marked } = ex.facts;
   return {
-    tempo: { ...excerptTempo(ex), ...(t && { change: t.change, from: t.from || 0, amount: 0.4 }) },
+    tempo: { ...excerptTempo(ex, tempoAsked), ...(t && { change: t.change, from: t.from || 0, amount: 0.4 }) },
     articulation: marked || articulation(),
     dynamics: excerptDynamics(dynamics),
   };

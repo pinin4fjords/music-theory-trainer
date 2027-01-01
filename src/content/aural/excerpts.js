@@ -18,7 +18,8 @@
  *
  * Each excerpt carries:
  *   id, composer, lifespan, work
- *   metre, beatsPerBar, beatUnit, tempo: { marking, bpm }
+ *   metre, beatsPerBar, beatUnit, tempo: { marking, bpm }, with bpm in crotchets a
+ *               minute, whatever the beat. speed() is what it is played at
  *   staves:     the music as its edition prints it, { name, clef, key, music } for each
  *               stave from the top, in the form content/score-reading.js reads. What is
  *               heard is worked out from it.
@@ -101,7 +102,25 @@ function heardIn(ex) {
 
 // The excerpt as a score for content/aural/performance.js.
 function score(ex) {
-  return { beatsPerBar: ex.beatsPerBar, beatUnit: ex.beatUnit, tempo: ex.tempo, events: events(ex) };
+  return { beatsPerBar: ex.beatsPerBar, beatUnit: ex.beatUnit, events: events(ex) };
+}
+
+// How many crotchets an excerpt lasts, and how many times something is struck in it.
+const extent = helpers.kept((ex) => {
+  const list = events(ex);
+  return { crotchets: Math.max(...list.map((e) => e.at + e.beats)), strikes: new Set(list.map((e) => e.at)).size };
+});
+
+// The speed to play an excerpt at for someone hearing it once, in crotchets a minute: its
+// own, or the fastest that can be followed. Music that may hurry starts slower, to leave room.
+const FASTEST = { steady: 168, hurrying: 108 };
+const MOST_A_SECOND = { steady: 7, hurrying: 5 };
+const LEAST_SEC = 5;
+function speed(ex, mayHurry = false) {
+  const how = mayHurry ? "hurrying" : "steady";
+  const { crotchets, strikes } = extent(ex);
+  const seconds = Math.max(LEAST_SEC, strikes / MOST_A_SECOND[how]);
+  return Math.min(ex.tempo.bpm, FASTEST[how], (crotchets * 60) / seconds);
 }
 
 // What sort of piece the excerpt is from, as in "a song".
@@ -128,6 +147,6 @@ function credit(ex, note) {
     + `.</span></p>`;
 }
 
-const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, melody, score, bars, kindOf, credit };
+const api = { TPQ, SOURCES, link, load, settled, version, failed, matching, byId, voicesOf, events, melody, score, extent, speed, bars, kindOf, credit };
 
 export default api;

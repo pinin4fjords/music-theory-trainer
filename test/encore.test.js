@@ -95,7 +95,10 @@ describe("the encore", () => {
   });
 
   it("asks a learner to count only beats slow enough to count", () => {
-    for (let i = 0; i < 60; i++) expect(choose([question("aural-rhythm.metre.identify.g3", "3", { practised: { metre: "3/4" } })], `m${i}`).excerpt.tempo.bpm).toBeLessThanOrEqual(160);
+    for (const metre of ["3/4", "6/8"]) for (let i = 0; i < 60; i++) {
+      const { tempo, beatUnit } = choose([question("aural-rhythm.metre.identify.g3", "3", { practised: { metre } })], `m${i}`).excerpt;
+      expect(tempo.bpm / beatUnit).toBeLessThanOrEqual(160);
+    }
   });
 
   // A reworded or new listening question that records nothing would lose its encore unseen.

@@ -157,9 +157,15 @@ What the app does for a learner, and why it works that way.
   listener or the instrument, and what is musical convention. One optional note for each is saved automatically and
   never counts toward spaced-repetition mastery.
 - **Aural practice begins as the test does**, with whatever the examiner gives first: the key
-  chord, the starting note and two bars counted in. Every aural lesson has music to hear, often
+  chord, the starting note and two bars counted in. The count is clicks without a pitch, so that
+  the starting note stays in the ear. Every aural lesson has music to hear, often
   one tune changed in a single way. What would give an answer away, such as the phrase to
   sing at sight, can be heard once the question is answered.
+- **Aural music goes at a speed that can be followed**: a real piece keeps its own tempo unless that
+  would pack in more notes than an ear can take at one hearing, and then it is slowed. Music
+  to tap along to lasts at least 16 beats and 10 seconds in every time signature, so there is time
+  to find the beat and its length is no clue. A staccato performance shortens the accompaniment as
+  well as the tune, or the held chords would cover the gaps.
 - **Help with hearing one line**, for the Grade 6-8 tests where two or three parts sound
   and you sing or play one back. Practice can play your line louder or alone. A graded
   hearing always has every line sounding evenly, and the aural test simulation offers no

@@ -6,7 +6,8 @@
  *   soundOf(spec, players?) -> the event list audio.events() plays for a StaffSpec
  *                    (notation.js), timed in crotchet beats from the start:
  *                    every voice of every stave, ties joined and tuplets
- *                    squeezed. Ornaments and grace notes are not played out.
+ *                    squeezed, and staccato notes cut short. Ornaments and grace
+ *                    notes are not played out.
  *                    `players` names what it sounds on (audio-sampler.js PLAYERS):
  *                    one instrument, or a list with one for each stave, or in place
  *                    of that a list with one for each of its voices, or for each note of its
@@ -23,9 +24,20 @@ const crotchets = (ticks) => ticks / RM.TICKS_PER_CROTCHET;
 // the written pitch, so that the ear agrees with the key on the stave.
 const OCTAVES_DOWN = { "double bass": 1 };
 
+// The fraction of a note that sounds under a sign that shortens it, and under a dot within a slur.
+const SHORTENED = { staccatissimo: 0.25, staccato: 0.4 };
+const SLURRED_DOT = 0.7;
+
+function shortening({ articulation }, i, slurs = []) {
+  const sign = [].concat(articulation || []).find((name) => SHORTENED[name]);
+  if (!sign) return null;
+  const slurred = slurs.some(([from, to]) => i >= (from ?? 0) && i <= (to ?? Infinity));
+  return { sound: sign === "staccato" && slurred ? SLURRED_DOT : SHORTENED[sign] };
+}
+
 function voiceEvents(voice, stave, v, player = undefined) {
   // The first voice's marks are the stave's own; a stave without `lower` shares its bar lines.
-  const { tuplets, barlines = stave.barlines } = (v ? (stave.lower || [])[v - 1] : stave) || {};
+  const { tuplets, slurs, barlines = stave.barlines } = (v ? (stave.lower || [])[v - 1] : stave) || {};
   const columns = voice.map((c) => (Array.isArray(c) ? c : [c]));
   const heads = columns.map(([head]) => head);
   const spans = RM.spans({
@@ -44,7 +56,8 @@ function voiceEvents(voice, stave, v, player = undefined) {
     if (heads[i].rest || heads[i].gap) return;
     const beats = crotchets(end - start);
     if (i > 0 && heads[i - 1].tieToNext) out[out.length - 1].beats += beats;
-    else out.push({ at: crotchets(start + shift), beats, notes: col.map((n) => M.spelled(n.letter, n.accidental, n.octave - down)), ...(player && { player }) });
+    else out.push({ at: crotchets(start + shift), beats, notes: col.map((n) => M.spelled(n.letter, n.accidental, n.octave - down)),
+      ...(player && { player }), ...shortening(heads[i], i, slurs) });
   });
   return out;
 }

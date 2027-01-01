@@ -278,7 +278,7 @@ function cadenceAsked(rng, stim, key, mode, type, count) {
   const stage = real ? "transfer" : "generalise";
   return {
     prompt: `Listen: the key chord of <b>${key} ${mode}</b> sounds first, then a phrase. Which <strong>cadence</strong> ends it?`,
-    audio: S.playable(stim, real ? { tempo: S.excerptTempo(stim.score) } : PHRASE_PERF),
+    audio: S.playable(stim, real ? { tempo: S.excerptTempo(stim.source.excerpt) } : PHRASE_PERF),
     lead: { chord: tonicOf(key, mode) },
     choices: choices(rng, c.label, pool.map((x) => x.label), count),
     answer: c.label,

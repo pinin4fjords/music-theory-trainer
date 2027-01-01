@@ -71,7 +71,7 @@ const EACH_IN_TWO = counted("<b>2/4</b>: two beats in a bar, and each divides in
 const EACH_IN_THREE = counted("<b>6/8</b>: still two beats in a bar, but each divides into <b>three</b>, so it lilts.", "6/8",
   ["C5:8 B4:8 A4:8 B4:8 A4:8 B4:8 C5:q. G4:q. A4:8 B4:8 C5:8 D5:8 C5:8 B4:8 C5:h.", [1, "and", "a", 2, "and", "a", 1, 2, 1, "and", "a", 2, "and", "a", "1 2"],
     [[0, 2], [3, 5], [8, 10], [11, 13]]],
-  "C3:q. E3+G3:q. C3:q. E3+G3:q. A3:q. G2:q. C3:h.", { tempo: { bpm: 72 } });
+  "C3:q. E3+G3:q. C3:q. E3+G3:q. A3:q. G2:q. C3:h.", { tempo: { bpm: 108 } });
 
 const PULSE = played("The upper stave is the tune, and the lower one is the <b>pulse</b> you clap. It keeps going evenly while the tune's notes get longer and shorter.",
   grand(treble(line("C5 G4 A4:8 B4:8 C5 B4 D5 C5:h"), time("2/4", { beams: [[2, 3]] })), bass(line("C3 C3 C3 C3 C3 C3 C3 C3"), time("2/4"))),
@@ -184,7 +184,7 @@ const CHARACTER = [
     bass(line("C3 E3+G3 C3 E3+G3 G2 D3+F3 C3:h"), time("2/4"))), { tempo: { bpm: 100 }, articulation: "detached", dynamics: { level: "f" } }),
   played("<b>Playful</b>: quick, light and high, with short, skipping notes.", grand(
     treble(line("G5:8 E5:8 C5:8 G5:8 E5:8 C5:8 F5 D5:8 B4 G4:8 C5:h."), time("6/8", { beams: [[0, 2], [3, 5]] })),
-    bass(line("C4+E4:q. C4+E4:q. B3+D4:q. B3+F4:q. C4+E4:h."), time("6/8"))), { tempo: { bpm: 104 }, articulation: "staccato", dynamics: { level: "mp" } }),
+    bass(line("C4+E4:q. C4+E4:q. B3+D4:q. B3+F4:q. C4+E4:h."), time("6/8"))), { tempo: { bpm: 132 }, articulation: "staccato", dynamics: { level: "mp" } }),
   played("<b>Songful</b>: a flowing tune, every note joined to the next, over held chords.", grand(
     treble(line("E5:h D5 C5:h G4 B4 C5 D5 C5:h."), time("3/4", { slurs: [[0, 3], [4, 7]] })),
     bass(line("C3+G3:h. A2+C4:h. G2+F3:h. C3+E3:h."), time("3/4"))), { tempo: { bpm: 84 }, articulation: "legato", dynamics: { level: "mp" } }),

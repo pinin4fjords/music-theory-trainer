@@ -19,6 +19,7 @@
  * Default export: the module's API object.
  */
 import music from "./music.js";
+import click from "./click.js";
 import audioSampler from "./audio-sampler.js";
 import listeners from "./core/listeners.js";
 
@@ -31,7 +32,7 @@ let scheduled = []; // pending setTimeout ids for multi-phase playback
 let inPhase = false; // a phase scheduled with after() is running
 let endsAt = 0; // when the sound now playing ends (Date.now() time)
 let endTimer = null;
-const voices = new Set(); // synth oscillators that have not yet ended
+const voices = new Set(); // synth oscillators and clicks that have not yet ended
 let steady = []; // the oscillators of the last freqChord()
 
 // While the sampled piano decodes, sounds wait for it rather than switching
@@ -306,9 +307,16 @@ function note(n, dur = 0.6, options) {
   dispatch((s) => s.note(n, dur), (c) => tone(freqList([n])[0], c.currentTime, dur), dur, options);
 }
 
+function synthClick(c, when, level) {
+  const source = click.play(c, master, when, level);
+  source.onended = () => voices.delete(source);
+  voices.add(source);
+}
+
 function synthNotes(c, list) {
   const t0 = c.currentTime + START_LEAD_SEC;
-  list.forEach(({ at, secs, notes, vel, isChord }) => {
+  list.forEach(({ at, secs, notes, vel, isChord, isClick }) => {
+    if (isClick) synthClick(c, t0 + at, vel);
     const gain = vel != null ? 0.32 * vel : (isChord ? 0.18 : 0.25);
     freqList(notes).forEach((f) => tone(f, t0 + at, secs, gain));
   });
@@ -321,7 +329,7 @@ function playEvents(events, beatSec, secs) {
   const list = events.map((e) => ({ ...e, player: PLAYERS.includes(e.player) ? e.player : undefined }));
   const inSeconds = () => list.map((e) => ({
     at: e.at * beatSec, secs: e.beats * beatSec * (e.sound != null ? e.sound : 0.88),
-    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player,
+    notes: e.notes, vel: e.vel, isChord: !!e.isChord || e.notes.length > 1, player: e.player, isClick: !!e.click,
   }));
   const players = [...new Set(list.map((e) => e.player))].filter(Boolean);
   dispatch((s) => s.events(inSeconds()), (c) => synthNotes(c, inSeconds()), secs, { players });
@@ -366,7 +374,8 @@ function chord(notes, dur = 1.1) {
 // (0-1) the fraction of its length that sounds (default 0.88), so a rendered
 // performance can carry dynamics and articulation. `isChord` gives a lone note
 // the level of a chord's. `player` names the instrument it sounds on
-// (audio-sampler.js PLAYERS), which is the piano if left out.
+// (audio-sampler.js PLAYERS), which is the piano if left out. An event with `click`
+// is a click of loudness `vel`, and has no notes.
 function events(list, beatSec = 0.5) {
   playEvents(list, beatSec, Math.max(0, ...list.map((e) => e.at + e.beats)) * beatSec);
 }

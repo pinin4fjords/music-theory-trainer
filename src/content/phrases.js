@@ -42,7 +42,7 @@ const MAX_SLOWING = 1.5;
 // The lowest note a phrase is moved to, so that it sits around middle C.
 const LOWEST = 57;
 
-const crotchetSec = (ex) => 60 / ex.tempo.bpm / ex.beatUnit;
+const crotchetSec = (ex) => 60 / ex.tempo.bpm;
 
 function opening(ex) {
   return excerpts.melody(ex).slice(0, LENGTH)

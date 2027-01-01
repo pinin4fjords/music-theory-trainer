@@ -510,10 +510,10 @@ function paceOf(term) {
   return like ? like.pace : 3;
 }
 
-// Seconds to a crotchet for playing `events` at the extract's tempo.
+// Seconds to a crotchet for playing `events` at the extract's tempo. An excerpt's counts crotchets.
 function crotchetSec(ext, events) {
-  const bpm = ext.excerpt ? ext.excerpt.tempo.bpm : PACE_BPM[paceOf(ext.features.opening.tempo)];
-  const perCrotchet = 60 / bpm / (RM.metre(ext.timeSignature).beat / T);
+  const perCrotchet = ext.excerpt ? 60 / ext.excerpt.tempo.bpm
+    : 60 / PACE_BPM[paceOf(ext.features.opening.tempo)] / (RM.metre(ext.timeSignature).beat / T);
   return Math.max(perCrotchet, SHORTEST_NOTE / Math.min(...events.map((e) => e.beats)));
 }
 

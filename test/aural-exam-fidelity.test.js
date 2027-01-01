@@ -23,9 +23,10 @@ const draw = (id, count) => {
 describe("tapping the pulse", () => {
   const PULSES = [0, 1, 2, 3].map((grade) => `aural-rhythm.pulse.perform.g${grade}`).filter((id) => families(content.auralGrades).some((f) => f.id === id));
 
-  it.each(PULSES)("%s: lasts long enough to listen for two bars and then join in", (id) => {
+  it.each(PULSES)("%s: lasts long enough to find the beat and then keep it going", (id) => {
     for (const { micTask: t } of draw(id, 300)) {
-      expect(t.totalBeats).toBeGreaterThanOrEqual(12);
+      expect(t.totalBeats).toBeGreaterThanOrEqual(16);
+      expect((t.totalBeats * t.beatMs) / 1000).toBeGreaterThanOrEqual(9.99);
       expect(60000 / t.beatMs).toBeGreaterThanOrEqual(60);
       expect(60000 / t.beatMs).toBeLessThanOrEqual(120.001);
       const beats = Array.from({ length: t.totalBeats - 2 * t.beatsPerBar }, (_, i) => i + 2 * t.beatsPerBar);
@@ -56,8 +57,8 @@ describe("the metre of a passage", () => {
       const id = rhythmGen.g7TimeSigQuestion(r).meta.stimulus.excerptId;
       if (!id) continue;
       const ex = excerpts.byId(id);
-      const seconds = (excerpts.bars(ex) * ex.beatsPerBar * 60) / Math.min(120, Math.max(60, ex.tempo.bpm));
-      expect(seconds, id).toBeGreaterThanOrEqual(6);
+      const seconds = (excerpts.bars(ex) * ex.beatsPerBar * 60) / Math.min(120, Math.max(60, excerpts.speed(ex) / ex.beatUnit));
+      expect(seconds, id).toBeGreaterThanOrEqual(9.99);
     }
   });
 
@@ -67,7 +68,7 @@ describe("the metre of a passage", () => {
     expect(real.length).toBeGreaterThan(50);
     for (const q of real) {
       const ex = excerpts.byId(q.meta.stimulus.excerptId);
-      expect(excerpts.bars(ex) * Number(ex.facts.metre[0]), ex.id).toBeGreaterThanOrEqual(12);
+      expect(excerpts.bars(ex) * Number(ex.facts.metre[0]), ex.id).toBeGreaterThanOrEqual(16);
     }
   });
 });
