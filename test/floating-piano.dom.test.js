@@ -8,6 +8,7 @@ import strands from "../src/core/strands.js";
 import content from "../src/content/index.js";
 import rng from "../src/core/rng.js";
 import audio from "../src/audio.js";
+import music from "../src/music.js";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -125,8 +126,10 @@ describe("the floating piano", () => {
     vi.spyOn(audio, "events").mockImplementation(() => {});
     vi.spyOn(audio, "after").mockImplementation((fn) => { fn(); });
     bootApp({ midi, seed: "piano", sound: true }).router.navigate("play", "call-response");
+    const [, start] = /starts on (\S+)\./.exec(main().textContent);
     button(/Start/).click();
-    press(24);
+    // A semitone above the first note is wrong in any octave.
+    press(music.pitchClass(start) + 25);
     expect(main().querySelector(".echo-reveal").hidden).toBe(false);
     expect(region().hidden).toBe(false);
     button(/^Try it again$/).click();
