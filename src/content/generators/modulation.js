@@ -107,7 +107,7 @@ function signRings(spec, home, sign) {
   const telling = sign ? sign.note : M.stepInKey(homeLeading, 0, M.keySignature(home.key, home.mode));
   const isRaised = sign && home.mode === "minor";
   return ringed(found(sign ? `the new note, ${nameWithSign(telling)}` : `${nameWithSign(telling)}, in place of ${nameWithSign(homeLeading)}`, spelledLike(spec, telling, inLast)),
-    near(`only the raised 7th of ${home.label}`, isRaised ? spelledLike(spec, homeLeading, beforeLast) : []));
+    isRaised && near(`only the raised 7th of ${home.label}`, spelledLike(spec, homeLeading, beforeLast)));
 }
 
 // What tells the listener of a new key: its new sign, or a home leading note given up.

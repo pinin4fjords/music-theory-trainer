@@ -120,7 +120,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       const verdict = kind === "correct" ? `<span class="ok">✓ Correct</span>` : missVerdict(kind, part.answer, part.choices);
       const why = part.explanation ? `<div class="why-line">${part.explanation}</div>` : "";
       const feedback = box.appendChild(C.el(`<div class="extract-feedback feedback ${mark.feedback}">${verdict}${why}</div>`));
-      feedback.append(...[rings.key(C, part.rings)].filter(Boolean));
+      if (part.rings) feedback.appendChild(rings.key(C, part.rings));
       ringPart(i);
       const heard = (kind === "correct" ? "Correct. " : `The answer is ${stripTags(part.answer)}. `) + stripTags(part.explanation || "");
       if (i === parts.length - 1) {

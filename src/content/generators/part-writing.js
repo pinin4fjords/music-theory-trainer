@@ -26,7 +26,7 @@ const { pick, asked, noteList, staffBlock, withNotes } = helpers;
 const { pickScopeKey, keyLabel } = gradeScope;
 const { figureFor, figureText } = chordsInKey;
 const { chordOf, setChords, inPart } = fourParts;
-const { inVoices, inSystems, barsPerLine, placeOf } = partLayout;
+const { inVoices, inSystems, barsPerLine, PLACES } = partLayout;
 
 const numerals = (chords) => chords.map((c) => c.roman).join(" - ");
 const soundOf = (spec, style = "voices") => () => audio.events(staffSound.soundOf(spec, partLayout.PLAYERS[style]));
@@ -281,7 +281,7 @@ function faultQuestion(rng) {
 
 // Two parts are ringed together in each chord, and one part from a chord to the next.
 function faultRings({ rule, parts, at }) {
-  const place = (part, column) => ringing.on(column, placeOf(part));
+  const place = (part, column) => ringing.on(column, PLACES.voices[part]);
   const groups = parts.length > 1 ? at.map((column) => parts.map((part) => place(part, column))) : [at.map((column) => place(parts[0], column))];
   return ringing.ringed(ringing.found(FAULTS[rule].name, groups));
 }

@@ -11,27 +11,21 @@ const FORMS = [
 ];
 const cases = FORMS.flatMap(({ name, ask, grades }) => grades.map((grade) => ({ name, ask, grade })));
 
-describe("the marked melody in an answer on its key", () => {
-  it.each(cases)("shows what the explanation names, for a $name at Grade $grade", ({ ask, grade }) => {
+describe("the rings in an answer on a melody's key", () => {
+  it.each(cases)("show the notes that settle it, for a $name at Grade $grade", ({ ask, grade }) => {
     for (let i = 0; i < 40; i++) {
       const q = ask(rng.create(`marked-${i}`), grade);
-      const [asked] = N.staffSpecs(q.prompt);
-      const [{ brackets, ...marked }] = N.staffSpecs(q.explanation);
-      expect(marked).toEqual(asked);
-      expect(asked.brackets).toBeUndefined();
-
-      const last = asked.notes.length - 1;
-      const at = brackets.map(([from, to]) => { expect(from).toBe(to); return from; });
-      expect(at.at(-1)).toBe(last);
+      const [{ notes }] = N.staffSpecs(q.prompt);
+      const columnsOf = (ring) => ring.at.map(([[, , , column]]) => column);
+      const keyNote = q.rings.at(-1);
+      expect(columnsOf(keyNote)).toEqual([notes.length - 1]);
+      expect(keyNote.says).toContain(M.spelledName(notes.at(-1)));
       if (q.meta.mode === "minor") {
         const seventh = M.keyScale(q.meta.key, "minor")[6];
-        const raised = asked.notes.flatMap((n, k) => (M.sameName(n, seventh) ? [k] : []));
+        const raised = notes.flatMap((n, k) => (M.sameName(n, seventh) ? [k] : []));
         expect(raised.length).toBeGreaterThan(0);
-        expect(at).toEqual([...raised, last]);
+        expect(columnsOf(q.rings[0])).toEqual(raised);
       }
-      const words = N.plainText(q.explanation, true);
-      brackets.forEach(([, , label]) => expect(words).toContain(label));
-      expect(q.explanation).toContain(`over note ${last + 1}.`);
     }
   });
 });

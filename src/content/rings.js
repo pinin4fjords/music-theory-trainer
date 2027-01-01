@@ -14,8 +14,9 @@
  *
  * Default export: the module's API object.
  *   found(says, groups), near(says, groups) -> one entry
- *   ringed(...entries) -> { rings } to spread into a question, without the entries that have
- *        nothing to ring, or {} if nothing has been found
+ *   ringed(...entries) -> { rings } to spread into a question, without empty groups or entries
+ *        that are false or have nothing to ring, or {} if nothing has been found
+ *   each(places) -> a group for each place
  *   on(column, { staff, stave, voice, head }) -> a place, on the first voice of the first stave by default
  *   columns(from, to, where) -> the places of a run of columns
  *   placed(rings, placeOf) -> the rings with each place put through placeOf
@@ -24,15 +25,16 @@ const found = (says, at) => ({ says, at });
 const near = (says, at) => ({ says, at, isNear: true });
 
 function ringed(...entries) {
-  const rings = entries.filter(({ at }) => at.length);
+  const rings = entries.filter(Boolean).map((r) => ({ ...r, at: r.at.filter((group) => group.length) })).filter(({ at }) => at.length);
   return rings.some((r) => !r.isNear) ? { rings } : {};
 }
 
+const each = (places) => places.map((place) => [place]);
 const on = (column, { staff = 0, stave = 0, voice = 0, head = undefined } = {}) => [staff, stave, voice, column, ...(head === undefined ? [] : [head])];
 const columns = (from, to, where = {}) => Array.from({ length: to - from + 1 }, (_, i) => on(from + i, where));
 
 const placed = (rings, placeOf) => rings.map((r) => ({ ...r, at: r.at.map((group) => group.map(placeOf)) }));
 
-const api = { found, near, ringed, on, columns, placed };
+const api = { found, near, ringed, each, on, columns, placed };
 
 export default api;

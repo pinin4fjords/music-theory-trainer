@@ -17,7 +17,7 @@ import ringing from "../rings.js";
 const { pick, choices, itemFromSet, newItemFromSet, tieredChoices, neighbours, tagsOn, staffBlock, a11y, keyName, cap, sigCount, signsText,
   sigOrder, andList, melodicMinorWhy, withNotes, nameWithSign, harmonicChromatic, NEW_LEAN, asked, pickByAnswer, altered } = helpers;
 const { keyLabel, shownByScale, gradeKeys, pickInScope, othersInScope, pickGradeKey, pickGradeMinor, placeInAClef, placeOnStaff, degreeOf } = gradeScope;
-const { found, ringed, on } = ringing;
+const { found, ringed, each, on } = ringing;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 const signs = (key, mode) => signsText(M.keySignature(key, mode));
 
@@ -217,7 +217,7 @@ function melodicMinorQuestion(rng) {
     answer,
     explanation: `<b>${answer}.</b> ${melodicMinorWhy(correct, !up)}` + staffBlock({ clef, notes: correct }),
     audio: () => audio.sequence(notes),
-    ...ringed(found(fault.length ? "wrong going this way" : "the 6th and 7th, right going this way", (fault.length ? fault : variable).map((i) => [on(i)]))),
+    ...ringed(found(fault.length ? "wrong going this way" : "the 6th and 7th, right going this way", each((fault.length ? fault : variable).map((i) => on(i))))),
     meta: { about: [`${root} melodic minor scale`], shows: shownByScale(`${root} minor`) },
   }, verdictNote);
 }
@@ -254,7 +254,7 @@ function minorFormQuestion(rng) {
     answer: label,
     explanation: `The 6th is ${sixth} and the 7th is ${seventh}, so ${raisedIn(raised)} ${raised.length > 1 ? "are" : "is"} raised. ${verdict}${natural}${unnamed}`,
     audio: () => audio.sequence(spec.notes),
-    ...ringed(found("the 6th and 7th degrees", [5, 6].map((i) => [on(rises ? i : 7 - i)]))),
+    ...ringed(found("the 6th and 7th degrees", each([5, 6].map((i) => on(rises ? i : 7 - i))))),
     meta: { about: [`${root} ${label === NEITHER ? "melodic minor" : label} scale`], shows: shownByScale(`${root} minor`) },
   }, (c) => (c === NEITHER ? "Compare the 6th and 7th with the key signature. One of the two forms treats them just this way in this direction." : `${cap(rule(c))}.`));
 }
@@ -348,7 +348,7 @@ function chromaticStaffQuestion(rng) {
     explanation: `<b>${answer}.</b> ${why} ${CHROMATIC_RULE} One correct spelling:` + staffBlock({ clef, notes: correct, accidentals: "bar" }),
     audio: () => audio.sequence(notes, 0.3, 0.34),
     ...ringed(found({ missing: "two semitones apart", repeated: "the same pitch twice", crowded: "three on one line or space" }[fault],
-      faulty.length ? [faulty.map((n) => on(notes.indexOf(n)))] : [])),
+      [faulty.map((n) => on(notes.indexOf(n)))])),
     meta: { about: [`chromatic scale from ${M.spelledName(tonic)}`] },
   }, (c) => CHROMATIC_NOTES[c]);
 }

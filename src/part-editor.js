@@ -57,10 +57,7 @@ const HEAD_HALF = 6;
 // The width a line of music needs: its clefs and signatures, and each chord.
 const HEADER_PX = 130;
 const CHORD_PX = 46;
-// The parts of each stave, the highest first, and where each part is drawn: its stave, its voice there,
-// and the parts it shares that voice with.
-const PLACES = Object.fromEntries(Object.entries(partLayout.VOICES).map(([style, staves]) => [style,
-  Object.fromEntries(staves.flatMap((voices, stave) => voices.flatMap((sharing, voice) => sharing.map((part) => [part, { stave, voice, sharing }]))))]));
+const { PLACES } = partLayout;
 
 const DEFAULT_STYLES = ["voices"];
 const copy = (n) => n && M.spelled(n.letter, n.accidental, n.octave);

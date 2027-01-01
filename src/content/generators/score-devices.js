@@ -24,7 +24,7 @@ import ringing from "../rings.js";
 const { pick, choices, asked, cap, drawUntil, nameWithSign, withNotes, itemFromSet, newItemFromSet, revision } = helpers;
 const { pickScopeKey } = gradeScope;
 const { chordOf, setChords, onTwoStaves, placeIn } = fourParts;
-const { found, ringed, columns } = ringing;
+const { found, ringed, each, columns } = ringing;
 
 const named = (list, name) => list.find((x) => x.name === name);
 const isWord = (x) => `${cap(x.name)}: ${x.is}.`;
@@ -137,7 +137,7 @@ function deviceRings(name, { staves }) {
     const ends = [...barlines, notes.length - 1];
     return (from, to = from) => columns(from ? ends[from - 1] + 1 : 0, ends[to], { stave });
   });
-  const offBeat = [0, 1].flatMap((bar) => upper(bar).slice(1, -1).map((place) => [place]));
+  const offBeat = [0, 1].flatMap((bar) => each(upper(bar).slice(1, -1)));
   const [says, at] = {
     sequence: () => ["the figure, each time it comes", [0, 1, 2].map((bar) => upper(bar))],
     imitation: () => ["the figure and its imitation", [upper(0), lower(1)]],
@@ -267,7 +267,7 @@ function featureRings(name, spec, { key }) {
   const chords = chordsOf(spec);
   const bass = chords.map((_, i) => placeIn(0, i));
   const last = chords.length - 1;
-  if (name.endsWith("pedal")) return ringed(found("the held bass note", bass.map((place) => [place])));
+  if (name.endsWith("pedal")) return ringed(found("the held bass note", each(bass)));
   if (name === "harmonic sequence") return ringed(found("the pattern in the bass, each time it comes", [0, 2, 4].map((i) => bass.slice(i, i + 2))));
   if (name === "Tierce de Picardie") {
     const third = M.triad(key, "major", 1)[1];

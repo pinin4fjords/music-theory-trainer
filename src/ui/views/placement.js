@@ -146,10 +146,8 @@ function render(main, ctx) {
       const reveal = REVEAL[outcome];
       const why = q.explanation ? `<div class="why-line">${q.explanation}</div>` : "";
       const revealEl = view.appendChild(C.el(`<div class="reveal ${reveal.tone}" role="status">${reveal.lead(answerModes.choiceHtml(answerText))}${why}</div>`));
-      if (q.rings) {
-        rings.show(prompt, q.rings);
-        revealEl.appendChild(rings.key(C, q.rings));
-      }
+      const key = rings.reveal(C, prompt, q.rings);
+      if (key) revealEl.appendChild(key);
 
       const next = C.button("Next", advance);
       next.style.marginTop = "16px";

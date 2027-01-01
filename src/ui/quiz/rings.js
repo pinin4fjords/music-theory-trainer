@@ -6,41 +6,54 @@
  * Default export: the module's API object.
  *   show(music, rings) -> rings them on the staves in `music`, in place of any there, as
  *        soon as the staves are drawn. Without `rings` it only clears them
- *   key(C, rings) -> what each kind of ring is, or null if there are none
+ *   key(C, rings) -> what each kind of ring is
+ *   reveal(C, music, rings) -> shows them and returns their key, or null if there are none
  *   showButton(C, music, rings, name) -> a button that shows them on music further up the page,
  *        with its key, or null if there are none. `name` says which question it is for
  */
+import editorParts from "../../editor-parts.js";
 import notation from "../../notation.js";
 
-const SVG = "http://www.w3.org/2000/svg";
+const { svgEl } = editorParts;
 const PAD = 4; // between a notehead and its ring
 const ROUND = 9; // the corners of a box around many notes
+const OPEN = 8; // how far a ring runs on past a note towards its other note, on another line
 
 const shown = new WeakMap(); // music -> the rings it was last asked to show
 
 const middleOf = ({ x, y, width }) => ({ x: x + width / 2, y });
+const reachOf = (heads) => Math.max(...heads.map(({ width }) => width / 2)) + PAD;
+const round = (n) => n.toFixed(1);
 
 // One notehead has a circle, two a capsule from one to the other, and more a box.
 function outline(heads) {
-  const ring = document.createElementNS(SVG, "rect");
-  const set = (values) => Object.entries(values).forEach(([name, value]) => ring.setAttribute(name, typeof value === "number" ? value.toFixed(1) : value));
-  const reach = Math.max(...heads.map(({ width }) => width / 2)) + PAD;
+  const reach = reachOf(heads);
+  const middles = heads.map(middleOf);
+  const rect = (x, y, width, height, more) => svgEl("rect", { x: round(x), y: round(y), width: round(width), height: round(height), ...more });
   if (heads.length > 2) {
-    const [xs, ys] = ["x", "y"].map((axis) => heads.map((head) => middleOf(head)[axis]));
+    const [xs, ys] = ["x", "y"].map((axis) => middles.map((m) => m[axis]));
     const [left, top] = [Math.min(...xs) - reach, Math.min(...ys) - reach];
-    set({ x: left, y: top, width: Math.max(...xs) + reach - left, height: Math.max(...ys) + reach - top, rx: ROUND });
-    return ring;
+    return rect(left, top, Math.max(...xs) + reach - left, Math.max(...ys) + reach - top, { rx: ROUND });
   }
-  const [a, b = a] = heads.map(middleOf);
+  const [a, b = a] = middles;
   const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-  set({ x: a.x - reach, y: a.y - reach, width: Math.hypot(b.x - a.x, b.y - a.y) + 2 * reach, height: 2 * reach, rx: reach,
-    transform: `rotate(${angle.toFixed(2)} ${a.x.toFixed(1)} ${a.y.toFixed(1)})` });
-  return ring;
+  return rect(a.x - reach, a.y - reach, Math.hypot(b.x - a.x, b.y - a.y) + 2 * reach, 2 * reach,
+    { rx: round(reach), transform: `rotate(${round(angle)} ${round(a.x)} ${round(a.y)})` });
+}
+
+// Half of a ring around two notes, where the music goes on to a new line between them: `way` is
+// 1 if the other note comes after, and -1 if before.
+function halfOutline(head, way) {
+  const reach = reachOf([head]);
+  const { x, y } = middleOf(head);
+  const end = round(x + way * (reach + OPEN));
+  const [top, bottom] = [round(y - reach), round(y + reach)];
+  return svgEl("path", { d: `M${end} ${top}H${round(x)}A${round(reach)} ${round(reach)} 0 0 ${way > 0 ? 0 : 1} ${round(x)} ${bottom}H${end}` });
 }
 
 function headsAt(staves, [staff, stave, voice, column, head]) {
-  const layout = staves[staff] && notation.layoutOf(staves[staff]);
-  const heads = layout ? layout.staves[stave].voices[voice].boxes[column] : [];
+  const boxes = staves[staff] && notation.boxesOf(staves[staff]);
+  const heads = boxes ? boxes[stave][voice][column] : [];
   return head === undefined ? heads : [heads[head]];
 }
 
@@ -53,12 +66,12 @@ function draw(music, rings) {
       const id = place.slice(0, 2).join();
       byStave.set(id, [...(byStave.get(id) || []), ...headsAt(staves, place)]);
     });
-    byStave.forEach((heads, id) => {
+    const isBroken = group.length === 2 && group[0][0] !== group[1][0];
+    [...byStave].forEach(([id, heads], i) => {
       if (!heads.length) return;
       const svg = staves[id.split(",")[0]].querySelector("svg");
-      const layer = svg.querySelector(".staff-rings") || svg.insertBefore(document.createElementNS(SVG, "g"), svg.firstChild);
-      layer.setAttribute("class", "staff-rings");
-      const ring = layer.appendChild(outline(heads));
+      const layer = svg.querySelector(".staff-rings") || svg.insertBefore(svgEl("g", { class: "staff-rings" }), svg.firstChild);
+      const ring = layer.appendChild(isBroken ? halfOutline(heads[0], i ? -1 : 1) : outline(heads));
       ring.setAttribute("class", isNear ? "staff-ring near" : "staff-ring");
     });
   }));
@@ -86,10 +99,15 @@ function show(music, rings) {
 }
 
 function key(C, rings) {
-  if (!rings) return null;
   const list = C.el(`<ul class="ring-key" aria-label="Ringed on the music"></ul>`);
   rings.forEach(({ says, isNear }) => list.appendChild(C.el(`<li><span class="ring-sign${isNear ? " near" : ""}" aria-hidden="true"></span>${says}</li>`)));
   return list;
+}
+
+function reveal(C, music, rings) {
+  if (!rings) return null;
+  show(music, rings);
+  return key(C, rings);
 }
 
 function showButton(C, music, rings, name) {
@@ -103,6 +121,6 @@ function showButton(C, music, rings, name) {
   return box;
 }
 
-const api = { show, key, showButton };
+const api = { show, key, reveal, showButton };
 
 export default api;

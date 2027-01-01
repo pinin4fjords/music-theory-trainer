@@ -55,8 +55,8 @@ const { ORNAMENTS } = ornamentsData;
 const { SOUNDING_RANGES, HIGHEST_NAMED, HAS_PEDAL_NOTES } = instrumentsData;
 const { ARTICULATIONS } = real;
 const { BARS, HALF, REACH, EXTRACT_KINDS, range, barNumbers, headsOf, notesIn, soundingIn, placeOf, briefFor, buildExtract, realExtract,
-  sliceBars, systems, printedAt, soundOf } = score;
-const { found, near, ringed, placed } = ringing;
+  sliceBars, systems, lineOn, printedAt, soundOf } = score;
+const { found, near, ringed, each, placed } = ringing;
 const SCOPE = curriculum.WRITTEN_SCOPE;
 
 // The music-in-context section, grade by grade, from the qualification
@@ -119,14 +119,15 @@ const MAX_COUNT = 9;
 //   rings     what shows the answer on the score afterwards, and what could be taken for it
 //             (content/rings.js), each place being a spot: [stave, index] in that stave's line,
 //             with the index of one head of a chord
+//   against   what to add when `claim`, a wrong answer, is judged: { rings, why, reveals }
+//   reveals   the groups of spots whose "pitch", "value" or "interval" the rings give away
+//   noteAt, valueAt   the melody's note whose pitch or value it asks for
 //   asksKey / namesKey   it asks for the key / names the key in its prompt
 // The explanation, `why`, is true whichever way the part is asked.
 
-const lineOn = (ext, stave) => (stave ? ext.lh : ext);
 const spotsIn = (ext, bar, stave = 0) => notesIn(lineOn(ext, stave), bar).map((i) => [stave, i]);
-// Each of `bars` as a group of spots, without those that have no notes.
-const barGroups = (ext, bars, stave = 0) => bars.map((bar) => spotsIn(ext, bar, stave)).filter((group) => group.length);
-const alone = (spots) => spots.map((spot) => [spot]);
+// Each of `bars` as a group of spots.
+const barGroups = (ext, bars, stave = 0) => bars.map((bar) => spotsIn(ext, bar, stave));
 const notCounted = (names) => `${M.andList([...new Set(names)])}, not counted`;
 
 // Keys with the same tonic sound and mode (F♯ and G♭ major) are one choice.
@@ -159,25 +160,28 @@ function keyFact(rng, ext) {
   const sigText = helpers.signsText(sig);
   let why;
   const last = soundingIn(ext).pop();
-  let telling = { says: `the key note, ${tonic}, at the end`, spots: [] };
+  let telling = { says: "", spots: [] };
+  const allOf = (name) => allNotes(ext).filter((n) => shownName(n, sig) === name).map(({ spot }) => spot);
   if (grade === 1) {
     why = `A key signature of ${sigText} belongs to ${label}, and the ${noun} ends on its key note, ${tonic}.`;
   } else if (mode === "major") {
     const relTonic = M.parseSpelled(M.relativeMinorOf(key), 4);
     const raised = shownName(M.transpose(relTonic, 7, "major"), sig);
     why = `A key signature of ${sigText} could mean ${label} or ${relative}. The ${noun} ends on ${tonic}, and there is no ${raised}, the raised 7th ${relative} would need, so it is ${label}.`;
+    const unraised = shownName(M.keyScale(key, mode)[4], sig);
+    telling = { says: `${unraised}, which ${relative} would raise`, spots: allOf(unraised) };
   } else {
     const raised = shownName(M.transpose(M.parseSpelled(key, 4), 7, "major"), sig);
     if (!allNotes(ext).some((n) => shownName(n, sig) === raised)) return null;
     why = `A key signature of ${sigText} could mean ${relative} or ${label}. The ${raised} is the raised 7th of ${label}, and the ${noun} ends on ${tonic}, so it is ${label}.`;
-    telling = { says: `the raised 7th, ${raised}, and the key note, ${tonic}, at the end`,
-      spots: allNotes(ext).filter((n) => shownName(n, sig) === raised).map(({ spot }) => spot) };
+    telling = { says: `the raised 7th, ${raised}`, spots: allOf(raised) };
   }
   return {
     topic: "key",
     asksKey: true,
     about: [label],
-    ...ringed(found(telling.says, alone([...telling.spots, [0, last]]))),
+    ...ringed(found(telling.says, each(telling.spots)), found(`the key note, ${tonic}, at the end`, [[[0, last]]])),
+    reveals: { pitch: each([...telling.spots, [0, last]]) },
     ask: `Which key is this ${noun} in?`,
     sentence: `This ${noun} is in {}.`,
     answer: label,
@@ -216,6 +220,12 @@ function scaleFact(rng, ext) {
     answer,
     wrong: wrong.map(scaleName),
     key: (s) => keySound(s.replace(" harmonic", "")),
+    against: (claim) => {
+      const names = misses(keys.find((k) => scaleName(k) === claim));
+      const strays = each(allNotes(ext).filter((n) => names.includes(M.spelledName(n))).map(({ spot }) => spot));
+      return { ...ringed(found(`not in ${claim}`, strays)), reveals: { pitch: strays },
+        why: `${M.andList(names)} ${names.length > 1 ? "are" : "is"} not in the scale of ${claim}. ` };
+    },
     why: `The notes used are ${M.andList([...written])}, all in the scale of <b>${answer}</b>, the key of the ${ext.noun}. ${others}`,
   };
 }
@@ -278,9 +288,10 @@ function signFacts(rng, ext, feature, topic) {
   const meaning = { topic, about, answer: sign.meaning, wrong: alike.map((s) => s.meaning),
     untrue: alike.filter((s) => !DEGREES_OF_ONE.some((pair) => pair.includes(s.id) && pair.includes(sign.id))).map((s) => s.meaning), why: what };
   const inBar = Object.assign(barFact(topic, feature.bar, barNumbers(ext)), { about, why: `The ${sign.name} is in <b>bar ${feature.bar}</b>. ${what}` });
-  const { rings } = ringed(topic === "hairpin" ? found(`the notes under the ${sign.name}`, [range(feature.from, feature.to).filter((i) => !ext.events[i].rest).map((i) => [0, i])].filter((g) => g.length))
-    : found(`marked ${sign.name}`, alone(feature.notes.map((i) => [0, i]))));
-  [meaning, inBar].forEach((f) => { if (rings) f.rings = rings; });
+  const shown = ringed(topic === "hairpin"
+    ? found(`the notes under the ${sign.name}`, [range(feature.from, feature.to).filter((i) => !ext.events[i].rest).map((i) => [0, i])])
+    : found(`marked ${sign.name}`, each(feature.notes.map((i) => [0, i]))));
+  [meaning, inBar].forEach((f) => Object.assign(f, shown));
   if (topic === "hairpin") {
     const change = sign.id === "cresc" ? "louder" : "quieter";
     // One is drawn here because the bar can't always be asked. Real pieces that get
@@ -304,9 +315,8 @@ function signFacts(rng, ext, feature, topic) {
   ];
   if (every) {
     const n = feature.notes.length;
-    out.push(Object.assign(tallyFact("articulation", n), {
+    out.push(Object.assign(tallyFact("articulation", n), shown, {
       about,
-      rings,
       ask: `How many notes are marked ${sign.name}?`,
       sentence: `The number of notes marked ${sign.name} is {}.`,
       why: `${n === notesIn(ext, feature.bar).length ? `Every note of bar ${feature.bar}` : `In bar ${feature.bar}`}, <b>${n}</b> notes, carr${n === notesIn(ext, feature.bar).length ? "ies" : "y"} the ${sign.name} sign. ${what}`,
@@ -502,13 +512,14 @@ function extremeFacts(rng, ext, end) {
   const beside = pitches.filter((p) => p !== target);
   const next = (end === "highest" ? Math.max : Math.min)(...beside);
   const nextAt = notes.filter((n) => M.spelledToMidi(n) === next);
-  const shown = ringed(found(`the ${end} note, ${name}`, alone(at.map(({ spot }) => spot))),
-    near(nextAt.length ? `the next ${end}, ${M.spelledName(nextAt[0])}` : "", alone(nextAt.map(({ spot }) => spot))));
+  const shown = ringed(found(`the ${end} note, ${name}`, each(at.map(({ spot }) => spot))), near(`the next ${end}`, each(nextAt.map(({ spot }) => spot))));
+  const reveals = { pitch: each(at.map(({ spot }) => spot)) };
   const where = ext.lh ? (end === "highest" ? " It is in the right hand." : " It is in the left hand.") : "";
   const facts = [];
   facts.push({
     topic: end,
     ...shown,
+    reveals,
     ask: `What is the ${end} note in the ${ext.noun}?`,
     sentence: `The ${end} note in the ${ext.noun} is {}.`,
     answer: name,
@@ -519,6 +530,7 @@ function extremeFacts(rng, ext, end) {
   });
   if (bars.length === 1) {
     facts.push(Object.assign(barFact(end, bars[0], barNumbers(ext)), shown, {
+      reveals,
       ask: `In which bar is the ${end} note?`,
       sentence: `The ${end} note in the ${ext.noun} is in bar {}.`,
       why: `The ${end} note, ${name}, is in <b>bar ${bars[0]}</b>.${where}`,
@@ -594,6 +606,8 @@ function valueFact(rng, ext) {
   const beats = RM.valueTicks(e.duration, e.dots) / RM.TICKS_PER_CROTCHET;
   return {
     topic: "value",
+    valueAt: i,
+    reveals: { value: [[[0, i]]] },
     ...ringed(found(`${where}: ${aOrAn(answer)} ${answer}`, [[[0, i]]])),
     ask: `What is the value of ${where}?`,
     sentence: `${cap(where)} is {a}.`,
@@ -630,6 +644,8 @@ function worthFact(rng, ext) {
   const unitName = RM.VALUE_NAME[unit];
   const value = RM.valueName(ext.events[i]);
   return Object.assign(countFact("worth", n), ringed(found(`${place}: ${aOrAn(value)} ${value}`, [[[0, i]]])), {
+    valueAt: i,
+    reveals: { value: [[[0, i]]] },
     ask: `How many ${unitName}s is ${place} worth?`,
     sentence: `${cap(place)} lasts as long as {} ${unitName}s.`,
     why: `${cap(place)} is ${aOrAn(value)} ${value}, which lasts as long as <b>${n}</b> ${unitName}s.`,
@@ -669,10 +685,12 @@ function countPitchFact(rng, ext) {
   // The same letter with another sign, which sits on the same line or space.
   const mistaken = heads.filter(({ h }) => h.letter === one.letter && h.accidental !== one.accidental);
   return Object.assign(tallyFact("count-pitch", n), ringed(
-    found(byDegree ? `${what}, ${named}` : named, alone(list.map(({ spot }) => spot))),
-    near(notCounted(mistaken.map(({ h }) => shownName(h, ext.sig))), alone(mistaken.map(({ spot }) => spot))),
+    found(byDegree ? `${what}, ${named}` : named, each(list.map(({ spot }) => spot))),
+    near(notCounted(mistaken.map(({ h }) => shownName(h, ext.sig))), each(mistaken.map(({ spot }) => spot))),
   ), {
-    namesKey,
+    // One of the two has a sign that the key signature does not give, such as a raised 7th.
+    namesKey: namesKey || mistaken.length > 0,
+    reveals: { pitch: each([...list, ...mistaken].map(({ spot }) => spot)) },
     ask: `How many times does ${what} appear in the ${part.name}?`,
     sentence: `The number of times ${what} appears in the ${part.name} is {}.`,
     why: `${cap(what)}${byDegree ? `, ${M.spelledName(list[0].h)},` : ""} appears <b>${n}</b> times in the ${part.name}, in bar${bars.length > 1 ? "s" : ""} ${M.andList(bars.map(String))}.`,
@@ -689,9 +707,17 @@ function valuesFact(rng, ext) {
   const at = indicesWhere(ev, (e) => RM.valueName(e) === name);
   const bars = [...new Set(at.map((i) => ext.barOf[i]))];
   // The same notehead or rest with other dots, and the rest or note of the same length.
-  const alike = indicesWhere(ev, (e) => e.duration === ev[at[0]].duration && (!!e.rest === !!ev[at[0]].rest) !== ((e.dots || 0) === (ev[at[0]].dots || 0)));
-  const shown = ringed(found(`${name}${at.length > 1 ? "s" : ""}`, alone(at.map((i) => [0, i]))),
-    near(notCounted(alike.map((i) => RM.valueName(ev[i]))), alone(alike.map((i) => [0, i]))));
+  const alike = indicesWhere(ev, (e) => {
+    const [asked] = at.map((i) => ev[i]);
+    const isSameKind = !!e.rest === !!asked.rest;
+    const hasSameDots = (e.dots || 0) === (asked.dots || 0);
+    return e.duration === asked.duration && isSameKind !== hasSameDots;
+  });
+  const shown = {
+    ...ringed(found(`${name}${at.length > 1 ? "s" : ""}`, each(at.map((i) => [0, i]))),
+      near(notCounted(alike.map((i) => RM.valueName(ev[i]))), each(alike.map((i) => [0, i])))),
+    reveals: { value: each([...at, ...alike].map((i) => [0, i])) },
+  };
   const roll = rng.next();
   if (roll < 0.35 && at.length === 1) {
     return Object.assign(barFact("values", bars[0], barNumbers(ext)), shown, {
@@ -738,6 +764,7 @@ function intervalCountFact(rng, ext) {
   const bars = [...new Set(right.map(({ i }) => ext.barOf[i]))];
   const others = [...new Set(mistaken.map(({ is }) => is))];
   return Object.assign(tallyFact("interval-count", k), ringed(found(n, pairs(right)), near(notCounted(others), pairs(mistaken))), {
+    reveals: { interval: pairs([...right, ...mistaken]) },
     ask: `How many times does the ${ext.line} move by ${aOrAn(n)} ${n} from one note to the next?`,
     sentence: `The number of times the ${ext.line} moves by ${aOrAn(n)} ${n} from one note to the next is {}.`,
     why: `Measuring each step from one note to the next, ${aOrAn(n)} ${n} comes <b>${k}</b> time${k === 1 ? "" : "s"}, starting in bar${bars.length > 1 ? "s" : ""} ${M.andList(bars.map(String))}.`
@@ -784,7 +811,8 @@ function handFact(rng, ext) {
   const spots = allNotes(ext).filter((n) => n.bar === b && n.spot[0] === stave && M.spelledName(n) === name).map(({ spot }) => spot);
   return {
     topic: "hand",
-    ...ringed(found(`${name} in bar ${b}`, alone(spots))),
+    ...ringed(found(`${name} in bar ${b}`, each(spots))),
+    reveals: { pitch: each(spots) },
     ask: `In bar ${b}, which hand plays ${name}?`,
     sentence: `In bar ${b}, ${name} is played by the {}.`,
     answer: hand,
@@ -852,7 +880,7 @@ function suitedFact(rng, ext) {
   return {
     topic: "instrument",
     about: [name],
-    ...ringed(found(`the lowest and highest notes of bars ${from}-${from + HALF - 1}`, alone([...new Set(atEnds)].map(({ spot }) => spot)))),
+    ...ringed(found(`the lowest and highest notes of bars ${from}-${from + HALF - 1}`, each([...new Set(atEnds)].map(({ spot }) => spot)))),
     ask: `Which of these instruments is best suited to play bars ${from}-${from + HALF - 1} of the ${part.name} ${move.where}?`,
     answer: name,
     choices: rng.shuffle([name, ...above, ...below]),
@@ -900,7 +928,7 @@ function rangeFact(rng, ext) {
     topic: "instrument",
     about: [name],
     ...ringed(found(`bars the ${name} can play`, barGroups(ext, able.map(({ bar }) => bar), stave)),
-      near("notes outside its range", alone(outside.map(({ spot }) => spot)))),
+      near("notes outside its range", each(outside.map(({ spot }) => spot)))),
     ask: `How many of bars ${four[0].bar}-${four[HALF - 1].bar} of the ${line} could ${aOrAn(name)} ${name} play ${move.where}?`,
     answer: String(able.length),
     choices: range(1, HALF - 1).map(String),
@@ -920,6 +948,7 @@ function phraseFact(rng, ext) {
   const answer = M.spelledName(lastNoteOf(ext, HALF));
   return {
     topic: "phrase",
+    noteAt: notesIn(ext, HALF).pop(),
     ...ringed(found("where the first phrase ends", [[[0, notesIn(ext, HALF).pop()]]])),
     ask: `The ${ext.line} falls into two phrases. On which note does the first phrase end?`,
     sentence: `The ${ext.line} falls into two phrases, and the first phrase ends on {}.`,
@@ -957,7 +986,7 @@ function cadenceFact(rng, ext) {
   const answer = `${name} cadence`;
   return {
     topic: "cadence",
-    ...ringed(found(`the cadence, bars ${a}-${b}`, [0, 1].map((stave) => [a, b].flatMap((bar) => spotsIn(ext, bar, stave))).filter((g) => g.length))),
+    ...ringed(found(`the cadence, bars ${a}-${b}`, [0, 1].map((stave) => [a, b].flatMap((bar) => (lineOn(ext, stave) ? spotsIn(ext, bar, stave) : []))))),
     ask: `Name the cadence in bars ${a}-${b}.`,
     sentence: `The cadence in bars ${a}-${b} is {a}.`,
     answer,
@@ -1381,22 +1410,40 @@ function offered(rng, ext, fact, format) {
 }
 
 function asPart(rng, ext, { fact, format, offer }) {
-  const base = { kind: fact.topic, format, explanation: fact.why, ...(fact.about ? { about: fact.about } : {}),
-    ...(fact.rings ? { rings: placed(fact.rings, (spot) => printedAt(ext, spot)) } : {}) };
+  const base = { kind: fact.topic, format, explanation: fact.why, ...(fact.about ? { about: fact.about } : {}) };
+  const shown = (rings) => (rings ? { rings: placed(rings, (spot) => printedAt(ext, spot)) } : {});
   if (format === "trueFalse") {
     const truth = rng.bool();
     const claim = truth ? fact.answer : offer;
-    return Object.assign(base, { claim, prompt: `True or false? ${fill(fact.sentence, claim)}`, choices: ["True", "False"], answer: truth ? "True" : "False" });
+    const against = !truth && fact.against ? fact.against(claim) : { rings: fact.rings, why: "" };
+    return Object.assign(base, shown(against.rings), { explanation: against.why + fact.why, claim, prompt: `True or false? ${fill(fact.sentence, claim)}`, choices: ["True", "False"], answer: truth ? "True" : "False" });
   }
   const prompt = format === "complete" ? `Complete the sentence: ${fill(fact.sentence, BLANK)}` : fact.ask;
-  return Object.assign(base, { prompt, choices: offer, answer: fact.answer });
+  return Object.assign(base, shown(fact.rings), { prompt, choices: offer, answer: fact.answer });
 }
 
 const factsFrom = (rng, ext, build) => [].concat(build(rng, ext) || []).map((f) => Object.assign(f, { build }));
 
+const noteOf = (spot) => spot.slice(0, 2).join();
+// What a fact asks of notes that stay the same to look at: [quality, their spots].
+function soughtBy(ext, { marked, noteAt, valueAt }) {
+  if (marked) return ["interval", marked.map(([line, i]) => [line === ext ? 0 : 1, i])];
+  if (noteAt !== undefined) return ["pitch", [[0, noteAt]]];
+  return valueAt === undefined ? null : ["value", [[0, valueAt]]];
+}
+
+// Whether the answer to one chosen part, once shown on the score, gives away another's.
+function givesAway(ext, { fact, format, offer }, other) {
+  const { reveals } = format === "trueFalse" && fact.against ? fact.against(offer) : fact;
+  const sought = soughtBy(ext, other.fact);
+  if (!reveals || !sought || !reveals[sought[0]]) return false;
+  const wanted = sought[1].map(noteOf);
+  return reveals[sought[0]].some((group) => wanted.every((id) => group.map(noteOf).includes(id)));
+}
+
 // One fact per format slot, the scarcest formats filled first. A set never
-// asks two facts on one topic, stars more than one pair of notes, or names
-// the key in one part and asks for it in another. Null when this extract
+// asks two facts on one topic, stars more than one pair of notes, names the key in
+// one part and asks for it in another, or shows in one part the answer to a later one. Null when this extract
 // cannot fill every slot.
 function chooseParts(rng, ext) {
   const facts = rng.shuffle(BUILDERS.flatMap((b) => factsFrom(rng, ext, b)));
@@ -1417,6 +1464,10 @@ function chooseParts(rng, ext) {
     if (!offers.has(f)) offers.set(f, offered(othersRng, ext, f, format));
     return offers.get(f);
   };
+  const isHidden = (f, i) => {
+    const part = { fact: f, format: slots[i], offer: offerOf(f, slots[i]) };
+    return chosen.every((c, j) => !c || !(j < i ? givesAway(ext, c, part) : givesAway(ext, part, c)));
+  };
   const place = (f, i) => { chosen[i] = { fact: f, format: slots[i], offer: offerOf(f, slots[i]) }; };
   const needs = EXTRACT_KINDS[ext.kind].needs;
   if (needs) {
@@ -1427,7 +1478,7 @@ function chooseParts(rng, ext) {
   for (const format of ["number", "pick", "trueFalse", "complete"]) {
     for (let i = 0; i < slots.length; i++) {
       if (slots[i] !== format || chosen[i]) continue;
-      const f = facts.find((x) => FORMATS[format](x) && fits(x) && offerOf(x, format));
+      const f = facts.find((x) => FORMATS[format](x) && fits(x) && offerOf(x, format) && isHidden(x, i));
       if (!f) return null;
       place(f, i);
     }

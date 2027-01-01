@@ -60,6 +60,13 @@ describe("DOM - rings on the music", () => {
     expect(key()).toEqual(["major 3rd", "minor 3rd, not counted"]);
   });
 
+  it("join two notes across a line break with two open halves", async () => {
+    ask({ extract: { parts: [{ ...PARTS[0], ...ringed(found("major 3rd", [[on(3), on(0, { staff: 1 })]])) }, PARTS[2]] }, prompt: `Look at this.${MUSIC}${MUSIC}` });
+    pick("2");
+    await settled([false, false]);
+    expect([...main().querySelectorAll(".staff-ring")].map((ring) => ring.tagName)).toEqual(["path", "path"]);
+  });
+
   it("can be shown for any part when going over a missed set", async () => {
     ask({ extract: { parts: PARTS } });
     pick("1"); nextPart();

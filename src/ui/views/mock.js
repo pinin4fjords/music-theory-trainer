@@ -499,10 +499,8 @@ function render(main, ctx, arg) {
     if (q) {
       prompt.innerHTML = q.prompt;
       box.appendChild(prompt);
-      if (q.rings) {
-        rings.show(prompt, q.rings);
-        box.appendChild(rings.key(C, q.rings));
-      }
+      const key = rings.reveal(C, prompt, q.rings);
+      if (key) box.appendChild(key);
       const sound = question.soundRow(ctx, q);
       if (sound) box.appendChild(sound);
     }

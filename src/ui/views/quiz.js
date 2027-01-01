@@ -592,10 +592,8 @@ function render(main, ctx, arg) {
         if (!item.open || item.querySelector(".miss-review-body")) return;
         const body = C.el(`<div class="miss-review-body"></div>`);
         const asked = body.appendChild(question.promptEl(C, Object.assign({}, q, { prompt: questionScope.answered(q) })));
-        if (q.rings) {
-          rings.show(asked, q.rings);
-          body.appendChild(rings.key(C, q.rings));
-        }
+        const key = rings.reveal(C, asked, q.rings);
+        if (key) body.appendChild(key);
         const sound = question.soundRow(ctx, q);
         if (sound) body.appendChild(sound);
         if (q.extract && Array.isArray(m.given)) {

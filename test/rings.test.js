@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What is ringed on the music once a question is answered, read back from the printed staves.
 import { describe, expect, it } from "vitest";
-import topics from "../src/core/topics.js";
 import analysis from "../src/content/generators/score-analysis.js";
 import extractGen from "../src/content/generators/extract.js";
+import { families } from "./question-families.js";
 
 const { rng, music: M, notation: N, content } = globalThis.MTT;
 const DRAWS = 25;
@@ -14,11 +14,25 @@ const stavesIn = (prompt) => N.staffSpecs(prompt).map((spec) => spec.staves || [
 const columnAt = (staves, [staff, stave, voice, column]) => [N.voicesOf(staves[staff][stave])[voice][column]].flat();
 const notesAt = (staves, place) => (place.length > 4 ? [columnAt(staves, place)[place[4]]] : columnAt(staves, place));
 
-const asked = topics.list(content).flatMap((topic) => topic.objectives.map(({ id }) => ({ id, topic })))
-  .filter(({ id }) => !id.startsWith("aural"))
+const asked = families(content.grades)
   .map(({ id, topic }) => ({ id, questions: Array.from({ length: DRAWS }, (_, i) => topic.questions.forObjective(id, rng.create(`rings-${i}`))) }));
 const all = asked.flatMap(({ id, questions }) => questions.flatMap((q) => [q, ...(q.extract ? q.extract.parts : [])]
   .filter((x) => x.rings).map((x) => ({ id, prompt: q.prompt, ...x, staves: stavesIn(q.prompt) }))));
+
+// A stave with at least this many notes is a passage to look through.
+const PASSAGE = 3;
+const isPassage = (q) => stavesIn(q.prompt).flat().some((s) => N.voicesOf(s)[0].length >= PASSAGE);
+// Questions that no particular notes answer, or that point to the place themselves.
+const NOTHING_TO_FIND = [
+  /marked|under the bracket|at the question mark|In bar 2|the rest in bar 2|the last two chords|first bar of this melody/, // the prompt says where
+  /^terminology\.(terms|directions|instruments)/, // a word or an instrument
+  /last as long as|lasts as long as|completes this bar|^rhythm.*(Which time signature|rewritten)/, // the whole bar counts
+  /rewritten|Bar [ABC] is/, // whole melodies or bars compared, note by note
+  /fill the gaps|Which clef makes/, // the explanation prints the full scale
+  /which three chords close|Which ending/, // the whole of a short phrase
+  /one mistake/, // rings a wrong note, but a wrong key signature is not a note
+  /chromatic scale/, // rings a fault, and a right scale has none
+];
 
 describe("rings", () => {
   it("are each on a note or rest that is printed, and say what they mark", () => {
@@ -43,18 +57,18 @@ describe("rings", () => {
     });
   });
 
-  it("come with every question that is answered by finding notes in a passage", () => {
-    const always = ["keys.scale.check.g1", "keys.minor-scale.forms", "keys.minor-scale.melodic-descending", "harmony.tune-devices.g6", "harmony.tune-devices.g7",
-      "harmony.passage-features.g7", "harmony.four-part.faults", "harmony.modulation.unrelated"];
-    const asks = /semitone<\/b> apart|Two notes are wrong|sharps or flats are missing|accidental they do <b>not<\/b> need|Which device|Which of these does it have|what is wrong with this four-part|breaks off just before|Which form is it|correctly written <b>.* melodic minor/;
-    const found = asked.filter(({ id }) => always.includes(id)).flatMap(({ questions }) => questions).concat(asked.flatMap(({ questions }) => questions)).filter((q) => asks.test(q.prompt));
-    expect(found.length).toBeGreaterThan(200);
-    found.forEach((q) => expect(q.rings, N.plainText(q.prompt, true)).toBeDefined());
+  it("come with every question on a passage, unless there is nothing to find in it", () => {
+    const bare = asked.flatMap(({ id, questions }) => questions
+      .filter((q) => !q.extract && !q.buildTask && !q.rings && isPassage(q)).map((q) => `${id}: ${N.plainText(q.prompt.replace(/<div class="staff-wrap">.*/, ""))}`))
+      .filter((text) => !NOTHING_TO_FIND.some((re) => re.test(text)));
+    expect([...new Set(bare)]).toEqual([]);
   });
 });
 
-// Extract parts whose answer is a sign or a word, or whose notes are starred from the start.
-const WITHOUT = ["tempo", "dynamic", "time", "marked", "instrument", "key"];
+// Parts that the notes do not settle, or whose notes are starred from the start.
+const WITHOUT = ["tempo", "dynamic", "time", "marked"];
+const isBare = ({ kind, prompt, answer }) => WITHOUT.includes(kind) || (kind === "instrument" && !/bars \d-\d/.test(prompt))
+  || (/Every note in/.test(prompt) && answer !== "False");
 
 describe("rings on an extract", () => {
   const sets = GRADES.flatMap((grade) => Array.from({ length: 120 }, (_, i) => extractGen.extractQuestion(rng.create(`ring-set-${i}`), grade)));
@@ -64,7 +78,7 @@ describe("rings on an extract", () => {
   const namesIn = (p, isNear) => p.rings.filter((r) => !!r.isNear === isNear).flatMap((r) => r.at.map((group) => group.flatMap((place) => notesAt(p.staves, place))));
 
   it("show the answer to every kind of part that the notes settle", () => {
-    parts.filter((p) => !WITHOUT.includes(p.kind)).forEach((p) => expect(p.rings, `${p.kind}: ${p.prompt}`).toBeDefined());
+    parts.filter((p) => !isBare(p)).forEach((p) => expect(p.rings, `${p.kind}: ${p.prompt}`).toBeDefined());
   });
 
   it("mark as many as the answer to a count", () => {
@@ -86,6 +100,27 @@ describe("rings on an extract", () => {
         expect(name(pair).split(" ")[1]).toBe(asked.split(" ")[1]);
       });
     });
+  });
+
+  it("do not show what a later part of the set asks", () => {
+    // What a part of each kind shows of the notes it rings, and what one asks of its own.
+    const SHOWS = { "count-pitch": "pitch", highest: "pitch", lowest: "pitch", hand: "pitch", key: "pitch", values: "value", value: "value", worth: "value", "interval-count": "interval" };
+    const ASKS = { name: "pitch", degree: "pitch", phrase: "pitch", value: "value", worth: "value", marked: "interval" };
+    const column = (place) => place.slice(0, 4).join();
+    const starred = (staves) => staves.flatMap((staff, s) => staff.flatMap((stave, v) => N.voicesOf(stave)[0].flatMap((c, i) => ([c].flat().some((n) => n.mark) ? [[s, v, 0, i].join()] : []))));
+    let pairs = 0;
+    sets.forEach((q) => q.extract.parts.forEach((later, k) => {
+      if (!ASKS[later.kind]) return;
+      const wanted = later.kind === "marked" ? starred(stavesIn(q.prompt)) : later.rings[0].at[0].map(column);
+      expect(wanted.length).toBeGreaterThan(0);
+      q.extract.parts.slice(0, k).filter((p) => p.rings && SHOWS[p.kind] === ASKS[later.kind]).forEach((p) => {
+        pairs += 1;
+        // The next highest or lowest is ringed without its name.
+        const shown = p.rings.filter((r) => !(r.isNear && ["highest", "lowest"].includes(p.kind))).flatMap((r) => r.at);
+        expect(shown.some((group) => wanted.every((w) => group.map(column).includes(w))), `${p.prompt} then ${later.prompt}`).toBe(false);
+      });
+    }));
+    expect(pairs).toBeGreaterThan(100);
   });
 
   it("mark the highest and lowest notes, and the next to them", () => {

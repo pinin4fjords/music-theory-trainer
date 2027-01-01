@@ -498,10 +498,13 @@ function systems(ext, marked) {
   return [[1, HALF], [HALF + 1, BARS]].map(([from, to]) => scoreSpec(ext, from, to, marked));
 }
 
+// The line on a stave: the melody or right hand on 0, and the left hand on 1.
+const lineOn = (ext, stave) => (stave ? ext.lh : ext);
+
 // Where systems() prints a note, as a place (content/rings.js). The note is [stave, index] in
 // its line, with the index of its head too if it is one note of a chord.
 function printedAt(ext, [stave, i, ...head]) {
-  const line = stave ? ext.lh : ext;
+  const line = lineOn(ext, stave);
   const system = line.barOf[i] > HALF ? 1 : 0;
   return [system, stave, 0, i - (system && line.starts[HALF]), ...head];
 }
@@ -537,7 +540,7 @@ function soundOf(ext) {
 
 const api = {
   BARS, HALF, REACH, EXTRACT_KINDS, range, barNumbers, headsOf, notesIn, soundingIn, placeOf,
-  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, printedAt, crotchetSec, playerOf, soundOf,
+  briefFor, buildExtract, realExtract, sliceBars, scoreSpec, systems, lineOn, printedAt, crotchetSec, playerOf, soundOf,
 };
 
 export default api;

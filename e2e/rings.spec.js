@@ -9,7 +9,7 @@ const astray = (page) => page.evaluate(() => [...document.querySelectorAll("#mai
   const svg = ring.closest("svg");
   const [at, page] = [ring, svg].map((el) => el.getBoundingClientRect());
   const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
-  const isOnOne = ring.getAttribute("width") === ring.getAttribute("height");
+  const isOnOne = ring.tagName === "rect" && ring.getAttribute("width") === ring.getAttribute("height");
   const isCentred = [...svg.querySelectorAll(".vf-notehead")].some((head) => {
     const box = head.getBoundingClientRect();
     return x > box.left && x < box.right && y > box.top && y < box.bottom;
