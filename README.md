@@ -93,6 +93,7 @@ like an app. After your first visit it also works offline. If it seems out of da
 which version you have and has a button to refresh it.
 
 **Use a piano.** The round button at the bottom of the screen opens a piano you can play at any time.
+Drag the small keyboard above the keys to move along it without playing anything.
 When a question asks you to write notes, tapping a key writes them. It is put away in exams and the level
 check, and in aural questions until you answer.
 In browsers that support it, you can also connect a MIDI keyboard in Settings.

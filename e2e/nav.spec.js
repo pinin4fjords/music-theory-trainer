@@ -173,7 +173,7 @@ test("the floating piano leaves the page and the tab bar uncovered, and moves by
     await expect(c5).toBeInViewport({ ratio: 0.98 });
     await expect(page.locator('.piano-dock .kb-key[data-midi="60"]')).toBeInViewport({ ratio: 0.98 });
     const before = await c5.boundingBox();
-    await page.locator(".piano-lower").click();
+    await page.locator(".piano-dock .kb-lower").click();
     expect((await c5.boundingBox()).x - before.x).toBeCloseTo(7 * 46, 0);
     const end = () => page.evaluate(() => {
       document.documentElement.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
@@ -183,6 +183,61 @@ test("the floating piano leaves the page and the tab bar uncovered, and moves by
     if (width <= 860) expect(dock.y + dock.height).toBeLessThanOrEqual((await page.locator("nav.tabs").boundingBox()).y + 1);
     await page.locator(".piano-close").click();
   }
+});
+
+test.describe("with touch", () => {
+  test.use({ hasTouch: true });
+
+  test("a piano too wide for the screen moves by its strip, and only by that, without playing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async (locator, by) => {
+      const box = await locator.boundingBox();
+      const y = box.y + box.height / 2;
+      const at = (x) => [{ x, y }];
+      const x = box.x + box.width / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(x) });
+      for (let step = 1; step <= 5; step++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(x + by * step / 5) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    for (const route of ["play/scales-chords", "play/find-interval", "play/chords-in-key", "explore/keyboard", "explore/four-clefs", "the floating piano"]) {
+      const floating = route === "the floating piano";
+      await open(page, floating ? "learn" : route);
+      if (floating) await page.locator(".piano-open").click();
+      const piano = page.locator(floating ? ".piano-dock" : "#main");
+      const row = piano.locator(".kb");
+      const scrolled = () => row.evaluate((el) => el.scrollLeft);
+      await expect(piano.locator(".kb-strip"), route).toBeVisible();
+      await row.evaluate((el) => {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        el.dataset.pressed = "0";
+        el.addEventListener("pointerdown", () => { el.dataset.pressed = String(+el.dataset.pressed + 1); });
+      });
+
+      for (const way of [1, -1]) {
+        const before = await scrolled();
+        await swipe(piano.locator(".kb-strip-view"), way * 60);
+        await expect.poll(async () => Math.sign(await scrolled() - before), `${route}, strip ${way}`).toBe(way);
+      }
+      expect(await row.getAttribute("data-pressed"), route).toBe("0");
+
+      await row.evaluate((el) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; });
+      const before = await scrolled();
+      const shown = await row.evaluate((el) => [...el.querySelectorAll(".kb-key:not(.black)")].findIndex((k) => k.getBoundingClientRect().left > innerWidth / 2));
+      await swipe(piano.locator(".kb-key:not(.black)").nth(shown), -80);
+      await expect.poll(() => row.getAttribute("data-pressed"), route).toBe("1");
+      expect(await scrolled(), `${route}, a key`).toBe(before);
+    }
+  });
+});
+
+test("the strip goes when every key fits", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "play/chords-in-key");
+  await expect(page.locator("#main .kb")).toBeVisible();
+  await expect(page.locator("#main .kb-strip")).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator("#main .kb-strip")).toBeVisible();
 });
 
 test("the note by the grade menu climbs a step a grade, its stem upright and turning at the middle line", async ({ page }) => {

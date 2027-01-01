@@ -5,25 +5,34 @@
  * One row of <button> keys, so every key is focusable and plays with
  * Enter/Space as well as touch or mouse.
  *
+ * A finger on a key plays it and never moves the piano. When the keys don't all fit, a strip
+ * above them shows the whole piano with the part in view framed: drag it, tap it, or press the
+ * arrow at either end to move an octave.
+ *
  * source() turns the keyboard into a note source with the same interface as a
  * connected MIDI keyboard (midi-input.js: subscribe, record, held), so a task
  * written for a MIDI piano takes on-screen presses unchanged.
  *
  * Default export: the module's API object.
  *   create({ from?, to?, label?, sound?, onPress?, onTap? })
- *     -> { el, keys(), highlight(midis), centreOn(from, to?), source() }
+ *     -> { el, nav, keys(), highlight(midis), centreOn(from, to?), source() }
+ * `nav` is the strip and its arrows, which a caller may move to a place of its own.
  * `from`/`to` are MIDI numbers (default C4 to C6); `sound` plays each key.
  * onPress(midi) runs as a key goes down. onTap(midi) runs as it comes up, unless the finger
- * went on to scroll the keys.
+ * has slid away or gone on to scroll the page.
  */
 import music from "../music.js";
 import audio from "../audio.js";
 import midiInput from "../midi-input.js";
+import C from "./components.js";
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
 const VELOCITY = 80;
 const NOTE_ON = 0x90;
 const NOTE_OFF = 0x80;
+const OCTAVE = 12;
+// Half a white key. A finger that slides further was not tapping.
+const TAP_SLIDE_PX = 22;
 
 function nowMs() {
   return (globalThis.performance && globalThis.performance.now) ? globalThis.performance.now() : Date.now();
@@ -33,15 +42,78 @@ function noteName(midi) {
   return music.midiToName(midi);
 }
 
+// A small picture of the keys, as wide as whatever holds it.
+function pictureOf(from, to) {
+  let whites = 0, lines = "", blacks = "";
+  for (let midi = from; midi <= to; midi++) {
+    if (BLACK_PCS.has(midi % OCTAVE)) blacks += `M${whites - 0.3} 0h.6v6h-.6z`;
+    else lines += `M${++whites} 0v10`;
+  }
+  return `<svg viewBox="0 0 ${whites} 10" preserveAspectRatio="none" aria-hidden="true"><path class="kb-strip-lines" d="${lines}"/><path class="kb-strip-blacks" d="${blacks}"/></svg>`;
+}
+
+// The strip and arrows that move `row`, shown only while some of its keys are out of view.
+function createNav(row, { from, to }) {
+  const nav = /** @type {HTMLElement} */ (C.el(`<div class="kb-nav" hidden>
+    <button type="button" class="icon-btn kb-lower" aria-label="Lower notes" title="Lower notes">‹</button>
+    <div class="kb-strip" title="Drag to move along the piano"><div class="kb-strip-keys">${pictureOf(from, to)}<div class="kb-strip-view"></div></div></div>
+    <button type="button" class="icon-btn kb-higher" aria-label="Higher notes" title="Higher notes">›</button>
+  </div>`));
+  const strip = nav.querySelector(".kb-strip");
+  const view = /** @type {HTMLElement} */ (nav.querySelector(".kb-strip-view"));
+
+  function showView() {
+    view.style.left = `${100 * row.scrollLeft / row.scrollWidth}%`;
+    view.style.width = `${100 * row.clientWidth / row.scrollWidth}%`;
+  }
+
+  function moveOctave(way) {
+    const keys = /** @type {HTMLCollectionOf<HTMLElement>} */ (row.children);
+    row.scrollLeft += way * (keys[OCTAVE].offsetLeft - keys[0].offsetLeft);
+  }
+  nav.querySelector(".kb-lower").addEventListener("click", () => moveOctave(-1));
+  nav.querySelector(".kb-higher").addEventListener("click", () => moveOctave(1));
+
+  // Where along the piano the pointer is, from 0 to 1.
+  const along = (e) => {
+    const box = strip.getBoundingClientRect();
+    return (e.clientX - box.left) / box.width;
+  };
+  let grip = null; // how far into the frame it is held, while it is
+  strip.addEventListener("pointerdown", (/** @type {PointerEvent} */ e) => {
+    if (e.button) return;
+    strip.setPointerCapture(e.pointerId);
+    const shown = row.clientWidth / row.scrollWidth;
+    const into = along(e) - row.scrollLeft / row.scrollWidth;
+    grip = into >= 0 && into <= shown ? into : shown / 2;
+    drag(e);
+  });
+  function drag(e) { if (grip !== null) row.scrollLeft = (along(e) - grip) * row.scrollWidth; }
+  strip.addEventListener("pointermove", drag);
+  strip.addEventListener("lostpointercapture", () => { grip = null; });
+
+  row.addEventListener("scroll", showView, { passive: true });
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      nav.hidden = row.scrollWidth <= row.clientWidth;
+      if (!nav.hidden) showView();
+    }).observe(row);
+  }
+  return nav;
+}
+
 function create(options) {
   const opts = options || {};
   const from = opts.from != null ? opts.from : 60;
   const to = opts.to != null ? opts.to : 84;
 
   const el = document.createElement("div");
-  el.className = "kb";
   el.setAttribute("role", "group");
   el.setAttribute("aria-label", opts.label || "Piano keyboard");
+  const row = document.createElement("div");
+  row.className = "kb";
+  const nav = createNav(row, { from, to });
+  el.append(nav, row);
 
   let port = null;
   let src = null;
@@ -72,7 +144,7 @@ function create(options) {
     key.addEventListener("pointerdown", (e) => {
       if (e.button) return;
       if (key.setPointerCapture) { try { key.setPointerCapture(e.pointerId); } catch { /* ok */ } }
-      pointerKeys.set(e.pointerId, midi);
+      pointerKeys.set(e.pointerId, { midi, x: e.clientX });
       press(midi);
     });
     key.addEventListener("click", (e) => {
@@ -81,21 +153,21 @@ function create(options) {
       release(midi);
       if (opts.onTap) opts.onTap(midi);
     });
-    el.appendChild(key);
+    row.appendChild(key);
   }
 
   function lift(e) {
     if (!pointerKeys.has(e.pointerId)) return;
-    const midi = pointerKeys.get(e.pointerId);
+    const { midi, x } = pointerKeys.get(e.pointerId);
     pointerKeys.delete(e.pointerId);
     release(midi);
-    if (opts.onTap && e.type === "pointerup") opts.onTap(midi);
+    if (opts.onTap && e.type === "pointerup" && Math.abs(e.clientX - x) <= TAP_SLIDE_PX) opts.onTap(midi);
   }
-  el.addEventListener("pointerup", lift);
-  el.addEventListener("pointercancel", lift);
+  row.addEventListener("pointerup", lift);
+  row.addEventListener("pointercancel", lift);
 
   /** @returns {HTMLElement[]} */
-  function keys() { return /** @type {HTMLElement[]} */ ([...el.querySelectorAll(".kb-key")]); }
+  function keys() { return /** @type {HTMLElement[]} */ ([...row.querySelectorAll(".kb-key")]); }
 
   function highlight(midis) {
     const on = new Set(midis);
@@ -126,7 +198,7 @@ function create(options) {
   // Scrolls the keys from `from` to `to` to the middle.
   function centreOn(from, to = from) {
     const at = (midi) => keys().find((k) => +k.dataset.midi === midi).getBoundingClientRect();
-    el.scrollLeft += (at(from).left + at(to).right) / 2 - (el.getBoundingClientRect().left + el.clientWidth / 2);
+    row.scrollLeft += (at(from).left + at(to).right) / 2 - (row.getBoundingClientRect().left + row.clientWidth / 2);
   }
 
   function source() {
@@ -138,7 +210,7 @@ function create(options) {
     return src;
   }
 
-  return { el, keys, highlight, span, mark, centreOn, source };
+  return { el, nav, keys, highlight, span, mark, centreOn, source };
 }
 
 const api = { create };
