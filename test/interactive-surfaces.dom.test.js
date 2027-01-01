@@ -116,6 +116,6 @@ describe("DOM - key names", () => {
     const input = /** @type {HTMLInputElement} */ (document.getElementById("ref-search"));
     input.value = typed;
     input.dispatchEvent(new window.Event("input"));
-    expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.textContent)).toContain("B♭ major");
+    expect([...document.querySelectorAll(".ref-key")].map((cell) => cell.firstChild.textContent.trim())).toContain("B♭ major");
   });
 });

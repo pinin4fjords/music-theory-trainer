@@ -231,6 +231,11 @@ for (const theme of THEMES) {
         await expectReadable(page, "the settings menu");
         await page.keyboard.press("Escape");
 
+        await visit(page, "reference/cadences");
+        for (const fold of await page.locator("#main summary").all()) await fold.click();
+        await expect(page.locator(".ref-entry p").first()).toBeVisible();
+        await expectReadable(page, "a Reference topic, with its entries open");
+
         await visit(page, "learn/g4-alto-clef");
         await page.locator("#main .dig-deeper").first().click();
         await expect(page.locator(".explainer-modal-panel")).toBeVisible();
@@ -240,8 +245,6 @@ for (const theme of THEMES) {
       test("marks that mean different things differ in more than colour", async ({ page }) => {
         await open(page, "progress");
         await expectToldApart(page, [".skill-bar-track .skill-secure", ".skill-bar-track .skill-learning"]);
-        await visit(page, "reference");
-        await expectToldApart(page, [".ref-menu-item.active", ".ref-menu-item:not(.active)"]);
         await visit(page, "explore/keyboard");
         const key = (midi) => `#main .kb-key[data-midi="${midi}"]`;
         // C sharp up to F, so that each kind of key is a chosen, a between and a plain one.

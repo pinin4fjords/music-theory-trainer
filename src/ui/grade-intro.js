@@ -5,7 +5,7 @@
  *
  * Default export: the module's API object.
  *   route(grade)       the argument for a grade's intro, as in #teach/grade-4, and for
- *        its summary, as in #reference/grade-4 (ui/grade-glance.js)
+ *        its page of the Reference, as in #reference/grade-4
  *   gradeOf(content, arg) the grade such an argument names, or null
  *   progressOf(ctx, grade) -> { chapters, done, total, next } (core/teach.js)
  *   card(ctx, grade, { progress, inLearn }) what the intro covers, how far the
@@ -73,7 +73,7 @@ function card(ctx, grade, {
   el.querySelector(".button-row").appendChild(C.button(verb.replace(" at", ""),
     () => ctx.router.navigate("teach", route(grade)), { ariaLabel: `${verb} the Grade ${grade} intro` }));
   if (inLearn) el.querySelector(".button-row").appendChild(C.button("At a glance",
-    () => ctx.router.navigate("reference", route(grade)), { className: "ghost", ariaLabel: `Grade ${grade} at a glance` }));
+    () => ctx.router.navigate("reference", `${route(grade)}.glance`), { className: "ghost", ariaLabel: `Grade ${grade} at a glance` }));
   if (lists) el.appendChild(lists);
   return el;
 }

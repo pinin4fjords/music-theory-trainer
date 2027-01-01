@@ -64,12 +64,12 @@ describe("notation - inline music glyphs", () => {
 
   it("the Reference shows each ornament, dynamic and articulation sign beside its term", () => {
     instance.router.navigate("reference", "ornaments");
-    const terms = [...document.querySelectorAll(".ref-term dt")];
+    const terms = [...document.querySelectorAll(".ref-entry-name")];
     expect(terms.length).toBeGreaterThan(0);
-    terms.forEach((dt) => expect(dt.querySelector(".ref-sign .music-glyph")).toBeTruthy());
+    terms.forEach((term) => expect(term.querySelector(".ref-sign .music-glyph")).toBeTruthy());
     for (const id of ["dynamics", "articulation"]) {
       instance.router.navigate("reference", id);
-      expect(document.querySelectorAll(".ref-term dt .music-glyph").length).toBeGreaterThan(0);
+      expect(document.querySelectorAll(".ref-entry-name .music-glyph").length).toBeGreaterThan(0);
     }
   });
 
