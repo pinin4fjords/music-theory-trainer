@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A teaching step asks only about what it or an earlier step has taught, and
 // shows every sign and name it goes on to ask for.
+import { signsDrawn } from "./signs-drawn.js";
 import { describe, it, expect } from "vitest";
 import teach from "../src/core/teach.js";
 import syllabusSkills from "../src/syllabus/skills.js";
@@ -71,7 +72,10 @@ describe("a step's own question", () => {
 
   it.each(asking.filter((s) => s.words).map(id))("on %s offers only words met by then", (_id, s) => {
     const met = steps.slice(0, steps.indexOf(s) + 1).flatMap((x) => x.words || []).flatMap((w) => [w.name, w.meaning]).map((t) => N.plainText(t).toLowerCase());
-    for (const q of checks.get(s)) for (const c of q.choices) expect(met, q.prompt).toContain(N.plainText(c).toLowerCase());
+    for (const q of checks.get(s)) for (const c of q.choices) {
+      const offered = N.isStaffHTML(c) ? N.staffSpecs(c).flatMap(signsDrawn).map((sign) => sign.name) : [N.plainText(c)];
+      offered.forEach((words) => expect(met, q.prompt).toContain(words.toLowerCase()));
+    }
   });
 
   it("asks about grouping and rests only once their rules are taught", () => {

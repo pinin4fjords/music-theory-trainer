@@ -14,7 +14,7 @@ import terminology from "./terminology.js";
 
 const { pick, pickAdded, tieredChoices, withNotes, trueOrFalse, aOrAn, andList } = helpers;
 const { INSTRUMENTS, FAMILY_ADJECTIVE, FAMILY_EXTREMES, FAMILY_WHY, PITCH_WHY, VOICES } = instrumentsData;
-const { synonyms, overlaps, relatedTerms, termSubjects, practisedTerm, termIs, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, revision, upperClef, PERCUSSION, membersOf } = terminology;
+const { synonyms, overlaps, relatedTerms, termSubjects, practisedTerm, termName, termIs, clefNamed, termExplain, termsUpTo, termsAt, soundOf, unlike, inFamily, revision, upperClef, PERCUSSION, membersOf } = terminology;
 
 // Terms with one stem, such as sforzando and sforzato, can be paired by eye.
 const stems = (t) => t.term.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
@@ -55,7 +55,7 @@ function similarTermQuestion(rng, grade) {
   const closest = [...echo, ...sameKind, ...drawn];
   const tiers = closest.map((x) => [x.term]).concat(related.map((tier) => tier.map((x) => x.term)));
   return withNotes({
-    prompt: `Which term is closest in meaning to <b>${t.term}</b>?`,
+    prompt: `Which term is closest in meaning to ${termName(t)}?`,
     choices: tieredChoices(rng, answer.term, tiers),
     answer: answer.term,
     explanation: `${termIs(t)} ${termIs(answer)} ${answer.note}`,
@@ -70,7 +70,7 @@ function termStatementQuestion(rng, grade) {
   const related = relatedTerms(first, pool.filter((x) => !overlaps(x, first))).find((tier) => tier.length);
   // Either of the two may be the term, so each meaning is as often false as true.
   const [t, other] = rng.shuffle([first, pick(rng, related)]);
-  return trueOrFalse(`<b>${t.term}</b> means <b>${isTrue ? t.meaning : other.meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t), practised: practisedTerm(t) } });
+  return trueOrFalse(`${termName(t)} means <b>${isTrue ? t.meaning : other.meaning}</b>.`, isTrue, [], { explanation: termExplain(t), meta: { about: termSubjects(t), practised: practisedTerm(t) } });
 }
 
 // An instrument and what a statement claims of it, where factOf(instrument) is the
@@ -115,7 +115,7 @@ const STATEMENTS = {
   clef: (rng, isTrue, pool, grade) => {
     const { inst, claim: clef } = claimAbout(rng, isTrue, pool.filter((i) => i.clef), (i) => i.clef);
     const upper = upperClef(grade, inst);
-    return { says: `Music for the <b>${inst.name}</b> is normally written in the <b>${clef} clef</b>.`,
+    return { says: `Music for the <b>${inst.name}</b> is normally written in the <b>${clefNamed(clef)}</b>.`,
       why: `Music for the ${inst.name} is normally written in the <b>${inst.clef} clef</b>${upper ? `, with the ${upper} clef for its higher notes` : ""}.`, about: [inst.name], fact: `${inst.name} clef`, ...revision(grade, inst) };
   },
   voice: (rng, isTrue) => {

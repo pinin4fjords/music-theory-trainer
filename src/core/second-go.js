@@ -47,7 +47,8 @@ const askedAbout = (q) => [...q.prompt.matchAll(/<b>(.*?)<\/b>/g)].map(([, words
 // Whether the text of an answered question may answer `q`: it has its item, what it asks
 // about that and its answer, each with or without any abbreviation in brackets.
 function mayTeach(text, q) {
-  const facts = [practiceItems.valueOf(practiceItems.of(q)[0]), ...askedAbout(q), q.answer].map((fact) => notation.plainText(fact, true).replace(/ \([^)]*\)/g, ""));
+  const facts = [practiceItems.valueOf(practiceItems.of(q)[0]), ...askedAbout(q), q.answer].map((fact) => notation.plainText(fact, true).replace(/ \([^)]*\)/g, ""))
+    .filter(Boolean); // an answer that is a stave has no words
   return facts.every((answer) => givesAway.namesAnswer(text, { answer }));
 }
 

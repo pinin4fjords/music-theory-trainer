@@ -6,6 +6,7 @@ import givesAway from "../src/core/gives-away.js";
 import termsData from "../src/content/data/terms.js";
 import signsData from "../src/content/data/signs.js";
 import directionsData from "../src/content/data/directions.js";
+import { SAME_METRE, heads, signById, signsDrawn } from "./signs-drawn.js";
 import terminology from "../src/content/generators/terminology.js";
 import terminologyForms from "../src/content/generators/terminology-forms.js";
 
@@ -159,29 +160,6 @@ const signsBy = new Map();
 const index = (map, key, entry) => map.set(key, (map.get(key) || []).concat(entry));
 TERMS.forEach((t) => { [t.term, t.meaning, terminology.writtenForm(t)].forEach((k) => index(termsBy, k, t)); });
 SIGNS.forEach((s) => { [s.name, s.meaning].forEach((k) => index(signsBy, k, s)); });
-const signById = (id) => SIGNS.find((s) => s.id === id);
-
-const TIME_SIGNS = { C: "common", "C|": "allabreve" };
-const SAME_METRE = { "4/4": "common", "2/2": "allabreve" };
-const heads = (spec) => (spec.notes || []).map((c) => [].concat(c)[0]);
-
-function signsDrawn(spec) {
-  const ids = heads(spec).map((n) => n.articulation).filter(Boolean);
-  (spec.hairpins || []).forEach((h) => ids.push(h[2]));
-  if ((spec.slurs || []).some(([a, b]) => heads(spec).slice(a, b + 1).some((n) => n.articulation === "staccato"))) ids.push("semistaccato");
-  if (heads(spec).some((n) => n.arpeggio)) ids.push("arpeggio");
-  if (TIME_SIGNS[spec.timeSignature]) ids.push(TIME_SIGNS[spec.timeSignature]);
-  if (spec.tempo) ids.push("metronome");
-  if (spec.multiRest) ids.push("multirest");
-  if (spec.pedal) ids.push("pedal");
-  if (spec.ottava) ids.push("ottava");
-  if (spec.voltas) ids.push("voltas");
-  if ((spec.slurs || []).length) ids.push("slur");
-  if (heads(spec).some((n) => n.tieToNext)) ids.push("tie");
-  if ([spec.startBar, spec.endBar, ...Object.values(spec.barStyles || {})].some((style) => /repeat/.test(style || ""))) ids.push("repeat");
-  return ids.map(signById).filter(Boolean);
-}
-
 const TERMINOLOGY_FAMILY = /^(terminology\.(terms|signs)|analysis\.extract)\.g\d$/;
 
 describe("nothing a question asks comes from a later grade", () => {
@@ -196,13 +174,13 @@ describe("nothing a question asks comes from a later grade", () => {
     for (const f of fams) {
       for (let i = 0; i < 300; i++) {
         const q = f.topic.questions.forObjective(f.id, r);
-        for (const spec of notation.staffSpecs(q.prompt).flatMap((sp) => sp.staves || [sp])) {
+        for (const spec of [q.prompt, ...(q.choices || [])].flatMap(notation.staffSpecs).flatMap((sp) => sp.staves || [sp])) {
           heads(spec).forEach((n) => [n.text, n.dynamic].filter(Boolean).forEach((mark) => fits(termsBy.get(mark), mark)));
           signsDrawn(spec).forEach((s) => expect(s.lvl, `Grade ${grade}: ${s.id}`).toBeLessThanOrEqual(grade));
         }
         for (const part of answerable(q)) {
-          const asked = /<b>([^<]+)<\/b>/.exec(part.prompt);
-          if (asked) fits(termsBy.get(asked[1]), asked[1]);
+          const asked = /<b>(.+?)<\/b>/.exec(part.prompt);
+          if (asked) fits(termsBy.get(strip(asked[1])), strip(asked[1]));
           part.choices.forEach((c) => { fits(termsBy.get(c), c); fits(signsBy.get(c), c); });
         }
       }
@@ -303,6 +281,21 @@ describe("two answers that are both right", () => {
     });
   });
 
+  it("draws no other sign that says what the question asks for", () => {
+    const r = rng.create("signs-offered");
+    SIGNS.forEach((s) => {
+      for (let i = 0; i < 40; i++) {
+        const q = terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.44);
+        expect(q.choices, s.id).toHaveLength(4);
+        const right = q.choices.filter((c) => {
+          const [spec] = notation.staffSpecs(c);
+          return [...signsDrawn(spec), signById(SAME_METRE[spec.timeSignature])].includes(s);
+        });
+        expect(right, s.id).toEqual([q.answer]);
+      }
+    });
+  });
+
   it("never sets Presto against another word for quick", () => {
     const quick = ["Presto", "Schnell", "Vite", "Veloce", "Tosto", "Rasch", "Geschwind"].map((name) => byTerm.get(name));
     quick.forEach((t) => expect(terminology.synonyms(quick[0], t), t.term).toBe(true));
@@ -349,7 +342,7 @@ describe("terms - closest in meaning", () => {
     const r = rng.create(`statement-${grade}`);
     for (let i = 0; i < 1500; i++) {
       const q = terminologyForms.termStatementQuestion(r, grade);
-      const [, term, meaning] = /<b>(.+?)<\/b> means <b>(.+?)<\/b>/.exec(q.prompt);
+      const [, term, meaning] = /<b>(.+?)<\/b> means <b>(.+?)<\/b>/.exec(q.prompt).map(strip);
       if (byTerm.get(term).meaning === meaning) continue;
       byMeaning(meaning).forEach((o) => expect(terminology.overlaps(o, byTerm.get(term)), `${term}: ${meaning}`).toBe(false));
     }
@@ -359,9 +352,10 @@ describe("terms - closest in meaning", () => {
 describe("signs - questions", () => {
   it("Grade 1 draws only Grade 1 signs; Grade 5 reaches all of them", () => {
     const names = (qs) => new Set(qs.map((q) => q.answer));
+    const isDrawn = (c) => notation.staffSpecs(c).flatMap(signsDrawn).some((s) => s.lvl === 1);
     const g1 = SIGNS.filter((s) => s.lvl === 1);
     for (const q of sample(1, "signs")) {
-      expect(q.choices.every((c) => /^a (tie|slur)$/.test(c) || g1.some((s) => s.name === c || s.meaning === c)), q.prompt).toBe(true);
+      expect(q.choices.every((c) => /^a (tie|slur)$/.test(c) || g1.some((s) => s.name === c || s.meaning === c) || isDrawn(c)), q.prompt).toBe(true);
     }
     const reached = names(sample(5, "signs", 800));
     SIGNS.forEach((s) => expect(reached.has(s.name) || reached.has(s.meaning), s.id).toBe(true));

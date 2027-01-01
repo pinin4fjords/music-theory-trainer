@@ -92,17 +92,15 @@ const stripTags = N.plainText;
 
 const IDK_TEXT = "(said I don't know)";
 
-// A choice or answer as HTML: one that only names note values shows their
-// signs too.
-const choiceHtml = (choice) => (N.isValueName(choice) ? `<span>${N.signValues(choice)}</span>` : choice);
+const choiceHtml = N.choiceHTML;
 
 // A stored pick as HTML. A stored copy is untrusted, so it is markup only when
 // it is one of the question's own choices.
 const pickHtml = (C, pick, choices = []) => (choices.includes(pick) ? choiceHtml(pick) : C.escapeHtml(stripTags(pick)));
 
 // A numbered button per choice, appended to `view` in one group;
-// onClick(choice, button) runs on a click. `namesOnly` leaves out the signs of
-// note values, for a question about printed music: the learner could match the
+// onClick(choice, button) runs on a click. `namesOnly` leaves out the signs that
+// choiceHtml adds, for a question about printed music: the learner could match the
 // sign to the music without knowing its name.
 function choiceButtons(view, C, choices, onClick, { namesOnly = false } = {}) {
   const wrap = C.el(`<div class="choices" role="group" aria-label="Answer choices" style="margin-top:16px"></div>`);

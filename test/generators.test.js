@@ -275,7 +275,7 @@ describe("content generators - property/smoke tests", () => {
       expect(sum(lasts.slice(from, to + 1))).toBe(rhythmModel.TICKS_PER_CROTCHET);
       expect(sum(lasts)).toBe(6 * rhythmModel.TICKS_PER_CROTCHET);
       expect(notes.length).toBeGreaterThan(to + 1);
-      seen.add(q.answer);
+      seen.add(notation.plainText(q.answer));
     }
     expect([...seen].sort()).toEqual(["acciaccatura", "appoggiatura", "grace notes", "lower mordent", "trill", "turn", "upper mordent"]);
   });
@@ -502,9 +502,9 @@ describe("Grade 5 written scope", () => {
       if (sound) seen["sound:" + sound[1]] = q.answer;
       if (/tenor clef/.test(q.prompt) && /Which of these/.test(q.prompt)) expect(["bassoon", "trombone", "cello"]).toContain(q.answer);
     }
-    expect(seen["clef:viola"]).toBe("alto");
-    expect(seen["clef:violin"]).toBe("treble");
-    expect(seen["clef:cello"]).toBe("bass");
+    expect(seen["clef:viola"]).toBe("alto clef");
+    expect(seen["clef:violin"]).toBe("treble clef");
+    expect(seen["clef:cello"]).toBe("bass clef");
     expect(seen["sound:oboe"]).toBe("a double reed");
     expect(seen["sound:clarinet"]).toBe("a single reed");
     expect(seen["sound:flute"]).toBe("air blown across an edge");
