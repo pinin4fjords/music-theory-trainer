@@ -274,8 +274,8 @@ function reveal({ C, q, mode, prompt, answer, kind, tries, scoreDetail, slipHtml
     + (q.explanation ? modes.stripTags(q.explanation) : ""));
   // Not a live region: the announcement speaks the verdict once.
   const box = C.el(`<div class="reveal feedback ${cls}">${verdict}${advice ? `<div class="why-line">${advice}</div>` : ""}${note ? `<div class="why-line">${note}</div>` : ""}${slipLine}${why}${mode.revealHtml(q, kind)}</div>`);
-  const key = rings.reveal(C, prompt, q.rings);
-  if (key) box.insertBefore(key, box.querySelector(".why-line"));
+  const ringed = rings.copy(C, prompt, q.rings);
+  if (ringed) box.insertBefore(ringed, box.querySelector(".why-line"));
   return box;
 }
 

@@ -17,13 +17,14 @@ const notesAt = (staves, place) => (place.length > 4 ? [columnAt(staves, place)[
 const asked = families(content.grades)
   .map(({ id, topic }) => ({ id, questions: Array.from({ length: DRAWS }, (_, i) => topic.questions.forObjective(id, rng.create(`rings-${i}`))) }));
 const all = asked.flatMap(({ id, questions }) => questions.flatMap((q) => [q, ...(q.extract ? q.extract.parts : [])]
-  .filter((x) => x.rings).map((x) => ({ id, prompt: q.prompt, ...x, staves: stavesIn(q.prompt) }))));
+  .filter((x) => x.rings).map((x) => ({ id, ...x, staves: stavesIn(q.prompt) }))));
 
 // A stave with at least this many notes is a passage to look through.
 const PASSAGE = 3;
 const isPassage = (q) => stavesIn(q.prompt).flat().some((s) => N.voicesOf(s)[0].length >= PASSAGE);
 // Questions that no particular notes answer, or that point to the place themselves.
 const NOTHING_TO_FIND = [
+  /What is the \w+ note\?|Which sign must be written/, // a note the prompt names, whose sign is explained in words unless an earlier one gives it
   /marked|under the bracket|at the question mark|In bar 2|the rest in bar 2|the last two chords|first bar of this melody/, // the prompt says where
   /^terminology\.(terms|directions|instruments)/, // a word or an instrument
   /last as long as|lasts as long as|completes this bar|^rhythm.*(Which time signature|rewritten)/, // the whole bar counts
@@ -57,6 +58,14 @@ describe("rings", () => {
     });
   });
 
+  it("say more of a named note or bar than the question does", () => {
+    const names = /\b(notes?|bars?|cadence)\b/;
+    const words = (html) => N.plainText(html).toLowerCase();
+    all.forEach(({ id, prompt, rings }) => rings.forEach(({ says }) => {
+      if (names.test(says)) expect(words(prompt), id).not.toContain(words(says));
+    }));
+  });
+
   it("come with every question on a passage, unless there is nothing to find in it", () => {
     const bare = asked.flatMap(({ id, questions }) => questions
       .filter((q) => !q.extract && !q.buildTask && !q.rings && isPassage(q)).map((q) => `${id}: ${N.plainText(q.prompt.replace(/<div class="staff-wrap">.*/, ""))}`))
@@ -65,12 +74,24 @@ describe("rings", () => {
   });
 });
 
-// Parts that the notes do not settle, or whose notes are starred from the start.
-const WITHOUT = ["tempo", "dynamic", "time", "marked"];
+// Parts that the notes do not settle, whose notes are starred from the start, or that ask about whole bars they name.
+const WITHOUT = ["tempo", "dynamic", "time", "marked", "cadence", "halves", "octave", "same-sound", "scaled-rhythm"];
 const isBare = ({ kind, prompt, answer }) => WITHOUT.includes(kind) || (kind === "instrument" && !/bars \d-\d/.test(prompt))
   || (/Every note in/.test(prompt) && answer !== "False");
 
 describe("rings on an extract", () => {
+  it("mark as near misses for a note value only the same sign with other dots", () => {
+    const near = ofKind("values").filter((p) => p.rings.length > 1);
+    expect(near.length).toBeGreaterThan(5);
+    near.forEach((p) => {
+      const [[right], others] = [namesIn(p, false).flat(), namesIn(p, true).flat()];
+      others.forEach((n) => {
+        expect(!!n.rest).toBe(!!right.rest);
+        expect(n.dots || 0).not.toBe(right.dots || 0);
+      });
+    });
+  });
+
   const sets = GRADES.flatMap((grade) => Array.from({ length: 120 }, (_, i) => extractGen.extractQuestion(rng.create(`ring-set-${i}`), grade)));
   const parts = sets.flatMap((q) => q.extract.parts.map((p) => ({ ...p, staves: stavesIn(q.prompt) })));
   const ofKind = (kind) => parts.filter((p) => p.kind === kind);
@@ -115,24 +136,31 @@ describe("rings on an extract", () => {
       expect(wanted.length).toBeGreaterThan(0);
       q.extract.parts.slice(0, k).filter((p) => p.rings && SHOWS[p.kind] === ASKS[later.kind]).forEach((p) => {
         pairs += 1;
-        // The next highest or lowest is ringed without its name.
-        const shown = p.rings.filter((r) => !(r.isNear && ["highest", "lowest"].includes(p.kind))).flatMap((r) => r.at);
+        const shown = p.rings.flatMap((r) => r.at);
         expect(shown.some((group) => wanted.every((w) => group.map(column).includes(w))), `${p.prompt} then ${later.prompt}`).toBe(false);
       });
     }));
     expect(pairs).toBeGreaterThan(100);
   });
 
-  it("mark the highest and lowest notes, and the next to them", () => {
+  it("mark the highest and lowest notes, and the next to them only on the same line or space", () => {
     [["highest", 1], ["lowest", -1]].forEach(([kind, way]) => ofKind(kind).forEach((p) => {
       const pitches = p.staves.flat().flatMap((s) => s.notes.flatMap((c) => [c].flat())).filter((n) => !n.rest).map((n) => way * M.spelledToMidi(n));
       const ranked = [...new Set(pitches)].sort((a, b) => b - a);
-      [false, true].forEach((isNear, k) => {
-        const ringed = namesIn(p, isNear).flat().map((n) => way * M.spelledToMidi(n));
-        expect(new Set(ringed)).toEqual(new Set([ranked[k]]));
-        expect(ringed).toHaveLength(pitches.filter((x) => x === ranked[k]).length);
+      const right = namesIn(p, false).flat();
+      expect(right.map((n) => way * M.spelledToMidi(n))).toEqual(pitches.filter((x) => x === ranked[0]));
+      namesIn(p, true).flat().forEach((n) => {
+        expect(way * M.spelledToMidi(n)).toBe(ranked[1]);
+        expect(M.diatonic(n)).toBe(M.diatonic(right[0]));
       });
     }));
+  });
+
+  it("do not show both forms of a letter beside a question on the key", () => {
+    const many = [4, 5].flatMap((grade) => Array.from({ length: 700 }, (_, i) => extractGen.extractQuestion(rng.create(`rv${i}`), grade)));
+    const shows = (p) => ["highest", "lowest"].includes(p.kind) && p.rings.some((r) => r.isNear);
+    expect(many.some((q) => q.extract.parts.some(shows))).toBe(true);
+    many.filter((q) => q.extract.parts.some((p) => p.kind === "key")).forEach((q) => expect(q.extract.parts.some(shows), q.prompt).toBe(false));
   });
 
   it("mark every kind of part on a real score whose notes are not starred", () => {

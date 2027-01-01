@@ -20,6 +20,8 @@ const PARTS = [
 
 const marks = () => [...main().querySelectorAll(".staff-ring")].map((ring) => ring.classList.contains("near"));
 const key = () => [...main().querySelectorAll(".ring-key li")].map((li) => li.textContent);
+// Every key's box also holds all the rings it explains.
+const keyIsWithRings = () => [...main().querySelectorAll(".ring-key")].every((list) => list.parentElement.querySelectorAll(".staff-ring").length === marks().length);
 const pick = (text) => [...main().querySelectorAll(".choice:not(:disabled)")].find((b) => b._choice === text).click();
 const nextPart = () => main().querySelector(".extract-next:not(:disabled)").click();
 
@@ -38,6 +40,8 @@ describe("DOM - rings on the music", () => {
     pick("1");
     await settled([false, false, true]);
     expect(key()).toEqual(["major 3rd", "minor 3rd, not counted"]);
+    expect(main().querySelector(".extract-music .ring-key")).toBeTruthy();
+    expect(keyIsWithRings()).toBe(true);
     nextPart();
     await settled([]);
     expect(key()).toEqual([]);
@@ -50,7 +54,7 @@ describe("DOM - rings on the music", () => {
     await settled([false, false, true]);
   });
 
-  it("show the answer to a question with one thing to find", async () => {
+  it("show the answer to a question with one thing to find, beside its explanation", async () => {
     const { rings, ...only } = PARTS[0];
     ask({ ...only, prompt: `How many major 3rds?${MUSIC}`, rings, meta: { ...meta, objectiveId: "keys.scale.check.g1" } });
     expect(marks()).toEqual([]);
@@ -58,6 +62,8 @@ describe("DOM - rings on the music", () => {
     pick("2");
     await settled([false, false, true]);
     expect(key()).toEqual(["major 3rd", "minor 3rd, not counted"]);
+    expect(main().querySelectorAll(".reveal .staff-ring")).toHaveLength(3);
+    expect(keyIsWithRings()).toBe(true);
   });
 
   it("join two notes across a line break with two open halves", async () => {
@@ -81,7 +87,25 @@ describe("DOM - rings on the music", () => {
     expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Show on the music: part 1", "Show on the music: part 2"]);
     buttons[0].click();
     await settled([false, false, true]);
+    expect(buttons[0].parentElement.querySelectorAll(".staff-ring")).toHaveLength(3);
+    expect(keyIsWithRings()).toBe(true);
+    buttons[0].click();
+    expect(marks()).toEqual([]);
     buttons[1].click();
     await settled([false]);
+    expect(key()).toEqual(["the first note"]);
+  });
+
+  it("find each head where it is printed, in chords with notes a step apart too", async () => {
+    const chords = [["D4", "E4"], ["C5", "D5"], ["E4", "G4", "A4"], ["C5", "D5", "F5"]].map((names) => names.map((n) => M.spelled(n[0], 0, Number(n[1]))));
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = N.staffHTML({ clef: "treble", notes: chords });
+    await N.hydrate(host);
+    const printed = [...host.querySelectorAll(".vf-notehead text")].map((head) => Number(head.getAttribute("x")));
+    const found = N.boxesOf(host.querySelector(".staff"))[0][0].flat().map(({ x }) => x);
+    host.remove();
+    expect(found).toHaveLength(10);
+    found.forEach((x, i) => expect(x).toBeCloseTo(printed[i], 1));
+    expect(new Set(found.slice(0, 2)).size).toBe(2);
   });
 });

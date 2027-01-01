@@ -99,9 +99,9 @@ function ledgerReadQuestion(rng, grade) {
 // Grade 1 sharps and flats land on black keys: no E♯, B♯, C♭ or F♭.
 const BLACK_KEY_SKIPS = { 1: ["E", "B"], "-1": ["C", "F"] };
 
-// Rings a note to read and the one before it with a sign that it could take.
-const signRings = (at, signAt, sign, applies) => ringing.ringed(ringing.found("the note to read", [[ringing.on(at)]]),
-  applies ? ringing.found(`the ${sign}, which lasts to the bar line`, [[ringing.on(signAt)]]) : ringing.near(`the ${sign}, which does not apply`, [[ringing.on(signAt)]]));
+// Rings a note whose sign is printed on an earlier one, and that one.
+const carriedRings = (at, signAt, sign) => ringing.ringed(
+  ringing.found(`one ${sign} for both: same bar, same line or space`, ringing.each([signAt, at].map((i) => ringing.on(i)))));
 
 // Grade 1: an accidental lasts until the bar line, applies only to its own
 // line or space, and a natural cancels it. One note of a short passage is
@@ -153,7 +153,7 @@ function accidentalReadQuestion(rng) {
     answer: name(answer),
     explanation: `<b>${name(answer)}.</b> ${why}`,
     audio: () => audio.sequence(notes),
-    ...signRings(at, notes.indexOf(marked), sign, situation === "carry"),
+    ...(situation === "carry" && carriedRings(at, notes.indexOf(marked), sign)),
   }, (c) => (c === name(M.spelled(letter, -acc, octave)) ? `There is no ${acc > 0 ? "flat" : "sharp"} in this passage.` : slip));
 }
 
@@ -202,7 +202,6 @@ function cancelDoubleQuestion(rng) {
   const shared = {
     explanation: cancelWhy(drawn, signs, name) + (asksName ? "" : staffBlock({ ...layout, notes })),
     audio: () => audio.sequence(notes),
-    ...signRings(at, 0, signs[2], sameBar && level === 2),
     meta: { about: [`cancelling ${M.spelledName(notes[0])}`] },
   };
   const slip = sameBar ? `Look back along the bar: a ${signs[2]} lasts until something cancels it or the bar ends.`
@@ -212,6 +211,7 @@ function cancelDoubleQuestion(rng) {
       ...asked(`What is the <b>${PLACES[at]} note</b>?`, { ...layout, notes }),
       choices: rng.shuffle([0, 1, 2].map(nameAt)),
       answer: name,
+      ...(!needsSign && sameBar && carriedRings(at, 0, signs[2])),
       ...shared,
     }, () => slip);
   }

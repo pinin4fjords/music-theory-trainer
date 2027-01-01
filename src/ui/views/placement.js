@@ -145,9 +145,11 @@ function render(main, ctx) {
       const answerText = q.buildTask ? q.buildTask.answerText : q.answer;
       const reveal = REVEAL[outcome];
       const why = q.explanation ? `<div class="why-line">${q.explanation}</div>` : "";
-      const revealEl = view.appendChild(C.el(`<div class="reveal ${reveal.tone}" role="status">${reveal.lead(answerModes.choiceHtml(answerText))}${why}</div>`));
-      const key = rings.reveal(C, prompt, q.rings);
-      if (key) revealEl.appendChild(key);
+      const revealEl = view.appendChild(C.el(`<div class="reveal ${reveal.tone}">${reveal.lead(answerModes.choiceHtml(answerText))}${why}</div>`));
+      // Not a live region, which would read out every note of the stave repeated in it.
+      C.announce(answerModes.stripTags(`${reveal.lead(answerText)} ${q.explanation || ""}`));
+      const ringed = rings.copy(C, prompt, q.rings);
+      if (ringed) revealEl.insertBefore(ringed, revealEl.querySelector(".why-line"));
 
       const next = C.button("Next", advance);
       next.style.marginTop = "16px";

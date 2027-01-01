@@ -67,7 +67,7 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
   view.append(tabRow, panel);
 
   const set = view.closest(".extract-set");
-  const ringPart = (i) => rings.show(set.querySelector(".extract-music"), i in picked ? parts[i].rings : undefined);
+  const ringPart = (i) => rings.show(C, set.querySelector(".extract-music"), i in picked ? parts[i].rings : undefined);
 
   // Puts part `i` on screen, as it was left if it has been answered.
   function show(i) {
@@ -120,7 +120,6 @@ function mount(view, q, C, ctx, reveal, _lockPlayback, { onPart = null, onWaitin
       const verdict = kind === "correct" ? `<span class="ok">✓ Correct</span>` : missVerdict(kind, part.answer, part.choices);
       const why = part.explanation ? `<div class="why-line">${part.explanation}</div>` : "";
       const feedback = box.appendChild(C.el(`<div class="extract-feedback feedback ${mark.feedback}">${verdict}${why}</div>`));
-      if (part.rings) feedback.appendChild(rings.key(C, part.rings));
       ringPart(i);
       const heard = (kind === "correct" ? "Correct. " : `The answer is ${stripTags(part.answer)}. `) + stripTags(part.explanation || "");
       if (i === parts.length - 1) {

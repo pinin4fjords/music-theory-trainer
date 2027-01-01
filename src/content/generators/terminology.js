@@ -385,7 +385,7 @@ function slurOrTieQuestion(rng) {
     choices: ["a tie", "a slur"],
     answer: slur ? "a slur" : "a tie",
     explanation: `The two notes are ${slur ? "a step apart, so this is a <b>slur</b>" : "the same pitch, so this is a <b>tie</b>"}. ${s.note}`,
-    ...ringing.ringed(ringing.found("the two notes it joins", [ringing.columns(spec.barlines[0], spec.barlines[0] + 1)])),
+    ...ringing.ringed(ringing.found(slur ? "different notes, so a slur" : "the same note, so a tie", [ringing.columns(spec.barlines[0], spec.barlines[0] + 1)])),
     meta: { about: ["slur", "tie"], fact: signSubjects(s).join("; ") },
   };
 }

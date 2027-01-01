@@ -1272,7 +1272,8 @@ function render(host, spec) {
       voices: b.notes.map((list) => ({
         heads: list.map((n) => (n.noteHeads || []).map((h) => (byId.get("vf-" + h.getAttribute("id")) || null))),
         columnX: list.map((n) => n.getAbsoluteX()),
-        boxes: list.map((n) => (n.noteHeads || []).map((h) => ({ x: h.getAbsoluteX(), y: h.getY(), width: h.getWidth() }))),
+        // A drawn head's getAbsoluteX counts the shift it has beside a neighbouring note twice.
+        boxes: list.map((n) => (n.noteHeads || []).map((h) => ({ x: h.getAbsoluteX() - h.getDisplacementX(), y: h.getY(), width: h.getWidth() }))),
       })),
       topY: top,
       diatonicAt: (y) => topLine(b.clef) - Math.round((y - top) / half),
