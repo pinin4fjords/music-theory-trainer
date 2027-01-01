@@ -11,6 +11,7 @@
  *        from those taught by then. A word's `id` holds
  *        whatever grade or group it is in.
  */
+import N from "../notation.js";
 import rng from "../core/rng.js";
 import objectivesApi from "../core/objectives.js";
 import helpers from "./helpers.js";
@@ -38,7 +39,7 @@ function termGroups(grade) {
 function listed(grade) {
   const signs = signsAt(grade);
   return "<p><b>New at this grade</b>, on top of everything from the grades before:</p><ul>"
-    + termGroups(grade).map((g) => `<li>${g.label}: ${andList(g.list.map((t) => `<i>${t.term}</i>`))}</li>`).join("")
+    + termGroups(grade).map((g) => `<li>${g.label}: ${andList(g.list.map((t) => `<i>${N.dynamicMarks(t.term)}</i>`))}</li>`).join("")
     + (signs.length ? `<li>Signs: ${andList(signs.map((x) => signGlyphs(x) + x.name))}</li>` : "")
     + "</ul>";
 }

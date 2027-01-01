@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** content/data/signs.js - the notation signs, each with a recipe for drawing it
  * in a short phrase. `shows` lists any other signs the drawing has in it, which would
- * be right names for it too, so none is offered as a wrong answer beside it.
+ * be right names for it too, so none is offered as a wrong answer beside it. `intensifies`
+ * is a sign that this one is a stronger form of, so that what the other says is true of it too.
  *
  * @typedef {{ id: string, name: string, glyph?: string|string[], meaning: string, note: string,
- *   spec: (rng: any) => object, shows?: string[], lvl?: number }} Sign `lvl` is the grade that first sets it
+ *   spec: (rng: any) => object, shows?: string[], intensifies?: string, lvl?: number }} Sign `lvl` is the grade that first sets it
  */
 import M from "../../music.js";
 import helpers from "../helpers.js";
@@ -71,13 +72,13 @@ const SIGNS = [
       return { clef: "treble", timeSignature: "2/4", barlines: [1, 3], barStyles: { 3: "repeat-end" }, endBar: "final",
         voltas: [[2, 3, "1."], [4, 4, "2.", true]], notes: [...n, end] };
     } },
-  { id: "pedal", name: "pedal marking", glyph: ["pedal", "pedal release"], meaning: "let the piano strings ring on until the bracket ends",
-    note: "The right pedal lifts every damper, so strings keep sounding after the keys are released. <i>Ped.</i> marks where it goes down; the end of the bracket (or an asterisk) where it comes up.",
+  { id: "pedal", name: "pedal marking", glyph: ["pedal", "pedal release"], meaning: "let the piano strings ring on after the keys are released",
+    note: "The right pedal lifts every damper, so nothing stops a string when its key comes up. <i>Ped.</i> marks where it goes down; the end of the bracket (or an asterisk) where it comes up.",
     spec: (rng) => ({ clef: "treble", notes: triads(rng), pedal: [[0, 3]] }) },
-  { id: "staccatissimo", name: "staccatissimo", glyph: "staccatissimo", meaning: "play the notes very short and detached",
+  { id: "staccatissimo", intensifies: "staccato", name: "staccatissimo", glyph: "staccatissimo", meaning: "play the notes very short and detached",
     note: "<i>Staccato</i> with the superlative '-issimo': the wedge asks for even shorter notes than the dot.",
     spec: articulated("staccatissimo") },
-  { id: "marcato", name: "strong accent", glyph: "marcato", meaning: "play the note with heavy emphasis, more than > asks for",
+  { id: "marcato", intensifies: "accent", name: "strong accent", glyph: "marcato", meaning: "play the note with heavy emphasis, more than an accent asks for",
     note: "Also called <i>marcato</i>, Italian for 'marked'. The upright wedge is a heavier accent than the sideways one.",
     spec: articulated("marcato", 2) },
   { id: "ottava", name: "8va (ottava)", glyph: "ottava", meaning: "play an octave higher than written",
@@ -94,7 +95,7 @@ const SIGNS = [
     spec: (rng) => ({ clef: "treble", notes: lowPhrase(rng, { articulation: "staccato" }), slurs: [[0, 3]] }) },
   { id: "allabreve", name: "alla breve sign", glyph: "alla breve", meaning: "count two minim beats in each bar",
     note: "It means the same as 2/2. The line through the C halves the count: two minim beats in place of four crotchets, for music that moves quickly enough to feel in two. The name means 'at the breve': in older notation the beat fell on the breve rather than the shorter semibreve.",
-    spec: (rng) => ({ clef: "treble", timeSignature: "C|", notes: phrase(rng, 4, () => ({ duration: "h" })), barlines: [1] }) },
+    spec: (rng) => ({ clef: "treble", timeSignature: "C|", notes: phrase(rng, 4) }) },
   { id: "multirest", name: "multiple-bar rest", meaning: "stay silent for the number of whole bars shown",
     note: "One thick bar with a number stands in for a row of empty bars, so a player with a long wait counts the bars without reading page after page of rests.",
     spec: (rng) => ({ clef: "treble", timeSignature: pick(rng, ["2/4", "3/4", "4/4"]), multiRest: rng.int(2, 9) }) },

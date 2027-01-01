@@ -51,9 +51,9 @@ const mode = answerModes.register({
   yourAnswer: function (kind, pickedBtn) {
     return kind === "idk" ? IDK_TEXT : stripTags(pickedBtn ? pickedBtn._choice : "");
   },
-  correctAnswer: function (q) { return stripTags(q.answer); },
+  correctAnswer: function (q) { return stripTags(q.meta.answerName || q.answer); },
   verdict: function (kind, q) { return missVerdict(kind, q.answer, q.choices); },
-  missAnnouncement: function (q) { return "Not quite. The answer is " + stripTags(q.answer) + ". "; },
+  missAnnouncement: function (q) { return "Not quite. The answer is " + mode.correctAnswer(q) + ". "; },
   revealHtml: function () { return ""; },
 });
 

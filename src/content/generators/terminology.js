@@ -22,7 +22,7 @@ import gradeScope from "../grade-scope.js";
 import ringing from "../rings.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
-  tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
+  tieSpec, withNotes, diatonicShift, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = gradeScope;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
@@ -140,7 +140,7 @@ function ornamentSignQuestion(rng) {
     explanation: `${noteList(played)} ${o.plural ? "shows" : "is"} ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
-  }, (c) => ornamentIs(ORNAMENTS.find((x) => withGlyph(x.name) === c)));
+  }, (c) => ornamentIs(named(ORNAMENTS, N.plainText(c))));
 }
 
 // Grade 6: how a sign in a melody is played.
@@ -291,10 +291,9 @@ function writtenForm(t) {
   return t.cat === "tempo" ? word : word[0].toLowerCase() + word.slice(1);
 }
 
-const isDynamicMark = (t) => N.isDynamicLetters(t.term.split(" (")[0]);
 const termName = (t) => `<b>${N.dynamicMarks(t.term)}</b>`;
 // Only for an explanation: beside a question, the sign would do in place of the word.
-const termLabel = (t) => `${termName(t)}${t.glyph && !isDynamicMark(t) ? ` ${N.glyphBeside(t.glyph)}` : ""} (${LANG_NAME[t.lang]})`;
+const termLabel = (t) => `${termName(t)}${t.glyph && N.dynamicMarks(t.term) === t.term ? ` ${N.glyphBeside(t.glyph)}` : ""} (${LANG_NAME[t.lang]})`;
 const termIs = (t) => `${termName(t)} means <b>${t.meaning}</b>.`;
 const termNote = (pool) => (c) => termIs(pool.find((x) => x.term === c));
 const termExplain = (t) => `${termLabel(t)} means <b>${t.meaning}</b>. ${t.note}`;
@@ -410,19 +409,29 @@ const METRE_SIGNS = { "4/4": "common", "2/2": "allabreve" };
 // The ids of the other signs that a drawing of `s` has in it or says the same as.
 const alsoShown = (s, spec) => [...(s.shows || []), METRE_SIGNS[spec.timeSignature]];
 
-// Signs to choose from, each drawn in a phrase, none of which has the right one in it too.
+const hasChords = (spec) => (spec.notes || []).some(Array.isArray);
+// A spec with a triad on each of its notes.
+const onChords = (spec) => ({ ...spec, notes: spec.notes.map((n) => (Array.isArray(n) ? n
+  : [n, ...[2, 4].map((up) => ({ ...diatonicShift(n, up), ...(n.duration && { duration: n.duration }) }))])) });
+
+// Signs to choose from, each drawn in a phrase, none of which has the right one in it too
+// or is a stronger form of it. Where the right one is drawn on chords they all are, so that
+// the notes don't show which it is. That leaves out a tie, whose label names its notes,
+// and an 8va, whose chords would rise into its line.
 function signForMeaningQuestion(rng, s, pool) {
-  const drawn = pool.map((x) => ({ x, spec: x.spec(rng), note: signIs(x) }));
-  const right = drawn.find(({ x }) => x === s);
-  const wrong = drawn.filter(({ x, spec }) => x !== s && !alsoShown(x, spec).includes(s.id));
+  const spec = s.spec(rng);
+  const wrong = pool.map((x) => ({ x, spec: x.spec(rng), note: signIs(x) }))
+    .filter((o) => o.x !== s && o.x.intensifies !== s.id && !alsoShown(o.x, o.spec).includes(s.id));
+  const alike = !hasChords(spec) ? wrong
+    : wrong.filter((o) => o.spec.notes && !o.spec.label && !o.spec.ottava).map((o) => ({ ...o, spec: onChords(o.spec) }));
   // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
-  const echoes = wrong.filter(({ x }) => givesAway.sharedWords(x.name, s.meaning).length);
-  const others = tieredChoices(rng, right, [echoes, wrong]).filter((option) => option !== right);
-  return staveChoices(rng, {
+  const echoes = alike.filter(({ x }) => givesAway.sharedWords(x.name, s.meaning).length);
+  const q = staveChoices(rng, {
     prompt: `Which sign tells the player to <b>${s.meaning}</b>?`,
     explanation: signLabel(s),
     meta: { about: signSubjects(s) },
-  }, [right, ...others]);
+  }, [{ spec, note: "" }, ...rng.shuffle(echoes), ...rng.shuffle(alike)]);
+  return { ...q, meta: { ...q.meta, answerName: s.name } };
 }
 
 function aboutSign(rng, s, pool, roll) {
@@ -461,7 +470,7 @@ function instrumentClefQuestion(rng) {
   if (r < 0.2) {
     const inst = pick(rng, TENOR_CLEF_USERS);
     return withNotes({
-      prompt: `Which of these instruments regularly switches to the <b>${N.nameWithGlyph("tenor clef")}</b> for its higher notes?`,
+      prompt: `Which of these instruments regularly switches to the <b>${clefNamed("tenor")}</b> for its higher notes?`,
       choices: choices(rng, inst.name, TREBLE_CLEF_READERS),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> normally reads the ${inst.clef} clef and moves to the tenor clef (a C clef with middle C on the fourth line) for higher passages, so they stay on the stave instead of climbing a ladder of ledger lines. The ${andList(TENOR_CLEF_USERS.map((i) => i.name))} all do this; the other choices already read the treble clef.`,
@@ -471,7 +480,7 @@ function instrumentClefQuestion(rng) {
   if (r < 0.4) {
     const inst = pick(rng, TWO_STAVE);
     return withNotes({
-      prompt: `Which of these instruments normally reads from <b>two staves</b>, treble and bass, joined by a brace?`,
+      prompt: `Which of these instruments normally reads from <b>two staves</b>, treble ${N.glyphBeside("treble clef")} and bass ${N.glyphBeside("bass clef")}, joined by a brace?`,
       choices: choices(rng, inst.name, CLEF_READERS.map((i) => i.name)),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> covers too wide a range for one clef, so its part sits on two staves joined by a brace: the treble clef above, the bass clef below. The ${andList(TWO_STAVE.map((i) => i.name))} all read this way; the other choices each read one clef.${aside(inst)}`,

@@ -37,6 +37,7 @@ const SECONDS = {
   "read-from-stave": 42,
   hints: 37,
   "terms-signs": 36,
+  "signs-shown": 25,
   "choice-tells-extracts-lower": 32,
   "rhythm-grouping": 28,
   "mock.dom": 26,

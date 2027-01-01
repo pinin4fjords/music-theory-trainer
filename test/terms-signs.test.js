@@ -10,7 +10,7 @@ import { SAME_METRE, heads, signById, signsDrawn } from "./signs-drawn.js";
 import terminology from "../src/content/generators/terminology.js";
 import terminologyForms from "../src/content/generators/terminology-forms.js";
 
-const { content, rng, music: M, notation } = globalThis.MTT;
+const { content, rng, music: M, notation, session } = globalThis.MTT;
 const { TERMS, TERM_GRADES, UNLISTED } = termsData;
 const { SIGNS, SIGN_GRADES } = signsData;
 const { synonyms } = terminology;
@@ -293,6 +293,39 @@ describe("two answers that are both right", () => {
         });
         expect(right, s.id).toEqual([q.answer]);
       }
+    });
+  });
+
+  it("does not show which drawn sign is right by the notes it is on", () => {
+    const r = rng.create("signs-notes");
+    const shape = (c) => {
+      const notes = notation.staffSpecs(c)[0].notes || [];
+      return `${notes.some(Array.isArray)} ${notes.length > 0 && notes.flat().every((n) => n.duration === "h")}`;
+    };
+    SIGNS.filter((s) => s.id !== "multirest").forEach((s) => {
+      for (let i = 0; i < 40; i++) {
+        const q = terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.44);
+        expect(q.choices.filter((c) => shape(c) === shape(q.answer)).length, s.id).toBeGreaterThan(1);
+      }
+    });
+  });
+
+  it("offers no stronger form of the sign asked for", () => {
+    const r = rng.create("signs-stronger");
+    SIGNS.filter((s) => s.intensifies).forEach((stronger) => {
+      for (let i = 0; i < 60; i++) {
+        const q = terminology.aboutSign(r, signById(stronger.intensifies), terminology.signsUpTo(5), 0.44);
+        expect(q.choices.flatMap((c) => signsDrawn(notation.staffSpecs(c)[0]))).not.toContain(stronger);
+      }
+    });
+  });
+
+  it("counts a sign asked for again as the same question, and names it once answered", () => {
+    const r = rng.create("signs-again");
+    SIGNS.forEach((s) => {
+      const [a, b] = [1, 2].map(() => terminology.aboutSign(r, s, terminology.signsUpTo(5), 0.44));
+      expect(session.wording(a)).toBe(session.wording(b));
+      expect(givesAway.namesAnswer(a.explanation, a), s.id).toBe(true);
     });
   });
 

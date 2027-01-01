@@ -116,7 +116,7 @@ const BY_TOPIC = {
   },
   "g1-terms": {
     "terminology.terms.g1": ["Sort each word first: does it set a <b>speed</b> (<i>adagio, allegro</i>), <b>change</b> the speed (<i>rit., accel.</i>), set how <b>loud</b> it is, or say how to <b>touch</b> the notes?"],
-    "terminology.signs.g1": ["Look at where the sign sits. A dot above or below a note is <b>staccato</b>; a wedge > is an <b>accent</b>. A curve between two notes of the same pitch is a <b>tie</b>; over different pitches it is a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
+    "terminology.signs.g1": [`Look at where the sign sits. A dot above or below a note is ${sign("staccato")}; a sideways wedge is an ${sign("accent")}. A curve between two notes of the same pitch is a <b>tie</b>; over different pitches it is a <b>slur</b>.`, EXAMPLES["g1-melody"][0]],
   },
   "g1-melody": {
     "analysis.extract.g1": ["First check the <b>clef</b>, the <b>key signature</b> and the <b>time signature</b>. Count bars from the start. A <b>phrase</b> is a few bars that belong together, like a line of a song. Eight bars often make two phrases of four.", 0],
@@ -164,7 +164,7 @@ const BY_TOPIC = {
   },
   "g2-terms": {
     "terminology.terms.g2": ["Learn the small words and you can read whole phrases: <i>molto</i> very, <i>poco</i> a little, <i>più</i> more, <i>meno</i> less, <i>con</i> with, <i>senza</i> without."],
-    "terminology.signs.g2": ["Compare the touch marks: a line (<b>tenuto</b>) means full length, a small wedge (<b>staccatissimo</b>) very short, and dots under a slur (<b>semi-staccato</b>) gently detached."],
+    "terminology.signs.g2": [`Compare the touch marks: a line (${sign("tenuto")}) means full length, a small wedge (${sign("staccatissimo")}) very short, and dots under a slur (<b>semi-staccato</b>) gently detached.`],
   },
   "g2-melody": {
     "analysis.extract.g2": ["A key signature now fits two keys. Look for a raised 7th: if that accidental is there, and the tune ends on the minor key note, the key is <b>minor</b>.", 0],
@@ -269,7 +269,7 @@ const BY_TOPIC = {
   },
   "g4-terms": {
     "terminology.terms.g4": ["Strings bring new pairs: <i>pizzicato</i> is plucked and <i>arco</i> bowed; <i>con sordino</i> is with the mute and <i>senza</i> without. French appears too: <i>vite</i> is quick, <i>lent</i> slow."],
-    "terminology.signs.g4": ["Two bowing signs are new: a <b>V</b> is an up bow and a square bracket open at the bottom is a down bow. For a curve, compare pitches: the same is a <b>tie</b>, different a <b>slur</b>.", EXAMPLES["g1-melody"][0]],
+    "terminology.signs.g4": [`Two bowing signs are new: a narrow V is an ${sign("up bow")} and a square bracket open at the bottom is a ${sign("down bow")}. For a curve, compare pitches: the same is a <b>tie</b>, different a <b>slur</b>.`, EXAMPLES["g1-melody"][0]],
   },
   "g4-instruments": {
     "terminology.instruments.passage": ["Place the instrument in its family: <b>strings, woodwind, brass or percussion</b>. Within a family, larger instruments sound lower. Most read the treble or bass clef, whichever fits their notes, but the viola reads the <b>alto clef</b>.", [], PASSAGE_INSTRUMENTS],
@@ -308,7 +308,7 @@ const BY_TOPIC = {
     "harmony.chord.construct-inversion": ["Spell the triad first: root, 3rd, 5th, with the key's sharps or flats and a raised 3rd in a minor key's <b>V</b>. Then choose the lowest note: the root for <b>a</b>, the 3rd for <b>b</b>, the 5th for <b>c</b>.", 3],
   },
   "g5-ornaments": {
-    "terminology.ornaments.sign": ["Up from the main note and back is an <b>upper mordent</b>, down and back a <b>lower mordent</b>. Above, main, below, main is a <b>turn</b>; many alternations, a <b>trill</b>. One note first: very short, an <b>acciaccatura</b>; longer, an <b>appoggiatura</b>. Two, <b>grace notes</b>.", [0, 1]],
+    "terminology.ornaments.sign": [`Up from the main note and back is an ${sign("upper mordent")}, down and back a ${sign("lower mordent")}. Above, main, below, main is a ${sign("turn")}; many alternations, a ${sign("trill")}. One note first: very short, an ${sign("acciaccatura")}; longer, an ${sign("appoggiatura")}. Two, ${sign("grace notes")}.`, [0, 1]],
   },
   "g5-clefs": {
     "notation.clefs.four": ["The alto and tenor clefs are the same sign, centred on <b>middle C</b>: the middle line in the alto clef, the <b>fourth line up</b> in the tenor clef. Count from there.", [2, 1, 0, 3]],
@@ -323,7 +323,7 @@ const BY_TOPIC = {
   },
   "g5-terms": {
     "terminology.terms.g5": ["Three words for dying away look different but nearly match: <i>morendo, smorzando, perdendosi</i>. In German, <i>langsam</i> is slow, <i>schnell</i> fast and <i>ruhig</i> calm. <i>Una corda</i> means the soft pedal."],
-    "terminology.signs.g5": ["Two piano signs are new. A wavy line beside a chord <b>spreads</b> it from the bottom note up, and a bracket under the staff shows how long to hold the <b>sustaining pedal</b>."],
+    "terminology.signs.g5": [`Two piano signs are new. A wavy line ${N.glyphBeside("arpeggio")} beside a chord <b>spreads</b> it from the bottom note up, and a bracket after ${N.glyphBeside("pedal")} under the staff shows how long to hold the <b>sustaining pedal</b>.`],
   },
   "g5-instruments": {
     "terminology.instruments-voices": ["Ask what vibrates: a string, a reed or air across a hole (<b>woodwind</b>), the player's lips (<b>brass</b>), or something struck or shaken (<b>percussion</b>). Voices from the top: soprano, mezzo-soprano, alto, tenor, baritone, bass.", [], ALL_INSTRUMENTS],

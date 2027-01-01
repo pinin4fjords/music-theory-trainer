@@ -258,8 +258,8 @@ function orderPool(topics, srsMap, now) {
   return alternate(missed, unseen).concat(rest);
 }
 
-// A question's wording and answer.
-const wording = (q) => q.answer + "¦" + q.prompt;
+// A question's wording and answer, by name where it is drawn on a stave of its own.
+const wording = (q) => ((q.meta && q.meta.answerName) || q.answer) + "¦" + q.prompt;
 
 // A stable signature so a session never shows the same question twice: its
 // wording, with the notes it sets to write, sing, tap or name by ear. A real excerpt, or

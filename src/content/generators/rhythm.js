@@ -625,7 +625,7 @@ function wholeBarRestQuestion(rng) {
   }
   const { flat, silent, audio } = rhythmBuild.wholeBarRestMelody(rng, sig, 2);
   const spec = rhythmBuild.staffOf(sig, flat);
-  const ask = `How many crotchet beats does the rest in bar ${silent + 1} of this melody in ${sig} last?`;
+  const ask = `How many ${N.signValues("crotchet")} beats does the rest in bar ${silent + 1} of this melody in ${sig} last?`;
   return withNotes({
     ...asked(ask.replace(sig, `<b>${sig}</b>`), spec),
     choices: choices(rng, String(beats), ["1", "2", "3", "4"].filter((c) => c !== String(beats))),

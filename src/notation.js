@@ -443,17 +443,17 @@ function glyph(name, opts) {
 function glyphBeside(name) { return glyph(name, { beside: true }); }
 
 // Signs whose names are never the answer to a question that prints them.
-const CHOICE_SIGNS = { sharp: "sharp", flat: "flat", natural: "natural", "double sharp": "double sharp", "double flat": "double flat",
-  "treble clef": "treble clef", "bass clef": "bass clef", "alto clef": "C clef", "tenor clef": "C clef" };
+const CHOICE_SIGNS = ["sharp", "flat", "natural", "double sharp", "double flat", "treble clef", "bass clef", "alto clef", "tenor clef"];
+const C_CLEFS = ["alto clef", "tenor clef"];
 
-function nameWithGlyph(name) { return `${glyphBeside(CHOICE_SIGNS[name] || name)} ${name}`; }
+function nameWithGlyph(name) { return `${glyphBeside(C_CLEFS.includes(name) ? "C clef" : name)} ${name}`; }
 
 function dynamicMarks(text) {
-  return String(text).replace(/^[pmfrsz]+(?= \()/, (letters) => `<i class="dynamic-mark">${letters}</i>`);
+  return String(text).replace(/^[a-z]+(?= \()/, (word) => (isDynamicLetters(word) ? `<i class="dynamic-mark">${word}</i>` : word));
 }
 
 function choiceHTML(choice) {
-  const html = isValueName(choice) ? signValues(choice) : choice in CHOICE_SIGNS ? nameWithGlyph(choice) : dynamicMarks(choice);
+  const html = isValueName(choice) ? signValues(choice) : CHOICE_SIGNS.includes(choice) ? nameWithGlyph(choice) : dynamicMarks(choice);
   return html === choice ? choice : `<span>${html}</span>`;
 }
 
@@ -466,7 +466,7 @@ function signValues(text) {
 
 function isValueName(text) {
   const rest = String(text).replace(VALUE_NAMES, "");
-  return rest !== String(text) && /^(?:\s|\b(?:a|and|two|three|four)\b)*$/.test(rest);
+  return rest !== String(text) && /^(?:\s|\b(?:a|and|two|three|four|\d+|beats?)\b)*$/.test(rest);
 }
 
 // --- Systems (pure) ------------------------------------------------------
