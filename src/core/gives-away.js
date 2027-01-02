@@ -12,7 +12,7 @@
  *        example can be copied: the key signature asked for or about, or the
  *        asked note with its letter, on the same clef.
  *   namesAnswer(html, question, choice) -> true if the text names the
- *        question's answer. Mentions of `choice`, when given, don't count: a
+ *        question's answer, or its meta.answerName where the answer is a stave. Mentions of `choice`, when given, don't count: a
  *        note on "dotted minim" does not name "minim".
  *   sharedWords(a, b) -> the words two texts have in common.
  */
@@ -107,10 +107,11 @@ function words(html, caseSensitive) {
 }
 
 function namesAnswer(html, question, choice) {
-  const caseSensitive = notation.plainText(String(question.answer)).length === 1;
+  const answer = (question.meta && question.meta.answerName) || question.answer;
+  const caseSensitive = notation.plainText(String(answer)).length === 1;
   const phrase = (s) => ` ${words(s, caseSensitive).join(" ")} `;
   const text = choice == null ? phrase(html) : phrase(html).split(phrase(choice)).join(" | ");
-  return text.includes(phrase(question.answer));
+  return text.includes(phrase(answer));
 }
 
 /** The words of `a` that are also in `b`. */

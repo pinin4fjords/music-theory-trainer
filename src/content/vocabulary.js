@@ -20,7 +20,7 @@ import terminology from "./generators/terminology.js";
 
 const { andList, cap, pick } = helpers;
 const { LANG_NAME } = termsData;
-const { aboutTerm, aboutSign, termsAt, termsUpTo, signsAt, signsUpTo } = terminology;
+const { signGlyphs, aboutTerm, aboutSign, termsAt, termsUpTo, signsAt, signsUpTo } = terminology;
 
 const TERM_GROUPS = { tempo: "Speed", tempochange: "Changing speed", dynamics: "Dynamics", articulation: "Touch",
   technique: "Playing directions", expression: "Character", navigation: "Finding your way", qualifier: "Small words" };
@@ -39,8 +39,8 @@ function termGroups(grade) {
 function listed(grade) {
   const signs = signsAt(grade);
   return "<p><b>New at this grade</b>, on top of everything from the grades before:</p><ul>"
-    + termGroups(grade).map((g) => `<li>${g.label}: ${andList(g.list.map((t) => `<i>${t.term}</i>`))}</li>`).join("")
-    + (signs.length ? `<li>Signs: ${andList(signs.map((x) => [].concat(x.glyph || []).map((g) => N.glyphBeside(g) + " ").join("") + x.name))}</li>` : "")
+    + termGroups(grade).map((g) => `<li>${g.label}: ${andList(g.list.map((t) => `<i>${N.dynamicMarks(t.term)}</i>`))}</li>`).join("")
+    + (signs.length ? `<li>Signs: ${andList(signs.map((x) => signGlyphs(x) + x.name))}</li>` : "")
     + "</ul>";
 }
 

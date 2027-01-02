@@ -22,7 +22,7 @@ import gradeScope from "../grade-scope.js";
 import ringing from "../rings.js";
 
 const { pick, pickByAnswer, pickAdded, choices, tieredChoices, aOrAn, andList, clefWalk, cap, ended, kept, noteList, phrase,
-  tieSpec, withNotes, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
+  tieSpec, withNotes, diatonicShift, drawUntil, melodic, placeFrom, asked, crossedStaves, staveChoices, altered } = helpers;
 const { pickScopeKey } = gradeScope;
 const { ORNAMENTS, INVERTED_TURN, ORNAMENT_HISTORY } = ornamentsData;
 const { TERMS, LANG_NAME } = termsData;
@@ -35,6 +35,9 @@ const oneOf = (o) => (o.plural ? `<b>${o.name}</b>` : `${aOrAn(o.name)} <b>${o.n
 const ornamentIs = (o) => (o.plural ? `<b>${cap(o.name)}</b> are ${o.desc}.` : `${cap(oneOf(o))} is ${o.desc}.`);
 const ornamentLooks = (o) => `The sign for ${oneOf(o)} is ${o.looks}.`;
 const nameOrigin = (o) => (o.ety ? `The name is ${o.ety}. ` : o.alias ? `It is also called ${o.alias}. ` : "");
+
+// One flex item, so that a choice button keeps the sign and its name together.
+const withGlyph = (name) => `<span>${N.nameWithGlyph(name)}</span>`;
 
 const named = (list, name) => list.find((x) => x.name === name);
 
@@ -132,12 +135,12 @@ function ornamentSignQuestion(rng) {
   const words = (key) => `In ${key}, the notes under the bracket in this melody are an ornament written out in full. Which ornament is it?`;
   return withNotes({
     ...asked(words(`<b>${k}</b>`), spec),
-    choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)),
-    answer: o.name,
+    choices: choices(rng, o.name, ORNAMENTS.map((x) => x.name)).map(withGlyph),
+    answer: withGlyph(o.name),
     explanation: `${noteList(played)} ${o.plural ? "shows" : "is"} ${oneOf(o)} on ${M.spelledName(main)}: ${o.desc}. A composer writes ${o.looks} instead${o.sign.ornament ? ", and the player takes the note above or below from the key signature" : ""}.`,
     audio: () => audio.events(staffSound.soundOf(spec)),
     meta: { about: [o.name] },
-  }, (c) => ornamentIs(named(ORNAMENTS, c)));
+  }, (c) => ornamentIs(named(ORNAMENTS, N.plainText(c))));
 }
 
 // Grade 6: how a sign in a melody is played.
@@ -288,19 +291,21 @@ function writtenForm(t) {
   return t.cat === "tempo" ? word : word[0].toLowerCase() + word.slice(1);
 }
 
-const termLabel = (t) => `<b>${t.term}</b> (${LANG_NAME[t.lang]})`;
-const termIs = (t) => `<b>${t.term}</b> means <b>${t.meaning}</b>.`;
+const termName = (t) => `<b>${N.dynamicMarks(t.term)}</b>`;
+// Only for an explanation: beside a question, the sign would do in place of the word.
+const termLabel = (t) => `${termName(t)}${t.glyph && N.dynamicMarks(t.term) === t.term ? ` ${N.glyphBeside(t.glyph)}` : ""} (${LANG_NAME[t.lang]})`;
+const termIs = (t) => `${termName(t)} means <b>${t.meaning}</b>.`;
 const termNote = (pool) => (c) => termIs(pool.find((x) => x.term === c));
 const termExplain = (t) => `${termLabel(t)} means <b>${t.meaning}</b>. ${t.note}`;
 
 function termMeaningQuestion(rng, t, pool) {
   return withNotes({
-    prompt: `What does <b>${t.term}</b> (${t.lang}) mean?`,
+    prompt: `What does ${termName(t)} (${t.lang}) mean?`,
     choices: tieredChoices(rng, t.meaning, relatedTerms(t, pool).map((tier) => tier.map((x) => x.meaning))),
     answer: t.meaning,
     explanation: termExplain(t),
     meta: { about: termSubjects(t), practised: practisedTerm(t) },
-  }, (c) => `That is what <b>${pool.find((x) => x.meaning === c).term}</b> means.`);
+  }, (c) => `That is what ${termName(pool.find((x) => x.meaning === c))} means.`);
 }
 
 function meaningTermQuestion(rng, t, pool) {
@@ -343,7 +348,7 @@ function extremeQuestion(rng, pool, key) {
   const low = rng.bool();
   const answer = low ? options[0] : options[options.length - 1];
   const word = low ? RANKS[key].low : RANKS[key].high;
-  const order = RANKS[key].order + ": " + options.map((x) => `<b>${x.term}</b> (${x.meaning})`).join(", ") + ".";
+  const order = RANKS[key].order + ": " + options.map((x) => `${termName(x)} (${x.meaning})`).join(", ") + ".";
   return withNotes({
     prompt: `Which of these is the <b>${word}</b>?`,
     choices: rng.shuffle(options.map((x) => x.term)),
@@ -370,8 +375,10 @@ function aboutTerm(rng, t, pool, roll) {
   return termMeaningQuestion(rng, t, pool);
 }
 
-const signIs = (s) => `The <b>${s.name}</b> sign tells the player to ${s.meaning}.`;
-const signLabel = (s) => `<b>${cap(s.name)}</b>: ${s.meaning}. ${s.note}`;
+const signGlyphs = (s) => [].concat(s.glyph || []).map((g) => `${N.glyphBeside(g)} `).join("");
+const theSign = (s) => `the ${signGlyphs(s)}<b>${s.name}</b>${/ sign$/.test(s.name) ? "" : " sign"}`;
+const signIs = (s) => `${cap(theSign(s))} tells the player to ${s.meaning}.`;
+const signLabel = (s) => `${signGlyphs(s)}<b>${cap(s.name)}</b>: ${s.meaning}. ${s.note}`;
 const signsUpTo = upToGrade(SIGNS);
 const signsAt = byGrade(SIGNS, (x, lvl) => x === lvl);
 
@@ -399,20 +406,38 @@ function signQuestion(rng, maxLvl) {
 
 // The signs that say the same as a time signature in numbers.
 const METRE_SIGNS = { "4/4": "common", "2/2": "allabreve" };
-function aboutSign(rng, s, pool, roll) {
-  if (roll < 0.45) {
-    // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
-    const echoes = pool.filter((x) => givesAway.sharedWords(x.name, s.meaning).length);
-    return withNotes({
-      prompt: `Which sign tells the player to <b>${s.meaning}</b>?`,
-      choices: tieredChoices(rng, s.name, [echoes, pool].map((tier) => tier.map((x) => x.name))),
-      answer: s.name,
-      explanation: signLabel(s),
-      meta: { about: signSubjects(s) },
-    }, (c) => signIs(named(pool, c)));
-  }
+// The ids of the other signs that a drawing of `s` has in it or says the same as.
+const alsoShown = (s, spec) => [...(s.shows || []), METRE_SIGNS[spec.timeSignature]];
+
+const hasChords = (spec) => (spec.notes || []).some(Array.isArray);
+// A spec with a triad on each of its notes.
+const onChords = (spec) => ({ ...spec, notes: spec.notes.map((n) => (Array.isArray(n) ? n
+  : [n, ...[2, 4].map((up) => ({ ...diatonicShift(n, up), ...(n.duration && { duration: n.duration }) }))])) });
+
+// Signs to choose from, each drawn in a phrase, none of which has the right one in it too
+// or is a stronger form of it. Where the right one is drawn on chords they all are, so that
+// the notes don't show which it is. That leaves out a tie, whose label names its notes,
+// and an 8va, whose chords would rise into its line.
+function signForMeaningQuestion(rng, s, pool) {
   const spec = s.spec(rng);
-  const shown = [...(s.shows || []), METRE_SIGNS[spec.timeSignature]];
+  const wrong = pool.map((x) => ({ x, spec: x.spec(rng), note: signIs(x) }))
+    .filter((o) => o.x !== s && o.x.intensifies !== s.id && !alsoShown(o.x, o.spec).includes(s.id));
+  const alike = !hasChords(spec) ? wrong
+    : wrong.filter((o) => o.spec.notes && !o.spec.label && !o.spec.ottava).map((o) => ({ ...o, spec: onChords(o.spec) }));
+  // Signs whose name repeats a word of the meaning go together, as up bow and down bow do.
+  const echoes = alike.filter(({ x }) => givesAway.sharedWords(x.name, s.meaning).length);
+  const q = staveChoices(rng, {
+    prompt: `Which sign tells the player to <b>${s.meaning}</b>?`,
+    explanation: signLabel(s),
+    meta: { about: signSubjects(s) },
+  }, [{ spec, note: "" }, ...rng.shuffle(echoes), ...rng.shuffle(alike)]);
+  return { ...q, meta: { ...q.meta, answerName: s.name } };
+}
+
+function aboutSign(rng, s, pool, roll) {
+  if (roll < 0.45) return signForMeaningQuestion(rng, s, pool);
+  const spec = s.spec(rng);
+  const shown = alsoShown(s, spec);
   const byName = roll < 0.7;
   const field = byName ? "name" : "meaning";
   const ask = byName ? "What is the sign marked on this music called?" : "What does the sign marked on this music tell the player?";
@@ -424,7 +449,7 @@ function aboutSign(rng, s, pool, roll) {
     meta: { about: signSubjects(s) },
   }, (c) => {
     const x = pool.find((other) => other[field] === c);
-    return byName ? signIs(x) : `That is what the <b>${x.name}</b> sign tells the player.`;
+    return byName ? signIs(x) : `That is what ${theSign(x)} tells the player.`;
   });
 }
 const soundOf = (inst) => inst.sound || FAMILY_SOUND[inst.family];
@@ -438,13 +463,14 @@ const TENOR_CLEF_USERS = INSTRUMENTS.filter((i) => i.upper);
 const TREBLE_CLEF_READERS = INSTRUMENTS.filter((i) => i.clef === "treble").map((i) => i.name);
 const CLEF_READERS = INSTRUMENTS.filter((i) => i.clef);
 const TWO_STAVE = INSTRUMENTS.filter((i) => i.staves);
+const clefNamed = (clef) => N.nameWithGlyph(`${clef} clef`);
 const readsClef = (c) => `The <b>${c}</b> normally ${agree(c, "reads", "read")} the ${named(INSTRUMENTS, c).clef} clef.`;
 function instrumentClefQuestion(rng) {
   const r = rng.next();
   if (r < 0.2) {
     const inst = pick(rng, TENOR_CLEF_USERS);
     return withNotes({
-      prompt: `Which of these instruments regularly switches to the <b>tenor clef</b> for its higher notes?`,
+      prompt: `Which of these instruments regularly switches to the <b>${clefNamed("tenor")}</b> for its higher notes?`,
       choices: choices(rng, inst.name, TREBLE_CLEF_READERS),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> normally reads the ${inst.clef} clef and moves to the tenor clef (a C clef with middle C on the fourth line) for higher passages, so they stay on the stave instead of climbing a ladder of ledger lines. The ${andList(TENOR_CLEF_USERS.map((i) => i.name))} all do this; the other choices already read the treble clef.`,
@@ -454,7 +480,7 @@ function instrumentClefQuestion(rng) {
   if (r < 0.4) {
     const inst = pick(rng, TWO_STAVE);
     return withNotes({
-      prompt: `Which of these instruments normally reads from <b>two staves</b>, treble and bass, joined by a brace?`,
+      prompt: `Which of these instruments normally reads from <b>two staves</b>, treble ${N.glyphBeside("treble clef")} and bass ${N.glyphBeside("bass clef")}, joined by a brace?`,
       choices: choices(rng, inst.name, CLEF_READERS.map((i) => i.name)),
       answer: inst.name,
       explanation: `The <b>${inst.name}</b> covers too wide a range for one clef, so its part sits on two staves joined by a brace: the treble clef above, the bass clef below. The ${andList(TWO_STAVE.map((i) => i.name))} all read this way; the other choices each read one clef.${aside(inst)}`,
@@ -483,7 +509,7 @@ function usualClefQuestion(rng, grade) {
   };
   if (rng.bool()) {
     return withNotes({
-      prompt: `Which of these instruments normally reads the <b>${inst.clef} clef</b>?`,
+      prompt: `Which of these instruments normally reads the <b>${clefNamed(inst.clef)}</b>?`,
       choices: choices(rng, inst.name, pool.filter((i) => i.clef !== inst.clef).map((i) => i.name)),
       answer: inst.name,
       ...shared,
@@ -491,10 +517,13 @@ function usualClefQuestion(rng, grade) {
   }
   return withNotes({
     prompt: `Which clef is music for the <b>${inst.name}</b> normally written in?`,
-    choices: choices(rng, inst.clef, SCOPE[grade].clefs),
-    answer: inst.clef,
+    choices: choices(rng, inst.clef, SCOPE[grade].clefs).map((clef) => `${clef} clef`),
+    answer: `${inst.clef} clef`,
     ...shared,
-  }, (c) => CLEF_WHY[c] && `${cap(c)} clef: ${CLEF_WHY[c]}.`);
+  }, (c) => {
+    const why = CLEF_WHY[c.replace(" clef", "")];
+    return why && `${cap(c)}: ${why}.`;
+  });
 }
 function instrumentSoundQuestion(rng) {
   // The set is drawn before the answer, and any of it can be right, so that it does not show which is.
@@ -675,7 +704,7 @@ function instrumentQuestion(rng) {
   return voiceQuestion(rng);
 }
 
-const api = { drawOrnament, relatedTerms, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, realiseOrnamentQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, termQuestion, signQuestion, aboutTerm, aboutSign,
+const api = { drawOrnament, relatedTerms, termName, termIs, termExplain, soundOf, unlike, inFamily, revision, upperClef, usualClefQuestion, instrumentClefQuestion, PERCUSSION, membersOf, ornamentQuestion, ornamentSignQuestion, realiseOrnamentQuestion, synonyms, overlaps, termSubjects, practisedTerm, signSubjects, signGlyphs, clefNamed, termQuestion, signQuestion, aboutTerm, aboutSign,
   instrumentQuestion, instrumentPassageQuestion, percussionPitchQuestion, termMeaningQuestion, termsUpTo, termsAt, signsUpTo, signsAt,
   writtenForm, realise, withSign, passageKindQuestion, PASSAGE_INSTRUMENTS };
 

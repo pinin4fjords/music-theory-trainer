@@ -14,6 +14,10 @@
  *   staffHTML(spec)        -> placeholder string (pure; safe in Node)
  *   glyph(name, opts)      -> inline Bravura sign as an HTML string (pure)
  *   glyphBeside(name)      -> the same, for a sign printed beside its name
+ *   nameWithGlyph(name)    -> the name of a sign, such as "tenor clef", after the sign (pure)
+ *   dynamicMarks(text)     -> a term such as "p (piano)" with its letters as a score prints them (pure)
+ *   choiceHTML(choice)     -> an answer choice with the signs of any note values, accidental, clef
+ *                             or dynamic that it names (pure)
  *   glyphNames()           -> every name glyph() accepts
  *   signValues(text)       -> text with each note value or rest it names
  *                             preceded by its sign (pure)
@@ -438,6 +442,21 @@ function glyph(name, opts) {
 
 function glyphBeside(name) { return glyph(name, { beside: true }); }
 
+// Signs whose names are never the answer to a question that prints them.
+const CHOICE_SIGNS = ["sharp", "flat", "natural", "double sharp", "double flat", "treble clef", "bass clef", "alto clef", "tenor clef"];
+const C_CLEFS = ["alto clef", "tenor clef"];
+
+function nameWithGlyph(name) { return `${glyphBeside(C_CLEFS.includes(name) ? "C clef" : name)} ${name}`; }
+
+function dynamicMarks(text) {
+  return String(text).replace(/^[a-z]+(?= \()/, (word) => (isDynamicLetters(word) ? `<i class="dynamic-mark">${word}</i>` : word));
+}
+
+function choiceHTML(choice) {
+  const html = isValueName(choice) ? signValues(choice) : CHOICE_SIGNS.includes(choice) ? nameWithGlyph(choice) : dynamicMarks(choice);
+  return html === choice ? choice : `<span>${html}</span>`;
+}
+
 const VALUE_NAMES = new RegExp(`\\b(${DOTS.map(([p]) => p).join("|")})?((?:${Object.values(DURATION_NAME).join("|")})(?: rest)?)(s?)\\b`, "g");
 
 function signValues(text) {
@@ -447,7 +466,7 @@ function signValues(text) {
 
 function isValueName(text) {
   const rest = String(text).replace(VALUE_NAMES, "");
-  return rest !== String(text) && /^(?:\s|\b(?:a|and|two|three|four)\b)*$/.test(rest);
+  return rest !== String(text) && /^(?:\s|\b(?:a|and|two|three|four|\d+|beats?)\b)*$/.test(rest);
 }
 
 // --- Systems (pure) ------------------------------------------------------
@@ -1616,7 +1635,7 @@ function keyboardHTML(midiSet, { labels = {} } = {}) {
 }
 
 const api = {
-  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, glyphNames, glyphCode, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, boxesOf, wrap,
+  staff, staffHTML, plainText, isStaffHTML, staffSpecs, glyph, glyphBeside, nameWithGlyph, dynamicMarks, choiceHTML, glyphNames, glyphCode, signValues, isValueName, describe, hydrate, autoHydrate, load, isReady, render, boxesOf, wrap,
   noteName, placeName, keyboardHTML, isDynamicLetters, keySignatureNotes, topLine, middleLine, stemWay, voicesOf, clipSpans,
 };
 

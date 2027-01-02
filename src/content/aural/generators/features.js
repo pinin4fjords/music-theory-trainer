@@ -14,6 +14,7 @@
  * shifts with the grade. Each takes the seeded rng and returns a Question
  * (see core/validate.js) whose meta.stimulus records its class and stage.
  */
+import N from "../../../notation.js";
 import M from "../../../music.js";
 import helpers from "../../helpers.js";
 import auralHelpers from "../helpers.js";
@@ -87,12 +88,12 @@ const isLoudLevel = (level) => level === "f" || level === "ff";
 
 function levelExplanation(isLoud) {
   return isLoud
-    ? `That was <b>forte</b> (<em>f</em>): loud throughout. The marking appears where a loud passage begins.`
-    : `That was <b>piano</b> (<em>p</em>): quiet throughout. The marking appears where a quiet passage begins.`;
+    ? `That was <b>forte</b> (${N.glyphBeside("forte")}): loud throughout. The marking appears where a loud passage begins.`
+    : `That was <b>piano</b> (${N.glyphBeside("piano")}): quiet throughout. The marking appears where a quiet passage begins.`;
 }
 
 function changeExplanation(grow) {
-  return `That was a <b>${grow ? "crescendo" : "diminuendo"}</b>: the music grew ${grow ? "louder" : "quieter"} <em>gradually</em> as the phrase went on (marked ${grow ? "<em>cresc.</em> or a widening hairpin &lt;" : "<em>dim.</em>/<em>decresc.</em> or a narrowing hairpin &gt;"}), not in one sudden step.`;
+  return `That was a <b>${grow ? "crescendo" : "diminuendo"}</b>: the music grew ${grow ? "louder" : "quieter"} <em>gradually</em> as the phrase went on (marked ${grow ? "<em>cresc.</em> or a widening hairpin " + N.glyphBeside("crescendo hairpin") : "<em>dim.</em>/<em>decresc.</em> or a narrowing hairpin " + N.glyphBeside("diminuendo hairpin")}), not in one sudden step.`;
 }
 
 function suddenExplanation(up) {

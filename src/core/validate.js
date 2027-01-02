@@ -35,7 +35,8 @@
  *     label: string, values: string[], answer: string, explanation?: string }> },
  *   meta: { objectiveId: string, taskKind: string, strand: string,
  *     difficulty: number, choiceNotes?: Object<string, string>,
- *     about?: string[], shows?: string[] } }} Question
+ *     about?: string[], shows?: string[], answerName?: string } }} Question
+ *   `meta.answerName` is what an answer drawn on a stave is called, where it has a name.
  */
 import notation from "../notation.js";
 import givesAway from "./gives-away.js";
